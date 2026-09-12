@@ -137,6 +137,8 @@ Examples:
 
 ```bash
 qureddy scan tls pq.cloudflareresearch.com
+qureddy scan tls mail.example.com:587 --starttls smtp
+qureddy scan tls ldap.example.com:389 --starttls ldap
 qureddy scan tls 1.1.1.1:443 --sni one.one.one.one
 qureddy scan tls tls-v1-2.badssl.com:1012 --format json
 qureddy scan tls tls-v1-2.badssl.com:1012 --format json --compact --output scan.json
