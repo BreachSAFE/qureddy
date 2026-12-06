@@ -301,6 +301,15 @@ plus the first 25 confirmed transactions", mempool first. Per C4 and C6 the whol
 is used, confirmed and mempool counts are reported apart, and the absence of `:last_seen_txid`
 paging is itself a finding.
 
+The summary and transaction page are separate acquisitions. If the summary succeeds
+but the page is unavailable or has a non-array shape, `ChainFacts.history_error`
+records the failure and coverage is incomplete, even when the summary reports zero
+transactions. Summary-sourced balance and funded/spent output counts remain observed.
+Publication, signature, recovered-key, and history-count findings are `NOT_TESTABLE`;
+a successful summary cannot turn an unread page into negative evidence. The scan
+execution may be completed while its coverage is incomplete; consumers must retain
+the coverage finding rather than interpreting execution status as full history.
+
 A public key counts as published when one of these holds:
 
 | Condition | Observation type |

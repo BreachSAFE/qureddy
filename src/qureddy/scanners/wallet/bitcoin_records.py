@@ -75,10 +75,31 @@ def record_bitcoin_chain(builder: Builder, facts: ChainFacts, script: str = "") 
             builder.not_tested(name, facts.error or "the chain lane was unreachable", lane="chain")
         return
 
+    if facts.history_error:
+        _record_missing_history(builder, facts)
+        return
+
     _record_key_publication(builder, facts, script)
     _record_ledger_counts(builder, facts)
     _record_bitcoin_defects(builder, facts)
     _record_coverage(builder, facts)
+
+
+def _record_missing_history(builder: Builder, facts: ChainFacts) -> None:
+    """Keep summary facts but refuse conclusions requiring the unavailable page.
+
+    A provider's summary and transaction page are separate acquisitions. A
+    successful summary must not turn missing history into observed zero counts
+    or a claim that no key/signature was published, even for an empty account.
+    """
+    for name in ("key.published", "nonce.reuse"):
+        builder.not_tested(name, facts.history_error, lane="chain")
+    _record_ledger_counts(builder, facts)
+    builder.not_tested(
+        "scan.coverage",
+        f"{facts.history_error}; 0 examined of {facts.tx_count} provider-reported transactions",
+        lane="chain",
+    )
 
 
 def _record_key_publication(builder: Builder, facts: ChainFacts, script: str) -> None:
@@ -176,9 +197,14 @@ _LEDGER_COUNTS: tuple[tuple[str, Callable[[ChainFacts], str], str], ...] = (
 def _record_ledger_counts(builder: Builder, facts: ChainFacts) -> None:
     """The counts the ledger holds, each naming the expression it came from."""
     for name, read, source in _LEDGER_COUNTS:
+        if facts.history_error and name not in {"outputs.funded", "outputs.spent", "balance"}:
+            builder.not_tested(name, facts.history_error, lane="chain")
+            continue
         builder.record(
             name, read(facts), lane="chain", source=source, observation=ObservationType.OBSERVED
         )
+    if facts.history_error:
+        return
     for key in sorted(facts.public_keys):
         builder.record(
             "pubkey",

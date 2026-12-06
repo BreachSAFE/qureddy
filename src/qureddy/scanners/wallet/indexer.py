@@ -155,6 +155,8 @@ class ChainFacts:
     reachable: bool = False
     source: str = ""
     error: str = ""
+    history_error: str = ""
+    """A failed history read cannot supply negative key/signature evidence."""
     tx_count: int = 0
     funded_txo_count: int = 0
     spent_txo_count: int = 0
@@ -429,6 +431,8 @@ def _add_transactions(facts: ChainFacts, transactions: Json, address: str) -> No
     """Attach the bounded first transaction page, or record that it was unavailable."""
     if not isinstance(transactions, list):
         facts.error = "address summary only; the transaction page was unavailable"
+        facts.history_error = facts.error
+        facts.truncated = True
         return
     facts.transactions_examined = len(transactions)
     facts.transactions_confirmed = sum(
