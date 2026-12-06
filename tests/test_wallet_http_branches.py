@@ -322,12 +322,12 @@ def test_bitcoin_recorder_covers_key_and_defect_variants() -> None:
     record_bitcoin_chain(builder, inferred)
     assert _finding(builder, "key.published").title.endswith("yes")
 
-    signatures = [Signature(str(i), "abcdef01", "02") for i in range(7)]
+    signatures = [Signature(str(i), "abcdef01", f"{i + 1:02x}") for i in range(7)]
     signatures += [Signature("low", "01", "02")]
     defects = ChainFacts(reachable=True, signatures=signatures)
     builder = _builder()
     record_bitcoin_chain(builder, defects)
-    assert any(f.finding_type == "nonce.low_entropy" for f in builder.findings)
+    assert not any(f.finding_type == "nonce.low_entropy" for f in builder.findings)
     assert any("further transaction" in f.description for f in builder.findings)
 
 
@@ -526,7 +526,9 @@ def test_wallet_recorders_cover_unreachable_contract_and_all_bitcoin_count_rows(
     clean = indexer.ChainFacts(reachable=True, signatures=[Signature("tx", "abcdef0123", "01")])
     builder = _builder()
     record_bitcoin_chain(builder, clean)
-    assert _finding(builder, "nonce.reuse").title.endswith("none in 1")
+    assert _finding(builder, "nonce.reuse").title.endswith(
+        "no repeated r in 1 distinct signature record(s)"
+    )
 
 
 def test_ethereum_recorder_covers_unreachable_contract_and_owned_key() -> None:

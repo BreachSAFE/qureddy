@@ -1,10 +1,12 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: Apache-2.0
-"""Bitcoin ledger facts, the signing-defect scan, and the coverage bound.
+"""Bitcoin ledger facts, signature observations, and the coverage bound.
 
-`record_bitcoin_chain` was one 143-line function against a 50-line cap. It is
-four jobs: the unreachable path, the key-publication decision, the counts the
-ledger holds, and the defects plus the bound C4 requires.
+ChainFacts -> publication / ledger counts / signature observations / coverage
+          -> Builder evidence and findings, bounded by the acquired page.
+
+Repeated r values are observations, not proof of nonce reuse: the acquired
+records do not establish signer identity or signed-message hashes.
 """
 
 from __future__ import annotations
@@ -34,18 +36,15 @@ _SEC1_COMPRESSED = "SEC1-compressed"
 _SEC1_UNCOMPRESSED = "SEC1-uncompressed"
 _COMPRESSED = ("02", "03")
 
-#: An r value this short implies a nonce small enough to brute force.
-_LOW_ENTROPY_R_HEX = 8
-
 # A5: a bound that shapes output is named and reported, never applied silently.
-#: Transaction ids listed per defect. The full set stays in the signature evidence.
+#: Transaction ids displayed per repeated-r observation; the finding states omissions.
 _DEFECT_TXID_LIMIT = 6
-#: Hex characters of r shown in a defect title. The full value is in the description.
+#: Hex characters of r shown in an observation title; not a nonce-entropy measure.
 _R_TITLE_HEX = 32
 
 
 def _scan_defects(signatures: list[Signature]) -> list[tuple[str, str, list[str]]]:
-    """Nonce reuse and low-entropy nonces. Returns (name, detail, txids) per defect."""
+    """Find repeated r among distinct signature records, without proving reuse."""
     found: list[tuple[str, str, list[str]]] = []
     counts = Counter(item.r for item in signatures)
     for r_value, count in counts.most_common():
@@ -55,13 +54,10 @@ def _scan_defects(signatures: list[Signature]) -> list[tuple[str, str, list[str]
         found.append(
             (
                 "nonce.reuse",
-                f"r={r_value[:_R_TITLE_HEX]} repeats {count} times",
+                f"r={r_value[:_R_TITLE_HEX]} repeats in {count} distinct signature records (unverified)",
                 matching,
             )
         )
-    for item in signatures:
-        if len(item.r) <= _LOW_ENTROPY_R_HEX:
-            found.append(("nonce.low_entropy", f"r is {len(item.r) // 2} bytes", [item.txid]))
     return found
 
 
@@ -257,20 +253,28 @@ def _record_p2pk_blind_spot(builder: Builder, script: str) -> None:
 
 
 def _record_bitcoin_defects(builder: Builder, facts: ChainFacts) -> None:
-    """Signing defects: derivable today, with no quantum computer."""
+    """Report repeated signature r values without asserting key recoverability.
+
+    RFC 6979 section 2.4 derives r from x(kG), so r's length does not measure
+    nonce entropy. Identical (r, s) pairs, even under different txids, do not
+    supply independent equations and must not become reuse candidates.
+    """
     if not facts.signatures:
         builder.not_tested(
             "nonce.reuse", "this address published no signature in the page examined", lane="defect"
         )
         return
-    defects = _scan_defects(facts.signatures)
+    signatures = list({(item.r, item.s): item for item in facts.signatures}.values())
+    defects = _scan_defects(signatures)
     if not defects:
         builder.record(
             "nonce.reuse",
-            f"none in {len(facts.signatures)}",
+            f"no repeated r in {len(signatures)} distinct signature record(s)",
             lane="defect",
-            source="Counter over signature r values, with a maximum count of one",
+            source="Counter over distinct (r, s) records, with a maximum r count of one",
             observation=ObservationType.OBSERVED,
+            readiness=Readiness.UNKNOWN,
+            description="No repeated r was observed in this sample; nonce reuse was not verified.",
         )
         return
     for name, detail, txids in defects:
@@ -278,10 +282,10 @@ def _record_bitcoin_defects(builder: Builder, facts: ChainFacts) -> None:
             name,
             detail,
             lane="defect",
-            source="Counter over signature r values",
+            source="Counter over r values after deduplicating identical (r, s) pairs",
             observation=ObservationType.OBSERVED,
-            severity=Severity.CRITICAL,
-            readiness=Readiness.CLASSICALLY_WEAK,
+            severity=Severity.INFO,
+            readiness=Readiness.UNKNOWN,
             description=(
                 f"{detail}, in {', '.join(txids[:_DEFECT_TXID_LIMIT])}"
                 + (
@@ -289,9 +293,8 @@ def _record_bitcoin_defects(builder: Builder, facts: ChainFacts) -> None:
                     if len(txids) > _DEFECT_TXID_LIMIT
                     else ""
                 )
-                + ". The private key follows by algebra from data already public, with "
-                "no quantum computer. This states derivability and makes no claim that "
-                "funds remain. The r value is shown truncated here and in full in the "
-                "signature evidence."
+                + ". This is not proof of nonce reuse or private-key recoverability; "
+                "signer identity and signed message hashes were not verified. "
+                "The r value in the title is truncated."
             ),
         )

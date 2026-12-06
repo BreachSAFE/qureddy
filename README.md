@@ -88,7 +88,7 @@ Run `qureddy --help` for the short command map, or open the
 | IKE endpoint | `scan ike` | Responder discovery, transforms, modes, and explicit tool responses | Rich, JSON, JSONL, CBOM |
 | Artifact directory | `scan dir` | Cryptographic artifacts discovered by CBOMkit Theia | CycloneDX CBOM |
 | Container image | `scan image` | Cryptographic artifacts discovered from image layers by CBOMkit Theia | CycloneDX CBOM |
-| Wallet account | `scan wallet` | Public account state, key publication, signatures, nonce reuse, and indexer evidence | Rich, JSON, JSONL, CBOM |
+| Wallet account | `scan wallet` | Public account state, key publication, signatures, unverified repeated-r observations, and indexer evidence | Rich, JSON, JSONL, CBOM |
 
 The wallet lane supports Bitcoin, Litecoin, and Ethereum. STARTTLS supports
 SMTP, POP3, IMAP, FTP, XMPP, XMPP server, Telnet, IRC, MySQL, PostgreSQL,
@@ -160,7 +160,7 @@ the next review a baseline it can compare with.
 | STARTTLS downgrade surface | Check whether mail, directory, or database services complete their cleartext-to-TLS upgrade | `docker run --rm docker.io/breachsafe/qureddy:latest scan tls smtp.gmail.com:587 --starttls smtp` | Connects the application upgrade to the resulting TLS evidence, so a “TLS enabled” claim can be checked at the service boundary |
 | SSH fallback | Review the algorithms an SSH server offers before a policy or migration change | `docker run --rm docker.io/breachsafe/qureddy:latest scan ssh github.com` | Separates hybrid, classical, and weak options from the server’s direct algorithm offer, helping teams choose what to retire |
 | VPN negotiation | Inspect an IKE responder before trusting its negotiated protection | `docker run --rm docker.io/breachsafe/qureddy:latest scan ike netherlands.hide.me --nat-t` | Preserves the responder’s transforms and explicit tool responses so network teams can distinguish observed support from assumptions |
-| Public-key wallet exposure | Understand whether a public account has published key material or signing history | `docker run --rm docker.io/breachsafe/qureddy:latest scan wallet 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa` | Connects address type, key publication, signatures, nonce reuse, and balance to public indexer evidence for a defensible account review |
+| Public-key wallet exposure | Understand whether a public account has published key material or signing history | `docker run --rm docker.io/breachsafe/qureddy:latest scan wallet 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa` | Connects address type, key publication, signatures, unverified repeated-r observations, and balance to public indexer evidence |
 | Artifact inventory | Inventory cryptographic material already present in a directory before release | `docker run --rm -v "$PWD:/scan:ro" docker.io/breachsafe/qureddy:latest scan dir /scan` | Produces a CycloneDX CBOM from the artifact bytes so inventory can enter build, review, and governance workflows |
 | Container-image inventory | Inspect an image’s layers before deployment | `docker run --rm --group-add 0 -v /var/run/docker.sock:/var/run/docker.sock:ro docker.io/breachsafe/qureddy:latest scan image nginx:latest` | Carries image-layer findings into a CycloneDX CBOM, making crypto dependencies visible before the image reaches production |
 

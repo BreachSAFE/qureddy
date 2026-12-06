@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: Apache-2.0
-"""The ``qureddy scan wallet`` command body."""
+"""The ``qureddy scan wallet`` command body.
+
+Address + options -> validated subject/indexer target -> scanner -> renderer.
+CLI help describes the scanner's evidence limits; it must not promise key recovery.
+"""
 
 from __future__ import annotations
 
@@ -40,9 +44,10 @@ chain. What varies, and what this scan measures, is whether the public key has
 been published on chain, since publication is the input Shor's algorithm needs.
 
 \b
-A second finding class is separate in kind: a repeated ECDSA nonce yields the
-private key by algebra from public data today, with no quantum computer. That
-reports derivability and makes no claim that funds remain.
+A separate observation reports repeated ECDSA r values in distinct signature
+records. Signer identity and signed message hashes are not verified, so this is
+not proof of nonce reuse or private-key recoverability. A short r does not
+establish low nonce entropy.
 
 TRUST BOUNDARY:
 

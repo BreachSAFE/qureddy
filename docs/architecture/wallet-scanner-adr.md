@@ -202,7 +202,7 @@ Where each internal field lands:
 | `ChainFacts.spent_txo_count` | the `key.published` finding at `INFERRED` when no key was read |
 | `ChainFacts.transactions_examined`, `.tx_count` | the coverage finding required by C4 |
 | `ChainFacts.reachable = False` | every dependent finding at `NOT_TESTABLE`, per C3 |
-| `Signature.r` | the nonce-reuse finding at `Readiness.CLASSICALLY_WEAK` |
+| `Signature.r` | an unverified repeated-r observation at `Readiness.UNKNOWN` |
 
 ## 7. Call graph and parameter injection
 
@@ -345,18 +345,25 @@ slot. It reads no key.
 
 
 
-A repeated ECDSA nonce yields the private key by algebra from public data, with no quantum
-computer. That is `Readiness.CLASSICALLY_WEAK`, distinct from the `QUANTUM_VULNERABLE` exposure
-finding, and the two stay separate in the output.
+A repeated ECDSA nonce can permit private-key recovery when the required signer and
+message conditions hold. This scanner does not establish those conditions: its
+records hold transaction identifiers and signature values, not verified signer
+identity or signed-message hashes. It therefore reports repeated-r candidates as
+informational observations with `Readiness.UNKNOWN`, not confirmed classical weakness.
 
 | Detection | Source expression |
 |---|---|
-| Nonce reuse | `Counter(sig.r)` has a count above one |
-| Low-entropy nonce | `r` is four bytes or fewer |
+| Repeated-r candidate, unverified | `Counter(sig.r)` has a count above one after identical `(r, s)` pairs are deduplicated |
+| No repeated r in this sample | Every r count among distinct signature records is at most one; this does not establish nonce safety |
 
-The scanner reports derivability. It computes no private key, and it makes no statement about a
-balance, because Breitner and Heninger (FC 2019) found repeated-nonce addresses already swept by
-bots that scan for exactly this. A finding that implies funds remain is a defect under C7.
+Identical signatures do not supply independent equations, including when repeated
+under different transaction identifiers. Different signatures sharing r still need
+signer/message verification before any derivability conclusion. The scanner computes
+no private key and makes no claim about recoverability or remaining funds.
+
+A short r is not a low-entropy nonce measurement: ECDSA computes r from the
+x-coordinate of kG, not by exposing the nonce k. The prior `nonce.low_entropy`
+heuristic is removed. See [RFC 6979 section 2.4](https://www.rfc-editor.org/rfc/rfc6979.html#section-2.4).
 
 ## 12. Hard-coded addresses
 
@@ -484,7 +491,7 @@ carrying a curl shaped transcript as its `ProbeResult`.
 | chain | `inputs.from_this_address` | `25` | `vin[]` where `prevout.scriptpubkey_address` equals the subject |
 | chain | `signatures.examined` | `25` | DER `0x30` parses in `vin[].witness[0]` or a scriptsig push |
 | chain | `balance` | `0.00000000 BTC` | `(funded_txo_sum - spent_txo_sum) / 1e8` |
-| defect | `nonce.reuse` | `none in 25` | `Counter` over signature `r` values, maximum count one |
+| defect | `nonce.reuse` | `no repeated r in 25 distinct signature record(s)` | `Counter` over distinct signature records; not a proof of nonce safety |
 | chain | `scan.coverage` | `50 of 172 transactions` | one indexer page; `:last_seen_txid` paging is unused |
 | transport | `indexer.certificate` | `CN=mempool.space` | `openssl s_client` leaf, parsed with `openssl x509` |
 | offline | `chain.pki` | `none` | this chain defines no certificate format |
