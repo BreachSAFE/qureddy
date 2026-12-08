@@ -60,6 +60,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   informational, unverified observation (readiness unknown) instead of a
   critical private-key derivability claim, and identical `(r, s)` pairs are
   counted once.
+- Keep the address summary when a provider's transaction page is missing or not
+  a list. History-dependent findings (key publication, signatures, transaction
+  counts) become not tested and coverage is marked incomplete, instead of
+  reporting observed zeros.
 
 ## [0.9.32] - 2026-10-24
 
