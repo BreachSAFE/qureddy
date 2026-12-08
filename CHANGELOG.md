@@ -52,7 +52,14 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ## Unreleased
 
-No unreleased changes.
+### Fixed
+
+- Stop reporting a short ECDSA `r` value as a critical low-entropy nonce. The
+  length of `r` does not measure nonce entropy, so `nonce.low_entropy` is no
+  longer emitted. A repeated `r` across distinct signature records is now an
+  informational, unverified observation (readiness unknown) instead of a
+  critical private-key derivability claim, and identical `(r, s)` pairs are
+  counted once.
 
 ## [0.9.32] - 2026-10-24
 

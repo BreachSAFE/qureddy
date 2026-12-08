@@ -102,10 +102,10 @@ def _action(facts: PostureFacts) -> str:
 def _hardening(facts: PostureFacts) -> str:
     """Present-day hygiene, or an empty string where the axis does not apply.
 
-    A chain account has no protocol to harden. Its present-day question is
-    whether a signing defect makes the key derivable today, which the defect
-    findings answer, so "Protocol hardening is required" named a control that
-    does not exist and a reader who knows the chain can see that.
+    A chain account has no protocol to harden. Its signature observations
+    (repeated r values) are reported unverified by the wallet findings, so
+    "Protocol hardening is required" named a control that does not exist and
+    a reader who knows the chain can see that.
     """
     if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
         return ""
