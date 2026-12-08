@@ -21,8 +21,8 @@ the complete policy; this file intentionally avoids restating it.
 - Canonical repository: `github.com/BreachSAFE/qureddy`.
 - Python baseline: 3.14+; use `uv run --locked` for project commands.
 - Release index: TestPyPI only. Production PyPI is out of scope.
-- Existing repository license is Apache-2.0; preserve it unless a maintainer makes
-  an explicit licensing decision.
+- Repository license is PolyForm-Noncommercial-1.0.0; all source files must have the
+  SPDX header. Any licensing decision requires explicit maintainer authorization.
 - Keep SSH acquisition/`ssh-audit` migration parked in the 0.5.0 backlog.
 - Do not infer that a green command ran all checks. Record commands and exit codes.
 - Code comments and docstrings must preserve reviewer/agent context; follow the

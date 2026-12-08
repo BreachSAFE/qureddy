@@ -47,7 +47,7 @@ def _source() -> SourceRecord:
         release="1",
         retrieved=date(2026, 9, 2),
         sha256=_DIGEST,
-        license="Apache-2.0",
+        license="PolyForm-Noncommercial-1.0.0",
     )
 
 
