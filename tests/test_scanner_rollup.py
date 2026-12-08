@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Scan-level readiness and severity rollup precedence.
 
 Split out of tests/test_scanner.py (issue #298) to keep each test module

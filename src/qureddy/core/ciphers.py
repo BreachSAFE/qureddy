@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Bulk-cipher strength and CycloneDX primitive, resolved from the suite name (#315).
 
 A cipher suite name is a packed record. This module decodes exactly one of its

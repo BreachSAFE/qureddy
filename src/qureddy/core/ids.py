@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Short record-ID minting shared by every scanner + the policy engine (#248).
 
 One scheme for asset/evidence/finding/scan identifiers so the prefix format and

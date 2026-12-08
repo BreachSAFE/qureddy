@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Conservative CWE classifications for actionable QuReddy findings.
 
 The scanner observes protocol configuration; it does not prove exploitation.

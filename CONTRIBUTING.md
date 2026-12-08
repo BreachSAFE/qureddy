@@ -179,7 +179,7 @@ Examples:
 By contributing, you confirm that you have authority to contribute the material and agree that your contribution is licensed under the Apache License 2.0. Every first-party source file must have an SPDX header:
 
 ```python
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 ```
 
 `reuse lint` enforces this in CI.

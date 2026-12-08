@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Capability-probe I/O and result-boundary error paths (issue #109).
 
 Covers openssl_probe/_capability_io.py:37, 46-52, 78-79, 89-90 -- the

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Bitcoin ledger facts, the signing-defect scan, and the coverage bound.
 
 `record_bitcoin_chain` was one 143-line function against a 50-line cap. It is

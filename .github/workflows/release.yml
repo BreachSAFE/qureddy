@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Publish the built wheel + sdist to TestPyPI only via OIDC Trusted Publishing — NO API
 # tokens in the repo. Public PyPI publication is deliberately deferred until explicitly
 # authorized and must not be treated as a release or verification target in the meantime.

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """The ``qureddy scan dir|image`` artifact commands.
 
 Theia owns the artifact CBOM schema and serialization.  These commands expose

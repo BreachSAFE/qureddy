@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 name: Set up verified OpenSSL
 description: Build or restore a checksum-verified OpenSSL 3.5 LTS release used by QuReddy tests
 

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Hermetic tests for the IKE lab precondition decision (#740).
 
 The suite these guard lives for is excluded from every CI lane

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Protocol-agnostic scanner core shared by every scanner (TLS, SSH, and future).
 
 One source of truth for the logic each scanner used to fork or drop: readiness/

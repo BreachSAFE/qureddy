@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Atheris fuzz harness for ``parse_target`` (issue #86, #37).
 
 Feeds arbitrary text to :func:`qureddy.core.targets.parse_target` and asserts
