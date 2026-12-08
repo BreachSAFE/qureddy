@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Wallet scanner: account exposure on secp256k1 chains.
 
 Both supported chains sign with secp256k1, which meets no NIST post-quantum

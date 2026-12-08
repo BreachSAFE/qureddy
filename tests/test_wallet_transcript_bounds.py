@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """A5 for the wallet transcript: a bound that shapes output states itself.
 
 The chain lane keeps a bounded copy of each response body so a transcript stays

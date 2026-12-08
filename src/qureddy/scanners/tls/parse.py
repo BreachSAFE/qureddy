@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Parse OpenSSL `s_client -brief` output into structured negotiation data.
 
 Normalized for the supported OpenSSL 3.5.x LTS series (with 3.5.7 as the

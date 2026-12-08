@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Live wallet scans through the installed CLI, asserting on real output.
 
 Every test here runs the real `qureddy` executable as a subprocess against a

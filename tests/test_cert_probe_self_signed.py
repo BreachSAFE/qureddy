@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Real-crypto self-signed verification path in cert_probe (issue #109, #224).
 
 Covers cert_probe.py:194-215 -- the `_is_self_signed` cryptographic check that

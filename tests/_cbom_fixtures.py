@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Shared scan-result builders for the CBOM output tests.
 
 Extracted from tests/test_cbom.py (issue #298) so the CycloneDX-contract and

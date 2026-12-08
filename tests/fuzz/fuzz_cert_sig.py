@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Paul Volosen <paulvolosen@gmail.com>
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Atheris fuzz harness for the certificate-signature classifier (issue #86).
 
 Feeds arbitrary text (the class of untrusted ``openssl x509 -text`` stdout the

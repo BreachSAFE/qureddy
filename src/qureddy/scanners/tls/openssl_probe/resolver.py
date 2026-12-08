@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Cross-platform discovery of a usable OpenSSL 3.5.x binary.
 
 Discovery only supplies candidates.  Every candidate, including an explicit

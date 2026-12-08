@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Keccak-256 in the Ethereum flavour, and the EIP-55 checksum built on it.
 
 Why the padding differs from SHA-3

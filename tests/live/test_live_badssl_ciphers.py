@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Live cipher-rating coverage against badssl.com's deliberately weak endpoints.
 
 `core.ciphers` rates RC4, single DES, 3DES, EXPORT, NULL, SEED, IDEA, CAMELLIA and

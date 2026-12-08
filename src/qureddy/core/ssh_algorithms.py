@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Classify SSH algorithm offers into PQ, classical, and weak posture.
 
 This module is the pure classification layer between the SSH probe and the

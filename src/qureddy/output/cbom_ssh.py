@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """SSH-specific CycloneDX crypto-asset emission for the CBOM (#143).
 
 Split out of ``cbom_components`` to keep that module under the file-size ceiling.

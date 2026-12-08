@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Enforce coding-rules.md Rule 7.1: one OpenSSL subprocess boundary.
 
 Every ``openssl`` invocation in the TLS scanner tree must go through

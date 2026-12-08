@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Shared structural PQC classification (#330) — one source for TLS + SSH + future callers.
 
 Structural rather than an allowlist, so a new ML-KEM/Kyber group spelling classifies without

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Adapt shared symmetric-cipher classification to CycloneDX (#315).
 
 The domain vocabulary lives in ``qureddy.core.ciphers``. This module preserves the

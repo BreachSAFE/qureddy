@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Pure precondition decision for the opt-in IKE acceptance suite.
 
 Separated from the suite itself so it can be unit tested in the hermetic lane.

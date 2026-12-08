@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """The single OpenSSL subprocess boundary — executor.run_openssl (#296).
 
 These drive the real ``subprocess`` boundary (no ``openssl`` binary and no

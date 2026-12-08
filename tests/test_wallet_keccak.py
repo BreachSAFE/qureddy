@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Pin Keccak-256 (Ethereum padding) and the EIP-55 checksum to published values.
 
 Two layers of evidence, because a hash that is wrong in a self-consistent way
