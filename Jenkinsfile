@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 BreachSAFE
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // QuReddy engine CI. GitHub Actions owns the merge gate (.github/workflows/ci.yml);
 // this pipeline covers what Actions cannot: live scans that need an OpenSSL 1.0.2u

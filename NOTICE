@@ -1,7 +1,7 @@
 BreachSAFE QuReddy
 Copyright 2026 BreachSAFE (https://www.breachsafe.io)
 
-This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+This product is licensed under the PolyForm-Noncommercial-1.0.0 (see LICENSE).
 
 This product bundles vendored CycloneDX JSON schemas under
 tests/conformance/schemas/, which are Copyright the CycloneDX contributors
