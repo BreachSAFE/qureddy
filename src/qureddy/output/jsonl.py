@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Osmedeus/nuclei-compatible JSONL output adapter.
 
 ScanResult.findings ──▶ Nuclei-shaped finding record ──▶ stdout JSONL

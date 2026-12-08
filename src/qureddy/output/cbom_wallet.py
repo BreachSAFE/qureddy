@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Wallet crypto-asset components for the CycloneDX emitter.
 
 Mirrors `cbom_ssh.py`: a per-protocol module that selects its own evidence and

@@ -42,9 +42,9 @@ on the form.
 | `interact` | Met | GitHub Issues + Discussions enabled on `breachsafe/qureddy`; `CONTRIBUTING.md` §4 "Open an issue first". |
 | `contribution` | Met | `CONTRIBUTING.md` documents the full workflow. |
 | `contribution_requirements` | Met | `CONTRIBUTING.md` §5 "Coding style" points to `docs/contributors/coding-rules.md` as the "Source of truth"; Conventional Commits, ruff/mypy requirements. |
-| `floss_license` | Met | Root `LICENSE` is the Apache License 2.0; `pyproject.toml` `license = "Apache-2.0"`. |
-| `floss_license_osi` | Met | Apache-2.0 is OSI-approved; `pyproject.toml` carries the `License :: OSI Approved :: Apache Software License` classifier. |
-| `license_location` | Met | Root `LICENSE` file, `LICENSES/Apache-2.0.txt`, `REUSE.toml`. |
+| `floss_license` | Unmet | License changed to PolyForm-Noncommercial-1.0.0 (source-available, not FLOSS). Root `LICENSE` file, `pyproject.toml` `license = "PolyForm-Noncommercial-1.0.0"`. |
+| `floss_license_osi` | Unmet | PolyForm-Noncommercial-1.0.0 is not OSI-approved. This disqualifies the passing-level badge. |
+| `license_location` | Met | Root `LICENSE` file, `LICENSES/PolyForm-Noncommercial-1.0.0.txt`, `REUSE.toml`. |
 | `documentation_basics` | Met | `docs/` Diataxis tree (tutorials, how-to, reference, explanation) plus `README.md`. |
 | `documentation_interface` | Met | `docs/reference/cli.md`, `docs/reference/exit-codes.md`, `docs/reference/json-schema.md`, `docs/reference/cbom.md`. |
 | `sites_https` | Met | GitHub project and docs are served over HTTPS. |

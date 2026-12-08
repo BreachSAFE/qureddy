@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Canonical branding constants for QuReddy.
 
 Single source of truth for the project name, URL, source URL, license,
@@ -39,7 +39,7 @@ PUBLIC_DOMAIN = "breachsafe.io"
 SOURCE_URL = "https://github.com/breachsafe/qureddy"
 # Link users to the canonical source repository from CLI banners and help.
 PROJECT_URL = SOURCE_URL
-LICENSE_NAME = "Apache-2.0"
+LICENSE_NAME = "PolyForm-Noncommercial-1.0.0"
 PROJECT_VERSION = _qureddy_version
 
 # One-line description, used in CLI help (root + callback). Single source so

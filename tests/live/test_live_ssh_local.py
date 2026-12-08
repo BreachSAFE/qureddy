@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Live SSH coverage against the local sshd on 127.0.0.1:22.
 
 `qureddy scan ssh` had no live test. Its classifier path is also distinct from

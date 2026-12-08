@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Atheris fuzz harness for the SSH KEXINIT wire parser (issue #86).
 
 The SSH probe reads an untrusted server's cleartext ``SSH_MSG_KEXINIT`` off a

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Regression: SSH PQ-hybrid KEX classification covers non-x25519 hybrids (#247).
 
 The classifier previously matched only x25519-based hybrids, so an endpoint

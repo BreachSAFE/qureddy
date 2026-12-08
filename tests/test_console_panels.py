@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Errors table (#276) and `-vvv` Commands panel rendering (issue #109).
 
 Covers output/console/_errors.py and output/console/_commands.py -- the failing-

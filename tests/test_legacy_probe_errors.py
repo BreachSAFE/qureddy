@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Degraded-subprocess paths in the legacy TLS cipher sweep (issue #109, #246).
 
 Covers legacy_probe.py:175-180, 212, 214, 251, 297-298 -- the timeout /

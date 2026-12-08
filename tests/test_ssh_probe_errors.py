@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Hostile/degraded SSH read paths (issue #109).
 
 Covers ssh/probe.py:81-82, 96-97, 101-102, 116-117, 123-124 -- the

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Drift gate: the CBOM must keep providing what downstream consumers read.
 
 QuReddy's CBOM is consumed by breachsafe-ux (the wizard's `qureddy.yaml` descriptor)

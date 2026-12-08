@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Offline decode of a Bitcoin address into its script class.
 
 This lane reaches no network, so it answers for an air-gapped run and discloses

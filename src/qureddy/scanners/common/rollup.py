@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Scan-level readiness + severity rollup — ONE source of truth (#248).
 
 Folds a scanner's per-finding records into a single scan verdict. Both the TLS and

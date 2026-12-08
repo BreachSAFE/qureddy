@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """A contract account holds no externally owned key, so it carries no exposure.
 
 Issue #991. `eth_getCode` returning runtime bytecode means the address has no

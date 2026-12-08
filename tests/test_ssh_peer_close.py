@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Regression: an SSH peer-close (clean EOF) is a connectivity failure (#244).
 
 A closed connection surfaced as ``SSHProbeError`` with no ``OSError`` cause, so

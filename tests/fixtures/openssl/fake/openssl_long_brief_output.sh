@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Fake OpenSSL with distinct legacy and current transcript formats. The
 # production parser requires the stable labels emitted by ``-brief``.
 case "$1" in

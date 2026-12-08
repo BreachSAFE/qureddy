@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Gate G1 of docs/architecture/wallet-scanner-adr.md section 17.
 
 G1 requires that every BIP-173 and BIP-350 valid vector decodes and that every

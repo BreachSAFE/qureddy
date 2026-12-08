@@ -1,6 +1,6 @@
 <!-- markdownlint-disable MD022 MD025 MD026 -->
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # QuReddy repository guidance for Claude Code and other coding agents.
 <!-- markdownlint-enable MD022 MD025 MD026 -->
@@ -69,9 +69,8 @@ code. `python -m qureddy` reaches the same `main()` via `__main__.py`.
 
 ## Deliberate QuReddy divergences
 
-- **License:** QuReddy is an Apache-2.0 repository. Do not apply the platform
-  PolyForm default to existing QuReddy source or new QuReddy-owned files without a
-  reviewed licensing decision; preserve third-party notices and run `reuse lint`.
+- **License:** QuReddy is a PolyForm-Noncommercial-1.0.0 repository. Preserve
+  third-party notices and run `reuse lint` on every change.
 - **Canonical source:** only `github.com/breachsafe/qureddy` is authoritative. Do not
   use similarly named personal or legacy repositories for source, release, or issue
   decisions.

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Regression tests for the wallet CBOM and the shared emitters it reuses.
 
 CycloneDX 1.7 names two different things and this scanner produces both: an

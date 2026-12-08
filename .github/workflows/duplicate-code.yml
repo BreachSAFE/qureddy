@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # Duplicate-code gate (#314) — fails a PR when duplication in src/ grows, so the code
 # de-duplication milestone (#315) does not silently regress. Two complementary detectors:

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """The single OpenSSL subprocess boundary for the whole TLS scanner tree.
 
 Every ``openssl`` invocation in ``src/qureddy/scanners/tls/`` funnels through

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Gate G2: recompute the grounding of every address compiled into the scanner.
 
 Claims-contract rule C6 in `docs/architecture/wallet-scanner-adr.md` requires a

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 # Scan every grounded wallet profile on screen, rich format, maximum tracing.
 #
 # Output goes to the terminal only. Nothing is piped to a file and no

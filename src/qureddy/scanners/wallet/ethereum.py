@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Ethereum account state over JSON-RPC.
 
 Ethereum signs with secp256k1, the same curve Bitcoin uses, so the CBOM asset is

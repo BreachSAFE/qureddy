@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Probe-result classification, timeout handling, and evidence integrity.
 
 Split out of tests/test_openssl_probe.py (issue #298) along the

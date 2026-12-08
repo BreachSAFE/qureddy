@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Unit tests for the legacy TLS cipher CBOM emitter and classifier (#303).
 
 The ``classically_weak`` branch is unreachable on the pinned OpenSSL 3.5.7 lane,

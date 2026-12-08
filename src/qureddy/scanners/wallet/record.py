@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """The evidence and finding accumulator every wallet recorder writes through.
 
 One place builds an `Evidence` and its `Finding` together, so a recorder names
