@@ -266,28 +266,33 @@ def _findings_table(result: ScanResult, *, findings: tuple[Finding, ...] | None 
         pad_edge=False,
         padding=(0, 0),
     )
+    table.add_column("Protocol", no_wrap=True, width=8)
     table.add_column("Severity", no_wrap=True, width=8)
     # Keep the occurrence identity with its acquisition runtime, but retain the
     # stable rule ID on the next line so the fixed-width console stays readable.
     # Both values remain visible and joinable across TLS, SSH, IKE, and future scans.
-    table.add_column("Finding ID / Runtime / Rule", no_wrap=False, overflow="fold", width=34)
-    table.add_column("Protocol", no_wrap=True, width=8)
-    table.add_column("Crypto", no_wrap=False, overflow="fold", width=10)
+    table.add_column("Finding ID / Runtime / Rule", no_wrap=False, overflow="fold", width=32)
+    table.add_column("Crypto", no_wrap=False, overflow="fold", width=16)
     table.add_column("CWE", no_wrap=False, overflow="fold", width=12)
 
     if not rows:
-        table.add_row("—", "No findings", "—", "—", "—")
+        table.add_row("—", "—", "No findings", "—", "—")
         return table
 
+    groups: dict[str, list[Finding]] = {}
     for finding in sorted(rows, key=lambda item: _SEVERITY_ORDER[item.severity]):
-        details = _finding_crypto_detail(finding, result.evidence)
-        table.add_row(
-            style_severity(finding.severity),
-            f"{_finding_display_id(finding)}\n{finding.rule_id}\n{finding.title}",
-            Text(finding.protocol_version or finding.protocol.upper()),
-            details,
-            _cwe_text(finding),
-        )
+        protocol = finding.protocol_version or finding.protocol.upper()
+        groups.setdefault(protocol, []).append(finding)
+
+    for protocol, group in groups.items():
+        for index, finding in enumerate(group):
+            table.add_row(
+                Text(protocol if index == 0 else ""),
+                style_severity(finding.severity),
+                f"{_finding_display_id(finding)}\n{finding.rule_id}\n{finding.title}",
+                _finding_crypto_detail(finding, result.evidence),
+                _cwe_text(finding),
+            )
     return table
 
 
@@ -339,7 +344,23 @@ def _finding_display_id(finding: Finding) -> str:
 
 def _finding_crypto_detail(finding: Finding, evidence: tuple[Evidence, ...] = ()) -> Text:
     """Render direct and linked-evidence crypto names without duplication."""
-    names = tuple(
+    names = _finding_crypto_values(finding, evidence)
+    if not names:
+        return Text("—", style="dim")
+    if (
+        finding.negotiated_group
+        and finding.algorithm
+        and finding.algorithm != finding.negotiated_group
+    ):
+        return Text(f"{finding.negotiated_group} / {finding.algorithm}")
+    return Text(", ".join(names))
+
+
+def _finding_crypto_values(
+    finding: Finding, evidence: tuple[Evidence, ...] = ()
+) -> tuple[str, ...]:
+    """Return the stable crypto names used for grouping and display."""
+    return tuple(
         dict.fromkeys(
             value
             for value in (
@@ -350,12 +371,3 @@ def _finding_crypto_detail(finding: Finding, evidence: tuple[Evidence, ...] = ()
             if value
         )
     )
-    if not names:
-        return Text("—", style="dim")
-    if (
-        finding.negotiated_group
-        and finding.algorithm
-        and finding.algorithm != finding.negotiated_group
-    ):
-        return Text(f"{finding.negotiated_group} / {finding.algorithm}")
-    return Text(", ".join(names))

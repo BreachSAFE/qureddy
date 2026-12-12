@@ -497,6 +497,42 @@ class TestFindingsTableProtocolColumn:
         assert "Use of a" in out
         assert "Broken or" in out
 
+    def test_findings_group_by_protocol_and_crypto_without_dropping_rules(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        findings = tuple(
+            finding.model_copy(
+                update={
+                    "protocol_version": "TLSv1",
+                    "algorithm": crypto,
+                    "negotiated_group": crypto,
+                    "title": title,
+                    "rule_id": rule_id,
+                }
+            )
+            for finding, title, rule_id, crypto in (
+                (result.findings[0], "Weak RC4-SHA", "tls.transport.weak", "RC4-SHA"),
+                (
+                    result.findings[1],
+                    "Legacy AES256-SHA offered",
+                    "tls.legacy.protocol_offered",
+                    "AES256-SHA",
+                ),
+            )
+        )
+
+        out = _render_to_string(result.model_copy(update={"findings": findings}))
+        findings_text = out.split("Findings", 1)[1].split("Run details", 1)[0]
+
+        assert findings_text.count("TLSv1") == 1
+        assert "RC4-SHA" in findings_text
+        assert "AES256-SHA" in findings_text
+        assert "tls.transport.weak" in findings_text
+        assert "tls.legacy.protocol_offered" in findings_text
+
     def test_empty_findings_section_is_explicit(
         self,
         monkeypatch: pytest.MonkeyPatch,
