@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """MCP server entry point and tool definitions."""
 
-import asyncio
-import json
+from __future__ import annotations
+
 import logging
 import sys
 from dataclasses import asdict
@@ -12,14 +12,12 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 from pydantic import ValidationError
 
-from qureddy._branding import LICENSE_NAME, PROJECT_URL, VERSION
-from qureddy.cli._errors import TargetParseError, UsageError
-from qureddy.cli._options import parse_timeout
-from qureddy.core.contracts import Severity
+from qureddy._branding import LICENSE_NAME, VERSION
+from qureddy.cli._errors import TargetParseError
 from qureddy.core.errors import ProbeError, QuredError
-from qureddy.core.targets import TLSTarget, SSHTarget
-from qureddy.scanners.tls import TLSScanner
+from qureddy.core.targets import SSHTarget, TLSTarget
 from qureddy.scanners.ssh import SSHScanner
+from qureddy.scanners.tls import TLSScanner
 
 # Configure stderr-only logging (stdout is for MCP protocol bytes)
 logging.basicConfig(
@@ -56,8 +54,7 @@ def _register_tls_tool(server: MCPServer) -> None:
         port: int = 443,
         timeout_seconds: int = 30,
     ) -> dict[str, Any]:
-        """
-        Scan a TLS endpoint for cryptographic readiness.
+        """Scan a TLS endpoint for cryptographic readiness.
 
         Args:
             hostname: DNS name or IP address of the target
@@ -92,7 +89,7 @@ def _register_tls_tool(server: MCPServer) -> None:
             _logger.error(f"scan_tls: validation error: {e}")
             return {"error": f"Validation error: {e}"}
         except Exception as e:
-            _logger.exception(f"scan_tls: unexpected error")
+            _logger.exception("scan_tls: unexpected error")
             return {"error": f"Internal error: {type(e).__name__}: {e}"}
 
 
@@ -105,8 +102,7 @@ def _register_ssh_tool(server: MCPServer) -> None:
         port: int = 22,
         timeout_seconds: int = 30,
     ) -> dict[str, Any]:
-        """
-        Scan an SSH endpoint for cryptographic readiness.
+        """Scan an SSH endpoint for cryptographic readiness.
 
         Args:
             hostname: DNS name or IP address of the target
@@ -139,13 +135,13 @@ def _register_ssh_tool(server: MCPServer) -> None:
             _logger.error(f"scan_ssh: validation error: {e}")
             return {"error": f"Validation error: {e}"}
         except Exception as e:
-            _logger.exception(f"scan_ssh: unexpected error")
+            _logger.exception("scan_ssh: unexpected error")
             return {"error": f"Internal error: {type(e).__name__}: {e}"}
 
 
 def main() -> None:
     """Entry point: start the MCP server on stdio."""
-    import uvicorn
+    import uvicorn  # noqa: PLC0415
 
     # Build server
     server = build()
@@ -161,16 +157,14 @@ def main() -> None:
 def _trace_middleware(app: Any) -> Any:
     """ASGI middleware recording request method, path, headers, and status."""
 
-    async def traced_app(scope: dict, receive: Any, send: Any) -> None:
+    async def traced_app(scope: dict[str, Any], receive: Any, send: Any) -> None:
         if scope["type"] != "http":
             return await app(scope, receive, send)
 
         # Extract request info before forwarding
         method = scope.get("method", "?")
         path = scope.get("path", "?")
-        headers = dict(scope.get("headers", []))
-
-        async def trace_send(message: dict) -> None:
+        async def trace_send(message: dict[str, Any]) -> None:
             if message["type"] == "http.response.start":
                 status = message.get("status", "?")
                 _logger.info(f"MCP {method} {path} → {status}")
