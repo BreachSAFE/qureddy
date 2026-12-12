@@ -35,7 +35,7 @@ downstream services only with RFC 8693 delegated tokens issued by Mint STS.
 | Decision | Choice | Reason |
 | --- | --- | --- |
 | Language and SDK | Rust, `rmcp` 3.13 | Tier 1 SDK; ships the Tasks extension (SEP-2663) that long scans need; same `axum` / `tokio` / `aws-lc-rs` stack as Mint STS |
-| Reference design | Apollo MCP Server | Production `rmcp` server with Host and Origin validation, Tasks, OpenTelemetry, JWT auth, and a conformance suite on both spec revisions |
+| Implementation standard | Apollo MCP Server (`ba435da`, v2.4.0) | Production `rmcp` server with Host and Origin validation, Tasks, OpenTelemetry, JWT auth, and a conformance suite on both spec revisions. Requirement-by-requirement audit: [authorization ADR §7.3](mcp-authorization-adr.md#73-apollo-as-the-baseline-our-requirements-against-apollo) (13 adopt, 5 adapt, 7 build, 2 reject, 1 Mint STS). Apollo's token passthrough default is rejected |
 | Scan engine boundary | Run the `qureddy` CLI as a child process | Stable `qureddy.scan.v1` contract and exit codes; scanners stay in Python; one process per scan |
 | Local auth | stdio, credentials from the environment | MCP authorization spec rule for stdio |
 | Remote auth | OAuth resource server, RFC 8693 delegation, ID-JAG | NIST agent identity tenets 01 to 04; the MCP spec forbids token passthrough |

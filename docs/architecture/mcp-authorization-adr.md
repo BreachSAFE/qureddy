@@ -36,6 +36,7 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 | Token exchange | Mint STS, RFC 8693 delegation with an `act` chain |
 | Client registration | Client ID Metadata Documents (CIMD); DCR only for older clients |
 | Signing | User token `EdDSA` (gateway limit); scoped token `ML-DSA-65` |
+| MCP server implementation standard | Apollo MCP Server (Rust, rmcp) patterns; QuReddy adds scan runner, SSRF guard, output sanitizing, OBO (§7.3) |
 | Token passthrough | Never: the user token stops at the gateway, the scan subprocess gets no token |
 
 ## 2. Roles
@@ -461,6 +462,45 @@ Paths are from the repository root.
 | Per-identity cache | Cache entries keyed to the caller's identity so one caller's decision is never served to another | `pkg/lockdown/lockdown.go:84-90` | Copy for any JWKS/introspection or scan cache keyed by `sub` |
 | Local token validation | None: the token is forwarded to the GitHub API | `pkg/http/middleware/token.go:36-41` | Do not copy: `qureddy-mcp` validates locally (SR-03) |
 | CORS | `Access-Control-Allow-Origin: *`, exposes `Mcp-Session-Id` | `pkg/http/middleware/cors.go:33-45` | Do not copy: explicit Origin list (SR-06); stateless |
+
+### 7.3 Apollo as the baseline: our requirements against Apollo
+
+Decision: `qureddy-mcp` follows Apollo MCP Server (Rust, rmcp, same MCP revisions) as its implementation
+standard. Apollo covers the resource-server and transport layer; QuReddy adds the scan runner, the
+SSRF guard, output sanitizing, and on-behalf-of. Audited at `ba435da` (v2.4.0).
+
+Totals: 13 Adopt | 7 Build | 5 Adapt | 2 Reject | 1 Mint (of 28).
+
+| Req | What we defined | Apollo | Evidence (`crates/apollo-mcp-server/src/`) | Verdict |
+| --- | --- | --- | --- | --- |
+| FR-01 | stdio and Streamable HTTP from one binary | Yes: `Transport::Stdio` and Streamable HTTP | `server.rs:99`, `runtime.rs:295` | Adopt |
+| FR-02 | MCP 2026-07-28 stateless + 2025-11-25 | Yes: `stateful_mode: false`; negotiates both versions | `auth.rs:525-529`, `caching.rs:59-89` | Adopt |
+| FR-03 | Run the `qureddy` subcommand, JSON output | No: tools are GraphQL operations | `graphql.rs` | Build (subprocess runner) |
+| FR-04 | Exit codes 0/2/3/4/70 to distinct tool errors | Partial: returns `CallToolResult::error` (`isError`) for failures | `graphql.rs:70-110` | Adapt: same error shape, our code map |
+| FR-05 | Long scans as Tasks with cancel | Yes: SEP-2663 Tasks, detach after 1 s, TTL, `max_tasks`; cancellation tokens | `tasks.rs:11-26`, `server/states.rs:367` | Adopt; add kill-child on cancel |
+| FR-06 | Cap timeout and concurrency | Partial: `max_tasks` cap only; no per-call timeout | `tasks.rs:18-19` | Adapt: add timeout clamp |
+| FR-07 | Toolset and tool allowlists | Partial: built-in tools toggled (`execute`, `introspect`, `search`, `validate`); operation sources choose tools | `runtime/introspection.rs:9-18` | Adapt |
+| FR-08 | Runs as resources | Partial: resources for MCP Apps only | `apps/resource.rs` | Build (run resolver, #1112) |
+| FR-09 | Text summary beside structured output | Yes: text content + `structured_content`; output schema optional | `graphql.rs:125-127`, `runtime.rs:562` | Adopt; turn output schema on |
+| FR-10 | Stable schemas, snapshot tests | Yes: insta snapshots | `server/snapshots/` | Adopt |
+| FR-11 | Health and readiness | Yes: `/health`, readiness sampling | `health.rs:52-129` | Adopt |
+| FR-12 | Posture viewer as MCP App | Yes: MCP Apps support | `apps/`, `runtime.rs:230` | Adopt |
+| SR-01 | stdio: credentials from env only | Yes: no OAuth on stdio | `server.rs:98-99` | Adopt |
+| SR-02 | PRM + 401 + 403 step-up | Yes | `auth.rs:480-499`, `auth/www_authenticate.rs:55` | Adopt |
+| SR-03 | `aud`, `iss`, `exp`, `nbf` | Yes: `aud` required, `iss` bound to key issuer, alg resolution | `auth/valid_token.rs:133-205` | Adopt; never set `allow_any_audience` |
+| SR-04 | Downstream only with RFC 8693 delegated tokens | No: passes the inbound token upstream by default | `headers.rs:31` | Reject Apollo default; we spawn a CLI with no token, and Mint STS mints upstream |
+| SR-05 | ID-JAG at Mint STS | No (out of scope for an RS) | - | Mint STS (#411) |
+| SR-06 | Host and Origin | Yes: Host on by default; Origin list empty = off | `host_validation.rs:16-38` | Adopt; set Origin list |
+| SR-07 | Block internal scan targets | No (not a scanner) | - | Build (#1115) |
+| SR-08 | Targets get no user token | No: forwards token upstream unless disabled | `headers.rs:31` | Build; passthrough code removed |
+| SR-09 | Audit `sub`, `act`, tool, target, verdict; no tokens in logs | Partial: OpenTelemetry spans and redacted secrets; no `act` audit | `telemetry_attributes.rs`, `main.rs:84` | Adapt: add `sub`/`act` attributes |
+| SR-10 | DPoP-bound tokens | No | grep: none | Build or terminate at gateway (#1172) |
+| SR-11 | No API keys in release builds | Partial: `skip_token_validation.headers` hands auth to a later layer | `auth.rs:255-300` | Reject header skip |
+| SR-12 | Rate limit before JWT work | Yes | `auth/rate_limit.rs` | Adopt |
+| SR-13 | RFC 7662 introspection | Yes: hashed-token cache, 60 s TTL | `auth/introspection.rs:1-45` | Adopt |
+| SR-14 | Body cap | Not found in Apollo `src/` (rmcp/axum defaults only) | grep: none | Build (GitHub AP-13) |
+| SR-15 | Read-only ceiling | Analog: `MutationMode` None / Explicit / All | `operations/mutation_mode.rs:10-18` | Adapt for #1113 |
+| SR-16 | Sanitize target-written strings; untrusted label | No (sanitizes OTel baggage only) | `server/states/telemetry.rs:115` | Build (GitHub AP-17, AP-18) |
 
 ### What we copy into `qureddy-mcp`
 
