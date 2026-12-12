@@ -90,6 +90,20 @@ def test_release_environment_ignores_host_openssl_overrides(
     assert "QUREDDY_LEGACY_OPENSSL" not in environment
 
 
+def test_release_environment_ignores_host_temp_overrides(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TMPDIR", "/Volumes/ramdisk/tmp")
+    monkeypatch.setenv("TMP", "/Volumes/ramdisk/tmp")
+    monkeypatch.setenv("TEMP", "/Volumes/ramdisk/tmp")
+
+    environment = release_support.hermetic_environment()
+
+    assert "TMPDIR" not in environment
+    assert "TMP" not in environment
+    assert "TEMP" not in environment
+
+
 @pytest.mark.parametrize("gate_name", CRITICAL_GATES)
 def test_each_critical_command_fails_closed(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, gate_name: str
