@@ -242,6 +242,7 @@ arm64 (MSVC).
 
 ## 12. References
 
+- [Authorization ADR](mcp-authorization-adr.md): every leg with diagrams (§3), requirements SR/AS (§4), audit of the current Python `qureddy.mcp` (§6), Apollo MCP Server audit and the patterns we copy (§7), gaps CX-01 to CX-12 (§8)
 - [MCP authorization security considerations (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations)
 - [MCP security best practices: token passthrough](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)
 - [modelcontextprotocol/rust-sdk](https://github.com/modelcontextprotocol/rust-sdk)
