@@ -77,7 +77,9 @@ def _register_tls_tool(server: MCPServer) -> None:
             result = scanner.scan(target=target, timeout_seconds=timeout_seconds)
 
             # Convert to JSON-serializable dict
-            return asdict(result) if hasattr(result, "__dataclass_fields__") else result.model_dump()
+            return (
+                asdict(result) if hasattr(result, "__dataclass_fields__") else result.model_dump()
+            )
 
         except TargetParseError as e:
             _logger.error(f"scan_tls: target parse error: {e}")
@@ -123,7 +125,9 @@ def _register_ssh_tool(server: MCPServer) -> None:
             result = scanner.scan(target=target, timeout_seconds=timeout_seconds)
 
             # Convert to JSON-serializable dict
-            return asdict(result) if hasattr(result, "__dataclass_fields__") else result.model_dump()
+            return (
+                asdict(result) if hasattr(result, "__dataclass_fields__") else result.model_dump()
+            )
 
         except TargetParseError as e:
             _logger.error(f"scan_ssh: target parse error: {e}")
@@ -167,6 +171,7 @@ def _trace_middleware(app: ASGIApp) -> ASGIApp:
         # Extract request info before forwarding
         method = scope.get("method", "?")
         path = scope.get("path", "?")
+
         async def trace_send(message: dict[str, Any]) -> None:
             if message["type"] == "http.response.start":
                 status = message.get("status", "?")
