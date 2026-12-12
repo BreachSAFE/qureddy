@@ -150,6 +150,12 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/qureddy"]
 
+# Keep the verified macOS legacy runtimes with the Qureddy wheel. The source
+# tree remains the canonical location; Hatch places the files under the
+# package's private vendor directory at build time.
+[tool.hatch.build.targets.wheel.force-include]
+"openssl-legacy" = "qureddy/_vendor/openssl-legacy"
+
 [tool.hatch.build.targets.sdist]
 # Issue #159: an exclude-blocklist can only omit what it names, so every
 # internal directories added later shipped into the public sdist by

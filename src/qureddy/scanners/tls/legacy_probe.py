@@ -301,6 +301,52 @@ def _enumerate_ciphers(
     )
     had_candidates = bool(remaining)
     accepted: list[str] = []
+    if not remaining:
+        return accepted, incomplete, had_candidates
+    accepted, sweep_incomplete, retry_individually = _sweep_cipher_candidates(
+        openssl_path,
+        host,
+        port,
+        sni,
+        protocol_flag,
+        remaining,
+        timeout_seconds=timeout_seconds,
+        starttls=starttls,
+        legacy_compat=legacy_compat,
+    )
+    incomplete = incomplete or sweep_incomplete
+    if retry_individually:
+        individual_accepted, individual_incomplete = _enumerate_individually(
+            openssl_path,
+            host,
+            port,
+            sni,
+            protocol_flag,
+            remaining,
+            timeout_seconds=timeout_seconds,
+            starttls=starttls,
+            legacy_compat=legacy_compat,
+        )
+        accepted.extend(individual_accepted)
+        incomplete = incomplete or individual_incomplete
+    return accepted, incomplete, had_candidates
+
+
+def _sweep_cipher_candidates(
+    openssl_path: str,
+    host: str,
+    port: int,
+    sni: str | None,
+    protocol_flag: str,
+    remaining: list[str],
+    *,
+    timeout_seconds: int,
+    starttls: StartTLSMode | None,
+    legacy_compat: bool,
+) -> tuple[list[str], bool, bool]:
+    """Offer the remaining list until the target declines or times out."""
+    accepted: list[str] = []
+    incomplete = False
     while remaining:
         cipher, timed_out, retry_individually = _handshake_with_cipher_list(
             openssl_path,
@@ -317,25 +363,12 @@ def _enumerate_ciphers(
             incomplete = True
             break
         if retry_individually:
-            individual_accepted, individual_incomplete = _enumerate_individually(
-                openssl_path,
-                host,
-                port,
-                sni,
-                protocol_flag,
-                remaining,
-                timeout_seconds=timeout_seconds,
-                starttls=starttls,
-                legacy_compat=legacy_compat,
-            )
-            accepted.extend(individual_accepted)
-            incomplete = incomplete or individual_incomplete
-            break
+            return accepted, incomplete, True
         if cipher is None or cipher not in remaining:
             break
         accepted.append(cipher)
         remaining.remove(cipher)
-    return accepted, incomplete, had_candidates
+    return accepted, incomplete, False
 
 
 def _enumerate_individually(

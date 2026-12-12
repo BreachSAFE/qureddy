@@ -20,13 +20,12 @@ the binary at `/opt/openssl-legacy/bin/openssl` through
 `QUREDDY_LEGACY_OPENSSL`. The normal `QUREDDY_OPENSSL` remains the supported
 OpenSSL 3.5.x LTS series (minimum 3.5.8).
 
-On macOS, the native helper is installed at
-`/opt/homebrew/opt/openssl@1.0/bin/openssl`. QuReddy checks this machine-level
-location before its application-managed cache, so the runtime is easy to find
-and is not silently tied to an app cache. The architecture-matched static
-helpers are also published as SHA-256-pinned QuReddy release assets for
-manual installation in offline environments. Set `QUREDDY_LEGACY_OPENSSL`
-to select a specific executable.
+On macOS, the architecture-matched helper is shipped from the Qureddy
+repository under `openssl-legacy/1.0.2u/` and is included in the wheel under
+`qureddy/_vendor/openssl-legacy/`. The same binaries are published as
+SHA-256-pinned Qureddy release assets for offline installation. QuReddy checks
+the packaged/source-tree helper before optional machine-level locations. Set
+`QUREDDY_LEGACY_OPENSSL` to select a specific executable.
 
 During a scan, the modern legacy-protocol lane, the OpenSSL 1.0.2u
 compatibility lane, and certificate collection execute concurrently. Results

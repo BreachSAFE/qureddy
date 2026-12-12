@@ -12,33 +12,94 @@ RUN tar -xzf /tmp/theia.tar.gz --strip-components=1 \
     && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/cbomkit-theia . \
     && rm -rf /tmp/theia.tar.gz /root/.cache/go-build
 
-# Both OpenSSL builds come from the pinned toolchain image. Nothing is compiled
-# here. They are product requirements everywhere and they change only on a version
-# bump, so the compile belongs once at the root of the chain, not on every build of
-# every consumer. Previously this file carried two from-source stages (3.5.x from
-# debian-slim, 1.0.2u from ubuntu:20.04) and rebuilt both on every CI run and every
-# local `docker build .`.
-#
-# Each OpenSSL comes from its own image rather than from the toolchain image that
-# used to carry both. The crypto is then pinned by its own digest: a toolchain
-# change cannot silently move it, and this build pulls ~110 MB of OpenSSL instead
-# of a full CI toolchain it never runs.
-#
-# Source: paul007ex/breachsafe-container, published by its openssl-publish workflow
-# and signed keyless with GitHub OIDC. Verify before changing a digest here:
-#
-#   cosign verify ghcr.io/paul007ex/breachsafe-openssl:3.5.8 \
-#     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-#     --certificate-identity-regexp \
-#       '^https://github.com/paul007ex/breachsafe-container/\.github/workflows/openssl-publish\.yml@refs/'
-#
-# The prefixes are built on python:3.14-slim-bookworm, the same base as the final
-# stage below, so these binaries link the same libc.
-FROM ghcr.io/paul007ex/breachsafe-openssl:3.5.8@sha256:36dbb1ef300eab5ff775dd51b73efe7351273ddd90c533bf3f8013d0c47e8fa9 AS openssl-src
+# OpenSSL is built from pinned upstream source in this repository. Keeping the
+# source, flags, gates, and final image in BreachSAFE/qureddy prevents a runtime
+# dependency on another repository or registry namespace.
+FROM debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171 AS openssl35-src
 
-# Isolated legacy compatibility helper, its own image and its own digest so it can
-# never be confused with the production OpenSSL above.
-FROM ghcr.io/paul007ex/breachsafe-openssl:1.0.2u@sha256:f1ea087b0e6b44f7134773b0d567d7b2fb01a88451cc360e0915e229e6d8c8c7 AS openssl-legacy-src
+ARG OPENSSL35_VERSION=3.5.8
+ARG OPENSSL35_SHA256=a8f84a39918ec6415ce765d9b429d313ba97b8143169c172e734b9514464f5b2
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+         build-essential ca-certificates curl perl make \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN set -eux; \
+    case "${OPENSSL35_VERSION}" in 3.5.*) ;; *) exit 1 ;; esac; \
+    patch="${OPENSSL35_VERSION#3.5.}"; \
+    case "$patch" in ''|*[!0-9]*) exit 1 ;; esac; \
+    [ "$patch" -ge 8 ]; \
+    mkdir -p /src; \
+    curl -fsSL -o /tmp/openssl.tar.gz \
+      "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL35_VERSION}/openssl-${OPENSSL35_VERSION}.tar.gz"; \
+    echo "${OPENSSL35_SHA256}  /tmp/openssl.tar.gz" | sha256sum --check --strict; \
+    tar --extract --gzip --strip-components=1 --file /tmp/openssl.tar.gz --directory /src; \
+    rm -f /tmp/openssl.tar.gz
+
+WORKDIR /src
+
+FROM openssl35-src AS openssl35-build
+
+RUN set -eux; \
+    ./Configure --prefix=/opt/openssl --openssldir=/opt/openssl/ssl \
+      shared no-tests \
+      enable-weak-ssl-ciphers enable-ssl3 enable-ssl3-method enable-idea enable-seed \
+      "-Wl,-rpath,/opt/openssl/lib64:/opt/openssl/lib"; \
+    make -j"$(nproc)" build_libs; \
+    make -j"$(nproc)" apps/openssl; \
+    make install_sw; \
+    mkdir -p /opt/openssl/ssl; \
+    printf '%s\n' \
+      'openssl_conf = openssl_init' '' '[openssl_init]' \
+      'providers = provider_sect' '' '[provider_sect]' \
+      'default = default_sect' 'legacy = legacy_sect' '' \
+      '[default_sect]' 'activate = 1' '' '[legacy_sect]' 'activate = 1' \
+      > /opt/openssl/ssl/openssl.cnf; \
+    export LD_LIBRARY_PATH=/opt/openssl/lib64:/opt/openssl/lib; \
+    /opt/openssl/bin/openssl version | grep -qF "OpenSSL ${OPENSSL35_VERSION} "; \
+    /opt/openssl/bin/openssl list -providers | grep -q 'OpenSSL Legacy Provider'; \
+    for spec in RC4 3DES IDEA SEED; do \
+      n="$(/opt/openssl/bin/openssl ciphers "${spec}:@SECLEVEL=0" | tr ':' '\n' | grep -c .)"; \
+      [ "$n" -gt 0 ]; \
+    done; \
+    /opt/openssl/bin/openssl list -tls1_3 -tls-groups | grep -q X25519MLKEM768
+
+FROM debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171 AS openssl102u-src
+
+ARG OPENSSL102U_VERSION=1.0.2u
+ARG OPENSSL102U_SHA256=ecd0c6ffb493dd06707d38b14bb4d8c2288bb7033735606569d8f90f89669d16
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+         build-essential ca-certificates curl perl make \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN set -eux; \
+    mkdir -p /src; \
+    curl -fsSL -o /tmp/openssl.tar.gz \
+      "https://www.openssl.org/source/old/1.0.2/openssl-${OPENSSL102U_VERSION}.tar.gz"; \
+    echo "${OPENSSL102U_SHA256}  /tmp/openssl.tar.gz" | sha256sum --check --strict; \
+    tar --extract --gzip --strip-components=1 --file /tmp/openssl.tar.gz --directory /src; \
+    rm -f /tmp/openssl.tar.gz
+
+WORKDIR /src
+
+FROM openssl102u-src AS openssl102u-build
+
+RUN set -eux; \
+    ./config --prefix=/opt/openssl-legacy --openssldir=/opt/openssl-legacy/ssl \
+      shared enable-weak-ssl-ciphers enable-ssl2 enable-ssl3 enable-ssl3-method \
+      "-Wl,-rpath,/opt/openssl-legacy/lib64:/opt/openssl-legacy/lib"; \
+    make -j"$(nproc)" build_libs; \
+    make -j"$(nproc)" build_apps; \
+    make install_sw; \
+    export LD_LIBRARY_PATH=/opt/openssl-legacy/lib64:/opt/openssl-legacy/lib; \
+    /opt/openssl-legacy/bin/openssl version | grep -qF "OpenSSL ${OPENSSL102U_VERSION}"; \
+    for spec in DES 3DES RC4 IDEA EXPORT NULL; do \
+      n="$(/opt/openssl-legacy/bin/openssl ciphers "$spec" | tr ':' '\n' | grep -c . || true)"; \
+      [ "$n" -gt 0 ]; \
+    done
 
 # Build the wheel from source inside the image (#253) so a fresh `docker build .`
 # needs no host-built dist/ artifact. hatchling reads the static version from
@@ -69,11 +130,11 @@ LABEL org.opencontainers.image.title="QuReddy" \
       io.breachsafe.qureddy.ike-scan.version="${IKE_SCAN_VERSION}" \
       io.breachsafe.qureddy.cbomkit-theia.version="${THEIA_VERSION}"
 
-COPY --from=openssl-src /opt/openssl /opt/openssl
+COPY --from=openssl35-build /opt/openssl /opt/openssl
 # Isolated legacy compatibility helper. OpenSSL 1.0.2u is EOL and must never
 # replace the production OpenSSL or enter PATH. It is retained only for
 # explicitly selected legacy cipher/STARTTLS evidence collection.
-COPY --from=openssl-legacy-src /opt/openssl-legacy /opt/openssl-legacy
+COPY --from=openssl102u-build /opt/openssl-legacy /opt/openssl-legacy
 COPY --from=theia-build /out/cbomkit-theia /usr/local/bin/cbomkit-theia
 
 # IKE scans invoke Debian's stock ike-scan as a separate process. Keep the
