@@ -255,7 +255,7 @@ requires-dist = [
     { name = "reuse", marker = "extra == 'dev'", specifier = ">=4.0" },
     { name = "rfc3339-validator", marker = "extra == 'dev'", specifier = ">=0.1.4,<1" },
     { name = "rich", specifier = ">=13.7" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.15,<0.17" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.15,<0.18" },
     { name = "structlog", specifier = ">=24.1" },
     { name = "twine", marker = "extra == 'dev'", specifier = "==6.2.0" },
     { name = "typer", specifier = ">=0.23.1,<0.28" },
