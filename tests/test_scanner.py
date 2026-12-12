@@ -103,12 +103,20 @@ class TestTLSScannerOrchestration:
             "openssl",
             "openssl-legacy",
         }
-        modern_call = next(call for call in legacy_calls if "runtime" not in call)
+        modern_call = next(call for call in legacy_calls if call.get("runtime") == "openssl")
         compatibility_call = next(
             call for call in legacy_calls if call.get("runtime") == "openssl-legacy"
         )
         assert modern_call["native_fallback"] is False
         assert compatibility_call["legacy_compat"] is True
+
+    def test_skip_legacy_capability_reports_missing_dependency(self) -> None:
+        scanner = TLSScanner(openssl_path="/fixture/openssl", skip_legacy_openssl=True)
+
+        path, dependency = scanner._check_legacy_capability(1)  # noqa: SLF001
+
+        assert path is None
+        assert dependency.failure_category is FailureCategory.LOCAL_OPENSSL_MISSING
 
     def test_unreachable_target_skips_supplemental_probes(
         self, monkeypatch: pytest.MonkeyPatch

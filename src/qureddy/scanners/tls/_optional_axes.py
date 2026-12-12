@@ -27,19 +27,17 @@ def _submit_legacy(
     runtime: str = "openssl",
     legacy_compat: bool = False,
 ) -> Future[tuple[list[Evidence], list[Finding]]]:
-    kwargs: dict[str, object] = {
-        "target": target,
-        "asset": asset,
-        "openssl_path": openssl_path,
-        "timeout_seconds": timeout_seconds,
-        "starttls": scanner.starttls,
-        "native_fallback": native_fallback,
-    }
-    if runtime != "openssl":
-        kwargs["runtime"] = runtime
-    if legacy_compat:
-        kwargs["legacy_compat"] = True
-    return executor.submit(scanner._collect_legacy_evidence, **kwargs)  # noqa: SLF001
+    return executor.submit(
+        scanner._collect_legacy_evidence,  # noqa: SLF001
+        target=target,
+        asset=asset,
+        openssl_path=openssl_path,
+        timeout_seconds=timeout_seconds,
+        starttls=scanner.starttls,
+        native_fallback=native_fallback,
+        runtime=runtime,
+        legacy_compat=legacy_compat,
+    )
 
 
 def _merge_results(

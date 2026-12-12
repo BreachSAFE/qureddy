@@ -102,6 +102,18 @@ def test_windows_candidates_use_environment_and_registry(monkeypatch: pytest.Mon
     ]
 
 
+def test_legacy_candidates_include_windows_installations(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(resolver.sys, "platform", "win32")
+    monkeypatch.setattr(resolver.shutil, "which", lambda _name: None)
+    monkeypatch.setenv("PROGRAMFILES", r"D:\\Program Files")
+    monkeypatch.setenv("PROGRAMFILES(X86)", r"D:\\Program Files (x86)")
+
+    candidates = resolver._legacy_candidate_paths()  # noqa: SLF001
+
+    assert r"D:\\Program Files/OpenSSL-Win64/bin/openssl.exe" in candidates
+    assert r"D:\\Program Files (x86)/OpenSSL-Win32/bin/openssl.exe" in candidates
+
+
 class _RegistryKey:
     def __enter__(self) -> _RegistryKey:
         return self
