@@ -4,7 +4,7 @@
 
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
-`qureddy scan tls` checks a TLS endpoint's post-quantum cryptographic readiness. QuReddy probes both direct TLS connections and application-layer STARTTLS upgrades (SMTP, IMAP, LDAP, PostgreSQL, MySQL, and others). The scanner collects evidence on key exchange algorithms, cipher suites, certificate signatures, and identifies classical-only or weak paths.
+`qureddy scan tls` checks a TLS endpoint's post-quantum cryptographic readiness. QuReddy probes both direct TLS connections and application-layer STARTTLS upgrades (SMTP, IMAP, LDAP, PostgreSQL, MySQL, and others). The scanner collects evidence on key exchange algorithms, cipher suites, certificate signatures, and identifies classical-only or weak paths. Results describe the endpoint observed at scan time; they are not a guarantee of future availability or security.
 
 ## Contents
 
@@ -19,7 +19,7 @@
 
 ## 1. Prerequisites
 
-Install QuReddy with Python 3.14 or newer. TLS scans require a separate OpenSSL 3.5.x LTS binary (minimum 3.5.8):
+Install QuReddy with Python 3.14 or newer. TLS scans require a separate OpenSSL 3.5.x LTS binary (minimum 3.5.7):
 
 ```bash
 qureddy --version
@@ -62,7 +62,7 @@ The result records all three probe lanes so you can see the full posture: what a
 
 STARTTLS allows a client to request encryption on a cleartext application protocol. The endpoint starts with a plaintext exchange (SMTP `EHLO`, LDAP `StartTLSRequest`, etc.) and then upgrades to TLS.
 
-Probe the cleartext service port with the application profile. These examples use public, free endpoints:
+Probe the cleartext service port with the application profile. Public endpoints can change or restrict access, so use an endpoint you are authorized to test:
 
 ```bash
 qureddy scan tls smtp.gmail.com:587 --starttls smtp
@@ -80,7 +80,7 @@ Supported profiles:
 | `imap` | 143 | `STARTTLS` |
 | `pop3` | 110 | `STLS` |
 | `ldap` | 389 | `StartTLSRequest` |
-| `postgresql` | 5432 | `SSLRequest` |
+| `postgres` | 5432 | `SSLRequest` |
 | `mysql` | 3306 | `CLIENT_SSL` capability |
 | `xmpp` | 5222 (client) or 5269 (server) | `STARTTLS` on stream |
 | `ftp` | 21 | `AUTH TLS` |
@@ -88,7 +88,7 @@ Supported profiles:
 | `nntp` | 119 | `STARTTLS` |
 | `sieve` | 4190 | `STARTTLS` on ManageSieve |
 
-The scanner records the application-layer upgrade handshake, the TLS session that follows, and the cryptographic posture of both.
+The scanner records the application-layer upgrade handshake, the TLS session that follows, and the cryptographic posture of both. A successful CLI parse only confirms that the profile is accepted locally; inspect the result to determine whether the remote upgrade actually completed.
 
 A direct TLS scan on port 636 (LDAPS) or 993 (IMAPS) is **not** the same as STARTTLS on 389 or 143. Direct TLS connections skip the application upgrade exchange. Use `--starttls ldap` to test the upgrade path explicitly.
 
@@ -124,7 +124,7 @@ The scanner checks three dimensions:
 
 - **Key exchange**: Is a PQ hybrid group offered?
 - **Cipher suite**: Are strong authenticated encryption modes available?
-- **Certificate signature**: Are the leaf and chain signed with post-quantum-resistant algorithms (RSA, ECDSA)?
+- **Certificate signature**: Which signature algorithms are present on the leaf and chain? RSA and ECDSA are classical signature algorithms; they are observed and reported, not classified as post-quantum-resistant.
 
 Each dimension contributes to the readiness assessment. A classical-only endpoint rates `quantum_vulnerable`. A hybrid endpoint that accepts weak ciphers for legacy clients still rates the cipher finding separately so you can distinguish the PQ readiness from the legacy exposure.
 
@@ -134,7 +134,7 @@ Each dimension contributes to the readiness assessment. A classical-only endpoin
 | ---: | --- | --- |
 | `0` | Scan completed; inspect the structured result | Readiness or findings may warrant action |
 | `2` | Target unreachable, TLS handshake failed, or malformed response | Verify DNS, firewall, certificate chain, and OpenSSL output |
-| `3` | Local OpenSSL dependency missing, too old, or lacks `X25519MLKEM768` | Install OpenSSL 3.5.x LTS (minimum 3.5.8) or set `QUREDDY_OPENSSL` |
+| `3` | Local OpenSSL dependency missing, too old, or lacks `X25519MLKEM768` | Install OpenSSL 3.5.x LTS (minimum 3.5.7) or set `QUREDDY_OPENSSL` |
 | `4` | Target or option syntax is invalid | Correct the command |
 
 For detailed diagnostics:
@@ -156,7 +156,7 @@ If OpenSSL reports a capability error:
 "${QUREDDY_OPENSSL:-openssl}" list -tls1_3 -tls-groups
 ```
 
-Confirm the version is 3.5.x (minimum 3.5.8) and the group list includes `X25519MLKEM768`.
+Confirm the version is 3.5.x (minimum 3.5.7) and the group list includes `X25519MLKEM768`.
 
 ## 7. Custom SNI
 
