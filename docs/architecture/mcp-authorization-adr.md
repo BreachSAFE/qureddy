@@ -75,6 +75,8 @@ sequenceDiagram
     G-->>C: result
 ```
 
+Rendered: [diagrams/auth-overview.svg](diagrams/auth-overview.svg)
+
 ASCII fallback:
 
 ```text
@@ -127,6 +129,8 @@ flowchart LR
     class T tgt
 ```
 
+Rendered: [diagrams/auth-topology.svg](diagrams/auth-topology.svg)
+
 ```text
 PUBLIC                EDGE              IDENTITY            INTERNAL (mTLS)
 client ---1-4,16-->  agentgateway --17--> Rauthy <--22-- Mint STS
@@ -161,6 +165,8 @@ sequenceDiagram
     B->>C: code, state, iss (client checks state and iss)
 ```
 
+Rendered: [diagrams/auth-legs-01-13.svg](diagrams/auth-legs-01-13.svg)
+
 ```text
 1  client -> gw      POST /qureddy/mcp (no token)
 2  gw -> client      401 + resource_metadata + scope
@@ -193,6 +199,8 @@ sequenceDiagram
     Note over G: kid, iss exact, aud contains gateway URL, exp, nbf, CEL tool + group
     G-->>C: deny: 401 invalid_token or 403 insufficient_scope (403 not emitted today, agentgateway#47)
 ```
+
+Rendered: [diagrams/auth-legs-14-20.svg](diagrams/auth-legs-14-20.svg)
 
 ```text
 14 client -> rauthy  POST /token (code, verifier, resource)
@@ -229,6 +237,8 @@ sequenceDiagram
     Q-->>G: 200 structuredContent + CBOM, or task handle
     G-->>C: 200 result unchanged
 ```
+
+Rendered: [diagrams/auth-legs-21-30.svg](diagrams/auth-legs-21-30.svg)
 
 ```text
 21 gw -> mint        RFC 8693 exchange (mTLS, private_key_jwt)
@@ -581,6 +591,8 @@ flowchart TB
     IDX --> TOOLS
 ```
 
+Rendered: [diagrams/apollo-components.svg](diagrams/apollo-components.svg)
+
 Data flow and trust boundaries:
 
 ```mermaid
@@ -616,6 +628,8 @@ flowchart LR
     API -->|"data"| P5
     GOS -->|"schema, operations"| P4
 ```
+
+Rendered: [diagrams/apollo-dfd.svg](diagrams/apollo-dfd.svg)
 
 `tools/call` sequence:
 
@@ -653,6 +667,8 @@ sequenceDiagram
     end
 ```
 
+Rendered: [diagrams/apollo-tools-call-sequence.svg](diagrams/apollo-tools-call-sequence.svg)
+
 Lifecycle:
 
 ```mermaid
@@ -669,6 +685,8 @@ stateDiagram-v2
     Running --> [*]: shutdown, tasks cancelled
     Error --> [*]
 ```
+
+Rendered: [diagrams/apollo-lifecycle.svg](diagrams/apollo-lifecycle.svg)
 
 ASCII fallback:
 
@@ -799,3 +817,5 @@ Pin v0.38.3 or later; read the two v0.38.0 advisories when they are published.
 - GitHub MCP Server `4a307cb`: `pkg/http/middleware/*`, `pkg/http/oauth/oauth.go`, `pkg/sanitize`, `pkg/ifc`, `pkg/toolvalidation`, `internal/toolsnaps`.
 - Apollo MCP Server `ba435da` (v2.4.0): `crates/apollo-mcp-server/src/auth*`, `headers.rs`, `host_validation.rs`, `scope_requirements.rs`.
 - QuReddy `origin/main` `0f1b7e8`: `src/qureddy/mcp/_server.py`.
+
+Diagram check: every `mermaid` block here parses with `@mermaid-js/mermaid-cli` 11; rendered copies live in [`diagrams/`](diagrams/) for viewers without mermaid. Regenerate with `npx -y @mermaid-js/mermaid-cli@11 -i <block>.mmd -o diagrams/<name>.svg`.

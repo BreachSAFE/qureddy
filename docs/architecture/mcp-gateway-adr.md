@@ -124,6 +124,8 @@ flowchart LR
     class T tgt
 ```
 
+Rendered: [diagrams/gateway-topology.svg](diagrams/gateway-topology.svg)
+
 ### 5.2 Crate map
 
 ```mermaid
@@ -156,6 +158,8 @@ flowchart TB
     AG -.-> GW
 ```
 
+Rendered: [diagrams/gateway-crate-map.svg](diagrams/gateway-crate-map.svg)
+
 ### 5.3 Pipeline
 
 ```mermaid
@@ -179,6 +183,8 @@ flowchart TB
     S7 -.->|"403 insufficient_scope"| X1
     S8 -.->|"JSON-RPC rate limited"| X1
 ```
+
+Rendered: [diagrams/gateway-pipeline.svg](diagrams/gateway-pipeline.svg)
 
 ### 5.4 tools/call sequence
 
@@ -207,6 +213,8 @@ sequenceDiagram
     G->>G: 11 sanitize target-written strings, label untrusted, audit sub + act
     G-->>C: result
 ```
+
+Rendered: [diagrams/gateway-tools-call-sequence.svg](diagrams/gateway-tools-call-sequence.svg)
 
 ### 5.5 Data flow and trust boundaries
 
@@ -245,6 +253,8 @@ flowchart LR
     P4 -->|"sanitized result"| CL
 ```
 
+Rendered: [diagrams/gateway-dfd.svg](diagrams/gateway-dfd.svg)
+
 ### 5.6 Rollout
 
 ```mermaid
@@ -254,6 +264,8 @@ flowchart LR
     C --> D["Stage 4<br/>agentgateway removed"]
     B -. "fails #1173 probe" .-> A
 ```
+
+Rendered: [diagrams/gateway-rollout.svg](diagrams/gateway-rollout.svg)
 
 ASCII fallback:
 
@@ -346,3 +358,5 @@ agentgateway#46, #47.
 - GitHub MCP Server `4a307cb`: `pkg/http/middleware/*`, `pkg/sanitize`, `pkg/ifc`.
 - Mint STS `9738198`: `crates/sts-verify`, `sts-jose`, `sts-dpop`, `sts-replay`.
 - MCP specification 2026-07-28; RFC 9728, RFC 9449, RFC 8693, RFC 8707.
+
+Diagram check: every `mermaid` block here parses with `@mermaid-js/mermaid-cli` 11; rendered copies live in [`diagrams/`](diagrams/) for viewers without mermaid. Regenerate with `npx -y @mermaid-js/mermaid-cli@11 -i <block>.mmd -o diagrams/<name>.svg`.

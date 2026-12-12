@@ -76,6 +76,8 @@ flowchart TB
     mcp -->|scoped token| api[BreachSAFE API<br/>sub=user, act=qureddy-mcp]
 ```
 
+Rendered: [diagrams/server-architecture.svg](diagrams/server-architecture.svg)
+
 ASCII fallback:
 
 ```text
@@ -256,3 +258,5 @@ arm64 (MSVC).
 - [NIST SP 800-63C-4 federation assurance levels](https://pages.nist.gov/800-63-4/sp800-63c/fal)
 - [NIST IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)
 - [NCCoE Migration to Post-Quantum Cryptography](https://www.nccoe.nist.gov/pqc)
+
+Diagram check: every `mermaid` block here parses with `@mermaid-js/mermaid-cli` 11; rendered copies live in [`diagrams/`](diagrams/) for viewers without mermaid. Regenerate with `npx -y @mermaid-js/mermaid-cli@11 -i <block>.mmd -o diagrams/<name>.svg`.
