@@ -65,7 +65,9 @@ def collect_optional_axes(
     target: ScanTarget,
     asset: Asset,
     openssl_path: str,
+    modern_runtime: str,
     legacy_openssl_path: str | None,
+    legacy_runtime: str | None,
     timeout_seconds: int,
     evidence: list[Evidence],
     findings: list[Finding],
@@ -83,6 +85,7 @@ def collect_optional_axes(
             asset,
             openssl_path,
             timeout_seconds,
+            runtime=modern_runtime,
             native_fallback=legacy_openssl_path is None,
         )
         cert_future = executor.submit(
@@ -102,7 +105,7 @@ def collect_optional_axes(
                 asset,
                 legacy_openssl_path,
                 timeout_seconds,
-                runtime="openssl-legacy",
+                runtime=legacy_runtime or "openssl-legacy",
                 legacy_compat=True,
             )
         compatibility_result = compatibility_future.result() if compatibility_future else None
