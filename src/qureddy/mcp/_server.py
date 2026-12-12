@@ -1,0 +1,176 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""MCP server entry point and tool definitions."""
+
+import asyncio
+import json
+import logging
+import sys
+from dataclasses import asdict
+from typing import Any
+
+from mcp.server.mcpserver import MCPServer
+from pydantic import ValidationError
+
+from qureddy._branding import LICENSE_NAME, PROJECT_URL, VERSION
+from qureddy.cli._errors import TargetParseError, UsageError
+from qureddy.cli._options import parse_timeout
+from qureddy.core.contracts import Severity
+from qureddy.core.errors import ProbeError, QuredError
+from qureddy.core.targets import TLSTarget, SSHTarget
+from qureddy.scanners.tls import TLSScanner
+from qureddy.scanners.ssh import SSHScanner
+
+# Configure stderr-only logging (stdout is for MCP protocol bytes)
+logging.basicConfig(
+    stream=sys.stderr,
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+)
+_logger = logging.getLogger(__name__)
+
+
+def build() -> MCPServer:
+    """Build and return the MCP server with tool definitions."""
+    server = MCPServer(
+        name="qureddy",
+        version=VERSION,
+        instructions=(
+            "QuReddy MCP server provides tools for scanning TLS, SSH, and IKE endpoints "
+            "for post-quantum cryptographic readiness. Each tool returns a canonical ScanResult "
+            "with posture assessment, findings, and evidence."
+        ),
+    )
+
+    @server.tool()
+    def scan_tls(
+        hostname: str,
+        port: int = 443,
+        timeout_seconds: int = 30,
+    ) -> dict[str, Any]:
+        """
+        Scan a TLS endpoint for cryptographic readiness.
+
+        Args:
+            hostname: DNS name or IP address of the target
+            port: TCP port (default 443)
+            timeout_seconds: Connection timeout in seconds (default 30)
+
+        Returns:
+            Canonical ScanResult as dict with posture, findings, and evidence.
+        """
+        try:
+            _logger.info(f"scan_tls: {hostname}:{port} timeout={timeout_seconds}s")
+
+            # Parse and validate target
+            target = TLSTarget(hostname=hostname, port=port)
+
+            # Create scanner and run scan
+            scanner = TLSScanner(
+                openssl_path="/opt/homebrew/opt/openssl@3.5/bin/openssl",
+            )
+            result = scanner.scan(target=target, timeout_seconds=timeout_seconds)
+
+            # Convert to JSON-serializable dict
+            return asdict(result) if hasattr(result, "__dataclass_fields__") else result.model_dump()
+
+        except TargetParseError as e:
+            _logger.error(f"scan_tls: target parse error: {e}")
+            return {"error": f"Invalid target: {e}"}
+        except (ProbeError, QuredError) as e:
+            _logger.error(f"scan_tls: probe error: {e}")
+            return {"error": f"Scan failed: {e}"}
+        except ValidationError as e:
+            _logger.error(f"scan_tls: validation error: {e}")
+            return {"error": f"Validation error: {e}"}
+        except Exception as e:
+            _logger.exception(f"scan_tls: unexpected error")
+            return {"error": f"Internal error: {type(e).__name__}: {e}"}
+
+    @server.tool()
+    def scan_ssh(
+        hostname: str,
+        port: int = 22,
+        timeout_seconds: int = 30,
+    ) -> dict[str, Any]:
+        """
+        Scan an SSH endpoint for cryptographic readiness.
+
+        Args:
+            hostname: DNS name or IP address of the target
+            port: TCP port (default 22)
+            timeout_seconds: Connection timeout in seconds (default 30)
+
+        Returns:
+            Canonical ScanResult as dict with posture, findings, and evidence.
+        """
+        try:
+            _logger.info(f"scan_ssh: {hostname}:{port} timeout={timeout_seconds}s")
+
+            # Parse and validate target
+            target = SSHTarget(hostname=hostname, port=port)
+
+            # Create scanner and run scan
+            scanner = SSHScanner()
+            result = scanner.scan(target=target, timeout_seconds=timeout_seconds)
+
+            # Convert to JSON-serializable dict
+            return asdict(result) if hasattr(result, "__dataclass_fields__") else result.model_dump()
+
+        except TargetParseError as e:
+            _logger.error(f"scan_ssh: target parse error: {e}")
+            return {"error": f"Invalid target: {e}"}
+        except (ProbeError, QuredError) as e:
+            _logger.error(f"scan_ssh: probe error: {e}")
+            return {"error": f"Scan failed: {e}"}
+        except ValidationError as e:
+            _logger.error(f"scan_ssh: validation error: {e}")
+            return {"error": f"Validation error: {e}"}
+        except Exception as e:
+            _logger.exception(f"scan_ssh: unexpected error")
+            return {"error": f"Internal error: {type(e).__name__}: {e}"}
+
+    _logger.info(f"QuReddy MCP server v{VERSION} ({LICENSE_NAME}) initialized")
+    return server
+
+
+def main() -> None:
+    """Entry point: start the MCP server on stdio."""
+    import uvicorn
+
+    # Build server
+    server = build()
+
+    # Create ASGI app with tracing middleware
+    app = _trace_middleware(server.streamable_http_app())
+
+    # Run on 127.0.0.1:8000 (localhost only)
+    _logger.info("Starting MCP server on http://127.0.0.1:8000")
+    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="critical")
+
+
+def _trace_middleware(app: Any) -> Any:
+    """ASGI middleware recording request method, path, headers, and status."""
+
+    async def traced_app(scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            return await app(scope, receive, send)
+
+        # Extract request info before forwarding
+        method = scope.get("method", "?")
+        path = scope.get("path", "?")
+        headers = dict(scope.get("headers", []))
+
+        async def trace_send(message: dict) -> None:
+            if message["type"] == "http.response.start":
+                status = message.get("status", "?")
+                _logger.info(f"MCP {method} {path} → {status}")
+            await send(message)
+
+        return await app(scope, receive, trace_send)
+
+    return traced_app
+
+
+if __name__ == "__main__":
+    main()

@@ -117,6 +117,13 @@ fuzz = [
     # runs on ubuntu-latest (amd64).
     "atheris>=3.1; sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
+# MCP server: wraps scan engines as tools under the Model Context Protocol
+# (MCP 2026-07-28, via mcp.server.mcpserver v2). Transport is Streamable HTTP
+# via uvicorn. Install optional: `pip install breachsafe-qureddy[mcp]`.
+mcp = [
+    "mcp>=2,<3",
+    "uvicorn>=0.30",
+]
 
 [project.scripts]
 # `qureddy.cli:main` (NOT `:app`) is the install-time entrypoint. The
@@ -125,6 +132,9 @@ fuzz = [
 # usage). Pointing to `:app` directly would let Click default to exit
 # 2 for usage errors, colliding with target-scan-failure.
 qureddy = "qureddy.cli:main"
+# MCP server entry point (optional [mcp] extra only). Runs on 127.0.0.1:8000
+# with Streamable HTTP transport. Requires: pip install breachsafe-qureddy[mcp]
+qureddy-mcp = "qureddy.mcp:main"
 
 [project.urls]
 Homepage = "https://github.com/breachsafe/qureddy"
