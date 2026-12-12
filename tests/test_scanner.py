@@ -70,7 +70,13 @@ class TestTLSScannerOrchestration:
             lambda _timeout: (legacy_dependency.path, legacy_dependency),
         )
         monkeypatch.setattr(scanner, "_collect_evidence", lambda **_kwargs: ([], 0))
-        monkeypatch.setattr(scanner, "_collect_legacy_evidence", lambda **_kwargs: ([], []))
+        legacy_calls: list[dict[str, object]] = []
+
+        def collect_legacy(**kwargs: object) -> tuple[list[Evidence], list[Finding]]:
+            legacy_calls.append(kwargs)
+            return [], []
+
+        monkeypatch.setattr(scanner, "_collect_legacy_evidence", collect_legacy)
 
         def collect_cert(**kwargs: object) -> tuple[Evidence, tuple[Finding, ...]]:
             asset = kwargs["asset"]
@@ -92,6 +98,11 @@ class TestTLSScannerOrchestration:
         assert result.scan.total_attempts == 1
         assert result.dependencies[1].version == "1.0.2u"
         assert result.evidence[0].id == "ev-cert"
+        assert len(legacy_calls) == 2
+        assert legacy_calls[0].get("runtime", "openssl") == "openssl"
+        assert legacy_calls[0]["native_fallback"] is False
+        assert legacy_calls[1]["runtime"] == "openssl-legacy"
+        assert legacy_calls[1]["legacy_compat"] is True
 
     def test_unreachable_target_skips_supplemental_probes(
         self, monkeypatch: pytest.MonkeyPatch

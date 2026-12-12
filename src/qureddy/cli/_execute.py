@@ -108,6 +108,33 @@ def _handle_scan_failure(
     )
 
 
+def _warn_if_legacy_coverage_is_missing(
+    result: ScanResult, scanner: ScanCollector, *, machine_format: bool
+) -> None:
+    """Make incomplete legacy-cipher coverage visible without failing the scan."""
+    dependency = next(
+        (item for item in result.dependencies if item.name == "openssl-legacy"),
+        None,
+    )
+    if (
+        dependency is None
+        or dependency.failure_category is not FailureCategory.LOCAL_OPENSSL_MISSING
+    ):
+        return
+    if getattr(scanner, "skip_legacy_openssl", False):
+        message = (
+            "legacy OpenSSL compatibility-cipher coverage was skipped by request; "
+            "RC4/3DES/DES/EXPORT coverage is incomplete"
+        )
+    else:
+        message = (
+            "OpenSSL 1.0.2u compatibility-cipher coverage was unavailable; "
+            "RC4/3DES/DES/EXPORT coverage is incomplete. Provision the managed "
+            "legacy runtime or set QUREDDY_LEGACY_OPENSSL"
+        )
+    _echo_operator_diagnostic(message, machine_format=machine_format)
+
+
 def _execute_scan(
     scanner: ScanCollector,
     scan_target: ScanTarget,
@@ -137,6 +164,9 @@ def _execute_scan(
     except QureddyError as exc:
         result = _handle_scan_failure(exc, scan_target, machine_format=machine_format)
         exit_code = EXIT_TARGET_FAILED
+
+    if exit_code == EXIT_OK:
+        _warn_if_legacy_coverage_is_missing(result, scanner, machine_format=machine_format)
 
     if exit_code == EXIT_OK and result.summary.failure_category in LOCAL_CAPABILITY_CATEGORIES:
         exit_code = EXIT_LOCAL_DEPENDENCY

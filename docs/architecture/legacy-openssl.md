@@ -1,8 +1,8 @@
 # Legacy OpenSSL compatibility helper
 
-QuReddy keeps OpenSSL 1.0.2u as an isolated compatibility helper for explicit
-legacy-cipher and STARTTLS evidence collection. It is not the production TLS
-implementation and is not placed on `PATH`.
+QuReddy keeps OpenSSL 1.0.2u as an isolated compatibility helper for the
+default legacy-cipher and STARTTLS evidence collection lane. It is not the
+production TLS implementation and is not placed on `PATH`.
 
 ## Contents
 
@@ -29,5 +29,6 @@ implement the LDAP, PostgreSQL, or MySQL STARTTLS modes used by newer QuReddy
 probes.
 
 Use its output as compatibility evidence only. Do not use it as a cryptographic
-library, do not make it the default probe, and do not infer that a failed legacy
-handshake proves a protocol is safe.
+library, and do not infer that a failed legacy handshake proves a protocol is
+safe. If the helper is unavailable, the scan continues but warns that legacy
+cipher coverage is incomplete.
