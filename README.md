@@ -179,12 +179,20 @@ qureddy scan tls 1.1.1.1:443 --sni one.one.one.one
 
 TLS scanning uses the selected OpenSSL 3.5.x LTS executable. Set
 `QUREDDY_OPENSSL` or pass `--openssl PATH` when automatic discovery is not
-the one you want. QuReddy also runs an isolated legacy OpenSSL 1.0.2u lane
-when `QUREDDY_LEGACY_OPENSSL` is available. That fallback exposes historical
-TLS protocol and cipher suites that the modern OpenSSL build no longer offers,
-so a configured run can include both current post-quantum capability and older
-weak-cipher evidence. The run details identify the legacy runtime separately;
-the modern TLS runtime remains the primary collector.
+the one you want. QuReddy also runs an isolated legacy OpenSSL 1.0.2u lane by
+default when the managed runtime or `QUREDDY_LEGACY_OPENSSL` is available.
+On macOS, install the native helper at
+`/opt/homebrew/opt/openssl@1.0/bin/openssl`; QuReddy checks that machine-level
+location first, before application caches. Matching static 1.0.2u release
+assets are available for manual installation when the machine is offline.
+That lane exposes historical TLS protocol and cipher suites that the modern
+OpenSSL build no longer offers, so a normal run can include both current
+post-quantum capability and older weak-cipher evidence. The run details
+identify the legacy runtime separately; the modern TLS runtime remains the
+primary collector. The modern, legacy, and certificate supplemental probes run
+concurrently, while their evidence is emitted in stable order. If 1.0.2u cannot be found, the scan continues with a
+prominent incomplete-coverage warning. Use `--skip-legacy-openssl` only when
+an explicit opt-out is required.
 
 The compatibility lane is designed to widen suite coverage across the families
 that modern OpenSSL builds commonly remove or disable. The live badssl.com

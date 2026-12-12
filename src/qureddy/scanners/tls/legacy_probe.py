@@ -42,23 +42,16 @@ ANTIPATTERN ACCEPTED: cert-verification-skip (inherited from the same
 reasoning as `cert_probe.py` — this must observe what a target actually
 offers, including deliberately-weak configurations, not refuse to look).
 
-## Known gap: RC4/3DES/DES are not detectable on this build (issue #192 follow-up)
+## Runtime coverage
 
-Confirmed live: on the OpenSSL 3.5.7 LTS build this project requires (needed
-for PQC group support), RC4, 3DES, and DES are compiled out entirely —
-`openssl ciphers -s -tls1 'ALL:COMPLEMENTOFALL:@SECLEVEL=0'` never lists
-them, and an explicit `-cipher RC4-SHA` / `DES-CBC3-SHA` handshake fails
-with "no cipher match" regardless of SECLEVEL. This is a compile-time
-absence, not a security-level gate `@SECLEVEL=0` can restore (unlike
-TLS 1.0/1.1 themselves, which *are* just SECLEVEL-gated and do work
-here). Only `NULL`-cipher and `MD5`-based ciphers remain negotiable as
-"weak" on this binary. Matching an independent scanner's exact
-3DES/SWEET32 detection depth would need a second, separately-provisioned legacy
-OpenSSL build (testssl.sh's own approach) — real new packaging
-complexity, deliberately out of scope for this pass. `WEAK_CIPHER_MARKERS`
-below still lists RC4/3DES/DES/RC2/EXPORT for forward-compatibility
-(harmless — they will simply never match on this build) and so the
-intent is documented for whoever picks up the second-build follow-up.
+The modern OpenSSL 3.5.x lane still uses `@SECLEVEL=0` to expose protocols
+and ciphers that are security-level gated. It cannot restore suites compiled
+out of that build, such as RC4 and 3DES. When OpenSSL 1.0.2u is locally
+available, QuReddy runs this same sweep in a separate compatibility lane and
+merges its findings with the modern lane. If either runtime is unavailable,
+the scan continues with the runtime it can find and reports incomplete
+legacy coverage. `WEAK_CIPHER_MARKERS` remains forward-compatible with
+results from either lane.
 """
 
 from __future__ import annotations

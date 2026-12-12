@@ -44,10 +44,10 @@ from qureddy.scanners.tls._legacy_findings import (
     evidence_from_legacy_result,
     finding_from_legacy_result,
 )
+from qureddy.scanners.tls._optional_axes import collect_optional_axes
 from qureddy.scanners.tls._scan_failures import (
     build_capability_failure_result,
     build_scan_failure_result,
-    target_appears_unreachable,
 )
 from qureddy.scanners.tls._summary import (
     build_summary,
@@ -89,56 +89,6 @@ class RetryConfig:
     retries: int = 0
     retry_delay: float = 1.0
     retry_on: frozenset[FailureCategory] = frozenset()
-
-
-def _collect_optional_axes(
-    scanner: TLSScanner,
-    target: ScanTarget,
-    asset: Asset,
-    openssl_path: str,
-    legacy_openssl_path: str | None,
-    timeout_seconds: int,
-    evidence: list[Evidence],
-    findings: list[Finding],
-) -> int:
-    if target_appears_unreachable(evidence):
-        get_logger(__name__).info(
-            "scan.legacy_and_cert_probes_skipped",
-            reason="target_appears_unreachable",
-        )
-        return 0
-    legacy_evidence, legacy_findings = scanner._collect_legacy_evidence(  # noqa: SLF001
-        target=target,
-        asset=asset,
-        openssl_path=openssl_path,
-        timeout_seconds=timeout_seconds,
-        starttls=scanner.starttls,
-        native_fallback=legacy_openssl_path is None,
-    )
-    evidence.extend(legacy_evidence)
-    findings.extend(legacy_findings)
-    if legacy_openssl_path is not None:
-        compatibility_evidence, compatibility_findings = scanner._collect_legacy_evidence(  # noqa: SLF001
-            target=target,
-            asset=asset,
-            openssl_path=legacy_openssl_path,
-            timeout_seconds=timeout_seconds,
-            starttls=scanner.starttls,
-            runtime="openssl-legacy",
-            legacy_compat=True,
-        )
-        evidence.extend(compatibility_evidence)
-        findings.extend(compatibility_findings)
-    cert_evidence, cert_findings = scanner._collect_cert_evidence(  # noqa: SLF001
-        target=target,
-        asset=asset,
-        openssl_path=openssl_path,
-        timeout_seconds=timeout_seconds,
-        starttls=scanner.starttls,
-    )
-    evidence.append(cert_evidence)
-    findings.extend(cert_findings)
-    return len(legacy_evidence) + 1
 
 
 def _completed_scan_result(
@@ -198,7 +148,7 @@ def _run_tls_scan(
         timeout_seconds=timeout_seconds,
     )
     findings = classify_evidence(asset, evidence)
-    total_attempts += _collect_optional_axes(
+    total_attempts += collect_optional_axes(
         scanner,
         target,
         asset,
@@ -240,6 +190,7 @@ class TLSScanner(Scanner[ScanTarget]):
         openssl_path: str | None = None,
         retry: RetryConfig | None = None,
         starttls: StartTLSMode | None = None,
+        skip_legacy_openssl: bool = False,
     ) -> None:
         """Initialize the scanner with optional OpenSSL path + retry config.
 
@@ -251,11 +202,17 @@ class TLSScanner(Scanner[ScanTarget]):
         self._openssl_path_override = openssl_path
         self._retry = retry or RetryConfig()
         self._starttls = starttls
+        self._skip_legacy_openssl = skip_legacy_openssl
 
     @property
     def starttls(self) -> StartTLSMode | None:
         """Return the configured application-protocol upgrade mode."""
         return self._starttls
+
+    @property
+    def skip_legacy_openssl(self) -> bool:
+        """Return whether the explicit legacy compatibility lane is disabled."""
+        return self._skip_legacy_openssl
 
     def scan(
         self,
@@ -274,6 +231,11 @@ class TLSScanner(Scanner[ScanTarget]):
     def _check_legacy_capability(
         self, timeout_seconds: int
     ) -> tuple[str | None, OpenSSLDependency]:
+        if self._skip_legacy_openssl:
+            return None, OpenSSLDependency(
+                name="openssl-legacy",
+                failure_category=FailureCategory.LOCAL_OPENSSL_MISSING,
+            )
         path, dependency = resolve_legacy_openssl(timeout_seconds=timeout_seconds)
         get_logger(__name__).info("legacy_openssl.resolved", path=path, version=dependency.version)
         return path, dependency

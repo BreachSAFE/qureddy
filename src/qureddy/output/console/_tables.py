@@ -24,7 +24,7 @@ from rich import box
 from rich.table import Table
 from rich.text import Text
 
-from qureddy.core.models import OpenSSLDependency, ProbeRole, Readiness
+from qureddy.core.models import FailureCategory, OpenSSLDependency, ProbeRole, Readiness
 from qureddy.core.pqc import is_hybrid_pq
 from qureddy.output._styles import (
     BODY_TEXT,
@@ -171,6 +171,17 @@ def _run_details_table(result: ScanResult) -> Table:
         table.add_row(f"{dep.name}_version", styled_or_dash(dep.version))
         if isinstance(dep, OpenSSLDependency):
             table.add_row(f"{dep.name}_hybrid_support", style_capability(dep))
+            if (
+                dep.name == "openssl-legacy"
+                and dep.failure_category is FailureCategory.LOCAL_OPENSSL_MISSING
+            ):
+                table.add_row(
+                    "legacy_coverage",
+                    Text(
+                        "INCOMPLETE — OpenSSL 1.0.2u unavailable; RC4/3DES/DES/EXPORT not fully tested",
+                        style="bold yellow",
+                    ),
+                )
     return table
 
 
@@ -227,7 +238,7 @@ def _findings_table(result: ScanResult, *, findings: tuple[Finding, ...] | None 
     ``--min-severity`` display filter, issue #133); it defaults to every
     finding on ``result``.
     """
-    rows = result.findings if findings is None else findings
+    rows = _deduplicate_findings_for_rich(result.findings if findings is None else findings)
     table = Table(
         title="Findings",
         title_style="bold",
@@ -257,6 +268,36 @@ def _findings_table(result: ScanResult, *, findings: tuple[Finding, ...] | None 
             Text(", ".join(finding.cwe_ids) if finding.cwe_ids else "—", style="dim"),
         )
     return table
+
+
+def _deduplicate_findings_for_rich(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:
+    """Collapse identical semantic risks while retaining runtime provenance."""
+    grouped: dict[tuple[object, ...], Finding] = {}
+    runtimes: dict[tuple[object, ...], list[str]] = {}
+    for finding in findings:
+        key = (
+            finding.finding_type,
+            finding.rule_id,
+            finding.protocol,
+            finding.protocol_version,
+            finding.algorithm,
+            finding.negotiated_group,
+            finding.primitive,
+            finding.parameter_set_identifier,
+            finding.key_size,
+            finding.oid,
+        )
+        current = grouped.get(key)
+        if current is None or _SEVERITY_ORDER[finding.severity] < _SEVERITY_ORDER[current.severity]:
+            grouped[key] = finding
+        if finding.runtime and finding.runtime not in runtimes.setdefault(key, []):
+            runtimes[key].append(finding.runtime)
+    return tuple(
+        finding.model_copy(update={"runtime": ", ".join(runtimes[key])})
+        if runtimes.get(key)
+        else finding
+        for key, finding in grouped.items()
+    )
 
 
 def _finding_display_id(finding: Finding) -> str:

@@ -62,6 +62,13 @@ SniOpt = Annotated[
 OpenSSLOpt = Annotated[
     str | None, typer.Option("--openssl", help="Path to an OpenSSL 3.5.x LTS binary.")
 ]
+SkipLegacyOpenSSLOpt = Annotated[
+    bool,
+    typer.Option(
+        "--skip-legacy-openssl",
+        help="Skip the optional OpenSSL 1.0.2u compatibility-cipher lane.",
+    ),
+]
 StartTLSOpt = Annotated[
     StartTLSMode | None,
     typer.Option(

@@ -390,7 +390,7 @@ See the [exit code reference](exit-codes.md) for branching examples.
 | Variable | Scope | Meaning |
 | --- | --- | --- |
 | `QUREDDY_OPENSSL` | TLS | OpenSSL path used when `--openssl` is absent |
-| `QUREDDY_LEGACY_OPENSSL` | TLS | Optional isolated OpenSSL 1.0.2u path used for legacy-cipher and legacy-protocol evidence |
+| `QUREDDY_LEGACY_OPENSSL` | TLS | Optional override for the isolated OpenSSL 1.0.2u runtime used by the default legacy-cipher and legacy-protocol lane; macOS auto-discovery checks `/opt/homebrew/opt/openssl@1.0/bin/openssl` first |
 | `QUREDDY_THEIA` | Directory and image artifact scans | `cbomkit-theia` path used instead of the executable on `PATH` |
 | `QUREDDY_ESPLORA_URL` | Bitcoin, Litecoin wallet | Replace the public Esplora indexer base URL |
 | `QUREDDY_ETH_RPC` | Ethereum wallet | Replace the public Ethereum JSON-RPC endpoint |
