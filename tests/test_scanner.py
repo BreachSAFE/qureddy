@@ -100,12 +100,12 @@ class TestTLSScannerOrchestration:
         assert result.evidence[0].id == "ev-cert"
         assert len(legacy_calls) == 2
         assert {call.get("runtime", "openssl") for call in legacy_calls} == {
-            "openssl",
-            "openssl-legacy",
+            "openssl/3.5.7",
+            "openssl-legacy/1.0.2u",
         }
-        modern_call = next(call for call in legacy_calls if call.get("runtime") == "openssl")
+        modern_call = next(call for call in legacy_calls if call.get("runtime") == "openssl/3.5.7")
         compatibility_call = next(
-            call for call in legacy_calls if call.get("runtime") == "openssl-legacy"
+            call for call in legacy_calls if call.get("runtime") == "openssl-legacy/1.0.2u"
         )
         assert modern_call["native_fallback"] is False
         assert compatibility_call["legacy_compat"] is True

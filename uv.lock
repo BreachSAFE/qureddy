@@ -179,7 +179,7 @@ wheels = [
 
 [[package]]
 name = "breachsafe-qureddy"
-version = "0.9.33"
+version = "0.9.34"
 source = { editable = "." }
 dependencies = [
     { name = "click" },

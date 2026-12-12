@@ -115,7 +115,6 @@ class TestScanReadinessRollupPrecedence:
         assert summary.interpretation.effective is Readiness.TRANSITIONAL_HYBRID
 
     def test_classically_weak_trumps_quantum_vulnerable(self) -> None:
-
         findings = [
             self._finding(Readiness.QUANTUM_VULNERABLE),
             self._finding(Readiness.CLASSICALLY_WEAK),
@@ -144,7 +143,6 @@ class TestScanReadinessRollupPrecedence:
         assert _scan_readiness(findings) is Readiness.TRANSITIONAL_HYBRID
 
     def test_quantum_vulnerable_trumps_unknown(self) -> None:
-
         findings = [
             self._finding(Readiness.UNKNOWN),
             self._finding(Readiness.QUANTUM_VULNERABLE),
@@ -152,7 +150,6 @@ class TestScanReadinessRollupPrecedence:
         assert _scan_readiness(findings) is Readiness.QUANTUM_VULNERABLE
 
     def test_empty_findings_is_unknown(self) -> None:
-
         assert _scan_readiness([]) is Readiness.UNKNOWN
 
 

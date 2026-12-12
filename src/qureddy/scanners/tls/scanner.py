@@ -82,6 +82,11 @@ _GROUP_PROBE_PLAN: tuple[tuple[str, ProbeRole, str], ...] = (
 )
 
 
+def _runtime_label(dependency: OpenSSLDependency) -> str:
+    """Return a stable lane name with the resolved runtime version when known."""
+    return f"{dependency.name}/{dependency.version}" if dependency.version else dependency.name
+
+
 @dataclass(frozen=True, slots=True)
 class RetryConfig:
     """Retry knobs passed in by the CLI."""
@@ -153,7 +158,9 @@ def _run_tls_scan(
         target,
         asset,
         openssl_path,
+        _runtime_label(dependency),
         legacy_openssl_path,
+        _runtime_label(legacy_dependency) if legacy_openssl_path else None,
         timeout_seconds,
         evidence,
         findings,

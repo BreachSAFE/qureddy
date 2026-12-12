@@ -230,8 +230,23 @@ def _legacy_candidate_paths() -> list[str]:
     """Return managed and platform-native paths for the 1.0.2u helper."""
     runtime_dir = os.environ.get("QUREDDY_RUNTIME_DIR")
     runtime_root = Path(runtime_dir) if runtime_dir else Path.home() / ".cache" / "qureddy"
-    candidates = [
-        Path("/opt/homebrew/opt/openssl@1.0/bin/openssl"),
+    candidates = _packaged_legacy_candidates()
+    candidates.extend(_managed_legacy_candidates(runtime_root))
+    candidates.extend(_native_legacy_candidates())
+    return [str(path) for path in candidates]
+
+
+def _packaged_legacy_candidates() -> list[Path]:
+    if sys.platform != "darwin":
+        return []
+    architecture = platform.machine()
+    source = Path(__file__).resolve().parents[5] / "openssl-legacy" / "1.0.2u"
+    package = Path(__file__).resolve().parents[3] / "_vendor" / "openssl-legacy" / "1.0.2u"
+    return [package / architecture / "bin" / "openssl", source / architecture / "bin" / "openssl"]
+
+
+def _managed_legacy_candidates(runtime_root: Path) -> list[Path]:
+    return [
         runtime_root / "openssl-legacy" / "1.0.2u" / platform.machine() / "bin" / "openssl",
         runtime_root / "openssl-legacy" / "1.0.2u" / "bin" / "openssl",
         Path.home() / "claude" / "cache" / "qureddy-openssl-legacy-darwin" / "bin" / "openssl",
@@ -243,6 +258,12 @@ def _legacy_candidate_paths() -> list[str]:
         / "openssl-legacy-docker"
         / "bin"
         / "openssl",
+    ]
+
+
+def _native_legacy_candidates() -> list[Path]:
+    candidates = [
+        Path("/opt/homebrew/opt/openssl@1.0/bin/openssl"),
         Path("/opt/openssl-legacy/bin/openssl"),
         Path("/opt/openssl10/bin/openssl"),
         Path("/usr/local/openssl-legacy/bin/openssl"),
@@ -262,7 +283,7 @@ def _legacy_candidate_paths() -> list[str]:
                 Path("C:/openssl-legacy/bin/openssl.exe"),
             ]
         )
-    return [str(path) for path in candidates]
+    return candidates
 
 
 def _missing_dependency(path: str | None) -> OpenSSLDependency:

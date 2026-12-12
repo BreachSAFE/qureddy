@@ -102,16 +102,29 @@ def test_handshake_client_failure_marks_incomplete_not_not_offered() -> None:
     cipher: a local client limitation must remain an unknown sweep result."""
     responses = [
         _completed(0, stdout="ECDHE-RSA-AES128-GCM-SHA256"),
-        _completed(
-            1,
-            stderr="error: elliptic curve routines:unknown group",
-        ),
+        _completed(1, stderr="error: elliptic curve routines:unknown group"),
+        _completed(1, stderr="error: elliptic curve routines:unknown group"),
     ]
     with patch(_RUN, side_effect=responses):
         result = _probe()
     assert result.probe_incomplete is True
     assert result.offered is False
     assert result.accepted_ciphers == ()
+
+
+def test_handshake_client_failure_falls_back_to_individual_ciphers() -> None:
+    """A broken broad-list choice must not hide a later RC4-compatible suite."""
+    responses = [
+        _completed(0, stdout="ECDHE-RSA-RC4-SHA:RC4-SHA"),
+        _completed(1, stderr="error: elliptic curve routines:unknown group"),
+        _completed(1, stderr="error: elliptic curve routines:unknown group"),
+        _completed(0, stderr="Ciphersuite: RC4-SHA"),
+    ]
+    with patch(_RUN, side_effect=responses):
+        result = _probe()
+    assert result.accepted_ciphers == ("RC4-SHA",)
+    assert result.offered is True
+    assert result.probe_incomplete is True
 
 
 def test_handshake_peer_rejection_remains_confirmed_not_offered() -> None:

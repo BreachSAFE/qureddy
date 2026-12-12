@@ -190,13 +190,14 @@ def _handshake_with_cipher_list(
     timeout_seconds: int,
     starttls: StartTLSMode | None = None,
     legacy_compat: bool = False,
-) -> tuple[str | None, bool]:
+) -> tuple[str | None, bool, bool]:
     """One handshake offering `cipher_list`.
 
-    Returns `(negotiated_cipher_or_None, timed_out)` — issue #246, same
-    distinction as `_candidate_ciphers`: a timeout mid-sweep must not
-    look identical to the server cleanly rejecting every remaining
-    candidate.
+    Returns `(negotiated_cipher_or_None, timed_out, retry_individually)`.
+    A client-side failure for a broad list can be caused by one unusable
+    candidate (for example an ECDHE suite on an old runtime); callers can
+    retry the remaining candidates one at a time instead of losing a
+    supported RC4/3DES suite behind that failure.
     """
     args = build_s_client_args(
         openssl_path,
@@ -214,13 +215,15 @@ def _handshake_with_cipher_list(
         args, event_prefix="legacy_probe.handshake", timeout_seconds=timeout_seconds
     )
     if completed is None:
-        return None, True
+        return None, True, False
     if completed.returncode != 0:
         # A client failure is not evidence that the peer rejected every remaining
         # cipher. Preserve unknown coverage unless the transcript contains a
         # recognized peer alert, which is a confirmed negative (#817).
         transcript = f"{completed.stdout}\n{completed.stderr}"
-        return None, not is_server_decline(transcript)
+        if is_server_decline(transcript):
+            return None, False, False
+        return None, False, True
     # `-brief` output lands on stderr, not stdout, for some handshake
     # outcomes (confirmed live) — same quirk openssl_probe.py's
     # `_combined_probe_output` already handles. Joined with `\n`, not
@@ -229,7 +232,7 @@ def _handshake_with_cipher_list(
     # MULTILINE regex across what were two genuinely separate streams.
     combined = f"{completed.stdout}\n{completed.stderr}"
     match = _LEGACY_CIPHERSUITE.search(combined)
-    return (match.group("cipher") if match else None), False
+    return (match.group("cipher") if match else None), False, match is None
 
 
 def probe_legacy_protocol(
@@ -298,8 +301,54 @@ def _enumerate_ciphers(
     )
     had_candidates = bool(remaining)
     accepted: list[str] = []
+    if not remaining:
+        return accepted, incomplete, had_candidates
+    accepted, sweep_incomplete, retry_individually = _sweep_cipher_candidates(
+        openssl_path,
+        host,
+        port,
+        sni,
+        protocol_flag,
+        remaining,
+        timeout_seconds=timeout_seconds,
+        starttls=starttls,
+        legacy_compat=legacy_compat,
+    )
+    incomplete = incomplete or sweep_incomplete
+    if retry_individually:
+        individual_accepted, individual_incomplete = _enumerate_individually(
+            openssl_path,
+            host,
+            port,
+            sni,
+            protocol_flag,
+            remaining,
+            timeout_seconds=timeout_seconds,
+            starttls=starttls,
+            legacy_compat=legacy_compat,
+        )
+        accepted.extend(individual_accepted)
+        incomplete = incomplete or individual_incomplete
+    return accepted, incomplete, had_candidates
+
+
+def _sweep_cipher_candidates(
+    openssl_path: str,
+    host: str,
+    port: int,
+    sni: str | None,
+    protocol_flag: str,
+    remaining: list[str],
+    *,
+    timeout_seconds: int,
+    starttls: StartTLSMode | None,
+    legacy_compat: bool,
+) -> tuple[list[str], bool, bool]:
+    """Offer the remaining list until the target declines or times out."""
+    accepted: list[str] = []
+    incomplete = False
     while remaining:
-        cipher, timed_out = _handshake_with_cipher_list(
+        cipher, timed_out, retry_individually = _handshake_with_cipher_list(
             openssl_path,
             host,
             port,
@@ -313,11 +362,51 @@ def _enumerate_ciphers(
         if timed_out:
             incomplete = True
             break
+        if retry_individually:
+            return accepted, incomplete, True
         if cipher is None or cipher not in remaining:
             break
         accepted.append(cipher)
         remaining.remove(cipher)
-    return accepted, incomplete, had_candidates
+    return accepted, incomplete, False
+
+
+def _enumerate_individually(
+    openssl_path: str,
+    host: str,
+    port: int,
+    sni: str | None,
+    protocol_flag: str,
+    candidates: list[str],
+    *,
+    timeout_seconds: int,
+    starttls: StartTLSMode | None,
+    legacy_compat: bool,
+) -> tuple[list[str], bool]:
+    """Fallback to one-cipher handshakes after a broad-list client failure."""
+    accepted: list[str] = []
+    incomplete = False
+    for candidate in candidates:
+        cipher, timed_out, retry_individually = _handshake_with_cipher_list(
+            openssl_path,
+            host,
+            port,
+            sni,
+            protocol_flag,
+            [candidate],
+            timeout_seconds=timeout_seconds,
+            starttls=starttls,
+            legacy_compat=legacy_compat,
+        )
+        if timed_out:
+            incomplete = True
+            break
+        if retry_individually:
+            incomplete = True
+            continue
+        if cipher == candidate:
+            accepted.append(candidate)
+    return accepted, incomplete
 
 
 def _legacy_protocol_result(

@@ -72,6 +72,14 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 BreachSAFE"
 SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
 
+# These architecture-specific executables are built from the OpenSSL 1.0.2u
+# source release and retain OpenSSL's upstream license.
+[[annotations]]
+path = "openssl-legacy/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "1998-2019 The OpenSSL Project"
+SPDX-License-Identifier = "OpenSSL"
+
 # These vendored schemas are upstream CycloneDX material, not BreachSAFE code.
 [[annotations]]
 path = [
