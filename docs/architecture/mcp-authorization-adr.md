@@ -18,7 +18,7 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 4. [Requirements](#4-requirements)
 5. [Conformance evidence](#5-conformance-evidence)
 6. [What the current `qureddy.mcp` does (main, Python)](#6-what-the-current-qureddymcp-does-main-python)
-7. [Reference implementation: Apollo MCP Server](#7-reference-implementation-apollo-mcp-server)
+7. [Reference implementations](#7-reference-implementations)
 8. [Compatibility findings](#8-compatibility-findings)
 9. [Rauthy hardening for the lab](#9-rauthy-hardening-for-the-lab)
 10. [Open decisions](#10-open-decisions)
@@ -332,6 +332,9 @@ The user's broad token never leaves `qureddy-mcp`: it is validated there, then e
 | SR-11 | API keys only behind a dev feature flag, absent from release builds | P1 | Tenet 04: no static reusable secrets |
 | SR-12 | Rate-limit per credential before any JWT parsing or JWKS fetch | P1 | Apollo pattern AP-04 (#1176) |
 | SR-13 | Accept opaque tokens through RFC 7662 introspection; cache by token hash, short TTL | P2 | Apollo pattern AP-09 (#1176) |
+| SR-14 | Cap request bodies (5 MiB) before JSON parsing | P1 | GitHub pattern AP-13 (#1176) |
+| SR-15 | Read-only mode: operator sets the ceiling; a request header may only tighten it | P1 | GitHub pattern AP-14 (#1113) |
+| SR-16 | Treat scan output as untrusted: strip tag, BiDi and invisible characters from target-supplied strings and label results untrusted | P0 | GitHub patterns AP-17, AP-18; prompt injection via certificate subjects and banners |
 
 ### 4.2 Authorization server requirements
 
@@ -407,7 +410,9 @@ at `origin/main` `0f1b7e8`. The Rust server (#1169) replaces it.
 | Logging | Method, path, status per request; hostname in f-strings | `:164-184`, `:68` | No `sub`/`act` audit (SR-09) |
 | Tests | None for `qureddy.mcp` in `tests/` | `tests/` | #1114 |
 
-## 7. Reference implementation: Apollo MCP Server
+## 7. Reference implementations
+
+### 7.1 Apollo MCP Server
 
 Audited at `apollographql/apollo-mcp-server` `ba435da` (v2.4.0, MIT, Rust, rmcp 3.13,
 jsonwebtoken 12). It is a GraphQL-to-MCP server and an OAuth resource server; it does not
@@ -435,6 +440,28 @@ issue tokens or exchange them. Paths are under `crates/apollo-mcp-server/src/`.
 | Tasks | `TasksConfig` | `tasks.rs` | Compare with #1118 |
 | DPoP, RFC 8693, CIMD | None | grep across `src/` | Ours goes further (Mint STS, Rauthy) |
 
+### 7.2 GitHub MCP Server
+
+Audited at `github/github-mcp-server` `4a307cb` (Go, MIT, MCP go-sdk v1.9.0). It fronts the
+GitHub API and forwards the caller's GitHub token to it; GitHub's API validates the token.
+Paths are from the repository root.
+
+| Area | What GitHub does | Evidence | Verdict |
+| --- | --- | --- | --- |
+| PRM (RFC 9728) | Metadata with `resource`, `authorization_servers`, `scopes_supported`, `bearer_methods_supported: ["header"]`; routes with and without a stripped `/mcp` prefix | `pkg/http/oauth/oauth.go:105-141` | Copy the prefix handling (gateway path rewrite) |
+| 401 challenge | Missing header: 401 + `Bearer resource_metadata=...`; malformed header: 400 | `pkg/http/middleware/token.go:28-54` | Copy |
+| Step-up per tool | Computes the exact scopes the call needs from the tool and its arguments; 403 `insufficient_scope` with `scope`, `resource_metadata`, `error_description` | `pkg/http/middleware/scope_challenge.go:77-152` | Copy (argument-aware scopes) |
+| Default vs opt-in scopes | Advertises a small default set; wider scopes only through a per-tool challenge | `pkg/http/oauth/oauth.go:23-29` | Copy |
+| Body cap | 5 MiB request cap | `pkg/http/middleware/body_limit.go:12` | Copy |
+| Read-only mode | Flag or `X-MCP-Readonly`; the header can tighten, never loosen what the operator set | `pkg/http/middleware/request_config.go:24`, README lockdown section | Copy for #1113 |
+| `readOnlyHint` enforced | AST validator fails the build when a tool literal lacks `ReadOnlyHint` | `pkg/toolvalidation/readonlyhint.go:1-40` | Copy as a test for #1109 |
+| Tool schema snapshots | Golden JSON per tool; a change fails the test | `internal/toolsnaps/toolsnaps.go:1-15` | Copy for #1114 |
+| Output sanitizing | Strips Unicode tag characters, BiDi controls and invisible characters; neutralizes HTML | `pkg/sanitize/sanitize.go:22-153` | Copy: certificate subjects and SSH banners are attacker-written |
+| Information-flow labels | Each tool output labeled trusted/untrusted and public/private | `pkg/ifc/ifc.go:25-60` | Copy: scan results are untrusted, public |
+| Per-identity cache | Cache entries keyed to the caller's identity so one caller's decision is never served to another | `pkg/lockdown/lockdown.go:84-90` | Copy for any JWKS/introspection or scan cache keyed by `sub` |
+| Local token validation | None: the token is forwarded to the GitHub API | `pkg/http/middleware/token.go:36-41` | Do not copy: `qureddy-mcp` validates locally (SR-03) |
+| CORS | `Access-Control-Allow-Origin: *`, exposes `Mcp-Session-Id` | `pkg/http/middleware/cors.go:33-45` | Do not copy: explicit Origin list (SR-06); stateless |
+
 ### What we copy into `qureddy-mcp`
 
 | # | Pattern | Our requirement | Issue |
@@ -449,7 +476,16 @@ issue tokens or exchange them. Paths are under `crates/apollo-mcp-server/src/`.
 | AP-08 | Anonymous `initialize` and `tools/list` only, by method name | SR-02 | #1176 |
 | AP-09 | RFC 7662 introspection with hashed-token cache | new SR-13 | #1176 |
 | AP-10 | Throttled auth logs, health endpoints | SR-09 | #1176 |
-| - | Token passthrough, session-id forwarding, header-based skip | rejected | - |
+| AP-11 | Argument-aware step-up: 403 `insufficient_scope` names the exact scopes, with `error_description` | SR-02 | #1176 |
+| AP-12 | Small default scope set; wider scopes only by challenge | SR-04 | #1176 |
+| AP-13 | 5 MiB request body cap | SR-14 | #1176 |
+| AP-14 | Read-only mode that a header can tighten, never loosen | SR-15, #1113 | #1113 |
+| AP-15 | Build fails when a tool has no `readOnlyHint` | #1109 | #1109 |
+| AP-16 | Golden tool-schema snapshots | #1114 | #1114 |
+| AP-17 | Strip tag, BiDi and invisible characters from scan output | SR-16 | #1176 |
+| AP-18 | Label every result untrusted / public | SR-16 | #1176 |
+| AP-19 | Caches keyed to caller identity | SR-03 | #1176 |
+| - | Token passthrough, session-id forwarding, header-based skip, `Allow-Origin: *`, no local validation | rejected | - |
 
 ## 8. Compatibility findings
 
@@ -515,5 +551,6 @@ Pin v0.38.3 or later; read the two v0.38.0 advisories when they are published.
 - OAuth 2.1 draft-ietf-oauth-v2-1-17; RFC 8693; RFC 6749 §5; RFC 9728; RFC 9207; RFC 8707.
 - Rauthy CHANGELOG (v0.36.1 to v0.38.3) and GitHub security advisories GHSA-wx92-7mmw-5x82,
   GHSA-7qh2-3hc5-2vqp, GHSA-x8jp-v2j6-6vjf.
+- GitHub MCP Server `4a307cb`: `pkg/http/middleware/*`, `pkg/http/oauth/oauth.go`, `pkg/sanitize`, `pkg/ifc`, `pkg/toolvalidation`, `internal/toolsnaps`.
 - Apollo MCP Server `ba435da` (v2.4.0): `crates/apollo-mcp-server/src/auth*`, `headers.rs`, `host_validation.rs`, `scope_requirements.rs`.
 - QuReddy `origin/main` `0f1b7e8`: `src/qureddy/mcp/_server.py`.
