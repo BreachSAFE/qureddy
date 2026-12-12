@@ -12,6 +12,7 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 ## Contents
 
 1. [Unreleased](#unreleased)
+2. [0.9.34](#0934---2026-12-12)
 2. [0.9.33](#0933---2026-12-08)
 3. [0.9.32](#0932---2026-10-24)
 4. [0.9.31](#0931---2026-09-13)
@@ -54,6 +55,14 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 ## Unreleased
 
 No unreleased changes.
+
+## [0.9.34] - 2026-12-12
+
+### Fixed
+
+- Report actual OpenSSL runtime versions in TLS findings.
+- Recover weak-cipher findings when a legacy OpenSSL broad cipher sweep fails
+  client-side and individual compatibility probes are required.
 
 ## [0.9.33] - 2026-12-08
 
