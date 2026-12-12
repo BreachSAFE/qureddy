@@ -725,11 +725,19 @@ class TestFindingsTableProtocolColumn:
 
         out = _render_to_string(result.model_copy(update={"findings": (modern, legacy)}))
 
-        assert "Findings · openssl/3.5.8" in out
-        assert "Findings · openssl-legacy/1.0.2u" in out
+        assert "Findings · openssl/3.5.8 (1)" in out
+        assert "Findings · openssl-legacy/1.0.2u (1)" in out
         assert "f-modern@openssl/3.5.8" in out
         assert "f-legacy@openssl-legacy/1.0.2u" in out
         assert out.count(source.rule_id) == 2
+
+    def test_runtime_less_findings_are_labeled_scan_level(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        out = _render_to_string(result)
+
+        assert "Findings · scan-level (2)" in out
+        assert "runtime unavailable" not in out
 
 
 class TestExistingContractStillHolds:

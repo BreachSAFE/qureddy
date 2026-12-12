@@ -39,6 +39,46 @@ Runtime: openssl/3.5.7
 
 Execution
 
+<<<<<<< HEAD
  Field      Value
  ────────────────
  duration   0.0s
+=======
+ Field             Value
+ ───────────────────────────────────────────
+ schema_version    qureddy.scan.v1
+ status            completed
+ nist_levels       —
+ nist_max          —
+ protocol          TLSv1.3
+ cipher_suite      TLS_AES_256_GCM_SHA384
+ hybrid_probe      negotiated X25519MLKEM768
+ classical_probe   negotiated X25519
+ findings          2
+ attempts          2
+
+
+Findings · scan-level (2)
+
+ Severity Finding ID / Runtime / Rule        Protocol Crypto         CWE
+ ────────────────────────────────────────────────────────────────────────────
+ low      f-classical                        TLSv1.3  X25519         —
+          tls.classical.negotiated_x25519
+ info     f-hybrid                           TLSv1.3  X25519MLKEM768 —
+          tls.hybrid.negotiated_pq
+
+
+Run details
+
+ Field                    Value
+ ──────────────────────────────────────────────────────────────────
+ scan_id                  scan-1
+ scanner                  tls
+ version                  0.9.34
+ started                  2026-04-26T00:00:00Z
+ completed                2026-04-26T00:00:00Z
+ duration                 0.0s
+ openssl_path             /opt/homebrew/opt/openssl@3.5/bin/openssl
+ openssl_version          3.5.7
+ openssl_hybrid_support   yes
+>>>>>>> d227381 (fix: label and count Rich finding groups)
