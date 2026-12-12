@@ -100,15 +100,21 @@ IdP --sign-in--> MCP client --> Gateway (optional)
 
 ### 3.1 Gateway-first deployment
 
-The target gateway is the lightweight Rust MCP gateway ([mcp-gateway-adr.md](mcp-gateway-adr.md),
-milestone #77, epic #1191). Until it passes the live conformance probe (#1173), agentgateway (Linux
-Foundation, Apache-2.0, Rust, built on rmcp) is the interim edge. Either way the gateway is the policy
-enforcement point: it serves RFC 9728 metadata for the public MCP URL, validates the caller's access
-token, applies per-tool policy, and calls Mint STS (RFC 8693) for a token with `aud` = `qureddy-mcp`
-and an `act` chain before it forwards the request. Kong AI Gateway is the enterprise alternative
-(licensed; token exchange with an actor token since AI Gateway 2.3.0). LiteLLM is out: its MCP
-gateway has no token exchange. `qureddy-mcp` validates every token itself, so it stays safe with no
-gateway in front. Authorization details are in [mcp-authorization-adr.md](mcp-authorization-adr.md).
+Gateway choice:
+
+- **Target:** the lightweight Rust MCP gateway ([mcp-gateway-adr.md](mcp-gateway-adr.md), milestone #77, epic #1191).
+- **Interim:** agentgateway (Linux Foundation, Apache-2.0, Rust, built on rmcp) until the Rust gateway passes the live conformance probe (#1173).
+- **Enterprise alternative:** Kong AI Gateway (licensed; token exchange with an actor token since AI Gateway 2.3.0).
+- **Out:** LiteLLM; its MCP gateway has no token exchange.
+
+The gateway is the policy enforcement point:
+
+- serves RFC 9728 metadata for the public MCP URL;
+- validates the caller's access token and applies per-tool policy;
+- calls Mint STS (RFC 8693) for a token with `aud` = `qureddy-mcp` and an `act` chain before it forwards the request.
+
+`qureddy-mcp` validates every token itself, so it stays safe with no gateway in front. Authorization
+details: [mcp-authorization-adr.md](mcp-authorization-adr.md).
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
@@ -221,6 +227,14 @@ flowchart LR
 
 Rendered: [diagrams/server-tool-catalog.svg](diagrams/server-tool-catalog.svg)
 
+```text
+scan (network, Tasks): #1 scan_tls, #6 scan_ike, #7 scan_ssh, #14 scan_dir / scan_image, #15 scan_wallet
+fleet (new):           #5 scan_batch, #8 compare_runs
+runs (read only):      #4 get_cbom, #9 get_run / get_findings / list_runs
+knowledge (local):     #10 lookup_algorithm, #13 explain_finding
+setup (local):         #11 check_target, #12 capabilities
+```
+
 ### 4.3 What a tool returns
 
 JSON, in three layers, plus Tasks and typed errors.
@@ -276,11 +290,10 @@ Enum values: `readiness` is one of `quantum_vulnerable`, `classically_weak`, `tr
 
 ### 4.4 Gap: interpretation is not in scan.json
 
-`ScanInterpretation` (readiness, headline, recommended action, HNDL exposure, hygiene, five axes) is computed in
-`scanners/common/posture.py:358` and written only to the CBOM (`output/cbom_interpretation.py:17`) and the console.
-`ScanResult` (`core/models.py:424-431`) has `schema_version`, `scan`, `target`, `dependencies`, `assets`, `evidence`,
-`findings`, `summary`. A server that runs the CLI cannot build the summary above until #1193 adds an optional
-`interpretation` field to `qureddy.scan.v1`.
+- **Computed:** `ScanInterpretation` (readiness, headline, recommended action, HNDL exposure, hygiene, five axes) in `scanners/common/posture.py:358`.
+- **Written:** only to the CBOM (`output/cbom_interpretation.py:17`) and the console.
+- **Missing from:** `ScanResult` (`core/models.py:424-431`), which has `schema_version`, `scan`, `target`, `dependencies`, `assets`, `evidence`, `findings`, `summary`.
+- **Effect:** a server that runs the CLI cannot build the §4.3 summary until #1193 adds an optional `interpretation` field to `qureddy.scan.v1`.
 
 ## 5. Functional requirements
 

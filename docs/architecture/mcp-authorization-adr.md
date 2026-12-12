@@ -21,7 +21,7 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 7. [Reference implementations](#7-reference-implementations)
 8. [Compatibility findings](#8-compatibility-findings)
 9. [Rauthy hardening for the lab](#9-rauthy-hardening-for-the-lab)
-10. [Open decisions](#10-open-decisions)
+10. [Decisions](#10-decisions)
 11. [Rollout](#11-rollout)
 12. [Tracking](#12-tracking)
 13. [Evidence sources](#13-evidence-sources)
@@ -35,7 +35,8 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 | Gateway / edge resource server | Target: Rust MCP gateway ([mcp-gateway-adr.md](mcp-gateway-adr.md), epic #1191). Interim: agentgateway OSS, `provider` unset for Rauthy |
 | Token exchange | Mint STS, RFC 8693 delegation with an `act` chain |
 | Client registration | Client ID Metadata Documents (CIMD); DCR only for older clients |
-| Signing | User token `EdDSA` (gateway limit); scoped token `ML-DSA-65` |
+| Signing | User token `EdDSA` (Rauthy default; agentgateway cannot parse `Ed25519` or `ML-DSA-*` headers, CX-02); scoped token `ML-DSA-65` from Mint STS |
+| Behind the gateway | `qureddy-mcp` accepts one credential: a Mint STS token with `aud` = `qureddy-mcp`, over mTLS from the gateway (§4.3). Every client authentication mode ends at the gateway |
 | MCP server implementation standard | Apollo MCP Server (Rust, rmcp) patterns; QuReddy adds scan runner, SSRF guard, output sanitizing, OBO (§7.3) |
 | Token passthrough | Never: the user token stops at the gateway, the scan subprocess gets no token |
 
@@ -44,17 +45,19 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 | Role | Component | Rules it must meet |
 | --- | --- | --- |
 | Authorization server | Rauthy | OAuth 2.1 draft-17 §3-4; MCP 2026-07-28 AS rules (CIMD, RFC 8414, RFC 9207 `iss`, RFC 8707) |
-| Public resource server | agentgateway | OAuth 2.1 §5; RFC 9728; MCP audience and passthrough rules |
+| Public resource server | Rust MCP gateway (interim: agentgateway) | OAuth 2.1 §5; RFC 9728; RFC 9449; MCP audience and passthrough rules |
 | Token exchange service | Mint STS | RFC 8693; RFC 6749 §5 token-endpoint rules |
 | Internal resource server | `qureddy-mcp` | Same as the gateway, for tokens issued by Mint STS |
 
-agentgateway issues no user tokens. Its metadata proxy, client-registration shim, and Entra
+Neither gateway issues user tokens. agentgateway Its metadata proxy, client-registration shim, and Entra
 authorize/token proxy (`crates/agentgateway/src/mcp/auth.rs`) adapt IdPs that lack MCP features;
 Rauthy needs none of them.
 
 ## 3. Token flow
 
 ### 3.0 Overview
+
+The diagrams in §3 show the interim agentgateway edge. The Rust MCP gateway takes the same legs and adds DPoP, step-up and pre-auth limits ([mcp-gateway-adr.md](mcp-gateway-adr.md) §5).
 
 ```mermaid
 sequenceDiagram
@@ -366,6 +369,78 @@ Held against any IdP; the Rauthy column is checked in source.
 | AS-11 | Asymmetric client auth (`private_key_jwt`) for 2LO | NIST tenet 04 | Gap: `client_secret_*` and `none` only |
 | AS-12 | Token-endpoint errors use RFC 6749 §5.2 codes; `Pragma: no-cache` | RFC 6749 §5.1-5.2; RFC 8693 §2.2.2 | Gap: `"error":"BadRequest"` / `"Unauthorized"`; no `Pragma` |
 
+### 4.3 Authentication modes
+
+Rule: every client authentication mode ends at the gateway. Behind it, each hop has one credential.
+
+```mermaid
+flowchart LR
+    subgraph EDGE["At the gateway: client modes"]
+        M1["3LO: auth code + PKCE S256 + CIMD"]
+        M2["2LO: client_credentials + resource"]
+        M3["Workload identity: jwt-bearer (CI)"]
+        M4["ID-JAG: jwt-bearer (enterprise SSO)"]
+        M5["stdio: environment, local only"]
+    end
+    subgraph BIND["Token binding, per client"]
+        B1["DPoP (RFC 9449)"]
+        B2["mTLS cert (RFC 8705)"]
+        B3["bearer, allowlisted"]
+    end
+    subgraph BEHIND["Behind the gateway: one credential per hop"]
+        H1["gateway -> Mint STS: private_key_jwt + mTLS"]
+        H2["gateway -> qureddy-mcp: Mint token, aud=qureddy-mcp, mTLS"]
+        H3["qureddy-mcp -> CLI: none"]
+    end
+    M1 & M2 & M3 & M4 --> BIND --> H1 --> H2 --> H3
+```
+
+Rendered: [diagrams/auth-modes.svg](diagrams/auth-modes.svg)
+
+```text
+client modes (3LO | 2LO | workload | ID-JAG) --binding (DPoP | RFC 8705 | bearer allowlist)--> gateway
+gateway --private_key_jwt + mTLS--> Mint STS --scoped ML-DSA token--> gateway --mTLS--> qureddy-mcp --no token--> CLI
+stdio: client --env credentials--> qureddy-mcp (local only, no gateway)
+```
+
+At the gateway (client to edge):
+
+| Mode | Flow | Who | Issuer | Status | Evidence / tracking |
+| --- | --- | --- | --- | --- | --- |
+| 3LO | Authorization code + PKCE S256 + CIMD, `resource`, `iss` checked (RFC 9207) | Interactive clients | Rauthy (lab), customer IdP | Designed, legs 5-15 | Rauthy `clients.rs:2040`, `auth_codes.rs:96`; config §9 |
+| Refresh | Rotated refresh token, `resource` may only narrow | 3LO clients | Same | Designed, leg R1 | Rauthy `validation.rs:129-165` |
+| 2LO | `client_credentials` + `resource` | Services | Rauthy, customer IdP | Designed; Rauthy has shared secrets only | AS-11 |
+| Workload identity | `jwt-bearer` (RFC 7523): GitHub OIDC or Kubernetes service-account token to Mint STS | CI agents | Mint STS | New | #1200 |
+| ID-JAG | `jwt-bearer` with an identity assertion (draft-ietf-oauth-identity-assertion-authz-grant-06) | Enterprise SSO, cross-app | Rauthy issues (v0.38.0); Mint STS redeems | Mint branch ready, not pushed | mint-sts#411, SR-05 |
+| DPoP binding | Proof per request, `cnf.jkt`, `jti` replay | Clients that sign proofs | - | Gateway stage 6 | #1185; SEP-1932 |
+| RFC 8705 binding | mTLS client certificate, `cnf.x5t#S256` | Machine clients | - | New | #1201 |
+| Bearer | Unbound token | Clients without DPoP | - | Allowlist per `client_id`, audited | #1203 |
+| Opaque tokens | RFC 7662 introspection, hashed-token cache | Customer IdPs that issue them | Customer IdP | Optional | SR-13 |
+| API key | Static key | Development only | - | Off in release builds | SR-11 |
+| stdio | Credentials from the environment | Local IDE, CLI | - | Designed | SR-01 |
+| Legacy registration | Pre-registered client id, or DCR | Clients without CIMD | IdP | Allowed per client; DCR deprecated in MCP | - |
+
+Behind the gateway (one credential per hop):
+
+| Hop | Credential | Checks | Evidence / tracking |
+| --- | --- | --- | --- |
+| Gateway to Mint STS | `private_key_jwt` client assertion + mTLS; gateway-signed actor token | Client id allowlist, `may_act`, target policy | Legs 21-23; #1188, mint-sts#415 |
+| Mint STS to IdP | JWKS fetch with pinned CA | Issuer exact match | Leg 22; mint-sts#412, #413 |
+| Gateway to `qureddy-mcp` | Mint STS token, `aud` = `qureddy-mcp`, `act` chain, at most 5 minutes; mTLS | `iss`, `aud`, `exp`, `act.sub`, scope per tool | Legs 24-26; SR-03 |
+| `qureddy-mcp` to CLI | None | Target allowlist, internal-range block | Leg 27; SR-07, SR-08 |
+| Revocation | Scoped tokens expire in 5 minutes; IdP revocation stops new exchanges | Cache TTL bounded by `exp` | #1202 |
+
+Client support observed (to verify in the lab, #1212):
+
+| Client | CIMD | DPoP | Source |
+| --- | --- | --- | --- |
+| MCP TypeScript SDK 2.1.0 | - | Yes (`dpop()` on `OAuthClientProvider`, SEP-1932) | WorkOS write-up of the SDK release |
+| Claude Code | Yes | Not for pre-registered clients (open issue, September 2026) | Claude Code issue tracker |
+| Cursor | Requested, not shipped at time of the forum thread | Unknown | Cursor forum |
+| VS Code | Yes | Unknown | Vendor and third-party guides |
+
+Consequence: the gateway sets token binding per client (#1203) instead of requiring DPoP for everyone.
+
 ## 5. Conformance evidence
 
 Each row was checked in source at Rauthy `d168beb`, agentgateway `4689b2f`, Mint STS `9738198`.
@@ -392,7 +467,7 @@ Nothing here was run against live services yet.
 | `resource` absolute URI | Mint STS | `policy.rs:170` rejects `urn:` URIs | Too strict |
 | Issuer compared exactly | Mint STS | `sts-verify/lib.rs:40, 215` | Fail (mint-sts #413) |
 
-### Scorecard (MUST and REQUIRED rows)
+### 5.1 Scorecard (MUST and REQUIRED rows)
 
 | Component | Pass | Partial | Fail | Worst finding |
 | --- | --- | --- | --- | --- |
@@ -593,6 +668,11 @@ flowchart TB
 
 Rendered: [diagrams/apollo-components.svg](diagrams/apollo-components.svg)
 
+```text
+config -> state machine -> axum (client addr, OTel, CORS, health) -> auth -> rmcp -> McpService -> tools -> GraphQL client
+registry -> state machine ; Rhai hooks -> McpService ; schema index -> tools ; McpService -> Tasks
+```
+
 Data flow and trust boundaries:
 
 ```mermaid
@@ -631,6 +711,11 @@ flowchart LR
 
 Rendered: [diagrams/apollo-dfd.svg](diagrams/apollo-dfd.svg)
 
+```text
+[internet] client --JSON-RPC+Bearer--> (1 HTTP) -> (2 auth <-> IdP; JWKS cache, introspection cache) -> (3 rmcp) -> (4 dispatch; task store)
+(4) -> (5 GraphQL client) --query + Authorization passthrough--> [upstream API] ; [GraphOS] --schema, operations--> (4)
+```
+
 `tools/call` sequence:
 
 ```mermaid
@@ -668,6 +753,11 @@ sequenceDiagram
 ```
 
 Rendered: [diagrams/apollo-tools-call-sequence.svg](diagrams/apollo-tools-call-sequence.svg)
+
+```text
+client -> axum layers -> auth: rate limit -> peek Mcp-* -> JWKS/introspection -> alg, aud, iss, exp, scopes
+  401 / 403 on failure ; else -> rmcp (Host/Origin, header = body) -> McpService -> GraphQL API -> result or task handle
+```
 
 Lifecycle:
 
@@ -724,7 +814,7 @@ Gap: agentgateway applies rate limits after JWT validation, so a flood of bad to
 before signature checks. Mitigation: connection limits at the load balancer, or ask upstream for a
 pre-auth limit keyed by source address.
 
-### What we copy into `qureddy-mcp`
+### 7.8 What we copy into `qureddy-mcp`
 
 | # | Pattern | Our requirement | Issue |
 | --- | --- | --- | --- |
@@ -782,13 +872,23 @@ rfc_8252_enable = true
 Per client: `challenge = "S256"` only, no `*` redirect URIs, `password` flow never enabled.
 Pin v0.38.3 or later; read the two v0.38.0 advisories when they are published.
 
-## 10. Open decisions
+## 10. Decisions
 
-| Decision | Options |
-| --- | --- |
-| DPoP between client and gateway | Bearer at the edge (DPoP from Mint STS onward), or add inbound DPoP to agentgateway |
-| Gateway as actor | Mint STS client-as-actor mode, or an actor token passed by header |
-| `may_act` | Custom Rauthy claim, or `enforceMayAct: false` in the lab |
+Decided:
+
+| Decision | Choice | Where |
+| --- | --- | --- |
+| DPoP between client and gateway | Rust gateway checks DPoP (stage 6); per-client binding policy; bearer only by allowlist | Gateway ADR §6, #1185, #1203; closes the question in #1172 |
+| Gateway as actor | Rust gateway signs its own actor token (`private_key_jwt`, mTLS to Mint STS) | #1188, mint-sts#415 |
+| Rate limits | Gateway owns request limits; `qureddy-mcp` owns scan concurrency and budgets | §7.7 |
+
+Open:
+
+| Decision | Options | Tracking |
+| --- | --- | --- |
+| `may_act` | Custom Rauthy claim, or `enforceMayAct: false` in the lab | #1171 |
+| Workload identity profile | GitHub OIDC first, Kubernetes service accounts second | #1200 |
+| Multi-tenancy | Per-tenant issuer and audience | #1210 |
 
 ## 11. Rollout
 
@@ -806,7 +906,8 @@ Pin v0.38.3 or later; read the two v0.38.0 advisories when they are published.
 | BreachSAFE/qureddy | #74 MCP Server — QuReddy CLI Agent Interface | #1169 Rust server (carries #1108-#1128), #1170 authorization epic, #1171 Rauthy lab, #1172 DPoP decision, #1173 live probe, #1174 Rauthy upstream findings, #1176 Apollo and GitHub patterns, #1177 engineering standard (§7.5), #1178 output sanitizing (SR-16), PR #1175 (this ADR) |
 | paul007ex/mint-sts | QuReddy MCP: Rauthy + agentgateway interop | #410 EdDSA/ES256, #411 ID-JAG, #412 CA bundle, #413 issuer slash, #414 URN resource, #415 client-as-actor |
 | paul007ex/agentgateway | QuReddy MCP: edge gaps | #46 inbound DPoP, #47 `insufficient_scope` |
-| BreachSAFE/qureddy | #77 Rust MCP Gateway | #1191 epic, #1180-#1190 pipeline stages |
+| BreachSAFE/qureddy | #77 Rust MCP Gateway | #1191 epic, #1180-#1190 pipeline stages; auth #1200-#1203; #1205-#1210, #1212 |
+| BreachSAFE/qureddy | #74 (server additions) | #1193-#1199 tool catalog; #1204 scan authorization; #1211 retention |
 
 ## 13. Evidence sources
 
