@@ -117,7 +117,10 @@ qureddy scan tls 1.1.1.1:443 --sni one.one.one.one
 
 \b
 # Tolerate transient network hiccups (3 retries, 2s apart).
-qureddy scan tls tls-v1-2.badssl.com:1012 --retry-on tls_handshake_failed --retries 3 --retry-delay 2
+qureddy scan tls tls-v1-2.badssl.com:1012 \\
+  --retry-on tls_handshake_failed \\
+  --retries 3 \\
+  --retry-delay 2
 
 \b
 # Compact JSON written straight to a file (stdout stays empty and clean).

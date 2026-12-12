@@ -131,7 +131,10 @@ def _warn_if_legacy_coverage_is_missing(
         (item for item in result.dependencies if item.name == "openssl-legacy"),
         None,
     )
-    if dependency is None or dependency.failure_category is not FailureCategory.LOCAL_OPENSSL_MISSING:
+    if (
+        dependency is None
+        or dependency.failure_category is not FailureCategory.LOCAL_OPENSSL_MISSING
+    ):
         return
     _echo_operator_diagnostic(
         _legacy_coverage_warning(skipped=getattr(scanner, "skip_legacy_openssl", False)),
