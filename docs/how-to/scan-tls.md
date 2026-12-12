@@ -41,13 +41,13 @@ SSH scans do not require OpenSSL. See [How to scan an SSH endpoint](scan-ssh.md)
 Default port is 443. Scan a web endpoint:
 
 ```bash
-qureddy scan tls www.example.com
+qureddy scan tls github.com
 ```
 
 Scan a non-standard HTTPS port:
 
 ```bash
-qureddy scan tls api.example.com:8443
+qureddy scan tls pq.cloudflareresearch.com:8443
 ```
 
 The scanner probes three lanes:
@@ -83,10 +83,13 @@ Supported profiles:
 | `postgres` | 5432 | `SSLRequest` |
 | `mysql` | 3306 | `CLIENT_SSL` capability |
 | `xmpp` | 5222 (client) or 5269 (server) | `STARTTLS` on stream |
+| `xmpp-server` | 5269 | `STARTTLS` on server stream |
 | `ftp` | 21 | `AUTH TLS` |
 | `lmtp` | 24 | `STARTTLS` |
 | `nntp` | 119 | `STARTTLS` |
 | `sieve` | 4190 | `STARTTLS` on ManageSieve |
+| `telnet` | 23 | `WILL STARTTLS` |
+| `irc` | 6667 | `STARTTLS` |
 
 The scanner records the application-layer upgrade handshake, the TLS session that follows, and the cryptographic posture of both. A successful CLI parse only confirms that the profile is accepted locally; inspect the result to determine whether the remote upgrade actually completed.
 
@@ -171,6 +174,7 @@ This is common in multi-tenant hosting: the IP address doesn't match the certifi
 ## 8. Related documentation
 
 - [TLS service profiles reference](../reference/starttls-profiles.md)
+- [Exit codes reference](../reference/exit-codes.md)
 - [Use cases and live examples](use-cases.md)
 - [JSON output reference](../reference/json-schema.md)
 - [How to generate a CBOM](generate-a-cbom.md)
