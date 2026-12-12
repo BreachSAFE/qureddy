@@ -122,6 +122,7 @@ Port numbers are examples only. They never select a profile automatically.
 
 `postgresql` means the explicit PostgreSQL upgrade profile. A deployment that
 starts TLS immediately uses `postgresql-direct` or the existing `direct` profile.
+The CLI spelling for the explicit upgrade mode is `--starttls postgres`.
 `ftp` and `ftps` are intentionally separate because explicit `AUTH TLS` and
 implicit TLS have different pre-handshake behavior.
 
