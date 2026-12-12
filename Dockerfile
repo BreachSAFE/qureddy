@@ -110,6 +110,7 @@ WORKDIR /src
 COPY pyproject.toml README.md LICENSE NOTICE ./
 COPY LICENSES/ ./LICENSES/
 COPY src/ ./src/
+COPY openssl-legacy/ ./openssl-legacy/
 RUN python -m build --wheel --no-isolation --outdir /tmp/wheel
 
 FROM python:3.14-slim-bookworm@sha256:9ab8d9c8514b44f90cf0029dd42fdd7e9e211e639c8b995304cc04568dee900f
