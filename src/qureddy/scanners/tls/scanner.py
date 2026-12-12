@@ -10,6 +10,7 @@ summary rollup helpers live in `_summary.py`.
 from __future__ import annotations
 
 from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -107,35 +108,49 @@ def _collect_optional_axes(
             reason="target_appears_unreachable",
         )
         return 0
-    legacy_evidence, legacy_findings = scanner._collect_legacy_evidence(  # noqa: SLF001
-        target=target,
-        asset=asset,
-        openssl_path=openssl_path,
-        timeout_seconds=timeout_seconds,
-        starttls=scanner.starttls,
-        native_fallback=legacy_openssl_path is None,
-    )
-    evidence.extend(legacy_evidence)
-    findings.extend(legacy_findings)
-    if legacy_openssl_path is not None and not scanner.skip_legacy_openssl:
-        compatibility_evidence, compatibility_findings = scanner._collect_legacy_evidence(  # noqa: SLF001
+    with ThreadPoolExecutor(max_workers=3, thread_name_prefix="qureddy-tls") as executor:
+        modern_legacy_future = executor.submit(
+            scanner._collect_legacy_evidence,  # noqa: SLF001
             target=target,
             asset=asset,
-            openssl_path=legacy_openssl_path,
+            openssl_path=openssl_path,
             timeout_seconds=timeout_seconds,
             starttls=scanner.starttls,
-            runtime="openssl-legacy",
-            legacy_compat=True,
+            native_fallback=legacy_openssl_path is None,
         )
+        cert_future = executor.submit(
+            scanner._collect_cert_evidence,  # noqa: SLF001
+            target=target,
+            asset=asset,
+            openssl_path=openssl_path,
+            timeout_seconds=timeout_seconds,
+            starttls=scanner.starttls,
+        )
+        compatibility_future: Future[tuple[list[Evidence], list[Finding]]] | None = None
+        if legacy_openssl_path is not None and not scanner.skip_legacy_openssl:
+            compatibility_future = executor.submit(
+                scanner._collect_legacy_evidence,  # noqa: SLF001
+                target=target,
+                asset=asset,
+                openssl_path=legacy_openssl_path,
+                timeout_seconds=timeout_seconds,
+                starttls=scanner.starttls,
+                runtime="openssl-legacy",
+                legacy_compat=True,
+            )
+
+        legacy_evidence, legacy_findings = modern_legacy_future.result()
+        compatibility_result = (
+            compatibility_future.result() if compatibility_future is not None else None
+        )
+        cert_evidence, cert_findings = cert_future.result()
+
+    evidence.extend(legacy_evidence)
+    findings.extend(legacy_findings)
+    if compatibility_result is not None:
+        compatibility_evidence, compatibility_findings = compatibility_result
         evidence.extend(compatibility_evidence)
         findings.extend(compatibility_findings)
-    cert_evidence, cert_findings = scanner._collect_cert_evidence(  # noqa: SLF001
-        target=target,
-        asset=asset,
-        openssl_path=openssl_path,
-        timeout_seconds=timeout_seconds,
-        starttls=scanner.starttls,
-    )
     evidence.append(cert_evidence)
     findings.extend(cert_findings)
     return len(legacy_evidence) + 1

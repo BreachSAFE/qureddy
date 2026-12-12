@@ -99,10 +99,16 @@ class TestTLSScannerOrchestration:
         assert result.dependencies[1].version == "1.0.2u"
         assert result.evidence[0].id == "ev-cert"
         assert len(legacy_calls) == 2
-        assert legacy_calls[0].get("runtime", "openssl") == "openssl"
-        assert legacy_calls[0]["native_fallback"] is False
-        assert legacy_calls[1]["runtime"] == "openssl-legacy"
-        assert legacy_calls[1]["legacy_compat"] is True
+        assert {call.get("runtime", "openssl") for call in legacy_calls} == {
+            "openssl",
+            "openssl-legacy",
+        }
+        modern_call = next(call for call in legacy_calls if "runtime" not in call)
+        compatibility_call = next(
+            call for call in legacy_calls if call.get("runtime") == "openssl-legacy"
+        )
+        assert modern_call["native_fallback"] is False
+        assert compatibility_call["legacy_compat"] is True
 
     def test_unreachable_target_skips_supplemental_probes(
         self, monkeypatch: pytest.MonkeyPatch
