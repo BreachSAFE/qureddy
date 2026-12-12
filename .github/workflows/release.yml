@@ -60,7 +60,7 @@ jobs:
           uv tool run --from "build==1.3.0" python -m build  # → dist/*.whl + dist/*.tar.gz
       - name: Check with twine
         run: |
-          uv tool run --from "twine==6.2.0" twine check dist/*
+          uv tool run --from "twine==7.0.0" twine check dist/*
       # SLSA build provenance for the wheel + sdist (#85). Verifiable with
       # `gh attestation verify <file> --repo breachsafe/qureddy`. The TestPyPI
       # publish also emits PEP 740 attestations via OIDC (id-token in that job).
