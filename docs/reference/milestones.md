@@ -32,6 +32,7 @@ planned milestone, open issue, or accepted design as a delivered artifact.
 | MVP 0.2 | Shipped | Leaf certificate signature observation and legacy TLS 1.0, 1.1, and 1.2 enumeration | Current source and tests |
 | MVP 0.3 | Shipped and independently verified | CycloneDX 1.7 CBOM output with pinned schema, CLI, semantic, and determinism checks | Public PRs #48 and #51, 2026-07-27 |
 | MVP 0.4 | Shipped | SSH and SFTP endpoint scanner with key exchange and host key observations | Public PR #22, 2026-07-23 |
+| STARTTLS profiles | Shipped | Direct TLS and STARTTLS application-layer upgrade modes (SMTP, IMAP, LDAP, PostgreSQL, MySQL, and others via OpenSSL integration) | Current source, reference documentation in `docs/reference/starttls-profiles.md` |
 | MVP 0.5 | Planned | Local cryptographic configuration scanner | No shipped artifact or tracking milestone |
 | MVP 0.6 | Planned | Source-code scanner | No shipped artifact or tracking milestone |
 | Packaging and distribution | Shipped | Installable wheel and source distribution, local and CI release gates, published GHCR container image with Docker Hub mirror, TestPyPI distribution | Current release on TestPyPI, `ghcr.io/breachsafe/qureddy`, and `docker.io/breachsafe/qureddy`. Publication to the public PyPI index is still pending |

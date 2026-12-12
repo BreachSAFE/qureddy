@@ -5,7 +5,7 @@
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 
 QuReddy has three endpoint scanners behind one typed result model. The TLS path
-uses local OpenSSL subprocesses, SSH uses a direct socket, and IKE uses a bounded
+uses local OpenSSL subprocesses for direct TLS and STARTTLS profiles, SSH uses a direct socket, and IKE uses a bounded
 stock `ike-scan` adapter. Rich, JSON, JSONL, and CycloneDX renderers consume the
 same `ScanResult` and do not perform collection. `--output-dir` executes one scan
 and fans that result out to all supported projections.
@@ -206,6 +206,11 @@ Failures remain typed as local dependency, target, TLS, or parse categories.
 The TLS scan can contain partial evidence. Certificate collection, forced key
 exchange probes, and legacy protocol probes are separate operations. One
 successful operation does not erase another operation's failure.
+
+The TLS scanner supports both direct TLS and STARTTLS profiles. For STARTTLS
+endpoints, the OpenSSL probes include the application-layer upgrade command
+(for example, `-starttls smtp` for SMTP). See [TLS service profiles](../reference/starttls-profiles.md)
+for the complete profile catalog and evidence contract.
 
 ## 4. SSH and IKE scan flows
 

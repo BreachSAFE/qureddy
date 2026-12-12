@@ -2,7 +2,7 @@
 
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
-`qureddy scan tls TARGET --format json` and
+`qureddy scan tls TARGET --format json` (supporting direct TLS and STARTTLS profiles),
 `qureddy scan ssh TARGET --format json`, and
 `qureddy scan ike TARGET --format json` emit the same top-level
 `qureddy.scan.v1` contract. TLS, SSH, and IKE populate different evidence,
@@ -74,8 +74,11 @@ Identifiers and timestamps are intentionally different across runs.
 | `host` | string | Normalized hostname or IP | Normalized hostname or IP | Normalized hostname or IP |
 | `port` | integer `1..65535` | Default `443` | Default `22` | Default `500` |
 | `sni` | string or null | Hostname, override, or null for an IP | null | null |
-| `scheme` | string | `tls` | `ssh` | `ike` |
+| `scheme` | string | `tls` (direct or STARTTLS) | `ssh` | `ike` |
 | `locator` | string | Canonical `tls://host:port` | Canonical `ssh://host:port` | Canonical `ike://host:port` |
+
+TLS targets support both direct TLS and STARTTLS profiles. See
+[TLS service profiles](starttls-profiles.md) for the profile catalog.
 
 ## 5. Dependencies
 
