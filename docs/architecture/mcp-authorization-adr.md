@@ -631,7 +631,7 @@ sequenceDiagram
     C->>H: POST /mcp tools/call, Bearer, Mcp-Method, Mcp-Name
     H->>A: after trusted proxies, OTel span, CORS
     A->>A: rate limit per credential, before parsing
-    A->>A: peek Mcp-Method / Mcp-Name; skip list applies only without a token
+    A->>A: peek Mcp-Method / Mcp-Name, skip list applies only without a token
     A->>AS: JWKS or introspection on cache miss
     AS-->>A: keys or active token
     A->>A: alg, aud, iss equals key's issuer, exp, per-tool scopes
