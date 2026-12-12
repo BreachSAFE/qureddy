@@ -551,6 +551,137 @@ static headers unused. DPoP and mTLS come from agentgateway, Mint STS, or our ow
 Net: Apollo is the floor for style and patterns. QuReddy is stricter on `unsafe`, dependency
 auditing, action pinning, and SBOMs, matching the existing QuReddy and Mint STS gates.
 
+### 7.6 Apollo architecture (how it works)
+
+Drawn from `crates/apollo-mcp-server/src/` at `ba435da`. Router layer order: `server/states/starting.rs:264-267`
+(auth, then CORS, telemetry, health); lifecycle: `server/states.rs:118`, `:290-360`.
+
+Components:
+
+```mermaid
+flowchart TB
+    subgraph BIN["apollo-mcp-server binary"]
+        CFG["runtime/ config: YAML + APOLLO_MCP_* env"]
+        SM["server/states/: lifecycle state machine"]
+        HTTP["axum router: client address, OTel, CORS, health"]
+        AUTH["auth/: rate limit, JWT, introspection, scopes, PRM"]
+        RMCP["rmcp StreamableHttpService: Host/Origin, Mcp-* headers"]
+        SVC["running.rs McpService: list_tools, call_tool"]
+        TOOLS["tools: operations, execute, introspect, search, validate, explorer"]
+        TASKS["tasks.rs: SEP-2663, detach after 1 s"]
+        GQL["graphql.rs client + headers.rs upstream headers"]
+    end
+    REG["apollo-mcp-registry: schema + operation sources"]
+    RHAI["apollo-mcp-rhai: lifecycle hooks"]
+    IDX["apollo-schema-index: Tantivy search"]
+    CFG --> SM --> HTTP --> AUTH --> RMCP --> SVC --> TOOLS --> GQL
+    SVC --> TASKS
+    REG --> SM
+    RHAI --> SVC
+    IDX --> TOOLS
+```
+
+Data flow and trust boundaries:
+
+```mermaid
+flowchart LR
+    subgraph TB1["Untrusted: internet"]
+        CL(["MCP client"])
+    end
+    subgraph TB2["Apollo MCP Server process"]
+        P1(("1 HTTP layers"))
+        P2(("2 auth"))
+        P3(("3 rmcp"))
+        P4(("4 tool dispatch"))
+        P5(("5 GraphQL client"))
+        DS1[("JWKS cache")]
+        DS2[("introspection cache, SHA-256 key, 60 s")]
+        DS3[("task store, TTL, max_tasks")]
+    end
+    subgraph TB3["Identity provider"]
+        AS(["discovery, JWKS, introspection"])
+    end
+    subgraph TB4["Upstream"]
+        API(["GraphQL API"])
+        GOS(["GraphOS Uplink"])
+    end
+    CL -->|"JSON-RPC + Bearer"| P1 --> P2
+    P2 <-->|"keys / token status"| AS
+    P2 --- DS1
+    P2 --- DS2
+    P2 -->|"ValidToken"| P3 --> P4
+    P4 --- DS3
+    P4 -->|"operation + variables"| P5
+    P5 -->|"query + Authorization passthrough, default on"| API
+    API -->|"data"| P5
+    GOS -->|"schema, operations"| P4
+```
+
+`tools/call` sequence:
+
+```mermaid
+sequenceDiagram
+    participant C as MCP client
+    participant H as axum layers
+    participant A as auth middleware
+    participant AS as Auth server
+    participant R as rmcp service
+    participant S as McpService
+    participant U as GraphQL API
+    C->>H: POST /mcp tools/call, Bearer, Mcp-Method, Mcp-Name
+    H->>A: after trusted proxies, OTel span, CORS
+    A->>A: rate limit per credential, before parsing
+    A->>A: peek Mcp-Method / Mcp-Name; skip list applies only without a token
+    A->>AS: JWKS or introspection on cache miss
+    AS-->>A: keys or active token
+    A->>A: alg, aud, iss equals key's issuer, exp, per-tool scopes
+    alt invalid or missing token
+        A-->>C: 401 Bearer resource_metadata
+    else missing scope
+        A-->>C: 403 insufficient_scope, scope
+    end
+    A->>R: request + ValidToken
+    R->>R: Host / Origin check, header and body must match
+    R->>S: call_tool
+    S->>S: mutation mode, Rhai hook
+    S->>U: GraphQL operation + Authorization passthrough
+    U-->>S: data
+    alt slow call and client supports Tasks
+        S-->>C: task handle after 1 s
+    else
+        S-->>C: content + structuredContent, or isError
+    end
+```
+
+Lifecycle:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Configuring: config loaded
+    Configuring --> SchemaConfigured: SchemaUpdated
+    Configuring --> OperationsConfigured: OperationsUpdated
+    SchemaConfigured --> Starting: OperationsUpdated
+    OperationsConfigured --> Starting: SchemaUpdated
+    Starting --> Running: listener bound, router built
+    Running --> Running: schema or operations update in place
+    Configuring --> Error: NoMoreSchema, OperationError
+    OperationsConfigured --> Error: NoMoreSchema
+    Running --> [*]: shutdown, tasks cancelled
+    Error --> [*]
+```
+
+ASCII fallback:
+
+```text
+client -> [client addr, OTel, CORS] -> [auth: rate limit -> JWT/introspection -> aud/iss/exp -> scopes]
+       -> [rmcp: Host/Origin, Mcp-* match] -> McpService.call_tool -> tool -> GraphQL client
+       -> upstream API (Authorization forwarded by default)  ...  result or task handle -> client
+lifecycle: Configuring -> SchemaConfigured | OperationsConfigured -> Starting -> Running (hot reload) ; Error
+```
+
+QuReddy mapping: keep layers 1-3 and the state machine; replace the GraphQL client (process 5) with the
+`qureddy` subprocess runner, which gets no token (SR-08); drop the passthrough arrow.
+
 ### What we copy into `qureddy-mcp`
 
 | # | Pattern | Our requirement | Issue |
