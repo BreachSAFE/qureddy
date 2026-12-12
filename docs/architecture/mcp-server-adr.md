@@ -63,7 +63,7 @@ applies to the scanner.
 ```mermaid
 flowchart TB
     okta[IdP: Rauthy lab, Okta or Entra<br/>user token, ID-JAG] -->|user signs in| client[MCP client<br/>Claude, Cursor, CI agent]
-    client --> gw[Gateway, optional<br/>agentgateway or Kong]
+    client --> gw[Rust MCP gateway<br/>interim: agentgateway]
     gw --> transport
     subgraph mcp[qureddy-mcp: Rust, rmcp 3.13]
         transport[Transport<br/>stdio or Streamable HTTP<br/>Host + Origin allowlist] --> auth[Auth layer<br/>sts-verify: iss, aud, exp]
@@ -100,24 +100,27 @@ IdP --sign-in--> MCP client --> Gateway (optional)
 
 ### 3.1 Gateway-first deployment
 
-The default gateway is agentgateway (Linux Foundation, Apache-2.0, Rust, built on rmcp). It is the
-policy enforcement point: it serves RFC 9728 metadata for the public MCP URL, validates the
-caller's access token, applies per-tool CEL rules, and calls Mint STS (RFC 8693) for a token with
-`aud` = `qureddy-mcp` and an `act` chain before it forwards the request. Kong AI Gateway is the
-enterprise alternative (licensed; token exchange with an actor token since AI Gateway 2.3.0).
-LiteLLM is out: its MCP gateway has no token exchange. `qureddy-mcp` validates every token itself,
-so it stays safe with no gateway in front. Authorization details are in
-[mcp-authorization-adr.md](mcp-authorization-adr.md).
+The target gateway is the lightweight Rust MCP gateway ([mcp-gateway-adr.md](mcp-gateway-adr.md),
+milestone #77, epic #1191). Until it passes the live conformance probe (#1173), agentgateway (Linux
+Foundation, Apache-2.0, Rust, built on rmcp) is the interim edge. Either way the gateway is the policy
+enforcement point: it serves RFC 9728 metadata for the public MCP URL, validates the caller's access
+token, applies per-tool policy, and calls Mint STS (RFC 8693) for a token with `aud` = `qureddy-mcp`
+and an `act` chain before it forwards the request. Kong AI Gateway is the enterprise alternative
+(licensed; token exchange with an actor token since AI Gateway 2.3.0). LiteLLM is out: its MCP
+gateway has no token exchange. `qureddy-mcp` validates every token itself, so it stays safe with no
+gateway in front. Authorization details are in [mcp-authorization-adr.md](mcp-authorization-adr.md).
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| GW-01 | Trusted-proxy list for `X-Forwarded-*`; client address taken only from listed proxies | P0 |
-| GW-02 | `--public-url` so RFC 9728 metadata and `WWW-Authenticate` name the gateway's URL | P0 |
-| GW-03 | Host and Origin allowlists configurable to the gateway's hostnames | P0 |
-| GW-04 | Accept gateway-exchanged tokens (`aud` = `qureddy-mcp`); no second inbound exchange | P0 |
-| GW-05 | Stateless 2026-07-28 mode with `Mcp-Method` and `Mcp-Name` headers for gateway routing | P1 |
-| GW-06 | Reference agentgateway config (`mcpAuthentication`, `mcpAuthorization`, `backendAuth.oauthTokenExchange` to Mint STS); Kong config second | P1 |
-| GW-07 | Long scans run as Tasks, never as one held-open request through the gateway | P0 |
+| GI-01 | Trusted-proxy list for `X-Forwarded-*`; client address taken only from listed proxies | P0 |
+| GI-02 | `--public-url` so RFC 9728 metadata and `WWW-Authenticate` name the gateway's URL | P0 |
+| GI-03 | Host and Origin allowlists configurable to the gateway's hostnames | P0 |
+| GI-04 | Accept gateway-exchanged tokens (`aud` = `qureddy-mcp`); no second inbound exchange | P0 |
+| GI-05 | Stateless 2026-07-28 mode with `Mcp-Method` and `Mcp-Name` headers for gateway routing | P1 |
+| GI-06 | Reference configs: Rust MCP gateway first; agentgateway (`mcpAuthentication`, `mcpAuthorization`, `backendAuth.oauthTokenExchange` to Mint STS) as interim; Kong last | P1 |
+| GI-07 | Long scans run as Tasks, never as one held-open request through the gateway | P0 |
+
+GI-xx are what `qureddy-mcp` needs from any gateway; GW-xx in [mcp-gateway-adr.md](mcp-gateway-adr.md) are the gateway's own requirements.
 
 ## 4. Capabilities
 
@@ -136,6 +139,24 @@ Tools are grouped into toolsets. Each scan tool maps to one `qureddy` subcommand
 Every tool returns `qureddy.scan.v1` as `structuredContent` with a generated output schema plus a
 short text summary, and carries `readOnlyHint=true`, `openWorldHint=true`,
 `destructiveHint=false`.
+
+### 4.1 Tool surface compared
+
+| | QuReddy today (Python, `main`) | QuReddy planned (this ADR, #1109) | Apollo MCP Server `ba435da` | GitHub MCP Server `4a307cb` | Atlassian Rovo MCP |
+| --- | --- | --- | --- | --- | --- |
+| Tool count | 2: `scan_tls`, `scan_ssh` (`_server.py:51,101`) | 6 scan tools + `list_runs`, `get_run`; resources; 3 prompts | 5 built-in (`execute`, `introspect`, `search`, `validate`, `explorer`) + one per configured GraphQL operation | 166 (`pkg/github/__toolsnaps__/`) | 22 always listed, about 250 more by discovery (Atlassian docs) |
+| Selection | Fixed | Toolsets with defaults; artifact tools need a path allowlist | Operation sources and built-in toggles | Toolsets; `default` = context, repos, issues, pull_requests, users, copilot | `discover`, then `executeRead` / `executeWrite` / `executeDestructive` |
+| Annotations | None | `readOnlyHint=true`, `openWorldHint=true`, `destructiveHint=false` | Per tool | 74 read-only, 92 write; build fails without `readOnlyHint` | Risk tier in the execute tool name |
+| Output | Inlined `asdict`, no schema | `qureddy.scan.v1` structured + text summary + resources | Text + `structuredContent` | Typed output, CSV variants | Product-specific |
+| Scopes | None | `qureddy:scan` per tool (authorization ADR) | Per-operation scope groups | Per-tool scope challenge | One OAuth scope per permission group; delete / manage off by default |
+
+Takeaways for QuReddy:
+
+| Pattern | Source | Decision |
+| --- | --- | --- |
+| One typed tool per backend operation | Apollo | Adopt: one tool per `qureddy` subcommand |
+| Toolsets, deliberate annotations, schema snapshots | GitHub | Adopt (#1109, #1113, #1114) |
+| Discover plus risk-tiered execute | Atlassian | Not for 8 tools; candidate for the Rust gateway when it fronts many servers, with each tier gated by scope |
 
 ## 5. Functional requirements
 
