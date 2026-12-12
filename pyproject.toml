@@ -165,6 +165,7 @@ packages = ["src/qureddy"]
 # internal file is excluded by default rather than leaked by default.
 include = [
     "/src/qureddy",
+    "/openssl-legacy",
     "/README.md",
     "/CHANGELOG.md",
     "/CONTRIBUTING.md",
