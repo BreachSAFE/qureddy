@@ -1,0 +1,256 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+
+# ADR: Rust MCP server for QuReddy
+
+[![Architecture decision](https://img.shields.io/badge/QuReddy-architecture%20decision-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy/blob/main/docs/architecture/mcp-server-adr.md)
+
+**Status:** Proposed
+**Scope:** The QuReddy MCP server: language, SDK, scan-engine boundary, transports, authorization, and release gates
+**Supersedes:** the Python `qureddy.mcp` module added in `2a5d7ff` and `865d415`
+
+## Contents
+
+1. [Decision summary](#1-decision-summary)
+2. [Context](#2-context)
+3. [Architecture](#3-architecture)
+4. [Capabilities](#4-capabilities)
+5. [Functional requirements](#5-functional-requirements)
+6. [Security and authorization requirements](#6-security-and-authorization-requirements)
+7. [NIST alignment](#7-nist-alignment)
+8. [Quality gates](#8-quality-gates)
+9. [Roadmap](#9-roadmap)
+10. [Alternatives considered](#10-alternatives-considered)
+11. [Consequences](#11-consequences)
+12. [References](#12-references)
+
+## 1. Decision summary
+
+`qureddy-mcp` is a Rust binary built on the official `rmcp` SDK. It wraps the `qureddy` CLI,
+serves MCP over stdio and Streamable HTTP, and acts as an OAuth resource server that calls
+downstream services only with RFC 8693 delegated tokens issued by Mint STS.
+
+| Decision | Choice | Reason |
+| --- | --- | --- |
+| Language and SDK | Rust, `rmcp` 3.13 | Tier 1 SDK; ships the Tasks extension (SEP-2663) that long scans need; same `axum` / `tokio` / `aws-lc-rs` stack as Mint STS |
+| Reference design | Apollo MCP Server | Production `rmcp` server with Host and Origin validation, Tasks, OpenTelemetry, JWT auth, and a conformance suite on both spec revisions |
+| Scan engine boundary | Run the `qureddy` CLI as a child process | Stable `qureddy.scan.v1` contract and exit codes; scanners stay in Python; one process per scan |
+| Local auth | stdio, credentials from the environment | MCP authorization spec rule for stdio |
+| Remote auth | OAuth resource server, RFC 8693 delegation, ID-JAG | NIST agent identity tenets 01 to 04; the MCP spec forbids token passthrough |
+| Token service | Mint STS | Reuse `sts-verify`, `sts-jose`, and `sts-dpop` crates |
+| Python `qureddy.mcp` | Retire | One MCP server and one auth model |
+
+## 2. Context
+
+The Python MCP server in `src/qureddy/mcp/_server.py` has these gaps:
+
+- `scan_tls` hardcodes `/opt/homebrew/opt/openssl@3.5/bin/openssl`, bypassing the OpenSSL
+  resolver, so TLS scans fail outside Apple Silicon Homebrew hosts.
+- It has no tests.
+- It exposes an unauthenticated HTTP endpoint on `127.0.0.1:8000` that scans arbitrary hosts.
+- It omits the IKE tool its own instructions advertise, and ignores the CLI's legacy, STARTTLS,
+  and retry options.
+
+QuReddy is also preparing a submission to the NCCoE Migration to Post-Quantum Cryptography
+project, whose collaborators demonstrate cryptographic discovery and inventory tools. The MCP
+server is how agents and operators will manage QuReddy, so it has to meet the same bar NIST
+applies to the scanner.
+
+## 3. Architecture
+
+```mermaid
+flowchart TB
+    okta[IdP: Rauthy lab, Okta or Entra<br/>user token, ID-JAG] -->|user signs in| client[MCP client<br/>Claude, Cursor, CI agent]
+    client --> gw[Gateway, optional<br/>agentgateway or Kong]
+    gw --> transport
+    subgraph mcp[qureddy-mcp: Rust, rmcp 3.13]
+        transport[Transport<br/>stdio or Streamable HTTP<br/>Host + Origin allowlist] --> auth[Auth layer<br/>sts-verify: iss, aud, exp]
+        auth --> tools[Toolsets + Tasks]
+        tools --> runner[Scan runner<br/>one qureddy process per scan]
+    end
+    auth <-->|RFC 8693| sts[Mint STS]
+    runner --> cli[qureddy CLI<br/>Python engines, OpenSSL 3.5]
+    cli --> targets[Scan targets<br/>receive no user token]
+    mcp -->|scoped token| api[BreachSAFE API<br/>sub=user, act=qureddy-mcp]
+```
+
+ASCII fallback:
+
+```text
+IdP --sign-in--> MCP client --> Gateway (optional)
+                                          |
+          +------------- qureddy-mcp (Rust) -------------+
+          | Transport -> Auth layer -> Toolsets -> Runner |<--RFC 8693--> Mint STS
+          +-----------------------------------------------+
+                 | scoped token                  |
+          BreachSAFE API                   qureddy CLI --> scan targets (no user token)
+```
+
+| Component | Owns |
+| --- | --- |
+| Transport | stdio and Streamable HTTP; Host and Origin validation; MCP 2026-07-28 and 2025-11-25 |
+| Auth layer | Bearer validation (`iss`, `aud`, `exp`, `nbf`); RFC 9728 metadata; `WWW-Authenticate` challenges; RFC 8693 exchange for downstream calls |
+| Toolsets and Tasks | Tool registry, operator allowlists, Tasks extension, progress, cancellation, structured output |
+| Scan runner | One `qureddy` child process per scan; timeout and concurrency caps; SSRF guard; exit-code mapping |
+| Mint STS | RFC 8693 delegation; ID-JAG `jwt-bearer` grant (to add); signing keys and JWKS |
+
+### 3.1 Gateway-first deployment
+
+The default gateway is agentgateway (Linux Foundation, Apache-2.0, Rust, built on rmcp). It is the
+policy enforcement point: it serves RFC 9728 metadata for the public MCP URL, validates the
+caller's access token, applies per-tool CEL rules, and calls Mint STS (RFC 8693) for a token with
+`aud` = `qureddy-mcp` and an `act` chain before it forwards the request. Kong AI Gateway is the
+enterprise alternative (licensed; token exchange with an actor token since AI Gateway 2.3.0).
+LiteLLM is out: its MCP gateway has no token exchange. `qureddy-mcp` validates every token itself,
+so it stays safe with no gateway in front. Authorization details are in
+[mcp-authorization-adr.md](mcp-authorization-adr.md).
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| GW-01 | Trusted-proxy list for `X-Forwarded-*`; client address taken only from listed proxies | P0 |
+| GW-02 | `--public-url` so RFC 9728 metadata and `WWW-Authenticate` name the gateway's URL | P0 |
+| GW-03 | Host and Origin allowlists configurable to the gateway's hostnames | P0 |
+| GW-04 | Accept gateway-exchanged tokens (`aud` = `qureddy-mcp`); no second inbound exchange | P0 |
+| GW-05 | Stateless 2026-07-28 mode with `Mcp-Method` and `Mcp-Name` headers for gateway routing | P1 |
+| GW-06 | Reference agentgateway config (`mcpAuthentication`, `mcpAuthorization`, `backendAuth.oauthTokenExchange` to Mint STS); Kong config second | P1 |
+| GW-07 | Long scans run as Tasks, never as one held-open request through the gateway | P0 |
+
+## 4. Capabilities
+
+Tools are grouped into toolsets. Each scan tool maps to one `qureddy` subcommand.
+
+| Toolset | Tool or surface | Backed by | Default |
+| --- | --- | --- | --- |
+| network | `scan_tls`, `scan_ssh`, `scan_ike` | `qureddy scan tls` / `ssh` / `ike` | on |
+| wallet | `scan_wallet` | `qureddy scan wallet` | off |
+| artifact | `scan_dir`, `scan_image` | `qureddy scan dir` / `image` | off, path allowlist required |
+| runs | `list_runs`, `get_run` | `--output-dir` manifests | on |
+| evidence | Resources `qureddy://runs/{id}/scan.json`, `scan.cdx.json`, `scan.md` | `--output-dir` files | on |
+| prompts | `assess_endpoint`, `explain_finding`, `plan_migration` | Server prompts | on |
+| ui | Posture viewer | MCP Apps | later |
+
+Every tool returns `qureddy.scan.v1` as `structuredContent` with a generated output schema plus a
+short text summary, and carries `readOnlyHint=true`, `openWorldHint=true`,
+`destructiveHint=false`.
+
+## 5. Functional requirements
+
+| ID | Requirement | Priority | Acceptance |
+| --- | --- | --- | --- |
+| FR-01 | Serve MCP over stdio and Streamable HTTP from one binary | P0 | Same tool list on both transports |
+| FR-02 | Speak MCP 2026-07-28 (stateless) and 2025-11-25 | P0 | Official conformance suite passes both revisions, failures baselined |
+| FR-03 | Each scan tool runs its `qureddy` subcommand with `--format json --compact` | P0 | Output parses as `qureddy.scan.v1` |
+| FR-04 | Map CLI exit codes 0, 2, 3, 4, 70 to distinct tool errors | P0 | One test per code with a stub CLI |
+| FR-05 | Run scans longer than 1 s as Tasks, with progress and cancellation | P0 | Cancel kills the child process within 1 s |
+| FR-06 | Cap timeout and concurrency per server | P0 | Requests over the cap are clamped or queued |
+| FR-07 | Toolset and tool allowlists from flags and environment | P1 | Disabled tools are absent from `tools/list` |
+| FR-08 | Keep every run under `--output-dir` and expose it as resources | P1 | `get_run` returns the manifest; resources resolve |
+| FR-09 | Return a text summary beside structured output | P1 | Summary names target, posture verdict, finding count |
+| FR-10 | Deterministic tool ordering and stable schemas | P1 | Schema snapshot tests unchanged across builds |
+| FR-11 | Health and readiness endpoints in HTTP mode | P2 | `/healthz`, `/readyz` |
+| FR-12 | Posture viewer as an MCP App | P2 | Renders one run's scan JSON and CBOM |
+
+## 6. Security and authorization requirements
+
+The user's broad token stops at `qureddy-mcp`. Downstream calls carry a token scoped to one
+audience that names both the user (`sub`) and this server (`act`).
+
+| ID | Requirement | Priority | Basis |
+| --- | --- | --- | --- |
+| SR-01 | stdio mode reads credentials only from the environment | P0 | MCP authorization spec, stdio rule |
+| SR-02 | HTTP mode publishes RFC 9728 protected-resource metadata and answers `401` with `WWW-Authenticate` | P0 | MCP authorization spec |
+| SR-03 | Reject tokens whose `aud` is not this server; check `iss`, `exp`, `nbf` | P0 | MCP spec forbids token passthrough |
+| SR-04 | Call downstream APIs only with RFC 8693 delegated tokens: `sub` = user, `act` = `qureddy-mcp`, one `aud` | P0 | NIST agent identity tenets 01 to 04 |
+| SR-05 | Mint STS accepts ID-JAG assertions through the `jwt-bearer` grant with audience, `jti` replay, and injection checks | P1 | IETF ID-JAG draft-06; NIST SP 800-63C-4 FAL2 |
+| SR-06 | Validate `Host` and `Origin` on every HTTP request; loopback allowlist by default | P0 | MCP transport spec; rmcp GHSA-89vp-x53w-74fx |
+| SR-07 | Run every scan with `QUREDDY_BLOCK_INTERNAL_TARGETS=1` unless `--allow-internal` is set | P0 | SSRF guard |
+| SR-08 | Scan targets receive no user token | P0 | Least privilege |
+| SR-09 | Log `sub`, `act`, tool, target, and verdict for every call; tokens are never logged | P0 | NIST tenet 10, immutable evidence |
+| SR-10 | Support DPoP-bound tokens for HTTP clients that send them | P2 | RFC 9449 via `sts-dpop` |
+| SR-11 | API keys exist only behind a dev feature flag and are absent from release builds | P1 | NIST tenet 04: no static reusable secrets |
+
+| Option | Hop | Verdict |
+| --- | --- | --- |
+| ID-JAG | Client to `qureddy-mcp` | Add for enterprise SSO |
+| Authorization code + PKCE | Client to `qureddy-mcp` | Use |
+| RFC 8693 delegation | `qureddy-mcp` to API | Use |
+| RFC 8693 impersonation | `qureddy-mcp` to API | Avoid: hides the agent |
+| Client credentials | CI to `qureddy-mcp` | Use |
+| stdio, environment credentials | Local | Use |
+| API key | Any | Dev builds only |
+| Token passthrough | `qureddy-mcp` to API | Never |
+
+## 7. NIST alignment
+
+| NIST source | Requirement | Where it lands | Status |
+| --- | --- | --- | --- |
+| NCCoE agent identity design tenets | Distinct agent identity; delegation only narrows; JIT audience-specific grants; no static reusable secrets | SR-04, SR-09, SR-11 | Mint STS emits `act`; server side to add |
+| SP 800-63C-4 | Assertions audience-restricted, replay- and injection-protected | SR-05 | To add |
+| SP 800-207 | Per-session access, least privilege, no carry-over between resources | SR-03, SR-04 | To add |
+| IR 8547 (final, Oct 27 2026) | Quantum-vulnerable public-key crypto deprecated after 2030, disallowed after 2035; ML-KEM-768 default | Hybrid X25519MLKEM768 on HTTP; ML-DSA token signing | Mint STS has ML-DSA paths; RS256 and ES256 remain |
+| FIPS 140-3 | Validated crypto module | `aws-lc-rs` `fips` feature | Flag off today |
+| SP 800-218 SSDF | Provenance and SBOM per release | CycloneDX SBOM in CI | To add |
+
+## 8. Quality gates
+
+| Gate | Tool | When |
+| --- | --- | --- |
+| MCP conformance, both revisions | `@modelcontextprotocol/conformance` | PRs touching transport or handlers; release |
+| stdout purity | Integration test spawning the binary | PR |
+| Tool schema snapshots | `insta` | PR |
+| Exit-code matrix | Stub `qureddy` on `PATH` | PR |
+| Auth negative tests | Wrong `aud`, expired token, replayed `jti`, bad `Origin` | PR |
+| Dependency policy | `cargo-deny`, `cargo-audit` | PR and nightly |
+| SBOM | `cargo-cyclonedx` | Release |
+| FIPS build | `aws-lc-rs` with `fips` | Release |
+| Dogfood scan | `qureddy scan tls` against the HTTP endpoint | Release |
+| Signed artifacts | Signed binaries and container per target | Release |
+
+Release targets: Linux x86_64 and arm64 (gnu and musl), macOS arm64 and x86_64, Windows x86_64 and
+arm64 (MSVC).
+
+## 9. Roadmap
+
+| Phase | Scope | Gate |
+| --- | --- | --- |
+| 0 Foundation | Retire the Python server; stdio with `scan_tls`, `scan_ssh`, `scan_ike`; stdout, exit-code, and schema tests | Conformance green |
+| 1 Server | Tasks, toolsets, runs as resources, HTTP with Host and Origin checks, auth layer | Auth negative tests green |
+| 2 Trust | RFC 8693 downstream calls, ID-JAG in Mint STS, FIPS build, SBOM, hybrid PQ TLS | Dogfood scan clean |
+| 3 NIST | License decision for a CRADA build, letter of interest, MCP App viewer | Submission |
+
+## 10. Alternatives considered
+
+| Alternative | Outcome | Reason |
+| --- | --- | --- |
+| Keep the Python server | Rejected | Gaps listed in section 2; second auth model to maintain |
+| Go with the official `go-sdk` | Rejected | Leaner dependency graph and native FIPS module, but no Tasks extension in the official SDK and no code reuse with Mint STS |
+| Port the scanners to Rust | Deferred | Duplicates classification logic; scanners already depend on external OpenSSL and `ike-scan` processes |
+| Embed Python in the Rust binary | Rejected | Keeps Python packaging problems and loses process isolation per scan |
+| API-key auth for remote use | Rejected | Conflicts with NIST tenet 04 |
+
+## 11. Consequences
+
+- The minimal server profile pulls about 134 crates; OpenTelemetry and JWT auth sit behind Cargo
+  features (about 178 and 223 crates). `cargo-deny`, `cargo-audit`, and a per-release SBOM are
+  required gates.
+- Mint STS needs a `jwt-bearer` grant handler for ID-JAG.
+- `jsonwebtoken` versions must be aligned across Mint STS (10.x) and the server.
+- The PolyForm-Noncommercial-1.0.0 license needs review for an NCCoE CRADA build before the
+  letter of interest.
+
+## 12. References
+
+- [MCP authorization security considerations (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations)
+- [MCP security best practices: token passthrough](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices)
+- [modelcontextprotocol/rust-sdk](https://github.com/modelcontextprotocol/rust-sdk)
+- [apollographql/apollo-mcp-server](https://github.com/apollographql/apollo-mcp-server)
+- [github/github-mcp-server](https://github.com/github/github-mcp-server)
+- [rmcp DNS rebinding advisory GHSA-89vp-x53w-74fx](https://osv.dev/vulnerability/GHSA-89vp-x53w-74fx)
+- [RFC 8693 OAuth 2.0 Token Exchange](https://www.rfc-editor.org/rfc/rfc8693)
+- [IETF ID-JAG draft-06](https://www.ietf.org/archive/id/draft-ietf-oauth-identity-assertion-authz-grant-06.txt)
+- [NCCoE agent identity design tenets](https://www.nist.gov/blogs/cybersecurity-insights/design-tenets-agent-identity-management-systems)
+- [NIST SP 800-63C-4 federation assurance levels](https://pages.nist.gov/800-63-4/sp800-63c/fal)
+- [NIST IR 8547](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)
+- [NCCoE Migration to Post-Quantum Cryptography](https://www.nccoe.nist.gov/pqc)
