@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build macOS ${{ matrix.arch }}
+    name: Validate macOS ${{ matrix.arch }} artifact
     strategy:
       fail-fast: false
       matrix:
@@ -36,34 +36,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build and package OpenSSL 1.0.2u
+      - name: Validate and package checked-in OpenSSL 1.0.2u
         env:
           ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
           version=1.0.2u
-          sha256=ecd0c6ffb493dd06707d38b14bb4d8c2288bb7033735606569d8f90f89669d16
-          work="$RUNNER_TEMP/openssl-legacy"
-          mkdir -p "$work/src" "$work/out/bin" "$work/out/ssl"
-          curl --fail --location --proto '=https' --connect-timeout 30 --max-time 300 \
-            "https://www.openssl.org/source/old/1.0.2/openssl-${version}.tar.gz" \
-            --output "$work/openssl.tar.gz"
-          echo "${sha256}  $work/openssl.tar.gz" | shasum -a 256 --check --strict
-          tar -xzf "$work/openssl.tar.gz" --strip-components=1 -C "$work/src"
-          cd "$work/src"
-          ./config --prefix="$work/prefix" --openssldir="$work/prefix/ssl" \
-            no-shared enable-weak-ssl-ciphers enable-ssl2 enable-ssl3 enable-ssl3-method
-          make -j"$(sysctl -n hw.ncpu)" build_libs build_apps
-          make install_sw
-          "$work/prefix/bin/openssl" version | grep -qF "OpenSSL ${version}"
+          source="openssl-legacy/1.0.2u/${ARCH}/bin/openssl"
+          test -x "$source"
+          file "$source" | grep -q "Mach-O 64-bit executable ${ARCH}"
+          "$source" version | grep -qF "OpenSSL ${version}"
           for spec in DES 3DES RC4 IDEA EXPORT NULL; do
-            count="$($work/prefix/bin/openssl ciphers "$spec" | tr ':' '\n' | grep -c . || true)"
+            count="$("$source" ciphers "$spec" | tr ':' '\n' | grep -c . || true)"
             test "$count" -gt 0
           done
-          cp "$work/prefix/bin/openssl" "$work/out/bin/openssl"
-          cp LICENSE "$work/out/LICENSE"
-          cp "$work/prefix/ssl/openssl.cnf" "$work/out/ssl/openssl.cnf" 2>/dev/null || true
-          chmod 0755 "$work/out/bin/openssl"
+          work="$RUNNER_TEMP/openssl-legacy"
+          mkdir -p "$work/out/bin"
+          cp "$source" "$work/out/bin/openssl"
+          cp LICENSES/OpenSSL.txt "$work/out/LICENSES-OpenSSL.txt"
+          cp "openssl-legacy/1.0.2u/README.md" "$work/README.md"
           tar -czf "$RUNNER_TEMP/openssl-1.0.2u-macos-${ARCH}.tar.gz" \
             -C "$work/out" .
           shasum -a 256 "$RUNNER_TEMP/openssl-1.0.2u-macos-${ARCH}.tar.gz" \
