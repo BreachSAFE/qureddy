@@ -44,7 +44,7 @@ FROM ghcr.io/paul007ex/breachsafe-openssl:1.0.2u@sha256:f1ea087b0e6b44f7134773b0
 # needs no host-built dist/ artifact. hatchling reads the static version from
 # pyproject.toml, so the wheel version is intrinsic to the source, not an ARG.
 FROM python:3.14-slim-bookworm@sha256:9ab8d9c8514b44f90cf0029dd42fdd7e9e211e639c8b995304cc04568dee900f AS wheel-build
-RUN pip install --no-cache-dir build==1.3.0 hatchling==1.31.0
+RUN pip install --no-cache-dir build==1.3.0 hatchling==1.33.0
 WORKDIR /src
 COPY pyproject.toml README.md LICENSE NOTICE ./
 COPY LICENSES/ ./LICENSES/
