@@ -118,7 +118,7 @@ jobs:
         uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
 
       - name: Install project (locked dev extras)
-        run: uv sync --locked --extra dev
+        run: uv sync --locked --extra dev --extra mcp
 
       - name: import-linter (layered architecture contract)
         run: uv run --locked lint-imports
@@ -165,7 +165,7 @@ jobs:
         uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
 
       - name: Install project (locked dev extras)
-        run: uv sync --locked --extra dev
+        run: uv sync --locked --extra dev --extra mcp
 
       - name: pytest (coverage.xml + Allure results)
         run: |
