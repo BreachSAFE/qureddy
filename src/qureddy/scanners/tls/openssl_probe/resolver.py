@@ -231,7 +231,6 @@ def _legacy_candidate_paths() -> list[str]:
     runtime_dir = os.environ.get("QUREDDY_RUNTIME_DIR")
     runtime_root = Path(runtime_dir) if runtime_dir else Path.home() / ".cache" / "qureddy"
     candidates = [
-        Path("/opt/homebrew/opt/openssl@1.0/bin/openssl"),
         runtime_root / "openssl-legacy" / "1.0.2u" / platform.machine() / "bin" / "openssl",
         runtime_root / "openssl-legacy" / "1.0.2u" / "bin" / "openssl",
         Path.home() / "claude" / "cache" / "qureddy-openssl-legacy-darwin" / "bin" / "openssl",
@@ -243,6 +242,7 @@ def _legacy_candidate_paths() -> list[str]:
         / "openssl-legacy-docker"
         / "bin"
         / "openssl",
+        Path("/opt/homebrew/opt/openssl@1.0/bin/openssl"),
         Path("/opt/openssl-legacy/bin/openssl"),
         Path("/opt/openssl10/bin/openssl"),
         Path("/usr/local/openssl-legacy/bin/openssl"),
