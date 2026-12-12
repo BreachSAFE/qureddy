@@ -183,7 +183,8 @@ the one you want. QuReddy also runs an isolated legacy OpenSSL 1.0.2u lane by
 default when the managed runtime or `QUREDDY_LEGACY_OPENSSL` is available.
 On macOS, install the native helper at
 `/opt/homebrew/opt/openssl@1.0/bin/openssl`; QuReddy checks that machine-level
-location first, before application caches.
+location first, before application caches. Matching static 1.0.2u release
+assets are available for manual installation when the machine is offline.
 That lane exposes historical TLS protocol and cipher suites that the modern
 OpenSSL build no longer offers, so a normal run can include both current
 post-quantum capability and older weak-cipher evidence. The run details

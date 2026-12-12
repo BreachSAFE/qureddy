@@ -11,6 +11,7 @@ LibreSSL) and on Windows (where PATH often contains an unrelated OpenSSL).
 from __future__ import annotations
 
 import os
+import platform
 import re
 import shutil
 import sys
@@ -231,6 +232,7 @@ def _legacy_candidate_paths() -> list[str]:
     runtime_root = Path(runtime_dir) if runtime_dir else Path.home() / ".cache" / "qureddy"
     candidates = [
         Path("/opt/homebrew/opt/openssl@1.0/bin/openssl"),
+        runtime_root / "openssl-legacy" / "1.0.2u" / platform.machine() / "bin" / "openssl",
         runtime_root / "openssl-legacy" / "1.0.2u" / "bin" / "openssl",
         Path.home() / "claude" / "cache" / "qureddy-openssl-legacy-darwin" / "bin" / "openssl",
         Path.home() / "Library" / "Caches" / "qureddy-app" / "openssl-legacy" / "bin" / "openssl",

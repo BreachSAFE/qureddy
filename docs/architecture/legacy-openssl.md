@@ -23,7 +23,10 @@ OpenSSL 3.5.x LTS series (minimum 3.5.8).
 On macOS, the native helper is installed at
 `/opt/homebrew/opt/openssl@1.0/bin/openssl`. QuReddy checks this machine-level
 location before its application-managed cache, so the runtime is easy to find
-and is not silently tied to an app cache.
+and is not silently tied to an app cache. The architecture-matched static
+helpers are also published as SHA-256-pinned QuReddy release assets for
+manual installation in offline environments. Set `QUREDDY_LEGACY_OPENSSL`
+to select a specific executable.
 
 During a scan, the modern legacy-protocol lane, the OpenSSL 1.0.2u
 compatibility lane, and certificate collection execute concurrently. Results
