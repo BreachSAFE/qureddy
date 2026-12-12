@@ -4,6 +4,7 @@
 # Theia is compiled as a static Go helper and copied into the runtime image.
 # The source archive and builder image are pinned so the default artifact-scan
 # capability is reproducible rather than an unverified download.
+ARG OPENSSL_RUNTIME_IMAGE=ghcr.io/breachsafe/qureddy-openssl-runtime:3.5.8-1.0.2u
 FROM docker.io/library/golang:1.26-alpine@sha256:ce864e7223ac17b1775e6fd0b4c0db580c2eb50e7953a427916379e4b92a1628 AS theia-build
 WORKDIR /src
 ADD --checksum=sha256:bb2859dc623e9ba53b4eccff72f6dc0c7d18190f5efe958aa3d5d5c6d17b5bdb \
@@ -15,7 +16,6 @@ RUN tar -xzf /tmp/theia.tar.gz --strip-components=1 \
 # OpenSSL is produced once by Dockerfile.openssl-runtime and published as a
 # pinned multi-architecture GHCR image. Normal Qureddy builds only copy the
 # verified runtime; they never compile OpenSSL or spend build minutes on it.
-ARG OPENSSL_RUNTIME_IMAGE=ghcr.io/breachsafe/qureddy-openssl-runtime:3.5.8-1.0.2u
 FROM ${OPENSSL_RUNTIME_IMAGE} AS openssl-runtime
 
 # Build the wheel from source inside the image (#253) so a fresh `docker build .`
