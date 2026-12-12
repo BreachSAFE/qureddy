@@ -41,6 +41,14 @@ def build() -> MCPServer:
             "with posture assessment, findings, and evidence."
         ),
     )
+    _register_tls_tool(server)
+    _register_ssh_tool(server)
+    _logger.info(f"QuReddy MCP server v{VERSION} ({LICENSE_NAME}) initialized")
+    return server
+
+
+def _register_tls_tool(server: MCPServer) -> None:
+    """Register the TLS scanning tool on the MCP server."""
 
     @server.tool()
     def scan_tls(
@@ -87,6 +95,10 @@ def build() -> MCPServer:
             _logger.exception(f"scan_tls: unexpected error")
             return {"error": f"Internal error: {type(e).__name__}: {e}"}
 
+
+def _register_ssh_tool(server: MCPServer) -> None:
+    """Register the SSH scanning tool on the MCP server."""
+
     @server.tool()
     def scan_ssh(
         hostname: str,
@@ -129,9 +141,6 @@ def build() -> MCPServer:
         except Exception as e:
             _logger.exception(f"scan_ssh: unexpected error")
             return {"error": f"Internal error: {type(e).__name__}: {e}"}
-
-    _logger.info(f"QuReddy MCP server v{VERSION} ({LICENSE_NAME}) initialized")
-    return server
 
 
 def main() -> None:
