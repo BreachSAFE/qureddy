@@ -335,7 +335,7 @@ The user's broad token never leaves `qureddy-mcp`: it is validated there, then e
 | SR-13 | Accept opaque tokens through RFC 7662 introspection; cache by token hash, short TTL | P2 | Apollo pattern AP-09 (#1176) |
 | SR-14 | Cap request bodies (5 MiB) before JSON parsing | P1 | GitHub pattern AP-13 (#1176) |
 | SR-15 | Read-only mode: operator sets the ceiling; a request header may only tighten it | P1 | GitHub pattern AP-14 (#1113) |
-| SR-16 | Treat scan output as untrusted: strip tag, BiDi and invisible characters from target-supplied strings and label results untrusted | P0 | GitHub patterns AP-17, AP-18; prompt injection via certificate subjects and banners |
+| SR-16 | Treat scan output as untrusted: strip tag, BiDi and invisible characters from target-supplied strings and label results untrusted | P0 | GitHub patterns AP-17, AP-18; prompt injection via certificate subjects and banners (#1178) |
 
 ### 4.2 Authorization server requirements
 
@@ -630,7 +630,7 @@ Pin v0.38.3 or later; read the two v0.38.0 advisories when they are published.
 
 | Repo | Milestone | Items |
 | --- | --- | --- |
-| BreachSAFE/qureddy | #74 MCP Server — QuReddy CLI Agent Interface | #1169 Rust server (carries #1108-#1128), #1170 authorization epic, #1171 Rauthy lab, #1172 DPoP decision, #1173 live probe, #1174 Rauthy upstream findings, #1176 Apollo patterns, PR #1175 (this ADR) |
+| BreachSAFE/qureddy | #74 MCP Server — QuReddy CLI Agent Interface | #1169 Rust server (carries #1108-#1128), #1170 authorization epic, #1171 Rauthy lab, #1172 DPoP decision, #1173 live probe, #1174 Rauthy upstream findings, #1176 Apollo and GitHub patterns, #1177 engineering standard (§7.5), #1178 output sanitizing (SR-16), PR #1175 (this ADR) |
 | paul007ex/mint-sts | QuReddy MCP: Rauthy + agentgateway interop | #410 EdDSA/ES256, #411 ID-JAG, #412 CA bundle, #413 issuer slash, #414 URN resource, #415 client-as-actor |
 | paul007ex/agentgateway | QuReddy MCP: edge gaps | #46 inbound DPoP, #47 `insufficient_scope` |
 
