@@ -502,6 +502,55 @@ Totals: 13 Adopt | 7 Build | 5 Adapt | 2 Reject | 1 Mint (of 28).
 | SR-15 | Read-only ceiling | Analog: `MutationMode` None / Explicit / All | `operations/mutation_mode.rs:10-18` | Adapt for #1113 |
 | SR-16 | Sanitize target-written strings; untrusted label | No (sanitizes OTel baggage only) | `server/states/telemetry.rs:115` | Build (GitHub AP-17, AP-18) |
 
+### 7.4 Apollo authentication modes
+
+What Apollo accepts as authentication, checked in `crates/apollo-mcp-server/src/` at `ba435da`.
+
+| Mode | Supported | How | Evidence |
+| --- | --- | --- | --- |
+| No auth (stdio) | Yes | stdio transport has no OAuth | `server.rs:98-99` |
+| No auth (HTTP) | Yes | `transport.auth` omitted | `auth.rs` `Config` is optional |
+| JWT access tokens | Yes | Keys from AS discovery: RFC 8414 path insertion, then OIDC (two forms) | `auth/networked_key_resolver.rs:217-219` |
+| Opaque access tokens | Yes | RFC 7662 introspection; client auth `client_secret_basic` (default) or `client_secret_post` | `auth/introspection.rs:63-72` |
+| Several issuers | Yes | `servers` list + `issuers` allowlist, `iss` bound to the key's server | `auth.rs:341-361` |
+| Scope enforcement | Yes | Global `scope_mode` (Disabled, RequireAll, RequireAny) + per-tool scopes | `auth.rs:61-78`, `scope_requirements.rs` |
+| Custom CA for the AS | Yes | `tls.ca_cert` | `auth.rs:98-141` |
+| Unauthenticated methods | Yes | `skip_token_validation.methods` / `.tools` | `auth.rs:255-300` |
+| API key or other header | Delegated | `skip_token_validation.headers` hands auth to a later layer | `auth.rs:255-300` |
+| Upstream credentials | Yes | Token passthrough (default on), static `headers`, `forward_headers` | `headers.rs:31`, `runtime/config.rs:57`, `server.rs:56` |
+| DPoP (RFC 9449) | No | - | grep: none |
+| mTLS client certificates | No | - | grep: none |
+| `private_key_jwt` for introspection | No | secret-based only | `auth/introspection.rs:63-72` |
+| Token exchange (RFC 8693) | No | - | grep: none |
+
+For QuReddy: JWT mode with the Mint STS issuer only, introspection off, upstream passthrough off,
+static headers unused. DPoP and mTLS come from agentgateway, Mint STS, or our own code (#1172).
+
+### 7.5 Apollo engineering standard: style, patterns, security
+
+| Area | Apollo practice | Evidence | QuReddy rule |
+| --- | --- | --- | --- |
+| Toolchain | Pinned `1.92.0` | `rust-toolchain.toml` | Pin; Mint STS already pins 1.97 |
+| Panics | Clippy denies `unwrap_used`, `expect_used`, `panic`, `indexing_slicing`, `exit` (allowed in tests) | `Cargo.toml:73-78`, `clippy.toml` | Adopt as-is |
+| Lint gate | `cargo clippy --all-targets -- --deny warnings`, `cargo fmt --check`, `cargo doc` | `.github/workflows/ci.yml:21-49` | Adopt |
+| `unsafe` | Used in `apollo-schema-index/src/path.rs:40` and a test | grep | Stricter: `#![forbid(unsafe_code)]` |
+| Errors | `thiserror` enums in 12 files; tool failures returned as `CallToolResult::error` | `Cargo.toml`, `graphql.rs:70-110` | Adopt; no internal text in tool errors |
+| Config | `serde(deny_unknown_fields)` on 39 config types; JSON Schema via `schemars`; env overrides `APOLLO_MCP_*` | `auth.rs:337-339`, `config_schema.rs` | Adopt with `QUREDDY_MCP_*` |
+| Secrets | `secrecy::SecretString` so `Debug` redacts | `runtime/graphos.rs:50`, `auth/introspection.rs:726` | Adopt for every key and token |
+| Server lifecycle | Explicit state machine: starting, configuring, schema/operations configured, running | `server/states/` | Adopt |
+| Async | `tokio` + `CancellationToken` for shutdown and task cancel | `server/states.rs:367,588` | Adopt; cancel kills the child process |
+| Observability | `tracing` + OpenTelemetry; baggage sanitized before HTTP injection | `server/states/telemetry.rs:115` | Adopt; add `sub`, `act` attributes |
+| Tests | `rstest` (107 cases in the server crate), `insta` snapshots, coverage with `cargo-llvm-cov` | `ci.yml:89-93` | Adopt |
+| Conformance | MCP conformance suite per spec revision in CI | `.github/workflows/conformance.yml` | Adopt (FR-02) |
+| Container | Multi-stage build, `distroless/cc-debian12`, `USER 1000:1000` | `Dockerfile:2,22,42` | Adopt |
+| Release | Build attestations, macOS code signing | `release-bins.yml:79,131` | Adopt attestations; add SBOM (CycloneDX) |
+| Dependencies | Renovate with vulnerability alerts | `.github/renovate.json5:29` | Stricter: add `cargo-deny` + `cargo-audit` (Apollo runs neither) |
+| Action pinning | 5 of 72 `uses:` pinned to a SHA | `.github/workflows/*.yml` | Stricter: pin every action by SHA (OpenSSF Scorecard) |
+| Review | `REVIEW.md`: top 5 findings, file and line, explain the consequence | `REVIEW.md` | Adopt |
+
+Net: Apollo is the floor for style and patterns. QuReddy is stricter on `unsafe`, dependency
+auditing, action pinning, and SBOMs, matching the existing QuReddy and Mint STS gates.
+
 ### What we copy into `qureddy-mcp`
 
 | # | Pattern | Our requirement | Issue |
