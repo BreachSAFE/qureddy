@@ -158,6 +158,130 @@ Takeaways for QuReddy:
 | Toolsets, deliberate annotations, schema snapshots | GitHub | Adopt (#1109, #1113, #1114) |
 | Discover plus risk-tiered execute | Atlassian | Not for 8 tools; candidate for the Rust gateway when it fronts many servers, with each tier gated by scope |
 
+### 4.2 Tool catalog, ranked for NIST
+
+Ranking basis, from the primary sources:
+
+| Source | What it sets |
+| --- | --- |
+| NIST IR 8547 (final, October 2026) §4.1.1, §4.1.2 | Quantum-vulnerable signature and key-establishment algorithms deprecated after 2030, disallowed after 2035 |
+| NIST IR 8547 §1, §4 (EO 14412, OMB M-26-15) | High-value assets and high-impact systems: PQC key establishment by 2030-12-31, PQC signatures by 2031-12-31 |
+| NIST SP 1800-38B (preliminary draft, December 2023) | Discovery tools detect and report quantum-vulnerable cryptography and feed risk prioritization; a functional test plan sets baseline capabilities |
+| CISA, Strategy for Migrating to Automated PQC Discovery and Inventory Tools (August 2024) | Automated discovery and inventory (ACDI) to measure PQC adoption |
+
+Key establishment is the first deadline and the "harvest now, decrypt later" exposure, so tools that find it rank first.
+
+| # | Tool or change | Anchor | Backed by (`0f1b7e8`) | Work | Issue |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `qureddy_scan_tls` (incl. STARTTLS smtp, pop3, imap, ftp, xmpp) | IR 8547 key establishment, 2030 | `qureddy scan tls` | MCP wrapper | #1109 |
+| 2 | `interpretation` in `scan.json` | SP 1800-38B risk analysis | `posture.py:358` (CBOM and console only) | Small CLI change | #1193 |
+| 3 | IR 8547 status on every finding | IR 8547 timeline | `core/crypto_catalog/` | Catalog + output | #1194 |
+| 4 | `qureddy_get_cbom` (CycloneDX 1.7) | SP 1800-38B inventory; CISA ACDI | `--output-dir` `scan.cdx.json` | Read bundle | #1111 |
+| 5 | `qureddy_scan_batch` | CISA ACDI | none | New, as a Task | #1195 |
+| 6 | `qureddy_scan_ike` | IR 8547 key establishment (VPN bulk traffic) | `qureddy scan ike` | MCP wrapper | #1109 |
+| 7 | `qureddy_scan_ssh` | IR 8547 key establishment and signatures | `qureddy scan ssh` | MCP wrapper | #1109 |
+| 8 | `qureddy_compare_runs` | SP 1800-38B roadmap tracking | `core/finding_identity.py` | New | #1196 |
+| 9 | `qureddy_get_run`, `qureddy_get_findings`, `qureddy_list_runs` | Evidence retrieval | `--output-dir` bundle, `--min-severity` | Read bundle | #1111 |
+| 10 | `qureddy_lookup_algorithm` | IR 8547 replacement table | `core/crypto_catalog/` | Small | #1197 |
+| 11 | `qureddy_check_target` | Authorized scope | `core/targets.py` | Small + #1115 | #1198 |
+| 12 | `qureddy_capabilities` | SP 1800-38B baseline capabilities | `ScanResult.dependencies` | Small | #1199 |
+| 13 | `qureddy_explain_finding` | Remediation guidance | `core/policy.py`, `core/cwe.py` | Small | #1109 |
+| 14 | `qureddy_scan_dir`, `qureddy_scan_image` | SP 1800-38B software discovery | `qureddy scan dir` / `image` | Wrapper + #1112 | #1109 |
+| 15 | `qureddy_scan_wallet` | Niche for NIST | `qureddy scan wallet` | Wrapper, off by default | #1109 |
+
+NIST submission release: rows 1-7.
+
+```mermaid
+flowchart LR
+    A(["Agent"]) --> SCAN & FLEET & RUNS & KNOW & SETUP
+    subgraph SCAN["Scan: network probes, run as Tasks"]
+        s1["#1 scan_tls"]
+        s6["#6 scan_ike"]
+        s7["#7 scan_ssh"]
+        s14["#14 scan_dir / scan_image"]
+        s15["#15 scan_wallet"]
+    end
+    subgraph FLEET["Fleet: new"]
+        f5["#5 scan_batch"]
+        f8["#8 compare_runs"]
+    end
+    subgraph RUNS["Runs: read only"]
+        r4["#4 get_cbom"]
+        r9["#9 get_run, get_findings, list_runs"]
+    end
+    subgraph KNOW["Knowledge: local"]
+        k10["#10 lookup_algorithm"]
+        k13["#13 explain_finding"]
+    end
+    subgraph SETUP["Setup: local"]
+        u11["#11 check_target"]
+        u12["#12 capabilities"]
+    end
+```
+
+Rendered: [diagrams/server-tool-catalog.svg](diagrams/server-tool-catalog.svg)
+
+### 4.3 What a tool returns
+
+JSON, in three layers, plus Tasks and typed errors.
+
+| Layer | Holds | Reason |
+| --- | --- | --- |
+| `content` (text) | One line: target, readiness, headline, finding count | The model has the answer without parsing |
+| `structuredContent` + declared `outputSchema` | Compact summary (below) | Typed for agents, small |
+| `resource_link` | Full `scan.json`, `scan.cdx.json`, `scan.md` | The full result is 6 KB for the 2-finding golden (`tests/golden/json.golden`) and grows with findings and evidence; it stays out of the context window unless asked for |
+| Task handle | Scans over about 1 s | FR-05 |
+| `isError: true` + code | CLI exit 2 (target failed), 3 (local dependency), 4 (usage), 70 (internal) | FR-04; no internal text |
+
+Summary schema (field names from `core/vocabulary.py` and `core/models.py`; values illustrative):
+
+```json
+{
+  "schema": "qureddy.mcp.scan_summary.v1",
+  "run_id": "r_2026-12-12T22-10-04Z_7f3a",
+  "target": "tls://example.com:443",
+  "readiness": "transitional_hybrid",
+  "headline": "Hybrid ML-KEM key exchange negotiated; certificate is classical RSA",
+  "recommended_action": "Plan ML-DSA certificate migration",
+  "hndl_exposure": "protected",
+  "axes": {
+    "pqc_support": "hybrid_observed",
+    "key_exchange": "hybrid",
+    "downgrade_resistance": "acceptable",
+    "authentication": "classical",
+    "protocol_hygiene": "acceptable"
+  },
+  "summary": { "finding_count": 2, "highest_severity": "low" },
+  "top_findings": [
+    {
+      "id": "f_...",
+      "rule_id": "...",
+      "severity": "low",
+      "title": "...",
+      "algorithm": "RSA",
+      "negotiated_group": "X25519MLKEM768",
+      "nist_ir_8547": { "status": "quantum_vulnerable", "deprecated_after": 2030, "disallowed_after": 2035, "replacement": "ML-DSA" }
+    }
+  ],
+  "artifacts": {
+    "scan_json": "qureddy://runs/r_.../scan.json",
+    "cbom": "qureddy://runs/r_.../scan.cdx.json",
+    "report_md": "qureddy://runs/r_.../scan.md"
+  },
+  "trust": "untrusted_target_data"
+}
+```
+
+Enum values: `readiness` is one of `quantum_vulnerable`, `classically_weak`, `transitional_hybrid`, `quantum_safe`, `unknown`, `not_applicable`; `hndl_exposure` is `protected`, `protected_defeasible`, `at_risk`, `unknown`; `pqc_support` is `hybrid_observed`, `pure_pq_observed`, `classical_only_observed`, `unknown`, `not_testable` (`core/vocabulary.py:32-81`).
+
+### 4.4 Gap: interpretation is not in scan.json
+
+`ScanInterpretation` (readiness, headline, recommended action, HNDL exposure, hygiene, five axes) is computed in
+`scanners/common/posture.py:358` and written only to the CBOM (`output/cbom_interpretation.py:17`) and the console.
+`ScanResult` (`core/models.py:424-431`) has `schema_version`, `scan`, `target`, `dependencies`, `assets`, `evidence`,
+`findings`, `summary`. A server that runs the CLI cannot build the summary above until #1193 adds an optional
+`interpretation` field to `qureddy.scan.v1`.
+
 ## 5. Functional requirements
 
 | ID | Requirement | Priority | Acceptance |
@@ -265,6 +389,9 @@ arm64 (MSVC).
 
 ## 12. References
 
+- [NIST IR 8547 (final, October 2026)](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)
+- [NIST SP 1800-38B preliminary draft](https://www.nccoe.nist.gov/sites/default/files/2023-12/pqc-migration-nist-sp-1800-38b-preliminary-draft.pdf)
+- [CISA ACDI strategy (August 2024)](https://cisa.gov/sites/default/files/2024-09/Strategy-for-Migrating-to-Automated-PQC-Discovery-and-Inventory-Tools.pdf)
 - [Gateway ADR](mcp-gateway-adr.md): lightweight Rust MCP gateway, best-of-breed sources, 11-stage pipeline, rollout from agentgateway (milestone #77, epic #1191)
 - [Authorization ADR](mcp-authorization-adr.md): every leg with diagrams (§3), requirements SR/AS (§4), audit of the current Python `qureddy.mcp` (§6), Apollo and GitHub MCP Server audits and the patterns we copy (§7), gaps CX-01 to CX-12 (§8)
 - [MCP authorization security considerations (2026-07-28)](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations)
