@@ -679,6 +679,25 @@ class TestDependenciesTable:
         # Verify the cell rendered as "yes" (color stripped under NO_COLOR).
         assert " yes " in out or out.endswith("yes\n") or "│ yes " in out
 
+    def test_missing_legacy_runtime_renders_incomplete_coverage(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        result = result.model_copy(
+            update={
+                "dependencies": (
+                    *result.dependencies,
+                    OpenSSLDependency(
+                        name="openssl-legacy",
+                        failure_category=FailureCategory.LOCAL_OPENSSL_MISSING,
+                    ),
+                )
+            }
+        )
+
+        assert "legacy_coverage" in _render_to_string(result)
+
     def test_capability_column_has_explicit_label(
         self,
         monkeypatch: pytest.MonkeyPatch,

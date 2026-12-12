@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 from typer.testing import CliRunner
@@ -444,7 +445,11 @@ def test_ssh_render_failure_maps_to_exit_70_not_traceback(
 
 import typer  # noqa: E402
 
-from qureddy.cli._execute import _execute_scan, _handle_scan_failure  # noqa: E402
+from qureddy.cli._execute import (  # noqa: E402
+    _execute_scan,
+    _handle_scan_failure,
+    _warn_if_legacy_coverage_is_missing,
+)
 from qureddy.core.errors import QureddyError  # noqa: E402
 from qureddy.core.models import ScanTarget  # noqa: E402
 
@@ -477,3 +482,33 @@ def test_execute_scan_maps_qureddy_error_to_target_failed() -> None:
 
     _result, code = _execute_scan(_FakeScanner(), _target(), 5, machine_format=True)
     assert code == 2
+
+
+@pytest.mark.parametrize("skipped", [False, True])
+def test_missing_legacy_coverage_warns_for_both_paths(
+    monkeypatch: pytest.MonkeyPatch, skipped: bool
+) -> None:
+    messages: list[str] = []
+
+    def capture(message: str, *, machine_format: bool) -> None:
+        del machine_format
+        messages.append(message)
+
+    monkeypatch.setattr(
+        "qureddy.cli._execute._echo_operator_diagnostic",
+        capture,
+    )
+    result = SimpleNamespace(
+        dependencies=[
+            OpenSSLDependency(
+                name="openssl-legacy",
+                failure_category=FailureCategory.LOCAL_OPENSSL_MISSING,
+            )
+        ]
+    )
+    scanner = SimpleNamespace(skip_legacy_openssl=skipped)
+
+    _warn_if_legacy_coverage_is_missing(result, scanner, machine_format=False)
+
+    assert messages
+    assert "incomplete" in messages[0]

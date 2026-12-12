@@ -70,7 +70,13 @@ class TestTLSScannerOrchestration:
             lambda _timeout: (legacy_dependency.path, legacy_dependency),
         )
         monkeypatch.setattr(scanner, "_collect_evidence", lambda **_kwargs: ([], 0))
-        monkeypatch.setattr(scanner, "_collect_legacy_evidence", lambda **_kwargs: ([], []))
+        legacy_calls: list[dict[str, object]] = []
+
+        def collect_legacy(**kwargs: object) -> tuple[list[Evidence], list[Finding]]:
+            legacy_calls.append(kwargs)
+            return [], []
+
+        monkeypatch.setattr(scanner, "_collect_legacy_evidence", collect_legacy)
 
         def collect_cert(**kwargs: object) -> tuple[Evidence, tuple[Finding, ...]]:
             asset = kwargs["asset"]
@@ -92,6 +98,25 @@ class TestTLSScannerOrchestration:
         assert result.scan.total_attempts == 1
         assert result.dependencies[1].version == "1.0.2u"
         assert result.evidence[0].id == "ev-cert"
+        assert len(legacy_calls) == 2
+        assert {call.get("runtime", "openssl") for call in legacy_calls} == {
+            "openssl",
+            "openssl-legacy",
+        }
+        modern_call = next(call for call in legacy_calls if call.get("runtime") == "openssl")
+        compatibility_call = next(
+            call for call in legacy_calls if call.get("runtime") == "openssl-legacy"
+        )
+        assert modern_call["native_fallback"] is False
+        assert compatibility_call["legacy_compat"] is True
+
+    def test_skip_legacy_capability_reports_missing_dependency(self) -> None:
+        scanner = TLSScanner(openssl_path="/fixture/openssl", skip_legacy_openssl=True)
+
+        path, dependency = scanner._check_legacy_capability(1)  # noqa: SLF001
+
+        assert path is None
+        assert dependency.failure_category is FailureCategory.LOCAL_OPENSSL_MISSING
 
     def test_unreachable_target_skips_supplemental_probes(
         self, monkeypatch: pytest.MonkeyPatch

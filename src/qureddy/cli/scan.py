@@ -45,6 +45,7 @@ from qureddy.cli._options import (
     RetriesOpt,
     RetryDelayOpt,
     RetryOnOpt,
+    SkipLegacyOpenSSLOpt,
     SniOpt,
     StartTLSOpt,
     TargetArg,
@@ -116,7 +117,10 @@ qureddy scan tls 1.1.1.1:443 --sni one.one.one.one
 
 \b
 # Tolerate transient network hiccups (3 retries, 2s apart).
-qureddy scan tls tls-v1-2.badssl.com:1012 --retry-on tls_handshake_failed --retries 3 --retry-delay 2
+qureddy scan tls tls-v1-2.badssl.com:1012 \\
+  --retry-on tls_handshake_failed \\
+  --retries 3 \\
+  --retry-delay 2
 
 \b
 # Compact JSON written straight to a file (stdout stays empty and clean).
@@ -195,6 +199,23 @@ def _open_run_log(
         _fail(f"cannot write --log file {log}: {exc.strerror or exc}", EXIT_USAGE)
 
 
+def _prepare_tls_log(
+    log: Path | None,
+    output_dir: Path | None,
+    output_format: OutputFormat,
+    verbose: int,
+    json_logs: bool,
+    quiet: bool,
+) -> TextIO | None:
+    return _open_run_log(
+        log=log,
+        machine_format=_is_machine_format(output_dir, output_format),
+        verbose=verbose,
+        json_logs=json_logs,
+        quiet=quiet,
+    )
+
+
 @scan_app.command(
     "tls",
     epilog=_SCAN_TLS_EPILOG,
@@ -210,6 +231,7 @@ def scan_tls(
     sni: SniOpt = None,
     starttls: StartTLSOpt = None,
     openssl: OpenSSLOpt = None,
+    skip_legacy_openssl: SkipLegacyOpenSSLOpt = False,
     output_format: FormatOpt = OutputFormat.RICH,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
@@ -227,19 +249,14 @@ def scan_tls(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan a TLS endpoint for post-quantum readiness."""
-    log_stream = _open_run_log(
-        log=log,
-        machine_format=_is_machine_format(output_dir, output_format),
-        verbose=verbose,
-        json_logs=json_logs,
-        quiet=quiet,
-    )
+    log_stream = _prepare_tls_log(log, output_dir, output_format, verbose, json_logs, quiet)
     try:
         exit_code = _scan_and_render(
             target=target,
             sni=sni,
             starttls=starttls,
             openssl=openssl,
+            skip_legacy_openssl=skip_legacy_openssl,
             output_format=output_format,
             output=output,
             output_dir=output_dir,
@@ -263,6 +280,7 @@ def _scan_and_render(
     sni: str | None,
     starttls: StartTLSMode | None,
     openssl: str | None,
+    skip_legacy_openssl: bool,
     output_format: OutputFormat,
     output: Path | None,
     output_dir: Path | None,
@@ -282,7 +300,9 @@ def _scan_and_render(
         retry_set = _parse_retry_args(retry_on, retries, retry_delay)
         scan_target = _parse_cli_target(target, sni, starttls)
         structlog.contextvars.bind_contextvars(target=scan_target.locator)
-        scanner = _build_tls_scanner(openssl, retries, retry_delay, retry_set, starttls)
+        scanner = _build_tls_scanner(
+            openssl, retries, retry_delay, retry_set, starttls, skip_legacy_openssl
+        )
         result, exit_code = _execute_scan(
             _select_tls_scanner(scanner, scan_target),
             scan_target,
@@ -352,12 +372,14 @@ def _build_tls_scanner(
     retry_delay: float,
     retry_set: frozenset[FailureCategory],
     starttls: StartTLSMode | None = None,
+    skip_legacy_openssl: bool = False,
 ) -> TLSScanner:
     """Build the configured native scanner before registry selection."""
     return TLSScanner(
         openssl_path=openssl,
         retry=RetryConfig(retries=retries, retry_delay=retry_delay, retry_on=retry_set),
         starttls=starttls,
+        skip_legacy_openssl=skip_legacy_openssl,
     )
 
 

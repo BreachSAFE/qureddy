@@ -194,9 +194,11 @@ def test_scan_tls_help_examples_render_one_per_line() -> None:
         "qureddy scan tls tls-v1-2.badssl.com:1012",
         "qureddy scan tls pq.cloudflareresearch.com",
         "qureddy scan tls 1.1.1.1:443",
-        "qureddy scan tls tls-v1-2.badssl.com:1012 --retry-on tls_handshake_failed",
     ):
         assert cmd in result.stdout, f"missing example command: {cmd}"
+    assert (
+        "qureddy scan tls tls-v1-2.badssl.com:1012 \\\n    --retry-on tls_handshake_failed"
+    ) in result.stdout
 
 
 def test_scan_tls_help_carries_exit_codes_block() -> None:

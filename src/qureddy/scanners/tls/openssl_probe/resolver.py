@@ -11,6 +11,7 @@ LibreSSL) and on Windows (where PATH often contains an unrelated OpenSSL).
 from __future__ import annotations
 
 import os
+import platform
 import re
 import shutil
 import sys
@@ -207,22 +208,14 @@ def resolve_legacy_openssl(
 ) -> tuple[str | None, OpenSSLDependency]:
     """Discover the optional legacy runtime for compatibility cipher probes."""
     override = explicit or os.environ.get(LEGACY_ENV_OVERRIDE)
-    candidates = (
-        [override]
-        if override
-        else [
-            "/opt/openssl-legacy/bin/openssl",
-            "/opt/openssl10/bin/openssl",
-            "/usr/local/openssl-legacy/bin/openssl",
-        ]
-    )
+    candidates = [override] if override else _legacy_candidate_paths()
     for candidate in candidates:
         if not candidate or not Path(candidate).is_file() or not os.access(candidate, os.X_OK):
             continue
         try:
             version_text = run_openssl([candidate, "version"], timeout_seconds=timeout_seconds)
             match = re.search(r"^OpenSSL\s+(\d+\.\d+\.\d+[A-Za-z0-9._-]*)", version_text)
-            if match is not None:
+            if match is not None and match.group(1).startswith("1.0.2"):
                 return candidate, OpenSSLDependency(
                     name="openssl-legacy", path=candidate, version=match.group(1)
                 )
@@ -231,6 +224,45 @@ def resolve_legacy_openssl(
     return None, OpenSSLDependency(
         name="openssl-legacy", failure_category=FailureCategory.LOCAL_OPENSSL_MISSING
     )
+
+
+def _legacy_candidate_paths() -> list[str]:
+    """Return managed and platform-native paths for the 1.0.2u helper."""
+    runtime_dir = os.environ.get("QUREDDY_RUNTIME_DIR")
+    runtime_root = Path(runtime_dir) if runtime_dir else Path.home() / ".cache" / "qureddy"
+    candidates = [
+        Path("/opt/homebrew/opt/openssl@1.0/bin/openssl"),
+        runtime_root / "openssl-legacy" / "1.0.2u" / platform.machine() / "bin" / "openssl",
+        runtime_root / "openssl-legacy" / "1.0.2u" / "bin" / "openssl",
+        Path.home() / "claude" / "cache" / "qureddy-openssl-legacy-darwin" / "bin" / "openssl",
+        Path.home() / "Library" / "Caches" / "qureddy-app" / "openssl-legacy" / "bin" / "openssl",
+        Path.home()
+        / "Library"
+        / "Caches"
+        / "qureddy-app"
+        / "openssl-legacy-docker"
+        / "bin"
+        / "openssl",
+        Path("/opt/openssl-legacy/bin/openssl"),
+        Path("/opt/openssl10/bin/openssl"),
+        Path("/usr/local/openssl-legacy/bin/openssl"),
+        Path("/usr/local/opt/openssl@1.0/bin/openssl"),
+    ]
+    candidates.extend(
+        Path(path) for path in (shutil.which("openssl-legacy"), shutil.which("openssl10")) if path
+    )
+    if sys.platform == "win32":
+        program_files = Path(os.environ.get("PROGRAMFILES", "C:/Program Files"))
+        program_files_x86 = Path(os.environ.get("PROGRAMFILES(X86)", "C:/Program Files (x86)"))
+        candidates.extend(
+            [
+                program_files / "OpenSSL-Win64" / "bin" / "openssl.exe",
+                program_files / "OpenSSL-Win32" / "bin" / "openssl.exe",
+                program_files_x86 / "OpenSSL-Win32" / "bin" / "openssl.exe",
+                Path("C:/openssl-legacy/bin/openssl.exe"),
+            ]
+        )
+    return [str(path) for path in candidates]
 
 
 def _missing_dependency(path: str | None) -> OpenSSLDependency:
