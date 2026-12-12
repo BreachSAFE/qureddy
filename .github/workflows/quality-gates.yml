@@ -188,16 +188,19 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # Canary for #427: exercise the public reusable gate without changing the
-  # blocking pull-request path until its first real consumer run is green.
+  # Local canary for #427. Keep this self-contained: a manual quality run must
+  # not pull a workflow from another repository or organization namespace.
   reusable-canary:
     needs: changes
-    name: Reusable gate canary
+    name: Local gate canary
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && github.event_name == 'workflow_dispatch' }}
-    # Pin the current reusable gate revision. The previous pin referenced a
-    # retired scanner binary and failed during the canary (#519).
-    uses: paul007ex/breachsafe-golden-python/.github/workflows/quality-gates-python.yml@8cb20e182307847f67b3daf5bbe2be1b4195f465 # v1
-    with:
-      module: qureddy
-      coverage_min: 90
-      container_tag: 3.14-openssl3.5.8
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv run --locked ruff check .
+      - run: python scripts/check_size_policy.py

@@ -136,11 +136,9 @@ class TestCoerceStream:
     """_coerce_stream normalizes partial timeout output to str (#296)."""
 
     def test_none_becomes_empty_string(self) -> None:
-
         assert _coerce_stream(None) == ""
 
     def test_bytes_are_utf8_decoded_replacing_errors(self) -> None:
-
         assert _coerce_stream(b"ok\xff") == "ok�"
 
     def test_str_passes_through_unchanged(self) -> None:

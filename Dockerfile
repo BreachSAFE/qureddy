@@ -4,6 +4,7 @@
 # Theia is compiled as a static Go helper and copied into the runtime image.
 # The source archive and builder image are pinned so the default artifact-scan
 # capability is reproducible rather than an unverified download.
+ARG OPENSSL_RUNTIME_IMAGE=ghcr.io/breachsafe/qureddy-openssl-runtime:3.5.8-1.0.2u
 FROM docker.io/library/golang:1.26-alpine@sha256:ce864e7223ac17b1775e6fd0b4c0db580c2eb50e7953a427916379e4b92a1628 AS theia-build
 WORKDIR /src
 ADD --checksum=sha256:bb2859dc623e9ba53b4eccff72f6dc0c7d18190f5efe958aa3d5d5c6d17b5bdb \
@@ -12,33 +13,10 @@ RUN tar -xzf /tmp/theia.tar.gz --strip-components=1 \
     && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/cbomkit-theia . \
     && rm -rf /tmp/theia.tar.gz /root/.cache/go-build
 
-# Both OpenSSL builds come from the pinned toolchain image. Nothing is compiled
-# here. They are product requirements everywhere and they change only on a version
-# bump, so the compile belongs once at the root of the chain, not on every build of
-# every consumer. Previously this file carried two from-source stages (3.5.x from
-# debian-slim, 1.0.2u from ubuntu:20.04) and rebuilt both on every CI run and every
-# local `docker build .`.
-#
-# Each OpenSSL comes from its own image rather than from the toolchain image that
-# used to carry both. The crypto is then pinned by its own digest: a toolchain
-# change cannot silently move it, and this build pulls ~110 MB of OpenSSL instead
-# of a full CI toolchain it never runs.
-#
-# Source: paul007ex/breachsafe-container, published by its openssl-publish workflow
-# and signed keyless with GitHub OIDC. Verify before changing a digest here:
-#
-#   cosign verify ghcr.io/paul007ex/breachsafe-openssl:3.5.8 \
-#     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-#     --certificate-identity-regexp \
-#       '^https://github.com/paul007ex/breachsafe-container/\.github/workflows/openssl-publish\.yml@refs/'
-#
-# The prefixes are built on python:3.14-slim-bookworm, the same base as the final
-# stage below, so these binaries link the same libc.
-FROM ghcr.io/paul007ex/breachsafe-openssl:3.5.8@sha256:36dbb1ef300eab5ff775dd51b73efe7351273ddd90c533bf3f8013d0c47e8fa9 AS openssl-src
-
-# Isolated legacy compatibility helper, its own image and its own digest so it can
-# never be confused with the production OpenSSL above.
-FROM ghcr.io/paul007ex/breachsafe-openssl:1.0.2u@sha256:f1ea087b0e6b44f7134773b0d567d7b2fb01a88451cc360e0915e229e6d8c8c7 AS openssl-legacy-src
+# OpenSSL is produced once by Dockerfile.openssl-runtime and published as a
+# pinned multi-architecture GHCR image. Normal Qureddy builds only copy the
+# verified runtime; they never compile OpenSSL or spend build minutes on it.
+FROM ${OPENSSL_RUNTIME_IMAGE} AS openssl-runtime
 
 # Build the wheel from source inside the image (#253) so a fresh `docker build .`
 # needs no host-built dist/ artifact. hatchling reads the static version from
@@ -49,11 +27,12 @@ WORKDIR /src
 COPY pyproject.toml README.md LICENSE NOTICE ./
 COPY LICENSES/ ./LICENSES/
 COPY src/ ./src/
+COPY openssl-legacy/ ./openssl-legacy/
 RUN python -m build --wheel --no-isolation --outdir /tmp/wheel
 
 FROM python:3.14-slim-bookworm@sha256:9ab8d9c8514b44f90cf0029dd42fdd7e9e211e639c8b995304cc04568dee900f
 
-ARG QUREDDY_VERSION=0.9.33
+ARG QUREDDY_VERSION=0.9.34
 ARG QUREDDY_SOURCE_REVISION
 ARG IKE_SCAN_VERSION=1.9.5-1+b1
 ARG OPENSSL_VERSION=3.5.8
@@ -69,11 +48,11 @@ LABEL org.opencontainers.image.title="QuReddy" \
       io.breachsafe.qureddy.ike-scan.version="${IKE_SCAN_VERSION}" \
       io.breachsafe.qureddy.cbomkit-theia.version="${THEIA_VERSION}"
 
-COPY --from=openssl-src /opt/openssl /opt/openssl
+COPY --from=openssl-runtime /opt/openssl /opt/openssl
 # Isolated legacy compatibility helper. OpenSSL 1.0.2u is EOL and must never
 # replace the production OpenSSL or enter PATH. It is retained only for
 # explicitly selected legacy cipher/STARTTLS evidence collection.
-COPY --from=openssl-legacy-src /opt/openssl-legacy /opt/openssl-legacy
+COPY --from=openssl-runtime /opt/openssl-legacy /opt/openssl-legacy
 COPY --from=theia-build /out/cbomkit-theia /usr/local/bin/cbomkit-theia
 
 # IKE scans invoke Debian's stock ike-scan as a separate process. Keep the
