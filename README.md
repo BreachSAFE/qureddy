@@ -188,7 +188,8 @@ That lane exposes historical TLS protocol and cipher suites that the modern
 OpenSSL build no longer offers, so a normal run can include both current
 post-quantum capability and older weak-cipher evidence. The run details
 identify the legacy runtime separately; the modern TLS runtime remains the
-primary collector. If 1.0.2u cannot be found, the scan continues with a
+primary collector. The modern, legacy, and certificate supplemental probes run
+concurrently, while their evidence is emitted in stable order. If 1.0.2u cannot be found, the scan continues with a
 prominent incomplete-coverage warning. Use `--skip-legacy-openssl` only when
 an explicit opt-out is required.
 

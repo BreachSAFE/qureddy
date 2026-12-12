@@ -196,6 +196,23 @@ def _open_run_log(
         _fail(f"cannot write --log file {log}: {exc.strerror or exc}", EXIT_USAGE)
 
 
+def _prepare_tls_log(
+    log: Path | None,
+    output_dir: Path | None,
+    output_format: OutputFormat,
+    verbose: int,
+    json_logs: bool,
+    quiet: bool,
+) -> TextIO | None:
+    return _open_run_log(
+        log=log,
+        machine_format=_is_machine_format(output_dir, output_format),
+        verbose=verbose,
+        json_logs=json_logs,
+        quiet=quiet,
+    )
+
+
 @scan_app.command(
     "tls",
     epilog=_SCAN_TLS_EPILOG,
@@ -229,13 +246,7 @@ def scan_tls(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan a TLS endpoint for post-quantum readiness."""
-    log_stream = _open_run_log(
-        log=log,
-        machine_format=_is_machine_format(output_dir, output_format),
-        verbose=verbose,
-        json_logs=json_logs,
-        quiet=quiet,
-    )
+    log_stream = _prepare_tls_log(log, output_dir, output_format, verbose, json_logs, quiet)
     try:
         exit_code = _scan_and_render(
             target=target,

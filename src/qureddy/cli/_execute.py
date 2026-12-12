@@ -112,6 +112,8 @@ def _warn_if_legacy_coverage_is_missing(
     result: ScanResult, scanner: ScanCollector, *, machine_format: bool
 ) -> None:
     """Make incomplete legacy-cipher coverage visible without failing the scan."""
+    if machine_format:
+        return
     dependency = next(
         (item for item in result.dependencies if item.name == "openssl-legacy"),
         None,

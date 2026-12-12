@@ -10,7 +10,6 @@ summary rollup helpers live in `_summary.py`.
 from __future__ import annotations
 
 from collections.abc import Callable
-from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -45,10 +44,10 @@ from qureddy.scanners.tls._legacy_findings import (
     evidence_from_legacy_result,
     finding_from_legacy_result,
 )
+from qureddy.scanners.tls._optional_axes import collect_optional_axes
 from qureddy.scanners.tls._scan_failures import (
     build_capability_failure_result,
     build_scan_failure_result,
-    target_appears_unreachable,
 )
 from qureddy.scanners.tls._summary import (
     build_summary,
@@ -90,70 +89,6 @@ class RetryConfig:
     retries: int = 0
     retry_delay: float = 1.0
     retry_on: frozenset[FailureCategory] = frozenset()
-
-
-def _collect_optional_axes(
-    scanner: TLSScanner,
-    target: ScanTarget,
-    asset: Asset,
-    openssl_path: str,
-    legacy_openssl_path: str | None,
-    timeout_seconds: int,
-    evidence: list[Evidence],
-    findings: list[Finding],
-) -> int:
-    if target_appears_unreachable(evidence):
-        get_logger(__name__).info(
-            "scan.legacy_and_cert_probes_skipped",
-            reason="target_appears_unreachable",
-        )
-        return 0
-    with ThreadPoolExecutor(max_workers=3, thread_name_prefix="qureddy-tls") as executor:
-        modern_legacy_future = executor.submit(
-            scanner._collect_legacy_evidence,  # noqa: SLF001
-            target=target,
-            asset=asset,
-            openssl_path=openssl_path,
-            timeout_seconds=timeout_seconds,
-            starttls=scanner.starttls,
-            native_fallback=legacy_openssl_path is None,
-        )
-        cert_future = executor.submit(
-            scanner._collect_cert_evidence,  # noqa: SLF001
-            target=target,
-            asset=asset,
-            openssl_path=openssl_path,
-            timeout_seconds=timeout_seconds,
-            starttls=scanner.starttls,
-        )
-        compatibility_future: Future[tuple[list[Evidence], list[Finding]]] | None = None
-        if legacy_openssl_path is not None and not scanner.skip_legacy_openssl:
-            compatibility_future = executor.submit(
-                scanner._collect_legacy_evidence,  # noqa: SLF001
-                target=target,
-                asset=asset,
-                openssl_path=legacy_openssl_path,
-                timeout_seconds=timeout_seconds,
-                starttls=scanner.starttls,
-                runtime="openssl-legacy",
-                legacy_compat=True,
-            )
-
-        legacy_evidence, legacy_findings = modern_legacy_future.result()
-        compatibility_result = (
-            compatibility_future.result() if compatibility_future is not None else None
-        )
-        cert_evidence, cert_findings = cert_future.result()
-
-    evidence.extend(legacy_evidence)
-    findings.extend(legacy_findings)
-    if compatibility_result is not None:
-        compatibility_evidence, compatibility_findings = compatibility_result
-        evidence.extend(compatibility_evidence)
-        findings.extend(compatibility_findings)
-    evidence.append(cert_evidence)
-    findings.extend(cert_findings)
-    return len(legacy_evidence) + 1
 
 
 def _completed_scan_result(
@@ -213,7 +148,7 @@ def _run_tls_scan(
         timeout_seconds=timeout_seconds,
     )
     findings = classify_evidence(asset, evidence)
-    total_attempts += _collect_optional_axes(
+    total_attempts += collect_optional_axes(
         scanner,
         target,
         asset,

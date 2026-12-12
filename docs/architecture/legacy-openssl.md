@@ -25,6 +25,12 @@ On macOS, the native helper is installed at
 location before its application-managed cache, so the runtime is easy to find
 and is not silently tied to an app cache.
 
+During a scan, the modern legacy-protocol lane, the OpenSSL 1.0.2u
+compatibility lane, and certificate collection execute concurrently. Results
+are merged in deterministic order so JSON, JSONL, CBOM, and Rich projections
+remain reproducible while the network probes do not unnecessarily wait on one
+another.
+
 ## Coverage and limits
 
 The helper exposes legacy SSLv3/TLS 1.0–1.2 cipher names, including RC4, DES,
