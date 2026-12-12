@@ -32,7 +32,7 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 | --- | --- |
 | Authorization server (lab) | Rauthy v0.38.3 or later (Rust, Apache-2.0) |
 | Authorization server (production) | The customer's IdP (Okta, Entra); Rauthy is a lab and demo IdP |
-| Gateway / edge resource server | agentgateway OSS, `provider` unset for Rauthy |
+| Gateway / edge resource server | Target: Rust MCP gateway ([mcp-gateway-adr.md](mcp-gateway-adr.md), epic #1191). Interim: agentgateway OSS, `provider` unset for Rauthy |
 | Token exchange | Mint STS, RFC 8693 delegation with an `act` chain |
 | Client registration | Client ID Metadata Documents (CIMD); DCR only for older clients |
 | Signing | User token `EdDSA` (gateway limit); scoped token `ML-DSA-65` |
@@ -788,6 +788,7 @@ Pin v0.38.3 or later; read the two v0.38.0 advisories when they are published.
 | BreachSAFE/qureddy | #74 MCP Server — QuReddy CLI Agent Interface | #1169 Rust server (carries #1108-#1128), #1170 authorization epic, #1171 Rauthy lab, #1172 DPoP decision, #1173 live probe, #1174 Rauthy upstream findings, #1176 Apollo and GitHub patterns, #1177 engineering standard (§7.5), #1178 output sanitizing (SR-16), PR #1175 (this ADR) |
 | paul007ex/mint-sts | QuReddy MCP: Rauthy + agentgateway interop | #410 EdDSA/ES256, #411 ID-JAG, #412 CA bundle, #413 issuer slash, #414 URN resource, #415 client-as-actor |
 | paul007ex/agentgateway | QuReddy MCP: edge gaps | #46 inbound DPoP, #47 `insufficient_scope` |
+| BreachSAFE/qureddy | #77 Rust MCP Gateway | #1191 epic, #1180-#1190 pipeline stages |
 
 ## 13. Evidence sources
 
