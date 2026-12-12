@@ -150,6 +150,7 @@ def _run_tls_scan(
         target=target,
         asset=asset,
         openssl_path=openssl_path,
+        runtime=_runtime_label(dependency),
         timeout_seconds=timeout_seconds,
     )
     findings = classify_evidence(asset, evidence)
@@ -253,6 +254,7 @@ class TLSScanner(Scanner[ScanTarget]):
         target: ScanTarget,
         asset: Asset,
         openssl_path: str,
+        runtime: str,
         timeout_seconds: int,
     ) -> tuple[list[Evidence], int]:
         log = get_logger(__name__)
@@ -271,7 +273,13 @@ class TLSScanner(Scanner[ScanTarget]):
             log.info("probe.phase.complete", phase=phase, group=group)
             probe_count += len(results)
             evidence.extend(
-                evidence_from_probe(asset=asset, probe=r, expected_group=group, probe_role=role)
+                evidence_from_probe(
+                    asset=asset,
+                    probe=r,
+                    expected_group=group,
+                    probe_role=role,
+                    runtime=runtime,
+                )
                 for r in results
             )
         log.info("probe.phase.start", phase="tls13_classical")
@@ -290,6 +298,7 @@ class TLSScanner(Scanner[ScanTarget]):
                 probe=r,
                 expected_group=CLASSICAL_GROUP,
                 probe_role=ProbeRole.CLASSICAL_CONTROL,
+                runtime=runtime,
             )
             for r in classical_results
         )
@@ -338,6 +347,7 @@ class TLSScanner(Scanner[ScanTarget]):
         asset: Asset,
         openssl_path: str,
         timeout_seconds: int,
+        runtime: str = "openssl",
         starttls: StartTLSMode | None = None,
         now: datetime | None = None,
     ) -> tuple[Evidence, tuple[Finding, ...]]:
@@ -361,7 +371,7 @@ class TLSScanner(Scanner[ScanTarget]):
             )
         except (LocalOpenSSLMissing, ValueError):  # fmt: skip
             certificate = None
-        evidence = evidence_from_certificate(asset, certificate).model_copy(
+        evidence = evidence_from_certificate(asset, certificate, runtime=runtime).model_copy(
             update={"certificate_pem": pem or None}
         )
         findings = findings_from_certificate(asset, evidence, certificate, now=now)

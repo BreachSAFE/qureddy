@@ -75,6 +75,7 @@ def test_x25519_classification_matches_json_jsonl_and_cbom() -> None:
         ),
         expected_group="X25519",
         probe_role=ProbeRole.CLASSICAL_CONTROL,
+        runtime="openssl/3.5.8",
     )
     finding = classify_evidence(base.assets[0], [evidence])[0]
     result = base.model_copy(update={"evidence": (evidence,), "findings": (finding,)})
@@ -101,11 +102,13 @@ def test_x25519_classification_matches_json_jsonl_and_cbom() -> None:
 
     expected = ("key-agree", 0)
     assert json_evidence["algorithm"] == "X25519"
+    assert json_evidence["runtime"] == "openssl/3.5.8"
     assert (
         json_evidence["primitive"],
         json_evidence["nist_quantum_security_level"],
     ) == expected
     assert json_finding["algorithm"] == "X25519"
+    assert json_finding["runtime"] == "openssl/3.5.8"
     assert (json_finding["primitive"], json_finding["nist_quantum_security_level"]) == expected
     assert (
         jsonl_metadata["primitive"],
