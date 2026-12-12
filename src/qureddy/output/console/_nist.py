@@ -72,8 +72,8 @@ def _category_row(evidence: Evidence) -> tuple[str, str, str, str, str] | None:
 
 def _key_exchange_row(evidence: Evidence, level: int) -> tuple[str, str, str, str, str]:
     """Build one key-exchange category row."""
-    context = evidence.probe_role.value if evidence.probe_role is not None else "observed"
-    note = "downgrade path" if evidence.probe_role is ProbeRole.CLASSICAL_CONTROL else ""
+    context = evidence.observation_type.value
+    note = _key_exchange_note(evidence)
     return (
         "key exchange",
         context,
@@ -81,6 +81,15 @@ def _key_exchange_row(evidence: Evidence, level: int) -> tuple[str, str, str, st
         evidence.negotiated_group or evidence.algorithm or "unknown",
         note,
     )
+
+
+def _key_exchange_note(evidence: Evidence) -> str:
+    """Keep probe purpose separate from the canonical observation state."""
+    if evidence.probe_role is ProbeRole.CLASSICAL_CONTROL:
+        return "classical control; downgrade path"
+    if evidence.probe_role is not None:
+        return str(evidence.probe_role.value)
+    return ""
 
 
 def _certificate_row(evidence: Evidence, level: int) -> tuple[str, str, str, str, str]:

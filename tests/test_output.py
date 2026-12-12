@@ -477,6 +477,45 @@ class TestFindingsTableProtocolColumn:
 
         assert "CWE-327" in _render_to_string(result.model_copy(update={"findings": (finding,)}))
 
+    def test_finding_detail_and_cwe_name_are_rendered(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        values = _build_result().findings[0].model_dump()
+        values.update(
+            {
+                "rule_id": "tls.transport.weak",
+                "title": "RC4-SHA is weak",
+                "algorithm": "RC4-SHA",
+            }
+        )
+        finding = Finding.model_validate(values)
+        out = _render_to_string(_build_result().model_copy(update={"findings": (finding,)}))
+
+        assert "RC4-SHA is weak" in out
+        assert "Use of a" in out
+        assert "Broken or" in out
+
+    def test_empty_findings_section_is_explicit(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result().model_copy(
+            update={
+                "findings": (),
+                "summary": _build_result().summary.model_copy(
+                    update={"finding_count": 0, "highest_severity": None}
+                ),
+            }
+        )
+
+        out = _render_to_string(result)
+
+        assert "Findings" in out
+        assert "No findings" in out
+
     def test_protocol_value_rendered_per_finding(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -556,7 +595,71 @@ class TestExistingContractStillHolds:
         assert "evidence" not in out
         assert "action" not in out
         assert "overall_status" not in out
-        assert "downgrade_resistance" not in out
+        assert "readiness" in out
+        assert "hndl_exposure" in out
+        assert "downgrade_resistance" in out
+
+    def test_rich_summary_exposes_canonical_axes(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        interpretation = build_interpretation(result.findings, result.evidence, None)
+        result = result.model_copy(
+            update={"summary": result.summary.model_copy(update={"interpretation": interpretation})}
+        )
+
+        out = _render_to_string(result)
+
+        for field in (
+            "readiness",
+            "hndl_exposure",
+            "pqc_support",
+            "key_exchange",
+            "downgrade_resistance",
+            "authentication",
+            "protocol_hygiene",
+        ):
+            assert field in out
+
+    def test_ssh_offer_only_does_not_claim_active_pq_protection(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        evidence = tuple(
+            record.model_copy(
+                update={"evidence_type": "ssh.kex", "observation_type": ObservationType.OFFERED}
+            )
+            for record in result.evidence
+        )
+        findings = tuple(
+            finding.model_copy(
+                update={
+                    "protocol": "ssh",
+                    "finding_type": "ssh.kex.hybrid",
+                    "rule_id": "ssh.kex.hybrid_offered",
+                }
+            )
+            for finding in result.findings
+        )
+        interpretation = build_interpretation(findings, evidence, None, protocol="ssh")
+        result = result.model_copy(
+            update={
+                "scan": result.scan.model_copy(update={"scanner_name": "ssh"}),
+                "evidence": evidence,
+                "findings": findings,
+                "summary": result.summary.model_copy(update={"interpretation": interpretation}),
+            }
+        )
+
+        out = _render_to_string(result)
+
+        assert "active use was not" in out
+        assert "confirmed." in out
+        assert "Protected by observed post-quantum key exchange" not in out
 
     def test_mixed_posture_uses_two_axis_headline(
         self,

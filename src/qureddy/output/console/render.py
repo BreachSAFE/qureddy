@@ -87,9 +87,8 @@ def render_rich(
         console.print()
         console.print(nist_categories)
     shown_findings = _filter_by_min_severity(result.findings, min_severity)
-    if shown_findings:
-        console.print()
-        console.print(_findings_table(result, findings=shown_findings))
+    console.print()
+    console.print(_findings_table(result, findings=shown_findings))
     console.print()
     console.print(_run_details_table(result))
     errors_table = _errors_table(result)

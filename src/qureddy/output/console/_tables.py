@@ -24,6 +24,7 @@ from rich import box
 from rich.table import Table
 from rich.text import Text
 
+from qureddy.core.cwe import cwe_info_for_id
 from qureddy.core.models import FailureCategory, OpenSSLDependency, ProbeRole, Readiness
 from qureddy.core.pqc import is_hybrid_pq
 from qureddy.output._styles import (
@@ -85,12 +86,13 @@ def _summary_table(result: ScanResult) -> Table:
     table.add_row("status", Text(scan.status))
     _add_nist_summary_rows(table, summary)
     if summary.interpretation is not None:
+        _add_interpretation_rows(table, summary)
         table.add_row("posture", _summary_posture(summary))
     if scan.scanner_name == "ssh":
         # SSH has no TLS-style forced hybrid/classical probes or cipher suite;
         # show the KEX/host-key algorithms actually observed instead.
-        table.add_row("key_exchange", _style_ssh_kex(result))
-        table.add_row("host_keys", _style_ssh_hostkeys(result))
+        table.add_row("ssh_kex_offered", _style_ssh_kex(result))
+        table.add_row("ssh_host_keys_offered", _style_ssh_hostkeys(result))
     elif scan.scanner_name == "wallet":
         # A wallet scan negotiates nothing, so the TLS probe rows would read as
         # dashes. The account examined and whether its key is published are the
@@ -127,6 +129,21 @@ def _add_nist_summary_rows(table: Table, summary: ScanSummary) -> None:
     )
     maximum = summary.nist_quantum_security_level_max
     table.add_row("nist_max", Text(str(maximum) if maximum is not None else "—"))
+
+
+def _add_interpretation_rows(table: Table, summary: ScanSummary) -> None:
+    """Expose canonical posture values without making consumers parse prose."""
+    interpretation = summary.interpretation
+    if interpretation is None:
+        return
+    axes = interpretation.axes
+    table.add_row("readiness", Text(summary.readiness.value))
+    table.add_row("hndl_exposure", Text(interpretation.hndl_exposure.value))
+    table.add_row("pqc_support", Text(axes.pqc_support.value))
+    table.add_row("key_exchange", Text(axes.key_exchange.value))
+    table.add_row("downgrade_resistance", Text(axes.downgrade_resistance.value))
+    table.add_row("authentication", Text(axes.authentication.value))
+    table.add_row("protocol_hygiene", Text(axes.protocol_hygiene.value))
 
 
 def _certificate_table(result: ScanResult) -> Table | None:
@@ -255,19 +272,34 @@ def _findings_table(result: ScanResult, *, findings: tuple[Finding, ...] | None 
     # Both values remain visible and joinable across TLS, SSH, IKE, and future scans.
     table.add_column("Finding ID / Runtime / Rule", no_wrap=False, overflow="fold", width=34)
     table.add_column("Protocol", no_wrap=True, width=8)
-    table.add_column("Crypto", no_wrap=False, overflow="fold", width=14)
-    table.add_column("CWE", no_wrap=False, overflow="fold", width=8)
+    table.add_column("Crypto", no_wrap=False, overflow="fold", width=10)
+    table.add_column("CWE", no_wrap=False, overflow="fold", width=12)
+
+    if not rows:
+        table.add_row("—", "No findings", "—", "—", "—")
+        return table
 
     for finding in sorted(rows, key=lambda item: _SEVERITY_ORDER[item.severity]):
         details = _finding_crypto_detail(finding, result.evidence)
         table.add_row(
             style_severity(finding.severity),
-            f"{_finding_display_id(finding)}\n{finding.rule_id}",
+            f"{_finding_display_id(finding)}\n{finding.rule_id}\n{finding.title}",
             Text(finding.protocol_version or finding.protocol.upper()),
             details,
-            Text(", ".join(finding.cwe_ids) if finding.cwe_ids else "—", style="dim"),
+            _cwe_text(finding),
         )
     return table
+
+
+def _cwe_text(finding: Finding) -> Text:
+    """Render stable CWE IDs with conservative human-readable names."""
+    if not finding.cwe_ids:
+        return Text("—", style="dim")
+    labels = []
+    for cwe_id in finding.cwe_ids:
+        info = cwe_info_for_id(cwe_id)
+        labels.append(f"{cwe_id}\n{info.name}" if info is not None else cwe_id)
+    return Text("\n".join(labels), style="dim")
 
 
 def _deduplicate_findings_for_rich(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:

@@ -10,7 +10,7 @@ from rich import box
 from rich.panel import Panel
 from rich.text import Text
 
-from qureddy.core.models import FailureCategory, ProbeRole, Readiness
+from qureddy.core.models import FailureCategory, ObservationType, ProbeRole, Readiness
 from qureddy.core.signatures import pqc_signature_standard
 from qureddy.output._styles import (
     CLASSICALLY_WEAK_WITH_PQC_TEMPLATE,
@@ -73,6 +73,9 @@ def _summary_headline_and_recommendation(result: ScanResult) -> tuple[Text, Text
     The structured interpretation is the single source of wording for the
     first screen. The legacy path remains only for incomplete/old fixtures.
     """
+    offer_only = _ssh_offer_only_summary(result)
+    if offer_only is not None:
+        return offer_only
     interpretation = result.summary.interpretation
     if interpretation is not None:
         return _ciso_summary(interpretation)
@@ -96,6 +99,33 @@ def _ciso_summary(interpretation: ScanInterpretation) -> tuple[Text, Text]:
     if evaluation.observed_facts:
         lines.extend(("", "Observed:", *(f"  - {fact}" for fact in evaluation.observed_facts)))
     return Text("\n".join(lines)), Text(f"Action: {evaluation.recommended_action}")
+
+
+def _ssh_offer_only_summary(result: ScanResult) -> tuple[Text, Text] | None:
+    """Avoid active-protection wording when SSH only supplied KEX name-lists."""
+    if result.scan.scanner_name != "ssh":
+        return None
+    kex = [evidence for evidence in result.evidence if evidence.evidence_type == "ssh.kex"]
+    if not kex or not all(evidence.observation_type is ObservationType.OFFERED for evidence in kex):
+        return None
+    body = Text(
+        "\n".join(
+            (
+                "Future Harvest-Now, Decrypt-Later Risk (HNDL):",
+                "  Exposure could not be determined",
+                "",
+                "Evaluation: SSH hybrid post-quantum KEX was offered; active use was not confirmed.",
+                "Protection: Hybrid post-quantum KEX offered; active use not confirmed.",
+                "Hardening:  Protocol hardening is required",
+                "",
+                "Observed:",
+                "  - SSH KEX offer observed; negotiated use was not confirmed",
+            )
+        )
+    )
+    return body, Text(
+        "Action: Confirm negotiated SSH key exchange before treating the endpoint as protected."
+    )
 
 
 def _legacy_summary_headline_and_recommendation(result: ScanResult) -> tuple[Text, Text]:

@@ -24,12 +24,14 @@ Scan details
 
 Findings
 
- Severity Finding ID / Runtime / Rule        Protocol Crypto         CWE
+ Severity Finding ID / Runtime / Rule        Protocol Crypto     CWE
  ────────────────────────────────────────────────────────────────────────────
- low      f-classical                        TLSv1.3  X25519         —
+ low      f-classical                        TLSv1.3  X25519     —
           tls.classical.negotiated_x25519
- info     f-hybrid                           TLSv1.3  X25519MLKEM768 —
-          tls.hybrid.negotiated_pq
+          Classical control
+ info     f-hybrid                           TLSv1.3  X25519MLKE —
+          tls.hybrid.negotiated_pq                    M768
+          Hybrid
 
 
 Run details
