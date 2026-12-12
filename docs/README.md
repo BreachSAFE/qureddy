@@ -50,6 +50,7 @@ Task-oriented recipes for someone who already knows the basics.
 
 - [Run with Docker and container registries](how-to/docker.md)
 - [Install and troubleshoot QuReddy](how-to/install.md)
+- [Scan a TLS endpoint, including STARTTLS](how-to/scan-tls.md)
 - [Scan an IP target with a custom SNI](how-to/scan-ip-with-sni.md)
 - [Scan an SSH or SFTP endpoint](how-to/scan-ssh.md)
 - [Scan an IKE endpoint](how-to/scan-ike.md)
