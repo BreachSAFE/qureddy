@@ -28,7 +28,10 @@ from release_support import (
 
 def _static_commands(uv: Path, gitleaks: Path, gate: Gate) -> None:
     run = [str(uv), "run", "--locked", "--python", "3.14"]
-    gate.run("sync", [str(uv), "sync", "--locked", "--python", "3.14", "--extra", "dev"])
+    gate.run(
+        "sync",
+        [str(uv), "sync", "--locked", "--python", "3.14", "--extra", "dev", "--extra", "mcp"],
+    )
     commands = (
         ("ruff-lint", [*run, "ruff", "check", "."]),
         ("ruff-format", [*run, "ruff", "format", "--check", "."]),
