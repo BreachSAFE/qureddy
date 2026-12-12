@@ -15,9 +15,12 @@ production TLS implementation and is not placed on `PATH`.
 - SHA-256: `ecd0c6ffb493dd06707d38b14bb4d8c2288bb7033735606569d8f90f89669d16`
 - Release: 20 December 2019; OpenSSL 1.0.2 is end-of-life.
 
-The Docker build compiles this source for the target architecture and exposes
-the binary at `/opt/openssl-legacy/bin/openssl` through
-`QUREDDY_LEGACY_OPENSSL`. The normal `QUREDDY_OPENSSL` remains the supported
+`Dockerfile.openssl-runtime` compiles this source once per target architecture
+and publishes the verified multi-architecture runtime as
+`ghcr.io/breachsafe/qureddy-openssl-runtime:3.5.8-1.0.2u`. The normal
+Qureddy image copies that pinned runtime; it does not compile OpenSSL. The
+legacy binary is exposed at `/opt/openssl-legacy/bin/openssl` through
+`QUREDDY_LEGACY_OPENSSL`, while `QUREDDY_OPENSSL` remains the supported
 OpenSSL 3.5.x LTS series (minimum 3.5.8).
 
 On macOS, the architecture-matched helper is shipped from the Qureddy

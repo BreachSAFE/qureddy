@@ -6,6 +6,7 @@
 # dist/ artifact. Everything else stays out of the context.
 *
 !Dockerfile
+!Dockerfile.openssl-runtime
 !pyproject.toml
 !README.md
 !LICENSE
