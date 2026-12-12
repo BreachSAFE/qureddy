@@ -6,18 +6,18 @@ from __future__ import annotations
 
 import logging
 import sys
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from pydantic import ValidationError
 
-from qureddy._branding import LICENSE_NAME, VERSION
-from qureddy.cli._errors import TargetParseError
-from qureddy.core.errors import ProbeError, QuredError
-from qureddy.core.targets import SSHTarget, TLSTarget
-from qureddy.scanners.ssh import SSHScanner
-from qureddy.scanners.tls import TLSScanner
+from qureddy._branding import LICENSE_NAME, PROJECT_VERSION
+from qureddy.core.errors import QureddyError, TargetParseError
+from qureddy.core.targets import parse_ssh_target, parse_target
+from qureddy.scanners.ssh.scanner import SSHScanner
+from qureddy.scanners.tls.scanner import TLSScanner
 
 # Configure stderr-only logging (stdout is for MCP protocol bytes)
 logging.basicConfig(
@@ -32,7 +32,7 @@ def build() -> MCPServer:
     """Build and return the MCP server with tool definitions."""
     server = MCPServer(
         name="qureddy",
-        version=VERSION,
+        version=PROJECT_VERSION,
         instructions=(
             "QuReddy MCP server provides tools for scanning TLS, SSH, and IKE endpoints "
             "for post-quantum cryptographic readiness. Each tool returns a canonical ScanResult "
@@ -41,7 +41,7 @@ def build() -> MCPServer:
     )
     _register_tls_tool(server)
     _register_ssh_tool(server)
-    _logger.info(f"QuReddy MCP server v{VERSION} ({LICENSE_NAME}) initialized")
+    _logger.info("QuReddy MCP server v%s (%s) initialized", PROJECT_VERSION, LICENSE_NAME)
     return server
 
 
@@ -68,7 +68,7 @@ def _register_tls_tool(server: MCPServer) -> None:
             _logger.info(f"scan_tls: {hostname}:{port} timeout={timeout_seconds}s")
 
             # Parse and validate target
-            target = TLSTarget(hostname=hostname, port=port)
+            target = parse_target(f"{hostname}:{port}")
 
             # Create scanner and run scan
             scanner = TLSScanner(
@@ -82,7 +82,7 @@ def _register_tls_tool(server: MCPServer) -> None:
         except TargetParseError as e:
             _logger.error(f"scan_tls: target parse error: {e}")
             return {"error": f"Invalid target: {e}"}
-        except (ProbeError, QuredError) as e:
+        except QureddyError as e:
             _logger.error(f"scan_tls: probe error: {e}")
             return {"error": f"Scan failed: {e}"}
         except ValidationError as e:
@@ -116,7 +116,7 @@ def _register_ssh_tool(server: MCPServer) -> None:
             _logger.info(f"scan_ssh: {hostname}:{port} timeout={timeout_seconds}s")
 
             # Parse and validate target
-            target = SSHTarget(hostname=hostname, port=port)
+            target = parse_ssh_target(f"{hostname}:{port}")
 
             # Create scanner and run scan
             scanner = SSHScanner()
@@ -128,7 +128,7 @@ def _register_ssh_tool(server: MCPServer) -> None:
         except TargetParseError as e:
             _logger.error(f"scan_ssh: target parse error: {e}")
             return {"error": f"Invalid target: {e}"}
-        except (ProbeError, QuredError) as e:
+        except QureddyError as e:
             _logger.error(f"scan_ssh: probe error: {e}")
             return {"error": f"Scan failed: {e}"}
         except ValidationError as e:
@@ -154,7 +154,10 @@ def main() -> None:
     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="critical")
 
 
-def _trace_middleware(app: Any) -> Any:
+ASGIApp = Callable[[dict[str, Any], Any, Any], Awaitable[None]]
+
+
+def _trace_middleware(app: ASGIApp) -> ASGIApp:
     """ASGI middleware recording request method, path, headers, and status."""
 
     async def traced_app(scope: dict[str, Any], receive: Any, send: Any) -> None:
