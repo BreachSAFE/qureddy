@@ -29,7 +29,7 @@ from qureddy.scanners.common.finding_types import (
 )
 
 if TYPE_CHECKING:
-    from qureddy.core.models import ScanInterpretation, ScanResult
+    from qureddy.core.models import Evidence, ScanInterpretation, ScanResult
 
 _CERT_FINDING_TYPES = frozenset({FINDING_TYPE_PQ_SIGNATURE, FINDING_TYPE_CLASSICAL_SIGNATURE})
 
@@ -104,24 +104,13 @@ def _ciso_summary(interpretation: ScanInterpretation) -> tuple[Text, Text]:
 
 def _ssh_offer_only_summary(result: ScanResult) -> tuple[Text, Text] | None:
     """Avoid active-protection wording when SSH only supplied KEX name-lists."""
-    if result.scan.scanner_name != "ssh":
-        return None
-    kex = [evidence for evidence in result.evidence if evidence.evidence_type == "ssh.kex"]
-    if not kex or not all(evidence.observation_type is ObservationType.OFFERED for evidence in kex):
+    kex = _ssh_offer_only_evidence(result)
+    if kex is None:
         return None
     hybrid_offered = any(
         is_hybrid_pq(evidence.negotiated_group or evidence.algorithm or "") for evidence in kex
     )
-    evaluation = (
-        "SSH hybrid post-quantum KEX was offered; active use was not confirmed."
-        if hybrid_offered
-        else "SSH KEX algorithms were offered; active use was not confirmed."
-    )
-    protection = (
-        "Hybrid post-quantum KEX offered; active use not confirmed."
-        if hybrid_offered
-        else "SSH KEX capability offered; active use not confirmed."
-    )
+    evaluation, protection = _ssh_offer_wording(hybrid_offered)
     body = Text(
         "\n".join(
             (
@@ -139,6 +128,29 @@ def _ssh_offer_only_summary(result: ScanResult) -> tuple[Text, Text] | None:
     )
     return body, Text(
         "Action: Confirm negotiated SSH key exchange before treating the endpoint as protected."
+    )
+
+
+def _ssh_offer_only_evidence(result: ScanResult) -> tuple[Evidence, ...] | None:
+    """Return SSH KEX offers when no negotiated result is available."""
+    if result.scan.scanner_name != "ssh":
+        return None
+    kex = tuple(evidence for evidence in result.evidence if evidence.evidence_type == "ssh.kex")
+    if not kex or any(evidence.observation_type is not ObservationType.OFFERED for evidence in kex):
+        return None
+    return kex
+
+
+def _ssh_offer_wording(hybrid_offered: bool) -> tuple[str, str]:
+    """Choose capability wording without claiming a negotiated KEX."""
+    if hybrid_offered:
+        return (
+            "SSH hybrid post-quantum KEX was offered; active use was not confirmed.",
+            "Hybrid post-quantum KEX offered; active use not confirmed.",
+        )
+    return (
+        "SSH KEX algorithms were offered; active use was not confirmed.",
+        "SSH KEX capability offered; active use not confirmed.",
     )
 
 
