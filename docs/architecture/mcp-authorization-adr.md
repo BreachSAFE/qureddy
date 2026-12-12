@@ -331,7 +331,7 @@ The user's broad token never leaves `qureddy-mcp`: it is validated there, then e
 | SR-09 | Log `sub`, `act`, tool, target, verdict for every call; never log tokens | P0 | Tenet 10, immutable evidence |
 | SR-10 | DPoP-bound tokens for HTTP clients that support them | P2 | RFC 9449 via `sts-dpop` |
 | SR-11 | API keys only behind a dev feature flag, absent from release builds | P1 | Tenet 04: no static reusable secrets |
-| SR-12 | Rate-limit per credential before any JWT parsing or JWKS fetch | P1 | Apollo pattern AP-04 (#1176) |
+| SR-12 | Request rate limits live at agentgateway (per `sub`, per tool, per target, via CEL keys); `qureddy-mcp` caps concurrent scans and keeps a per-credential limit only when reachable without the gateway | P1 | §7.7; agentgateway `http/localratelimit.rs`, `http/remoteratelimit.rs`; Apollo AP-04 |
 | SR-13 | Accept opaque tokens through RFC 7662 introspection; cache by token hash, short TTL | P2 | Apollo pattern AP-09 (#1176) |
 | SR-14 | Cap request bodies (5 MiB) before JSON parsing | P1 | GitHub pattern AP-13 (#1176) |
 | SR-15 | Read-only mode: operator sets the ceiling; a request header may only tighten it | P1 | GitHub pattern AP-14 (#1113) |
@@ -682,6 +682,30 @@ lifecycle: Configuring -> SchemaConfigured | OperationsConfigured -> Starting ->
 QuReddy mapping: keep layers 1-3 and the state machine; replace the GraphQL client (process 5) with the
 `qureddy` subprocess runner, which gets no token (SR-08); drop the passthrough arrow.
 
+### 7.7 Rate limiting: gateway or server
+
+Checked in agentgateway `4689b2f` and Apollo `ba435da`.
+
+| Question | agentgateway | Apollo | Evidence |
+| --- | --- | --- | --- |
+| Local token bucket | Yes: `max_tokens`, `tokens_per_fill`, `fill_interval`; counts requests or LLM tokens | Yes: per credential | `http/localratelimit.rs:35-68`; Apollo `auth/rate_limit.rs` |
+| Bucket key | Any CEL expression, bounded by `MAX_BUCKETS`; CEL sees `jwt.*`, `mcp.tool.name`, `mcp.params.arguments.*` | Bearer credential only | `localratelimit.rs:17,56`; `cel/tests.rs:779` |
+| Shared across replicas | Yes: remote rate limit service (Envoy RLS descriptors), fail-closed by default | No | `http/remoteratelimit.rs:41-79` |
+| Runs before token checks | No: JWT, ext_authz, authorization, then rate limit | Yes: before JWT parsing | `proxy/httpproxy.rs:267-337` |
+| MCP-shaped rejection | Yes: JSON-RPC error for tool calls | 429 | `mcp/mod.rs:218-337` |
+
+Decision:
+
+| Layer | Owns | Why |
+| --- | --- | --- |
+| agentgateway | Request rate per `jwt.sub`, per `mcp.tool.name`, and per scan target (`mcp.params.arguments.target`); remote limits when more than one replica | It sees every client first, holds the user identity, and can share counters |
+| `qureddy-mcp` | Concurrent scans and task count (FR-06, Apollo `max_tasks`); per-user scan budget | Scans cost outbound probes against third parties; only the server knows when a scan ends |
+| `qureddy-mcp` per-credential pre-auth limit (Apollo AP-04) | Only in deployments where it is reachable without the gateway (stdio excluded) | Behind the gateway on mTLS, unauthenticated floods cannot reach it |
+
+Gap: agentgateway applies rate limits after JWT validation, so a flood of bad tokens is not throttled
+before signature checks. Mitigation: connection limits at the load balancer, or ask upstream for a
+pre-auth limit keyed by source address.
+
 ### What we copy into `qureddy-mcp`
 
 | # | Pattern | Our requirement | Issue |
@@ -689,7 +713,7 @@ QuReddy mapping: keep layers 1-3 and the state machine; replace the GraphQL clie
 | AP-01 | PRM + 401 `resource_metadata` + 403 `insufficient_scope` with `scope` | SR-02 | #1176 |
 | AP-02 | `aud` required; `iss` allowlist bound to the key's issuer; issuers stored as strings | SR-03, CX-01 | #1176 |
 | AP-03 | Algorithm from JWK or single advertised alg; refuse when ambiguous | SR-03 | #1176 |
-| AP-04 | Per-credential rate limit before JWT work | new SR-12 | #1176 |
+| AP-04 | Per-credential rate limit before JWT work (only when reachable without the gateway, §7.7) | SR-12 | #1176 |
 | AP-05 | Per-tool scopes with AND/OR groups | SR-04, CEL at the edge | #1176 |
 | AP-06 | `Mcp-Method` / `Mcp-Name` read before the body | leg 16 | #1176 |
 | AP-07 | Host validation on by default, explicit Origin list | SR-06 | #1176 |
