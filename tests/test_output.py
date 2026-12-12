@@ -713,6 +713,24 @@ class TestFindingsTableProtocolColumn:
         assert "f-hybrid@" not in out
         assert "f-classical@" not in out
 
+    def test_identical_findings_remain_visible_in_separate_runtime_sections(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        source = result.findings[0]
+        modern = source.model_copy(update={"id": "f-modern", "runtime": "openssl/3.5.8"})
+        legacy = source.model_copy(update={"id": "f-legacy", "runtime": "openssl-legacy/1.0.2u"})
+
+        out = _render_to_string(result.model_copy(update={"findings": (modern, legacy)}))
+
+        assert "Findings · openssl/3.5.8" in out
+        assert "Findings · openssl-legacy/1.0.2u" in out
+        assert "f-modern@openssl/3.5.8" in out
+        assert "f-legacy@openssl-legacy/1.0.2u" in out
+        assert out.count(source.rule_id) == 2
+
 
 class TestExistingContractStillHolds:
     """The pre-existing contract (target locator + schema version visible)
