@@ -731,7 +731,9 @@ class TestFindingsTableProtocolColumn:
         assert "f-legacy@openssl-legacy/1.0.2u" in out
         assert out.count(source.rule_id) == 2
 
-    def test_runtime_less_findings_are_labeled_scan_level(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_runtime_less_findings_are_labeled_scan_level(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         monkeypatch.setenv("NO_COLOR", "1")
         result = _build_result()
         out = _render_to_string(result)

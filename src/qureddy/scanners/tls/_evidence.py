@@ -93,13 +93,9 @@ def evidence_from_probe(
             probe.parser_input or probe.stdout_excerpt, expected_group=expected_group
         )
         if parsed.failure_category is not None:
-            evidence = _evidence_for_parse_failure(
-                asset, probe, parsed, expected_group, probe_role
-            )
+            evidence = _evidence_for_parse_failure(asset, probe, parsed, expected_group, probe_role)
         else:
-            evidence = _evidence_for_negotiation(
-                asset, probe, parsed, expected_group, probe_role
-            )
+            evidence = _evidence_for_negotiation(asset, probe, parsed, expected_group, probe_role)
     return evidence.model_copy(update={"runtime": runtime})
 
 

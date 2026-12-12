@@ -27,7 +27,6 @@ from qureddy.core.models import (
     Finding,
     OpenSSLDependency,
     ProbeResult,
-    ProbeRole,
     ScanResult,
     ScanTarget,
 )
@@ -38,12 +37,12 @@ from qureddy.scanners.tls._cert_findings import (
     evidence_from_certificate,
     findings_from_certificate,
 )
-from qureddy.scanners.tls._evidence import build_asset, evidence_from_probe
-from qureddy.scanners.tls._legacy_findings import (
-    cipher_evidence_from_legacy_result,
-    evidence_from_legacy_result,
-    finding_from_legacy_result,
+from qureddy.scanners.tls._collection import (
+    collect_classical_evidence,
+    collect_group_evidence,
+    collect_legacy_lane,
 )
+from qureddy.scanners.tls._evidence import build_asset
 from qureddy.scanners.tls._optional_axes import collect_optional_axes
 from qureddy.scanners.tls._scan_failures import (
     build_capability_failure_result,
@@ -56,15 +55,7 @@ from qureddy.scanners.tls._summary import (
     summary_failure_category,
 )
 from qureddy.scanners.tls.cert_probe import fetch_certificate_pem, parse_certificate
-from qureddy.scanners.tls.legacy_probe import probe_all_legacy_protocols
-from qureddy.scanners.tls.openssl_probe import (
-    CLASSICAL_GROUP,
-    DEFAULT_TIMEOUT_SECONDS,
-    HYBRID_GROUPS,
-    PURE_PQ_GROUPS,
-    run_classical_probe,
-    run_group_probe,
-)
+from qureddy.scanners.tls.openssl_probe import DEFAULT_TIMEOUT_SECONDS
 from qureddy.scanners.tls.openssl_probe.capability import resolve_openssl_with_capability
 from qureddy.scanners.tls.openssl_probe.resolver import resolve_legacy_openssl
 
@@ -74,12 +65,6 @@ if TYPE_CHECKING:
 _build_summary = build_summary
 _scan_readiness = scan_readiness
 _summary_failure_category = summary_failure_category
-
-_GROUP_PROBE_PLAN: tuple[tuple[str, ProbeRole, str], ...] = (
-    (HYBRID_GROUPS[0], ProbeRole.HYBRID_READINESS, "tls13_hybrid"),
-    *((group, ProbeRole.HYBRID_COVERAGE, "tls13_hybrid") for group in HYBRID_GROUPS[1:]),
-    *((group, ProbeRole.PURE_PQ_COVERAGE, "tls13_pure_pq") for group in PURE_PQ_GROUPS),
-)
 
 
 def _runtime_label(dependency: OpenSSLDependency) -> str:
@@ -257,88 +242,25 @@ class TLSScanner(Scanner[ScanTarget]):
         runtime: str,
         timeout_seconds: int,
     ) -> tuple[list[Evidence], int]:
-        log = get_logger(__name__)
-        evidence: list[Evidence] = []
-        probe_count = 0
-        for group, role, phase in _GROUP_PROBE_PLAN:
-            log.info("probe.phase.start", phase=phase, group=group)
-            results = self._probe_with_retries(
-                run_group_probe,
-                target=target,
-                openssl_path=openssl_path,
-                timeout_seconds=timeout_seconds,
-                group=group,
-                starttls=self.starttls,
-            )
-            log.info("probe.phase.complete", phase=phase, group=group)
-            probe_count += len(results)
-            evidence.extend(
-                evidence_from_probe(
-                    asset=asset,
-                    probe=r,
-                    expected_group=group,
-                    probe_role=role,
-                    runtime=runtime,
-                )
-                for r in results
-            )
-        log.info("probe.phase.start", phase="tls13_classical")
-        classical_results = self._probe_with_retries(
-            run_classical_probe,
+        group_evidence, group_attempts = collect_group_evidence(
+            self,
             target=target,
+            asset=asset,
             openssl_path=openssl_path,
+            runtime=runtime,
             timeout_seconds=timeout_seconds,
-            starttls=self.starttls,
         )
-        log.info("probe.phase.complete", phase="tls13_classical")
-        probe_count += len(classical_results)
-        evidence.extend(
-            evidence_from_probe(
-                asset=asset,
-                probe=r,
-                expected_group=CLASSICAL_GROUP,
-                probe_role=ProbeRole.CLASSICAL_CONTROL,
-                runtime=runtime,
-            )
-            for r in classical_results
+        classical_evidence, classical_attempts = collect_classical_evidence(
+            self,
+            target=target,
+            asset=asset,
+            openssl_path=openssl_path,
+            runtime=runtime,
+            timeout_seconds=timeout_seconds,
         )
-        return evidence, probe_count
+        return group_evidence + classical_evidence, group_attempts + classical_attempts
 
-    @staticmethod
-    def _collect_legacy_evidence(
-        *,
-        target: ScanTarget,
-        asset: Asset,
-        openssl_path: str,
-        timeout_seconds: int,
-        starttls: StartTLSMode | None = None,
-        runtime: str = "openssl",
-        legacy_compat: bool = False,
-        native_fallback: bool = False,
-    ) -> tuple[list[Evidence], list[Finding]]:
-        """Enumerate legacy protocols and ciphers without retrying the sweep."""
-        log = get_logger(__name__)
-        log.info("probe.phase.start", phase="legacy_tls1_tls11_tls12")
-        results = probe_all_legacy_protocols(
-            openssl_path,
-            target.host,
-            target.port,
-            target.sni,
-            timeout_seconds=timeout_seconds,
-            starttls=starttls,
-            legacy_compat=legacy_compat,
-            native_fallback=native_fallback,
-        )
-        log.info("probe.phase.complete", phase="legacy_tls1_tls11_tls12")
-        evidence = [evidence_from_legacy_result(asset, r, runtime=runtime) for r in results]
-        findings = [
-            finding
-            for ev, r in zip(evidence, results, strict=True)
-            for finding in finding_from_legacy_result(asset, ev, r, runtime=runtime)
-        ]
-        for r in results:
-            evidence.extend(cipher_evidence_from_legacy_result(asset, r, runtime=runtime))
-        return evidence, findings
+    _collect_legacy_evidence = staticmethod(collect_legacy_lane)
 
     @staticmethod
     def _collect_cert_evidence(
