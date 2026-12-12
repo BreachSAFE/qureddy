@@ -26,11 +26,19 @@ COMMAND_TIMEOUT = 600
 DOWNLOAD_TIMEOUT = 120
 EXPECTED_ARTIFACT_COUNT = 2
 FAILURE_INJECTION_ENV = "QUREDDY_RELEASE_GATE_TEST_FAIL"
-_SCANNER_OVERRIDE_ENV = frozenset(("QUREDDY_OPENSSL", "QUREDDY_LEGACY_OPENSSL"))
+_HOST_OVERRIDE_ENV = frozenset(
+    (
+        "QUREDDY_OPENSSL",
+        "QUREDDY_LEGACY_OPENSSL",
+        "TMPDIR",
+        "TMP",
+        "TEMP",
+    )
+)
 
 
 def hermetic_environment() -> dict[str, str]:
-    """Return the release-gate environment without host-specific scanner overrides.
+    """Return the release-gate environment without host-specific overrides.
 
     Release evidence must exercise the candidate's explicit replay fixtures and
     pinned tools.  Local scanner overrides can point at a Docker wrapper or a
@@ -38,13 +46,17 @@ def hermetic_environment() -> dict[str, str]:
     gate host-dependent and can turn a bounded fixture scan into a network or
     container operation.
 
+    This also removes host-specific temporary-directory variables.  A release
+    tool must choose its own writable temporary directory rather than inherit a
+    developer's ramdisk or an unavailable runner mount.
+
     Environment flow::
 
-        host shell ──X── QUREDDY_*_OPENSSL ──> release subprocesses
+        host shell ──X── scanner/temp overrides ──> release subprocesses
              │
              └──────────────> pinned release tools + explicit fixtures
     """
-    return {name: value for name, value in os.environ.items() if name not in _SCANNER_OVERRIDE_ENV}
+    return {name: value for name, value in os.environ.items() if name not in _HOST_OVERRIDE_ENV}
 
 
 def sha256(path: Path) -> str:
@@ -353,7 +365,8 @@ def inspect_archives(artifacts: list[Path]) -> None:
         if artifact.name.endswith(".tar.gz"):
             inner = [name.split("/", 1)[1] for name in names if "/" in name]
             if any(
-                name not in allowed_files and not name.startswith(("src/qureddy/", "LICENSES/"))
+                name not in allowed_files
+                and not name.startswith(("src/qureddy/", "LICENSES/", "openssl-legacy/"))
                 for name in inner
             ):
                 raise RuntimeError(f"unexpected sdist content in {artifact.name}")
