@@ -227,26 +227,20 @@ def _style_ssh_hostkeys(result: ScanResult) -> Text:
     return Text("classical", style="dim")
 
 
-def _findings_table(
-    result: ScanResult,
-    *,
-    findings: tuple[Finding, ...] | None = None,
-    title: str = "Findings",
-) -> Table:
+def _findings_table(result: ScanResult, *, findings: tuple[Finding, ...] | None = None) -> Table:
     """Findings table.
 
     Keep the human table compact while retaining the fields that distinguish
     observed crypto: severity, stable rule ID, protocol, group, algorithm, and CWE.
-    Runtime grouping is handled by the caller; this table never merges findings.
     The full readiness enum remains in JSON and the scan-details block.
 
     ``findings`` overrides which findings are rendered (used by the
     ``--min-severity`` display filter, issue #133); it defaults to every
     finding on ``result``.
     """
-    rows = result.findings if findings is None else findings
+    rows = _deduplicate_findings_for_rich(result.findings if findings is None else findings)
     table = Table(
-        title=title,
+        title="Findings",
         title_style="bold",
         title_justify="left",
         show_header=True,
@@ -276,15 +270,34 @@ def _findings_table(
     return table
 
 
-def _findings_by_runtime(
-    findings: tuple[Finding, ...],
-) -> tuple[tuple[str, tuple[Finding, ...]], ...]:
-    """Group findings by atomic runtime without changing the finding records."""
-    groups: dict[str, list[Finding]] = {}
+def _deduplicate_findings_for_rich(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:
+    """Collapse identical semantic risks while retaining runtime provenance."""
+    grouped: dict[tuple[object, ...], Finding] = {}
+    runtimes: dict[tuple[object, ...], list[str]] = {}
     for finding in findings:
-        runtime = finding.runtime or "runtime unavailable"
-        groups.setdefault(runtime, []).append(finding)
-    return tuple((runtime, tuple(items)) for runtime, items in groups.items())
+        key = (
+            finding.finding_type,
+            finding.rule_id,
+            finding.protocol,
+            finding.protocol_version,
+            finding.algorithm,
+            finding.negotiated_group,
+            finding.primitive,
+            finding.parameter_set_identifier,
+            finding.key_size,
+            finding.oid,
+        )
+        current = grouped.get(key)
+        if current is None or _SEVERITY_ORDER[finding.severity] < _SEVERITY_ORDER[current.severity]:
+            grouped[key] = finding
+        if finding.runtime and finding.runtime not in runtimes.setdefault(key, []):
+            runtimes[key].append(finding.runtime)
+    return tuple(
+        finding.model_copy(update={"runtime": ", ".join(runtimes[key])})
+        if runtimes.get(key)
+        else finding
+        for key, finding in grouped.items()
+    )
 
 
 def _finding_display_id(finding: Finding) -> str:

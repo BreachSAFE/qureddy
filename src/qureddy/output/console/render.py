@@ -19,7 +19,6 @@ from qureddy.output.console._evidence import _SEVERITY_ORDER
 from qureddy.output.console._nist import nist_categories_table
 from qureddy.output.console._tables import (
     _certificate_table,
-    _findings_by_runtime,
     _findings_table,
     _run_details_table,
     _summary_table,
@@ -88,15 +87,9 @@ def render_rich(
         console.print()
         console.print(nist_categories)
     shown_findings = _filter_by_min_severity(result.findings, min_severity)
-    for runtime, runtime_findings in _findings_by_runtime(shown_findings):
+    if shown_findings:
         console.print()
-        console.print(
-            _findings_table(
-                result,
-                findings=runtime_findings,
-                title=f"Findings · {runtime}",
-            )
-        )
+        console.print(_findings_table(result, findings=shown_findings))
     console.print()
     console.print(_run_details_table(result))
     errors_table = _errors_table(result)
