@@ -20,6 +20,11 @@ the binary at `/opt/openssl-legacy/bin/openssl` through
 `QUREDDY_LEGACY_OPENSSL`. The normal `QUREDDY_OPENSSL` remains the supported
 OpenSSL 3.5.x LTS series (minimum 3.5.8).
 
+On macOS, the native helper is installed at
+`/opt/homebrew/opt/openssl@1.0/bin/openssl`. QuReddy checks this machine-level
+location before its application-managed cache, so the runtime is easy to find
+and is not silently tied to an app cache.
+
 ## Coverage and limits
 
 The helper exposes legacy SSLv3/TLS 1.0–1.2 cipher names, including RC4, DES,
