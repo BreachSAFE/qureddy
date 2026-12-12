@@ -661,6 +661,50 @@ class TestExistingContractStillHolds:
         assert "confirmed." in out
         assert "Protected by observed post-quantum key exchange" not in out
 
+    def test_ssh_classical_offer_only_does_not_claim_hybrid_offer(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        evidence = tuple(
+            record.model_copy(
+                update={
+                    "evidence_type": "ssh.kex",
+                    "observation_type": ObservationType.OFFERED,
+                    "algorithm": "X25519",
+                    "negotiated_group": "X25519",
+                }
+            )
+            for record in result.evidence
+        )
+        findings = tuple(
+            finding.model_copy(
+                update={
+                    "protocol": "ssh",
+                    "finding_type": "ssh.kex.classical",
+                    "rule_id": "ssh.kex.classical_only",
+                    "title": "SSH offers classical key exchange only",
+                    "negotiated_group": None,
+                }
+            )
+            for finding in result.findings
+        )
+        interpretation = build_interpretation(findings, evidence, None, protocol="ssh")
+        result = result.model_copy(
+            update={
+                "scan": result.scan.model_copy(update={"scanner_name": "ssh"}),
+                "evidence": evidence,
+                "findings": findings,
+                "summary": result.summary.model_copy(update={"interpretation": interpretation}),
+            }
+        )
+
+        out = _render_to_string(result)
+
+        assert "SSH KEX algorithms were offered" in out
+        assert "hybrid post-quantum KEX was offered" not in out
+
     def test_mixed_posture_uses_two_axis_headline(
         self,
         monkeypatch: pytest.MonkeyPatch,

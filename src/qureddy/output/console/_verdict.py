@@ -11,6 +11,7 @@ from rich.panel import Panel
 from rich.text import Text
 
 from qureddy.core.models import FailureCategory, ObservationType, ProbeRole, Readiness
+from qureddy.core.pqc import is_hybrid_pq
 from qureddy.core.signatures import pqc_signature_standard
 from qureddy.output._styles import (
     CLASSICALLY_WEAK_WITH_PQC_TEMPLATE,
@@ -108,14 +109,27 @@ def _ssh_offer_only_summary(result: ScanResult) -> tuple[Text, Text] | None:
     kex = [evidence for evidence in result.evidence if evidence.evidence_type == "ssh.kex"]
     if not kex or not all(evidence.observation_type is ObservationType.OFFERED for evidence in kex):
         return None
+    hybrid_offered = any(
+        is_hybrid_pq(evidence.negotiated_group or evidence.algorithm or "") for evidence in kex
+    )
+    evaluation = (
+        "SSH hybrid post-quantum KEX was offered; active use was not confirmed."
+        if hybrid_offered
+        else "SSH KEX algorithms were offered; active use was not confirmed."
+    )
+    protection = (
+        "Hybrid post-quantum KEX offered; active use not confirmed."
+        if hybrid_offered
+        else "SSH KEX capability offered; active use not confirmed."
+    )
     body = Text(
         "\n".join(
             (
                 "Future Harvest-Now, Decrypt-Later Risk (HNDL):",
                 "  Exposure could not be determined",
                 "",
-                "Evaluation: SSH hybrid post-quantum KEX was offered; active use was not confirmed.",
-                "Protection: Hybrid post-quantum KEX offered; active use not confirmed.",
+                f"Evaluation: {evaluation}",
+                f"Protection: {protection}",
                 "Hardening:  Protocol hardening is required",
                 "",
                 "Observed:",
