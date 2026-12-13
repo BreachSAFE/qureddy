@@ -61,7 +61,7 @@ from qureddy.output.cbom_assets import (
     algorithm_ref,
     protocol_ref,
 )
-from qureddy.output.cbom_cipher import cipher_classical_bits, cipher_primitive
+from qureddy.output.cbom_cipher import cipher_algorithm_properties
 from qureddy.output.cbom_public_key import add_public_key_component
 
 if TYPE_CHECKING:
@@ -113,19 +113,6 @@ def add_algorithm_components(
     )
 
 
-def _cipher_suite_properties(suite: str) -> AlgorithmProperties:
-    """Build TLS 1.3 properties, retaining unknown suites as explicit unknown assets.
-
-    Classification is shared with the legacy TLS and SSH cipher emitters (#315).
-    A missing strength is intentional: the observed suite remains inventory evidence,
-    while ``unknown`` prevents the CBOM from implying a guessed cipher family (#821).
-    """
-    return AlgorithmProperties(
-        primitive=cipher_primitive(suite),
-        classical_security_level=cipher_classical_bits(suite),
-    )
-
-
 def add_cipher_suite_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
 ) -> None:
@@ -140,7 +127,7 @@ def add_cipher_suite_components(
         result,
         provides_edges,
         select=lambda e: e.cipher_suite if e.evidence_type != "tls.legacy.cipher" else None,
-        algorithm_properties=_cipher_suite_properties,
+        algorithm_properties=cipher_algorithm_properties,
     )
 
 

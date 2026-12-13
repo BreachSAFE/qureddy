@@ -19,7 +19,11 @@ from qureddy.core.ciphers import has_weak_cipher
 from qureddy.core.models import Asset, Evidence, ObservationType, Readiness, Severity
 from qureddy.output import cbom_legacy
 from qureddy.output.cbom import render_cbom
-from qureddy.output.cbom_cipher import cipher_classical_bits, cipher_primitive
+from qureddy.output.cbom_cipher import (
+    cipher_algorithm_properties,
+    cipher_classical_bits,
+    cipher_primitive,
+)
 from qureddy.scanners.tls._legacy_findings import cipher_evidence_from_legacy_result
 from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult
 from tests.test_output import _build_result
@@ -211,10 +215,10 @@ def test_unrecognized_tls_cipher_suite_is_retained_in_cbom() -> None:
 
 
 def test_legacy_cipher_properties_carries_classical_level_never_quantum() -> None:
-    props = cbom_legacy._legacy_cipher_properties("ECDHE-RSA-AES256-GCM-SHA384")  # noqa: SLF001
+    props = cipher_algorithm_properties("ECDHE-RSA-AES256-GCM-SHA384")
     assert props.primitive.value == "ae"
     assert props.classical_security_level == 256
-    assert props.nist_quantum_security_level is None
+    assert props.nist_quantum_security_level == 0
 
 
 def test_legacy_verdict_weak_cipher() -> None:
