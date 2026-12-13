@@ -356,6 +356,8 @@ class Finding(BaseModel):
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
 
     cwe_ids: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
+    references: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
+    remediation: str | None = None
 
     @model_validator(mode="before")
     @classmethod
