@@ -74,6 +74,7 @@ if TYPE_CHECKING:
 CERTIFICATE_REF = "crypto/certificate/leaf"
 SELF_SIGNED_PROPERTY = "qureddy:certificate.is_self_signed"
 PUBLIC_KEY_SHA256_PROPERTY = "qureddy:pubkey.sha256"
+ISSUER_KEY_ID_PROPERTY = "qureddy:issuer.keyid"
 # Evidence types handled by dedicated emitters (SSH host keys/KEX/cipher/MAC in cbom_ssh;
 # legacy TLS ciphers in cbom_legacy), skipped by the generic algorithm emitter so no bom-ref
 # is emitted twice and each keeps its specialized classification.
@@ -312,6 +313,10 @@ def _certificate_component_properties(certificate: CertificateObservation) -> li
     if certificate.public_key_sha256 is not None:
         properties.append(
             Property(name=PUBLIC_KEY_SHA256_PROPERTY, value=certificate.public_key_sha256)
+        )
+    if certificate.authority_key_identifier is not None:
+        properties.append(
+            Property(name=ISSUER_KEY_ID_PROPERTY, value=certificate.authority_key_identifier)
         )
     return properties
 

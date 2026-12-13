@@ -82,6 +82,7 @@ def evidence_from_certificate(asset: Asset, certificate: CertificateInfo | None)
         public_key_algorithm=certificate.public_key_algorithm,
         public_key_bits=certificate.public_key_bits,
         public_key_sha256=certificate.public_key_sha256,
+        authority_key_identifier=certificate.authority_key_identifier,
         is_self_signed=certificate.is_self_signed,
         is_post_quantum_signature=certificate.is_post_quantum_signature,
     )

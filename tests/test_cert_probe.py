@@ -55,6 +55,8 @@ def _x509_fixture(
         ),
         "-text": (
             "    Signature Algorithm: sha256WithRSAEncryption\n"
+            "            X509v3 Authority Key Identifier:\n"
+            "                DE:1B:1E:ED:79:15:D4:3E:37:24:C3:21:BB:EC:34:39:6D:42:B2:30\n"
             "                Public-Key: (2048 bit)"
         ),
     }
@@ -124,6 +126,9 @@ class TestParseCertificate:
         assert info.serial
         assert info.signature_algorithm != "UNKNOWN"
         assert info.public_key_summary != "UNKNOWN"
+        assert info.authority_key_identifier == (
+            "DE:1B:1E:ED:79:15:D4:3E:37:24:C3:21:BB:EC:34:39:6D:42:B2:30"
+        )
 
     def test_empty_pem_raises_instead_of_silently_claiming_self_signed(self) -> None:
         """Reviewer-flagged bug: subject='' == issuer='' on a failed fetch
@@ -149,8 +154,8 @@ class TestParseCertificate:
             "qureddy.scanners.tls.cert_probe._x509",
             return_value=injected_text,
         ):
-            _sig, summary, _is_pq, pubkey_algorithm, pubkey_bits = _certificate_text_details(
-                "/fixture/openssl", FIXTURE_PEM, timeout_seconds=5
+            _sig, summary, _is_pq, pubkey_algorithm, pubkey_bits, _issuer_key_id = (
+                _certificate_text_details("/fixture/openssl", FIXTURE_PEM, timeout_seconds=5)
             )
         assert pubkey_algorithm == "rsaEncryption"
         assert pubkey_bits == 2048

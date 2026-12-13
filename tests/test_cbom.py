@@ -217,6 +217,7 @@ class TestCycloneDx17Contract:
             public_key_summary="Public Key Algorithm: id-ecPublicKey",
             is_self_signed=False,
             is_post_quantum_signature=False,
+            authority_key_identifier="AB:CD:EF",
         )
         certificate_evidence = Evidence(
             id="ev-cert",
@@ -239,6 +240,9 @@ class TestCycloneDx17Contract:
         certificate_properties = component["cryptoProperties"]["certificateProperties"]
 
         assert certificate_properties["serialNumber"] == "0123456789ABCDEF"
+        assert {prop["name"]: prop["value"] for prop in component.get("properties", [])}[
+            "qureddy:issuer.keyid"
+        ] == "AB:CD:EF"
         assert all(
             prop["name"] != "qureddy:certificate.serial" for prop in component.get("properties", [])
         )
