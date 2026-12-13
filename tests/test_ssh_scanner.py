@@ -247,7 +247,7 @@ def test_none_cipher_is_emitted_in_cbom_with_weak_annotation() -> None:
     stream = io.StringIO()
     render_cbom(result, stream)
     assert any(
-        annotation["bom-ref"] == "annotation/01-ssh.transport.weak"
+        annotation["bom-ref"].startswith("annotation/finding/")
         and "Weak SSH cipher or MAC offered (none)" in annotation["text"]
         for annotation in json.loads(stream.getvalue())["annotations"]
     )
@@ -267,7 +267,7 @@ def test_none_mac_is_emitted_in_cbom_with_weak_annotation() -> None:
     stream = io.StringIO()
     render_cbom(result, stream)
     assert any(
-        annotation["bom-ref"] == "annotation/01-ssh.transport.weak"
+        annotation["bom-ref"].startswith("annotation/finding/")
         and "Weak SSH cipher or MAC offered (none)" in annotation["text"]
         for annotation in json.loads(stream.getvalue())["annotations"]
     )

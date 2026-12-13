@@ -59,6 +59,31 @@ def _wallet_script(result: ScanResult) -> str:
     return script
 
 
+def wallet_identity_properties(result: ScanResult) -> list[Property]:
+    """Project canonical wallet identity facts onto the CBOM endpoint (#1007)."""
+    if result.target.scheme not in {"btc", "ltc", "eth"}:
+        return []
+    values: dict[str, str] = {"scheme": result.target.scheme}
+    for finding in result.findings:
+        if finding.finding_type in {"chain", "script.type", "address.encoding", "network"}:
+            _name, separator, value = finding.title.partition(": ")
+            if separator and value:
+                values[finding.finding_type] = value
+    properties = [
+        Property(name="qureddy:wallet.scheme", value=values["scheme"]),
+    ]
+    field_names = {
+        "chain": "qureddy:wallet.chain",
+        "script.type": "qureddy:wallet.address_type",
+        "address.encoding": "qureddy:wallet.address_encoding",
+        "network": "qureddy:wallet.network",
+    }
+    properties.extend(
+        Property(name=field_names[key], value=values[key]) for key in field_names if key in values
+    )
+    return properties
+
+
 def _wallet_hash_properties(name: str) -> AlgorithmProperties:
     """Describe the collision resistance of a hash used by a wallet address."""
     bits = 128 if name in {"SHA-256", "SHA-256d", "Keccak-256", "BIP-340-tagged-hash"} else 80

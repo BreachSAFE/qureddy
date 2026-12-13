@@ -15,7 +15,8 @@ from qureddy.output.cbom_assets import (
     algorithm_ref,
 )
 from qureddy.output.cbom_components import CERTIFICATE_REF
-from qureddy.output.cbom_metadata import evidence_occurrences, finding_annotations
+from qureddy.output.cbom_findings import finding_annotations
+from qureddy.output.cbom_metadata import evidence_occurrences
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -109,16 +110,6 @@ def patch_provides_edges(payload: dict[str, Any], provides_edges: dict[str, list
             dependency["provides"] = sorted(set(provides_edges[ref]))
 
 
-def patch_certificate_serial(payload: dict[str, Any], certificate_serial: str) -> None:
-    """Patch the certificate serial field absent from the pinned model."""
-    certificate = next(
-        component
-        for component in payload["components"]
-        if component.get("bom-ref") == CERTIFICATE_REF
-    )
-    certificate["cryptoProperties"]["certificateProperties"]["serialNumber"] = certificate_serial
-
-
 _NATIVE_CURVE_IDS = {
     "curve25519": "other/Curve25519",
     "curve448": "other/Curve448",
@@ -135,6 +126,8 @@ _NATIVE_ALGORITHM_FAMILIES = {
     "CHACHA20": "ChaCha20",
     "HMAC": "HMAC",
     "ECDSA": "ECDSA",
+    "DSS": "DSA",
+    "DSA": "DSA",
     "ED25519": "EdDSA",
     "ED448": "EdDSA",
     "ECDH": "ECDH",
@@ -163,6 +156,7 @@ def _native_family_by_primitive(name: str, primitive: str | None, parameter_set:
         return "ML-KEM"
     resolvers = {
         "key-agree": _key_agree_family,
+        "pke": _pke_family,
         "signature": _signature_family,
         "hash": _hash_family,
     }
@@ -182,12 +176,24 @@ def _key_agree_family(name: str) -> str | None:
         name,
         (
             ("ECDH-", "ECDH"),
+            ("ECDHE", "ECDH"),
+            ("ECDH", "ECDH"),
             ("CURVE25519", "ECDH"),
             ("CURVE448", "ECDH"),
             ("X25519", "ECDH"),
             ("X448", "ECDH"),
             ("DIFFIE-HELLMAN-", "FFDH"),
+            ("DHE", "FFDH"),
+            ("DH", "FFDH"),
         ),
+    )
+
+
+def _pke_family(name: str) -> str | None:
+    return (
+        "RSAES-PKCS1"
+        if name in {"RSA", "RSA-PKE", "RSAENCRYPTION"} or name.startswith("RSA-")
+        else None
     )
 
 
@@ -197,6 +203,7 @@ def _signature_family(name: str) -> str | None:
         (
             ("ECDSA-", "ECDSA"),
             ("ECDSA_", "ECDSA"),
+            ("RSA", "RSASSA-PKCS1"),
             ("ED25519", "EdDSA"),
             ("ED448", "EdDSA"),
             ("ML-DSA-", "ML-DSA"),

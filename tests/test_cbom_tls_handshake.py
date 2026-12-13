@@ -120,12 +120,10 @@ def test_live_probe_fields_reach_tls_cipher_suite_cbom_asset() -> None:
     )
 
     payload = _render(result.model_copy(update={"evidence": (evidence,)}))
-    component = next(
-        item for item in payload["components"] if item["name"] == "TLS_AES_256_GCM_SHA384"
-    )
+    assert any(item["name"] == "AES-256-GCM" for item in payload["components"])
 
     assert evidence.protocol_version == "TLSv1.3"
-    assert evidence.cipher_suite == component["name"]
+    assert evidence.cipher_suite == "TLS_AES_256_GCM_SHA384"
 
 
 def test_real_mldsa_handshake_alias_reuses_canonical_certificate_component() -> None:

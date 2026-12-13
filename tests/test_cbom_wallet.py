@@ -197,6 +197,16 @@ def test_unrecognized_wallet_script_uses_conservative_hash_inventory() -> None:
     assert {"SHA-256", "RIPEMD-160"} <= set(components)
 
 
+def test_wallet_identity_facts_are_preserved_on_endpoint() -> None:
+    result = _wallet_script_result("v0_p2wpkh")
+    stream = io.StringIO()
+    render_cbom(result, stream)
+    endpoint = json.loads(stream.getvalue())["metadata"]["component"]
+    properties = {item["name"]: item["value"] for item in endpoint["properties"]}
+    assert properties["qureddy:wallet.scheme"] == "btc"
+    assert properties["qureddy:wallet.address_type"] == "v0_p2wpkh"
+
+
 def test_ethereum_inventory_uses_keccak256() -> None:
     result = _wallet_result(with_key=False)
     target = result.target.model_copy(update={"scheme": "eth"})

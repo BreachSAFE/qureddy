@@ -30,6 +30,7 @@ import sys
 import warnings
 from typing import IO, TYPE_CHECKING, Any, cast
 
+from cyclonedx.model import Property
 from cyclonedx.model.bom import Bom
 from cyclonedx.model.component import Component, ComponentType
 from cyclonedx.model.tool import ToolRepository
@@ -38,11 +39,11 @@ from cyclonedx.output.json import JsonV1Dot7
 from qureddy.core.errors import CbomError
 from qureddy.core.models import ObservationType, OpenSSLDependency, ScanResult
 from qureddy.output.cbom_assets import ENDPOINT_REF
+from qureddy.output.cbom_certificate import patch_certificate_fingerprint, patch_certificate_serial
 from qureddy.output.cbom_components import (
     add_algorithm_components,
     add_certificate_component,
     add_cipher_suite_components,
-    add_protocol_components,
 )
 from qureddy.output.cbom_ike import add_ike_transport_components
 from qureddy.output.cbom_legacy import add_legacy_cipher_components
@@ -55,12 +56,12 @@ from qureddy.output.cbom_metadata import (
 from qureddy.output.cbom_native import (
     assert_library_serialization_shape,
     attach_native_findings,
-    patch_certificate_serial,
     patch_native_crypto_fields,
     patch_protocol_related_assets,
     patch_provides_edges,
     patch_tls_group_fields,
 )
+from qureddy.output.cbom_protocol import add_protocol_components
 from qureddy.output.cbom_semantics import validate_cbom_semantics
 from qureddy.output.cbom_ssh import (
     add_ssh_host_key_components,
@@ -69,7 +70,7 @@ from qureddy.output.cbom_ssh import (
     add_ssh_transport_components,
 )
 from qureddy.output.cbom_tls_handshake import add_tls_handshake_components
-from qureddy.output.cbom_wallet import add_wallet_signature_components
+from qureddy.output.cbom_wallet import add_wallet_signature_components, wallet_identity_properties
 
 # Compatibility aliases for the existing CBOM seam tests/importers. The implementation
 # lives in cbom_native so the orchestration module stays under the repository size ceiling.
@@ -148,11 +149,13 @@ def build_cbom_payload(
     add_scan_status_properties(bom, result)
     add_scan_target_metadata(bom, result, reproducible=reproducible)
     certificate = _add_observed_components(bom, result, provides_edges)
+    certificate_pem = _captured_certificate_pem(result)
     bom.register_dependency(endpoint)
     return _build_payload_with_library_gap_patches(
         bom,
         provides_edges,
         certificate.serial if certificate is not None else None,
+        certificate_pem,
         result=result,
         reproducible=reproducible,
     )
@@ -168,8 +171,8 @@ def _add_observed_components(
     add_ssh_kex_components(bom, result, provides_edges)
     add_ssh_transport_components(bom, result, provides_edges)
     add_ike_transport_components(bom, result, provides_edges)
-    add_cipher_suite_components(bom, result, provides_edges)
-    add_legacy_cipher_components(bom, result, provides_edges)
+    algorithm_refs.update(add_cipher_suite_components(bom, result, provides_edges))
+    algorithm_refs.update(add_legacy_cipher_components(bom, result, provides_edges))
     add_protocol_components(bom, result, algorithm_refs, provides_edges)
     add_tls_handshake_components(bom, result, algorithm_refs, provides_edges)
     certificate = _captured_certificate(result)
@@ -197,6 +200,18 @@ def _captured_certificate(result: ScanResult) -> CertificateObservation | None:
     return observations[0] if observations else None
 
 
+def _captured_certificate_pem(result: ScanResult) -> str | None:
+    """Return the in-memory PEM paired with the captured leaf certificate."""
+    return next(
+        (
+            evidence.certificate_pem
+            for evidence in result.evidence
+            if evidence.certificate_record is not None and evidence.certificate_pem is not None
+        ),
+        None,
+    )
+
+
 def _build_endpoint_component(result: ScanResult) -> Component:
     endpoint = Component(
         name=f"{result.target.host}:{result.target.port}",
@@ -204,6 +219,24 @@ def _build_endpoint_component(result: ScanResult) -> Component:
         bom_ref=ENDPOINT_REF,
     )
     add_ssh_server_identity_properties(endpoint, result)
+    for property_ in wallet_identity_properties(result):
+        endpoint.properties.add(property_)
+    not_offered = sorted(
+        {
+            evidence.protocol_version
+            for evidence in result.evidence
+            if evidence.evidence_type == "tls.legacy.protocol"
+            and evidence.observation_type is ObservationType.NOT_OFFERED
+            and evidence.protocol_version is not None
+        }
+    )
+    if not_offered:
+        # A CBOM inventories what the endpoint provides.  Keep completed
+        # negative legacy checks as endpoint evidence, never as protocol
+        # components or ``provides`` edges (#642).
+        endpoint.properties.add(
+            Property(name="qureddy:protocol.not_offered", value=",".join(not_offered))
+        )
     return endpoint
 
 
@@ -240,6 +273,7 @@ def _build_payload_with_library_gap_patches(
     bom: Bom,
     provides_edges: dict[str, list[str]],
     certificate_serial: str | None,
+    certificate_pem: str | None,
     *,
     result: ScanResult,
     reproducible: bool = False,
@@ -260,6 +294,7 @@ def _build_payload_with_library_gap_patches(
     patch_provides_edges(payload, provides_edges)
     if certificate_serial:
         patch_certificate_serial(payload, certificate_serial)
+    patch_certificate_fingerprint(payload, certificate_pem)
     patch_native_crypto_fields(payload)
     patch_tls_group_fields(payload, result)
     patch_protocol_related_assets(payload, result)

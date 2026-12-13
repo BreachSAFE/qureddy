@@ -242,7 +242,8 @@ def test_min_severity_never_filters_machine_documents(output_format: OutputForma
             prop["name"]
             for component in payload.get("components", [])
             for prop in component.get("properties", [])
-            if prop["name"] in {"qureddy:readiness", "qureddy:severity"}
+            if prop["name"].startswith("qureddy:finding.")
+            and prop["name"].endswith((".readiness", ".severity"))
         }
         assert verdict_names, "CBOM finding verdicts must survive the severity filter"
 

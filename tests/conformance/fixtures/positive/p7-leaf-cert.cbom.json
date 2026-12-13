@@ -241,7 +241,7 @@
         "occurrences": [
           {
             "location": "tls://github.com:443",
-            "additionalContext": "observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig"
+            "additionalContext": "evidence_id=evidence/0001; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig"
           }
         ]
       }
@@ -272,7 +272,7 @@
         "occurrences": [
           {
             "location": "tls://github.com:443",
-            "additionalContext": "observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig"
+            "additionalContext": "evidence_id=evidence/0001; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig"
           }
         ]
       }
@@ -833,7 +833,7 @@
         "occurrences": [
           {
             "location": "tls://github.com:443",
-            "additionalContext": "observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig"
+            "additionalContext": "evidence_id=evidence/0001; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig"
           }
         ]
       }

@@ -104,6 +104,18 @@ class TestCbomSemanticGuard:
         with pytest.raises(CbomError, match="shared classifier"):
             validate_cbom_semantics(payload)
 
+    def test_rejects_ungrounded_positive_nist_claim(self) -> None:
+        payload = self._base()
+        algorithm = next(
+            item
+            for item in payload["components"]
+            if item.get("bom-ref") == "crypto/algorithm/aes-256-gcm"
+        )
+        algorithm["cryptoProperties"]["algorithmProperties"]["nistQuantumSecurityLevel"] = 99
+
+        with pytest.raises(CbomError, match="positive NIST security claim"):
+            validate_cbom_semantics(payload)
+
     @pytest.mark.parametrize(
         ("name", "value"),
         [

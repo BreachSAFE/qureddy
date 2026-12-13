@@ -119,6 +119,6 @@ def test_external_tool_provenance_preserves_path_only_when_nondeterministic() ->
     tool = next(item for item in bom.metadata.tools.components if item.name == "ike-scan")
     properties = {item.name: item.value for item in tool.properties}
     assert properties["qureddy:collector.role"] == "external-tool-adapter"
-    assert properties["qureddy:collector.path"] == "/usr/bin/ike-scan"
+    assert properties["qureddy:collector.path"] == "ike-scan"
     deterministic = tool_dependency_properties(dependency, reproducible=True)
     assert [item.name for item in deterministic] == ["qureddy:collector.role"]
