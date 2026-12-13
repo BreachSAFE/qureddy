@@ -24,6 +24,7 @@ from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
     algorithm_ref,
     protocol_ref,
+    ssh_compression_ref,
     verdict_pairs,
 )
 from qureddy.output.cbom_components import CERTIFICATE_REF
@@ -220,7 +221,11 @@ def evidence_occurrences(
     for evidence in result.evidence:
         name = evidence.negotiated_group or evidence.cipher_suite
         if name:
-            ref = algorithm_ref(name)
+            ref = (
+                ssh_compression_ref(name)
+                if evidence.evidence_type == "ssh.compression"
+                else algorithm_ref(name)
+            )
         elif evidence.protocol_version:
             ref = protocol_ref(evidence.protocol, evidence.protocol_version)
         else:

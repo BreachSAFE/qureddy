@@ -44,6 +44,11 @@ def algorithm_ref(name: str) -> str:
     return f"crypto/algorithm/{name.lower()}"
 
 
+def ssh_compression_ref(name: str) -> str:
+    """Return the namespaced bom-ref used for SSH compression assets."""
+    return f"crypto/algorithm/ssh-compression-{name.lower()}"
+
+
 def protocol_ref(protocol: str, version: str) -> str:
     """The bom-ref for a protocol crypto-asset, e.g. ``crypto/protocol/tls-1.3`` (#315)."""
     return f"crypto/protocol/{protocol}-{version.lower()}"

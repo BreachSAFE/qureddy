@@ -21,7 +21,12 @@ from cyclonedx.model.crypto import (
 )
 
 from qureddy.core import ssh_algorithms
-from qureddy.output.cbom_assets import add_algorithm_assets, select_by_evidence_type, verdict_pairs
+from qureddy.output.cbom_assets import (
+    add_algorithm_assets,
+    select_by_evidence_type,
+    ssh_compression_ref,
+    verdict_pairs,
+)
 from qureddy.output.cbom_cipher import (
     cipher_algorithm_properties,
     cipher_primitive,
@@ -227,5 +232,5 @@ def add_ssh_transport_components(
         select=select_by_evidence_type("ssh.compression"),
         algorithm_properties=ssh_compression_algorithm_properties,
         extra_properties=_ssh_compression_properties,
-        ref_factory=lambda name: f"crypto/algorithm/ssh-compression-{name.lower()}",
+        ref_factory=ssh_compression_ref,
     )
