@@ -262,7 +262,7 @@ def _build_payload_with_library_gap_patches(
         patch_certificate_serial(payload, certificate_serial)
     patch_native_crypto_fields(payload)
     patch_tls_group_fields(payload, result)
-    patch_protocol_related_assets(payload)
+    patch_protocol_related_assets(payload, result)
     attach_native_findings(payload, result, reproducible=reproducible)
     validate_cbom_semantics(payload)
     return cast("dict[str, Any]", payload)

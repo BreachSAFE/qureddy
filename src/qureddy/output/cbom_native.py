@@ -363,8 +363,10 @@ def patch_tls_group_fields(payload: dict[str, Any], result: ScanResult) -> None:
                 suite["tlsSignatureSchemes"] = list(signatures)
 
 
-def patch_protocol_related_assets(payload: dict[str, Any]) -> None:
-    """Link each protocol suite to its emitted algorithm assets."""
+def patch_protocol_related_assets(
+    payload: dict[str, Any], result: ScanResult | None = None
+) -> None:
+    """Link protocol observations to their emitted algorithm assets."""
     declared = {
         component.get("bom-ref")
         for component in payload.get("components", [])
@@ -376,6 +378,9 @@ def patch_protocol_related_assets(payload: dict[str, Any]) -> None:
             continue
         protocol = crypto.get("protocolProperties", {})
         refs = _protocol_related_refs(protocol.get("cipherSuites", []), declared)
+        if protocol.get("type") == "ike" and result is not None:
+            refs.extend(_ike_protocol_related_refs(protocol.get("version"), result, declared))
+            refs = list(dict.fromkeys(refs))
         if refs:
             protocol["relatedCryptographicAssets"] = refs
 
@@ -391,3 +396,33 @@ def _protocol_related_refs(suites: Any, declared: set[Any]) -> list[dict[str, st
             if ref in declared and relation not in refs:
                 refs.append(relation)
     return refs
+
+
+def _ike_protocol_related_refs(
+    protocol_version: Any, result: ScanResult, declared: set[Any]
+) -> list[dict[str, str]]:
+    """Return emitted IKE transform assets observed for one protocol version."""
+    refs: list[dict[str, str]] = []
+    for evidence in result.evidence:
+        if (
+            evidence.observation_type not in POSITIVE_OBSERVATIONS
+            or evidence.protocol != "ike"
+            or evidence.protocol_version is None
+            or evidence.algorithm is None
+            or evidence.evidence_type not in {"ike.cipher", "ike.prf", "ike.integrity", "ike.dh_group"}
+            or _ike_version(evidence.protocol_version) != protocol_version
+        ):
+            continue
+        ref = algorithm_ref(evidence.algorithm)
+        if ref in declared:
+            relation = {"type": "algorithm", "ref": ref}
+            if relation not in refs:
+                refs.append(relation)
+    return refs
+
+
+def _ike_version(protocol_version: str) -> str:
+    """Convert the evidence spelling (``IKEv2``) to CycloneDX's bare version."""
+    if protocol_version.startswith("IKEv"):
+        return f"{protocol_version.removeprefix('IKEv')}.0"
+    return protocol_version

@@ -160,6 +160,12 @@ def _component_crypto_refs(component: dict[str, Any]) -> Iterator[str]:
         yield material_ref
     for suite in crypto_properties.get("protocolProperties", {}).get("cipherSuites", []):
         yield from _str_values(suite.get("algorithms", []))
+    for related in crypto_properties.get("protocolProperties", {}).get(
+        "relatedCryptographicAssets", []
+    ):
+        reference = related.get("ref") if isinstance(related, dict) else None
+        if isinstance(reference, str):
+            yield reference
 
 
 def _contains_secret_like_material(value: object) -> bool:
