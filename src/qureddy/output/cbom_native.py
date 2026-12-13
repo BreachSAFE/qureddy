@@ -68,6 +68,15 @@ def assert_library_serialization_shape(payload: dict[str, Any], has_certificate:
     """Fail closed if the pinned library's intermediate JSON shape changes."""
     dependencies = payload.get("dependencies", [])
     components = payload.get("components", [])
+    _assert_library_collections(dependencies, components)
+    metadata = payload.get("metadata")
+    if not isinstance(metadata, dict) or not isinstance(metadata.get("component"), dict):
+        raise CbomError("cyclonedx-python-lib JSON shape changed: metadata.component")
+    if has_certificate:
+        _assert_certificate_shape(components)
+
+
+def _assert_library_collections(dependencies: Any, components: Any) -> None:
     if not isinstance(dependencies, list) or not isinstance(components, list):
         raise CbomError("cyclonedx-python-lib JSON shape changed: dependencies/components")
     if any(
@@ -79,20 +88,17 @@ def assert_library_serialization_shape(payload: dict[str, Any], has_certificate:
         for item in components
     ):
         raise CbomError("cyclonedx-python-lib JSON shape changed: component.bom-ref")
-    metadata = payload.get("metadata")
-    if not isinstance(metadata, dict) or not isinstance(metadata.get("component"), dict):
-        raise CbomError("cyclonedx-python-lib JSON shape changed: metadata.component")
-    if has_certificate:
-        certificate = next(
-            (item for item in components if item.get("bom-ref") == CERTIFICATE_REF), None
-        )
-        if not isinstance(certificate, dict):
-            raise CbomError("cyclonedx-python-lib JSON shape changed: certificate component")
-        crypto = certificate.get("cryptoProperties") if isinstance(certificate, dict) else None
-        if not isinstance(crypto, dict) or not isinstance(
-            crypto.get("certificateProperties"), dict
-        ):
-            raise CbomError("cyclonedx-python-lib JSON shape changed: certificateProperties")
+
+
+def _assert_certificate_shape(components: list[Any]) -> None:
+    certificate = next(
+        (item for item in components if item.get("bom-ref") == CERTIFICATE_REF), None
+    )
+    if not isinstance(certificate, dict):
+        raise CbomError("cyclonedx-python-lib JSON shape changed: certificate component")
+    crypto = certificate.get("cryptoProperties")
+    if not isinstance(crypto, dict) or not isinstance(crypto.get("certificateProperties"), dict):
+        raise CbomError("cyclonedx-python-lib JSON shape changed: certificateProperties")
 
 
 def patch_provides_edges(payload: dict[str, Any], provides_edges: dict[str, list[str]]) -> None:
@@ -239,33 +245,60 @@ def patch_native_crypto_fields(payload: dict[str, Any]) -> None:
     for component in payload.get("components", []):
         crypto = component.get("cryptoProperties", {})
         algorithm = crypto.get("algorithmProperties", {})
-        if algorithm.get("primitive") == "kem":
-            profile = classify_key_exchange(str(component.get("name", "")))
-            if profile is not None and profile.classical_security_level is not None:
-                algorithm.setdefault("classicalSecurityLevel", profile.classical_security_level)
-        if algorithm.get("primitive") in {"ae", "block-cipher", "stream-cipher", "mac"}:
-            algorithm.setdefault("nistQuantumSecurityLevel", 0)
-        native_curve = _NATIVE_CURVE_IDS.get(algorithm.get("curve"))
-        component_name = str(component.get("name", ""))
-        if native_curve is None and component_name.lower().endswith("secp256k1"):
-            native_curve = _NATIVE_CURVE_IDS["secp256k1"]
-        if native_curve is not None:
-            algorithm["ellipticCurve"] = native_curve
-        family = _native_algorithm_family(component_name, algorithm)
-        if family is None and component_name.upper().startswith(("EC-", "EC ")):
-            family = "ECDSA"
-        if family is not None:
-            algorithm["algorithmFamily"] = family
-        certificate = crypto.get("certificateProperties", {})
-        related: list[dict[str, str]] = []
-        signature_ref = certificate.get("signatureAlgorithmRef")
-        subject_key_ref = certificate.get("subjectPublicKeyRef")
-        if isinstance(signature_ref, str):
-            related.append({"type": "algorithm", "ref": signature_ref})
-        if isinstance(subject_key_ref, str):
-            related.append({"type": "publicKey", "ref": subject_key_ref})
-        if related:
-            certificate["relatedCryptographicAssets"] = related
+        _patch_algorithm_properties(component, algorithm)
+        _patch_certificate_relations(crypto.get("certificateProperties", {}))
+
+
+def _patch_algorithm_properties(component: dict[str, Any], algorithm: dict[str, Any]) -> None:
+    component_name = str(component.get("name", ""))
+    _patch_kem_security(component_name, algorithm)
+    _patch_symmetric_security(algorithm)
+    _patch_curve(component_name, algorithm)
+    _patch_algorithm_family(component_name, algorithm)
+
+
+def _patch_kem_security(component_name: str, algorithm: dict[str, Any]) -> None:
+    if algorithm.get("primitive") != "kem":
+        return
+    profile = classify_key_exchange(component_name)
+    if profile is not None and profile.classical_security_level is not None:
+        algorithm.setdefault("classicalSecurityLevel", profile.classical_security_level)
+
+
+def _patch_symmetric_security(algorithm: dict[str, Any]) -> None:
+    if algorithm.get("primitive") in {"ae", "block-cipher", "stream-cipher", "mac"}:
+        algorithm.setdefault("nistQuantumSecurityLevel", 0)
+
+
+def _patch_curve(component_name: str, algorithm: dict[str, Any]) -> None:
+    curve = algorithm.get("curve")
+    native_curve = _NATIVE_CURVE_IDS.get(curve) if isinstance(curve, str) else None
+    if native_curve is None and component_name.lower().endswith("secp256k1"):
+        native_curve = _NATIVE_CURVE_IDS["secp256k1"]
+    if native_curve is not None:
+        algorithm["ellipticCurve"] = native_curve
+
+
+def _patch_algorithm_family(component_name: str, algorithm: dict[str, Any]) -> None:
+    family = _native_algorithm_family(component_name, algorithm)
+    if family is None and component_name.upper().startswith(("EC-", "EC ")):
+        family = "ECDSA"
+    if family is not None:
+        algorithm["algorithmFamily"] = family
+
+
+def _patch_certificate_relations(certificate: Any) -> None:
+    if not isinstance(certificate, dict):
+        return
+    related: list[dict[str, str]] = []
+    signature_ref = certificate.get("signatureAlgorithmRef")
+    subject_key_ref = certificate.get("subjectPublicKeyRef")
+    if isinstance(signature_ref, str):
+        related.append({"type": "algorithm", "ref": signature_ref})
+    if isinstance(subject_key_ref, str):
+        related.append({"type": "publicKey", "ref": subject_key_ref})
+    if related:
+        certificate["relatedCryptographicAssets"] = related
 
 
 def _tls_groups_by_suite(result: ScanResult) -> dict[tuple[str, str], tuple[str, ...]]:
@@ -342,13 +375,19 @@ def patch_protocol_related_assets(payload: dict[str, Any]) -> None:
         if crypto.get("assetType") != "protocol":
             continue
         protocol = crypto.get("protocolProperties", {})
-        refs: list[dict[str, str]] = []
-        for suite in protocol.get("cipherSuites", []):
-            values = list(suite.get("algorithms", []))
-            values.extend(algorithm_ref(group) for group in suite.get("tlsGroups", []))
-            values.extend(algorithm_ref(scheme) for scheme in suite.get("tlsSignatureSchemes", []))
-            for ref in values:
-                if ref in declared and {"type": "algorithm", "ref": ref} not in refs:
-                    refs.append({"type": "algorithm", "ref": ref})
+        refs = _protocol_related_refs(protocol.get("cipherSuites", []), declared)
         if refs:
             protocol["relatedCryptographicAssets"] = refs
+
+
+def _protocol_related_refs(suites: Any, declared: set[Any]) -> list[dict[str, str]]:
+    refs: list[dict[str, str]] = []
+    for suite in suites:
+        values = list(suite.get("algorithms", []))
+        values.extend(algorithm_ref(group) for group in suite.get("tlsGroups", []))
+        values.extend(algorithm_ref(scheme) for scheme in suite.get("tlsSignatureSchemes", []))
+        for ref in values:
+            relation = {"type": "algorithm", "ref": ref}
+            if ref in declared and relation not in refs:
+                refs.append(relation)
+    return refs

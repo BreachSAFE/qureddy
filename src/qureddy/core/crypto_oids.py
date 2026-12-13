@@ -77,22 +77,25 @@ _ALGORITHM_OIDS = MappingProxyType(
     }
 )
 
+_ALGORITHM_OID_ALIASES = MappingProxyType(
+    {
+        "ecdsa-secp256r1-sha256": "ecdsa-with-sha256",
+        "ecdsa-sha2-nistp256": "ecdsa-with-sha256",
+        "ecdsa-secp384r1-sha384": "ecdsa-with-sha384",
+        "ecdsa-sha2-nistp384": "ecdsa-with-sha384",
+        "ecdsa-secp521r1-sha512": "ecdsa-with-sha512",
+        "ecdsa-sha2-nistp521": "ecdsa-with-sha512",
+        "ssh-ed25519": "ed25519",
+        "ssh-ed448": "ed448",
+    }
+)
+
 
 def algorithm_oid(name: str) -> str | None:
     """Return a verified OID for one standalone algorithm name, if available."""
     normalized = name.strip().casefold().replace("_", "-")
-    oid = pqc_signature_oid(name) or _ALGORITHM_OIDS.get(normalized)
-    if oid is None and normalized in {"ecdsa-secp256r1-sha256", "ecdsa-sha2-nistp256"}:
-        oid = _ALGORITHM_OIDS["ecdsa-with-sha256"]
-    elif oid is None and normalized in {"ecdsa-secp384r1-sha384", "ecdsa-sha2-nistp384"}:
-        oid = _ALGORITHM_OIDS["ecdsa-with-sha384"]
-    elif oid is None and normalized in {"ecdsa-secp521r1-sha512", "ecdsa-sha2-nistp521"}:
-        oid = _ALGORITHM_OIDS["ecdsa-with-sha512"]
-    elif oid is None and normalized == "ssh-ed25519":
-        oid = _ALGORITHM_OIDS["ed25519"]
-    elif oid is None and normalized == "ssh-ed448":
-        oid = _ALGORITHM_OIDS["ed448"]
-    elif oid is None and normalized.startswith("hmac-sha2-"):
+    normalized = _ALGORITHM_OID_ALIASES.get(normalized, normalized)
+    if normalized.startswith("hmac-sha2-"):
         digest = normalized.removeprefix("hmac-sha2-").split("-", 1)[0]
-        oid = _ALGORITHM_OIDS.get(f"hmac-sha{digest}")
-    return oid
+        normalized = f"hmac-sha{digest}"
+    return pqc_signature_oid(name) or _ALGORITHM_OIDS.get(normalized)

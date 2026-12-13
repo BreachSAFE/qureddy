@@ -264,6 +264,8 @@ def _validate_live_scans(
             if errors := independent_cli_errors(binary, path):
                 raise RuntimeError(f"live {label}: cyclonedx-cli errors: {errors!r}")
             assertion(payload, target)
+
+
 def main() -> None:
     """Run the complete fail-closed conformance gate."""
     args = parse_args()

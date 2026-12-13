@@ -76,28 +76,46 @@ class AlgorithmProfile(NamedTuple):
 def classify_key_exchange(name: str) -> AlgorithmProfile | None:
     """Classify a TLS or SSH key-exchange identifier conservatively."""
     lowered = name.lower()
-    if pqc.is_pq_kem(name):
-        parameters = pqc.pq_kem_category(name)
-        parameter_set, level = parameters if parameters is not None else (None, None)
-        classical_level = next(
-            (
-                strength
-                for _standalone, hybrid, _curve, strength in _CLASSICAL_KEX_CURVES
-                if hybrid.search(lowered)
-            ),
-            None,
-        )
-        return AlgorithmProfile(
-            "kem",
-            level,
-            parameter_set_identifier=parameter_set,
-            classical_security_level=classical_level,
-        )
+    profile = _classify_pqc_kem(name, lowered)
+    if profile is not None:
+        return profile
+    profile = _classify_classical_kex(lowered)
+    if profile is not None:
+        return profile
+    return _classify_kex_fallback(lowered)
+
+
+def _classify_pqc_kem(name: str, lowered: str) -> AlgorithmProfile | None:
+    if not pqc.is_pq_kem(name):
+        return None
+    parameters = pqc.pq_kem_category(name)
+    parameter_set, level = parameters if parameters is not None else (None, None)
+    classical_level = next(
+        (
+            strength
+            for _standalone, hybrid, _curve, strength in _CLASSICAL_KEX_CURVES
+            if hybrid.search(lowered)
+        ),
+        None,
+    )
+    return AlgorithmProfile(
+        "kem",
+        level,
+        parameter_set_identifier=parameter_set,
+        classical_security_level=classical_level,
+    )
+
+
+def _classify_classical_kex(lowered: str) -> AlgorithmProfile | None:
     for standalone, _hybrid, curve, classical_level in _CLASSICAL_KEX_CURVES:
         if standalone.search(lowered):
             return AlgorithmProfile(
                 "key-agree", 0, curve=curve, classical_security_level=classical_level
             )
+    return None
+
+
+def _classify_kex_fallback(lowered: str) -> AlgorithmProfile | None:
     if lowered.startswith("diffie-hellman"):
         return AlgorithmProfile("key-agree", 0)
     if lowered.startswith("rsa"):
@@ -111,14 +129,14 @@ def classify_signature_algorithm(name: str) -> AlgorithmProfile | None:
     if classified is not None:
         parameter_set, level = classified
         return AlgorithmProfile("signature", level, parameter_set_identifier=parameter_set.upper())
-    if any(marker in name.lower() for marker in _CLASSICAL_SIGNATURE_MARKERS):
-        classical_level = next(
-            (
-                level
-                for pattern, level in _CLASSICAL_SIGNATURE_STRENGTHS
-                if pattern.search(name.lower())
-            ),
-            None,
-        )
-        return AlgorithmProfile("signature", 0, classical_security_level=classical_level)
-    return None
+    return _classify_classical_signature(name.lower())
+
+
+def _classify_classical_signature(lowered: str) -> AlgorithmProfile | None:
+    if not any(marker in lowered for marker in _CLASSICAL_SIGNATURE_MARKERS):
+        return None
+    classical_level = next(
+        (level for pattern, level in _CLASSICAL_SIGNATURE_STRENGTHS if pattern.search(lowered)),
+        None,
+    )
+    return AlgorithmProfile("signature", 0, classical_security_level=classical_level)
