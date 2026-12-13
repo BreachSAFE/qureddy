@@ -73,6 +73,7 @@ class PolicyRule(BaseModel):
     readiness: Readiness
     confidence: Confidence
     conditions: tuple[RuleCondition, ...]
+    references: tuple[str, ...] = ()
 
 
 _LOCAL_NOT_TESTABLE = tuple(LOCAL_CAPABILITY_CATEGORIES)
@@ -327,4 +328,5 @@ def _build_finding(asset: Asset, rule: PolicyRule, evidence: Evidence) -> Findin
         nist_quantum_security_level=(
             profile.nist_quantum_security_level if profile is not None else None
         ),
+        references=rule.references,
     )
