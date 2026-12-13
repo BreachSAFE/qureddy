@@ -321,17 +321,18 @@ from spawn to first probe; measure with `time qureddy --version` on the release 
 sequenceDiagram
     participant G as gateway
     participant Q as qureddy-mcp (Rust)
-    participant S as run store
+    participant S as scan files
     participant P as qureddy CLI (Python)
     participant O as openssl / ike-scan / theia
     G->>Q: tools/call qureddy_scan_tls {target, sni, starttls}
     Q->>Q: validate arguments, check_target, budget, reuse window
-    Q->>S: create runs/tenant/run_id (status running)
-    Q->>P: spawn argv qureddy scan tls host:443 --sni ... --output-dir runs/... (no token, rlimits)
+    Q->>S: create scan dir scans/scan_id (TTL, encrypted at rest)
+    Q->>P: spawn argv qureddy scan tls host:443 --sni ... --output-dir scans/scan_id (no token, rlimits)
     P->>O: child processes, bounded, killed as a tree
     P->>S: scan.json, scan.jsonl, scan.cdx.json, scan.md, cbom.md, scan.rich.txt, manifest.json
     P-->>Q: exit code
-    Q->>S: verify manifest hashes, mark complete, update inventory index
+    Q->>S: verify manifest hashes, mark complete
+    Q-->>Q: optional publish: CBOM to CBOMkit, nuclei JSONL to DefectDojo
     Q-->>G: summary + resource_link to run files
 ```
 
@@ -339,8 +340,8 @@ Rendered: [diagrams/server-execution-model.svg](diagrams/server-execution-model.
 
 ```text
 tools/call -> validate + guard -> create run dir -> spawn qureddy CLI (argv, no token) -> CLI writes 7 files
--> server verifies manifest hashes -> inventory index updated -> summary + links returned
-read tools -> read the run store, or call CLI read subcommands (qureddy runs | inventory | prioritize)
+-> server verifies manifest hashes -> optional publish (CBOMkit, DefectDojo) -> summary + links returned
+read tools -> this scan's files (until TTL), CBOMkit for inventory and history
 ```
 
 Where logic lives:
@@ -349,7 +350,7 @@ Where logic lives:
 | --- | --- |
 | Rust `qureddy-mcp` | Transport, auth, argument validation, target guard, budgets, runner, manifest check, sanitizing, serving run files |
 | Python CLI | Scanning, verdicts, IR 8547 status, inventory, prioritization, comparison, policy evaluation (one implementation for CLI users and agents, #1218) |
-| Run store | `runs/<tenant>/<run_id>/` with the seven bundle files; a run counts only after its `manifest.json` hashes verify |
+| Scan files | `scans/<scan_id>/` with the seven bundle files, encrypted at rest, deleted after a TTL; a scan counts only after its `manifest.json` hashes verify. QuReddy keeps no database and no run history |
 
 ### 4.6 Full tool catalog and CLI parameter mapping
 
@@ -362,22 +363,41 @@ Where logic lives:
 | Discover | `qureddy_scan_dir`, `qureddy_scan_image` | `qureddy scan dir` / `image` (cbomkit-theia) | `qureddy:local` | CLI exists, allowlisted paths | #1112 |
 | Discover | `qureddy_scan_batch` | fan-out of the above | `qureddy:batch` | Planned | #1195 |
 | Discover | `qureddy_scan_certificate`, `qureddy_scan_ssh_keys`, `qureddy_import_inventory` | `SourceKind` `CERTIFICATE`, `SSH_PUBLIC_KEY`, `SSH_CONFIG`, `STATIC_INVENTORY` (`core/contracts.py`) | `qureddy:scan` | New | #1222 |
-| Inventory | `qureddy_get_inventory` | `qureddy inventory` | `qureddy:read` | New | #1218 |
-| Inventory | `qureddy_list_runs`, `qureddy_get_run` | `qureddy runs list\|show` | `qureddy:read` | Planned | #1218, #1111 |
-| Inventory | `qureddy_get_findings` | run store, paged, `min_severity` | `qureddy:read` | Planned | #1111 |
-| Inventory | `qureddy_compare_runs` | `qureddy runs compare` | `qureddy:read` | Planned | #1196 |
+| Inventory | `qureddy_get_inventory` | CBOMkit `GET /api/v1/cbom/{project}`, `/last/{n}` | `qureddy:read` | New | #1225 |
+| Inventory | `qureddy_get_run` | this scan's files until TTL (also the polling target for slow scans) | `qureddy:read` | Planned | #1111 |
+| Inventory | `qureddy_get_findings` | this scan's files, paged, `min_severity` | `qureddy:read` | Planned | #1111 |
+| Inventory | `qureddy_compare_runs` | two CBOMs (local or from CBOMkit), `qureddy compare` | `qureddy:read` | Later | #1196, #1218 |
+| Publish | `qureddy_publish_cbom` | CBOMkit `POST /api/v1/cbom/{project}` | `qureddy:publish` | New | #1225 |
+| Publish | `qureddy_publish_findings` | DefectDojo `POST /api/v2/import-scan/` (`scan_type=Nuclei Scan`) | `qureddy:publish` | New | #1226 |
 | Export | `qureddy_export` | bundle files: `json`, `nuclei_jsonl` (`output/jsonl.py:3`), `cbom`, `markdown`; `sarif` later | `qureddy:read` | New | #1219 |
 | Export | `qureddy_export_evidence` | signed bundle | `qureddy:evidence` | New | #1220 |
 | Decide | `qureddy_prioritize` | `qureddy prioritize` | `qureddy:read` | New | #1218 |
 | Decide | `qureddy_explain_finding` | `core/policy.py`, `core/cwe.py` | `qureddy:read` | Planned | #1109 |
 | Decide | `qureddy_lookup_algorithm` | `core/crypto_catalog/` | none | Planned | #1197 |
-| Decide | `qureddy_evaluate_policy` | `qureddy policy eval` | `qureddy:read` | New | #1221 |
+| Decide | `qureddy_evaluate_policy` | CBOMkit compliance API (`POST /api/v1/compliance/check`, OPA) first; own packs if needed | `qureddy:read` | New | #1221 |
 | Remediate | `qureddy_list_packs`, `qureddy_get_remediation`, `qureddy_plan_migration`, `qureddy_verify_remediation` | remediation packs (§4.7) | `qureddy:read`; verify needs `qureddy:scan` | New | #1223 |
 | Guard | `qureddy_check_target` | `core/targets.py` + allowlist | none | Planned | #1198 |
 | Guard | `qureddy_capabilities` | dependency checks, `--version` | none | Planned | #1199 |
 
-`get_cbom` and `get_nuclei` are `qureddy_export` formats, not separate tools. Toolsets keep the list
+`get_cbom` and `get_nuclei` are `qureddy_export` formats, not separate tools. `list_runs` is dropped for v1: QuReddy keeps no run history. Toolsets keep the list
 small: the default set is Discover (network) and Inventory; Export, Decide, Remediate and local scans
+
+Tool groups (toolsets). Names follow `qureddy_<verb>_<object>`; the verb names the group, so an agent and
+a gateway policy can tell a tool's group and risk from its name.
+
+| Toolset | Verb prefix | Tools | Default | Network | Scope |
+| --- | --- | --- | --- | --- | --- |
+| `scan` | `qureddy_scan_` | `scan_tls`, `scan_ssh`, `scan_ike`, `scan_batch`, `scan_certificate`, `scan_ssh_keys` | On | Probes targets | `qureddy:scan`, `qureddy:batch` |
+| `scan_local` | `qureddy_scan_` | `scan_dir`, `scan_image`, `scan_wallet` | Off | Local files, registry, chain data | `qureddy:local` |
+| `read` | `qureddy_get_` | `get_run`, `get_findings`, `get_inventory` | On | No (CBOMkit for inventory) | `qureddy:read` |
+| `analyze` | various | `prioritize`, `compare_runs`, `explain_finding`, `lookup_algorithm`, `evaluate_policy` | On | No | `qureddy:read` |
+| `publish` | `qureddy_publish_`, `qureddy_export` | `export`, `export_evidence`, `publish_cbom`, `publish_findings` | Off | Internal sinks only | `qureddy:publish`, `qureddy:evidence` |
+| `remediate` | various | `list_packs`, `get_remediation`, `plan_migration`, `verify_remediation` | Off | Verify re-scans | `qureddy:read`, `qureddy:scan` |
+| `guard` | various | `check_target`, `capabilities`, `import_inventory` | On | DNS lookup only | none / `qureddy:scan` |
+
+The operator enables toolsets; `tools/list` returns only enabled ones. The NIST release enables `scan`,
+`read`, `analyze` and `guard`.
+
 are opt-in by the operator.
 
 CLI parameter mapping (`cli/_options.py`, `cli/wallet.py`, `cli/artifact.py` at `0f1b7e8`):
@@ -429,12 +449,59 @@ Rules:
 
 Tracking: #1223.
 
-### 4.8 Inventory store
+### 4.8 Storage: CBOMkit, DefectDojo, OpenBao (no QuReddy database)
 
-| Version | Store | When |
+QuReddy keeps no database. Each scan writes files; history and inventory live in systems built for them.
+
+| Data | Lives in | How it gets there | Evidence |
+| --- | --- | --- | --- |
+| Scan files (seven-file bundle) | Local `scans/<scan_id>/`, encrypted at rest, deleted after a TTL | CLI `--output-dir` | §4.5 |
+| CBOMs: crypto inventory and history | IBM CBOMkit CBOM database (PostgreSQL, REST) | `qureddy_publish_cbom`: `POST /api/v1/cbom/{projectIdentifier}` | `IBM/cbomkit` `fb3e416`, `CBOMResource.java:93-110` |
+| Findings: defects, dedup, SLAs, tickets | DefectDojo | `qureddy_publish_findings`: `POST /api/v2/import-scan/`, `scan_type=Nuclei Scan`, from `scan.jsonl` | `output/jsonl.py:3`; DefectDojo Nuclei parser reads JSON array or JSON Lines |
+| Keys, signing, credentials | OpenBao | Transit `encrypt` / `datakey` for files at rest, transit `sign` for evidence, KV for CBOMkit and DefectDojo credentials | OpenBao transit docs |
+
+Output formats and where each goes:
+
+| Format | File | Role | Consumer |
+| --- | --- | --- | --- |
+| JSON | `scan.json` | Canonical structure (`qureddy.scan.v1`); every other format is projected from it | Agents (`structuredContent` is built from it), `qureddy_export` |
+| JSONL | `scan.jsonl` | Nuclei/Osmedeus-compatible finding records plus a summary line | DefectDojo (`Nuclei Scan`), Osmedeus |
+| CycloneDX 1.7 | `scan.cdx.json` | Crypto inventory (CBOM) | CBOMkit, auditors |
+| Markdown | `scan.md`, `cbom.md` | Human and retrieval-friendly views | People, RAG |
+| Rich text | `scan.rich.txt` | Terminal report | People |
+
+Rules:
+
+- OpenBao holds keys, not scan data. Transit does not store the data it encrypts, and storage entries have size limits; files stay on disk or in the sinks, encrypted with keys OpenBao holds.
+- CBOMkit's API has no authentication (no OIDC or security dependency; `application.properties` sets CORS only). It runs on the internal network, mTLS, reachable only from `qureddy-mcp`.
+- Publishing is per call (`publish: true`) or an operator default; a failed publish is reported in the result, never silent.
+- A QuReddy-owned database (Postgres, row-level security per tenant) is reconsidered only if CBOMkit and DefectDojo cannot meet tenancy (#1210) or retention (#1211). Decision record: #1224.
+
+### 4.9 How sensitive scan output is
+
+What the bundle holds (fields from `tests/golden/json.golden`):
+
+| Field | Example content | Sensitivity |
 | --- | --- | --- |
-| v1 | Index over run bundles on disk, latest run per asset, manifest-verified; same layout qureddy-app uses (`~/.qureddy-app/runs`) | Now (#1218) |
-| v2 | Postgres: assets, findings, runs with row-level security per tenant; bundles in object storage, hashes in the database | With tenancy (#1210) and retention (#1211); decision in #1224 |
+| `target.host` | Hostname or IP | Low for internet-facing targets; confidential for internal names and addresses (network map) |
+| `findings[]`, `assets[]` (protocol, cipher, key size, readiness) | "TLS 1.0 enabled", "RSA-2048 certificate" | Moderate: a list of weak points, like a vulnerability scan |
+| `evidence[].public_key`, `server_version`, `cipher_suite` | Public key, server banner | Low for public endpoints (anyone can collect it); moderate for internal |
+| `evidence[].probe_result.stdout_excerpt`, `command.args` | Raw OpenSSL output, the command line (`command.redacted` flag) | Moderate: may carry internal names |
+| `dependencies[].path`, `command.executable` | Scanner host paths | Low: scanner environment details |
+| Directory and image scans (cbomkit-theia) | Paths to key and certificate files | Confidential: where private keys sit |
+| Aggregated inventory (CBOMkit, DefectDojo) | Every asset's crypto posture | Confidential: an organization-wide map of quantum-vulnerable systems |
+
+No secrets by design: no credentials, no private keys, no tokens enter the bundle (SR-08).
+
+Handling, matching the default in cloud security posture tools (AWS Inspector, Google Security Command
+Center and Microsoft Defender for Cloud encrypt findings at rest by default, with customer-managed keys as
+an option):
+
+- encrypted at rest with an OpenBao transit key by default;
+- customer-managed key in the customer's own OpenBao as the option;
+- access per tenant;
+- TTL on local scan files;
+- retention set in CBOMkit and DefectDojo (#1211).
 
 ## 5. Functional requirements
 
