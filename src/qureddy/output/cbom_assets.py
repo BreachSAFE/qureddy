@@ -92,6 +92,25 @@ def select_by_evidence_type(*evidence_types: str) -> Callable[[Evidence], str | 
     return lambda evidence: evidence.negotiated_group if evidence.evidence_type in allowed else None
 
 
+def select_capability_by_evidence_type(*evidence_types: str) -> Callable[[Evidence], str | None]:
+    """Select an offered capability without treating it as negotiated state.
+
+    SSH KEXINIT evidence is OFFERED, but the v1 evidence model still stores its
+    capability name in ``negotiated_group``. CBOM projection must honor the
+    observation type and use the neutral ``algorithm`` field for offered facts.
+    """
+    allowed = frozenset(evidence_types)
+
+    def select(evidence: Evidence) -> str | None:
+        if evidence.evidence_type not in allowed:
+            return None
+        if evidence.observation_type is ObservationType.OFFERED:
+            return evidence.algorithm
+        return evidence.negotiated_group or evidence.algorithm
+
+    return select
+
+
 def select_algorithm_by_evidence_type(*evidence_types: str) -> Callable[[Evidence], str | None]:
     """Select a reported algorithm for the given evidence types."""
     allowed = frozenset(evidence_types)
