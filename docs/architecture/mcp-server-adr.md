@@ -453,7 +453,8 @@ QuReddy keeps no database. Each scan writes files; history and inventory live in
 | Data | Lives in | How it gets there | Evidence |
 | --- | --- | --- | --- |
 | Scan files (seven-file bundle) | Local `scans/<scan_id>/`, encrypted at rest, deleted after a TTL | CLI `--output-dir` | §4.5 |
-| CBOMs: crypto inventory and history | IBM CBOMkit CBOM database (PostgreSQL, REST) | `qureddy_publish_cbom`: `POST /api/v1/cbom/{projectIdentifier}` | `IBM/cbomkit` `fb3e416`, `CBOMResource.java:93-110` |
+| CBOMs: inventory, history, search, dashboard | BreachSAFE CBOMkit fork (`breachsafe-cbom-kit-viewer`) PostgreSQL: raw CBOMs append-only (`cbom` schema) plus derived `portfolio` tables | `qureddy_publish_cbom`: `POST /api/v1/cbom/{projectIdentifier}`, `projectIdentifier` = IT asset key | Fork `4b98de2` `StoreCBOMCommandHandler.java:69-72` deletes the previous CBOM today; append-only change required |
+| Evidence: last N runs per IT asset | OpenBao KV v2: namespace = tenant, mount = project, key = IT asset, version = run, `runs/<id>` = run manifest | epack per run, CAS write | [How to run the OpenBao evidence store](../how-to/openbao-evidence-store.md) |
 | Findings: defects, dedup, SLAs, tickets | DefectDojo | `qureddy_publish_findings`: `POST /api/v2/import-scan/`, `scan_type=Nuclei Scan`, from `scan.jsonl` | `output/jsonl.py:3`; DefectDojo Nuclei parser reads JSON array or JSON Lines |
 | Keys, signing, credentials | OpenBao | Transit `encrypt` / `datakey` for files at rest, transit `sign` for evidence, KV for CBOMkit and DefectDojo credentials | OpenBao transit docs |
 
@@ -469,7 +470,9 @@ Output formats and where each goes:
 
 Rules:
 
-- OpenBao holds keys, not scan data. Transit does not store the data it encrypts, and storage entries have size limits; files stay on disk or in the sinks, encrypted with keys OpenBao holds.
+- OpenBao holds keys and small signed evidence packs, not the dashboard. One pack per IT asset per run (about 5 KB gzipped for TLS); packs over 900 KB go to object storage and KV keeps a pointer (Raft `max_entry_size` is 1 MiB). Dashboards, search and trends read the fork's PostgreSQL.
+- The IT asset key is one string everywhere: the KV path, the fork's `projectIdentifier`, and `portfolio.asset`. It is built only by `asset_key()` in `core/targets.py`.
+- Fork history follows CycloneDX 1.7: a new `serialNumber` appends; the same `serialNumber` with a higher `version` replaces; a stale version is rejected.
 - CBOMkit's API has no authentication (no OIDC or security dependency; `application.properties` sets CORS only). It runs on the internal network, mTLS, reachable only from `qureddy-mcp`.
 - Publishing is per call (`publish: true`) or an operator default; a failed publish is reported in the result, never silent.
 - A QuReddy-owned database (Postgres, row-level security per tenant) is reconsidered only if CBOMkit and DefectDojo cannot meet tenancy (#1210) or retention (#1211). Decision record: #1224.
