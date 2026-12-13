@@ -129,9 +129,10 @@ def cipher_evidence_from_legacy_result(
             algorithm=cipher,
             primitive=cipher_primitive(cipher),
             negotiated_group=cipher,
+            key_bits=key_bits,
             notes=(f"accepted on {result.protocol_version}", f"runtime={runtime}"),
         )
-        for cipher in result.accepted_ciphers
+        for cipher, key_bits in accepted
     ]
 
 
