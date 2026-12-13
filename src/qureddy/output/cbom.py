@@ -30,6 +30,7 @@ import sys
 import warnings
 from typing import IO, TYPE_CHECKING, Any, cast
 
+from cyclonedx.model import Property
 from cyclonedx.model.bom import Bom
 from cyclonedx.model.component import Component, ComponentType
 from cyclonedx.model.tool import ToolRepository
@@ -168,8 +169,8 @@ def _add_observed_components(
     add_ssh_kex_components(bom, result, provides_edges)
     add_ssh_transport_components(bom, result, provides_edges)
     add_ike_transport_components(bom, result, provides_edges)
-    add_cipher_suite_components(bom, result, provides_edges)
-    add_legacy_cipher_components(bom, result, provides_edges)
+    algorithm_refs.update(add_cipher_suite_components(bom, result, provides_edges))
+    algorithm_refs.update(add_legacy_cipher_components(bom, result, provides_edges))
     add_protocol_components(bom, result, algorithm_refs, provides_edges)
     add_tls_handshake_components(bom, result, algorithm_refs, provides_edges)
     certificate = _captured_certificate(result)
@@ -204,6 +205,22 @@ def _build_endpoint_component(result: ScanResult) -> Component:
         bom_ref=ENDPOINT_REF,
     )
     add_ssh_server_identity_properties(endpoint, result)
+    not_offered = sorted(
+        {
+            evidence.protocol_version
+            for evidence in result.evidence
+            if evidence.evidence_type == "tls.legacy.protocol"
+            and evidence.observation_type is ObservationType.NOT_OFFERED
+            and evidence.protocol_version is not None
+        }
+    )
+    if not_offered:
+        # A CBOM inventories what the endpoint provides.  Keep completed
+        # negative legacy checks as endpoint evidence, never as protocol
+        # components or ``provides`` edges (#642).
+        endpoint.properties.add(
+            Property(name="qureddy:protocol.not_offered", value=",".join(not_offered))
+        )
     return endpoint
 
 

@@ -135,6 +135,8 @@ _NATIVE_ALGORITHM_FAMILIES = {
     "CHACHA20": "ChaCha20",
     "HMAC": "HMAC",
     "ECDSA": "ECDSA",
+    "DSS": "DSA",
+    "DSA": "DSA",
     "ED25519": "EdDSA",
     "ED448": "EdDSA",
     "ECDH": "ECDH",
@@ -163,6 +165,7 @@ def _native_family_by_primitive(name: str, primitive: str | None, parameter_set:
         return "ML-KEM"
     resolvers = {
         "key-agree": _key_agree_family,
+        "pke": _pke_family,
         "signature": _signature_family,
         "hash": _hash_family,
     }
@@ -182,13 +185,21 @@ def _key_agree_family(name: str) -> str | None:
         name,
         (
             ("ECDH-", "ECDH"),
+            ("ECDHE", "ECDH"),
+            ("ECDH", "ECDH"),
             ("CURVE25519", "ECDH"),
             ("CURVE448", "ECDH"),
             ("X25519", "ECDH"),
             ("X448", "ECDH"),
             ("DIFFIE-HELLMAN-", "FFDH"),
+            ("DHE", "FFDH"),
+            ("DH", "FFDH"),
         ),
     )
+
+
+def _pke_family(name: str) -> str | None:
+    return "RSAES-PKCS1" if name in {"RSA", "RSAENCRYPTION"} else None
 
 
 def _signature_family(name: str) -> str | None:
@@ -197,6 +208,7 @@ def _signature_family(name: str) -> str | None:
         (
             ("ECDSA-", "ECDSA"),
             ("ECDSA_", "ECDSA"),
+            ("RSA", "RSASSA-PKCS1"),
             ("ED25519", "EdDSA"),
             ("ED448", "EdDSA"),
             ("ML-DSA-", "ML-DSA"),

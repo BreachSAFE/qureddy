@@ -31,6 +31,7 @@ Unknown cipher classification remains a CBOM component. Unrated strength leaves
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
@@ -61,7 +62,11 @@ from qureddy.output.cbom_assets import (
     algorithm_ref,
     protocol_ref,
 )
-from qureddy.output.cbom_cipher import cipher_algorithm_properties
+from qureddy.output.cbom_cipher import (
+    cipher_algorithm_properties,
+    decompose_cipher_suite,
+    hash_algorithm_properties,
+)
 from qureddy.output.cbom_public_key import add_public_key_component, classify_public_key
 
 if TYPE_CHECKING:
@@ -116,19 +121,83 @@ def add_algorithm_components(
 
 def add_cipher_suite_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
-) -> None:
-    """Emit the negotiated AEAD cipher suite as its own crypto asset (#150).
+) -> dict[str, str]:
+    """Emit the constituent algorithms packed into each observed TLS suite (#806).
 
-    JSON carries `evidence.cipher_suite`; the CBOM previously only nested it inside
-    `protocolProperties.cipherSuites`, so a core symmetric asset of the connection had
-    no standalone component. Each carries the strongest observation seen for it.
+    A packed suite is not itself a primitive. Emit its key-exchange,
+    authentication, bulk-cipher, and digest constituents so consumers can
+    classify each primitive independently. Unknown suites remain opaque and
+    lossless. The returned map lets protocol ``cipherSuites[].algorithms``
+    point at the same constituent components.
     """
-    add_algorithm_assets(
-        bom,
-        result,
-        provides_edges,
-        select=lambda e: e.cipher_suite if e.evidence_type != "tls.legacy.cipher" else None,
-        algorithm_properties=cipher_algorithm_properties,
+    refs: dict[str, str] = {}
+    roles = (
+        ("key_exchange", _suite_key_exchange_properties),
+        ("authentication", signature_algorithm_properties),
+        ("cipher", cipher_algorithm_properties),
+        ("digest", hash_algorithm_properties),
+    )
+    for role, properties in roles:
+        refs.update(
+            add_algorithm_assets(
+                bom,
+                result,
+                provides_edges,
+                select=_select_suite_role(role),
+                algorithm_properties=properties,
+            )
+        )
+    refs.update(
+        add_algorithm_assets(
+            bom,
+            result,
+            provides_edges,
+            select=_opaque_suite,
+            algorithm_properties=cipher_algorithm_properties,
+        )
+    )
+    return refs
+
+
+def _suite_name(evidence: Evidence) -> str | None:
+    """Return a suite spelling from TLS evidence, excluding legacy cipher assets."""
+    if evidence.evidence_type == "tls.legacy.cipher":
+        return None
+    return evidence.cipher_suite
+
+
+def _suite_part(evidence: Evidence, role: str) -> str | None:
+    suite = _suite_name(evidence)
+    if suite is None:
+        return None
+    parts = decompose_cipher_suite(suite)
+    return parts.for_role(role) if parts is not None else None
+
+
+def _select_suite_role(role: str) -> Callable[[Evidence], str | None]:
+    """Return a typed selector for one decomposed suite role."""
+    return lambda evidence: _suite_part(evidence, role)
+
+
+def _opaque_suite(evidence: Evidence) -> str | None:
+    suite = _suite_name(evidence)
+    if suite is None or decompose_cipher_suite(suite) is not None:
+        return None
+    return suite
+
+
+def _suite_key_exchange_properties(name: str) -> AlgorithmProperties:
+    """Describe suite key establishment without inventing a negotiated group."""
+    primitive = CryptoPrimitive.PKE if name == "RSA" else CryptoPrimitive.KEY_AGREE
+    functions = (
+        [CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE]
+        if primitive is CryptoPrimitive.PKE
+        else [CryptoFunction.KEYGEN]
+    )
+    return AlgorithmProperties(
+        primitive=primitive,
+        crypto_functions=functions,
+        nist_quantum_security_level=0,
     )
 
 
@@ -266,11 +335,32 @@ def _protocol_cipher_suites(
                 and item.negotiated_group in algorithm_refs
             }
         )
-        suite_ref = algorithm_refs.get(observed_name, algorithm_ref(observed_name))
+        parts = decompose_cipher_suite(observed_name)
+        constituent_refs = (
+            list(
+                dict.fromkeys(
+                    [
+                algorithm_refs.get(part, algorithm_ref(part))
+                for part in (
+                    parts.key_exchange,
+                    parts.authentication,
+                    parts.cipher,
+                    parts.digest,
+                )
+                if part is not None
+                    ]
+                )
+            )
+            if parts is not None
+            else [algorithm_refs.get(observed_name, algorithm_ref(observed_name))]
+        )
         suites.append(
             ProtocolPropertiesCipherSuite(
                 name=cipher_suite,
-                algorithms=[BomRef(value=suite_ref), *(BomRef(value=ref) for ref in group_refs)],
+                algorithms=[
+                    *(BomRef(value=ref) for ref in constituent_refs),
+                    *(BomRef(value=ref) for ref in group_refs),
+                ],
                 identifiers=identifiers,
             )
         )

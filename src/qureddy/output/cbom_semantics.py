@@ -8,7 +8,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
-from qureddy.core.algorithm_profile import classify_key_exchange
+from qureddy.core.algorithm_profile import classify_key_exchange, classify_signature_algorithm
 from qureddy.core.errors import CbomError
 
 _SECRET_PATTERNS = (
@@ -62,6 +62,7 @@ def validate_cbom_semantics(payload: dict[str, Any]) -> None:
         raise CbomError(msg)
 
     _check_key_exchange_security_levels(payload)
+    _check_positive_nist_claims(payload)
 
     graph_refs = _graph_refs(payload)
     _check_bom_ref_integrity(_declared_refs(payload, graph_refs))
@@ -98,6 +99,29 @@ def _check_key_exchange_security_levels(payload: dict[str, Any]) -> None:
         ):
             raise CbomError(
                 f"key-establishment CBOM fields disagree with the shared classifier: {name}"
+            )
+
+
+def _check_positive_nist_claims(payload: dict[str, Any]) -> None:
+    """Reject positive NIST levels without a matching algorithm classifier (#1247)."""
+    for component in payload.get("components", []):
+        name = component.get("name")
+        if not isinstance(name, str):
+            continue
+        algorithm = component.get("cryptoProperties", {}).get("algorithmProperties", {})
+        level = algorithm.get("nistQuantumSecurityLevel")
+        if not isinstance(level, int) or level <= 0:
+            continue
+        primitive = algorithm.get("primitive")
+        if primitive in {"key-agree", "kem", "pke"}:
+            profile = classify_key_exchange(name)
+        elif primitive == "signature":
+            profile = classify_signature_algorithm(name)
+        else:
+            profile = None
+        if profile is None or profile.nist_quantum_security_level != level:
+            raise CbomError(
+                f"positive NIST security claim is not grounded by the shared classifier: {name}"
             )
 
 

@@ -17,6 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from qureddy.core.models import ObservationType
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.json import render_json
@@ -127,6 +128,51 @@ def test_909_unknown_suite_keeps_name_and_explicit_empty_identifiers() -> None:
     assert suite["identifiers"] == []
 
 
+def test_642_not_offered_legacy_protocol_is_endpoint_evidence_not_inventory() -> None:
+    result = _build_result()
+    not_offered = result.evidence[0].model_copy(
+        update={
+            "id": "ev-tlsv1-disabled",
+            "evidence_type": "tls.legacy.protocol",
+            "observation_type": ObservationType.NOT_OFFERED,
+            "protocol_version": "TLSv1",
+            "cipher_suite": None,
+            "negotiated_group": None,
+        }
+    )
+    payload = _render(result.model_copy(update={"evidence": (*result.evidence, not_offered)}))
+    endpoint = payload["metadata"]["component"]
+    properties = {item["name"]: item["value"] for item in endpoint["properties"]}
+    assert properties["qureddy:protocol.not_offered"] == "TLSv1"
+    assert not any(item["name"] == "TLSv1" for item in payload["components"])
+    endpoint_dependency = next(item for item in payload["dependencies"] if item["ref"] == "endpoint")
+    assert "crypto/protocol/tls-tlsv1" not in endpoint_dependency.get("provides", [])
+
+
+def test_1054_ike_transform_occurrence_is_attached_to_transform_asset() -> None:
+    result = _build_result()
+    ike = result.evidence[0].model_copy(
+        update={
+            "id": "ev-ike-encr",
+            "evidence_type": "ike.cipher",
+            "observation_type": ObservationType.OFFERED,
+            "protocol": "ike",
+            "protocol_version": "IKEv2",
+            "algorithm": "ENCR_AES_CBC",
+            "cipher_suite": None,
+            "negotiated_group": None,
+        }
+    )
+    payload = _render(result.model_copy(update={"evidence": (*result.evidence, ike)}))
+    algorithm = next(item for item in payload["components"] if item["name"] == "ENCR_AES_CBC")
+    occurrence = algorithm["evidence"]["occurrences"][0]["additionalContext"]
+    assert "evidence_type=ike.cipher" in occurrence
+    assert "evidence_id=evidence/0001" in occurrence
+    protocol = next(item for item in payload["components"] if item["name"] == "IKEv2")
+    related = protocol["cryptoProperties"]["protocolProperties"]["relatedCryptographicAssets"]
+    assert {item["ref"] for item in related} >= {"crypto/algorithm/encr_aes_cbc"}
+
+
 def test_959_wallet_hash_and_signature_metadata_use_legal_native_fields() -> None:
     base = _build_result()
     target = base.target.model_copy(
@@ -206,11 +252,26 @@ def test_882_scan_posture_is_aggregated_as_producer_properties() -> None:
 
 def test_983_symmetric_assets_carry_explicit_zero_nist_level() -> None:
     payload = _render(_build_result())
-    suite = next(item for item in payload["components"] if item["name"] == "TLS_AES_256_GCM_SHA384")
-    properties = suite["cryptoProperties"]["algorithmProperties"]
+    cipher = next(item for item in payload["components"] if item["name"] == "AES-256-GCM")
+    properties = cipher["cryptoProperties"]["algorithmProperties"]
     assert properties["primitive"] == "ae"
     assert properties["nistQuantumSecurityLevel"] == 0
     assert properties["algorithmFamily"] == "AES"
+
+
+def test_806_cipher_suite_is_decomposed_into_constituent_algorithm_refs() -> None:
+    payload = _render(_build_result())
+    protocol = next(item for item in payload["components"] if item["name"] == "TLSv1.3")
+    suite = protocol["cryptoProperties"]["protocolProperties"]["cipherSuites"][0]
+    assert suite["algorithms"] == [
+        "crypto/algorithm/aes-256-gcm",
+        "crypto/algorithm/sha-384",
+    ]
+    assert {item["name"] for item in payload["components"]} >= {
+        "AES-256-GCM",
+        "SHA-384",
+        "X25519MLKEM768",
+    }
 
 
 def test_965_offline_172_conformance_gate_validates_fixture() -> None:
@@ -253,9 +314,9 @@ def test_641_finding_hash_is_stable_and_surfaced_in_cbom() -> None:
     assert expected in payload["annotations"][0]["text"]
     subject = payload["annotations"][0]["subjects"][0]
     component = next(item for item in payload["components"] if item["bom-ref"] == subject)
-    assert {item["name"]: item["value"] for item in component["properties"]}[
-        "qureddy:finding_hash"
-    ] == expected
+    assert any(
+        item["name"] == f"qureddy:finding.{expected}.readiness" for item in component["properties"]
+    )
     stream = io.StringIO()
     render_json(result, stream)
     assert json.loads(stream.getvalue())["findings"][0]["finding_hash"] == expected

@@ -25,8 +25,8 @@ from qureddy.output.cbom_assets import (
     algorithm_ref,
     protocol_ref,
     ssh_compression_ref,
-    verdict_pairs,
 )
+from qureddy.output.cbom_cipher import decompose_cipher_suite
 from qureddy.output.cbom_components import CERTIFICATE_REF
 from qureddy.output.cbom_interpretation import add_interpretation_properties
 from qureddy.output.cbom_public_key import classify_public_key
@@ -218,8 +218,15 @@ def evidence_occurrences(
     available as the ``source`` additional-context field.
     """
     occurrences: dict[str, list[dict[str, str]]] = {}
+    evidence_keys = _stable_evidence_keys(result)
     for evidence in result.evidence:
         name = evidence.negotiated_group or evidence.cipher_suite
+        if evidence.protocol == "ike" and evidence.algorithm:
+            # IKE transform evidence uses ``algorithm`` rather than the
+            # TLS/SSH negotiated-group fields.  Keep it attached to the
+            # emitted transform component for protocol-to-algorithm evidence
+            # consumers (#1054).
+            name = evidence.algorithm
         if name:
             ref = _occurrence_subject_ref(evidence, name)
         elif evidence.protocol_version:
@@ -228,7 +235,12 @@ def evidence_occurrences(
             # #326: evidence with no crypto subject (a bare failure/probe record) attaches to
             # the endpoint so every evidence item maps to an occurrence — no silent drop.
             ref = ENDPOINT_REF
-        fields = _provenance_fields(evidence, name, reproducible=reproducible)
+        fields = _provenance_fields(
+            evidence,
+            name,
+            evidence_key=evidence_keys[evidence.id],
+            reproducible=reproducible,
+        )
         occurrence = {"location": result.target.locator, "additionalContext": "; ".join(fields)}
         for occurrence_ref in _occurrence_refs(evidence, ref):
             entries = occurrences.setdefault(occurrence_ref, [])
@@ -258,7 +270,13 @@ def _occurrence_refs(evidence: Evidence, default_ref: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(refs))
 
 
-def _provenance_fields(evidence: Evidence, name: str | None, *, reproducible: bool) -> list[str]:
+def _provenance_fields(
+    evidence: Evidence,
+    name: str | None,
+    *,
+    evidence_key: str,
+    reproducible: bool,
+) -> list[str]:
     """Render one evidence item's probe provenance as the strict ``key=value`` field list (#307).
 
     Strict "key=value" pairs (joined by "; " by the caller) so a consumer reads each provenance
@@ -267,11 +285,14 @@ def _provenance_fields(evidence: Evidence, name: str | None, *, reproducible: bo
     Grammar contract: docs/reference/cbom-occurrence-provenance.md.
     """
     fields = [
+        f"evidence_id={evidence_key}",
         f"observation={evidence.observation_type.value}",
         f"evidence_type={evidence.evidence_type}",
         f"confidence={evidence.confidence.value}",  # #326: preserve confidence as a field
         f"source={evidence.source}",
     ]
+    if evidence.runtime:
+        fields.append(f"runtime={evidence.runtime}")
     # #326: co-observed cipher suite as a field (when it isn't already the occurrence subject).
     if evidence.cipher_suite and evidence.cipher_suite != name:
         fields.append(f"cipher_suite={evidence.cipher_suite}")
@@ -307,7 +328,12 @@ _REPRODUCIBLE_TIMESTAMP = "1970-01-01T00:00:00+00:00"
 
 
 def _finding_annotation(
-    result: ScanResult, finding: Finding, subject: str, index: int, timestamp: str
+    result: ScanResult,
+    finding: Finding,
+    subject: str,
+    finding_key: str,
+    evidence_keys: dict[str, str],
+    timestamp: str,
 ) -> dict[str, Any]:
     """Serialize one finding as a subject-linked CycloneDX annotation."""
     failure_categories = _finding_failure_categories(result, finding)
@@ -315,7 +341,8 @@ def _finding_annotation(
         f"\nFailure category: {', '.join(failure_categories)}" if failure_categories else ""
     )
     return {
-        "bom-ref": f"annotation/{index:02d}-{finding.rule_id}",
+        # Stable reference to the assessment, independent of finding order.
+        "bom-ref": f"annotation/finding/{finding_key}",
         "subjects": [subject],
         "annotator": {
             "component": {"bom-ref": "tool/qureddy", "name": "qureddy", "type": "application"}
@@ -323,8 +350,14 @@ def _finding_annotation(
         "timestamp": timestamp,
         "text": (
             f"{finding.title}\n{finding.description}"
+            f"\nFinding reference: {finding_key}"
             f"\nFinding hash: {finding_hash(result.target, finding)}"
+            f"\nRule ID: {finding.rule_id}"
             f"\nFinding type: {finding.finding_type}"
+            f"\nReadiness: {finding.readiness.value}"
+            f"\nSeverity: {finding.severity.value}"
+            f"\nRuntime: {finding.runtime or 'unknown'}"
+            f"\nEvidence IDs: {', '.join(evidence_keys.get(item, item) for item in finding.evidence_ids)}"
             f"\nConfidence: {finding.confidence.value}"
             f"{failure_text}" + (f"\nCWE: {', '.join(finding.cwe_ids)}" if finding.cwe_ids else "")
         ),
@@ -349,47 +382,83 @@ def _finding_failure_categories(result: ScanResult, finding: Finding) -> tuple[s
 def finding_annotations(
     result: ScanResult, *, reproducible: bool
 ) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, str]]]]:
-    """Build native finding annotations plus per-component verdict properties (#287).
+    """Build native finding annotations plus finding-scoped properties (#287).
 
     Replaces the flat ``qureddy:finding.NN.*`` metadata block. Each finding becomes a
     CycloneDX ``annotation`` whose ``subjects`` point at the crypto asset it is about,
-    carrying the title + full description (with standards citations — subsumes #285). The
-    machine verdict (readiness/severity/rule_id) is returned per subject ref so the caller
-    attaches it as queryable ``properties`` on that component; the first finding per subject
-    sets the verdict so a component carries one, not several, verdict blocks.
+    carrying the title + full description (with standards citations — subsumes #285). Finding
+    assessments are scoped by stable finding hash in component property names rather than
+    merged into scalar asset-level verdict properties (#1243). Runtime and evidence IDs are
+    carried in both the annotation text and scoped properties (#1164).
     """
     timestamp = _REPRODUCIBLE_TIMESTAMP if reproducible else result.scan.completed_at.isoformat()
     annotations: list[dict[str, Any]] = []
     verdicts: dict[str, list[dict[str, str]]] = {}
-    for index, finding in enumerate(result.findings):
-        if finding.negotiated_group:
-            subject = algorithm_ref(finding.negotiated_group)
-        elif finding.algorithm:
-            subject = algorithm_ref(finding.algorithm)
-        elif finding.protocol_version:
-            subject = protocol_ref(finding.protocol, finding.protocol_version)
-        else:
-            subject = ENDPOINT_REF
-        # Index-prefixed bom-ref: rule_id is not unique across protocols.
-        annotations.append(_finding_annotation(result, finding, subject, index, timestamp))
+    finding_keys: dict[str, int] = {}
+    evidence_keys = _stable_evidence_keys(result)
+    for finding in result.findings:
+        subject = _finding_subject_ref(finding)
+        base_key = finding_hash(result.target, finding)
+        duplicate_number = finding_keys.get(base_key, 0)
+        finding_keys[base_key] = duplicate_number + 1
+        finding_key = base_key if duplicate_number == 0 else f"{base_key}-{duplicate_number:02d}"
+        annotations.append(
+            _finding_annotation(result, finding, subject, finding_key, evidence_keys, timestamp)
+        )
         subject_properties = verdicts.setdefault(subject, [])
-        if not subject_properties:
-            subject_properties.extend(
-                {"name": name, "value": value}
-                for name, value in verdict_pairs(
-                    finding.readiness.value, finding.severity.value, finding.rule_id
-                )
-            )
+        prefix = f"qureddy:finding.{finding_key}."
         subject_properties.extend(
-            {"name": name, "value": value}
+            {"name": f"{prefix}{name}", "value": value}
             for name, value in (
-                ("qureddy:finding_hash", finding_hash(result.target, finding)),
-                ("qureddy:finding_type", finding.finding_type),
-                ("qureddy:finding_confidence", finding.confidence.value),
+                ("readiness", finding.readiness.value),
+                ("severity", finding.severity.value),
+                ("rule_id", finding.rule_id),
+                ("finding_type", finding.finding_type),
+                ("confidence", finding.confidence.value),
+                ("runtime", finding.runtime or "unknown"),
             )
         )
         subject_properties.extend(
-            {"name": "qureddy:finding_failure_category", "value": category}
+            {"name": f"{prefix}evidence_id", "value": evidence_keys.get(evidence_id, evidence_id)}
+            for evidence_id in finding.evidence_ids
+        )
+        subject_properties.extend(
+            {"name": f"{prefix}failure_category", "value": category}
             for category in _finding_failure_categories(result, finding)
         )
     return annotations, verdicts
+
+
+def _finding_subject_ref(finding: Finding) -> str:
+    """Choose the emitted asset that owns one finding's fact.
+
+    Legacy TLS findings historically named a packed suite.  Once suites are
+    decomposed, weak-transport findings belong to the bulk-cipher constituent
+    and protocol findings belong to the protocol asset (#806).
+    """
+    subject = ENDPOINT_REF
+    if finding.rule_id in {
+        "tls.legacy.protocol_offered",
+        "tls.classical.protocol_offered",
+    } and finding.protocol_version:
+        subject = protocol_ref(finding.protocol, finding.protocol_version)
+    elif finding.negotiated_group:
+        parts = decompose_cipher_suite(finding.negotiated_group)
+        if finding.rule_id in {"tls.transport.weak", "tls.legacy.cipher_weak"} and parts:
+            subject = algorithm_ref(parts.cipher)
+        else:
+            subject = algorithm_ref(finding.negotiated_group)
+    elif finding.algorithm:
+        parts = decompose_cipher_suite(finding.algorithm)
+        if finding.rule_id in {"tls.transport.weak", "tls.legacy.cipher_weak"} and parts:
+            subject = algorithm_ref(parts.cipher)
+        else:
+            subject = algorithm_ref(finding.algorithm)
+    elif finding.protocol_version:
+        subject = protocol_ref(finding.protocol, finding.protocol_version)
+    return subject
+
+
+def _stable_evidence_keys(result: ScanResult) -> dict[str, str]:
+    """Map run-local evidence IDs to stable references inside this CBOM."""
+    return {evidence.id: f"evidence/{index:04d}" for index, evidence in enumerate(result.evidence)}

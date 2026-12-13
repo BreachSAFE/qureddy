@@ -39,11 +39,13 @@ No value contains `"; "` or `"="`, so this split never loses data.
 
 ## 2. Fields
 
-The pairs are emitted in this order. `observation`, `evidence_type`, `confidence`, and
-`source` are always present; the rest appear when the underlying evidence carries them.
+The pairs are emitted in this order. `evidence_id`, `observation`, `evidence_type`,
+`confidence`, and `source` are always present; the rest appear when the underlying evidence
+carries them.
 
 | Key | Always | Meaning |
 |---|---|---|
+| `evidence_id` | yes | Stable QuReddy evidence ID. Finding annotations list these IDs so a consumer can resolve a finding to its occurrence records. |
 | `observation` | yes | Observation type: `negotiated`, `offered`, `observed`, `not_offered`, `not_testable`. |
 | `evidence_type` | yes | Source signal, e.g. `tls.negotiation`, `tls.legacy.cipher`, `ssh.kex`. |
 | `confidence` | yes | Evidence confidence: `high`, `medium`, `low` (#326). |
@@ -51,6 +53,7 @@ The pairs are emitted in this order. `observation`, `evidence_type`, `confidence
 | `cipher_suite` | when co-observed | The negotiated TLS cipher suite, when it is not itself the occurrence subject (#326). |
 | `role` | when probed | Probe role, e.g. `hybrid_readiness`, `classical_control`. |
 | `expected` | when probed | Group the probe forced, e.g. `X25519MLKEM768`. |
+| `runtime` | when recorded | Probe runtime identity, e.g. `openssl/3.5.8` or `openssl-legacy/1.0.2u`. |
 | `return_code` | when probed | Probe process exit code. |
 | `command_sha256` | when probed | SHA-256 over the probe command. Attributed by executable basename, so it stays byte-stable across hosts and in `--deterministic` (#207). |
 | `duration_ms` | non-deterministic only | Probe wall-clock time. Omitted under `--deterministic` (#162). |

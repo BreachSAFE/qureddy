@@ -217,8 +217,13 @@ bom-ref: crypto/protocol/<protocol>-<lowercase-version>
 cryptoProperties.assetType: protocol
 ```
 
-TLS protocol components may include observed cipher suites and references to
-their observed algorithms. SSH produces a protocol component for SSH 2.0 and
+TLS protocol components include the registered cipher-suite records, whose
+`algorithms` references point to separately emitted key-exchange,
+authentication, bulk-cipher, and digest assets. A packed suite is not emitted
+as a symmetric algorithm component. Unknown suites remain opaque and are
+retained as observed assets. Completed negative legacy checks are instead
+carried on the endpoint as `qureddy:protocol.not_offered`; they never become
+`provides` edges. SSH produces a protocol component for SSH 2.0 and
 separate algorithm assets for each offered compression name-list entry; `none`
 is classified as no compression, while an unrecognized name remains unknown.
 IKE
@@ -312,19 +317,22 @@ Each finding is a top-level CycloneDX `annotation`:
 | `subjects` | `bom-ref` of the crypto asset the finding concerns |
 | `annotator` | the QuReddy tool component (`tool/qureddy`) |
 | `timestamp` | the real scan completion time (`completed_at`); pinned to `1970-01-01T00:00:00+00:00` under `--deterministic` |
-| `text` | the finding title, description, type, confidence, failure category when present, and standards citations |
+| `text` | the finding ID/hash, rule, title, description, readiness, severity, runtime, evidence IDs, confidence, failure category when present, and standards citations |
 
-Annotation `bom-ref` values are unique, and every `subjects` entry resolves to a
+Annotation `bom-ref` values use the stable finding hash, and every `subjects` entry resolves to a
 component in the document. Both are enforced by the semantic checks
 ([validation contract](#14-validation-contract)).
 
-### Verdict as component properties
+### Finding-scoped verdict properties
 
-Each finding's machine verdict rides on its subject component as `qureddy:readiness`,
-`qureddy:severity`, and `qureddy:rule_id` `properties`, so a consumer reads the
-verdict as queryable fields rather than parsing the annotation prose. The subject also carries
-`qureddy:finding_type` and `qureddy:finding_confidence`; `qureddy:finding_failure_category` is
-present only when the finding's cited evidence explicitly carries a failure category.
+Each finding's machine verdict rides on its subject component as properties scoped by the stable
+finding hash, for example `qureddy:finding.<hash>.readiness`,
+`qureddy:finding.<hash>.severity`, `qureddy:finding.<hash>.rule_id`,
+`qureddy:finding.<hash>.runtime`, and one `qureddy:finding.<hash>.evidence_id` per cited
+evidence record. This prevents incompatible assessments from being merged onto a deduplicated
+algorithm asset (#1243) while keeping runtime and evidence traceability queryable (#1164).
+Intrinsic asset properties emitted by the algorithm adapter remain separate from finding
+assessments.
 
 ### Run-level provenance
 
@@ -383,7 +391,7 @@ The three verdict properties on subject components
 (`qureddy:readiness`, `qureddy:severity`, `qureddy:rule_id`) and the
 `qureddy:observation` property on asset components are documented in
 [cryptographic assets](#6-cryptographic-assets) and
-[verdict as component properties](#verdict-as-component-properties).
+[finding-scoped verdict properties](#finding-scoped-verdict-properties).
 
 Releases through 0.2.22 instead carried findings and evidence as flat
 `qureddy:finding.NN.*` / `qureddy:evidence.NN.*` `metadata.properties`; a consumer

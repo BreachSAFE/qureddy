@@ -182,6 +182,7 @@ class CertificateInfo
 class CertificateObservation
 class CertificateParseError
 class ChainFacts
+class CipherSuiteParts
 class Classification
 class CollectionFailure
 class CollectionFailureKind { <<enum>> }

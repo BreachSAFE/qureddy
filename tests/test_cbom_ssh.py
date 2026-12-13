@@ -26,8 +26,8 @@ def test_840_ssh_weak_cipher_matches_legacy_tls_verdict() -> None:
 
 
 def test_840_ssh_classical_transport_is_quantum_vulnerable() -> None:
-    assert _values(_ssh_cipher_verdict("aes256-ctr"))["qureddy:readiness"] == ("quantum_vulnerable")
-    assert _values(_ssh_mac_verdict("hmac-sha2-256"))["qureddy:readiness"] == ("quantum_vulnerable")
+    assert _ssh_cipher_verdict("aes256-ctr") == []
+    assert _ssh_mac_verdict("hmac-sha2-256") == []
 
 
 def test_840_ssh_unknown_cipher_has_no_fabricated_verdict() -> None:
