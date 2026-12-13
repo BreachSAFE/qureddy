@@ -62,23 +62,48 @@ def patch_ike_transform_types(payload: dict[str, Any], result: ScanResult) -> No
         "ike.dh_group": "ke",
     }
     for component in payload.get("components", []):
-        protocol = component.get("cryptoProperties", {}).get("protocolProperties", {})
-        if protocol.get("type") != "ike" or protocol.get("version") != "2.0":
+        protocol = _ike_v2_protocol_properties(component)
+        if protocol is None:
             continue
-        transforms: dict[str, list[dict[str, Any]]] = {field: [] for field in fields.values()}
-        for evidence in result.evidence:
-            item = _ike_transform_entry(evidence, fields, declared)
-            if item is not None:
-                field, entry = item
-                if entry not in transforms[field]:
-                    transforms[field].append(entry)
-        native = {
-            field: sorted(entries, key=_ike_transform_sort_key)
-            for field, entries in transforms.items()
-            if entries
-        }
+        native = _native_ike_transform_types(result, fields, declared)
         if native:
             protocol["ikev2TransformTypes"] = native
+
+
+def _ike_v2_protocol_properties(component: Any) -> dict[str, Any] | None:
+    if not isinstance(component, dict):
+        return None
+    crypto = component.get("cryptoProperties")
+    if not isinstance(crypto, dict):
+        return None
+    protocol = crypto.get("protocolProperties")
+    if not isinstance(protocol, dict):
+        return None
+    if protocol.get("type") != "ike" or protocol.get("version") != "2.0":
+        return None
+    return protocol
+
+
+def _native_ike_transform_types(
+    result: ScanResult, fields: dict[str, str], declared: set[Any]
+) -> dict[str, list[dict[str, Any]]]:
+    transforms: dict[str, list[dict[str, Any]]] = {field: [] for field in fields.values()}
+    for evidence in result.evidence:
+        item = _ike_transform_entry(evidence, fields, declared)
+        if item is not None:
+            _append_unique_transform(transforms, *item)
+    return {
+        field: sorted(entries, key=_ike_transform_sort_key)
+        for field, entries in transforms.items()
+        if entries
+    }
+
+
+def _append_unique_transform(
+    transforms: dict[str, list[dict[str, Any]]], field: str, entry: dict[str, Any]
+) -> None:
+    if entry not in transforms[field]:
+        transforms[field].append(entry)
 
 
 def _ike_transform_entry(

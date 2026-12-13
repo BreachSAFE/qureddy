@@ -221,22 +221,9 @@ def _build_endpoint_component(result: ScanResult) -> Component:
     add_ssh_server_identity_properties(endpoint, result)
     for property_ in wallet_identity_properties(result):
         endpoint.properties.add(property_)
-    offered = {
-        evidence.protocol_version
-        for evidence in result.evidence
-        if evidence.evidence_type == "tls.legacy.protocol"
-        and evidence.observation_type is ObservationType.OFFERED
-        and evidence.protocol_version is not None
-    }
+    offered = _legacy_protocol_versions(result, ObservationType.OFFERED)
     not_offered = sorted(
-        {
-            evidence.protocol_version
-            for evidence in result.evidence
-            if evidence.evidence_type == "tls.legacy.protocol"
-            and evidence.observation_type is ObservationType.NOT_OFFERED
-            and evidence.protocol_version is not None
-            and evidence.protocol_version not in offered
-        }
+        _legacy_protocol_versions(result, ObservationType.NOT_OFFERED) - offered
     )
     if not_offered:
         # A CBOM inventories what the endpoint provides.  Keep completed
@@ -246,6 +233,18 @@ def _build_endpoint_component(result: ScanResult) -> Component:
             Property(name="qureddy:protocol.not_offered", value=",".join(not_offered))
         )
     return endpoint
+
+
+def _legacy_protocol_versions(
+    result: ScanResult, observation_type: ObservationType
+) -> set[str]:
+    return {
+        evidence.protocol_version
+        for evidence in result.evidence
+        if evidence.evidence_type == "tls.legacy.protocol"
+        and evidence.observation_type is observation_type
+        and evidence.protocol_version is not None
+    }
 
 
 def _add_tool_provenance(bom: Bom, result: ScanResult, *, reproducible: bool = False) -> None:
