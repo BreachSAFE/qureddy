@@ -362,7 +362,7 @@
             },
             {
               "name": "qureddy:openssl.path",
-              "value": "/opt/homebrew/opt/openssl@3.5/bin/openssl"
+              "value": "openssl"
             },
             {
               "name": "qureddy:openssl.supports_tls13_groups",

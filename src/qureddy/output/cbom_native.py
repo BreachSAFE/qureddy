@@ -110,16 +110,6 @@ def patch_provides_edges(payload: dict[str, Any], provides_edges: dict[str, list
             dependency["provides"] = sorted(set(provides_edges[ref]))
 
 
-def patch_certificate_serial(payload: dict[str, Any], certificate_serial: str) -> None:
-    """Patch the certificate serial field absent from the pinned model."""
-    certificate = next(
-        component
-        for component in payload["components"]
-        if component.get("bom-ref") == CERTIFICATE_REF
-    )
-    certificate["cryptoProperties"]["certificateProperties"]["serialNumber"] = certificate_serial
-
-
 _NATIVE_CURVE_IDS = {
     "curve25519": "other/Curve25519",
     "curve448": "other/Curve448",
@@ -200,7 +190,11 @@ def _key_agree_family(name: str) -> str | None:
 
 
 def _pke_family(name: str) -> str | None:
-    return "RSAES-PKCS1" if name in {"RSA", "RSA-PKE", "RSAENCRYPTION"} else None
+    return (
+        "RSAES-PKCS1"
+        if name in {"RSA", "RSA-PKE", "RSAENCRYPTION"} or name.startswith("RSA-")
+        else None
+    )
 
 
 def _signature_family(name: str) -> str | None:

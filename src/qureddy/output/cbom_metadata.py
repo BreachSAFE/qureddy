@@ -50,8 +50,8 @@ def openssl_tool_properties(
     The CBOM kept only openssl's version, dropping the flags JSON's dependencies[]
     carries. Those flags decide whether a "no hybrid found" result is a real negative
     or a prober blind-spot: a consumer can't trust the inventory without them (#151).
-    The absolute local path is host-specific, so it is omitted in reproducible mode so
-    two hosts observing identical crypto produce the same digest (#162/#147 audit).
+    Only the executable basename is emitted. Absolute local paths are host-specific
+    and disclose filesystem layout (#1230); reproducible mode omits it entirely.
     """
     properties = [
         Property(name="qureddy:collector.role", value="local-probe-runtime"),
@@ -65,7 +65,9 @@ def openssl_tool_properties(
         ),
     ]
     if dependency.path is not None and not reproducible:
-        properties.append(Property(name="qureddy:openssl.path", value=dependency.path))
+        properties.append(
+            Property(name="qureddy:openssl.path", value=_local_executable_name(dependency.path))
+        )
     return properties
 
 
@@ -75,8 +77,15 @@ def tool_dependency_properties(
     """Carry generic external-tool provenance without host paths in deterministic mode."""
     properties = [Property(name="qureddy:collector.role", value="external-tool-adapter")]
     if dependency.path is not None and not reproducible:
-        properties.append(Property(name="qureddy:collector.path", value=dependency.path))
+        properties.append(
+            Property(name="qureddy:collector.path", value=_local_executable_name(dependency.path))
+        )
     return properties
+
+
+def _local_executable_name(path: str) -> str:
+    """Return a path-free executable label for published CBOM provenance."""
+    return path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1] or "unknown"
 
 
 def add_scan_status_properties(bom: Bom, result: ScanResult) -> None:

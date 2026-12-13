@@ -376,6 +376,10 @@ per-run are omitted under `--deterministic` so the document is content-addressab
 | `qureddy:target.locator` | always | normalized `host:port` locator |
 | `qureddy:target.sni` | when SNI is set | Server Name Indication used for the TLS probe |
 
+Wallet scans also preserve the canonical account facts on the endpoint component:
+`qureddy:wallet.scheme`, `qureddy:wallet.chain`, `qureddy:wallet.network`,
+`qureddy:wallet.address_type`, and `qureddy:wallet.address_encoding` when observed (#1007).
+
 Local OpenSSL collector provenance rides on the `tool/openssl` tool component (see
 [tool provenance](#5-tool-provenance)), not on `metadata.properties`, and is
 absent from SSH CBOMs and from any scan where the OpenSSL capability check failed:
@@ -385,7 +389,7 @@ absent from SSH CBOMs and from any scan where the OpenSSL capability check faile
 | `qureddy:collector.role` | when the OpenSSL collector is present | always `local-probe-runtime` |
 | `qureddy:openssl.supports_tls13_groups` | when the OpenSSL collector is present | `true` or `false` |
 | `qureddy:openssl.supports_x25519mlkem768` | when the OpenSSL collector is present | `true` or `false` |
-| `qureddy:openssl.path` | when the collector is present, per-run | absolute path to the local OpenSSL binary |
+| `qureddy:openssl.path` | when the collector is present, per-run | executable basename only; absolute local paths are never emitted (#1230) |
 
 The three verdict properties on subject components
 (`qureddy:readiness`, `qureddy:severity`, `qureddy:rule_id`) and the
