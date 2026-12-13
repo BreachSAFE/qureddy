@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 import pytest
 
 from qureddy._branding import HEADER
+from qureddy.core.certificate import CertificateObservation
 from qureddy.core.models import (
     Asset,
     Confidence,
@@ -30,6 +31,7 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.output.console import render_rich
+from qureddy.output.console._inventory import _facts_for_evidence
 from qureddy.output.console._tables import _finding_crypto_detail, _style_ssh_kex
 from qureddy.output.console._verdict import (
     _classically_weak_with_pqc_recommendation,
@@ -214,6 +216,85 @@ def test_offered_evidence_without_probe_result_does_not_crash_renderer() -> None
     out = _render_to_string(result)
 
     assert "QuReddy" in out
+
+
+def test_cryptographic_inventory_projects_exact_evidence_and_runtime() -> None:
+    result = _build_result()
+    evidence = tuple(
+        record.model_copy(
+            update={
+                "runtime": runtime,
+            }
+        )
+        for record, runtime in zip(
+            result.evidence,
+            ("openssl/3.5.7", "openssl-legacy/1.0.2u"),
+            strict=True,
+        )
+    )
+    out = _render_to_string(result.model_copy(update={"evidence": evidence}))
+
+    assert "Cryptographic inventory" in out
+    assert "X25519MLKEM768" in out
+    assert "X25519" in out
+    assert "TLS_AES_256_GCM_SHA384" in out
+    assert "openssl/3.5.7" in out
+    assert "openssl-legacy/1.0.2u" in out
+    assert out.index("Cryptographic inventory") < out.index("Findings")
+
+
+def test_cryptographic_inventory_includes_certificate_key_and_signature() -> None:
+    result = _build_result()
+    certificate = CertificateObservation(
+        subject="CN=example.com",
+        issuer="CN=Example CA",
+        not_before="Jan  1 00:00:00 2026 GMT",
+        not_after="Jan  1 00:00:00 2027 GMT",
+        serial="01",
+        signature_algorithm="ecdsa-with-SHA256",
+        public_key_summary="id-ecPublicKey (256 bit)",
+        is_self_signed=False,
+        is_post_quantum_signature=False,
+        public_key_algorithm="id-ecPublicKey",
+        public_key_bits=256,
+    )
+    cert_evidence = Evidence(
+        id="ev-certificate",
+        asset_id="asset-1",
+        evidence_type="tls.cert.signature",
+        observation_type=ObservationType.OBSERVED,
+        source="qureddy.scanners.tls.certificate",
+        algorithm="ecdsa-with-SHA256",
+        certificate_record=certificate,
+    )
+
+    out = _render_to_string(
+        result.model_copy(update={"evidence": (*result.evidence, cert_evidence)})
+    )
+
+    assert "certificate signature" in out
+    assert "ecdsa-with-SHA256" in out
+    assert "certificate key" in out
+    assert "id-ecPublicKey (256 bits)" in out
+
+
+def test_legacy_cipher_compatibility_group_is_not_key_exchange() -> None:
+    evidence = Evidence(
+        id="ev-legacy-cipher",
+        asset_id="asset-1",
+        evidence_type="tls.legacy.cipher",
+        observation_type=ObservationType.OFFERED,
+        source="qureddy.scanners.tls.legacy",
+        protocol_version="TLSv1",
+        cipher_suite="DES-CBC3-SHA",
+        algorithm="DES-CBC3-SHA",
+        negotiated_group="DES-CBC3-SHA",
+    )
+
+    assert _facts_for_evidence(evidence) == (
+        ("protocol", "TLSv1"),
+        ("cipher suite", "DES-CBC3-SHA"),
+    )
 
 
 def test_rich_title_preserves_bracketed_ipv6_target() -> None:

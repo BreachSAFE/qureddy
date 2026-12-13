@@ -8,6 +8,7 @@ Split from a single console.py into a purpose-organized package per ADR
 - `render`   — top-level orchestration + header
 - `_verdict` — the verdict panel (headline + recommendation)
 - `_tables`  — scan-details / findings / run-details tables
+- `_inventory` — evidence-backed cryptographic inventory
 - `_errors`  — the Errors section
 - `_commands`— the `-vvv` Commands panel
 - `_evidence`— shared evidence selectors + cell styling

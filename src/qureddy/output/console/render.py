@@ -16,6 +16,7 @@ from qureddy.output._styles import BRAND_CYAN
 from qureddy.output.console._commands import _commands_panel
 from qureddy.output.console._errors import _errors_table
 from qureddy.output.console._evidence import _SEVERITY_ORDER
+from qureddy.output.console._inventory import cryptographic_inventory_table
 from qureddy.output.console._nist import nist_categories_table
 from qureddy.output.console._tables import (
     _certificate_table,
@@ -86,6 +87,10 @@ def render_rich(
     if nist_categories is not None:
         console.print()
         console.print(nist_categories)
+    inventory = cryptographic_inventory_table(result)
+    if inventory is not None:
+        console.print()
+        console.print(inventory)
     shown_findings = _filter_by_min_severity(result.findings, min_severity)
     console.print()
     console.print(_findings_table(result, findings=shown_findings))
