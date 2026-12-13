@@ -221,11 +221,7 @@ def evidence_occurrences(
     for evidence in result.evidence:
         name = evidence.negotiated_group or evidence.cipher_suite
         if name:
-            ref = (
-                ssh_compression_ref(name)
-                if evidence.evidence_type == "ssh.compression"
-                else algorithm_ref(name)
-            )
+            ref = _occurrence_subject_ref(evidence, name)
         elif evidence.protocol_version:
             ref = protocol_ref(evidence.protocol, evidence.protocol_version)
         else:
@@ -239,6 +235,13 @@ def evidence_occurrences(
             if occurrence not in entries:
                 entries.append(occurrence)
     return occurrences
+
+
+def _occurrence_subject_ref(evidence: Evidence, name: str) -> str:
+    """Return the emitted component ref for an evidence subject."""
+    if evidence.evidence_type == "ssh.compression":
+        return ssh_compression_ref(name)
+    return algorithm_ref(name)
 
 
 def _occurrence_refs(evidence: Evidence, default_ref: str) -> tuple[str, ...]:
