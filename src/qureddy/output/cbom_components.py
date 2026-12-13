@@ -55,6 +55,8 @@ from qureddy.output.cbom_assets import (
     add_algorithm_component,
     add_provides_edge,
     algorithm_ref,
+    project_kex_algorithm_properties,
+    protocol_ref,
 )
 from qureddy.output.cbom_cipher import (
     cipher_algorithm_properties,
@@ -196,16 +198,6 @@ def _suite_key_exchange_properties(name: str) -> AlgorithmProperties:
     )
 
 
-_KEM_FUNCTIONS = (CryptoFunction.KEYGEN, CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE)
-_KEY_EXCHANGE_FUNCTIONS = MappingProxyType(
-    {
-        "kem": _KEM_FUNCTIONS,
-        "key-agree": (CryptoFunction.KEYGEN,),
-        "pke": (CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE),
-    }
-)
-
-
 def key_exchange_algorithm_properties(group: str) -> AlgorithmProperties | None:
     """Return a fresh AlgorithmProperties for a known group, else None (#146).
 
@@ -214,14 +206,7 @@ def key_exchange_algorithm_properties(group: str) -> AlgorithmProperties | None:
     spec = classify_key_exchange(group)
     if spec is None:
         return None
-    return AlgorithmProperties(
-        primitive=CryptoPrimitive(spec.primitive),
-        parameter_set_identifier=spec.parameter_set_identifier,
-        curve=spec.curve,
-        classical_security_level=spec.classical_security_level,
-        crypto_functions=list(_KEY_EXCHANGE_FUNCTIONS[spec.primitive]),
-        nist_quantum_security_level=spec.nist_quantum_security_level,
-    )
+    return project_kex_algorithm_properties(spec)
 
 
 _SIGNATURE_FUNCTIONS = (CryptoFunction.SIGN, CryptoFunction.VERIFY)
