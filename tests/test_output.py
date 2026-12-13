@@ -23,7 +23,6 @@ from qureddy.core.models import (
     OpenSSLDependency,
     ProbeCommand,
     ProbeResult,
-    ProbeRole,
     Readiness,
     ScanMetadata,
     ScanResult,
@@ -258,8 +257,10 @@ def test_cryptographic_inventory_projects_exact_evidence_and_runtime() -> None:
     assert out.index("QuReddy scan: tls://example.com:443") < out.index("Scan ID: scan-1")
     assert out.index("Scan ID: scan-1") < out.index("Cryptographic inventory")
     assert out.index("Cryptographic inventory") < out.index("Findings")
-    assert out.index("Findings") < out.index("Scan details")
-    assert out.index("Scan details") < out.index("Run details")
+    assert out.index("Findings") < out.index("READY")
+    assert "Scan details" not in out
+    assert "Run details" not in out
+    assert "Execution" in out
 
 
 def test_cryptographic_inventory_skips_unsupported_scanners() -> None:
@@ -539,50 +540,6 @@ class TestFindingCryptoDetail:
         assert "cipher_suite" in out
         assert "TLS_AES_256_GCM_SHA384" in out
 
-    def test_hybrid_probe_row_shows_negotiated(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        monkeypatch.setenv("NO_COLOR", "1")
-        result = _build_result()
-        interpretation = build_interpretation(result.findings, result.evidence, None)
-        result = result.model_copy(
-            update={"summary": result.summary.model_copy(update={"interpretation": interpretation})}
-        )
-        out = _render_to_string(result)
-        assert "hybrid_probe" in out
-        assert "negotiated" in out
-        assert "X25519MLKEM768" in out
-
-    def test_classical_probe_row_shows_negotiated_x25519(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        monkeypatch.setenv("NO_COLOR", "1")
-        out = _render_to_string(_build_result())
-        assert "classical_probe" in out
-        assert "X25519" in out
-
-    def test_declined_probe_row_shows_not_offered(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        monkeypatch.setenv("NO_COLOR", "1")
-        result = _build_result()
-        declined = result.evidence[1].model_copy(
-            update={
-                "observation_type": ObservationType.NOT_OFFERED,
-                "negotiated_group": None,
-                "failure_category": None,
-                "probe_role": ProbeRole.CLASSICAL_CONTROL,
-            }
-        )
-        out = _render_to_string(
-            result.model_copy(update={"evidence": (result.evidence[0], declined)})
-        )
-        assert "classical_probe" in out
-        assert "not offered" in out
-
 
 class TestNoColorEnvVar:
     """NO_COLOR=any-value disables ANSI escapes."""
@@ -675,7 +632,7 @@ class TestFindingsTableProtocolColumn:
         )
 
         out = _render_to_string(result.model_copy(update={"findings": findings}))
-        findings_text = out.split("Findings", 1)[1].split("Scan details", 1)[0]
+        findings_text = out.split("Findings", 1)[1].split("Future Harvest", 1)[0]
 
         assert findings_text.count("TLSv1") == 2
         assert "RC4-SHA" in findings_text
@@ -778,14 +735,13 @@ class TestExistingContractStillHolds:
             update={"summary": result.summary.model_copy(update={"interpretation": interpretation})}
         )
         out = _render_to_string(result)
-        assert "posture" in out
-        assert "PROTECTED" in out
+        assert "Future Harvest-Now, Decrypt-Later Risk (HNDL):" in out
         assert "evidence" not in out
         assert "action" not in out
         assert "overall_status" not in out
-        assert "readiness" in out
-        assert "hndl_exposure" in out
-        assert "downgrade_resistance" in out
+        assert "readiness" not in out
+        assert "hndl_exposure" not in out
+        assert "downgrade_resistance" not in out
 
     def test_rich_summary_omits_interpretation_axes_when_unavailable(
         self,
@@ -825,12 +781,11 @@ class TestExistingContractStillHolds:
             "readiness",
             "hndl_exposure",
             "pqc_support",
-            "key_exchange",
             "downgrade_resistance",
             "authentication",
             "protocol_hygiene",
         ):
-            assert field in out
+            assert field not in out
 
     def test_ssh_offer_only_does_not_claim_active_pq_protection(
         self,
@@ -981,7 +936,7 @@ class TestExistingContractStillHolds:
     ) -> None:
         monkeypatch.setenv("NO_COLOR", "1")
         out = _render_to_string(_build_result())
-        assert "qureddy.scan.v1" in out
+        assert "qureddy.scan.v1" not in out
 
     def test_header_in_output(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """The canonical HEADER constant appears in output.
@@ -995,17 +950,16 @@ class TestExistingContractStillHolds:
         out = _render_to_string(_build_result())
         assert HEADER in out
 
-    def test_footer_contains_identity_and_run_provenance(
+    def test_footer_contains_execution_duration(
         self,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         monkeypatch.setenv("NO_COLOR", "1")
         out = _render_to_string(_build_result())
-        assert "Run details" in out
-        assert "scan_id" in out
-        assert "scanner" in out
-        assert "tls" in out
+        assert "Execution" in out
+        assert "duration" in out
         assert "0.0s" in out
+        assert "scan_id" not in out
 
 
 class TestFailureCategoryRow:
@@ -1031,9 +985,7 @@ class TestDependenciesTable:
     ) -> None:
         monkeypatch.setenv("NO_COLOR", "1")
         out = _render_to_string(_build_result())
-        # The capability column header is X25519MLKEM768; the cell value is yes.
-        # Verify the cell rendered as "yes" (color stripped under NO_COLOR).
-        assert " yes " in out or out.endswith("yes\n") or "│ yes " in out
+        assert "openssl_hybrid_support" not in out
 
     def test_missing_legacy_runtime_renders_incomplete_coverage(
         self, monkeypatch: pytest.MonkeyPatch
@@ -1060,4 +1012,4 @@ class TestDependenciesTable:
     ) -> None:
         monkeypatch.setenv("NO_COLOR", "1")
         out = _render_to_string(_build_result())
-        assert "openssl_hybrid_support" in out
+        assert "openssl_hybrid_support" not in out

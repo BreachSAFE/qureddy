@@ -303,21 +303,16 @@ def _validate_jsonl_parity(
 
 
 def _validate_rich(run_dir: Path, scanner: str, findings: list[Any]) -> None:
-    """Validate required Rich sections and visible finding identity fields."""
+    """Validate the compact Rich sections and visible finding identity fields."""
     rich = (run_dir / "scan.rich.txt").read_text(encoding="utf-8")
     if not rich.startswith("QuReddy"):
         raise ValueError("Rich output does not carry the QuReddy header")
     if scanner.upper() not in rich.upper():
         raise ValueError("Rich output does not identify the scanner")
-    missing_labels = [
-        label for label in ("Scan details", "Findings", "Run details") if label not in rich
-    ]
+    missing_labels = [label for label in ("Findings", "Execution") if label not in rich]
     if missing_labels:
         raise ValueError(f"Rich output missing sections: {', '.join(missing_labels)}")
     compact_rich = re.sub(r"\s+", "", rich)
-    for field in ("status", "findings", "attempts"):
-        if field not in rich:
-            raise ValueError(f"Rich output missing field label: {field}")
     for finding in findings:
         if not isinstance(finding, dict):
             continue
