@@ -40,6 +40,10 @@
         "algorithmProperties": {
           "algorithmFamily": "AES",
           "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
           "nistQuantumSecurityLevel": 0,
           "primitive": "ae"
         },

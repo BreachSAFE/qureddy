@@ -26,13 +26,11 @@ _PRIMITIVE_FUNCTIONS = {
     CryptoPrimitive.STREAM_CIPHER: (CryptoFunction.ENCRYPT, CryptoFunction.DECRYPT),
     CryptoPrimitive.HASH: (CryptoFunction.DIGEST,),
     CryptoPrimitive.MAC: (CryptoFunction.TAG,),
-    CryptoPrimitive.OTHER: (CryptoFunction.UNKNOWN,),
-    CryptoPrimitive.UNKNOWN: (CryptoFunction.UNKNOWN,),
 }
 
 
 def _crypto_functions(primitive: CryptoPrimitive) -> list[CryptoFunction]:
-    return list(_PRIMITIVE_FUNCTIONS.get(primitive, (CryptoFunction.UNKNOWN,)))
+    return list(_PRIMITIVE_FUNCTIONS.get(primitive, ()))
 
 
 def cipher_primitive(name: str) -> CryptoPrimitive:
@@ -51,10 +49,11 @@ def cipher_algorithm_properties(name: str) -> AlgorithmProperties:
     )
 
 
-def mac_algorithm_properties(_name: str) -> AlgorithmProperties:
+def mac_algorithm_properties(name: str) -> AlgorithmProperties:
     """Build the shared CycloneDX projection for a keyed hash."""
+    functions = () if name.casefold() in {"none", "hmac-none"} else (CryptoFunction.TAG,)
     return AlgorithmProperties(
         primitive=CryptoPrimitive.MAC,
-        crypto_functions=_crypto_functions(CryptoPrimitive.MAC),
+        crypto_functions=list(functions),
         nist_quantum_security_level=0,
     )
