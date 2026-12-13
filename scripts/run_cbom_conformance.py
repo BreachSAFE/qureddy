@@ -78,6 +78,7 @@ def _capture_final_bytes(
     openssl: Path,
     target: str,
     expected_exit: int,
+    skip_legacy_openssl: bool = False,
     env: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     command = [
@@ -92,6 +93,8 @@ def _capture_final_bytes(
         "--openssl",
         str(openssl),
     ]
+    if skip_legacy_openssl:
+        command.append("--skip-legacy-openssl")
     completed = subprocess.run(  # noqa: S603 - CI supplies the installed console path.
         command,
         check=False,
@@ -137,6 +140,7 @@ def _validate_hash_seed_determinism(binary: Path, console: Path) -> None:
                 openssl=classical_replay,
                 target="192.0.2.10",
                 expected_exit=0,
+                skip_legacy_openssl=True,
                 env=environment,
             )
             if errors := official_errors(payload):
@@ -169,6 +173,7 @@ def _validate_installed_console(binary: Path, console: Path) -> None:
             openssl=classical_replay,
             target="192.0.2.10",
             expected_exit=0,
+            skip_legacy_openssl=True,
         )
         second = _capture_final_bytes(
             console,
@@ -176,6 +181,7 @@ def _validate_installed_console(binary: Path, console: Path) -> None:
             openssl=classical_replay,
             target="192.0.2.10",
             expected_exit=0,
+            skip_legacy_openssl=True,
         )
         failure = _capture_final_bytes(
             console,
@@ -183,6 +189,7 @@ def _validate_installed_console(binary: Path, console: Path) -> None:
             openssl=ROOT / f"tests/fixtures/openssl/fake/openssl_connect_refused{suffix}",
             target="192.0.2.1",
             expected_exit=_TARGET_FAILURE_EXIT,
+            skip_legacy_openssl=True,
         )
         if normalized_volatile_fields(first) != normalized_volatile_fields(second):
             msg = "installed console output is nondeterministic in deterministic mode"
