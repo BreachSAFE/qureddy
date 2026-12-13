@@ -14,15 +14,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
-from cyclonedx.model.crypto import (
-    AlgorithmProperties,
-    CryptoFunction,
-    CryptoPrimitive,
-)
+from cyclonedx.model.crypto import AlgorithmProperties, CryptoPrimitive
 
 from qureddy.core import ssh_algorithms
 from qureddy.output.cbom_assets import (
     add_algorithm_assets,
+    project_kex_algorithm_properties,
     select_by_evidence_type,
     ssh_compression_ref,
     verdict_pairs,
@@ -56,16 +53,6 @@ def add_ssh_server_identity_properties(endpoint: Component, result: ScanResult) 
         )
 
 
-# CycloneDX cryptoFunctions per KEX primitive: a KEM does keygen/encapsulate/
-# decapsulate; a Diffie-Hellman/ECDH key-agreement does keygen; RSA key transport
-# (PKE) encapsulates/decapsulates a transported key.
-_CRYPTO_FUNCTIONS: dict[str, list[CryptoFunction]] = {
-    "kem": [CryptoFunction.KEYGEN, CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE],
-    "key-agree": [CryptoFunction.KEYGEN],
-    "pke": [CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE],
-}
-
-
 def ssh_kex_algorithm_properties(name: str) -> AlgorithmProperties | None:
     """Structured algorithmProperties for one SSH KEX group (#241).
 
@@ -81,14 +68,7 @@ def ssh_kex_algorithm_properties(name: str) -> AlgorithmProperties | None:
     spec = ssh_algorithms.classify_kex(name)
     if spec is None:
         return None
-    return AlgorithmProperties(
-        primitive=CryptoPrimitive(spec.primitive),
-        parameter_set_identifier=spec.parameter_set_identifier,
-        curve=spec.curve,
-        classical_security_level=spec.classical_security_level,
-        crypto_functions=_CRYPTO_FUNCTIONS[spec.primitive],
-        nist_quantum_security_level=spec.nist_quantum_security_level,
-    )
+    return project_kex_algorithm_properties(spec)
 
 
 def _verdict_properties(readiness: str, severity: str) -> list[Property]:
