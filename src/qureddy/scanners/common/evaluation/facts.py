@@ -295,10 +295,9 @@ def _negotiated_algorithm(findings: list[Finding], evidence: list[Evidence]) -> 
         (
             *(ev.negotiated_group for ev in evidence if ev.id in conclusive_ids),
             *(
-                value
+                finding.negotiated_group
                 for finding in findings
                 if conclusive_ids.intersection(finding.evidence_ids)
-                for value in (finding.negotiated_group, finding.algorithm)
             ),
         )
     )

@@ -138,6 +138,7 @@ def finding_from_certificate(
         severity=Severity.INFO,
         readiness=Readiness.NOT_APPLICABLE,
         confidence=Confidence.HIGH,
+        runtime=evidence.runtime,
         algorithm=evidence.algorithm,
         primitive=evidence.primitive,
         parameter_set_identifier=evidence.parameter_set_identifier,

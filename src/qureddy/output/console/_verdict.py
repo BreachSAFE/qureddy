@@ -10,7 +10,8 @@ from rich import box
 from rich.panel import Panel
 from rich.text import Text
 
-from qureddy.core.models import FailureCategory, ProbeRole, Readiness
+from qureddy.core.models import FailureCategory, ObservationType, ProbeRole, Readiness
+from qureddy.core.pqc import is_hybrid_pq
 from qureddy.core.signatures import pqc_signature_standard
 from qureddy.output._styles import (
     CLASSICALLY_WEAK_WITH_PQC_TEMPLATE,
@@ -28,7 +29,7 @@ from qureddy.scanners.common.finding_types import (
 )
 
 if TYPE_CHECKING:
-    from qureddy.core.models import ScanInterpretation, ScanResult
+    from qureddy.core.models import Evidence, ScanInterpretation, ScanResult
 
 _CERT_FINDING_TYPES = frozenset({FINDING_TYPE_PQ_SIGNATURE, FINDING_TYPE_CLASSICAL_SIGNATURE})
 
@@ -73,6 +74,9 @@ def _summary_headline_and_recommendation(result: ScanResult) -> tuple[Text, Text
     The structured interpretation is the single source of wording for the
     first screen. The legacy path remains only for incomplete/old fixtures.
     """
+    offer_only = _ssh_offer_only_summary(result)
+    if offer_only is not None:
+        return offer_only
     interpretation = result.summary.interpretation
     if interpretation is not None:
         return _ciso_summary(interpretation)
@@ -96,6 +100,58 @@ def _ciso_summary(interpretation: ScanInterpretation) -> tuple[Text, Text]:
     if evaluation.observed_facts:
         lines.extend(("", "Observed:", *(f"  - {fact}" for fact in evaluation.observed_facts)))
     return Text("\n".join(lines)), Text(f"Action: {evaluation.recommended_action}")
+
+
+def _ssh_offer_only_summary(result: ScanResult) -> tuple[Text, Text] | None:
+    """Avoid active-protection wording when SSH only supplied KEX name-lists."""
+    kex = _ssh_offer_only_evidence(result)
+    if kex is None:
+        return None
+    hybrid_offered = any(
+        is_hybrid_pq(evidence.negotiated_group or evidence.algorithm or "") for evidence in kex
+    )
+    evaluation, protection = _ssh_offer_wording(hybrid_offered)
+    body = Text(
+        "\n".join(
+            (
+                "Future Harvest-Now, Decrypt-Later Risk (HNDL):",
+                "  Exposure could not be determined",
+                "",
+                f"Evaluation: {evaluation}",
+                f"Protection: {protection}",
+                "Hardening:  Protocol hardening is required",
+                "",
+                "Observed:",
+                "  - SSH KEX offer observed; negotiated use was not confirmed",
+            )
+        )
+    )
+    return body, Text(
+        "Action: Confirm negotiated SSH key exchange before treating the endpoint as protected."
+    )
+
+
+def _ssh_offer_only_evidence(result: ScanResult) -> tuple[Evidence, ...] | None:
+    """Return SSH KEX offers when no negotiated result is available."""
+    if result.scan.scanner_name != "ssh":
+        return None
+    kex = tuple(evidence for evidence in result.evidence if evidence.evidence_type == "ssh.kex")
+    if not kex or any(evidence.observation_type is not ObservationType.OFFERED for evidence in kex):
+        return None
+    return kex
+
+
+def _ssh_offer_wording(hybrid_offered: bool) -> tuple[str, str]:
+    """Choose capability wording without claiming a negotiated KEX."""
+    if hybrid_offered:
+        return (
+            "SSH hybrid post-quantum KEX was offered; active use was not confirmed.",
+            "Hybrid post-quantum KEX offered; active use not confirmed.",
+        )
+    return (
+        "SSH KEX algorithms were offered; active use was not confirmed.",
+        "SSH KEX capability offered; active use not confirmed.",
+    )
 
 
 def _legacy_summary_headline_and_recommendation(result: ScanResult) -> tuple[Text, Text]:

@@ -317,3 +317,14 @@ class TestCertificateSummary:
         assert "sha256WithRSAEncry" in out
         assert "ption" in out
         assert "CN=mail.example" in out
+
+    def test_nist_context_preserves_offered_state(self) -> None:
+        evidence = tuple(
+            record.model_copy(update={"observation_type": ObservationType.OFFERED})
+            for record in _nist_evidence()
+            if record.evidence_type == "tls.negotiation"
+        )
+        out = _render(_result_with_probes(evidence))
+
+        assert "Context" in out
+        assert "offered" in out
