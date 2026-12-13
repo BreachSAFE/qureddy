@@ -204,4 +204,3 @@ Prototype results (`scripts/kg_prototype.py`, PostgreSQL 16.15, synthetic CBOMs 
 | Conformance tests | 7 of 7 pass |
 
 The prototype found two rule defects, both fixed above: the Algorithm ID collided for `RSA-2048` (key) and `sha256WithRSAEncryption` (signature) until the primitive was added to the ID, and groups such as `X25519` were unreachable from algorithms until the `GROUP_ALG` edge was added. Not covered by the prototype: CycloneDX version replays, image CBOMs, `CHAINS_TO`, and the deadline-gap view.
-
