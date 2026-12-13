@@ -287,6 +287,13 @@ def _legacy_protocol_finding(
         runtime=runtime,
         protocol_version=result.protocol_version,
         algorithm=result.accepted_ciphers[0] if result.accepted_ciphers else None,
+        references=(
+            "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+            "https://www.pcisecuritystandards.org/document_library/",
+        ),
+        remediation=(
+            f"Disable {result.protocol_version}. Configure minimum protocol version to TLS 1.2 or TLS 1.3."
+        ),
     )
 
 
@@ -323,6 +330,13 @@ def _weak_cipher_findings(
             algorithm=cipher,
             runtime=runtime,
             protocol_version=result.protocol_version,
+            references=(
+                "https://sweet32.info/",
+                "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final",
+            ),
+            remediation=(
+                f"Remove weak cipher suite {cipher}. Use only AES-GCM or ChaCha20-Poly1305."
+            ),
         )
         for cipher in matched
     )

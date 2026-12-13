@@ -78,12 +78,14 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
         )
         if value is not None
     ]
+    # Issue #1024: wallet scans identify by subject (account), not indexer endpoint.
+    identity = result.target.subject or f"{result.target.host}:{result.target.port}"
     return {
         "template-id": finding.rule_id,
         "type": _nuclei_type(result.target.scheme),
-        "host": f"{result.target.host}:{result.target.port}",
-        "matched-at": f"{result.target.host}:{result.target.port}",
-        "url": result.target.locator,
+        "host": identity,
+        "matched-at": identity,
+        "url": result.target.subject or result.target.locator,
         "port": result.target.port,
         "ip": _ip_or_none(result.target.host),
         "timestamp": result.scan.completed_at.isoformat(),

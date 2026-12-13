@@ -115,6 +115,10 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
                 observation_type=ObservationType.NEGOTIATED,
             ),
         ),
+        references=(
+            "https://csrc.nist.gov/pubs/fips/203/final",
+            "https://datatracker.ietf.org/doc/draft-ietf-tls-ml-kem-key-agreement/",
+        ),
     ),
     PolicyRule(
         # #330/#521: an OpenSSL-supported pure post-quantum TLS group (KEM with no
@@ -136,6 +140,7 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
                 observation_type=ObservationType.NEGOTIATED,
             ),
         ),
+        references=("https://csrc.nist.gov/pubs/fips/203/final",),
     ),
     PolicyRule(
         id="tls.hybrid.not_testable",
@@ -228,6 +233,14 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
                 field=RuleField.OBSERVATION_TYPE,
                 observation_type=ObservationType.NEGOTIATED,
             ),
+        ),
+        references=(
+            "https://csrc.nist.gov/pubs/sp/800/131/a/r3/final",
+            "https://www.cisa.gov/quantum-readiness",
+        ),
+        remediation=(
+            "Enable post-quantum hybrid key exchange (X25519MLKEM768) alongside classical groups. "
+            "Configure server to prefer hybrid groups when client supports them."
         ),
     ),
     PolicyRule(
