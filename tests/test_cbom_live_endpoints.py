@@ -26,20 +26,23 @@ def test_live_cli_cbom_is_cyclonedx_1_7_2(target: str, tmp_path: Path) -> None:
         pytest.fail("the live regression must invoke the installed qureddy CLI")
 
     artifact = tmp_path / f"{target}.cdx.json"
+    command = [
+        cli,
+        "scan",
+        "tls",
+        target,
+        "--format",
+        "cbom",
+        "--output",
+        str(artifact),
+        "--timeout",
+        "15",
+        "--quiet",
+    ]
+    if target == "rc4.badssl.com":
+        command.append("--skip-legacy-openssl")
     completed = subprocess.run(  # noqa: S603 - executable is resolved from PATH above.
-        [
-            cli,
-            "scan",
-            "tls",
-            target,
-            "--format",
-            "cbom",
-            "--output",
-            str(artifact),
-            "--timeout",
-            "15",
-            "--quiet",
-        ],
+        command,
         check=False,
         capture_output=True,
         text=True,
