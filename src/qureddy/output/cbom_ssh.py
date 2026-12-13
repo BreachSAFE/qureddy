@@ -134,6 +134,21 @@ def _ssh_mac_verdict(name: str) -> list[Property]:
     return _verdict_properties("quantum_vulnerable", "low")
 
 
+def ssh_compression_algorithm_properties(name: str) -> AlgorithmProperties:
+    """Classify SSH compression without treating it as a cipher."""
+    primitive = CryptoPrimitive.OTHER if name in {"none", "zlib", "zlib@openssh.com"} else CryptoPrimitive.UNKNOWN
+    return AlgorithmProperties(primitive=primitive)
+
+
+def _ssh_compression_properties(name: str) -> list[Property]:
+    """Attach an explicit no-compression note or an unknown classification."""
+    if name == "none":
+        return [Property(name="qureddy:ssh.compression", value="none")]
+    if name not in {"zlib", "zlib@openssh.com"}:
+        return [Property(name="qureddy:ssh.compression", value="unknown")]
+    return []
+
+
 def add_ssh_kex_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
 ) -> None:
@@ -200,4 +215,13 @@ def add_ssh_transport_components(
         select=select_by_evidence_type("ssh.mac"),
         algorithm_properties=mac_algorithm_properties,
         extra_properties=_ssh_mac_verdict,
+    )
+    add_algorithm_assets(
+        bom,
+        result,
+        provides_edges,
+        select=select_by_evidence_type("ssh.compression"),
+        algorithm_properties=ssh_compression_algorithm_properties,
+        extra_properties=_ssh_compression_properties,
+        ref_factory=lambda name: f"crypto/algorithm/ssh-compression-{name.lower()}",
     )

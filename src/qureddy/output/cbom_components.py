@@ -83,6 +83,7 @@ _SPECIALIZED_EVIDENCE_TYPES = frozenset(
         "ssh.kex.weak",
         "ssh.cipher",
         "ssh.mac",
+        "ssh.compression",
         "tls.legacy.cipher",
         "ike.cipher",
         "ike.dh_group",

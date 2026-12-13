@@ -108,6 +108,7 @@ def add_algorithm_assets(
     select: Callable[[Evidence], str | None],
     algorithm_properties: Callable[[str], AlgorithmProperties | None],
     extra_properties: Callable[[str], list[Property]] | None = None,
+    ref_factory: Callable[[str], str] = algorithm_ref,
 ) -> dict[str, str]:
     """Emit one ALGORITHM crypto-asset per uniquely named thing ``select`` returns.
 
@@ -132,7 +133,7 @@ def add_algorithm_assets(
             strongest[name] = evidence.observation_type
     refs: dict[str, str] = {}
     for name in sorted(strongest):
-        ref = algorithm_ref(name)
+        ref = ref_factory(name)
         properties = [Property(name="qureddy:observation", value=strongest[name].value)]
         if extra_properties is not None:
             properties.extend(extra_properties(name))

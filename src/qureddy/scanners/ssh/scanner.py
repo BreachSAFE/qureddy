@@ -322,6 +322,26 @@ def _cipher_mac_observations(
     return evidence, finding
 
 
+def _compression_observations(asset: Asset, compressions: tuple[str, ...]) -> list[Evidence]:
+    """Record every SSH compression name-list entry as offered evidence."""
+    evidence: list[Evidence] = []
+    for name in compressions:
+        note = (
+            "SSH transport has no compression"
+            if name == "none"
+            else f"SSH compression algorithm offered: {name}"
+        )
+        evidence.append(
+            ssh_offered_evidence(
+                asset,
+                evidence_type="ssh.compression",
+                name=name,
+                notes=(note,),
+            )
+        )
+    return evidence
+
+
 def _build_ssh_success_result(
     target: ScanTarget,
     asset: Asset,
@@ -375,6 +395,7 @@ def _scan_ssh(target: ScanTarget, *, timeout_seconds: int = 8) -> ScanResult:
     evidence.extend(cipher_mac_evidence)
     if weak_transport_finding is not None:
         findings.append(weak_transport_finding)
+    evidence.extend(_compression_observations(asset, offer.compressions))
     terrapin_evidence, terrapin_finding = terrapin_observation(
         asset,
         strict_kex=offer.strict_kex,

@@ -218,7 +218,10 @@ cryptoProperties.assetType: protocol
 ```
 
 TLS protocol components may include observed cipher suites and references to
-their observed algorithms. SSH produces a protocol component for SSH 2.0. IKE
+their observed algorithms. SSH produces a protocol component for SSH 2.0 and
+separate algorithm assets for each offered compression name-list entry; `none`
+is classified as no compression, while an unrecognized name remains unknown.
+IKE
 produces protocol components for the responder modes observed by stock
 `ike-scan` and links tool-reported transform algorithms to the endpoint graph.
 
