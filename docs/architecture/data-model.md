@@ -178,7 +178,6 @@ class CbomError
 class CbomkitTheiaAdapter
 class CertSignature
 class CertificateDetails
-class CertificateInfo
 class CertificateObservation
 class CertificateParseError
 class ChainFacts
@@ -273,6 +272,7 @@ class SourceRef
 class StartTLSMode { <<enum>> }
 class TLSScanner
 class TargetParseError
+class Tls12KeyExchangePolicy
 class ToolAdapter
 class ToolPolicy { <<enum>> }
 class WalletScanner
