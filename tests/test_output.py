@@ -749,7 +749,7 @@ class TestFindingsTableProtocolColumn:
             )
         )
         out = _render_to_string(result.model_copy(update={"findings": findings}))
-        assert "Finding ID" in out
+        assert "Finding / Runtime / Rule" in out
         assert "Runtime" in out
         assert "Runtime: openssl" in out
         assert "Runtime: openssl-legacy" in out
