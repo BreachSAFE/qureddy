@@ -114,8 +114,8 @@ def test_empty_stdout_includes_bounded_tool_diagnostic(tmp_path: Path) -> None:
     )
 
     assert result.failure is not None
-    assert result.failure.kind is CollectionFailureKind.MALFORMED
-    assert "stdout is not valid JSON" in result.failure.message
+    assert result.failure.kind is CollectionFailureKind.EXECUTION
+    assert "empty stdout" in result.failure.message
     assert "MANIFEST_UNKNOWN" in result.failure.message
 
 
