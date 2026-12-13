@@ -68,7 +68,7 @@
     "p7-leaf-cert": {
       "kind": "positive",
       "classification": "captured",
-      "sha256": "a322621bb2cd8baf7129f14381ec847965b71ab0d0d2e17589de485fa9dac47a",
+      "sha256": "ef2780d8b43423708eaa1499e9fbf0206af323c023ca1febd4df338b3ecd871b",
       "official_rejects": false,
       "cli_rejects": false,
       "semantic_rejects": false

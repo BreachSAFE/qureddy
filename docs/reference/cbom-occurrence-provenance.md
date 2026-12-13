@@ -21,17 +21,24 @@ strict, queryable `key=value` grammar (#307) rather than a prose sentence.
 additionalContext := pair ("; " pair)*
 pair              := key "=" value
 key               := [a-z][a-z0-9_]*
-value             := any text containing neither "; " nor "="
+value             := percent-encoded text
 ```
 
-A consumer parses an occurrence with a total, two-step split:
+A versioned occurrence begins with `grammar_version=qureddy.cbom.provenance.v1`.
+The producer percent-encodes `%`, `;`, `=`, spaces, carriage returns, and newlines
+inside values. A consumer can parse both the versioned form and the legacy unversioned
+form with:
 
 ```python
+from urllib.parse import unquote
+
 def parse(context: str) -> dict[str, str]:
+    tokens = context.split("; ")
+    versioned = tokens[:1] == ["grammar_version=qureddy.cbom.provenance.v1"]
     fields = {}
-    for token in context.split("; "):
+    for token in tokens:
         key, _, value = token.partition("=")
-        fields[key] = value
+        fields[key] = unquote(value) if versioned else value
     return fields
 ```
 
@@ -47,6 +54,7 @@ carries them.
 |---|---|---|
 | `evidence_id` | yes | Stable QuReddy evidence ID. Finding annotations list these IDs so a consumer can resolve a finding to its occurrence records. |
 | `observation` | yes | Observation type: `negotiated`, `offered`, `observed`, `not_offered`, `not_testable`. |
+| `grammar_version` | yes | Codec identifier: `qureddy.cbom.provenance.v1`. |
 | `evidence_type` | yes | Source signal, e.g. `tls.negotiation`, `tls.legacy.cipher`, `ssh.kex`. |
 | `confidence` | yes | Evidence confidence: `high`, `medium`, `low` (#326). |
 | `source` | yes | QuReddy scanner module that produced the observation. The occurrence `location` separately names the scanned target where the asset was found. |
@@ -61,7 +69,7 @@ carries them.
 ## 3. Example
 
 ```
-observation=negotiated; evidence_type=tls.negotiation; confidence=high; source=qureddy.scanners.tls.parse; role=hybrid_readiness; expected=X25519MLKEM768; return_code=0; command_sha256=25b212e8621b880aeb82ad7143dfb3ba93c4553d9618a6f4c9367e7880e364e1
+grammar_version=qureddy.cbom.provenance.v1; observation=negotiated; evidence_type=tls.negotiation; confidence=high; source=qureddy.scanners.tls.parse; role=hybrid_readiness; expected=X25519MLKEM768; return_code=0; command_sha256=25b212e8621b880aeb82ad7143dfb3ba93c4553d9618a6f4c9367e7880e364e1
 ```
 
 The minimal form, for a signal with no probe record:
