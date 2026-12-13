@@ -564,7 +564,7 @@ schedules ─► quctl worker ────────────────�
 | `quctl serve` | reads for the console, API for agents, auth, tenant per request | scanning |
 | `qureddy-mcp` | MCP transport, tool schemas, OAuth resource server, sanitizing results | scans, SQL, files |
 
-Storage: BQP Postgres (`database/qureddy_platform.sql`) holds runs, observations, findings and the graph; evidence packs live in encrypted object storage with metadata in `evidence_pack`; OpenBao holds transit keys and service credentials; DefectDojo and the CBOMkit fork are optional exports. Tracking: `BreachSAFE/quctl` milestone 7 (graph, evidence, identity) and milestone 4 (Go BFF); gap analysis #1261.
+Storage: BQP Postgres (`database/qureddy_platform.sql`) holds runs, observations, findings and the graph; evidence packs live in encrypted object storage with metadata in `evidence_pack`; OpenBao holds transit keys and service credentials; DefectDojo and the CBOMkit fork are optional exports. Tracking: `BreachSAFE/quctl` milestone 7 (graph, evidence, identity) and milestone 4 (`quctl serve` + worker); gap analysis #1261.
 
 ## 5. Functional requirements
 
