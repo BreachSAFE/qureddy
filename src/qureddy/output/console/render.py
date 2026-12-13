@@ -54,10 +54,11 @@ def render_rich(
       2. The cryptographic inventory: observed protocol and crypto facts.
       3. A bordered HNDL-first verdict panel with CISO-facing risk,
          protection, hardening, and recommendation.
-      4. The summary table (CISO display plus technical enum values and probe status).
+      4. Certificate and NIST evidence tables, when available.
       5. The findings table (rule-by-rule).
-      6. The dependencies table.
-      7. (`verbosity >= 3` only) A "Commands run" panel listing the
+      6. The scan-details table (technical rollup and probe status).
+      7. The run-details table (execution metadata and dependencies).
+      8. (`verbosity >= 3` only) A "Commands run" panel listing the
          exact local probe invocations the scanner issued, for traceability.
          Probe args are also logged at DEBUG level on stderr at -vv/-vvv,
          and are always present in JSON output regardless of verbosity.
@@ -74,6 +75,7 @@ def render_rich(
     target_stream = stream if stream is not None else sys.stdout
     console = _make_console(target_stream)
     console.print(_header_text())
+    console.print(Text(f"Scan ID: {result.scan.scan_id}", style="bold cyan"))
     console.print()
 
     inventory = cryptographic_inventory_table(result)
@@ -82,7 +84,6 @@ def render_rich(
         console.print()
     console.print(_verdict_panel(result))
     console.print()
-    console.print(_summary_table(result))
     certificate_table = _certificate_table(result)
     if certificate_table is not None:
         console.print()
@@ -94,6 +95,8 @@ def render_rich(
     shown_findings = _filter_by_min_severity(result.findings, min_severity)
     console.print()
     console.print(_findings_table(result, findings=shown_findings))
+    console.print()
+    console.print(_summary_table(result))
     console.print()
     console.print(_run_details_table(result))
     errors_table = _errors_table(result)

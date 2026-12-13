@@ -7,7 +7,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from rich import box
+from rich.console import Group
 from rich.table import Table
+from rich.text import Text
 
 from qureddy.core.models import ObservationType, ProbeRole
 from qureddy.output.console._evidence import _pick_evidence
@@ -25,7 +27,7 @@ _POSITIVE_OBSERVATIONS = frozenset(
 )
 
 
-def cryptographic_inventory_table(result: ScanResult) -> Table | None:
+def cryptographic_inventory_table(result: ScanResult) -> Group | None:
     """Render a high-signal view over existing Evidence records.
 
     Rich is intentionally a summary projection. JSON and CBOM retain the full
@@ -35,38 +37,64 @@ def cryptographic_inventory_table(result: ScanResult) -> Table | None:
     if result.scan.scanner_name not in {"tls", "ssh", "ike"}:
         return None
 
+    rows = _inventory_summary(result)
+    if not rows:
+        return Group(
+            Text("Cryptographic inventory", style="bold"),
+            _inventory_table((("—", "—", (("status", "No positive cryptographic evidence"),)),)),
+        )
+
+    grouped: dict[str, list[tuple[str, str, tuple[tuple[str, str], ...]]]] = {}
+    for row in rows:
+        runtime = dict(row[2]).get("runtime", "unknown")
+        grouped.setdefault(runtime, []).append(row)
+
+    renderables: list[object] = [Text("Cryptographic inventory", style="bold")]
+    for runtime, runtime_rows in grouped.items():
+        renderables.append(Text(f"Runtime: {runtime}", style="bold cyan"))
+        renderables.append(_inventory_table(tuple(runtime_rows)))
+    return Group(*renderables)
+
+
+def _inventory_table(
+    rows: tuple[tuple[str, str, tuple[tuple[str, str], ...]], ...],
+) -> Table:
+    """Render one runtime's inventory rows without repeating the runtime field."""
     table = Table(
-        title="Cryptographic inventory",
-        title_style="bold",
-        title_justify="left",
         show_header=True,
         header_style="bold cyan",
         box=box.SIMPLE_HEAD,
         pad_edge=False,
         padding=(0, 0),
     )
+    table.add_column("Ref", no_wrap=True)
     table.add_column("Surface", no_wrap=True)
-    table.add_column("Result", no_wrap=False, overflow="fold")
-    table.add_column("Runtime", no_wrap=False, overflow="fold")
+    table.add_column("Field", no_wrap=True)
+    table.add_column("Value", no_wrap=False, overflow="fold")
 
-    rows = _inventory_summary(result)
-    if not rows:
-        table.add_row("—", "No positive cryptographic evidence", "unknown")
-        return table
-    for surface, value, runtime in rows:
-        table.add_row(surface, value, runtime)
+    for ref, surface, details in rows:
+        visible_details = tuple((field, value) for field, value in details if field != "runtime")
+        for index, (field, value) in enumerate(visible_details):
+            table.add_row(
+                ref if index == 0 else "",
+                surface if index == 0 else "",
+                field,
+                value,
+            )
     return table
 
 
-def _inventory_summary(result: ScanResult) -> list[tuple[str, str, str]]:
+def _inventory_summary(
+    result: ScanResult,
+) -> list[tuple[str, str, tuple[tuple[str, str], ...]]]:
     """Group existing evidence into the operator-facing inventory summary."""
-    rows: list[tuple[str, str, str]] = []
+    rows: list[tuple[str, str, tuple[tuple[str, str], ...]]] = []
     role_labels = (
-        (ProbeRole.HYBRID_READINESS, "Hybrid negotiated"),
-        (ProbeRole.PURE_PQ_COVERAGE, "PQC coverage"),
-        (ProbeRole.CLASSICAL_CONTROL, "Classical fallback"),
+        (ProbeRole.HYBRID_READINESS, "QU-NEGOTIATED", "Hybrid negotiated"),
+        (ProbeRole.PURE_PQ_COVERAGE, "QU-PQC", "PQC coverage"),
+        (ProbeRole.CLASSICAL_CONTROL, "QU-CLASSICAL-CONTROL", "Classical fallback"),
     )
-    for role, label in role_labels:
+    for role, ref, surface in role_labels:
         if role is ProbeRole.PURE_PQ_COVERAGE:
             selected = [
                 evidence
@@ -85,10 +113,14 @@ def _inventory_summary(result: ScanResult) -> list[tuple[str, str, str]]:
         for evidence in selected:
             if not evidence.negotiated_group:
                 continue
-            value = evidence.negotiated_group
+            details = [
+                ("protocol", evidence.protocol_version or evidence.protocol.upper()),
+                ("key_exchange", evidence.negotiated_group),
+            ]
             if role is not ProbeRole.PURE_PQ_COVERAGE and evidence.cipher_suite:
-                value = f"{value} · {evidence.cipher_suite}"
-            rows.append((label, _protocol_value(evidence, value), _runtime(result, evidence)))
+                details.append(("cipher_suite", evidence.cipher_suite))
+            details.append(("runtime", _runtime(result, evidence)))
+            rows.append((ref, surface, tuple(details)))
 
     rows.extend(_legacy_summary(result))
 
@@ -103,16 +135,22 @@ def _inventory_summary(result: ScanResult) -> list[tuple[str, str, str]]:
             public_key = f"{public_key} ({certificate.public_key_bits} bits)"
         rows.append(
             (
+                "QU-CERTIFICATE",
                 "Certificate",
-                f"{certificate.signature_algorithm} · {public_key}",
-                _runtime(result, certificate_evidence),
+                (
+                    ("signature_algorithm", certificate.signature_algorithm),
+                    ("public_key", public_key),
+                    ("runtime", _runtime(result, certificate_evidence)),
+                ),
             )
         )
     return rows
 
 
-def _legacy_summary(result: ScanResult) -> list[tuple[str, str, str]]:
-    """Summarize accepted legacy protocols once, with runtime coverage below."""
+def _legacy_summary(
+    result: ScanResult,
+) -> list[tuple[str, str, tuple[tuple[str, str], ...]]]:
+    """Summarize legacy protocols once per runtime with labeled coverage fields."""
     grouped: dict[str, tuple[list[str], dict[str, int]]] = {}
     for evidence in result.evidence:
         if evidence.observation_type not in _POSITIVE_OBSERVATIONS:
@@ -133,34 +171,31 @@ def _legacy_summary(result: ScanResult) -> list[tuple[str, str, str]]:
     if not grouped:
         return []
 
-    protocols = list(
-        dict.fromkeys(
-            version
-            for runtime_protocols, cipher_counts in grouped.values()
-            for version in (*runtime_protocols, *cipher_counts)
-        )
-    )
-    runtime_lines = []
+    rows: list[tuple[str, str, tuple[tuple[str, str], ...]]] = []
     for runtime, (runtime_protocols, cipher_counts) in grouped.items():
         versions = [
             *runtime_protocols,
             *(version for version in cipher_counts if version not in runtime_protocols),
         ]
-        coverage = " · ".join(
-            (
-                f"{version}: {cipher_counts[version]} suites"
-                if version in cipher_counts
-                else f"{version}: offered"
+        details = [("protocols", " · ".join(versions))]
+        if cipher_counts:
+            details.append(
+                (
+                    "cipher_coverage",
+                    " · ".join(f"{version}={cipher_counts[version]}" for version in cipher_counts),
+                )
             )
-            for version in versions
-        )
-        runtime_lines.append(f"{runtime}: {coverage}")
-
-    return [("Legacy protocol exposure", " · ".join(protocols), "\n".join(runtime_lines))]
+        details.append(("runtime", runtime))
+        rows.append((_legacy_ref(runtime), "Legacy protocols", tuple(details)))
+    return rows
 
 
-def _protocol_value(evidence: Evidence, value: str) -> str:
-    return f"{evidence.protocol_version} · {value}" if evidence.protocol_version else value
+def _legacy_ref(runtime: str) -> str:
+    if runtime.startswith("openssl-legacy/"):
+        return "QU-OPENSSL-LEGACY"
+    if runtime.startswith("openssl/"):
+        return "QU-OPENSSL-MODERN"
+    return "QU-OPENSSL-UNKNOWN"
 
 
 def _runtime(result: ScanResult, evidence: Evidence) -> str:

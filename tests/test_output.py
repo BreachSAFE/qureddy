@@ -237,6 +237,8 @@ def test_cryptographic_inventory_projects_exact_evidence_and_runtime() -> None:
     assert "Cryptographic inventory" in out
     assert "Hybrid negotiated" in out
     assert "Classical fallback" in out
+    assert "QU-NEGOTIATED" in out
+    assert "key_exchange" in out
     assert "X25519MLKEM768" in out
     assert "X25519" in out
     assert "TLS_AES_256_GCM_SHA384" in out
@@ -244,7 +246,10 @@ def test_cryptographic_inventory_projects_exact_evidence_and_runtime() -> None:
     assert "openssl-legacy/1.0.2u" in out
     assert "Runtime / Evidence" not in out
     assert "ev-hybrid" not in out
+    assert out.index("Scan ID: scan-1") < out.index("Cryptographic inventory")
     assert out.index("Cryptographic inventory") < out.index("Findings")
+    assert out.index("Findings") < out.index("Scan details")
+    assert out.index("Scan details") < out.index("Run details")
 
 
 def test_cryptographic_inventory_includes_certificate_key_and_signature() -> None:
@@ -276,6 +281,7 @@ def test_cryptographic_inventory_includes_certificate_key_and_signature() -> Non
         result.model_copy(update={"evidence": (*result.evidence, cert_evidence)})
     )
 
+    assert "QU-CERTIFICATE" in out
     assert "Certificate" in out
     assert "ecdsa-with-SHA256" in out
     assert "id-ecPublicKey (256 bits)" in out
@@ -292,20 +298,28 @@ def test_legacy_cipher_coverage_is_summarized_without_key_exchange_rows() -> Non
         cipher_suite="DES-CBC3-SHA",
         algorithm="DES-CBC3-SHA",
         negotiated_group="DES-CBC3-SHA",
+        runtime="openssl/3.5.7",
     )
 
     result = _build_result().model_copy(update={"evidence": (*_build_result().evidence, evidence)})
     rows = _inventory_summary(result)
 
     assert any(
-        surface == "Legacy protocol exposure" and value == "TLSv1"
-        for surface, value, _runtime in rows
+        ref == "QU-OPENSSL-MODERN"
+        and surface == "Legacy protocols"
+        and dict(details)["protocols"] == "TLSv1"
+        for ref, surface, details in rows
     )
     assert any(
-        surface == "Legacy protocol exposure" and "TLSv1: 1 suites" in runtime
-        for surface, _value, runtime in rows
+        ref == "QU-OPENSSL-MODERN" and dict(details)["cipher_coverage"] == "TLSv1=1"
+        for ref, _surface, details in rows
     )
-    assert not any(surface == "key exchange" for surface, _value, _runtime in rows)
+    assert not any(
+        field == "key_exchange"
+        for ref, _surface, details in rows
+        if ref == "QU-OPENSSL-MODERN"
+        for field, _ in details
+    )
 
 
 def test_inventory_does_not_inherit_an_unrelated_runtime() -> None:
@@ -328,11 +342,11 @@ def test_legacy_protocol_without_cipher_evidence_is_not_reported_as_zero_suites(
     )
     rows = _inventory_summary(result.model_copy(update={"evidence": (protocol,)}))
 
-    legacy_runtime = next(
-        runtime for surface, _value, runtime in rows if surface == "Legacy protocol exposure"
+    legacy_details = next(
+        dict(details) for _ref, surface, details in rows if surface == "Legacy protocols"
     )
-    assert "TLSv1: offered" in legacy_runtime
-    assert "0 suites" not in legacy_runtime
+    assert legacy_details["protocols"] == "TLSv1"
+    assert "cipher_coverage" not in legacy_details
 
 
 def test_rich_title_preserves_bracketed_ipv6_target() -> None:
@@ -644,9 +658,9 @@ class TestFindingsTableProtocolColumn:
         )
 
         out = _render_to_string(result.model_copy(update={"findings": findings}))
-        findings_text = out.split("Findings", 1)[1].split("Run details", 1)[0]
+        findings_text = out.split("Findings", 1)[1].split("Scan details", 1)[0]
 
-        assert findings_text.count("TLSv1") == 1
+        assert findings_text.count("TLSv1") == 2
         assert "RC4-SHA" in findings_text
         assert "AES256-SHA" in findings_text
         assert "tls.transport.weak" in findings_text
@@ -720,8 +734,10 @@ class TestFindingsTableProtocolColumn:
         out = _render_to_string(result.model_copy(update={"findings": findings}))
         assert "Finding ID" in out
         assert "Runtime" in out
-        assert "f-hybrid@openssl" in out
-        assert "f-classical@openssl-legacy" in out
+        assert "Runtime: openssl" in out
+        assert "Runtime: openssl-legacy" in out
+        assert "f-hybrid@" not in out
+        assert "f-classical@" not in out
 
 
 class TestExistingContractStillHolds:
