@@ -181,7 +181,7 @@ Key establishment is the first deadline and the "harvest now, decrypt later" exp
 
 | # | Tool or change | Anchor | Backed by (`0f1b7e8`) | Work | Issue |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `qureddy_scan_tls` (incl. STARTTLS smtp, pop3, imap, ftp, xmpp) | IR 8547 key establishment, 2030 | `qureddy scan tls` | MCP wrapper | #1109 |
+| 1 | `qureddy_scan_tls` (incl. 14 STARTTLS modes, `core/vocabulary.py` `StartTLSMode`) | IR 8547 key establishment, 2030 | `qureddy scan tls` | MCP wrapper | #1109 |
 | 2 | `interpretation` in `scan.json` | SP 1800-38B risk analysis | `posture.py:358` (CBOM and console only) | Small CLI change | #1193 |
 | 3 | IR 8547 status on every finding | IR 8547 timeline | `core/crypto_catalog/` | Catalog + output | #1194 |
 | 4 | `qureddy_get_cbom` (CycloneDX 1.7) | SP 1800-38B inventory; CISA ACDI | `--output-dir` `scan.cdx.json` | Read bundle | #1111 |
