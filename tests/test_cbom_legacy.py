@@ -40,8 +40,9 @@ from tests.test_output import _build_result
         ("ECDHE-RSA-CHACHA20-POLY1305", 256),
         # Families that previously returned None, so the component shipped with
         # no classicalSecurityLevel. Rating them records a strength; it does not
-        # mark them weak. WEAK_CIPHER_MARKERS is unchanged, so CAMELLIA, ARIA,
-        # SEED and IDEA stay quantum_vulnerable/low. Only RC4, RC2, single DES
+        # mark them weak. CAMELLIA, ARIA and SEED stay quantum_vulnerable/low;
+        # RFC 5469 s4.2 marks IDEA for removal, so IDEA is classically_weak.
+        # Only RC4, RC2, single DES
         # and IDEA are exclusive to the 1.0.2u lane; camellia, aria and NULL are
         # in the 3.5 corpus too.
         ("CAMELLIA128-SHA", 128),
@@ -116,6 +117,9 @@ def test_legacy_cipher_bits(name: str, bits: int | None) -> None:
         # family classification covers the RFC 4344 SDCTR spelling.
         ("blowfish-cbc", 128),
         ("blowfish-ctr", 128),
+        # OpenSSH's vendor alias is the AES-256-CBC implementation, not an
+        # arbitrary Rijndael family name (OpenSSH 7.4 cipher table).
+        ("rijndael-cbc@lysator.liu.se", 256),
         # The IKEv2 registry names carry no size, so the SSH rules must leave
         # them alone. RFC 9395 s7 deprecated both in the registry.
         ("ENCR_CAST", None),
@@ -126,8 +130,8 @@ def test_ssh_cipher_bits_from_rfc4253_and_rfc4344(name: str, bits: int | None) -
     """Rate the SSH cipher names whose key size the vendored RFC text states.
 
     Rating a name records its strength; the weak verdict stays separate.
-    ``WEAK_CIPHER_MARKERS`` is untouched here, so a rated Twofish or Serpent
-    suite keeps whatever acceptance verdict it already had.
+    The reviewed weak-marker table is independent of the strength table, so a
+    rated Twofish or Serpent suite keeps its existing acceptance verdict.
     """
     assert cipher_classical_bits(name) == bits
 
@@ -173,6 +177,11 @@ def test_none_is_weak_in_shared_cipher_verdict() -> None:
     # The shared verdict must preserve the same weakness when the SSH adapter
     # supplies ``none`` instead of a TLS/legacy NULL suite name.
     assert has_weak_cipher(("none",)) is True
+
+
+def test_idea_is_weak_in_shared_cipher_verdict() -> None:
+    """RFC 5469 s4.2's SHOULD-remove status reaches CBOM verdicts."""
+    assert has_weak_cipher(("IDEA-CBC-SHA",)) is True
 
 
 @pytest.mark.parametrize("name", ["hmac-none", "nonexistent-cipher", "ENCR_NONE"])

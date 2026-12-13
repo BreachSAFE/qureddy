@@ -13,9 +13,13 @@ from qureddy.core.signatures import classify_pqc_signature
 _CLASSICAL_KEX_CURVES: tuple[
     tuple[re.Pattern[str], re.Pattern[str], str, int], ...
 ] = (
-    # NIST SP 800-57 Part 1 Rev. 5, Table 2: one strength value per curve.
+    # Classical strength is in bits, and the source is family-specific:
+    # RFC 7748 s1/s7 names 128 for Curve25519 and 224 for Curve448; NIST
+    # SP 800-57 Part 1 Rev. 5 Table 2 supplies the P-256/P-384/P-521 values.
     # The second pattern recognizes the same curve inside a hybrid KEX name;
     # keeping both match forms here avoids a second strength table (#1215).
+    # Curve25519/Curve448 use RFC 7748's named security levels, not the
+    # NIST-table band that would result from treating the field size as f.
     (
         re.compile(r"(?<![a-z0-9])(?:x25519|curve25519)(?![a-z0-9])"),
         re.compile(r"(?:x25519|curve25519)"),

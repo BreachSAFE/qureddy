@@ -169,6 +169,29 @@ the pinned serializer transition; consumers should prefer the native array.
 Key-exchange algorithms use the CycloneDX 1.7 `algorithmProperties.ellipticCurve`
 registry identifier. The deprecated `curve` alias remains only for the same transition.
 
+### Security levels and identifiers
+
+`classicalSecurityLevel` is a classical-work-factor estimate in bits; it is not a
+PQC category and it is not a claim about resistance to Shor's algorithm.
+`nistQuantumSecurityLevel` is the separate NIST category field. QuReddy emits
+the latter only when the observed algorithm has a reviewed NIST category, and
+uses `0` for a known classical algorithm that meets none of those categories.
+An unreviewed or off-table value is omitted rather than interpolated.
+
+The classical-level convention is source-specific and is recorded in the
+classifier comments: NIST SP 800-57 Part 1 Rev. 5 Table 2 supplies the listed
+AES/3DES and standard NIST-curve values; RFC 7748 sections 1 and 7 supply the
+Curve25519/Curve448 values of 128/224 bits; RFC 4253 and RFC 4344 supply the
+reviewed SSH cipher key lengths. For a certificate signature, the value is
+inherited from its linked subject public-key component when that key has a
+reviewed table entry. A signature name without a key-size observation remains
+unrated.
+
+When a registry Object Identifier is known for an algorithm, it belongs at
+`component.cryptoProperties.oid`, as defined by CycloneDX 1.7. It is not placed
+inside `algorithmProperties`; composite suites and constructions without one
+unambiguous OID remain without an OID.
+
 ### Ephemeral key material
 
 When OpenSSL reports a temporary public-key size, the CBOM links native
