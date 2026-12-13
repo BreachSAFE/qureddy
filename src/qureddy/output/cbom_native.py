@@ -121,6 +121,7 @@ _NATIVE_CURVE_IDS = {
 
 _NATIVE_ALGORITHM_FAMILIES = {
     "AES": "AES",
+    "CAMELLIA": "CAMELLIA",
     "3DES": "3DES",
     "DES": "DES",
     "CHACHA20": "ChaCha20",
@@ -163,7 +164,13 @@ def _native_family_by_primitive(name: str, primitive: str | None, parameter_set:
     if primitive in {"ae", "block-cipher", "stream-cipher"}:
         return _family_from_patterns(
             name,
-            (("AES", "AES"), ("3DES", "3DES"), ("DES-CBC3", "3DES"), ("CHACHA20", "ChaCha20")),
+            (
+                ("AES", "AES"),
+                ("CAMELLIA", "CAMELLIA"),
+                ("3DES", "3DES"),
+                ("DES-CBC3", "3DES"),
+                ("CHACHA20", "ChaCha20"),
+            ),
         )
     if primitive == "mac":
         return "HMAC" if name.startswith("HMAC-") else None
