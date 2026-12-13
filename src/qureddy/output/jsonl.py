@@ -67,8 +67,19 @@ def _finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
     }
 
 
+def _omit_none(d: dict[str, Any]) -> dict[str, Any]:
+    """Remove keys with None values for strict Nuclei compatibility (#1310)."""
+    return {k: v for k, v in d.items() if v is not None}
+
+
 def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
-    """Project one domain finding into the line-oriented wire contract."""
+    """Project one domain finding into the line-oriented wire contract.
+
+    Issue #1310: Nuclei ResultEvent contract (pkg.go.dev/github.com/projectdiscovery/nuclei/v3/pkg/output):
+    - port is string, not int
+    - optional fields should be omitted, not null
+    - url is the base URL (scheme://host:port), not the wallet account
+    """
     extracted = [
         value
         for value in (
@@ -80,16 +91,16 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
     ]
     # Issue #1024: wallet scans identify by subject (account), not indexer endpoint.
     identity = result.target.subject or f"{result.target.host}:{result.target.port}"
-    return {
+    # Issue #1310: url is base URL; wallet account goes in host/matched-at.
+    base_url = result.target.locator
+    record: dict[str, Any] = {
         "template-id": finding.rule_id,
         "type": _nuclei_type(result.target.scheme),
         "host": identity,
         "matched-at": identity,
-        "url": result.target.subject or result.target.locator,
-        "port": result.target.port,
-        "ip": _ip_or_none(result.target.host),
+        "url": base_url,
+        "port": str(result.target.port),  # Issue #1310: Nuclei expects string.
         "timestamp": result.scan.completed_at.isoformat(),
-        "matcher-name": next(iter(extracted), None),
         "matcher-status": True,
         "extracted-results": extracted,
         "finding_hash": finding_hash(result.target, finding),
@@ -98,18 +109,28 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
             "severity": finding.severity.value,
             "description": finding.description,
             "tags": ["pqc", result.scan.scanner_name, finding.finding_type],
-            "reference": list(finding.references) if finding.references else None,
-            "remediation": finding.remediation,
-            "classification": {
+            "classification": _omit_none({
                 "oid": finding.oid,
                 "nist-quantum-security-level": finding.nist_quantum_security_level,
-                "cwe-id": list(finding.cwe_ids),
+                "cwe-id": list(finding.cwe_ids) if finding.cwe_ids else None,
                 "cvss-metrics": finding.cvss_metrics,
                 "cvss-score": finding.cvss_score,
-            },
+            }),
             "metadata": _finding_metadata(result, finding),
         },
     }
+    # Issue #1310: omit optional fields instead of emitting null.
+    ip = _ip_or_none(result.target.host)
+    if ip is not None:
+        record["ip"] = ip
+    matcher_name = next(iter(extracted), None)
+    if matcher_name is not None:
+        record["matcher-name"] = matcher_name
+    if finding.references:
+        record["info"]["reference"] = list(finding.references)
+    if finding.remediation:
+        record["info"]["remediation"] = finding.remediation
+    return record
 
 
 def _interpretation_record(result: ScanResult) -> dict[str, Any] | None:
@@ -174,12 +195,20 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
     }
 
 
-def render_jsonl(result: ScanResult, stream: IO[str] | None = None) -> None:
-    """Emit one compact, deterministic JSON object per finding."""
+def render_jsonl(
+    result: ScanResult, stream: IO[str] | None = None, *, include_summary: bool = False
+) -> None:
+    """Emit one compact, deterministic JSON object per finding.
+
+    Issue #1311: By default, omit the trailing scan_summary record for strict
+    Nuclei JSONL compatibility. Nuclei parsers expect only finding records;
+    the custom summary line contaminates strict imports.
+    """
     target = stream if stream is not None else sys.stdout
     records = [finding_record(result, finding) for finding in result.findings]
     for record in sorted(records, key=lambda r: r.get("finding_hash", "")):
         json.dump(record, target, ensure_ascii=True, separators=(",", ":"))
         target.write("\n")
-    json.dump(summary_record(result), target, ensure_ascii=True, separators=(",", ":"))
-    target.write("\n")
+    if include_summary:
+        json.dump(summary_record(result), target, ensure_ascii=True, separators=(",", ":"))
+        target.write("\n")
