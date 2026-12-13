@@ -537,7 +537,7 @@ Deployments:
 
 | Mode | Path |
 | --- | --- |
-| Hosted, many MCP and many quctl | `mcp-n` → Go BFF service API (on-behalf-of token) → job queue → `quctl` worker → `qureddy` → Postgres |
+| Hosted, many MCP and many quctl | `mcp-n` → `quctl serve` API (on-behalf-of token) → job queue → `quctl worker` → `qureddy` → Postgres |
 | Single node, on-prem | `mcp` → `quctl scan` + `quctl ingest` (subprocess) |
 | Laptop, OSS, no database | `mcp` → `quctl scan --no-ingest` → bundle returned inline |
 
@@ -545,13 +545,13 @@ Consequences: #1110 (argv builder) and #1112 (resource resolver) move out of the
 
 ### 4.11 Platform roles and storage
 
-Front doors share one Go core. `qureddy-mcp` is Rust, so it calls the BFF service API instead of importing Go packages.
+Everything runs in `quctl` as one binary over one core (BreachSAFE/quctl#112): `quctl serve` (API for the console and MCP servers), `quctl worker` (jobs) and the CLI. `qureddy-mcp` calls `quctl serve` or, on a laptop, the CLI. Core language: BreachSAFE/quctl#113.
 
 ```text
-people ─► console ─► qureddy-bff (Go, ConnectRPC) ─┐
-agents ─► qureddy-mcp (Rust) ─► BFF service API ───┤
+people ─► console ─► quctl serve (ConnectRPC) ───┐
+agents ─► qureddy-mcp ─► quctl serve API ─────────┤
 ops/CI ─► quctl (Go CLI) ──────────────────────────┼─► shared Go core (pkg/):
-schedules ─► worker (Go jobs) ─────────────────────┘     ingest · reporting · graph · evidence · ports · tenancy
+schedules ─► quctl worker ────────────────────────┘     ingest · reporting · graph · evidence · ports · tenancy
                                                           │
                      Postgres (qureddy, qureddy_graph) · OpenBao (transit, credentials) · object storage (evidence)
 ```
@@ -560,8 +560,8 @@ schedules ─► worker (Go jobs) ───────────────�
 | --- | --- | --- |
 | `qureddy` CLI | scanning, verdicts, the output bundle | storage |
 | `quctl` | scan orchestration, ingest, queries from a terminal | HTTP |
-| worker | long jobs: scan → ingest → graph derive → metrics refresh → evidence write and sign | user sessions |
-| `qureddy-bff` | reads for the console, service API for agents, auth, tenant per request | scanning |
+| `quctl worker` | long jobs: scan → ingest → graph derive → metrics refresh → evidence write and sign | user sessions |
+| `quctl serve` | reads for the console, API for agents, auth, tenant per request | scanning |
 | `qureddy-mcp` | MCP transport, tool schemas, OAuth resource server, sanitizing results | scans, SQL, files |
 
 Storage: BQP Postgres (`database/qureddy_platform.sql`) holds runs, observations, findings and the graph; evidence packs live in encrypted object storage with metadata in `evidence_pack`; OpenBao holds transit keys and service credentials; DefectDojo and the CBOMkit fork are optional exports. Tracking: `BreachSAFE/quctl` milestone 7 (graph, evidence, identity) and milestone 4 (Go BFF); gap analysis #1261.
