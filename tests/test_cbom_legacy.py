@@ -112,10 +112,10 @@ def test_legacy_cipher_bits(name: str, bits: int | None) -> None:
         # the size the cast128 name carries in either mode.
         ("cast128-cbc", 128),
         ("cast128-ctr", 128),
-        # RFC 4253 s6.3 and RFC 4344 both list Blowfish while stating no key
-        # size, so it stays unrated and the CBOM omits the field.
-        ("blowfish-cbc", None),
-        ("blowfish-ctr", None),
+        # RFC 4253 s6.3 explicitly says Blowfish uses 128-bit keys; the same
+        # family classification covers the RFC 4344 SDCTR spelling.
+        ("blowfish-cbc", 128),
+        ("blowfish-ctr", 128),
         # The IKEv2 registry names carry no size, so the SSH rules must leave
         # them alone. RFC 9395 s7 deprecated both in the registry.
         ("ENCR_CAST", None),

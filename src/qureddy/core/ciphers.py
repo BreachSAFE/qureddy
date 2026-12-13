@@ -201,6 +201,9 @@ _POST_FAMILY_BITS: tuple[tuple[tuple[str, ...], int], ...] = (
     (("idea",), 128),  # RFC 5469 s4.2 withdraws it; absent from WEAK_CIPHER_MARKERS
     (("rc4", "arcfour"), 128),
     (("rc2",), 128),
+    # RFC 4253 s6.3 explicitly specifies Blowfish's 128-bit key for both
+    # blowfish-cbc and the RFC 4344 SDCTR spelling.
+    (("blowfish",), 128),
     (("cast128",), 128),  # RFC 4344 line 200 states the 128-bit key for cast128-ctr
     (("des",), 56),
 )
@@ -270,6 +273,10 @@ def cipher_classical_bits(name: str) -> int | None:
     # before the generic IDEA row so the CBOM retains the observation while
     # omitting an unsupported classicalSecurityLevel.
     if "3idea" in lowered:
+        return None
+    # IKE transform names do not encode the SSH cipher's key size. Keep the
+    # protocol-neutral family marker from turning ENCR_BLOWFISH into a guess.
+    if lowered == "encr-blowfish":
         return None
     bits = _first_marker_bits(lowered, _PRE_FAMILY_BITS)
     if bits is not None:
