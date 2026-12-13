@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from rich import box
+from rich.console import Group
 from rich.table import Table
 from rich.text import Text
 
@@ -244,7 +245,11 @@ def _style_ssh_hostkeys(result: ScanResult) -> Text:
     return Text("classical", style="dim")
 
 
-def _findings_table(result: ScanResult, *, findings: tuple[Finding, ...] | None = None) -> Table:
+def _findings_table(
+    result: ScanResult,
+    *,
+    findings: tuple[Finding, ...] | None = None,
+) -> Group:
     """Findings table.
 
     Keep the human table compact while retaining the fields that distinguish
@@ -256,10 +261,28 @@ def _findings_table(result: ScanResult, *, findings: tuple[Finding, ...] | None 
     finding on ``result``.
     """
     rows = _deduplicate_findings_for_rich(result.findings if findings is None else findings)
+    if not rows:
+        return Group(Text("Findings", style="bold"), _findings_runtime_table(result, ()))
+
+    groups: dict[str, list[Finding]] = {}
+    for finding in rows:
+        groups.setdefault(finding.runtime or "unavailable", []).append(finding)
+
+    renderables: list[object] = [Text("Findings", style="bold")]
+    for runtime, runtime_findings in groups.items():
+        renderables.append(Text(f"Runtime: {runtime}", style="bold cyan"))
+        renderables.append(
+            _findings_runtime_table(
+                result,
+                tuple(sorted(runtime_findings, key=lambda item: _SEVERITY_ORDER[item.severity])),
+            )
+        )
+    return Group(*renderables)
+
+
+def _findings_runtime_table(result: ScanResult, findings: tuple[Finding, ...]) -> Table:
+    """Render one runtime's findings with stable identity fields unmerged."""
     table = Table(
-        title="Findings",
-        title_style="bold",
-        title_justify="left",
         show_header=True,
         header_style="bold cyan",
         box=box.SIMPLE_HEAD,
@@ -268,31 +291,26 @@ def _findings_table(result: ScanResult, *, findings: tuple[Finding, ...] | None 
     )
     table.add_column("Protocol", no_wrap=True, width=8)
     table.add_column("Severity", no_wrap=True, width=8)
-    # Keep the occurrence identity with its acquisition runtime, but retain the
-    # stable rule ID on the next line so the fixed-width console stays readable.
-    # Both values remain visible and joinable across TLS, SSH, IKE, and future scans.
-    table.add_column("Finding ID / Runtime / Rule", no_wrap=False, overflow="fold", width=32)
-    table.add_column("Crypto", no_wrap=False, overflow="fold", width=16)
-    table.add_column("CWE", no_wrap=False, overflow="fold", width=12)
+    table.add_column("Finding ID", no_wrap=True, width=22)
+    table.add_column("Rule / details", no_wrap=False, overflow="fold")
 
-    if not rows:
-        table.add_row("—", "—", "No findings", "—", "—")
+    if not findings:
+        table.add_row("—", "—", "No findings", "—")
         return table
 
-    groups: dict[str, list[Finding]] = {}
-    for finding in sorted(rows, key=lambda item: _SEVERITY_ORDER[item.severity]):
-        protocol = finding.protocol_version or finding.protocol.upper()
-        groups.setdefault(protocol, []).append(finding)
-
-    for protocol, group in groups.items():
-        for index, finding in enumerate(group):
-            table.add_row(
-                Text(protocol if index == 0 else ""),
-                style_severity(finding.severity),
-                f"{_finding_display_id(finding)}\n{finding.rule_id}\n{finding.title}",
-                _finding_crypto_detail(finding, result.evidence),
-                _cwe_text(finding),
-            )
+    for finding in findings:
+        details = Text(finding.rule_id)
+        details.append("\nCrypto: ")
+        details.append(_finding_crypto_detail(finding, result.evidence))
+        details.append("\nCWE: ")
+        details.append(_cwe_text(finding))
+        details.append(f"\nFinding: {finding.title}")
+        table.add_row(
+            finding.protocol_version or finding.protocol.upper(),
+            style_severity(finding.severity),
+            finding.id,
+            details,
+        )
     return table
 
 
@@ -335,11 +353,6 @@ def _deduplicate_findings_for_rich(findings: tuple[Finding, ...]) -> tuple[Findi
         else finding
         for key, finding in grouped.items()
     )
-
-
-def _finding_display_id(finding: Finding) -> str:
-    """Show the occurrence ID with its runtime when runtime attribution exists."""
-    return f"{finding.id}@{finding.runtime}" if finding.runtime else finding.id
 
 
 def _finding_crypto_detail(finding: Finding, evidence: tuple[Evidence, ...] = ()) -> Text:
