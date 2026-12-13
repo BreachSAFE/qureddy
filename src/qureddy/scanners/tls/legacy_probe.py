@@ -269,13 +269,17 @@ def probe_legacy_protocol(
         starttls=starttls,
         legacy_compat=legacy_compat,
     )
+    accepted = _normalize_cipher_observations(accepted)
     if starttls is None and native_fallback and had_candidates and not incomplete:
         native_accepted, native_incomplete = probe_excluded_suites(
             host, port, sni, protocol_version, timeout_seconds=timeout_seconds
         )
+        native_observations = _normalize_cipher_observations(native_accepted)
         accepted_names = {cipher for cipher, _bits in accepted}
         accepted.extend(
-            (cipher, None) for cipher in native_accepted if cipher not in accepted_names
+            observation
+            for observation in native_observations
+            if observation[0] not in accepted_names
         )
         incomplete = incomplete or native_incomplete
     result = _legacy_protocol_result(protocol_flag, protocol_version, accepted, incomplete)
@@ -286,6 +290,12 @@ def probe_legacy_protocol(
         incomplete=result.probe_incomplete,
     )
     return result
+
+
+def _normalize_cipher_observations(
+    accepted: Sequence[tuple[str, int | None] | str],
+) -> list[tuple[str, int | None]]:
+    return [item if isinstance(item, tuple) else (item, None) for item in accepted]
 
 
 def _enumerate_ciphers(
