@@ -58,6 +58,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from qureddy.core.logging import get_logger
@@ -272,7 +273,10 @@ def probe_legacy_protocol(
         native_accepted, native_incomplete = probe_excluded_suites(
             host, port, sni, protocol_version, timeout_seconds=timeout_seconds
         )
-        accepted.extend(cipher for cipher in native_accepted if cipher not in accepted)
+        accepted_names = {cipher for cipher, _bits in accepted}
+        accepted.extend(
+            (cipher, None) for cipher in native_accepted if cipher not in accepted_names
+        )
         incomplete = incomplete or native_incomplete
     result = _legacy_protocol_result(protocol_flag, protocol_version, accepted, incomplete)
     _log.info(
@@ -415,7 +419,7 @@ def _enumerate_individually(
 def _legacy_protocol_result(
     protocol_flag: str,
     protocol_version: str,
-    accepted: list[tuple[str, int | None] | str],
+    accepted: Sequence[tuple[str, int | None] | str],
     incomplete: bool,
 ) -> LegacyProtocolResult:
     observations = [item if isinstance(item, tuple) else (item, None) for item in accepted]
