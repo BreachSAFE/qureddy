@@ -112,6 +112,9 @@ def cipher_evidence_from_legacy_result(
     """
     if not result.offered:
         return []
+    accepted = result.accepted_cipher_bits or tuple(
+        (cipher, None) for cipher in result.accepted_ciphers
+    )
     return [
         Evidence(
             id=new_id("ev"),
@@ -126,9 +129,10 @@ def cipher_evidence_from_legacy_result(
             algorithm=cipher,
             primitive=cipher_primitive(cipher),
             negotiated_group=cipher,
+            key_bits=key_bits,
             notes=(f"accepted on {result.protocol_version}", f"runtime={runtime}"),
         )
-        for cipher in result.accepted_ciphers
+        for cipher, key_bits in accepted
     ]
 
 
