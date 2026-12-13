@@ -72,6 +72,7 @@ if TYPE_CHECKING:
 
 CERTIFICATE_REF = "crypto/certificate/leaf"
 SELF_SIGNED_PROPERTY = "qureddy:certificate.is_self_signed"
+PUBLIC_KEY_SHA256_PROPERTY = "qureddy:pubkey.sha256"
 # Evidence types handled by dedicated emitters (SSH host keys/KEX/cipher/MAC in cbom_ssh;
 # legacy TLS ciphers in cbom_legacy), skipped by the generic algorithm emitter so no bom-ref
 # is emitted twice and each keeps its specialized classification.
@@ -301,6 +302,20 @@ def add_certificate_component(
         provides_edges,
         subject_key.properties.classical_security_level if subject_key is not None else None,
     )
+    certificate_properties = [
+        Property(
+            name=SELF_SIGNED_PROPERTY,
+            value=(
+                "unknown"
+                if certificate.is_self_signed is None
+                else str(certificate.is_self_signed).lower()
+            ),
+        )
+    ]
+    if certificate.public_key_sha256 is not None:
+        certificate_properties.append(
+            Property(name=PUBLIC_KEY_SHA256_PROPERTY, value=certificate.public_key_sha256)
+        )
     bom.components.add(
         Component(
             name=certificate.subject,
@@ -318,16 +333,7 @@ def add_certificate_component(
                     subject_public_key_ref=subject_key_ref,
                 ),
             ),
-            properties=[
-                Property(
-                    name=SELF_SIGNED_PROPERTY,
-                    value=(
-                        "unknown"
-                        if certificate.is_self_signed is None
-                        else str(certificate.is_self_signed).lower()
-                    ),
-                )
-            ],
+            properties=certificate_properties,
         )
     )
     add_provides_edge(provides_edges, ref)
