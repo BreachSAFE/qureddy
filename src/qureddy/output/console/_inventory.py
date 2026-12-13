@@ -153,15 +153,13 @@ def _algorithm_purpose(evidence: Evidence) -> str:
     if evidence.evidence_type == "tls.cert.signature":
         return "certificate signature"
     primitive = (evidence.primitive or "").lower()
-    if primitive in {"kem", "key-agree", "key_agreement", "pke"}:
-        return "key exchange"
-    if primitive in {"ae", "aead"}:
-        return "encryption/AEAD"
-    if primitive in {"hash", "mac"}:
-        return "digest/MAC"
-    if primitive in {"signature", "sig"}:
-        return "signature"
-    return "algorithm"
+    purpose_by_primitive = {
+        **dict.fromkeys(("kem", "key-agree", "key_agreement", "pke"), "key exchange"),
+        **dict.fromkeys(("ae", "aead"), "encryption/AEAD"),
+        **dict.fromkeys(("hash", "mac"), "digest/MAC"),
+        **dict.fromkeys(("signature", "sig"), "signature"),
+    }
+    return purpose_by_primitive.get(primitive, "algorithm")
 
 
 def _runtime_for_probe(

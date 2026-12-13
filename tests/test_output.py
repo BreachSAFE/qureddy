@@ -9,6 +9,7 @@ import re
 from datetime import UTC, datetime
 
 import pytest
+from rich.table import Table
 
 from qureddy._branding import HEADER
 from qureddy.core.certificate import CertificateObservation
@@ -31,8 +32,16 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.output.console import render_rich
-from qureddy.output.console._inventory import _facts_for_evidence
-from qureddy.output.console._tables import _finding_crypto_detail, _style_ssh_kex
+from qureddy.output.console._inventory import (
+    _algorithm_purpose,
+    _facts_for_evidence,
+    cryptographic_inventory_table,
+)
+from qureddy.output.console._tables import (
+    _add_interpretation_rows,
+    _finding_crypto_detail,
+    _style_ssh_kex,
+)
 from qureddy.output.console._verdict import (
     _classically_weak_with_pqc_recommendation,
     _compose_headline,
@@ -241,6 +250,52 @@ def test_cryptographic_inventory_projects_exact_evidence_and_runtime() -> None:
     assert "openssl/3.5.7" in out
     assert "openssl-legacy/1.0.2u" in out
     assert out.index("Cryptographic inventory") < out.index("Findings")
+
+
+def test_cryptographic_inventory_skips_unsupported_scanners() -> None:
+    result = _build_result()
+    wallet_scan = result.scan.model_copy(update={"scanner_name": "wallet"})
+
+    assert cryptographic_inventory_table(result.model_copy(update={"scan": wallet_scan})) is None
+
+
+@pytest.mark.parametrize(
+    ("primitive", "expected"),
+    [
+        ("kem", "key exchange"),
+        ("aead", "encryption/AEAD"),
+        ("hash", "digest/MAC"),
+        ("signature", "signature"),
+        ("other", "algorithm"),
+    ],
+)
+def test_inventory_algorithm_purpose_uses_primitive_catalog(
+    primitive: str,
+    expected: str,
+) -> None:
+    evidence = Evidence(
+        id="ev-algorithm-purpose",
+        asset_id="asset-1",
+        evidence_type="tls.kex",
+        observation_type=ObservationType.OBSERVED,
+        source="test",
+        primitive=primitive,
+    )
+
+    assert _algorithm_purpose(evidence) == expected
+
+
+def test_inventory_algorithm_purpose_preserves_certificate_signature_label() -> None:
+    evidence = Evidence(
+        id="ev-certificate-signature",
+        asset_id="asset-1",
+        evidence_type="tls.cert.signature",
+        observation_type=ObservationType.OBSERVED,
+        source="test",
+        primitive="signature",
+    )
+
+    assert _algorithm_purpose(evidence) == "certificate signature"
 
 
 def test_cryptographic_inventory_includes_certificate_key_and_signature() -> None:
@@ -715,6 +770,27 @@ class TestExistingContractStillHolds:
         assert "readiness" in out
         assert "hndl_exposure" in out
         assert "downgrade_resistance" in out
+
+    def test_rich_summary_omits_interpretation_axes_when_unavailable(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result().model_copy(
+            update={"summary": _build_result().summary.model_copy(update={"interpretation": None})}
+        )
+
+        out = _render_to_string(result)
+
+        assert "readiness" not in out
+        assert "downgrade_resistance" not in out
+
+    def test_add_interpretation_rows_is_noop_without_interpretation(self) -> None:
+        table = Table()
+
+        _add_interpretation_rows(table, _build_result().summary)
+
+        assert not table.rows
 
     def test_rich_summary_exposes_canonical_axes(
         self,
