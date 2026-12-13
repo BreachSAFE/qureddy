@@ -184,7 +184,7 @@ Key establishment is the first deadline and the "harvest now, decrypt later" exp
 | 1 | `qureddy_scan_tls` (incl. 14 STARTTLS modes, `core/vocabulary.py` `StartTLSMode`) | IR 8547 key establishment, 2030 | `qureddy scan tls` | MCP wrapper | #1109 |
 | 2 | `interpretation` in `scan.json` | SP 1800-38B risk analysis | `posture.py:358` (CBOM and console only) | Small CLI change | #1193 |
 | 3 | IR 8547 status on every finding | IR 8547 timeline | `core/crypto_catalog/` | Catalog + output | #1194 |
-| 4 | `qureddy_get_cbom` (CycloneDX 1.7) | SP 1800-38B inventory; CISA ACDI | `--output-dir` `scan.cdx.json` | Read bundle | #1111 |
+| 4 | `qureddy_export` format `cbom` (CycloneDX 1.7) | SP 1800-38B inventory; CISA ACDI | `--output-dir` `scan.cdx.json` | Read bundle | #1219 |
 | 5 | `qureddy_scan_batch` | CISA ACDI | none | New, as a Task | #1195 |
 | 6 | `qureddy_scan_ike` | IR 8547 key establishment (VPN bulk traffic) | `qureddy scan ike` | MCP wrapper | #1109 |
 | 7 | `qureddy_scan_ssh` | IR 8547 key establishment and signatures | `qureddy scan ssh` | MCP wrapper | #1109 |
@@ -296,6 +296,145 @@ Enum values: `readiness` is one of `quantum_vulnerable`, `classically_weak`, `tr
 - **Written:** only to the CBOM (`output/cbom_interpretation.py:17`) and the console.
 - **Missing from:** `ScanResult` (`core/models.py:424-431`), which has `schema_version`, `scan`, `target`, `dependencies`, `assets`, `evidence`, `findings`, `summary`.
 - **Effect:** a server that runs the CLI cannot build the §4.3 summary until #1193 adds an optional `interpretation` field to `qureddy.scan.v1`.
+
+### 4.5 Execution model: how a tool call runs
+
+Decision: `qureddy-mcp` runs the `qureddy` CLI as a child process. It never embeds Python.
+
+| Option | How | Isolation | Verdict |
+| --- | --- | --- | --- |
+| A. Child process | Rust spawns `qureddy scan … --output-dir <run>` from an argument list | Own process, resource limits, process-tree kill on cancel | v1 |
+| B. Embedded Python (PyO3) | Python functions inside the Rust process | A Python crash or hang takes the server down; the interpreter lock serializes scans | Rejected |
+| C. Warm Python workers | Long-lived workers over stdio JSON-RPC | Per worker | Only if A's start-up cost breaks the §4.5 budget |
+| D. Rust engines | Rewrite scanners | - | Rejected: two engines to keep in step |
+
+Reasons for A:
+
+- The CLI is already the tested contract: exit codes 0/2/3/4/70, the output bundle, and `scripts/validate_output_bundle.py`.
+- Scans are already process trees: the Python engine runs `openssl` (`scanners/tls/openssl_probe/executor.py`), `ike-scan` and `cbomkit-theia` through `scanners/common/process.py` (bounded output, tree kill at `:91`, `run_bounded` at `:171`).
+- The model never picks an executable or a path (#1110).
+
+Start-up cost is not measured yet (no Python 3.14 in the review environment). Budget: under 500 ms
+from spawn to first probe; measure with `time qureddy --version` on the release image.
+
+```mermaid
+sequenceDiagram
+    participant G as gateway
+    participant Q as qureddy-mcp (Rust)
+    participant S as run store
+    participant P as qureddy CLI (Python)
+    participant O as openssl / ike-scan / theia
+    G->>Q: tools/call qureddy_scan_tls {target, sni, starttls}
+    Q->>Q: validate arguments, check_target, budget, reuse window
+    Q->>S: create runs/tenant/run_id (status running)
+    Q->>P: spawn argv qureddy scan tls host:443 --sni ... --output-dir runs/... (no token, rlimits)
+    P->>O: child processes, bounded, killed as a tree
+    P->>S: scan.json, scan.jsonl, scan.cdx.json, scan.md, cbom.md, scan.rich.txt, manifest.json
+    P-->>Q: exit code
+    Q->>S: verify manifest hashes, mark complete, update inventory index
+    Q-->>G: summary + resource_link to run files
+```
+
+Rendered: [diagrams/server-execution-model.svg](diagrams/server-execution-model.svg)
+
+```text
+tools/call -> validate + guard -> create run dir -> spawn qureddy CLI (argv, no token) -> CLI writes 7 files
+-> server verifies manifest hashes -> inventory index updated -> summary + links returned
+read tools -> read the run store, or call CLI read subcommands (qureddy runs | inventory | prioritize)
+```
+
+Where logic lives:
+
+| Layer | Owns |
+| --- | --- |
+| Rust `qureddy-mcp` | Transport, auth, argument validation, target guard, budgets, runner, manifest check, sanitizing, serving run files |
+| Python CLI | Scanning, verdicts, IR 8547 status, inventory, prioritization, comparison, policy evaluation (one implementation for CLI users and agents, #1218) |
+| Run store | `runs/<tenant>/<run_id>/` with the seven bundle files; a run counts only after its `manifest.json` hashes verify |
+
+### 4.6 Full tool catalog and CLI parameter mapping
+
+| Family | Tool | Backed by | Scope | Status | Issue |
+| --- | --- | --- | --- | --- | --- |
+| Discover | `qureddy_scan_tls` | `qureddy scan tls` | `qureddy:scan` | CLI exists | #1109 |
+| Discover | `qureddy_scan_ssh` | `qureddy scan ssh` | `qureddy:scan` | CLI exists | #1109 |
+| Discover | `qureddy_scan_ike` | `qureddy scan ike` | `qureddy:scan` | CLI exists | #1109 |
+| Discover | `qureddy_scan_wallet` | `qureddy scan wallet` | `qureddy:scan` | CLI exists, off by default | #1109 |
+| Discover | `qureddy_scan_dir`, `qureddy_scan_image` | `qureddy scan dir` / `image` (cbomkit-theia) | `qureddy:local` | CLI exists, allowlisted paths | #1112 |
+| Discover | `qureddy_scan_batch` | fan-out of the above | `qureddy:batch` | Planned | #1195 |
+| Discover | `qureddy_scan_certificate`, `qureddy_scan_ssh_keys`, `qureddy_import_inventory` | `SourceKind` `CERTIFICATE`, `SSH_PUBLIC_KEY`, `SSH_CONFIG`, `STATIC_INVENTORY` (`core/contracts.py`) | `qureddy:scan` | New | #1222 |
+| Inventory | `qureddy_get_inventory` | `qureddy inventory` | `qureddy:read` | New | #1218 |
+| Inventory | `qureddy_list_runs`, `qureddy_get_run` | `qureddy runs list\|show` | `qureddy:read` | Planned | #1218, #1111 |
+| Inventory | `qureddy_get_findings` | run store, paged, `min_severity` | `qureddy:read` | Planned | #1111 |
+| Inventory | `qureddy_compare_runs` | `qureddy runs compare` | `qureddy:read` | Planned | #1196 |
+| Export | `qureddy_export` | bundle files: `json`, `nuclei_jsonl` (`output/jsonl.py:3`), `cbom`, `markdown`; `sarif` later | `qureddy:read` | New | #1219 |
+| Export | `qureddy_export_evidence` | signed bundle | `qureddy:evidence` | New | #1220 |
+| Decide | `qureddy_prioritize` | `qureddy prioritize` | `qureddy:read` | New | #1218 |
+| Decide | `qureddy_explain_finding` | `core/policy.py`, `core/cwe.py` | `qureddy:read` | Planned | #1109 |
+| Decide | `qureddy_lookup_algorithm` | `core/crypto_catalog/` | none | Planned | #1197 |
+| Decide | `qureddy_evaluate_policy` | `qureddy policy eval` | `qureddy:read` | New | #1221 |
+| Remediate | `qureddy_list_packs`, `qureddy_get_remediation`, `qureddy_plan_migration`, `qureddy_verify_remediation` | remediation packs (§4.7) | `qureddy:read`; verify needs `qureddy:scan` | New | #1223 |
+| Guard | `qureddy_check_target` | `core/targets.py` + allowlist | none | Planned | #1198 |
+| Guard | `qureddy_capabilities` | dependency checks, `--version` | none | Planned | #1199 |
+
+`get_cbom` and `get_nuclei` are `qureddy_export` formats, not separate tools. Toolsets keep the list
+small: the default set is Discover (network) and Inventory; Export, Decide, Remediate and local scans
+are opt-in by the operator.
+
+CLI parameter mapping (`cli/_options.py`, `cli/wallet.py`, `cli/artifact.py` at `0f1b7e8`):
+
+| CLI option | Commands | MCP parameter | Exposed | Reason |
+| --- | --- | --- | --- | --- |
+| target argument | all | `target` | Yes | |
+| `--sni` | tls | `sni` | Yes | Name-based virtual hosts |
+| `--starttls` (14 `StartTLSMode` values) | tls | `starttls` | Yes | Mail, directory and database ports |
+| `--timeout` (max 300 s) | tls, ssh, ike, dir, image | `timeout_seconds` | Yes, max 60 | Long work runs as a Task |
+| `--retries` (max 3), `--retry-delay` (max 10 s), `--retry-on` | tls | `retry {attempts, delay_seconds, on}` | Yes | `on`: the four `RETRYABLE_CATEGORIES` in `core/retry.py` |
+| `--skip-legacy-openssl` | tls | `legacy_ciphers` (default true) | Yes | OpenSSL 1.0.2u weak-cipher lane |
+| `--nat-t` | ike | `nat_t` | Yes | |
+| `--source-port` | ike | - | No | Binding UDP 500 needs privilege; operator setting |
+| `--openssl`, `--ike-scan` | tls, ike | - | No | The model never selects an executable (#1110) |
+| `--type` (bitcoin, litecoin, ethereum) | wallet | `chain` | Yes | |
+| directory or OCI reference | dir, image | `reference` | Yes, allowlisted | #1112 |
+| `--format`, `--output`, `--output-dir`, `--compact` | all | - | No | The server always writes the full bundle; `qureddy_export` chooses formats |
+| `--deterministic` | cbom | `deterministic` on `qureddy_export` | Yes | Stable CBOM digest for evidence |
+| `--min-severity` | rich | `min_severity` on `qureddy_get_findings` | Yes | |
+| `-v`, `--json-logs`, `--log`, `-q` | all | - | No | Server logging |
+| `--version` | all | `qureddy_capabilities` | Yes | |
+
+### 4.7 Remediation extension packs
+
+Remediation depends on the platform: one finding (classical-only key exchange) has a different fix in
+nginx, AWS ALB, OpenSSH or strongSwan. Fixes ship as signed, versioned data packs, outside the engine.
+
+```text
+packs/remediation-nginx/
+  pack.yaml        name, version, signer, platforms, rule_ids covered
+  rules/*.yaml     per rule_id: change, preconditions, verification, rollback, references
+  tests/           fixture finding -> expected output
+```
+
+| Tool | Does | Network |
+| --- | --- | --- |
+| `qureddy_list_packs` | Installed packs, versions, signers, platforms | No |
+| `qureddy_get_remediation` | Change, preconditions, verification, rollback, references for one finding and platform | No |
+| `qureddy_plan_migration` | Change plan ordered by `qureddy_prioritize`, grouped by platform and owner | No |
+| `qureddy_verify_remediation` | Re-scan and compare: did the fix land, did anything regress | Yes |
+
+Rules:
+
+- QuReddy never changes customer systems. It produces the plan and the proof; other MCP servers (ticketing, source control, configuration management) carry out changes under the customer's controls.
+- Packs are signed and pinned by version; an unsigned or unknown pack does not load.
+- The pack format is open: BreachSAFE ships nginx, Apache, HAProxy, OpenSSH, strongSwan, AWS ALB, Cloudflare, Azure Front Door; customers add their own.
+- Loop: discover, inventory, prioritize, plan, verify, evidence.
+
+Tracking: #1223.
+
+### 4.8 Inventory store
+
+| Version | Store | When |
+| --- | --- | --- |
+| v1 | Index over run bundles on disk, latest run per asset, manifest-verified; same layout qureddy-app uses (`~/.qureddy-app/runs`) | Now (#1218) |
+| v2 | Postgres: assets, findings, runs with row-level security per tenant; bundles in object storage, hashes in the database | With tenancy (#1210) and retention (#1211); decision in #1224 |
 
 ## 5. Functional requirements
 
