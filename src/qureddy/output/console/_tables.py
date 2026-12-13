@@ -167,7 +167,9 @@ def _certificate_table(result: ScanResult) -> Table | None:
         table.add_row(
             "self_signed",
             styled_or_dash(
-                None if certificate.is_self_signed is None else str(certificate.is_self_signed).lower()
+                None
+                if certificate.is_self_signed is None
+                else str(certificate.is_self_signed).lower()
             ),
         )
     return table

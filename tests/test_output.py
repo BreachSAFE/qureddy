@@ -540,6 +540,7 @@ class TestFindingCryptoDetail:
         assert "cipher_suite" in out
         assert "TLS_AES_256_GCM_SHA384" in out
 
+
 class TestNoColorEnvVar:
     """NO_COLOR=any-value disables ANSI escapes."""
 
