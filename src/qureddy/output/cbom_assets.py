@@ -17,7 +17,13 @@ from typing import TYPE_CHECKING
 from cyclonedx.model import Property
 from cyclonedx.model.bom_ref import BomRef
 from cyclonedx.model.component import Component, ComponentType
-from cyclonedx.model.crypto import AlgorithmProperties, CryptoAssetType, CryptoProperties
+from cyclonedx.model.crypto import (
+    AlgorithmProperties,
+    CryptoAssetType,
+    CryptoFunction,
+    CryptoPrimitive,
+    CryptoProperties,
+)
 
 from qureddy.core.crypto_oids import algorithm_oid
 from qureddy.core.models import ObservationType
@@ -25,9 +31,29 @@ from qureddy.core.models import ObservationType
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
+    from qureddy.core.algorithm_profile import AlgorithmProfile
     from qureddy.core.models import Evidence, ScanResult
 
 ENDPOINT_REF = "endpoint"
+_KEX_FUNCTIONS = MappingProxyType(
+    {
+        "kem": (CryptoFunction.KEYGEN, CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE),
+        "key-agree": (CryptoFunction.KEYGEN,),
+        "pke": (CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE),
+    }
+)
+
+
+def project_kex_algorithm_properties(profile: AlgorithmProfile) -> AlgorithmProperties:
+    """Project one shared TLS/SSH KEX profile into a fresh CycloneDX model."""
+    return AlgorithmProperties(
+        primitive=CryptoPrimitive(profile.primitive),
+        parameter_set_identifier=profile.parameter_set_identifier,
+        curve=profile.curve,
+        classical_security_level=profile.classical_security_level,
+        crypto_functions=list(_KEX_FUNCTIONS[profile.primitive]),
+        nist_quantum_security_level=profile.nist_quantum_security_level,
+    )
 
 
 def add_provides_edge(provides_edges: dict[str, list[str]], ref: str) -> None:
