@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+# CertificateInfo is a Pydantic model, so we use model_copy(update={...}) instead of replace().
 from datetime import UTC, datetime
 
 import pytest
@@ -216,10 +216,11 @@ class TestTLSScannerOrchestration:
         assert findings[0].primitive == "signature"
         assert findings[0].nist_quantum_security_level == 0
 
-        expired_md5 = replace(
-            certificate,
-            not_after="Jan 1 00:00:00 2007 GMT",
-            signature_algorithm="md5WithRSAEncryption",
+        expired_md5 = certificate.model_copy(
+            update={
+                "not_after": "Jan 1 00:00:00 2007 GMT",
+                "signature_algorithm": "md5WithRSAEncryption",
+            }
         )
         monkeypatch.setattr(
             scanner_module, "parse_certificate", lambda *_args, **_kwargs: expired_md5
@@ -243,9 +244,8 @@ class TestTLSScannerOrchestration:
             Severity.CRITICAL,
         }
 
-        sha1_certificate = replace(
-            certificate,
-            signature_algorithm="sha1WithRSAEncryption",
+        sha1_certificate = certificate.model_copy(
+            update={"signature_algorithm": "sha1WithRSAEncryption"}
         )
         monkeypatch.setattr(
             scanner_module, "parse_certificate", lambda *_args, **_kwargs: sha1_certificate
@@ -259,7 +259,9 @@ class TestTLSScannerOrchestration:
         )
         assert "tls.cert.classical_signature_weak" in {finding.finding_type for finding in findings}
 
-        unknown_certificate = replace(certificate, signature_algorithm="vendorSignature42")
+        unknown_certificate = certificate.model_copy(
+            update={"signature_algorithm": "vendorSignature42"}
+        )
         monkeypatch.setattr(
             scanner_module, "parse_certificate", lambda *_args, **_kwargs: unknown_certificate
         )
@@ -279,7 +281,7 @@ class TestTLSScannerOrchestration:
         assert findings[0].primitive == "signature"
         assert findings[0].nist_quantum_security_level is None
 
-        unknown_certificate = replace(certificate, signature_algorithm="UNKNOWN")
+        unknown_certificate = certificate.model_copy(update={"signature_algorithm": "UNKNOWN"})
         monkeypatch.setattr(
             scanner_module, "parse_certificate", lambda *_args, **_kwargs: unknown_certificate
         )

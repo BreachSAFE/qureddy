@@ -28,6 +28,7 @@ from qureddy.core.models import (
 )
 from qureddy.scanners.common.finding_types import (
     FINDING_TYPE_CLASSICAL_PROTOCOL,
+    FINDING_TYPE_LEGACY_PROTOCOL_NOT_OFFERED,
     FINDING_TYPE_LEGACY_PROTOCOL_OFFERED,
     FINDING_TYPE_WEAK_TRANSPORT,
 )
@@ -139,6 +140,32 @@ def cipher_evidence_from_legacy_result(
 _DEPRECATED_PROTOCOLS = frozenset({"TLSv1", "TLSv1.1"})
 
 
+def _not_offered_finding(
+    asset: Asset,
+    evidence: Evidence,
+    result: LegacyProtocolResult,
+    runtime: str,
+) -> Finding:
+    """Finding for a deprecated protocol confirmed not offered (hardening observation)."""
+    return Finding(
+        id=new_id("finding"),
+        asset_id=asset.id,
+        evidence_ids=(evidence.id,),
+        rule_id=FINDING_TYPE_LEGACY_PROTOCOL_NOT_OFFERED,
+        finding_type=FINDING_TYPE_LEGACY_PROTOCOL_NOT_OFFERED,
+        title=f"{result.protocol_version} not offered",
+        description=(
+            f"{result.protocol_version} is deprecated per PCI-DSS/NIST SP 800-52 "
+            f"and was confirmed not offered by this endpoint."
+        ),
+        severity=Severity.INFO,
+        readiness=Readiness.NOT_APPLICABLE,
+        confidence=Confidence.HIGH,
+        runtime=runtime,
+        protocol_version=result.protocol_version,
+    )
+
+
 def finding_from_legacy_result(
     asset: Asset,
     evidence: Evidence,
@@ -146,7 +173,12 @@ def finding_from_legacy_result(
     *,
     runtime: str = "openssl",
 ) -> tuple[Finding, ...]:
-    """Build one or two single-fact findings for an offered legacy result.
+    """Build findings for legacy protocol observations.
+
+    For NOT_OFFERED deprecated protocols (TLS 1.0/1.1), emits a hardening
+    observation confirming the deprecated protocol is disabled (#642).
+
+    For OFFERED protocols:
 
     TLS 1.0/1.1 are themselves deprecated (PCI-DSS/NIST SP 800-52) —
     always a finding when offered, regardless of cipher.
@@ -174,7 +206,10 @@ def finding_from_legacy_result(
     in that compound case and HIGH otherwise. The classical-protocol-only
     case is LOW: it is expected, common behavior, not a defect being flagged.
     """
+    # Issue #642: emit hardening findings for deprecated protocols confirmed not offered.
     if not result.offered:
+        if result.protocol_version in _DEPRECATED_PROTOCOLS:
+            return (_not_offered_finding(asset, evidence, result, runtime),)
         return ()
     matched = weak_ciphers(result.accepted_ciphers)
     deprecated_protocol = result.protocol_version in _DEPRECATED_PROTOCOLS
@@ -252,6 +287,13 @@ def _legacy_protocol_finding(
         runtime=runtime,
         protocol_version=result.protocol_version,
         algorithm=result.accepted_ciphers[0] if result.accepted_ciphers else None,
+        references=(
+            "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+            "https://www.pcisecuritystandards.org/document_library/",
+        ),
+        remediation=(
+            f"Disable {result.protocol_version}. Configure minimum protocol version to TLS 1.2 or TLS 1.3."
+        ),
     )
 
 
@@ -288,6 +330,13 @@ def _weak_cipher_findings(
             algorithm=cipher,
             runtime=runtime,
             protocol_version=result.protocol_version,
+            references=(
+                "https://sweet32.info/",
+                "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final",
+            ),
+            remediation=(
+                f"Remove weak cipher suite {cipher}. Use only AES-GCM or ChaCha20-Poly1305."
+            ),
         )
         for cipher in matched
     )
