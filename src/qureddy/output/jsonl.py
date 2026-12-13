@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import ipaddress
 import json
-import operator
 import sys
 from typing import IO, TYPE_CHECKING, Any
 
@@ -177,7 +176,7 @@ def render_jsonl(result: ScanResult, stream: IO[str] | None = None) -> None:
     """Emit one compact, deterministic JSON object per finding."""
     target = stream if stream is not None else sys.stdout
     records = [finding_record(result, finding) for finding in result.findings]
-    for record in sorted(records, key=operator.itemgetter("finding_hash")):
+    for record in sorted(records, key=lambda r: r.get("finding_hash", "")):
         json.dump(record, target, ensure_ascii=True, separators=(",", ":"))
         target.write("\n")
     json.dump(summary_record(result), target, ensure_ascii=True, separators=(",", ":"))

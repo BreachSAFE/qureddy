@@ -106,7 +106,18 @@ def test_protocol_finding_carries_an_accepted_cipher() -> None:
 
 
 def test_not_offered_protocol_has_no_finding() -> None:
+    # Non-deprecated TLSv1.2 NOT_OFFERED gets no finding.
     assert _finding(protocol="TLSv1.2", accepted=(), offered=False) is None
+
+
+def test_deprecated_not_offered_has_hardening_finding() -> None:
+    # Issue #642: deprecated protocols (TLSv1/TLSv1.1) confirmed not offered
+    # get a hardening observation finding.
+    finding = _finding(protocol="TLSv1", accepted=(), offered=False)
+    assert finding is not None
+    assert finding.finding_type == "tls.legacy.protocol_not_offered"
+    assert finding.severity is Severity.INFO
+    assert "not offered" in finding.title
 
 
 def test_incomplete_offered_sweep_notes_incomplete() -> None:
