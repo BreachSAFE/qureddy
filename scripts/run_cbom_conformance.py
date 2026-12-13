@@ -80,6 +80,7 @@ def _capture_final_bytes(
         "--format",
         "cbom",
         "--deterministic",
+        "--skip-legacy-openssl",
         "--openssl",
         str(openssl),
     ]

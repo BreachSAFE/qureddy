@@ -9,6 +9,7 @@ import re
 from datetime import UTC, datetime
 
 import pytest
+from rich.table import Table
 
 from qureddy._branding import HEADER
 from qureddy.core.certificate import CertificateObservation
@@ -31,8 +32,16 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.output.console import render_rich
-from qureddy.output.console._inventory import _inventory_summary, _runtime
-from qureddy.output.console._tables import _finding_crypto_detail, _style_ssh_kex
+from qureddy.output.console._inventory import (
+    _inventory_summary,
+    _runtime,
+    cryptographic_inventory_table,
+)
+from qureddy.output.console._tables import (
+    _add_interpretation_rows,
+    _finding_crypto_detail,
+    _style_ssh_kex,
+)
 from qureddy.output.console._verdict import (
     _classically_weak_with_pqc_recommendation,
     _compose_headline,
@@ -250,6 +259,13 @@ def test_cryptographic_inventory_projects_exact_evidence_and_runtime() -> None:
     assert out.index("Cryptographic inventory") < out.index("Findings")
     assert out.index("Findings") < out.index("Scan details")
     assert out.index("Scan details") < out.index("Run details")
+
+
+def test_cryptographic_inventory_skips_unsupported_scanners() -> None:
+    result = _build_result()
+    wallet_scan = result.scan.model_copy(update={"scanner_name": "wallet"})
+
+    assert cryptographic_inventory_table(result.model_copy(update={"scan": wallet_scan})) is None
 
 
 def test_cryptographic_inventory_includes_certificate_key_and_signature() -> None:
@@ -769,6 +785,27 @@ class TestExistingContractStillHolds:
         assert "readiness" in out
         assert "hndl_exposure" in out
         assert "downgrade_resistance" in out
+
+    def test_rich_summary_omits_interpretation_axes_when_unavailable(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result().model_copy(
+            update={"summary": _build_result().summary.model_copy(update={"interpretation": None})}
+        )
+
+        out = _render_to_string(result)
+
+        assert "readiness" not in out
+        assert "downgrade_resistance" not in out
+
+    def test_add_interpretation_rows_is_noop_without_interpretation(self) -> None:
+        table = Table()
+
+        _add_interpretation_rows(table, _build_result().summary)
+
+        assert not table.rows
 
     def test_rich_summary_exposes_canonical_axes(
         self,
