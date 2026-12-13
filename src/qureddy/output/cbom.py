@@ -222,9 +222,7 @@ def _build_endpoint_component(result: ScanResult) -> Component:
     for property_ in wallet_identity_properties(result):
         endpoint.properties.add(property_)
     offered = _legacy_protocol_versions(result, ObservationType.OFFERED)
-    not_offered = sorted(
-        _legacy_protocol_versions(result, ObservationType.NOT_OFFERED) - offered
-    )
+    not_offered = sorted(_legacy_protocol_versions(result, ObservationType.NOT_OFFERED) - offered)
     if not_offered:
         # A CBOM inventories what the endpoint provides.  Keep completed
         # negative legacy checks as endpoint evidence, never as protocol
@@ -235,9 +233,7 @@ def _build_endpoint_component(result: ScanResult) -> Component:
     return endpoint
 
 
-def _legacy_protocol_versions(
-    result: ScanResult, observation_type: ObservationType
-) -> set[str]:
+def _legacy_protocol_versions(result: ScanResult, observation_type: ObservationType) -> set[str]:
     return {
         evidence.protocol_version
         for evidence in result.evidence
