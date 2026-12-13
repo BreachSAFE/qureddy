@@ -83,13 +83,15 @@ def _check_key_exchange_security_levels(payload: dict[str, Any]) -> None:
         name = component.get("name")
         if not isinstance(name, str):
             continue
-        profile = classify_key_exchange(name)
-        if profile is None or profile.nist_quantum_security_level is None:
-            continue
         crypto = component.get("cryptoProperties", {})
         if crypto.get("assetType") != "algorithm":
             continue
         algorithm = crypto.get("algorithmProperties", {})
+        if algorithm.get("primitive") not in {"key-agree", "kem"}:
+            continue
+        profile = classify_key_exchange(name)
+        if profile is None or profile.nist_quantum_security_level is None:
+            continue
         if (
             algorithm.get("primitive") != profile.primitive
             or algorithm.get("nistQuantumSecurityLevel") != profile.nist_quantum_security_level
