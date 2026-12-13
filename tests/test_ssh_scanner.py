@@ -491,8 +491,7 @@ def test_ssh_rich_output_has_no_tls_cert_recommendation() -> None:
     out = buf.getvalue()
     assert "certificate signature not yet inspected" not in out
     assert "cipher_suite" not in out
-    assert "key_exchange" in out
-    assert "host_keys" in out
+    assert "mlkem768x25519-sha256" in out
 
 
 def test_weak_ssh_kex_algorithm_is_visible_in_ciso_evaluation() -> None:

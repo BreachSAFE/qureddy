@@ -163,12 +163,43 @@ def _certificate_table(result: ScanResult) -> Table | None:
     if certificate.public_key_bits is not None:
         public_key = f"{public_key} ({certificate.public_key_bits} bits)"
     table.add_row("public_key", Text(public_key))
-    table.add_row(
-        "self_signed",
-        styled_or_dash(
-            None if certificate.is_self_signed is None else str(certificate.is_self_signed).lower()
-        ),
-    )
+    if certificate.is_self_signed is not False:
+        table.add_row(
+            "self_signed",
+            styled_or_dash(
+                None
+                if certificate.is_self_signed is None
+                else str(certificate.is_self_signed).lower()
+            ),
+        )
+    return table
+
+
+def _execution_table(result: ScanResult) -> Table:
+    """Render the one execution fact that earns space in normal Rich output."""
+    duration = (result.scan.completed_at - result.scan.started_at).total_seconds()
+    table = _field_value_table("Execution")
+    table.add_row("duration", Text(f"{duration:.1f}s"))
+    if result.target.starttls_mode is not None:
+        table.add_row("starttls_mode", Text(result.target.starttls_mode.value))
+    if result.summary.failure_category is not None:
+        table.add_row(
+            "failure_category",
+            Text(result.summary.failure_category.value, style="red"),
+        )
+    if any(
+        isinstance(dependency, OpenSSLDependency)
+        and dependency.name == "openssl-legacy"
+        and dependency.failure_category is FailureCategory.LOCAL_OPENSSL_MISSING
+        for dependency in result.dependencies
+    ):
+        table.add_row(
+            "legacy_coverage",
+            Text(
+                "INCOMPLETE — OpenSSL 1.0.2u unavailable; RC4/3DES/DES/EXPORT not fully tested",
+                style="bold yellow",
+            ),
+        )
     return table
 
 
@@ -266,7 +297,7 @@ def _findings_table(
 
     groups: dict[str, list[Finding]] = {}
     for finding in rows:
-        groups.setdefault(finding.runtime or "unavailable", []).append(finding)
+        groups.setdefault(_finding_runtime(result, finding), []).append(finding)
 
     renderables: list[RenderableType] = [Text("Findings", style="bold")]
     for runtime, runtime_findings in groups.items():
@@ -282,6 +313,33 @@ def _findings_table(
             )
         )
     return Group(*renderables)
+
+
+def _finding_runtime(result: ScanResult, finding: Finding) -> str:
+    """Inherit runtime from the evidence linked to a finding for Rich grouping."""
+    if finding.runtime:
+        return finding.runtime
+    runtimes: list[str] = []
+    evidence_by_id = {evidence.id: evidence for evidence in result.evidence}
+    for evidence_id in finding.evidence_ids:
+        evidence = evidence_by_id.get(evidence_id)
+        if evidence is None:
+            continue
+        runtime = evidence.runtime
+        if runtime is None and evidence.probe_result is not None:
+            runtime = next(
+                (
+                    f"{dependency.name}/{dependency.version}"
+                    if dependency.version
+                    else dependency.name
+                    for dependency in result.dependencies
+                    if dependency.path == evidence.probe_result.command.executable
+                ),
+                None,
+            )
+        if runtime and runtime not in runtimes:
+            runtimes.append(runtime)
+    return ", ".join(runtimes) or "unavailable"
 
 
 def _findings_runtime_table(result: ScanResult, findings: tuple[Finding, ...]) -> Table:

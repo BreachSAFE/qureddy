@@ -307,9 +307,6 @@ class TestCertificateSummary:
             }
         )
         out = _render(result)
-        assert "nist_levels" in out
-        assert "0, 3" in out
-        assert "nist_max" in out
         assert "NIST quantum categories observed" in out
         assert "X25519MLKEM768" in out
         assert "X25519" in out

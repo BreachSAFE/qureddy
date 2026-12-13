@@ -15,15 +15,9 @@ Runtime: openssl/3.5.7
                                          cipher_suite TLS_AES_256_GCM_SHA384
 
 
- ──────────────────────────────────────────────────────────────────────────────
- READY — PQ hybrid X25519MLKEM768 negotiated
- Monitor; certificate signature not yet inspected (fetch failed, timed out, or
- was skipped).
- ──────────────────────────────────────────────────────────────────────────────
-
 
 Findings
-Runtime: unavailable
+Runtime: openssl/3.5.7
 
  Protocol Severity Finding ID             Rule / details
  ────────────────────────────────────────────────────────────────────────
@@ -37,32 +31,14 @@ Runtime: unavailable
                                           Finding: Hybrid
 
 
-Scan details
+ ──────────────────────────────────────────────────────────────────────────────
+ READY — PQ hybrid X25519MLKEM768 negotiated
+ Monitor; certificate signature not yet inspected (fetch failed, timed out, or
+ was skipped).
+ ──────────────────────────────────────────────────────────────────────────────
 
- Field             Value
- ───────────────────────────────────────────
- schema_version    qureddy.scan.v1
- status            completed
- nist_levels       —
- nist_max          —
- protocol          TLSv1.3
- cipher_suite      TLS_AES_256_GCM_SHA384
- hybrid_probe      negotiated X25519MLKEM768
- classical_probe   negotiated X25519
- findings          2
- attempts          2
+Execution
 
-
-Run details
-
- Field                    Value
- ──────────────────────────────────────────────────────────────────
- scan_id                  scan-1
- scanner                  tls
- version                  0.9.35
- started                  2026-04-26T00:00:00Z
- completed                2026-04-26T00:00:00Z
- duration                 0.0s
- openssl_path             /opt/homebrew/opt/openssl@3.5/bin/openssl
- openssl_version          3.5.7
- openssl_hybrid_support   yes
+ Field      Value
+ ────────────────
+ duration   0.0s
