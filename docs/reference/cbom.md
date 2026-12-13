@@ -474,6 +474,9 @@ The leaf certificate component may contain:
   cryptographic-asset component naming the key algorithm and size (for example `RSA-2048`
   or `EC-256`) with its classical security strength and readiness verdict. The reference is
   omitted when the subject key algorithm cannot be classified.
+- the namespaced property `qureddy:issuer.keyid` when the X.509 Authority Key Identifier
+  extension is present, so same-name issuers can be distinguished without changing the
+  schema-closed `certificateProperties` object.
 
 The component does not establish:
 
