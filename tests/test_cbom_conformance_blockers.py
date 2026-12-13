@@ -145,7 +145,9 @@ def test_642_not_offered_legacy_protocol_is_endpoint_evidence_not_inventory() ->
     properties = {item["name"]: item["value"] for item in endpoint["properties"]}
     assert properties["qureddy:protocol.not_offered"] == "TLSv1"
     assert not any(item["name"] == "TLSv1" for item in payload["components"])
-    endpoint_dependency = next(item for item in payload["dependencies"] if item["ref"] == "endpoint")
+    endpoint_dependency = next(
+        item for item in payload["dependencies"] if item["ref"] == "endpoint"
+    )
     assert "crypto/protocol/tls-tlsv1" not in endpoint_dependency.get("provides", [])
 
 
@@ -272,6 +274,33 @@ def test_806_cipher_suite_is_decomposed_into_constituent_algorithm_refs() -> Non
         "SHA-384",
         "X25519MLKEM768",
     }
+
+
+def test_finding_subjects_use_protocol_assets_when_protocol_is_the_fact() -> None:
+    result = _build_result()
+    finding = result.findings[0].model_copy(
+        update={
+            "rule_id": "tls.legacy.protocol_offered",
+            "protocol_version": "TLSv1.3",
+            "negotiated_group": None,
+        }
+    )
+    payload = _render(result.model_copy(update={"findings": (finding,)}))
+    assert payload["annotations"][0]["subjects"] == ["crypto/protocol/tls-tlsv1.3"]
+
+
+def test_finding_subjects_fall_back_to_protocol_when_no_algorithm_exists() -> None:
+    result = _build_result()
+    finding = result.findings[0].model_copy(
+        update={
+            "rule_id": "tls.scan.incomplete",
+            "protocol_version": "TLSv1.3",
+            "negotiated_group": None,
+            "algorithm": None,
+        }
+    )
+    payload = _render(result.model_copy(update={"findings": (finding,)}))
+    assert payload["annotations"][0]["subjects"] == ["crypto/protocol/tls-tlsv1.3"]
 
 
 def test_965_offline_172_conformance_gate_validates_fixture() -> None:

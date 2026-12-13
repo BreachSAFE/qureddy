@@ -17,12 +17,13 @@ import pytest
 
 from qureddy.core.ciphers import has_weak_cipher
 from qureddy.core.models import Asset, Evidence, ObservationType, Readiness, Severity
-from qureddy.output import cbom_legacy
+from qureddy.output import cbom_cipher, cbom_legacy
 from qureddy.output.cbom import render_cbom
 from qureddy.output.cbom_cipher import (
     cipher_algorithm_properties,
     cipher_classical_bits,
     cipher_primitive,
+    decompose_cipher_suite,
 )
 from qureddy.scanners.tls._legacy_findings import cipher_evidence_from_legacy_result
 from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult
@@ -223,6 +224,42 @@ def test_unrecognized_tls_cipher_suite_is_retained_in_cbom() -> None:
     assert "classicalSecurityLevel" not in properties
 
 
+def test_registered_suite_decomposition_keeps_rsa_roles_separate() -> None:
+    parts = decompose_cipher_suite("TLS_RSA_WITH_3DES_EDE_CBC_SHA")
+    assert parts is not None
+    assert parts.key_exchange == "RSA-PKE"
+    assert parts.authentication == "RSA"
+    assert parts.cipher == "3DES-EDE-CBC"
+    assert parts.digest == "SHA-1"
+
+
+def test_registered_psk_suite_decomposition_has_no_authentication_role() -> None:
+    parts = decompose_cipher_suite("TLS_PSK_WITH_AES_128_CCM_8")
+    assert parts is not None
+    assert parts.key_exchange == "PSK"
+    assert parts.authentication is None
+    assert parts.digest is None
+
+
+def test_digest_name_preserves_non_sha_tokens() -> None:
+    assert cbom_cipher._digest_name("MD5") == "MD5"  # noqa: SLF001
+
+
+@pytest.mark.parametrize(
+    "canonical",
+    ["TLS_RSA_WITH__SHA", "TLS_FUTURE_WITH_AES_128_CBC_SHA"],
+)
+def test_decomposition_rejects_malformed_registered_suite(
+    monkeypatch: pytest.MonkeyPatch, canonical: str
+) -> None:
+    monkeypatch.setattr(
+        cbom_cipher,
+        "cipher_suite_identity",
+        lambda _name: (canonical, (canonical, "0x00,0x00")),
+    )
+    assert decompose_cipher_suite(canonical) is None
+
+
 def test_legacy_cipher_properties_carries_classical_level_never_quantum() -> None:
     props = cipher_algorithm_properties("ECDHE-RSA-AES256-GCM-SHA384")
     assert props.primitive.value == "ae"
@@ -339,9 +376,12 @@ def test_render_emits_legacy_cipher_components_with_verdict() -> None:
     assert scoped_rule_ids[0][1] == "tls.legacy.cipher_weak"
     strong_props = {p["name"]: p["value"] for p in components["AES-256-GCM"]["properties"]}
     assert "qureddy:readiness" not in strong_props
-    assert components["AES-256-GCM"]["cryptoProperties"]["algorithmProperties"][
-        "nistQuantumSecurityLevel"
-    ] == 0
+    assert (
+        components["AES-256-GCM"]["cryptoProperties"]["algorithmProperties"][
+            "nistQuantumSecurityLevel"
+        ]
+        == 0
+    )
 
     protocols = {
         component["name"]: component
@@ -357,6 +397,7 @@ def test_render_emits_legacy_cipher_components_with_verdict() -> None:
     assert set(weak_suite["identifiers"]) == {"DES-CBC3-SHA", "0x00,0x0A"}
     assert {
         "crypto/algorithm/3des-ede-cbc",
+        "crypto/algorithm/rsa-pke",
         "crypto/algorithm/rsa",
         "crypto/algorithm/sha-1",
     } <= set(weak_suite["algorithms"])

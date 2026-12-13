@@ -43,7 +43,6 @@ from qureddy.output.cbom_components import (
     add_algorithm_components,
     add_certificate_component,
     add_cipher_suite_components,
-    add_protocol_components,
 )
 from qureddy.output.cbom_ike import add_ike_transport_components
 from qureddy.output.cbom_legacy import add_legacy_cipher_components
@@ -62,6 +61,7 @@ from qureddy.output.cbom_native import (
     patch_provides_edges,
     patch_tls_group_fields,
 )
+from qureddy.output.cbom_protocol import add_protocol_components
 from qureddy.output.cbom_semantics import validate_cbom_semantics
 from qureddy.output.cbom_ssh import (
     add_ssh_host_key_components,

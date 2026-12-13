@@ -15,7 +15,8 @@ from qureddy.output.cbom_assets import (
     algorithm_ref,
 )
 from qureddy.output.cbom_components import CERTIFICATE_REF
-from qureddy.output.cbom_metadata import evidence_occurrences, finding_annotations
+from qureddy.output.cbom_findings import finding_annotations
+from qureddy.output.cbom_metadata import evidence_occurrences
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -199,7 +200,7 @@ def _key_agree_family(name: str) -> str | None:
 
 
 def _pke_family(name: str) -> str | None:
-    return "RSAES-PKCS1" if name in {"RSA", "RSAENCRYPTION"} else None
+    return "RSAES-PKCS1" if name in {"RSA", "RSA-PKE", "RSAENCRYPTION"} else None
 
 
 def _signature_family(name: str) -> str | None:

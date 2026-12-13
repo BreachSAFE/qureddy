@@ -133,7 +133,10 @@ def _key_exchange_and_auth(token: str) -> tuple[str | None, str | None]:
         None,
     )
     if key_exchange is None and "RSA" in parts and parts == ["RSA"]:
-        key_exchange = "RSA"
+        # TLS_RSA suites use RSA key transport and RSA authentication. Keep
+        # those roles distinct so one component is not misclassified as both
+        # PKE and signature when it is deduplicated (#806).
+        key_exchange = "RSA-PKE"
     if key_exchange is None and "PSK" in parts:
         key_exchange = "PSK"
     return key_exchange, authentication
