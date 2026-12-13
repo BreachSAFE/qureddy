@@ -34,10 +34,10 @@ import re
 import tempfile
 from base64 import b64decode
 from contextlib import suppress
-from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from qureddy.core.certificate import CertificateObservation
 from qureddy.core.errors import CertificateParseError
 from qureddy.core.logging import get_logger
 from qureddy.scanners.tls.cert_sig import parse_certificate_signature
@@ -45,38 +45,12 @@ from qureddy.scanners.tls.connection import StartTLSMode, build_s_client_args
 from qureddy.scanners.tls.openssl_probe.executor import LaunchStatus, raise_for_launch
 from qureddy.scanners.tls.openssl_probe.executor import run_openssl as execute
 
+# Backward-compatible alias: scanners use CertificateInfo, core uses CertificateObservation.
+CertificateInfo = CertificateObservation
+
 _log = get_logger(__name__)
 
 DEFAULT_TIMEOUT_SECONDS = 30
-
-
-@dataclass(frozen=True, slots=True)
-class CertificateInfo:
-    """Read-only summary of one observed certificate. Nothing here is minted."""
-
-    subject: str
-    issuer: str
-    not_before: str
-    not_after: str
-    serial: str
-    signature_algorithm: str
-    public_key_summary: str
-    is_self_signed: bool | None
-    is_post_quantum_signature: bool
-    # #313: structured subject public key (algorithm name + size in bits) parsed from the
-    # x509 text, alongside the free-text public_key_summary the console still prints.
-    public_key_algorithm: str | None = None
-    public_key_bits: int | None = None
-    public_key_sha256: str | None = None
-    authority_key_identifier: str | None = None
-    """True iff `signature_algorithm` is a recognized ML-DSA (PQC) algorithm.
-
-    Issue #183: cert_sig.py's classification existed but nothing called
-    it, so the scan never reported the certificate/authentication axis
-    and output hardcoded a false "remain classical" assertion. Wired in
-    here rather than a second subprocess call: `parse_certificate`
-    already fetches the `-text` output cert_sig.py's regex needs.
-    """
 
 
 def _run_openssl(

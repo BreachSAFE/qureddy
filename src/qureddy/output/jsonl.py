@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import ipaddress
 import json
-import operator
 import sys
 from typing import IO, TYPE_CHECKING, Any
 
@@ -79,16 +78,19 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
         )
         if value is not None
     ]
+    # Issue #1024: wallet scans identify by subject (account), not indexer endpoint.
+    identity = result.target.subject or f"{result.target.host}:{result.target.port}"
     return {
         "template-id": finding.rule_id,
         "type": _nuclei_type(result.target.scheme),
-        "host": f"{result.target.host}:{result.target.port}",
-        "matched-at": f"{result.target.host}:{result.target.port}",
-        "url": result.target.locator,
+        "host": identity,
+        "matched-at": identity,
+        "url": result.target.subject or result.target.locator,
         "port": result.target.port,
         "ip": _ip_or_none(result.target.host),
         "timestamp": result.scan.completed_at.isoformat(),
         "matcher-name": next(iter(extracted), None),
+        "matcher-status": True,
         "extracted-results": extracted,
         "finding_hash": finding_hash(result.target, finding),
         "info": {
@@ -96,25 +98,63 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
             "severity": finding.severity.value,
             "description": finding.description,
             "tags": ["pqc", result.scan.scanner_name, finding.finding_type],
+            "reference": list(finding.references) if finding.references else None,
+            "remediation": finding.remediation,
             "classification": {
                 "oid": finding.oid,
                 "nist-quantum-security-level": finding.nist_quantum_security_level,
                 "cwe-id": list(finding.cwe_ids),
+                "cvss-metrics": finding.cvss_metrics,
+                "cvss-score": finding.cvss_score,
             },
             "metadata": _finding_metadata(result, finding),
         },
     }
 
 
+def _interpretation_record(result: ScanResult) -> dict[str, Any] | None:
+    """Build the interpretation sub-record if all required fields are present."""
+    interpretation = result.summary.interpretation
+    if interpretation is None:
+        return None
+    display = interpretation.display
+    if display is None:  # pragma: no cover
+        return None
+    evaluation = display.evaluation
+    if evaluation is None:  # pragma: no cover
+        return None
+    return {
+        "overall_status": display.overall_status,
+        "quantum_protection": display.quantum_protection,
+        "future_quantum_risk": display.future_quantum_risk,
+        "current_hygiene": display.current_hygiene,
+        "evaluation": {
+            "summary": evaluation.summary,
+            "hndl_risk": evaluation.hndl_risk,
+            "protection": evaluation.protection,
+            "hardening": evaluation.hardening,
+            "recommended_action": evaluation.recommended_action,
+            "observed_facts": list(evaluation.observed_facts),
+        },
+        "hndl_exposure": interpretation.hndl_exposure.value,
+        "hygiene_status": interpretation.hygiene_status.value,
+        "axes": {name: value.value for name, value in interpretation.axes.model_dump().items()},
+        "reason_codes": list(interpretation.reason_codes),
+        "policy_id": interpretation.policy_id,
+        "policy_version": interpretation.policy_version,
+    }
+
+
 def summary_record(result: ScanResult) -> dict[str, Any]:
     """Project the canonical CISO interpretation into the final JSONL record."""
-    interpretation = result.summary.interpretation
-    display = interpretation.display if interpretation is not None else None
-    evaluation = display.evaluation if display is not None else None
     highest_severity = result.summary.highest_severity
     failure_category = result.summary.failure_category
     return {
         "type": "scan_summary",
+        "info": {
+            "name": f"{result.scan.scanner_name} scan summary",
+            "severity": highest_severity.value if highest_severity is not None else "info",
+        },
         "schema_version": result.schema_version,
         "scan_id": result.scan.scan_id,
         "scanner": result.scan.scanner_name,
@@ -130,32 +170,7 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
             result.target.starttls_mode.value if result.target.starttls_mode is not None else None
         ),
         "failure_category": failure_category.value if failure_category is not None else None,
-        "interpretation": (
-            {
-                "overall_status": display.overall_status,
-                "quantum_protection": display.quantum_protection,
-                "future_quantum_risk": display.future_quantum_risk,
-                "current_hygiene": display.current_hygiene,
-                "evaluation": {
-                    "summary": evaluation.summary,
-                    "hndl_risk": evaluation.hndl_risk,
-                    "protection": evaluation.protection,
-                    "hardening": evaluation.hardening,
-                    "recommended_action": evaluation.recommended_action,
-                    "observed_facts": list(evaluation.observed_facts),
-                },
-                "hndl_exposure": interpretation.hndl_exposure.value,
-                "hygiene_status": interpretation.hygiene_status.value,
-                "axes": {
-                    name: value.value for name, value in interpretation.axes.model_dump().items()
-                },
-                "reason_codes": list(interpretation.reason_codes),
-                "policy_id": interpretation.policy_id,
-                "policy_version": interpretation.policy_version,
-            }
-            if display is not None and evaluation is not None and interpretation is not None
-            else None
-        ),
+        "interpretation": _interpretation_record(result),
     }
 
 
@@ -163,7 +178,7 @@ def render_jsonl(result: ScanResult, stream: IO[str] | None = None) -> None:
     """Emit one compact, deterministic JSON object per finding."""
     target = stream if stream is not None else sys.stdout
     records = [finding_record(result, finding) for finding in result.findings]
-    for record in sorted(records, key=operator.itemgetter("finding_hash")):
+    for record in sorted(records, key=lambda r: r.get("finding_hash", "")):
         json.dump(record, target, ensure_ascii=True, separators=(",", ":"))
         target.write("\n")
     json.dump(summary_record(result), target, ensure_ascii=True, separators=(",", ":"))

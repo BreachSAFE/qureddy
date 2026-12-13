@@ -73,6 +73,11 @@ class PolicyRule(BaseModel):
     readiness: Readiness
     confidence: Confidence
     conditions: tuple[RuleCondition, ...]
+    references: tuple[str, ...] = ()
+    remediation: str | None = None
+    # CVSS 3.1 fields: only populated when explicitly mapped to a documented vulnerability.
+    cvss_score: float | None = None
+    cvss_metrics: str | None = None
 
 
 _LOCAL_NOT_TESTABLE = tuple(LOCAL_CAPABILITY_CATEGORIES)
@@ -110,6 +115,10 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
                 observation_type=ObservationType.NEGOTIATED,
             ),
         ),
+        references=(
+            "https://csrc.nist.gov/pubs/fips/203/final",
+            "https://datatracker.ietf.org/doc/draft-ietf-tls-ml-kem-key-agreement/",
+        ),
     ),
     PolicyRule(
         # #330/#521: an OpenSSL-supported pure post-quantum TLS group (KEM with no
@@ -131,6 +140,7 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
                 observation_type=ObservationType.NEGOTIATED,
             ),
         ),
+        references=("https://csrc.nist.gov/pubs/fips/203/final",),
     ),
     PolicyRule(
         id="tls.hybrid.not_testable",
@@ -223,6 +233,14 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
                 field=RuleField.OBSERVATION_TYPE,
                 observation_type=ObservationType.NEGOTIATED,
             ),
+        ),
+        references=(
+            "https://csrc.nist.gov/pubs/sp/800/131/a/r3/final",
+            "https://www.cisa.gov/quantum-readiness",
+        ),
+        remediation=(
+            "Enable post-quantum hybrid key exchange (X25519MLKEM768) alongside classical groups. "
+            "Configure server to prefer hybrid groups when client supports them."
         ),
     ),
     PolicyRule(
@@ -327,4 +345,8 @@ def _build_finding(asset: Asset, rule: PolicyRule, evidence: Evidence) -> Findin
         nist_quantum_security_level=(
             profile.nist_quantum_security_level if profile is not None else None
         ),
+        references=rule.references,
+        remediation=rule.remediation,
+        cvss_score=rule.cvss_score,
+        cvss_metrics=rule.cvss_metrics,
     )

@@ -668,17 +668,17 @@ def test_transport_resolution_and_certificate_failures_are_reported(
     from qureddy.scanners.tls.cert_probe import CertificateInfo
 
     certificate = CertificateInfo(
-        "subject",
-        "issuer",
-        "before",
-        "after",
-        "serial",
-        "sha256WithRSAEncryption",
-        "RSA",
-        False,
-        False,
-        "RSA",
-        2048,
+        subject="subject",
+        issuer="issuer",
+        not_before="before",
+        not_after="after",
+        serial="serial",
+        signature_algorithm="sha256WithRSAEncryption",
+        public_key_summary="RSA",
+        is_self_signed=False,
+        is_post_quantum_signature=False,
+        public_key_algorithm="RSA",
+        public_key_bits=2048,
     )
     monkeypatch.setattr(transport, "parse_certificate", lambda *args, **kwargs: certificate)
     monkeypatch.setattr(transport, "_resolve_openssl", lambda: "openssl")

@@ -137,6 +137,8 @@
       "asset_id": "asset-1",
       "bom_ref": null,
       "confidence": "high",
+      "cvss_metrics": null,
+      "cvss_score": null,
       "description": "d",
       "evidence_ids": [
         "ev-hybrid"
@@ -163,6 +165,8 @@
       "asset_id": "asset-1",
       "bom_ref": null,
       "confidence": "high",
+      "cvss_metrics": null,
+      "cvss_score": null,
       "description": "d",
       "evidence_ids": [
         "ev-classical"
