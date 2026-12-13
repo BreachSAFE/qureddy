@@ -32,6 +32,7 @@ _SELF_ISSUED_X509 = {
     "-issuer": "issuer=CN = test.example.invalid",
     "-dates": "notBefore=Jul 1 00:00:00 2026 GMT\nnotAfter=Jul 1 00:00:00 2027 GMT",
     "-serial": "serial=0123456789ABCDEF",
+    "-pubkey": "-----BEGIN PUBLIC KEY-----\nAQ==\n-----END PUBLIC KEY-----",
     "-text": "    Signature Algorithm: sha256WithRSAEncryption\n                Public-Key: (2048 bit)",
 }
 

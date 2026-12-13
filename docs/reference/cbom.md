@@ -492,6 +492,10 @@ self-signature, and `unknown` when verification was unavailable (for example, a
 timeout). This namespaced property preserves the tri-state observation without
 adding a non-CycloneDX field to the schema-closed `certificateProperties` object.
 
+When available, the certificate also carries `qureddy:pubkey.sha256`, the SHA-256
+digest of the DER SubjectPublicKeyInfo. This permits key-reuse searches across
+certificates without placing non-standard data in `certificateProperties`.
+
 ## 13. Reproducibility
 
 By default the CBOM carries per-run identity (a CycloneDX `serialNumber` and

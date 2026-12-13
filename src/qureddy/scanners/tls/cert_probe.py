@@ -32,8 +32,10 @@ from __future__ import annotations
 
 import re
 import tempfile
+from base64 import b64decode
 from contextlib import suppress
 from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
 
 from qureddy.core.errors import CertificateParseError
@@ -65,6 +67,7 @@ class CertificateInfo:
     # x509 text, alongside the free-text public_key_summary the console still prints.
     public_key_algorithm: str | None = None
     public_key_bits: int | None = None
+    public_key_sha256: str | None = None
     """True iff `signature_algorithm` is a recognized ML-DSA (PQC) algorithm.
 
     Issue #183: cert_sig.py's classification existed but nothing called
@@ -259,6 +262,10 @@ _PUBLIC_KEY_BITS = re.compile(
     r"^[^\S\r\n]*Public-Key:[^\S\r\n]*\((?P<bits>\d+)[^\S\r\n]*bit\)[^\S\r\n]*$",
     re.MULTILINE,
 )
+_PUBLIC_KEY_PEM = re.compile(
+    r"-----BEGIN PUBLIC KEY-----(?P<body>.*?)-----END PUBLIC KEY-----",
+    re.DOTALL,
+)
 
 
 def _certificate_text_details(
@@ -287,6 +294,19 @@ def _certificate_text_details(
         algorithm_match.group("alg") if algorithm_match else None,
         int(bits_match.group("bits")) if bits_match else None,
     )
+
+
+def _public_key_sha256(openssl_path: str, pem: str, timeout_seconds: int) -> str | None:
+    """Hash the certificate's DER SubjectPublicKeyInfo, not the certificate."""
+    public_key = _x509(openssl_path, pem, "-pubkey", timeout_seconds=timeout_seconds)
+    match = _PUBLIC_KEY_PEM.search(public_key)
+    if match is None:
+        return None
+    try:
+        der = b64decode("".join(match.group("body").split()), validate=True)
+    except ValueError:
+        return None
+    return sha256(der).hexdigest()
 
 
 def parse_certificate(
@@ -319,6 +339,7 @@ def parse_certificate(
     sig_alg, pubkey_summary, is_post_quantum, pubkey_algorithm, pubkey_bits = (
         _certificate_text_details(openssl_path, pem, timeout_seconds)
     )
+    public_key_sha256 = _public_key_sha256(openssl_path, pem, timeout_seconds)
     return CertificateInfo(
         subject=subject,
         issuer=issuer,
@@ -329,6 +350,7 @@ def parse_certificate(
         public_key_summary=pubkey_summary,
         public_key_algorithm=pubkey_algorithm,
         public_key_bits=pubkey_bits,
+        public_key_sha256=public_key_sha256,
         is_post_quantum_signature=is_post_quantum,
         # Issue #224: subject==issuer proves only "self-issued" — a real
         # cryptographic signature check (_is_self_signed) is required to

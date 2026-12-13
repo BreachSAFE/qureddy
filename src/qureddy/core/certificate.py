@@ -91,6 +91,7 @@ class CertificateObservation(BaseModel):
     # Optional so an older/partial observation (or a parse that found no key line) stays valid.
     public_key_algorithm: str | None = None
     public_key_bits: int | None = None
+    public_key_sha256: str | None = None
 
     def public_details(self) -> CertificateDetails:
         """Project the internal observation onto the stable JSON contract."""
