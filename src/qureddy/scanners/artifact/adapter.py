@@ -136,10 +136,16 @@ class CbomkitTheiaAdapter:
                 CollectionFailureKind.EXECUTION,
                 _with_stderr_detail("cbomkit-theia exited nonzero", output.stderr),
             )
-        error = _validate_cbom(output.stdout)
+        empty_output = not output.stdout.strip()
+        error = (
+            "cbomkit-theia returned empty stdout" if empty_output else _validate_cbom(output.stdout)
+        )
         if error is not None:
             return self._failure(
-                CollectionFailureKind.MALFORMED, _with_stderr_detail(error, output.stderr)
+                CollectionFailureKind.EXECUTION
+                if empty_output
+                else CollectionFailureKind.MALFORMED,
+                _with_stderr_detail(error, output.stderr),
             )
         return CollectionResult(
             collector=self.tool_id,
