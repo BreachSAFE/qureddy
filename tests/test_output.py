@@ -31,7 +31,7 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.output.console import render_rich
-from qureddy.output.console._inventory import _inventory_summary
+from qureddy.output.console._inventory import _inventory_summary, _runtime
 from qureddy.output.console._tables import _finding_crypto_detail, _style_ssh_kex
 from qureddy.output.console._verdict import (
     _classically_weak_with_pqc_recommendation,
@@ -306,6 +306,33 @@ def test_legacy_cipher_coverage_is_summarized_without_key_exchange_rows() -> Non
         for surface, _value, runtime in rows
     )
     assert not any(surface == "key exchange" for surface, _value, _runtime in rows)
+
+
+def test_inventory_does_not_inherit_an_unrelated_runtime() -> None:
+    result = _build_result()
+    evidence = result.evidence[0].model_copy(update={"probe_result": None, "runtime": None})
+
+    assert _runtime(result, evidence) == "unknown"
+
+
+def test_legacy_protocol_without_cipher_evidence_is_not_reported_as_zero_suites() -> None:
+    result = _build_result()
+    protocol = Evidence(
+        id="ev-legacy-protocol-only",
+        asset_id="asset-1",
+        evidence_type="tls.legacy.protocol",
+        observation_type=ObservationType.OFFERED,
+        source="qureddy.scanners.tls.legacy",
+        protocol_version="TLSv1",
+        runtime="openssl/3.5.7",
+    )
+    rows = _inventory_summary(result.model_copy(update={"evidence": (protocol,)}))
+
+    legacy_runtime = next(
+        runtime for surface, _value, runtime in rows if surface == "Legacy protocol exposure"
+    )
+    assert "TLSv1: offered" in legacy_runtime
+    assert "0 suites" not in legacy_runtime
 
 
 def test_rich_title_preserves_bracketed_ipv6_target() -> None:

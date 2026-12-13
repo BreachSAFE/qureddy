@@ -1,5 +1,14 @@
 QuReddy 0.9.34 by BreachSAFE · https://github.com/breachsafe/qureddy
 
+Cryptographic inventory
+
+ Surface            Result                                        Runtime
+ ──────────────────────────────────────────────────────────────────────────────
+ Hybrid negotiated  TLSv1.3 · X25519MLKEM768 ·                    openssl/3.5.7
+                    TLS_AES_256_GCM_SHA384
+ Classical fallback TLSv1.3 · X25519 · TLS_AES_256_GCM_SHA384     openssl/3.5.7
+
+
  ──────────────────── QuReddy scan: tls://example.com:443 ─────────────────────
  READY — PQ hybrid X25519MLKEM768 negotiated
  Monitor; certificate signature not yet inspected (fetch failed, timed out, or

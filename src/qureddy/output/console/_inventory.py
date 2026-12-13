@@ -147,7 +147,12 @@ def _legacy_summary(result: ScanResult) -> list[tuple[str, str, str]]:
             *(version for version in cipher_counts if version not in runtime_protocols),
         ]
         coverage = " · ".join(
-            f"{version}: {cipher_counts.get(version, 0)} suites" for version in versions
+            (
+                f"{version}: {cipher_counts[version]} suites"
+                if version in cipher_counts
+                else f"{version}: offered"
+            )
+            for version in versions
         )
         runtime_lines.append(f"{runtime}: {coverage}")
 
@@ -166,7 +171,7 @@ def _runtime(result: ScanResult, evidence: Evidence) -> str:
         for dependency in result.dependencies:
             if dependency.path == executable:
                 return _dependency_label(dependency)
-    return _dependency_label(result.dependencies[0]) if result.dependencies else "unknown"
+    return "unknown"
 
 
 def _dependency_label(dependency: RuntimeDependency) -> str:
