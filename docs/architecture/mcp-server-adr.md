@@ -38,7 +38,7 @@ downstream services only with RFC 8693 delegated tokens issued by Mint STS.
 | --- | --- | --- |
 | Language and SDK | Rust, `rmcp` 3.13 | Tier 1 SDK; ships the Tasks extension (SEP-2663) that long scans need; same `axum` / `tokio` / `aws-lc-rs` stack as Mint STS |
 | Implementation standard | Apollo MCP Server (`ba435da`, v2.4.0) | Production `rmcp` server with Host and Origin validation, Tasks, OpenTelemetry, JWT auth, and a conformance suite on both spec revisions. Requirement-by-requirement audit: [authorization ADR §7.3](mcp-authorization-adr.md#73-apollo-as-the-baseline-our-requirements-against-apollo) (13 adopt, 5 adapt, 7 build, 2 reject, 1 Mint STS). Apollo's token passthrough default is rejected |
-| Scan engine boundary | Run the `qureddy` CLI as a child process | Stable `qureddy.scan.v1` contract and exit codes; scanners stay in Python; one process per scan |
+| Scan engine boundary | Call `quctl`, which runs the `qureddy` CLI (§4.10, 2026-12-13; supersedes the direct child process in §4.5) | One scan wrapper; results land in Postgres, the graph and evidence; MCP servers stay stateless |
 | Local auth | stdio, credentials from the environment | MCP authorization spec rule for stdio |
 | Remote auth | OAuth resource server, RFC 8693 delegation, ID-JAG | NIST agent identity tenets 01 to 04; the MCP spec forbids token passthrough |
 | Token service | Mint STS | Reuse `sts-verify`, `sts-jose`, and `sts-dpop` crates |
@@ -299,6 +299,8 @@ Enum values: `readiness` is one of `quantum_vulnerable`, `classically_weak`, `tr
 
 ### 4.5 Execution model: how a tool call runs
 
+> **Superseded 2026-12-13 by [§4.10](#410-scan-path-mcp-calls-quctl-not-qureddy).** `qureddy-mcp` no longer spawns `qureddy`; the child-process rules below now apply to `quctl`'s scan runner.
+
 Decision: `qureddy-mcp` runs the `qureddy` CLI as a child process. It never embeds Python.
 
 | Option | How | Isolation | Verdict |
@@ -448,6 +450,8 @@ Tracking: #1223.
 
 ### 4.8 Storage: CBOMkit, DefectDojo, OpenBao (no QuReddy database)
 
+> **Superseded 2026-12-13 by [§4.11](#411-platform-roles-and-storage).** BQP Postgres holds runs, findings and the graph; evidence goes to encrypted object storage; OpenBao holds keys and credentials; DefectDojo and CBOMkit are optional.
+
 QuReddy keeps no database. Each scan writes files; history and inventory live in systems built for them.
 
 | Data | Lives in | How it gets there | Evidence |
@@ -504,6 +508,63 @@ an option):
 - access per tenant;
 - TTL on local scan files;
 - retention set in CBOMkit and DefectDojo (#1211).
+
+### 4.10 Scan path: MCP calls quctl, not qureddy
+
+Decision (2026-12-13): `qureddy-mcp` never runs `qureddy` and never touches Postgres. Scans go through `quctl`, which already wraps the CLI (`BreachSAFE/quctl` `internal/scan/runner.go:93`: timeout, 4 MiB output cap, saved stdout and stderr).
+
+```text
+A  agent ─► mcp-1..n ─► quctl-1..n ─► qureddy ─► bundle ─► Postgres / graph / evidence
+                                                   any instance can read any run
+B  agent ─► mcp-1..n ─► qureddy ─► bundle on that MCP host's disk (TTL)
+                                     only that instance has the run
+```
+
+| Criterion | Weight | A: MCP → quctl → qureddy | B: MCP → qureddy |
+| --- | ---: | --- | --- |
+| Many MCP instances behind a load balancer | 20 | 5: run state in Postgres, any instance answers `get_run` | 1: run on one host's disk; sticky sessions or shared disk (#1118) |
+| Results feed graph, console and evidence | 20 | 5: ingest, graph derive and signing in one path | 1: second write path |
+| One scan wrapper | 15 | 5: `quctl` runner exists | 2: second wrapper in Rust (#1110) |
+| Tenancy and authorization | 15 | 5: RLS, scope and allowlist in the core | 3: re-implemented in MCP |
+| Latency of one answer | 10 | 4: one DB write against a scan of seconds | 5 |
+| Works with no platform (OSS, laptop, stdio) | 10 | 3: needs `quctl scan --no-ingest` | 5 |
+| Moving parts per MCP host | 10 | 3 | 3 |
+| **Weighted total** | 100 | **91** | **48** |
+
+Steelman for B: one user, one laptop, no database, wants an answer now. A covers that with an ingest-optional `quctl` mode, so B adds a second code path for no unique outcome.
+
+Deployments:
+
+| Mode | Path |
+| --- | --- |
+| Hosted, many MCP and many quctl | `mcp-n` → Go BFF service API (on-behalf-of token) → job queue → `quctl` worker → `qureddy` → Postgres |
+| Single node, on-prem | `mcp` → `quctl scan` + `quctl ingest` (subprocess) |
+| Laptop, OSS, no database | `mcp` → `quctl scan --no-ingest` → bundle returned inline |
+
+Consequences: #1110 (argv builder) and #1112 (resource resolver) move out of the MCP server; #1118 (async lifecycle) uses the job queue and Postgres run state; #1249 becomes MCP → BFF → worker; `quctl` #93 gains `--no-ingest`.
+
+### 4.11 Platform roles and storage
+
+Front doors share one Go core. `qureddy-mcp` is Rust, so it calls the BFF service API instead of importing Go packages.
+
+```text
+people ─► console ─► qureddy-bff (Go, ConnectRPC) ─┐
+agents ─► qureddy-mcp (Rust) ─► BFF service API ───┤
+ops/CI ─► quctl (Go CLI) ──────────────────────────┼─► shared Go core (pkg/):
+schedules ─► worker (Go jobs) ─────────────────────┘     ingest · reporting · graph · evidence · ports · tenancy
+                                                          │
+                     Postgres (qureddy, qureddy_graph) · OpenBao (transit, credentials) · object storage (evidence)
+```
+
+| Role | Owns | Does not own |
+| --- | --- | --- |
+| `qureddy` CLI | scanning, verdicts, the output bundle | storage |
+| `quctl` | scan orchestration, ingest, queries from a terminal | HTTP |
+| worker | long jobs: scan → ingest → graph derive → metrics refresh → evidence write and sign | user sessions |
+| `qureddy-bff` | reads for the console, service API for agents, auth, tenant per request | scanning |
+| `qureddy-mcp` | MCP transport, tool schemas, OAuth resource server, sanitizing results | scans, SQL, files |
+
+Storage: BQP Postgres (`database/qureddy_platform.sql`) holds runs, observations, findings and the graph; evidence packs live in encrypted object storage with metadata in `evidence_pack`; OpenBao holds transit keys and service credentials; DefectDojo and the CBOMkit fork are optional exports. Tracking: `BreachSAFE/quctl` milestone 7 (graph, evidence, identity) and milestone 4 (Go BFF); gap analysis #1261.
 
 ## 5. Functional requirements
 
