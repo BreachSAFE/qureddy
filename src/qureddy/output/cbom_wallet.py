@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
-from cyclonedx.model.crypto import AlgorithmProperties, CryptoPrimitive
+from cyclonedx.model.crypto import AlgorithmProperties, CryptoFunction, CryptoPrimitive
 
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom_assets import (
@@ -65,6 +65,7 @@ def _wallet_hash_properties(name: str) -> AlgorithmProperties:
     return AlgorithmProperties(
         primitive=CryptoPrimitive.HASH,
         classical_security_level=bits,
+        crypto_functions=[CryptoFunction.DIGEST],
     )
 
 
