@@ -5,7 +5,7 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 # How to build the crypto knowledge graph
 
-Status: design, not yet prototyped (2026-12-13). The graph is derived from CBOMs, which stay the source of truth; evidence packs stay in OpenBao ([OpenBao evidence store](openbao-evidence-store.md)). Decision record: [MCP server ADR §4.8](../architecture/mcp-server-adr.md#48-storage-cbomkit-defectdojo-openbao-no-qureddy-database).
+Status: design, not yet prototyped (2026-12-13). The exact CBOM-to-graph rules are specified in [Translation layer](../reference/translation-layer.md). The graph is derived from CBOMs, which stay the source of truth; evidence packs stay in OpenBao ([OpenBao evidence store](openbao-evidence-store.md)). Decision record: [MCP server ADR §4.8](../architecture/mcp-server-adr.md#48-storage-cbomkit-defectdojo-openbao-no-qureddy-database).
 
 ## Contents
 
