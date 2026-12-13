@@ -472,6 +472,7 @@ Rules:
 
 - OpenBao holds keys and small signed evidence packs, not the dashboard. One pack per IT asset per run (about 5 KB gzipped for TLS); packs over 900 KB go to object storage and KV keeps a pointer (Raft `max_entry_size` is 1 MiB). Dashboards, search and trends read the fork's PostgreSQL.
 - OpenBao limits for this role (no FIPS-validated upstream release found, no cross-cluster DR replication, not write-once, epack CLI cannot sign with a transit-held key): see [Limitations and blockers](../how-to/openbao-evidence-store.md#limitations-and-blockers). Federal CUI is blocked until FIPS and in-OpenBao signing are resolved.
+- Evidence store options compared in [Evidence store: OpenBao KV vs Postgres](../explanation/openbao-vs-postgres-evidence.md): the Postgres design is tested (13 of 13 checks) and recommended for production and federal; the OpenBao design is not yet tested. Decision pending.
 - The IT asset key is one string everywhere: the KV path, the fork's `projectIdentifier`, and `portfolio.asset`. It is built only by `asset_key()` in `core/targets.py`.
 - Fork history follows CycloneDX 1.7: a new `serialNumber` appends; the same `serialNumber` with a higher `version` replaces; a stale version is rejected.
 - CBOMkit's API has no authentication (no OIDC or security dependency; `application.properties` sets CORS only). It runs on the internal network, mTLS, reachable only from `qureddy-mcp`.
