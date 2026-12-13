@@ -19,10 +19,12 @@ from typing import TYPE_CHECKING, Any
 
 from cyclonedx.model import Property
 
+from qureddy.core.finding_identity import finding_hash
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
     algorithm_ref,
     protocol_ref,
+    ssh_compression_ref,
     verdict_pairs,
 )
 from qureddy.output.cbom_components import CERTIFICATE_REF
@@ -35,6 +37,7 @@ if TYPE_CHECKING:
     from qureddy.core.models import (
         Evidence,
         ExternalToolDependency,
+        Finding,
         OpenSSLDependency,
         ScanResult,
         ScanSummary,
@@ -218,7 +221,7 @@ def evidence_occurrences(
     for evidence in result.evidence:
         name = evidence.negotiated_group or evidence.cipher_suite
         if name:
-            ref = algorithm_ref(name)
+            ref = _occurrence_subject_ref(evidence, name)
         elif evidence.protocol_version:
             ref = protocol_ref(evidence.protocol, evidence.protocol_version)
         else:
@@ -232,6 +235,13 @@ def evidence_occurrences(
             if occurrence not in entries:
                 entries.append(occurrence)
     return occurrences
+
+
+def _occurrence_subject_ref(evidence: Evidence, name: str) -> str:
+    """Return the emitted component ref for an evidence subject."""
+    if evidence.evidence_type == "ssh.compression":
+        return ssh_compression_ref(name)
+    return algorithm_ref(name)
 
 
 def _occurrence_refs(evidence: Evidence, default_ref: str) -> tuple[str, ...]:
@@ -296,6 +306,46 @@ def _provenance_fields(evidence: Evidence, name: str | None, *, reproducible: bo
 _REPRODUCIBLE_TIMESTAMP = "1970-01-01T00:00:00+00:00"
 
 
+def _finding_annotation(
+    result: ScanResult, finding: Finding, subject: str, index: int, timestamp: str
+) -> dict[str, Any]:
+    """Serialize one finding as a subject-linked CycloneDX annotation."""
+    failure_categories = _finding_failure_categories(result, finding)
+    failure_text = (
+        f"\nFailure category: {', '.join(failure_categories)}" if failure_categories else ""
+    )
+    return {
+        "bom-ref": f"annotation/{index:02d}-{finding.rule_id}",
+        "subjects": [subject],
+        "annotator": {
+            "component": {"bom-ref": "tool/qureddy", "name": "qureddy", "type": "application"}
+        },
+        "timestamp": timestamp,
+        "text": (
+            f"{finding.title}\n{finding.description}"
+            f"\nFinding hash: {finding_hash(result.target, finding)}"
+            f"\nFinding type: {finding.finding_type}"
+            f"\nConfidence: {finding.confidence.value}"
+            f"{failure_text}" + (f"\nCWE: {', '.join(finding.cwe_ids)}" if finding.cwe_ids else "")
+        ),
+    }
+
+
+def _finding_failure_categories(result: ScanResult, finding: Finding) -> tuple[str, ...]:
+    """Return failure categories explicitly carried by the finding's evidence."""
+    evidence_by_id = {evidence.id: evidence for evidence in result.evidence}
+    return tuple(
+        sorted(
+            {
+                evidence.failure_category.value
+                for evidence_id in finding.evidence_ids
+                if (evidence := evidence_by_id.get(evidence_id)) is not None
+                and evidence.failure_category is not None
+            }
+        )
+    )
+
+
 def finding_annotations(
     result: ScanResult, *, reproducible: bool
 ) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, str]]]]:
@@ -320,33 +370,26 @@ def finding_annotations(
             subject = protocol_ref(finding.protocol, finding.protocol_version)
         else:
             subject = ENDPOINT_REF
-        # Index-prefixed bom-ref: rule_id is not unique (e.g. two legacy protocols fire
-        # tls.legacy.protocol_offered), and every bom-ref in the document must be unique.
-        annotations.append(
-            {
-                "bom-ref": f"annotation/{index:02d}-{finding.rule_id}",
-                "subjects": [subject],
-                "annotator": {
-                    "component": {
-                        "bom-ref": "tool/qureddy",
-                        "name": "qureddy",
-                        "type": "application",
-                    }
-                },
-                "timestamp": timestamp,
-                "text": (
-                    f"{finding.title}\n{finding.description}"
-                    + (f"\nCWE: {', '.join(finding.cwe_ids)}" if finding.cwe_ids else "")
-                ),
-            }
-        )
-        verdicts.setdefault(
-            subject,
-            [
+        # Index-prefixed bom-ref: rule_id is not unique across protocols.
+        annotations.append(_finding_annotation(result, finding, subject, index, timestamp))
+        subject_properties = verdicts.setdefault(subject, [])
+        if not subject_properties:
+            subject_properties.extend(
                 {"name": name, "value": value}
                 for name, value in verdict_pairs(
                     finding.readiness.value, finding.severity.value, finding.rule_id
                 )
-            ],
+            )
+        subject_properties.extend(
+            {"name": name, "value": value}
+            for name, value in (
+                ("qureddy:finding_hash", finding_hash(result.target, finding)),
+                ("qureddy:finding_type", finding.finding_type),
+                ("qureddy:finding_confidence", finding.confidence.value),
+            )
+        )
+        subject_properties.extend(
+            {"name": "qureddy:finding_failure_category", "value": category}
+            for category in _finding_failure_categories(result, finding)
         )
     return annotations, verdicts

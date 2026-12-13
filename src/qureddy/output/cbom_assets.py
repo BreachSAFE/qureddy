@@ -19,6 +19,7 @@ from cyclonedx.model.bom_ref import BomRef
 from cyclonedx.model.component import Component, ComponentType
 from cyclonedx.model.crypto import AlgorithmProperties, CryptoAssetType, CryptoProperties
 
+from qureddy.core.crypto_oids import algorithm_oid
 from qureddy.core.models import ObservationType
 
 if TYPE_CHECKING:
@@ -41,6 +42,11 @@ def algorithm_ref(name: str) -> str:
     and the component it points at cannot disagree on casing or prefix.
     """
     return f"crypto/algorithm/{name.lower()}"
+
+
+def ssh_compression_ref(name: str) -> str:
+    """Return the namespaced bom-ref used for SSH compression assets."""
+    return f"crypto/algorithm/ssh-compression-{name.lower()}"
 
 
 def protocol_ref(protocol: str, version: str) -> str:
@@ -107,6 +113,7 @@ def add_algorithm_assets(
     select: Callable[[Evidence], str | None],
     algorithm_properties: Callable[[str], AlgorithmProperties | None],
     extra_properties: Callable[[str], list[Property]] | None = None,
+    ref_factory: Callable[[str], str] = algorithm_ref,
 ) -> dict[str, str]:
     """Emit one ALGORITHM crypto-asset per uniquely named thing ``select`` returns.
 
@@ -131,7 +138,7 @@ def add_algorithm_assets(
             strongest[name] = evidence.observation_type
     refs: dict[str, str] = {}
     for name in sorted(strongest):
-        ref = algorithm_ref(name)
+        ref = ref_factory(name)
         properties = [Property(name="qureddy:observation", value=strongest[name].value)]
         if extra_properties is not None:
             properties.extend(extra_properties(name))
@@ -179,6 +186,7 @@ def add_algorithm_component(
             crypto_properties=CryptoProperties(
                 asset_type=CryptoAssetType.ALGORITHM,
                 algorithm_properties=algorithm_properties,
+                oid=algorithm_oid(name),
             ),
             properties=list(properties),
         )

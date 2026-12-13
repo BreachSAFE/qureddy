@@ -11,6 +11,7 @@ from qureddy.output.cbom import _add_tool_provenance
 from qureddy.output.cbom_cipher import cipher_algorithm_properties
 from qureddy.output.cbom_components import _bare_protocol_version
 from qureddy.output.cbom_metadata import tool_dependency_properties
+from qureddy.output.cbom_native import _ike_protocol_related_refs, _ike_version
 from tests._cbom_fixtures import _build_result, _render
 
 
@@ -43,6 +44,8 @@ def test_ike_ciphers_are_emitted_in_rendered_cbom() -> None:
                 "id": f"ike-{name}",
                 "evidence_type": "ike.cipher",
                 "observation_type": ObservationType.OFFERED,
+                "protocol": "ike",
+                "protocol_version": "IKEv2",
                 "algorithm": name,
                 "cipher_suite": None,
                 "negotiated_group": None,
@@ -56,12 +59,54 @@ def test_ike_ciphers_are_emitted_in_rendered_cbom() -> None:
 
     assert components["ENCR_NULL"]["cryptoProperties"]["algorithmProperties"] == {
         "classicalSecurityLevel": 0,
+        "nistQuantumSecurityLevel": 0,
         "primitive": "other",
     }
     assert components["ENCR_3DES"]["cryptoProperties"]["algorithmProperties"] == {
+        "algorithmFamily": "3DES",
         "classicalSecurityLevel": 112,
+        "cryptoFunctions": ["decrypt", "encrypt"],
+        "nistQuantumSecurityLevel": 0,
         "primitive": "block-cipher",
     }
+    protocol = next(
+        item
+        for item in payload["components"]
+        if item.get("cryptoProperties", {}).get("assetType") == "protocol"
+    )
+    related = protocol["cryptoProperties"]["protocolProperties"]["relatedCryptographicAssets"]
+    assert {item["ref"] for item in related} == {
+        "crypto/algorithm/encr_null",
+        "crypto/algorithm/encr_3des",
+    }
+
+
+def test_ike_version_accepts_already_normalized_version() -> None:
+    assert _ike_version("2.0") == "2.0"
+
+
+def test_ike_protocol_link_skips_other_protocol_versions() -> None:
+    result = _build_result()
+    evidence = result.evidence[0].model_copy(
+        update={
+            "evidence_type": "ike.cipher",
+            "observation_type": ObservationType.OFFERED,
+            "protocol": "ike",
+            "protocol_version": "IKEv1",
+            "algorithm": "ENCR_3DES",
+            "cipher_suite": None,
+            "negotiated_group": None,
+        }
+    )
+
+    assert (
+        _ike_protocol_related_refs(
+            "2.0",
+            result.model_copy(update={"evidence": (evidence,)}),
+            {"crypto/algorithm/encr_3des"},
+        )
+        == []
+    )
 
 
 def test_external_tool_provenance_preserves_path_only_when_nondeterministic() -> None:

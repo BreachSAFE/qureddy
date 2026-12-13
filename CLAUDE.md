@@ -9,10 +9,11 @@
 
 1. [Instruction hierarchy](#instruction-hierarchy)
 2. [Architecture](#architecture)
-3. [Deliberate QuReddy divergences](#deliberate-qureddy-divergences)
-4. [Temporary workspace policy](#temporary-workspace-policy)
-5. [Output conformance tools](#output-conformance-tools)
-6. [Change procedure](#change-procedure)
+3. [Data model and CBOM grounding](#data-model-and-cbom-grounding)
+4. [Deliberate QuReddy divergences](#deliberate-qureddy-divergences)
+5. [Temporary workspace policy](#temporary-workspace-policy)
+6. [Output conformance tools](#output-conformance-tools)
+7. [Change procedure](#change-procedure)
 
 ## Instruction hierarchy
 
@@ -66,6 +67,50 @@ by `cli.ssh`. It sits outside the four-layer `import-linter` contract.
 object, because the `main()` wrapper translates `click.UsageError` to exit code 4; binding
 `:app` would let Click return exit 2 for usage errors and collide with the target-scan-failure
 code. `python -m qureddy` reaches the same `main()` via `__main__.py`.
+
+## Data model and CBOM grounding
+
+QuReddy's data model is grounded in authoritative standards. Field duplication across
+`Asset`, `Evidence`, and `Finding` is intentional contract isolation, not a smell.
+
+### Authoritative references
+
+Local copies in `docs/references/`:
+
+| Document | Source | Covers |
+|----------|--------|--------|
+| `OWASP_CycloneDX-Authoritative-Guide-to-CBOM-en.pdf` | OWASP | CBOM structure, primitives, evidence |
+| `cyclonedx-cbom-format-guide.md` | qcecuring.com | `algorithmProperties`, `assetType` enum, examples |
+| `fips-203-ml-kem.md` | brandefense.io | ML-KEM parameter sets, security categories 1/3/5 |
+| `nist-sp-800-131a-r3.md` | NIST | Algorithm transition, 2030/2035 deadlines |
+| `nist-pqc-standards.md` | qramm.org | FIPS 203/204/205 comparison, implementation guidance |
+
+### CycloneDX primitive enum
+
+The `CryptoPrimitive` enum in `core/crypto_catalog/models.py` exactly matches CycloneDX 1.7:
+
+`ae`, `block-cipher`, `stream-cipher`, `hash`, `mac`, `signature`, `pke`, `key-agree`,
+`kem`, `kdf`, `key-wrap`, `combiner`, `drbg`, `xof`, `other`, `unknown`
+
+### NIST quantum security levels
+
+Per FIPS 203, the `nistQuantumSecurityLevel` field maps to:
+
+| Level | Parameter Set | Classical Equivalent |
+|-------|---------------|---------------------|
+| 1 | ML-KEM-512 | AES-128 |
+| 3 | ML-KEM-768 | AES-192 (recommended default) |
+| 5 | ML-KEM-1024 | AES-256 |
+
+### Data flow
+
+```text
+Probe → Evidence (internal) → Finding (qureddy.scan.v1 contract) → CBOM (CycloneDX 1.7)
+```
+
+Each layer has a distinct contract. Evidence is internal and mutable. Finding is the
+external JSON contract. CBOM uses CycloneDX field names (`nistQuantumSecurityLevel`
+camelCase) via serialization aliases.
 
 ## Deliberate QuReddy divergences
 

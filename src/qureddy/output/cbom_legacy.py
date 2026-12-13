@@ -14,7 +14,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
-from cyclonedx.model.crypto import AlgorithmProperties
 
 from qureddy.core.ciphers import has_weak_cipher
 from qureddy.output.cbom_assets import (
@@ -22,7 +21,7 @@ from qureddy.output.cbom_assets import (
     select_by_evidence_type,
     verdict_pairs,
 )
-from qureddy.output.cbom_cipher import cipher_classical_bits, cipher_primitive
+from qureddy.output.cbom_cipher import cipher_algorithm_properties
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -30,17 +29,6 @@ if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
 
 LEGACY_CIPHER_EVIDENCE_TYPE = "tls.legacy.cipher"
-
-
-def _legacy_cipher_properties(name: str) -> AlgorithmProperties:
-    """AlgorithmProperties for a legacy TLS cipher: classical strength, never a quantum level.
-
-    Classification is shared with the TLS 1.3 and SSH cipher emitters (#315).
-    """
-    return AlgorithmProperties(
-        primitive=cipher_primitive(name),
-        classical_security_level=cipher_classical_bits(name),
-    )
 
 
 def _legacy_cipher_verdict(name: str) -> list[Property]:
@@ -66,6 +54,6 @@ def add_legacy_cipher_components(
         result,
         provides_edges,
         select=select_by_evidence_type(LEGACY_CIPHER_EVIDENCE_TYPE),
-        algorithm_properties=_legacy_cipher_properties,
+        algorithm_properties=cipher_algorithm_properties,
         extra_properties=_legacy_cipher_verdict,
     )

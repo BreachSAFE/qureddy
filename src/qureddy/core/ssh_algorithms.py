@@ -174,6 +174,8 @@ def classify_offered_algorithm(evidence_type: str, name: str) -> AlgorithmProfil
         return AlgorithmProfile(cipher_primitive(name), None)
     if evidence_type == "ssh.mac":
         return AlgorithmProfile("mac", None)
+    if evidence_type == "ssh.compression":
+        return AlgorithmProfile("other", None)
     return None
 
 

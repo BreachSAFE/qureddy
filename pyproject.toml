@@ -359,7 +359,9 @@ addopts = [
 # Per docs/contributors/coding-rules.md Rule 9.3: every test runs every time.
 # No marker-gated suites at the pytest layer. CI may organize tests
 # into multiple JOBS for fail-fast, but pytest itself runs everything.
-markers = []
+markers = [
+    "live: opt-in network regression scans executed through the qureddy CLI",
+]
 
 # ============================================================================
 # import-linter — architecture contract (#360)

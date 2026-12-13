@@ -21,7 +21,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from rich import box
-from rich.console import Group
+from rich.console import Group, RenderableType
 from rich.table import Table
 from rich.text import Text
 
@@ -268,13 +268,17 @@ def _findings_table(
     for finding in rows:
         groups.setdefault(finding.runtime or "unavailable", []).append(finding)
 
-    renderables: list[object] = [Text("Findings", style="bold")]
+    renderables: list[RenderableType] = [Text("Findings", style="bold")]
     for runtime, runtime_findings in groups.items():
-        renderables.append(Text(f"Runtime: {runtime}", style="bold cyan"))
-        renderables.append(
-            _findings_runtime_table(
-                result,
-                tuple(sorted(runtime_findings, key=lambda item: _SEVERITY_ORDER[item.severity])),
+        renderables.extend(
+            (
+                Text(f"Runtime: {runtime}", style="bold cyan"),
+                _findings_runtime_table(
+                    result,
+                    tuple(
+                        sorted(runtime_findings, key=lambda item: _SEVERITY_ORDER[item.severity])
+                    ),
+                ),
             )
         )
     return Group(*renderables)

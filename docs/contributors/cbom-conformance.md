@@ -8,7 +8,7 @@ console command. The gate is deliberately downstream of
 
 The same bytes must pass three independent layers:
 
-1. the official CycloneDX 1.7.1 JSON schemas, vendored at an exact
+1. the official CycloneDX 1.7.2 JSON schemas, vendored at an exact
    specification commit and checked by SHA-256;
 2. CycloneDX CLI 0.33.1, downloaded from its exact release asset and checked
    by SHA-256 before execution;

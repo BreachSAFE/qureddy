@@ -8,6 +8,8 @@ import json
 import sys
 from typing import IO, TYPE_CHECKING
 
+from qureddy.core.finding_identity import finding_hash
+
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
 
@@ -36,6 +38,8 @@ def render_json(
     """
     target_stream = stream if stream is not None else sys.stdout
     payload = result.model_dump(mode="json")
+    for serialized, finding in zip(payload["findings"], result.findings, strict=True):
+        serialized["finding_hash"] = finding_hash(result.target, finding)
     # ``ensure_ascii`` is an output-boundary guarantee: machine JSON remains
     # writable even when an embedding caller supplies a legacy Windows text
     # stream instead of entering through the UTF-8-configured CLI.

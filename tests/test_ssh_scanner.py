@@ -239,7 +239,11 @@ def test_none_cipher_is_emitted_in_cbom_with_weak_annotation() -> None:
     component = payload["crypto/algorithm/none"]
     properties = component["cryptoProperties"]["algorithmProperties"]
 
-    assert properties == {"classicalSecurityLevel": 0, "primitive": "other"}
+    assert properties == {
+        "classicalSecurityLevel": 0,
+        "nistQuantumSecurityLevel": 0,
+        "primitive": "other",
+    }
     stream = io.StringIO()
     render_cbom(result, stream)
     assert any(
@@ -259,7 +263,7 @@ def test_none_mac_is_emitted_in_cbom_with_weak_annotation() -> None:
 
     payload = _cbom_components(result)
     properties = payload["crypto/algorithm/none"]["cryptoProperties"]["algorithmProperties"]
-    assert properties == {"primitive": "mac"}
+    assert properties == {"nistQuantumSecurityLevel": 0, "primitive": "mac"}
     stream = io.StringIO()
     render_cbom(result, stream)
     assert any(

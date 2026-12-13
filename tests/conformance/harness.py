@@ -20,7 +20,7 @@ from referencing.jsonschema import DRAFT7
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFORMANCE_DIR = ROOT / "tests" / "conformance"
-SCHEMA_DIR = CONFORMANCE_DIR / "schemas" / "cyclonedx-1.7.1"
+SCHEMA_DIR = CONFORMANCE_DIR / "schemas" / "cyclonedx-1.7.2"
 FIXTURE_DIR = CONFORMANCE_DIR / "fixtures"
 MANIFEST_PATH = CONFORMANCE_DIR / "manifest.json"
 TOOL_MANIFEST_PATH = CONFORMANCE_DIR / "cyclonedx-cli-v0.33.1.json"
