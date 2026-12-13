@@ -164,6 +164,35 @@ Raft storage refuses any single entry over 1 MiB by default, and one KV version 
 
 **Long-term evidence:** before a version drops out of the window, copy the pack to Object Lock storage if the project's retention says so. KV is the working set; Object Lock is the archive.
 
+## Limitations and blockers
+
+OpenBao fits the lab, the NIST demo and commercial deployments once the test passes. Federal CUI is blocked on FIPS and on in-OpenBao signing; multi-year retention and cross-site DR need object storage beside it.
+
+| # | Limitation | Evidence | Severity | Mitigation |
+| --- | --- | --- | --- | --- |
+| 1 | Design not yet tested | `scripts/openbao_governance_test.sh` not run | High | Run it; it is the go/no-go |
+| 2 | No FIPS-validated upstream OpenBao release found | Upstream lists none; a third-party image claims FIPS 140-3 ([Minimus](https://images.minimus.io/images/openbao-k8s-fips)); Go has a FIPS 140-3 mode ([go.dev](https://go.dev/doc/security/fips140)), which is not a product validation | High for CUI | Vendor FIPS image, or a Go FIPS-mode build with an attestation |
+| 3 | No cross-cluster DR replication; no built-in automated snapshots | Cross-cluster replication is a non-goal of the standby-reads RFC ([RFC](https://openbao.org/docs/rfcs/standby-nodes-handle-read-requests)); [storage docs](https://openbao.org/docs/concepts/storage/) | Medium | Cron Raft snapshots to object storage; tested restores; RPO = snapshot interval |
+| 4 | Not write-once | 10-version rolling window; operator or root can destroy versions | Medium | Deny for routine roles; Object Lock copy for audit retention |
+| 5 | epack cannot sign with a transit-held key | CLI takes a PEM path only (`cmd/epack/cmd/sign.go:33`); the library accepts a `crypto.Signer` (`sign/sigstore/signer.go:45`), epack `08371bb` | Medium | Build a transit signer; until then a short-lived key copy and `--no-tlog` |
+| 6 | Evidence writes share Raft with the keys | Large batches load the same storage other services' keys depend on | Medium | A separate OpenBao cluster or mount for scans |
+| 7 | 1 MiB entry limit | Raft `max_entry_size` default | Low | Spill rule: object storage plus `pack_uri` |
+| 8 | Key names reveal the target list | Paths appear in metadata, audit logs and the UI | Low | No `list` for the scanner role; confirm whether audit logs hash paths |
+| 9 | Web UI download is a base64 string | KV values are strings | Low | `qureddy_export_evidence` as the normal path |
+| 10 | Backups grow with evidence | Snapshots carry every pack; large snapshots can exceed default timeouts ([raft API](https://openbao.org/api-docs/system/storage/raft)) | Low | Retention window; separate scans cluster |
+| 11 | Namespaces need a recent OpenBao | Read in the 2.7.x docs; the first version with namespaces is not confirmed | Low | Pin the version; the test fails early without namespaces |
+
+| Use case | Status | Blocked by |
+| --- | --- | --- |
+| Lab, NIST demo, commercial single tenant | Ready once the test passes | 1 |
+| Multi-tenant SaaS | Ready, if the pinned version has namespaces | 11 |
+| Federal CUI//ISVI | Blocked | 2, 5 |
+| Records retention of years | Needs Object Lock beside OpenBao | 4 |
+| Image and filesystem scans | Pointer to object storage | 7 |
+| High availability across sites | Not available in OpenBao today | 3 |
+| Fleet search and dashboards | Out of scope: fork Postgres | none |
+| Auditor self-service download | Needs the export tool | 9 |
+
 ## Security controls
 
 The key list is the target inventory, so it is treated as sensitive: no role that runs scans can list it.
