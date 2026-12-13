@@ -40,6 +40,16 @@ _NUCLEI_TYPES: dict[str, str] = {
     "eth": "wallet",
 }
 
+#: Severity to CVSS 3.1 mapping for Nuclei/DefectDojo compatibility.
+#: These are conservative network-based vectors for cryptographic findings.
+_CVSS_BY_SEVERITY: dict[str, tuple[str, float]] = {
+    "critical": ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H", 10.0),
+    "high": ("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N", 9.1),
+    "medium": ("CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N", 5.9),
+    "low": ("CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N", 3.7),
+    "info": ("CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:N", 0.0),
+}
+
 
 def _nuclei_type(scheme: str) -> str:
     return _NUCLEI_TYPES.get(scheme, scheme)
@@ -79,6 +89,9 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
         )
         if value is not None
     ]
+    cvss_metrics, cvss_score = _CVSS_BY_SEVERITY.get(
+        finding.severity.value, ("CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:N", 0.0)
+    )
     return {
         "template-id": finding.rule_id,
         "type": _nuclei_type(result.target.scheme),
@@ -89,17 +102,22 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "ip": _ip_or_none(result.target.host),
         "timestamp": result.scan.completed_at.isoformat(),
         "matcher-name": next(iter(extracted), None),
+        "matcher-status": True,
         "extracted-results": extracted,
         "finding_hash": finding_hash(result.target, finding),
         "info": {
             "name": finding.title,
             "severity": finding.severity.value,
             "description": finding.description,
+            "reference": list(finding.references) if finding.references else None,
+            "remediation": finding.remediation,
             "tags": ["pqc", result.scan.scanner_name, finding.finding_type],
             "classification": {
                 "oid": finding.oid,
                 "nist-quantum-security-level": finding.nist_quantum_security_level,
                 "cwe-id": list(finding.cwe_ids),
+                "cvss-metrics": cvss_metrics,
+                "cvss-score": cvss_score,
             },
             "metadata": _finding_metadata(result, finding),
         },
@@ -115,6 +133,7 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
     failure_category = result.summary.failure_category
     return {
         "type": "scan_summary",
+        "info": {"name": "Scan Summary", "severity": "info"},
         "schema_version": result.schema_version,
         "scan_id": result.scan.scan_id,
         "scanner": result.scan.scanner_name,

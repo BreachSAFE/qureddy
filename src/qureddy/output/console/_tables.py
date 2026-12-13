@@ -309,6 +309,8 @@ def _findings_runtime_table(result: ScanResult, findings: tuple[Finding, ...]) -
         details.append("\nCWE: ")
         details.append(_cwe_text(finding))
         details.append(f"\nFinding: {finding.title}")
+        if finding.remediation:
+            details.append(f"\nRemediation: {finding.remediation}")
         table.add_row(
             finding.protocol_version or finding.protocol.upper(),
             style_severity(finding.severity),

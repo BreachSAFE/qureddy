@@ -73,6 +73,8 @@ class PolicyRule(BaseModel):
     readiness: Readiness
     confidence: Confidence
     conditions: tuple[RuleCondition, ...]
+    references: tuple[str, ...] = ()
+    remediation: str | None = None
 
 
 _LOCAL_NOT_TESTABLE = tuple(LOCAL_CAPABILITY_CATEGORIES)
@@ -110,6 +112,11 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
                 observation_type=ObservationType.NEGOTIATED,
             ),
         ),
+        references=(
+            "https://csrc.nist.gov/pubs/fips/203/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
+        remediation=None,  # Positive finding, no remediation needed
     ),
     PolicyRule(
         # #330/#521: an OpenSSL-supported pure post-quantum TLS group (KEM with no
@@ -201,6 +208,11 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
                 failure_category=FailureCategory.UNEXPECTED_GROUP,
             ),
         ),
+        references=(
+            "https://csrc.nist.gov/pubs/fips/203/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
+        remediation="Enable post-quantum hybrid key exchange (X25519MLKEM768) on the server.",
     ),
     PolicyRule(
         id="tls.classical.negotiated_x25519",
@@ -223,6 +235,14 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
                 field=RuleField.OBSERVATION_TYPE,
                 observation_type=ObservationType.NEGOTIATED,
             ),
+        ),
+        references=(
+            "https://csrc.nist.gov/pubs/fips/203/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
+        remediation=(
+            "Configure server to prefer post-quantum hybrid key exchange and disable "
+            "pure classical fallback when possible."
         ),
     ),
     PolicyRule(
@@ -327,4 +347,6 @@ def _build_finding(asset: Asset, rule: PolicyRule, evidence: Evidence) -> Findin
         nist_quantum_security_level=(
             profile.nist_quantum_security_level if profile is not None else None
         ),
+        references=rule.references,
+        remediation=rule.remediation,
     )

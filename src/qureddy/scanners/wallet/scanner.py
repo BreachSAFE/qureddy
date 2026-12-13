@@ -77,6 +77,11 @@ def _record_offline(builder: Builder, decoded: btc_address.DecodedAddress) -> No
         # seams ssh.hostkey and tls.cert.signature use.
         evidence_type=WALLET_SIGNATURE_EVIDENCE,
         negotiated_group=f"{decoded.scheme}-{decoded.curve}",
+        references=(
+            "https://csrc.nist.gov/pubs/fips/204/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
+        remediation="Migrate to post-quantum signature schemes when available for this blockchain.",
     )
     builder.record(
         "nist.quantum_security_level",
@@ -89,6 +94,11 @@ def _record_offline(builder: Builder, decoded: btc_address.DecodedAddress) -> No
             f"{CURVE} meets no NIST post-quantum category, so Shor recovers the "
             f"private key from a published public key."
         ),
+        references=(
+            "https://csrc.nist.gov/pubs/fips/204/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
+        remediation="Monitor blockchain ecosystem for post-quantum signature scheme adoption.",
     )
     builder.record(
         "script.type",
@@ -180,6 +190,11 @@ def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> None
         readiness=Readiness.QUANTUM_VULNERABLE,
         evidence_type=WALLET_SIGNATURE_EVIDENCE,
         negotiated_group=f"ECDSA-{CURVE}",
+        references=(
+            "https://csrc.nist.gov/pubs/fips/204/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
+        remediation="Migrate to post-quantum signature schemes when available for Ethereum.",
     )
     builder.record(
         "nist.quantum_security_level",
@@ -188,6 +203,11 @@ def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> None
         source="scanner.NIST_LEVEL_SECP256K1",
         observation=ObservationType.OBSERVED,
         readiness=Readiness.QUANTUM_VULNERABLE,
+        references=(
+            "https://csrc.nist.gov/pubs/fips/204/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
+        remediation="Monitor Ethereum ecosystem for post-quantum signature scheme adoption.",
     )
     builder.record(
         "address.encoding",

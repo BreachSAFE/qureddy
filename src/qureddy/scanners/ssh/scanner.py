@@ -140,6 +140,10 @@ def _hybrid_kex_finding(
         **_kex_classification(pq[0]),
         negotiated_group=pq[0],
         protocol="ssh",
+        references=(
+            "https://csrc.nist.gov/pubs/fips/203/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
     )
 
 
@@ -157,6 +161,11 @@ def _classical_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Findi
         readiness=Readiness.QUANTUM_VULNERABLE,
         confidence=Confidence.HIGH,
         protocol="ssh",
+        references=(
+            "https://csrc.nist.gov/pubs/fips/203/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
+        remediation="Enable post-quantum hybrid key exchange (e.g., mlkem768x25519-sha256) on the SSH server.",
     )
 
 
@@ -193,6 +202,14 @@ def _classical_alternative_finding(
         **_kex_classification(first_classical),
         negotiated_group=first_classical,
         protocol="ssh",
+        references=(
+            "https://csrc.nist.gov/pubs/fips/203/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
+        remediation=(
+            "Configure SSH server to prefer post-quantum hybrid key exchange and disable "
+            "pure classical fallback when possible."
+        ),
     )
 
 
@@ -278,6 +295,13 @@ def _host_key_observations(
             "default in modern OpenSSH."
         ),
         evidence_ids=tuple(weak_ids),
+        references=(
+            "https://www.openssh.com/legacy.html",
+            "https://csrc.nist.gov/publications/detail/sp/800-131a/rev-2/final",
+        ),
+        remediation=(
+            "Disable deprecated host-key algorithms (DSA, ssh-rsa). Use Ed25519 or ECDSA with rsa-sha2-256/512."
+        ),
     )
     return evidence, finding
 
@@ -318,6 +342,11 @@ def _cipher_mac_observations(
             "are deprecated in modern OpenSSH."
         ),
         evidence_ids=tuple(weak_ids),
+        references=(
+            "https://www.openssh.com/legacy.html",
+            "https://csrc.nist.gov/publications/detail/sp/800-131a/rev-2/final",
+        ),
+        remediation="Disable deprecated ciphers and MACs. Use modern AEAD modes (ChaCha20-Poly1305 or AES-GCM).",
     )
     return evidence, finding
 

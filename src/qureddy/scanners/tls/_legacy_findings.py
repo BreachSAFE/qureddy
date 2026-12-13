@@ -241,7 +241,7 @@ def _legacy_protocol_finding(
         evidence_ids=(evidence.id,),
         rule_id=FINDING_TYPE_LEGACY_PROTOCOL_OFFERED,
         finding_type=FINDING_TYPE_LEGACY_PROTOCOL_OFFERED,
-        title=f"{result.protocol_version} offered",
+        title=f"{result.protocol_version} Offered",
         description=(
             f"{result.protocol_version} is deprecated per PCI-DSS/NIST SP 800-52. "
             f"Accepted ciphers: {cipher_list}."
@@ -252,6 +252,13 @@ def _legacy_protocol_finding(
         runtime=runtime,
         protocol_version=result.protocol_version,
         algorithm=result.accepted_ciphers[0] if result.accepted_ciphers else None,
+        references=(
+            "https://csrc.nist.gov/publications/detail/sp/800-52/rev-2/final",
+            "https://www.pcisecuritystandards.org/document_library/",
+        ),
+        remediation=(
+            "Disable TLSv1.0 and TLSv1.1. Configure minimum protocol version to TLS 1.2 or TLS 1.3."
+        ),
     )
 
 

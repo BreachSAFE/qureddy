@@ -55,6 +55,8 @@ def ssh_weak_finding(
     title: str,
     description: str,
     evidence_ids: tuple[str, ...],
+    references: tuple[str, ...] = (),
+    remediation: str | None = None,
 ) -> Finding:
     """Build the shared shape for weak SSH algorithm findings."""
     return Finding(
@@ -69,6 +71,8 @@ def ssh_weak_finding(
         readiness=Readiness.CLASSICALLY_WEAK,
         confidence=Confidence.HIGH,
         protocol="ssh",
+        references=references,
+        remediation=remediation,
     )
 
 
@@ -99,6 +103,11 @@ def weak_kex_observation(
             "and SHA-1 key-exchange hashes are disabled by default in modern OpenSSH."
         ),
         evidence_ids=tuple(record.id for record in evidence),
+        references=(
+            "https://www.openssh.com/legacy.html",
+            "https://csrc.nist.gov/publications/detail/sp/800-131a/rev-2/final",
+        ),
+        remediation="Disable deprecated key-exchange algorithms and use modern ECDH or ML-KEM groups.",
     )
     return evidence, finding
 
@@ -138,5 +147,12 @@ def terrapin_observation(
         readiness=Readiness.NOT_APPLICABLE,
         confidence=Confidence.HIGH,
         protocol="ssh",
+        references=("https://terrapin-attack.com/",),
+        remediation=(
+            "Enable strict key exchange extension and avoid ChaCha20-Poly1305 or "
+            "CBC cipher modes with ETM MACs if strict KEX is unavailable."
+            if not strict_kex
+            else None
+        ),
     )
     return evidence, finding

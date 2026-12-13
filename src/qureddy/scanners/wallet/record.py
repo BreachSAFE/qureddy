@@ -56,6 +56,8 @@ class Builder:
         readiness: Readiness = Readiness.NOT_APPLICABLE,
         confidence: Confidence = Confidence.HIGH,
         description: str = "",
+        references: tuple[str, ...] = (),
+        remediation: str | None = None,
     ) -> None:
         """Add one observation and the finding that reports it."""
         item = Evidence(
@@ -86,6 +88,8 @@ class Builder:
                 readiness=readiness,
                 confidence=confidence,
                 description=description,
+                references=references,
+                remediation=remediation,
             )
         )
 
@@ -101,6 +105,8 @@ class Builder:
         readiness: Readiness,
         confidence: Confidence,
         description: str,
+        references: tuple[str, ...] = (),
+        remediation: str | None = None,
     ) -> Finding:
         """The finding that reports one observation, C1 source line included."""
         return Finding(
@@ -118,6 +124,8 @@ class Builder:
             algorithm=f"ECDSA-{CURVE}",
             primitive=PRIMITIVE,
             nist_quantum_security_level=NIST_LEVEL_SECP256K1,
+            references=references,
+            remediation=remediation,
         )
 
     def not_tested(self, name: str, reason: str, *, lane: str) -> None:

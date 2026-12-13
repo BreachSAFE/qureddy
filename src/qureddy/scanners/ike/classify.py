@@ -45,6 +45,8 @@ def _finding(
     description: str,
     severity: Severity,
     readiness: Readiness,
+    references: tuple[str, ...] = (),
+    remediation: str | None = None,
 ) -> Finding:
     """Build one finding that can only cite supplied evidence records.
 
@@ -76,6 +78,8 @@ def _finding(
         protocol_version=(protocol_versions.pop() if len(protocol_versions) == 1 else None),
         algorithm=(algorithms.pop() if len(algorithms) == 1 else None),
         runtime=(runtimes.pop() if len(runtimes) == 1 else None),
+        references=references,
+        remediation=remediation,
     )
 
 
@@ -119,6 +123,11 @@ def _protocol_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
                 ),
                 severity=Severity.HIGH,
                 readiness=Readiness.CLASSICALLY_WEAK,
+                references=(
+                    "https://datatracker.ietf.org/doc/html/rfc9395",
+                    "https://datatracker.ietf.org/doc/html/rfc8247",
+                ),
+                remediation="Migrate from IKEv1 to IKEv2 as recommended by RFC 9395.",
             )
         )
     if ikev2 and not ikev1:
@@ -135,6 +144,7 @@ def _protocol_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
                 ),
                 severity=Severity.INFO,
                 readiness=Readiness.UNKNOWN,
+                references=("https://datatracker.ietf.org/doc/html/rfc7296",),
             )
         )
     return findings
@@ -157,6 +167,8 @@ def _identity_finding(asset: Asset, evidence: list[Evidence]) -> Finding | None:
         ),
         severity=Severity.HIGH,
         readiness=Readiness.CLASSICALLY_WEAK,
+        references=("https://datatracker.ietf.org/doc/html/rfc9395",),
+        remediation="Disable IKEv1 aggressive mode and migrate to IKEv2.",
     )
 
 
@@ -177,6 +189,8 @@ def _psk_exposure_finding(asset: Asset, evidence: list[Evidence]) -> Finding | N
         ),
         severity=Severity.HIGH,
         readiness=Readiness.CLASSICALLY_WEAK,
+        references=("https://datatracker.ietf.org/doc/html/rfc9395",),
+        remediation="Disable IKEv1 aggressive mode. Use IKEv2 or IKEv1 main mode with certificates.",
     )
 
 
@@ -197,6 +211,11 @@ def _prohibited_transport_finding(asset: Asset, records: list[Evidence]) -> Find
         ),
         severity=Severity.HIGH,
         readiness=Readiness.CLASSICALLY_WEAK,
+        references=(
+            "https://datatracker.ietf.org/doc/html/rfc8247",
+            "https://datatracker.ietf.org/doc/html/rfc9395",
+        ),
+        remediation="Remove prohibited algorithms (DES, MD5, NULL). Use AES-GCM or ChaCha20-Poly1305.",
     )
 
 
@@ -216,6 +235,8 @@ def _legacy_transport_finding(asset: Asset, records: list[Evidence]) -> Finding 
         ),
         severity=Severity.MEDIUM,
         readiness=Readiness.CLASSICALLY_WEAK,
+        references=("https://datatracker.ietf.org/doc/html/rfc8247",),
+        remediation="Replace 3DES with AES-GCM or ChaCha20-Poly1305 AEAD algorithms.",
     )
 
 
@@ -256,6 +277,8 @@ def _weak_dh_finding(asset: Asset, records: list[Evidence], *, prohibited: bool)
         ),
         severity=Severity.HIGH if prohibited else Severity.MEDIUM,
         readiness=Readiness.CLASSICALLY_WEAK,
+        references=("https://datatracker.ietf.org/doc/html/rfc8247",),
+        remediation="Disable weak DH groups (1, 2, 5, 22, 23, 24). Use group 14 (2048-bit) or higher.",
     )
 
 
@@ -284,6 +307,10 @@ def _pq_dh_finding(asset: Asset, records: list[Evidence]) -> Finding | None:
         ),
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
+        references=(
+            "https://csrc.nist.gov/pubs/fips/203/final",
+            "https://datatracker.ietf.org/doc/html/rfc9370",
+        ),
     )
 
 
@@ -305,6 +332,11 @@ def _classical_dh_finding(asset: Asset, records: list[Evidence]) -> Finding | No
         ),
         severity=Severity.LOW,
         readiness=Readiness.QUANTUM_VULNERABLE,
+        references=(
+            "https://csrc.nist.gov/pubs/fips/203/final",
+            "https://www.nsa.gov/Cybersecurity/Post-Quantum-Cybersecurity-Resources/",
+        ),
+        remediation="Enable post-quantum key exchange when IKEv2 ML-KEM support becomes available.",
     )
 
 
