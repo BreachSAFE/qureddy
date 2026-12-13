@@ -17,8 +17,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from cyclonedx.model import Property
+from cyclonedx.model.crypto import AlgorithmProperties, CryptoPrimitive
+
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
-from qureddy.output.cbom_assets import add_algorithm_assets, algorithm_ref, select_by_evidence_type
+from qureddy.output.cbom_assets import (
+    add_algorithm_assets,
+    add_algorithm_component,
+    algorithm_ref,
+    select_by_evidence_type,
+)
 from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.cbom_public_key import add_public_key_component, add_public_key_material
 
@@ -34,6 +42,49 @@ _PUBKEY_EVIDENCE = "pubkey"
 _EC_ALGORITHM = "id-ecPublicKey"
 _CURVE = "secp256k1"
 _KEY_SIZE_BITS = 256
+
+_WALLET_HASHES: dict[str, tuple[int, str]] = {
+    "btc": (80, "RIPEMD-160"),
+    "ltc": (80, "RIPEMD-160"),
+    "eth": (128, "Keccak-256"),
+}
+
+
+def _wallet_hash_properties(name: str) -> AlgorithmProperties:
+    """Describe the collision resistance of a hash used by a wallet address."""
+    bits = 128 if name in {"SHA-256", "Keccak-256"} else 80
+    return AlgorithmProperties(
+        primitive=CryptoPrimitive.HASH,
+        classical_security_level=bits,
+    )
+
+
+def _add_wallet_hash_components(
+    bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
+) -> None:
+    """Inventory address-derivation hashes without claiming preimage resistance.
+
+    Bitcoin-family addresses use HASH160 (SHA-256 followed by RIPEMD-160); the
+    outer Base58Check checksum is also SHA-256 but does not change the algorithm
+    inventory. Ethereum account addresses and EIP-55 checksums use Keccak-256.
+    ``classicalSecurityLevel`` is therefore explicitly the collision bound.
+    """
+    hash_names: tuple[str, ...]
+    if result.target.scheme in {"btc", "ltc"}:
+        hash_names = ("SHA-256", "RIPEMD-160")
+    elif result.target.scheme == "eth":
+        hash_names = ("Keccak-256",)
+    else:
+        return
+    for name in hash_names:
+        add_algorithm_component(
+            bom,
+            name=name,
+            ref=algorithm_ref(name),
+            algorithm_properties=_wallet_hash_properties(name),
+            provides_edges=provides_edges,
+            properties=[Property(name="qureddy:resistance", value="collision")],
+        )
 
 
 def _recovered_keys(result: ScanResult) -> list[Evidence]:
@@ -54,6 +105,7 @@ def add_wallet_signature_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
 ) -> None:
     """Emit the account's signing algorithm, and its published key when read."""
+    _add_wallet_hash_components(bom, result, provides_edges)
     add_algorithm_assets(
         bom,
         result,

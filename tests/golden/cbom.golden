@@ -38,6 +38,7 @@
       "bom-ref": "crypto/algorithm/tls_aes_256_gcm_sha384",
       "cryptoProperties": {
         "algorithmProperties": {
+          "algorithmFamily": "AES",
           "classicalSecurityLevel": 256,
           "nistQuantumSecurityLevel": 0,
           "primitive": "ae"
@@ -62,6 +63,10 @@
             {
               "algorithms": [
                 "crypto/algorithm/tls_aes_256_gcm_sha384"
+              ],
+              "identifiers": [
+                "0x13,0x02",
+                "TLS_AES_256_GCM_SHA384"
               ],
               "name": "TLS_AES_256_GCM_SHA384",
               "tlsGroups": [
@@ -95,6 +100,7 @@
       "bom-ref": "crypto/algorithm/x25519",
       "cryptoProperties": {
         "algorithmProperties": {
+          "algorithmFamily": "ECDH",
           "classicalSecurityLevel": 128,
           "cryptoFunctions": [
             "keygen"
@@ -143,6 +149,7 @@
       "bom-ref": "crypto/algorithm/x25519mlkem768",
       "cryptoProperties": {
         "algorithmProperties": {
+          "algorithmFamily": "ML-KEM",
           "classicalSecurityLevel": 128,
           "cryptoFunctions": [
             "decapsulate",

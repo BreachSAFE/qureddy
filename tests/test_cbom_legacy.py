@@ -328,10 +328,17 @@ def test_render_emits_legacy_cipher_components_with_verdict() -> None:
         if component.get("cryptoProperties", {}).get("assetType") == "protocol"
     }
     suites = protocols["TLSv1.2"]["cryptoProperties"]["protocolProperties"]["cipherSuites"]
-    assert {suite["name"] for suite in suites} >= {"DES-CBC3-SHA", "AES256-GCM-SHA384"}
+    assert {suite["name"] for suite in suites} >= {
+        "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+        "TLS_RSA_WITH_AES_256_GCM_SHA384",
+    }
+    weak_suite = next(
+        suite for suite in suites if suite["name"] == "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+    )
+    assert set(weak_suite["identifiers"]) == {"DES-CBC3-SHA", "0x00,0x0A"}
     assert (
         "crypto/algorithm/des-cbc3-sha"
-        in next(suite for suite in suites if suite["name"] == "DES-CBC3-SHA")["algorithms"]
+        in weak_suite["algorithms"]
     )
 
 

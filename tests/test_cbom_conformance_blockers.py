@@ -17,6 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.json import render_json
 from tests._cbom_fixtures import _build_result, _render
 from tests.conformance.harness import official_errors, semantic_errors
@@ -28,6 +29,7 @@ def test_1166_hybrid_kex_carries_nist_quantum_level() -> None:
     hybrid = next(item for item in payload["components"] if item["name"] == "X25519MLKEM768")
     properties = hybrid["cryptoProperties"]["algorithmProperties"]
     assert properties["primitive"] == "kem"
+    assert properties["algorithmFamily"] == "ML-KEM"
     assert properties["nistQuantumSecurityLevel"] == 3
 
 
@@ -54,6 +56,15 @@ def test_1168_curve_fields_use_cyclonedx_registry_identifiers() -> None:
     curve = component["cryptoProperties"]["algorithmProperties"]["ellipticCurve"]
     assert curve == "nist/P-256"
     assert "/" in curve
+
+
+def test_1168_key_agreement_carries_the_native_ecdh_family() -> None:
+    result = _build_result()
+    evidence = result.evidence[0].model_copy(update={"negotiated_group": "x25519"})
+    payload = _render(result.model_copy(update={"evidence": (evidence,)}))
+    component = next(item for item in payload["components"] if item["name"] == "x25519")
+    properties = component["cryptoProperties"]["algorithmProperties"]
+    assert properties["algorithmFamily"] == "ECDH"
 
 
 def test_952_known_signature_scheme_carries_classical_strength() -> None:
@@ -83,6 +94,50 @@ def test_887_protocol_uses_legal_cipher_suite_contract() -> None:
     assert not official_errors(payload)
 
 
+def test_909_unknown_suite_keeps_name_and_explicit_empty_identifiers() -> None:
+    result = _build_result()
+    evidence = result.evidence[0].model_copy(
+        update={"cipher_suite": "FUTURE-CIPHER-999", "negotiated_group": "x25519"}
+    )
+    payload = _render(result.model_copy(update={"evidence": (evidence,)}))
+    protocol = next(item for item in payload["components"] if item["name"] == "TLSv1.3")
+    suite = protocol["cryptoProperties"]["protocolProperties"]["cipherSuites"][0]
+    assert suite["name"] == "FUTURE-CIPHER-999"
+    assert suite["identifiers"] == []
+
+
+def test_959_wallet_hash_and_signature_metadata_use_legal_native_fields() -> None:
+    base = _build_result()
+    target = base.target.model_copy(
+        update={
+            "scheme": "btc",
+            "locator": "btc://example.com:443",
+            "subject": "1BoatSLRHtKNngkdXEeobR76b53LETtpyT",
+        }
+    )
+    signature = base.evidence[0].model_copy(
+        update={
+            "evidence_type": WALLET_SIGNATURE_EVIDENCE,
+            "negotiated_group": "ECDSA-secp256k1",
+            "cipher_suite": None,
+        }
+    )
+    payload = _render(base.model_copy(update={"target": target, "evidence": (signature,)}))
+    components = {item["name"]: item for item in payload["components"]}
+    signature_properties = components["ECDSA-secp256k1"]["cryptoProperties"][
+        "algorithmProperties"
+    ]
+    assert signature_properties["algorithmFamily"] == "ECDSA"
+    assert signature_properties["ellipticCurve"] == "secg/secp256k1"
+    for name, strength in (("SHA-256", 128), ("RIPEMD-160", 80)):
+        properties = components[name]["cryptoProperties"]["algorithmProperties"]
+        assert properties["primitive"] == "hash"
+        assert properties["classicalSecurityLevel"] == strength
+        assert {item["name"]: item["value"] for item in components[name]["properties"]}[
+            "qureddy:resistance"
+        ] == "collision"
+
+
 def test_886_certificate_links_public_key_and_signature_assets() -> None:
     fixture = json.loads(
         Path("tests/conformance/fixtures/positive/p7-leaf-cert.cbom.json").read_text(
@@ -95,6 +150,11 @@ def test_886_certificate_links_public_key_and_signature_assets() -> None:
         if item["cryptoProperties"].get("assetType") == "certificate"
     )
     properties = certificate["cryptoProperties"]["certificateProperties"]
+    assert set(properties) >= {"signatureAlgorithmRef", "subjectPublicKeyRef"}
+    assert set(certificate["cryptoProperties"]) == {
+        "assetType",
+        "certificateProperties",
+    }
     assert properties["subjectPublicKeyRef"]
     assert properties["signatureAlgorithmRef"]
     assert "keyMaterial" not in properties
@@ -131,6 +191,7 @@ def test_983_symmetric_assets_carry_explicit_zero_nist_level() -> None:
     properties = suite["cryptoProperties"]["algorithmProperties"]
     assert properties["primitive"] == "ae"
     assert properties["nistQuantumSecurityLevel"] == 0
+    assert properties["algorithmFamily"] == "AES"
 
 
 def test_965_offline_172_conformance_gate_validates_fixture() -> None:

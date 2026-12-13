@@ -38,6 +38,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--cyclonedx-cli", required=True, type=Path)
     parser.add_argument("--tool-asset-key", required=True)
     parser.add_argument("--qureddy-console", required=True, type=Path)
+    parser.add_argument("--live-openssl", type=Path)
+    parser.add_argument("--live-pq-target")
+    parser.add_argument("--live-legacy-target")
+    parser.add_argument(
+        "--live-only",
+        action="store_true",
+        help="skip replay/fixture checks and run only the real live CBOM checks",
+    )
     return parser.parse_args()
 
 
@@ -205,15 +213,82 @@ def _assert_positive_inventory(payload: dict[str, Any]) -> None:
         raise RuntimeError(msg)
 
 
+def _assert_live_pq_inventory(payload: dict[str, Any], target: str) -> None:
+    """Require a real live target to produce a positively classified PQ asset."""
+    for component in payload.get("components", []):
+        properties = component.get("cryptoProperties", {}).get("algorithmProperties", {})
+        if (
+            properties.get("primitive") == "kem"
+            and isinstance(properties.get("nistQuantumSecurityLevel"), int)
+            and properties["nistQuantumSecurityLevel"] > 0
+        ):
+            return
+    raise RuntimeError(f"live PQ target {target!r} emitted no classified PQ KEM")
+
+
+def _assert_live_legacy_inventory(payload: dict[str, Any], target: str) -> None:
+    """Require a real legacy target to produce a protocol cipher-suite asset."""
+    for component in payload.get("components", []):
+        protocol = component.get("cryptoProperties", {}).get("protocolProperties", {})
+        if protocol.get("cipherSuites"):
+            return
+    raise RuntimeError(f"live legacy target {target!r} emitted no protocol cipher suites")
+
+
+def _validate_live_scans(
+    binary: Path,
+    console: Path,
+    openssl: Path,
+    pq_target: str,
+    legacy_target: str,
+) -> None:
+    """Run independent validation against two real ``--format cbom`` scans (#965)."""
+    with tempfile.TemporaryDirectory(prefix="qureddy-cbom-live-conformance-") as directory:
+        root = Path(directory)
+        for label, target, assertion in (
+            ("pq", pq_target, _assert_live_pq_inventory),
+            ("legacy", legacy_target, _assert_live_legacy_inventory),
+        ):
+            path = root / f"{label}.cbom.json"
+            payload = _capture_final_bytes(
+                console,
+                path,
+                openssl=openssl,
+                target=target,
+                expected_exit=0,
+            )
+            if errors := official_errors(payload):
+                raise RuntimeError(f"live {label}: official schema errors: {errors!r}")
+            if errors := semantic_errors(payload):
+                raise RuntimeError(f"live {label}: semantic errors: {errors!r}")
+            if errors := independent_cli_errors(binary, path):
+                raise RuntimeError(f"live {label}: cyclonedx-cli errors: {errors!r}")
+            assertion(payload, target)
 def main() -> None:
     """Run the complete fail-closed conformance gate."""
     args = parse_args()
     cyclonedx_cli = args.cyclonedx_cli.resolve(strict=True)
     qureddy_console = args.qureddy_console.resolve(strict=True)
     verify_independent_cli(cyclonedx_cli, args.tool_asset_key)
-    _validate_fixture_matrix(cyclonedx_cli)
-    _validate_installed_console(cyclonedx_cli, qureddy_console)
-    _validate_hash_seed_determinism(cyclonedx_cli, qureddy_console)
+    if not args.live_only:
+        _validate_fixture_matrix(cyclonedx_cli)
+        _validate_installed_console(cyclonedx_cli, qureddy_console)
+        _validate_hash_seed_determinism(cyclonedx_cli, qureddy_console)
+    live_args = (args.live_openssl, args.live_pq_target, args.live_legacy_target)
+    if args.live_only and not all(value is not None for value in live_args):
+        raise RuntimeError("--live-only requires all three live CBOM arguments")
+    if any(value is not None for value in live_args):
+        if not all(value is not None for value in live_args):
+            raise RuntimeError(
+                "--live-openssl, --live-pq-target, and --live-legacy-target must be supplied together"
+            )
+        _validate_live_scans(
+            cyclonedx_cli,
+            qureddy_console,
+            args.live_openssl.resolve(strict=True),
+            args.live_pq_target,
+            args.live_legacy_target,
+        )
     print("CycloneDX 1.7 final-byte conformance: PASS")
 
 

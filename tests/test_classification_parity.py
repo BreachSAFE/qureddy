@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
-from qureddy.core.algorithm_profile import classify_key_exchange
+from qureddy.core.algorithm_profile import classify_key_exchange, classify_signature_algorithm
 from qureddy.core.models import ProbeCommand, ProbeResult, ProbeRole, ScanResult
 from qureddy.core.policy import classify_evidence
 from qureddy.core.targets import parse_ssh_target
@@ -31,6 +31,12 @@ def test_classical_kex_strength_vectors_are_protocol_neutral() -> None:
     assert classify_key_exchange("ecdh-sha2-nistp384").classical_security_level == 192
     assert classify_key_exchange("x448-sha512").classical_security_level == 224
     assert classify_key_exchange("not-a-real-group") is None
+
+
+def test_ed448_signature_strength_is_not_collapsed_to_ed25519() -> None:
+    """Ed448 is 224-bit classical strength while Ed25519 is 128-bit (#1214)."""
+    assert classify_signature_algorithm("Ed25519").classical_security_level == 128
+    assert classify_signature_algorithm("Ed448").classical_security_level == 224
 
 
 def _github_like_ssh_result() -> ScanResult:

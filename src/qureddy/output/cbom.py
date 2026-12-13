@@ -38,6 +38,7 @@ from cyclonedx.output.json import JsonV1Dot7
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.errors import CbomError
 from qureddy.core.models import ObservationType, OpenSSLDependency, ScanResult
+from qureddy.core.tls_cipher_suites import cipher_suite_identity
 from qureddy.output.cbom_assets import ENDPOINT_REF, POSITIVE_OBSERVATIONS, algorithm_ref
 from qureddy.output.cbom_components import (
     CERTIFICATE_REF,
@@ -387,7 +388,120 @@ _NATIVE_CURVE_IDS = {
     "P-256": "nist/P-256",
     "P-384": "nist/P-384",
     "P-521": "nist/P-521",
+    "secp256k1": "secg/secp256k1",
 }
+
+_NATIVE_ALGORITHM_FAMILIES = {
+    "AES": "AES",
+    "3DES": "3DES",
+    "DES": "DES",
+    "CHACHA20": "ChaCha20",
+    "HMAC": "HMAC",
+    "ECDSA": "ECDSA",
+    "ED25519": "EdDSA",
+    "ED448": "EdDSA",
+    "ECDH": "ECDH",
+    "FFDH": "FFDH",
+    "ML-KEM": "ML-KEM",
+    "ML-DSA": "ML-DSA",
+    "SLH-DSA": "SLH-DSA",
+    "SHA-1": "SHA-1",
+    "SHA-256": "SHA-2",
+    "SHA-384": "SHA-2",
+    "SHA-512": "SHA-2",
+    "SHA3-256": "SHA-3",
+    "SHA3-384": "SHA-3",
+    "SHA3-512": "SHA-3",
+    "RIPEMD-160": "RIPEMD",
+}
+
+
+def _family_from_patterns(name: str, patterns: tuple[tuple[str, str], ...]) -> str | None:
+    """Return the first schema family whose verified marker occurs in a name."""
+    return next((family for marker, family in patterns if marker in name), None)
+
+
+def _native_family_by_primitive(
+    name: str, primitive: str | None, parameter_set: str
+) -> str | None:
+    """Classify a known primitive using observed identifiers and registry names."""
+    family: str | None = None
+    if primitive == "kem" and parameter_set.startswith("ML-KEM-"):
+        family = "ML-KEM"
+    elif primitive == "key-agree":
+        family = _family_from_patterns(
+            name,
+            (
+                ("ECDH-", "ECDH"),
+                ("CURVE25519", "ECDH"),
+                ("CURVE448", "ECDH"),
+                ("X25519", "ECDH"),
+                ("X448", "ECDH"),
+                ("DIFFIE-HELLMAN-", "FFDH"),
+            ),
+        )
+    elif primitive in {"ae", "block-cipher", "stream-cipher"}:
+        family = _family_from_patterns(
+            name, (("AES", "AES"), ("3DES", "3DES"), ("DES-CBC3", "3DES"), ("CHACHA20", "ChaCha20"))
+        )
+    elif primitive == "mac":
+        family = "HMAC" if name.startswith("HMAC-") else None
+    elif primitive == "signature":
+        family = _family_from_patterns(
+            name,
+            (
+                ("ECDSA-", "ECDSA"),
+                ("ECDSA_", "ECDSA"),
+                ("ED25519", "EdDSA"),
+                ("ED448", "EdDSA"),
+                ("ML-DSA-", "ML-DSA"),
+                ("SLH-DSA-", "SLH-DSA"),
+                ("RSA-PSS", "RSASSA-PSS"),
+                ("RSA_PSS", "RSASSA-PSS"),
+                ("RSA-SHA", "RSASSA-PKCS1"),
+                ("RSA_SHA", "RSASSA-PKCS1"),
+                ("SSH-RSA", "RSASSA-PKCS1"),
+                ("SHA256WITHRSA", "RSASSA-PKCS1"),
+                ("SHA384WITHRSA", "RSASSA-PKCS1"),
+                ("SHA512WITHRSA", "RSASSA-PKCS1"),
+            ),
+        )
+    elif primitive == "hash":
+        family = _family_from_patterns(
+            name,
+            (
+                ("SHA-1", "SHA-1"),
+                ("SHA1", "SHA-1"),
+                ("SHA-", "SHA-2"),
+                ("SHA2-", "SHA-2"),
+                ("SHA256", "SHA-2"),
+                ("SHA384", "SHA-2"),
+                ("SHA512", "SHA-2"),
+                ("SHA3-", "SHA-3"),
+                ("SHAKE", "SHA-3"),
+                ("RIPEMD-", "RIPEMD"),
+            ),
+        )
+    return family
+
+
+def _native_algorithm_family(component_name: str, algorithm: dict[str, Any]) -> str | None:
+    """Return a schema-enumerated family only for an identified algorithm.
+
+    CycloneDX's native family is intentionally more specific than the primitive.
+    Names are the scanner's observed identifiers, while the primitive and the
+    parameter set provide the second signal needed to avoid labelling an unknown
+    algorithm from a substring coincidence.
+    """
+    upper_name = component_name.upper()
+    family = _NATIVE_ALGORITHM_FAMILIES.get(upper_name)
+    if family is None:
+        family = _native_family_by_primitive(
+            upper_name,
+            algorithm.get("primitive"),
+            str(algorithm.get("parameterSetIdentifier", "")).upper(),
+        )
+    return family
 
 
 def _patch_native_crypto_fields(payload: dict[str, Any]) -> None:
@@ -415,8 +529,16 @@ def _patch_native_crypto_fields(payload: dict[str, Any]) -> None:
             # CycloneDX 1.7.2 defines zero as the valid "no category" sentinel.
             algorithm.setdefault("nistQuantumSecurityLevel", 0)
         native_curve = _NATIVE_CURVE_IDS.get(algorithm.get("curve"))
+        component_name = str(component.get("name", ""))
+        if native_curve is None and component_name.lower().endswith("secp256k1"):
+            native_curve = _NATIVE_CURVE_IDS["secp256k1"]
         if native_curve is not None:
             algorithm["ellipticCurve"] = native_curve
+        family = _native_algorithm_family(component_name, algorithm)
+        if family is None and component_name.upper().startswith(("EC-", "EC ")):
+            family = "ECDSA"
+        if family is not None:
+            algorithm["algorithmFamily"] = family
 
         certificate = crypto.get("certificateProperties", {})
         related: list[dict[str, str]] = []
@@ -456,6 +578,9 @@ def _patch_tls_group_fields(payload: dict[str, Any], result: ScanResult) -> None
             continue
         version = component.get("name")
         for suite in protocol.get("cipherSuites", []):
+            # The library omits empty arrays, but #909's identity contract is
+            # explicit: an unregistered suite has an empty identifiers array.
+            suite.setdefault("identifiers", [])
             groups = groups_by_suite.get((version, suite.get("name")), ())
             if groups:
                 suite["tlsGroups"] = list(groups)
@@ -481,7 +606,8 @@ def _tls_groups_by_suite(result: ScanResult) -> dict[tuple[str, str], tuple[str,
             or evidence.negotiated_group is None
         ):
             continue
-        grouped.setdefault((evidence.protocol_version, evidence.cipher_suite), set()).add(
+        suite_name, _ = cipher_suite_identity(evidence.cipher_suite)
+        grouped.setdefault((evidence.protocol_version, suite_name), set()).add(
             evidence.negotiated_group
         )
     return {key: tuple(sorted(values)) for key, values in grouped.items()}
@@ -524,7 +650,8 @@ def _tls_signature_schemes_by_suite(result: ScanResult) -> dict[tuple[str, str],
             or evidence.handshake_signature is None
         ):
             continue
-        grouped.setdefault((evidence.protocol_version, evidence.cipher_suite), set()).add(
+        suite_name, _ = cipher_suite_identity(evidence.cipher_suite)
+        grouped.setdefault((evidence.protocol_version, suite_name), set()).add(
             evidence.handshake_signature
         )
     return {key: tuple(sorted(values)) for key, values in grouped.items()}

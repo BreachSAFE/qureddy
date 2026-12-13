@@ -51,6 +51,7 @@ from cyclonedx.model.crypto import (
 
 from qureddy.core.algorithm_profile import classify_key_exchange, classify_signature_algorithm
 from qureddy.core.certificate import parse_openssl_date
+from qureddy.core.tls_cipher_suites import cipher_suite_identity
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom_assets import (
     POSITIVE_OBSERVATIONS,
@@ -249,27 +250,28 @@ def _protocol_cipher_suites(
     legacy TLS evidence deliberately uses ``negotiated_group`` for the cipher
     name and must not be mistaken for a TLS named group.
     """
+    observed_names: set[str] = set()
+    for item in evidence:
+        observed_name = _protocol_cipher_name(item)
+        if observed_name is not None:
+            observed_names.add(observed_name)
     suites = []
-    for cipher_suite in sorted(
-        {
-            _protocol_cipher_name(item)
-            for item in evidence
-            if _protocol_cipher_name(item) is not None
-        }
-    ):
+    for observed_name in sorted(observed_names):
+        cipher_suite, identifiers = cipher_suite_identity(observed_name)
         group_refs = sorted(
             {
                 algorithm_refs[item.negotiated_group]
                 for item in evidence
-                if _protocol_cipher_name(item) == cipher_suite
+                if _protocol_cipher_name(item) == observed_name
                 and item.negotiated_group in algorithm_refs
             }
         )
-        suite_ref = algorithm_refs.get(cipher_suite, algorithm_ref(cipher_suite))
+        suite_ref = algorithm_refs.get(observed_name, algorithm_ref(observed_name))
         suites.append(
             ProtocolPropertiesCipherSuite(
                 name=cipher_suite,
                 algorithms=[BomRef(value=suite_ref), *(BomRef(value=ref) for ref in group_refs)],
+                identifiers=identifiers,
             )
         )
     return suites
@@ -382,9 +384,6 @@ def add_certificate_component(
             bom_ref=ref,
             crypto_properties=CryptoProperties(
                 asset_type=CryptoAssetType.CERTIFICATE,
-                algorithm_properties=signature_algorithm_properties(
-                    certificate.signature_algorithm
-                ),
                 certificate_properties=CertificateProperties(
                     subject_name=certificate.subject,
                     issuer_name=certificate.issuer,

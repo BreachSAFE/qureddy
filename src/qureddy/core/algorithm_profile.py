@@ -10,28 +10,45 @@ from typing import NamedTuple
 from qureddy.core import pqc
 from qureddy.core.signatures import classify_pqc_signature
 
-_CLASSICAL_KEX_CURVES: tuple[tuple[re.Pattern[str], str, int], ...] = (
-    # NIST SP 800-57 Part 1 Rev. 5, Table 2: estimated classical strength in bits.
-    (re.compile(r"(?<![a-z0-9])x25519(?![a-z0-9])"), "curve25519", 128),
-    (re.compile(r"(?<![a-z0-9])curve25519(?![a-z0-9])"), "curve25519", 128),
-    (re.compile(r"(?<![a-z0-9])x448(?![a-z0-9])"), "curve448", 224),
-    (re.compile(r"(?<![a-z0-9])nistp256(?![a-z0-9])"), "P-256", 128),
-    (re.compile(r"(?<![a-z0-9])nistp384(?![a-z0-9])"), "P-384", 192),
-    (re.compile(r"(?<![a-z0-9])nistp521(?![a-z0-9])"), "P-521", 256),
-)
-_HYBRID_CLASSICAL_STRENGTHS: tuple[tuple[re.Pattern[str], int], ...] = (
-    (re.compile(r"(?:x25519|curve25519)"), 128),
-    (re.compile(r"x448"), 224),
-    (re.compile(r"(?:secp256|nistp256|prime256v1)"), 128),
-    (re.compile(r"(?:secp384|nistp384)"), 192),
-    (re.compile(r"(?:secp521|nistp521)"), 256),
+_CLASSICAL_KEX_CURVES: tuple[
+    tuple[re.Pattern[str], re.Pattern[str], str, int], ...
+] = (
+    # NIST SP 800-57 Part 1 Rev. 5, Table 2: one strength value per curve.
+    # The second pattern recognizes the same curve inside a hybrid KEX name;
+    # keeping both match forms here avoids a second strength table (#1215).
+    (
+        re.compile(r"(?<![a-z0-9])(?:x25519|curve25519)(?![a-z0-9])"),
+        re.compile(r"(?:x25519|curve25519)"),
+        "curve25519",
+        128,
+    ),
+    (re.compile(r"(?<![a-z0-9])x448(?![a-z0-9])"), re.compile(r"x448"), "curve448", 224),
+    (
+        re.compile(r"(?<![a-z0-9])nistp256(?![a-z0-9])"),
+        re.compile(r"(?:secp256|nistp256|prime256v1)"),
+        "P-256",
+        128,
+    ),
+    (
+        re.compile(r"(?<![a-z0-9])nistp384(?![a-z0-9])"),
+        re.compile(r"(?:secp384|nistp384)"),
+        "P-384",
+        192,
+    ),
+    (
+        re.compile(r"(?<![a-z0-9])nistp521(?![a-z0-9])"),
+        re.compile(r"(?:secp521|nistp521)"),
+        "P-521",
+        256,
+    ),
 )
 _CLASSICAL_SIGNATURE_MARKERS = ("ecdsa", "rsa", "ed25519", "ed448", "dsa", "dss")
 _CLASSICAL_SIGNATURE_STRENGTHS: tuple[tuple[re.Pattern[str], int], ...] = (
     (re.compile(r"(?:ecdsa[_-](?:secp)?256|nistp256)"), 128),
     (re.compile(r"(?:ecdsa[_-](?:secp)?384|nistp384)"), 192),
     (re.compile(r"(?:ecdsa[_-](?:secp)?521|nistp521)"), 256),
-    (re.compile(r"(?:ed25519|ed448)"), 128),
+    (re.compile(r"ed25519"), 128),
+    (re.compile(r"ed448"), 224),
 )
 
 
@@ -52,11 +69,7 @@ def classify_key_exchange(name: str) -> AlgorithmProfile | None:
         parameters = pqc.pq_kem_category(name)
         parameter_set, level = parameters if parameters is not None else (None, None)
         classical_level = next(
-            (
-                strength
-                for pattern, strength in _HYBRID_CLASSICAL_STRENGTHS
-                if pattern.search(lowered)
-            ),
+            (strength for _standalone, hybrid, _curve, strength in _CLASSICAL_KEX_CURVES if hybrid.search(lowered)),
             None,
         )
         return AlgorithmProfile(
@@ -65,8 +78,8 @@ def classify_key_exchange(name: str) -> AlgorithmProfile | None:
             parameter_set_identifier=parameter_set,
             classical_security_level=classical_level,
         )
-    for pattern, curve, classical_level in _CLASSICAL_KEX_CURVES:
-        if pattern.search(lowered):
+    for standalone, _hybrid, curve, classical_level in _CLASSICAL_KEX_CURVES:
+        if standalone.search(lowered):
             return AlgorithmProfile(
                 "key-agree", 0, curve=curve, classical_security_level=classical_level
             )
