@@ -409,7 +409,8 @@ def _ike_protocol_related_refs(
             or evidence.protocol != "ike"
             or evidence.protocol_version is None
             or evidence.algorithm is None
-            or evidence.evidence_type not in {"ike.cipher", "ike.prf", "ike.integrity", "ike.dh_group"}
+            or evidence.evidence_type
+            not in {"ike.cipher", "ike.prf", "ike.integrity", "ike.dh_group"}
             or _ike_version(evidence.protocol_version) != protocol_version
         ):
             continue

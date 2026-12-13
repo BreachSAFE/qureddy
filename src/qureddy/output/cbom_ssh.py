@@ -136,7 +136,11 @@ def _ssh_mac_verdict(name: str) -> list[Property]:
 
 def ssh_compression_algorithm_properties(name: str) -> AlgorithmProperties:
     """Classify SSH compression without treating it as a cipher."""
-    primitive = CryptoPrimitive.OTHER if name in {"none", "zlib", "zlib@openssh.com"} else CryptoPrimitive.UNKNOWN
+    primitive = (
+        CryptoPrimitive.OTHER
+        if name in {"none", "zlib", "zlib@openssh.com"}
+        else CryptoPrimitive.UNKNOWN
+    )
     return AlgorithmProperties(primitive=primitive)
 
 

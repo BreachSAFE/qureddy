@@ -304,9 +304,7 @@ def _finding_annotation(
     """Serialize one finding as a subject-linked CycloneDX annotation."""
     failure_categories = _finding_failure_categories(result, finding)
     failure_text = (
-        f"\nFailure category: {', '.join(failure_categories)}"
-        if failure_categories
-        else ""
+        f"\nFailure category: {', '.join(failure_categories)}" if failure_categories else ""
     )
     return {
         "bom-ref": f"annotation/{index:02d}-{finding.rule_id}",
@@ -320,8 +318,7 @@ def _finding_annotation(
             f"\nFinding hash: {finding_hash(result.target, finding)}"
             f"\nFinding type: {finding.finding_type}"
             f"\nConfidence: {finding.confidence.value}"
-            f"{failure_text}"
-            + (f"\nCWE: {', '.join(finding.cwe_ids)}" if finding.cwe_ids else "")
+            f"{failure_text}" + (f"\nCWE: {', '.join(finding.cwe_ids)}" if finding.cwe_ids else "")
         ),
     }
 
