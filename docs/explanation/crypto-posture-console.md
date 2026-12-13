@@ -9,6 +9,8 @@ BreachSAFE's product direction is a crypto security posture management platform:
 
 Mock-ups: [crypto-posture-console-mockups.html](../architecture/diagrams/crypto-posture-console-mockups.html) (open in a browser; five screens, no external dependencies).
 
+> **Updated 2026-12-13.** Three choices below are superseded. The CBOM tab is rendered natively in React and the CBOMkit fork stays a standalone linked tool (no iframe). Reads come from a Go BFF over the shared quctl core, not PostgREST. Storage and the scan path follow the [MCP server ADR §4.10-4.11](../architecture/mcp-server-adr.md#410-scan-path-mcp-calls-quctl-not-qureddy) and the [BQP gap analysis](bqp-gap-analysis.md).
+
 ## Contents
 
 1. [Naming](#naming)
@@ -191,7 +193,7 @@ The mock-ups are hand-written HTML, CSS, and SVG. The product builds on `quantum
 | Reports tab | Metabase OSS guest embed, tenant parameter locked | to add |
 | CBOM tab on the asset screen | CBOMkit fork viewer in an iframe, fed one CBOM by `postMessage` | the fork supports it today |
 
-### CBOM view: embed the fork, do not rebuild it
+### CBOM view (superseded: render natively, link to the fork)
 
 The CBOMkit fork already renders a single CBOM well (Carbon UI, algorithm table, compliance). The console embeds it for one asset's CBOM instead of duplicating it.
 
