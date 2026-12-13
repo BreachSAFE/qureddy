@@ -29,20 +29,12 @@ from cyclonedx.model.crypto import (
     RelatedCryptoMaterialType,
 )
 
+from qureddy.core.crypto_strength import classical_security_level_for_family
 from qureddy.core.signatures import classify_pqc_signature
 from qureddy.output.cbom_assets import add_algorithm_component, add_provides_edge, algorithm_ref
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
-
-# NIST SP 800-57 Part 1 Rev.5, Table 2: classical security strength (bits) by asymmetric
-# key size. Only the standard sizes are listed; an off-table size yields no claimed strength.
-_RSA_CLASSICAL_STRENGTH: MappingProxyType[int, int] = MappingProxyType(
-    {1024: 80, 2048: 112, 3072: 128, 7680: 192, 15360: 256}
-)
-_EC_CLASSICAL_STRENGTH: MappingProxyType[int, int] = MappingProxyType(
-    {255: 128, 256: 128, 384: 192, 448: 224, 521: 256}
-)
 
 # openssl "Public Key Algorithm:" names (and the SSH host-key identifiers #291 will pass)
 # mapped to a family label. RSA is public-key encryption; EC/EdDSA/DSA leaf keys authenticate
@@ -130,10 +122,10 @@ def _classical_properties(
     if family == "RSA":
         return (
             CryptoPrimitive.PKE,
-            _RSA_CLASSICAL_STRENGTH.get(bits) if bits else None,
+            classical_security_level_for_family(family, bits),
             bits is not None and bits < _RSA_MIN_ACCEPTABLE_BITS,
         )
-    return CryptoPrimitive.SIGNATURE, _EC_CLASSICAL_STRENGTH.get(bits) if bits else None, False
+    return CryptoPrimitive.SIGNATURE, classical_security_level_for_family(family, bits), False
 
 
 def add_public_key_material(

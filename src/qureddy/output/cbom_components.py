@@ -48,6 +48,7 @@ from cyclonedx.model.crypto import (
 
 from qureddy.core.algorithm_profile import classify_key_exchange, classify_signature_algorithm
 from qureddy.core.certificate import parse_openssl_date
+from qureddy.core.crypto_strength import classical_security_level_for_kex
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom_assets import (
     add_algorithm_assets,
@@ -128,7 +129,7 @@ def add_cipher_suite_components(
     """
     refs: dict[str, str] = {}
     roles = (
-        ("key_exchange", _suite_key_exchange_properties),
+        ("key_exchange", lambda name: _suite_key_exchange_properties_for_result(name, result)),
         ("authentication", signature_algorithm_properties),
         ("cipher", cipher_algorithm_properties),
         ("digest", hash_algorithm_properties),
@@ -182,7 +183,9 @@ def _opaque_suite(evidence: Evidence) -> str | None:
     return suite
 
 
-def _suite_key_exchange_properties(name: str) -> AlgorithmProperties:
+def _suite_key_exchange_properties(
+    name: str, classical_security_level: int | None = None
+) -> AlgorithmProperties:
     """Describe suite key establishment without inventing a negotiated group."""
     primitive = CryptoPrimitive.PKE if name == "RSA-PKE" else CryptoPrimitive.KEY_AGREE
     functions = (
@@ -192,9 +195,29 @@ def _suite_key_exchange_properties(name: str) -> AlgorithmProperties:
     )
     return AlgorithmProperties(
         primitive=primitive,
+        classical_security_level=classical_security_level,
         crypto_functions=functions,
         nist_quantum_security_level=0,
     )
+
+
+def _suite_key_exchange_properties_for_result(name: str, result: ScanResult) -> AlgorithmProperties:
+    """Classify a packed-suite KEX from the measured legacy handshake group size."""
+    strengths = [
+        classical_security_level_for_kex(name, evidence.key_bits)
+        for evidence in result.evidence
+        if evidence.evidence_type == "tls.legacy.cipher"
+        and _legacy_suite_key_exchange(evidence) == name
+    ]
+    measured = [strength for strength in strengths if strength is not None]
+    return _suite_key_exchange_properties(name, min(measured) if measured else None)
+
+
+def _legacy_suite_key_exchange(evidence: Evidence) -> str | None:
+    """Return the packed-suite KEX name from legacy TLS evidence."""
+    suite = evidence.cipher_suite or evidence.negotiated_group
+    parts = decompose_cipher_suite(suite) if suite else None
+    return parts.key_exchange if parts is not None else None
 
 
 def key_exchange_algorithm_properties(group: str) -> AlgorithmProperties | None:

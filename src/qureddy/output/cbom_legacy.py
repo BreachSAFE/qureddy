@@ -27,7 +27,7 @@ from qureddy.output.cbom_cipher import (
     hash_algorithm_properties,
 )
 from qureddy.output.cbom_components import (
-    _suite_key_exchange_properties,
+    _suite_key_exchange_properties_for_result,
     signature_algorithm_properties,
 )
 
@@ -57,7 +57,11 @@ def add_legacy_cipher_components(
     """Emit constituent assets for each accepted legacy TLS suite (#303/#806)."""
     refs: dict[str, str] = {}
     for role, properties, extra in (
-        ("key_exchange", _suite_key_exchange_properties, None),
+        (
+            "key_exchange",
+            lambda name: _suite_key_exchange_properties_for_result(name, result),
+            None,
+        ),
         ("authentication", signature_algorithm_properties, None),
         ("cipher", cipher_algorithm_properties, _legacy_cipher_verdict),
         ("digest", hash_algorithm_properties, None),

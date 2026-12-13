@@ -45,7 +45,7 @@ from qureddy.output.cbom_components import (
     add_certificate_component,
     add_cipher_suite_components,
 )
-from qureddy.output.cbom_ike import add_ike_transport_components
+from qureddy.output.cbom_ike import add_ike_transport_components, patch_ike_transform_types
 from qureddy.output.cbom_legacy import add_legacy_cipher_components
 from qureddy.output.cbom_metadata import (
     add_scan_status_properties,
@@ -221,15 +221,8 @@ def _build_endpoint_component(result: ScanResult) -> Component:
     add_ssh_server_identity_properties(endpoint, result)
     for property_ in wallet_identity_properties(result):
         endpoint.properties.add(property_)
-    not_offered = sorted(
-        {
-            evidence.protocol_version
-            for evidence in result.evidence
-            if evidence.evidence_type == "tls.legacy.protocol"
-            and evidence.observation_type is ObservationType.NOT_OFFERED
-            and evidence.protocol_version is not None
-        }
-    )
+    offered = _legacy_protocol_versions(result, ObservationType.OFFERED)
+    not_offered = sorted(_legacy_protocol_versions(result, ObservationType.NOT_OFFERED) - offered)
     if not_offered:
         # A CBOM inventories what the endpoint provides.  Keep completed
         # negative legacy checks as endpoint evidence, never as protocol
@@ -238,6 +231,16 @@ def _build_endpoint_component(result: ScanResult) -> Component:
             Property(name="qureddy:protocol.not_offered", value=",".join(not_offered))
         )
     return endpoint
+
+
+def _legacy_protocol_versions(result: ScanResult, observation_type: ObservationType) -> set[str]:
+    return {
+        evidence.protocol_version
+        for evidence in result.evidence
+        if evidence.evidence_type == "tls.legacy.protocol"
+        and evidence.observation_type is observation_type
+        and evidence.protocol_version is not None
+    }
 
 
 def _add_tool_provenance(bom: Bom, result: ScanResult, *, reproducible: bool = False) -> None:
@@ -297,6 +300,7 @@ def _build_payload_with_library_gap_patches(
     patch_certificate_fingerprint(payload, certificate_pem)
     patch_native_crypto_fields(payload)
     patch_tls_group_fields(payload, result)
+    patch_ike_transform_types(payload, result)
     patch_protocol_related_assets(payload, result)
     attach_native_findings(payload, result, reproducible=reproducible)
     validate_cbom_semantics(payload)
