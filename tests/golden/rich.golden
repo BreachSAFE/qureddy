@@ -22,6 +22,22 @@ Scan details
  attempts          2
 
 
+Cryptographic inventory
+
+ Purpose      Asset                  Protocol Observation Runtime / Evidence
+ ──────────────────────────────────────────────────────────────────────────────
+ protocol     TLSv1.3                TLSv1.3  negotiated  openssl/3.5.7
+                                                          ev-hybrid,
+                                                          ev-classical
+ cipher suite TLS_AES_256_GCM_SHA384 TLSv1.3  negotiated  openssl/3.5.7
+                                                          ev-hybrid,
+                                                          ev-classical
+ key exchange X25519MLKEM768         TLSv1.3  negotiated  openssl/3.5.7
+                                                          ev-hybrid
+ key exchange X25519                 TLSv1.3  negotiated  openssl/3.5.7
+                                                          ev-classical
+
+
 Findings
 
  Protocol Severity Finding ID / Runtime / Rule     Crypto           CWE
