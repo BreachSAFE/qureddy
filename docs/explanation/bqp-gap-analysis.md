@@ -58,7 +58,7 @@ Boundaries kept from `quctl/CLAUDE.md`: the browser never calls `quctl` or Postg
 | 11 | Evidence packs | `evidence_pack` (`storage_uri`, `signature`), `evidence_pack_item`; schema line 9: raw evidence in encrypted object storage | OpenBao KV per asset | Conflict; see below |
 | 12 | Retention | `retention_policy`, `legal_hold` | OpenBao `max_versions=10` | Keep BQP (covers #1211) |
 | 13 | Audit | `audit_event`, `qureddy_private.reject_mutation` | none | Keep |
-| 14 | Read API | build-time snapshots via `quctl query` (`frontend/scripts/refresh-*.mjs`); decision 0003 records zero network calls | PostgREST (#1253) | Swap: Go BFF |
+| 14 | Read API | build-time snapshots via `quctl query` (`frontend/scripts/refresh-*.mjs`); decision 0003 records zero network calls | PostgREST (dropped) | Swap: Go BFF (BreachSAFE/quctl milestone 4) |
 | 15 | Front end | React 19, ECharts 6; decision 0003 picks TanStack Table/Virtual/Query, zod, react-hook-form | same plus Sigma.js | Keep; amend 0003 for Sigma.js and graphology |
 | 16 | AI | `llm_interaction`, Qu pane | none | Keep |
 
@@ -78,15 +78,17 @@ OpenBao stays the key service. The OpenBao KV runbook on PR #1175 becomes the re
 
 ## Changes to filed issues
 
-- [ ] #1249 scan-and-ingest: rescope to MCP → `quctl ingest`
-- [ ] #1252 owner property: close as covered by `asset_owner`
-- [ ] #1253 PostgREST: replace with a Go BFF reusing `internal/reporting` and `internal/query`
-- [ ] #1260 fork append-only history: close; BQP holds history
-- [ ] #1226, #1259 DefectDojo: mark as optional export
-- [ ] #1224 storage decision: BQP Postgres + encrypted object storage + OpenBao keys
-- [ ] #1251 graph edges: target BQP schema and `quctl` (Go)
-- [ ] Milestone 79: rename to "BQP graph + BFF"
-- [ ] `quantum-safe-platform` decision 0003: add Sigma.js and graphology
+Done 2026-12-13:
+
+- [x] #1249 rescoped: MCP → BFF service API → job queue → `quctl` worker (ADR §4.10)
+- [x] #1252 closed: covered by `asset_owner`
+- [x] #1253 closed: Go BFF tracked in BreachSAFE/quctl milestone 4 and BreachSAFE/quantum-safe-platform milestone 16
+- [x] #1260 closed: BQP holds history
+- [x] #1226, #1259 marked optional exports
+- [x] #1224 updated: BQP Postgres + encrypted object storage + OpenBao keys
+- [x] #1251 rescoped to the CBOM side; graph derivation is BreachSAFE/quctl#98
+- [x] Milestone 79 renamed "CBOM signals for the graph + demo data"; graph code in BreachSAFE/quctl milestone 7
+- [x] Sigma.js amendment to decision 0003 filed as BreachSAFE/quantum-safe-platform#325
 
 ## Build order
 

@@ -7,6 +7,8 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 Status: specification, 2026-12-13, prototyped in `scripts/kg_prototype.py` (results in [Conformance tests](#conformance-tests)). It assumes the CBOM gaps listed in [How to build the crypto knowledge graph](../how-to/knowledge-graph.md#gaps) are closed; fields that do not exist yet are marked "new". Nothing here is implemented.
 
+> **Implementation home (2026-12-13).** The production graph is built in `quctl` (Go) into the BQP schema `qureddy_graph`, deriving from `crypto_observation.crypto_json` (BreachSAFE/quctl#97-#100). Table names `kg.*` here are the prototype's. Evidence packs live in encrypted object storage, not OpenBao KV.
+
 ## Contents
 
 1. [Contract](#contract)

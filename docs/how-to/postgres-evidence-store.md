@@ -7,6 +7,8 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 Status: candidate design, tested on PostgreSQL 16.15 with `scripts/postgres_evidence_test.py` (13 of 13 checks pass, 2026-12-13). Compared with the OpenBao design in [Evidence store: OpenBao KV vs Postgres](../explanation/openbao-vs-postgres-evidence.md). Decision record: [MCP server ADR §4.8](../architecture/mcp-server-adr.md#48-storage-cbomkit-defectdojo-openbao-no-qureddy-database).
 
+> **Superseded in part (2026-12-13).** Pack ciphertext moves to encrypted object storage; Postgres keeps the metadata, RLS, roles, retention and audit model shown here (BQP `evidence_pack`). See #1224.
+
 ## Contents
 
 1. [Purpose and scope](#purpose-and-scope)

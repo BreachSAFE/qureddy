@@ -7,6 +7,8 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 QuReddy needs a home for signed evidence packs (one per run of each IT asset). Two designs are on the table; OpenBao holds the keys in both, and the CBOMkit fork's PostgreSQL holds the dashboard data in both. As of 2026-12-13 the Postgres design is tested and the OpenBao design is not.
 
+> **Decision 2026-12-13: neither design as written.** Evidence bytes go to encrypted object storage; metadata, hashes and signatures live in BQP Postgres (`evidence_pack`, `key_version`, `retention_policy`, `legal_hold`); OpenBao holds transit keys and credentials only. See [BQP gap analysis](bqp-gap-analysis.md#evidence-storage-decision) and #1224. The comparison below is kept as the record of the options.
+
 ## Contents
 
 1. [The two designs](#the-two-designs)

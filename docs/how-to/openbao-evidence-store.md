@@ -7,6 +7,8 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 Status: design, verified by `scripts/openbao_governance_test.sh` (not yet run). Decision record: [MCP server ADR §4.8](../architecture/mcp-server-adr.md#48-storage-cbomkit-defectdojo-openbao-no-qureddy-database). As of 2026-12-13.
 
+> **Rejected option, kept as a record (2026-12-13).** Evidence packs are not stored in OpenBao KV. OpenBao keeps the key and secret roles described here (transit signing, credentials); packs go to encrypted object storage with metadata in BQP Postgres. See [OpenBao vs Postgres for evidence](../explanation/openbao-vs-postgres-evidence.md) and #1224.
+
 ## Contents
 
 1. [Purpose and scope](#purpose-and-scope)

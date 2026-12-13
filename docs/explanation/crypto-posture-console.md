@@ -9,7 +9,7 @@ BreachSAFE's product direction is a crypto security posture management platform:
 
 Mock-ups: [crypto-posture-console-mockups.html](../architecture/diagrams/crypto-posture-console-mockups.html) (open in a browser; five screens, no external dependencies).
 
-> **Updated 2026-12-13.** Three choices below are superseded. The CBOM tab is rendered natively in React and the CBOMkit fork stays a standalone linked tool (no iframe). Reads come from a Go BFF over the shared quctl core, not PostgREST. Storage and the scan path follow the [MCP server ADR §4.10-4.11](../architecture/mcp-server-adr.md#410-scan-path-mcp-calls-quctl-not-qureddy) and the [BQP gap analysis](bqp-gap-analysis.md).
+> **Updated 2026-12-13.** Choices revised in this page: The CBOM tab is rendered natively in React and the CBOMkit fork stays a standalone linked tool (no iframe). Reads come from a Go BFF over the shared quctl core, not PostgREST. Storage and the scan path follow the [MCP server ADR §4.10-4.11](../architecture/mcp-server-adr.md#410-scan-path-mcp-calls-quctl-not-qureddy) and the [BQP gap analysis](bqp-gap-analysis.md).
 
 ## Contents
 
@@ -31,42 +31,36 @@ Mock-ups: [crypto-posture-console-mockups.html](../architecture/diagrams/crypto-
 
 ## Data flow
 
-Every `qureddy_scan_*` tool call runs the scan and the ingest in one call, so a scan always lands in all three stores. Agents hold no database, OpenBao, or DefectDojo credentials; the MCP server's service roles hold them.
+Agents and people never run scans or touch stores directly. The scan path is MCP → BFF service API → job queue → `quctl` worker → `qureddy`, then ingest, graph derivation and evidence writing in the shared Go core ([MCP server ADR §4.10-4.11](../architecture/mcp-server-adr.md#410-scan-path-mcp-calls-quctl-not-qureddy)).
 
 ```mermaid
 flowchart LR
-  A[MCP client / agent] -->|qureddy_scan_tls| M[qureddy-mcp]
-  M -->|runs| C[QuReddy CLI]
-  C --> B[bundle: scan.cdx.json, scan.jsonl, .epack]
-  B --> I[ingest, same call]
-  I -->|CBOM| P[(Postgres: cbom.* append-only)]
-  P --> T[translation layer]
-  T --> K[(Postgres: kg.node, kg.edge, kg.v1_* views)]
-  I -->|epack| O[(OpenBao KV: tenant / scans-project / asset_key)]
-  I -->|JSONL reimport| D[(DefectDojo: Test = run)]
-  K --> U[Console: React + ECharts + Sigma.js]
-  O --> U
-  D --> U
-  K --> R[Metabase: Reports tab]
+  A[MCP client / agent] --> M[qureddy-mcp]
+  H[Person] --> U[Console: React + ECharts + Sigma.js]
+  M -->|service API| F[qureddy-bff]
+  U --> F
+  F -->|enqueue| W[worker / quctl]
+  W -->|runs| C[QuReddy CLI]
+  C --> B[bundle: scan.json, scan.cdx.json, scan.jsonl, certificate.pem]
+  W -->|ingest + graph derive| P[(BQP Postgres: qureddy, qureddy_graph)]
+  W -->|epack, transit-signed| O[(Encrypted object storage)]
+  W -.->|optional export| D[(DefectDojo)]
+  F -->|reads| P
+  P --> R[Metabase: Reports tab]
 ```
 
 ASCII fallback:
 
 ```text
-agent ──► qureddy_scan_tls(target, project)
-            │
-            ├─ run CLI ─► bundle (scan.cdx.json, scan.jsonl, .epack)
-            │
-            └─ ingest (server-side, same call)
-                 ├─ CBOM  ──► Postgres cbom.* ──► translation ──► kg.*
-                 ├─ epack ──► OpenBao  <tenant>/scans-<project>/<asset_key>
-                 └─ JSONL ──► DefectDojo reimport (Test = run)
-            ◄── returns run_id, summary, links
-
-console ◄── PostgREST (kg.*) + backend (OpenBao auditor role) + DefectDojo links
+agent ─► qureddy-mcp ─► BFF service API ─┐
+person ─► console ────► BFF ─────────────┼─► job ─► quctl worker ─► qureddy scan ─► bundle
+                                          │                 ├─ ingest ─► Postgres qureddy.* ─► graph derive ─► qureddy_graph
+                                          │                 ├─ epack  ─► object storage (OpenBao transit signs, keys only)
+                                          │                 └─ JSONL  ─► DefectDojo (optional export)
+                                          └─ reads ◄── Postgres
 ```
 
-`qureddy_publish_cbom` and `qureddy_publish_findings` become re-send tools for runs where a sink was down. `qureddy_publish_run` re-sends all three.
+`qureddy_publish_cbom` and `qureddy_publish_findings` are optional exports for customers who run the CBOMkit fork or DefectDojo.
 
 ## Who owns what
 
@@ -110,7 +104,7 @@ Checked against `DefectDojo/django-DefectDojo` `master` at `13c5f00` (release 3.
 | Signed evidence | No (file uploads) | `dojo/file_uploads` |
 | CBOM import | No: the CycloneDX parser reads only `vulnerabilities` and drops the crypto inventory | `dojo/tools/cyclonedx/json_parser.py:42-44` |
 
-Decision: DefectDojo owns findings, SLAs, and tickets. The console links to it and reads open-finding counts from its API.
+Decision (revised 2026-12-13): BQP owns findings, state and SLAs (`finding_identity`, `finding_current`, `finding_assignment`). DefectDojo is an optional export for customers who already run it; Jira carries tickets.
 
 ## MCP tool surface
 
@@ -189,7 +183,7 @@ The mock-ups are hand-written HTML, CSS, and SVG. The product builds on `quantum
 | KPI tiles | `MetricCard.tsx` | yes |
 | Asset tables | `DataTable.tsx`, moving to TanStack Table for sort, filter, paging | partial |
 | Graph with double-click, zoom, expand | Sigma.js (`@react-sigma/core` + graphology), WebGL | to add |
-| Data | PostgREST functions on `kg.*`: `node_detail`, `neighbors`, `assets_using`, `search` | to add |
+| Data | Go BFF reads over the shared quctl core (node detail, neighbours, blast radius, search) | to add |
 | Reports tab | Metabase OSS guest embed, tenant parameter locked | to add |
 | CBOM tab on the asset screen | CBOMkit fork viewer in an iframe, fed one CBOM by `postMessage` | the fork supports it today |
 
@@ -200,7 +194,7 @@ The CBOMkit fork already renders a single CBOM well (Carbon UI, algorithm table,
 - `breachsafe-cbom-kit-viewer` `4b98de2` `frontend/src/main.js:18-29` listens for a `bqp-load-cbom` message from its parent window and renders the pushed CBOM like an upload.
 - `frontend/src/main.js:31-42` also loads `?cbom=<same-origin-url>`, which the print path uses.
 - The listener accepts messages only from `window.parent` and does not check `e.origin`. Serve the viewer with `Content-Security-Policy: frame-ancestors <console origin>` so only the console can embed it and push data.
-- The console keeps what the fork cannot do: fleet views, the graph, history across runs, evidence, and DefectDojo status.
+- The console keeps what the fork cannot do: fleet views, the graph, history across runs, evidence, and finding state.
 
 ```text
 Asset screen ── tab "Crypto (CBOM)" ──► <iframe src="cbomkit-viewer/">

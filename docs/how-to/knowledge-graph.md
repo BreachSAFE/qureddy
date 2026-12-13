@@ -7,6 +7,8 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 Status: design, not yet prototyped (2026-12-13). The exact CBOM-to-graph rules are specified in [Translation layer](../reference/translation-layer.md). The graph is derived from CBOMs, which stay the source of truth; evidence packs stay in OpenBao ([OpenBao evidence store](openbao-evidence-store.md)). Decision record: [MCP server ADR §4.8](../architecture/mcp-server-adr.md#48-storage-cbomkit-defectdojo-openbao-no-qureddy-database).
 
+> **Implementation home (2026-12-13).** The production graph is built in `quctl` (Go) into the BQP schema `qureddy_graph`, deriving from `crypto_observation.crypto_json` (BreachSAFE/quctl#97-#100). Table names `kg.*` here are the prototype's. Evidence packs live in encrypted object storage, not OpenBao KV.
+
 ## Contents
 
 1. [Purpose and scope](#purpose-and-scope)
@@ -30,7 +32,7 @@ The graph answers blast-radius questions that a per-scan CBOM cannot: which syst
 | `cbom.history` | Raw CBOMs, append-only | Source of truth |
 | Graph `qureddy` (AGE) | Nodes and edges derived from CBOMs | Yes, from `cbom.history` |
 | `portfolio` tables | Human-entered fields: owner, business impact, system, HVA | No: entered by people |
-| OpenBao KV | Signed evidence packs | Source of evidence |
+| Object storage (encrypted) | Signed evidence packs; metadata in `evidence_pack` | Source of evidence |
 
 ## Pipeline
 

@@ -30,7 +30,7 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 ## 1. Decision summary
 
-`qureddy-mcp` is a Rust binary built on the official `rmcp` SDK. It wraps the `qureddy` CLI,
+`qureddy-mcp` is a Rust binary built on the official `rmcp` SDK. It calls `quctl` (§4.10), which runs the `qureddy` CLI;
 serves MCP over stdio and Streamable HTTP, and acts as an OAuth resource server that calls
 downstream services only with RFC 8693 delegated tokens issued by Mint STS.
 
@@ -369,8 +369,8 @@ Where logic lives:
 | Inventory | `qureddy_get_run` | this scan's files until TTL (also the polling target for slow scans) | `qureddy:read` | Planned | #1111 |
 | Inventory | `qureddy_get_findings` | this scan's files, paged, `min_severity` | `qureddy:read` | Planned | #1111 |
 | Inventory | `qureddy_compare_runs` | two CBOMs (local or from CBOMkit), `qureddy compare` | `qureddy:read` | Later | #1196, #1218 |
-| Publish | `qureddy_publish_cbom` | CBOMkit `POST /api/v1/cbom/{project}` | `qureddy:publish` | New | #1225 |
-| Publish | `qureddy_publish_findings` | DefectDojo `POST /api/v2/import-scan/` (`scan_type=Nuclei Scan`) | `qureddy:publish` | New | #1226 |
+| Publish | `qureddy_publish_cbom` | optional export to the CBOMkit fork, `POST /api/v1/cbom/{project}` (BQP Postgres is the store, §4.11) | `qureddy:publish` | New | #1225 |
+| Publish | `qureddy_publish_findings` | optional export to DefectDojo, `POST /api/v2/import-scan/` (`scan_type=Nuclei Scan`) | `qureddy:publish` | New | #1226 |
 | Export | `qureddy_export` | bundle files: `json`, `nuclei_jsonl` (`output/jsonl.py:3`), `cbom`, `markdown`; `sarif` later | `qureddy:read` | New | #1219 |
 | Export | `qureddy_export_evidence` | signed bundle | `qureddy:evidence` | New | #1220 |
 | Decide | `qureddy_prioritize` | `qureddy prioritize` | `qureddy:read` | New | #1218 |
