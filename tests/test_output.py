@@ -33,8 +33,8 @@ from qureddy.core.models import (
 )
 from qureddy.output.console import render_rich
 from qureddy.output.console._inventory import (
-    _algorithm_purpose,
-    _facts_for_evidence,
+    _inventory_summary,
+    _runtime,
     cryptographic_inventory_table,
 )
 from qureddy.output.console._tables import (
@@ -244,12 +244,22 @@ def test_cryptographic_inventory_projects_exact_evidence_and_runtime() -> None:
     out = _render_to_string(result.model_copy(update={"evidence": evidence}))
 
     assert "Cryptographic inventory" in out
+    assert "Hybrid negotiated" in out
+    assert "Classical fallback" in out
+    assert "QU-NEGOTIATED" in out
+    assert "key_exchange" in out
     assert "X25519MLKEM768" in out
     assert "X25519" in out
     assert "TLS_AES_256_GCM_SHA384" in out
     assert "openssl/3.5.7" in out
     assert "openssl-legacy/1.0.2u" in out
+    assert "Runtime / Evidence" not in out
+    assert "ev-hybrid" not in out
+    assert out.index("QuReddy scan: tls://example.com:443") < out.index("Scan ID: scan-1")
+    assert out.index("Scan ID: scan-1") < out.index("Cryptographic inventory")
     assert out.index("Cryptographic inventory") < out.index("Findings")
+    assert out.index("Findings") < out.index("Scan details")
+    assert out.index("Scan details") < out.index("Run details")
 
 
 def test_cryptographic_inventory_skips_unsupported_scanners() -> None:
@@ -257,45 +267,6 @@ def test_cryptographic_inventory_skips_unsupported_scanners() -> None:
     wallet_scan = result.scan.model_copy(update={"scanner_name": "wallet"})
 
     assert cryptographic_inventory_table(result.model_copy(update={"scan": wallet_scan})) is None
-
-
-@pytest.mark.parametrize(
-    ("primitive", "expected"),
-    [
-        ("kem", "key exchange"),
-        ("aead", "encryption/AEAD"),
-        ("hash", "digest/MAC"),
-        ("signature", "signature"),
-        ("other", "algorithm"),
-    ],
-)
-def test_inventory_algorithm_purpose_uses_primitive_catalog(
-    primitive: str,
-    expected: str,
-) -> None:
-    evidence = Evidence(
-        id="ev-algorithm-purpose",
-        asset_id="asset-1",
-        evidence_type="tls.kex",
-        observation_type=ObservationType.OBSERVED,
-        source="test",
-        primitive=primitive,
-    )
-
-    assert _algorithm_purpose(evidence) == expected
-
-
-def test_inventory_algorithm_purpose_preserves_certificate_signature_label() -> None:
-    evidence = Evidence(
-        id="ev-certificate-signature",
-        asset_id="asset-1",
-        evidence_type="tls.cert.signature",
-        observation_type=ObservationType.OBSERVED,
-        source="test",
-        primitive="signature",
-    )
-
-    assert _algorithm_purpose(evidence) == "certificate signature"
 
 
 def test_cryptographic_inventory_includes_certificate_key_and_signature() -> None:
@@ -327,13 +298,13 @@ def test_cryptographic_inventory_includes_certificate_key_and_signature() -> Non
         result.model_copy(update={"evidence": (*result.evidence, cert_evidence)})
     )
 
-    assert "certificate signature" in out
+    assert "QU-CERTIFICATE" in out
+    assert "Certificate" in out
     assert "ecdsa-with-SHA256" in out
-    assert "certificate key" in out
     assert "id-ecPublicKey (256 bits)" in out
 
 
-def test_legacy_cipher_compatibility_group_is_not_key_exchange() -> None:
+def test_legacy_cipher_coverage_is_summarized_without_key_exchange_rows() -> None:
     evidence = Evidence(
         id="ev-legacy-cipher",
         asset_id="asset-1",
@@ -344,12 +315,55 @@ def test_legacy_cipher_compatibility_group_is_not_key_exchange() -> None:
         cipher_suite="DES-CBC3-SHA",
         algorithm="DES-CBC3-SHA",
         negotiated_group="DES-CBC3-SHA",
+        runtime="openssl/3.5.7",
     )
 
-    assert _facts_for_evidence(evidence) == (
-        ("protocol", "TLSv1"),
-        ("cipher suite", "DES-CBC3-SHA"),
+    result = _build_result().model_copy(update={"evidence": (*_build_result().evidence, evidence)})
+    rows = _inventory_summary(result)
+
+    assert any(
+        ref == "QU-OPENSSL-MODERN"
+        and surface == "Legacy protocols"
+        and dict(details)["protocols"] == "TLSv1"
+        for ref, surface, details in rows
     )
+    assert any(
+        ref == "QU-OPENSSL-MODERN" and dict(details)["cipher_coverage"] == "TLSv1=1"
+        for ref, _surface, details in rows
+    )
+    assert not any(
+        field == "key_exchange"
+        for ref, _surface, details in rows
+        if ref == "QU-OPENSSL-MODERN"
+        for field, _ in details
+    )
+
+
+def test_inventory_does_not_inherit_an_unrelated_runtime() -> None:
+    result = _build_result()
+    evidence = result.evidence[0].model_copy(update={"probe_result": None, "runtime": None})
+
+    assert _runtime(result, evidence) == "unknown"
+
+
+def test_legacy_protocol_without_cipher_evidence_is_not_reported_as_zero_suites() -> None:
+    result = _build_result()
+    protocol = Evidence(
+        id="ev-legacy-protocol-only",
+        asset_id="asset-1",
+        evidence_type="tls.legacy.protocol",
+        observation_type=ObservationType.OFFERED,
+        source="qureddy.scanners.tls.legacy",
+        protocol_version="TLSv1",
+        runtime="openssl/3.5.7",
+    )
+    rows = _inventory_summary(result.model_copy(update={"evidence": (protocol,)}))
+
+    legacy_details = next(
+        dict(details) for _ref, surface, details in rows if surface == "Legacy protocols"
+    )
+    assert legacy_details["protocols"] == "TLSv1"
+    assert "cipher_coverage" not in legacy_details
 
 
 def test_rich_title_preserves_bracketed_ipv6_target() -> None:
@@ -661,9 +675,9 @@ class TestFindingsTableProtocolColumn:
         )
 
         out = _render_to_string(result.model_copy(update={"findings": findings}))
-        findings_text = out.split("Findings", 1)[1].split("Run details", 1)[0]
+        findings_text = out.split("Findings", 1)[1].split("Scan details", 1)[0]
 
-        assert findings_text.count("TLSv1") == 1
+        assert findings_text.count("TLSv1") == 2
         assert "RC4-SHA" in findings_text
         assert "AES256-SHA" in findings_text
         assert "tls.transport.weak" in findings_text
@@ -737,8 +751,10 @@ class TestFindingsTableProtocolColumn:
         out = _render_to_string(result.model_copy(update={"findings": findings}))
         assert "Finding ID" in out
         assert "Runtime" in out
-        assert "f-hybrid@openssl" in out
-        assert "f-classical@openssl-legacy" in out
+        assert "Runtime: openssl" in out
+        assert "Runtime: openssl-legacy" in out
+        assert "f-hybrid@" not in out
+        assert "f-classical@" not in out
 
 
 class TestExistingContractStillHolds:

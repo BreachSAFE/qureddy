@@ -56,12 +56,12 @@ def _verdict_panel(result: ScanResult) -> Panel:
     body.append_text(recommendation)
     return Panel(
         body,
-        title=Text(f"QuReddy scan: {result.summary.target}"),
         border_style=_verdict_panel_border(result),
         # Issue #7: box.HEAVY + default expand=True stretched a full-width
         # rectangle around a short verdict. HORIZONTALS draws only top/bottom
-        # rules (title on top, verdict color preserved, no side borders), and
-        # expand=False sizes it to the content instead of the terminal.
+        # rules, verdict color preserved, and expand=False sizes it to the
+        # content instead of the terminal. The scan title is rendered once at
+        # the top-level output boundary in ``render_rich``.
         box=box.HORIZONTALS,
         expand=False,
         padding=(0, 0),

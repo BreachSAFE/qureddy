@@ -1,10 +1,41 @@
-QuReddy 0.9.34 by BreachSAFE · https://github.com/breachsafe/qureddy
+QuReddy 0.9.35 by BreachSAFE · https://github.com/breachsafe/qureddy
+───────────────────── QuReddy scan: tls://example.com:443 ──────────────────────
+Scan ID: scan-1
 
- ──────────────────── QuReddy scan: tls://example.com:443 ─────────────────────
+Cryptographic inventory
+Runtime: openssl/3.5.7
+
+ Ref                  Surface            Field        Value
+ ───────────────────────────────────────────────────────────────────────────
+ QU-NEGOTIATED        Hybrid negotiated  protocol     TLSv1.3
+                                         key_exchange X25519MLKEM768
+                                         cipher_suite TLS_AES_256_GCM_SHA384
+ QU-CLASSICAL-CONTROL Classical fallback protocol     TLSv1.3
+                                         key_exchange X25519
+                                         cipher_suite TLS_AES_256_GCM_SHA384
+
+
+ ──────────────────────────────────────────────────────────────────────────────
  READY — PQ hybrid X25519MLKEM768 negotiated
  Monitor; certificate signature not yet inspected (fetch failed, timed out, or
  was skipped).
  ──────────────────────────────────────────────────────────────────────────────
+
+
+Findings
+Runtime: unavailable
+
+ Protocol Severity Finding ID             Rule / details
+ ────────────────────────────────────────────────────────────────────────
+ TLSv1.3  low      f-classical            tls.classical.negotiated_x25519
+                                          Crypto: X25519
+                                          CWE: —
+                                          Finding: Classical control
+ TLSv1.3  info     f-hybrid               tls.hybrid.negotiated_pq
+                                          Crypto: X25519MLKEM768
+                                          CWE: —
+                                          Finding: Hybrid
+
 
 Scan details
 
@@ -22,41 +53,13 @@ Scan details
  attempts          2
 
 
-Cryptographic inventory
-
- Purpose      Asset                  Protocol Observation Runtime / Evidence
- ──────────────────────────────────────────────────────────────────────────────
- protocol     TLSv1.3                TLSv1.3  negotiated  openssl/3.5.7
-                                                          ev-hybrid,
-                                                          ev-classical
- cipher suite TLS_AES_256_GCM_SHA384 TLSv1.3  negotiated  openssl/3.5.7
-                                                          ev-hybrid,
-                                                          ev-classical
- key exchange X25519MLKEM768         TLSv1.3  negotiated  openssl/3.5.7
-                                                          ev-hybrid
- key exchange X25519                 TLSv1.3  negotiated  openssl/3.5.7
-                                                          ev-classical
-
-
-Findings
-
- Protocol Severity Finding ID / Runtime / Rule     Crypto           CWE
- ──────────────────────────────────────────────────────────────────────────────
- TLSv1.3  low      f-classical                     X25519           —
-                   tls.classical.negotiated_x25519
-                   Classical control
-          info     f-hybrid                        X25519MLKEM768   —
-                   tls.hybrid.negotiated_pq
-                   Hybrid
-
-
 Run details
 
  Field                    Value
  ──────────────────────────────────────────────────────────────────
  scan_id                  scan-1
  scanner                  tls
- version                  0.9.34
+ version                  0.9.35
  started                  2026-04-26T00:00:00Z
  completed                2026-04-26T00:00:00Z
  duration                 0.0s
