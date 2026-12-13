@@ -8,6 +8,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.errors import CbomError
 
 _SECRET_PATTERNS = (
@@ -60,6 +61,8 @@ def validate_cbom_semantics(payload: dict[str, Any]) -> None:
         msg = "CBOM specVersion must be exactly 1.7"
         raise CbomError(msg)
 
+    _check_key_exchange_security_levels(payload)
+
     graph_refs = _graph_refs(payload)
     _check_bom_ref_integrity(_declared_refs(payload, graph_refs))
 
@@ -72,6 +75,28 @@ def validate_cbom_semantics(payload: dict[str, Any]) -> None:
     if _contains_secret_like_material(payload):
         msg = "CBOM contains secret-like material"
         raise CbomError(msg)
+
+
+def _check_key_exchange_security_levels(payload: dict[str, Any]) -> None:
+    """Require serialized NIST levels to match the shared algorithm classifier."""
+    for component in payload.get("components", []):
+        name = component.get("name")
+        if not isinstance(name, str):
+            continue
+        profile = classify_key_exchange(name)
+        if profile is None or profile.nist_quantum_security_level is None:
+            continue
+        crypto = component.get("cryptoProperties", {})
+        if crypto.get("assetType") != "algorithm":
+            continue
+        algorithm = crypto.get("algorithmProperties", {})
+        if (
+            algorithm.get("primitive") != profile.primitive
+            or algorithm.get("nistQuantumSecurityLevel") != profile.nist_quantum_security_level
+        ):
+            raise CbomError(
+                f"key-establishment CBOM fields disagree with the shared classifier: {name}"
+            )
 
 
 def _known_refs(graph_refs: list[Any]) -> set[str]:
