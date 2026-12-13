@@ -165,6 +165,7 @@ class OutputFormat(str, Enum):
     JSON = "json"
     CBOM = "cbom"
     JSONL = "jsonl"
+    NUCLEI = "nuclei"
     MARKDOWN = "markdown"
 
 

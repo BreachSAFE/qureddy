@@ -274,6 +274,9 @@ qureddy scan ssh github.com --format json > scan.json
 ### One finding record per line, followed by a summary record
 qureddy scan ssh github.com --format jsonl > scan.jsonl
 
+### Strict Nuclei ResultEvent JSONL for DefectDojo import
+qureddy scan ssh github.com --format nuclei > findings.jsonl
+
 ### CycloneDX 1.7 cryptographic inventory
 qureddy scan ssh github.com --format cbom > scan.cdx.json
 
