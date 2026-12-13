@@ -20,7 +20,7 @@ from qureddy.core import ssh_algorithms
 from qureddy.output.cbom_assets import (
     add_algorithm_assets,
     project_kex_algorithm_properties,
-    select_by_evidence_type,
+    select_capability_by_evidence_type,
     ssh_compression_ref,
     verdict_pairs,
 )
@@ -149,7 +149,7 @@ def add_ssh_kex_components(
         bom,
         result,
         provides_edges,
-        select=select_by_evidence_type("ssh.kex"),
+        select=select_capability_by_evidence_type("ssh.kex"),
         algorithm_properties=ssh_kex_algorithm_properties,
         extra_properties=_ssh_kex_verdict,
     )
@@ -170,7 +170,7 @@ def add_ssh_host_key_components(
         bom,
         result,
         provides_edges,
-        select=select_by_evidence_type("ssh.hostkey"),
+        select=select_capability_by_evidence_type("ssh.hostkey"),
         algorithm_properties=signature_algorithm_properties,
         extra_properties=_ssh_host_key_verdict,
     )
@@ -190,7 +190,7 @@ def add_ssh_transport_components(
         bom,
         result,
         provides_edges,
-        select=select_by_evidence_type("ssh.cipher"),
+        select=select_capability_by_evidence_type("ssh.cipher"),
         algorithm_properties=cipher_algorithm_properties,
         extra_properties=_ssh_cipher_verdict,
     )
@@ -198,7 +198,7 @@ def add_ssh_transport_components(
         bom,
         result,
         provides_edges,
-        select=select_by_evidence_type("ssh.mac"),
+        select=select_capability_by_evidence_type("ssh.mac"),
         algorithm_properties=mac_algorithm_properties,
         extra_properties=_ssh_mac_verdict,
     )
@@ -206,7 +206,7 @@ def add_ssh_transport_components(
         bom,
         result,
         provides_edges,
-        select=select_by_evidence_type("ssh.compression"),
+        select=select_capability_by_evidence_type("ssh.compression"),
         algorithm_properties=ssh_compression_algorithm_properties,
         extra_properties=_ssh_compression_properties,
         ref_factory=ssh_compression_ref,
