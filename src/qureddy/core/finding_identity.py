@@ -19,6 +19,8 @@ def finding_hash(target: ScanTarget, finding: Finding) -> str:
         "host": target.host.casefold(),
         "port": target.port,
         "sni": target.sni.casefold() if target.sni else None,
+        # Issue #1313: wallet scans identify by subject (account), not indexer endpoint.
+        "subject": target.subject,
         "rule_id": finding.rule_id,
         "protocol_version": finding.protocol_version,
         "algorithm": finding.algorithm,
