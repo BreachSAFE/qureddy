@@ -45,7 +45,7 @@ from qureddy.output.cbom_components import (
     add_certificate_component,
     add_cipher_suite_components,
 )
-from qureddy.output.cbom_ike import add_ike_transport_components
+from qureddy.output.cbom_ike import add_ike_transport_components, patch_ike_transform_types
 from qureddy.output.cbom_legacy import add_legacy_cipher_components
 from qureddy.output.cbom_metadata import (
     add_scan_status_properties,
@@ -305,6 +305,7 @@ def _build_payload_with_library_gap_patches(
     patch_certificate_fingerprint(payload, certificate_pem)
     patch_native_crypto_fields(payload)
     patch_tls_group_fields(payload, result)
+    patch_ike_transform_types(payload, result)
     patch_protocol_related_assets(payload, result)
     attach_native_findings(payload, result, reproducible=reproducible)
     validate_cbom_semantics(payload)
