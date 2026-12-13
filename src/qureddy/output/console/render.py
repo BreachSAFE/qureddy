@@ -21,9 +21,8 @@ from qureddy.output.console._inventory import cryptographic_inventory_table
 from qureddy.output.console._nist import nist_categories_table
 from qureddy.output.console._tables import (
     _certificate_table,
+    _execution_table,
     _findings_table,
-    _run_details_table,
-    _summary_table,
 )
 from qureddy.output.console._verdict import _verdict_panel
 
@@ -53,13 +52,12 @@ def render_rich(
     Layout:
       1. The QuReddy header line.
       2. The cryptographic inventory: observed protocol and crypto facts.
-      3. A bordered HNDL-first verdict panel with CISO-facing risk,
+      3. Certificate and NIST evidence tables, when available.
+      4. The findings table (rule-by-rule).
+      5. A bordered HNDL-first explanation with CISO-facing risk,
          protection, hardening, and recommendation.
-      4. Certificate and NIST evidence tables, when available.
-      5. The findings table (rule-by-rule).
-      6. The scan-details table (technical rollup and probe status).
-      7. The run-details table (execution metadata and dependencies).
-      8. (`verbosity >= 3` only) A "Commands run" panel listing the
+      6. Compact execution timing.
+      7. (`verbosity >= 3` only) A "Commands run" panel listing the
          exact local probe invocations the scanner issued, for traceability.
          Probe args are also logged at DEBUG level on stderr at -vv/-vvv,
          and are always present in JSON output regardless of verbosity.
@@ -84,8 +82,6 @@ def render_rich(
     if inventory is not None:
         console.print(inventory)
         console.print()
-    console.print(_verdict_panel(result))
-    console.print()
     certificate_table = _certificate_table(result)
     if certificate_table is not None:
         console.print()
@@ -98,9 +94,9 @@ def render_rich(
     console.print()
     console.print(_findings_table(result, findings=shown_findings))
     console.print()
-    console.print(_summary_table(result))
+    console.print(_verdict_panel(result))
     console.print()
-    console.print(_run_details_table(result))
+    console.print(_execution_table(result))
     errors_table = _errors_table(result)
     if errors_table is not None:
         console.print()
