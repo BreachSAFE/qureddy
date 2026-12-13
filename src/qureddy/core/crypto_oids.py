@@ -6,8 +6,9 @@ An OID identifies an algorithm or named parameter set, not an arbitrary packed
 protocol name. Composite TLS/SSH suites and constructions such as SHA-256d do
 not receive a component OID unless a single standards-defined identifier exists.
 
-The values below are registered by FIPS 180-4/202/203/204/205, RFC 3279,
-RFC 5480, RFC 5758, RFC 8017, RFC 8332, RFC 8410, and SEC 2.
+The values below are registered by FIPS 180-4/197/202/203/204/205, RFC 2268,
+RFC 2311, RFC 3211, RFC 3279, RFC 5480, RFC 5758, RFC 7518, RFC 8017,
+RFC 8018, RFC 8332, RFC 8410, and SEC 2.
 """
 
 from __future__ import annotations
@@ -25,6 +26,19 @@ _ALGORITHM_OIDS = MappingProxyType(
         "sha-384": "2.16.840.1.101.3.4.2.2",
         "sha-512": "2.16.840.1.101.3.4.2.3",
         "ripemd-160": "1.3.36.3.2.1",
+        # PKCS#5 / RFC 2268, RFC 2311, RFC 3211, RFC 8018, and RFC 7518.
+        # These are standalone cipher names only; packed TLS/SSH suite names
+        # remain without an OID because no one OID identifies the whole suite.
+        "des-cbc": "1.3.14.3.2.7",
+        "rc4": "1.2.840.113549.3.4",
+        "rc2-cbc": "1.2.840.113549.3.2",
+        "des-ede3-cbc": "1.2.840.113549.3.7",
+        "aes-128-cbc": "2.16.840.1.101.3.4.1.2",
+        "aes-128-gcm": "2.16.840.1.101.3.4.1.6",
+        "aes-192-cbc": "2.16.840.1.101.3.4.1.22",
+        "aes-192-gcm": "2.16.840.1.101.3.4.1.26",
+        "aes-256-cbc": "2.16.840.1.101.3.4.1.42",
+        "aes-256-gcm": "2.16.840.1.101.3.4.1.46",
         # RFC 3279, RFC 5480, RFC 8410, and SEC 2.
         "rsaencryption": "1.2.840.113549.1.1.1",
         "ecdsa-with-sha1": "1.2.840.10045.4.1",
