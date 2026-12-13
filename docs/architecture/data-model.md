@@ -209,6 +209,7 @@ class IKEScanner
 class Identifier
 class IkeScanAdapter
 class InterpretationDisplay
+class InventoryRow
 class LaunchStatus { <<enum>> }
 class LegacyProtocolResult
 class LocalOpenSSLBroken
