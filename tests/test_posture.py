@@ -29,6 +29,7 @@ from qureddy.core.models import (
     ScanTarget,
     Severity,
 )
+from qureddy.scanners.common.evaluation.facts import normalize_facts
 from qureddy.scanners.common.posture import build_interpretation, build_scan_summary
 
 
@@ -83,6 +84,42 @@ def test_failed_hybrid_probe_does_not_claim_classical_only() -> None:
     assert interpretation.axes.pqc_support is PqcSupport.UNKNOWN
     assert interpretation.axes.key_exchange.value == "unknown"
     assert "hybrid_probe_failed" in interpretation.reason_codes
+
+
+def test_certificate_signature_never_becomes_negotiated_algorithm() -> None:
+    finding = Finding(
+        id="finding-cert",
+        asset_id="asset-1",
+        evidence_ids=("ev-cert",),
+        rule_id="tls.cert.weak_signature_algorithm",
+        finding_type="tls.cert.classical_signature",
+        title="Weak certificate signature",
+        description="certificate signature",
+        severity=Severity.MEDIUM,
+        readiness=Readiness.CLASSICALLY_WEAK,
+        confidence=Confidence.HIGH,
+        algorithm="sha256WithRSAEncryption",
+    )
+    evidence = Evidence(
+        id="ev-cert",
+        asset_id="asset-1",
+        evidence_type="tls.cert.signature",
+        observation_type=ObservationType.OBSERVED,
+        source="certificate",
+        algorithm="sha256WithRSAEncryption",
+    )
+
+    facts = normalize_facts(
+        [finding],
+        [evidence],
+        protocol="tls",
+        support=PqcSupport.UNKNOWN,
+        hndl_exposure=HndlExposure.UNKNOWN,
+        hygiene_status=HygieneStatus.UNKNOWN,
+    )
+
+    assert facts.negotiated_algorithm is None
+    assert facts.certificate_chain_signature == "sha256WithRSAEncryption"
 
 
 def test_rejected_classical_control_does_not_claim_classical_negotiated() -> None:

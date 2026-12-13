@@ -22,14 +22,32 @@ Scan details
  attempts          2
 
 
+Cryptographic inventory
+
+ Purpose      Asset                  Protocol Observation Runtime / Evidence
+ ──────────────────────────────────────────────────────────────────────────────
+ protocol     TLSv1.3                TLSv1.3  negotiated  openssl/3.5.7
+                                                          ev-hybrid,
+                                                          ev-classical
+ cipher suite TLS_AES_256_GCM_SHA384 TLSv1.3  negotiated  openssl/3.5.7
+                                                          ev-hybrid,
+                                                          ev-classical
+ key exchange X25519MLKEM768         TLSv1.3  negotiated  openssl/3.5.7
+                                                          ev-hybrid
+ key exchange X25519                 TLSv1.3  negotiated  openssl/3.5.7
+                                                          ev-classical
+
+
 Findings
 
- Severity Finding ID / Runtime / Rule        Protocol Crypto         CWE
- ────────────────────────────────────────────────────────────────────────────
- low      f-classical                        TLSv1.3  X25519         —
-          tls.classical.negotiated_x25519
- info     f-hybrid                           TLSv1.3  X25519MLKEM768 —
-          tls.hybrid.negotiated_pq
+ Protocol Severity Finding ID / Runtime / Rule     Crypto           CWE
+ ──────────────────────────────────────────────────────────────────────────────
+ TLSv1.3  low      f-classical                     X25519           —
+                   tls.classical.negotiated_x25519
+                   Classical control
+          info     f-hybrid                        X25519MLKEM768   —
+                   tls.hybrid.negotiated_pq
+                   Hybrid
 
 
 Run details

@@ -314,6 +314,9 @@ def _build_finding(asset: Asset, rule: PolicyRule, evidence: Evidence) -> Findin
         severity=rule.severity,
         readiness=rule.readiness,
         confidence=rule.confidence,
+        # Runtime is evidence provenance. Carry it onto the canonical finding
+        # so JSON, CBOM annotations, and Rich do not disagree about origin.
+        runtime=evidence.runtime,
         algorithm=evidence.algorithm or evidence.negotiated_group,
         protocol_version=evidence.protocol_version,
         negotiated_group=evidence.negotiated_group,

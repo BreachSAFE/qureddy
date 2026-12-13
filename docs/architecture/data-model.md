@@ -168,6 +168,7 @@ class AlgorithmUse
 class Asset
 class AxisStatus { <<enum>> }
 class Builder
+class CWEInfo
 class Capability { <<enum>> }
 class CatalogCompileError
 class CatalogDefinition
@@ -208,6 +209,7 @@ class IKEScanner
 class Identifier
 class IkeScanAdapter
 class InterpretationDisplay
+class InventoryRow
 class LaunchStatus { <<enum>> }
 class LegacyProtocolResult
 class LocalOpenSSLBroken

@@ -9,8 +9,10 @@ import re
 from datetime import UTC, datetime
 
 import pytest
+from rich.table import Table
 
 from qureddy._branding import HEADER
+from qureddy.core.certificate import CertificateObservation
 from qureddy.core.models import (
     Asset,
     Confidence,
@@ -30,7 +32,16 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.output.console import render_rich
-from qureddy.output.console._tables import _finding_crypto_detail, _style_ssh_kex
+from qureddy.output.console._inventory import (
+    _algorithm_purpose,
+    _facts_for_evidence,
+    cryptographic_inventory_table,
+)
+from qureddy.output.console._tables import (
+    _add_interpretation_rows,
+    _finding_crypto_detail,
+    _style_ssh_kex,
+)
 from qureddy.output.console._verdict import (
     _classically_weak_with_pqc_recommendation,
     _compose_headline,
@@ -214,6 +225,131 @@ def test_offered_evidence_without_probe_result_does_not_crash_renderer() -> None
     out = _render_to_string(result)
 
     assert "QuReddy" in out
+
+
+def test_cryptographic_inventory_projects_exact_evidence_and_runtime() -> None:
+    result = _build_result()
+    evidence = tuple(
+        record.model_copy(
+            update={
+                "runtime": runtime,
+            }
+        )
+        for record, runtime in zip(
+            result.evidence,
+            ("openssl/3.5.7", "openssl-legacy/1.0.2u"),
+            strict=True,
+        )
+    )
+    out = _render_to_string(result.model_copy(update={"evidence": evidence}))
+
+    assert "Cryptographic inventory" in out
+    assert "X25519MLKEM768" in out
+    assert "X25519" in out
+    assert "TLS_AES_256_GCM_SHA384" in out
+    assert "openssl/3.5.7" in out
+    assert "openssl-legacy/1.0.2u" in out
+    assert out.index("Cryptographic inventory") < out.index("Findings")
+
+
+def test_cryptographic_inventory_skips_unsupported_scanners() -> None:
+    result = _build_result()
+    wallet_scan = result.scan.model_copy(update={"scanner_name": "wallet"})
+
+    assert cryptographic_inventory_table(result.model_copy(update={"scan": wallet_scan})) is None
+
+
+@pytest.mark.parametrize(
+    ("primitive", "expected"),
+    [
+        ("kem", "key exchange"),
+        ("aead", "encryption/AEAD"),
+        ("hash", "digest/MAC"),
+        ("signature", "signature"),
+        ("other", "algorithm"),
+    ],
+)
+def test_inventory_algorithm_purpose_uses_primitive_catalog(
+    primitive: str,
+    expected: str,
+) -> None:
+    evidence = Evidence(
+        id="ev-algorithm-purpose",
+        asset_id="asset-1",
+        evidence_type="tls.kex",
+        observation_type=ObservationType.OBSERVED,
+        source="test",
+        primitive=primitive,
+    )
+
+    assert _algorithm_purpose(evidence) == expected
+
+
+def test_inventory_algorithm_purpose_preserves_certificate_signature_label() -> None:
+    evidence = Evidence(
+        id="ev-certificate-signature",
+        asset_id="asset-1",
+        evidence_type="tls.cert.signature",
+        observation_type=ObservationType.OBSERVED,
+        source="test",
+        primitive="signature",
+    )
+
+    assert _algorithm_purpose(evidence) == "certificate signature"
+
+
+def test_cryptographic_inventory_includes_certificate_key_and_signature() -> None:
+    result = _build_result()
+    certificate = CertificateObservation(
+        subject="CN=example.com",
+        issuer="CN=Example CA",
+        not_before="Jan  1 00:00:00 2026 GMT",
+        not_after="Jan  1 00:00:00 2027 GMT",
+        serial="01",
+        signature_algorithm="ecdsa-with-SHA256",
+        public_key_summary="id-ecPublicKey (256 bit)",
+        is_self_signed=False,
+        is_post_quantum_signature=False,
+        public_key_algorithm="id-ecPublicKey",
+        public_key_bits=256,
+    )
+    cert_evidence = Evidence(
+        id="ev-certificate",
+        asset_id="asset-1",
+        evidence_type="tls.cert.signature",
+        observation_type=ObservationType.OBSERVED,
+        source="qureddy.scanners.tls.certificate",
+        algorithm="ecdsa-with-SHA256",
+        certificate_record=certificate,
+    )
+
+    out = _render_to_string(
+        result.model_copy(update={"evidence": (*result.evidence, cert_evidence)})
+    )
+
+    assert "certificate signature" in out
+    assert "ecdsa-with-SHA256" in out
+    assert "certificate key" in out
+    assert "id-ecPublicKey (256 bits)" in out
+
+
+def test_legacy_cipher_compatibility_group_is_not_key_exchange() -> None:
+    evidence = Evidence(
+        id="ev-legacy-cipher",
+        asset_id="asset-1",
+        evidence_type="tls.legacy.cipher",
+        observation_type=ObservationType.OFFERED,
+        source="qureddy.scanners.tls.legacy",
+        protocol_version="TLSv1",
+        cipher_suite="DES-CBC3-SHA",
+        algorithm="DES-CBC3-SHA",
+        negotiated_group="DES-CBC3-SHA",
+    )
+
+    assert _facts_for_evidence(evidence) == (
+        ("protocol", "TLSv1"),
+        ("cipher suite", "DES-CBC3-SHA"),
+    )
 
 
 def test_rich_title_preserves_bracketed_ipv6_target() -> None:
@@ -477,6 +613,81 @@ class TestFindingsTableProtocolColumn:
 
         assert "CWE-327" in _render_to_string(result.model_copy(update={"findings": (finding,)}))
 
+    def test_finding_detail_and_cwe_name_are_rendered(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        values = _build_result().findings[0].model_dump()
+        values.update(
+            {
+                "rule_id": "tls.transport.weak",
+                "title": "RC4-SHA is weak",
+                "algorithm": "RC4-SHA",
+            }
+        )
+        finding = Finding.model_validate(values)
+        out = _render_to_string(_build_result().model_copy(update={"findings": (finding,)}))
+
+        assert "RC4-SHA is weak" in out
+        assert "Use of a" in out
+        assert "Broken or" in out
+
+    def test_findings_group_by_protocol_and_crypto_without_dropping_rules(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        findings = tuple(
+            finding.model_copy(
+                update={
+                    "protocol_version": "TLSv1",
+                    "algorithm": crypto,
+                    "negotiated_group": crypto,
+                    "title": title,
+                    "rule_id": rule_id,
+                }
+            )
+            for finding, title, rule_id, crypto in (
+                (result.findings[0], "Weak RC4-SHA", "tls.transport.weak", "RC4-SHA"),
+                (
+                    result.findings[1],
+                    "Legacy AES256-SHA offered",
+                    "tls.legacy.protocol_offered",
+                    "AES256-SHA",
+                ),
+            )
+        )
+
+        out = _render_to_string(result.model_copy(update={"findings": findings}))
+        findings_text = out.split("Findings", 1)[1].split("Run details", 1)[0]
+
+        assert findings_text.count("TLSv1") == 1
+        assert "RC4-SHA" in findings_text
+        assert "AES256-SHA" in findings_text
+        assert "tls.transport.weak" in findings_text
+        assert "tls.legacy.protocol_offered" in findings_text
+
+    def test_empty_findings_section_is_explicit(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result().model_copy(
+            update={
+                "findings": (),
+                "summary": _build_result().summary.model_copy(
+                    update={"finding_count": 0, "highest_severity": None}
+                ),
+            }
+        )
+
+        out = _render_to_string(result)
+
+        assert "Findings" in out
+        assert "No findings" in out
+
     def test_protocol_value_rendered_per_finding(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -556,7 +767,136 @@ class TestExistingContractStillHolds:
         assert "evidence" not in out
         assert "action" not in out
         assert "overall_status" not in out
+        assert "readiness" in out
+        assert "hndl_exposure" in out
+        assert "downgrade_resistance" in out
+
+    def test_rich_summary_omits_interpretation_axes_when_unavailable(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result().model_copy(
+            update={"summary": _build_result().summary.model_copy(update={"interpretation": None})}
+        )
+
+        out = _render_to_string(result)
+
+        assert "readiness" not in out
         assert "downgrade_resistance" not in out
+
+    def test_add_interpretation_rows_is_noop_without_interpretation(self) -> None:
+        table = Table()
+
+        _add_interpretation_rows(table, _build_result().summary)
+
+        assert not table.rows
+
+    def test_rich_summary_exposes_canonical_axes(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        interpretation = build_interpretation(result.findings, result.evidence, None)
+        result = result.model_copy(
+            update={"summary": result.summary.model_copy(update={"interpretation": interpretation})}
+        )
+
+        out = _render_to_string(result)
+
+        for field in (
+            "readiness",
+            "hndl_exposure",
+            "pqc_support",
+            "key_exchange",
+            "downgrade_resistance",
+            "authentication",
+            "protocol_hygiene",
+        ):
+            assert field in out
+
+    def test_ssh_offer_only_does_not_claim_active_pq_protection(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        evidence = tuple(
+            record.model_copy(
+                update={"evidence_type": "ssh.kex", "observation_type": ObservationType.OFFERED}
+            )
+            for record in result.evidence
+        )
+        findings = tuple(
+            finding.model_copy(
+                update={
+                    "protocol": "ssh",
+                    "finding_type": "ssh.kex.hybrid",
+                    "rule_id": "ssh.kex.hybrid_offered",
+                }
+            )
+            for finding in result.findings
+        )
+        interpretation = build_interpretation(findings, evidence, None, protocol="ssh")
+        result = result.model_copy(
+            update={
+                "scan": result.scan.model_copy(update={"scanner_name": "ssh"}),
+                "evidence": evidence,
+                "findings": findings,
+                "summary": result.summary.model_copy(update={"interpretation": interpretation}),
+            }
+        )
+
+        out = _render_to_string(result)
+
+        assert "active use was not" in out
+        assert "confirmed." in out
+        assert "Protected by observed post-quantum key exchange" not in out
+
+    def test_ssh_classical_offer_only_does_not_claim_hybrid_offer(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NO_COLOR", "1")
+        result = _build_result()
+        evidence = tuple(
+            record.model_copy(
+                update={
+                    "evidence_type": "ssh.kex",
+                    "observation_type": ObservationType.OFFERED,
+                    "algorithm": "X25519",
+                    "negotiated_group": "X25519",
+                }
+            )
+            for record in result.evidence
+        )
+        findings = tuple(
+            finding.model_copy(
+                update={
+                    "protocol": "ssh",
+                    "finding_type": "ssh.kex.classical",
+                    "rule_id": "ssh.kex.classical_only",
+                    "title": "SSH offers classical key exchange only",
+                    "negotiated_group": None,
+                }
+            )
+            for finding in result.findings
+        )
+        interpretation = build_interpretation(findings, evidence, None, protocol="ssh")
+        result = result.model_copy(
+            update={
+                "scan": result.scan.model_copy(update={"scanner_name": "ssh"}),
+                "evidence": evidence,
+                "findings": findings,
+                "summary": result.summary.model_copy(update={"interpretation": interpretation}),
+            }
+        )
+
+        out = _render_to_string(result)
+
+        assert "SSH KEX algorithms were offered" in out
+        assert "hybrid post-quantum KEX was offered" not in out
 
     def test_mixed_posture_uses_two_axis_headline(
         self,

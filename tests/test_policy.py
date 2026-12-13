@@ -80,7 +80,7 @@ class TestCoverageProbeRole:
 
 class TestHybridNegotiatedRule:
     def test_negotiated_pq_hybrid_produces_transitional_hybrid(self) -> None:
-        ev = _evidence(negotiated_group="X25519MLKEM768")
+        ev = _evidence(negotiated_group="X25519MLKEM768", runtime="openssl/3.5.10")
         findings = classify_evidence(_asset(), [ev])
         assert len(findings) == 1
         assert findings[0].rule_id == "tls.hybrid.negotiated_pq"  # #330: structural rule id
@@ -91,6 +91,7 @@ class TestHybridNegotiatedRule:
         assert findings[0].primitive == "kem"
         assert findings[0].parameter_set_identifier == "ML-KEM-768"
         assert findings[0].nist_quantum_security_level == 3
+        assert findings[0].runtime == "openssl/3.5.10"
 
     def test_offered_only_hybrid_does_not_fire_hybrid_rule(self) -> None:
         ev = _evidence(
