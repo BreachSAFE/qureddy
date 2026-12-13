@@ -379,8 +379,7 @@ Where logic lives:
 | Guard | `qureddy_check_target` | `core/targets.py` + allowlist | none | Planned | #1198 |
 | Guard | `qureddy_capabilities` | dependency checks, `--version` | none | Planned | #1199 |
 
-`get_cbom` and `get_nuclei` are `qureddy_export` formats, not separate tools. `list_runs` is dropped for v1: QuReddy keeps no run history. Toolsets keep the list
-small: the default set is Discover (network) and Inventory; Export, Decide, Remediate and local scans
+`get_cbom` and `get_nuclei` are `qureddy_export` formats, not separate tools. `list_runs` is dropped for v1: QuReddy keeps no run history.
 
 Tool groups (toolsets). Names follow `qureddy_<verb>_<object>`; the verb names the group, so an agent and
 a gateway policy can tell a tool's group and risk from its name.
@@ -398,7 +397,6 @@ a gateway policy can tell a tool's group and risk from its name.
 The operator enables toolsets; `tools/list` returns only enabled ones. The NIST release enables `scan`,
 `read`, `analyze` and `guard`.
 
-are opt-in by the operator.
 
 CLI parameter mapping (`cli/_options.py`, `cli/wallet.py`, `cli/artifact.py` at `0f1b7e8`):
 
