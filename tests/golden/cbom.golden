@@ -13,7 +13,7 @@
       "subjects": [
         "crypto/algorithm/x25519mlkem768"
       ],
-      "text": "Hybrid\nd",
+      "text": "Hybrid\nd\nFinding hash: c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2\nFinding type: tls.kex.hybrid\nConfidence: high",
       "timestamp": "<normalized-timestamp>"
     },
     {
@@ -28,7 +28,7 @@
       "subjects": [
         "crypto/algorithm/x25519"
       ],
-      "text": "Classical control\nd",
+      "text": "Classical control\nd\nFinding hash: 33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e\nFinding type: tls.kex.classical\nConfidence: high",
       "timestamp": "<normalized-timestamp>"
     }
   ],
@@ -38,7 +38,13 @@
       "bom-ref": "crypto/algorithm/tls_aes_256_gcm_sha384",
       "cryptoProperties": {
         "algorithmProperties": {
+          "algorithmFamily": "AES",
           "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
           "primitive": "ae"
         },
         "assetType": "algorithm"
@@ -62,11 +68,29 @@
               "algorithms": [
                 "crypto/algorithm/tls_aes_256_gcm_sha384"
               ],
+              "identifiers": [
+                "0x13,0x02",
+                "TLS_AES_256_GCM_SHA384"
+              ],
               "name": "TLS_AES_256_GCM_SHA384",
               "tlsGroups": [
                 "X25519",
                 "X25519MLKEM768"
               ]
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto/algorithm/tls_aes_256_gcm_sha384",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto/algorithm/x25519",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto/algorithm/x25519mlkem768",
+              "type": "algorithm"
             }
           ],
           "type": "tls",
@@ -80,6 +104,7 @@
       "bom-ref": "crypto/algorithm/x25519",
       "cryptoProperties": {
         "algorithmProperties": {
+          "algorithmFamily": "ECDH",
           "classicalSecurityLevel": 128,
           "cryptoFunctions": [
             "keygen"
@@ -89,7 +114,8 @@
           "nistQuantumSecurityLevel": 0,
           "primitive": "key-agree"
         },
-        "assetType": "algorithm"
+        "assetType": "algorithm",
+        "oid": "1.3.101.110"
       },
       "evidence": {
         "occurrences": [
@@ -116,6 +142,18 @@
         {
           "name": "qureddy:rule_id",
           "value": "tls.classical.negotiated_x25519"
+        },
+        {
+          "name": "qureddy:finding_hash",
+          "value": "33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e"
+        },
+        {
+          "name": "qureddy:finding_type",
+          "value": "tls.kex.classical"
+        },
+        {
+          "name": "qureddy:finding_confidence",
+          "value": "high"
         }
       ],
       "type": "cryptographic-asset"
@@ -124,6 +162,8 @@
       "bom-ref": "crypto/algorithm/x25519mlkem768",
       "cryptoProperties": {
         "algorithmProperties": {
+          "algorithmFamily": "ML-KEM",
+          "classicalSecurityLevel": 128,
           "cryptoFunctions": [
             "decapsulate",
             "encapsulate",
@@ -160,6 +200,18 @@
         {
           "name": "qureddy:rule_id",
           "value": "tls.hybrid.negotiated_pq"
+        },
+        {
+          "name": "qureddy:finding_hash",
+          "value": "c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2"
+        },
+        {
+          "name": "qureddy:finding_type",
+          "value": "tls.kex.hybrid"
+        },
+        {
+          "name": "qureddy:finding_confidence",
+          "value": "high"
         }
       ],
       "type": "cryptographic-asset"

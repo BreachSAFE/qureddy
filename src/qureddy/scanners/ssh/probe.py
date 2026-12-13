@@ -44,6 +44,7 @@ class SSHOffer:
     host_key_algorithms: tuple[str, ...]
     ciphers: tuple[str, ...] = ()
     macs: tuple[str, ...] = ()
+    compressions: tuple[str, ...] = ()
     strict_kex: bool = False
     server_identity: SSHServerIdentity | None = None
 
@@ -105,7 +106,14 @@ def read_kexinit_offer(host: str, port: int, *, timeout_seconds: int) -> SSHOffe
             _log.debug("ssh_probe.banner", banner=banner)
             sock.sendall(_CLIENT_BANNER)
             payload = _read_packet_payload(sock)
-            kex, host_keys, ciphers, macs = _parse_kexinit(payload)
+            (
+                kex,
+                host_keys,
+                ciphers,
+                macs,
+                compression_c2s,
+                compression_s2c,
+            ) = _parse_kexinit_lists(payload)
     except (OSError, TimeoutError) as exc:
         _log.debug("ssh_probe.failed", host=host, port=port, error=str(exc))
         msg = f"ssh probe of {host}:{port} failed: {exc}"
@@ -125,6 +133,7 @@ def read_kexinit_offer(host: str, port: int, *, timeout_seconds: int) -> SSHOffe
         host_key_algorithms=tuple(host_keys),
         ciphers=tuple(ciphers),
         macs=tuple(macs),
+        compressions=tuple(dict.fromkeys(compression_c2s + compression_s2c)),
         strict_kex=strict_kex,
         server_identity=parse_server_banner(banner),
     )
@@ -211,7 +220,9 @@ def _read_namelist(payload: bytes, off: int) -> tuple[list[str], int]:
     return (raw.split(",") if raw else []), off + n
 
 
-def _parse_kexinit(payload: bytes) -> tuple[list[str], list[str], list[str], list[str]]:
+def _parse_kexinit_lists(
+    payload: bytes,
+) -> tuple[list[str], list[str], list[str], list[str], list[str], list[str]]:
     if not payload or payload[0] != _SSH_MSG_KEXINIT:
         msg = "response is not an SSH_MSG_KEXINIT"
         raise SSHProbeError(msg)
@@ -224,8 +235,16 @@ def _parse_kexinit(payload: bytes) -> tuple[list[str], list[str], list[str], lis
     enc_s2c, off = _read_namelist(payload, off)
     mac_c2s, off = _read_namelist(payload, off)
     mac_s2c, off = _read_namelist(payload, off)
+    compression_c2s, off = _read_namelist(payload, off)
+    compression_s2c, off = _read_namelist(payload, off)
     # Servers almost always offer the same set both directions; an order-preserving
     # union captures the full offered capability without duplicates.
     ciphers = list(dict.fromkeys(enc_c2s + enc_s2c))
     macs = list(dict.fromkeys(mac_c2s + mac_s2c))
+    return kex, host_keys, ciphers, macs, compression_c2s, compression_s2c
+
+
+def _parse_kexinit(payload: bytes) -> tuple[list[str], list[str], list[str], list[str]]:
+    """Return the original four-list parser contract for fuzz and parser callers."""
+    kex, host_keys, ciphers, macs, _, _ = _parse_kexinit_lists(payload)
     return kex, host_keys, ciphers, macs

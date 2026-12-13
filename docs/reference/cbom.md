@@ -169,6 +169,29 @@ the pinned serializer transition; consumers should prefer the native array.
 Key-exchange algorithms use the CycloneDX 1.7 `algorithmProperties.ellipticCurve`
 registry identifier. The deprecated `curve` alias remains only for the same transition.
 
+### Security levels and identifiers
+
+`classicalSecurityLevel` is a classical-work-factor estimate in bits; it is not a
+PQC category and it is not a claim about resistance to Shor's algorithm.
+`nistQuantumSecurityLevel` is the separate NIST category field. QuReddy emits
+the latter only when the observed algorithm has a reviewed NIST category, and
+uses `0` for a known classical algorithm that meets none of those categories.
+An unreviewed or off-table value is omitted rather than interpolated.
+
+The classical-level convention is source-specific and is recorded in the
+classifier comments: NIST SP 800-57 Part 1 Rev. 5 Table 2 supplies the listed
+AES/3DES and standard NIST-curve values; RFC 7748 sections 1 and 7 supply the
+Curve25519/Curve448 values of 128/224 bits; RFC 4253 and RFC 4344 supply the
+reviewed SSH cipher key lengths. For a certificate signature, the value is
+inherited from its linked subject public-key component when that key has a
+reviewed table entry. A signature name without a key-size observation remains
+unrated.
+
+When a registry Object Identifier is known for an algorithm, it belongs at
+`component.cryptoProperties.oid`, as defined by CycloneDX 1.7. It is not placed
+inside `algorithmProperties`; composite suites and constructions without one
+unambiguous OID remain without an OID.
+
 ### Ephemeral key material
 
 When OpenSSL reports a temporary public-key size, the CBOM links native
@@ -195,7 +218,10 @@ cryptoProperties.assetType: protocol
 ```
 
 TLS protocol components may include observed cipher suites and references to
-their observed algorithms. SSH produces a protocol component for SSH 2.0. IKE
+their observed algorithms. SSH produces a protocol component for SSH 2.0 and
+separate algorithm assets for each offered compression name-list entry; `none`
+is classified as no compression, while an unrecognized name remains unknown.
+IKE
 produces protocol components for the responder modes observed by stock
 `ike-scan` and links tool-reported transform algorithms to the endpoint graph.
 
@@ -286,7 +312,7 @@ Each finding is a top-level CycloneDX `annotation`:
 | `subjects` | `bom-ref` of the crypto asset the finding concerns |
 | `annotator` | the QuReddy tool component (`tool/qureddy`) |
 | `timestamp` | the real scan completion time (`completed_at`); pinned to `1970-01-01T00:00:00+00:00` under `--deterministic` |
-| `text` | the finding title plus its full description, including any standards citations |
+| `text` | the finding title, description, type, confidence, failure category when present, and standards citations |
 
 Annotation `bom-ref` values are unique, and every `subjects` entry resolves to a
 component in the document. Both are enforced by the semantic checks
@@ -296,7 +322,9 @@ component in the document. Both are enforced by the semantic checks
 
 Each finding's machine verdict rides on its subject component as `qureddy:readiness`,
 `qureddy:severity`, and `qureddy:rule_id` `properties`, so a consumer reads the
-verdict as queryable fields rather than parsing the annotation prose.
+verdict as queryable fields rather than parsing the annotation prose. The subject also carries
+`qureddy:finding_type` and `qureddy:finding_confidence`; `qureddy:finding_failure_category` is
+present only when the finding's cited evidence explicitly carries a failure category.
 
 ### Run-level provenance
 
@@ -468,7 +496,7 @@ QuReddy runs the semantic checks on every document it emits, at runtime, before
 writing any bytes. Two heavier layers validate the generator in CI rather than
 per document:
 
-1. the official CycloneDX 1.7.1 JSON schemas pinned by commit and SHA-256 (CI conformance);
+1. the official CycloneDX 1.7.2 JSON schemas pinned by commit and SHA-256 (CI conformance);
 2. `cyclonedx-cli` 0.33.1 from a checksum-verified release asset (CI conformance);
 3. QuReddy semantic checks (runtime, every document).
 

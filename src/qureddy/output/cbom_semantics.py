@@ -8,6 +8,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.errors import CbomError
 
 _SECRET_PATTERNS = (
@@ -60,6 +61,8 @@ def validate_cbom_semantics(payload: dict[str, Any]) -> None:
         msg = "CBOM specVersion must be exactly 1.7"
         raise CbomError(msg)
 
+    _check_key_exchange_security_levels(payload)
+
     graph_refs = _graph_refs(payload)
     _check_bom_ref_integrity(_declared_refs(payload, graph_refs))
 
@@ -72,6 +75,30 @@ def validate_cbom_semantics(payload: dict[str, Any]) -> None:
     if _contains_secret_like_material(payload):
         msg = "CBOM contains secret-like material"
         raise CbomError(msg)
+
+
+def _check_key_exchange_security_levels(payload: dict[str, Any]) -> None:
+    """Require serialized NIST levels to match the shared algorithm classifier."""
+    for component in payload.get("components", []):
+        name = component.get("name")
+        if not isinstance(name, str):
+            continue
+        crypto = component.get("cryptoProperties", {})
+        if crypto.get("assetType") != "algorithm":
+            continue
+        algorithm = crypto.get("algorithmProperties", {})
+        if algorithm.get("primitive") not in {"key-agree", "kem"}:
+            continue
+        profile = classify_key_exchange(name)
+        if profile is None or profile.nist_quantum_security_level is None:
+            continue
+        if (
+            algorithm.get("primitive") != profile.primitive
+            or algorithm.get("nistQuantumSecurityLevel") != profile.nist_quantum_security_level
+        ):
+            raise CbomError(
+                f"key-establishment CBOM fields disagree with the shared classifier: {name}"
+            )
 
 
 def _known_refs(graph_refs: list[Any]) -> set[str]:
@@ -147,19 +174,30 @@ def _component_crypto_refs(component: dict[str, Any]) -> Iterator[str]:
     """Yield one component's certificate, material, and cipher-suite references."""
     crypto_properties = component.get("cryptoProperties", {})
     certificate_properties = crypto_properties.get("certificateProperties", {})
-    for ref_field in ("signatureAlgorithmRef", "subjectPublicKeyRef"):
-        reference = certificate_properties.get(ref_field)
-        if isinstance(reference, str):
-            yield reference
-    for related in certificate_properties.get("relatedCryptographicAssets", []):
-        reference = related.get("ref") if isinstance(related, dict) else None
-        if isinstance(reference, str):
-            yield reference
+    yield from _named_refs(certificate_properties, ("signatureAlgorithmRef", "subjectPublicKeyRef"))
+    yield from _related_refs(certificate_properties.get("relatedCryptographicAssets", []))
     material_ref = crypto_properties.get("relatedCryptoMaterialProperties", {}).get("algorithmRef")
     if isinstance(material_ref, str):
         yield material_ref
-    for suite in crypto_properties.get("protocolProperties", {}).get("cipherSuites", []):
+    protocol_properties = crypto_properties.get("protocolProperties", {})
+    for suite in protocol_properties.get("cipherSuites", []):
         yield from _str_values(suite.get("algorithms", []))
+    yield from _related_refs(protocol_properties.get("relatedCryptographicAssets", []))
+
+
+def _named_refs(properties: Any, names: tuple[str, ...]) -> Iterator[str]:
+    """Yield string references stored directly under named object properties."""
+    for name in names:
+        reference = properties.get(name)
+        if isinstance(reference, str):
+            yield reference
+
+
+def _related_refs(assets: Any) -> Iterator[str]:
+    """Yield string refs from CycloneDX related-asset relation objects."""
+    for asset in assets:
+        if isinstance(asset, dict) and isinstance(asset.get("ref"), str):
+            yield asset["ref"]
 
 
 def _contains_secret_like_material(value: object) -> bool:

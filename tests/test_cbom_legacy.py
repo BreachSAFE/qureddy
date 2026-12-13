@@ -19,7 +19,11 @@ from qureddy.core.ciphers import has_weak_cipher
 from qureddy.core.models import Asset, Evidence, ObservationType, Readiness, Severity
 from qureddy.output import cbom_legacy
 from qureddy.output.cbom import render_cbom
-from qureddy.output.cbom_cipher import cipher_classical_bits, cipher_primitive
+from qureddy.output.cbom_cipher import (
+    cipher_algorithm_properties,
+    cipher_classical_bits,
+    cipher_primitive,
+)
 from qureddy.scanners.tls._legacy_findings import cipher_evidence_from_legacy_result
 from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult
 from tests.test_output import _build_result
@@ -36,8 +40,9 @@ from tests.test_output import _build_result
         ("ECDHE-RSA-CHACHA20-POLY1305", 256),
         # Families that previously returned None, so the component shipped with
         # no classicalSecurityLevel. Rating them records a strength; it does not
-        # mark them weak. WEAK_CIPHER_MARKERS is unchanged, so CAMELLIA, ARIA,
-        # SEED and IDEA stay quantum_vulnerable/low. Only RC4, RC2, single DES
+        # mark them weak. CAMELLIA, ARIA and SEED stay quantum_vulnerable/low;
+        # RFC 5469 s4.2 marks IDEA for removal, so IDEA is classically_weak.
+        # Only RC4, RC2, single DES
         # and IDEA are exclusive to the 1.0.2u lane; camellia, aria and NULL are
         # in the 3.5 corpus too.
         ("CAMELLIA128-SHA", 128),
@@ -108,10 +113,13 @@ def test_legacy_cipher_bits(name: str, bits: int | None) -> None:
         # the size the cast128 name carries in either mode.
         ("cast128-cbc", 128),
         ("cast128-ctr", 128),
-        # RFC 4253 s6.3 and RFC 4344 both list Blowfish while stating no key
-        # size, so it stays unrated and the CBOM omits the field.
-        ("blowfish-cbc", None),
-        ("blowfish-ctr", None),
+        # RFC 4253 s6.3 explicitly says Blowfish uses 128-bit keys; the same
+        # family classification covers the RFC 4344 SDCTR spelling.
+        ("blowfish-cbc", 128),
+        ("blowfish-ctr", 128),
+        # OpenSSH's vendor alias is the AES-256-CBC implementation, not an
+        # arbitrary Rijndael family name (OpenSSH 7.4 cipher table).
+        ("rijndael-cbc@lysator.liu.se", 256),
         # The IKEv2 registry names carry no size, so the SSH rules must leave
         # them alone. RFC 9395 s7 deprecated both in the registry.
         ("ENCR_CAST", None),
@@ -122,8 +130,8 @@ def test_ssh_cipher_bits_from_rfc4253_and_rfc4344(name: str, bits: int | None) -
     """Rate the SSH cipher names whose key size the vendored RFC text states.
 
     Rating a name records its strength; the weak verdict stays separate.
-    ``WEAK_CIPHER_MARKERS`` is untouched here, so a rated Twofish or Serpent
-    suite keeps whatever acceptance verdict it already had.
+    The reviewed weak-marker table is independent of the strength table, so a
+    rated Twofish or Serpent suite keeps its existing acceptance verdict.
     """
     assert cipher_classical_bits(name) == bits
 
@@ -171,6 +179,11 @@ def test_none_is_weak_in_shared_cipher_verdict() -> None:
     assert has_weak_cipher(("none",)) is True
 
 
+def test_idea_is_weak_in_shared_cipher_verdict() -> None:
+    """RFC 5469 s4.2's SHOULD-remove status reaches CBOM verdicts."""
+    assert has_weak_cipher(("IDEA-CBC-SHA",)) is True
+
+
 @pytest.mark.parametrize("name", ["hmac-none", "nonexistent-cipher", "ENCR_NONE"])
 def test_none_marker_does_not_match_unrelated_names(name: str) -> None:
     """Keep the exact SSH ``none`` identifier from leaking into other names."""
@@ -211,10 +224,10 @@ def test_unrecognized_tls_cipher_suite_is_retained_in_cbom() -> None:
 
 
 def test_legacy_cipher_properties_carries_classical_level_never_quantum() -> None:
-    props = cbom_legacy._legacy_cipher_properties("ECDHE-RSA-AES256-GCM-SHA384")  # noqa: SLF001
+    props = cipher_algorithm_properties("ECDHE-RSA-AES256-GCM-SHA384")
     assert props.primitive.value == "ae"
     assert props.classical_security_level == 256
-    assert props.nist_quantum_security_level is None
+    assert props.nist_quantum_security_level == 0
 
 
 def test_legacy_verdict_weak_cipher() -> None:
@@ -328,11 +341,33 @@ def test_render_emits_legacy_cipher_components_with_verdict() -> None:
         if component.get("cryptoProperties", {}).get("assetType") == "protocol"
     }
     suites = protocols["TLSv1.2"]["cryptoProperties"]["protocolProperties"]["cipherSuites"]
-    assert {suite["name"] for suite in suites} >= {"DES-CBC3-SHA", "AES256-GCM-SHA384"}
-    assert (
-        "crypto/algorithm/des-cbc3-sha"
-        in next(suite for suite in suites if suite["name"] == "DES-CBC3-SHA")["algorithms"]
+    assert {suite["name"] for suite in suites} >= {
+        "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
+        "TLS_RSA_WITH_AES_256_GCM_SHA384",
+    }
+    weak_suite = next(suite for suite in suites if suite["name"] == "TLS_RSA_WITH_3DES_EDE_CBC_SHA")
+    assert set(weak_suite["identifiers"]) == {"DES-CBC3-SHA", "0x00,0x0A"}
+    assert "crypto/algorithm/des-cbc3-sha" in weak_suite["algorithms"]
+
+
+def test_render_retains_legacy_evidence_without_a_suite_field() -> None:
+    base = _build_result()
+    legacy = Evidence(
+        id="lc-no-suite",
+        asset_id=base.assets[0].id,
+        evidence_type="tls.legacy.cipher",
+        observation_type=ObservationType.OFFERED,
+        source="qureddy.scanners.tls.legacy_probe",
+        protocol="tls",
+        protocol_version="TLSv1.2",
+        cipher_suite=None,
+        negotiated_group="FUTURE-LEGACY-CIPHER",
     )
+    result = base.model_copy(update={"evidence": (*base.evidence, legacy)})
+    stream = io.StringIO()
+    render_cbom(result, stream)
+    components = {c["name"] for c in json.loads(stream.getvalue())["components"]}
+    assert "FUTURE-LEGACY-CIPHER" in components
 
 
 def test_pass_order_is_the_correctness_property() -> None:

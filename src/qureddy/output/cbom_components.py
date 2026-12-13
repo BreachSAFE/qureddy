@@ -51,6 +51,7 @@ from cyclonedx.model.crypto import (
 
 from qureddy.core.algorithm_profile import classify_key_exchange, classify_signature_algorithm
 from qureddy.core.certificate import parse_openssl_date
+from qureddy.core.tls_cipher_suites import cipher_suite_identity
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom_assets import (
     POSITIVE_OBSERVATIONS,
@@ -60,8 +61,8 @@ from qureddy.output.cbom_assets import (
     algorithm_ref,
     protocol_ref,
 )
-from qureddy.output.cbom_cipher import cipher_classical_bits, cipher_primitive
-from qureddy.output.cbom_public_key import add_public_key_component
+from qureddy.output.cbom_cipher import cipher_algorithm_properties
+from qureddy.output.cbom_public_key import add_public_key_component, classify_public_key
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -82,6 +83,7 @@ _SPECIALIZED_EVIDENCE_TYPES = frozenset(
         "ssh.kex.weak",
         "ssh.cipher",
         "ssh.mac",
+        "ssh.compression",
         "tls.legacy.cipher",
         "ike.cipher",
         "ike.dh_group",
@@ -112,19 +114,6 @@ def add_algorithm_components(
     )
 
 
-def _cipher_suite_properties(suite: str) -> AlgorithmProperties:
-    """Build TLS 1.3 properties, retaining unknown suites as explicit unknown assets.
-
-    Classification is shared with the legacy TLS and SSH cipher emitters (#315).
-    A missing strength is intentional: the observed suite remains inventory evidence,
-    while ``unknown`` prevents the CBOM from implying a guessed cipher family (#821).
-    """
-    return AlgorithmProperties(
-        primitive=cipher_primitive(suite),
-        classical_security_level=cipher_classical_bits(suite),
-    )
-
-
 def add_cipher_suite_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
 ) -> None:
@@ -139,7 +128,7 @@ def add_cipher_suite_components(
         result,
         provides_edges,
         select=lambda e: e.cipher_suite if e.evidence_type != "tls.legacy.cipher" else None,
-        algorithm_properties=_cipher_suite_properties,
+        algorithm_properties=cipher_algorithm_properties,
     )
 
 
@@ -174,7 +163,9 @@ def key_exchange_algorithm_properties(group: str) -> AlgorithmProperties | None:
 _SIGNATURE_FUNCTIONS = (CryptoFunction.SIGN, CryptoFunction.VERIFY)
 
 
-def signature_algorithm_properties(name: str) -> AlgorithmProperties | None:
+def signature_algorithm_properties(
+    name: str, classical_security_level: int | None = None
+) -> AlgorithmProperties | None:
     """Classify a certificate or host-key signature algorithm (#177, #201).
 
     Every signature is the SIGNATURE primitive with sign/verify functions. ML-DSA
@@ -188,10 +179,21 @@ def signature_algorithm_properties(name: str) -> AlgorithmProperties | None:
     profile = classify_signature_algorithm(name)
     if profile is None:
         return None
+    effective_classical_level = profile.classical_security_level
+    if (
+        effective_classical_level is None
+        and profile.nist_quantum_security_level == 0
+        and classical_security_level is not None
+    ):
+        # A certificate signature's strength is the strength of the key that
+        # verifies it. The signature scheme name alone does not encode an RSA
+        # key size, so only the linked certificate key may supply this value.
+        effective_classical_level = classical_security_level
     return AlgorithmProperties(
         primitive=CryptoPrimitive(profile.primitive),
         parameter_set_identifier=profile.parameter_set_identifier,
         crypto_functions=list(_SIGNATURE_FUNCTIONS),
+        classical_security_level=effective_classical_level,
         nist_quantum_security_level=profile.nist_quantum_security_level,
     )
 
@@ -248,23 +250,40 @@ def _protocol_cipher_suites(
     legacy TLS evidence deliberately uses ``negotiated_group`` for the cipher
     name and must not be mistaken for a TLS named group.
     """
+    observed_names: set[str] = set()
+    for item in evidence:
+        observed_name = _protocol_cipher_name(item)
+        if observed_name is not None:
+            observed_names.add(observed_name)
     suites = []
-    for cipher_suite in sorted({item.cipher_suite for item in evidence if item.cipher_suite}):
+    for observed_name in sorted(observed_names):
+        cipher_suite, identifiers = cipher_suite_identity(observed_name)
         group_refs = sorted(
             {
                 algorithm_refs[item.negotiated_group]
                 for item in evidence
-                if item.cipher_suite == cipher_suite and item.negotiated_group in algorithm_refs
+                if _protocol_cipher_name(item) == observed_name
+                and item.negotiated_group in algorithm_refs
             }
         )
-        suite_ref = algorithm_refs.get(cipher_suite, algorithm_ref(cipher_suite))
+        suite_ref = algorithm_refs.get(observed_name, algorithm_ref(observed_name))
         suites.append(
             ProtocolPropertiesCipherSuite(
                 name=cipher_suite,
                 algorithms=[BomRef(value=suite_ref), *(BomRef(value=ref) for ref in group_refs)],
+                identifiers=identifiers,
             )
         )
     return suites
+
+
+def _protocol_cipher_name(evidence: Evidence) -> str | None:
+    """Return the suite name for native TLS protocol inventory, including legacy evidence."""
+    if evidence.cipher_suite:
+        return evidence.cipher_suite
+    if evidence.evidence_type == "tls.legacy.cipher":
+        return evidence.negotiated_group
+    return None
 
 
 def _protocol_component(
@@ -312,7 +331,10 @@ def _bare_protocol_version(protocol: str, protocol_version: str) -> str:
 
 
 def _add_signature_algorithm_component(
-    bom: Bom, signature_algorithm: str, provides_edges: dict[str, list[str]]
+    bom: Bom,
+    signature_algorithm: str,
+    provides_edges: dict[str, list[str]],
+    classical_security_level: int | None = None,
 ) -> BomRef | None:
     """One cryptographic-asset component for the certificate's signature algorithm.
 
@@ -329,7 +351,9 @@ def _add_signature_algorithm_component(
         bom,
         name=signature_algorithm,
         ref=algorithm_ref(signature_algorithm),
-        algorithm_properties=signature_algorithm_properties(signature_algorithm),
+        algorithm_properties=signature_algorithm_properties(
+            signature_algorithm, classical_security_level
+        ),
         provides_edges=provides_edges,
     )
 
@@ -355,8 +379,12 @@ def add_certificate_component(
     subject_key_ref = add_public_key_component(
         bom, certificate.public_key_algorithm, certificate.public_key_bits, provides_edges
     )
+    subject_key = classify_public_key(certificate.public_key_algorithm, certificate.public_key_bits)
     sig_alg_ref = _add_signature_algorithm_component(
-        bom, certificate.signature_algorithm, provides_edges
+        bom,
+        certificate.signature_algorithm,
+        provides_edges,
+        subject_key.properties.classical_security_level if subject_key is not None else None,
     )
     bom.components.add(
         Component(

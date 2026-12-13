@@ -124,14 +124,18 @@ fields and answers three independent questions about it.
       RFC 5469 s4           https://www.rfc-editor.org/rfc/rfc5469#section-4
       RFC 4253 s6.3         https://www.rfc-editor.org/rfc/rfc4253#section-6.3
       RFC 4344              https://www.rfc-editor.org/rfc/rfc4344
+      OpenSSH 7.4 cipher.c https://sources.debian.org/src/openssh/1%3A7.4p1-10%2Bdeb9u7/cipher.c/
+      NIST CMVP Ubuntu policy https://csrc.nist.gov/csrc/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp2906.pdf
       CycloneDX 1.7         https://cyclonedx.org/docs/1.7/
       Rating policy         docs/architecture/weak-cipher-classification-adr.md
 
   SP 800-57 Table 2 assigns a security strength to AES and 3DES. RC4, RC2,
-  IDEA, SEED, Camellia, ARIA, Twofish, Serpent and CAST-128 fall outside it,
-  and their figure is the key length the name carries, capped by export policy
-  where one applies. The SSH families print that figure beside the name:
-  RFC 4253 s6.3 for the CBC spellings, RFC 4344 for SDCTR.
+  IDEA, SEED, Camellia, ARIA, Twofish, Serpent and CAST-128 fall outside it;
+  their figures are reviewed key lengths, not NIST security-strength claims.
+  RFC 4253 s6.3 supplies the SSH CBC spellings and RFC 4344 supplies SDCTR.
+  RFC 5469 s3 supplies IDEA's 128-bit key and s4.2 says the TLS IDEA suite
+  SHOULD NOT be implemented and SHOULD be removed, so it is both rated and
+  marked weak.
 """
 
 from __future__ import annotations
@@ -141,6 +145,8 @@ WEAK_CIPHER_MARKERS: tuple[str, ...] = (
     "DES",
     "RC4",
     "RC2",
+    # RFC 5469 s4.2: IDEA SHOULD NOT be implemented and SHOULD be removed.
+    "IDEA",
     "NULL",
     "EXPORT",
     "MD5",
@@ -170,10 +176,17 @@ def _sized_family_bits(lowered: str, family: str) -> int | None:
 # Pass 1 of 3: rows that have to win against a substring of their own name.
 _PRE_FAMILY_BITS: tuple[tuple[tuple[str, ...], int], ...] = (
     (("chacha20",), 256),
+    # OpenSSH 7.4 maps this pre-standardization alias to AES-256-CBC; the
+    # exact spelling is intentionally not generalized to arbitrary Rijndael.
+    (("rijndael-cbc@lysator.liu.se",), 256),
     (("rc4-64",), 64),
-    (("exp1024",), 56),
-    (("export1024",), 56),
-    (("exp-", "export"), 40),
+    # These are legacy OpenSSL/TLS policy labels. The repository has no
+    # standards source establishing a universal effective strength for the
+    # labels, so retain the reviewed compatibility-lane values explicitly as
+    # policy caps rather than attributing them to SP 800-57.
+    (("exp1024",), 56),  # uncited compatibility policy value
+    (("export1024",), 56),  # uncited compatibility policy value
+    (("exp-", "export"), 40),  # RFC 4346 Appendix E.1 export convention
     # RFC 4253 s6.3 defines "twofish-cbc" as an alias for "twofish256-cbc",
     # retained for historical reasons. The alias carries no digits, so it
     # resolves here; the sized spellings fall to pass 2.
@@ -198,9 +211,15 @@ _SIZED_FAMILIES: tuple[str, ...] = (
 # Pass 3 of 3: one size per family. RC4 and RC2 are the non-export forms.
 _POST_FAMILY_BITS: tuple[tuple[tuple[str, ...], int], ...] = (
     (("seed",), 128),
-    (("idea",), 128),  # RFC 5469 s4.2 withdraws it; absent from WEAK_CIPHER_MARKERS
+    (("idea",), 128),  # RFC 5469 s3: 128-bit key; s4.2 supplies the weak verdict
     (("rc4", "arcfour"), 128),
+    # RFC 4346 Appendix E.1 names the legacy TLS RC2-CBC-128 suite. This
+    # generic OpenSSL spelling is retained at that reviewed 128-bit default;
+    # RC2's variable key length means it is not a universal algorithm claim.
     (("rc2",), 128),
+    # RFC 4253 s6.3 explicitly specifies Blowfish's 128-bit key for both
+    # blowfish-cbc and the RFC 4344 SDCTR spelling.
+    (("blowfish",), 128),
     (("cast128",), 128),  # RFC 4344 line 200 states the 128-bit key for cast128-ctr
     (("des",), 56),
 )
@@ -270,6 +289,10 @@ def cipher_classical_bits(name: str) -> int | None:
     # before the generic IDEA row so the CBOM retains the observation while
     # omitting an unsupported classicalSecurityLevel.
     if "3idea" in lowered:
+        return None
+    # IKE transform names do not encode the SSH cipher's key size. Keep the
+    # protocol-neutral family marker from turning ENCR_BLOWFISH into a guess.
+    if lowered == "encr-blowfish":
         return None
     bits = _first_marker_bits(lowered, _PRE_FAMILY_BITS)
     if bits is not None:

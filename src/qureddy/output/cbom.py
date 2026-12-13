@@ -37,9 +37,8 @@ from cyclonedx.output.json import JsonV1Dot7
 
 from qureddy.core.errors import CbomError
 from qureddy.core.models import ObservationType, OpenSSLDependency, ScanResult
-from qureddy.output.cbom_assets import ENDPOINT_REF, POSITIVE_OBSERVATIONS, algorithm_ref
+from qureddy.output.cbom_assets import ENDPOINT_REF
 from qureddy.output.cbom_components import (
-    CERTIFICATE_REF,
     add_algorithm_components,
     add_certificate_component,
     add_cipher_suite_components,
@@ -50,10 +49,17 @@ from qureddy.output.cbom_legacy import add_legacy_cipher_components
 from qureddy.output.cbom_metadata import (
     add_scan_status_properties,
     add_scan_target_metadata,
-    evidence_occurrences,
-    finding_annotations,
     openssl_tool_properties,
     tool_dependency_properties,
+)
+from qureddy.output.cbom_native import (
+    assert_library_serialization_shape,
+    attach_native_findings,
+    patch_certificate_serial,
+    patch_native_crypto_fields,
+    patch_protocol_related_assets,
+    patch_provides_edges,
+    patch_tls_group_fields,
 )
 from qureddy.output.cbom_semantics import validate_cbom_semantics
 from qureddy.output.cbom_ssh import (
@@ -64,6 +70,13 @@ from qureddy.output.cbom_ssh import (
 )
 from qureddy.output.cbom_tls_handshake import add_tls_handshake_components
 from qureddy.output.cbom_wallet import add_wallet_signature_components
+
+# Compatibility aliases for the existing CBOM seam tests/importers. The implementation
+# lives in cbom_native so the orchestration module stays under the repository size ceiling.
+_assert_library_serialization_shape = assert_library_serialization_shape
+_patch_native_crypto_fields = patch_native_crypto_fields
+_patch_tls_group_fields = patch_tls_group_fields
+_patch_protocol_related_assets = patch_protocol_related_assets
 
 if TYPE_CHECKING:
     from qureddy.core.certificate import CertificateObservation
@@ -223,62 +236,6 @@ def _add_tool_provenance(bom: Bom, result: ScanResult, *, reproducible: bool = F
     bom.metadata.tools = ToolRepository(components=tools)
 
 
-def _apply_native_to_component(
-    component: dict[str, Any],
-    occurrences: dict[str, list[dict[str, str]]],
-    verdicts: dict[str, list[dict[str, str]]],
-) -> None:
-    """Attach evidence occurrences and verdict properties to a single component dict."""
-    ref = component.get("bom-ref")
-    if ref in occurrences:
-        component["evidence"] = {"occurrences": occurrences[ref]}
-    if ref in verdicts:
-        properties = component.setdefault("properties", [])
-        existing = {(item.get("name"), item.get("value")) for item in properties}
-        for verdict in verdicts[ref]:
-            pair = (verdict["name"], verdict["value"])
-            if pair not in existing:
-                properties.append(verdict)
-                existing.add(pair)
-
-
-def _reanchor_annotations(payload: dict[str, Any], annotations: list[dict[str, Any]]) -> None:
-    """Re-anchor annotation subjects to the endpoint when their asset has no component.
-
-    A finding's subject asset only exists as a component when the scan also produced its
-    evidence; if it doesn't (e.g. a finding with no matching inventory), re-anchor the
-    annotation to the endpoint so no subject dangles.
-    """
-    real_refs = {ENDPOINT_REF} | {c.get("bom-ref") for c in payload.get("components", [])}
-    for annotation in annotations:
-        annotation["subjects"] = [
-            ref if ref in real_refs else ENDPOINT_REF for ref in annotation["subjects"]
-        ]
-    payload["annotations"] = annotations
-
-
-def _attach_native_findings(
-    payload: dict[str, Any], result: ScanResult, *, reproducible: bool
-) -> None:
-    """Attach evidence occurrences + verdict properties to components and add annotations.
-
-    The library model does not expose 1.7's ``component.evidence.occurrences`` or top-level
-    ``annotations``, so — like the ``provides``/``serialNumber`` gaps — they are patched into
-    the serialized dict (#287). Evidence lives on the asset it describes; findings become
-    subject-linked annotations; the machine verdict rides as queryable component properties.
-    """
-    occurrences = evidence_occurrences(result, reproducible=reproducible)
-    annotations, verdicts = finding_annotations(result, reproducible=reproducible)
-
-    endpoint = payload.get("metadata", {}).get("component")
-    if endpoint:
-        _apply_native_to_component(endpoint, occurrences, verdicts)
-    for component in payload.get("components", []):
-        _apply_native_to_component(component, occurrences, verdicts)
-    if annotations:
-        _reanchor_annotations(payload, annotations)
-
-
 def _build_payload_with_library_gap_patches(
     bom: Bom,
     provides_edges: dict[str, list[str]],
@@ -299,178 +256,16 @@ def _build_payload_with_library_gap_patches(
     payload = json.loads(serialized)
     if not isinstance(payload, dict):
         raise TypeError("CycloneDX serializer returned a non-object payload")
-    _assert_library_serialization_shape(payload, certificate_serial is not None)
-    _patch_provides_edges(payload, provides_edges)
+    assert_library_serialization_shape(payload, certificate_serial is not None)
+    patch_provides_edges(payload, provides_edges)
     if certificate_serial:
-        _patch_certificate_serial(payload, certificate_serial)
-    _patch_native_crypto_fields(payload)
-    _patch_tls_group_fields(payload, result)
-    _attach_native_findings(payload, result, reproducible=reproducible)
+        patch_certificate_serial(payload, certificate_serial)
+    patch_native_crypto_fields(payload)
+    patch_tls_group_fields(payload, result)
+    patch_protocol_related_assets(payload, result)
+    attach_native_findings(payload, result, reproducible=reproducible)
     validate_cbom_semantics(payload)
     return cast("dict[str, Any]", payload)
-
-
-def _assert_library_serialization_shape(payload: dict[str, Any], has_certificate: bool) -> None:
-    """Fail closed if the library's intermediate JSON shape changes (#306).
-
-    The three CycloneDX 1.7 fields patched below are intentionally outside the
-    installed library model. This guard turns a library upgrade from silent
-    data loss into an actionable test/runtime failure.
-    """
-    dependencies = payload.get("dependencies", [])
-    components = payload.get("components", [])
-    _assert_library_collections(dependencies, components)
-    metadata = payload.get("metadata")
-    if not isinstance(metadata, dict) or not isinstance(metadata.get("component"), dict):
-        raise CbomError("cyclonedx-python-lib JSON shape changed: metadata.component")
-    if has_certificate:
-        _assert_certificate_shape(components)
-
-
-def _assert_library_collections(dependencies: Any, components: Any) -> None:
-    """Validate the collection and reference shapes consumed by gap patches."""
-    if not isinstance(dependencies, list) or not isinstance(components, list):
-        raise CbomError("cyclonedx-python-lib JSON shape changed: dependencies/components")
-    if any(
-        not isinstance(item, dict) or not isinstance(item.get("ref"), str) for item in dependencies
-    ):
-        raise CbomError("cyclonedx-python-lib JSON shape changed: dependency.ref")
-    if any(
-        not isinstance(item, dict) or not isinstance(item.get("bom-ref"), str)
-        for item in components
-    ):
-        raise CbomError("cyclonedx-python-lib JSON shape changed: component.bom-ref")
-
-
-def _assert_certificate_shape(components: list[Any]) -> None:
-    """Validate the nested certificate path used for serialNumber patching."""
-    certificate = next(
-        (item for item in components if item.get("bom-ref") == CERTIFICATE_REF), None
-    )
-    if not isinstance(certificate, dict):
-        raise CbomError("cyclonedx-python-lib JSON shape changed: certificate component")
-    crypto_properties = certificate.get("cryptoProperties")
-    certificate_properties = (
-        crypto_properties.get("certificateProperties")
-        if isinstance(crypto_properties, dict)
-        else None
-    )
-    if not isinstance(certificate_properties, dict):
-        raise CbomError("cyclonedx-python-lib JSON shape changed: certificateProperties")
-
-
-def _patch_provides_edges(payload: dict[str, Any], provides_edges: dict[str, list[str]]) -> None:
-    """Fill in each dependency's 1.7 ``provides`` edge (library has no such parameter)."""
-    for dependency in payload.get("dependencies", []):
-        ref = dependency.get("ref")
-        if ref in provides_edges:
-            dependency["provides"] = sorted(set(provides_edges[ref]))
-
-
-def _patch_certificate_serial(payload: dict[str, Any], certificate_serial: str) -> None:
-    """Fill in the certificate component's 1.7 native ``serialNumber`` field."""
-    certificate_component = next(
-        component
-        for component in payload["components"]
-        if component.get("bom-ref") == CERTIFICATE_REF
-    )
-    certificate_component["cryptoProperties"]["certificateProperties"]["serialNumber"] = (
-        certificate_serial
-    )
-
-
-_NATIVE_CURVE_IDS = {
-    "curve25519": "other/Curve25519",
-    "curve448": "other/Curve448",
-    "P-256": "nist/P-256",
-    "P-384": "nist/P-384",
-    "P-521": "nist/P-521",
-}
-
-
-def _patch_native_crypto_fields(payload: dict[str, Any]) -> None:
-    """Add CycloneDX 1.7 native fields behind the pinned library seam.
-
-    Data flow::
-
-        typed library JSON ──▶ native 1.7 fields
-              curve         ──▶ ellipticCurve (registry identifier)
-              *Ref pairs    ──▶ relatedCryptographicAssets
-
-    The installed serializer still exposes the deprecated spellings. Keep
-    those aliases during the documented serializer transition; consumers read
-    the native fields first. Unknown curve text is never fabricated.
-    """
-    for component in payload.get("components", []):
-        crypto = component.get("cryptoProperties", {})
-        algorithm = crypto.get("algorithmProperties", {})
-        native_curve = _NATIVE_CURVE_IDS.get(algorithm.get("curve"))
-        if native_curve is not None:
-            algorithm["ellipticCurve"] = native_curve
-
-        certificate = crypto.get("certificateProperties", {})
-        related: list[dict[str, str]] = []
-        signature_ref = certificate.get("signatureAlgorithmRef")
-        subject_key_ref = certificate.get("subjectPublicKeyRef")
-        if isinstance(signature_ref, str):
-            related.append({"type": "algorithm", "ref": signature_ref})
-        if isinstance(subject_key_ref, str):
-            related.append({"type": "publicKey", "ref": subject_key_ref})
-        if related:
-            certificate["relatedCryptographicAssets"] = related
-
-
-def _patch_tls_group_fields(payload: dict[str, Any], result: ScanResult) -> None:
-    """Add CycloneDX 1.7 TLS named groups omitted by the installed model.
-
-    Data flow (one source of truth):
-
-        tls.negotiation evidence ──▶ protocol/version/suite join
-                                  ├─▶ tlsGroups (native CycloneDX field)
-                                  └─▶ remove the same group refs from algorithms
-
-    Legacy-cipher evidence is excluded because its overloaded ``negotiated_group``
-    stores the accepted cipher name, not a TLS named group.  This patch is kept
-    at the final-byte seam because the pinned library constructor accepts neither
-    ``tlsGroups`` nor ``tlsSignatureSchemes``; no QuReddy-only field is emitted.
-    """
-    groups_by_suite = _tls_groups_by_suite(result)
-    for component in payload.get("components", []):
-        crypto = component.get("cryptoProperties", {})
-        if crypto.get("assetType") != "protocol":
-            continue
-        protocol = crypto.get("protocolProperties", {})
-        if protocol.get("type") != "tls":
-            continue
-        version = component.get("name")
-        for suite in protocol.get("cipherSuites", []):
-            groups = groups_by_suite.get((version, suite.get("name")), ())
-            if not groups:
-                continue
-            suite["tlsGroups"] = list(groups)
-            group_refs = {algorithm_ref(group) for group in groups}
-            suite["algorithms"] = [
-                ref for ref in suite.get("algorithms", []) if ref not in group_refs
-            ]
-
-
-def _tls_groups_by_suite(result: ScanResult) -> dict[tuple[str, str], tuple[str, ...]]:
-    """Collect deterministic TLS named groups by protocol version and suite."""
-    grouped: dict[tuple[str, str], set[str]] = {}
-    for evidence in result.evidence:
-        if (
-            evidence.observation_type not in POSITIVE_OBSERVATIONS
-            or evidence.evidence_type != "tls.negotiation"
-            or evidence.protocol != "tls"
-            or evidence.protocol_version is None
-            or evidence.cipher_suite is None
-            or evidence.negotiated_group is None
-        ):
-            continue
-        grouped.setdefault((evidence.protocol_version, evidence.cipher_suite), set()).add(
-            evidence.negotiated_group
-        )
-    return {key: tuple(sorted(values)) for key, values in grouped.items()}
 
 
 def _write_payload(stream: IO[str], payload: dict[str, Any], *, compact: bool) -> None:
