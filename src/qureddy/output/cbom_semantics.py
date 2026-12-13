@@ -147,25 +147,30 @@ def _component_crypto_refs(component: dict[str, Any]) -> Iterator[str]:
     """Yield one component's certificate, material, and cipher-suite references."""
     crypto_properties = component.get("cryptoProperties", {})
     certificate_properties = crypto_properties.get("certificateProperties", {})
-    for ref_field in ("signatureAlgorithmRef", "subjectPublicKeyRef"):
-        reference = certificate_properties.get(ref_field)
-        if isinstance(reference, str):
-            yield reference
-    for related in certificate_properties.get("relatedCryptographicAssets", []):
-        reference = related.get("ref") if isinstance(related, dict) else None
-        if isinstance(reference, str):
-            yield reference
+    yield from _named_refs(certificate_properties, ("signatureAlgorithmRef", "subjectPublicKeyRef"))
+    yield from _related_refs(certificate_properties.get("relatedCryptographicAssets", []))
     material_ref = crypto_properties.get("relatedCryptoMaterialProperties", {}).get("algorithmRef")
     if isinstance(material_ref, str):
         yield material_ref
-    for suite in crypto_properties.get("protocolProperties", {}).get("cipherSuites", []):
+    protocol_properties = crypto_properties.get("protocolProperties", {})
+    for suite in protocol_properties.get("cipherSuites", []):
         yield from _str_values(suite.get("algorithms", []))
-    for related in crypto_properties.get("protocolProperties", {}).get(
-        "relatedCryptographicAssets", []
-    ):
-        reference = related.get("ref") if isinstance(related, dict) else None
+    yield from _related_refs(protocol_properties.get("relatedCryptographicAssets", []))
+
+
+def _named_refs(properties: Any, names: tuple[str, ...]) -> Iterator[str]:
+    """Yield string references stored directly under named object properties."""
+    for name in names:
+        reference = properties.get(name)
         if isinstance(reference, str):
             yield reference
+
+
+def _related_refs(assets: Any) -> Iterator[str]:
+    """Yield string refs from CycloneDX related-asset relation objects."""
+    for asset in assets:
+        if isinstance(asset, dict) and isinstance(asset.get("ref"), str):
+            yield asset["ref"]
 
 
 def _contains_secret_like_material(value: object) -> bool:
