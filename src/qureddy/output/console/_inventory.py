@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from rich import box
-from rich.console import Group
+from rich.console import Group, RenderableType
 from rich.table import Table
 from rich.text import Text
 
@@ -49,10 +49,14 @@ def cryptographic_inventory_table(result: ScanResult) -> Group | None:
         runtime = dict(row[2]).get("runtime", "unknown")
         grouped.setdefault(runtime, []).append(row)
 
-    renderables: list[object] = [Text("Cryptographic inventory", style="bold")]
+    renderables: list[RenderableType] = [Text("Cryptographic inventory", style="bold")]
     for runtime, runtime_rows in grouped.items():
-        renderables.append(Text(f"Runtime: {runtime}", style="bold cyan"))
-        renderables.append(_inventory_table(tuple(runtime_rows)))
+        renderables.extend(
+            (
+                Text(f"Runtime: {runtime}", style="bold cyan"),
+                _inventory_table(tuple(runtime_rows)),
+            )
+        )
     return Group(*renderables)
 
 
