@@ -7,6 +7,19 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 Status: design, verified by `scripts/openbao_governance_test.sh` (not yet run). Decision record: [MCP server ADR §4.8](../architecture/mcp-server-adr.md#48-storage-cbomkit-defectdojo-openbao-no-qureddy-database). As of 2026-12-13.
 
+## Contents
+
+1. [Purpose and scope](#purpose-and-scope)
+2. [Layout](#layout)
+3. [Setup](#setup)
+4. [Daily operations](#daily-operations)
+5. [Limits and retention](#limits-and-retention)
+6. [Limitations and blockers](#limitations-and-blockers)
+7. [Security controls](#security-controls)
+8. [Troubleshooting](#troubleshooting)
+9. [Evidence packs and auditor access](#evidence-packs-and-auditor-access)
+10. [Verification](#verification)
+
 ## Purpose and scope
 
 OpenBao holds two things for QuReddy: the keys, and the last N signed evidence packs (epacks) for each IT asset. Dashboards, fleet search and trends read the CBOMkit fork's Postgres instead, because OpenBao looks up by exact key only.
