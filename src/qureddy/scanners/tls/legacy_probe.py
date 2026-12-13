@@ -66,6 +66,7 @@ from qureddy.scanners.tls.connection import StartTLSMode, build_s_client_args
 from qureddy.scanners.tls.native_selector import probe_excluded_suites
 from qureddy.scanners.tls.openssl_probe.executor import LaunchStatus, raise_for_launch
 from qureddy.scanners.tls.openssl_probe.executor import run_openssl as execute
+from qureddy.scanners.tls.parse import _temp_key_bits
 
 _log = get_logger(__name__)
 
@@ -108,6 +109,7 @@ class LegacyProtocolResult:
     protocol_version: str
     offered: bool
     accepted_ciphers: tuple[str, ...]
+    accepted_cipher_bits: tuple[tuple[str, int | None], ...] = ()
     probe_incomplete: bool = False
     """True when a subprocess timeout cut the sweep short — issue #246.
 
@@ -190,10 +192,10 @@ def _handshake_with_cipher_list(
     timeout_seconds: int,
     starttls: StartTLSMode | None = None,
     legacy_compat: bool = False,
-) -> tuple[str | None, bool, bool]:
+) -> tuple[str | None, int | None, bool, bool]:
     """One handshake offering `cipher_list`.
 
-    Returns `(negotiated_cipher_or_None, timed_out, retry_individually)`.
+    Returns `(negotiated_cipher_or_None, key_bits, timed_out, retry_individually)`.
     A client-side failure for a broad list can be caused by one unusable
     candidate (for example an ECDHE suite on an old runtime); callers can
     retry the remaining candidates one at a time instead of losing a
@@ -215,24 +217,25 @@ def _handshake_with_cipher_list(
         args, event_prefix="legacy_probe.handshake", timeout_seconds=timeout_seconds
     )
     if completed is None:
-        return None, True, False
+        return None, None, True, False
     if completed.returncode != 0:
         # A client failure is not evidence that the peer rejected every remaining
         # cipher. Preserve unknown coverage unless the transcript contains a
         # recognized peer alert, which is a confirmed negative (#817).
         transcript = f"{completed.stdout}\n{completed.stderr}"
         if is_server_decline(transcript):
-            return None, False, False
-        return None, False, True
-    # `-brief` output lands on stderr, not stdout, for some handshake
-    # outcomes (confirmed live) — same quirk openssl_probe.py's
-    # `_combined_probe_output` already handles. Joined with `\n`, not
-    # concatenated bare, per the project's own trap list (#9): an
-    # unseparated join can produce a synthetic line that satisfies a
-    # MULTILINE regex across what were two genuinely separate streams.
+            return None, None, False, False
+        return None, None, False, True
+    # `-brief` output can land on either stream; join with `\n`, not bare
+    # concatenation, so a stream boundary cannot create a synthetic match.
     combined = f"{completed.stdout}\n{completed.stderr}"
     match = _LEGACY_CIPHERSUITE.search(combined)
-    return (match.group("cipher") if match else None), False, match is None
+    return (
+        (match.group("cipher") if match else None),
+        _temp_key_bits(combined),
+        False,
+        match is None,
+    )
 
 
 def probe_legacy_protocol(
@@ -291,7 +294,7 @@ def _enumerate_ciphers(
     timeout_seconds: int,
     starttls: StartTLSMode | None,
     legacy_compat: bool,
-) -> tuple[list[str], bool, bool]:
+) -> tuple[list[tuple[str, int | None]], bool, bool]:
     """Run the OpenSSL sweep and report whether its candidate list was usable."""
     remaining, incomplete = _candidate_ciphers(
         openssl_path,
@@ -300,7 +303,7 @@ def _enumerate_ciphers(
         legacy_compat=legacy_compat,
     )
     had_candidates = bool(remaining)
-    accepted: list[str] = []
+    accepted: list[tuple[str, int | None]] = []
     if not remaining:
         return accepted, incomplete, had_candidates
     accepted, sweep_incomplete, retry_individually = _sweep_cipher_candidates(
@@ -343,12 +346,12 @@ def _sweep_cipher_candidates(
     timeout_seconds: int,
     starttls: StartTLSMode | None,
     legacy_compat: bool,
-) -> tuple[list[str], bool, bool]:
+) -> tuple[list[tuple[str, int | None]], bool, bool]:
     """Offer the remaining list until the target declines or times out."""
-    accepted: list[str] = []
+    accepted: list[tuple[str, int | None]] = []
     incomplete = False
     while remaining:
-        cipher, timed_out, retry_individually = _handshake_with_cipher_list(
+        cipher, key_bits, timed_out, retry_individually = _handshake_with_cipher_list(
             openssl_path,
             host,
             port,
@@ -366,7 +369,7 @@ def _sweep_cipher_candidates(
             return accepted, incomplete, True
         if cipher is None or cipher not in remaining:
             break
-        accepted.append(cipher)
+        accepted.append((cipher, key_bits))
         remaining.remove(cipher)
     return accepted, incomplete, False
 
@@ -382,12 +385,12 @@ def _enumerate_individually(
     timeout_seconds: int,
     starttls: StartTLSMode | None,
     legacy_compat: bool,
-) -> tuple[list[str], bool]:
+) -> tuple[list[tuple[str, int | None]], bool]:
     """Fallback to one-cipher handshakes after a broad-list client failure."""
-    accepted: list[str] = []
+    accepted: list[tuple[str, int | None]] = []
     incomplete = False
     for candidate in candidates:
-        cipher, timed_out, retry_individually = _handshake_with_cipher_list(
+        cipher, key_bits, timed_out, retry_individually = _handshake_with_cipher_list(
             openssl_path,
             host,
             port,
@@ -405,18 +408,23 @@ def _enumerate_individually(
             incomplete = True
             continue
         if cipher == candidate:
-            accepted.append(candidate)
+            accepted.append((candidate, key_bits))
     return accepted, incomplete
 
 
 def _legacy_protocol_result(
-    protocol_flag: str, protocol_version: str, accepted: list[str], incomplete: bool
+    protocol_flag: str,
+    protocol_version: str,
+    accepted: list[tuple[str, int | None] | str],
+    incomplete: bool,
 ) -> LegacyProtocolResult:
+    observations = [item if isinstance(item, tuple) else (item, None) for item in accepted]
     return LegacyProtocolResult(
         protocol_flag=protocol_flag,
         protocol_version=protocol_version,
-        offered=bool(accepted),
-        accepted_ciphers=tuple(accepted),
+        offered=bool(observations),
+        accepted_ciphers=tuple(cipher for cipher, _bits in observations),
+        accepted_cipher_bits=tuple(observations),
         probe_incomplete=incomplete,
     )
 

@@ -112,6 +112,9 @@ def cipher_evidence_from_legacy_result(
     """
     if not result.offered:
         return []
+    accepted = result.accepted_cipher_bits or tuple(
+        (cipher, None) for cipher in result.accepted_ciphers
+    )
     return [
         Evidence(
             id=new_id("ev"),

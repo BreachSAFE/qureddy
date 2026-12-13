@@ -201,7 +201,14 @@ def _handshake_signature(text: str) -> str | None:
 def _temp_key_bits(text: str) -> int | None:
     """Return the observed ephemeral-key bit length when OpenSSL reports it."""
     match = PEER_OR_SERVER_TEMP_KEY.search(text)
+    # OpenSSL reports finite-field DH as ``DH, 2048 bits``. The shared pattern
+    # stores that numeric field in ``group`` because ECDH stores a curve name
+    # there; for DH it is the measured modulus size.
     bits = match.group("bits") if match else None
+    if bits is None and match is not None:
+        numeric_field = match.group("group") or match.group("curve")
+        if numeric_field is not None and numeric_field.isdigit():
+            bits = numeric_field
     value = int(bits) if bits else 0
     return value if value > 0 else None
 
