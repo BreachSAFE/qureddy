@@ -274,6 +274,25 @@ def _add_signature_algorithm_component(
     )
 
 
+def _certificate_component_properties(certificate: CertificateObservation) -> list[Property]:
+    """Build namespaced certificate properties without extending CycloneDX models."""
+    properties = [
+        Property(
+            name=SELF_SIGNED_PROPERTY,
+            value=(
+                "unknown"
+                if certificate.is_self_signed is None
+                else str(certificate.is_self_signed).lower()
+            ),
+        )
+    ]
+    if certificate.public_key_sha256 is not None:
+        properties.append(
+            Property(name=PUBLIC_KEY_SHA256_PROPERTY, value=certificate.public_key_sha256)
+        )
+    return properties
+
+
 def add_certificate_component(
     bom: Bom, certificate: CertificateObservation, provides_edges: dict[str, list[str]]
 ) -> None:
@@ -302,20 +321,6 @@ def add_certificate_component(
         provides_edges,
         subject_key.properties.classical_security_level if subject_key is not None else None,
     )
-    certificate_properties = [
-        Property(
-            name=SELF_SIGNED_PROPERTY,
-            value=(
-                "unknown"
-                if certificate.is_self_signed is None
-                else str(certificate.is_self_signed).lower()
-            ),
-        )
-    ]
-    if certificate.public_key_sha256 is not None:
-        certificate_properties.append(
-            Property(name=PUBLIC_KEY_SHA256_PROPERTY, value=certificate.public_key_sha256)
-        )
     bom.components.add(
         Component(
             name=certificate.subject,
@@ -333,7 +338,7 @@ def add_certificate_component(
                     subject_public_key_ref=subject_key_ref,
                 ),
             ),
-            properties=certificate_properties,
+            properties=_certificate_component_properties(certificate),
         )
     )
     add_provides_edge(provides_edges, ref)

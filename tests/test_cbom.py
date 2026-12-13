@@ -314,6 +314,7 @@ class TestCycloneDx17Contract:
             "serial": "0123456789ABCDEF",
             "signature_algorithm": "ecdsa-with-SHA256",
             "public_key_summary": "Public-Key: (2048 bit)",
+            "public_key_sha256": "a" * 64,
             "is_self_signed": False,
             "is_post_quantum_signature": False,
         }
