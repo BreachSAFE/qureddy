@@ -221,6 +221,13 @@ def _build_endpoint_component(result: ScanResult) -> Component:
     add_ssh_server_identity_properties(endpoint, result)
     for property_ in wallet_identity_properties(result):
         endpoint.properties.add(property_)
+    offered = {
+        evidence.protocol_version
+        for evidence in result.evidence
+        if evidence.evidence_type == "tls.legacy.protocol"
+        and evidence.observation_type is ObservationType.OFFERED
+        and evidence.protocol_version is not None
+    }
     not_offered = sorted(
         {
             evidence.protocol_version
@@ -228,6 +235,7 @@ def _build_endpoint_component(result: ScanResult) -> Component:
             if evidence.evidence_type == "tls.legacy.protocol"
             and evidence.observation_type is ObservationType.NOT_OFFERED
             and evidence.protocol_version is not None
+            and evidence.protocol_version not in offered
         }
     )
     if not_offered:
