@@ -10,6 +10,8 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 **Related:** [mcp-server-adr.md](mcp-server-adr.md), [mcp-authorization-adr.md](mcp-authorization-adr.md),
 milestone "Rust MCP Gateway", milestone "MCP Server — QuReddy CLI Agent Interface"
 
+**Learning path:** [mcp-masterclass.md](mcp-masterclass.md) walks through these ADRs with wire payloads and code evidence.
+
 ## Contents
 
 1. [Decision summary](#1-decision-summary)
