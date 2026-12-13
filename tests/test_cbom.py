@@ -240,9 +240,9 @@ class TestCycloneDx17Contract:
         certificate_properties = component["cryptoProperties"]["certificateProperties"]
 
         assert certificate_properties["serialNumber"] == "0123456789ABCDEF"
-        assert {
-            prop["name"]: prop["value"] for prop in component.get("properties", [])
-        }["qureddy:issuer.keyid"] == "AB:CD:EF"
+        assert {prop["name"]: prop["value"] for prop in component.get("properties", [])}[
+            "qureddy:issuer.keyid"
+        ] == "AB:CD:EF"
         assert all(
             prop["name"] != "qureddy:certificate.serial" for prop in component.get("properties", [])
         )
