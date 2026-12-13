@@ -11,11 +11,13 @@ scan posture, and linked certificate assets instead of invented key material.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import subprocess
 import sys
 from pathlib import Path
 
+from qureddy.output.json import render_json
 from tests._cbom_fixtures import _build_result, _render
 from tests.conformance.harness import official_errors, semantic_errors
 from tests.test_cbom_tls_handshake import _result_with_handshake_details
@@ -174,4 +176,7 @@ def test_641_finding_hash_is_stable_and_surfaced_in_cbom() -> None:
     assert {item["name"]: item["value"] for item in component["properties"]}[
         "qureddy:finding_hash"
     ] == expected
+    stream = io.StringIO()
+    render_json(result, stream)
+    assert json.loads(stream.getvalue())["findings"][0]["finding_hash"] == expected
     assert not semantic_errors(payload)
