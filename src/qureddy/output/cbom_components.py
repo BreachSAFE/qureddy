@@ -32,7 +32,6 @@ Unknown cipher classification remains a CBOM component. Unrated strength leaves
 from __future__ import annotations
 
 from collections.abc import Callable
-from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
@@ -56,7 +55,6 @@ from qureddy.output.cbom_assets import (
     add_provides_edge,
     algorithm_ref,
     project_kex_algorithm_properties,
-    protocol_ref,
 )
 from qureddy.output.cbom_cipher import (
     cipher_algorithm_properties,
