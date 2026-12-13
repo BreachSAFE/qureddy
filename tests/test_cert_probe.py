@@ -20,6 +20,7 @@ from qureddy.core.errors import CertificateParseError, LocalOpenSSLBroken, Local
 from qureddy.scanners.tls._net import build_connect_target
 from qureddy.scanners.tls.cert_probe import (
     _certificate_text_details,
+    _public_key_sha256,
     fetch_certificate_pem,
     parse_certificate,
 )
@@ -41,6 +42,17 @@ def _x509_fixture(
         "-issuer": "issuer=CN = test.example.invalid",
         "-dates": "notBefore=Jul 1 00:00:00 2026 GMT\nnotAfter=Jul 1 00:00:00 2027 GMT",
         "-serial": "serial=0123456789ABCDEF",
+        "-pubkey": (
+            "-----BEGIN PUBLIC KEY-----\n"
+            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3g7VAysp8Q+8SY/A4vrn\n"
+            "fkF6wvmmWHTV1Gg1sPPg8ig8HdmDX0RI02EHfFWG1pRKn35hjR+uONvxfe0t1MKP\n"
+            "WOd5I8PkpsrPgWRSlOQmq9pDkAZMiO7j56O5DK2iIlHj551b9Dn4lQY4RDftXqOx\n"
+            "dNheqJua7CusLsUcMoE9IrytIbH6sQaHfl62R71dLiRN6sR/sGuvW/GnbGZO8D9p\n"
+            "rlBj/Xw+mEDye9jgY6RqoOTZK+bClHiCswF2mg/HTIOt8ZRYU8EvrQDXaF9Oahaz\n"
+            "IqTS68JqeMLLkrkNhBZEEpE+Ig1AqcSBIMXvv0exu7A8uu5/9kM6aPWBJxfGWLBh\n"
+            "sQIDAQAB\n"
+            "-----END PUBLIC KEY-----"
+        ),
         "-text": (
             "    Signature Algorithm: sha256WithRSAEncryption\n"
             "                Public-Key: (2048 bit)"
@@ -143,6 +155,19 @@ class TestParseCertificate:
         assert pubkey_algorithm == "rsaEncryption"
         assert pubkey_bits == 2048
         assert summary == "Public-Key: (2048 bit)"
+
+    def test_public_key_fingerprint_rejects_missing_or_invalid_der(self) -> None:
+        with patch(
+            "qureddy.scanners.tls.cert_probe._x509",
+            return_value="-----BEGIN PUBLIC KEY-----\n%%%\n-----END PUBLIC KEY-----",
+        ):
+            assert _public_key_sha256("/fixture/openssl", FIXTURE_PEM, 5) is None
+
+        with patch(
+            "qureddy.scanners.tls.cert_probe._x509",
+            return_value="-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----",
+        ):
+            assert _public_key_sha256("/fixture/openssl", FIXTURE_PEM, 5) is None
 
 
 class TestBuildConnectTarget:

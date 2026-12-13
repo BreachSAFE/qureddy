@@ -28,6 +28,7 @@ from qureddy.output.cbom_assets import (
 from qureddy.output.cbom_components import CERTIFICATE_REF
 from qureddy.output.cbom_findings import _stable_evidence_keys
 from qureddy.output.cbom_interpretation import add_interpretation_properties
+from qureddy.output.cbom_provenance import encode_provenance_context
 from qureddy.output.cbom_public_key import classify_public_key
 
 if TYPE_CHECKING:
@@ -248,7 +249,10 @@ def evidence_occurrences(
             evidence_key=evidence_keys[evidence.id],
             reproducible=reproducible,
         )
-        occurrence = {"location": result.target.locator, "additionalContext": "; ".join(fields)}
+        occurrence = {
+            "location": result.target.locator,
+            "additionalContext": encode_provenance_context(fields),
+        }
         for occurrence_ref in _occurrence_refs(evidence, ref):
             entries = occurrences.setdefault(occurrence_ref, [])
             if occurrence not in entries:
@@ -283,7 +287,7 @@ def _provenance_fields(
     *,
     evidence_key: str,
     reproducible: bool,
-) -> list[str]:
+) -> list[tuple[str, str]]:
     """Render one evidence item's probe provenance as the strict ``key=value`` field list (#307).
 
     Strict "key=value" pairs (joined by "; " by the caller) so a consumer reads each provenance
@@ -291,22 +295,22 @@ def _provenance_fields(
     lower_snake_case; no value contains "; " or "=", so split-then-partition is a total parse.
     Grammar contract: docs/reference/cbom-occurrence-provenance.md.
     """
-    fields = [
-        f"evidence_id={evidence_key}",
-        f"observation={evidence.observation_type.value}",
-        f"evidence_type={evidence.evidence_type}",
-        f"confidence={evidence.confidence.value}",  # #326: preserve confidence as a field
-        f"source={evidence.source}",
+    fields: list[tuple[str, str]] = [
+        ("evidence_id", evidence_key),
+        ("observation", evidence.observation_type.value),
+        ("evidence_type", evidence.evidence_type),
+        ("confidence", evidence.confidence.value),  # #326: preserve confidence as a field
+        ("source", evidence.source),
     ]
     if evidence.runtime:
-        fields.append(f"runtime={evidence.runtime}")
+        fields.append(("runtime", evidence.runtime))
     # #326: co-observed cipher suite as a field (when it isn't already the occurrence subject).
     if evidence.cipher_suite and evidence.cipher_suite != name:
-        fields.append(f"cipher_suite={evidence.cipher_suite}")
+        fields.append(("cipher_suite", evidence.cipher_suite))
     if evidence.probe_role:
-        fields.append(f"role={evidence.probe_role.value}")
+        fields.append(("role", evidence.probe_role.value))
     if evidence.expected_group:
-        fields.append(f"expected={evidence.expected_group}")
+        fields.append(("expected", evidence.expected_group))
     probe = evidence.probe_result
     if probe is not None:
         executable = (
@@ -319,10 +323,10 @@ def _provenance_fields(
         # command is attributed by basename, not host path, and bytes stay stable (#207).
         fields.extend(
             (
-                f"return_code={probe.return_code}",
-                f"command_sha256={hashlib.sha256(command.encode()).hexdigest()}",
+                ("return_code", str(probe.return_code)),
+                ("command_sha256", hashlib.sha256(command.encode()).hexdigest()),
             )
         )
         if not reproducible:
-            fields.append(f"duration_ms={probe.duration_ms}")
+            fields.append(("duration_ms", str(probe.duration_ms)))
     return fields
