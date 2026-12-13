@@ -112,7 +112,7 @@ def _inventory_summary(result: ScanResult) -> list[tuple[str, str, str]]:
 
 
 def _legacy_summary(result: ScanResult) -> list[tuple[str, str, str]]:
-    """Summarize accepted legacy protocol/cipher evidence by runtime."""
+    """Summarize accepted legacy protocols once, with runtime coverage below."""
     grouped: dict[str, tuple[list[str], dict[str, int]]] = {}
     for evidence in result.evidence:
         if evidence.observation_type not in _POSITIVE_OBSERVATIONS:
@@ -130,21 +130,28 @@ def _legacy_summary(result: ScanResult) -> list[tuple[str, str, str]]:
         else:
             cipher_counts[version] = cipher_counts.get(version, 0) + 1
 
-    rows: list[tuple[str, str, str]] = []
-    for runtime, (protocols, cipher_counts) in grouped.items():
-        if protocols:
-            rows.append(("Legacy protocols", " · ".join(protocols), runtime))
-        if cipher_counts:
-            versions = [
-                *protocols,
-                *(version for version in cipher_counts if version not in protocols),
-            ]
-            coverage = " · ".join(
-                f"{version}: {cipher_counts[version]} accepted cipher suites"
-                for version in versions
-            )
-            rows.append(("Legacy cipher coverage", coverage, runtime))
-    return rows
+    if not grouped:
+        return []
+
+    protocols = list(
+        dict.fromkeys(
+            version
+            for runtime_protocols, cipher_counts in grouped.values()
+            for version in (*runtime_protocols, *cipher_counts)
+        )
+    )
+    runtime_lines = []
+    for runtime, (runtime_protocols, cipher_counts) in grouped.items():
+        versions = [
+            *runtime_protocols,
+            *(version for version in cipher_counts if version not in runtime_protocols),
+        ]
+        coverage = " · ".join(
+            f"{version}: {cipher_counts.get(version, 0)} suites" for version in versions
+        )
+        runtime_lines.append(f"{runtime}: {coverage}")
+
+    return [("Legacy protocol exposure", " · ".join(protocols), "\n".join(runtime_lines))]
 
 
 def _protocol_value(evidence: Evidence, value: str) -> str:

@@ -298,8 +298,12 @@ def test_legacy_cipher_coverage_is_summarized_without_key_exchange_rows() -> Non
     rows = _inventory_summary(result)
 
     assert any(
-        surface == "Legacy cipher coverage" and "TLSv1: 1 accepted cipher suites" in value
+        surface == "Legacy protocol exposure" and value == "TLSv1"
         for surface, value, _runtime in rows
+    )
+    assert any(
+        surface == "Legacy protocol exposure" and "TLSv1: 1 suites" in runtime
+        for surface, _value, runtime in rows
     )
     assert not any(surface == "key exchange" for surface, _value, _runtime in rows)
 
