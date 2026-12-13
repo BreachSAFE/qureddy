@@ -168,6 +168,7 @@ class AlgorithmUse
 class Asset
 class AxisStatus { <<enum>> }
 class Builder
+class CWEInfo
 class Capability { <<enum>> }
 class CatalogCompileError
 class CatalogDefinition
