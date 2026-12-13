@@ -172,13 +172,13 @@ $$) AS (e agtype);
 | 9 | Image CBOMs not linked to endpoints | Image to endpoint paths |
 | 10 | No deployment inventory import | `RUNS_ON` edges |
 | 11 | The fork deletes the previous CBOM on upload | Edge history |
-| 12 | Loader and AGE not prototyped | Everything above |
+| 12 | Loader prototyped on relational tables; AGE itself not prototyped | Cypher queries |
 
 Gaps 1 to 4 are new CBOM fields; 5 to 8 are in the CBOM conformance brief; 9 to 12 are pipeline work.
 
 ## Verification
 
-Not run. The prototype will load the same synthetic 10,000-CBOM set used by `scripts/postgres_evidence_test.py` into AGE and check:
+Prototype run 2026-12-13: 7 of 7 conformance tests pass on 10,000 synthetic CBOMs (`scripts/kg_prototype.py`; details in [Translation layer](../reference/translation-layer.md#conformance-tests)). The checks below are what it covers; AGE itself is not yet exercised.
 
 | Check | Pass when |
 | --- | --- |

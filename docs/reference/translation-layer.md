@@ -5,7 +5,7 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 # Translation layer: CBOM to knowledge graph and metrics
 
-Status: specification, 2026-12-13. It assumes the CBOM gaps listed in [How to build the crypto knowledge graph](../how-to/knowledge-graph.md#gaps) are closed; fields that do not exist yet are marked "new". Nothing here is implemented.
+Status: specification, 2026-12-13, prototyped in `scripts/kg_prototype.py` (results in [Conformance tests](#conformance-tests)). It assumes the CBOM gaps listed in [How to build the crypto knowledge graph](../how-to/knowledge-graph.md#gaps) are closed; fields that do not exist yet are marked "new". Nothing here is implemented.
 
 ## Contents
 
@@ -70,7 +70,7 @@ One rule per node type. `id` is the primary key within a tenant.
 | `Protocol` | `protocol:{type}/{version}` | `type`, `version` | protocol component |
 | `CipherSuite` | `suite:{name}` | `name`, `identifiers` | `cipherSuites[]` |
 | `Group` | `group:{tlsGroup}` | `pqc` = any referenced algorithm with `nistQuantumSecurityLevel ≥ 1` | `cipherSuites[].tlsGroups[]` |
-| `Algorithm` | `alg:{algorithmFamily or name}/{parameterSetIdentifier or classicalSecurityLevel}` | `primitive`, `oid`, `nist_q_level`, `classical_level`, `ir8547_status` | algorithm components |
+| `Algorithm` | `alg:{algorithmFamily or name}/{parameterSetIdentifier or classicalSecurityLevel}/{primitive}` | `primitive`, `oid`, `nist_q_level`, `classical_level`, `ir8547_status` | algorithm components |
 | `Certificate` | `cert:{qureddy:certificate.sha256}` | `subject`, `issuer_name`, `not_valid_after`, `serial`, `chain_index` | certificate components |
 | `CA` | `ca:{qureddy:certificate.issuer_key_id}` | `name` = `issuerName` | certificate components |
 | `Key` | `key:{qureddy:key.spki_sha256}` | `algorithm`, `size` | related-crypto-material, type public-key |
@@ -91,6 +91,7 @@ An edge is identified by `(tenant, label, src, dst, scope)`, where `scope` is th
 | `SUITE` | Protocol → CipherSuite | `cipherSuites[]` entry |
 | `USES` | CipherSuite → Algorithm | `cipherSuites[].algorithms[]` ref |
 | `NEGOTIATES` | ITAsset → Group | `cipherSuites[].tlsGroups[]` entry |
+| `GROUP_ALG` | Group → Algorithm | an algorithm component whose `name` equals the group name |
 | `PRESENTS` | ITAsset → Certificate | certificate with `chain_index = 0` |
 | `CHAINS_TO` | Certificate → Certificate | consecutive `chain_index` values |
 | `ISSUED_BY` | Certificate → CA | `issuer_key_id` |
@@ -144,6 +145,7 @@ Every view reads open edges only (`valid_to IS NULL`), except trend views, which
 | `kg.v1_pqc_path_coverage` | PQC path coverage | Share of ITAssets with at least one open `NEGOTIATES` edge to a `Group` with `pqc = true` |
 | `kg.v1_key_reuse` | Key reuse rate | Share of ITAssets whose leaf certificate's `Key` is also reached from another ITAsset |
 | `kg.v1_ca_concentration` | CA concentration | Share of ITAssets behind each `CA`, top 3 |
+| `kg.v1_reach` | Reachability (materialized) | Every node reachable from each ITAsset over open edges, depth ≤ 4; refreshed and analysed after each load batch |
 | `kg.v1_blast_radius` | Blast radius | For each `CA`, `Key`, `Algorithm`: count of ITAssets and Systems that reach it |
 | `kg.v1_leverage` | Fix-first leverage | Blast radius limited to quantum-vulnerable nodes (`nist_q_level = 0` or `ir8547_status` set), ranked by ITAssets then Systems |
 | `kg.v1_weakest_link` | Weakest link per system | Worst `ir8547_status` reachable from each `System` |
@@ -190,3 +192,16 @@ Readers: `qureddy_get_dashboard` and `qureddy_get_graph` (MCP), the CBOM viewer 
 | Shared key | Two CBOMs with the same `qureddy:key.spki_sha256` produce one `Key` node reached from two ITAssets |
 | No invention | A CBOM without `qureddy:system.id` emits no `System` node and no `CONTAINS` edge |
 | Rebuild | Drop `kg`, reload from `cbom.history`: identical counts and identical metric view results |
+
+Prototype results (`scripts/kg_prototype.py`, PostgreSQL 16.15, synthetic CBOMs with every "new" field, 1,000 assets × 10 daily runs):
+
+| Measure | Result |
+| --- | --- |
+| Load 10,000 CBOMs | 15.2 s; 3,933 nodes, 13,188 edges |
+| Refresh reachability | 674 ms |
+| Leverage query | 22 ms after `ANALYZE` (6.8 s without fresh statistics) |
+| Coverage query | 6 ms |
+| Conformance tests | 7 of 7 pass |
+
+The prototype found two rule defects, both fixed above: the Algorithm ID collided for `RSA-2048` (key) and `sha256WithRSAEncryption` (signature) until the primitive was added to the ID, and groups such as `X25519` were unreachable from algorithms until the `GROUP_ALG` edge was added. Not covered by the prototype: CycloneDX version replays, image CBOMs, `CHAINS_TO`, and the deadline-gap view.
+
