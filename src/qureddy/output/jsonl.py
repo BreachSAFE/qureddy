@@ -96,6 +96,7 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
             "severity": finding.severity.value,
             "description": finding.description,
             "tags": ["pqc", result.scan.scanner_name, finding.finding_type],
+            "remediation": finding.remediation,
             "classification": {
                 "oid": finding.oid,
                 "nist-quantum-security-level": finding.nist_quantum_security_level,
