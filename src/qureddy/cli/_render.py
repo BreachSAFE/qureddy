@@ -20,6 +20,7 @@ from qureddy.output.console import render_rich
 from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.markdown import render_cbom_markdown, render_markdown
+from qureddy.output.nuclei_jsonl import render_nuclei_jsonl
 
 
 def _open_output_file(output: Path | None) -> IO[str] | None:
@@ -236,6 +237,8 @@ def _render(
         render_cbom(result, target, reproducible=reproducible, compact=compact)
     elif output_format is OutputFormat.JSONL:
         render_jsonl(result, target)
+    elif output_format is OutputFormat.NUCLEI:
+        render_nuclei_jsonl(result, target)
     elif output_format is OutputFormat.MARKDOWN:
         render_markdown(result, target)
     else:
