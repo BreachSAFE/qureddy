@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
+from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.json import render_json
 from tests._cbom_fixtures import _build_result, _render
 from tests.conformance.harness import official_errors, semantic_errors
@@ -67,6 +68,20 @@ def test_1168_key_agreement_carries_the_native_ecdh_family() -> None:
     assert properties["algorithmFamily"] == "ECDH"
 
 
+def test_829_known_standalone_algorithm_carries_its_oid() -> None:
+    result = _build_result()
+    evidence = result.evidence[0].model_copy(update={"negotiated_group": "x25519"})
+    payload = _render(result.model_copy(update={"evidence": (evidence,)}))
+    x25519 = next(item for item in payload["components"] if item["name"] == "x25519")
+    assert x25519["cryptoProperties"]["oid"] == "1.3.101.110"
+
+
+def test_829_composite_hybrid_keeps_oid_absent() -> None:
+    payload = _render(_build_result())
+    hybrid = next(item for item in payload["components"] if item["name"] == "X25519MLKEM768")
+    assert "oid" not in hybrid["cryptoProperties"]
+
+
 def test_952_known_signature_scheme_carries_classical_strength() -> None:
     payload = _render(
         _result_with_handshake_details().model_copy(
@@ -83,6 +98,12 @@ def test_952_known_signature_scheme_carries_classical_strength() -> None:
         item for item in payload["components"] if item["name"] == "ecdsa_secp256r1_sha256"
     )
     assert signature["cryptoProperties"]["algorithmProperties"]["classicalSecurityLevel"] == 128
+
+
+def test_878_rsa_certificate_signature_inherits_linked_key_strength() -> None:
+    properties = signature_algorithm_properties("sha256WithRSAEncryption", 112)
+    assert properties is not None
+    assert properties.classical_security_level == 112
 
 
 def test_887_protocol_uses_legal_cipher_suite_contract() -> None:

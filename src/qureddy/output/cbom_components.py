@@ -62,7 +62,7 @@ from qureddy.output.cbom_assets import (
     protocol_ref,
 )
 from qureddy.output.cbom_cipher import cipher_algorithm_properties
-from qureddy.output.cbom_public_key import add_public_key_component
+from qureddy.output.cbom_public_key import add_public_key_component, classify_public_key
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -162,7 +162,9 @@ def key_exchange_algorithm_properties(group: str) -> AlgorithmProperties | None:
 _SIGNATURE_FUNCTIONS = (CryptoFunction.SIGN, CryptoFunction.VERIFY)
 
 
-def signature_algorithm_properties(name: str) -> AlgorithmProperties | None:
+def signature_algorithm_properties(
+    name: str, classical_security_level: int | None = None
+) -> AlgorithmProperties | None:
     """Classify a certificate or host-key signature algorithm (#177, #201).
 
     Every signature is the SIGNATURE primitive with sign/verify functions. ML-DSA
@@ -176,11 +178,21 @@ def signature_algorithm_properties(name: str) -> AlgorithmProperties | None:
     profile = classify_signature_algorithm(name)
     if profile is None:
         return None
+    effective_classical_level = profile.classical_security_level
+    if (
+        effective_classical_level is None
+        and profile.nist_quantum_security_level == 0
+        and classical_security_level is not None
+    ):
+        # A certificate signature's strength is the strength of the key that
+        # verifies it. The signature scheme name alone does not encode an RSA
+        # key size, so only the linked certificate key may supply this value.
+        effective_classical_level = classical_security_level
     return AlgorithmProperties(
         primitive=CryptoPrimitive(profile.primitive),
         parameter_set_identifier=profile.parameter_set_identifier,
         crypto_functions=list(_SIGNATURE_FUNCTIONS),
-        classical_security_level=profile.classical_security_level,
+        classical_security_level=effective_classical_level,
         nist_quantum_security_level=profile.nist_quantum_security_level,
     )
 
@@ -318,7 +330,10 @@ def _bare_protocol_version(protocol: str, protocol_version: str) -> str:
 
 
 def _add_signature_algorithm_component(
-    bom: Bom, signature_algorithm: str, provides_edges: dict[str, list[str]]
+    bom: Bom,
+    signature_algorithm: str,
+    provides_edges: dict[str, list[str]],
+    classical_security_level: int | None = None,
 ) -> BomRef | None:
     """One cryptographic-asset component for the certificate's signature algorithm.
 
@@ -335,7 +350,9 @@ def _add_signature_algorithm_component(
         bom,
         name=signature_algorithm,
         ref=algorithm_ref(signature_algorithm),
-        algorithm_properties=signature_algorithm_properties(signature_algorithm),
+        algorithm_properties=signature_algorithm_properties(
+            signature_algorithm, classical_security_level
+        ),
         provides_edges=provides_edges,
     )
 
@@ -361,8 +378,12 @@ def add_certificate_component(
     subject_key_ref = add_public_key_component(
         bom, certificate.public_key_algorithm, certificate.public_key_bits, provides_edges
     )
+    subject_key = classify_public_key(certificate.public_key_algorithm, certificate.public_key_bits)
     sig_alg_ref = _add_signature_algorithm_component(
-        bom, certificate.signature_algorithm, provides_edges
+        bom,
+        certificate.signature_algorithm,
+        provides_edges,
+        subject_key.properties.classical_security_level if subject_key is not None else None,
     )
     bom.components.add(
         Component(

@@ -50,9 +50,18 @@ _WALLET_HASHES: dict[str, tuple[int, str]] = {
 }
 
 
+def _wallet_script(result: ScanResult) -> str:
+    """Return the decoded Bitcoin script class, or the conservative default."""
+    finding = next((item for item in result.findings if item.finding_type == "script.type"), None)
+    if finding is None:
+        return "p2pkh"
+    _, _, script = finding.title.partition(": ")
+    return script
+
+
 def _wallet_hash_properties(name: str) -> AlgorithmProperties:
     """Describe the collision resistance of a hash used by a wallet address."""
-    bits = 128 if name in {"SHA-256", "Keccak-256"} else 80
+    bits = 128 if name in {"SHA-256", "SHA-256d", "Keccak-256", "BIP-340-tagged-hash"} else 80
     return AlgorithmProperties(
         primitive=CryptoPrimitive.HASH,
         classical_security_level=bits,
@@ -71,7 +80,18 @@ def _add_wallet_hash_components(
     """
     hash_names: tuple[str, ...]
     if result.target.scheme in {"btc", "ltc"}:
-        hash_names = ("SHA-256", "RIPEMD-160")
+        script = _wallet_script(result)
+        if script in {"p2pkh", "p2sh"}:
+            # HASH160 plus Base58Check's double-SHA-256 checksum.
+            hash_names = ("SHA-256", "RIPEMD-160", "SHA-256d")
+        elif script == "v1_p2tr":
+            # BIP-341/340 tagged hashes are SHA-256 constructions, not a new
+            # digest primitive. Keep the construction visible as its own asset.
+            hash_names = ("SHA-256", "BIP-340-tagged-hash")
+        elif script == "v0_p2wsh":
+            hash_names = ("SHA-256",)
+        else:
+            hash_names = ("SHA-256", "RIPEMD-160")
     elif result.target.scheme == "eth":
         hash_names = ("Keccak-256",)
     else:

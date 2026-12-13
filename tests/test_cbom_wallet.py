@@ -25,6 +25,7 @@ from qureddy.core.models import (
 )
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom import render_cbom
+from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.cbom_public_key import classify_public_key
 from tests._cbom_fixtures import _build_result, _render
 
@@ -151,6 +152,19 @@ def test_a_scan_that_read_no_key_emits_no_key_material() -> None:
     and this scanner did not read it.
     """
     assert _material(_wallet_result(with_key=False)) == []
+
+
+def test_p2pkh_inventory_includes_base58check_double_sha256() -> None:
+    components = _components(_wallet_result(with_key=False))
+    assert {"SHA-256", "SHA-256d", "RIPEMD-160"} <= set(components)
+    assert components["SHA-256d"]["cryptoProperties"]["algorithmProperties"]["primitive"] == "hash"
+
+
+def test_schnorr_secp256k1_has_classical_strength() -> None:
+    properties = signature_algorithm_properties("Schnorr-secp256k1")
+    assert properties is not None
+    assert properties.classical_security_level == 128
+    assert properties.nist_quantum_security_level == 0
 
 
 def test_the_curve_disambiguates_two_256_bit_ec_keys() -> None:

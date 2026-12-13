@@ -110,7 +110,8 @@
           "nistQuantumSecurityLevel": 0,
           "primitive": "key-agree"
         },
-        "assetType": "algorithm"
+        "assetType": "algorithm",
+        "oid": "1.3.101.110"
       },
       "evidence": {
         "occurrences": [

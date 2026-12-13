@@ -42,13 +42,22 @@ _CLASSICAL_KEX_CURVES: tuple[
         256,
     ),
 )
-_CLASSICAL_SIGNATURE_MARKERS = ("ecdsa", "rsa", "ed25519", "ed448", "dsa", "dss")
+_CLASSICAL_SIGNATURE_MARKERS = (
+    "ecdsa",
+    "rsa",
+    "ed25519",
+    "ed448",
+    "schnorr",
+    "dsa",
+    "dss",
+)
 _CLASSICAL_SIGNATURE_STRENGTHS: tuple[tuple[re.Pattern[str], int], ...] = (
     (re.compile(r"(?:ecdsa[_-](?:secp)?256|nistp256)"), 128),
     (re.compile(r"(?:ecdsa[_-](?:secp)?384|nistp384)"), 192),
     (re.compile(r"(?:ecdsa[_-](?:secp)?521|nistp521)"), 256),
     (re.compile(r"ed25519"), 128),
     (re.compile(r"ed448"), 224),
+    (re.compile(r"schnorr[_-](?:secp)?256k1"), 128),
 )
 
 

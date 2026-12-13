@@ -19,6 +19,7 @@ from cyclonedx.model.bom_ref import BomRef
 from cyclonedx.model.component import Component, ComponentType
 from cyclonedx.model.crypto import AlgorithmProperties, CryptoAssetType, CryptoProperties
 
+from qureddy.core.crypto_oids import algorithm_oid
 from qureddy.core.models import ObservationType
 
 if TYPE_CHECKING:
@@ -179,6 +180,7 @@ def add_algorithm_component(
             crypto_properties=CryptoProperties(
                 asset_type=CryptoAssetType.ALGORITHM,
                 algorithm_properties=algorithm_properties,
+                oid=algorithm_oid(name),
             ),
             properties=list(properties),
         )

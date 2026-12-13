@@ -44,6 +44,12 @@ def classify_pqc_signature(algorithm: str) -> tuple[str, int] | None:
     return None if pqc is None else (pqc[0], pqc[2])
 
 
+def pqc_signature_oid(algorithm: str) -> str | None:
+    """Return the registered OID for a recognized FIPS 204/205 signature."""
+    pqc = PQC_SIGNATURES.get(algorithm.upper())
+    return None if pqc is None else pqc[1]
+
+
 def pqc_signature_standard(algorithm: str) -> str:
     """Return the FIPS standard naming a PQ signature family."""
     return "FIPS 205" if algorithm.upper().startswith("SLH-DSA") else "FIPS 204"
