@@ -19,9 +19,12 @@ import json
 from qureddy.core.models import (
     Asset,
     Evidence,
+    Finding,
     ObservationType,
+    Readiness,
     ScanResult,
     ScanTarget,
+    Severity,
 )
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom import render_cbom
@@ -158,6 +161,47 @@ def test_p2pkh_inventory_includes_base58check_double_sha256() -> None:
     components = _components(_wallet_result(with_key=False))
     assert {"SHA-256", "SHA-256d", "RIPEMD-160"} <= set(components)
     assert components["SHA-256d"]["cryptoProperties"]["algorithmProperties"]["primitive"] == "hash"
+
+
+def _wallet_script_result(script: str) -> ScanResult:
+    result = _wallet_result(with_key=False)
+    finding = Finding(
+        id="script-finding",
+        asset_id=result.assets[0].id,
+        evidence_ids=(result.evidence[0].id,),
+        rule_id="wallet.script.type",
+        finding_type="script.type",
+        title=f"script.type: {script}",
+        description="test",
+        severity=Severity.INFO,
+        readiness=Readiness.QUANTUM_VULNERABLE,
+        confidence="high",  # type: ignore[arg-type]
+        protocol="btc",
+    )
+    return result.model_copy(update={"findings": (finding,)})
+
+
+def test_taproot_inventory_includes_tagged_hash() -> None:
+    components = _components(_wallet_script_result("v1_p2tr"))
+    assert {"SHA-256", "BIP-340-tagged-hash"} <= set(components)
+
+
+def test_p2wsh_inventory_uses_sha256_only() -> None:
+    components = _components(_wallet_script_result("v0_p2wsh"))
+    assert "SHA-256" in components
+    assert "RIPEMD-160" not in components
+
+
+def test_unrecognized_wallet_script_uses_conservative_hash_inventory() -> None:
+    components = _components(_wallet_script_result("future-script"))
+    assert {"SHA-256", "RIPEMD-160"} <= set(components)
+
+
+def test_ethereum_inventory_uses_keccak256() -> None:
+    result = _wallet_result(with_key=False)
+    target = result.target.model_copy(update={"scheme": "eth"})
+    components = _components(result.model_copy(update={"target": target}))
+    assert "Keccak-256" in components
 
 
 def test_schnorr_secp256k1_has_classical_strength() -> None:

@@ -246,7 +246,9 @@ def patch_native_crypto_fields(payload: dict[str, Any]) -> None:
         crypto = component.get("cryptoProperties", {})
         algorithm = crypto.get("algorithmProperties", {})
         _patch_algorithm_properties(component, algorithm)
-        _patch_certificate_relations(crypto.get("certificateProperties", {}))
+        certificate = crypto.get("certificateProperties")
+        if isinstance(certificate, dict):
+            _patch_certificate_relations(certificate)
 
 
 def _patch_algorithm_properties(component: dict[str, Any], algorithm: dict[str, Any]) -> None:
@@ -287,9 +289,7 @@ def _patch_algorithm_family(component_name: str, algorithm: dict[str, Any]) -> N
         algorithm["algorithmFamily"] = family
 
 
-def _patch_certificate_relations(certificate: Any) -> None:
-    if not isinstance(certificate, dict):
-        return
+def _patch_certificate_relations(certificate: dict[str, Any]) -> None:
     related: list[dict[str, str]] = []
     signature_ref = certificate.get("signatureAlgorithmRef")
     subject_key_ref = certificate.get("subjectPublicKeyRef")

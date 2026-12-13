@@ -30,6 +30,10 @@ def test_840_ssh_classical_transport_is_quantum_vulnerable() -> None:
     assert _values(_ssh_mac_verdict("hmac-sha2-256"))["qureddy:readiness"] == ("quantum_vulnerable")
 
 
+def test_840_ssh_unknown_cipher_has_no_fabricated_verdict() -> None:
+    assert _ssh_cipher_verdict("future-cipher-999") == []
+
+
 def test_840_ssh_kex_and_host_key_keep_distinct_postures() -> None:
     assert _values(_ssh_kex_verdict("mlkem768x25519-sha256"))["qureddy:readiness"] == (
         "transitional_hybrid"

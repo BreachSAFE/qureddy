@@ -350,6 +350,26 @@ def test_render_emits_legacy_cipher_components_with_verdict() -> None:
     assert "crypto/algorithm/des-cbc3-sha" in weak_suite["algorithms"]
 
 
+def test_render_retains_legacy_evidence_without_a_suite_field() -> None:
+    base = _build_result()
+    legacy = Evidence(
+        id="lc-no-suite",
+        asset_id=base.assets[0].id,
+        evidence_type="tls.legacy.cipher",
+        observation_type=ObservationType.OFFERED,
+        source="qureddy.scanners.tls.legacy_probe",
+        protocol="tls",
+        protocol_version="TLSv1.2",
+        cipher_suite=None,
+        negotiated_group="FUTURE-LEGACY-CIPHER",
+    )
+    result = base.model_copy(update={"evidence": (*base.evidence, legacy)})
+    stream = io.StringIO()
+    render_cbom(result, stream)
+    components = {c["name"] for c in json.loads(stream.getvalue())["components"]}
+    assert "FUTURE-LEGACY-CIPHER" in components
+
+
 def test_pass_order_is_the_correctness_property() -> None:
     """The four passes must run in order; row order inside a table is free.
 
