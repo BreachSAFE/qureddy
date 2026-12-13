@@ -75,6 +75,9 @@ class PolicyRule(BaseModel):
     conditions: tuple[RuleCondition, ...]
     references: tuple[str, ...] = ()
     remediation: str | None = None
+    # CVSS 3.1 fields: only populated when explicitly mapped to a documented vulnerability.
+    cvss_score: float | None = None
+    cvss_metrics: str | None = None
 
 
 _LOCAL_NOT_TESTABLE = tuple(LOCAL_CAPABILITY_CATEGORIES)
@@ -331,4 +334,6 @@ def _build_finding(asset: Asset, rule: PolicyRule, evidence: Evidence) -> Findin
         ),
         references=rule.references,
         remediation=rule.remediation,
+        cvss_score=rule.cvss_score,
+        cvss_metrics=rule.cvss_metrics,
     )

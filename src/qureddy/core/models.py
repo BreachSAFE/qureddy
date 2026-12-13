@@ -357,7 +357,12 @@ class Finding(BaseModel):
 
     cwe_ids: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     references: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
-    remediation: str | None = None
+    # JSONL-only fields: excluded from canonical JSON, read directly by jsonl.py.
+    remediation: str | None = Field(default=None, exclude=True)
+    # CVSS 3.1 fields: explicit, evidence-backed only, never derived from severity.
+    # Present in canonical JSON (preserving null when no mapping exists) and JSONL.
+    cvss_score: float | None = Field(default=None, ge=0.0, le=10.0)
+    cvss_metrics: str | None = None
 
     @model_validator(mode="before")
     @classmethod

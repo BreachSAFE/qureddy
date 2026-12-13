@@ -17,21 +17,9 @@ import sys
 from typing import IO, TYPE_CHECKING, Any
 
 from qureddy.core.finding_identity import finding_hash
-from qureddy.core.models import Severity
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
-
-
-#: CVSS 3.1 base scores derived from severity for Nuclei compatibility.
-#: These are conservative estimates based on typical vulnerability scoring.
-_SEVERITY_CVSS: dict[Severity, tuple[float, str]] = {
-    Severity.CRITICAL: (9.8, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"),
-    Severity.HIGH: (8.1, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N"),
-    Severity.MEDIUM: (5.3, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"),
-    Severity.LOW: (3.1, "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N"),
-    Severity.INFO: (0.0, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N"),
-}
 
 
 def _ip_or_none(host: str) -> str | None:
@@ -91,7 +79,6 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
         )
         if value is not None
     ]
-    cvss_score, cvss_metrics = _SEVERITY_CVSS.get(finding.severity, (0.0, ""))
     return {
         "template-id": finding.rule_id,
         "type": _nuclei_type(result.target.scheme),
@@ -116,8 +103,8 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
                 "oid": finding.oid,
                 "nist-quantum-security-level": finding.nist_quantum_security_level,
                 "cwe-id": list(finding.cwe_ids),
-                "cvss-metrics": cvss_metrics,
-                "cvss-score": cvss_score,
+                "cvss-metrics": finding.cvss_metrics,
+                "cvss-score": finding.cvss_score,
             },
             "metadata": _finding_metadata(result, finding),
         },

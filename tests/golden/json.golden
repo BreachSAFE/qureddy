@@ -137,6 +137,8 @@
       "asset_id": "asset-1",
       "bom_ref": null,
       "confidence": "high",
+      "cvss_metrics": null,
+      "cvss_score": null,
       "description": "d",
       "evidence_ids": [
         "ev-hybrid"
@@ -153,7 +155,6 @@
       "protocol": "tls",
       "protocol_version": "TLSv1.3",
       "readiness": "transitional_hybrid",
-      "remediation": null,
       "rule_id": "tls.hybrid.negotiated_pq",
       "runtime": null,
       "severity": "info",
@@ -164,6 +165,8 @@
       "asset_id": "asset-1",
       "bom_ref": null,
       "confidence": "high",
+      "cvss_metrics": null,
+      "cvss_score": null,
       "description": "d",
       "evidence_ids": [
         "ev-classical"
@@ -180,7 +183,6 @@
       "protocol": "tls",
       "protocol_version": "TLSv1.3",
       "readiness": "quantum_vulnerable",
-      "remediation": null,
       "rule_id": "tls.classical.negotiated_x25519",
       "runtime": null,
       "severity": "low",
