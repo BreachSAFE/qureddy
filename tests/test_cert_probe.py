@@ -20,6 +20,7 @@ from qureddy.core.errors import CertificateParseError, LocalOpenSSLBroken, Local
 from qureddy.scanners.tls._net import build_connect_target
 from qureddy.scanners.tls.cert_probe import (
     _certificate_text_details,
+    _public_key_sha256,
     fetch_certificate_pem,
     parse_certificate,
 )
@@ -154,6 +155,19 @@ class TestParseCertificate:
         assert pubkey_algorithm == "rsaEncryption"
         assert pubkey_bits == 2048
         assert summary == "Public-Key: (2048 bit)"
+
+    def test_public_key_fingerprint_rejects_missing_or_invalid_der(self) -> None:
+        with patch(
+            "qureddy.scanners.tls.cert_probe._x509",
+            return_value="-----BEGIN PUBLIC KEY-----\n%%%\n-----END PUBLIC KEY-----",
+        ):
+            assert _public_key_sha256("/fixture/openssl", FIXTURE_PEM, 5) is None
+
+        with patch(
+            "qureddy.scanners.tls.cert_probe._x509",
+            return_value="-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----",
+        ):
+            assert _public_key_sha256("/fixture/openssl", FIXTURE_PEM, 5) is None
 
 
 class TestBuildConnectTarget:
