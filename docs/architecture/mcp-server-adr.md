@@ -397,7 +397,6 @@ a gateway policy can tell a tool's group and risk from its name.
 The operator enables toolsets; `tools/list` returns only enabled ones. The NIST release enables `scan`,
 `read`, `analyze` and `guard`.
 
-
 CLI parameter mapping (`cli/_options.py`, `cli/wallet.py`, `cli/artifact.py` at `0f1b7e8`):
 
 | CLI option | Commands | MCP parameter | Exposed | Reason |
