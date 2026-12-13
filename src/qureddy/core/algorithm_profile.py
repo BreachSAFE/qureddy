@@ -10,9 +10,7 @@ from typing import NamedTuple
 from qureddy.core import pqc
 from qureddy.core.signatures import classify_pqc_signature
 
-_CLASSICAL_KEX_CURVES: tuple[
-    tuple[re.Pattern[str], re.Pattern[str], str, int], ...
-] = (
+_CLASSICAL_KEX_CURVES: tuple[tuple[re.Pattern[str], re.Pattern[str], str, int], ...] = (
     # Classical strength is in bits, and the source is family-specific:
     # RFC 7748 s1/s7 names 128 for Curve25519 and 224 for Curve448; NIST
     # SP 800-57 Part 1 Rev. 5 Table 2 supplies the P-256/P-384/P-521 values.
@@ -82,7 +80,11 @@ def classify_key_exchange(name: str) -> AlgorithmProfile | None:
         parameters = pqc.pq_kem_category(name)
         parameter_set, level = parameters if parameters is not None else (None, None)
         classical_level = next(
-            (strength for _standalone, hybrid, _curve, strength in _CLASSICAL_KEX_CURVES if hybrid.search(lowered)),
+            (
+                strength
+                for _standalone, hybrid, _curve, strength in _CLASSICAL_KEX_CURVES
+                if hybrid.search(lowered)
+            ),
             None,
         )
         return AlgorithmProfile(

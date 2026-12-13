@@ -26,12 +26,8 @@ def test_840_ssh_weak_cipher_matches_legacy_tls_verdict() -> None:
 
 
 def test_840_ssh_classical_transport_is_quantum_vulnerable() -> None:
-    assert _values(_ssh_cipher_verdict("aes256-ctr"))["qureddy:readiness"] == (
-        "quantum_vulnerable"
-    )
-    assert _values(_ssh_mac_verdict("hmac-sha2-256"))["qureddy:readiness"] == (
-        "quantum_vulnerable"
-    )
+    assert _values(_ssh_cipher_verdict("aes256-ctr"))["qureddy:readiness"] == ("quantum_vulnerable")
+    assert _values(_ssh_mac_verdict("hmac-sha2-256"))["qureddy:readiness"] == ("quantum_vulnerable")
 
 
 def test_840_ssh_kex_and_host_key_keep_distinct_postures() -> None:
@@ -41,6 +37,4 @@ def test_840_ssh_kex_and_host_key_keep_distinct_postures() -> None:
     assert _values(_ssh_kex_verdict("curve25519-sha256"))["qureddy:readiness"] == (
         "quantum_vulnerable"
     )
-    assert _values(_ssh_host_key_verdict("ssh-rsa"))["qureddy:readiness"] == (
-        "classically_weak"
-    )
+    assert _values(_ssh_host_key_verdict("ssh-rsa"))["qureddy:readiness"] == ("classically_weak")

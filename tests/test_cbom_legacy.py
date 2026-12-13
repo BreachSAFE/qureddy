@@ -345,14 +345,9 @@ def test_render_emits_legacy_cipher_components_with_verdict() -> None:
         "TLS_RSA_WITH_3DES_EDE_CBC_SHA",
         "TLS_RSA_WITH_AES_256_GCM_SHA384",
     }
-    weak_suite = next(
-        suite for suite in suites if suite["name"] == "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
-    )
+    weak_suite = next(suite for suite in suites if suite["name"] == "TLS_RSA_WITH_3DES_EDE_CBC_SHA")
     assert set(weak_suite["identifiers"]) == {"DES-CBC3-SHA", "0x00,0x0A"}
-    assert (
-        "crypto/algorithm/des-cbc3-sha"
-        in weak_suite["algorithms"]
-    )
+    assert "crypto/algorithm/des-cbc3-sha" in weak_suite["algorithms"]
 
 
 def test_pass_order_is_the_correctness_property() -> None:

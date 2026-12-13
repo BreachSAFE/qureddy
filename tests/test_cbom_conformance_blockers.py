@@ -145,9 +145,7 @@ def test_959_wallet_hash_and_signature_metadata_use_legal_native_fields() -> Non
     )
     payload = _render(base.model_copy(update={"target": target, "evidence": (signature,)}))
     components = {item["name"]: item for item in payload["components"]}
-    signature_properties = components["ECDSA-secp256k1"]["cryptoProperties"][
-        "algorithmProperties"
-    ]
+    signature_properties = components["ECDSA-secp256k1"]["cryptoProperties"]["algorithmProperties"]
     assert signature_properties["algorithmFamily"] == "ECDSA"
     assert signature_properties["ellipticCurve"] == "secg/secp256k1"
     for name, strength in (("SHA-256", 128), ("RIPEMD-160", 80)):

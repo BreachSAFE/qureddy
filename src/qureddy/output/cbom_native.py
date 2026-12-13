@@ -71,8 +71,7 @@ def assert_library_serialization_shape(payload: dict[str, Any], has_certificate:
     if not isinstance(dependencies, list) or not isinstance(components, list):
         raise CbomError("cyclonedx-python-lib JSON shape changed: dependencies/components")
     if any(
-        not isinstance(item, dict) or not isinstance(item.get("ref"), str)
-        for item in dependencies
+        not isinstance(item, dict) or not isinstance(item.get("ref"), str) for item in dependencies
     ):
         raise CbomError("cyclonedx-python-lib JSON shape changed: dependency.ref")
     if any(
@@ -90,7 +89,9 @@ def assert_library_serialization_shape(payload: dict[str, Any], has_certificate:
         if not isinstance(certificate, dict):
             raise CbomError("cyclonedx-python-lib JSON shape changed: certificate component")
         crypto = certificate.get("cryptoProperties") if isinstance(certificate, dict) else None
-        if not isinstance(crypto, dict) or not isinstance(crypto.get("certificateProperties"), dict):
+        if not isinstance(crypto, dict) or not isinstance(
+            crypto.get("certificateProperties"), dict
+        ):
             raise CbomError("cyclonedx-python-lib JSON shape changed: certificateProperties")
 
 
@@ -105,7 +106,9 @@ def patch_provides_edges(payload: dict[str, Any], provides_edges: dict[str, list
 def patch_certificate_serial(payload: dict[str, Any], certificate_serial: str) -> None:
     """Patch the certificate serial field absent from the pinned model."""
     certificate = next(
-        component for component in payload["components"] if component.get("bom-ref") == CERTIFICATE_REF
+        component
+        for component in payload["components"]
+        if component.get("bom-ref") == CERTIFICATE_REF
     )
     certificate["cryptoProperties"]["certificateProperties"]["serialNumber"] = certificate_serial
 
@@ -120,12 +123,27 @@ _NATIVE_CURVE_IDS = {
 }
 
 _NATIVE_ALGORITHM_FAMILIES = {
-    "AES": "AES", "3DES": "3DES", "DES": "DES", "CHACHA20": "ChaCha20",
-    "HMAC": "HMAC", "ECDSA": "ECDSA", "ED25519": "EdDSA", "ED448": "EdDSA",
-    "ECDH": "ECDH", "FFDH": "FFDH", "ML-KEM": "ML-KEM", "ML-DSA": "ML-DSA",
-    "SLH-DSA": "SLH-DSA", "SHA-1": "SHA-1", "SHA-256": "SHA-2", "SHA-384": "SHA-2",
-    "SHA-512": "SHA-2", "SHA3-256": "SHA-3", "SHA3-384": "SHA-3",
-    "SHA3-512": "SHA-3", "RIPEMD-160": "RIPEMD",
+    "AES": "AES",
+    "3DES": "3DES",
+    "DES": "DES",
+    "CHACHA20": "ChaCha20",
+    "HMAC": "HMAC",
+    "ECDSA": "ECDSA",
+    "ED25519": "EdDSA",
+    "ED448": "EdDSA",
+    "ECDH": "ECDH",
+    "FFDH": "FFDH",
+    "ML-KEM": "ML-KEM",
+    "ML-DSA": "ML-DSA",
+    "SLH-DSA": "SLH-DSA",
+    "SHA-1": "SHA-1",
+    "SHA-256": "SHA-2",
+    "SHA-384": "SHA-2",
+    "SHA-512": "SHA-2",
+    "SHA3-256": "SHA-3",
+    "SHA3-384": "SHA-3",
+    "SHA3-512": "SHA-3",
+    "RIPEMD-160": "RIPEMD",
 }
 
 
@@ -133,44 +151,78 @@ def _family_from_patterns(name: str, patterns: tuple[tuple[str, str], ...]) -> s
     return next((family for marker, family in patterns if marker in name), None)
 
 
-def _native_family_by_primitive(
-    name: str, primitive: str | None, parameter_set: str
-) -> str | None:
+def _native_family_by_primitive(name: str, primitive: str | None, parameter_set: str) -> str | None:
     """Resolve CycloneDX's closed algorithm-family vocabulary conservatively."""
-    family: str | None = None
     if primitive == "kem" and parameter_set.startswith("ML-KEM-"):
-        family = "ML-KEM"
-    elif primitive == "key-agree":
-        family = _family_from_patterns(
+        return "ML-KEM"
+    resolvers = {
+        "key-agree": _key_agree_family,
+        "signature": _signature_family,
+        "hash": _hash_family,
+    }
+    if primitive in {"ae", "block-cipher", "stream-cipher"}:
+        return _family_from_patterns(
             name,
-            (("ECDH-", "ECDH"), ("CURVE25519", "ECDH"), ("CURVE448", "ECDH"),
-             ("X25519", "ECDH"), ("X448", "ECDH"), ("DIFFIE-HELLMAN-", "FFDH")),
+            (("AES", "AES"), ("3DES", "3DES"), ("DES-CBC3", "3DES"), ("CHACHA20", "ChaCha20")),
         )
-    elif primitive in {"ae", "block-cipher", "stream-cipher"}:
-        family = _family_from_patterns(
-            name, (("AES", "AES"), ("3DES", "3DES"), ("DES-CBC3", "3DES"), ("CHACHA20", "ChaCha20"))
-        )
-    elif primitive == "mac":
-        family = "HMAC" if name.startswith("HMAC-") else None
-    elif primitive == "signature":
-        family = _family_from_patterns(
-            name,
-            (("ECDSA-", "ECDSA"), ("ECDSA_", "ECDSA"), ("ED25519", "EdDSA"),
-             ("ED448", "EdDSA"), ("ML-DSA-", "ML-DSA"), ("SLH-DSA-", "SLH-DSA"),
-             ("RSA-PSS", "RSASSA-PSS"), ("RSA_PSS", "RSASSA-PSS"),
-             ("RSA-SHA", "RSASSA-PKCS1"), ("RSA_SHA", "RSASSA-PKCS1"),
-             ("SSH-RSA", "RSASSA-PKCS1"), ("SHA256WITHRSA", "RSASSA-PKCS1"),
-             ("SHA384WITHRSA", "RSASSA-PKCS1"), ("SHA512WITHRSA", "RSASSA-PKCS1")),
-        )
-    elif primitive == "hash":
-        family = _family_from_patterns(
-            name,
-            (("SHA-1", "SHA-1"), ("SHA1", "SHA-1"), ("SHA-", "SHA-2"),
-             ("SHA2-", "SHA-2"), ("SHA256", "SHA-2"), ("SHA384", "SHA-2"),
-             ("SHA512", "SHA-2"), ("SHA3-", "SHA-3"), ("SHAKE", "SHA-3"),
-             ("RIPEMD-", "RIPEMD")),
-        )
-    return family
+    if primitive == "mac":
+        return "HMAC" if name.startswith("HMAC-") else None
+    resolver = resolvers.get(primitive or "")
+    return resolver(name) if resolver is not None else None
+
+
+def _key_agree_family(name: str) -> str | None:
+    return _family_from_patterns(
+        name,
+        (
+            ("ECDH-", "ECDH"),
+            ("CURVE25519", "ECDH"),
+            ("CURVE448", "ECDH"),
+            ("X25519", "ECDH"),
+            ("X448", "ECDH"),
+            ("DIFFIE-HELLMAN-", "FFDH"),
+        ),
+    )
+
+
+def _signature_family(name: str) -> str | None:
+    return _family_from_patterns(
+        name,
+        (
+            ("ECDSA-", "ECDSA"),
+            ("ECDSA_", "ECDSA"),
+            ("ED25519", "EdDSA"),
+            ("ED448", "EdDSA"),
+            ("ML-DSA-", "ML-DSA"),
+            ("SLH-DSA-", "SLH-DSA"),
+            ("RSA-PSS", "RSASSA-PSS"),
+            ("RSA_PSS", "RSASSA-PSS"),
+            ("RSA-SHA", "RSASSA-PKCS1"),
+            ("RSA_SHA", "RSASSA-PKCS1"),
+            ("SSH-RSA", "RSASSA-PKCS1"),
+            ("SHA256WITHRSA", "RSASSA-PKCS1"),
+            ("SHA384WITHRSA", "RSASSA-PKCS1"),
+            ("SHA512WITHRSA", "RSASSA-PKCS1"),
+        ),
+    )
+
+
+def _hash_family(name: str) -> str | None:
+    return _family_from_patterns(
+        name,
+        (
+            ("SHA-1", "SHA-1"),
+            ("SHA1", "SHA-1"),
+            ("SHA-", "SHA-2"),
+            ("SHA2-", "SHA-2"),
+            ("SHA256", "SHA-2"),
+            ("SHA384", "SHA-2"),
+            ("SHA512", "SHA-2"),
+            ("SHA3-", "SHA-3"),
+            ("SHAKE", "SHA-3"),
+            ("RIPEMD-", "RIPEMD"),
+        ),
+    )
 
 
 def _native_algorithm_family(component_name: str, algorithm: dict[str, Any]) -> str | None:

@@ -112,7 +112,9 @@ def _ssh_host_key_verdict(name: str) -> list[Property]:
     profile = ssh_algorithms.classify_offered_algorithm("ssh.hostkey", name)
     if profile is None:
         return []
-    readiness = "quantum_safe" if (profile.nist_quantum_security_level or 0) > 0 else "quantum_vulnerable"
+    readiness = (
+        "quantum_safe" if (profile.nist_quantum_security_level or 0) > 0 else "quantum_vulnerable"
+    )
     return _verdict_properties(readiness, "low")
 
 
