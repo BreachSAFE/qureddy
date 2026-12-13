@@ -13,7 +13,7 @@
       "subjects": [
         "crypto/algorithm/x25519mlkem768"
       ],
-      "text": "Hybrid\nd",
+      "text": "Hybrid\nd\nFinding hash: c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2",
       "timestamp": "<normalized-timestamp>"
     },
     {
@@ -28,7 +28,7 @@
       "subjects": [
         "crypto/algorithm/x25519"
       ],
-      "text": "Classical control\nd",
+      "text": "Classical control\nd\nFinding hash: 33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e",
       "timestamp": "<normalized-timestamp>"
     }
   ],
@@ -39,6 +39,7 @@
       "cryptoProperties": {
         "algorithmProperties": {
           "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 0,
           "primitive": "ae"
         },
         "assetType": "algorithm"
@@ -67,6 +68,20 @@
                 "X25519",
                 "X25519MLKEM768"
               ]
+            }
+          ],
+          "relatedCryptographicAssets": [
+            {
+              "ref": "crypto/algorithm/tls_aes_256_gcm_sha384",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto/algorithm/x25519",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto/algorithm/x25519mlkem768",
+              "type": "algorithm"
             }
           ],
           "type": "tls",
@@ -116,6 +131,10 @@
         {
           "name": "qureddy:rule_id",
           "value": "tls.classical.negotiated_x25519"
+        },
+        {
+          "name": "qureddy:finding_hash",
+          "value": "33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e"
         }
       ],
       "type": "cryptographic-asset"
@@ -124,6 +143,7 @@
       "bom-ref": "crypto/algorithm/x25519mlkem768",
       "cryptoProperties": {
         "algorithmProperties": {
+          "classicalSecurityLevel": 128,
           "cryptoFunctions": [
             "decapsulate",
             "encapsulate",
@@ -160,6 +180,10 @@
         {
           "name": "qureddy:rule_id",
           "value": "tls.hybrid.negotiated_pq"
+        },
+        {
+          "name": "qureddy:finding_hash",
+          "value": "c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2"
         }
       ],
       "type": "cryptographic-asset"

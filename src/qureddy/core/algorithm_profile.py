@@ -19,7 +19,20 @@ _CLASSICAL_KEX_CURVES: tuple[tuple[re.Pattern[str], str, int], ...] = (
     (re.compile(r"(?<![a-z0-9])nistp384(?![a-z0-9])"), "P-384", 192),
     (re.compile(r"(?<![a-z0-9])nistp521(?![a-z0-9])"), "P-521", 256),
 )
+_HYBRID_CLASSICAL_STRENGTHS: tuple[tuple[re.Pattern[str], int], ...] = (
+    (re.compile(r"(?:x25519|curve25519)"), 128),
+    (re.compile(r"x448"), 224),
+    (re.compile(r"(?:secp256|nistp256|prime256v1)"), 128),
+    (re.compile(r"(?:secp384|nistp384)"), 192),
+    (re.compile(r"(?:secp521|nistp521)"), 256),
+)
 _CLASSICAL_SIGNATURE_MARKERS = ("ecdsa", "rsa", "ed25519", "ed448", "dsa", "dss")
+_CLASSICAL_SIGNATURE_STRENGTHS: tuple[tuple[re.Pattern[str], int], ...] = (
+    (re.compile(r"(?:ecdsa[_-](?:secp)?256|nistp256)"), 128),
+    (re.compile(r"(?:ecdsa[_-](?:secp)?384|nistp384)"), 192),
+    (re.compile(r"(?:ecdsa[_-](?:secp)?521|nistp521)"), 256),
+    (re.compile(r"(?:ed25519|ed448)"), 128),
+)
 
 
 class AlgorithmProfile(NamedTuple):
@@ -38,7 +51,20 @@ def classify_key_exchange(name: str) -> AlgorithmProfile | None:
     if pqc.is_pq_kem(name):
         parameters = pqc.pq_kem_category(name)
         parameter_set, level = parameters if parameters is not None else (None, None)
-        return AlgorithmProfile("kem", level, parameter_set_identifier=parameter_set)
+        classical_level = next(
+            (
+                strength
+                for pattern, strength in _HYBRID_CLASSICAL_STRENGTHS
+                if pattern.search(lowered)
+            ),
+            None,
+        )
+        return AlgorithmProfile(
+            "kem",
+            level,
+            parameter_set_identifier=parameter_set,
+            classical_security_level=classical_level,
+        )
     for pattern, curve, classical_level in _CLASSICAL_KEX_CURVES:
         if pattern.search(lowered):
             return AlgorithmProfile(
@@ -58,5 +84,13 @@ def classify_signature_algorithm(name: str) -> AlgorithmProfile | None:
         parameter_set, level = classified
         return AlgorithmProfile("signature", level, parameter_set_identifier=parameter_set.upper())
     if any(marker in name.lower() for marker in _CLASSICAL_SIGNATURE_MARKERS):
-        return AlgorithmProfile("signature", 0)
+        classical_level = next(
+            (
+                level
+                for pattern, level in _CLASSICAL_SIGNATURE_STRENGTHS
+                if pattern.search(name.lower())
+            ),
+            None,
+        )
+        return AlgorithmProfile("signature", 0, classical_security_level=classical_level)
     return None

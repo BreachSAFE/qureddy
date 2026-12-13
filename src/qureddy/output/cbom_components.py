@@ -192,6 +192,7 @@ def signature_algorithm_properties(name: str) -> AlgorithmProperties | None:
         primitive=CryptoPrimitive(profile.primitive),
         parameter_set_identifier=profile.parameter_set_identifier,
         crypto_functions=list(_SIGNATURE_FUNCTIONS),
+        classical_security_level=profile.classical_security_level,
         nist_quantum_security_level=profile.nist_quantum_security_level,
     )
 
@@ -249,12 +250,19 @@ def _protocol_cipher_suites(
     name and must not be mistaken for a TLS named group.
     """
     suites = []
-    for cipher_suite in sorted({item.cipher_suite for item in evidence if item.cipher_suite}):
+    for cipher_suite in sorted(
+        {
+            _protocol_cipher_name(item)
+            for item in evidence
+            if _protocol_cipher_name(item) is not None
+        }
+    ):
         group_refs = sorted(
             {
                 algorithm_refs[item.negotiated_group]
                 for item in evidence
-                if item.cipher_suite == cipher_suite and item.negotiated_group in algorithm_refs
+                if _protocol_cipher_name(item) == cipher_suite
+                and item.negotiated_group in algorithm_refs
             }
         )
         suite_ref = algorithm_refs.get(cipher_suite, algorithm_ref(cipher_suite))
@@ -265,6 +273,15 @@ def _protocol_cipher_suites(
             )
         )
     return suites
+
+
+def _protocol_cipher_name(evidence: Evidence) -> str | None:
+    """Return the suite name for native TLS protocol inventory, including legacy evidence."""
+    if evidence.cipher_suite:
+        return evidence.cipher_suite
+    if evidence.evidence_type == "tls.legacy.cipher":
+        return evidence.negotiated_group
+    return None
 
 
 def _protocol_component(
@@ -365,6 +382,9 @@ def add_certificate_component(
             bom_ref=ref,
             crypto_properties=CryptoProperties(
                 asset_type=CryptoAssetType.CERTIFICATE,
+                algorithm_properties=signature_algorithm_properties(
+                    certificate.signature_algorithm
+                ),
                 certificate_properties=CertificateProperties(
                     subject_name=certificate.subject,
                     issuer_name=certificate.issuer,

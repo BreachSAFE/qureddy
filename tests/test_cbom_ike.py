@@ -56,10 +56,12 @@ def test_ike_ciphers_are_emitted_in_rendered_cbom() -> None:
 
     assert components["ENCR_NULL"]["cryptoProperties"]["algorithmProperties"] == {
         "classicalSecurityLevel": 0,
+        "nistQuantumSecurityLevel": 0,
         "primitive": "other",
     }
     assert components["ENCR_3DES"]["cryptoProperties"]["algorithmProperties"] == {
         "classicalSecurityLevel": 112,
+        "nistQuantumSecurityLevel": 0,
         "primitive": "block-cipher",
     }
 

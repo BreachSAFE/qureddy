@@ -35,6 +35,7 @@ from cyclonedx.model.component import Component, ComponentType
 from cyclonedx.model.tool import ToolRepository
 from cyclonedx.output.json import JsonV1Dot7
 
+from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.errors import CbomError
 from qureddy.core.models import ObservationType, OpenSSLDependency, ScanResult
 from qureddy.output.cbom_assets import ENDPOINT_REF, POSITIVE_OBSERVATIONS, algorithm_ref
@@ -305,6 +306,7 @@ def _build_payload_with_library_gap_patches(
         _patch_certificate_serial(payload, certificate_serial)
     _patch_native_crypto_fields(payload)
     _patch_tls_group_fields(payload, result)
+    _patch_protocol_related_assets(payload)
     _attach_native_findings(payload, result, reproducible=reproducible)
     validate_cbom_semantics(payload)
     return cast("dict[str, Any]", payload)
@@ -404,6 +406,14 @@ def _patch_native_crypto_fields(payload: dict[str, Any]) -> None:
     for component in payload.get("components", []):
         crypto = component.get("cryptoProperties", {})
         algorithm = crypto.get("algorithmProperties", {})
+        if algorithm.get("primitive") == "kem":
+            profile = classify_key_exchange(str(component.get("name", "")))
+            if profile is not None and profile.classical_security_level is not None:
+                algorithm.setdefault("classicalSecurityLevel", profile.classical_security_level)
+        if algorithm.get("primitive") in {"ae", "block-cipher", "stream-cipher", "mac"}:
+            # cyclonedx-python-lib currently drops an explicit zero from this field;
+            # CycloneDX 1.7.2 defines zero as the valid "no category" sentinel.
+            algorithm.setdefault("nistQuantumSecurityLevel", 0)
         native_curve = _NATIVE_CURVE_IDS.get(algorithm.get("curve"))
         if native_curve is not None:
             algorithm["ellipticCurve"] = native_curve
@@ -427,6 +437,7 @@ def _patch_tls_group_fields(payload: dict[str, Any], result: ScanResult) -> None
 
         tls.negotiation evidence ──▶ protocol/version/suite join
                                   ├─▶ tlsGroups (native CycloneDX field)
+                                  ├─▶ tlsSignatureSchemes (native CycloneDX field)
                                   └─▶ remove the same group refs from algorithms
 
     Legacy-cipher evidence is excluded because its overloaded ``negotiated_group``
@@ -435,6 +446,7 @@ def _patch_tls_group_fields(payload: dict[str, Any], result: ScanResult) -> None
     ``tlsGroups`` nor ``tlsSignatureSchemes``; no QuReddy-only field is emitted.
     """
     groups_by_suite = _tls_groups_by_suite(result)
+    signatures_by_suite = _tls_signature_schemes_by_suite(result)
     for component in payload.get("components", []):
         crypto = component.get("cryptoProperties", {})
         if crypto.get("assetType") != "protocol":
@@ -445,13 +457,15 @@ def _patch_tls_group_fields(payload: dict[str, Any], result: ScanResult) -> None
         version = component.get("name")
         for suite in protocol.get("cipherSuites", []):
             groups = groups_by_suite.get((version, suite.get("name")), ())
-            if not groups:
-                continue
-            suite["tlsGroups"] = list(groups)
-            group_refs = {algorithm_ref(group) for group in groups}
-            suite["algorithms"] = [
-                ref for ref in suite.get("algorithms", []) if ref not in group_refs
-            ]
+            if groups:
+                suite["tlsGroups"] = list(groups)
+                group_refs = {algorithm_ref(group) for group in groups}
+                suite["algorithms"] = [
+                    ref for ref in suite.get("algorithms", []) if ref not in group_refs
+                ]
+            signatures = signatures_by_suite.get((version, suite.get("name")), ())
+            if signatures:
+                suite["tlsSignatureSchemes"] = list(signatures)
 
 
 def _tls_groups_by_suite(result: ScanResult) -> dict[tuple[str, str], tuple[str, ...]]:
@@ -469,6 +483,49 @@ def _tls_groups_by_suite(result: ScanResult) -> dict[tuple[str, str], tuple[str,
             continue
         grouped.setdefault((evidence.protocol_version, evidence.cipher_suite), set()).add(
             evidence.negotiated_group
+        )
+    return {key: tuple(sorted(values)) for key, values in grouped.items()}
+
+
+def _patch_protocol_related_assets(payload: dict[str, Any]) -> None:
+    """Link protocol components to the algorithms represented by their suites."""
+    declared = {
+        component.get("bom-ref")
+        for component in payload.get("components", [])
+        if isinstance(component, dict)
+    }
+    for component in payload.get("components", []):
+        crypto = component.get("cryptoProperties", {})
+        if crypto.get("assetType") != "protocol":
+            continue
+        protocol = crypto.get("protocolProperties", {})
+        refs: list[dict[str, str]] = []
+        for suite in protocol.get("cipherSuites", []):
+            values = list(suite.get("algorithms", []))
+            values.extend(algorithm_ref(group) for group in suite.get("tlsGroups", []))
+            values.extend(algorithm_ref(scheme) for scheme in suite.get("tlsSignatureSchemes", []))
+            for ref in values:
+                if ref in declared and {"type": "algorithm", "ref": ref} not in refs:
+                    refs.append({"type": "algorithm", "ref": ref})
+        if refs:
+            protocol["relatedCryptographicAssets"] = refs
+
+
+def _tls_signature_schemes_by_suite(result: ScanResult) -> dict[tuple[str, str], tuple[str, ...]]:
+    """Collect observed TLS CertificateVerify schemes by protocol version and suite."""
+    grouped: dict[tuple[str, str], set[str]] = {}
+    for evidence in result.evidence:
+        if (
+            evidence.observation_type not in POSITIVE_OBSERVATIONS
+            or evidence.evidence_type != "tls.negotiation"
+            or evidence.protocol != "tls"
+            or evidence.protocol_version is None
+            or evidence.cipher_suite is None
+            or evidence.handshake_signature is None
+        ):
+            continue
+        grouped.setdefault((evidence.protocol_version, evidence.cipher_suite), set()).add(
+            evidence.handshake_signature
         )
     return {key: tuple(sorted(values)) for key, values in grouped.items()}
 

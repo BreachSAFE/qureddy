@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 from cyclonedx.model import Property
 
+from qureddy.core.finding_identity import finding_hash
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
     algorithm_ref,
@@ -336,6 +337,7 @@ def finding_annotations(
                 "timestamp": timestamp,
                 "text": (
                     f"{finding.title}\n{finding.description}"
+                    f"\nFinding hash: {finding_hash(result.target, finding)}"
                     + (f"\nCWE: {', '.join(finding.cwe_ids)}" if finding.cwe_ids else "")
                 ),
             }
@@ -347,6 +349,12 @@ def finding_annotations(
                 for name, value in verdict_pairs(
                     finding.readiness.value, finding.severity.value, finding.rule_id
                 )
+            ]
+            + [
+                {
+                    "name": "qureddy:finding_hash",
+                    "value": finding_hash(result.target, finding),
+                }
             ],
         )
     return annotations, verdicts

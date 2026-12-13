@@ -48,7 +48,7 @@ an accepted proposal, authenticated tunnel, Child-SA/ESP/AH posture, or HNDL pro
 ## 4. Validate the final bytes
 
 QuReddy emits CycloneDX 1.7. The release gate validates the final bytes against
-the pinned CycloneDX 1.7.1 JSON schemas, `cyclonedx-cli` 0.33.1, and QuReddy's
+the pinned CycloneDX 1.7.2 JSON schemas, `cyclonedx-cli` 0.33.1, and QuReddy's
 semantic checks. See the
 [CBOM conformance procedure](../contributors/cbom-conformance.md) for the
 reproducible validator commands and pinned digests.

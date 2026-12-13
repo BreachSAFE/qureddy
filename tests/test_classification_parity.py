@@ -146,9 +146,15 @@ def test_ssh_named_evidence_exposes_algorithm_classification_in_json() -> None:
     }
     for (_evidence_type, algorithm), item in evidence.items():
         assert item["primitive"] == cbom_profiles[algorithm]["primitive"]
-        assert item["nist_quantum_security_level"] == cbom_profiles[algorithm].get(
-            "nistQuantumSecurityLevel"
-        )
+        expected_level = item["nist_quantum_security_level"]
+        if expected_level is None and item["primitive"] in {
+            "ae",
+            "block-cipher",
+            "stream-cipher",
+            "mac",
+        }:
+            expected_level = 0
+        assert expected_level == cbom_profiles[algorithm].get("nistQuantumSecurityLevel")
 
 
 def test_ssh_classical_alternative_exposes_its_representative_algorithm() -> None:

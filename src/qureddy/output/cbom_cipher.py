@@ -31,9 +31,10 @@ def cipher_algorithm_properties(name: str) -> AlgorithmProperties:
     return AlgorithmProperties(
         primitive=cipher_primitive(name),
         classical_security_level=cipher_classical_bits(name),
+        nist_quantum_security_level=0,
     )
 
 
 def mac_algorithm_properties(_name: str) -> AlgorithmProperties:
     """Build the shared CycloneDX projection for a keyed hash."""
-    return AlgorithmProperties(primitive=CryptoPrimitive.MAC)
+    return AlgorithmProperties(primitive=CryptoPrimitive.MAC, nist_quantum_security_level=0)

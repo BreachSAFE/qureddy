@@ -468,7 +468,7 @@ QuReddy runs the semantic checks on every document it emits, at runtime, before
 writing any bytes. Two heavier layers validate the generator in CI rather than
 per document:
 
-1. the official CycloneDX 1.7.1 JSON schemas pinned by commit and SHA-256 (CI conformance);
+1. the official CycloneDX 1.7.2 JSON schemas pinned by commit and SHA-256 (CI conformance);
 2. `cyclonedx-cli` 0.33.1 from a checksum-verified release asset (CI conformance);
 3. QuReddy semantic checks (runtime, every document).
 
