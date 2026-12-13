@@ -1,5 +1,10 @@
 # CBOM blocker closure evidence
 
+## Contents
+
+1. [CBOM blocker closure evidence](#cbom-blocker-closure-evidence)
+2. [Recorded live run](#recorded-run-on-2026-12-12)
+
 This workstream targets CycloneDX 1.7.2 JSON, pinned to specification commit
 `349314a9d7671d7d2ca5b711a725f49a73979da6`. The offline gate verifies the SHA-256
 digest of every vendored schema before it validates a CBOM.
@@ -41,7 +46,9 @@ uv run qureddy scan tls google.com --format cbom --output /tmp/cbom-fix-proof/go
 The final audit record includes each command's exit status, artifact SHA-256,
 CycloneDX `specVersion`, schema-gate result, and representative CBOM fields.
 
-Recorded run on 2026-12-12:
+## Recorded run on 2026-12-12
+
+Recorded run:
 
 | Target | CLI exit | Artifact SHA-256 | Gate | CBOM evidence |
 |---|---:|---|---|---|
