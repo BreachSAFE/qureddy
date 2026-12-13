@@ -9,6 +9,7 @@ import sys
 from typing import IO, TYPE_CHECKING
 
 from rich.console import Console
+from rich.rule import Rule
 from rich.text import Text
 
 from qureddy._branding import HEADER
@@ -75,6 +76,7 @@ def render_rich(
     target_stream = stream if stream is not None else sys.stdout
     console = _make_console(target_stream)
     console.print(_header_text())
+    console.print(Rule(Text(f"QuReddy scan: {result.summary.target}")))
     console.print(Text(f"Scan ID: {result.scan.scan_id}", style="bold cyan"))
     console.print()
 

@@ -255,6 +255,7 @@ def test_cryptographic_inventory_projects_exact_evidence_and_runtime() -> None:
     assert "openssl-legacy/1.0.2u" in out
     assert "Runtime / Evidence" not in out
     assert "ev-hybrid" not in out
+    assert out.index("QuReddy scan: tls://example.com:443") < out.index("Scan ID: scan-1")
     assert out.index("Scan ID: scan-1") < out.index("Cryptographic inventory")
     assert out.index("Cryptographic inventory") < out.index("Findings")
     assert out.index("Findings") < out.index("Scan details")
