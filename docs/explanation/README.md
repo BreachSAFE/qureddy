@@ -15,3 +15,5 @@ reasoning behind QuReddy. Return to [the documentation index](../README.md).
 4. [CBOM design and CycloneDX interoperability](cbom-design.md)
 5. [Threat model and scope](threat-model.md)
 6. [Posture status model](posture-status-model.md)
+7. [OpenBao vs Postgres for evidence](openbao-vs-postgres-evidence.md)
+8. [Crypto security posture console](crypto-posture-console.md)

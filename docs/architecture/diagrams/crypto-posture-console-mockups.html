@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BreachSAFE crypto posture console - mock-ups (simulated data)</title>
+<style>
+:root{--bg:#0f1117;--s1:#161922;--s2:#1d212c;--bd:#2a2f3d;--bd2:#3a4152;--tx:#e6e8ee;--tx2:#9aa1b2;--pu:#7F77DD;--pu2:#534AB7;--rd:#E24B4A;--am:#EF9F27;--gr:#63A322;--bl:#378ADD;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header.top{position:sticky;top:0;z-index:2;background:#0b0d12;border-bottom:1px solid var(--bd);padding:10px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header.top b{font-size:14px}
+header.top a{color:var(--tx2);text-decoration:none;padding:4px 10px;border-radius:999px;border:1px solid var(--bd)}
+header.top a:hover{color:var(--tx);border-color:var(--pu)}
+.note{color:var(--tx2);font-size:12px}
+section.screen{max-width:1180px;margin:22px auto;padding:0 18px}
+section.screen>h2{font-size:15px;font-weight:600;margin:0 0 8px;color:var(--tx2)}
+.w{border:1px solid var(--bd);border-radius:14px;padding:14px 16px;background:var(--s1)}
+.app{display:grid;grid-template-columns:150px 1fr;border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:var(--s1)}
+.side{background:#12151d;padding:14px 10px;border-right:1px solid var(--bd)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;margin:0 4px 14px}
+.dot{width:20px;height:20px;border-radius:6px;background:var(--pu2)}
+.grp{font-size:11px;color:var(--tx2);margin:12px 6px 4px;text-transform:uppercase;letter-spacing:.06em}
+.nav{padding:6px 8px;border-radius:6px;color:var(--tx2)}
+.nav.on{background:rgba(127,119,221,.18);color:#cfcbff;font-weight:600}
+.main{padding:14px 16px}
+.crumb{color:var(--tx2);font-size:11px;margin-bottom:6px}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.t{font-size:17px;font-weight:600}
+.k{color:var(--tx2);font-size:11px}
+.big{font-size:22px;font-weight:600}
+.tag{font-size:10px;padding:2px 8px;border-radius:999px;white-space:nowrap;display:inline-block}
+.f{background:rgba(226,75,74,.18);color:#ff9b9a}.o{background:rgba(239,159,39,.18);color:#ffc773}.p{background:rgba(99,163,34,.2);color:#a8dd72}.n{background:rgba(127,119,221,.2);color:#cfcbff}
+.btn{border:1px solid var(--bd2);border-radius:8px;padding:5px 10px;font-size:11px;color:var(--tx2);white-space:nowrap}
+.btn.pr{background:var(--pu2);color:#fff;border-color:var(--pu2)}
+.right{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.g{display:grid;gap:12px;margin-bottom:12px}
+.c{background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.bar{height:7px;border-radius:4px;background:#2b3040;overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%}
+.row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--bd)}.row:last-child{border-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:11.5px}th{text-align:left;color:var(--tx2);font-weight:500;padding:5px;border-bottom:1px solid var(--bd)}td{padding:5px;border-bottom:1px solid var(--bd)}
+.mono{font-family:var(--mono);font-size:11px}
+pre{margin:0;font-family:var(--mono);font-size:10.5px;line-height:1.5;color:var(--tx2);white-space:pre-wrap}
+.tabs{display:flex;gap:16px;border-bottom:1px solid var(--bd);margin-bottom:12px}
+.tab{padding:6px 0;color:var(--tx2)}.tab.on{color:#cfcbff;border-bottom:2px solid var(--pu);font-weight:600}
+.num{width:20px;height:20px;border-radius:50%;background:rgba(127,119,221,.25);color:#cfcbff;font-size:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.src{margin-top:8px;font-size:11px;color:var(--tx2);border-top:1px dashed var(--bd2);padding-top:6px}
+svg text{font-family:system-ui,sans-serif}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:820px){.g4{grid-template-columns:repeat(2,1fr)}.app{grid-template-columns:1fr}.side{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+<b>BreachSAFE crypto posture console</b>
+<a href="#s1">1 Posture</a><a href="#s2">2 Node: Agency CA 1</a><a href="#s3">3 Algorithm: RC4</a><a href="#s4">4 Asset</a><a href="#s5">5 Run diff + fix</a>
+<span class="note">Mock-ups only. All data simulated. See docs/explanation/crypto-posture-console.md</span>
+</header>
+
+<!-- ===================== 1 POSTURE ===================== -->
+<section class="screen" id="s1"><h2>1 · Posture (home)</h2>
+<div class="app">
+<div class="side">
+<div class="brand"><span class="dot"></span>BreachSAFE</div>
+<div class="grp">Observe</div><div class="nav on">Posture</div><div class="nav">Crypto</div><div class="nav">Findings</div><div class="nav">Graph</div>
+<div class="grp">Understand</div><div class="nav">Qu</div><div class="nav">Controls</div>
+<div class="grp">Remediate</div><div class="nav">Migration</div><div class="nav">My work</div>
+<div class="grp">Prove</div><div class="nav">Evidence</div><div class="nav">Reports</div>
+</div>
+<div class="main">
+<div class="hd"><div><div class="t">Quantum readiness</div><div class="k">Agency A · 20 systems · 1,000 IT assets · last run 2 h ago</div></div><span class="tag n">Simulated</span><span class="right"><span class="btn pr">Run scan</span></span></div>
+<div class="g" style="grid-template-columns:220px 1fr">
+<div class="c" style="display:flex;align-items:center;gap:12px">
+<svg width="92" height="92" viewBox="0 0 86 86" role="img" aria-label="PQC path coverage 59 percent"><circle cx="43" cy="43" r="34" fill="none" stroke="#2b3040" stroke-width="9"/><circle cx="43" cy="43" r="34" fill="none" stroke="#7F77DD" stroke-width="9" stroke-linecap="round" stroke-dasharray="126 214" transform="rotate(-90 43 43)"/><text x="43" y="48" text-anchor="middle" fill="#e6e8ee" font-size="18" font-weight="600">59%</text></svg>
+<div><div class="k">PQC path coverage</div><div class="big">594</div><div class="k">of 1,000 assets</div><div style="color:#a8dd72;font-size:11px;margin-top:4px">+21 pts in 30 days</div></div></div>
+<div class="c"><div class="k" style="margin-bottom:6px">Frameworks (control mapping, no compliance claim)</div>
+<div class="g" style="grid-template-columns:repeat(3,1fr);margin:0">
+<div><b>NIST IR 8547</b><div class="k">38 of 64 controls</div><div class="bar"><i style="width:59%;background:var(--pu)"></i></div></div>
+<div><b>CNSA 2.0</b><div class="k">12 of 30 controls</div><div class="bar"><i style="width:40%;background:var(--am)"></i></div></div>
+<div><b>OMB inventory</b><div class="k">20 of 20 systems</div><div class="bar"><i style="width:100%;background:var(--gr)"></i></div></div>
+</div></div></div>
+<div class="g g4">
+<div class="c"><div class="k">Critical findings</div><div class="big" style="color:#ff9b9a">58</div><div class="k">RC4 in use → screen 3</div></div>
+<div class="c"><div class="k">Key reuse</div><div class="big">20%</div><div class="k">assets share a key</div></div>
+<div class="c"><div class="k">Top CA share</div><div class="big">61%</div><div class="k">Agency CA 1 → screen 2</div></div>
+<div class="c"><div class="k">Evidence verified</div><div class="big" style="color:#a8dd72">100%</div><div class="k">10,000 signed packs</div></div>
+</div>
+<div class="g" style="grid-template-columns:1.4fr 1fr">
+<div class="c"><div class="k">Readiness trend vs 2030 deadline</div>
+<svg width="100%" viewBox="0 0 420 160" role="img" aria-label="Readiness trend rising from 38 to 59 percent, projected to 100 percent by 2030">
+<g stroke="#2a2f3d"><line x1="30" y1="20" x2="410" y2="20"/><line x1="30" y1="65" x2="410" y2="65"/><line x1="30" y1="110" x2="410" y2="110"/><line x1="30" y1="140" x2="410" y2="140"/></g>
+<g fill="#9aa1b2" font-size="9"><text x="4" y="23">100%</text><text x="8" y="68">50%</text><text x="14" y="143">0%</text></g>
+<path d="M30 92 L72 88 L114 83 L156 77 L198 72 L240 67 L240 140 L30 140Z" fill="rgba(127,119,221,.18)"/>
+<polyline points="30,92 72,88 114,83 156,77 198,72 240,67" fill="none" stroke="#7F77DD" stroke-width="2.5"/>
+<polyline points="240,67 282,51 324,36 366,24 405,20" fill="none" stroke="#7F77DD" stroke-width="1.6" stroke-dasharray="5 4"/>
+<line x1="405" y1="14" x2="405" y2="140" stroke="#E24B4A"/><text x="400" y="12" text-anchor="end" fill="#ff9b9a" font-size="9">2030 deadline</text>
+<g fill="#9aa1b2" font-size="9"><text x="30" y="155">Jul</text><text x="114" y="155">Sep</text><text x="198" y="155">Nov</text><text x="282" y="155">2027</text><text x="366" y="155">2029</text></g></svg></div>
+<div class="c"><div class="k">Knowledge graph · blast radius → screen 2</div>
+<svg width="100%" viewBox="0 0 220 150" role="img" aria-label="Graph preview centred on Agency CA 1">
+<g stroke="#3a4152"><line x1="110" y1="75" x2="40" y2="30"/><line x1="110" y1="75" x2="180" y2="30"/><line x1="110" y1="75" x2="30" y2="120"/><line x1="110" y1="75" x2="190" y2="120"/></g>
+<g stroke="#EF9F27" stroke-width="1.6"><line x1="110" y1="75" x2="110" y2="135"/><line x1="110" y1="75" x2="60" y2="80"/><line x1="110" y1="75" x2="160" y2="80"/></g>
+<g fill="#1D9E75"><circle cx="40" cy="30" r="6"/><circle cx="180" cy="30" r="6"/><circle cx="30" cy="120" r="6"/><circle cx="190" cy="120" r="6"/></g>
+<g fill="#378ADD"><circle cx="60" cy="80" r="6"/><circle cx="160" cy="80" r="6"/><circle cx="110" cy="135" r="6"/></g>
+<circle cx="110" cy="75" r="11" fill="#E24B4A" stroke="#EF9F27" stroke-width="2.5"/><text x="110" y="57" text-anchor="middle" fill="#e6e8ee" font-size="11">Agency CA 1 · 611</text></svg></div></div>
+<div class="g" style="grid-template-columns:1fr 1fr">
+<div class="c"><div class="k">Tests</div>
+<div class="row">✕ No RC4 on any endpoint<span class="tag f" style="margin-left:auto">58 failing</span></div>
+<div class="row">! Hybrid KEX on every TLS asset<span class="tag o" style="margin-left:auto">406 failing</span></div>
+<div class="row">✓ Every asset has an owner<span class="tag p" style="margin-left:auto">passing</span></div>
+<div class="row">✓ Evidence signed and stored<span class="tag p" style="margin-left:auto">passing</span></div></div>
+<div class="c"><div class="k">Fix first (by leverage)</div>
+<div class="row"><b>1</b> Re-key Agency CA 1 to ML-DSA<span class="tag o" style="margin-left:auto">611 assets</span></div>
+<div class="row"><b>2</b> Enable X25519MLKEM768 on legacy LB<span class="tag o" style="margin-left:auto">212 assets</span></div>
+<div class="row"><b>3</b> Remove RC4 suites, SYS-042<span class="tag f" style="margin-left:auto">9 assets</span></div>
+<div class="row"><b>4</b> Rotate shared key 9f2c…<span class="tag o" style="margin-left:auto">2 assets</span></div></div></div>
+<div class="src">Sources: kg.v1_pqc_path_coverage · v1_key_reuse · v1_ca_concentration · v1_velocity · v1_leverage · OpenBao counts. Tools: qureddy_get_dashboard, qureddy_get_graph.</div>
+</div></div></section>
+
+<!-- ===================== 2 NODE ===================== -->
+<section class="screen" id="s2"><h2>2 · Graph node: Agency CA 1</h2>
+<div class="w">
+<div class="crumb">Graph › Certificate authorities › Agency CA 1</div>
+<div class="hd"><div><div class="t">Agency CA 1</div><div class="k">Issuer key RSA-2048 · sha256WithRSA · valid to 2031-04</div></div><span class="tag f">quantum-vulnerable</span><span class="tag n">Simulated</span>
+<span class="right"><span class="btn">Open in DefectDojo ↗</span><span class="btn">Export CBOM slice</span><span class="btn pr">Plan re-key</span></span></div>
+<div class="g g4">
+<div class="c"><div class="k">Blast radius</div><div class="big" style="color:#ff9b9a">611</div><div class="k">IT assets (61%)</div></div>
+<div class="c"><div class="k">Systems affected</div><div class="big">14</div><div class="k">of 20 · 3 HVA</div></div>
+<div class="c"><div class="k">Leaf certs issued</div><div class="big">688</div><div class="k">77 shared across hosts</div></div>
+<div class="c"><div class="k">Evidence</div><div class="big" style="color:#a8dd72">611/611</div><div class="k">signed packs in OpenBao</div></div></div>
+<div class="g" style="grid-template-columns:1fr 1.25fr">
+<div class="c"><div class="k">Blast radius · 2 hops</div>
+<svg width="100%" viewBox="0 0 260 190" role="img" aria-label="Agency CA 1 linked to five systems and their assets">
+<g stroke="#EF9F27" stroke-width="1.4"><line x1="130" y1="95" x2="55" y2="45"/><line x1="130" y1="95" x2="205" y2="45"/><line x1="130" y1="95" x2="45" y2="140"/><line x1="130" y1="95" x2="215" y2="140"/><line x1="130" y1="95" x2="130" y2="170"/></g>
+<g stroke="#3a4152"><line x1="55" y1="45" x2="20" y2="20"/><line x1="55" y1="45" x2="70" y2="12"/><line x1="205" y1="45" x2="240" y2="20"/><line x1="205" y1="45" x2="190" y2="12"/><line x1="45" y1="140" x2="12" y2="165"/><line x1="215" y1="140" x2="248" y2="165"/></g>
+<g fill="#7F77DD"><circle cx="20" cy="20" r="3.5"/><circle cx="70" cy="12" r="3.5"/><circle cx="240" cy="20" r="3.5"/><circle cx="190" cy="12" r="3.5"/><circle cx="12" cy="165" r="3.5"/><circle cx="248" cy="165" r="3.5"/></g>
+<g fill="#378ADD"><circle cx="55" cy="45" r="8"/><circle cx="205" cy="45" r="8"/><circle cx="45" cy="140" r="8"/><circle cx="215" cy="140" r="8"/><circle cx="130" cy="170" r="8"/></g>
+<circle cx="130" cy="95" r="14" fill="#E24B4A" stroke="#EF9F27" stroke-width="3"/>
+<g fill="#9aa1b2" font-size="9.5"><text x="55" y="64" text-anchor="middle">SYS-007 HVA</text><text x="205" y="64" text-anchor="middle">SYS-012</text><text x="45" y="125" text-anchor="middle">SYS-042</text><text x="215" y="125" text-anchor="middle">SYS-003 HVA</text><text x="146" y="174">+10</text></g></svg></div>
+<div class="c"><div class="k">Affected IT assets · 611 → screen 4</div>
+<table><tr><th>Asset key</th><th>System</th><th>KEX</th><th>Finding</th><th>Evidence</th></tr>
+<tr><td class="mono">tls/pay.agency.gov/443</td><td>SYS-007</td><td>X25519</td><td><span class="tag f">RC4</span></td><td>v10 ✓</td></tr>
+<tr><td class="mono">tls/sso.agency.gov/443</td><td>SYS-003</td><td>X25519MLKEM768</td><td><span class="tag o">cert</span></td><td>v8 ✓</td></tr>
+<tr><td class="mono">tls/10.4.2.18/8443</td><td>SYS-042</td><td>ECDHE-P256</td><td><span class="tag o">cert</span></td><td>v10 ✓</td></tr>
+<tr><td class="mono">tls/api.agency.gov/443</td><td>SYS-012</td><td>X25519MLKEM768</td><td><span class="tag o">cert</span></td><td>v6 ✓</td></tr>
+<tr><td class="mono">tls/[2001:db8::7]/443</td><td>SYS-007</td><td>ECDHE-P384</td><td><span class="tag o">cert</span></td><td>v10 ✓</td></tr></table></div></div>
+<div class="src">Sources: kg.v1_blast_radius · kg.v1_reach · OpenBao · DefectDojo. Tools: qureddy_get_blast_radius, qureddy_get_graph. Needs MEMBER_OF edge for "by system".</div>
+</div></section>
+
+<!-- ===================== 3 RC4 ===================== -->
+<section class="screen" id="s3"><h2>3 · Algorithm: RC4</h2>
+<div class="w">
+<div class="crumb">Posture › Critical findings › Algorithm · RC4</div>
+<div class="hd"><div><div class="t">RC4 <span class="k mono">alg:rc4/128/stream-cipher</span></div><div class="k">Broken today; RFC 7465 prohibits it in TLS. No quantum computer needed.</div></div><span class="tag f">critical</span><span class="tag n">Simulated</span>
+<span class="right"><span class="btn">Export CSV</span><span class="btn">DefectDojo filter ↗</span><span class="btn pr">Plan removal</span></span></div>
+<div class="g g4">
+<div class="c"><div class="k">Assets offering RC4</div><div class="big" style="color:#ff9b9a">58</div><div class="k">5.8% of 1,000</div></div>
+<div class="c"><div class="k">Systems</div><div class="big">6</div><div class="k">2 are HVA</div></div>
+<div class="c"><div class="k">Negotiated, not only offered</div><div class="big" style="color:#ff9b9a">4</div><div class="k">clients still pick RC4</div></div>
+<div class="c"><div class="k">30-day change</div><div class="big" style="color:#a8dd72">−13</div><div class="k">71 → 58</div></div></div>
+<div class="g" style="grid-template-columns:1fr 1fr">
+<div class="c"><div class="k">By system</div>
+<svg width="100%" viewBox="0 0 300 150" role="img" aria-label="RC4 assets by system: SYS-042 21, SYS-007 14, SYS-019 9, SYS-003 7, SYS-011 4, SYS-015 3">
+<g font-size="10" fill="#9aa1b2"><text x="0" y="18">SYS-042</text><text x="0" y="40">SYS-007 HVA</text><text x="0" y="62">SYS-019</text><text x="0" y="84">SYS-003 HVA</text><text x="0" y="106">SYS-011</text><text x="0" y="128">SYS-015</text></g>
+<g fill="#E24B4A"><rect x="80" y="8" width="190" height="14" rx="3"/><rect x="80" y="30" width="127" height="14" rx="3"/><rect x="80" y="52" width="81" height="14" rx="3"/><rect x="80" y="74" width="63" height="14" rx="3"/><rect x="80" y="96" width="36" height="14" rx="3"/><rect x="80" y="118" width="27" height="14" rx="3"/></g>
+<g font-size="10" fill="#e6e8ee"><text x="275" y="19">21</text><text x="212" y="41">14</text><text x="166" y="63">9</text><text x="148" y="85">7</text><text x="121" y="107">4</text><text x="112" y="129">3</text></g></svg></div>
+<div class="c"><div class="k">Graph path · 2 hops</div>
+<svg width="100%" viewBox="0 0 300 150" role="img" aria-label="RC4 linked to TLS 1.0 and TLS 1.2, then assets, then systems">
+<circle cx="40" cy="75" r="16" fill="#E24B4A"/><text x="40" y="79" text-anchor="middle" fill="#fff" font-size="10" font-weight="600">RC4</text>
+<g stroke="#EF9F27" stroke-width="1.4"><line x1="56" y1="75" x2="100" y2="40"/><line x1="56" y1="75" x2="100" y2="110"/></g>
+<rect x="100" y="28" width="62" height="24" rx="6" fill="rgba(239,159,39,.18)" stroke="#EF9F27"/><text x="131" y="44" text-anchor="middle" fill="#ffc773" font-size="10">TLS 1.0 · 41</text>
+<rect x="100" y="98" width="62" height="24" rx="6" fill="rgba(239,159,39,.18)" stroke="#EF9F27"/><text x="131" y="114" text-anchor="middle" fill="#ffc773" font-size="10">TLS 1.2 · 17</text>
+<g stroke="#3a4152"><line x1="162" y1="40" x2="200" y2="25"/><line x1="162" y1="40" x2="200" y2="60"/><line x1="162" y1="110" x2="200" y2="95"/><line x1="162" y1="110" x2="200" y2="130"/><line x1="210" y1="25" x2="250" y2="42"/><line x1="210" y1="60" x2="250" y2="42"/><line x1="210" y1="95" x2="250" y2="112"/><line x1="210" y1="130" x2="250" y2="112"/></g>
+<g fill="#7F77DD"><circle cx="205" cy="25" r="5"/><circle cx="205" cy="60" r="5"/><circle cx="205" cy="95" r="5"/><circle cx="205" cy="130" r="5"/></g>
+<circle cx="258" cy="42" r="8" fill="#378ADD"/><circle cx="258" cy="112" r="8" fill="#378ADD"/>
+<g fill="#9aa1b2" font-size="9.5"><text x="270" y="46">042</text><text x="270" y="116">007</text></g></svg></div></div>
+<div class="c"><div class="k">Assets · 58 (top 5 by system criticality) → screen 4</div>
+<table><tr><th>Asset key</th><th>System</th><th>Max version</th><th>RC4</th><th>SLA</th></tr>
+<tr><td class="mono">tls/pay.agency.gov/443</td><td>SYS-007 HVA</td><td>TLS 1.3</td><td><span class="tag o">offered</span></td><td>4d</td></tr>
+<tr><td class="mono">tls/legacy-hr.agency.gov/443</td><td>SYS-042</td><td>TLS 1.0</td><td><span class="tag f">negotiated RC4-MD5</span></td><td style="color:#ff9b9a">overdue</td></tr>
+<tr><td class="mono">smtp/mx2.agency.gov/25</td><td>SYS-019</td><td>TLS 1.2</td><td><span class="tag f">negotiated RC4-SHA</span></td><td>2d</td></tr>
+<tr><td class="mono">tls/10.4.2.18/8443</td><td>SYS-042</td><td>TLS 1.0</td><td><span class="tag o">offered</span></td><td>4d</td></tr>
+<tr><td class="mono">ldaps/dc3.agency.gov/636</td><td>SYS-003 HVA</td><td>TLS 1.2</td><td><span class="tag o">offered</span></td><td>9d</td></tr></table></div>
+<div class="src">Sources: kg.edge NEGOTIATES (exists) · OFFERS and MEMBER_OF (to add) · DefectDojo SLA. Tool: qureddy_search_inventory.</div>
+</div></section>
+
+<!-- ===================== 4 ASSET ===================== -->
+<section class="screen" id="s4"><h2>4 · Asset: tls/pay.agency.gov/443</h2>
+<div class="w">
+<div class="crumb">Graph › Agency CA 1 › SYS-007 Payments (HVA) › tls/pay.agency.gov/443</div>
+<div class="hd"><div><div class="t mono" style="font-size:14px">agency-a/endpoint/tls/pay.agency.gov/443/pay.agency.gov</div><div class="k">203.0.113.40 · owner payments-ops · FISMA SYS-007 · impact High · HVA</div></div>
+<span class="tag f">PQC: not ready</span><span class="tag n">Simulated</span><span class="right"><span class="btn">Re-scan</span><span class="btn">DefectDojo ↗</span><span class="btn pr">Get remediation</span></span></div>
+<div class="tabs"><span class="tab on">Overview</span><span class="tab">Crypto (CBOM) · embedded CBOMkit viewer</span><span class="tab">Findings 3</span><span class="tab">History 10</span><span class="tab">Evidence</span></div>
+<div class="g" style="grid-template-columns:1.1fr 1fr">
+<div class="c"><div class="k">Negotiated handshake · run v10</div>
+<svg width="100%" viewBox="0 0 330 92" role="img" aria-label="TLS 1.3, X25519, RSA-2048 signature, AES-256-GCM">
+<g font-size="10">
+<rect x="2" y="20" width="72" height="46" rx="8" fill="rgba(99,163,34,.18)" stroke="#63A322"/><text x="38" y="38" text-anchor="middle" fill="#a8dd72">Protocol</text><text x="38" y="54" text-anchor="middle" fill="#a8dd72" font-weight="600">TLS 1.3</text>
+<rect x="86" y="20" width="72" height="46" rx="8" fill="rgba(239,159,39,.18)" stroke="#EF9F27"/><text x="122" y="38" text-anchor="middle" fill="#ffc773">Key exchange</text><text x="122" y="54" text-anchor="middle" fill="#ffc773" font-weight="600">X25519</text>
+<rect x="170" y="20" width="72" height="46" rx="8" fill="rgba(226,75,74,.18)" stroke="#E24B4A"/><text x="206" y="38" text-anchor="middle" fill="#ff9b9a">Signature</text><text x="206" y="54" text-anchor="middle" fill="#ff9b9a" font-weight="600">RSA-2048</text>
+<rect x="254" y="20" width="72" height="46" rx="8" fill="rgba(99,163,34,.18)" stroke="#63A322"/><text x="290" y="38" text-anchor="middle" fill="#a8dd72">Cipher</text><text x="290" y="54" text-anchor="middle" fill="#a8dd72" font-weight="600">AES-256-GCM</text>
+<g stroke="#3a4152"><line x1="74" y1="43" x2="86" y2="43"/><line x1="158" y1="43" x2="170" y2="43"/><line x1="242" y1="43" x2="254" y2="43"/></g>
+<text x="122" y="84" text-anchor="middle" fill="#ffc773">HNDL risk</text><text x="206" y="84" text-anchor="middle" fill="#ff9b9a">CRQC forgery</text></g></svg>
+<div class="row"><span class="k" style="width:100px">Also offered</span><span class="tag f">TLS 1.0 · RC4-SHA</span><span class="tag o">TLS 1.2 · ECDHE-RSA</span></div>
+<div class="row"><span class="k" style="width:100px">Hybrid groups</span><span class="tag f">X25519MLKEM768 not offered</span></div></div>
+<div class="c"><div class="k">Certificate chain</div>
+<div class="row"><b>Agency Root CA</b><span class="k">RSA-4096</span><span class="tag f" style="margin-left:auto">vulnerable</span></div>
+<div class="row" style="padding-left:14px"><b>Agency CA 1</b><span class="k">RSA-2048 · 611 assets</span><span class="tag f" style="margin-left:auto">vulnerable</span></div>
+<div class="row" style="padding-left:28px">pay.agency.gov<span class="k">RSA-2048 · exp 2027-03-02</span><span class="tag o" style="margin-left:auto">79 days</span></div>
+<div class="row"><span class="k" style="width:90px">Key SHA-256</span><span class="mono">9f2c…a41e</span><span class="tag o" style="margin-left:auto">reused on 2 hosts</span></div></div></div>
+<div class="g" style="grid-template-columns:1fr 1fr 1fr">
+<div class="c"><div class="k">Findings · DefectDojo</div>
+<div class="row"><span class="tag f">Critical</span>RC4 cipher offered<span class="k" style="margin-left:auto">SLA 4d</span></div>
+<div class="row"><span class="tag o">High</span>RSA-2048 leaf signature<span class="k" style="margin-left:auto">SLA 26d</span></div>
+<div class="row"><span class="tag o">Medium</span>No hybrid PQC KEX<span class="k" style="margin-left:auto">SLA 85d</span></div></div>
+<div class="c"><div class="k">PQC readiness · 10 runs → screen 5</div>
+<svg width="100%" viewBox="0 0 220 90" role="img" aria-label="Readiness per run, v7 drops to 30">
+<g fill="#7F77DD"><rect x="4" y="62" width="16" height="16"/><rect x="25" y="62" width="16" height="16"/><rect x="46" y="50" width="16" height="28"/><rect x="67" y="50" width="16" height="28"/><rect x="88" y="38" width="16" height="40"/><rect x="109" y="38" width="16" height="40"/><rect x="151" y="42" width="16" height="36"/><rect x="172" y="38" width="16" height="40"/><rect x="193" y="34" width="16" height="44"/></g>
+<rect x="130" y="54" width="16" height="24" fill="#E24B4A"/>
+<g fill="#9aa1b2" font-size="8"><text x="4" y="88">v1</text><text x="130" y="88">v7</text><text x="190" y="88">v10</text></g></svg>
+<div class="k">v7: TLS 1.0 re-enabled (regression)</div></div>
+<div class="c"><div class="k">Evidence pack · OpenBao</div>
+<div class="row"><span class="k" style="width:60px">Path</span><span class="mono">scans-fy27/…/pay…/443</span></div>
+<div class="row"><span class="k" style="width:60px">Version</span>v10 of 10</div>
+<div class="row"><span class="k" style="width:60px">Signature</span><span class="tag p">✓ Sigstore · transit key</span></div>
+<div class="row"><span class="k" style="width:60px">CBOM</span><span class="tag p">✓ sha256 matches Postgres</span></div>
+<div style="display:flex;gap:6px;margin-top:8px"><span class="btn">Verify</span><span class="btn pr">Download .epack</span></div></div></div>
+<div class="src">Sources: CBOM v10 · kg.* · DefectDojo · OpenBao KV versions. Tools: qureddy_get_inventory, qureddy_get_findings, qureddy_get_history, qureddy_export_evidence. The CBOM tab embeds the CBOMkit fork viewer (postMessage bqp-load-cbom).</div>
+</div></section>
+
+<!-- ===================== 5 RUN DIFF ===================== -->
+<section class="screen" id="s5"><h2>5 · Run v7 vs v6 + remediation</h2>
+<div class="w">
+<div class="crumb">… › tls/pay.agency.gov/443 › History › Run v7 (r-2026-11-22-0410)</div>
+<div class="hd"><div><div class="t">Run v7 vs v6 · regression</div><div class="k">2026-11-22 04:10 UTC · readiness 50 → 30 · change window CHG-88213 the night before</div></div>
+<span class="tag f">2 regressions</span><span class="tag p">1 fix</span><span class="tag n">Simulated</span><span class="right"><span class="btn">Compare other runs</span><span class="btn pr">Download v7 .epack</span></span></div>
+<div class="g" style="grid-template-columns:1.2fr 1fr">
+<div class="c"><div class="k">CBOM diff · compare_runs(v6, v7)</div>
+<div class="row"><span class="tag f">added</span><span class="mono">TLS 1.0 protocol</span><span class="k" style="margin-left:auto">regression</span></div>
+<div class="row"><span class="tag f">added</span><span class="mono">TLS_RSA_WITH_RC4_128_SHA</span><span class="k" style="margin-left:auto">regression · critical</span></div>
+<div class="row"><span class="tag p">removed</span><span class="mono" style="text-decoration:line-through">TLS_RSA_WITH_3DES_EDE_CBC_SHA</span><span class="k" style="margin-left:auto">fixed</span></div>
+<div class="row"><span class="tag n">same</span><span class="mono">X25519 · RSA-2048 leaf · AES-256-GCM</span></div>
+<div class="row"><span class="tag n">same</span><span class="mono">cert serial 4f:a1… · key 9f2c…a41e</span></div>
+<div class="k" style="margin-top:6px">Finding identity is stable across runs (core/finding_identity.py), so DefectDojo reopens the RC4 finding instead of creating a new one.</div></div>
+<div class="c"><div class="k">Evidence pack v7 · contents</div>
+<pre>pay.agency.gov-443-r-2026-11-22-0410.epack
+├── manifest.json        sha256 list, run_id, asset_key
+├── scan.json            canonical result
+├── scan.cdx.json        CBOM  ✓ = Postgres row
+├── scan.jsonl           findings (Nuclei shape)
+├── scan.rich.txt        human report
+├── manifest.json.sig    Sigstore bundle
+└── provenance           qureddy 0.4.x · OpenSSL 3.5.7</pre>
+<div class="row" style="margin-top:6px"><span class="k" style="width:70px">Signature</span><span class="tag p">✓ verified</span><span class="k" style="margin-left:auto">transit key qureddy-sign v3</span></div></div></div>
+<div class="g" style="grid-template-columns:1fr 1.2fr">
+<div class="c"><div class="k">Why it matters</div>
+<div class="row">RC4 is broken today, not a future quantum risk</div>
+<div class="row">SYS-007 is a High Value Asset</div>
+<div class="row">Live for 4 runs (v7 → v10) · SLA 4 days left</div>
+<div class="row">The same change hit 3 other SYS-007 hosts</div></div>
+<div class="c"><div class="k">Remediation pack · nginx-tls@1.2 · signed</div>
+<div class="row"><span class="num">1</span><div><b>Precheck</b> <span class="k">no client in 30-day logs negotiates TLS 1.0 or RC4</span></div></div>
+<div class="row"><span class="num">2</span><div><b>Change</b><pre>ssl_protocols  TLSv1.2 TLSv1.3;
+ssl_ciphers    HIGH:!aNULL:!RC4:!3DES;
+ssl_ecdh_curve X25519MLKEM768:X25519;</pre></div></div>
+<div class="row"><span class="num">3</span><div><b>Verify</b> <span class="k">qureddy_verify_remediation re-scans and diffs against v10</span></div></div>
+<div class="row"><span class="num">4</span><div><b>Rollback</b> <span class="k">restore previous config, nginx -s reload</span></div></div>
+<div style="display:flex;gap:6px;margin-top:8px"><span class="btn">Create Jira</span><span class="btn">Add to migration plan</span><span class="btn pr">Verify after change</span></div></div></div>
+<div class="src">Sources: two CBOM versions · OpenBao v7 · remediation pack (ADR §4.7, #1223). Tools: qureddy_compare_runs, qureddy_export_evidence, qureddy_get_remediation, qureddy_verify_remediation.</div>
+</div></section>
+</body>
+</html>
