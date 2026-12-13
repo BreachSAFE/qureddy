@@ -31,7 +31,7 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.output.console import render_rich
-from qureddy.output.console._inventory import _facts_for_evidence
+from qureddy.output.console._inventory import _inventory_summary
 from qureddy.output.console._tables import _finding_crypto_detail, _style_ssh_kex
 from qureddy.output.console._verdict import (
     _classically_weak_with_pqc_recommendation,
@@ -235,11 +235,15 @@ def test_cryptographic_inventory_projects_exact_evidence_and_runtime() -> None:
     out = _render_to_string(result.model_copy(update={"evidence": evidence}))
 
     assert "Cryptographic inventory" in out
+    assert "Hybrid negotiated" in out
+    assert "Classical fallback" in out
     assert "X25519MLKEM768" in out
     assert "X25519" in out
     assert "TLS_AES_256_GCM_SHA384" in out
     assert "openssl/3.5.7" in out
     assert "openssl-legacy/1.0.2u" in out
+    assert "Runtime / Evidence" not in out
+    assert "ev-hybrid" not in out
     assert out.index("Cryptographic inventory") < out.index("Findings")
 
 
@@ -272,13 +276,12 @@ def test_cryptographic_inventory_includes_certificate_key_and_signature() -> Non
         result.model_copy(update={"evidence": (*result.evidence, cert_evidence)})
     )
 
-    assert "certificate signature" in out
+    assert "Certificate" in out
     assert "ecdsa-with-SHA256" in out
-    assert "certificate key" in out
     assert "id-ecPublicKey (256 bits)" in out
 
 
-def test_legacy_cipher_compatibility_group_is_not_key_exchange() -> None:
+def test_legacy_cipher_coverage_is_summarized_without_key_exchange_rows() -> None:
     evidence = Evidence(
         id="ev-legacy-cipher",
         asset_id="asset-1",
@@ -291,10 +294,14 @@ def test_legacy_cipher_compatibility_group_is_not_key_exchange() -> None:
         negotiated_group="DES-CBC3-SHA",
     )
 
-    assert _facts_for_evidence(evidence) == (
-        ("protocol", "TLSv1"),
-        ("cipher suite", "DES-CBC3-SHA"),
+    result = _build_result().model_copy(update={"evidence": (*_build_result().evidence, evidence)})
+    rows = _inventory_summary(result)
+
+    assert any(
+        surface == "Legacy cipher coverage" and "TLSv1: 1 accepted cipher suites" in value
+        for surface, value, _runtime in rows
     )
+    assert not any(surface == "key exchange" for surface, _value, _runtime in rows)
 
 
 def test_rich_title_preserves_bracketed_ipv6_target() -> None:

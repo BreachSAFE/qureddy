@@ -1,24 +1,19 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Rich projection of the cryptographic evidence inventory.
-
-This is deliberately a presentation projection, not another crypto classifier.
-The scanner and evidence builders remain the source of truth; this module only
-selects the already-normalized fields that are useful in a human inventory.
-"""
+"""Compact Rich projection of the canonical cryptographic evidence."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from rich import box
 from rich.table import Table
 
-from qureddy.core.models import Evidence, ObservationType
+from qureddy.core.models import ObservationType, ProbeRole
+from qureddy.output.console._evidence import _pick_evidence
 
 if TYPE_CHECKING:
-    from qureddy.core.models import RuntimeDependency, ScanResult
+    from qureddy.core.models import Evidence, RuntimeDependency, ScanResult
 
 
 _POSITIVE_OBSERVATIONS = frozenset(
@@ -30,30 +25,16 @@ _POSITIVE_OBSERVATIONS = frozenset(
 )
 
 
-@dataclass(frozen=True, slots=True)
-class InventoryRow:
-    """One stable, traceable row projected from canonical evidence."""
-
-    purpose: str
-    asset: str
-    protocol: str
-    observation: str
-    runtime: str
-    evidence_ids: tuple[str, ...]
-
-
 def cryptographic_inventory_table(result: ScanResult) -> Table | None:
-    """Render observed crypto facts without reclassifying or decomposing them.
+    """Render a high-signal view over existing Evidence records.
 
-    Runtime is inherited from evidence when present. Older/current probe
-    evidence that predates runtime attribution falls back to the dependency
-    captured on the same ``ScanResult``. Exact suite and algorithm names are
-    retained; no cipher-string parser is used here.
+    Rich is intentionally a summary projection. JSON and CBOM retain the full
+    evidence records and their IDs; this table shows the conclusions and
+    coverage counts that an operator needs during a terminal scan.
     """
     if result.scan.scanner_name not in {"tls", "ssh", "ike"}:
         return None
 
-    rows = _inventory_rows(result)
     table = Table(
         title="Cryptographic inventory",
         title_style="bold",
@@ -64,122 +45,122 @@ def cryptographic_inventory_table(result: ScanResult) -> Table | None:
         pad_edge=False,
         padding=(0, 0),
     )
-    table.add_column("Purpose", no_wrap=True)
-    table.add_column("Asset", no_wrap=False, overflow="fold")
-    table.add_column("Protocol", no_wrap=True)
-    table.add_column("Observation", no_wrap=True)
-    table.add_column("Runtime / Evidence", no_wrap=False, overflow="fold")
+    table.add_column("Surface", no_wrap=True)
+    table.add_column("Result", no_wrap=False, overflow="fold")
+    table.add_column("Runtime", no_wrap=False, overflow="fold")
 
+    rows = _inventory_summary(result)
     if not rows:
-        table.add_row("—", "No positive cryptographic evidence", "—", "—", "unknown")
+        table.add_row("—", "No positive cryptographic evidence", "unknown")
         return table
-
-    for row in rows:
-        source = ", ".join(row.evidence_ids)
-        table.add_row(
-            row.purpose,
-            row.asset,
-            row.protocol,
-            row.observation,
-            f"{row.runtime}\n{source}",
-        )
+    for surface, value, runtime in rows:
+        table.add_row(surface, value, runtime)
     return table
 
 
-def _inventory_rows(result: ScanResult) -> tuple[InventoryRow, ...]:
-    fallback_runtime = _fallback_runtime(result.dependencies)
-    merged: dict[tuple[str, str, str, str, str], InventoryRow] = {}
+def _inventory_summary(result: ScanResult) -> list[tuple[str, str, str]]:
+    """Group existing evidence into the operator-facing inventory summary."""
+    rows: list[tuple[str, str, str]] = []
+    role_labels = (
+        (ProbeRole.HYBRID_READINESS, "Hybrid negotiated"),
+        (ProbeRole.PURE_PQ_COVERAGE, "PQC coverage"),
+        (ProbeRole.CLASSICAL_CONTROL, "Classical fallback"),
+    )
+    for role, label in role_labels:
+        if role is ProbeRole.PURE_PQ_COVERAGE:
+            selected = [
+                evidence
+                for evidence in result.evidence
+                if evidence.probe_role is role
+                and evidence.observation_type is ObservationType.NEGOTIATED
+                and evidence.negotiated_group
+            ]
+        else:
+            evidence = _pick_evidence(result, role=role)
+            selected = (
+                [evidence]
+                if evidence is not None and evidence.observation_type is ObservationType.NEGOTIATED
+                else []
+            )
+        for evidence in selected:
+            if not evidence.negotiated_group:
+                continue
+            value = evidence.negotiated_group
+            if role is not ProbeRole.PURE_PQ_COVERAGE and evidence.cipher_suite:
+                value = f"{value} · {evidence.cipher_suite}"
+            rows.append((label, _protocol_value(evidence, value), _runtime(result, evidence)))
+
+    rows.extend(_legacy_summary(result))
+
+    certificate_evidence = next(
+        (evidence for evidence in result.evidence if evidence.certificate is not None),
+        None,
+    )
+    if certificate_evidence is not None and certificate_evidence.certificate is not None:
+        certificate = certificate_evidence.certificate
+        public_key = certificate.public_key_algorithm or "unknown"
+        if certificate.public_key_bits is not None:
+            public_key = f"{public_key} ({certificate.public_key_bits} bits)"
+        rows.append(
+            (
+                "Certificate",
+                f"{certificate.signature_algorithm} · {public_key}",
+                _runtime(result, certificate_evidence),
+            )
+        )
+    return rows
+
+
+def _legacy_summary(result: ScanResult) -> list[tuple[str, str, str]]:
+    """Summarize accepted legacy protocol/cipher evidence by runtime."""
+    grouped: dict[str, tuple[list[str], dict[str, int]]] = {}
     for evidence in result.evidence:
         if evidence.observation_type not in _POSITIVE_OBSERVATIONS:
             continue
-        runtime = evidence.runtime or _runtime_for_probe(evidence, result.dependencies)
-        runtime = runtime or fallback_runtime
-        protocol = evidence.protocol_version or evidence.protocol.upper()
-        for purpose, asset in _facts_for_evidence(evidence):
-            key = (
-                purpose,
-                asset,
-                protocol,
-                evidence.observation_type.value,
-                runtime,
+        if evidence.evidence_type not in {"tls.legacy.protocol", "tls.legacy.cipher"}:
+            continue
+        runtime = _runtime(result, evidence)
+        protocols, cipher_counts = grouped.setdefault(runtime, ([], {}))
+        version = evidence.protocol_version
+        if not version:
+            continue
+        if evidence.evidence_type == "tls.legacy.protocol":
+            if version not in protocols:
+                protocols.append(version)
+        else:
+            cipher_counts[version] = cipher_counts.get(version, 0) + 1
+
+    rows: list[tuple[str, str, str]] = []
+    for runtime, (protocols, cipher_counts) in grouped.items():
+        if protocols:
+            rows.append(("Legacy protocols", " · ".join(protocols), runtime))
+        if cipher_counts:
+            versions = [
+                *protocols,
+                *(version for version in cipher_counts if version not in protocols),
+            ]
+            coverage = " · ".join(
+                f"{version}: {cipher_counts[version]} accepted cipher suites"
+                for version in versions
             )
-            current = merged.get(key)
-            if current is None:
-                merged[key] = InventoryRow(
-                    purpose=purpose,
-                    asset=asset,
-                    protocol=protocol,
-                    observation=evidence.observation_type.value,
-                    runtime=runtime,
-                    evidence_ids=(evidence.id,),
-                )
-            elif evidence.id not in current.evidence_ids:
-                merged[key] = InventoryRow(
-                    purpose=current.purpose,
-                    asset=current.asset,
-                    protocol=current.protocol,
-                    observation=current.observation,
-                    runtime=current.runtime,
-                    evidence_ids=(*current.evidence_ids, evidence.id),
-                )
-    return tuple(merged.values())
+            rows.append(("Legacy cipher coverage", coverage, runtime))
+    return rows
 
 
-def _facts_for_evidence(evidence: Evidence) -> tuple[tuple[str, str], ...]:
-    """Select facts already carried by evidence, preserving their exact names."""
-    facts: list[tuple[str, str]] = []
-    if evidence.protocol_version:
-        facts.append(("protocol", evidence.protocol_version))
-    if evidence.cipher_suite:
-        facts.append(("cipher suite", evidence.cipher_suite))
-    # Legacy cipher evidence reuses ``negotiated_group`` as a stable cipher
-    # identifier. It is not a key-exchange observation when it equals the
-    # suite; do not turn that compatibility field into a second classification.
-    if evidence.negotiated_group and evidence.negotiated_group != evidence.cipher_suite:
-        facts.append(("key exchange", evidence.negotiated_group))
-    if evidence.algorithm and evidence.algorithm != evidence.negotiated_group:
-        facts.append((_algorithm_purpose(evidence), evidence.algorithm))
-
-    certificate = evidence.certificate_record
-    if certificate is not None and certificate.public_key_algorithm:
-        key = certificate.public_key_algorithm
-        if certificate.public_key_bits is not None:
-            key = f"{key} ({certificate.public_key_bits} bits)"
-        facts.append(("certificate key", key))
-    return tuple(facts)
+def _protocol_value(evidence: Evidence, value: str) -> str:
+    return f"{evidence.protocol_version} · {value}" if evidence.protocol_version else value
 
 
-def _algorithm_purpose(evidence: Evidence) -> str:
-    if evidence.evidence_type == "tls.cert.signature":
-        return "certificate signature"
-    primitive = (evidence.primitive or "").lower()
-    if primitive in {"kem", "key-agree", "key_agreement", "pke"}:
-        return "key exchange"
-    if primitive in {"ae", "aead"}:
-        return "encryption/AEAD"
-    if primitive in {"hash", "mac"}:
-        return "digest/MAC"
-    if primitive in {"signature", "sig"}:
-        return "signature"
-    return "algorithm"
-
-
-def _runtime_for_probe(
-    evidence: Evidence, dependencies: tuple[RuntimeDependency, ...]
-) -> str | None:
-    executable = evidence.probe_result.command.executable if evidence.probe_result else None
-    if executable:
-        for dependency in dependencies:
+def _runtime(result: ScanResult, evidence: Evidence) -> str:
+    if evidence.runtime:
+        return evidence.runtime
+    if evidence.probe_result is not None:
+        executable = evidence.probe_result.command.executable
+        for dependency in result.dependencies:
             if dependency.path == executable:
                 return _dependency_label(dependency)
-    return None
-
-
-def _fallback_runtime(dependencies: tuple[RuntimeDependency, ...]) -> str:
-    return _dependency_label(dependencies[0]) if dependencies else "unknown"
+    return _dependency_label(result.dependencies[0]) if result.dependencies else "unknown"
 
 
 def _dependency_label(dependency: RuntimeDependency) -> str:
-    if dependency.version:
-        return f"{dependency.name}/{dependency.version}"
-    return dependency.name or "unknown"
+    return f"{dependency.name}/{dependency.version}" if dependency.version else dependency.name
