@@ -47,6 +47,7 @@ def _github_like_ssh_result() -> ScanResult:
         host_key_algorithms=("ssh-ed25519",),
         ciphers=("chacha20-poly1305@openssh.com",),
         macs=("hmac-sha2-256-etm@openssh.com",),
+        compressions=("none", "zlib@openssh.com", "future-compression@example.com"),
     )
     with patch("qureddy.scanners.ssh.scanner.read_kexinit_offer", return_value=offer):
         return scan_ssh(parse_ssh_target("github.com"), timeout_seconds=1)
@@ -142,6 +143,9 @@ def test_ssh_named_evidence_exposes_algorithm_classification_in_json() -> None:
     ) == ("signature", 0)
     assert evidence[("ssh.cipher", "chacha20-poly1305@openssh.com")]["primitive"] == "ae"
     assert evidence[("ssh.mac", "hmac-sha2-256-etm@openssh.com")]["primitive"] == "mac"
+    assert evidence[("ssh.compression", "none")]["primitive"] == "other"
+    assert evidence[("ssh.compression", "zlib@openssh.com")]["primitive"] == "other"
+    assert evidence[("ssh.compression", "future-compression@example.com")]["primitive"] == "other"
 
     cbom_stream = io.StringIO()
     render_cbom(result, cbom_stream, reproducible=True)
@@ -151,6 +155,9 @@ def test_ssh_named_evidence_exposes_algorithm_classification_in_json() -> None:
         if component.get("cryptoProperties", {}).get("assetType") == "algorithm"
     }
     for (_evidence_type, algorithm), item in evidence.items():
+        if _evidence_type == "ssh.compression" and algorithm == "future-compression@example.com":
+            assert algorithm in cbom_profiles
+            continue
         assert item["primitive"] == cbom_profiles[algorithm]["primitive"]
         expected_level = item["nist_quantum_security_level"]
         if expected_level is None and item["primitive"] in {

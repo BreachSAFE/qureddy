@@ -92,6 +92,18 @@ class TestCbomSemanticGuard:
         with pytest.raises(CbomError, match="auto-generated"):
             validate_cbom_semantics(payload)
 
+    def test_rejects_inconsistent_key_exchange_profile(self) -> None:
+        payload = self._base()
+        algorithm = next(
+            item
+            for item in payload["components"]
+            if item.get("bom-ref") == "crypto/algorithm/x25519mlkem768"
+        )
+        algorithm["cryptoProperties"]["algorithmProperties"]["nistQuantumSecurityLevel"] = 0
+
+        with pytest.raises(CbomError, match="shared classifier"):
+            validate_cbom_semantics(payload)
+
     @pytest.mark.parametrize(
         ("name", "value"),
         [

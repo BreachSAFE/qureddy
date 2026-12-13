@@ -25,6 +25,7 @@ import pytest
 
 from qureddy.core.errors import SSHProbeError
 from qureddy.scanners.ssh.probe import (
+    _parse_kexinit,
     _read_packet_payload,
     _validate_packet_framing,
     read_kexinit_offer,
@@ -189,3 +190,26 @@ def test_wellformed_packet_parses() -> None:
     payload = b"payload-content"  # 15 bytes
     sock = _ReplaySocket(_frame(payload))
     assert _read_packet_payload(sock) == payload
+
+
+def test_legacy_kexinit_parser_contract() -> None:
+    """The compatibility parser returns the original four SSH name lists."""
+    lists = (
+        b"curve25519-sha256",
+        b"ssh-ed25519",
+        b"aes128-ctr",
+        b"aes256-ctr",
+        b"hmac-sha2-256",
+        b"hmac-sha2-512",
+        b"none",
+        b"zlib@openssh.com",
+    )
+    payload = bytes([20]) + b"\x00" * 16
+    payload += b"".join(struct.pack(">I", len(item)) + item for item in lists)
+
+    assert _parse_kexinit(payload) == (
+        ["curve25519-sha256"],
+        ["ssh-ed25519"],
+        ["aes128-ctr", "aes256-ctr"],
+        ["hmac-sha2-256", "hmac-sha2-512"],
+    )

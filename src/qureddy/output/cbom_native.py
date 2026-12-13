@@ -379,8 +379,8 @@ def patch_protocol_related_assets(
         protocol = crypto.get("protocolProperties", {})
         refs = _protocol_related_refs(protocol.get("cipherSuites", []), declared)
         if protocol.get("type") == "ike" and result is not None:
-            refs.extend(_ike_protocol_related_refs(protocol.get("version"), result, declared))
-            refs = list(dict.fromkeys(refs))
+            ike_refs = _ike_protocol_related_refs(protocol.get("version"), result, declared)
+            refs.extend(relation for relation in ike_refs if relation not in refs)
         if refs:
             protocol["relatedCryptographicAssets"] = refs
 
