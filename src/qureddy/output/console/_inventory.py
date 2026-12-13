@@ -88,63 +88,94 @@ def _inventory_summary(
     result: ScanResult,
 ) -> list[tuple[str, str, tuple[tuple[str, str], ...]]]:
     """Group existing evidence into the operator-facing inventory summary."""
-    rows: list[tuple[str, str, tuple[tuple[str, str], ...]]] = []
+    rows = _role_summary(result)
+    rows.extend(_legacy_summary(result))
+    certificate_row = _certificate_summary(result)
+    if certificate_row is not None:
+        rows.append(certificate_row)
+    return rows
+
+
+def _role_summary(result: ScanResult) -> list[tuple[str, str, tuple[tuple[str, str], ...]]]:
+    """Summarize the key-exchange observations by probe role."""
     role_labels = (
         (ProbeRole.HYBRID_READINESS, "QU-NEGOTIATED", "Hybrid negotiated"),
         (ProbeRole.PURE_PQ_COVERAGE, "QU-PQC", "PQC coverage"),
         (ProbeRole.CLASSICAL_CONTROL, "QU-CLASSICAL-CONTROL", "Classical fallback"),
     )
+    rows: list[tuple[str, str, tuple[tuple[str, str], ...]]] = []
     for role, ref, surface in role_labels:
-        if role is ProbeRole.PURE_PQ_COVERAGE:
-            selected = [
-                evidence
-                for evidence in result.evidence
-                if evidence.probe_role is role
-                and evidence.observation_type is ObservationType.NEGOTIATED
-                and evidence.negotiated_group
-            ]
-        else:
-            evidence = _pick_evidence(result, role=role)
-            selected = (
-                [evidence]
-                if evidence is not None and evidence.observation_type is ObservationType.NEGOTIATED
-                else []
-            )
-        for evidence in selected:
-            if not evidence.negotiated_group:
-                continue
-            details = [
-                ("protocol", evidence.protocol_version or evidence.protocol.upper()),
-                ("key_exchange", evidence.negotiated_group),
-            ]
-            if role is not ProbeRole.PURE_PQ_COVERAGE and evidence.cipher_suite:
-                details.append(("cipher_suite", evidence.cipher_suite))
-            details.append(("runtime", _runtime(result, evidence)))
-            rows.append((ref, surface, tuple(details)))
+        rows.extend(_role_rows(result, role, ref, surface))
+    return rows
 
-    rows.extend(_legacy_summary(result))
 
+def _role_rows(
+    result: ScanResult,
+    role: ProbeRole,
+    ref: str,
+    surface: str,
+) -> list[tuple[str, str, tuple[tuple[str, str], ...]]]:
+    """Render the selected negotiated evidence for one probe role."""
+    return [
+        (ref, surface, _role_details(result, role, evidence))
+        for evidence in _role_evidence(result, role)
+        if evidence.negotiated_group
+    ]
+
+
+def _role_evidence(result: ScanResult, role: ProbeRole) -> list[Evidence]:
+    """Select negotiated evidence for a role, including every PQ coverage result."""
+    if role is ProbeRole.PURE_PQ_COVERAGE:
+        return [
+            evidence
+            for evidence in result.evidence
+            if evidence.probe_role is role
+            and evidence.observation_type is ObservationType.NEGOTIATED
+            and evidence.negotiated_group
+        ]
+    evidence = _pick_evidence(result, role=role)
+    if evidence is None or evidence.observation_type is not ObservationType.NEGOTIATED:
+        return []
+    return [evidence]
+
+
+def _role_details(
+    result: ScanResult, role: ProbeRole, evidence: Evidence
+) -> tuple[tuple[str, str], ...]:
+    """Return the visible fields for one negotiated role observation."""
+    details = [
+        ("protocol", evidence.protocol_version or evidence.protocol.upper()),
+        ("key_exchange", evidence.negotiated_group or "unknown"),
+    ]
+    if role is not ProbeRole.PURE_PQ_COVERAGE and evidence.cipher_suite:
+        details.append(("cipher_suite", evidence.cipher_suite))
+    details.append(("runtime", _runtime(result, evidence)))
+    return tuple(details)
+
+
+def _certificate_summary(
+    result: ScanResult,
+) -> tuple[str, str, tuple[tuple[str, str], ...]] | None:
+    """Summarize the first certificate observation, when one was collected."""
     certificate_evidence = next(
         (evidence for evidence in result.evidence if evidence.certificate is not None),
         None,
     )
-    if certificate_evidence is not None and certificate_evidence.certificate is not None:
-        certificate = certificate_evidence.certificate
-        public_key = certificate.public_key_algorithm or "unknown"
-        if certificate.public_key_bits is not None:
-            public_key = f"{public_key} ({certificate.public_key_bits} bits)"
-        rows.append(
-            (
-                "QU-CERTIFICATE",
-                "Certificate",
-                (
-                    ("signature_algorithm", certificate.signature_algorithm),
-                    ("public_key", public_key),
-                    ("runtime", _runtime(result, certificate_evidence)),
-                ),
-            )
-        )
-    return rows
+    if certificate_evidence is None or certificate_evidence.certificate is None:
+        return None
+    certificate = certificate_evidence.certificate
+    public_key = certificate.public_key_algorithm or "unknown"
+    if certificate.public_key_bits is not None:
+        public_key = f"{public_key} ({certificate.public_key_bits} bits)"
+    return (
+        "QU-CERTIFICATE",
+        "Certificate",
+        (
+            ("signature_algorithm", certificate.signature_algorithm),
+            ("public_key", public_key),
+            ("runtime", _runtime(result, certificate_evidence)),
+        ),
+    )
 
 
 def _legacy_summary(
@@ -152,11 +183,7 @@ def _legacy_summary(
 ) -> list[tuple[str, str, tuple[tuple[str, str], ...]]]:
     """Summarize legacy protocols once per runtime with labeled coverage fields."""
     grouped: dict[str, tuple[list[str], dict[str, int]]] = {}
-    for evidence in result.evidence:
-        if evidence.observation_type not in _POSITIVE_OBSERVATIONS:
-            continue
-        if evidence.evidence_type not in {"tls.legacy.protocol", "tls.legacy.cipher"}:
-            continue
+    for evidence in _legacy_evidence(result):
         runtime = _runtime(result, evidence)
         protocols, cipher_counts = grouped.setdefault(runtime, ([], {}))
         version = evidence.protocol_version
@@ -168,6 +195,23 @@ def _legacy_summary(
         else:
             cipher_counts[version] = cipher_counts.get(version, 0) + 1
 
+    return _legacy_rows(grouped)
+
+
+def _legacy_evidence(result: ScanResult) -> list[Evidence]:
+    """Select positive legacy protocol and cipher evidence."""
+    return [
+        evidence
+        for evidence in result.evidence
+        if evidence.observation_type in _POSITIVE_OBSERVATIONS
+        and evidence.evidence_type in {"tls.legacy.protocol", "tls.legacy.cipher"}
+    ]
+
+
+def _legacy_rows(
+    grouped: dict[str, tuple[list[str], dict[str, int]]],
+) -> list[tuple[str, str, tuple[tuple[str, str], ...]]]:
+    """Render grouped legacy evidence into one row per runtime."""
     if not grouped:
         return []
 
