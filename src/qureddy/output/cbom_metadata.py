@@ -302,6 +302,12 @@ def _finding_annotation(
     result: ScanResult, finding: Finding, subject: str, index: int, timestamp: str
 ) -> dict[str, Any]:
     """Serialize one finding as a subject-linked CycloneDX annotation."""
+    failure_categories = _finding_failure_categories(result, finding)
+    failure_text = (
+        f"\nFailure category: {', '.join(failure_categories)}"
+        if failure_categories
+        else ""
+    )
     return {
         "bom-ref": f"annotation/{index:02d}-{finding.rule_id}",
         "subjects": [subject],
@@ -312,9 +318,27 @@ def _finding_annotation(
         "text": (
             f"{finding.title}\n{finding.description}"
             f"\nFinding hash: {finding_hash(result.target, finding)}"
+            f"\nFinding type: {finding.finding_type}"
+            f"\nConfidence: {finding.confidence.value}"
+            f"{failure_text}"
             + (f"\nCWE: {', '.join(finding.cwe_ids)}" if finding.cwe_ids else "")
         ),
     }
+
+
+def _finding_failure_categories(result: ScanResult, finding: Finding) -> tuple[str, ...]:
+    """Return failure categories explicitly carried by the finding's evidence."""
+    evidence_by_id = {evidence.id: evidence for evidence in result.evidence}
+    return tuple(
+        sorted(
+            {
+                evidence.failure_category.value
+                for evidence_id in finding.evidence_ids
+                if (evidence := evidence_by_id.get(evidence_id)) is not None
+                and evidence.failure_category is not None
+            }
+        )
+    )
 
 
 def finding_annotations(
@@ -343,19 +367,24 @@ def finding_annotations(
             subject = ENDPOINT_REF
         # Index-prefixed bom-ref: rule_id is not unique across protocols.
         annotations.append(_finding_annotation(result, finding, subject, index, timestamp))
-        verdicts.setdefault(
-            subject,
-            [
+        subject_properties = verdicts.setdefault(subject, [])
+        if not subject_properties:
+            subject_properties.extend(
                 {"name": name, "value": value}
                 for name, value in verdict_pairs(
                     finding.readiness.value, finding.severity.value, finding.rule_id
                 )
-            ]
-            + [
-                {
-                    "name": "qureddy:finding_hash",
-                    "value": finding_hash(result.target, finding),
-                }
-            ],
+            )
+        subject_properties.extend(
+            {"name": name, "value": value}
+            for name, value in (
+                ("qureddy:finding_hash", finding_hash(result.target, finding)),
+                ("qureddy:finding_type", finding.finding_type),
+                ("qureddy:finding_confidence", finding.confidence.value),
+            )
+        )
+        subject_properties.extend(
+            {"name": "qureddy:finding_failure_category", "value": category}
+            for category in _finding_failure_categories(result, finding)
         )
     return annotations, verdicts

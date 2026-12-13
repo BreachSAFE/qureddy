@@ -312,7 +312,7 @@ Each finding is a top-level CycloneDX `annotation`:
 | `subjects` | `bom-ref` of the crypto asset the finding concerns |
 | `annotator` | the QuReddy tool component (`tool/qureddy`) |
 | `timestamp` | the real scan completion time (`completed_at`); pinned to `1970-01-01T00:00:00+00:00` under `--deterministic` |
-| `text` | the finding title plus its full description, including any standards citations |
+| `text` | the finding title, description, type, confidence, failure category when present, and standards citations |
 
 Annotation `bom-ref` values are unique, and every `subjects` entry resolves to a
 component in the document. Both are enforced by the semantic checks
@@ -322,7 +322,9 @@ component in the document. Both are enforced by the semantic checks
 
 Each finding's machine verdict rides on its subject component as `qureddy:readiness`,
 `qureddy:severity`, and `qureddy:rule_id` `properties`, so a consumer reads the
-verdict as queryable fields rather than parsing the annotation prose.
+verdict as queryable fields rather than parsing the annotation prose. The subject also carries
+`qureddy:finding_type` and `qureddy:finding_confidence`; `qureddy:finding_failure_category` is
+present only when the finding's cited evidence explicitly carries a failure category.
 
 ### Run-level provenance
 
