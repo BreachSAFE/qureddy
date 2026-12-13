@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from qureddy.core.models import (
         Evidence,
         ExternalToolDependency,
+        Finding,
         OpenSSLDependency,
         ScanResult,
         ScanSummary,
@@ -297,6 +298,25 @@ def _provenance_fields(evidence: Evidence, name: str | None, *, reproducible: bo
 _REPRODUCIBLE_TIMESTAMP = "1970-01-01T00:00:00+00:00"
 
 
+def _finding_annotation(
+    result: ScanResult, finding: Finding, subject: str, index: int, timestamp: str
+) -> dict[str, Any]:
+    """Serialize one finding as a subject-linked CycloneDX annotation."""
+    return {
+        "bom-ref": f"annotation/{index:02d}-{finding.rule_id}",
+        "subjects": [subject],
+        "annotator": {
+            "component": {"bom-ref": "tool/qureddy", "name": "qureddy", "type": "application"}
+        },
+        "timestamp": timestamp,
+        "text": (
+            f"{finding.title}\n{finding.description}"
+            f"\nFinding hash: {finding_hash(result.target, finding)}"
+            + (f"\nCWE: {', '.join(finding.cwe_ids)}" if finding.cwe_ids else "")
+        ),
+    }
+
+
 def finding_annotations(
     result: ScanResult, *, reproducible: bool
 ) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, str]]]]:
@@ -321,27 +341,8 @@ def finding_annotations(
             subject = protocol_ref(finding.protocol, finding.protocol_version)
         else:
             subject = ENDPOINT_REF
-        # Index-prefixed bom-ref: rule_id is not unique (e.g. two legacy protocols fire
-        # tls.legacy.protocol_offered), and every bom-ref in the document must be unique.
-        annotations.append(
-            {
-                "bom-ref": f"annotation/{index:02d}-{finding.rule_id}",
-                "subjects": [subject],
-                "annotator": {
-                    "component": {
-                        "bom-ref": "tool/qureddy",
-                        "name": "qureddy",
-                        "type": "application",
-                    }
-                },
-                "timestamp": timestamp,
-                "text": (
-                    f"{finding.title}\n{finding.description}"
-                    f"\nFinding hash: {finding_hash(result.target, finding)}"
-                    + (f"\nCWE: {', '.join(finding.cwe_ids)}" if finding.cwe_ids else "")
-                ),
-            }
-        )
+        # Index-prefixed bom-ref: rule_id is not unique across protocols.
+        annotations.append(_finding_annotation(result, finding, subject, index, timestamp))
         verdicts.setdefault(
             subject,
             [
