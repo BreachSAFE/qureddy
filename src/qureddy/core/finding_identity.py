@@ -28,5 +28,10 @@ def finding_hash(target: ScanTarget, finding: Finding) -> str:
         "key_size": finding.key_size,
         "oid": finding.oid,
     }
+    # Findings from separate probe runtimes are distinct observations even when
+    # their algorithm facts match. Preserve the legacy hash for findings without
+    # runtime while separating cross-runtime findings (#1164).
+    if finding.runtime is not None:
+        identity["runtime"] = finding.runtime
     canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

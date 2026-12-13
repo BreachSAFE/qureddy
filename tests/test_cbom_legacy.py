@@ -17,12 +17,13 @@ import pytest
 
 from qureddy.core.ciphers import has_weak_cipher
 from qureddy.core.models import Asset, Evidence, ObservationType, Readiness, Severity
-from qureddy.output import cbom_legacy
+from qureddy.output import cbom_cipher, cbom_legacy
 from qureddy.output.cbom import render_cbom
 from qureddy.output.cbom_cipher import (
     cipher_algorithm_properties,
     cipher_classical_bits,
     cipher_primitive,
+    decompose_cipher_suite,
 )
 from qureddy.scanners.tls._legacy_findings import cipher_evidence_from_legacy_result
 from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult
@@ -223,6 +224,42 @@ def test_unrecognized_tls_cipher_suite_is_retained_in_cbom() -> None:
     assert "classicalSecurityLevel" not in properties
 
 
+def test_registered_suite_decomposition_keeps_rsa_roles_separate() -> None:
+    parts = decompose_cipher_suite("TLS_RSA_WITH_3DES_EDE_CBC_SHA")
+    assert parts is not None
+    assert parts.key_exchange == "RSA-PKE"
+    assert parts.authentication == "RSA"
+    assert parts.cipher == "3DES-EDE-CBC"
+    assert parts.digest == "SHA-1"
+
+
+def test_registered_psk_suite_decomposition_has_no_authentication_role() -> None:
+    parts = decompose_cipher_suite("TLS_PSK_WITH_AES_128_CCM_8")
+    assert parts is not None
+    assert parts.key_exchange == "PSK"
+    assert parts.authentication is None
+    assert parts.digest is None
+
+
+def test_digest_name_preserves_non_sha_tokens() -> None:
+    assert cbom_cipher._digest_name("MD5") == "MD5"  # noqa: SLF001
+
+
+@pytest.mark.parametrize(
+    "canonical",
+    ["TLS_RSA_WITH__SHA", "TLS_FUTURE_WITH_AES_128_CBC_SHA"],
+)
+def test_decomposition_rejects_malformed_registered_suite(
+    monkeypatch: pytest.MonkeyPatch, canonical: str
+) -> None:
+    monkeypatch.setattr(
+        cbom_cipher,
+        "cipher_suite_identity",
+        lambda _name: (canonical, (canonical, "0x00,0x00")),
+    )
+    assert decompose_cipher_suite(canonical) is None
+
+
 def test_legacy_cipher_properties_carries_classical_level_never_quantum() -> None:
     props = cipher_algorithm_properties("ECDHE-RSA-AES256-GCM-SHA384")
     assert props.primitive.value == "ae"
@@ -241,8 +278,7 @@ def test_legacy_verdict_strong_classical_cipher() -> None:
         p.name: p.value
         for p in cbom_legacy._legacy_cipher_verdict("ECDHE-RSA-AES256-GCM-SHA384")  # noqa: SLF001
     }
-    assert verdict["qureddy:readiness"] == "quantum_vulnerable"
-    assert verdict["qureddy:severity"] == "low"
+    assert verdict == {}
 
 
 def _asset() -> Asset:
@@ -322,18 +358,30 @@ def test_render_emits_legacy_cipher_components_with_verdict() -> None:
     render_cbom(result, stream)
     components = {c["name"]: c for c in json.loads(stream.getvalue())["components"]}
 
-    assert "DES-CBC3-SHA" in components
-    assert "AES256-GCM-SHA384" in components
+    assert "3DES-EDE-CBC" in components
+    assert "AES-256-GCM" in components
     weak_props = [
         (prop["name"], prop["value"])
-        for prop in components["DES-CBC3-SHA"]["properties"]
+        for prop in components["3DES-EDE-CBC"]["properties"]
         if prop["name"].startswith("qureddy:")
     ]
     assert weak_props.count(("qureddy:readiness", "classically_weak")) == 1
     assert weak_props.count(("qureddy:severity", "high")) == 1
-    assert weak_props.count(("qureddy:rule_id", "tls.legacy.cipher_weak")) == 1
-    strong_props = {p["name"]: p["value"] for p in components["AES256-GCM-SHA384"]["properties"]}
-    assert strong_props["qureddy:readiness"] == "quantum_vulnerable"
+    scoped_rule_ids = [
+        (name, value)
+        for name, value in weak_props
+        if name.startswith("qureddy:finding.") and name.endswith(".rule_id")
+    ]
+    assert len(scoped_rule_ids) == 1
+    assert scoped_rule_ids[0][1] == "tls.legacy.cipher_weak"
+    strong_props = {p["name"]: p["value"] for p in components["AES-256-GCM"]["properties"]}
+    assert "qureddy:readiness" not in strong_props
+    assert (
+        components["AES-256-GCM"]["cryptoProperties"]["algorithmProperties"][
+            "nistQuantumSecurityLevel"
+        ]
+        == 0
+    )
 
     protocols = {
         component["name"]: component
@@ -347,7 +395,95 @@ def test_render_emits_legacy_cipher_components_with_verdict() -> None:
     }
     weak_suite = next(suite for suite in suites if suite["name"] == "TLS_RSA_WITH_3DES_EDE_CBC_SHA")
     assert set(weak_suite["identifiers"]) == {"DES-CBC3-SHA", "0x00,0x0A"}
-    assert "crypto/algorithm/des-cbc3-sha" in weak_suite["algorithms"]
+    assert {
+        "crypto/algorithm/3des-ede-cbc",
+        "crypto/algorithm/rsa-pke",
+        "crypto/algorithm/rsa",
+        "crypto/algorithm/sha-1",
+    } <= set(weak_suite["algorithms"])
+
+
+def test_conflicting_findings_are_scoped_on_one_deduplicated_asset() -> None:
+    """Keep distinct runtime verdicts queryable without merging scalar properties (#1243)."""
+    base = _build_result()
+    asset_id = base.assets[0].id
+    first_evidence = Evidence(
+        id="lc-runtime-modern",
+        asset_id=asset_id,
+        evidence_type="tls.legacy.cipher",
+        observation_type=ObservationType.OFFERED,
+        source="qureddy.scanners.tls.legacy_probe",
+        protocol="tls",
+        protocol_version="TLSv1.2",
+        cipher_suite="DES-CBC3-SHA",
+        negotiated_group="DES-CBC3-SHA",
+        runtime="openssl/3.5.8",
+    )
+    second_evidence = first_evidence.model_copy(
+        update={
+            "id": "lc-runtime-legacy",
+            "protocol_version": "TLSv1.0",
+            "runtime": "openssl-legacy/1.0.2u",
+        }
+    )
+    first_finding = base.findings[0].model_copy(
+        update={
+            "id": "finding-des-modern",
+            "evidence_ids": (first_evidence.id,),
+            "rule_id": "tls.transport.weak",
+            "finding_type": "tls.legacy.cipher_weak",
+            "severity": Severity.HIGH,
+            "readiness": Readiness.CLASSICALLY_WEAK,
+            "runtime": first_evidence.runtime,
+            "protocol_version": first_evidence.protocol_version,
+            "negotiated_group": "DES-CBC3-SHA",
+        }
+    )
+    second_finding = first_finding.model_copy(
+        update={
+            "id": "finding-des-legacy",
+            "evidence_ids": (second_evidence.id,),
+            "severity": Severity.CRITICAL,
+            "runtime": second_evidence.runtime,
+            "protocol_version": second_evidence.protocol_version,
+        }
+    )
+    result = base.model_copy(
+        update={
+            "evidence": (first_evidence, second_evidence),
+            "findings": (first_finding, second_finding),
+        }
+    )
+
+    stream = io.StringIO()
+    render_cbom(result, stream)
+    payload = json.loads(stream.getvalue())
+    component = next(item for item in payload["components"] if item["name"] == "3DES-EDE-CBC")
+    properties = component["properties"]
+    generic = [
+        property_
+        for property_ in properties
+        if property_["name"] in {"qureddy:readiness", "qureddy:severity", "qureddy:rule_id"}
+    ]
+    assert len(generic) == 2
+    scoped = [
+        property_ for property_ in properties if property_["name"].startswith("qureddy:finding.")
+    ]
+    assert {
+        property_["value"] for property_ in scoped if property_["name"].endswith(".severity")
+    } == {
+        "high",
+        "critical",
+    }
+    annotations = [
+        annotation
+        for annotation in payload["annotations"]
+        if annotation["subjects"] == [component["bom-ref"]]
+    ]
+    assert len(annotations) == 2
+    assert len({annotation["bom-ref"] for annotation in annotations}) == 2
+    assert all("Runtime:" in annotation["text"] for annotation in annotations)
+    assert all("Evidence IDs:" in annotation["text"] for annotation in annotations)
 
 
 def test_render_retains_legacy_evidence_without_a_suite_field() -> None:

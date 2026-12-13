@@ -31,6 +31,7 @@ Unknown cipher classification remains a CBOM component. Unrated strength leaves
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
@@ -44,24 +45,23 @@ from cyclonedx.model.crypto import (
     CryptoFunction,
     CryptoPrimitive,
     CryptoProperties,
-    ProtocolProperties,
-    ProtocolPropertiesCipherSuite,
-    ProtocolPropertiesType,
 )
 
 from qureddy.core.algorithm_profile import classify_key_exchange, classify_signature_algorithm
 from qureddy.core.certificate import parse_openssl_date
-from qureddy.core.tls_cipher_suites import cipher_suite_identity
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom_assets import (
-    POSITIVE_OBSERVATIONS,
     add_algorithm_assets,
     add_algorithm_component,
     add_provides_edge,
     algorithm_ref,
-    protocol_ref,
 )
-from qureddy.output.cbom_cipher import cipher_algorithm_properties
+from qureddy.output.cbom_cipher import (
+    cipher_algorithm_properties,
+    decompose_cipher_suite,
+    hash_algorithm_properties,
+)
+from qureddy.output.cbom_protocol import _bare_protocol_version  # noqa: F401
 from qureddy.output.cbom_public_key import add_public_key_component, classify_public_key
 
 if TYPE_CHECKING:
@@ -116,19 +116,83 @@ def add_algorithm_components(
 
 def add_cipher_suite_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
-) -> None:
-    """Emit the negotiated AEAD cipher suite as its own crypto asset (#150).
+) -> dict[str, str]:
+    """Emit the constituent algorithms packed into each observed TLS suite (#806).
 
-    JSON carries `evidence.cipher_suite`; the CBOM previously only nested it inside
-    `protocolProperties.cipherSuites`, so a core symmetric asset of the connection had
-    no standalone component. Each carries the strongest observation seen for it.
+    A packed suite is not itself a primitive. Emit its key-exchange,
+    authentication, bulk-cipher, and digest constituents so consumers can
+    classify each primitive independently. Unknown suites remain opaque and
+    lossless. The returned map lets protocol ``cipherSuites[].algorithms``
+    point at the same constituent components.
     """
-    add_algorithm_assets(
-        bom,
-        result,
-        provides_edges,
-        select=lambda e: e.cipher_suite if e.evidence_type != "tls.legacy.cipher" else None,
-        algorithm_properties=cipher_algorithm_properties,
+    refs: dict[str, str] = {}
+    roles = (
+        ("key_exchange", _suite_key_exchange_properties),
+        ("authentication", signature_algorithm_properties),
+        ("cipher", cipher_algorithm_properties),
+        ("digest", hash_algorithm_properties),
+    )
+    for role, properties in roles:
+        refs.update(
+            add_algorithm_assets(
+                bom,
+                result,
+                provides_edges,
+                select=_select_suite_role(role),
+                algorithm_properties=properties,
+            )
+        )
+    refs.update(
+        add_algorithm_assets(
+            bom,
+            result,
+            provides_edges,
+            select=_opaque_suite,
+            algorithm_properties=cipher_algorithm_properties,
+        )
+    )
+    return refs
+
+
+def _suite_name(evidence: Evidence) -> str | None:
+    """Return a suite spelling from TLS evidence, excluding legacy cipher assets."""
+    if evidence.evidence_type == "tls.legacy.cipher":
+        return None
+    return evidence.cipher_suite
+
+
+def _suite_part(evidence: Evidence, role: str) -> str | None:
+    suite = _suite_name(evidence)
+    if suite is None:
+        return None
+    parts = decompose_cipher_suite(suite)
+    return parts.for_role(role) if parts is not None else None
+
+
+def _select_suite_role(role: str) -> Callable[[Evidence], str | None]:
+    """Return a typed selector for one decomposed suite role."""
+    return lambda evidence: _suite_part(evidence, role)
+
+
+def _opaque_suite(evidence: Evidence) -> str | None:
+    suite = _suite_name(evidence)
+    if suite is None or decompose_cipher_suite(suite) is not None:
+        return None
+    return suite
+
+
+def _suite_key_exchange_properties(name: str) -> AlgorithmProperties:
+    """Describe suite key establishment without inventing a negotiated group."""
+    primitive = CryptoPrimitive.PKE if name == "RSA-PKE" else CryptoPrimitive.KEY_AGREE
+    functions = (
+        [CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE]
+        if primitive is CryptoPrimitive.PKE
+        else [CryptoFunction.KEYGEN]
+    )
+    return AlgorithmProperties(
+        primitive=primitive,
+        crypto_functions=functions,
+        nist_quantum_security_level=0,
     )
 
 
@@ -196,138 +260,6 @@ def signature_algorithm_properties(
         classical_security_level=effective_classical_level,
         nist_quantum_security_level=profile.nist_quantum_security_level,
     )
-
-
-def add_protocol_components(
-    bom: Bom,
-    result: ScanResult,
-    algorithm_refs: dict[str, str],
-    provides_edges: dict[str, list[str]],
-) -> None:
-    """Add one protocol asset per unique observed protocol and version."""
-    positive_evidence = _positive_protocol_evidence(result)
-    protocol_versions = {
-        (evidence.protocol, evidence.protocol_version)
-        for evidence in positive_evidence
-        if evidence.protocol_version is not None
-    }
-    for protocol, protocol_version in sorted(protocol_versions):
-        matching = [
-            evidence
-            for evidence in positive_evidence
-            if (evidence.protocol, evidence.protocol_version) == (protocol, protocol_version)
-        ]
-        ref = protocol_ref(protocol, protocol_version)
-        bom.components.add(
-            _protocol_component(
-                protocol,
-                protocol_version,
-                ref,
-                _protocol_cipher_suites(matching, algorithm_refs),
-            )
-        )
-        add_provides_edge(provides_edges, ref)
-
-
-def _positive_protocol_evidence(result: ScanResult) -> list[Evidence]:
-    """Return only positive observations that identify a protocol version."""
-    return [
-        evidence
-        for evidence in result.evidence
-        if evidence.observation_type in POSITIVE_OBSERVATIONS and evidence.protocol_version
-    ]
-
-
-def _protocol_cipher_suites(
-    evidence: list[Evidence], algorithm_refs: dict[str, str]
-) -> list[ProtocolPropertiesCipherSuite]:
-    """Build deterministic cipher-suite entries for one protocol version.
-
-    ``cyclonedx-python-lib`` does not expose the CycloneDX 1.7 ``tlsGroups``
-    member on ``ProtocolPropertiesCipherSuite``.  The serializer adds that
-    native field from the same evidence after model serialization.  Keep the
-    group observations available here only for the serializer's graph join;
-    legacy TLS evidence deliberately uses ``negotiated_group`` for the cipher
-    name and must not be mistaken for a TLS named group.
-    """
-    observed_names: set[str] = set()
-    for item in evidence:
-        observed_name = _protocol_cipher_name(item)
-        if observed_name is not None:
-            observed_names.add(observed_name)
-    suites = []
-    for observed_name in sorted(observed_names):
-        cipher_suite, identifiers = cipher_suite_identity(observed_name)
-        group_refs = sorted(
-            {
-                algorithm_refs[item.negotiated_group]
-                for item in evidence
-                if _protocol_cipher_name(item) == observed_name
-                and item.negotiated_group in algorithm_refs
-            }
-        )
-        suite_ref = algorithm_refs.get(observed_name, algorithm_ref(observed_name))
-        suites.append(
-            ProtocolPropertiesCipherSuite(
-                name=cipher_suite,
-                algorithms=[BomRef(value=suite_ref), *(BomRef(value=ref) for ref in group_refs)],
-                identifiers=identifiers,
-            )
-        )
-    return suites
-
-
-def _protocol_cipher_name(evidence: Evidence) -> str | None:
-    """Return the suite name for native TLS protocol inventory, including legacy evidence."""
-    if evidence.cipher_suite:
-        return evidence.cipher_suite
-    if evidence.evidence_type == "tls.legacy.cipher":
-        return evidence.negotiated_group
-    return None
-
-
-def _protocol_component(
-    protocol: str,
-    protocol_version: str,
-    ref: str,
-    cipher_suites: list[ProtocolPropertiesCipherSuite],
-) -> Component:
-    """Build one CycloneDX protocol cryptographic asset."""
-    protocol_type = {
-        "tls": ProtocolPropertiesType.TLS,
-        "ssh": ProtocolPropertiesType.SSH,
-        "ike": ProtocolPropertiesType.IKE,
-    }.get(protocol)
-    return Component(
-        name=protocol_version,
-        type=ComponentType.CRYPTOGRAPHIC_ASSET,
-        bom_ref=ref,
-        crypto_properties=CryptoProperties(
-            asset_type=CryptoAssetType.PROTOCOL,
-            protocol_properties=ProtocolProperties(
-                type=protocol_type,
-                version=_bare_protocol_version(protocol, protocol_version),
-                cipher_suites=cipher_suites or None,
-            ),
-        ),
-    )
-
-
-def _bare_protocol_version(protocol: str, protocol_version: str) -> str:
-    """Return the CycloneDX bare protocol version (`1.0`, `1.3`, `2.0`).
-
-    TLS evidence stores `"TLSv1.3"`; CycloneDX 1.7 documents this field as a bare
-    version, and the SSH path already emits `"2.0"`. Strip the `TLSv` prefix so a
-    consumer keying on the version sees consistent values across TLS and SSH. The
-    human-facing component `name`/`bom-ref` keep the fuller label (#140).
-    """
-    if protocol == "tls" and protocol_version.startswith("TLSv"):
-        rest = protocol_version.removeprefix("TLSv")
-        # "TLSv1" is TLS 1.0; give it an explicit minor so every value is "major.minor".
-        return rest if "." in rest else f"{rest}.0"
-    if protocol == "ike" and protocol_version.startswith("IKEv"):
-        return f"{protocol_version.removeprefix('IKEv')}.0"
-    return protocol_version
 
 
 def _add_signature_algorithm_component(

@@ -9,11 +9,11 @@
           "type": "application"
         }
       },
-      "bom-ref": "annotation/00-tls.hybrid.negotiated_pq",
+      "bom-ref": "annotation/finding/c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2",
       "subjects": [
         "crypto/algorithm/x25519mlkem768"
       ],
-      "text": "Hybrid\nd\nFinding hash: c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2\nFinding type: tls.kex.hybrid\nConfidence: high",
+      "text": "Hybrid\nd\nFinding reference: c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2\nFinding hash: c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2\nRule ID: tls.hybrid.negotiated_pq\nFinding type: tls.kex.hybrid\nReadiness: transitional_hybrid\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: high",
       "timestamp": "<normalized-timestamp>"
     },
     {
@@ -24,18 +24,18 @@
           "type": "application"
         }
       },
-      "bom-ref": "annotation/01-tls.classical.negotiated_x25519",
+      "bom-ref": "annotation/finding/33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e",
       "subjects": [
         "crypto/algorithm/x25519"
       ],
-      "text": "Classical control\nd\nFinding hash: 33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e\nFinding type: tls.kex.classical\nConfidence: high",
+      "text": "Classical control\nd\nFinding reference: 33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e\nFinding hash: 33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e\nRule ID: tls.classical.negotiated_x25519\nFinding type: tls.kex.classical\nReadiness: quantum_vulnerable\nSeverity: low\nRuntime: unknown\nEvidence IDs: evidence/0001\nConfidence: high",
       "timestamp": "<normalized-timestamp>"
     }
   ],
   "bomFormat": "CycloneDX",
   "components": [
     {
-      "bom-ref": "crypto/algorithm/tls_aes_256_gcm_sha384",
+      "bom-ref": "crypto/algorithm/aes-256-gcm",
       "cryptoProperties": {
         "algorithmProperties": {
           "algorithmFamily": "AES",
@@ -47,9 +47,33 @@
           "nistQuantumSecurityLevel": 0,
           "primitive": "ae"
         },
-        "assetType": "algorithm"
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.46"
       },
-      "name": "TLS_AES_256_GCM_SHA384",
+      "name": "AES-256-GCM",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "negotiated"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha-384",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "algorithmFamily": "SHA-2",
+          "classicalSecurityLevel": 192,
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "primitive": "hash"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.2"
+      },
+      "name": "SHA-384",
       "properties": [
         {
           "name": "qureddy:observation",
@@ -66,7 +90,8 @@
           "cipherSuites": [
             {
               "algorithms": [
-                "crypto/algorithm/tls_aes_256_gcm_sha384"
+                "crypto/algorithm/aes-256-gcm",
+                "crypto/algorithm/sha-384"
               ],
               "identifiers": [
                 "0x13,0x02",
@@ -81,7 +106,11 @@
           ],
           "relatedCryptographicAssets": [
             {
-              "ref": "crypto/algorithm/tls_aes_256_gcm_sha384",
+              "ref": "crypto/algorithm/aes-256-gcm",
+              "type": "algorithm"
+            },
+            {
+              "ref": "crypto/algorithm/sha-384",
               "type": "algorithm"
             },
             {
@@ -120,7 +149,7 @@
       "evidence": {
         "occurrences": [
           {
-            "additionalContext": "observation=negotiated; evidence_type=tls.negotiation; confidence=high; source=qureddy.scanners.tls.parse; cipher_suite=TLS_AES_256_GCM_SHA384; return_code=0; command_sha256=8cc515802eb656257c6ef03fde9bf7fb8c1732e8cdcd9f9c75e33bbf2e5ed206; duration_ms=110",
+            "additionalContext": "evidence_id=evidence/0001; observation=negotiated; evidence_type=tls.negotiation; confidence=high; source=qureddy.scanners.tls.parse; cipher_suite=TLS_AES_256_GCM_SHA384; return_code=0; command_sha256=8cc515802eb656257c6ef03fde9bf7fb8c1732e8cdcd9f9c75e33bbf2e5ed206; duration_ms=110",
             "location": "tls://example.com:443"
           }
         ]
@@ -132,28 +161,32 @@
           "value": "negotiated"
         },
         {
-          "name": "qureddy:readiness",
+          "name": "qureddy:finding.33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e.readiness",
           "value": "quantum_vulnerable"
         },
         {
-          "name": "qureddy:severity",
+          "name": "qureddy:finding.33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e.severity",
           "value": "low"
         },
         {
-          "name": "qureddy:rule_id",
+          "name": "qureddy:finding.33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e.rule_id",
           "value": "tls.classical.negotiated_x25519"
         },
         {
-          "name": "qureddy:finding_hash",
-          "value": "33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e"
-        },
-        {
-          "name": "qureddy:finding_type",
+          "name": "qureddy:finding.33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e.finding_type",
           "value": "tls.kex.classical"
         },
         {
-          "name": "qureddy:finding_confidence",
+          "name": "qureddy:finding.33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e.confidence",
           "value": "high"
+        },
+        {
+          "name": "qureddy:finding.33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e.runtime",
+          "value": "unknown"
+        },
+        {
+          "name": "qureddy:finding.33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e.evidence_id",
+          "value": "evidence/0001"
         }
       ],
       "type": "cryptographic-asset"
@@ -178,7 +211,7 @@
       "evidence": {
         "occurrences": [
           {
-            "additionalContext": "observation=negotiated; evidence_type=tls.negotiation; confidence=high; source=qureddy.scanners.tls.parse; cipher_suite=TLS_AES_256_GCM_SHA384; return_code=0; command_sha256=3f4a610b5eaa690523372a81f1afde9f1b98fc25648735580c5705519f987448; duration_ms=120",
+            "additionalContext": "evidence_id=evidence/0000; observation=negotiated; evidence_type=tls.negotiation; confidence=high; source=qureddy.scanners.tls.parse; cipher_suite=TLS_AES_256_GCM_SHA384; return_code=0; command_sha256=3f4a610b5eaa690523372a81f1afde9f1b98fc25648735580c5705519f987448; duration_ms=120",
             "location": "tls://example.com:443"
           }
         ]
@@ -190,28 +223,32 @@
           "value": "negotiated"
         },
         {
-          "name": "qureddy:readiness",
+          "name": "qureddy:finding.c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2.readiness",
           "value": "transitional_hybrid"
         },
         {
-          "name": "qureddy:severity",
+          "name": "qureddy:finding.c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2.severity",
           "value": "info"
         },
         {
-          "name": "qureddy:rule_id",
+          "name": "qureddy:finding.c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2.rule_id",
           "value": "tls.hybrid.negotiated_pq"
         },
         {
-          "name": "qureddy:finding_hash",
-          "value": "c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2"
-        },
-        {
-          "name": "qureddy:finding_type",
+          "name": "qureddy:finding.c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2.finding_type",
           "value": "tls.kex.hybrid"
         },
         {
-          "name": "qureddy:finding_confidence",
+          "name": "qureddy:finding.c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2.confidence",
           "value": "high"
+        },
+        {
+          "name": "qureddy:finding.c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2.runtime",
+          "value": "unknown"
+        },
+        {
+          "name": "qureddy:finding.c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2.evidence_id",
+          "value": "evidence/0000"
         }
       ],
       "type": "cryptographic-asset"
@@ -219,7 +256,10 @@
   ],
   "dependencies": [
     {
-      "ref": "crypto/algorithm/tls_aes_256_gcm_sha384"
+      "ref": "crypto/algorithm/aes-256-gcm"
+    },
+    {
+      "ref": "crypto/algorithm/sha-384"
     },
     {
       "ref": "crypto/algorithm/x25519"
@@ -232,7 +272,8 @@
     },
     {
       "provides": [
-        "crypto/algorithm/tls_aes_256_gcm_sha384",
+        "crypto/algorithm/aes-256-gcm",
+        "crypto/algorithm/sha-384",
         "crypto/algorithm/x25519",
         "crypto/algorithm/x25519mlkem768",
         "crypto/protocol/tls-tlsv1.3"
@@ -321,7 +362,7 @@
             },
             {
               "name": "qureddy:openssl.path",
-              "value": "/opt/homebrew/opt/openssl@3.5/bin/openssl"
+              "value": "openssl"
             },
             {
               "name": "qureddy:openssl.supports_tls13_groups",

@@ -15,19 +15,18 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
-from qureddy.core.finding_identity import finding_hash
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
     algorithm_ref,
     protocol_ref,
     ssh_compression_ref,
-    verdict_pairs,
 )
 from qureddy.output.cbom_components import CERTIFICATE_REF
+from qureddy.output.cbom_findings import _stable_evidence_keys
 from qureddy.output.cbom_interpretation import add_interpretation_properties
 from qureddy.output.cbom_public_key import classify_public_key
 
@@ -37,7 +36,6 @@ if TYPE_CHECKING:
     from qureddy.core.models import (
         Evidence,
         ExternalToolDependency,
-        Finding,
         OpenSSLDependency,
         ScanResult,
         ScanSummary,
@@ -52,8 +50,8 @@ def openssl_tool_properties(
     The CBOM kept only openssl's version, dropping the flags JSON's dependencies[]
     carries. Those flags decide whether a "no hybrid found" result is a real negative
     or a prober blind-spot: a consumer can't trust the inventory without them (#151).
-    The absolute local path is host-specific, so it is omitted in reproducible mode so
-    two hosts observing identical crypto produce the same digest (#162/#147 audit).
+    Only the executable basename is emitted. Absolute local paths are host-specific
+    and disclose filesystem layout (#1230); reproducible mode omits it entirely.
     """
     properties = [
         Property(name="qureddy:collector.role", value="local-probe-runtime"),
@@ -67,7 +65,9 @@ def openssl_tool_properties(
         ),
     ]
     if dependency.path is not None and not reproducible:
-        properties.append(Property(name="qureddy:openssl.path", value=dependency.path))
+        properties.append(
+            Property(name="qureddy:openssl.path", value=_local_executable_name(dependency.path))
+        )
     return properties
 
 
@@ -77,8 +77,15 @@ def tool_dependency_properties(
     """Carry generic external-tool provenance without host paths in deterministic mode."""
     properties = [Property(name="qureddy:collector.role", value="external-tool-adapter")]
     if dependency.path is not None and not reproducible:
-        properties.append(Property(name="qureddy:collector.path", value=dependency.path))
+        properties.append(
+            Property(name="qureddy:collector.path", value=_local_executable_name(dependency.path))
+        )
     return properties
+
+
+def _local_executable_name(path: str) -> str:
+    """Return a path-free executable label for published CBOM provenance."""
+    return path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1] or "unknown"
 
 
 def add_scan_status_properties(bom: Bom, result: ScanResult) -> None:
@@ -218,8 +225,15 @@ def evidence_occurrences(
     available as the ``source`` additional-context field.
     """
     occurrences: dict[str, list[dict[str, str]]] = {}
+    evidence_keys = _stable_evidence_keys(result)
     for evidence in result.evidence:
         name = evidence.negotiated_group or evidence.cipher_suite
+        if evidence.protocol == "ike" and evidence.algorithm:
+            # IKE transform evidence uses ``algorithm`` rather than the
+            # TLS/SSH negotiated-group fields.  Keep it attached to the
+            # emitted transform component for protocol-to-algorithm evidence
+            # consumers (#1054).
+            name = evidence.algorithm
         if name:
             ref = _occurrence_subject_ref(evidence, name)
         elif evidence.protocol_version:
@@ -228,7 +242,12 @@ def evidence_occurrences(
             # #326: evidence with no crypto subject (a bare failure/probe record) attaches to
             # the endpoint so every evidence item maps to an occurrence — no silent drop.
             ref = ENDPOINT_REF
-        fields = _provenance_fields(evidence, name, reproducible=reproducible)
+        fields = _provenance_fields(
+            evidence,
+            name,
+            evidence_key=evidence_keys[evidence.id],
+            reproducible=reproducible,
+        )
         occurrence = {"location": result.target.locator, "additionalContext": "; ".join(fields)}
         for occurrence_ref in _occurrence_refs(evidence, ref):
             entries = occurrences.setdefault(occurrence_ref, [])
@@ -258,7 +277,13 @@ def _occurrence_refs(evidence: Evidence, default_ref: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(refs))
 
 
-def _provenance_fields(evidence: Evidence, name: str | None, *, reproducible: bool) -> list[str]:
+def _provenance_fields(
+    evidence: Evidence,
+    name: str | None,
+    *,
+    evidence_key: str,
+    reproducible: bool,
+) -> list[str]:
     """Render one evidence item's probe provenance as the strict ``key=value`` field list (#307).
 
     Strict "key=value" pairs (joined by "; " by the caller) so a consumer reads each provenance
@@ -267,11 +292,14 @@ def _provenance_fields(evidence: Evidence, name: str | None, *, reproducible: bo
     Grammar contract: docs/reference/cbom-occurrence-provenance.md.
     """
     fields = [
+        f"evidence_id={evidence_key}",
         f"observation={evidence.observation_type.value}",
         f"evidence_type={evidence.evidence_type}",
         f"confidence={evidence.confidence.value}",  # #326: preserve confidence as a field
         f"source={evidence.source}",
     ]
+    if evidence.runtime:
+        fields.append(f"runtime={evidence.runtime}")
     # #326: co-observed cipher suite as a field (when it isn't already the occurrence subject).
     if evidence.cipher_suite and evidence.cipher_suite != name:
         fields.append(f"cipher_suite={evidence.cipher_suite}")
@@ -298,98 +326,3 @@ def _provenance_fields(evidence: Evidence, name: str | None, *, reproducible: bo
         if not reproducible:
             fields.append(f"duration_ms={probe.duration_ms}")
     return fields
-
-
-# CycloneDX requires annotation.timestamp; reproducible mode pins it to the Unix epoch so
-# two hosts scanning the same target produce byte-identical, content-addressable output
-# (the same reason serialNumber/metadata.timestamp/scan times are dropped in that mode, #162).
-_REPRODUCIBLE_TIMESTAMP = "1970-01-01T00:00:00+00:00"
-
-
-def _finding_annotation(
-    result: ScanResult, finding: Finding, subject: str, index: int, timestamp: str
-) -> dict[str, Any]:
-    """Serialize one finding as a subject-linked CycloneDX annotation."""
-    failure_categories = _finding_failure_categories(result, finding)
-    failure_text = (
-        f"\nFailure category: {', '.join(failure_categories)}" if failure_categories else ""
-    )
-    return {
-        "bom-ref": f"annotation/{index:02d}-{finding.rule_id}",
-        "subjects": [subject],
-        "annotator": {
-            "component": {"bom-ref": "tool/qureddy", "name": "qureddy", "type": "application"}
-        },
-        "timestamp": timestamp,
-        "text": (
-            f"{finding.title}\n{finding.description}"
-            f"\nFinding hash: {finding_hash(result.target, finding)}"
-            f"\nFinding type: {finding.finding_type}"
-            f"\nConfidence: {finding.confidence.value}"
-            f"{failure_text}" + (f"\nCWE: {', '.join(finding.cwe_ids)}" if finding.cwe_ids else "")
-        ),
-    }
-
-
-def _finding_failure_categories(result: ScanResult, finding: Finding) -> tuple[str, ...]:
-    """Return failure categories explicitly carried by the finding's evidence."""
-    evidence_by_id = {evidence.id: evidence for evidence in result.evidence}
-    return tuple(
-        sorted(
-            {
-                evidence.failure_category.value
-                for evidence_id in finding.evidence_ids
-                if (evidence := evidence_by_id.get(evidence_id)) is not None
-                and evidence.failure_category is not None
-            }
-        )
-    )
-
-
-def finding_annotations(
-    result: ScanResult, *, reproducible: bool
-) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, str]]]]:
-    """Build native finding annotations plus per-component verdict properties (#287).
-
-    Replaces the flat ``qureddy:finding.NN.*`` metadata block. Each finding becomes a
-    CycloneDX ``annotation`` whose ``subjects`` point at the crypto asset it is about,
-    carrying the title + full description (with standards citations — subsumes #285). The
-    machine verdict (readiness/severity/rule_id) is returned per subject ref so the caller
-    attaches it as queryable ``properties`` on that component; the first finding per subject
-    sets the verdict so a component carries one, not several, verdict blocks.
-    """
-    timestamp = _REPRODUCIBLE_TIMESTAMP if reproducible else result.scan.completed_at.isoformat()
-    annotations: list[dict[str, Any]] = []
-    verdicts: dict[str, list[dict[str, str]]] = {}
-    for index, finding in enumerate(result.findings):
-        if finding.negotiated_group:
-            subject = algorithm_ref(finding.negotiated_group)
-        elif finding.algorithm:
-            subject = algorithm_ref(finding.algorithm)
-        elif finding.protocol_version:
-            subject = protocol_ref(finding.protocol, finding.protocol_version)
-        else:
-            subject = ENDPOINT_REF
-        # Index-prefixed bom-ref: rule_id is not unique across protocols.
-        annotations.append(_finding_annotation(result, finding, subject, index, timestamp))
-        subject_properties = verdicts.setdefault(subject, [])
-        if not subject_properties:
-            subject_properties.extend(
-                {"name": name, "value": value}
-                for name, value in verdict_pairs(
-                    finding.readiness.value, finding.severity.value, finding.rule_id
-                )
-            )
-        subject_properties.extend(
-            {"name": name, "value": value}
-            for name, value in (
-                ("qureddy:finding_hash", finding_hash(result.target, finding)),
-                ("qureddy:finding_type", finding.finding_type),
-                ("qureddy:finding_confidence", finding.confidence.value),
-            )
-        )
-        subject_properties.extend(
-            {"name": "qureddy:finding_failure_category", "value": category}
-            for category in _finding_failure_categories(result, finding)
-        )
-    return annotations, verdicts

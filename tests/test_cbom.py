@@ -9,6 +9,7 @@ scan-result builders live in tests/_cbom_fixtures.py.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 
@@ -29,6 +30,7 @@ from qureddy.output.cbom import (
     _captured_certificate,
     render_cbom,
 )
+from qureddy.output.cbom_certificate import patch_certificate_fingerprint
 from qureddy.scanners.tls.scanner import build_capability_failure_result
 from tests._cbom_fixtures import _build_result, _forced_non_english_lc_time, _render
 
@@ -240,6 +242,55 @@ class TestCycloneDx17Contract:
         assert all(
             prop["name"] != "qureddy:certificate.serial" for prop in component.get("properties", [])
         )
+
+    def test_certificate_fingerprint_uses_native_sha256_field(self) -> None:
+        certificate = CertificateObservation(
+            subject="CN=example.com",
+            issuer="CN=Example CA",
+            not_before="Jul 17 07:18:11 2026 GMT",
+            not_after="Jul 17 07:18:11 2027 GMT",
+            serial="01",
+            signature_algorithm="ecdsa-with-SHA256",
+            public_key_summary="Public Key Algorithm: id-ecPublicKey",
+            is_self_signed=False,
+            is_post_quantum_signature=False,
+        )
+        certificate_evidence = Evidence(
+            id="ev-cert-fingerprint",
+            asset_id="asset-1",
+            evidence_type="tls.cert.signature",
+            observation_type=ObservationType.OBSERVED,
+            source="qureddy.scanners.tls.cert_sig",
+            certificate_record=certificate,
+            certificate_pem="-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----",
+        )
+        result = _build_result().model_copy(
+            update={"evidence": (*_build_result().evidence, certificate_evidence)}
+        )
+        payload = _render(result)
+        certificate_properties = next(
+            item for item in payload["components"] if item["bom-ref"] == "crypto/certificate/leaf"
+        )["cryptoProperties"]["certificateProperties"]
+        assert certificate_properties["fingerprint"] == {
+            "alg": "SHA-256",
+            "content": hashlib.sha256(b"\x01\x02\x03").hexdigest(),
+        }
+
+    @pytest.mark.parametrize(
+        "certificate_pem",
+        ["", "not PEM", "-----BEGIN CERTIFICATE-----\n%%%\n-----END CERTIFICATE-----"],
+    )
+    def test_certificate_fingerprint_ignores_unusable_pem(self, certificate_pem: str) -> None:
+        payload = {
+            "components": [
+                {
+                    "bom-ref": "crypto/certificate/leaf",
+                    "cryptoProperties": {"certificateProperties": {}},
+                }
+            ]
+        }
+        patch_certificate_fingerprint(payload, certificate_pem)
+        assert payload["components"][0]["cryptoProperties"]["certificateProperties"] == {}
 
     @pytest.mark.parametrize(
         ("value", "expected"), [(True, "true"), (False, "false"), (None, "unknown")]
@@ -479,7 +530,8 @@ class TestCycloneDx17Contract:
         refs = {component["bom-ref"] for component in _render(evidence_only)["components"]}
         assert refs == {
             "crypto/algorithm/x25519mlkem768",
-            "crypto/algorithm/tls_aes_256_gcm_sha384",  # #150: negotiated cipher suite as an asset
+            "crypto/algorithm/aes-256-gcm",
+            "crypto/algorithm/sha-384",
             "crypto/protocol/tls-tlsv1.3",
         }
 

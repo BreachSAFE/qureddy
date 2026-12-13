@@ -11,6 +11,7 @@ classical strength + known-weak marker); the verdict property is algorithm-intri
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
@@ -18,15 +19,22 @@ from cyclonedx.model import Property
 from qureddy.core.ciphers import has_weak_cipher
 from qureddy.output.cbom_assets import (
     add_algorithm_assets,
-    select_by_evidence_type,
     verdict_pairs,
 )
-from qureddy.output.cbom_cipher import cipher_algorithm_properties
+from qureddy.output.cbom_cipher import (
+    cipher_algorithm_properties,
+    decompose_cipher_suite,
+    hash_algorithm_properties,
+)
+from qureddy.output.cbom_components import (
+    _suite_key_exchange_properties,
+    signature_algorithm_properties,
+)
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
-    from qureddy.core.models import ScanResult
+    from qureddy.core.models import Evidence, ScanResult
 
 LEGACY_CIPHER_EVIDENCE_TYPE = "tls.legacy.cipher"
 
@@ -34,26 +42,70 @@ LEGACY_CIPHER_EVIDENCE_TYPE = "tls.legacy.cipher"
 def _legacy_cipher_verdict(name: str) -> list[Property]:
     """Algorithm-intrinsic verdict properties for a legacy cipher.
 
-    classically_weak for a known-weak marker; otherwise quantum_vulnerable (classical crypto
-    has no post-quantum confidentiality).
+    Only classical weakness belongs on a symmetric asset. A symmetric
+    ``nistQuantumSecurityLevel=0`` is an algorithm fact, not an asymmetric
+    PQC verdict; attaching ``quantum_vulnerable`` here creates the
+    contradictory policy input tracked in #1246.
     """
-    pairs = (
-        verdict_pairs("classically_weak", "high")
-        if has_weak_cipher((name,))
-        else verdict_pairs("quantum_vulnerable", "low")
-    )
+    pairs = verdict_pairs("classically_weak", "high") if has_weak_cipher((name,)) else ()
     return [Property(name=prop_name, value=value) for prop_name, value in pairs]
 
 
 def add_legacy_cipher_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
-) -> None:
-    """Emit one crypto-asset component per accepted legacy TLS cipher (#303)."""
-    add_algorithm_assets(
-        bom,
-        result,
-        provides_edges,
-        select=select_by_evidence_type(LEGACY_CIPHER_EVIDENCE_TYPE),
-        algorithm_properties=cipher_algorithm_properties,
-        extra_properties=_legacy_cipher_verdict,
+) -> dict[str, str]:
+    """Emit constituent assets for each accepted legacy TLS suite (#303/#806)."""
+    refs: dict[str, str] = {}
+    for role, properties, extra in (
+        ("key_exchange", _suite_key_exchange_properties, None),
+        ("authentication", signature_algorithm_properties, None),
+        ("cipher", cipher_algorithm_properties, _legacy_cipher_verdict),
+        ("digest", hash_algorithm_properties, None),
+    ):
+        refs.update(
+            add_algorithm_assets(
+                bom,
+                result,
+                provides_edges,
+                select=_select_legacy_role(role),
+                algorithm_properties=properties,
+                extra_properties=extra,
+            )
+        )
+    refs.update(
+        add_algorithm_assets(
+            bom,
+            result,
+            provides_edges,
+            select=_opaque_legacy_suite,
+            algorithm_properties=cipher_algorithm_properties,
+            extra_properties=_legacy_cipher_verdict,
+        )
     )
+    return refs
+
+
+def _legacy_suite_name(evidence: Evidence) -> str | None:
+    if evidence.evidence_type != LEGACY_CIPHER_EVIDENCE_TYPE:
+        return None
+    return evidence.cipher_suite or evidence.negotiated_group
+
+
+def _legacy_suite_part(evidence: Evidence, role: str) -> str | None:
+    suite = _legacy_suite_name(evidence)
+    if suite is None:
+        return None
+    parts = decompose_cipher_suite(suite)
+    return parts.for_role(role) if parts is not None else None
+
+
+def _select_legacy_role(role: str) -> Callable[[Evidence], str | None]:
+    """Return a typed selector for one decomposed legacy-suite role."""
+    return lambda evidence: _legacy_suite_part(evidence, role)
+
+
+def _opaque_legacy_suite(evidence: Evidence) -> str | None:
+    suite = _legacy_suite_name(evidence)
+    if suite is None or decompose_cipher_suite(suite) is not None:
+        return None
+    return suite

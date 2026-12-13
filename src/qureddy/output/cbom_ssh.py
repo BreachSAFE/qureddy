@@ -29,7 +29,6 @@ from qureddy.output.cbom_assets import (
 )
 from qureddy.output.cbom_cipher import (
     cipher_algorithm_properties,
-    cipher_primitive,
     mac_algorithm_properties,
 )
 from qureddy.output.cbom_components import signature_algorithm_properties
@@ -127,16 +126,14 @@ def _ssh_cipher_verdict(name: str) -> list[Property]:
     """Classify an SSH cipher asset with the TLS legacy parity contract."""
     if ssh_algorithms.weak_cipher_note(name) is not None:
         return _verdict_properties("classically_weak", "high")
-    if cipher_primitive(name).value == "unknown":
-        return []
-    return _verdict_properties("quantum_vulnerable", "low")
+    return []
 
 
 def _ssh_mac_verdict(name: str) -> list[Property]:
     """Classify an SSH MAC asset; all known MACs are classical primitives."""
     if ssh_algorithms.weak_mac_note(name) is not None:
         return _verdict_properties("classically_weak", "high")
-    return _verdict_properties("quantum_vulnerable", "low")
+    return []
 
 
 def ssh_compression_algorithm_properties(name: str) -> AlgorithmProperties:
