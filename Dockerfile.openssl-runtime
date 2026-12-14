@@ -3,7 +3,7 @@
 
 # This image is the one-time producer for the OpenSSL runtimes consumed by
 # Dockerfile. It is published as a pinned multi-architecture GHCR image.
-FROM debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171 AS openssl35-src
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS openssl35-src
 
 ARG OPENSSL35_VERSION=3.5.8
 ARG OPENSSL35_SHA256=a8f84a39918ec6415ce765d9b429d313ba97b8143169c172e734b9514464f5b2
@@ -53,7 +53,7 @@ RUN set -eux; \
     done; \
     /opt/openssl/bin/openssl list -tls1_3 -tls-groups | grep -q X25519MLKEM768
 
-FROM debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171 AS openssl102u-src
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS openssl102u-src
 
 ARG OPENSSL102U_VERSION=1.0.2u
 ARG OPENSSL102U_SHA256=ecd0c6ffb493dd06707d38b14bb4d8c2288bb7033735606569d8f90f89669d16
@@ -89,7 +89,7 @@ RUN set -eux; \
       [ "$n" -gt 0 ]; \
     done
 
-FROM debian:bookworm-slim@sha256:88200866dfff7ea7f5cbcb6ec7c8a701889efe6fe859fe64d6990e4b07ea4171
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
 ARG OPENSSL35_VERSION=3.5.8
 ARG OPENSSL102U_VERSION=1.0.2u
