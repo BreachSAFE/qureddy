@@ -91,6 +91,7 @@ def _submit_optional_futures(
         asset=asset,
         openssl_path=openssl_path,
         timeout_seconds=timeout_seconds,
+        runtime=modern_runtime,
         starttls=scanner.starttls,
     )
     compatibility_future: Future[tuple[list[Evidence], list[Finding]]] | None = None

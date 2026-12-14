@@ -285,13 +285,15 @@ def _findings_table(
 
     Keep the human table compact while retaining the fields that distinguish
     observed crypto: severity, stable rule ID, protocol, group, algorithm, and CWE.
-    The full readiness enum remains in JSON and the scan-details block.
+    Runtime sections preserve every canonical finding; identical observations
+    are not merged in Rich. The full readiness enum remains in JSON and the
+    scan-details block.
 
     ``findings`` overrides which findings are rendered (used by the
     ``--min-severity`` display filter, issue #133); it defaults to every
     finding on ``result``.
     """
-    rows = _deduplicate_findings_for_rich(result.findings if findings is None else findings)
+    rows = result.findings if findings is None else findings
     if not rows:
         return Group(Text("Findings", style="bold"), _findings_runtime_table(result, ()))
 
@@ -303,7 +305,7 @@ def _findings_table(
     for runtime, runtime_findings in groups.items():
         renderables.extend(
             (
-                Text(f"Runtime: {runtime}", style="bold cyan"),
+                Text(f"Runtime: {runtime} ({len(runtime_findings)})", style="bold cyan"),
                 _findings_runtime_table(
                     result,
                     tuple(
@@ -385,36 +387,6 @@ def _cwe_text(finding: Finding) -> Text:
         info = cwe_info_for_id(cwe_id)
         labels.append(f"{cwe_id}\n{info.name}" if info is not None else cwe_id)
     return Text("\n".join(labels), style="dim")
-
-
-def _deduplicate_findings_for_rich(findings: tuple[Finding, ...]) -> tuple[Finding, ...]:
-    """Collapse identical semantic risks while retaining runtime provenance."""
-    grouped: dict[tuple[object, ...], Finding] = {}
-    runtimes: dict[tuple[object, ...], list[str]] = {}
-    for finding in findings:
-        key = (
-            finding.finding_type,
-            finding.rule_id,
-            finding.protocol,
-            finding.protocol_version,
-            finding.algorithm,
-            finding.negotiated_group,
-            finding.primitive,
-            finding.parameter_set_identifier,
-            finding.key_size,
-            finding.oid,
-        )
-        current = grouped.get(key)
-        if current is None or _SEVERITY_ORDER[finding.severity] < _SEVERITY_ORDER[current.severity]:
-            grouped[key] = finding
-        if finding.runtime and finding.runtime not in runtimes.setdefault(key, []):
-            runtimes[key].append(finding.runtime)
-    return tuple(
-        finding.model_copy(update={"runtime": ", ".join(runtimes[key])})
-        if runtimes.get(key)
-        else finding
-        for key, finding in grouped.items()
-    )
 
 
 def _finding_crypto_detail(finding: Finding, evidence: tuple[Evidence, ...] = ()) -> Text:

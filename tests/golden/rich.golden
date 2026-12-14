@@ -3,7 +3,7 @@ QuReddy 0.9.35 by BreachSAFE · https://github.com/breachsafe/qureddy
 Scan ID: scan-1
 
 Cryptographic inventory
-Runtime: openssl/3.5.7
+Runtime: openssl/3.5.7 (2)
 
  Ref                  Surface            Field        Value
  ───────────────────────────────────────────────────────────────────────────
