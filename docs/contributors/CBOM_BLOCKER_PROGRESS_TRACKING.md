@@ -19,6 +19,10 @@
 
 ## Overview
 
+> **Historical tracking record:** the table below captures the original blocker
+> work session. It is not authoritative for current code status; use the live
+> CycloneDX gate and GitHub issues instead.
+
 Real-time audit loop monitoring agent performance on 12 CBOM conformance blockers in `/tmp/qureddy-cbom-conformance`.
 
 **Start Time:** [TO BE FILLED]

@@ -4,8 +4,9 @@
 
 The QuReddy container packages the release wheel with checksum-verified
 OpenSSL runtimes, stock `ike-scan`, and `cbomkit-theia` for artifact scans. It runs as an unprivileged user and
-is published to the BreachSAFE GitHub Container Registry (GHCR) and Docker Hub
-mirror.
+is published to the BreachSAFE GitHub Container Registry (GHCR). Docker Hub is
+an optional mirror; it can remain behind GHCR when its credentials or promotion
+job are unavailable.
 
 ## Contents
 
@@ -66,8 +67,10 @@ The GHCR image is also available:
 docker pull docker.io/breachsafe/qureddy:latest
 ```
 
-GHCR is the canonical image registry. Both registries are promoted from the same
-verified multi-architecture manifest.
+GHCR is the canonical image registry. Docker Hub is promoted from the same
+verified multi-architecture manifest only when the mirror publication succeeds.
+Do not assume `:latest` is identical across registries; compare immutable
+digests when provenance matters.
 
 Docker Hub applies limits to unauthenticated pulls. Authenticate with
 `docker login` for automation, or use the GHCR copy when Docker Hub access is
@@ -199,9 +202,11 @@ final image.
 The repository workflow at `.github/workflows/container.yml` publishes when a
 GitHub Release is published, and on demand through a manual dispatch with
 `publish=true`. It authenticates to GHCR with the repository token, builds
-`linux/amd64` and `linux/arm64` on native runners, promotes the same manifest to
-Docker Hub, and emits the version tag, `latest`, and a commit (`sha-`) tag. Pull
-requests run the smoke gate but never publish.
+`linux/amd64` and `linux/arm64` on native runners, signs and verifies the GHCR
+manifest, then attempts Docker Hub promotion and emits the version tag,
+`latest`, and a commit (`sha-`) tag. Pull requests run the smoke gate but never
+publish. If Docker Hub authentication or promotion fails, GHCR may be current
+while Docker Hub still serves an older tag.
 
 Publishing requires the GHCR package to grant this repository write access under
 the package's "Manage Actions access" settings. Docker Hub publication additionally

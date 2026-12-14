@@ -16,7 +16,8 @@ Bill of Materials to standard output.
 
 ## 1. TLS endpoint
 
-TLS scanning requires a supported OpenSSL 3.5.x LTS binary (minimum 3.5.8):
+TLS scanning requires a supported OpenSSL 3.5.x LTS binary (minimum 3.5.7;
+the published container currently carries 3.5.8):
 
 ```bash
 qureddy scan tls example.com --format cbom > example-tls.cbom.json
@@ -47,9 +48,10 @@ an accepted proposal, authenticated tunnel, Child-SA/ESP/AH posture, or HNDL pro
 
 ## 4. Validate the final bytes
 
-QuReddy emits CycloneDX 1.7. The release gate validates the final bytes against
-the pinned CycloneDX 1.7.2 JSON schemas, `cyclonedx-cli` 0.33.1, and QuReddy's
-semantic checks. See the
+QuReddy emits a CycloneDX 1.7 document. The release gate validates the final
+bytes against the pinned CycloneDX 1.7.2 conformance schemas, `cyclonedx-cli`
+0.33.1, and QuReddy's semantic checks. In other words, `specVersion` remains
+`1.7`; 1.7.2 identifies the pinned conformance revision and assets. See the
 [CBOM conformance procedure](../contributors/cbom-conformance.md) for the
 reproducible validator commands and pinned digests.
 

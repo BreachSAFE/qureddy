@@ -151,8 +151,8 @@ QuReddy emits six supported projections plus a completion manifest from one cano
 ```text
 ScanResult
 ├── scan.json       native machine contract
-├── scan.jsonl      finding-stream contract + trailing summary
-├── scan.cdx.json   CycloneDX 1.7 CBOM inventory
+├── scan.jsonl      legacy finding-stream contract (no summary by default)
+├── scan.cdx.json   CycloneDX 1.7 CBOM inventory (1.7.2 conformance assets)
 ├── scan.rich.txt   human-readable terminal report
 ├── scan.md         retrieval-friendly scan projection
 ├── cbom.md         retrieval-friendly CBOM projection

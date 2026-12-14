@@ -341,13 +341,15 @@ rejected before the external tool runs.
 | --- | --- |
 | `rich` | Human terminal report with optional color |
 | `json` | QuReddy scan document with schema version `qureddy.scan.v1` |
-| `cbom` | CycloneDX 1.7 CBOM containing positively observed cryptographic assets for endpoint and wallet scans |
-| `jsonl` | One finding record per line followed by a scan summary |
-| `nuclei` | Strict Nuclei ResultEvent JSONL for DefectDojo and Nuclei-compatible parsers |
+| `cbom` | CycloneDX 1.7 CBOM containing positively observed cryptographic assets for endpoint and wallet scans; final-byte conformance is pinned to 1.7.2 assets |
+| `jsonl` | Legacy QuReddy JSONL: one finding record per line; no summary record is appended by default |
+| `nuclei` | Strict Nuclei `ResultEvent` JSONL for DefectDojo and Nuclei-compatible parsers |
 | `markdown` | Native Markdown projection of the complete `ScanResult` |
 
-`json` and `cbom` are indented by default. `jsonl` emits one finding object per
-line with stable `finding_hash` identity. `--compact` minifies either to a
+`json` and `cbom` are indented by default. `jsonl` emits one QuReddy finding
+object per line with stable `finding_hash` identity. `nuclei` emits strict
+Nuclei event fields and places the QuReddy finding hash under its `meta`
+extension; it is a separate contract from `jsonl`. `--compact` minifies either to a
 single line for streaming to `jq` or a log shipper. `--min-severity` trims the
 `rich` findings table only; the `json` and `cbom` documents always carry every
 finding, so the machine-document contract holds regardless of the filter.
@@ -356,7 +358,7 @@ finding, so the machine-document contract holds regardless of the filter.
 writes every supported projection from the same in-memory result, preserving the
 same `scan.scan_id`, timestamps, target, findings, and evidence. The bundle
 contains `scan.json` (`qureddy.scan.v1`), `scan.cdx.json` (CycloneDX 1.7),
-`scan.jsonl` (one finding per line), `scan.rich.txt`, `scan.md`, `cbom.md`, and
+`scan.jsonl` (legacy one-finding-per-line projection), `scan.rich.txt`, `scan.md`, `cbom.md`, and
 `manifest.json` (the hashed completion marker).
 
 ## 11. Output streams

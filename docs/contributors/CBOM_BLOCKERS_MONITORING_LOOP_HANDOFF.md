@@ -19,6 +19,10 @@
 
 ## Overview
 
+> **Historical handoff:** this document records the original blocker work and
+> is retained for audit history. It is not a live progress dashboard; consult
+> `cbom-conformance.md` and the GitHub milestone for current status.
+
 **Task:** Agent fixes 12 CBOM conformance blockers in `/tmp/qureddy-cbom-conformance`
 **Monitoring:** Continuous audit loop tracks progress and updates docs dynamically
 **Duration:** Estimated 2–4 hours (agent's work time)

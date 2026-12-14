@@ -421,16 +421,17 @@ not a captured current posture for the target.
 
 ## 13. JSONL projection
 
-`--format jsonl` projects the same canonical `ScanResult` into one compact JSON
-object per finding followed by exactly one `scan_summary` object. The summary
-preserves `scan.status` as `status`, including `completed`, `no_response`, and
-`rejected`; consumers must not infer lifecycle state from `failure_category`.
+`--format jsonl` projects the same canonical `ScanResult` into one compact legacy
+QuReddy JSON object per finding. It does not append a `scan_summary` object by
+default. The separate `--format nuclei` adapter emits strict Nuclei
+`ResultEvent` objects for Nuclei-compatible ingestion and keeps QuReddy's
+finding hash under its namespaced `meta` extension.
 
-JSONL is a streaming projection, not a lossless copy of the JSON document. It
-does not emit standalone evidence records. Finding records retain their linked
-identity and cryptographic fields, while the final summary carries scan identity,
-producer, status, target, readiness, severity, finding count, failure category,
-canonical interpretation, and the scan-level NIST quantum category.
+Both line-oriented formats are streaming projections, not lossless copies of the
+JSON document. Legacy QuReddy JSONL finding records retain linked identity and
+cryptographic fields; strict Nuclei JSONL follows the Nuclei `ResultEvent`
+contract instead. Use `--format json` or `--format cbom` when the complete
+canonical document or cryptographic inventory is required.
 
 ## 14. Stability rules
 
