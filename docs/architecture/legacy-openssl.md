@@ -21,7 +21,7 @@ and publishes the verified multi-architecture runtime as
 Qureddy image copies that pinned runtime; it does not compile OpenSSL. The
 legacy binary is exposed at `/opt/openssl-legacy/bin/openssl` through
 `QUREDDY_LEGACY_OPENSSL`, while `QUREDDY_OPENSSL` remains the supported
-OpenSSL 3.5.x LTS series (minimum 3.5.8).
+OpenSSL 3.5.x LTS series (minimum 3.5.7).
 
 On macOS, the architecture-matched helper is shipped from the Qureddy
 repository under `openssl-legacy/1.0.2u/` and is included in the wheel under

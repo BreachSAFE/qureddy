@@ -86,7 +86,8 @@ src/qureddy/
 │   └── common/              shared assets, metadata, rollup, posture/evaluation
 └── output/
     ├── json.py              one canonical ScanResult document
-    ├── jsonl.py             finding records plus one scan_summary record
+    ├── jsonl.py             legacy finding records, one object per line
+    ├── nuclei_jsonl.py      strict Nuclei ResultEvent adapter
     ├── cbom.py and cbom_*.py CycloneDX 1.7 projection and semantic helpers
     └── console/              Rich verdict, tables, evidence, and command panels
 ```

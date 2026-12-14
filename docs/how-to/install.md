@@ -5,7 +5,7 @@
 Install the `breachsafe-qureddy` distribution with Python 3.14 or newer. Use `pipx` for
 the command line application or install into a managed virtual environment.
 SSH scanning works without OpenSSL. TLS scanning requires a separate OpenSSL
-3.5.x LTS binary (minimum 3.5.8). IKE scanning requires a separate stock
+3.5.x LTS binary (minimum 3.5.7). IKE scanning requires a separate stock
 `ike-scan` executable.
 
 ## Contents
@@ -29,7 +29,7 @@ QuReddy requires:
 - Python `>=3.14`
 - macOS, Linux, or Windows
 - network reachability to the target
-- OpenSSL 3.5.x LTS (minimum 3.5.8) for `scan tls` only
+- OpenSSL 3.5.x LTS (minimum 3.5.7) for `scan tls` only
 - stock `ike-scan` for `scan ike` only
 
 Check Python before installing:

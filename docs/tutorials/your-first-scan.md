@@ -81,7 +81,7 @@ favorable readiness result.
 
 ## 5. Prepare OpenSSL
 
-TLS scans require supported OpenSSL 3.5.x LTS (minimum 3.5.8) with the
+TLS scans require supported OpenSSL 3.5.x LTS (minimum 3.5.7) with the
 `X25519MLKEM768` group. Check
 the selected binary:
 
