@@ -431,13 +431,12 @@ written.
 
 ### 9.3 JSONL
 
-`output.jsonl.render_jsonl` emits one compact record per finding, sorted by the
-deterministic `finding_hash`, followed by exactly one `type: scan_summary` record.
-Finding records include nuclei/Osmedeus-compatible fields (`template-id`, `type`,
-`host`, `matched-at`, `url`, `port`, `ip`, `timestamp`, `matcher-name`,
-`extracted-results`, `finding_hash`) and an `info` object with severity, description,
-classification, and QuReddy metadata. The summary record carries axes,
-interpretation, reason codes, policy identity, and scan identity.
+`output.jsonl.render_jsonl` emits one compact legacy QuReddy record per finding,
+sorted by the deterministic `finding_hash`; it does not append a summary record
+by default. Finding records include the legacy projection fields and an `info`
+object with severity, description, classification, and QuReddy metadata.
+`output.nuclei_jsonl.render_nuclei_jsonl` is a separate strict Nuclei
+`ResultEvent` adapter for Nuclei-compatible ingestion.
 
 ### 9.4 CycloneDX CBOM
 

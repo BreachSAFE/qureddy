@@ -46,7 +46,8 @@ The initial release sequence (issues #30 through #36: truthful green main, the
 CycloneDX 1.7 observation contract, independent CBOM conformance, package artifact
 proof, the repository-owned local release gate, documentation truth-up, and the
 TestPyPI rehearsal) is complete. QuReddy ships its current releases to TestPyPI
-and publishes the canonical container image to GHCR with a Docker Hub mirror.
+and publishes the canonical container image to GHCR with an optional Docker Hub
+mirror that may lag when promotion credentials fail.
 
 Active work is tracked in GitHub milestones. This page intentionally does not
 copy a versioned milestone table that would drift from the tracker; use the
