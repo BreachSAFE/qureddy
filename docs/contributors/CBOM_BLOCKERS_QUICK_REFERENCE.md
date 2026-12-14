@@ -17,7 +17,12 @@
 
 ## One-Line Overview
 
-Fix 12 CBOM conformance blockers preventing CycloneDX 1.7.2 upgrade in QuReddy. Each blocker requires code change, test, live validation, and gates pass. Estimated 2–4 hours total.
+**Historical work plan:** this card describes the original 12-blocker CBOM
+conformance effort. The implementation is now on `main`; it is not a current
+status page. For current behavior, use [CBOM conformance](cbom-conformance.md),
+the live CycloneDX gate, and the GitHub milestone/issues. New output contracts
+must preserve CycloneDX 1.7 `specVersion` while meeting the pinned 1.7.2
+conformance assets.
 
 ---
 

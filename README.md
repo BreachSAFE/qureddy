@@ -125,7 +125,9 @@ setup, executable discovery, and failure diagnostics.
 
 ## 4. Docker and development
 
-GHCR is the canonical container registry, with Docker Hub as a mirror:
+GHCR is the canonical container registry. Docker Hub is a mirror and can lag
+when its publication credentials or promotion job are unavailable. Check the
+image digest before treating the two registries as interchangeable:
 
 ```bash
 docker pull ghcr.io/breachsafe/qureddy:latest
@@ -271,13 +273,13 @@ qureddy scan ssh github.com --format rich
 ### Complete QuReddy scan document
 qureddy scan ssh github.com --format json > scan.json
 
-### One finding record per line, followed by a summary record
+### Legacy QuReddy JSONL: one finding record per line
 qureddy scan ssh github.com --format jsonl > scan.jsonl
 
 ### Strict Nuclei ResultEvent JSONL for DefectDojo import
 qureddy scan ssh github.com --format nuclei > findings.jsonl
 
-### CycloneDX 1.7 cryptographic inventory
+### CycloneDX 1.7 cryptographic inventory (1.7.2 conformance)
 qureddy scan ssh github.com --format cbom > scan.cdx.json
 
 ### Write all projections from one scan
@@ -290,7 +292,10 @@ diagnostics go to standard error. Use `-v`, `-vv`, or `-vvv` for progressively
 more process diagnostics. Use `--deterministic` when stable bytes are required
 for content addressing.
 
-QuReddy's endpoint and wallet CBOMs use CycloneDX 1.7 crypto properties,
+`jsonl` is QuReddy's legacy projection; `nuclei` is a separate strict
+Nuclei `ResultEvent` projection and should be used for Nuclei-compatible
+ingestion. QuReddy's endpoint and wallet CBOMs use CycloneDX 1.7 crypto properties
+(validated against the pinned 1.7.2 conformance assets),
 evidence occurrences, annotations, and namespaced provenance. The artifact
 lane forwards Theia's own CycloneDX document. See the
 [CBOM reference](docs/reference/cbom.md) for the exact schemas and evidence
