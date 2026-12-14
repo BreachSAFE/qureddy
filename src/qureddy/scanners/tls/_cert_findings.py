@@ -51,7 +51,9 @@ if TYPE_CHECKING:
 # console.py's lookup can import them instead of re-typing the literal
 # strings in a second place, where they could silently drift out of
 # sync with a rename here.
-def evidence_from_certificate(asset: Asset, certificate: CertificateInfo | None) -> Evidence:
+def evidence_from_certificate(
+    asset: Asset, certificate: CertificateInfo | None, *, runtime: str | None = None
+) -> Evidence:
     """One Evidence record for the cert axis — present even when the fetch failed.
 
     `certificate is None` means the independent cert probe didn't
@@ -66,6 +68,7 @@ def evidence_from_certificate(asset: Asset, certificate: CertificateInfo | None)
             evidence_type="tls.cert.signature",
             observation_type=ObservationType.NOT_TESTABLE,
             source="qureddy.scanners.tls.cert_probe",
+            runtime=runtime,
             notes=("certificate not fetched or unparseable",),
         )
     profile = classify_signature_algorithm(certificate.signature_algorithm) or AlgorithmProfile(
@@ -92,6 +95,7 @@ def evidence_from_certificate(asset: Asset, certificate: CertificateInfo | None)
         evidence_type="tls.cert.signature",
         observation_type=ObservationType.OBSERVED,
         source="qureddy.scanners.tls.cert_sig",
+        runtime=runtime,
         algorithm=certificate.signature_algorithm,
         primitive=profile.primitive,
         parameter_set_identifier=profile.parameter_set_identifier,

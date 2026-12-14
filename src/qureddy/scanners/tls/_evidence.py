@@ -72,6 +72,7 @@ def evidence_from_probe(
     probe: ProbeResult,
     expected_group: str,
     probe_role: ProbeRole,
+    runtime: str | None = None,
 ) -> Evidence:
     """Turn a `ProbeResult` into the appropriate `Evidence` record.
 
@@ -86,13 +87,16 @@ def evidence_from_probe(
     `core/policy.py` needs this to attribute failures correctly.
     """
     if probe.failure_category is not None or probe.return_code != 0:
-        return _evidence_for_probe_failure(asset, probe, expected_group, probe_role)
-    parsed = parse_brief_output(
-        probe.parser_input or probe.stdout_excerpt, expected_group=expected_group
-    )
-    if parsed.failure_category is not None:
-        return _evidence_for_parse_failure(asset, probe, parsed, expected_group, probe_role)
-    return _evidence_for_negotiation(asset, probe, parsed, expected_group, probe_role)
+        evidence = _evidence_for_probe_failure(asset, probe, expected_group, probe_role)
+    else:
+        parsed = parse_brief_output(
+            probe.parser_input or probe.stdout_excerpt, expected_group=expected_group
+        )
+        if parsed.failure_category is not None:
+            evidence = _evidence_for_parse_failure(asset, probe, parsed, expected_group, probe_role)
+        else:
+            evidence = _evidence_for_negotiation(asset, probe, parsed, expected_group, probe_role)
+    return evidence.model_copy(update={"runtime": runtime})
 
 
 def _evidence_for_probe_failure(
