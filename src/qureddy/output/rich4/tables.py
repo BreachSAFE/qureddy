@@ -147,10 +147,7 @@ def finding_table(index: RenderIndex, findings: Sequence[Finding] | None = None)
     for item in ordered:
         table.add_row(
             styled(item.severity, severity_style(item.severity)),
-            styled(
-                item.protocol_version or item.protocol,
-                protocol_style(item.protocol_version or item.protocol),
-            ),
+            item.protocol_version or item.protocol,
             value(item.runtime),
             value(item.nist_quantum_security_level),
             ", ".join(item.cwe_ids) if item.cwe_ids else "—",
@@ -159,6 +156,7 @@ def finding_table(index: RenderIndex, findings: Sequence[Finding] | None = None)
             ", ".join(short_identifier(ref) for ref in item.evidence_ids),
             short_identifier(item.id),
             item.title,
+            style=severity_style(item.severity),
         )
     return table
 
