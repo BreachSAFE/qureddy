@@ -254,6 +254,7 @@ class Asset(BaseModel):
     model_config = FROZEN
 
     id: str
+    identity_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
     asset_type: str
     locator: str
     display_name: str
@@ -275,6 +276,7 @@ class Evidence(BaseModel):
     model_config = FROZEN
 
     id: str
+    identity_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
     asset_id: str
     evidence_type: str
     observation_type: ObservationType
@@ -334,6 +336,7 @@ class Finding(BaseModel):
     model_config = FROZEN
 
     id: str
+    finding_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
     asset_id: str
     evidence_ids: tuple[str, ...] = Field(min_length=1)
     rule_id: str

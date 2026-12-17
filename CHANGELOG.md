@@ -57,6 +57,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Changed
 
+- Issue #1331 assigns deterministic, asset-scoped evidence and finding
+  identities in the canonical result before JSON, JSONL, Nuclei, and CBOM
+  projection; repeated identical observations remain distinct instead of
+  crashing or being silently merged.
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
 

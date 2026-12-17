@@ -97,7 +97,7 @@ class TestTLSScannerOrchestration:
         assert result.scan.status == "completed"
         assert result.scan.total_attempts == 1
         assert result.dependencies[1].version == "1.0.2u"
-        assert result.evidence[0].id == "ev-cert"
+        assert result.evidence[0].id.startswith("qr-ev-")
         assert len(legacy_calls) == 2
         assert {call.get("runtime", "openssl") for call in legacy_calls} == {
             "openssl/3.5.7",

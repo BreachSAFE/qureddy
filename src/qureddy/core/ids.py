@@ -7,8 +7,8 @@
          └────────────────────▶ run hint + high-entropy scan ID
 
 Asset identity excludes execution state. Scan identity includes execution time
-and a cryptographically random suffix. Evidence and finding identities remain
-legacy in this change and move to this boundary under issue #1331.
+and a cryptographically random suffix. Evidence and finding identities use the
+same canonical boundary.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from qureddy.core.models import ScanTarget
+    from qureddy.core.models import Asset, Evidence, Finding, ScanResult, ScanTarget
 
 _ASSET_DIGEST_HEX_LEN = 20
 _LEGACY_ID_HEX_LEN = 12
@@ -56,6 +56,183 @@ def asset_id(target: ScanTarget, *, protocol: str | None = None) -> str:
     subject_hint = target.subject or target.host
     hint = f"{target.scheme}-{subject_hint}-{target.port}"
     return f"qr-asset-{_slug(hint)}-{digest}"
+
+
+def asset_identity_hash(target: ScanTarget, *, protocol: str | None = None) -> str:
+    """Return the full SHA-256 identity hash behind an asset ID."""
+    identity = canonical_asset_identity(target, protocol=protocol)
+    return hashlib.sha256(identity.encode("utf-8")).hexdigest()
+
+
+def _value(value: object) -> object:
+    """Convert an enum-like value to its stable serialized representation."""
+    return getattr(value, "value", value)
+
+
+def _digest(payload: dict[str, object]) -> str:
+    """Hash one sorted, compact identity payload."""
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def evidence_identity_hash(evidence: Evidence) -> str:
+    """Return the full hash for one canonical evidence fact."""
+    payload = {
+        "version": "qureddy.evidence.v1",
+        "asset_id": evidence.asset_id,
+        "source": evidence.source,
+        "evidence_type": evidence.evidence_type,
+        "observation_type": _value(evidence.observation_type),
+        "runtime": evidence.runtime,
+        "protocol": evidence.protocol,
+        "protocol_version": evidence.protocol_version,
+        "cipher_suite": evidence.cipher_suite,
+        "algorithm": evidence.algorithm,
+        "primitive": evidence.primitive,
+        "parameter_set_identifier": evidence.parameter_set_identifier,
+        "nist_quantum_security_level": evidence.nist_quantum_security_level,
+        "negotiated_group": evidence.negotiated_group,
+        "handshake_signature": evidence.handshake_signature,
+        "handshake_hash": evidence.handshake_hash,
+        "key_bits": evidence.key_bits,
+        "probe_role": _value(evidence.probe_role),
+        "expected_group": evidence.expected_group,
+        "ike_group_id": evidence.ike_group_id,
+        "failure_category": _value(evidence.failure_category),
+        "public_key": evidence.public_key,
+        "public_key_format": evidence.public_key_format,
+        "notes": evidence.notes,
+    }
+    return _digest(payload)
+
+
+def finding_identity_hash(finding: Finding) -> str:
+    """Return the full hash for one policy conclusion, excluding evidence links."""
+    payload = {
+        "version": "qureddy.finding.v1",
+        "asset_id": finding.asset_id,
+        "rule_id": finding.rule_id,
+        "finding_type": finding.finding_type,
+        "runtime": finding.runtime,
+        "protocol": finding.protocol,
+        "protocol_version": finding.protocol_version,
+        "algorithm": finding.algorithm,
+        "primitive": finding.primitive,
+        "parameter_set_identifier": finding.parameter_set_identifier,
+        "key_size": finding.key_size,
+        "negotiated_group": finding.negotiated_group,
+        "oid": finding.oid,
+        "nist_quantum_security_level": finding.nist_quantum_security_level,
+        "severity": _value(finding.severity),
+        "readiness": _value(finding.readiness),
+        "confidence": _value(finding.confidence),
+        "cwe_ids": finding.cwe_ids,
+    }
+    return _digest(payload)
+
+
+def _asset_fingerprint(asset: Asset) -> str:
+    """Return the stable visible asset fingerprint used in child IDs."""
+    if asset.identity_hash:
+        return asset.identity_hash[:_ASSET_DIGEST_HEX_LEN]
+    return asset.id.rsplit("-", 1)[-1]
+
+
+def canonicalize_scan_result(result: ScanResult) -> ScanResult:
+    """Assign stable evidence/finding identities and repair their references."""
+    assets = tuple(_canonical_asset(asset, result.target) for asset in result.assets)
+    asset_by_id = {asset.id: asset for asset in assets}
+    evidence_updates: dict[str, str] = {}
+    evidence: list[Evidence] = []
+    evidence_ids: set[str] = set()
+    for item in result.evidence:
+        old_id, canonical = _canonical_evidence(item, asset_by_id, evidence_ids)
+        evidence_updates[old_id] = canonical.id
+        evidence.append(canonical)
+    finding_ids: set[str] = set()
+    findings = [
+        _canonical_finding(item, asset_by_id, evidence_updates, finding_ids)
+        for item in result.findings
+    ]
+    return result.model_copy(
+        update={"assets": assets, "evidence": tuple(evidence), "findings": tuple(findings)}
+    )
+
+
+def _canonical_asset(asset: Asset, target: ScanTarget) -> Asset:
+    """Validate or assign the full identity hash for one asset."""
+    identity_hash = asset_identity_hash(target, protocol=asset.protocol)
+    if asset.identity_hash and asset.identity_hash != identity_hash:
+        raise ValueError(f"asset {asset.id!r} has a conflicting identity_hash")
+    return asset.model_copy(update={"identity_hash": identity_hash})
+
+
+def _canonical_evidence(
+    item: Evidence, assets: dict[str, Asset], seen_ids: set[str]
+) -> tuple[str, Evidence]:
+    """Assign one evidence identity and reject collisions or conflicts."""
+    identity_hash = evidence_identity_hash(item)
+    if item.identity_hash and item.identity_hash != identity_hash:
+        raise ValueError(f"evidence {item.id!r} has a conflicting identity_hash")
+    asset = assets.get(item.asset_id)
+    fingerprint = _asset_fingerprint(asset) if asset else item.asset_id
+    semantic = _slug(
+        "-".join(
+            value
+            for value in (
+                item.evidence_type,
+                str(_value(item.observation_type)),
+                item.probe_role.value if item.probe_role else None,
+                item.algorithm or item.cipher_suite or item.negotiated_group,
+            )
+            if value
+        )
+    )
+    stable_id = f"qr-ev-{fingerprint}-{semantic}-{identity_hash[:_ASSET_DIGEST_HEX_LEN]}"
+    stable_id = _unique_identity_id(stable_id, seen_ids)
+    return item.id, item.model_copy(update={"id": stable_id, "identity_hash": identity_hash})
+
+
+def _canonical_finding(
+    item: Finding,
+    assets: dict[str, Asset],
+    evidence_updates: dict[str, str],
+    seen_ids: set[str],
+) -> Finding:
+    """Assign one finding identity and rewrite its evidence references."""
+    missing = sorted(set(item.evidence_ids) - set(evidence_updates))
+    if missing:
+        raise ValueError(f"finding {item.id!r} references unknown evidence: {', '.join(missing)}")
+    identity_hash = finding_identity_hash(item)
+    if item.finding_hash and item.finding_hash != identity_hash:
+        raise ValueError(f"finding {item.id!r} has a conflicting finding_hash")
+    asset = assets.get(item.asset_id)
+    fingerprint = _asset_fingerprint(asset) if asset else item.asset_id
+    semantic = _slug(
+        "-".join(
+            filter(None, (item.protocol, item.rule_id, item.algorithm or item.negotiated_group))
+        )
+    )
+    stable_id = f"qr-finding-{fingerprint}-{semantic}-{identity_hash[:_ASSET_DIGEST_HEX_LEN]}"
+    stable_id = _unique_identity_id(stable_id, seen_ids)
+    return item.model_copy(
+        update={
+            "id": stable_id,
+            "finding_hash": identity_hash,
+            "evidence_ids": tuple(evidence_updates[ref] for ref in item.evidence_ids),
+        }
+    )
+
+
+def _unique_identity_id(base_id: str, seen_ids: set[str]) -> str:
+    """Keep duplicate identical observations distinct without merging them."""
+    candidate = base_id
+    duplicate_number = 2
+    while candidate in seen_ids:
+        candidate = f"{base_id}-dup-{duplicate_number:02d}"
+        duplicate_number += 1
+    seen_ids.add(candidate)
+    return candidate
 
 
 def scan_id(target: ScanTarget, *, scanner_name: str) -> str:

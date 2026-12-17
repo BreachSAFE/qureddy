@@ -104,6 +104,15 @@ class TestNucleiEvent:
         event = nuclei_event(result, result.findings[0])
         assert event.ip == "192.0.2.1"
 
+    def test_meta_contains_canonical_identity_links(self) -> None:
+        result = _build_result()
+        finding = result.findings[0]
+        event = nuclei_event(result, finding)
+        assert event.meta is not None
+        assert event.meta["qureddy:finding_id"] == finding.id
+        assert event.meta["qureddy:asset_id"] == finding.asset_id
+        assert event.meta["qureddy:evidence_ids"] == list(finding.evidence_ids)
+
     def test_no_info_metadata_block(self) -> None:
         result = _build_result()
         finding = result.findings[0]

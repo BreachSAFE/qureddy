@@ -121,7 +121,10 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
 
 def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
     meta: dict[str, Any] = {
-        "qureddy:finding_hash": finding_hash(result.target, finding),
+        "qureddy:finding_id": finding.id,
+        "qureddy:finding_hash": finding.finding_hash or finding_hash(result.target, finding),
+        "qureddy:asset_id": finding.asset_id,
+        "qureddy:evidence_ids": list(finding.evidence_ids),
         "qureddy:scan_id": result.scan.scan_id,
         "qureddy:readiness": finding.readiness.value,
     }

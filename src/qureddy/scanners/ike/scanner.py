@@ -14,7 +14,7 @@ from qureddy.core.contracts import (
     ScanSource,
     SourceKind,
 )
-from qureddy.core.ids import scan_id
+from qureddy.core.ids import canonicalize_scan_result, scan_id
 from qureddy.core.models import (
     Evidence,
     ExternalToolDependency,
@@ -76,20 +76,22 @@ class IKEScanner:
         findings = classify_ike(asset, evidence)
         failure = _summary_failure(evidence, categories, dependency=self._adapter.dependency())
         status = _scan_status(evidence, failure)
-        return ScanResult(
-            scan=build_scan_metadata(
-                scan_id=scan_id(subject, scanner_name=self.scanner_name),
-                started_at=started,
-                scanner_name=self.scanner_name,
-                status=status,
-                total_attempts=attempts,
-            ),
-            target=subject,
-            dependencies=(self._adapter.dependency(),),
-            assets=(asset,),
-            evidence=tuple(evidence),
-            findings=tuple(findings),
-            summary=build_scan_summary(subject, findings, evidence, failure, protocol="ike"),
+        return canonicalize_scan_result(
+            ScanResult(
+                scan=build_scan_metadata(
+                    scan_id=scan_id(subject, scanner_name=self.scanner_name),
+                    started_at=started,
+                    scanner_name=self.scanner_name,
+                    status=status,
+                    total_attempts=attempts,
+                ),
+                target=subject,
+                dependencies=(self._adapter.dependency(),),
+                assets=(asset,),
+                evidence=tuple(evidence),
+                findings=tuple(findings),
+                summary=build_scan_summary(subject, findings, evidence, failure, protocol="ike"),
+            )
         )
 
     def _collect(

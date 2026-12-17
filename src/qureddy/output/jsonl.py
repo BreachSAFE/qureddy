@@ -24,6 +24,10 @@ if TYPE_CHECKING:
 def _finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
     """Project QuReddy-specific finding metadata for the JSONL contract."""
     return {
+        "finding_id": finding.id,
+        "finding_hash": finding.finding_hash or finding_hash(result.target, finding),
+        "asset_id": finding.asset_id,
+        "evidence_ids": list(finding.evidence_ids),
         "finding_type": finding.finding_type,
         "readiness": finding.readiness.value,
         "confidence": finding.confidence.value,
@@ -92,7 +96,7 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "timestamp": result.scan.completed_at.isoformat(),
         "matcher-status": True,
         "extracted-results": extracted,
-        "finding_hash": finding_hash(result.target, finding),
+        "finding_hash": finding.finding_hash or finding_hash(result.target, finding),
         "info": {
             "name": finding.title,
             "severity": finding.severity.value,

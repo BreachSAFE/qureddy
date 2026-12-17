@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from qureddy.core.ids import new_id, scan_id
+from qureddy.core.ids import canonicalize_scan_result, new_id, scan_id
 from qureddy.core.models import (
     Evidence,
     FailureCategory,
@@ -80,20 +80,22 @@ def _build_failure_result(
     summary = build_summary(target, list(findings), [evidence]).model_copy(
         update={"failure_category": failure_category}
     )
-    return ScanResult(
-        scan=build_scan_metadata(
-            scan_id=scan_id(target, scanner_name="tls"),
-            started_at=started,
-            scanner_name="tls",
-            status=failure_category.value,
-            total_attempts=0,
-        ),
-        target=target,
-        dependencies=dependencies,
-        assets=(asset,),
-        evidence=(evidence,),
-        findings=tuple(findings),
-        summary=summary,
+    return canonicalize_scan_result(
+        ScanResult(
+            scan=build_scan_metadata(
+                scan_id=scan_id(target, scanner_name="tls"),
+                started_at=started,
+                scanner_name="tls",
+                status=failure_category.value,
+                total_attempts=0,
+            ),
+            target=target,
+            dependencies=dependencies,
+            assets=(asset,),
+            evidence=(evidence,),
+            findings=tuple(findings),
+            summary=summary,
+        )
     )
 
 

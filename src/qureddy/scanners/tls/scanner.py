@@ -18,7 +18,7 @@ import structlog
 
 from qureddy.core.contracts import Scanner
 from qureddy.core.errors import LocalOpenSSLMissing
-from qureddy.core.ids import scan_id
+from qureddy.core.ids import canonicalize_scan_result, scan_id
 from qureddy.core.logging import get_logger
 from qureddy.core.models import (
     Asset,
@@ -101,21 +101,23 @@ def _completed_scan_result(
         readiness=summary.readiness.value,
     )
     status = scan_status(summary.failure_category, evidence)
-    return ScanResult(
-        scan=build_scan_metadata(
-            scan_id=scan_id,
-            started_at=started,
-            scanner_name="tls",
-            status=status,
-            total_attempts=total_attempts,
-            completed_at=completed,
-        ),
-        target=target,
-        dependencies=(dependency, legacy_dependency),
-        assets=(asset,),
-        evidence=tuple(evidence),
-        findings=tuple(findings),
-        summary=summary,
+    return canonicalize_scan_result(
+        ScanResult(
+            scan=build_scan_metadata(
+                scan_id=scan_id,
+                started_at=started,
+                scanner_name="tls",
+                status=status,
+                total_attempts=total_attempts,
+                completed_at=completed,
+            ),
+            target=target,
+            dependencies=(dependency, legacy_dependency),
+            assets=(asset,),
+            evidence=tuple(evidence),
+            findings=tuple(findings),
+            summary=summary,
+        )
     )
 
 

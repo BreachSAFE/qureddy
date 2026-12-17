@@ -33,7 +33,7 @@ from qureddy.core.contracts import (
     ScanSource,
     SourceKind,
 )
-from qureddy.core.ids import scan_id
+from qureddy.core.ids import canonicalize_scan_result, scan_id
 from qureddy.core.models import (
     ScanResult,
     ScanTarget,
@@ -117,24 +117,26 @@ def _record_offline(builder: Builder, decoded: btc_address.DecodedAddress) -> No
 def _build_result(
     target: ScanTarget, builder: Builder, started: datetime, protocol: str
 ) -> ScanResult:
-    return ScanResult(
-        scan=build_scan_metadata(
-            scan_id=scan_id(target, scanner_name="wallet"),
-            started_at=started,
-            scanner_name="wallet",
-            status="completed",
-            total_attempts=sum(1 for item in builder.evidence if item.probe_result is not None)
-            or 1,
-            completed_at=datetime.now(UTC),
-        ),
-        target=target,
-        dependencies=(),
-        assets=(builder.asset,),
-        evidence=tuple(builder.evidence),
-        findings=tuple(builder.findings),
-        summary=build_scan_summary(
-            target, builder.findings, builder.evidence, None, protocol=protocol
-        ),
+    return canonicalize_scan_result(
+        ScanResult(
+            scan=build_scan_metadata(
+                scan_id=scan_id(target, scanner_name="wallet"),
+                started_at=started,
+                scanner_name="wallet",
+                status="completed",
+                total_attempts=sum(1 for item in builder.evidence if item.probe_result is not None)
+                or 1,
+                completed_at=datetime.now(UTC),
+            ),
+            target=target,
+            dependencies=(),
+            assets=(builder.asset,),
+            evidence=tuple(builder.evidence),
+            findings=tuple(builder.findings),
+            summary=build_scan_summary(
+                target, builder.findings, builder.evidence, None, protocol=protocol
+            ),
+        )
     )
 
 
