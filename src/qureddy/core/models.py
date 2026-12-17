@@ -34,6 +34,9 @@ from qureddy.core.vocabulary import (
 from qureddy.core.vocabulary import FailureCategory as FailureCategory  # noqa: PLC0414
 from qureddy.core.vocabulary import HndlExposure as HndlExposure  # noqa: PLC0414
 from qureddy.core.vocabulary import HygieneStatus as HygieneStatus  # noqa: PLC0414
+from qureddy.core.vocabulary import IkeExchangeMode as IkeExchangeMode  # noqa: PLC0414
+from qureddy.core.vocabulary import IkeProbeState as IkeProbeState  # noqa: PLC0414
+from qureddy.core.vocabulary import IkeTransport as IkeTransport  # noqa: PLC0414
 from qureddy.core.vocabulary import ObservationType as ObservationType  # noqa: PLC0414
 from qureddy.core.vocabulary import OutputFormat as OutputFormat  # noqa: PLC0414
 from qureddy.core.vocabulary import PqcSupport as PqcSupport  # noqa: PLC0414
@@ -310,6 +313,15 @@ class Evidence(BaseModel):
     server_version: str | None = None
     probe_role: ProbeRole | None = None
     expected_group: str | None = None
+    ike_exchange_mode: IkeExchangeMode | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    transport: IkeTransport | None = Field(default=None, exclude_if=lambda value: value is None)
+    probe_state: IkeProbeState | None = Field(default=None, exclude_if=lambda value: value is None)
+    attempt_number: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
+    return_code: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    duration_ms: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
+    probe_identity: str | None = Field(default=None, exclude_if=lambda value: value is None)
     ike_group_id: int | None = Field(
         default=None,
         ge=0,
@@ -365,6 +377,18 @@ class Finding(BaseModel):
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
     classical_security_level: int | None = Field(default=None, ge=0)
     classification_status: CryptoClassificationStatus | None = None
+    ike_exchange_mode: IkeExchangeMode | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    ike_exchange_modes: tuple[IkeExchangeMode, ...] = Field(
+        default_factory=tuple, exclude_if=operator.not_
+    )
+    transport: IkeTransport | None = Field(default=None, exclude_if=lambda value: value is None)
+    probe_state: IkeProbeState | None = Field(default=None, exclude_if=lambda value: value is None)
+    attempt_number: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
+    return_code: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    duration_ms: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
+    probe_identity: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
     cwe_ids: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     references: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)

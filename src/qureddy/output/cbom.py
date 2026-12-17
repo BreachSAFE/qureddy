@@ -146,7 +146,7 @@ def build_cbom_payload(
     endpoint = _build_endpoint_component(result)
     bom.metadata.component = endpoint
     _add_tool_provenance(bom, result, reproducible=reproducible)
-    add_scan_status_properties(bom, result)
+    add_scan_status_properties(bom, result, reproducible=reproducible)
     add_scan_target_metadata(bom, result, reproducible=reproducible)
     certificate = _add_observed_components(bom, result, provides_edges)
     certificate_pem = _captured_certificate_pem(result)

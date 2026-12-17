@@ -132,6 +132,7 @@ def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
         meta["qureddy:classical_security_level"] = finding.classical_security_level
     if finding.classification_status is not None:
         meta["qureddy:classification_status"] = finding.classification_status.value
+    meta.update(_ike_metadata(finding))
     if finding.algorithm:
         meta["qureddy:algorithm"] = finding.algorithm
     if result.target.subject:
@@ -164,6 +165,28 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
         info=_nuclei_info(result, finding),
         meta=_nuclei_meta(result, finding),
     )
+
+
+def _ike_metadata(finding: Finding) -> dict[str, Any]:
+    """Return present typed IKE fields for strict Nuclei metadata."""
+    metadata: dict[str, Any] = {}
+    if finding.ike_exchange_mode is not None:
+        metadata["qureddy:ike_exchange_mode"] = finding.ike_exchange_mode.value
+    if finding.ike_exchange_modes:
+        metadata["qureddy:ike_exchange_modes"] = [mode.value for mode in finding.ike_exchange_modes]
+    if finding.transport is not None:
+        metadata["qureddy:transport"] = finding.transport.value
+    if finding.probe_state is not None:
+        metadata["qureddy:probe_state"] = finding.probe_state.value
+    if finding.attempt_number is not None:
+        metadata["qureddy:attempt_number"] = finding.attempt_number
+    if finding.return_code is not None:
+        metadata["qureddy:return_code"] = finding.return_code
+    if finding.duration_ms is not None:
+        metadata["qureddy:duration_ms"] = finding.duration_ms
+    if finding.probe_identity is not None:
+        metadata["qureddy:probe_identity"] = finding.probe_identity
+    return metadata
 
 
 def render_nuclei_jsonl(result: ScanResult, stream: IO[str] | None = None) -> None:

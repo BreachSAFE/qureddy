@@ -122,14 +122,18 @@ The generated table shows both Python member names and serialized values.
 | `CollectionFailureKind` | `core.contracts` | `TIMEOUT = "timeout"`, `UNAVAILABLE = "unavailable"`, `MALFORMED = "malformed"`, `PERMISSION_DENIED = "permission_denied"`, `UNSUPPORTED = "unsupported"`, `EXECUTION = "execution"` |
 | `ComponentRole` | `core.crypto_catalog.models` | `KEY_ESTABLISHMENT = "key_establishment"`, `CONFIDENTIALITY = "confidentiality"`, `AUTHENTICATION = "authentication"`, `INTEGRITY = "integrity"`, `PRF = "prf"`, `TRADITIONAL_COMPONENT = "traditional_component"`, `POST_QUANTUM_COMPONENT = "post_quantum_component"` |
 | `Confidence` | `core.vocabulary` | `HIGH = "high"`, `MEDIUM = "medium"`, `LOW = "low"` |
+| `CryptoClassificationStatus` | `core.vocabulary` | `CLASSIFIED = "classified"`, `UNCLASSIFIED = "unclassified"`, `NOT_APPLICABLE_COMPOSITE = "not_applicable_composite"`, `NOT_OBSERVED = "not_observed"` |
 | `CryptoPrimitive` | `core.crypto_catalog.models` | `AE = "ae"`, `BLOCK_CIPHER = "block-cipher"`, `COMBINER = "combiner"`, `DRBG = "drbg"`, `HASH = "hash"`, `KDF = "kdf"`, `KEM = "kem"`, `KEY_AGREE = "key-agree"`, `KEY_WRAP = "key-wrap"`, `MAC = "mac"`, `PKE = "pke"`, `SIGNATURE = "signature"`, `STREAM_CIPHER = "stream-cipher"`, `XOF = "xof"`, `OTHER = "other"`, `UNKNOWN = "unknown"` |
 | `DigestScope` | `core.crypto_catalog.models` | `CANONICAL_DEFINITION = "canonical_definition"`, `PUBLISHED_BYTES = "published_bytes"` |
 | `EntryKind` | `core.crypto_catalog.models` | `CIPHER_SUITE = "cipher_suite"`, `KEY_EXCHANGE = "key_exchange"`, `HOST_KEY = "host_key"`, `CIPHER = "cipher"`, `MAC = "mac"`, `PUBLIC_KEY = "public_key"`, `PRF = "prf"`, `INTEGRITY = "integrity"` |
-| `FailureCategory` | `core.vocabulary` | `LOCAL_OPENSSL_MISSING = "local_openssl_missing"`, `LOCAL_OPENSSL_BROKEN = "local_openssl_broken"`, `LOCAL_OPENSSL_VERSION_UNREADABLE = "local_openssl_version_unreadable"`, `LOCAL_OPENSSL_IS_LIBRESSL = "local_openssl_is_libressl"`, `LOCAL_OPENSSL_TOO_OLD = "local_openssl_too_old"`, `LOCAL_OPENSSL_VERSION_MISMATCH = "local_openssl_version_mismatch"`, `LOCAL_OPENSSL_LACKS_GROUP = "local_openssl_lacks_group"`, `LOCAL_IKE_SCAN_MISSING = "local_ike_scan_missing"`, `LOCAL_IKE_SCAN_BROKEN = "local_ike_scan_broken"`, `TARGET_SCAN_FAILED = "target_scan_failed"`, `TARGET_CONNECT_FAILED = "target_connect_failed"`, `TLS_HANDSHAKE_FAILED = "tls_handshake_failed"`, `SNI_REQUIRED_OR_WRONG = "sni_required_or_wrong"`, `MIDDLEBOX_OR_MTU_FAILURE = "middlebox_or_mtu_failure"`, `PARSE_NO_GROUP = "parse_no_group"`, `PARSE_AMBIGUOUS = "parse_ambiguous"`, `UNEXPECTED_GROUP = "unexpected_group"`, `IKE_PROBE_TIMEOUT = "ike_probe_timeout"`, `IKE_OUTPUT_LIMIT = "ike_output_limit"`, `IKE_OUTPUT_MALFORMED = "ike_output_malformed"` |
+| `FailureCategory` | `core.vocabulary` | `LOCAL_OPENSSL_MISSING = "local_openssl_missing"`, `LOCAL_OPENSSL_BROKEN = "local_openssl_broken"`, `LOCAL_OPENSSL_VERSION_UNREADABLE = "local_openssl_version_unreadable"`, `LOCAL_OPENSSL_IS_LIBRESSL = "local_openssl_is_libressl"`, `LOCAL_OPENSSL_TOO_OLD = "local_openssl_too_old"`, `LOCAL_OPENSSL_VERSION_MISMATCH = "local_openssl_version_mismatch"`, `LOCAL_OPENSSL_LACKS_GROUP = "local_openssl_lacks_group"`, `LOCAL_IKE_SCAN_MISSING = "local_ike_scan_missing"`, `LOCAL_IKE_SCAN_BROKEN = "local_ike_scan_broken"`, `TARGET_SCAN_FAILED = "target_scan_failed"`, `TARGET_CONNECT_FAILED = "target_connect_failed"`, `TLS_HANDSHAKE_FAILED = "tls_handshake_failed"`, `SNI_REQUIRED_OR_WRONG = "sni_required_or_wrong"`, `MIDDLEBOX_OR_MTU_FAILURE = "middlebox_or_mtu_failure"`, `PARSE_NO_GROUP = "parse_no_group"`, `PARSE_AMBIGUOUS = "parse_ambiguous"`, `UNEXPECTED_GROUP = "unexpected_group"`, `IKE_PROBE_TIMEOUT = "ike_probe_timeout"`, `IKE_TARGET_NO_RESPONSE = "ike_target_no_response"`, `IKE_OUTPUT_LIMIT = "ike_output_limit"`, `IKE_OUTPUT_MALFORMED = "ike_output_malformed"` |
 | `HndlExposure` | `core.vocabulary` | `PROTECTED = "protected"`, `PROTECTED_DEFEASIBLE = "protected_defeasible"`, `AT_RISK = "at_risk"`, `UNKNOWN = "unknown"` |
 | `HygieneStatus` | `core.vocabulary` | `OK = "ok"`, `ACTION_NEEDED = "action_needed"`, `WEAK = "weak"`, `UNKNOWN = "unknown"` |
 | `IKEMode` | `scanners.ike.types` | `IKEV1_MAIN = "ikev1_main"`, `IKEV1_AGGRESSIVE = "ikev1_aggressive"`, `IKEV2 = "ikev2"` |
 | `IKEParseStatus` | `scanners.ike.types` | `RESPONDED = "responded"`, `REJECTED = "rejected"`, `UNBOUND = "unbound"`, `NO_RESPONSE = "no_response"` |
+| `IkeExchangeMode` | `core.vocabulary` | `IKEV1_MAIN = "ikev1_main"`, `IKEV1_AGGRESSIVE = "ikev1_aggressive"`, `IKEV2 = "ikev2"` |
+| `IkeProbeState` | `core.vocabulary` | `NEGOTIATED = "negotiated"`, `OFFERED = "offered"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `FAILED = "failed"` |
+| `IkeTransport` | `core.vocabulary` | `UDP = "udp"`, `NAT_T = "nat_t"` |
 | `LaunchStatus` | `scanners.tls.openssl_probe.executor` | `OK = "ok"`, `MISSING = "missing"`, `UNLAUNCHABLE = "unlaunchable"` |
 | `MatchStatus` | `core.crypto_catalog.models` | `EXACT = "exact"`, `FAMILY_ONLY = "family_only"`, `UNKNOWN = "unknown"` |
 | `ObservationType` | `core.vocabulary` | `NEGOTIATED = "negotiated"`, `OFFERED = "offered"`, `OBSERVED = "observed"`, `INFERRED = "inferred"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `NO_RESPONSE = "no_response"` |
@@ -192,6 +196,8 @@ class CollectorSelectionError
 class ComponentRole { <<enum>> }
 class Confidence { <<enum>> }
 class CryptoCatalogSnapshot
+class CryptoClassificationStatus { <<enum>> }
+class CryptoMetadata
 class CryptoPrimitive { <<enum>> }
 class DecodedAddress
 class DigestScope { <<enum>> }
@@ -207,7 +213,10 @@ class IKEMode { <<enum>> }
 class IKEParseStatus { <<enum>> }
 class IKEScanner
 class Identifier
+class IkeExchangeMode { <<enum>> }
+class IkeProbeState { <<enum>> }
 class IkeScanAdapter
+class IkeTransport { <<enum>> }
 class InterpretationDisplay
 class LaunchStatus { <<enum>> }
 class LegacyProtocolResult
@@ -281,6 +290,7 @@ class ToolPolicy { <<enum>> }
 class WalletScanner
 class _AlgorithmFields
 class _BoundedCapture
+class _IkeProbeFields
 class _KexClassification
 class _LocalOpenSSLProblem
 class _NativeEndpointCollector
@@ -313,14 +323,24 @@ CollectorRegistry *-- "*" Collector
 CryptoCatalogSnapshot *-- "*" AlgorithmSpec
 CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
+CryptoMetadata --> CryptoClassificationStatus
 Evidence *-- CertificateObservation
 Evidence *-- ProbeResult
 Evidence --> Confidence
+Evidence --> CryptoClassificationStatus
 Evidence --> FailureCategory
+Evidence --> IkeExchangeMode
+Evidence --> IkeProbeState
+Evidence --> IkeTransport
 Evidence --> ObservationType
 Evidence --> ProbeRole
 ExternalToolDependency --> FailureCategory
 Finding --> Confidence
+Finding --> CryptoClassificationStatus
+Finding --> IkeExchangeMode
+Finding --> "*" IkeExchangeMode
+Finding --> IkeProbeState
+Finding --> IkeTransport
 Finding --> Readiness
 Finding --> Severity
 InterpretationDisplay *-- PostureEvaluation
@@ -377,6 +397,9 @@ ScanSummary --> Readiness
 ScanSummary --> Severity
 ScanTarget --> StartTLSMode
 ToolAdapter --> "*" Capability
+_IkeProbeFields --> IkeExchangeMode
+_IkeProbeFields --> IkeProbeState
+_IkeProbeFields --> IkeTransport
 ```
 <!-- END GENERATED: class-graph -->
 

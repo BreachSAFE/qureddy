@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from types import MappingProxyType
+from typing import Any
 
 from qureddy.core.ids import new_id
 from qureddy.core.models import Asset, Confidence, Evidence, Finding, Readiness, Severity
@@ -76,7 +77,41 @@ def _finding(
         protocol_version=(protocol_versions.pop() if len(protocol_versions) == 1 else None),
         algorithm=(algorithms.pop() if len(algorithms) == 1 else None),
         runtime=(runtimes.pop() if len(runtimes) == 1 else None),
+        **_ike_finding_fields(records),
     )
+
+
+def _ike_finding_fields(records: tuple[Evidence, ...]) -> dict[str, Any]:
+    """Carry IKE context only when every supporting record agrees."""
+    fields = {
+        field: _unanimous_value(records, field)
+        for field in (
+            "ike_exchange_mode",
+            "transport",
+            "probe_state",
+            "attempt_number",
+            "return_code",
+            "duration_ms",
+            "probe_identity",
+        )
+    }
+    fields["ike_exchange_modes"] = tuple(
+        sorted(
+            {
+                record.ike_exchange_mode
+                for record in records
+                if record.ike_exchange_mode is not None
+            },
+            key=lambda mode: mode.value,
+        )
+    )
+    return fields
+
+
+def _unanimous_value(records: tuple[Evidence, ...], field: str) -> Any:
+    """Avoid attributing one probe's context to a multi-probe finding."""
+    values = {getattr(record, field) for record in records}
+    return next(iter(values)) if len(values) == 1 else None
 
 
 def _responding_modes(evidence: list[Evidence]) -> list[Evidence]:

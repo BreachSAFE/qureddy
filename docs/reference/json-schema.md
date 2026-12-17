@@ -142,6 +142,13 @@ It is not a favorable or unfavorable result.
 | `certificate` | object or absent | Typed leaf-certificate facts for observed `tls.cert.signature` evidence |
 | `probe_role` | string or null | `hybrid_readiness` or `classical_control` for relevant TLS probes |
 | `expected_group` | string or null | Group requested by a TLS probe |
+| `ike_exchange_mode` | enum or absent | `ikev1_main`, `ikev1_aggressive`, or `ikev2` |
+| `transport` | enum or absent | IKE wire transport, currently `udp` or `nat_t` |
+| `probe_state` | enum or absent | IKE canonical state: `negotiated`, `offered`, `not_offered`, `not_testable`, or `failed` |
+| `attempt_number` | positive integer or absent | One-based local probe attempt |
+| `return_code` | integer or absent | Local probe process return code |
+| `duration_ms` | non-negative integer or absent | Local probe duration |
+| `probe_identity` | string or absent | Path-free collector/mode/transport identity |
 | `ike_group_id` | integer `0..65535` or absent | Exact IKE transform identifier when reported by the tool |
 | `probe_result` | object or null | Local probe invocation record |
 | `failure_category` | string or null | Failure that prevented or qualified observation |
@@ -155,11 +162,18 @@ leave that field null because the PQC category does not apply. Unknown names
 retain their exact identity and leave classification fields null.
 
 Named IKE encryption, integrity, PRF, and key-exchange evidence also populates
-`algorithm`. The optional `ike_group_id` preserves the numeric IKE transform
-identifier without introducing an IKE-only output model. It is absent from TLS,
-SSH, and IKE records where the tool did not report an identifier. Stock
+`algorithm`. The typed IKE fields preserve exchange mode, transport, parser
+state, attempt, return code, duration, and a path-free probe identity. The
+optional `ike_group_id` preserves the numeric IKE transform identifier without
+introducing an IKE-only output model. It is absent from TLS, SSH, and IKE
+records where the tool did not report an identifier. Stock
 `ike-scan` observations are lower-trust discovery evidence: they do not prove
 peer authentication, IKE_AUTH completion, Child-SA creation, or an installed SA.
+
+The JSONL bundle summary preserves the same failed-collection context in
+`ike_probes` and reports each dependency as `available` or `failed` in
+`ike_dependency_status`. Strict Nuclei JSONL remains finding-only and does not
+invent a scan summary when no finding exists.
 
 The `certificate` object is present only when the TLS certificate probe
 produces an observed leaf certificate. Other evidence records omit the field.
@@ -234,6 +248,14 @@ The parser's internal input field is excluded from serialized JSON.
 | `bom_ref` | string or null | Cross-format reference |
 | `oid` | string or null | Object identifier |
 | `nist_quantum_security_level` | integer `0..5` or null | Established security level |
+| `ike_exchange_mode` | enum or absent | One unanimous IKE exchange mode |
+| `ike_exchange_modes` | array of enums | All IKE modes supporting a multi-mode finding |
+| `transport` | enum or absent | Unanimous IKE transport |
+| `probe_state` | enum or absent | Unanimous IKE parser/collector state |
+| `attempt_number` | positive integer or absent | Unanimous local probe attempt |
+| `return_code` | integer or absent | Unanimous local probe return code |
+| `duration_ms` | non-negative integer or absent | Unanimous probe duration |
+| `probe_identity` | string or absent | Unanimous path-free probe identity |
 
 Key-exchange findings populate `primitive`, `parameter_set_identifier`, and
 `nist_quantum_security_level` from QuReddy's protocol-neutral classifier when
@@ -423,7 +445,9 @@ not a captured current posture for the target.
 
 `--format jsonl` projects the same canonical `ScanResult` into one compact legacy
 QuReddy JSON object per finding. It does not append a `scan_summary` object by
-default. The separate `--format nuclei` adapter emits strict Nuclei
+default on stdout. Complete `--output-dir` bundles append the summary record so
+zero-finding failures remain visible; IKE summaries include typed probe and
+dependency rows. The separate `--format nuclei` adapter emits strict Nuclei
 `ResultEvent` objects for Nuclei-compatible ingestion and keeps QuReddy's
 finding hash under its namespaced `meta` extension.
 

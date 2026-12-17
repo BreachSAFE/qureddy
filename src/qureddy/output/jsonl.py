@@ -45,6 +45,16 @@ def _finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "key_size": finding.key_size,
         "parameter_set_identifier": finding.parameter_set_identifier,
         "oid": finding.oid,
+        "ike_exchange_mode": (
+            finding.ike_exchange_mode.value if finding.ike_exchange_mode is not None else None
+        ),
+        "ike_exchange_modes": [mode.value for mode in finding.ike_exchange_modes],
+        "transport": finding.transport.value if finding.transport is not None else None,
+        "probe_state": finding.probe_state.value if finding.probe_state is not None else None,
+        "attempt_number": finding.attempt_number,
+        "return_code": finding.return_code,
+        "duration_ms": finding.duration_ms,
+        "probe_identity": finding.probe_identity,
         "bom_ref": finding.bom_ref,
         "cwe_ids": list(finding.cwe_ids),
         "scan_id": result.scan.scan_id,
@@ -157,11 +167,31 @@ def _interpretation_record(result: ScanResult) -> dict[str, Any] | None:
     }
 
 
+def _ike_probe_records(result: ScanResult) -> list[dict[str, Any]]:
+    """Preserve typed IKE probe rows in the line-oriented scan summary."""
+    return [
+        {
+            "ike_exchange_mode": evidence.ike_exchange_mode.value,
+            "transport": evidence.transport.value if evidence.transport is not None else None,
+            "probe_state": evidence.probe_state.value if evidence.probe_state is not None else None,
+            "failure_category": (
+                evidence.failure_category.value if evidence.failure_category is not None else None
+            ),
+            "attempt_number": evidence.attempt_number,
+            "return_code": evidence.return_code,
+            "duration_ms": evidence.duration_ms,
+            "probe_identity": evidence.probe_identity,
+        }
+        for evidence in result.evidence
+        if evidence.protocol == "ike" and evidence.ike_exchange_mode is not None
+    ]
+
+
 def summary_record(result: ScanResult) -> dict[str, Any]:
     """Project the canonical CISO interpretation into the final JSONL record."""
     highest_severity = result.summary.highest_severity
     failure_category = result.summary.failure_category
-    return {
+    record: dict[str, Any] = {
         "type": "scan_summary",
         "info": {
             "name": f"{result.scan.scanner_name} scan summary",
@@ -184,6 +214,21 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
         "failure_category": failure_category.value if failure_category is not None else None,
         "interpretation": _interpretation_record(result),
     }
+    if result.target.scheme == "ike":
+        record["ike_probes"] = _ike_probe_records(result)
+        record["ike_dependency_status"] = [
+            {
+                "name": dependency.name,
+                "status": "failed" if dependency.failure_category is not None else "available",
+                "failure_category": (
+                    dependency.failure_category.value
+                    if dependency.failure_category is not None
+                    else None
+                ),
+            }
+            for dependency in result.dependencies
+        ]
+    return record
 
 
 def render_jsonl(

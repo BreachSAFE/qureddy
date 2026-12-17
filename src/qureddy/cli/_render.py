@@ -104,7 +104,7 @@ def _render_projection_files(
     render_json(result, json_stream, compact=compact)
     cbom_payload = build_cbom_payload(result, reproducible=reproducible)
     render_cbom_payload(cbom_payload, cbom_stream, compact=compact)
-    render_jsonl(result, jsonl_stream)
+    render_jsonl(result, jsonl_stream, include_summary=True)
     render_rich(result, rich_stream)
     render_markdown(result, markdown_stream)
     cbom_markdown = io.StringIO()

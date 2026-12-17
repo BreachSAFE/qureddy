@@ -61,6 +61,11 @@ carries them.
 | `cipher_suite` | when co-observed | The negotiated TLS cipher suite, when it is not itself the occurrence subject (#326). |
 | `role` | when probed | Probe role, e.g. `hybrid_readiness`, `classical_control`. |
 | `expected` | when probed | Group the probe forced, e.g. `X25519MLKEM768`. |
+| `ike_exchange_mode` | IKE evidence | Canonical exchange mode. |
+| `transport` | IKE evidence | `udp` or `nat_t`. |
+| `probe_state` | IKE evidence | Parser/collector state, separate from `observation`. |
+| `probe_identity` | IKE evidence | Path-free collector/mode/transport identity. |
+| `attempt_number` | IKE evidence | One-based local probe attempt. |
 | `runtime` | when recorded | Probe runtime identity, e.g. `openssl/3.5.8` or `openssl-legacy/1.0.2u`. |
 | `return_code` | when probed | Probe process exit code. |
 | `command_sha256` | when probed | SHA-256 over the probe command. Attributed by executable basename, so it stays byte-stable across hosts and in `--deterministic` (#207). |

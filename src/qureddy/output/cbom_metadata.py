@@ -27,6 +27,7 @@ from qureddy.output.cbom_assets import (
 )
 from qureddy.output.cbom_components import CERTIFICATE_REF
 from qureddy.output.cbom_findings import _stable_evidence_keys
+from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
 from qureddy.output.cbom_interpretation import add_interpretation_properties
 from qureddy.output.cbom_provenance import encode_provenance_context
 from qureddy.output.cbom_public_key import classify_public_key
@@ -89,7 +90,7 @@ def _local_executable_name(path: str) -> str:
     return path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1] or "unknown"
 
 
-def add_scan_status_properties(bom: Bom, result: ScanResult) -> None:
+def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bool = False) -> None:
     """Mirror scan.status/readiness/failure_category onto bom.metadata.properties.
 
     `bom.metadata.properties` is the standard CycloneDX extension point.
@@ -123,6 +124,7 @@ def add_scan_status_properties(bom: Bom, result: ScanResult) -> None:
         add_interpretation_properties(bom, result.summary.interpretation)
     _add_provenance_properties(bom, result)
     _add_rollup_properties(bom, result)
+    add_ike_probe_properties(bom, result, reproducible=reproducible)
 
 
 def _nist_category_properties(summary: ScanSummary) -> tuple[Property, ...]:
@@ -311,6 +313,7 @@ def _provenance_fields(
         fields.append(("role", evidence.probe_role.value))
     if evidence.expected_group:
         fields.append(("expected", evidence.expected_group))
+    fields.extend(_ike_context_fields(evidence))
     probe = evidence.probe_result
     if probe is not None:
         executable = (
@@ -329,4 +332,26 @@ def _provenance_fields(
         )
         if not reproducible:
             fields.append(("duration_ms", str(probe.duration_ms)))
+    return fields
+
+
+def _ike_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
+    """Expose typed IKE context in CBOM occurrence provenance."""
+    if evidence.ike_exchange_mode is None:
+        return []
+    fields = [
+        ("ike_exchange_mode", evidence.ike_exchange_mode.value),
+        ("transport", evidence.transport.value if evidence.transport is not None else "unknown"),
+        (
+            "probe_state",
+            evidence.probe_state.value if evidence.probe_state is not None else "unknown",
+        ),
+        ("probe_identity", evidence.probe_identity or "unknown"),
+    ]
+    if evidence.attempt_number is not None:
+        fields.append(("attempt_number", str(evidence.attempt_number)))
+    if evidence.return_code is not None:
+        fields.append(("return_code", str(evidence.return_code)))
+    if evidence.duration_ms is not None:
+        fields.append(("duration_ms", str(evidence.duration_ms)))
     return fields
