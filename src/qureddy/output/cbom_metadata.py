@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
+from qureddy.core.registry_identifiers import RegistryIdentifier, format_registry_identifiers
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
     algorithm_ref,
@@ -113,6 +114,11 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
     )
     for property_ in _nist_category_properties(result.summary):
         bom.metadata.properties.add(property_)
+    identifier_context = _scan_identifier_context(result)
+    if identifier_context:
+        bom.metadata.properties.add(
+            Property(name="qureddy:scan.protocol_identifiers", value=identifier_context)
+        )
     if result.summary.nist_quantum_security_level_max is not None:
         bom.metadata.properties.add(
             Property(
@@ -135,6 +141,29 @@ def _nist_category_properties(summary: ScanSummary) -> tuple[Property, ...]:
     values = tuple(str(level) for level in levels)
     return tuple(
         Property(name="qureddy:scan.nist_quantum_security_level", value=value) for value in values
+    )
+
+
+def _scan_identifier_context(result: ScanResult) -> str:
+    """Return one deterministic rollup of identifiers preserved in this scan."""
+    identifiers = {
+        (identifier.namespace, identifier.value, identifier.case_sensitive)
+        for item in result.assets
+        for identifier in item.protocol_identifiers
+    }
+    identifiers.update(
+        (identifier.namespace, identifier.value, identifier.case_sensitive)
+        for item in result.evidence
+        for identifier in item.protocol_identifiers
+    )
+    identifiers.update(
+        (identifier.namespace, identifier.value, identifier.case_sensitive)
+        for item in result.findings
+        for identifier in item.protocol_identifiers
+    )
+    return format_registry_identifiers(
+        RegistryIdentifier(namespace=namespace, value=value, case_sensitive=case_sensitive)
+        for namespace, value, case_sensitive in sorted(identifiers)
     )
 
 
@@ -313,6 +342,8 @@ def _provenance_fields(
         fields.append(("role", evidence.probe_role.value))
     if evidence.expected_group:
         fields.append(("expected", evidence.expected_group))
+    if evidence.protocol_identifiers:
+        fields.append(("protocol_identifiers", _identifier_context(evidence)))
     fields.extend(_ike_context_fields(evidence))
     probe = evidence.probe_result
     if probe is not None:
@@ -355,3 +386,8 @@ def _ike_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
     if evidence.duration_ms is not None:
         fields.append(("duration_ms", str(evidence.duration_ms)))
     return fields
+
+
+def _identifier_context(evidence: Evidence) -> str:
+    """Encode canonical registry identifiers for strict CBOM context."""
+    return format_registry_identifiers(evidence.protocol_identifiers)

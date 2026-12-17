@@ -23,6 +23,11 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.crypto_metadata import resolve_crypto_metadata
 from qureddy.core.models import Evidence, Finding, ObservationType
+from qureddy.core.protocol_identifiers import (
+    asset_protocol_identifiers,
+    evidence_protocol_identifiers,
+    finding_protocol_identifiers,
+)
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, ScanResult, ScanTarget
@@ -104,6 +109,9 @@ def evidence_identity_hash(evidence: Evidence) -> str:
         "attempt_number": evidence.attempt_number,
         "return_code": evidence.return_code,
         "probe_identity": evidence.probe_identity,
+        "protocol_identifiers": tuple(
+            identifier.model_dump(mode="json") for identifier in evidence.protocol_identifiers
+        ),
         "handshake_signature": evidence.handshake_signature,
         "handshake_hash": evidence.handshake_hash,
         "key_bits": evidence.key_bits,
@@ -142,6 +150,9 @@ def finding_identity_hash(finding: Finding) -> str:
         "transport": _value(finding.transport),
         "probe_state": _value(finding.probe_state),
         "probe_identity": finding.probe_identity,
+        "protocol_identifiers": tuple(
+            identifier.model_dump(mode="json") for identifier in finding.protocol_identifiers
+        ),
         "severity": _value(finding.severity),
         "readiness": _value(finding.readiness),
         "confidence": _value(finding.confidence),
@@ -165,12 +176,13 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
     evidence: list[Evidence] = []
     evidence_ids: set[str] = set()
     for item in result.evidence:
-        old_id, canonical = _canonical_evidence(item, asset_by_id, evidence_ids)
+        old_id, canonical = _canonical_evidence(item, result.target, asset_by_id, evidence_ids)
         evidence_updates[old_id] = canonical.id
         evidence.append(canonical)
     finding_ids: set[str] = set()
+    evidence_by_id = {item.id: item for item in evidence}
     findings = [
-        _canonical_finding(item, asset_by_id, evidence_updates, finding_ids)
+        _canonical_finding(item, asset_by_id, evidence_by_id, evidence_updates, finding_ids)
         for item in result.findings
     ]
     return result.model_copy(
@@ -183,14 +195,24 @@ def _canonical_asset(asset: Asset, target: ScanTarget) -> Asset:
     identity_hash = asset_identity_hash(target, protocol=asset.protocol)
     if asset.identity_hash and asset.identity_hash != identity_hash:
         raise ValueError(f"asset {asset.id!r} has a conflicting identity_hash")
-    return asset.model_copy(update={"identity_hash": identity_hash})
+    return asset.model_copy(
+        update={
+            "identity_hash": identity_hash,
+            "protocol_identifiers": asset_protocol_identifiers(asset, target),
+        }
+    )
 
 
 def _canonical_evidence(
-    item: Evidence, assets: dict[str, Asset], seen_ids: set[str]
+    item: Evidence, target: ScanTarget, assets: dict[str, Asset], seen_ids: set[str]
 ) -> tuple[str, Evidence]:
     """Assign one evidence identity and reject collisions or conflicts."""
-    item = item.model_copy(update=_metadata_update(item))
+    item = item.model_copy(
+        update={
+            **_metadata_update(item),
+            "protocol_identifiers": evidence_protocol_identifiers(item, target),
+        }
+    )
     identity_hash = evidence_identity_hash(item)
     if item.identity_hash and item.identity_hash != identity_hash:
         raise ValueError(f"evidence {item.id!r} has a conflicting identity_hash")
@@ -216,6 +238,7 @@ def _canonical_evidence(
 def _canonical_finding(
     item: Finding,
     assets: dict[str, Asset],
+    evidence: dict[str, Evidence],
     evidence_updates: dict[str, str],
     seen_ids: set[str],
 ) -> Finding:
@@ -224,6 +247,15 @@ def _canonical_finding(
     missing = sorted(set(item.evidence_ids) - set(evidence_updates))
     if missing:
         raise ValueError(f"finding {item.id!r} references unknown evidence: {', '.join(missing)}")
+    resolved_evidence_ids = tuple(evidence_updates[ref] for ref in item.evidence_ids)
+    item = item.model_copy(
+        update={
+            "evidence_ids": resolved_evidence_ids,
+            "protocol_identifiers": finding_protocol_identifiers(
+                item.model_copy(update={"evidence_ids": resolved_evidence_ids}), evidence
+            ),
+        }
+    )
     identity_hash = finding_identity_hash(item)
     if item.finding_hash and item.finding_hash != identity_hash:
         raise ValueError(f"finding {item.id!r} has a conflicting finding_hash")
@@ -240,7 +272,7 @@ def _canonical_finding(
         update={
             "id": stable_id,
             "finding_hash": identity_hash,
-            "evidence_ids": tuple(evidence_updates[ref] for ref in item.evidence_ids),
+            "evidence_ids": resolved_evidence_ids,
         }
     )
 

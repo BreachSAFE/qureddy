@@ -38,6 +38,7 @@ from cyclonedx.output.json import JsonV1Dot7
 
 from qureddy.core.errors import CbomError
 from qureddy.core.models import ObservationType, OpenSSLDependency, ScanResult
+from qureddy.core.registry_identifiers import format_registry_identifiers
 from qureddy.output.cbom_assets import ENDPOINT_REF
 from qureddy.output.cbom_certificate import patch_certificate_fingerprint, patch_certificate_serial
 from qureddy.output.cbom_components import (
@@ -218,6 +219,14 @@ def _build_endpoint_component(result: ScanResult) -> Component:
         type=ComponentType.APPLICATION,
         bom_ref=ENDPOINT_REF,
     )
+    asset = next(iter(result.assets), None)
+    if asset is not None and asset.protocol_identifiers:
+        endpoint.properties.add(
+            Property(
+                name="qureddy:protocol_identifiers",
+                value=format_registry_identifiers(asset.protocol_identifiers),
+            )
+        )
     add_ssh_server_identity_properties(endpoint, result)
     for property_ in wallet_identity_properties(result):
         endpoint.properties.add(property_)

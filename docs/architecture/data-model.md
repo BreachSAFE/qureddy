@@ -50,6 +50,10 @@ flowchart TD
 ```
 
 - `Evidence` is the audit trail: what was observed, how, with what confidence.
+- `RegistryIdentifier` preserves a wire name with its registry namespace and case-sensitivity;
+  TLS, SSH, IKE, and STARTTLS projections consume this same canonical value rather than
+  re-labeling raw strings in individual renderers. Unknown values retain their raw text under
+  namespace `unknown`.
 - `Finding` is a decision over evidence: a rule matched, with severity and readiness.
 - `ScanInterpretation` is the verdict layer. It is the only place the axes and readiness live,
   which is why any score or grade attaches here, not to raw findings.
@@ -258,6 +262,7 @@ class Rating
 class RatingAxis { <<enum>> }
 class RatingVerdict { <<enum>> }
 class Readiness { <<enum>> }
+class RegistryIdentifier
 class RetryConfig
 class RetryConfigError
 class RuleCondition
@@ -302,6 +307,7 @@ AlgorithmSpec *-- "*" Identifier
 AlgorithmSpec *-- "*" Rating
 AlgorithmSpec *-- "*" SourceRef
 AlgorithmUse --> ComponentRole
+Asset *-- "*" RegistryIdentifier
 CatalogDefinition *-- "*" AlgorithmSpec
 CatalogDefinition *-- "*" ProtocolEntry
 CatalogDefinition *-- "*" SourceRecord
@@ -326,6 +332,7 @@ CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
 Evidence *-- CertificateObservation
 Evidence *-- ProbeResult
+Evidence *-- "*" RegistryIdentifier
 Evidence --> Confidence
 Evidence --> CryptoClassificationStatus
 Evidence --> FailureCategory
@@ -335,6 +342,7 @@ Evidence --> IkeTransport
 Evidence --> ObservationType
 Evidence --> ProbeRole
 ExternalToolDependency --> FailureCategory
+Finding *-- "*" RegistryIdentifier
 Finding --> Confidence
 Finding --> CryptoClassificationStatus
 Finding --> IkeExchangeMode

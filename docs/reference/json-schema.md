@@ -115,6 +115,7 @@ carry OpenSSL capability fields.
 | `bom_ref` | string or null | Cross-format reference when assigned |
 | `oid` | string or null | Object identifier when observed |
 | `nist_quantum_security_level` | integer `0..5` or null | Security level when established |
+| `protocol_identifiers` | array of objects | Namespaced wire identifiers preserved from the observation; each object has `namespace`, `value`, and `case_sensitive` |
 
 Null means that the scan did not establish the value at this model location.
 It is not a favorable or unfavorable result.
@@ -130,6 +131,7 @@ It is not a favorable or unfavorable result.
 | `source` | string | QuReddy producer module |
 | `protocol` | string | `tls`, `ssh`, or `ike` |
 | `protocol_version` | string or null | Observed protocol version |
+| `protocol_identifiers` | array of objects | Namespaced protocol, suite, group, or transform identifiers; unknown values use namespace `unknown` |
 | `cipher_suite` | string or null | Observed cipher suite |
 | `algorithm` | string or null | Exact algorithm name for a named observation |
 | `primitive` | string or null | Primitive classification when known |
@@ -247,6 +249,7 @@ The parser's internal input field is excluded from serialized JSON.
 | `negotiated_group` | string or null | Group linked to the finding |
 | `bom_ref` | string or null | Cross-format reference |
 | `oid` | string or null | Object identifier |
+| `protocol_identifiers` | array of objects | Namespaced identifiers carried from the supporting evidence |
 | `nist_quantum_security_level` | integer `0..5` or null | Established security level |
 | `ike_exchange_mode` | enum or absent | One unanimous IKE exchange mode |
 | `ike_exchange_modes` | array of enums | All IKE modes supporting a multi-mode finding |

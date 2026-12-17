@@ -368,6 +368,7 @@ per-run are omitted under `--deterministic` so the document is content-addressab
 | `qureddy:scan.highest_severity` | when at least one finding has a severity | the highest finding severity in the scan (#309) |
 | `qureddy:scan.failure_category` | on typed failure | canonical failure category |
 | `qureddy:ike.<mode>.*` | IKE scans | typed mode, transport, canonical probe state, attempt, return code, and path-free probe identity; duration is omitted in reproducible output |
+| `qureddy:scan.protocol_identifiers` | when recorded | Namespaced identifiers preserved from the endpoint asset or evidence; values use `namespace:value` and are joined with `\|` |
 | `qureddy:scan.id` | per-run | unique scan id |
 | `qureddy:scan.total_attempts` | per-run | probe attempts including transient retries |
 | `qureddy:scan.started_at` | per-run | ISO 8601 scan start time |

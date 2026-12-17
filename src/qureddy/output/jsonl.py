@@ -45,6 +45,9 @@ def _finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "key_size": finding.key_size,
         "parameter_set_identifier": finding.parameter_set_identifier,
         "oid": finding.oid,
+        "protocol_identifiers": [
+            identifier.model_dump(mode="json") for identifier in finding.protocol_identifiers
+        ],
         "ike_exchange_mode": (
             finding.ike_exchange_mode.value if finding.ike_exchange_mode is not None else None
         ),

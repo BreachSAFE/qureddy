@@ -127,6 +127,9 @@ def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "qureddy:evidence_ids": list(finding.evidence_ids),
         "qureddy:scan_id": result.scan.scan_id,
         "qureddy:readiness": finding.readiness.value,
+        "qureddy:protocol_identifiers": [
+            identifier.model_dump(mode="json") for identifier in finding.protocol_identifiers
+        ],
     }
     if finding.classical_security_level is not None:
         meta["qureddy:classical_security_level"] = finding.classical_security_level

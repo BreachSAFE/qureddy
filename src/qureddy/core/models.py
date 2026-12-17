@@ -23,6 +23,7 @@ from qureddy import __version__ as _version
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401, TC001
+from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.vocabulary import (
     LOCAL_CAPABILITY_CATEGORIES as LOCAL_CAPABILITY_CATEGORIES,  # noqa: PLC0414
 )
@@ -274,6 +275,9 @@ class Asset(BaseModel):
     bom_ref: str | None = None
     oid: str | None = None
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
+    protocol_identifiers: tuple[RegistryIdentifier, ...] = Field(
+        default_factory=tuple, exclude_if=operator.not_
+    )
 
 
 class Evidence(BaseModel):
@@ -322,6 +326,9 @@ class Evidence(BaseModel):
     return_code: int | None = Field(default=None, exclude_if=lambda value: value is None)
     duration_ms: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
     probe_identity: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    protocol_identifiers: tuple[RegistryIdentifier, ...] = Field(
+        default_factory=tuple, exclude_if=operator.not_
+    )
     ike_group_id: int | None = Field(
         default=None,
         ge=0,
@@ -389,6 +396,9 @@ class Finding(BaseModel):
     return_code: int | None = Field(default=None, exclude_if=lambda value: value is None)
     duration_ms: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
     probe_identity: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    protocol_identifiers: tuple[RegistryIdentifier, ...] = Field(
+        default_factory=tuple, exclude_if=operator.not_
+    )
 
     cwe_ids: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     references: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
