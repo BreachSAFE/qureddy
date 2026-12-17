@@ -40,13 +40,17 @@ def coverage_table(result: ScanResult) -> Table | None:
     """Render all canonical collector coverage receipts."""
     if not result.coverage:
         return None
-    table = _record_table("Collectors", ("Collector", "Runtime", "Scope", "State", "Reason"))
+    table = _record_table(
+        "Collectors",
+        ("Collector", "Runtime", "Scope", "State", "Failure", "Reason"),
+    )
     for receipt in result.coverage:
         table.add_row(
             receipt.collector,
             value(receipt.runtime),
             receipt.scope,
             styled(receipt.state, coverage_style(receipt.state)),
+            value(receipt.failure_category),
             value(receipt.reason),
         )
     return table
@@ -154,6 +158,7 @@ def evidence_details(index: RenderIndex) -> Group:
                     ("nist", item.nist_quantum_security_level),
                     ("classical_bits", item.classical_security_level),
                     ("oid", item.oid),
+                    ("classification", item.classification_status),
                     ("state", item.observation_type),
                     ("notes", " | ".join(item.notes) if item.notes else None),
                 ),
@@ -176,6 +181,13 @@ def finding_details(index: RenderIndex) -> Group:
                     ("rule", item.rule_id),
                     ("severity", styled(item.severity, severity_style(item.severity))),
                     ("readiness", styled(item.readiness, readiness_style(item.readiness))),
+                    ("runtime", item.runtime),
+                    ("protocol", item.protocol_version or item.protocol),
+                    ("algorithm", item.algorithm or item.negotiated_group),
+                    ("nist", item.nist_quantum_security_level),
+                    ("classical_bits", item.classical_security_level),
+                    ("oid", item.oid),
+                    ("confidence", item.confidence),
                     ("description", item.description),
                     ("remediation", item.remediation),
                     ("references", " | ".join(item.references) if item.references else None),
@@ -214,5 +226,6 @@ _COLUMN_WIDTHS: dict[str, int] = {
     "Title": 34,
     "Algorithm/Cipher": 24,
     "State": 14,
+    "Failure": 20,
     "Reason": 28,
 }
