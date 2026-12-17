@@ -214,8 +214,13 @@ def _captured_certificate_pem(result: ScanResult) -> str | None:
 
 
 def _build_endpoint_component(result: ScanResult) -> Component:
+    endpoint_name = (
+        result.target.subject
+        if result.target.scheme in {"btc", "eth", "ltc"} and result.target.subject
+        else f"{result.target.host}:{result.target.port}"
+    )
     endpoint = Component(
-        name=f"{result.target.host}:{result.target.port}",
+        name=endpoint_name,
         type=ComponentType.APPLICATION,
         bom_ref=ENDPOINT_REF,
     )

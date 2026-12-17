@@ -145,13 +145,20 @@ def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
     started = datetime.now(UTC)
     subject = target.subject or ""
     protocol = target.scheme
+    if protocol == "eth":
+        decoded_eth = ethereum.decode(subject)
+        subject = decoded_eth.address if decoded_eth.valid else subject
+    else:
+        decoded_btc = btc_address.decode(subject)
+        subject = decoded_btc.address if decoded_btc.valid else subject
+    if target.subject != subject:
+        target = target.model_copy(update={"subject": subject})
     asset = build_endpoint_asset(target, asset_type=f"{protocol}.account", protocol=protocol)
     builder = Builder(asset, protocol)
 
     if protocol == "eth":
         _scan_ethereum(builder, subject, timeout_seconds)
     else:
-        decoded_btc = btc_address.decode(subject)
         _record_offline(builder, decoded_btc)
         record_bitcoin_chain(
             builder,

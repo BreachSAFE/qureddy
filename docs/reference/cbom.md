@@ -378,10 +378,11 @@ per-run are omitted under `--deterministic` so the document is content-addressab
 | `qureddy:target.port` | always | Endpoint port; TCP for TLS/SSH and UDP for IKE |
 | `qureddy:target.scheme` | always | target scheme (`tls`, `ssh`, or `ike`) |
 | `qureddy:target.locator` | always | normalized `host:port` locator |
+| `qureddy:target.subject` | wallet targets | canonical wallet subject under assessment |
 | `qureddy:target.sni` | when SNI is set | Server Name Indication used for the TLS probe |
 
 Wallet scans also preserve the canonical account facts on the endpoint component:
-`qureddy:wallet.scheme`, `qureddy:wallet.chain`, `qureddy:wallet.network`,
+`qureddy:wallet.subject`, `qureddy:wallet.scheme`, `qureddy:wallet.chain`, `qureddy:wallet.network`,
 `qureddy:wallet.address_type`, and `qureddy:wallet.address_encoding` when observed (#1007).
 
 Local OpenSSL collector provenance rides on the `tool/openssl` tool component (see

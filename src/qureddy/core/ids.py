@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 _ASSET_DIGEST_HEX_LEN = 20
 _LEGACY_ID_HEX_LEN = 12
 _SLUG_MAX_LENGTH = 48
+_WALLET_SCHEMES = frozenset({"btc", "eth", "ltc"})
 
 
 def _slug(value: str) -> str:
@@ -45,14 +46,20 @@ def _slug(value: str) -> str:
 
 def canonical_asset_identity(target: ScanTarget, *, protocol: str | None = None) -> str:
     """Serialize the logical target fields used for stable asset identity."""
+    logical_protocol = protocol or target.scheme
+    wallet_asset = logical_protocol in _WALLET_SCHEMES
     fields = {
         "scheme": target.scheme,
-        "host": target.host.lower(),
-        "port": target.port,
-        "sni": target.sni.lower() if target.sni is not None else None,
+        # A wallet subject is the logical asset. The indexer/RPC endpoint is
+        # collector provenance and must not split the same account into assets.
+        "host": None if wallet_asset else target.host.lower(),
+        "port": None if wallet_asset else target.port,
+        "sni": None if wallet_asset else target.sni.lower() if target.sni is not None else None,
         "subject": target.subject,
-        "starttls_mode": target.starttls_mode.value if target.starttls_mode else None,
-        "protocol": protocol or target.scheme,
+        "starttls_mode": (
+            target.starttls_mode.value if target.starttls_mode and not wallet_asset else None
+        ),
+        "protocol": logical_protocol,
     }
     return json.dumps(fields, sort_keys=True, separators=(",", ":"))
 
@@ -62,7 +69,11 @@ def asset_id(target: ScanTarget, *, protocol: str | None = None) -> str:
     identity = canonical_asset_identity(target, protocol=protocol)
     digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:_ASSET_DIGEST_HEX_LEN]
     subject_hint = target.subject or target.host
-    hint = f"{target.scheme}-{subject_hint}-{target.port}"
+    hint = (
+        f"{target.scheme}-{subject_hint}"
+        if (protocol or target.scheme) in _WALLET_SCHEMES
+        else f"{target.scheme}-{subject_hint}-{target.port}"
+    )
     return f"qr-asset-{_slug(hint)}-{digest}"
 
 
