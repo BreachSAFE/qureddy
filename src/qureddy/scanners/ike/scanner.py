@@ -14,7 +14,7 @@ from qureddy.core.contracts import (
     ScanSource,
     SourceKind,
 )
-from qureddy.core.ids import new_id
+from qureddy.core.ids import scan_id
 from qureddy.core.models import (
     Evidence,
     ExternalToolDependency,
@@ -78,7 +78,7 @@ class IKEScanner:
         status = _scan_status(evidence, failure)
         return ScanResult(
             scan=build_scan_metadata(
-                scan_id=new_id("scan"),
+                scan_id=scan_id(subject, scanner_name=self.scanner_name),
                 started_at=started,
                 scanner_name=self.scanner_name,
                 status=status,

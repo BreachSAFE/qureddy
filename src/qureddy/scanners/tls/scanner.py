@@ -18,7 +18,7 @@ import structlog
 
 from qureddy.core.contracts import Scanner
 from qureddy.core.errors import LocalOpenSSLMissing
-from qureddy.core.ids import new_id
+from qureddy.core.ids import scan_id
 from qureddy.core.logging import get_logger
 from qureddy.core.models import (
     Asset,
@@ -165,11 +165,11 @@ def _run_tls_scan(
 
 
 def _begin_scan(target: ScanTarget) -> str:
-    scan_id = new_id("scan")
+    run_id = scan_id(target, scanner_name="tls")
     structlog.contextvars.clear_contextvars()
-    structlog.contextvars.bind_contextvars(scan_id=scan_id, target=target.locator)
+    structlog.contextvars.bind_contextvars(scan_id=run_id, target=target.locator)
     get_logger(__name__).info("scan.start", host=target.host, port=target.port)
-    return scan_id
+    return run_id
 
 
 class TLSScanner(Scanner[ScanTarget]):

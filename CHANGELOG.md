@@ -55,7 +55,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ## Unreleased
 
-No unreleased changes.
+### Changed
+
+- Issue #1330 gives logical assets stable `qr-asset` identities and gives each
+  scan execution a readable, run-unique `qr-scan` identifier.
 
 ## [0.9.35] - 2026-12-12
 

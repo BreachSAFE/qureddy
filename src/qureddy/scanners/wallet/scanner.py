@@ -33,7 +33,7 @@ from qureddy.core.contracts import (
     ScanSource,
     SourceKind,
 )
-from qureddy.core.ids import new_id
+from qureddy.core.ids import scan_id
 from qureddy.core.models import (
     ScanResult,
     ScanTarget,
@@ -119,7 +119,7 @@ def _build_result(
 ) -> ScanResult:
     return ScanResult(
         scan=build_scan_metadata(
-            scan_id=new_id("scan"),
+            scan_id=scan_id(target, scanner_name="wallet"),
             started_at=started,
             scanner_name="wallet",
             status="completed",

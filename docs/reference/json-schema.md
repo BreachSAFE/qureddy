@@ -445,6 +445,13 @@ nested fields. Consumers must:
 - use the process exit code for scan completion;
 - preserve `unknown` and `not_testable`.
 
+Asset identifiers are stable logical identities. They use the `qr-asset-` prefix
+and remain unchanged when the same normalized target is scanned again. Scan
+identifiers use the `qr-scan-` prefix and identify one execution, so they change
+on every rerun. The scan identifier carries a bounded target hint and timestamp;
+the random suffix provides uniqueness. Evidence and finding identity migration is
+tracked separately in issue #1331.
+
 ## 15. Related documentation
 
 - [CLI reference](cli.md)

@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, TypedDict
 
 from qureddy.core.contracts import Scanner
-from qureddy.core.ids import new_id
+from qureddy.core.ids import new_id, scan_id
 from qureddy.core.models import (
     Asset,
     Confidence,
@@ -86,7 +86,7 @@ def build_ssh_failure_result(
     )
     return ScanResult(
         scan=build_scan_metadata(
-            scan_id=new_id("scan"),
+            scan_id=scan_id(target, scanner_name="ssh"),
             started_at=started,
             scanner_name="ssh",
             status=failure_category.value,
@@ -354,7 +354,7 @@ def _build_ssh_success_result(
 
     return ScanResult(
         scan=build_scan_metadata(
-            scan_id=new_id("scan"),
+            scan_id=scan_id(target, scanner_name="ssh"),
             started_at=started,
             scanner_name="ssh",
             status="completed",
