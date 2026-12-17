@@ -172,6 +172,13 @@ def finding_identity_hash(finding: Finding) -> str:
     return _digest(payload)
 
 
+def require_finding_hash(finding: Finding) -> str:
+    """Return the canonical hash already attached to a Finding."""
+    if finding.finding_hash is None:
+        raise ValueError(f"finding {finding.id!r} is not canonicalized")
+    return finding.finding_hash
+
+
 def _asset_fingerprint(asset: Asset) -> str:
     """Return the stable visible asset fingerprint used in child IDs."""
     if asset.identity_hash:

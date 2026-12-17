@@ -14,7 +14,7 @@ import json
 import sys
 from typing import IO, TYPE_CHECKING, Any
 
-from qureddy.core.finding_identity import finding_hash
+from qureddy.core.ids import require_finding_hash
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
 if TYPE_CHECKING:
@@ -25,7 +25,7 @@ def _finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
     """Project QuReddy-specific finding metadata for the JSONL contract."""
     return {
         "finding_id": finding.id,
-        "finding_hash": finding.finding_hash or finding_hash(result.target, finding),
+        "finding_hash": require_finding_hash(finding),
         "asset_id": finding.asset_id,
         "evidence_ids": list(finding.evidence_ids),
         "finding_type": finding.finding_type,
@@ -113,7 +113,7 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "timestamp": result.scan.completed_at.isoformat(),
         "matcher-status": True,
         "extracted-results": extracted,
-        "finding_hash": finding.finding_hash or finding_hash(result.target, finding),
+        "finding_hash": require_finding_hash(finding),
         "info": {
             "name": finding.title,
             "severity": finding.severity.value,
