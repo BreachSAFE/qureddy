@@ -6,17 +6,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE, Readiness
 from qureddy.scanners.common.evaluation.facts import derive_signals
 
 if TYPE_CHECKING:
-    from qureddy.core.models import FailureCategory, Finding
+    from qureddy.core.models import Evidence, FailureCategory, Finding
 
 
 def reason_codes(
-    findings: list[Finding], failure_category: FailureCategory | None
+    findings: list[Finding], evidence: list[Evidence], failure_category: FailureCategory | None
 ) -> tuple[str, ...]:
     """Return deterministic machine-readable reasons for the posture result."""
-    signals = derive_signals(findings, [])
+    signals = derive_signals(findings, evidence)
     candidates = (
         (signals.hybrid, "hybrid_pqc_observed"),
         (signals.pure_pq, "pure_pq_observed"),
@@ -28,8 +29,28 @@ def reason_codes(
         (signals.classical_certificate, "classical_certificate_signature"),
         (signals.legacy_protocol, "deprecated_protocol_observed"),
         (signals.weak_algorithm, "weak_classical_algorithm_observed"),
+        (
+            _has_wallet_signature(evidence, signals.account_without_key),
+            "classical_wallet_signature_observed",
+        ),
+        (
+            _has_not_applicable_finding(findings),
+            "not_applicable_observation",
+        ),
     )
     codes = [code for present, code in candidates if present]
     if failure_category is not None:
         codes.append(failure_category.value)
     return tuple(dict.fromkeys(codes))
+
+
+def _has_wallet_signature(evidence: list[Evidence], account_without_key: bool) -> bool:
+    """Return whether wallet signature evidence supports a classical result."""
+    return not account_without_key and any(
+        item.evidence_type == WALLET_SIGNATURE_EVIDENCE for item in evidence
+    )
+
+
+def _has_not_applicable_finding(findings: list[Finding]) -> bool:
+    """Return whether any finding records an informational observation."""
+    return any(finding.readiness is Readiness.NOT_APPLICABLE for finding in findings)

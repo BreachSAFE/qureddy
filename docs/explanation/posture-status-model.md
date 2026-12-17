@@ -161,6 +161,10 @@ The current shared evaluator has these implemented contracts:
 
 - PQC support, posture axes, HNDL exposure, and hygiene status serialize as distinct fields.
 - KEX semantic signals require canonical finding types and matching readiness values.
+- Classical-only conclusions require observed key-exchange or wallet-signature evidence and
+  emit a reason code; a missing or failed probe is not treated as a clean negative observation.
+- Local IKE probe failures (`local_ike_scan_broken`, timeout, malformed output, and related
+  categories) resolve to `unknown`/`not_testable` with the failure category as provenance.
 - The evaluator normalizes the resolved protocol before applying posture policy. IKE
   key-establishment evidence keeps global `hndl_exposure` at `unknown`; regression tests cover
   explicit, evidence-derived, and finding-derived protocol values.

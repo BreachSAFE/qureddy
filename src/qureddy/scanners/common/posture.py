@@ -32,7 +32,7 @@ from qureddy.core.models import (
 from qureddy.scanners.common.evaluation import (
     PostureSignals,
     derive_signals,
-    evaluate_posture,
+    evaluate_posture_state,
 )
 from qureddy.scanners.common.evaluation import reason_codes as build_reason_codes
 from qureddy.scanners.common.evaluation.display import build_display
@@ -123,6 +123,12 @@ def _is_not_testable(failure_category: FailureCategory | None) -> bool:
         FailureCategory.LOCAL_OPENSSL_TOO_OLD,
         FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH,
         FailureCategory.LOCAL_OPENSSL_LACKS_GROUP,
+        FailureCategory.LOCAL_IKE_SCAN_MISSING,
+        FailureCategory.LOCAL_IKE_SCAN_BROKEN,
+        FailureCategory.IKE_PROBE_TIMEOUT,
+        FailureCategory.IKE_TARGET_NO_RESPONSE,
+        FailureCategory.IKE_OUTPUT_LIMIT,
+        FailureCategory.IKE_OUTPUT_MALFORMED,
     }
 
 
@@ -361,8 +367,7 @@ def build_interpretation(
     axes, signals, not_testable = _build_axes(
         findings, evidence, failure_category, resolved_protocol
     )
-    pqc_unresolved = _is_pqc_unresolved(failure_category)
-    reason_codes = build_reason_codes(findings, failure_category)
+    reason_codes = build_reason_codes(findings, evidence, failure_category)
     positive_evidence = _has_positive_evidence(evidence, failure_category)
     headline, recommended_action = _ciso_text(
         axes, reason_codes, positive_evidence, resolved_protocol, signals.account_without_key
@@ -371,19 +376,14 @@ def build_interpretation(
         signals,
         protocol=resolved_protocol,
         not_testable=not_testable,
-        hndl_not_testable=pqc_unresolved,
+        hndl_not_testable=_is_pqc_unresolved(failure_category),
         has_findings=bool(findings),
     )
-    evaluation = evaluate_posture(
-        findings,
-        evidence,
-        protocol=resolved_protocol,
-        support=axes.pqc_support,
-        hndl_exposure=hndl_exposure,
-        hygiene_status=hygiene_status,
+    evaluation = evaluate_posture_state(
+        findings, evidence, resolved_protocol, axes, hndl_exposure, hygiene_status
     )
     return ScanInterpretation(
-        effective=Readiness.UNKNOWN if pqc_unresolved else scan_readiness(findings, evidence),
+        effective=_effective_readiness(findings, evidence, _is_pqc_unresolved(failure_category)),
         headline=headline,
         recommended_action=recommended_action,
         display=build_display(
@@ -401,6 +401,13 @@ def build_interpretation(
         policy_id=POLICY_ID,
         policy_version=POLICY_VERSION,
     )
+
+
+def _effective_readiness(
+    findings: list[Finding], evidence: list[Evidence], pqc_unresolved: bool
+) -> Readiness:
+    """Return the one readiness rollup after unresolved probe handling."""
+    return Readiness.UNKNOWN if pqc_unresolved else scan_readiness(findings, evidence)
 
 
 def build_scan_summary(

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from qureddy.scanners.common.evaluation.assembly import evaluate_posture
+from qureddy.scanners.common.evaluation.assembly import evaluate_posture, evaluate_posture_state
 from qureddy.scanners.common.evaluation.builder import build_evaluation
 from qureddy.scanners.common.evaluation.facts import (
     PostureFacts,
@@ -20,6 +20,7 @@ __all__ = [
     "build_evaluation",
     "derive_signals",
     "evaluate_posture",
+    "evaluate_posture_state",
     "normalize_facts",
     "reason_codes",
 ]
