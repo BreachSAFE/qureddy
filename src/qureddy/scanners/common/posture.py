@@ -33,6 +33,7 @@ from qureddy.scanners.common.evaluation import (
     PostureSignals,
     derive_signals,
     evaluate_posture_state,
+    tls13_not_offered,
 )
 from qureddy.scanners.common.evaluation import reason_codes as build_reason_codes
 from qureddy.scanners.common.evaluation.display import build_display
@@ -69,6 +70,8 @@ def _ciso_text(
             "Classically weak algorithm exposure was observed.",
             "Remove weak algorithms and re-scan the endpoint.",
         )
+    if "tls13_not_offered" in reasons:
+        return "TLS 1.3 key exchange unavailable.", "Review TLS 1.3 support and re-scan."
     if "hybrid_pqc_observed" in reasons and "deprecated_protocol_observed" in reasons:
         return (
             "Hybrid PQC is available, but legacy protocol exposure remains.",
@@ -199,16 +202,17 @@ def _pqc_axis(
     return PqcSupport.UNKNOWN, AxisStatus.UNKNOWN
 
 
-def _downgrade_axis(signals: PostureSignals, *, not_testable: bool) -> AxisStatus:
-    return (
-        AxisStatus.NOT_TESTABLE
-        if not_testable
-        else AxisStatus.ACTION_NEEDED
-        if signals.downgrade_action_needed
-        else AxisStatus.ACCEPTABLE
-        if signals.classical_kex or signals.hybrid or signals.pure_pq
-        else AxisStatus.UNKNOWN
-    )
+def _downgrade_axis(
+    signals: PostureSignals, *, transport_unavailable: bool, pqc_unavailable: bool
+) -> AxisStatus:
+    has_kex = signals.classical_kex or signals.hybrid or signals.pure_pq
+    if transport_unavailable:
+        return AxisStatus.NOT_TESTABLE
+    if pqc_unavailable and not has_kex:
+        return AxisStatus.NOT_APPLICABLE
+    if signals.downgrade_action_needed:
+        return AxisStatus.ACTION_NEEDED
+    return AxisStatus.ACCEPTABLE if has_kex else AxisStatus.UNKNOWN
 
 
 def _authentication_axis(signals: PostureSignals, *, not_testable: bool) -> AxisStatus:
@@ -304,25 +308,30 @@ def _build_axes(
     protocol: str,
 ) -> tuple[PostureAxes, PostureSignals, bool]:
     signals = derive_signals(findings, evidence)
-    not_testable = _is_not_testable(failure_category)
+    transport_not_testable = _is_not_testable(failure_category)
+    pqc_not_testable = transport_not_testable or tls13_not_offered(evidence)
 
     pqc_support, key_exchange = _pqc_axis(
         classical=signals.classical_kex,
         hybrid=signals.hybrid,
         pure_pq=signals.pure_pq,
         hybrid_failed=signals.hybrid_failed,
-        not_testable=not_testable,
+        not_testable=pqc_not_testable,
         signature_only=signature_only_pqc_axis(
             protocol=protocol, signature_classical=signals.authentication_classical
         ),
     )
 
-    downgrade = _downgrade_axis(signals, not_testable=not_testable)
-    authentication = _authentication_axis(signals, not_testable=not_testable)
+    downgrade = _downgrade_axis(
+        signals,
+        transport_unavailable=transport_not_testable,
+        pqc_unavailable=pqc_not_testable,
+    )
+    authentication = _authentication_axis(signals, not_testable=transport_not_testable)
     protocol_hygiene = _protocol_axis(
         signals,
         has_findings=bool(findings),
-        not_testable=not_testable,
+        not_testable=transport_not_testable,
     )
     axes = PostureAxes(
         pqc_support=pqc_support,
@@ -331,7 +340,7 @@ def _build_axes(
         authentication=authentication,
         protocol_hygiene=protocol_hygiene,
     )
-    return axes, signals, not_testable
+    return axes, signals, transport_not_testable
 
 
 def _statuses(

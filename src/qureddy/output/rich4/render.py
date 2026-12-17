@@ -14,7 +14,9 @@ from rich.table import Table
 from rich.text import Text
 
 from qureddy._branding import HEADER
+from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
 from qureddy.output.rich4.index import RenderIndex, build_index
+from qureddy.output.rich4.styles import nist_level_style, outcome_style, styled
 from qureddy.output.rich4.tables import (
     certificate_panel,
     coverage_table,
@@ -62,7 +64,8 @@ def render_rich4(
         )
     )
     console.print(finding_table(index, findings=shown_findings))
-    _print_interpretation(console, index)
+    if verbosity >= _FULL_DETAIL_VERBOSITY:
+        _print_interpretation(console, index)
     _print_traceability(console, index, verbosity)
     if verbosity >= _FULL_DETAIL_VERBOSITY:
         console.print(evidence_details(index))
@@ -106,27 +109,123 @@ def _print_identity(console: Console, index: RenderIndex) -> None:
 
 
 def _print_outcome(console: Console, index: RenderIndex) -> None:
-    """Print the canonical interpretation without recomputing policy."""
+    """Print the decision and observation scopes without recomputing policy."""
     result = index.result
     interpretation = result.summary.interpretation
-    rows: list[tuple[str, object | None]] = [
-        ("readiness", result.summary.readiness),
-        ("highest_severity", result.summary.highest_severity),
-        ("action", interpretation.recommended_action if interpretation else None),
+    decision_rows: list[tuple[str, object | None]] = [
+        ("Readiness", _readiness_value(result.summary.readiness)),
+        (
+            "Highest severity",
+            _severity_value(result.summary.highest_severity, result.summary.finding_count),
+        ),
+        ("NIST levels", _nist_levels(result.summary.nist_quantum_security_levels)),
     ]
     if interpretation is not None:
-        rows.extend(
+        decision_rows.append(
             (
-                ("hndl_exposure", interpretation.hndl_exposure),
-                ("pqc_support", interpretation.axes.pqc_support),
-                ("key_exchange", interpretation.axes.key_exchange),
-                ("downgrade_resistance", interpretation.axes.downgrade_resistance),
-                ("authentication", interpretation.axes.authentication),
-                ("protocol_hygiene", interpretation.axes.protocol_hygiene),
-                ("reason_codes", " | ".join(interpretation.reason_codes)),
+                "Recommendation",
+                styled(interpretation.recommended_action, "yellow"),
             )
         )
-    console.print(field_table("Outcome", rows))
+    console.print(field_table("Outcome", decision_rows))
+    if interpretation is not None:
+        console.print(
+            field_table(
+                "Key observations",
+                (
+                    (
+                        "Harvest-now exposure",
+                        styled(
+                            interpretation.display.future_quantum_risk,
+                            outcome_style(interpretation.hndl_exposure),
+                        ),
+                    ),
+                    (
+                        "Downgrade resistance",
+                        _axis_value(
+                            "downgrade_resistance", interpretation.axes.downgrade_resistance
+                        ),
+                    ),
+                    (
+                        "Authentication",
+                        _axis_value("authentication", interpretation.axes.authentication),
+                    ),
+                    (
+                        "Protocol hygiene",
+                        _axis_value("protocol_hygiene", interpretation.hygiene_status),
+                    ),
+                ),
+            )
+        )
+
+
+def _readiness_value(readiness: Readiness) -> Text:
+    """Render a compact operator label without changing the canonical readiness enum."""
+    label = {
+        Readiness.QUANTUM_SAFE: "Quantum Safe: OK",
+        Readiness.TRANSITIONAL_HYBRID: "Hybrid: OK",
+        Readiness.QUANTUM_VULNERABLE: "Quantum Vulnerable: REVIEW",
+        Readiness.CLASSICALLY_WEAK: "Classically Weak: REVIEW",
+        Readiness.UNKNOWN: "Unknown: REVIEW",
+        Readiness.NOT_APPLICABLE: "Not applicable",
+    }[readiness]
+    return styled(label, outcome_style(readiness))
+
+
+def _severity_value(severity: Severity | None, count: int) -> Text:
+    """Render highest severity with total finding context."""
+    if severity is None:
+        return styled(None, "dim")
+    return styled(f"{severity.value.title()} · {count} total", outcome_style(severity))
+
+
+_AXIS_LABELS: dict[str, dict[str, str]] = {
+    "downgrade_resistance": {
+        "action_needed": "Fallback remains possible",
+        "acceptable": "No downgrade concern observed",
+        "not_applicable": "Not applicable",
+        "not_testable": "Not testable",
+        "unknown": "Unknown",
+    },
+    "authentication": {
+        "classical": "Classical",
+        "pure_pq": "Post-quantum",
+        "not_applicable": "Not applicable",
+        "not_testable": "Not testable",
+        "unknown": "Unknown",
+    },
+    "protocol_hygiene": {
+        "ok": "Acceptable",
+        "acceptable": "Acceptable",
+        "action_needed": "Review recommended",
+        "weak": "Weak algorithms observed",
+        "not_testable": "Not testable",
+        "unknown": "Unknown",
+    },
+}
+
+
+def _axis_value(field: str, axis: AxisStatus | HygieneStatus) -> Text:
+    """Render one axis with field-specific human wording and shared state colors."""
+    label = _AXIS_LABELS[field].get(axis.value, axis.value)
+    style = (
+        "cyan"
+        if field == "authentication" and axis is AxisStatus.CLASSICAL
+        else outcome_style(axis)
+    )
+    return styled(label, style)
+
+
+def _nist_levels(levels: tuple[int, ...] | None) -> Text:
+    """Render each observed NIST category independently so mixed evidence stays legible."""
+    if levels is None:
+        return styled(None, nist_level_style(None))
+    rendered = Text()
+    for index, level in enumerate(levels):
+        if index:
+            rendered.append(", ")
+        rendered.append(str(level), style=nist_level_style(level))
+    return rendered
 
 
 def _print_interpretation(console: Console, index: RenderIndex) -> None:
@@ -180,7 +279,9 @@ def _print_traceability(console: Console, index: RenderIndex, verbosity: int) ->
 def _run_table(index: RenderIndex, verbosity: int) -> Table:
     """Print run and dependency provenance."""
     result = index.result
-    dependency_text = " | ".join(_dependency_text(item, verbosity) for item in result.dependencies)
+    dependency_text = " | ".join(
+        _dependency_text(item, result.coverage, verbosity) for item in result.dependencies
+    )
     duration = result.scan.completed_at - result.scan.started_at
     provenance = result.scan.provenance
     return field_table(
@@ -206,14 +307,31 @@ def _run_table(index: RenderIndex, verbosity: int) -> Table:
     )
 
 
-def _dependency_text(dependency: RuntimeDependency, verbosity: int) -> str:
+def _dependency_text(
+    dependency: RuntimeDependency,
+    coverage: tuple[CoverageReceipt, ...],
+    verbosity: int,
+) -> str:
     """Render dependency identity and reveal its local path only at ``-vvv``."""
     name = dependency.name
-    version = dependency.version or "unknown"
+    runtime_receipt = next(
+        (item for item in coverage if item.runtime == name and item.scope == "runtime"),
+        None,
+    )
+    if runtime_receipt is not None and runtime_receipt.state.value == "not_run":
+        reason = runtime_receipt.reason or "not_run"
+        label = f"{name}/not-run ({reason})"
+    elif dependency.version:
+        label = f"{name}/{dependency.version}"
+    elif dependency.failure_category is not None:
+        label = f"{name}/unavailable ({dependency.failure_category.value})"
+    else:
+        label = f"{name}/unavailable"
     if verbosity < _FULL_DETAIL_VERBOSITY:
-        return f"{name}/{version}"
-    return f"{name}/{version} ({dependency.path or 'path unavailable'})"
+        return label
+    return f"{label} ({dependency.path or 'path unavailable'})"
 
 
 if TYPE_CHECKING:
+    from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.models import Finding, RuntimeDependency, ScanResult, Severity

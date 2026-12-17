@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE, Readiness
-from qureddy.scanners.common.evaluation.facts import derive_signals
+from qureddy.scanners.common.evaluation.facts import derive_signals, tls13_not_offered
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence, FailureCategory, Finding
@@ -21,6 +21,7 @@ def reason_codes(
     candidates = (
         (signals.hybrid, "hybrid_pqc_observed"),
         (signals.pure_pq, "pure_pq_observed"),
+        (tls13_not_offered(evidence), "tls13_not_offered"),
         (
             signals.hybrid_failed and not any((signals.hybrid, signals.pure_pq)),
             "hybrid_probe_failed",

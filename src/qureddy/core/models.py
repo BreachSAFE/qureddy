@@ -16,6 +16,7 @@ import ipaddress
 import operator
 import re
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
@@ -78,6 +79,14 @@ def _is_ip_literal(value: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+def _optional_metadata_field(*, ge: int | None = None) -> Any:
+    return Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        **({"ge": ge} if ge is not None else {}),
+    )
 
 
 class PostureAxes(BaseModel):
@@ -301,12 +310,8 @@ class Evidence(BaseModel):
     oid: str | None = None
     parameter_set_identifier: str | None = None
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
-    classical_security_level: int | None = Field(
-        default=None, ge=0, exclude_if=lambda value: value is None
-    )
-    classification_status: CryptoClassificationStatus | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    classical_security_level: int | None = _optional_metadata_field(ge=0)
+    classification_status: CryptoClassificationStatus | None = _optional_metadata_field()
     negotiated_group: str | None = None
     handshake_signature: str | None = None
     handshake_hash: str | None = None
@@ -347,9 +352,6 @@ class Evidence(BaseModel):
     certificate_record: CertificateObservation | None = Field(
         default=None, exclude=True, repr=False
     )
-    # Raw leaf PEM is retained only in-memory so --output-dir can write the
-    # exact certificate fetched by the probe. It is excluded from every result
-    # serialization and never enters logs, JSONL, or CBOM.
     certificate_pem: str | None = Field(default=None, exclude=True, repr=False)
 
     @computed_field(exclude_if=lambda value: value is None)  # type: ignore[prop-decorator]
@@ -387,12 +389,8 @@ class Finding(BaseModel):
     bom_ref: str | None = None
     oid: str | None = None
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
-    classical_security_level: int | None = Field(
-        default=None, ge=0, exclude_if=lambda value: value is None
-    )
-    classification_status: CryptoClassificationStatus | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    classical_security_level: int | None = _optional_metadata_field(ge=0)
+    classification_status: CryptoClassificationStatus | None = _optional_metadata_field()
     ike_exchange_mode: IkeExchangeMode | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -411,10 +409,7 @@ class Finding(BaseModel):
 
     cwe_ids: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     references: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
-    # Issue #1282: remediation is canonical finding data, omitted when None.
     remediation: str | None = Field(default=None, exclude_if=lambda v: v is None)
-    # CVSS 3.1 fields: explicit, evidence-backed only, never derived from severity.
-    # Present in canonical JSON (preserving null when no mapping exists) and JSONL.
     cvss_score: float | None = Field(default=None, ge=0.0, le=10.0)
     cvss_metrics: str | None = None
 

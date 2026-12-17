@@ -11,6 +11,7 @@ from qureddy.scanners.common.evaluation.facts import (
     PostureSignals,
     derive_signals,
     normalize_facts,
+    tls13_not_offered,
 )
 from qureddy.scanners.common.evaluation.reasons import reason_codes
 
@@ -23,4 +24,5 @@ __all__ = [
     "evaluate_posture_state",
     "normalize_facts",
     "reason_codes",
+    "tls13_not_offered",
 ]

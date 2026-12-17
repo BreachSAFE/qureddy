@@ -7,7 +7,13 @@ from __future__ import annotations
 from rich.text import Text
 
 from qureddy.core.models import Readiness, Severity
-from qureddy.core.vocabulary import CoverageState
+from qureddy.core.vocabulary import (
+    AxisStatus,
+    CoverageState,
+    HndlExposure,
+    HygieneStatus,
+    PqcSupport,
+)
 
 
 def value(value: object | None) -> str:
@@ -19,6 +25,8 @@ def value(value: object | None) -> str:
 
 def styled(value_: object | None, style: str | None = None) -> Text:
     """Render a scalar as escaped Rich text."""
+    if isinstance(value_, Text):
+        return value_
     text = Text(value(value_))
     if style is not None:
         text.stylize(style)
@@ -68,3 +76,47 @@ def observation_style(state: str) -> str:
         "not_testable": "yellow",
         "no_response": "red",
     }.get(state, "dim")
+
+
+def outcome_style(value_: object | None) -> str:
+    """Color canonical outcome values by their meaning, not by field position."""
+    if isinstance(value_, Readiness):
+        return readiness_style(value_)
+    if isinstance(value_, Severity):
+        return severity_style(value_)
+    if isinstance(value_, HndlExposure):
+        return {
+            HndlExposure.PROTECTED: "bold green",
+            HndlExposure.PROTECTED_DEFEASIBLE: "yellow",
+            HndlExposure.AT_RISK: "bold red",
+            HndlExposure.UNKNOWN: "dim",
+        }[value_]
+    if isinstance(value_, PqcSupport):
+        return {
+            PqcSupport.HYBRID_OBSERVED: "bold green",
+            PqcSupport.PURE_PQ_OBSERVED: "bold green",
+            PqcSupport.CLASSICAL_ONLY_OBSERVED: "yellow",
+            PqcSupport.UNKNOWN: "dim",
+            PqcSupport.NOT_TESTABLE: "yellow",
+        }[value_]
+    if isinstance(value_, (AxisStatus, HygieneStatus)):
+        return {
+            "hybrid": "bold green",
+            "pure_pq": "bold green",
+            "acceptable": "green",
+            "ok": "green",
+            "classical": "yellow",
+            "action_needed": "yellow",
+            "weak": "bold red",
+            "unknown": "dim",
+            "not_testable": "yellow",
+            "not_applicable": "dim",
+        }.get(value_.value, "dim")
+    return ""
+
+
+def nist_level_style(level: int | None) -> str:
+    """Distinguish no PQ category from an established NIST category."""
+    if level is None:
+        return "dim"
+    return "yellow" if level == 0 else "bold green"
