@@ -69,13 +69,25 @@ def coverage_style(state: CoverageState) -> str:
 def observation_style(state: str) -> str:
     """Return a stable color for positive versus unavailable evidence."""
     return {
-        "negotiated": "bold green",
-        "observed": "green",
+        "negotiated": "bold bright_blue",
+        "observed": "cyan",
         "offered": "yellow",
         "not_offered": "dim",
         "not_testable": "yellow",
         "no_response": "red",
+        "inferred": "magenta",
     }.get(state, "dim")
+
+
+def protocol_style(protocol: object | None) -> str:
+    """Color TLS versions by protocol age; leave other protocols neutral."""
+    protocol_value = value(protocol).lower()
+    return {
+        "tlsv1": "bold red",
+        "tlsv1.1": "red",
+        "tlsv1.2": "yellow",
+        "tlsv1.3": "bold bright_blue",
+    }.get(protocol_value, "")
 
 
 def outcome_style(value_: object | None) -> str:

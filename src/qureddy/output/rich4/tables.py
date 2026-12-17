@@ -15,6 +15,8 @@ from rich.text import Text
 from qureddy.output.rich4.index import RenderIndex, semantic_ref, short_identifier
 from qureddy.output.rich4.styles import (
     coverage_style,
+    observation_style,
+    protocol_style,
     readiness_style,
     severity_style,
     styled,
@@ -63,32 +65,36 @@ def observation_table(index: RenderIndex) -> Group:
         (
             "Observed cryptography",
             (
-                ("Negotiated", ("negotiated",)),
-                ("Offered", ("offered",)),
-                ("Observed", ("observed",)),
-                ("Inferred", ("inferred",)),
+                ("Negotiated", ("negotiated",), "negotiated"),
+                ("Offered", ("offered",), "offered"),
+                ("Observed", ("observed",), "observed"),
+                ("Inferred", ("inferred",), "inferred"),
             ),
         ),
         (
             "Not observed / unavailable",
             (
-                ("Not offered", ("not_offered",)),
-                ("Not testable / no response", ("not_testable", "no_response")),
+                ("Not offered", ("not_offered",), "not_offered"),
+                ("Not testable", ("not_testable",), "not_testable"),
+                ("No response", ("no_response",), "no_response"),
             ),
         ),
     )
     panels: list[Text | Table] = []
     for section_label, groups in sections:
         section_panels: list[Text | Table] = []
-        for label, states in groups:
+        for label, states, style_state in groups:
             records = tuple(
                 item for item in index.result.evidence if item.observation_type.value in states
             )
             if records:
-                section_panels.append(Text(label, style="bold cyan"))
+                section_panels.append(Text(label, style=observation_style(style_state)))
                 section_panels.append(_observation_table(records))
         if section_panels:
-            panels.append(Text(section_label, style="bold cyan"))
+            section_style = (
+                "bold cyan" if section_label == "Observed cryptography" else "bold yellow"
+            )
+            panels.append(Text(section_label, style=section_style))
             panels.extend(section_panels)
     return Group(*panels)
 
@@ -106,7 +112,10 @@ def _observation_table(records: tuple[Evidence, ...]) -> Table:
             short_identifier(item.id),
             surface,
             value(item.runtime),
-            value(item.protocol_version or item.protocol),
+            styled(
+                item.protocol_version or item.protocol,
+                protocol_style(item.protocol_version or item.protocol),
+            ),
             value(algorithm),
             value(item.nist_quantum_security_level),
         )
@@ -138,7 +147,10 @@ def finding_table(index: RenderIndex, findings: Sequence[Finding] | None = None)
     for item in ordered:
         table.add_row(
             styled(item.severity, severity_style(item.severity)),
-            item.protocol_version or item.protocol,
+            styled(
+                item.protocol_version or item.protocol,
+                protocol_style(item.protocol_version or item.protocol),
+            ),
             value(item.runtime),
             value(item.nist_quantum_security_level),
             ", ".join(item.cwe_ids) if item.cwe_ids else "—",
