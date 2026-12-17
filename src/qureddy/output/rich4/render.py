@@ -16,7 +16,7 @@ from rich.text import Text
 from qureddy._branding import HEADER
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
 from qureddy.output.rich4.index import RenderIndex, build_index
-from qureddy.output.rich4.styles import nist_level_style, outcome_style, styled
+from qureddy.output.rich4.styles import nist_level_style, outcome_style, severity_style, styled
 from qureddy.output.rich4.tables import (
     certificate_panel,
     coverage_table,
@@ -118,6 +118,7 @@ def _print_outcome(console: Console, index: RenderIndex) -> None:
             "Highest severity",
             _severity_value(result.summary.highest_severity, result.summary.finding_count),
         ),
+        ("CWE exposure", _cwe_exposure(result.findings)),
         ("NIST levels", _nist_levels(result.summary.nist_quantum_security_levels)),
     ]
     if interpretation is not None:
@@ -127,7 +128,7 @@ def _print_outcome(console: Console, index: RenderIndex) -> None:
                 styled(interpretation.recommended_action, "yellow"),
             )
         )
-    console.print(field_table("Outcome", decision_rows))
+    console.print(field_table("Assessment", decision_rows))
     if interpretation is not None:
         console.print(
             field_table(
@@ -177,6 +178,26 @@ def _severity_value(severity: Severity | None, count: int) -> Text:
     if severity is None:
         return styled(None, "dim")
     return styled(f"{severity.value.title()} · {count} total", outcome_style(severity))
+
+
+def _cwe_exposure(findings: tuple[Finding, ...]) -> Text:
+    """Summarize canonical CWE IDs, retaining their most severe source."""
+    highest: dict[str, Severity] = {}
+    for finding in findings:
+        for cwe_id in finding.cwe_ids:
+            current = highest.get(cwe_id)
+            if current is None or SEVERITY_ORDER[finding.severity] > SEVERITY_ORDER[current]:
+                highest[cwe_id] = finding.severity
+    if not highest:
+        return styled(None, "dim")
+    rendered = Text()
+    for index, cwe_id in enumerate(
+        sorted(highest, key=lambda item: (-SEVERITY_ORDER[highest[item]], item))
+    ):
+        if index:
+            rendered.append(" · ")
+        rendered.append(cwe_id, style=severity_style(highest[cwe_id]))
+    return rendered
 
 
 _AXIS_LABELS: dict[str, dict[str, str]] = {
