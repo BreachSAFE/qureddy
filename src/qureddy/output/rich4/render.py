@@ -38,8 +38,10 @@ def render_rich4(
     index = build_index(result)
     console = Console(
         file=stream if stream is not None else sys.stdout,
-        force_terminal=False,
-        no_color=bool(os.environ.get("NO_COLOR")),
+        no_color="NO_COLOR" in os.environ,
+        highlight=False,
+        width=80,
+        legacy_windows=False,
     )
     console.print(Text(HEADER, style="bold cyan"))
     console.print(Rule(Text(f"QuReddy Rich4: {result.target.locator}")))
@@ -87,7 +89,7 @@ def _print_identity(console: Console, index: RenderIndex) -> None:
     result = index.result
     console.print(
         field_table(
-            "Identity",
+            "Scan identity",
             (
                 ("scan_id", result.scan.scan_id),
                 ("locator", result.target.locator),

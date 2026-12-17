@@ -69,7 +69,8 @@ def _validate_links(
 def semantic_ref(prefix: str, value: str | None, fallback: str) -> str:
     """Create a readable label without replacing the canonical ID."""
     text = re.sub(r"[^a-z0-9]+", "-", (value or fallback).lower()).strip("-")
-    return f"{prefix}-{text or 'unknown'}"
+    label = text or "unknown"
+    return f"{prefix}-{label}" if prefix else label
 
 
 def short_identifier(value: str | None) -> str:

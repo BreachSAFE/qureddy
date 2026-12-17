@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from qureddy.core.ids import require_finding_hash
+from qureddy.core.finding_identity import finding_hash
 from qureddy.output.cbom_assets import ENDPOINT_REF, algorithm_ref, protocol_ref
 from qureddy.output.cbom_cipher import decompose_cipher_suite
 
@@ -30,7 +30,7 @@ def finding_annotations(
     evidence_keys = _stable_evidence_keys(result)
     for finding in result.findings:
         subject = _finding_subject_ref(finding)
-        base_key = require_finding_hash(finding)
+        base_key = finding_hash(result.target, finding)
         duplicate_number = finding_keys.get(base_key, 0)
         finding_keys[base_key] = duplicate_number + 1
         finding_key = base_key if duplicate_number == 0 else f"{base_key}-{duplicate_number:02d}"
@@ -89,7 +89,7 @@ def _finding_annotation(
         "text": (
             f"{finding.title}\n{finding.description}"
             f"\nFinding reference: {finding_key}"
-            f"\nFinding hash: {require_finding_hash(finding)}"
+            f"\nFinding hash: {finding_hash(result.target, finding)}"
             f"\nRule ID: {finding.rule_id}"
             f"\nFinding type: {finding.finding_type}"
             f"\nReadiness: {finding.readiness.value}"

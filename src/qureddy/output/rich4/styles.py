@@ -56,3 +56,15 @@ def coverage_style(state: CoverageState) -> str:
         CoverageState.FAILED: "bold red",
         CoverageState.NOT_RUN: "dim",
     }[state]
+
+
+def observation_style(state: str) -> str:
+    """Return a stable color for positive versus unavailable evidence."""
+    return {
+        "negotiated": "bold green",
+        "observed": "green",
+        "offered": "yellow",
+        "not_offered": "dim",
+        "not_testable": "yellow",
+        "no_response": "red",
+    }.get(state, "dim")

@@ -141,10 +141,7 @@ def _classical_kex_signal(findings: list[Finding], *_: set[str]) -> bool:
     """Return whether a classical key-exchange path was observed."""
     return any(
         finding.readiness is Readiness.QUANTUM_VULNERABLE
-        and any(
-            _has_suffix({finding.finding_type}, suffix)
-            for suffix in ("kex.classical", "kex.classical_protocol")
-        )
+        and any(_has_suffix({finding.finding_type}, suffix) for suffix in ("kex.classical",))
         for finding in findings
     )
 

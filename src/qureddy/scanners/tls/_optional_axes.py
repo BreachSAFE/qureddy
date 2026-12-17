@@ -5,12 +5,14 @@
 from __future__ import annotations
 
 from concurrent.futures import Future, ThreadPoolExecutor
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from qureddy.core.coverage import CoverageReceipt
 from qureddy.core.logging import get_logger
 from qureddy.core.vocabulary import CoverageState
 from qureddy.scanners.tls._scan_failures import target_appears_unreachable
+
+_LEGACY_RESULT_FIELDS = 2
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanTarget
@@ -45,18 +47,21 @@ def _submit_legacy(
 def _merge_results(
     evidence: list[Evidence],
     findings: list[Finding],
-    modern_result: tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]],
-    compatibility_result: tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]] | None,
+    modern_result: tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]
+    | tuple[list[Evidence], list[Finding]],
+    compatibility_result: tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]
+    | tuple[list[Evidence], list[Finding]]
+    | None,
     compatibility_coverage: CoverageReceipt | None,
     cert_result: tuple[Evidence, tuple[Finding, ...]],
 ) -> tuple[int, tuple[CoverageReceipt, ...]]:
-    modern_evidence, modern_findings, modern_coverage = modern_result
+    modern_evidence, modern_findings, modern_coverage = _legacy_result_parts(modern_result)
     evidence.extend(modern_evidence)
     findings.extend(modern_findings)
     coverage = list(modern_coverage)
     if compatibility_result is not None:
         compatibility_evidence, compatibility_findings, compatibility_receipts = (
-            compatibility_result
+            _legacy_result_parts(compatibility_result)
         )
         evidence.extend(compatibility_evidence)
         findings.extend(compatibility_findings)
@@ -67,6 +72,20 @@ def _merge_results(
     evidence.append(cert_evidence)
     findings.extend(cert_findings)
     return len(modern_evidence) + 1, tuple(coverage)
+
+
+def _legacy_result_parts(
+    result: tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]
+    | tuple[list[Evidence], list[Finding]],
+) -> tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]:
+    """Accept the pre-coverage collector return shape for library callers."""
+    if len(result) == _LEGACY_RESULT_FIELDS:
+        evidence, findings = cast("tuple[list[Evidence], list[Finding]]", result)
+        return evidence, findings, ()
+    evidence, findings, coverage = cast(
+        "tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]", result
+    )
+    return evidence, findings, coverage
 
 
 def _submit_optional_futures(

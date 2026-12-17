@@ -301,8 +301,12 @@ class Evidence(BaseModel):
     oid: str | None = None
     parameter_set_identifier: str | None = None
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
-    classical_security_level: int | None = Field(default=None, ge=0)
-    classification_status: CryptoClassificationStatus | None = None
+    classical_security_level: int | None = Field(
+        default=None, ge=0, exclude_if=lambda value: value is None
+    )
+    classification_status: CryptoClassificationStatus | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     negotiated_group: str | None = None
     handshake_signature: str | None = None
     handshake_hash: str | None = None
@@ -383,8 +387,12 @@ class Finding(BaseModel):
     bom_ref: str | None = None
     oid: str | None = None
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
-    classical_security_level: int | None = Field(default=None, ge=0)
-    classification_status: CryptoClassificationStatus | None = None
+    classical_security_level: int | None = Field(
+        default=None, ge=0, exclude_if=lambda value: value is None
+    )
+    classification_status: CryptoClassificationStatus | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     ike_exchange_mode: IkeExchangeMode | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -478,7 +486,7 @@ class ScanResult(BaseModel):
     scan: ScanMetadata
     target: ScanTarget
     dependencies: tuple[RuntimeDependency, ...]
-    coverage: tuple[CoverageReceipt, ...] = Field(default_factory=tuple)
+    coverage: tuple[CoverageReceipt, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     assets: tuple[Asset, ...]
     evidence: tuple[Evidence, ...]
     findings: tuple[Finding, ...]

@@ -101,7 +101,7 @@ def _security_levels(
     profile_classical = profile.classical_security_level if profile is not None else None
     nist_level = nist_level if nist_level is not None else profile_nist
     classical_level = classical_level if classical_level is not None else profile_classical
-    if classical_level is None:
+    if classical_level is None and candidate.casefold() not in {"none", "hmac-none"}:
         classical_level = cipher_classical_bits(candidate)
     if classical_level is None and key_bits is not None:
         classical_level = _key_size_strength(candidate, key_bits)

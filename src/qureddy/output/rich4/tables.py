@@ -14,6 +14,7 @@ from rich.table import Table
 from qureddy.output.rich4.index import RenderIndex, semantic_ref, short_identifier
 from qureddy.output.rich4.styles import (
     coverage_style,
+    observation_style,
     readiness_style,
     severity_style,
     styled,
@@ -21,7 +22,7 @@ from qureddy.output.rich4.styles import (
 )
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Finding, ScanResult
+    from qureddy.core.models import Evidence, Finding, ScanResult
 
 from qureddy.scanners.common.rollup import SEVERITY_ORDER
 
@@ -56,15 +57,35 @@ def coverage_table(result: ScanResult) -> Table | None:
     return table
 
 
-def observation_table(index: RenderIndex) -> Table:
-    """Render every evidence record, including negative and failed probes."""
+def observation_table(index: RenderIndex) -> Group:
+    """Render positive observations separately from probe absence/failure."""
+    positive = tuple(
+        item
+        for item in index.result.evidence
+        if item.observation_type.value in {"negotiated", "offered", "observed"}
+    )
+    unavailable = tuple(
+        item
+        for item in index.result.evidence
+        if item.observation_type.value not in {"negotiated", "offered", "observed"}
+    )
+    panels: list[Table] = []
+    if positive:
+        panels.append(_observation_table("Observed cryptography", positive))
+    if unavailable:
+        panels.append(_observation_table("Not observed / unavailable", unavailable))
+    return Group(*panels)
+
+
+def _observation_table(title: str, records: tuple[Evidence, ...]) -> Table:
+    """Render one observation-state partition."""
     table = _record_table(
-        "Observed cryptography",
+        title,
         ("Evidence ID", "Surface", "Runtime", "Protocol", "Algorithm/Cipher", "NIST", "State"),
     )
-    for item in index.result.evidence:
+    for item in records:
         algorithm = item.algorithm or item.cipher_suite or item.negotiated_group
-        surface = semantic_ref("surface", item.evidence_type, item.protocol)
+        surface = semantic_ref("", item.evidence_type, item.protocol)
         table.add_row(
             short_identifier(item.id),
             surface,
@@ -72,7 +93,7 @@ def observation_table(index: RenderIndex) -> Table:
             value(item.protocol_version or item.protocol),
             value(algorithm),
             value(item.nist_quantum_security_level),
-            value(item.observation_type),
+            styled(item.observation_type, observation_style(item.observation_type.value)),
         )
     return table
 
@@ -200,7 +221,13 @@ def finding_details(index: RenderIndex) -> Group:
 
 def _record_table(title: str, columns: tuple[str, ...]) -> Table:
     """Create the shared repeated-record table grammar."""
-    table = Table(title=title, title_style="bold cyan", box=box.SIMPLE_HEAD, pad_edge=False)
+    table = Table(
+        title=title,
+        title_style="bold cyan",
+        header_style="bold cyan",
+        box=box.SIMPLE_HEAD,
+        pad_edge=False,
+    )
     for column in columns:
         table.add_column(
             column,

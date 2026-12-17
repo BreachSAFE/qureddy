@@ -299,6 +299,7 @@ class ToolPolicy { <<enum>> }
 class WalletScanner
 class _AlgorithmFields
 class _BoundedCapture
+class _Identified
 class _IkeProbeFields
 class _KexClassification
 class _LocalOpenSSLProblem

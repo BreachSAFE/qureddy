@@ -92,7 +92,7 @@ def _completed_scan_result(
     scan_id: str,
     started: datetime,
     total_attempts: int,
-    coverage: tuple[CoverageReceipt, ...],
+    coverage: tuple[CoverageReceipt, ...] = (),
 ) -> ScanResult:
     completed = datetime.now(UTC)
     summary = build_summary(target, findings, evidence)
