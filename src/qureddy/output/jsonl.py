@@ -190,6 +190,20 @@ def _ike_probe_records(result: ScanResult) -> list[dict[str, Any]]:
     ]
 
 
+def _coverage_records(result: ScanResult) -> list[dict[str, Any]]:
+    """Project canonical collector coverage into the JSONL scan summary."""
+    return [
+        {
+            "collector": receipt.collector,
+            "runtime": receipt.runtime,
+            "scope": receipt.scope,
+            "state": receipt.state.value,
+            "reason": receipt.reason,
+        }
+        for receipt in result.coverage
+    ]
+
+
 def summary_record(result: ScanResult) -> dict[str, Any]:
     """Project the canonical CISO interpretation into the final JSONL record."""
     highest_severity = result.summary.highest_severity
@@ -215,6 +229,7 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
             result.target.starttls_mode.value if result.target.starttls_mode is not None else None
         ),
         "failure_category": failure_category.value if failure_category is not None else None,
+        "coverage": _coverage_records(result),
         "interpretation": _interpretation_record(result),
     }
     if result.target.scheme == "ike":

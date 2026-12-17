@@ -32,7 +32,7 @@ Machine mode writes one UTF-8 JSON document and a trailing newline to standard
 output. The top-level keys appear in this order:
 
 ```text
-schema_version, scan, target, dependencies, assets, evidence, findings, summary
+schema_version, scan, target, dependencies, coverage, assets, evidence, findings, summary
 ```
 
 The order of nested object fields is not a consumer contract. Standard output
@@ -47,6 +47,7 @@ code to distinguish completion from failure.
 | `scan` | object | Run identity, timing, producer, and status |
 | `target` | object | Normalized endpoint |
 | `dependencies` | array | Local collector dependencies; empty for SSH |
+| `coverage` | array | Per-collector/runtime/scope coverage receipts; states are `complete`, `partial`, `failed`, or `not_run` |
 | `assets` | array | Endpoint assets represented in QuReddy's scan model |
 | `evidence` | array | Observations and failed observation attempts |
 | `findings` | array | Rule interpretations linked to evidence |
@@ -93,6 +94,23 @@ TLS emits one local OpenSSL dependency record. IKE emits one external-tool recor
 
 This record describes the scanner host. It is not the remote endpoint's TLS
 implementation identity.
+
+### 5.1 Coverage receipts
+
+`coverage` is separate from `scan.status`: a scan can be `completed` while one
+collector lane is partial or failed. Each receipt identifies the collector,
+runtime, and scope that produced the state. `not_run` means the lane was not
+scheduled, for example because the compatibility runtime was unavailable or
+the caller skipped it. A `not_offered` evidence record is only emitted for a
+completed probe; it must not be inferred from `failed` or `not_run` coverage.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `collector` | string | Stable collector lane name |
+| `runtime` | string or null | Runtime used for the lane |
+| `scope` | string | Protocol, probe, or runtime scope |
+| `state` | enum | `complete`, `partial`, `failed`, or `not_run` |
+| `reason` | string or null | Stable reason such as `probe_timeout_after_observations` |
 
 The IKE dependency uses `name`, `path`, `version`, and `failure_category`. It does not
 carry OpenSSL capability fields.

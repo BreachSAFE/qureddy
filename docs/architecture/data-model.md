@@ -126,6 +126,7 @@ The generated table shows both Python member names and serialized values.
 | `CollectionFailureKind` | `core.contracts` | `TIMEOUT = "timeout"`, `UNAVAILABLE = "unavailable"`, `MALFORMED = "malformed"`, `PERMISSION_DENIED = "permission_denied"`, `UNSUPPORTED = "unsupported"`, `EXECUTION = "execution"` |
 | `ComponentRole` | `core.crypto_catalog.models` | `KEY_ESTABLISHMENT = "key_establishment"`, `CONFIDENTIALITY = "confidentiality"`, `AUTHENTICATION = "authentication"`, `INTEGRITY = "integrity"`, `PRF = "prf"`, `TRADITIONAL_COMPONENT = "traditional_component"`, `POST_QUANTUM_COMPONENT = "post_quantum_component"` |
 | `Confidence` | `core.vocabulary` | `HIGH = "high"`, `MEDIUM = "medium"`, `LOW = "low"` |
+| `CoverageState` | `core.vocabulary` | `COMPLETE = "complete"`, `PARTIAL = "partial"`, `FAILED = "failed"`, `NOT_RUN = "not_run"` |
 | `CryptoClassificationStatus` | `core.vocabulary` | `CLASSIFIED = "classified"`, `UNCLASSIFIED = "unclassified"`, `NOT_APPLICABLE_COMPOSITE = "not_applicable_composite"`, `NOT_OBSERVED = "not_observed"` |
 | `CryptoPrimitive` | `core.crypto_catalog.models` | `AE = "ae"`, `BLOCK_CIPHER = "block-cipher"`, `COMBINER = "combiner"`, `DRBG = "drbg"`, `HASH = "hash"`, `KDF = "kdf"`, `KEM = "kem"`, `KEY_AGREE = "key-agree"`, `KEY_WRAP = "key-wrap"`, `MAC = "mac"`, `PKE = "pke"`, `SIGNATURE = "signature"`, `STREAM_CIPHER = "stream-cipher"`, `XOF = "xof"`, `OTHER = "other"`, `UNKNOWN = "unknown"` |
 | `DigestScope` | `core.crypto_catalog.models` | `CANONICAL_DEFINITION = "canonical_definition"`, `PUBLISHED_BYTES = "published_bytes"` |
@@ -199,6 +200,8 @@ class CollectorRegistry
 class CollectorSelectionError
 class ComponentRole { <<enum>> }
 class Confidence { <<enum>> }
+class CoverageReceipt
+class CoverageState { <<enum>> }
 class CryptoCatalogSnapshot
 class CryptoClassificationStatus { <<enum>> }
 class CryptoMetadata
@@ -326,6 +329,8 @@ CollectionResult *-- ScanProvenance
 CollectionResult *-- ScanResult
 Collector --> "*" Capability
 CollectorRegistry *-- "*" Collector
+CoverageReceipt --> CoverageState
+CoverageReceipt --> FailureCategory
 CryptoCatalogSnapshot *-- "*" AlgorithmSpec
 CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
@@ -393,6 +398,7 @@ ScanInterpretation --> HygieneStatus
 ScanInterpretation --> Readiness
 ScanMetadata *-- ScanProvenance
 ScanResult *-- "*" Asset
+ScanResult *-- "*" CoverageReceipt
 ScanResult *-- "*" Evidence
 ScanResult *-- "*" Finding
 ScanResult *-- ScanMetadata

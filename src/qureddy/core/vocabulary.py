@@ -19,6 +19,15 @@ class ObservationType(str, Enum):
     NO_RESPONSE = "no_response"
 
 
+class CoverageState(str, Enum):
+    """Describe how completely one collector lane was exercised."""
+
+    COMPLETE = "complete"
+    PARTIAL = "partial"
+    FAILED = "failed"
+    NOT_RUN = "not_run"
+
+
 class CryptoClassificationStatus(str, Enum):
     """State of the metadata classification for one observed crypto value."""
 

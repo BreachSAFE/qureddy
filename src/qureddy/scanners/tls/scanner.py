@@ -60,6 +60,7 @@ from qureddy.scanners.tls.openssl_probe.capability import resolve_openssl_with_c
 from qureddy.scanners.tls.openssl_probe.resolver import resolve_legacy_openssl
 
 if TYPE_CHECKING:
+    from qureddy.core.coverage import CoverageReceipt
     from qureddy.scanners.tls.connection import StartTLSMode
 
 _build_summary = build_summary
@@ -91,6 +92,7 @@ def _completed_scan_result(
     scan_id: str,
     started: datetime,
     total_attempts: int,
+    coverage: tuple[CoverageReceipt, ...],
 ) -> ScanResult:
     completed = datetime.now(UTC)
     summary = build_summary(target, findings, evidence)
@@ -113,6 +115,7 @@ def _completed_scan_result(
             ),
             target=target,
             dependencies=(dependency, legacy_dependency),
+            coverage=coverage,
             assets=(asset,),
             evidence=tuple(evidence),
             findings=tuple(findings),
@@ -141,7 +144,7 @@ def _run_tls_scan(
         timeout_seconds=timeout_seconds,
     )
     findings = classify_evidence(asset, evidence)
-    total_attempts += collect_optional_axes(
+    optional_attempts, coverage = collect_optional_axes(
         scanner,
         target,
         asset,
@@ -153,6 +156,7 @@ def _run_tls_scan(
         evidence,
         findings,
     )
+    total_attempts += optional_attempts
     return _completed_scan_result(
         target,
         asset,
@@ -163,6 +167,7 @@ def _run_tls_scan(
         scan_id,
         started,
         total_attempts,
+        coverage,
     )
 
 

@@ -14,6 +14,7 @@ module under the file-size ceiling; the rendered CBOM is unchanged (#171).
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
@@ -130,6 +131,7 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
         add_interpretation_properties(bom, result.summary.interpretation)
     _add_provenance_properties(bom, result)
     _add_rollup_properties(bom, result)
+    _add_coverage_properties(bom, result)
     add_ike_probe_properties(bom, result, reproducible=reproducible)
 
 
@@ -201,6 +203,24 @@ def _add_rollup_properties(bom: Bom, result: ScanResult) -> None:
             Property(
                 name="qureddy:scan.failure_category",
                 value=result.summary.failure_category.value,
+            )
+        )
+
+
+def _add_coverage_properties(bom: Bom, result: ScanResult) -> None:
+    """Preserve collector coverage as one parseable metadata property per lane."""
+    for receipt in result.coverage:
+        value = {
+            "collector": receipt.collector,
+            "runtime": receipt.runtime,
+            "scope": receipt.scope,
+            "state": receipt.state.value,
+            "reason": receipt.reason,
+        }
+        bom.metadata.properties.add(
+            Property(
+                name="qureddy:scan.coverage",
+                value=json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")),
             )
         )
 

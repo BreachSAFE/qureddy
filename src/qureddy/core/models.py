@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validat
 
 from qureddy import __version__ as _version
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
+from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401, TC001
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
@@ -477,6 +478,7 @@ class ScanResult(BaseModel):
     scan: ScanMetadata
     target: ScanTarget
     dependencies: tuple[RuntimeDependency, ...]
+    coverage: tuple[CoverageReceipt, ...] = Field(default_factory=tuple)
     assets: tuple[Asset, ...]
     evidence: tuple[Evidence, ...]
     findings: tuple[Finding, ...]
