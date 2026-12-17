@@ -21,6 +21,7 @@ from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.markdown import render_cbom_markdown, render_markdown
 from qureddy.output.nuclei_jsonl import render_nuclei_jsonl
+from qureddy.output.rich4 import render_rich4
 
 
 def _open_output_file(output: Path | None) -> IO[str] | None:
@@ -100,12 +101,14 @@ def _render_projection_files(
     cbom_stream = io.StringIO()
     jsonl_stream = io.StringIO()
     rich_stream = io.StringIO()
+    rich4_stream = io.StringIO()
     markdown_stream = io.StringIO()
     render_json(result, json_stream, compact=compact)
     cbom_payload = build_cbom_payload(result, reproducible=reproducible)
     render_cbom_payload(cbom_payload, cbom_stream, compact=compact)
     render_jsonl(result, jsonl_stream, include_summary=True)
     render_rich(result, rich_stream)
+    render_rich4(result, rich4_stream)
     render_markdown(result, markdown_stream)
     cbom_markdown = io.StringIO()
     render_cbom_markdown(cbom_payload, cbom_markdown)
@@ -114,6 +117,7 @@ def _render_projection_files(
         "scan.cdx.json": cbom_stream.getvalue(),
         "scan.jsonl": jsonl_stream.getvalue(),
         "scan.rich.txt": rich_stream.getvalue(),
+        "scan.rich4.txt": rich4_stream.getvalue(),
         "scan.md": markdown_stream.getvalue(),
         "cbom.md": cbom_markdown.getvalue(),
     }
@@ -241,5 +245,7 @@ def _render(
         render_nuclei_jsonl(result, target)
     elif output_format is OutputFormat.MARKDOWN:
         render_markdown(result, target)
+    elif output_format is OutputFormat.RICH4:
+        render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
     else:
         render_rich(result, target, verbosity=verbose, min_severity=min_severity)

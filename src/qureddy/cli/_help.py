@@ -41,7 +41,7 @@ OUTPUT:
 --output / -o    Write the rendered document to a file instead of stdout
                  (a path that cannot be opened exits 4).
 --compact        Minify JSON/CBOM to one line (--format json | cbom).
---min-severity   Rich only: hide findings below this severity."""
+--min-severity   Rich/Rich4 only: hide findings below this severity."""
 
 # Issue #266: `qureddy scan tls` output already colors its verdict panel,
 # tables, and findings (see output/_styles.py's color discipline) — plain

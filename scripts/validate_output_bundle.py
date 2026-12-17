@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Validate the correlated output bundle emitted by one QuReddy scan.
 
-One canonical ``ScanResult`` is projected into JSON, JSONL, Rich, Markdown, and CBOM.
+One canonical ``ScanResult`` is projected into JSON, JSONL, Rich, Rich4, Markdown, and CBOM.
 This validator checks the machine contracts, the visible Rich contract, and
 the independent CycloneDX 1.7 oracle without re-scanning or re-interpreting
 the endpoint.  SARIF is accepted as an optional artifact once a SARIF renderer
@@ -30,6 +30,7 @@ _REQUIRED_ARTIFACTS = (
     "scan.cdx.json",
     "scan.jsonl",
     "scan.rich.txt",
+    "scan.rich4.txt",
     "scan.md",
     "cbom.md",
     "manifest.json",
@@ -321,6 +322,25 @@ def _validate_rich(run_dir: Path, scanner: str, findings: list[Any]) -> None:
                 raise ValueError(f"Rich output dropped finding value: {value}")
 
 
+def _validate_rich4(run_dir: Path, scanner: str, has_coverage: bool) -> None:
+    """Validate Rich4's required canonical sections and scanner identity."""
+    rich4 = (run_dir / "scan.rich4.txt").read_text(encoding="utf-8")
+    required_sections = [
+        "Identity",
+        "Outcome",
+        "Observed cryptography",
+        "Findings",
+        "Run",
+    ]
+    if has_coverage:
+        required_sections.append("Collectors")
+    if not rich4.startswith("QuReddy") or scanner.upper() not in rich4.upper():
+        raise ValueError("Rich4 output does not identify QuReddy and the scanner")
+    missing_sections = [section for section in required_sections if section not in rich4]
+    if missing_sections:
+        raise ValueError(f"Rich4 output missing sections: {', '.join(missing_sections)}")
+
+
 def _markdown_has(path: Path, field: str, value: Any) -> bool:
     """Return whether one Markdown projection carries an exact field value."""
     marker = f"- {field}: {value}"
@@ -403,6 +423,7 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     _validate_markdown(run_dir, canonical, cbom)
     jsonl_count = _validate_jsonl_parity(run_dir, scan, summary, findings)
     _validate_rich(run_dir, scanner, findings)
+    _validate_rich4(run_dir, scanner, bool(canonical.get("coverage")))
     sarif_count = "not-requested"
     if sarif is not None:
         sarif_count = str(_validate_sarif(sarif, findings))
