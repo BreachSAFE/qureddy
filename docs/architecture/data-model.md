@@ -80,6 +80,42 @@ The five axes are: `pqc_support`, `key_exchange`, `downgrade_resistance`, `authe
 `protocol_hygiene`. Keeping them independent is what prevents the harvest-now/decrypt-later
 verdict from being overwritten by a single classical-hygiene finding.
 
+### 3.1 The projection boundary
+
+Every output begins with the same frozen `ScanResult`. The projections select or reshape that
+data for their consumer; they do not run policy, classify algorithms, or invent identifiers.
+
+```mermaid
+flowchart LR
+    SR[ScanResult]
+    SR --> JSON[JSON\ncomplete scan document]
+    SR --> JSONL[JSONL\nfinding records]
+    SR --> NUCLEI[Nuclei JSONL\nResultEvent adapter]
+    SR --> CBOM[CBOM\nobserved crypto components]
+    SR --> RICH[Rich4\noperator projection]
+    FIND[Finding.cwe_ids\ncanonical rule mapping] --> JSON
+    FIND --> JSONL
+    FIND --> NUCLEI
+    FIND --> RICH
+```
+
+| Projection | Source structures | Consumer shape | Classification boundary |
+|---|---|---|---|
+| JSON | `ScanResult`, including `ScanMetadata`, `ScanTarget`, `Asset`, `Evidence`, `Finding`, `ScanSummary` | Complete `qureddy.scan.v1` document | Pydantic serialization plus canonical finding hashes |
+| JSONL | `Finding` plus target/asset/evidence references and optional summary | One compact record per finding; summary is opt-in | Reuses `Finding.cwe_ids`, severity, remediation, references, and identity |
+| Nuclei JSONL | `Finding`, `ScanResult`, target metadata | One strict Nuclei `ResultEvent` per finding | Adapts CWE, CVSS, references, remediation, and QuReddy IDs into Nuclei fields/meta |
+| CBOM | Positive `Evidence`, `Asset`, certificate observations, findings, dependencies | CycloneDX 1.7.2 components, properties, services, dependencies, and annotations | Emits observed cryptographic material; unavailable or not-offered evidence is not an observed component |
+| Rich4 | `ScanResult` and its canonical `ScanSummary` | Human-readable identity, assessment, coverage, evidence, certificate, findings, traceability, and run panels | Presentation only; CWE exposure is a deduplicated view of `Finding.cwe_ids` |
+
+`Finding.cwe_ids` is derived once from the shared rule mapping in `core/cwe.py`. The JSON,
+JSONL, Nuclei, CBOM, and Rich4 layers consume that field; a renderer must never assign a CWE
+itself. The Rich4 Assessment panel may summarize those IDs, but the finding rows remain the
+authoritative location for the evidence and rule that produced each classification.
+
+The output bundle is assembled from one in-memory `ScanResult`, so scan identity, evidence
+IDs, finding IDs, hashes, coverage receipts, and timestamps remain aligned across projections.
+The bundle writer must not launch another scan or reconstruct a result per format.
+
 ## 4. The crypto catalog (new, not wired yet)
 
 `core/crypto_catalog/` is a typed, immutable, digest-receipted catalog of algorithms. It is

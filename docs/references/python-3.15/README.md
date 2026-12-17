@@ -3,6 +3,12 @@
 These are local copies of authoritative Python 3.15 documentation used while reviewing
 QuReddy's TLS subprocess and collector concurrency behavior.
 
+## Contents
+
+1. [Sources](#sources)
+2. [SHA-256](#sha-256)
+3. [QuReddy relevance](#qureddy-relevance)
+
 ## Sources
 
 | Local file | Source |
