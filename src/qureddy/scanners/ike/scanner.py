@@ -164,7 +164,12 @@ def _summary_failure(
         return dependency.failure_category
     if any(record.observation_type is ObservationType.OBSERVED for record in evidence):
         return None
-    return categories[0] if categories else None
+    meaningful = [
+        category
+        for category in categories
+        if category is not FailureCategory.IKE_TARGET_NO_RESPONSE
+    ]
+    return meaningful[0] if meaningful else None
 
 
 def _collection_failure_category(failure: CollectionFailure | None) -> FailureCategory | None:
