@@ -128,6 +128,10 @@ def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "qureddy:scan_id": result.scan.scan_id,
         "qureddy:readiness": finding.readiness.value,
     }
+    if finding.classical_security_level is not None:
+        meta["qureddy:classical_security_level"] = finding.classical_security_level
+    if finding.classification_status is not None:
+        meta["qureddy:classification_status"] = finding.classification_status.value
     if finding.algorithm:
         meta["qureddy:algorithm"] = finding.algorithm
     if result.target.subject:

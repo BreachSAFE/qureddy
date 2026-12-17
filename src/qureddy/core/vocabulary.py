@@ -19,6 +19,15 @@ class ObservationType(str, Enum):
     NO_RESPONSE = "no_response"
 
 
+class CryptoClassificationStatus(str, Enum):
+    """State of the metadata classification for one observed crypto value."""
+
+    CLASSIFIED = "classified"
+    UNCLASSIFIED = "unclassified"
+    NOT_APPLICABLE_COMPOSITE = "not_applicable_composite"
+    NOT_OBSERVED = "not_observed"
+
+
 class Severity(str, Enum):
     """Define CycloneDX-aligned finding severity."""
 

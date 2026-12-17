@@ -21,8 +21,11 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from qureddy.core.crypto_metadata import resolve_crypto_metadata
+from qureddy.core.models import Evidence, Finding, ObservationType
+
 if TYPE_CHECKING:
-    from qureddy.core.models import Asset, Evidence, Finding, ScanResult, ScanTarget
+    from qureddy.core.models import Asset, ScanResult, ScanTarget
 
 _ASSET_DIGEST_HEX_LEN = 20
 _LEGACY_ID_HEX_LEN = 12
@@ -89,8 +92,11 @@ def evidence_identity_hash(evidence: Evidence) -> str:
         "cipher_suite": evidence.cipher_suite,
         "algorithm": evidence.algorithm,
         "primitive": evidence.primitive,
+        "oid": evidence.oid,
         "parameter_set_identifier": evidence.parameter_set_identifier,
         "nist_quantum_security_level": evidence.nist_quantum_security_level,
+        "classical_security_level": evidence.classical_security_level,
+        "classification_status": _value(evidence.classification_status),
         "negotiated_group": evidence.negotiated_group,
         "handshake_signature": evidence.handshake_signature,
         "handshake_hash": evidence.handshake_hash,
@@ -123,6 +129,8 @@ def finding_identity_hash(finding: Finding) -> str:
         "negotiated_group": finding.negotiated_group,
         "oid": finding.oid,
         "nist_quantum_security_level": finding.nist_quantum_security_level,
+        "classical_security_level": finding.classical_security_level,
+        "classification_status": _value(finding.classification_status),
         "severity": _value(finding.severity),
         "readiness": _value(finding.readiness),
         "confidence": _value(finding.confidence),
@@ -171,6 +179,7 @@ def _canonical_evidence(
     item: Evidence, assets: dict[str, Asset], seen_ids: set[str]
 ) -> tuple[str, Evidence]:
     """Assign one evidence identity and reject collisions or conflicts."""
+    item = item.model_copy(update=_metadata_update(item))
     identity_hash = evidence_identity_hash(item)
     if item.identity_hash and item.identity_hash != identity_hash:
         raise ValueError(f"evidence {item.id!r} has a conflicting identity_hash")
@@ -200,6 +209,7 @@ def _canonical_finding(
     seen_ids: set[str],
 ) -> Finding:
     """Assign one finding identity and rewrite its evidence references."""
+    item = item.model_copy(update=_metadata_update(item))
     missing = sorted(set(item.evidence_ids) - set(evidence_updates))
     if missing:
         raise ValueError(f"finding {item.id!r} references unknown evidence: {', '.join(missing)}")
@@ -222,6 +232,28 @@ def _canonical_finding(
             "evidence_ids": tuple(evidence_updates[ref] for ref in item.evidence_ids),
         }
     )
+
+
+def _metadata_update(record: Evidence | Finding) -> dict[str, object]:
+    """Resolve shared crypto metadata before identity hashing and projection."""
+    metadata = resolve_crypto_metadata(
+        observation_type=(
+            record.observation_type if isinstance(record, Evidence) else ObservationType.OBSERVED
+        ),
+        algorithm=record.algorithm,
+        negotiated_group=record.negotiated_group,
+        cipher_suite=(record.cipher_suite if isinstance(record, Evidence) else None),
+        oid=record.oid,
+        nist_quantum_security_level=record.nist_quantum_security_level,
+        classical_security_level=record.classical_security_level,
+        key_bits=(record.key_bits if isinstance(record, Evidence) else record.key_size),
+    )
+    return {
+        "oid": metadata.oid,
+        "nist_quantum_security_level": metadata.nist_quantum_security_level,
+        "classical_security_level": metadata.classical_security_level,
+        "classification_status": metadata.classification_status,
+    }
 
 
 def _unique_identity_id(base_id: str, seen_ids: set[str]) -> str:

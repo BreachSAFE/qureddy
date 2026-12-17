@@ -28,6 +28,9 @@ from qureddy.core.vocabulary import (
 )
 from qureddy.core.vocabulary import AxisStatus as AxisStatus  # noqa: PLC0414
 from qureddy.core.vocabulary import Confidence as Confidence  # noqa: PLC0414
+from qureddy.core.vocabulary import (
+    CryptoClassificationStatus as CryptoClassificationStatus,  # noqa: PLC0414
+)
 from qureddy.core.vocabulary import FailureCategory as FailureCategory  # noqa: PLC0414
 from qureddy.core.vocabulary import HndlExposure as HndlExposure  # noqa: PLC0414
 from qureddy.core.vocabulary import HygieneStatus as HygieneStatus  # noqa: PLC0414
@@ -287,8 +290,11 @@ class Evidence(BaseModel):
     cipher_suite: str | None = None
     algorithm: str | None = None
     primitive: str | None = None
+    oid: str | None = None
     parameter_set_identifier: str | None = None
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
+    classical_security_level: int | None = Field(default=None, ge=0)
+    classification_status: CryptoClassificationStatus | None = None
     negotiated_group: str | None = None
     handshake_signature: str | None = None
     handshake_hash: str | None = None
@@ -357,6 +363,8 @@ class Finding(BaseModel):
     bom_ref: str | None = None
     oid: str | None = None
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
+    classical_security_level: int | None = Field(default=None, ge=0)
+    classification_status: CryptoClassificationStatus | None = None
 
     cwe_ids: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     references: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)

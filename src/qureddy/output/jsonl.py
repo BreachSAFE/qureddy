@@ -38,6 +38,10 @@ def _finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "runtime": finding.runtime,
         "negotiated_group": finding.negotiated_group,
         "nist_quantum_security_level": finding.nist_quantum_security_level,
+        "classical_security_level": finding.classical_security_level,
+        "classification_status": (
+            finding.classification_status.value if finding.classification_status else None
+        ),
         "key_size": finding.key_size,
         "parameter_set_identifier": finding.parameter_set_identifier,
         "oid": finding.oid,

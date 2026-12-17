@@ -159,7 +159,7 @@ def test_canonicalize_scan_result_remaps_finding_evidence_links() -> None:
     assert canonical.assets[0].identity_hash is not None
     assert canonical.evidence[0].id.startswith("qr-ev-")
     assert canonical.findings[0].id.startswith("qr-finding-")
-    assert canonical.findings[0].finding_hash == finding_identity_hash(finding)
+    assert canonical.findings[0].finding_hash == finding_identity_hash(canonical.findings[0])
     assert canonical.findings[0].evidence_ids == (canonical.evidence[0].id,)
 
 
