@@ -1,0 +1,90 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Canonical summary record for the QuReddy JSONL projection."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from qureddy.output.jsonl_ike import ike_dependency_status, ike_probe_records
+
+if TYPE_CHECKING:
+    from qureddy.core.models import ScanResult
+
+
+def _interpretation_record(result: ScanResult) -> dict[str, Any] | None:
+    """Build the interpretation sub-record when all required fields exist."""
+    interpretation = result.summary.interpretation
+    if interpretation is None or interpretation.display is None:
+        return None
+    evaluation = interpretation.display.evaluation
+    if evaluation is None:
+        return None
+    return {
+        "overall_status": interpretation.display.overall_status,
+        "quantum_protection": interpretation.display.quantum_protection,
+        "future_quantum_risk": interpretation.display.future_quantum_risk,
+        "current_hygiene": interpretation.display.current_hygiene,
+        "evaluation": {
+            "summary": evaluation.summary,
+            "hndl_risk": evaluation.hndl_risk,
+            "protection": evaluation.protection,
+            "hardening": evaluation.hardening,
+            "recommended_action": evaluation.recommended_action,
+            "observed_facts": list(evaluation.observed_facts),
+        },
+        "hndl_exposure": interpretation.hndl_exposure.value,
+        "hygiene_status": interpretation.hygiene_status.value,
+        "axes": {name: value.value for name, value in interpretation.axes.model_dump().items()},
+        "reason_codes": list(interpretation.reason_codes),
+        "policy_id": interpretation.policy_id,
+        "policy_version": interpretation.policy_version,
+    }
+
+
+def _coverage_records(result: ScanResult) -> list[dict[str, Any]]:
+    """Project canonical collector coverage into the JSONL scan summary."""
+    return [
+        {
+            "collector": receipt.collector,
+            "runtime": receipt.runtime,
+            "scope": receipt.scope,
+            "state": receipt.state.value,
+            "reason": receipt.reason,
+        }
+        for receipt in result.coverage
+    ]
+
+
+def summary_record(result: ScanResult) -> dict[str, Any]:
+    """Project the canonical scan summary into one deterministic JSONL record."""
+    highest_severity = result.summary.highest_severity
+    failure_category = result.summary.failure_category
+    record: dict[str, Any] = {
+        "type": "scan_summary",
+        "info": {
+            "name": f"{result.scan.scanner_name} scan summary",
+            "severity": highest_severity.value if highest_severity is not None else "info",
+        },
+        "schema_version": result.schema_version,
+        "scan_id": result.scan.scan_id,
+        "scanner": result.scan.scanner_name,
+        "scanner_version": result.scan.scanner_version,
+        "status": result.scan.status,
+        "target": result.target.locator,
+        "readiness": result.summary.readiness.value,
+        "nist_quantum_security_levels": result.summary.nist_quantum_security_levels,
+        "nist_quantum_security_level_max": result.summary.nist_quantum_security_level_max,
+        "highest_severity": highest_severity.value if highest_severity is not None else None,
+        "finding_count": result.summary.finding_count,
+        "starttls_mode": (
+            result.target.starttls_mode.value if result.target.starttls_mode is not None else None
+        ),
+        "failure_category": failure_category.value if failure_category is not None else None,
+        "coverage": _coverage_records(result),
+        "interpretation": _interpretation_record(result),
+    }
+    if result.target.scheme == "ike":
+        record["ike_probes"] = ike_probe_records(result)
+        record["ike_dependency_status"] = ike_dependency_status(result)
+    return record

@@ -104,7 +104,7 @@ FormatOpt = Annotated[
     # command line.
     typer.Option(
         "--format",
-        help="Output format: rich | json | cbom | jsonl | nuclei | markdown (repeat to override; last wins).",
+        help="Output format: rich | rich4 | json | cbom | jsonl | nuclei | markdown (repeat to override; last wins).",
         case_sensitive=False,
     ),
 ]
@@ -202,14 +202,14 @@ CompactOpt = Annotated[
     typer.Option(
         "--compact",
         help="Machine formats (--format json | cbom): emit minified single-line JSON. "
-        "JSONL is always one object per line. Default: indented. No effect on --format rich.",
+        "JSONL is always one object per line. Default: indented. No effect on --format rich/rich4.",
     ),
 ]
 MinSeverityOpt = Annotated[
     Severity | None,
     typer.Option(
         "--min-severity",
-        help="Rich output only: hide findings below this severity "
+        help="Rich/Rich4 output only: hide findings below this severity "
         "(critical | high | medium | low | info). Machine formats (json/cbom) stay complete.",
         case_sensitive=False,
     ),

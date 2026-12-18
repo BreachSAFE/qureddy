@@ -479,6 +479,7 @@ The integration contract is file-based and process-isolated:
 | `scan.json` | retain complete scan evidence and summary |
 | `scan.cdx.json` | pass the CycloneDX CBOM to downstream inventory and OSCAL tooling |
 | `scan.rich.txt` | retain an operator-readable report for troubleshooting |
+| `scan.rich4.txt` | retain the canonical identity, coverage, evidence, and traceability report |
 
 EnXemble accepts exit code `0` for a complete scan and `2` for a target-level
 failure when the bundle is still present. Exit codes `3`, `4`, and `70` remain

@@ -1,0 +1,120 @@
+# Scan and asset identity
+
+## Contents
+
+1. [Scope](#scope)
+2. [Current state](#current-state)
+3. [Decision](#decision)
+4. [Evidence and finding identity](#evidence-and-finding-identity)
+5. [Pressure test](#pressure-test)
+6. [Migration boundary](#migration-boundary)
+
+## Scope
+
+This decision records the identity contract implemented for issues #1330 and
+#1331. It covers logical assets, scan executions, evidence facts, and policy
+findings. Output adapters project these fields and do not derive identities.
+
+## Current state
+
+```text
+collector -> new_id("asset") -> per-run asset identifier
+collector -> new_id("scan")  -> short random run identifier
+       |
+       v
+  ScanResult -> JSON, JSONL, CBOM, Rich
+```
+
+The old asset identifier changed on every rerun. The old scan identifier carried
+neither a target hint nor a timestamp. Every scanner called the same random
+helper, but the helper had no distinction between stable and run-scoped records.
+
+## Decision
+
+Use two identity classes in `qureddy.core.ids`.
+
+| Option | Score | Steelman | Result |
+|---|---:|---|---|
+| A. Random IDs for every record | 4/10 | Collision resistance is simple and callers need no canonicalization | Loses rerun joins and stable inventory identity |
+| B. Deterministic IDs for every record | 6/10 | Rebuilds and cross-format comparisons are straightforward | A scan execution cannot be distinguished from a rerun |
+| C. Stable asset hash plus run-unique scan ID | 9/10 | Separates inventory identity from execution provenance while retaining readable hints | Selected |
+
+`asset_id` hashes a canonical JSON object containing scheme, host, port, SNI,
+subject, STARTTLS mode, and protocol. Its visible form is
+`qr-asset-<bounded-hint>-<20-hex>`. `scan_id` contains a bounded target hint,
+UTC second timestamp, and 80 bits from `secrets.token_hex`. The digest is the
+identity mechanism. The hint is for operators and is bounded and sanitized.
+
+## Evidence and finding identity
+
+```text
+collector -> ScanResult finalization -> canonical evidence/finding hashes
+                                      ├─▶ JSON / JSONL / Nuclei / CBOM
+                                      └─▶ Rich projection (later #1329)
+```
+
+Evidence identity is a hash of the observed fact: asset, collector source,
+runtime, protocol and version, algorithm or cipher, parameters, probe role,
+and populated protocol discriminators. Finding identity is a hash of the policy
+conclusion: asset, rule, runtime, protocol, algorithm or group, parameters,
+severity, readiness, confidence, and CWE. Supporting evidence IDs are excluded
+from the finding hash so the same conclusion remains stable when evidence
+collection is reordered or re-addressed.
+
+| Option | Score | Steelman | Result |
+|---|---:|---|---|
+| A. Let each renderer hash its own fields | 3/10 | A renderer can optimize for its wire format | Cross-format IDs drift and policy logic is duplicated |
+| B. Generate random evidence/finding IDs per run | 4/10 | No canonical serialization is needed | Rerun comparison and downstream deduplication lose their join key |
+| C. Finalize once in `core.ids`, then project | 9/10 | One versioned boundary serves every output and preserves evidence links | Selected; legacy fallback remains only for hand-built pre-canonical fixtures |
+
+The full SHA-256 is stored in canonical JSON as `identity_hash` for assets and
+evidence and `finding_hash` for findings. The visible 20-hex suffix is an
+operator-facing compact form, not the integrity value. JSONL and Nuclei carry
+the canonical finding, asset, evidence, and scan links in their metadata.
+
+## Pressure test
+
+The focused regression suite passed with 143 tests after the change. The same
+real CLI target was scanned twice:
+
+```text
+asset: qr-asset-tls-example-com-443-b6a505f3e865ed3ad26c
+run 1: qr-scan-tls-example-com-443-20261217T023009Z-67262d3387a5fb1cc53f
+run 2: qr-scan-tls-example-com-443-20261217T023012Z-b2ebefa2536f17a8563d
+```
+
+Issue #1331 repeated the live check after evidence and finding finalization:
+
+```text
+asset: qr-asset-tls-example-com-443-b6a505f3e865ed3ad26c
+run 1: qr-scan-tls-example-com-443-20261217T032306Z-f93e4af0ec8f1a7f5e07
+run 2: qr-scan-tls-example-com-443-20261217T032308Z-b792b31bf6fd20bc7d7f
+evidence: stable IDs and full hashes matched across both JSON runs
+findings: stable IDs, hashes, and evidence links matched across both JSON runs
+JSONL: 7/7 emitted finding IDs matched scan.json
+Nuclei JSONL: canonical finding, asset, evidence, and scan links present
+RC4-MD5 live run: 16 evidence records, unique IDs, one deterministic `-dup-02`
+  suffix for a repeated identical legacy candidate fact
+```
+
+A real IKE target also produced stable asset and evidence identities while the
+local `ike-scan` executable returned its typed `local_ike_scan_broken` result.
+This proves the failure path is canonicalized; it does not prove a successful
+remote IKE negotiation.
+
+A real Bitcoin scan produced a subject-derived asset identifier:
+
+```text
+qr-asset-btc-1a1zp1ep5qgefi2dmptftl5slmv7divfna-443-55d31b42af1a8acd4efd
+```
+
+The bundle validator baseline remains FAIL because the strict JSONL projection
+omits its optional summary while the validator currently requires one. That
+contract is outside this issue and is recorded for the milestone evidence.
+
+## Migration boundary
+
+Issue #1331 will replace legacy evidence and finding IDs with asset-scoped
+deterministic identities. Issue #1335 will refine wallet identity so indexer
+host and port remain provenance while chain and subject define the logical asset.
+The Rich4 renderer will consume these canonical fields and will not derive IDs.

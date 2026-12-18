@@ -517,7 +517,7 @@ def scan_tls(
     sni: str | None = typer.Option(None, help="SNI override (required for IP targets)"),
     openssl: str | None = typer.Option(None, "--openssl", help="Path to openssl binary"),
     output_format: str = typer.Option(
-        "rich", "--format", help="rich | json | jsonl | cbom"
+        "rich", "--format", help="rich | rich4 | json | jsonl | cbom"
     ),
     timeout: int = typer.Option(30, help="Per-probe timeout in seconds"),
     verbose: int = typer.Option(0, "-v", count=True, help="Verbosity (-v/-vv/-vvv)"),

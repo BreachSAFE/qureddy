@@ -60,7 +60,7 @@ internal node keeps the queried account inside your boundary.
 OUTPUT:
 
 \b
---format         rich | json | cbom | jsonl | markdown (repeat to override; last wins).
+--format         rich | rich4 | json | cbom | jsonl | markdown (repeat to override; last wins).
 --output-dir     Write all supported projections into one run directory.
 
 EXIT CODES:
@@ -172,7 +172,7 @@ def scan_wallet_cmd(
     verbose: VerboseOpt = 0,
 ) -> None:
     """Scan a cryptocurrency wallet account for published key material."""
-    machine_format = output_dir is not None or fmt is not OutputFormat.RICH
+    machine_format = output_dir is not None or fmt not in {OutputFormat.RICH, OutputFormat.RICH4}
     start_run_logging(
         verbosity=verbose, json_logs=False, quiet=machine_format and verbose == 0, log=None
     )

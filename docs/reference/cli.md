@@ -76,11 +76,11 @@ qureddy scan ssh [OPTIONS] TARGET
 
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; repeated values use the last occurrence |
+| `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; repeated values use the last occurrence |
 | `--output`, `-o` | path | standard output | Write the rendered document to a file instead of standard output; standard output stays empty; a path that cannot be opened exits `4` |
-| `--output-dir` | directory | none | Run one scan and write every supported projection plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`, `scan.md`, `cbom.md`); cannot be combined with `--output` |
-| `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; JSONL is always one object per line; no effect on `rich` |
-| `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich output only: hide findings below this severity; machine formats stay complete |
+| `--output-dir` | directory | none | Run one scan and write every supported projection plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`, `scan.rich4.txt`, `scan.md`, `cbom.md`); cannot be combined with `--output` |
+| `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; JSONL is always one object per line; no effect on `rich` or `rich4` |
+| `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich/Rich4 output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `8` | Socket timeout in seconds |
 | `-v`, `--verbose` | count | `0` | `-v` INFO; `-vv` DEBUG; `-vvv` DEBUG plus traceability detail |
 | `--json-logs` | flag | off | Write structured diagnostic logs to standard error |
@@ -115,10 +115,10 @@ qureddy scan tls [OPTIONS] TARGET
 | `--sni` | text | target hostname | Override TLS Server Name Indication; required for IP targets that need a virtual host |
 | `--starttls` | `smtp`, `pop3`, `imap`, `ftp`, `xmpp`, `xmpp-server`, `telnet`, `irc`, `mysql`, `postgres`, `lmtp`, `nntp`, `sieve`, or `ldap` | none | Upgrade a cleartext service before TLS; use the service's cleartext port, such as SMTP `587` rather than implicit-TLS `465` |
 | `--openssl` | path | automatic | Select a supported OpenSSL 3.5.x LTS binary (minimum 3.5.7) |
-| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; repeated values use the last occurrence |
+| `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; repeated values use the last occurrence |
 | `--output`, `-o` | path | standard output | Write the rendered document to a file instead of standard output; standard output stays empty; a path that cannot be opened exits `4` |
-| `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; no effect on `rich` |
-| `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich output only: hide findings below this severity; machine formats stay complete |
+| `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; no effect on `rich` or `rich4` |
+| `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich/Rich4 output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `30` | Timeout for each probe in seconds |
 | `--retry-on` | `CATEGORY[,CATEGORY...]` | none | Retry only the named allowlisted categories: `middlebox_or_mtu_failure`, `parse_no_group`, `target_connect_failed`, or `tls_handshake_failed` |
 | `--retries` | integer `0..3` | `0` | Additional attempts; requires `--retry-on` |
@@ -166,7 +166,7 @@ qureddy scan ike [OPTIONS] TARGET
 | `--ike-scan` | path or command | `ike-scan` | Select the stock executable |
 | `--nat-t` | flag | off | Probe RFC 3947 framing on UDP/4500 first and use the target port as fallback per exchange mode |
 | `--source-port` | integer `0..65535` | `0` | Override the UDP source port; `0` selects 500 direct or 4500 with NAT-T, and binding 500 may require privilege |
-| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; repeated values use the last occurrence |
+| `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; repeated values use the last occurrence |
 | `--output`, `-o` | path | standard output | Write one rendered document to a file |
 | `--output-dir` | directory | none | Run one scan and write all projections plus `manifest.json` |
 | `--compact` | flag | off | Minify JSON or CBOM output |
@@ -204,7 +204,7 @@ qureddy scan wallet [OPTIONS] ADDRESS
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `--type` | `bitcoin`, `litecoin`, or `ethereum` | inferred | Select the chain; the address is validated against it |
-| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; repeated values use the last occurrence |
+| `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; repeated values use the last occurrence |
 | `--output-dir` | directory | none | Write all projections plus `manifest.json` |
 | `-v`, `--verbose` | count | `0` | Select INFO, DEBUG, or command traceability detail |
 | `-h`, `--help` | flag | n/a | Print wallet help and exit |
@@ -339,26 +339,29 @@ rejected before the external tool runs.
 
 | Value | Contract |
 | --- | --- |
-| `rich` | Human terminal report with optional color |
+| `rich` | Stable human terminal report with optional color |
+| `rich4` | Opt-in canonical projection with stable identity, coverage, evidence, findings, and traceability tables |
 | `json` | QuReddy scan document with schema version `qureddy.scan.v1` |
 | `cbom` | CycloneDX 1.7 CBOM containing positively observed cryptographic assets for endpoint and wallet scans; final-byte conformance is pinned to 1.7.2 assets |
-| `jsonl` | Legacy QuReddy JSONL: one finding record per line; no summary record is appended by default |
+| `jsonl` | QuReddy JSONL: one finding record per line plus a trailing canonical scan summary |
 | `nuclei` | Strict Nuclei `ResultEvent` JSONL for DefectDojo and Nuclei-compatible parsers |
 | `markdown` | Native Markdown projection of the complete `ScanResult` |
 
 `json` and `cbom` are indented by default. `jsonl` emits one QuReddy finding
-object per line with stable `finding_hash` identity. `nuclei` emits strict
+object per line with stable `finding_hash` identity, followed by the canonical
+scan summary. `nuclei` emits strict
 Nuclei event fields and places the QuReddy finding hash under its `meta`
 extension; it is a separate contract from `jsonl`. `--compact` minifies either to a
 single line for streaming to `jq` or a log shipper. `--min-severity` trims the
-`rich` findings table only; the `json` and `cbom` documents always carry every
+`rich` and `rich4` findings table only; the `json` and `cbom` documents always carry every
 finding, so the machine-document contract holds regardless of the filter.
 
 `--output-dir` is the evidence-bundle mode. It executes the scanner once and
 writes every supported projection from the same in-memory result, preserving the
 same `scan.scan_id`, timestamps, target, findings, and evidence. The bundle
 contains `scan.json` (`qureddy.scan.v1`), `scan.cdx.json` (CycloneDX 1.7),
-`scan.jsonl` (legacy one-finding-per-line projection), `scan.rich.txt`, `scan.md`, `cbom.md`, and
+`scan.jsonl` (legacy one-finding-per-line projection), `scan.rich.txt`,
+`scan.rich4.txt`, `scan.md`, `cbom.md`, and
 `manifest.json` (the hashed completion marker).
 
 ## 11. Output streams

@@ -99,6 +99,7 @@ RUN_DIR/
 ├── scan.jsonl
 ├── scan.cdx.json
 ├── scan.rich.txt
+├── scan.rich4.txt
 ├── scan.md
 ├── cbom.md
 ├── manifest.json           # complete-bundle marker and artifact hashes

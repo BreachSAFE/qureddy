@@ -18,6 +18,7 @@ from qureddy.output._styles import (
     unknown_recommendation,
 )
 from qureddy.output.console import _style_group, _style_readiness, _style_severity
+from qureddy.output.rich4.styles import observation_style, protocol_style
 
 
 class TestColorStyleRules:
@@ -67,6 +68,19 @@ class TestColorStyleRules:
 
     def test_hygiene_weak_is_amber(self) -> None:
         assert style_hygiene(HygieneStatus.WEAK).style == "bold yellow"
+
+    def test_rich4_observation_states_have_distinct_semantics(self) -> None:
+        assert observation_style("negotiated") == "bold bright_blue"
+        assert observation_style("offered") == "yellow"
+        assert observation_style("not_offered") == "dim"
+        assert observation_style("no_response") == "red"
+
+    def test_rich4_tls_versions_are_color_coded_by_age(self) -> None:
+        assert protocol_style("TLSv1.3") == "bold bright_blue"
+        assert protocol_style("TLSv1.2") == "yellow"
+        assert protocol_style("TLSv1.1") == "red"
+        assert protocol_style("TLSv1") == "bold red"
+        assert protocol_style("SSH-2.0") == ""
 
     def test_hndl_and_hygiene_use_ciso_labels(self) -> None:
         assert "downgrade path" in style_hndl(HndlExposure.PROTECTED_DEFEASIBLE).plain

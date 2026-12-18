@@ -38,6 +38,7 @@ from cyclonedx.output.json import JsonV1Dot7
 
 from qureddy.core.errors import CbomError
 from qureddy.core.models import ObservationType, OpenSSLDependency, ScanResult
+from qureddy.core.registry_identifiers import format_registry_identifiers
 from qureddy.output.cbom_assets import ENDPOINT_REF
 from qureddy.output.cbom_certificate import patch_certificate_fingerprint, patch_certificate_serial
 from qureddy.output.cbom_components import (
@@ -146,7 +147,7 @@ def build_cbom_payload(
     endpoint = _build_endpoint_component(result)
     bom.metadata.component = endpoint
     _add_tool_provenance(bom, result, reproducible=reproducible)
-    add_scan_status_properties(bom, result)
+    add_scan_status_properties(bom, result, reproducible=reproducible)
     add_scan_target_metadata(bom, result, reproducible=reproducible)
     certificate = _add_observed_components(bom, result, provides_edges)
     certificate_pem = _captured_certificate_pem(result)
@@ -213,11 +214,24 @@ def _captured_certificate_pem(result: ScanResult) -> str | None:
 
 
 def _build_endpoint_component(result: ScanResult) -> Component:
+    endpoint_name = (
+        result.target.subject
+        if result.target.scheme in {"btc", "eth", "ltc"} and result.target.subject
+        else f"{result.target.host}:{result.target.port}"
+    )
     endpoint = Component(
-        name=f"{result.target.host}:{result.target.port}",
+        name=endpoint_name,
         type=ComponentType.APPLICATION,
         bom_ref=ENDPOINT_REF,
     )
+    asset = next(iter(result.assets), None)
+    if asset is not None and asset.protocol_identifiers:
+        endpoint.properties.add(
+            Property(
+                name="qureddy:protocol_identifiers",
+                value=format_registry_identifiers(asset.protocol_identifiers),
+            )
+        )
     add_ssh_server_identity_properties(endpoint, result)
     for property_ in wallet_identity_properties(result):
         endpoint.properties.add(property_)

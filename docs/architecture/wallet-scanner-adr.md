@@ -504,6 +504,7 @@ published projection and marks the bundle complete.
 | `scan.cdx.json` | CycloneDX 1.7, the account key as a signature crypto asset at level 0 |
 | `scan.jsonl` | the findings stream, one object per line |
 | `scan.rich.txt` | the render above, ANSI stripped |
+| `scan.rich4.txt` | the canonical identity, coverage, evidence, and traceability render |
 | `scan.md` | the retrieval-friendly typed scan projection |
 | `cbom.md` | the retrieval-friendly CycloneDX projection |
 | `manifest.json` | the hashed completion marker for the bundle |
@@ -530,7 +531,7 @@ renderer. Every value it displays is a `find_prop` against a `qureddy:scan.*` pr
 CBOM, so the tab classifies nothing and a posture change here reaches it with no edit there.
 
 ```text
-qureddy scan wallet  ->  ScanResult  ->  rich | json | jsonl | cbom | certificate.pem
+qureddy scan wallet  ->  ScanResult  ->  rich | rich4 | json | jsonl | cbom | certificate.pem
                                           |
                           run-<UTC>-btc/  |
                                           +-> the Wallet tab reads the CBOM properties

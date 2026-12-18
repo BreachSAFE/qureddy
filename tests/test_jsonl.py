@@ -50,7 +50,9 @@ def test_finding_hash_is_stable_and_semantic() -> None:
     target = _target()
     finding = _finding()
     assert finding_hash(target, finding) == finding_hash(target, finding)
-    assert finding_hash(target, finding) != finding_hash(_target(sni="other.example"), finding)
+    assert finding_hash(target, finding) != finding_hash(
+        target, finding.model_copy(update={"asset_id": "other-asset"})
+    )
     assert finding_hash(target, finding) != finding_hash(
         target, _finding(protocol_version="TLSv1.3")
     )
@@ -90,6 +92,17 @@ def test_jsonl_finding_carries_cwe_classification() -> None:
 
     assert record["info"]["classification"]["cwe-id"] == ["CWE-327"]
     assert record["info"]["metadata"]["cwe_ids"] == ["CWE-327"]
+
+
+def test_jsonl_finding_carries_canonical_identity_links() -> None:
+    result = _build_result()
+    output = io.StringIO()
+    render_jsonl(result, output)
+    record = json.loads(output.getvalue().splitlines()[0])
+    metadata = record["info"]["metadata"]
+    finding = next(item for item in result.findings if item.id == metadata["finding_id"])
+    assert metadata["asset_id"] == finding.asset_id
+    assert metadata["evidence_ids"] == list(finding.evidence_ids)
 
 
 @pytest.mark.parametrize("scheme", ["tls", "ssh", "ike"])

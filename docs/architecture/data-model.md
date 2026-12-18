@@ -50,6 +50,10 @@ flowchart TD
 ```
 
 - `Evidence` is the audit trail: what was observed, how, with what confidence.
+- `RegistryIdentifier` preserves a wire name with its registry namespace and case-sensitivity;
+  TLS, SSH, IKE, and STARTTLS projections consume this same canonical value rather than
+  re-labeling raw strings in individual renderers. Unknown values retain their raw text under
+  namespace `unknown`.
 - `Finding` is a decision over evidence: a rule matched, with severity and readiness.
 - `ScanInterpretation` is the verdict layer. It is the only place the axes and readiness live,
   which is why any score or grade attaches here, not to raw findings.
@@ -75,6 +79,42 @@ flowchart LR
 The five axes are: `pqc_support`, `key_exchange`, `downgrade_resistance`, `authentication`,
 `protocol_hygiene`. Keeping them independent is what prevents the harvest-now/decrypt-later
 verdict from being overwritten by a single classical-hygiene finding.
+
+### 3.1 The projection boundary
+
+Every output begins with the same frozen `ScanResult`. The projections select or reshape that
+data for their consumer; they do not run policy, classify algorithms, or invent identifiers.
+
+```mermaid
+flowchart LR
+    SR[ScanResult]
+    SR --> JSON[JSON\ncomplete scan document]
+    SR --> JSONL[JSONL\nfinding records]
+    SR --> NUCLEI[Nuclei JSONL\nResultEvent adapter]
+    SR --> CBOM[CBOM\nobserved crypto components]
+    SR --> RICH[Rich4\noperator projection]
+    FIND[Finding.cwe_ids\ncanonical rule mapping] --> JSON
+    FIND --> JSONL
+    FIND --> NUCLEI
+    FIND --> RICH
+```
+
+| Projection | Source structures | Consumer shape | Classification boundary |
+|---|---|---|---|
+| JSON | `ScanResult`, including `ScanMetadata`, `ScanTarget`, `Asset`, `Evidence`, `Finding`, `ScanSummary` | Complete `qureddy.scan.v1` document | Pydantic serialization plus canonical finding hashes |
+| JSONL | `Finding` plus target/asset/evidence references and optional summary | One compact record per finding; summary is opt-in | Reuses `Finding.cwe_ids`, severity, remediation, references, and identity |
+| Nuclei JSONL | `Finding`, `ScanResult`, target metadata | One strict Nuclei `ResultEvent` per finding | Adapts CWE, CVSS, references, remediation, and QuReddy IDs into Nuclei fields/meta |
+| CBOM | Positive `Evidence`, `Asset`, certificate observations, findings, dependencies | CycloneDX 1.7.2 components, properties, services, dependencies, and annotations | Emits observed cryptographic material; unavailable or not-offered evidence is not an observed component |
+| Rich4 | `ScanResult` and its canonical `ScanSummary` | Human-readable identity, assessment, coverage, evidence, certificate, findings, traceability, and run panels | Presentation only; CWE exposure is a deduplicated view of `Finding.cwe_ids` |
+
+`Finding.cwe_ids` is derived once from the shared rule mapping in `core/cwe.py`. The JSON,
+JSONL, Nuclei, CBOM, and Rich4 layers consume that field; a renderer must never assign a CWE
+itself. The Rich4 Assessment panel may summarize those IDs, but the finding rows remain the
+authoritative location for the evidence and rule that produced each classification.
+
+The output bundle is assembled from one in-memory `ScanResult`, so scan identity, evidence
+IDs, finding IDs, hashes, coverage receipts, and timestamps remain aligned across projections.
+The bundle writer must not launch another scan or reconstruct a result per format.
 
 ## 4. The crypto catalog (new, not wired yet)
 
@@ -122,18 +162,23 @@ The generated table shows both Python member names and serialized values.
 | `CollectionFailureKind` | `core.contracts` | `TIMEOUT = "timeout"`, `UNAVAILABLE = "unavailable"`, `MALFORMED = "malformed"`, `PERMISSION_DENIED = "permission_denied"`, `UNSUPPORTED = "unsupported"`, `EXECUTION = "execution"` |
 | `ComponentRole` | `core.crypto_catalog.models` | `KEY_ESTABLISHMENT = "key_establishment"`, `CONFIDENTIALITY = "confidentiality"`, `AUTHENTICATION = "authentication"`, `INTEGRITY = "integrity"`, `PRF = "prf"`, `TRADITIONAL_COMPONENT = "traditional_component"`, `POST_QUANTUM_COMPONENT = "post_quantum_component"` |
 | `Confidence` | `core.vocabulary` | `HIGH = "high"`, `MEDIUM = "medium"`, `LOW = "low"` |
+| `CoverageState` | `core.vocabulary` | `COMPLETE = "complete"`, `PARTIAL = "partial"`, `FAILED = "failed"`, `NOT_RUN = "not_run"` |
+| `CryptoClassificationStatus` | `core.vocabulary` | `CLASSIFIED = "classified"`, `UNCLASSIFIED = "unclassified"`, `NOT_APPLICABLE_COMPOSITE = "not_applicable_composite"`, `NOT_OBSERVED = "not_observed"` |
 | `CryptoPrimitive` | `core.crypto_catalog.models` | `AE = "ae"`, `BLOCK_CIPHER = "block-cipher"`, `COMBINER = "combiner"`, `DRBG = "drbg"`, `HASH = "hash"`, `KDF = "kdf"`, `KEM = "kem"`, `KEY_AGREE = "key-agree"`, `KEY_WRAP = "key-wrap"`, `MAC = "mac"`, `PKE = "pke"`, `SIGNATURE = "signature"`, `STREAM_CIPHER = "stream-cipher"`, `XOF = "xof"`, `OTHER = "other"`, `UNKNOWN = "unknown"` |
 | `DigestScope` | `core.crypto_catalog.models` | `CANONICAL_DEFINITION = "canonical_definition"`, `PUBLISHED_BYTES = "published_bytes"` |
 | `EntryKind` | `core.crypto_catalog.models` | `CIPHER_SUITE = "cipher_suite"`, `KEY_EXCHANGE = "key_exchange"`, `HOST_KEY = "host_key"`, `CIPHER = "cipher"`, `MAC = "mac"`, `PUBLIC_KEY = "public_key"`, `PRF = "prf"`, `INTEGRITY = "integrity"` |
-| `FailureCategory` | `core.vocabulary` | `LOCAL_OPENSSL_MISSING = "local_openssl_missing"`, `LOCAL_OPENSSL_BROKEN = "local_openssl_broken"`, `LOCAL_OPENSSL_VERSION_UNREADABLE = "local_openssl_version_unreadable"`, `LOCAL_OPENSSL_IS_LIBRESSL = "local_openssl_is_libressl"`, `LOCAL_OPENSSL_TOO_OLD = "local_openssl_too_old"`, `LOCAL_OPENSSL_VERSION_MISMATCH = "local_openssl_version_mismatch"`, `LOCAL_OPENSSL_LACKS_GROUP = "local_openssl_lacks_group"`, `LOCAL_IKE_SCAN_MISSING = "local_ike_scan_missing"`, `LOCAL_IKE_SCAN_BROKEN = "local_ike_scan_broken"`, `TARGET_SCAN_FAILED = "target_scan_failed"`, `TARGET_CONNECT_FAILED = "target_connect_failed"`, `TLS_HANDSHAKE_FAILED = "tls_handshake_failed"`, `SNI_REQUIRED_OR_WRONG = "sni_required_or_wrong"`, `MIDDLEBOX_OR_MTU_FAILURE = "middlebox_or_mtu_failure"`, `PARSE_NO_GROUP = "parse_no_group"`, `PARSE_AMBIGUOUS = "parse_ambiguous"`, `UNEXPECTED_GROUP = "unexpected_group"`, `IKE_PROBE_TIMEOUT = "ike_probe_timeout"`, `IKE_OUTPUT_LIMIT = "ike_output_limit"`, `IKE_OUTPUT_MALFORMED = "ike_output_malformed"` |
+| `FailureCategory` | `core.vocabulary` | `LOCAL_OPENSSL_MISSING = "local_openssl_missing"`, `LOCAL_OPENSSL_BROKEN = "local_openssl_broken"`, `LOCAL_OPENSSL_VERSION_UNREADABLE = "local_openssl_version_unreadable"`, `LOCAL_OPENSSL_IS_LIBRESSL = "local_openssl_is_libressl"`, `LOCAL_OPENSSL_TOO_OLD = "local_openssl_too_old"`, `LOCAL_OPENSSL_VERSION_MISMATCH = "local_openssl_version_mismatch"`, `LOCAL_OPENSSL_LACKS_GROUP = "local_openssl_lacks_group"`, `LOCAL_IKE_SCAN_MISSING = "local_ike_scan_missing"`, `LOCAL_IKE_SCAN_BROKEN = "local_ike_scan_broken"`, `TARGET_SCAN_FAILED = "target_scan_failed"`, `TARGET_CONNECT_FAILED = "target_connect_failed"`, `TLS_HANDSHAKE_FAILED = "tls_handshake_failed"`, `SNI_REQUIRED_OR_WRONG = "sni_required_or_wrong"`, `MIDDLEBOX_OR_MTU_FAILURE = "middlebox_or_mtu_failure"`, `PARSE_NO_GROUP = "parse_no_group"`, `PARSE_AMBIGUOUS = "parse_ambiguous"`, `UNEXPECTED_GROUP = "unexpected_group"`, `IKE_PROBE_TIMEOUT = "ike_probe_timeout"`, `IKE_TARGET_NO_RESPONSE = "ike_target_no_response"`, `IKE_OUTPUT_LIMIT = "ike_output_limit"`, `IKE_OUTPUT_MALFORMED = "ike_output_malformed"` |
 | `HndlExposure` | `core.vocabulary` | `PROTECTED = "protected"`, `PROTECTED_DEFEASIBLE = "protected_defeasible"`, `AT_RISK = "at_risk"`, `UNKNOWN = "unknown"` |
 | `HygieneStatus` | `core.vocabulary` | `OK = "ok"`, `ACTION_NEEDED = "action_needed"`, `WEAK = "weak"`, `UNKNOWN = "unknown"` |
 | `IKEMode` | `scanners.ike.types` | `IKEV1_MAIN = "ikev1_main"`, `IKEV1_AGGRESSIVE = "ikev1_aggressive"`, `IKEV2 = "ikev2"` |
 | `IKEParseStatus` | `scanners.ike.types` | `RESPONDED = "responded"`, `REJECTED = "rejected"`, `UNBOUND = "unbound"`, `NO_RESPONSE = "no_response"` |
+| `IkeExchangeMode` | `core.vocabulary` | `IKEV1_MAIN = "ikev1_main"`, `IKEV1_AGGRESSIVE = "ikev1_aggressive"`, `IKEV2 = "ikev2"` |
+| `IkeProbeState` | `core.vocabulary` | `NEGOTIATED = "negotiated"`, `OFFERED = "offered"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `FAILED = "failed"` |
+| `IkeTransport` | `core.vocabulary` | `UDP = "udp"`, `NAT_T = "nat_t"` |
 | `LaunchStatus` | `scanners.tls.openssl_probe.executor` | `OK = "ok"`, `MISSING = "missing"`, `UNLAUNCHABLE = "unlaunchable"` |
 | `MatchStatus` | `core.crypto_catalog.models` | `EXACT = "exact"`, `FAMILY_ONLY = "family_only"`, `UNKNOWN = "unknown"` |
 | `ObservationType` | `core.vocabulary` | `NEGOTIATED = "negotiated"`, `OFFERED = "offered"`, `OBSERVED = "observed"`, `INFERRED = "inferred"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `NO_RESPONSE = "no_response"` |
-| `OutputFormat` | `core.vocabulary` | `RICH = "rich"`, `JSON = "json"`, `CBOM = "cbom"`, `JSONL = "jsonl"`, `NUCLEI = "nuclei"`, `MARKDOWN = "markdown"` |
+| `OutputFormat` | `core.vocabulary` | `RICH = "rich"`, `RICH4 = "rich4"`, `JSON = "json"`, `CBOM = "cbom"`, `JSONL = "jsonl"`, `NUCLEI = "nuclei"`, `MARKDOWN = "markdown"` |
 | `PqcSupport` | `core.vocabulary` | `HYBRID_OBSERVED = "hybrid_observed"`, `PURE_PQ_OBSERVED = "pure_pq_observed"`, `CLASSICAL_ONLY_OBSERVED = "classical_only_observed"`, `UNKNOWN = "unknown"`, `NOT_TESTABLE = "not_testable"` |
 | `ProbeRole` | `core.vocabulary` | `HYBRID_READINESS = "hybrid_readiness"`, `CLASSICAL_CONTROL = "classical_control"`, `HYBRID_COVERAGE = "hybrid_coverage"`, `PURE_PQ_COVERAGE = "pure_pq_coverage"` |
 | `Protocol` | `core.crypto_catalog.models` | `TLS = "tls"`, `SSH = "ssh"`, `IKE = "ike"`, `CERTIFICATE = "certificate"` |
@@ -191,7 +236,11 @@ class CollectorRegistry
 class CollectorSelectionError
 class ComponentRole { <<enum>> }
 class Confidence { <<enum>> }
+class CoverageReceipt
+class CoverageState { <<enum>> }
 class CryptoCatalogSnapshot
+class CryptoClassificationStatus { <<enum>> }
+class CryptoMetadata
 class CryptoPrimitive { <<enum>> }
 class DecodedAddress
 class DigestScope { <<enum>> }
@@ -207,7 +256,10 @@ class IKEMode { <<enum>> }
 class IKEParseStatus { <<enum>> }
 class IKEScanner
 class Identifier
+class IkeExchangeMode { <<enum>> }
+class IkeProbeState { <<enum>> }
 class IkeScanAdapter
+class IkeTransport { <<enum>> }
 class InterpretationDisplay
 class LaunchStatus { <<enum>> }
 class LegacyProtocolResult
@@ -249,6 +301,8 @@ class Rating
 class RatingAxis { <<enum>> }
 class RatingVerdict { <<enum>> }
 class Readiness { <<enum>> }
+class RegistryIdentifier
+class RenderIndex
 class RetryConfig
 class RetryConfigError
 class RuleCondition
@@ -281,6 +335,8 @@ class ToolPolicy { <<enum>> }
 class WalletScanner
 class _AlgorithmFields
 class _BoundedCapture
+class _Identified
+class _IkeProbeFields
 class _KexClassification
 class _LocalOpenSSLProblem
 class _NativeEndpointCollector
@@ -292,6 +348,7 @@ AlgorithmSpec *-- "*" Identifier
 AlgorithmSpec *-- "*" Rating
 AlgorithmSpec *-- "*" SourceRef
 AlgorithmUse --> ComponentRole
+Asset *-- "*" RegistryIdentifier
 CatalogDefinition *-- "*" AlgorithmSpec
 CatalogDefinition *-- "*" ProtocolEntry
 CatalogDefinition *-- "*" SourceRecord
@@ -310,17 +367,31 @@ CollectionResult *-- ScanProvenance
 CollectionResult *-- ScanResult
 Collector --> "*" Capability
 CollectorRegistry *-- "*" Collector
+CoverageReceipt --> CoverageState
+CoverageReceipt --> FailureCategory
 CryptoCatalogSnapshot *-- "*" AlgorithmSpec
 CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
+CryptoMetadata --> CryptoClassificationStatus
 Evidence *-- CertificateObservation
 Evidence *-- ProbeResult
+Evidence *-- "*" RegistryIdentifier
 Evidence --> Confidence
+Evidence --> CryptoClassificationStatus
 Evidence --> FailureCategory
+Evidence --> IkeExchangeMode
+Evidence --> IkeProbeState
+Evidence --> IkeTransport
 Evidence --> ObservationType
 Evidence --> ProbeRole
 ExternalToolDependency --> FailureCategory
+Finding *-- "*" RegistryIdentifier
 Finding --> Confidence
+Finding --> CryptoClassificationStatus
+Finding --> IkeExchangeMode
+Finding --> "*" IkeExchangeMode
+Finding --> IkeProbeState
+Finding --> IkeTransport
 Finding --> Readiness
 Finding --> Severity
 InterpretationDisplay *-- PostureEvaluation
@@ -351,6 +422,10 @@ ProtocolEntry --> Protocol
 Rating *-- "*" SourceRef
 Rating --> RatingAxis
 Rating --> RatingVerdict
+RenderIndex *-- Asset
+RenderIndex *-- Evidence
+RenderIndex *-- Finding
+RenderIndex *-- ScanResult
 RetryConfig --> "*" FailureCategory
 RuleCondition --> FailureCategory
 RuleCondition --> "*" FailureCategory
@@ -365,6 +440,7 @@ ScanInterpretation --> HygieneStatus
 ScanInterpretation --> Readiness
 ScanMetadata *-- ScanProvenance
 ScanResult *-- "*" Asset
+ScanResult *-- "*" CoverageReceipt
 ScanResult *-- "*" Evidence
 ScanResult *-- "*" Finding
 ScanResult *-- ScanMetadata
@@ -377,6 +453,9 @@ ScanSummary --> Readiness
 ScanSummary --> Severity
 ScanTarget --> StartTLSMode
 ToolAdapter --> "*" Capability
+_IkeProbeFields --> IkeExchangeMode
+_IkeProbeFields --> IkeProbeState
+_IkeProbeFields --> IkeTransport
 ```
 <!-- END GENERATED: class-graph -->
 

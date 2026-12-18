@@ -6,15 +6,23 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from qureddy.core.coverage import CoverageReceipt
 from qureddy.core.logging import get_logger
-from qureddy.core.models import Asset, Evidence, Finding, ProbeRole, ScanTarget
+from qureddy.core.models import (
+    Asset,
+    Evidence,
+    Finding,
+    ProbeRole,
+    ScanTarget,
+)
+from qureddy.core.vocabulary import CoverageState
 from qureddy.scanners.tls._evidence import evidence_from_probe
 from qureddy.scanners.tls._legacy_findings import (
     cipher_evidence_from_legacy_result,
     evidence_from_legacy_result,
     finding_from_legacy_result,
 )
-from qureddy.scanners.tls.legacy_probe import probe_all_legacy_protocols
+from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult, probe_all_legacy_protocols
 from qureddy.scanners.tls.openssl_probe import (
     CLASSICAL_GROUP,
     HYBRID_GROUPS,
@@ -114,7 +122,7 @@ def collect_legacy_lane(
     runtime: str = "openssl",
     legacy_compat: bool = False,
     native_fallback: bool = False,
-) -> tuple[list[Evidence], list[Finding]]:
+) -> tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]:
     """Enumerate legacy protocols and ciphers without retrying the sweep."""
     log = get_logger(__name__)
     log.info("probe.phase.start", phase="legacy_tls1_tls11_tls12")
@@ -137,4 +145,25 @@ def collect_legacy_lane(
     ]
     for result in results:
         evidence.extend(cipher_evidence_from_legacy_result(asset, result, runtime=runtime))
-    return evidence, findings
+    coverage = tuple(_legacy_coverage(result, runtime) for result in results)
+    return evidence, findings, coverage
+
+
+def _legacy_coverage(result: LegacyProtocolResult, runtime: str) -> CoverageReceipt:
+    """Translate one legacy protocol result into the shared coverage contract."""
+    if not result.probe_incomplete:
+        state = CoverageState.COMPLETE
+        reason = None
+    elif result.accepted_ciphers:
+        state = CoverageState.PARTIAL
+        reason = "probe_timeout_after_observations"
+    else:
+        state = CoverageState.FAILED
+        reason = "probe_timeout_before_observation"
+    return CoverageReceipt(
+        collector="tls.legacy_cipher_sweep",
+        runtime=runtime,
+        scope=result.protocol_version,
+        state=state,
+        reason=reason,
+    )

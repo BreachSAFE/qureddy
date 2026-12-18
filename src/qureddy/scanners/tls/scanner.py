@@ -18,7 +18,7 @@ import structlog
 
 from qureddy.core.contracts import Scanner
 from qureddy.core.errors import LocalOpenSSLMissing
-from qureddy.core.ids import new_id
+from qureddy.core.ids import canonicalize_scan_result, scan_id
 from qureddy.core.logging import get_logger
 from qureddy.core.models import (
     Asset,
@@ -60,6 +60,7 @@ from qureddy.scanners.tls.openssl_probe.capability import resolve_openssl_with_c
 from qureddy.scanners.tls.openssl_probe.resolver import resolve_legacy_openssl
 
 if TYPE_CHECKING:
+    from qureddy.core.coverage import CoverageReceipt
     from qureddy.scanners.tls.connection import StartTLSMode
 
 _build_summary = build_summary
@@ -91,6 +92,7 @@ def _completed_scan_result(
     scan_id: str,
     started: datetime,
     total_attempts: int,
+    coverage: tuple[CoverageReceipt, ...] = (),
 ) -> ScanResult:
     completed = datetime.now(UTC)
     summary = build_summary(target, findings, evidence)
@@ -101,21 +103,24 @@ def _completed_scan_result(
         readiness=summary.readiness.value,
     )
     status = scan_status(summary.failure_category, evidence)
-    return ScanResult(
-        scan=build_scan_metadata(
-            scan_id=scan_id,
-            started_at=started,
-            scanner_name="tls",
-            status=status,
-            total_attempts=total_attempts,
-            completed_at=completed,
-        ),
-        target=target,
-        dependencies=(dependency, legacy_dependency),
-        assets=(asset,),
-        evidence=tuple(evidence),
-        findings=tuple(findings),
-        summary=summary,
+    return canonicalize_scan_result(
+        ScanResult(
+            scan=build_scan_metadata(
+                scan_id=scan_id,
+                started_at=started,
+                scanner_name="tls",
+                status=status,
+                total_attempts=total_attempts,
+                completed_at=completed,
+            ),
+            target=target,
+            dependencies=(dependency, legacy_dependency),
+            coverage=coverage,
+            assets=(asset,),
+            evidence=tuple(evidence),
+            findings=tuple(findings),
+            summary=summary,
+        )
     )
 
 
@@ -139,7 +144,7 @@ def _run_tls_scan(
         timeout_seconds=timeout_seconds,
     )
     findings = classify_evidence(asset, evidence)
-    total_attempts += collect_optional_axes(
+    optional_attempts, coverage = collect_optional_axes(
         scanner,
         target,
         asset,
@@ -151,6 +156,7 @@ def _run_tls_scan(
         evidence,
         findings,
     )
+    total_attempts += optional_attempts
     return _completed_scan_result(
         target,
         asset,
@@ -161,15 +167,16 @@ def _run_tls_scan(
         scan_id,
         started,
         total_attempts,
+        coverage,
     )
 
 
 def _begin_scan(target: ScanTarget) -> str:
-    scan_id = new_id("scan")
+    run_id = scan_id(target, scanner_name="tls")
     structlog.contextvars.clear_contextvars()
-    structlog.contextvars.bind_contextvars(scan_id=scan_id, target=target.locator)
+    structlog.contextvars.bind_contextvars(scan_id=run_id, target=target.locator)
     get_logger(__name__).info("scan.start", host=target.host, port=target.port)
-    return scan_id
+    return run_id
 
 
 class TLSScanner(Scanner[ScanTarget]):

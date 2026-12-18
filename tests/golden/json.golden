@@ -44,6 +44,7 @@
       "nist_quantum_security_level": null,
       "notes": [],
       "observation_type": "negotiated",
+      "oid": null,
       "parameter_set_identifier": null,
       "primitive": null,
       "probe_result": {
@@ -95,6 +96,7 @@
       "nist_quantum_security_level": null,
       "notes": [],
       "observation_type": "negotiated",
+      "oid": null,
       "parameter_set_identifier": null,
       "primitive": null,
       "probe_result": {
@@ -143,7 +145,7 @@
       "evidence_ids": [
         "ev-hybrid"
       ],
-      "finding_hash": "9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74",
+      "finding_hash": "8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004",
       "finding_type": "tls.kex.hybrid",
       "id": "f-hybrid",
       "key_size": null,
@@ -171,7 +173,7 @@
       "evidence_ids": [
         "ev-classical"
       ],
-      "finding_hash": "c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934",
+      "finding_hash": "e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872",
       "finding_type": "tls.kex.classical",
       "id": "f-classical",
       "key_size": null,

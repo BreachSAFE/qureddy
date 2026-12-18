@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.ids import new_id
+from qureddy.core.ids import asset_id
 from qureddy.core.models import Asset
 
 if TYPE_CHECKING:
@@ -26,7 +26,7 @@ def build_endpoint_asset(target: ScanTarget, *, asset_type: str, protocol: str =
     default). Everything else is identical across scanners.
     """
     return Asset(
-        id=new_id("asset"),
+        id=asset_id(target, protocol=protocol),
         asset_type=asset_type,
         locator=target.locator,
         display_name=f"{target.host}:{target.port}",

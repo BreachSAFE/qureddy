@@ -72,6 +72,8 @@ def wallet_identity_properties(result: ScanResult) -> list[Property]:
     properties = [
         Property(name="qureddy:wallet.scheme", value=values["scheme"]),
     ]
+    if result.target.subject:
+        properties.append(Property(name="qureddy:wallet.subject", value=result.target.subject))
     field_names = {
         "chain": "qureddy:wallet.chain",
         "script.type": "qureddy:wallet.address_type",

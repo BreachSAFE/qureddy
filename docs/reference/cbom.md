@@ -367,6 +367,9 @@ per-run are omitted under `--deterministic` so the document is content-addressab
 | `qureddy:scan.finding_count` | always | number of findings in the scan (#309) |
 | `qureddy:scan.highest_severity` | when at least one finding has a severity | the highest finding severity in the scan (#309) |
 | `qureddy:scan.failure_category` | on typed failure | canonical failure category |
+| `qureddy:scan.coverage` | per collector receipt | JSON object containing collector, runtime, scope, state, and reason |
+| `qureddy:ike.<mode>.*` | IKE scans | typed mode, transport, canonical probe state, attempt, return code, and path-free probe identity; duration is omitted in reproducible output |
+| `qureddy:scan.protocol_identifiers` | when recorded | Namespaced identifiers preserved from the endpoint asset or evidence; values use `namespace:value` and are joined with `\|` |
 | `qureddy:scan.id` | per-run | unique scan id |
 | `qureddy:scan.total_attempts` | per-run | probe attempts including transient retries |
 | `qureddy:scan.started_at` | per-run | ISO 8601 scan start time |
@@ -376,10 +379,11 @@ per-run are omitted under `--deterministic` so the document is content-addressab
 | `qureddy:target.port` | always | Endpoint port; TCP for TLS/SSH and UDP for IKE |
 | `qureddy:target.scheme` | always | target scheme (`tls`, `ssh`, or `ike`) |
 | `qureddy:target.locator` | always | normalized `host:port` locator |
+| `qureddy:target.subject` | wallet targets | canonical wallet subject under assessment |
 | `qureddy:target.sni` | when SNI is set | Server Name Indication used for the TLS probe |
 
 Wallet scans also preserve the canonical account facts on the endpoint component:
-`qureddy:wallet.scheme`, `qureddy:wallet.chain`, `qureddy:wallet.network`,
+`qureddy:wallet.subject`, `qureddy:wallet.scheme`, `qureddy:wallet.chain`, `qureddy:wallet.network`,
 `qureddy:wallet.address_type`, and `qureddy:wallet.address_encoding` when observed (#1007).
 
 Local OpenSSL collector provenance rides on the `tool/openssl` tool component (see
@@ -430,6 +434,7 @@ CycloneDX metadata properties preserve the execution state:
 | --- | --- | --- |
 | `qureddy:scan.status` | always | `completed` or the top-level failure category |
 | `qureddy:scan.failure_category` | on typed failure | Canonical failure category |
+| `qureddy:scan.coverage` | per collector receipt | JSON object with collector, runtime, scope, state, and reason |
 
 A schema-valid sparse CBOM is not proof of a successful scan. Consumers must
 read these properties and preserve failure or unknown states.

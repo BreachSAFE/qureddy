@@ -190,7 +190,9 @@ def _decode_segwit(address: str, hrp: str, data: list[int], encoding: str) -> De
     sig_scheme, key_in_output = _SCRIPT_SCHEMES.get(script, ("unknown", False))
     chain, network = _HRP_NETWORKS[hrp]
     return DecodedAddress(
-        address=address,
+        # BIP-173/BIP-350 addresses are case-insensitive but canonical output
+        # is lowercase. Use this value for wallet asset identity and requests.
+        address=address.lower(),
         script=script,
         chain=chain,
         network=network,

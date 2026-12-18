@@ -177,7 +177,7 @@ def add_algorithm_assets(
     control probe (#150). Returns name -> bom-ref for callers that cross-reference the
     assets (e.g. protocol cipher-suite edges).
     """
-    strongest: dict[str, ObservationType] = {}
+    strongest: dict[str, Evidence] = {}
     for evidence in result.evidence:
         if evidence.observation_type not in POSITIVE_OBSERVATIONS:
             continue
@@ -185,24 +185,46 @@ def add_algorithm_assets(
         if not name:
             continue
         seen = strongest.get(name)
-        if seen is None or OBSERVATION_RANK[evidence.observation_type] > OBSERVATION_RANK[seen]:
-            strongest[name] = evidence.observation_type
+        if (
+            seen is None
+            or OBSERVATION_RANK[evidence.observation_type] > OBSERVATION_RANK[seen.observation_type]
+        ):
+            strongest[name] = evidence
     refs: dict[str, str] = {}
     for name in sorted(strongest):
         ref = ref_factory(name)
-        properties = [Property(name="qureddy:observation", value=strongest[name].value)]
+        evidence = strongest[name]
+        properties = [Property(name="qureddy:observation", value=evidence.observation_type.value)]
         if extra_properties is not None:
             properties.extend(extra_properties(name))
         add_algorithm_component(
             bom,
             name=name,
             ref=ref,
-            algorithm_properties=algorithm_properties(name),
+            algorithm_properties=_apply_evidence_metadata(
+                name, algorithm_properties(name), evidence
+            ),
             provides_edges=provides_edges,
             properties=properties,
         )
         refs[name] = ref
     return refs
+
+
+def _apply_evidence_metadata(
+    name: str, algorithm_properties: AlgorithmProperties | None, evidence: Evidence
+) -> AlgorithmProperties | None:
+    """Apply canonical values only when evidence names this standalone asset."""
+    if algorithm_properties is None:
+        return None
+    candidate = evidence.algorithm or evidence.negotiated_group
+    if candidate is None or candidate.casefold() != name.casefold():
+        return algorithm_properties
+    if evidence.classical_security_level is not None:
+        algorithm_properties.classical_security_level = evidence.classical_security_level
+    if evidence.nist_quantum_security_level is not None:
+        algorithm_properties.nist_quantum_security_level = evidence.nist_quantum_security_level
+    return algorithm_properties
 
 
 def add_algorithm_component(
