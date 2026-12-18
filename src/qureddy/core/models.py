@@ -82,11 +82,9 @@ def _is_ip_literal(value: str) -> bool:
 
 
 def _optional_metadata_field(*, ge: int | None = None) -> Any:
-    return Field(
-        default=None,
-        exclude_if=lambda value: value is None,
-        **({"ge": ge} if ge is not None else {}),
-    )
+    if ge is None:
+        return Field(default=None, exclude_if=lambda value: value is None)
+    return Field(default=None, ge=ge, exclude_if=lambda value: value is None)
 
 
 class PostureAxes(BaseModel):

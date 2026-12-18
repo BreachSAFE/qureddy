@@ -343,12 +343,13 @@ rejected before the external tool runs.
 | `rich4` | Opt-in canonical projection with stable identity, coverage, evidence, findings, and traceability tables |
 | `json` | QuReddy scan document with schema version `qureddy.scan.v1` |
 | `cbom` | CycloneDX 1.7 CBOM containing positively observed cryptographic assets for endpoint and wallet scans; final-byte conformance is pinned to 1.7.2 assets |
-| `jsonl` | Legacy QuReddy JSONL: one finding record per line; no summary record is appended by default |
+| `jsonl` | QuReddy JSONL: one finding record per line plus a trailing canonical scan summary |
 | `nuclei` | Strict Nuclei `ResultEvent` JSONL for DefectDojo and Nuclei-compatible parsers |
 | `markdown` | Native Markdown projection of the complete `ScanResult` |
 
 `json` and `cbom` are indented by default. `jsonl` emits one QuReddy finding
-object per line with stable `finding_hash` identity. `nuclei` emits strict
+object per line with stable `finding_hash` identity, followed by the canonical
+scan summary. `nuclei` emits strict
 Nuclei event fields and places the QuReddy finding hash under its `meta`
 extension; it is a separate contract from `jsonl`. `--compact` minifies either to a
 single line for streaming to `jq` or a log shipper. `--min-severity` trims the

@@ -24,7 +24,7 @@ from typing import IO, TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from qureddy.core.ids import require_finding_hash
+from qureddy.core.finding_identity import finding_hash
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
 if TYPE_CHECKING:
@@ -122,7 +122,7 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
 def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
     meta: dict[str, Any] = {
         "qureddy:finding_id": finding.id,
-        "qureddy:finding_hash": require_finding_hash(finding),
+        "qureddy:finding_hash": finding.finding_hash or finding_hash(result.target, finding),
         "qureddy:asset_id": finding.asset_id,
         "qureddy:evidence_ids": list(finding.evidence_ids),
         "qureddy:scan_id": result.scan.scan_id,

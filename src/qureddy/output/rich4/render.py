@@ -334,6 +334,17 @@ def _dependency_text(
     verbosity: int,
 ) -> str:
     """Render dependency identity and reveal its local path only at ``-vvv``."""
+    label = _dependency_label(dependency, coverage)
+    if verbosity < _FULL_DETAIL_VERBOSITY:
+        return label
+    return f"{label} ({dependency.path or 'path unavailable'})"
+
+
+def _dependency_label(
+    dependency: RuntimeDependency,
+    coverage: tuple[CoverageReceipt, ...],
+) -> str:
+    """Render the safe dependency label without exposing its local path."""
     name = dependency.name
     runtime_receipt = next(
         (item for item in coverage if item.runtime == name and item.scope == "runtime"),
@@ -348,9 +359,7 @@ def _dependency_text(
         label = f"{name}/unavailable ({dependency.failure_category.value})"
     else:
         label = f"{name}/unavailable"
-    if verbosity < _FULL_DETAIL_VERBOSITY:
-        return label
-    return f"{label} ({dependency.path or 'path unavailable'})"
+    return label
 
 
 if TYPE_CHECKING:

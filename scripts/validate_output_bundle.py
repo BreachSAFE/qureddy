@@ -326,8 +326,8 @@ def _validate_rich4(run_dir: Path, scanner: str, has_coverage: bool) -> None:
     """Validate Rich4's required canonical sections and scanner identity."""
     rich4 = (run_dir / "scan.rich4.txt").read_text(encoding="utf-8")
     required_sections = [
-        "Identity",
-        "Outcome",
+        "Scan identity",
+        "Assessment",
         "Observed cryptography",
         "Findings",
         "Run",

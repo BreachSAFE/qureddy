@@ -465,10 +465,9 @@ not a captured current posture for the target.
 ## 13. JSONL projection
 
 `--format jsonl` projects the same canonical `ScanResult` into one compact legacy
-QuReddy JSON object per finding. It does not append a `scan_summary` object by
-default on stdout. Complete `--output-dir` bundles append the summary record so
-zero-finding failures remain visible; IKE summaries include typed probe and
-dependency rows. The separate `--format nuclei` adapter emits strict Nuclei
+QuReddy JSON object per finding, followed by a `scan_summary` object. The
+summary keeps zero-finding failures visible; IKE summaries include typed probe
+and dependency rows. The separate `--format nuclei` adapter emits strict Nuclei
 `ResultEvent` objects for Nuclei-compatible ingestion and keeps QuReddy's
 finding hash under its namespaced `meta` extension.
 
