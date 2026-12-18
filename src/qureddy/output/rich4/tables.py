@@ -88,8 +88,9 @@ def observation_table(index: RenderIndex) -> Group:
                 item for item in index.result.evidence if item.observation_type.value in states
             )
             if records:
-                section_panels.append(Text(label, style=observation_style(style_state)))
-                section_panels.append(_observation_table(records))
+                section_panels.extend(
+                    (Text(label, style=observation_style(style_state)), _observation_table(records))
+                )
         if section_panels:
             section_style = (
                 "bold cyan" if section_label == "Observed cryptography" else "bold yellow"
@@ -187,60 +188,58 @@ def certificate_panel(result: ScanResult) -> Table | None:
 
 def evidence_details(index: RenderIndex) -> Group:
     """Render verbose evidence fields and full provenance links."""
-    panels = []
-    for item in index.result.evidence:
-        panels.append(
-            field_table(
-                f"Evidence {item.id}",
-                (
-                    ("asset_id", item.asset_id),
-                    ("source", item.source),
-                    ("runtime", item.runtime),
-                    ("protocol", item.protocol),
-                    ("algorithm", item.algorithm),
-                    ("cipher_suite", item.cipher_suite),
-                    ("primitive", item.primitive),
-                    ("parameter_set", item.parameter_set_identifier),
-                    ("nist", item.nist_quantum_security_level),
-                    ("classical_bits", item.classical_security_level),
-                    ("oid", item.oid),
-                    ("classification", item.classification_status),
-                    ("state", item.observation_type),
-                    ("notes", " | ".join(item.notes) if item.notes else None),
-                ),
-            )
+    panels = [
+        field_table(
+            f"Evidence {item.id}",
+            (
+                ("asset_id", item.asset_id),
+                ("source", item.source),
+                ("runtime", item.runtime),
+                ("protocol", item.protocol),
+                ("algorithm", item.algorithm),
+                ("cipher_suite", item.cipher_suite),
+                ("primitive", item.primitive),
+                ("parameter_set", item.parameter_set_identifier),
+                ("nist", item.nist_quantum_security_level),
+                ("classical_bits", item.classical_security_level),
+                ("oid", item.oid),
+                ("classification", item.classification_status),
+                ("state", item.observation_type),
+                ("notes", " | ".join(item.notes) if item.notes else None),
+            ),
         )
+        for item in index.result.evidence
+    ]
     return Group(*panels)
 
 
 def finding_details(index: RenderIndex) -> Group:
     """Render verbose finding descriptions, remediation, and full hashes."""
-    panels = []
-    for item in sorted(index.result.findings, key=lambda finding: finding.id):
-        panels.append(
-            field_table(
-                f"Finding {item.id}",
-                (
-                    ("finding_hash", item.finding_hash),
-                    ("asset_id", item.asset_id),
-                    ("evidence_ids", ", ".join(item.evidence_ids)),
-                    ("rule", item.rule_id),
-                    ("severity", styled(item.severity, severity_style(item.severity))),
-                    ("readiness", styled(item.readiness, readiness_style(item.readiness))),
-                    ("runtime", item.runtime),
-                    ("protocol", item.protocol_version or item.protocol),
-                    ("algorithm", item.algorithm or item.negotiated_group),
-                    ("nist", item.nist_quantum_security_level),
-                    ("classical_bits", item.classical_security_level),
-                    ("oid", item.oid),
-                    ("confidence", item.confidence),
-                    ("description", item.description),
-                    ("remediation", item.remediation),
-                    ("references", " | ".join(item.references) if item.references else None),
-                    ("cvss", item.cvss_metrics),
-                ),
-            )
+    panels = [
+        field_table(
+            f"Finding {item.id}",
+            (
+                ("finding_hash", item.finding_hash),
+                ("asset_id", item.asset_id),
+                ("evidence_ids", ", ".join(item.evidence_ids)),
+                ("rule", item.rule_id),
+                ("severity", styled(item.severity, severity_style(item.severity))),
+                ("readiness", styled(item.readiness, readiness_style(item.readiness))),
+                ("runtime", item.runtime),
+                ("protocol", item.protocol_version or item.protocol),
+                ("algorithm", item.algorithm or item.negotiated_group),
+                ("nist", item.nist_quantum_security_level),
+                ("classical_bits", item.classical_security_level),
+                ("oid", item.oid),
+                ("confidence", item.confidence),
+                ("description", item.description),
+                ("remediation", item.remediation),
+                ("references", " | ".join(item.references) if item.references else None),
+                ("cvss", item.cvss_metrics),
+            ),
         )
+        for item in sorted(index.result.findings, key=lambda finding: finding.id)
+    ]
     return Group(*panels)
 
 

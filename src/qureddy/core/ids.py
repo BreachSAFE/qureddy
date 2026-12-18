@@ -226,10 +226,8 @@ def _canonical_evidence(
 ) -> tuple[str, Evidence]:
     """Assign one evidence identity and reject collisions or conflicts."""
     item = item.model_copy(
-        update={
-            **_metadata_update(item),
-            "protocol_identifiers": evidence_protocol_identifiers(item, target),
-        }
+        update=_metadata_update(item)
+        | {"protocol_identifiers": evidence_protocol_identifiers(item, target)}
     )
     identity_hash = evidence_identity_hash(item)
     if item.identity_hash and item.identity_hash != identity_hash:
