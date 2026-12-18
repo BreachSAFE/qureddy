@@ -169,9 +169,7 @@ def test_rich4_compacts_inventory_until_verbose() -> None:
         item for item in result.evidence if item.observation_type is ObservationType.OFFERED
     )
     inventory = tuple(
-        offered.model_copy(
-            update={"id": f"ev-algorithm-{index}", "algorithm": algorithm}
-        )
+        offered.model_copy(update={"id": f"ev-algorithm-{index}", "algorithm": algorithm})
         for index, algorithm in enumerate(("AES128-SHA", "AES256-SHA", "CHACHA20", "3DES"))
     )
     result = result.model_copy(update={"evidence": (*result.evidence, *inventory)})
