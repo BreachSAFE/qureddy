@@ -11,7 +11,14 @@ from qureddy.scanners.common.evaluation.facts import normalize_facts
 
 if TYPE_CHECKING:
     from qureddy.core.evaluation import PostureEvaluation
-    from qureddy.core.models import Evidence, Finding, HndlExposure, HygieneStatus, PqcSupport
+    from qureddy.core.models import (
+        Evidence,
+        Finding,
+        HndlExposure,
+        HygieneStatus,
+        PostureAxes,
+        PqcSupport,
+    )
 
 
 def evaluate_posture(
@@ -33,4 +40,23 @@ def evaluate_posture(
             hndl_exposure=hndl_exposure,
             hygiene_status=hygiene_status,
         )
+    )
+
+
+def evaluate_posture_state(
+    findings: list[Finding],
+    evidence: list[Evidence],
+    protocol: str,
+    axes: PostureAxes,
+    hndl_exposure: HndlExposure,
+    hygiene_status: HygieneStatus,
+) -> PostureEvaluation:
+    """Evaluate the already-resolved canonical posture state."""
+    return evaluate_posture(
+        findings,
+        evidence,
+        protocol=protocol,
+        support=axes.pqc_support,
+        hndl_exposure=hndl_exposure,
+        hygiene_status=hygiene_status,
     )

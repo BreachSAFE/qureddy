@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Typed IKE rows used by the QuReddy JSONL summary."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from qureddy.core.models import Evidence, ScanResult
+
+
+def ike_probe_records(result: ScanResult) -> list[dict[str, Any]]:
+    """Preserve typed IKE probe rows in the line-oriented scan summary."""
+    return [_ike_probe_record(evidence) for evidence in result.evidence if _is_ike_probe(evidence)]
+
+
+def _is_ike_probe(evidence: Evidence) -> bool:
+    """Select IKE rows with a typed exchange mode."""
+    return evidence.protocol == "ike" and evidence.ike_exchange_mode is not None
+
+
+def _ike_probe_record(evidence: Evidence) -> dict[str, Any]:
+    """Serialize one selected IKE probe without changing its optional fields."""
+    mode = evidence.ike_exchange_mode
+    if mode is None:  # pragma: no cover - guarded by _is_ike_probe
+        raise ValueError("IKE probe has no exchange mode")
+    return {
+        "ike_exchange_mode": mode.value,
+        "transport": _enum_value(evidence.transport),
+        "probe_state": _enum_value(evidence.probe_state),
+        "failure_category": _enum_value(evidence.failure_category),
+        "attempt_number": evidence.attempt_number,
+        "return_code": evidence.return_code,
+        "duration_ms": evidence.duration_ms,
+        "probe_identity": evidence.probe_identity,
+    }
+
+
+def _enum_value(value: Any) -> Any:
+    """Return an optional enum's serialized value."""
+    return getattr(value, "value", None)
+
+
+def ike_dependency_status(result: ScanResult) -> list[dict[str, Any]]:
+    """Project IKE dependency outcomes without changing the canonical model."""
+    return [
+        {
+            "name": dependency.name,
+            "status": "failed" if dependency.failure_category is not None else "available",
+            "failure_category": (
+                dependency.failure_category.value
+                if dependency.failure_category is not None
+                else None
+            ),
+        }
+        for dependency in result.dependencies
+    ]

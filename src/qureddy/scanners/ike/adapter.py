@@ -256,6 +256,8 @@ def _output_failure_category(
         return FailureCategory.IKE_OUTPUT_LIMIT
     if output.return_code != 0:
         return FailureCategory.LOCAL_IKE_SCAN_BROKEN
+    if response is not None and response.status is IKEParseStatus.NO_RESPONSE:
+        return FailureCategory.IKE_TARGET_NO_RESPONSE
     if response is not None and response.status is IKEParseStatus.UNBOUND:
         return FailureCategory.IKE_OUTPUT_MALFORMED
     return None

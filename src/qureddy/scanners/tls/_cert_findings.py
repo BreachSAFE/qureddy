@@ -100,6 +100,7 @@ def evidence_from_certificate(
         primitive=profile.primitive,
         parameter_set_identifier=profile.parameter_set_identifier,
         nist_quantum_security_level=profile.nist_quantum_security_level,
+        key_bits=certificate.public_key_bits,
         notes=(f"signature algorithm: {certificate.signature_algorithm}",),
         certificate_record=observation,
     )
@@ -149,6 +150,10 @@ def finding_from_certificate(
         primitive=evidence.primitive,
         parameter_set_identifier=evidence.parameter_set_identifier,
         nist_quantum_security_level=evidence.nist_quantum_security_level,
+        key_size=evidence.key_bits,
+        classical_security_level=evidence.classical_security_level,
+        oid=evidence.oid,
+        classification_status=evidence.classification_status,
     )
 
 

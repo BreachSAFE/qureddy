@@ -39,6 +39,8 @@ def render_json(
     target_stream = stream if stream is not None else sys.stdout
     payload = result.model_dump(mode="json")
     for serialized, finding in zip(payload["findings"], result.findings, strict=True):
+        # Production scans carry the canonical hash. Legacy callers that build
+        # ScanResult fixtures directly retain the pre-canonical output contract.
         serialized["finding_hash"] = finding_hash(result.target, finding)
     # ``ensure_ascii`` is an output-boundary guarantee: machine JSON remains
     # writable even when an embedding caller supplies a legacy Windows text

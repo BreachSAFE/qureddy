@@ -1,25 +1,341 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Short record-ID minting shared by every scanner + the policy engine (#248).
+"""Canonical scan and asset identity helpers.
 
-One scheme for asset/evidence/finding/scan identifiers so the prefix format and
-hex length can't drift between protocols. Previously this lived as SSH's local
-``_uid`` helper AND ~13 inline ``uuid.uuid4().hex[:12]`` copies across the TLS
-scanner and the policy engine; a change to the length or shape in one copy would
-silently diverge the others.
+    ScanTarget ──▶ canonical identity ──▶ stable asset digest
+         │                    └─────────▶ readable bounded slug
+         └────────────────────▶ run hint + high-entropy scan ID
+
+Asset identity excludes execution state. Scan identity includes execution time
+and a cryptographically random suffix. Evidence and finding identities use the
+same canonical boundary.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
+import re
+import secrets
 import uuid
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
-_ID_HEX_LEN = 12
+from qureddy.core.crypto_metadata import resolve_crypto_metadata
+from qureddy.core.models import Evidence, Finding, ObservationType
+from qureddy.core.protocol_identifiers import (
+    asset_protocol_identifiers,
+    evidence_protocol_identifiers,
+    finding_protocol_identifiers,
+)
+
+if TYPE_CHECKING:
+    from qureddy.core.models import Asset, ScanResult, ScanTarget
+
+_ASSET_DIGEST_HEX_LEN = 20
+_LEGACY_ID_HEX_LEN = 12
+_SLUG_MAX_LENGTH = 48
+_WALLET_SCHEMES = frozenset({"btc", "eth", "ltc"})
+
+
+def _slug(value: str) -> str:
+    """Return a bounded, lowercase operator hint suitable for an identifier."""
+    normalized = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+    return (normalized or "target")[:_SLUG_MAX_LENGTH].rstrip("-")
+
+
+def canonical_asset_identity(target: ScanTarget, *, protocol: str | None = None) -> str:
+    """Serialize the logical target fields used for stable asset identity."""
+    logical_protocol = protocol or target.scheme
+    wallet_asset = logical_protocol in _WALLET_SCHEMES
+    fields = {
+        "scheme": target.scheme,
+        # A wallet subject is the logical asset. The indexer/RPC endpoint is
+        # collector provenance and must not split the same account into assets.
+        "host": None if wallet_asset else target.host.lower(),
+        "port": None if wallet_asset else target.port,
+        "sni": None if wallet_asset else target.sni.lower() if target.sni is not None else None,
+        "subject": target.subject,
+        "starttls_mode": (
+            target.starttls_mode.value if target.starttls_mode and not wallet_asset else None
+        ),
+        "protocol": logical_protocol,
+    }
+    return json.dumps(fields, sort_keys=True, separators=(",", ":"))
+
+
+def asset_id(target: ScanTarget, *, protocol: str | None = None) -> str:
+    """Return a stable, readable QuReddy asset ID for a logical target."""
+    identity = canonical_asset_identity(target, protocol=protocol)
+    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:_ASSET_DIGEST_HEX_LEN]
+    subject_hint = target.subject or target.host
+    hint = (
+        f"{target.scheme}-{subject_hint}"
+        if (protocol or target.scheme) in _WALLET_SCHEMES
+        else f"{target.scheme}-{subject_hint}-{target.port}"
+    )
+    return f"qr-asset-{_slug(hint)}-{digest}"
+
+
+def asset_identity_hash(target: ScanTarget, *, protocol: str | None = None) -> str:
+    """Return the full SHA-256 identity hash behind an asset ID."""
+    identity = canonical_asset_identity(target, protocol=protocol)
+    return hashlib.sha256(identity.encode("utf-8")).hexdigest()
+
+
+def _value(value: object) -> object:
+    """Convert an enum-like value to its stable serialized representation."""
+    return getattr(value, "value", value)
+
+
+def _digest(payload: dict[str, object]) -> str:
+    """Hash one sorted, compact identity payload."""
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def evidence_identity_hash(evidence: Evidence) -> str:
+    """Return the full hash for one canonical evidence fact."""
+    payload = {
+        "version": "qureddy.evidence.v1",
+        "asset_id": evidence.asset_id,
+        "source": evidence.source,
+        "evidence_type": evidence.evidence_type,
+        "observation_type": _value(evidence.observation_type),
+        "runtime": evidence.runtime,
+        "protocol": evidence.protocol,
+        "protocol_version": evidence.protocol_version,
+        "cipher_suite": evidence.cipher_suite,
+        "algorithm": evidence.algorithm,
+        "primitive": evidence.primitive,
+        "oid": evidence.oid,
+        "parameter_set_identifier": evidence.parameter_set_identifier,
+        "nist_quantum_security_level": evidence.nist_quantum_security_level,
+        "classical_security_level": evidence.classical_security_level,
+        "classification_status": _value(evidence.classification_status),
+        "negotiated_group": evidence.negotiated_group,
+        "ike_exchange_mode": _value(evidence.ike_exchange_mode),
+        "transport": _value(evidence.transport),
+        "probe_state": _value(evidence.probe_state),
+        "attempt_number": evidence.attempt_number,
+        "return_code": evidence.return_code,
+        "probe_identity": evidence.probe_identity,
+        "protocol_identifiers": tuple(
+            identifier.model_dump(mode="json") for identifier in evidence.protocol_identifiers
+        ),
+        "handshake_signature": evidence.handshake_signature,
+        "handshake_hash": evidence.handshake_hash,
+        "key_bits": evidence.key_bits,
+        "probe_role": _value(evidence.probe_role),
+        "expected_group": evidence.expected_group,
+        "ike_group_id": evidence.ike_group_id,
+        "failure_category": _value(evidence.failure_category),
+        "public_key": evidence.public_key,
+        "public_key_format": evidence.public_key_format,
+        "notes": evidence.notes,
+    }
+    return _digest(payload)
+
+
+def finding_identity_hash(finding: Finding) -> str:
+    """Return the full hash for one policy conclusion, excluding evidence links."""
+    payload = {
+        "version": "qureddy.finding.v1",
+        "asset_id": finding.asset_id,
+        "rule_id": finding.rule_id,
+        "finding_type": finding.finding_type,
+        "runtime": finding.runtime,
+        "protocol": finding.protocol,
+        "protocol_version": finding.protocol_version,
+        "algorithm": finding.algorithm,
+        "primitive": finding.primitive,
+        "parameter_set_identifier": finding.parameter_set_identifier,
+        "key_size": finding.key_size,
+        "negotiated_group": finding.negotiated_group,
+        "oid": finding.oid,
+        "nist_quantum_security_level": finding.nist_quantum_security_level,
+        "classical_security_level": finding.classical_security_level,
+        "classification_status": _value(finding.classification_status),
+        "ike_exchange_mode": _value(finding.ike_exchange_mode),
+        "ike_exchange_modes": tuple(_value(value) for value in finding.ike_exchange_modes),
+        "transport": _value(finding.transport),
+        "probe_state": _value(finding.probe_state),
+        "probe_identity": finding.probe_identity,
+        "protocol_identifiers": tuple(
+            identifier.model_dump(mode="json") for identifier in finding.protocol_identifiers
+        ),
+        "severity": _value(finding.severity),
+        "readiness": _value(finding.readiness),
+        "confidence": _value(finding.confidence),
+        "cwe_ids": finding.cwe_ids,
+    }
+    return _digest(payload)
+
+
+def require_finding_hash(finding: Finding) -> str:
+    """Return the canonical hash already attached to a Finding."""
+    if finding.finding_hash is None:
+        raise ValueError(f"finding {finding.id!r} is not canonicalized")
+    return finding.finding_hash
+
+
+def _asset_fingerprint(asset: Asset) -> str:
+    """Return the stable visible asset fingerprint used in child IDs."""
+    if asset.identity_hash:
+        return asset.identity_hash[:_ASSET_DIGEST_HEX_LEN]
+    return asset.id.rsplit("-", 1)[-1]
+
+
+def canonicalize_scan_result(result: ScanResult) -> ScanResult:
+    """Assign stable evidence/finding identities and repair their references."""
+    assets = tuple(_canonical_asset(asset, result.target) for asset in result.assets)
+    asset_by_id = {asset.id: asset for asset in assets}
+    evidence_updates: dict[str, str] = {}
+    evidence: list[Evidence] = []
+    evidence_ids: set[str] = set()
+    for item in result.evidence:
+        old_id, canonical = _canonical_evidence(item, result.target, asset_by_id, evidence_ids)
+        evidence_updates[old_id] = canonical.id
+        evidence.append(canonical)
+    finding_ids: set[str] = set()
+    evidence_by_id = {item.id: item for item in evidence}
+    findings = [
+        _canonical_finding(item, asset_by_id, evidence_by_id, evidence_updates, finding_ids)
+        for item in result.findings
+    ]
+    return result.model_copy(
+        update={"assets": assets, "evidence": tuple(evidence), "findings": tuple(findings)}
+    )
+
+
+def _canonical_asset(asset: Asset, target: ScanTarget) -> Asset:
+    """Validate or assign the full identity hash for one asset."""
+    identity_hash = asset_identity_hash(target, protocol=asset.protocol)
+    if asset.identity_hash and asset.identity_hash != identity_hash:
+        raise ValueError(f"asset {asset.id!r} has a conflicting identity_hash")
+    return asset.model_copy(
+        update={
+            "identity_hash": identity_hash,
+            "protocol_identifiers": asset_protocol_identifiers(asset, target),
+        }
+    )
+
+
+def _canonical_evidence(
+    item: Evidence, target: ScanTarget, assets: dict[str, Asset], seen_ids: set[str]
+) -> tuple[str, Evidence]:
+    """Assign one evidence identity and reject collisions or conflicts."""
+    item = item.model_copy(
+        update=_metadata_update(item)
+        | {"protocol_identifiers": evidence_protocol_identifiers(item, target)}
+    )
+    identity_hash = evidence_identity_hash(item)
+    if item.identity_hash and item.identity_hash != identity_hash:
+        raise ValueError(f"evidence {item.id!r} has a conflicting identity_hash")
+    asset = assets.get(item.asset_id)
+    fingerprint = _asset_fingerprint(asset) if asset else item.asset_id
+    semantic = _slug(
+        "-".join(
+            value
+            for value in (
+                item.evidence_type,
+                str(_value(item.observation_type)),
+                item.probe_role.value if item.probe_role else None,
+                item.algorithm or item.cipher_suite or item.negotiated_group,
+            )
+            if value
+        )
+    )
+    stable_id = f"qr-ev-{fingerprint}-{semantic}-{identity_hash[:_ASSET_DIGEST_HEX_LEN]}"
+    stable_id = _unique_identity_id(stable_id, seen_ids)
+    return item.id, item.model_copy(update={"id": stable_id, "identity_hash": identity_hash})
+
+
+def _canonical_finding(
+    item: Finding,
+    assets: dict[str, Asset],
+    evidence: dict[str, Evidence],
+    evidence_updates: dict[str, str],
+    seen_ids: set[str],
+) -> Finding:
+    """Assign one finding identity and rewrite its evidence references."""
+    item = item.model_copy(update=_metadata_update(item))
+    missing = sorted(set(item.evidence_ids) - set(evidence_updates))
+    if missing:
+        raise ValueError(f"finding {item.id!r} references unknown evidence: {', '.join(missing)}")
+    resolved_evidence_ids = tuple(evidence_updates[ref] for ref in item.evidence_ids)
+    item = item.model_copy(
+        update={
+            "evidence_ids": resolved_evidence_ids,
+            "protocol_identifiers": finding_protocol_identifiers(
+                item.model_copy(update={"evidence_ids": resolved_evidence_ids}), evidence
+            ),
+        }
+    )
+    identity_hash = finding_identity_hash(item)
+    if item.finding_hash and item.finding_hash != identity_hash:
+        raise ValueError(f"finding {item.id!r} has a conflicting finding_hash")
+    asset = assets.get(item.asset_id)
+    fingerprint = _asset_fingerprint(asset) if asset else item.asset_id
+    semantic = _slug(
+        "-".join(
+            filter(None, (item.protocol, item.rule_id, item.algorithm or item.negotiated_group))
+        )
+    )
+    stable_id = f"qr-finding-{fingerprint}-{semantic}-{identity_hash[:_ASSET_DIGEST_HEX_LEN]}"
+    stable_id = _unique_identity_id(stable_id, seen_ids)
+    return item.model_copy(
+        update={
+            "id": stable_id,
+            "finding_hash": identity_hash,
+            "evidence_ids": resolved_evidence_ids,
+        }
+    )
+
+
+def _metadata_update(record: Evidence | Finding) -> dict[str, object]:
+    """Resolve shared crypto metadata before identity hashing and projection."""
+    metadata = resolve_crypto_metadata(
+        observation_type=(
+            record.observation_type if isinstance(record, Evidence) else ObservationType.OBSERVED
+        ),
+        algorithm=record.algorithm,
+        negotiated_group=record.negotiated_group,
+        cipher_suite=(record.cipher_suite if isinstance(record, Evidence) else None),
+        oid=record.oid,
+        nist_quantum_security_level=record.nist_quantum_security_level,
+        classical_security_level=record.classical_security_level,
+        key_bits=(record.key_bits if isinstance(record, Evidence) else record.key_size),
+    )
+    return {
+        "oid": metadata.oid,
+        "nist_quantum_security_level": metadata.nist_quantum_security_level,
+        "classical_security_level": metadata.classical_security_level,
+        "classification_status": metadata.classification_status,
+    }
+
+
+def _unique_identity_id(base_id: str, seen_ids: set[str]) -> str:
+    """Keep duplicate identical observations distinct without merging them."""
+    candidate = base_id
+    duplicate_number = 2
+    while candidate in seen_ids:
+        candidate = f"{base_id}-dup-{duplicate_number:02d}"
+        duplicate_number += 1
+    seen_ids.add(candidate)
+    return candidate
+
+
+def scan_id(target: ScanTarget, *, scanner_name: str) -> str:
+    """Return a run-unique ID with a bounded target hint and UTC timestamp."""
+    timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    hint = _slug(f"{scanner_name}-{target.subject or target.host}-{target.port}")
+    return f"qr-scan-{hint}-{timestamp}-{secrets.token_hex(10)}"
 
 
 def new_id(prefix: str) -> str:
-    """Return a unique short id like ``ev-a1b2c3d4e5f6`` for ``prefix``.
+    """Return a legacy unique short ID for records not yet migrated (#1331).
 
-    The prefix names the record kind (``asset`` / ``ev`` / ``finding`` / ``scan``);
-    the suffix is the first ``_ID_HEX_LEN`` hex chars of a UUID4.
+    New asset and scan producers use :func:`asset_id` and :func:`scan_id`.
     """
-    return f"{prefix}-{uuid.uuid4().hex[:_ID_HEX_LEN]}"
+    return f"{prefix}-{uuid.uuid4().hex[:_LEGACY_ID_HEX_LEN]}"

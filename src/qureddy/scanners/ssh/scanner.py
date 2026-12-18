@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, TypedDict
 
 from qureddy.core.contracts import Scanner
-from qureddy.core.ids import new_id
+from qureddy.core.ids import canonicalize_scan_result, new_id, scan_id
 from qureddy.core.models import (
     Asset,
     Confidence,
@@ -84,26 +84,28 @@ def build_ssh_failure_result(
         failure_category=failure_category,
         notes=(cleaned_error,),
     )
-    return ScanResult(
-        scan=build_scan_metadata(
-            scan_id=new_id("scan"),
-            started_at=started,
-            scanner_name="ssh",
-            status=failure_category.value,
-            total_attempts=1,
-        ),
-        target=target,
-        dependencies=(),
-        assets=(asset,),
-        evidence=(evidence,),
-        findings=(),
-        summary=build_scan_summary(
-            target,
-            [],
-            [evidence],
-            failure_category,
-            protocol="ssh",
-        ),
+    return canonicalize_scan_result(
+        ScanResult(
+            scan=build_scan_metadata(
+                scan_id=scan_id(target, scanner_name="ssh"),
+                started_at=started,
+                scanner_name="ssh",
+                status=failure_category.value,
+                total_attempts=1,
+            ),
+            target=target,
+            dependencies=(),
+            assets=(asset,),
+            evidence=(evidence,),
+            findings=(),
+            summary=build_scan_summary(
+                target,
+                [],
+                [evidence],
+                failure_category,
+                protocol="ssh",
+            ),
+        )
     )
 
 
@@ -352,21 +354,23 @@ def _build_ssh_success_result(
     """Build the completed SSH result and deterministic rollup."""
     completed = datetime.now(UTC)
 
-    return ScanResult(
-        scan=build_scan_metadata(
-            scan_id=new_id("scan"),
-            started_at=started,
-            scanner_name="ssh",
-            status="completed",
-            total_attempts=1,
-            completed_at=completed,
-        ),
-        target=target,
-        dependencies=(),
-        assets=(asset,),
-        evidence=tuple(evidence),
-        findings=tuple(findings),
-        summary=build_scan_summary(target, findings, evidence, None, protocol="ssh"),
+    return canonicalize_scan_result(
+        ScanResult(
+            scan=build_scan_metadata(
+                scan_id=scan_id(target, scanner_name="ssh"),
+                started_at=started,
+                scanner_name="ssh",
+                status="completed",
+                total_attempts=1,
+                completed_at=completed,
+            ),
+            target=target,
+            dependencies=(),
+            assets=(asset,),
+            evidence=tuple(evidence),
+            findings=tuple(findings),
+            summary=build_scan_summary(target, findings, evidence, None, protocol="ssh"),
+        )
     )
 
 

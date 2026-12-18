@@ -19,6 +19,24 @@ class ObservationType(str, Enum):
     NO_RESPONSE = "no_response"
 
 
+class CoverageState(str, Enum):
+    """Describe how completely one collector lane was exercised."""
+
+    COMPLETE = "complete"
+    PARTIAL = "partial"
+    FAILED = "failed"
+    NOT_RUN = "not_run"
+
+
+class CryptoClassificationStatus(str, Enum):
+    """State of the metadata classification for one observed crypto value."""
+
+    CLASSIFIED = "classified"
+    UNCLASSIFIED = "unclassified"
+    NOT_APPLICABLE_COMPOSITE = "not_applicable_composite"
+    NOT_OBSERVED = "not_observed"
+
+
 class Severity(str, Enum):
     """Define CycloneDX-aligned finding severity."""
 
@@ -98,6 +116,31 @@ class ProbeRole(str, Enum):
     PURE_PQ_COVERAGE = "pure_pq_coverage"
 
 
+class IkeExchangeMode(str, Enum):
+    """IKE exchange mode reported by the bounded collector."""
+
+    IKEV1_MAIN = "ikev1_main"
+    IKEV1_AGGRESSIVE = "ikev1_aggressive"
+    IKEV2 = "ikev2"
+
+
+class IkeTransport(str, Enum):
+    """Wire transport used for one IKE probe."""
+
+    UDP = "udp"
+    NAT_T = "nat_t"
+
+
+class IkeProbeState(str, Enum):
+    """Canonical IKE probe state, distinct from parser implementation names."""
+
+    NEGOTIATED = "negotiated"
+    OFFERED = "offered"
+    NOT_OFFERED = "not_offered"
+    NOT_TESTABLE = "not_testable"
+    FAILED = "failed"
+
+
 class StartTLSMode(str, Enum):
     """Application protocol used to upgrade a connection to TLS."""
 
@@ -138,6 +181,7 @@ class FailureCategory(str, Enum):
     PARSE_AMBIGUOUS = "parse_ambiguous"
     UNEXPECTED_GROUP = "unexpected_group"
     IKE_PROBE_TIMEOUT = "ike_probe_timeout"
+    IKE_TARGET_NO_RESPONSE = "ike_target_no_response"
     IKE_OUTPUT_LIMIT = "ike_output_limit"
     IKE_OUTPUT_MALFORMED = "ike_output_malformed"
 
@@ -162,6 +206,7 @@ class OutputFormat(str, Enum):
     """Define CLI output format choices."""
 
     RICH = "rich"
+    RICH4 = "rich4"
     JSON = "json"
     CBOM = "cbom"
     JSONL = "jsonl"

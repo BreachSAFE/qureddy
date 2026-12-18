@@ -97,6 +97,24 @@ def derive_signals(findings: list[Finding], evidence: list[Evidence]) -> Posture
     )
 
 
+def tls13_not_offered(evidence: list[Evidence]) -> bool:
+    """Return whether every TLS 1.3 KEX probe explicitly received no offer."""
+    probes = [
+        item
+        for item in evidence
+        if item.probe_role
+        in {
+            ProbeRole.HYBRID_READINESS,
+            ProbeRole.HYBRID_COVERAGE,
+            ProbeRole.PURE_PQ_COVERAGE,
+            ProbeRole.CLASSICAL_CONTROL,
+        }
+    ]
+    return bool(probes) and all(
+        item.observation_type is ObservationType.NOT_OFFERED for item in probes
+    )
+
+
 def _semantic_signals(
     findings: list[Finding],
     types: set[str],
@@ -139,10 +157,10 @@ def _pure_pq_signal(findings: list[Finding], *_: set[str]) -> bool:
 
 def _classical_kex_signal(findings: list[Finding], *_: set[str]) -> bool:
     """Return whether a classical key-exchange path was observed."""
-    return _finding_pair_signal(
-        findings,
-        finding_type_suffix="kex.classical",
-        readiness=Readiness.QUANTUM_VULNERABLE,
+    return any(
+        finding.readiness is Readiness.QUANTUM_VULNERABLE
+        and any(_has_suffix({finding.finding_type}, suffix) for suffix in ("kex.classical",))
+        for finding in findings
     )
 
 

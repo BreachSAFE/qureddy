@@ -4,14 +4,78 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from qureddy.core.ids import new_id
-from qureddy.core.models import Confidence, Evidence, ObservationType, ProbeResult
+from qureddy.core.models import (
+    Confidence,
+    Evidence,
+    FailureCategory,
+    IkeExchangeMode,
+    IkeProbeState,
+    IkeTransport,
+    ObservationType,
+    ProbeResult,
+)
 from qureddy.scanners.ike.types import IKEParseStatus
 
 if TYPE_CHECKING:
     from qureddy.scanners.ike.parser import ParsedIKEResponse
+
+
+def _transport(nat_t: bool) -> IkeTransport:
+    """Return the canonical transport label without exposing probe arguments."""
+    return IkeTransport.NAT_T if nat_t else IkeTransport.UDP
+
+
+def _probe_state(response: ParsedIKEResponse, probe_result: ProbeResult) -> IkeProbeState:
+    """Map parser state to the public IKE probe-state vocabulary."""
+    if probe_result.failure_category in {
+        FailureCategory.IKE_OUTPUT_LIMIT,
+        FailureCategory.IKE_OUTPUT_MALFORMED,
+    }:
+        # A parser-level failure is a failed probe, not a local inability to test.
+        return IkeProbeState.FAILED
+    if probe_result.failure_category is not None:
+        return IkeProbeState.NOT_TESTABLE
+    if response.status is IKEParseStatus.RESPONDED:
+        # ike-scan reports responder transform proposals; it does not prove an
+        # authenticated IKE_AUTH exchange or an installed Child SA.
+        return IkeProbeState.OFFERED
+    return IkeProbeState.FAILED
+
+
+class _IkeProbeFields(NamedTuple):
+    """Path-free typed facts shared by every record from one probe."""
+
+    ike_exchange_mode: IkeExchangeMode
+    transport: IkeTransport
+    probe_state: IkeProbeState
+    attempt_number: int
+    return_code: int
+    duration_ms: int
+    probe_identity: str
+
+
+def _probe_fields(
+    response: ParsedIKEResponse,
+    *,
+    source: str,
+    probe_result: ProbeResult,
+    nat_t: bool,
+    state: IkeProbeState,
+) -> _IkeProbeFields:
+    """Return path-free typed facts shared by every record from one probe."""
+    transport = _transport(nat_t)
+    return _IkeProbeFields(
+        IkeExchangeMode(response.mode.value),
+        transport,
+        state,
+        probe_result.attempt_number,
+        probe_result.return_code,
+        probe_result.duration_ms,
+        f"{source}:{response.mode.value}:{transport.value}",
+    )
 
 
 def _mode_evidence(
@@ -29,6 +93,13 @@ def _mode_evidence(
         observation = ObservationType.NO_RESPONSE
     else:
         observation = ObservationType.OBSERVED
+    probe = _probe_fields(
+        response,
+        source=source,
+        probe_result=probe_result,
+        nat_t=nat_t,
+        state=_probe_state(response, probe_result),
+    )
     return Evidence(
         id=new_id("ev"),
         asset_id=asset_id,
@@ -40,6 +111,13 @@ def _mode_evidence(
         confidence=Confidence.LOW,
         probe_result=probe_result,
         failure_category=probe_result.failure_category,
+        ike_exchange_mode=probe.ike_exchange_mode,
+        transport=probe.transport,
+        probe_state=probe.probe_state,
+        attempt_number=probe.attempt_number,
+        return_code=probe.return_code,
+        duration_ms=probe.duration_ms,
+        probe_identity=probe.probe_identity,
         notes=(
             f"exchange_mode={response.mode.value}",
             f"transport={'nat_t' if nat_t else 'udp'}",
@@ -48,7 +126,12 @@ def _mode_evidence(
 
 
 def _algorithm_evidence(
-    response: ParsedIKEResponse, *, asset_id: str, source: str, nat_t: bool
+    response: ParsedIKEResponse,
+    *,
+    asset_id: str,
+    source: str,
+    probe_result: ProbeResult,
+    nat_t: bool,
 ) -> list[Evidence]:
     """Build lossless, low-confidence records for tool-reported transforms."""
     items = (
@@ -56,6 +139,13 @@ def _algorithm_evidence(
         *(("ike.prf", None, name) for name in response.prf),
         *(("ike.integrity", None, name) for name in response.integrity),
         *(("ike.dh_group", number, name) for number, name in response.dh_groups),
+    )
+    probe = _probe_fields(
+        response,
+        source=source,
+        probe_result=probe_result,
+        nat_t=nat_t,
+        state=_probe_state(response, probe_result),
     )
     return [
         Evidence(
@@ -69,6 +159,13 @@ def _algorithm_evidence(
             algorithm=name,
             confidence=Confidence.LOW,
             ike_group_id=group_id,
+            ike_exchange_mode=probe.ike_exchange_mode,
+            transport=probe.transport,
+            probe_state=probe.probe_state,
+            attempt_number=probe.attempt_number,
+            return_code=probe.return_code,
+            duration_ms=probe.duration_ms,
+            probe_identity=probe.probe_identity,
             notes=(
                 "tool-reported transform identifier",
                 f"exchange_mode={response.mode.value}",
@@ -80,9 +177,21 @@ def _algorithm_evidence(
 
 
 def _notify_evidence(
-    response: ParsedIKEResponse, *, asset_id: str, source: str, nat_t: bool
+    response: ParsedIKEResponse,
+    *,
+    asset_id: str,
+    source: str,
+    probe_result: ProbeResult,
+    nat_t: bool,
 ) -> Evidence:
     """Build an explicit rejection record whose name survives serialization."""
+    probe = _probe_fields(
+        response,
+        source=source,
+        probe_result=probe_result,
+        nat_t=nat_t,
+        state=IkeProbeState.FAILED,
+    )
     return Evidence(
         id=new_id("ev"),
         asset_id=asset_id,
@@ -93,10 +202,54 @@ def _notify_evidence(
         protocol_version=response.protocol_version,
         algorithm=response.responder_notify,
         confidence=Confidence.LOW,
+        ike_exchange_mode=probe.ike_exchange_mode,
+        transport=probe.transport,
+        probe_state=probe.probe_state,
+        attempt_number=probe.attempt_number,
+        return_code=probe.return_code,
+        duration_ms=probe.duration_ms,
+        probe_identity=probe.probe_identity,
         notes=(
             f"exchange_mode={response.mode.value}",
             f"transport={'nat_t' if nat_t else 'udp'}",
         ),
+    )
+
+
+def _exposure_record(
+    response: ParsedIKEResponse,
+    *,
+    asset_id: str,
+    source: str,
+    probe_result: ProbeResult,
+    nat_t: bool,
+    evidence_type: str,
+    notes: tuple[str, ...],
+) -> Evidence:
+    probe = _probe_fields(
+        response,
+        source=source,
+        probe_result=probe_result,
+        nat_t=nat_t,
+        state=_probe_state(response, probe_result),
+    )
+    return Evidence(
+        id=new_id("ev"),
+        asset_id=asset_id,
+        evidence_type=evidence_type,
+        observation_type=ObservationType.OBSERVED,
+        source=source,
+        protocol="ike",
+        protocol_version="IKEv1",
+        confidence=Confidence.LOW,
+        ike_exchange_mode=probe.ike_exchange_mode,
+        transport=probe.transport,
+        probe_state=probe.probe_state,
+        attempt_number=probe.attempt_number,
+        return_code=probe.return_code,
+        duration_ms=probe.duration_ms,
+        probe_identity=probe.probe_identity,
+        notes=notes,
     )
 
 
@@ -105,6 +258,7 @@ def _exposure_evidence(
     *,
     asset_id: str,
     source: str,
+    probe_result: ProbeResult,
     nat_t: bool,
     psk_hash_exposed: bool,
 ) -> list[Evidence]:
@@ -114,15 +268,13 @@ def _exposure_evidence(
     records: list[Evidence] = []
     if response.identity_exposed:
         records.append(
-            Evidence(
-                id=new_id("ev"),
+            _exposure_record(
+                response,
                 asset_id=asset_id,
-                evidence_type="ike.identity_exposed",
-                observation_type=ObservationType.OBSERVED,
                 source=source,
-                protocol="ike",
-                protocol_version="IKEv1",
-                confidence=Confidence.LOW,
+                probe_result=probe_result,
+                nat_t=nat_t,
+                evidence_type="ike.identity_exposed",
                 notes=(
                     "key exchange, nonce, and identity payloads observed before authentication",
                     mode,
@@ -132,15 +284,13 @@ def _exposure_evidence(
         )
     if psk_hash_exposed:
         records.append(
-            Evidence(
-                id=new_id("ev"),
+            _exposure_record(
+                response,
                 asset_id=asset_id,
-                evidence_type="ike.psk_hash_exposed",
-                observation_type=ObservationType.OBSERVED,
                 source=source,
-                protocol="ike",
-                protocol_version="IKEv1",
-                confidence=Confidence.LOW,
+                probe_result=probe_result,
+                nat_t=nat_t,
+                evidence_type="ike.psk_hash_exposed",
                 notes=(
                     "offline PSK-cracking parameters observed; values omitted",
                     mode,
@@ -171,15 +321,32 @@ def response_evidence(
         )
     ]
     if response.status is IKEParseStatus.REJECTED and response.responder_notify:
-        records.append(_notify_evidence(response, asset_id=asset_id, source=source, nat_t=nat_t))
+        records.append(
+            _notify_evidence(
+                response,
+                asset_id=asset_id,
+                source=source,
+                probe_result=probe_result,
+                nat_t=nat_t,
+            )
+        )
     if response.status is not IKEParseStatus.RESPONDED:
         return records
-    records.extend(_algorithm_evidence(response, asset_id=asset_id, source=source, nat_t=nat_t))
+    records.extend(
+        _algorithm_evidence(
+            response,
+            asset_id=asset_id,
+            source=source,
+            probe_result=probe_result,
+            nat_t=nat_t,
+        )
+    )
     records.extend(
         _exposure_evidence(
             response,
             asset_id=asset_id,
             source=source,
+            probe_result=probe_result,
             nat_t=nat_t,
             psk_hash_exposed=psk_hash_exposed,
         )

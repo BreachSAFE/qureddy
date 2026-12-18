@@ -29,6 +29,7 @@ the process exit code. TLS retries accept a strict subset.
 | `local_ike_scan_missing` | `3` | no | No `ike-scan` executable resolved |
 | `local_ike_scan_broken` | `3` | no | `ike-scan` could not execute or exited nonzero |
 | `ike_probe_timeout` | `2` | no | A bounded IKE subprocess exceeded its deadline |
+| `ike_target_no_response` | `2` | no | The IKE collector completed but the target returned no responder response |
 | `ike_output_limit` | `2` | no | Combined `ike-scan` output exceeded the configured byte limit |
 | `ike_output_malformed` | `2` | no | Completed `ike-scan` output could not be interpreted safely |
 | `target_scan_failed` | `2` | no | The scanner caught a typed target failure without a more specific category |
@@ -90,6 +91,9 @@ JSON can contain a category in:
 - `dependencies[].failure_category`;
 - `evidence[].failure_category`;
 - `evidence[].probe_result.failure_category`.
+
+IKE target silence is represented as `ike_target_no_response`; local collector
+failure and probe timeout remain distinct categories.
 
 The summary is the canonical top-level reason. More specific records preserve
 where the failure arose.

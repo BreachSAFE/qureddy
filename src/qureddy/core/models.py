@@ -16,21 +16,30 @@ import ipaddress
 import operator
 import re
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
 from qureddy import __version__ as _version
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
+from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401, TC001
+from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.vocabulary import (
     LOCAL_CAPABILITY_CATEGORIES as LOCAL_CAPABILITY_CATEGORIES,  # noqa: PLC0414
 )
 from qureddy.core.vocabulary import AxisStatus as AxisStatus  # noqa: PLC0414
 from qureddy.core.vocabulary import Confidence as Confidence  # noqa: PLC0414
+from qureddy.core.vocabulary import (
+    CryptoClassificationStatus as CryptoClassificationStatus,  # noqa: PLC0414
+)
 from qureddy.core.vocabulary import FailureCategory as FailureCategory  # noqa: PLC0414
 from qureddy.core.vocabulary import HndlExposure as HndlExposure  # noqa: PLC0414
 from qureddy.core.vocabulary import HygieneStatus as HygieneStatus  # noqa: PLC0414
+from qureddy.core.vocabulary import IkeExchangeMode as IkeExchangeMode  # noqa: PLC0414
+from qureddy.core.vocabulary import IkeProbeState as IkeProbeState  # noqa: PLC0414
+from qureddy.core.vocabulary import IkeTransport as IkeTransport  # noqa: PLC0414
 from qureddy.core.vocabulary import ObservationType as ObservationType  # noqa: PLC0414
 from qureddy.core.vocabulary import OutputFormat as OutputFormat  # noqa: PLC0414
 from qureddy.core.vocabulary import PqcSupport as PqcSupport  # noqa: PLC0414
@@ -70,6 +79,12 @@ def _is_ip_literal(value: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+def _optional_metadata_field(*, ge: int | None = None) -> Any:
+    if ge is None:
+        return Field(default=None, exclude_if=lambda value: value is None)
+    return Field(default=None, ge=ge, exclude_if=lambda value: value is None)
 
 
 class PostureAxes(BaseModel):
@@ -254,6 +269,7 @@ class Asset(BaseModel):
     model_config = FROZEN
 
     id: str
+    identity_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
     asset_type: str
     locator: str
     display_name: str
@@ -267,6 +283,9 @@ class Asset(BaseModel):
     bom_ref: str | None = None
     oid: str | None = None
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
+    protocol_identifiers: tuple[RegistryIdentifier, ...] = Field(
+        default_factory=tuple, exclude_if=operator.not_
+    )
 
 
 class Evidence(BaseModel):
@@ -275,6 +294,7 @@ class Evidence(BaseModel):
     model_config = FROZEN
 
     id: str
+    identity_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
     asset_id: str
     evidence_type: str
     observation_type: ObservationType
@@ -285,8 +305,11 @@ class Evidence(BaseModel):
     cipher_suite: str | None = None
     algorithm: str | None = None
     primitive: str | None = None
+    oid: str | None = None
     parameter_set_identifier: str | None = None
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
+    classical_security_level: int | None = _optional_metadata_field(ge=0)
+    classification_status: CryptoClassificationStatus | None = _optional_metadata_field()
     negotiated_group: str | None = None
     handshake_signature: str | None = None
     handshake_hash: str | None = None
@@ -302,6 +325,18 @@ class Evidence(BaseModel):
     server_version: str | None = None
     probe_role: ProbeRole | None = None
     expected_group: str | None = None
+    ike_exchange_mode: IkeExchangeMode | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    transport: IkeTransport | None = Field(default=None, exclude_if=lambda value: value is None)
+    probe_state: IkeProbeState | None = Field(default=None, exclude_if=lambda value: value is None)
+    attempt_number: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
+    return_code: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    duration_ms: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
+    probe_identity: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    protocol_identifiers: tuple[RegistryIdentifier, ...] = Field(
+        default_factory=tuple, exclude_if=operator.not_
+    )
     ike_group_id: int | None = Field(
         default=None,
         ge=0,
@@ -315,9 +350,6 @@ class Evidence(BaseModel):
     certificate_record: CertificateObservation | None = Field(
         default=None, exclude=True, repr=False
     )
-    # Raw leaf PEM is retained only in-memory so --output-dir can write the
-    # exact certificate fetched by the probe. It is excluded from every result
-    # serialization and never enters logs, JSONL, or CBOM.
     certificate_pem: str | None = Field(default=None, exclude=True, repr=False)
 
     @computed_field(exclude_if=lambda value: value is None)  # type: ignore[prop-decorator]
@@ -334,6 +366,7 @@ class Finding(BaseModel):
     model_config = FROZEN
 
     id: str
+    finding_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
     asset_id: str
     evidence_ids: tuple[str, ...] = Field(min_length=1)
     rule_id: str
@@ -354,13 +387,27 @@ class Finding(BaseModel):
     bom_ref: str | None = None
     oid: str | None = None
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
+    classical_security_level: int | None = _optional_metadata_field(ge=0)
+    classification_status: CryptoClassificationStatus | None = _optional_metadata_field()
+    ike_exchange_mode: IkeExchangeMode | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    ike_exchange_modes: tuple[IkeExchangeMode, ...] = Field(
+        default_factory=tuple, exclude_if=operator.not_
+    )
+    transport: IkeTransport | None = Field(default=None, exclude_if=lambda value: value is None)
+    probe_state: IkeProbeState | None = Field(default=None, exclude_if=lambda value: value is None)
+    attempt_number: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
+    return_code: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    duration_ms: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
+    probe_identity: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    protocol_identifiers: tuple[RegistryIdentifier, ...] = Field(
+        default_factory=tuple, exclude_if=operator.not_
+    )
 
     cwe_ids: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     references: tuple[str, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
-    # Issue #1282: remediation is canonical finding data, omitted when None.
     remediation: str | None = Field(default=None, exclude_if=lambda v: v is None)
-    # CVSS 3.1 fields: explicit, evidence-backed only, never derived from severity.
-    # Present in canonical JSON (preserving null when no mapping exists) and JSONL.
     cvss_score: float | None = Field(default=None, ge=0.0, le=10.0)
     cvss_metrics: str | None = None
 
@@ -432,6 +479,7 @@ class ScanResult(BaseModel):
     scan: ScanMetadata
     target: ScanTarget
     dependencies: tuple[RuntimeDependency, ...]
+    coverage: tuple[CoverageReceipt, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     assets: tuple[Asset, ...]
     evidence: tuple[Evidence, ...]
     findings: tuple[Finding, ...]

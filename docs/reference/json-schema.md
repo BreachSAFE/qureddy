@@ -32,7 +32,7 @@ Machine mode writes one UTF-8 JSON document and a trailing newline to standard
 output. The top-level keys appear in this order:
 
 ```text
-schema_version, scan, target, dependencies, assets, evidence, findings, summary
+schema_version, scan, target, dependencies, coverage, assets, evidence, findings, summary
 ```
 
 The order of nested object fields is not a consumer contract. Standard output
@@ -47,6 +47,7 @@ code to distinguish completion from failure.
 | `scan` | object | Run identity, timing, producer, and status |
 | `target` | object | Normalized endpoint |
 | `dependencies` | array | Local collector dependencies; empty for SSH |
+| `coverage` | array | Per-collector/runtime/scope coverage receipts; states are `complete`, `partial`, `failed`, or `not_run` |
 | `assets` | array | Endpoint assets represented in QuReddy's scan model |
 | `evidence` | array | Observations and failed observation attempts |
 | `findings` | array | Rule interpretations linked to evidence |
@@ -94,6 +95,23 @@ TLS emits one local OpenSSL dependency record. IKE emits one external-tool recor
 This record describes the scanner host. It is not the remote endpoint's TLS
 implementation identity.
 
+### 5.1 Coverage receipts
+
+`coverage` is separate from `scan.status`: a scan can be `completed` while one
+collector lane is partial or failed. Each receipt identifies the collector,
+runtime, and scope that produced the state. `not_run` means the lane was not
+scheduled, for example because the compatibility runtime was unavailable or
+the caller skipped it. A `not_offered` evidence record is only emitted for a
+completed probe; it must not be inferred from `failed` or `not_run` coverage.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `collector` | string | Stable collector lane name |
+| `runtime` | string or null | Runtime used for the lane |
+| `scope` | string | Protocol, probe, or runtime scope |
+| `state` | enum | `complete`, `partial`, `failed`, or `not_run` |
+| `reason` | string or null | Stable reason such as `probe_timeout_after_observations` |
+
 The IKE dependency uses `name`, `path`, `version`, and `failure_category`. It does not
 carry OpenSSL capability fields.
 
@@ -115,6 +133,7 @@ carry OpenSSL capability fields.
 | `bom_ref` | string or null | Cross-format reference when assigned |
 | `oid` | string or null | Object identifier when observed |
 | `nist_quantum_security_level` | integer `0..5` or null | Security level when established |
+| `protocol_identifiers` | array of objects | Namespaced wire identifiers preserved from the observation; each object has `namespace`, `value`, and `case_sensitive` |
 
 Null means that the scan did not establish the value at this model location.
 It is not a favorable or unfavorable result.
@@ -130,6 +149,7 @@ It is not a favorable or unfavorable result.
 | `source` | string | QuReddy producer module |
 | `protocol` | string | `tls`, `ssh`, or `ike` |
 | `protocol_version` | string or null | Observed protocol version |
+| `protocol_identifiers` | array of objects | Namespaced protocol, suite, group, or transform identifiers; unknown values use namespace `unknown` |
 | `cipher_suite` | string or null | Observed cipher suite |
 | `algorithm` | string or null | Exact algorithm name for a named observation |
 | `primitive` | string or null | Primitive classification when known |
@@ -142,6 +162,13 @@ It is not a favorable or unfavorable result.
 | `certificate` | object or absent | Typed leaf-certificate facts for observed `tls.cert.signature` evidence |
 | `probe_role` | string or null | `hybrid_readiness` or `classical_control` for relevant TLS probes |
 | `expected_group` | string or null | Group requested by a TLS probe |
+| `ike_exchange_mode` | enum or absent | `ikev1_main`, `ikev1_aggressive`, or `ikev2` |
+| `transport` | enum or absent | IKE wire transport, currently `udp` or `nat_t` |
+| `probe_state` | enum or absent | IKE canonical state: `negotiated`, `offered`, `not_offered`, `not_testable`, or `failed` |
+| `attempt_number` | positive integer or absent | One-based local probe attempt |
+| `return_code` | integer or absent | Local probe process return code |
+| `duration_ms` | non-negative integer or absent | Local probe duration |
+| `probe_identity` | string or absent | Path-free collector/mode/transport identity |
 | `ike_group_id` | integer `0..65535` or absent | Exact IKE transform identifier when reported by the tool |
 | `probe_result` | object or null | Local probe invocation record |
 | `failure_category` | string or null | Failure that prevented or qualified observation |
@@ -155,11 +182,18 @@ leave that field null because the PQC category does not apply. Unknown names
 retain their exact identity and leave classification fields null.
 
 Named IKE encryption, integrity, PRF, and key-exchange evidence also populates
-`algorithm`. The optional `ike_group_id` preserves the numeric IKE transform
-identifier without introducing an IKE-only output model. It is absent from TLS,
-SSH, and IKE records where the tool did not report an identifier. Stock
+`algorithm`. The typed IKE fields preserve exchange mode, transport, parser
+state, attempt, return code, duration, and a path-free probe identity. The
+optional `ike_group_id` preserves the numeric IKE transform identifier without
+introducing an IKE-only output model. It is absent from TLS, SSH, and IKE
+records where the tool did not report an identifier. Stock
 `ike-scan` observations are lower-trust discovery evidence: they do not prove
 peer authentication, IKE_AUTH completion, Child-SA creation, or an installed SA.
+
+The JSONL bundle summary preserves the same failed-collection context in
+`ike_probes` and reports each dependency as `available` or `failed` in
+`ike_dependency_status`. Strict Nuclei JSONL remains finding-only and does not
+invent a scan summary when no finding exists.
 
 The `certificate` object is present only when the TLS certificate probe
 produces an observed leaf certificate. Other evidence records omit the field.
@@ -233,7 +267,16 @@ The parser's internal input field is excluded from serialized JSON.
 | `negotiated_group` | string or null | Group linked to the finding |
 | `bom_ref` | string or null | Cross-format reference |
 | `oid` | string or null | Object identifier |
+| `protocol_identifiers` | array of objects | Namespaced identifiers carried from the supporting evidence |
 | `nist_quantum_security_level` | integer `0..5` or null | Established security level |
+| `ike_exchange_mode` | enum or absent | One unanimous IKE exchange mode |
+| `ike_exchange_modes` | array of enums | All IKE modes supporting a multi-mode finding |
+| `transport` | enum or absent | Unanimous IKE transport |
+| `probe_state` | enum or absent | Unanimous IKE parser/collector state |
+| `attempt_number` | positive integer or absent | Unanimous local probe attempt |
+| `return_code` | integer or absent | Unanimous local probe return code |
+| `duration_ms` | non-negative integer or absent | Unanimous probe duration |
+| `probe_identity` | string or absent | Unanimous path-free probe identity |
 
 Key-exchange findings populate `primitive`, `parameter_set_identifier`, and
 `nist_quantum_security_level` from QuReddy's protocol-neutral classifier when
@@ -422,8 +465,9 @@ not a captured current posture for the target.
 ## 13. JSONL projection
 
 `--format jsonl` projects the same canonical `ScanResult` into one compact legacy
-QuReddy JSON object per finding. It does not append a `scan_summary` object by
-default. The separate `--format nuclei` adapter emits strict Nuclei
+QuReddy JSON object per finding, followed by a `scan_summary` object. The
+summary keeps zero-finding failures visible; IKE summaries include typed probe
+and dependency rows. The separate `--format nuclei` adapter emits strict Nuclei
 `ResultEvent` objects for Nuclei-compatible ingestion and keeps QuReddy's
 finding hash under its namespaced `meta` extension.
 
@@ -444,6 +488,13 @@ nested fields. Consumers must:
 - resolve `asset_id` and `evidence_ids` instead of assuming array position;
 - use the process exit code for scan completion;
 - preserve `unknown` and `not_testable`.
+
+Asset identifiers are stable logical identities. They use the `qr-asset-` prefix
+and remain unchanged when the same normalized target is scanned again. Scan
+identifiers use the `qr-scan-` prefix and identify one execution, so they change
+on every rerun. The scan identifier carries a bounded target hint and timestamp;
+the random suffix provides uniqueness. Evidence and finding identity migration is
+tracked separately in issue #1331.
 
 ## 15. Related documentation
 

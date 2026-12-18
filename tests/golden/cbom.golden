@@ -9,11 +9,11 @@
           "type": "application"
         }
       },
-      "bom-ref": "annotation/finding/9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74",
+      "bom-ref": "annotation/finding/8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004",
       "subjects": [
         "crypto/algorithm/x25519mlkem768"
       ],
-      "text": "Hybrid\nd\nFinding reference: 9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74\nFinding hash: 9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74\nRule ID: tls.hybrid.negotiated_pq\nFinding type: tls.kex.hybrid\nReadiness: transitional_hybrid\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: high",
+      "text": "Hybrid\nd\nFinding reference: 8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004\nFinding hash: 8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004\nRule ID: tls.hybrid.negotiated_pq\nFinding type: tls.kex.hybrid\nReadiness: transitional_hybrid\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: high",
       "timestamp": "<normalized-timestamp>"
     },
     {
@@ -24,11 +24,11 @@
           "type": "application"
         }
       },
-      "bom-ref": "annotation/finding/c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934",
+      "bom-ref": "annotation/finding/e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872",
       "subjects": [
         "crypto/algorithm/x25519"
       ],
-      "text": "Classical control\nd\nFinding reference: c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934\nFinding hash: c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934\nRule ID: tls.classical.negotiated_x25519\nFinding type: tls.kex.classical\nReadiness: quantum_vulnerable\nSeverity: low\nRuntime: unknown\nEvidence IDs: evidence/0001\nConfidence: high",
+      "text": "Classical control\nd\nFinding reference: e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872\nFinding hash: e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872\nRule ID: tls.classical.negotiated_x25519\nFinding type: tls.kex.classical\nReadiness: quantum_vulnerable\nSeverity: low\nRuntime: unknown\nEvidence IDs: evidence/0001\nConfidence: high",
       "timestamp": "<normalized-timestamp>"
     }
   ],
@@ -161,31 +161,31 @@
           "value": "negotiated"
         },
         {
-          "name": "qureddy:finding.c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934.readiness",
+          "name": "qureddy:finding.e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872.readiness",
           "value": "quantum_vulnerable"
         },
         {
-          "name": "qureddy:finding.c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934.severity",
+          "name": "qureddy:finding.e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872.severity",
           "value": "low"
         },
         {
-          "name": "qureddy:finding.c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934.rule_id",
+          "name": "qureddy:finding.e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872.rule_id",
           "value": "tls.classical.negotiated_x25519"
         },
         {
-          "name": "qureddy:finding.c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934.finding_type",
+          "name": "qureddy:finding.e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872.finding_type",
           "value": "tls.kex.classical"
         },
         {
-          "name": "qureddy:finding.c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934.confidence",
+          "name": "qureddy:finding.e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872.confidence",
           "value": "high"
         },
         {
-          "name": "qureddy:finding.c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934.runtime",
+          "name": "qureddy:finding.e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872.runtime",
           "value": "unknown"
         },
         {
-          "name": "qureddy:finding.c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934.evidence_id",
+          "name": "qureddy:finding.e19525a7e55806b1a79177c547abc73e56bf0d2e329bd115efcea639f95e4872.evidence_id",
           "value": "evidence/0001"
         }
       ],
@@ -223,31 +223,31 @@
           "value": "negotiated"
         },
         {
-          "name": "qureddy:finding.9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74.readiness",
+          "name": "qureddy:finding.8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004.readiness",
           "value": "transitional_hybrid"
         },
         {
-          "name": "qureddy:finding.9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74.severity",
+          "name": "qureddy:finding.8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004.severity",
           "value": "info"
         },
         {
-          "name": "qureddy:finding.9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74.rule_id",
+          "name": "qureddy:finding.8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004.rule_id",
           "value": "tls.hybrid.negotiated_pq"
         },
         {
-          "name": "qureddy:finding.9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74.finding_type",
+          "name": "qureddy:finding.8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004.finding_type",
           "value": "tls.kex.hybrid"
         },
         {
-          "name": "qureddy:finding.9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74.confidence",
+          "name": "qureddy:finding.8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004.confidence",
           "value": "high"
         },
         {
-          "name": "qureddy:finding.9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74.runtime",
+          "name": "qureddy:finding.8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004.runtime",
           "value": "unknown"
         },
         {
-          "name": "qureddy:finding.9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74.evidence_id",
+          "name": "qureddy:finding.8ee2b3b55c0ebaa08c889c54920f903079774d6346ef75fca201d33488929004.evidence_id",
           "value": "evidence/0000"
         }
       ],

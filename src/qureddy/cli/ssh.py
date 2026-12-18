@@ -141,7 +141,7 @@ def scan_ssh_cmd(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan an SSH endpoint for post-quantum readiness."""
-    machine_format = output_dir is not None or fmt is not OutputFormat.RICH
+    machine_format = output_dir is not None or fmt not in {OutputFormat.RICH, OutputFormat.RICH4}
     effective_quiet = quiet or (machine_format and verbose == 0)
     start_run_logging(verbosity=verbose, json_logs=json_logs, quiet=effective_quiet, log=None)
     scan_target = _parse_ssh_scan_target(target)

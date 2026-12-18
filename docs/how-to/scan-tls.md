@@ -103,10 +103,11 @@ All formats derive from one canonical scan result:
 qureddy scan tls www.example.com --format json > tls.json
 qureddy scan tls www.example.com --format jsonl > tls.jsonl
 qureddy scan tls www.example.com --format cbom > tls.cdx.json
+qureddy scan tls www.example.com --format rich4
 qureddy scan tls www.example.com --output-dir evidence/scan
 ```
 
-Use `--output-dir` when all projections must share the same scan and evidence identifiers. The bundle includes `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`, `scan.md`, `cbom.md`, and `manifest.json`.
+Use `--output-dir` when all projections must share the same scan and evidence identifiers. The bundle includes `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`, `scan.rich4.txt`, `scan.md`, `cbom.md`, and `manifest.json`.
 
 For STARTTLS:
 

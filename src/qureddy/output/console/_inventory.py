@@ -60,6 +60,24 @@ def cryptographic_inventory_table(result: ScanResult) -> Group | None:
     return Group(*renderables)
 
 
+def coverage_table(result: ScanResult) -> Group | None:
+    """Render collector coverage so partial lanes cannot look complete."""
+    if not result.coverage:
+        return None
+    table = Table(show_header=True, header_style="bold cyan", box=box.SIMPLE_HEAD, pad_edge=False)
+    for column in ("Collector", "Runtime", "Scope", "State", "Reason"):
+        table.add_column(column, no_wrap=column != "Reason")
+    for receipt in result.coverage:
+        table.add_row(
+            receipt.collector,
+            receipt.runtime or "—",
+            receipt.scope,
+            receipt.state.value,
+            receipt.reason or "—",
+        )
+    return Group(Text("Collector coverage", style="bold"), table)
+
+
 def _inventory_table(
     rows: tuple[tuple[str, str, tuple[tuple[str, str], ...]], ...],
 ) -> Table:

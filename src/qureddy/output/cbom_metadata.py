@@ -14,11 +14,13 @@ module under the file-size ceiling; the rendered CBOM is unchanged (#171).
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
+from qureddy.core.registry_identifiers import RegistryIdentifier, format_registry_identifiers
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
     algorithm_ref,
@@ -27,6 +29,7 @@ from qureddy.output.cbom_assets import (
 )
 from qureddy.output.cbom_components import CERTIFICATE_REF
 from qureddy.output.cbom_findings import _stable_evidence_keys
+from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
 from qureddy.output.cbom_interpretation import add_interpretation_properties
 from qureddy.output.cbom_provenance import encode_provenance_context
 from qureddy.output.cbom_public_key import classify_public_key
@@ -89,7 +92,7 @@ def _local_executable_name(path: str) -> str:
     return path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1] or "unknown"
 
 
-def add_scan_status_properties(bom: Bom, result: ScanResult) -> None:
+def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bool = False) -> None:
     """Mirror scan.status/readiness/failure_category onto bom.metadata.properties.
 
     `bom.metadata.properties` is the standard CycloneDX extension point.
@@ -112,6 +115,11 @@ def add_scan_status_properties(bom: Bom, result: ScanResult) -> None:
     )
     for property_ in _nist_category_properties(result.summary):
         bom.metadata.properties.add(property_)
+    identifier_context = _scan_identifier_context(result)
+    if identifier_context:
+        bom.metadata.properties.add(
+            Property(name="qureddy:scan.protocol_identifiers", value=identifier_context)
+        )
     if result.summary.nist_quantum_security_level_max is not None:
         bom.metadata.properties.add(
             Property(
@@ -123,6 +131,8 @@ def add_scan_status_properties(bom: Bom, result: ScanResult) -> None:
         add_interpretation_properties(bom, result.summary.interpretation)
     _add_provenance_properties(bom, result)
     _add_rollup_properties(bom, result)
+    _add_coverage_properties(bom, result)
+    add_ike_probe_properties(bom, result, reproducible=reproducible)
 
 
 def _nist_category_properties(summary: ScanSummary) -> tuple[Property, ...]:
@@ -133,6 +143,29 @@ def _nist_category_properties(summary: ScanSummary) -> tuple[Property, ...]:
     values = tuple(str(level) for level in levels)
     return tuple(
         Property(name="qureddy:scan.nist_quantum_security_level", value=value) for value in values
+    )
+
+
+def _scan_identifier_context(result: ScanResult) -> str:
+    """Return one deterministic rollup of identifiers preserved in this scan."""
+    identifiers = {
+        (identifier.namespace, identifier.value, identifier.case_sensitive)
+        for item in result.assets
+        for identifier in item.protocol_identifiers
+    }
+    identifiers.update(
+        (identifier.namespace, identifier.value, identifier.case_sensitive)
+        for item in result.evidence
+        for identifier in item.protocol_identifiers
+    )
+    identifiers.update(
+        (identifier.namespace, identifier.value, identifier.case_sensitive)
+        for item in result.findings
+        for identifier in item.protocol_identifiers
+    )
+    return format_registry_identifiers(
+        RegistryIdentifier(namespace=namespace, value=value, case_sensitive=case_sensitive)
+        for namespace, value, case_sensitive in sorted(identifiers)
     )
 
 
@@ -174,6 +207,24 @@ def _add_rollup_properties(bom: Bom, result: ScanResult) -> None:
         )
 
 
+def _add_coverage_properties(bom: Bom, result: ScanResult) -> None:
+    """Preserve collector coverage as one parseable metadata property per lane."""
+    for receipt in result.coverage:
+        value = {
+            "collector": receipt.collector,
+            "runtime": receipt.runtime,
+            "scope": receipt.scope,
+            "state": receipt.state.value,
+            "reason": receipt.reason,
+        }
+        bom.metadata.properties.add(
+            Property(
+                name="qureddy:scan.coverage",
+                value=json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":")),
+            )
+        )
+
+
 def add_scan_target_metadata(bom: Bom, result: ScanResult, *, reproducible: bool = False) -> None:
     """Carry scan-identity/timing and structured target fields as metadata.properties.
 
@@ -204,6 +255,8 @@ def add_scan_target_metadata(bom: Bom, result: ScanResult, *, reproducible: bool
         ]
     if target.sni is not None:
         pairs.append(("qureddy:target.sni", target.sni))
+    if target.subject is not None:
+        pairs.append(("qureddy:target.subject", target.subject))
     if target.starttls_mode is not None:
         pairs.append(("qureddy:target.starttls_mode", target.starttls_mode.value))
     for name, value in pairs:
@@ -311,6 +364,9 @@ def _provenance_fields(
         fields.append(("role", evidence.probe_role.value))
     if evidence.expected_group:
         fields.append(("expected", evidence.expected_group))
+    if evidence.protocol_identifiers:
+        fields.append(("protocol_identifiers", _identifier_context(evidence)))
+    fields.extend(_ike_context_fields(evidence))
     probe = evidence.probe_result
     if probe is not None:
         executable = (
@@ -330,3 +386,30 @@ def _provenance_fields(
         if not reproducible:
             fields.append(("duration_ms", str(probe.duration_ms)))
     return fields
+
+
+def _ike_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
+    """Expose typed IKE context in CBOM occurrence provenance."""
+    if evidence.ike_exchange_mode is None:
+        return []
+    fields = [
+        ("ike_exchange_mode", evidence.ike_exchange_mode.value),
+        ("transport", evidence.transport.value if evidence.transport is not None else "unknown"),
+        (
+            "probe_state",
+            evidence.probe_state.value if evidence.probe_state is not None else "unknown",
+        ),
+        ("probe_identity", evidence.probe_identity or "unknown"),
+    ]
+    if evidence.attempt_number is not None:
+        fields.append(("attempt_number", str(evidence.attempt_number)))
+    if evidence.return_code is not None:
+        fields.append(("return_code", str(evidence.return_code)))
+    if evidence.duration_ms is not None:
+        fields.append(("duration_ms", str(evidence.duration_ms)))
+    return fields
+
+
+def _identifier_context(evidence: Evidence) -> str:
+    """Encode canonical registry identifiers for strict CBOM context."""
+    return format_registry_identifiers(evidence.protocol_identifiers)
