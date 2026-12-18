@@ -11,9 +11,13 @@
 
 ## Purpose
 
-Rich4 is an opt-in terminal projection of one canonical `ScanResult`. It does not scan,
-classify, deduplicate, or derive security conclusions. The stable `rich` projection remains
-unchanged during migration.
+Rich4 is the canonical `rich` terminal projection of one canonical `ScanResult`. It does not scan,
+classify, deduplicate, or derive security conclusions. The legacy projection remains available
+as the explicit `rich-do-not-use` compatibility escape hatch during migration.
+
+`rich4` remains a compatibility spelling for the canonical renderer. The internal
+`output/console` package is retained until the legacy renderer is removed in a later cleanup
+change; the public format name and internal package name are intentionally decoupled.
 
 ```text
 collector ──▶ ScanResult ──▶ JSON / CBOM / JSONL / Nuclei / Rich / Rich4

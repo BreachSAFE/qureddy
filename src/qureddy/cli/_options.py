@@ -104,7 +104,10 @@ FormatOpt = Annotated[
     # command line.
     typer.Option(
         "--format",
-        help="Output format: rich | rich4 | json | cbom | jsonl | nuclei | markdown (repeat to override; last wins).",
+        help=(
+            "Output format: rich | rich4 | rich-do-not-use | json | cbom | jsonl | "
+            "nuclei | markdown (repeat to override; last wins)."
+        ),
         case_sensitive=False,
     ),
 ]

@@ -331,7 +331,11 @@ def _is_machine_format(output_dir: Path | None, output_format: OutputFormat) -> 
     # Markdown is a retrieval document, not a terminal report.  Treating it as
     # Rich lets structlog warnings land in the document when stdout/stderr are
     # redirected together (issue #1076).
-    return output_dir is not None or output_format not in {OutputFormat.RICH, OutputFormat.RICH4}
+    return output_dir is not None or output_format not in {
+        OutputFormat.RICH,
+        OutputFormat.RICH4,
+        OutputFormat.RICH_LEGACY,
+    }
 
 
 def _render_result(

@@ -112,7 +112,11 @@ def scan_ike_cmd(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan an IKE endpoint with the optional stock ike-scan executable."""
-    machine_format = output_dir is not None or fmt not in {OutputFormat.RICH, OutputFormat.RICH4}
+    machine_format = output_dir is not None or fmt not in {
+        OutputFormat.RICH,
+        OutputFormat.RICH4,
+        OutputFormat.RICH_LEGACY,
+    }
     effective_quiet = quiet or (machine_format and verbose == 0)
     start_run_logging(verbosity=verbose, json_logs=json_logs, quiet=effective_quiet, log=None)
     scan_target = _parse_ike_scan_target(target)
