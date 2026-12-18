@@ -44,8 +44,8 @@ values remain absent rather than becoming zero by default.
 
 Focused resolver and canonicalization checks cover standalone X25519, hybrid
 X25519MLKEM768, RSA-2048 certificate signatures, composites, and failed probes.
-The live acceptance matrix on issue #1333 used TLS `example.com`, `badssl.com`,
-and `buy.hpe.com`. All three CBOM documents passed the local CycloneDX 1.7.2
+The live acceptance matrix on issue #1333 used TLS `example.com` and `badssl.com`.
+Both CBOM documents passed the local CycloneDX 1.7.2
 plus semantic validator; JSON and JSONL finding metadata matched by finding
 hash; symmetric constituents retained NIST level 0 or no category; and
 X25519MLKEM768 retained classical 128/NIST 3 with no OID. A real failed public

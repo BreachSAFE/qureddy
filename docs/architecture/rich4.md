@@ -98,5 +98,5 @@ model. JSON remains the complete machine-readable authority.
 all published files. `scripts/validate_output_bundle.py` checks the Rich4 required sections
 after checking JSON, JSONL, Markdown, CBOM, manifest, and CycloneDX semantics.
 
-Live acceptance commands use the real CLI against `example.com:443`, `badssl.com:443`, and
-`buy.hpe.com:443`; no projection fixture is used as scan evidence.
+Live acceptance commands use the real CLI against `example.com:443` and `badssl.com:443`;
+no projection fixture is used as scan evidence.
