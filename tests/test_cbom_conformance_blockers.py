@@ -10,13 +10,13 @@ scan posture, and linked certificate assets instead of invented key material.
 
 from __future__ import annotations
 
-import hashlib
 import io
 import json
 import subprocess
 import sys
 from pathlib import Path
 
+from qureddy.core.finding_identity import finding_hash
 from qureddy.core.models import ObservationType
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom_components import signature_algorithm_properties
@@ -329,26 +329,7 @@ def test_798_live_regression_coverage_exists() -> None:
 
 def test_641_finding_hash_is_stable_and_surfaced_in_cbom() -> None:
     result = _build_result()
-    expected = hashlib.sha256(
-        json.dumps(
-            {
-                "scheme": result.target.scheme,
-                "host": result.target.host.casefold(),
-                "port": result.target.port,
-                "sni": result.target.sni.casefold() if result.target.sni else None,
-                "rule_id": result.findings[0].rule_id,
-                "protocol_version": result.findings[0].protocol_version,
-                "algorithm": result.findings[0].algorithm,
-                "negotiated_group": result.findings[0].negotiated_group,
-                "primitive": result.findings[0].primitive,
-                "parameter_set_identifier": result.findings[0].parameter_set_identifier,
-                "key_size": result.findings[0].key_size,
-                "oid": result.findings[0].oid,
-            },
-            sort_keys=True,
-            separators=(",", ":"),
-        ).encode()
-    ).hexdigest()
+    expected = finding_hash(result.target, result.findings[0])
     payload = _render(result)
     assert expected in payload["annotations"][0]["text"]
     subject = payload["annotations"][0]["subjects"][0]

@@ -4,6 +4,18 @@
 **Date:** 2026-12-12
 **Scope:** CycloneDX 1.7 CBOM emission audit (55 total, 12 CRITICAL blockers + 43 feature/test/doc)
 
+## Contents
+
+1. [At a Glance](#at-a-glance)
+2. [Part 1: 12 CRITICAL BLOCKERS](#part-1-12-critical-blockers-schema--infrastructure)
+3. [Part 2: 28 Feature Work Issues](#part-2-28-feature-work-issues-non-blocking-after-172-upgrade)
+4. [Part 3: 10 Test & Regression Coverage Issues](#part-3-10-test--regression-coverage-issues)
+5. [Part 4: 5 Documentation & Reference Issues](#part-4-5-documentation--reference-issues)
+6. [Blocker Deep Dive](#blocker-deep-dive-12-issues--3-attributes)
+7. [Priority Ladder](#priority-ladder-fix-order-highest-impact-first)
+8. [Validation Command](#validation-command)
+9. [Handoff](#handoff-next-agent)
+
 ---
 
 ## At a Glance

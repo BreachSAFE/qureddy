@@ -179,13 +179,13 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
 
 
 def render_jsonl(
-    result: ScanResult, stream: IO[str] | None = None, *, include_summary: bool = False
+    result: ScanResult, stream: IO[str] | None = None, *, include_summary: bool = True
 ) -> None:
     """Emit one compact, deterministic JSON object per finding.
 
-    Issue #1311: By default, omit the trailing scan_summary record for strict
-    Nuclei JSONL compatibility. Nuclei parsers expect only finding records;
-    the custom summary line contaminates strict imports.
+    The documented ``jsonl`` projection includes a trailing canonical summary.
+    Strict Nuclei consumers use ``--format nuclei`` and the typed Nuclei adapter,
+    which never emits a summary record (#1311).
     """
     target = stream if stream is not None else sys.stdout
     records = [finding_record(result, finding) for finding in result.findings]

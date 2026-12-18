@@ -88,11 +88,21 @@ class TestNucleiEvent:
 
     def test_meta_contains_finding_hash(self) -> None:
         result = _build_result()
+        target = result.target.model_copy(update={"subject": "CN=example.com"})
+        result = result.model_copy(update={"target": target})
         finding = result.findings[0]
         event = nuclei_event(result, finding)
         assert event.meta is not None
         assert "qureddy:finding_hash" in event.meta
         assert event.meta["qureddy:finding_hash"] == finding_hash(result.target, finding)
+        assert event.meta["qureddy:target_subject"] == "CN=example.com"
+
+    def test_ip_is_preserved_for_ip_targets(self) -> None:
+        result = _build_result()
+        target = result.target.model_copy(update={"host": "192.0.2.1"})
+        result = result.model_copy(update={"target": target})
+        event = nuclei_event(result, result.findings[0])
+        assert event.ip == "192.0.2.1"
 
     def test_no_info_metadata_block(self) -> None:
         result = _build_result()

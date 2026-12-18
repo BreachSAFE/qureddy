@@ -5,6 +5,22 @@
 **Scope:** 9 schema gaps + 3 infrastructure gaps
 **Time-boxed:** Complete in one workstream; defer only unblocking infrastructure (#10–12) if schema fixes (#1–9) complete.
 
+## Contents
+
+1. [Read Reference](#1-read-reference-3-files-5-min)
+2. [Blocker Priority](#2-blocker-priority-fix-in-this-order)
+3. [Workstream Setup](#3-workstream-setup)
+4. [Fix Loop](#4-fix-loop-per-blocker)
+5. [Proof Requirements](#5-proof-requirements-for-each-fix)
+6. [Commit & PR Procedure](#6-commit--pr-procedure)
+7. [Final Validation Checklist](#7-final-validation-checklist)
+8. [Deferred](#deferred-if-time)
+9. [Troubleshooting](#troubleshooting-if-fix-fails)
+10. [Success Criteria](#success-criteria)
+11. [Questions](#questions)
+12. [Appendix: CycloneDX 1.7.2 Spec Quotes](#appendix-cyclonedx-172-spec-quotes-by-blocker)
+13. [Spec and RFC References](#spec-and-rfc-references)
+
 ---
 
 ## 1. Read Reference (3 files, ~5 min)

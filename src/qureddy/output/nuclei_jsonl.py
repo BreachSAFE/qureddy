@@ -153,7 +153,7 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
         timestamp=result.scan.completed_at,
         matcher_name=first_extracted,
         matcher_status=True,
-        extracted_results=extracted if extracted else None,
+        extracted_results=extracted or None,
         info=_nuclei_info(result, finding),
         meta=_nuclei_meta(result, finding),
     )
