@@ -10,38 +10,15 @@ ScanResult.summary  ────────────────────
 
 from __future__ import annotations
 
-import ipaddress
 import json
 import sys
 from typing import IO, TYPE_CHECKING, Any
 
 from qureddy.core.finding_identity import finding_hash
+from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
-
-
-def _ip_or_none(host: str) -> str | None:
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        return None
-    return host
-
-
-#: Scheme to nuclei template type. A scheme absent here falls back to itself,
-#: so a new scanner writes JSONL instead of raising KeyError at render time.
-_NUCLEI_TYPES: dict[str, str] = {
-    "tls": "ssl",
-    "ssh": "ssh",
-    "ike": "ike",
-    "btc": "wallet",
-    "eth": "wallet",
-}
-
-
-def _nuclei_type(scheme: str) -> str:
-    return _NUCLEI_TYPES.get(scheme, scheme)
 
 
 def _finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
@@ -70,6 +47,18 @@ def _finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
 def _omit_none(d: dict[str, Any]) -> dict[str, Any]:
     """Remove keys with None values for strict Nuclei compatibility (#1310)."""
     return {k: v for k, v in d.items() if v is not None}
+
+
+def _finding_classification(finding: Finding) -> dict[str, Any]:
+    return _omit_none(
+        {
+            "oid": finding.oid,
+            "nist-quantum-security-level": finding.nist_quantum_security_level,
+            "cwe-id": list(finding.cwe_ids) if finding.cwe_ids else None,
+            "cvss-metrics": finding.cvss_metrics,
+            "cvss-score": finding.cvss_score,
+        }
+    )
 
 
 def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
@@ -109,13 +98,7 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
             "severity": finding.severity.value,
             "description": finding.description,
             "tags": ["pqc", result.scan.scanner_name, finding.finding_type],
-            "classification": _omit_none({
-                "oid": finding.oid,
-                "nist-quantum-security-level": finding.nist_quantum_security_level,
-                "cwe-id": list(finding.cwe_ids) if finding.cwe_ids else None,
-                "cvss-metrics": finding.cvss_metrics,
-                "cvss-score": finding.cvss_score,
-            }),
+            "classification": _finding_classification(finding),
             "metadata": _finding_metadata(result, finding),
         },
     }
