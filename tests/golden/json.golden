@@ -143,7 +143,7 @@
       "evidence_ids": [
         "ev-hybrid"
       ],
-      "finding_hash": "c2315f69ac07b8e23cea9aec57889cb29b012f5392115c3f6c84b834301c90b2",
+      "finding_hash": "9b88cc10bf4413326fd18c01114c2c05b250ad8bc4291bf241fdbd54b0695f74",
       "finding_type": "tls.kex.hybrid",
       "id": "f-hybrid",
       "key_size": null,
@@ -171,7 +171,7 @@
       "evidence_ids": [
         "ev-classical"
       ],
-      "finding_hash": "33d942a8c41d6cc09359452dc1d4be2afeb3ca17e503edc0280a10b7cedba07e",
+      "finding_hash": "c83d5a9b080e40edd7868061d5f6cc2a12e1e666cffcc4656c4a18836a6d5934",
       "finding_type": "tls.kex.classical",
       "id": "f-classical",
       "key_size": null,

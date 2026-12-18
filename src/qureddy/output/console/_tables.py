@@ -299,52 +299,43 @@ def _findings_table(
 
     groups: dict[str, list[Finding]] = {}
     for finding in rows:
-        groups.setdefault(_finding_runtime(result, finding), []).append(finding)
+        groups.setdefault(_finding_runtime(finding), []).append(finding)
 
     renderables: list[RenderableType] = [Text("Findings", style="bold")]
     for runtime, runtime_findings in groups.items():
         renderables.extend(
             (
-                Text(f"Runtime: {runtime} ({len(runtime_findings)})", style="bold cyan"),
+                Text(
+                    f"Findings · {runtime} ({len(runtime_findings)}) · Runtime: {runtime}",
+                    style="bold cyan",
+                ),
                 _findings_runtime_table(
                     result,
                     tuple(
                         sorted(runtime_findings, key=lambda item: _SEVERITY_ORDER[item.severity])
                     ),
+                    duplicate_rules={
+                        finding.rule_id
+                        for finding in rows
+                        if sum(item.rule_id == finding.rule_id for item in rows) > 1
+                    },
                 ),
             )
         )
     return Group(*renderables)
 
 
-def _finding_runtime(result: ScanResult, finding: Finding) -> str:
-    """Inherit runtime from the evidence linked to a finding for Rich grouping."""
-    if finding.runtime:
-        return finding.runtime
-    runtimes: list[str] = []
-    evidence_by_id = {evidence.id: evidence for evidence in result.evidence}
-    for evidence_id in finding.evidence_ids:
-        evidence = evidence_by_id.get(evidence_id)
-        if evidence is None:
-            continue
-        runtime = evidence.runtime
-        if runtime is None and evidence.probe_result is not None:
-            runtime = next(
-                (
-                    f"{dependency.name}/{dependency.version}"
-                    if dependency.version
-                    else dependency.name
-                    for dependency in result.dependencies
-                    if dependency.path == evidence.probe_result.command.executable
-                ),
-                None,
-            )
-        if runtime and runtime not in runtimes:
-            runtimes.append(runtime)
-    return ", ".join(runtimes) or "unavailable"
+def _finding_runtime(finding: Finding) -> str:
+    """Use only the finding's explicit runtime; otherwise label scan-level."""
+    return finding.runtime or "scan-level"
 
 
-def _findings_runtime_table(result: ScanResult, findings: tuple[Finding, ...]) -> Table:
+def _findings_runtime_table(
+    result: ScanResult,
+    findings: tuple[Finding, ...],
+    *,
+    duplicate_rules: set[str] | None = None,
+) -> Table:
     """Render one runtime's findings with stable identity fields unmerged."""
     table = Table(
         show_header=True,
@@ -362,8 +353,14 @@ def _findings_runtime_table(result: ScanResult, findings: tuple[Finding, ...]) -
         table.add_row("—", "—", "No findings", "—")
         return table
 
+    duplicate_rules = duplicate_rules or set()
     for finding in findings:
+        display_id = finding.id
+        if finding.rule_id in duplicate_rules and finding.runtime:
+            display_id = f"{finding.id}@{finding.runtime}"
         details = Text(finding.rule_id)
+        if display_id != finding.id:
+            details.append(f"\nIdentity: {display_id}")
         details.append("\nCrypto: ")
         details.append(_finding_crypto_detail(finding, result.evidence))
         details.append("\nCWE: ")
@@ -372,7 +369,7 @@ def _findings_runtime_table(result: ScanResult, findings: tuple[Finding, ...]) -
         table.add_row(
             finding.protocol_version or finding.protocol.upper(),
             style_severity(finding.severity),
-            finding.id,
+            display_id,
             details,
         )
     return table

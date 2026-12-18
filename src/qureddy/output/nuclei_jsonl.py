@@ -17,7 +17,6 @@ Critical contract rules:
 
 from __future__ import annotations
 
-import ipaddress
 import json
 import sys
 from datetime import datetime
@@ -26,31 +25,10 @@ from typing import IO, TYPE_CHECKING, Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from qureddy.core.finding_identity import finding_hash
+from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult, ScanTarget
-
-
-def _ip_or_none(host: str) -> str | None:
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        return None
-    return host
-
-
-#: Scheme to nuclei template type.
-_NUCLEI_TYPES: dict[str, str] = {
-    "tls": "ssl",
-    "ssh": "ssh",
-    "ike": "ike",
-    "btc": "wallet",
-    "eth": "wallet",
-}
-
-
-def _nuclei_type(scheme: str) -> str:
-    return _NUCLEI_TYPES.get(scheme, scheme)
 
 
 class NucleiClassification(BaseModel):
@@ -115,6 +93,45 @@ def _unique_template_id(finding: Finding) -> str:
     return finding.rule_id
 
 
+def _extracted_results(finding: Finding) -> list[str]:
+    return [
+        value
+        for value in (finding.algorithm, finding.protocol_version, finding.negotiated_group)
+        if value is not None
+    ]
+
+
+def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
+    classification = NucleiClassification(
+        cwe_id=list(finding.cwe_ids) if finding.cwe_ids else None,
+        cvss_metrics=finding.cvss_metrics,
+        cvss_score=finding.cvss_score,
+    )
+    classification_data = classification.model_dump(by_alias=True, exclude_none=True)
+    return NucleiInfo(
+        name=finding.title,
+        severity=finding.severity.value,
+        description=finding.description,
+        tags=["pqc", result.scan.scanner_name, finding.finding_type],
+        reference=list(finding.references) if finding.references else None,
+        remediation=finding.remediation,
+        classification=classification if classification_data else None,
+    )
+
+
+def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
+    meta: dict[str, Any] = {
+        "qureddy:finding_hash": finding_hash(result.target, finding),
+        "qureddy:scan_id": result.scan.scan_id,
+        "qureddy:readiness": finding.readiness.value,
+    }
+    if finding.algorithm:
+        meta["qureddy:algorithm"] = finding.algorithm
+    if result.target.subject:
+        meta["qureddy:target_subject"] = result.target.subject
+    return meta
+
+
 def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
     """Build a typed NucleiEvent from a QuReddy finding."""
     target: ScanTarget = result.target
@@ -122,43 +139,8 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
     endpoint = f"{target.host}:{target.port}"
     subject = target.subject or endpoint
 
-    extracted = [
-        value
-        for value in (finding.algorithm, finding.protocol_version, finding.negotiated_group)
-        if value is not None
-    ]
+    extracted = _extracted_results(finding)
     first_extracted = next(iter(extracted), None)
-
-    # Build classification, omitting None values via Pydantic
-    classification = NucleiClassification(
-        cwe_id=list(finding.cwe_ids) if finding.cwe_ids else None,
-        cvss_metrics=finding.cvss_metrics,
-        cvss_score=finding.cvss_score,
-    )
-    # Only include classification if it has any non-None fields
-    classification_data = classification.model_dump(by_alias=True, exclude_none=True)
-    classification_or_none = classification if classification_data else None
-
-    info = NucleiInfo(
-        name=finding.title,
-        severity=finding.severity.value,
-        description=finding.description,
-        tags=["pqc", result.scan.scanner_name, finding.finding_type],
-        reference=list(finding.references) if finding.references else None,
-        remediation=finding.remediation,
-        classification=classification_or_none,
-    )
-
-    # QuReddy metadata in top-level meta
-    meta: dict[str, Any] = {
-        "qureddy:finding_hash": finding_hash(target, finding),
-        "qureddy:scan_id": result.scan.scan_id,
-        "qureddy:readiness": finding.readiness.value,
-    }
-    if finding.algorithm:
-        meta["qureddy:algorithm"] = finding.algorithm
-    if target.subject:
-        meta["qureddy:target_subject"] = target.subject
 
     return NucleiEvent(
         template_id=_unique_template_id(finding),
@@ -171,9 +153,9 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
         timestamp=result.scan.completed_at,
         matcher_name=first_extracted,
         matcher_status=True,
-        extracted_results=extracted if extracted else None,
-        info=info,
-        meta=meta,
+        extracted_results=extracted or None,
+        info=_nuclei_info(result, finding),
+        meta=_nuclei_meta(result, finding),
     )
 
 
