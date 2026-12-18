@@ -162,6 +162,17 @@ def test_public_rich_names_select_the_intended_renderer(
     assert marker in output.getvalue()
 
 
+def test_rich4_compacts_inventory_until_verbose() -> None:
+    """Default output summarizes noisy evidence; ``-vv`` expands its rows."""
+    result = _rich4_result()
+    compact = io.StringIO()
+    render_rich4(result, compact, verbosity=0)
+    expanded = io.StringIO()
+    render_rich4(result, expanded, verbosity=2)
+    assert "use -vv for rows" in compact.getvalue()
+    assert "use -vv for rows" not in expanded.getvalue()
+
+
 def test_rich4_index_rejects_duplicate_and_broken_links() -> None:
     result = _build_result()
     with pytest.raises(ValueError, match="duplicate"):

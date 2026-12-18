@@ -52,7 +52,7 @@ def render_rich4(
     collectors = coverage_table(result)
     if collectors is not None:
         console.print(collectors)
-    console.print(observation_table(index))
+    console.print(observation_table(index, verbosity=verbosity))
     certificate = certificate_panel(result)
     if certificate is not None:
         console.print(certificate)

@@ -49,9 +49,10 @@ Sections are emitted in this order:
 2. **Outcome** — readiness, severity, action, HNDL exposure, posture axes, and reason codes.
 3. **Collectors** — every coverage receipt, including complete, partial, failed, and not-run
    states, runtime, failure category, and reason.
-4. **Observed cryptography** — every canonical evidence record, including negative and failed
-   observations, with evidence ID, surface, runtime, protocol, algorithm/cipher, NIST level,
-   and state.
+4. **Observed cryptography** — negotiated and observed records are shown individually; large
+   offered and unavailable partitions are summarized by runtime, protocol, algorithm count, and
+   state by default. `-vv` expands every canonical evidence record with evidence ID, surface,
+   runtime, protocol, algorithm/cipher, NIST level, and state.
 5. **Certificate** — the first certificate evidence record with its canonical evidence ID and
    certificate fields. Other certificate evidence remains represented in the observation and
    verbose evidence sections.
