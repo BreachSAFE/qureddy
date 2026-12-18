@@ -71,6 +71,7 @@ class AlgorithmProfile(NamedTuple):
     parameter_set_identifier: str | None = None
     curve: str | None = None
     classical_security_level: int | None = None
+    is_hybrid: bool = False
 
 
 def classify_key_exchange(name: str) -> AlgorithmProfile | None:
@@ -103,6 +104,7 @@ def _classify_pqc_kem(name: str, lowered: str) -> AlgorithmProfile | None:
         level,
         parameter_set_identifier=parameter_set,
         classical_security_level=classical_level,
+        is_hybrid=classical_level is not None,
     )
 
 

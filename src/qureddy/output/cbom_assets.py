@@ -38,6 +38,11 @@ ENDPOINT_REF = "endpoint"
 _KEX_FUNCTIONS = MappingProxyType(
     {
         "kem": (CryptoFunction.KEYGEN, CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE),
+        "combiner": (
+            CryptoFunction.KEYGEN,
+            CryptoFunction.ENCAPSULATE,
+            CryptoFunction.DECAPSULATE,
+        ),
         "key-agree": (CryptoFunction.KEYGEN,),
         "pke": (CryptoFunction.ENCAPSULATE, CryptoFunction.DECAPSULATE),
     }
@@ -46,12 +51,13 @@ _KEX_FUNCTIONS = MappingProxyType(
 
 def project_kex_algorithm_properties(profile: AlgorithmProfile) -> AlgorithmProperties:
     """Project one shared TLS/SSH KEX profile into a fresh CycloneDX model."""
+    primitive = "combiner" if profile.is_hybrid else profile.primitive
     return AlgorithmProperties(
-        primitive=CryptoPrimitive(profile.primitive),
+        primitive=CryptoPrimitive(primitive),
         parameter_set_identifier=profile.parameter_set_identifier,
         curve=profile.curve,
         classical_security_level=profile.classical_security_level,
-        crypto_functions=list(_KEX_FUNCTIONS[profile.primitive]),
+        crypto_functions=list(_KEX_FUNCTIONS[primitive]),
         nist_quantum_security_level=profile.nist_quantum_security_level,
     )
 

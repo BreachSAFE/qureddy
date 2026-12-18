@@ -178,7 +178,7 @@ def test_captured_ssh_cbom_fixtures_carry_full_inventory() -> None:
             for c in payload["components"]
         }
         assert "signature" in primitives, f"{name}: host-key signature asset missing"
-        assert "kem" in primitives, f"{name}: PQ-hybrid KEX (kem) asset missing"
+        assert "kem" in primitives, f"{name}: PQ-hybrid KEX (historical fixture) missing"
         assert "key-agree" in primitives, f"{name}: classical KEX asset missing"
         assert "mac" in primitives, f"{name}: MAC asset missing (#243)"
         assert primitives & {"ae", "block-cipher", "stream-cipher"}, (
@@ -388,7 +388,7 @@ def test_mlkem_hybrid_kex_component_has_nist_level_3() -> None:
     props = components["crypto/algorithm/mlkem768x25519-sha256"]["cryptoProperties"][
         "algorithmProperties"
     ]
-    assert props["primitive"] == "kem"
+    assert props["primitive"] == "combiner"
     assert props["nistQuantumSecurityLevel"] == 3
     assert props["parameterSetIdentifier"] == "ML-KEM-768"
     assert set(props["cryptoFunctions"]) == {"keygen", "encapsulate", "decapsulate"}
@@ -400,7 +400,7 @@ def test_sntrup_hybrid_kex_component_has_no_fabricated_nist_level() -> None:
     props = components["crypto/algorithm/sntrup761x25519-sha512"]["cryptoProperties"][
         "algorithmProperties"
     ]
-    assert props["primitive"] == "kem"
+    assert props["primitive"] == "combiner"
     assert props.get("nistQuantumSecurityLevel") is None
 
 
@@ -410,7 +410,7 @@ def test_nistp_mlkem_hybrid_component_level_5() -> None:
     props = components["crypto/algorithm/mlkem1024nistp384-sha384"]["cryptoProperties"][
         "algorithmProperties"
     ]
-    assert props["primitive"] == "kem"
+    assert props["primitive"] == "combiner"
     assert props["nistQuantumSecurityLevel"] == 5
 
 
