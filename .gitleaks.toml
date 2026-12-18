@@ -4,6 +4,146 @@
 [extend]
 useDefault = true
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Custom PII rules
+# ─────────────────────────────────────────────────────────────────────────────
+
+[[rules]]
+id = "pii-okta-tenant"
+description = "Okta tenant URL (non-placeholder)"
+regex = '''[a-z0-9-]+\.okta\.com'''
+keywords = ["okta.com"]
+[rules.allowlist]
+regexes = [
+  '''dev-example\.okta\.com''',
+  '''example\.okta\.com''',
+  '''your-tenant\.okta\.com''',
+  '''<tenant>\.okta\.com''',
+  '''\{tenant\}\.okta\.com''',
+]
+
+# Corporate email detection: catches emails that are NOT on common personal/placeholder domains.
+# Allowlist covers personal email providers, placeholder domains, and scan target sites.
+[[rules]]
+id = "pii-work-email"
+description = "Work/corporate email address"
+regex = '''[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'''
+keywords = ["@"]
+[rules.allowlist]
+regexTarget = "match"
+regexes = [
+  # Personal email providers
+  '''@gmail\.com''',
+  '''@yahoo\.com''',
+  '''@hotmail\.com''',
+  '''@outlook\.com''',
+  '''@proton\.me''',
+  '''@protonmail\.com''',
+  '''@icloud\.com''',
+  '''@aol\.com''',
+  '''@mail\.com''',
+  # Placeholder/example domains
+  '''@example\.(com|org|net)''',
+  '''@test\.(com|org|net)''',
+  '''@localhost''',
+  '''@invalid''',
+  # GitHub/CI
+  '''@users\.noreply\.github\.com''',
+  '''noreply@''',
+  '''no-reply@''',
+  '''donotreply@''',
+  # Major tech (scan targets, not corporate PII)
+  '''@google\.com''',
+  '''@cloudflare\.com''',
+  '''@github\.com''',
+  '''@microsoft\.com''',
+  '''@amazon\.com''',
+  '''@apple\.com''',
+  '''@mozilla\.org''',
+  '''@letsencrypt\.org''',
+  # Test sites used in scans
+  '''@badssl\.com''',
+  '''@ssllabs\.com''',
+  '''@testssl\.sh''',
+  # SSH/crypto algorithm identifiers (not emails)
+  '''@openssh\.com''',
+  '''@libssh\.org''',
+  '''@openquantumsafe\.org''',
+  '''@lysator\.liu\.se''',  # SSH cipher identifier
+  # Algorithm-like patterns (cipher-name@domain)
+  '''^[a-z0-9-]+@[a-z0-9.-]+$''',  # Bare algorithm identifiers
+  # Test fixture patterns
+  '''user@''',
+  '''\.test$''',  # .test TLD is reserved for testing
+  '''\.example$''',  # .example TLD is reserved
+]
+
+[[rules]]
+id = "pii-internal-hostname"
+description = "Internal hostname"
+regex = '''[a-zA-Z0-9.-]+\.(internal|corp|private|intra)\b'''
+keywords = [".internal", ".corp", ".private", ".intra"]
+[rules.allowlist]
+regexTarget = "line"
+regexes = [
+  '''metadata\.google\.internal''',  # GCP metadata endpoint (threat model docs)
+  '''169\.254\.169\.254''',          # Cloud metadata IP
+]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Test fixture allowlists (private key headers in test code)
+# ─────────────────────────────────────────────────────────────────────────────
+
+[[allowlists]]
+description = "Private key headers in test fixtures"
+paths = [
+  '''tests/.*\.py$''',
+  '''tests/conformance/.*''',
+]
+regexTarget = "line"
+regexes = [
+  '''-----BEGIN.*PRIVATE KEY-----''',
+  '''-----BEGIN.*PUBLIC KEY-----''',
+  '''-----BEGIN CERTIFICATE-----''',
+]
+
+[[rules]]
+id = "anthropic-api-key"
+description = "Anthropic API Key"
+regex = '''sk-ant-[a-zA-Z0-9-_]{20,}'''
+keywords = ["sk-ant-"]
+
+[[rules]]
+id = "openai-api-key"
+description = "OpenAI API Key"
+regex = '''sk-proj-[a-zA-Z0-9-_]{20,}'''
+keywords = ["sk-proj-"]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Global allowlist for intentional patterns
+# ─────────────────────────────────────────────────────────────────────────────
+
+[[allowlists]]
+description = "Intentional copyright/attribution emails"
+regexTarget = "match"
+regexes = [
+  '''paulvolosen@gmail\.com''',
+  '''paul007ex@gmail\.com''',
+]
+
+[[allowlists]]
+description = "Example/placeholder domains"
+regexTarget = "match"
+regexes = [
+  '''example\.com''',
+  '''example\.org''',
+  '''test\.example''',
+]
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Historical allowlists for specific commits
+# ─────────────────────────────────────────────────────────────────────────────
+
 # This is an inert OpenSSL parser fixture, not a credential. The default
 # generic-api-key rule reads "group:" as a credential assignment and extracts
 # the standardized TLS hybrid-group identifier as its candidate secret.
