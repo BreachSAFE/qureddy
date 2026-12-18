@@ -82,7 +82,7 @@ qureddy scan ssh [OPTIONS] TARGET
 | `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; JSONL is always one object per line; no effect on `rich` or `rich4` |
 | `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich/Rich4 output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `8` | Socket timeout in seconds |
-| `-v`, `--verbose` | count | `0` | `-v` INFO; `-vv` DEBUG; `-vvv` DEBUG plus traceability detail |
+| `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | count | `0` | Equivalent aliases: level 1 INFO, level 2 DEBUG, level 3 DEBUG plus traceability detail; `--verbose` is repeatable |
 | `--json-logs` | flag | off | Write structured diagnostic logs to standard error |
 | `-q`, `--quiet` | flag | off | Suppress non-error diagnostic logs |
 | `--deterministic` | flag | off | Omit per-run identity (serial, timestamps, scan id and timing) so the CBOM or JSON is byte-identical across runs for content addressing |
@@ -123,7 +123,7 @@ qureddy scan tls [OPTIONS] TARGET
 | `--retry-on` | `CATEGORY[,CATEGORY...]` | none | Retry only the named allowlisted categories: `middlebox_or_mtu_failure`, `parse_no_group`, `target_connect_failed`, or `tls_handshake_failed` |
 | `--retries` | integer `0..3` | `0` | Additional attempts; requires `--retry-on` |
 | `--retry-delay` | float `0.0..10.0` | `1.0` | Delay between attempts in seconds |
-| `-v`, `--verbose` | count | `0` | `-v` INFO; `-vv` DEBUG; `-vvv` DEBUG plus command traceability |
+| `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | count | `0` | Equivalent aliases: level 1 INFO, level 2 DEBUG, level 3 DEBUG plus command traceability; `--verbose` is repeatable |
 | `--json-logs` | flag | off | Write structured diagnostic logs to standard error |
 | `-q`, `--quiet` | flag | off | Suppress non-error diagnostic logs |
 | `--log` | path | standard error | Capture the run's structured logs to a file at INFO and above; honors `--json-logs`; `-q` only quiets stderr and does not empty the explicit log; standard output stays the `--format` data channel; a bad path exits `4` |
@@ -172,7 +172,7 @@ qureddy scan ike [OPTIONS] TARGET
 | `--compact` | flag | off | Minify JSON or CBOM output |
 | `--min-severity` | severity | none | Filter the Rich findings table only |
 | `--timeout` | integer `1..300` | `8` | Per-probe timeout in seconds |
-| `-v`, `--verbose` | count | `0` | Select INFO, DEBUG, or command traceability detail |
+| `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | count | `0` | Select INFO, DEBUG, or command traceability detail; `--verbose` is repeatable |
 | `--json-logs` | flag | off | Write structured diagnostic logs to standard error |
 | `-q`, `--quiet` | flag | off | Suppress non-error diagnostic logs |
 | `--deterministic` | flag | off | Omit per-run CBOM identity for stable bytes |
@@ -206,7 +206,7 @@ qureddy scan wallet [OPTIONS] ADDRESS
 | `--type` | `bitcoin`, `litecoin`, or `ethereum` | inferred | Select the chain; the address is validated against it |
 | `--format` | `rich`, `rich4`, `rich-do-not-use`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; `rich` is the canonical Rich4 renderer, `rich4` is a compatibility alias, and `rich-do-not-use` retains the legacy renderer |
 | `--output-dir` | directory | none | Write all projections plus `manifest.json` |
-| `-v`, `--verbose` | count | `0` | Select INFO, DEBUG, or command traceability detail |
+| `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | count | `0` | Select INFO, DEBUG, or command traceability detail; `--verbose` is repeatable |
 | `-h`, `--help` | flag | n/a | Print wallet help and exit |
 
 Examples:

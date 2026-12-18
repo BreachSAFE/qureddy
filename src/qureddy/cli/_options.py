@@ -166,10 +166,13 @@ VerboseOpt = Annotated[
     typer.Option(
         "-v",
         "--verbose",
+        "--v",
+        "--vv",
+        "--vvv",
         count=True,
         help=(
-            "Levels: -v INFO logs; -vv DEBUG logs including subprocess boundaries; "
-            "-vvv also shows exact commands in Rich output and internal-error tracebacks."
+            "Verbosity aliases: -v/--v, -vv/--vv, -vvv/--vvv; --verbose is repeatable. "
+            "-v is INFO, -vv is DEBUG, and -vvv adds Rich command detail and tracebacks."
         ),
     ),
 ]
