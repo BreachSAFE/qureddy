@@ -165,11 +165,22 @@ def test_public_rich_names_select_the_intended_renderer(
 def test_rich4_compacts_inventory_until_verbose() -> None:
     """Default output summarizes noisy evidence; ``-vv`` expands its rows."""
     result = _rich4_result()
+    offered = next(
+        item for item in result.evidence if item.observation_type is ObservationType.OFFERED
+    )
+    inventory = tuple(
+        offered.model_copy(
+            update={"id": f"ev-algorithm-{index}", "algorithm": algorithm}
+        )
+        for index, algorithm in enumerate(("AES128-SHA", "AES256-SHA", "CHACHA20", "3DES"))
+    )
+    result = result.model_copy(update={"evidence": (*result.evidence, *inventory)})
     compact = io.StringIO()
     render_rich4(result, compact, verbosity=0)
     expanded = io.StringIO()
     render_rich4(result, expanded, verbosity=2)
     assert "use -vv for rows" in compact.getvalue()
+    assert "+2 more" in compact.getvalue()
     assert "use -vv for rows" not in expanded.getvalue()
 
 
