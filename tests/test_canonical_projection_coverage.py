@@ -156,7 +156,7 @@ def test_cli_dispatches_rich4_projection() -> None:
 def test_public_rich_names_select_the_intended_renderer(
     output_format: OutputFormat, marker: str
 ) -> None:
-    """The new Rich name and explicit legacy escape hatch stay unambiguous."""
+    """The new Rich name and explicit previous-renderer escape hatch stay unambiguous."""
     output = io.StringIO()
     _render(_rich4_result(), output_format, 0, stream=output)
     assert marker in output.getvalue()

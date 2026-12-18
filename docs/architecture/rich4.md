@@ -12,11 +12,11 @@
 ## Purpose
 
 Rich4 is the canonical `rich` terminal projection of one canonical `ScanResult`. It does not scan,
-classify, deduplicate, or derive security conclusions. The legacy projection remains available
+classify, deduplicate, or derive security conclusions. The previous projection remains available
 as the explicit `rich-do-not-use` compatibility escape hatch during migration.
 
 `rich4` remains a compatibility spelling for the canonical renderer. The internal
-`output/console` package is retained until the legacy renderer is removed in a later cleanup
+`output/console` package is retained until the previous renderer is removed in a later cleanup
 change; the public format name and internal package name are intentionally decoupled.
 
 ```text
