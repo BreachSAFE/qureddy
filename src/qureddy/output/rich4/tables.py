@@ -29,6 +29,25 @@ if TYPE_CHECKING:
 from qureddy.scanners.common.rollup import SEVERITY_ORDER
 
 _EXPANDED_EVIDENCE_VERBOSITY = 2
+_OBSERVATION_SECTIONS = (
+    (
+        "Observed cryptography",
+        (
+            ("Negotiated", ("negotiated",), "negotiated"),
+            ("Offered", ("offered",), "offered"),
+            ("Observed", ("observed",), "observed"),
+            ("Inferred", ("inferred",), "inferred"),
+        ),
+    ),
+    (
+        "Not observed / unavailable",
+        (
+            ("Not offered", ("not_offered",), "not_offered"),
+            ("Not testable", ("not_testable",), "not_testable"),
+            ("No response", ("no_response",), "no_response"),
+        ),
+    ),
+)
 
 
 def field_table(title: str, rows: Iterable[tuple[str, object | None]]) -> Table:
@@ -63,49 +82,41 @@ def coverage_table(result: ScanResult) -> Table | None:
 
 def observation_table(index: RenderIndex, *, verbosity: int = 0) -> Group:
     """Render evidence by state, summarizing noisy inventories by default."""
-    sections = (
-        (
-            "Observed cryptography",
-            (
-                ("Negotiated", ("negotiated",), "negotiated"),
-                ("Offered", ("offered",), "offered"),
-                ("Observed", ("observed",), "observed"),
-                ("Inferred", ("inferred",), "inferred"),
-            ),
-        ),
-        (
-            "Not observed / unavailable",
-            (
-                ("Not offered", ("not_offered",), "not_offered"),
-                ("Not testable", ("not_testable",), "not_testable"),
-                ("No response", ("no_response",), "no_response"),
-            ),
-        ),
-    )
     panels: list[Text | Table] = []
-    for section_label, groups in sections:
-        section_panels: list[Text | Table] = []
-        for label, states, style_state in groups:
-            records = tuple(
-                item for item in index.result.evidence if item.observation_type.value in states
-            )
-            if records:
-                show_rows = verbosity >= _EXPANDED_EVIDENCE_VERBOSITY or style_state in {
-                    "negotiated",
-                    "observed",
-                }
-                table = _observation_table(records) if show_rows else _observation_summary(records)
-                suffix = "" if show_rows else f" ({len(records)} records; use -vv for rows)"
-                section_panels.extend(
-                    (Text(f"{label}{suffix}", style=observation_style(style_state)), table)
-                )
+    for section_label, groups in _OBSERVATION_SECTIONS:
+        section_panels = _observation_section(index, groups, verbosity)
         if section_panels:
-            section_style = (
-                "bold cyan" if section_label == "Observed cryptography" else "bold yellow"
-            )
-            panels.append(Text(section_label, style=section_style))
+            panels.append(Text(section_label, style=_section_style(section_label)))
             panels.extend(section_panels)
     return Group(*panels)
+
+
+def _observation_section(
+    index: RenderIndex,
+    groups: tuple[tuple[str, tuple[str, ...], str], ...],
+    verbosity: int,
+) -> list[Text | Table]:
+    """Build the populated state panels for one observation section."""
+    panels: list[Text | Table] = []
+    for label, states, style_state in groups:
+        records = tuple(
+            item for item in index.result.evidence if item.observation_type.value in states
+        )
+        if not records:
+            continue
+        show_rows = verbosity >= _EXPANDED_EVIDENCE_VERBOSITY or style_state in {
+            "negotiated",
+            "observed",
+        }
+        table = _observation_table(records) if show_rows else _observation_summary(records)
+        suffix = "" if show_rows else f" ({len(records)} records; use -vv for rows)"
+        panels.extend((Text(f"{label}{suffix}", style=observation_style(style_state)), table))
+    return panels
+
+
+def _section_style(section_label: str) -> str:
+    """Color the two top-level observation sections."""
+    return "bold cyan" if section_label == "Observed cryptography" else "bold yellow"
 
 
 def _observation_table(records: tuple[Evidence, ...]) -> Table:

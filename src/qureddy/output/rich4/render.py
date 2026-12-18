@@ -101,7 +101,7 @@ def _print_identity(console: Console, index: RenderIndex) -> None:
                 ("sni", result.target.sni),
                 ("subject", result.target.subject),
                 ("scheme", result.target.scheme),
-                ("starttls", result.target.starttls_mode),
+                ("starttls_mode", result.target.starttls_mode),
                 ("asset_ids", " | ".join(index.assets)),
             ),
         )
