@@ -10,13 +10,13 @@ scan posture, and linked certificate assets instead of invented key material.
 
 from __future__ import annotations
 
-import hashlib
 import io
 import json
 import subprocess
 import sys
 from pathlib import Path
 
+from qureddy.core.finding_identity import finding_hash
 from qureddy.core.models import ObservationType
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom_components import signature_algorithm_properties
@@ -30,7 +30,7 @@ def test_1166_hybrid_kex_carries_nist_quantum_level() -> None:
     payload = _render(_build_result())
     hybrid = next(item for item in payload["components"] if item["name"] == "X25519MLKEM768")
     properties = hybrid["cryptoProperties"]["algorithmProperties"]
-    assert properties["primitive"] == "kem"
+    assert properties["primitive"] == "combiner"
     assert properties["algorithmFamily"] == "ML-KEM"
     assert properties["nistQuantumSecurityLevel"] == 3
 
@@ -231,7 +231,17 @@ def test_885_observed_kex_is_a_discrete_component() -> None:
     payload = _render(_build_result())
     kex = next(item for item in payload["components"] if item["name"] == "X25519MLKEM768")
     assert kex["cryptoProperties"]["assetType"] == "algorithm"
-    assert kex["cryptoProperties"]["algorithmProperties"]["primitive"] == "kem"
+    assert kex["cryptoProperties"]["algorithmProperties"]["primitive"] == "combiner"
+
+
+def test_standalone_ml_kem_remains_a_kem_primitive() -> None:
+    result = _build_result()
+    evidence = result.evidence[0].model_copy(update={"negotiated_group": "MLKEM768"})
+    payload = _render(result.model_copy(update={"evidence": (evidence,)}))
+    kex = next(item for item in payload["components"] if item["name"] == "MLKEM768")
+    properties = kex["cryptoProperties"]["algorithmProperties"]
+    assert properties["primitive"] == "kem"
+    assert properties["parameterSetIdentifier"] == "ML-KEM-768"
 
 
 def test_882_scan_posture_is_aggregated_as_producer_properties() -> None:
@@ -319,26 +329,7 @@ def test_798_live_regression_coverage_exists() -> None:
 
 def test_641_finding_hash_is_stable_and_surfaced_in_cbom() -> None:
     result = _build_result()
-    expected = hashlib.sha256(
-        json.dumps(
-            {
-                "scheme": result.target.scheme,
-                "host": result.target.host.casefold(),
-                "port": result.target.port,
-                "sni": result.target.sni.casefold() if result.target.sni else None,
-                "rule_id": result.findings[0].rule_id,
-                "protocol_version": result.findings[0].protocol_version,
-                "algorithm": result.findings[0].algorithm,
-                "negotiated_group": result.findings[0].negotiated_group,
-                "primitive": result.findings[0].primitive,
-                "parameter_set_identifier": result.findings[0].parameter_set_identifier,
-                "key_size": result.findings[0].key_size,
-                "oid": result.findings[0].oid,
-            },
-            sort_keys=True,
-            separators=(",", ":"),
-        ).encode()
-    ).hexdigest()
+    expected = finding_hash(result.target, result.findings[0])
     payload = _render(result)
     assert expected in payload["annotations"][0]["text"]
     subject = payload["annotations"][0]["subjects"][0]

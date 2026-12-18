@@ -161,7 +161,11 @@ def test_ssh_named_evidence_exposes_algorithm_classification_in_json() -> None:
         if _evidence_type == "ssh.compression" and algorithm == "future-compression@example.com":
             assert algorithm in cbom_profiles
             continue
-        assert item["primitive"] == cbom_profiles[algorithm]["primitive"]
+        profile = classify_key_exchange(algorithm)
+        expected_primitive = (
+            "combiner" if profile is not None and profile.is_hybrid else item["primitive"]
+        )
+        assert expected_primitive == cbom_profiles[algorithm]["primitive"]
         expected_level = item["nist_quantum_security_level"]
         if expected_level is None and item["primitive"] in {
             "ae",

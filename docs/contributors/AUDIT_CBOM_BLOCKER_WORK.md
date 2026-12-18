@@ -4,6 +4,15 @@
 **Scope:** Complete CBOM conformance blocker handoff (specs, tests, code changes, GitHub issues)
 **Status:** ✅ READY FOR NEXT AGENT
 
+## Contents
+
+1. [Work Product Audit](#1-work-product-audit)
+2. [Code Changes Audit](#2-code-changes-audit)
+3. [GitHub Issues Audit](#3-github-issues-audit)
+4. [Cross-Verification Audit](#4-cross-verification-audit)
+5. [Audit Sign-Off](#5-audit-sign-off)
+6. [Known Limitations & Deferred Work](#6-known-limitations--deferred-work)
+
 ---
 
 ## 1. Work Product Audit

@@ -153,7 +153,7 @@ def _family_from_patterns(name: str, patterns: tuple[tuple[str, str], ...]) -> s
 
 def _native_family_by_primitive(name: str, primitive: str | None, parameter_set: str) -> str | None:
     """Resolve CycloneDX's closed algorithm-family vocabulary conservatively."""
-    if primitive == "kem" and parameter_set.startswith("ML-KEM-"):
+    if primitive in {"kem", "combiner"} and parameter_set.startswith("ML-KEM-"):
         return "ML-KEM"
     resolvers = {
         "key-agree": _key_agree_family,
@@ -274,7 +274,7 @@ def _patch_algorithm_properties(component: dict[str, Any], algorithm: dict[str, 
 
 
 def _patch_kem_security(component_name: str, algorithm: dict[str, Any]) -> None:
-    if algorithm.get("primitive") != "kem":
+    if algorithm.get("primitive") not in {"kem", "combiner"}:
         return
     profile = classify_key_exchange(component_name)
     if profile is not None and profile.classical_security_level is not None:

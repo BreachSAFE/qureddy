@@ -5,6 +5,15 @@
 **Schema Reference:** CycloneDX 1.7.2 (`crypto-definitions-1.1.schema.json`)
 **Spec:** https://cyclonedx.org/docs/1.7/json/
 
+## Contents
+
+1. [Inventory](#inventory-9-schema-gaps--3-infrastructure-gaps--12-blockers)
+2. [Schema Gaps](#schema-gaps-19)
+3. [Infrastructure Gaps](#infrastructure-gaps-1012)
+4. [Validation](#validation-run-all-tests)
+5. [CycloneDX Schema Evolution](#cyclonedx-schema-evolution-171--172)
+6. [Handoff](#handoff-next-agent-fixing-blockers)
+
 ---
 
 ## Inventory: 9 Schema Gaps + 3 Infrastructure Gaps = 12 Blockers

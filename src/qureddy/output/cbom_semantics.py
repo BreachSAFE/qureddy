@@ -88,13 +88,14 @@ def _check_key_exchange_security_levels(payload: dict[str, Any]) -> None:
         if crypto.get("assetType") != "algorithm":
             continue
         algorithm = crypto.get("algorithmProperties", {})
-        if algorithm.get("primitive") not in {"key-agree", "kem"}:
+        if algorithm.get("primitive") not in {"key-agree", "kem", "combiner"}:
             continue
         profile = classify_key_exchange(name)
         if profile is None or profile.nist_quantum_security_level is None:
             continue
+        expected_primitive = "combiner" if profile.is_hybrid else profile.primitive
         if (
-            algorithm.get("primitive") != profile.primitive
+            algorithm.get("primitive") != expected_primitive
             or algorithm.get("nistQuantumSecurityLevel") != profile.nist_quantum_security_level
         ):
             raise CbomError(
@@ -113,7 +114,7 @@ def _check_positive_nist_claims(payload: dict[str, Any]) -> None:
         if not isinstance(level, int) or level <= 0:
             continue
         primitive = algorithm.get("primitive")
-        if primitive in {"key-agree", "kem", "pke"}:
+        if primitive in {"key-agree", "kem", "combiner", "pke"}:
             profile = classify_key_exchange(name)
         elif primitive == "signature":
             profile = classify_signature_algorithm(name)
