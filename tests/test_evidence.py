@@ -199,3 +199,25 @@ def test_cipher_suite_probe_uses_existing_negotiation_evidence_shape() -> None:
     assert evidence.cipher_suite == "TLS_AES_128_GCM_SHA256"
     assert evidence.negotiated_group is None
     assert evidence.probe_role is None
+
+
+def test_cipher_suite_probe_decline_keeps_suite_axis_evidence() -> None:
+    probe = ProbeResult(
+        command=ProbeCommand(executable="openssl", args=(), timeout_seconds=30),
+        return_code=1,
+        stdout_sha256="0" * 64,
+        stderr_sha256="0" * 64,
+        parser_input="SSL alert number 40\n",
+        duration_ms=1,
+    )
+
+    evidence = evidence_from_cipher_suite_probe(
+        asset=build_asset(_target()),
+        probe=probe,
+        expected_cipher_suite="TLS_CHACHA20_POLY1305_SHA256",
+    )
+
+    assert evidence.evidence_type == "tls.probe.not_offered"
+    assert evidence.protocol_version == "TLSv1.3"
+    assert evidence.cipher_suite == "TLS_CHACHA20_POLY1305_SHA256"
+    assert evidence.notes == ("server declined offered ciphersuite TLS_CHACHA20_POLY1305_SHA256",)

@@ -115,11 +115,22 @@ def evidence_from_cipher_suite_probe(
             evidence = _evidence_for_parse_failure(asset, probe, parsed, None, None)
         else:
             evidence = _evidence_for_negotiation(asset, probe, parsed, None, None)
+    notes: tuple[str, ...]
+    if evidence.evidence_type == "tls.probe.not_offered":
+        notes = (f"server declined offered ciphersuite {expected_cipher_suite}",)
+    elif evidence.evidence_type == "tls.probe.failure":
+        notes = (
+            f"probe for ciphersuite {expected_cipher_suite} failed",
+            *evidence.notes[1:],
+        )
+    else:
+        notes = (*evidence.notes, f"requested TLS 1.3 ciphersuite {expected_cipher_suite}")
     return evidence.model_copy(
         update={
             "cipher_suite": evidence.cipher_suite or expected_cipher_suite,
+            "protocol_version": evidence.protocol_version or "TLSv1.3",
             "runtime": runtime,
-            "notes": (*evidence.notes, f"requested TLS 1.3 ciphersuite {expected_cipher_suite}"),
+            "notes": notes,
         }
     )
 
