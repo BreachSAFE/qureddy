@@ -13,7 +13,7 @@ set -u -o pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 timeout_seconds=${QUREDDY_SMOKE_TIMEOUT:-100}
-artifact_timeout_seconds=${QUREDDY_SMOKE_ARTIFACT_TIMEOUT:-600}
+artifact_timeout_seconds=${QUREDDY_SMOKE_ARTIFACT_TIMEOUT:-300}
 wallet_address=${QUREDDY_SMOKE_WALLET:-1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa}
 image_reference=${QUREDDY_SMOKE_IMAGE:-}
 runner_image=${QUREDDY_SMOKE_RUNNER_IMAGE:-}
@@ -58,6 +58,10 @@ fi
 
 tmp_parent=${TMPDIR:-/tmp}
 run_root=$(mktemp -d "${tmp_parent%/}/qureddy-all-scans.XXXXXX") || exit 3
+# The container runs as the unprivileged `qureddy` user.  This directory is
+# disposable and only holds scan artifacts, so make the explicit mount writable
+# by that container user on Docker Desktop and native Docker hosts alike.
+chmod 0777 "$run_root" || exit 3
 cleanup() { rm -r -- "$run_root"; }
 trap cleanup EXIT
 
@@ -93,6 +97,7 @@ run_qureddy_with_docker_socket() {
     if [[ -n "$runner_image" ]]; then
         docker run --pull=always --rm --group-add 0 \
             -v /var/run/docker.sock:/var/run/docker.sock:ro \
+            -v "$run_root:/out" \
             "$runner_image" "$@"
     else
         uv run --locked qureddy "$@"
@@ -128,7 +133,7 @@ run_endpoint() {
     runs=$((runs + 1))
     printf 'RUN   %-8s %s\n' "$scanner" "$target"
     run_qureddy scan "$scanner" "$target" \
-        --format json --timeout "$timeout_seconds" "${verbosity[@]}" "$@" \
+        --format json --timeout "$timeout_seconds" "${verbosity[@]+"${verbosity[@]}"}" "$@" \
         > >(tee "$output") 2> >(tee "$error" >&2)
     local rc=$?
     if ! summary=$(validate_scan_json "$output" 2>&1); then
@@ -148,7 +153,7 @@ run_wallet() {
     runs=$((runs + 1))
     printf 'RUN   wallet   %s\n' "$wallet_address"
     run_qureddy scan wallet "$wallet_address" --format json \
-        "${verbosity[@]}" > >(tee "$output") 2> >(tee "$error" >&2)
+        "${verbosity[@]+"${verbosity[@]}"}" > >(tee "$output") 2> >(tee "$error" >&2)
     local rc=$?
     if ! summary=$(validate_scan_json "$output" 2>&1); then
         fail "wallet $wallet_address: invalid JSON result ($summary)"
@@ -167,7 +172,7 @@ run_projection() {
     local error="$run_root/${scanner}-${format}.stderr"
     printf 'RUN   %-8s %s format=%s\n' "$scanner" "$target" "$format"
     run_qureddy scan "$scanner" "$target" --format "$format" \
-        --timeout "$timeout_seconds" "${verbosity[@]}" \
+        --timeout "$timeout_seconds" "${verbosity[@]+"${verbosity[@]}"}" \
         > >(tee "$output") 2> >(tee "$error" >&2)
     local rc=$?
     if (( rc != 0 )); then
@@ -263,12 +268,26 @@ if [[ -n "$image_reference" ]]; then
     if [[ -n "$runner_image" ]] || command -v cbomkit-theia >/dev/null 2>&1; then
         runs=$((runs + 1))
         printf 'RUN   image    %s\n' "$image_reference"
+        if [[ -n "$runner_image" ]]; then
+            image_output=/out/image.cdx.json
+        else
+            image_output="$run_root/image.cdx.json"
+        fi
         run_qureddy_with_docker_socket scan image "$image_reference" \
             --timeout "$artifact_timeout_seconds" \
-            --output "$run_root/image.cdx.json" >"$run_root/image.stdout" 2>"$run_root/image.stderr"
+            --output "$image_output" >"$run_root/image.stdout" 2>"$run_root/image.stderr"
         rc=$?
-        if (( rc != 0 )); then
-            fail "image $image_reference: exit $rc"
+        if (( rc != 0 )) || ! "$python_bin" - "$run_root/image.cdx.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+payload = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+if payload.get("bomFormat") != "CycloneDX":
+    raise SystemExit("not a CycloneDX CBOM")
+PY
+        then
+            fail "image $image_reference: exit $rc or invalid CBOM"
         else
             printf 'PASS  image    rc=0 CycloneDX CBOM\n'
         fi

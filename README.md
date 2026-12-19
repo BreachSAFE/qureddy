@@ -168,7 +168,9 @@ QUREDDY_SMOKE_IMAGE=docker.io/breachsafe/qureddy:latest \
 ```
 
 Container mode uses `docker run --pull=always`; its defaults are 100 seconds
-per endpoint probe and 600 seconds for directory/image artifact scans.
+per endpoint probe and 300 seconds for directory/image artifact scans.
+The public IKE smoke target may be silent from a given network; that is a
+valid canonical `target_connect_failed` result (exit `2`), not a harness crash.
 
 ## 5. Use cases and scan lanes
 

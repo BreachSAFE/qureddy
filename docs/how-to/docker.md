@@ -87,7 +87,10 @@ QUREDDY_SMOKE_IMAGE=docker.io/breachsafe/qureddy:latest \
 ```
 
 Container mode always pulls the image first. It uses 100 seconds for endpoint
-probes and 600 seconds for directory/image artifact scans by default.
+probes and 300 seconds for directory/image artifact scans by default.
+The public IKE target may be silent from a given network location; QuReddy
+records that as `target_connect_failed` (exit `2`) while still emitting the
+canonical result.
 
 ## 2. Run a TLS scan
 
