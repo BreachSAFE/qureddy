@@ -168,21 +168,21 @@ def _is_version_misplacement(exc: Exception) -> bool:
     return "--version" in msg or bool(_DASH_V_TOKEN_RE.search(msg))
 
 
-# `--v` / `--vv` / `--vvv` etc — double-dash followed by 1+ `v`s as a
-# whole token. Excludes `--version` (longer match, has trailing chars).
-_VERBOSITY_DASH_CONFUSION_RE = re.compile(r"--v+(?:\s|$|'|\")")
+# Unsupported `--vvvv`-style aliases — double-dash followed by 4+ `v`s as a
+# whole token. The supported `--v`, `--vv`, and `--vvv` forms are registered
+# options and never reach this error path.
+_VERBOSITY_DASH_CONFUSION_RE = re.compile(r"--v{4,}(?:\s|$|'|\")")
 
 
 def _is_verbosity_dash_confusion(exc: Exception) -> bool:
-    """Detect `--v`, `--vv`, `--vvv`, `--vvvv` and `--verbos*` typos (#74).
+    """Detect unsupported `--vvvv` and `--verbos*` typos (#74).
 
-    Click's default error for these reads `No such option: --vvv` with
-    no hint that the correct invocation is `-vvv` (single-dash, stackable
-    per POSIX). This detector matches the dash-confusion error shape so
-    the wrapper can substitute an actionable hint.
+    Click's default error for these provides no useful verbosity guidance.
+    This detector matches the dash-confusion error shape so the wrapper can
+    substitute an actionable hint.
 
     Matches:
-      `--v`, `--vv`, `--vvv`, `--vvvv` (any count of v's, as whole tokens)
+      `--vvvv` and longer unsupported forms
       `--verbos`, `--verbose<typo>` (typo'd long form)
 
     Does NOT match:

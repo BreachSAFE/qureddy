@@ -21,6 +21,12 @@ from qureddy.core.retry import MAX_RETRIES, MAX_RETRY_DELAY_SECONDS, RETRYABLE_C
 from qureddy.scanners.tls.connection import StartTLSMode
 
 _MAX_TIMEOUT_SECONDS = 300
+_HUMAN_OUTPUT_FORMATS = frozenset({OutputFormat.RICH, OutputFormat.RICH4, OutputFormat.RICH_LEGACY})
+
+
+def is_human_output(output_dir: Path | None, output_format: OutputFormat) -> bool:
+    """Return whether a command writes a terminal report instead of a document."""
+    return output_dir is None and output_format in _HUMAN_OUTPUT_FORMATS
 
 
 def _version_callback(value: bool) -> None:
@@ -104,7 +110,10 @@ FormatOpt = Annotated[
     # command line.
     typer.Option(
         "--format",
-        help="Output format: rich | rich4 | json | cbom | jsonl | nuclei | markdown (repeat to override; last wins).",
+        help=(
+            "Output format: rich | rich4 | rich-do-not-use | json | cbom | jsonl | "
+            "nuclei | markdown (repeat to override; last wins)."
+        ),
         case_sensitive=False,
     ),
 ]
@@ -163,10 +172,13 @@ VerboseOpt = Annotated[
     typer.Option(
         "-v",
         "--verbose",
+        "--v",
+        "--vv",
+        "--vvv",
         count=True,
         help=(
-            "Levels: -v INFO logs; -vv DEBUG logs including subprocess boundaries; "
-            "-vvv also shows exact commands in Rich output and internal-error tracebacks."
+            "Verbosity aliases: -v/--v, -vv/--vv, -vvv/--vvv; --verbose is repeatable. "
+            "-v is INFO, -vv is DEBUG, and -vvv adds Rich command detail and tracebacks."
         ),
     ),
 ]

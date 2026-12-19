@@ -28,6 +28,27 @@ if TYPE_CHECKING:
 
 from qureddy.scanners.common.rollup import SEVERITY_ORDER
 
+_EXPANDED_EVIDENCE_VERBOSITY = 2
+_OBSERVATION_SECTIONS = (
+    (
+        "Observed cryptography",
+        (
+            ("Negotiated", ("negotiated",), "negotiated"),
+            ("Offered", ("offered",), "offered"),
+            ("Observed", ("observed",), "observed"),
+            ("Inferred", ("inferred",), "inferred"),
+        ),
+    ),
+    (
+        "Not observed / unavailable",
+        (
+            ("Not offered", ("not_offered",), "not_offered"),
+            ("Not testable", ("not_testable",), "not_testable"),
+            ("No response", ("no_response",), "no_response"),
+        ),
+    ),
+)
+
 
 def field_table(title: str, rows: Iterable[tuple[str, object | None]]) -> Table:
     """Render a single-object panel with the shared Field/Value grammar."""
@@ -59,45 +80,43 @@ def coverage_table(result: ScanResult) -> Table | None:
     return table
 
 
-def observation_table(index: RenderIndex) -> Group:
-    """Render evidence in state-specific subsections without duplicating state columns."""
-    sections = (
-        (
-            "Observed cryptography",
-            (
-                ("Negotiated", ("negotiated",), "negotiated"),
-                ("Offered", ("offered",), "offered"),
-                ("Observed", ("observed",), "observed"),
-                ("Inferred", ("inferred",), "inferred"),
-            ),
-        ),
-        (
-            "Not observed / unavailable",
-            (
-                ("Not offered", ("not_offered",), "not_offered"),
-                ("Not testable", ("not_testable",), "not_testable"),
-                ("No response", ("no_response",), "no_response"),
-            ),
-        ),
-    )
+def observation_table(index: RenderIndex, *, verbosity: int = 0) -> Group:
+    """Render evidence by state, summarizing noisy inventories by default."""
     panels: list[Text | Table] = []
-    for section_label, groups in sections:
-        section_panels: list[Text | Table] = []
-        for label, states, style_state in groups:
-            records = tuple(
-                item for item in index.result.evidence if item.observation_type.value in states
-            )
-            if records:
-                section_panels.extend(
-                    (Text(label, style=observation_style(style_state)), _observation_table(records))
-                )
+    for section_label, groups in _OBSERVATION_SECTIONS:
+        section_panels = _observation_section(index, groups, verbosity)
         if section_panels:
-            section_style = (
-                "bold cyan" if section_label == "Observed cryptography" else "bold yellow"
-            )
-            panels.append(Text(section_label, style=section_style))
+            panels.append(Text(section_label, style=_section_style(section_label)))
             panels.extend(section_panels)
     return Group(*panels)
+
+
+def _observation_section(
+    index: RenderIndex,
+    groups: tuple[tuple[str, tuple[str, ...], str], ...],
+    verbosity: int,
+) -> list[Text | Table]:
+    """Build the populated state panels for one observation section."""
+    panels: list[Text | Table] = []
+    for label, states, style_state in groups:
+        records = tuple(
+            item for item in index.result.evidence if item.observation_type.value in states
+        )
+        if not records:
+            continue
+        show_rows = verbosity >= _EXPANDED_EVIDENCE_VERBOSITY or style_state in {
+            "negotiated",
+            "observed",
+        }
+        table = _observation_table(records) if show_rows else _observation_summary(records)
+        suffix = "" if show_rows else f" ({len(records)} records; use -vv for rows)"
+        panels.extend((Text(f"{label}{suffix}", style=observation_style(style_state)), table))
+    return panels
+
+
+def _section_style(section_label: str) -> str:
+    """Color the two top-level observation sections."""
+    return "bold cyan" if section_label == "Observed cryptography" else "bold yellow"
 
 
 def _observation_table(records: tuple[Evidence, ...]) -> Table:
@@ -121,6 +140,35 @@ def _observation_table(records: tuple[Evidence, ...]) -> Table:
             value(item.nist_quantum_security_level),
         )
     return table
+
+
+def _observation_summary(records: tuple[Evidence, ...]) -> Table:
+    """Render compact counts for offered and unavailable evidence partitions."""
+    table = _record_table("", ("Runtime", "Protocol", "Algorithms", "Records"))
+    groups: dict[tuple[str, str], set[str]] = {}
+    record_counts: dict[tuple[str, str], int] = {}
+    for item in records:
+        key = (item.runtime or "—", item.protocol_version or item.protocol)
+        algorithm = item.algorithm or item.cipher_suite or item.negotiated_group or "—"
+        groups.setdefault(key, set()).add(algorithm)
+        record_counts[key] = record_counts.get(key, 0) + 1
+    for (runtime, protocol), algorithms in sorted(groups.items()):
+        table.add_row(
+            runtime,
+            protocol,
+            _compact_algorithms(algorithms),
+            str(record_counts[(runtime, protocol)]),
+        )
+    return table
+
+
+def _compact_algorithms(algorithms: set[str]) -> str:
+    """Keep the summary useful without reproducing the full cipher inventory."""
+    ordered = sorted(algorithms)
+    visible = ordered[:3]
+    if len(ordered) > len(visible):
+        visible.append(f"+{len(ordered) - len(visible)} more")
+    return ", ".join(visible)
 
 
 def finding_table(index: RenderIndex, findings: Sequence[Finding] | None = None) -> Table:

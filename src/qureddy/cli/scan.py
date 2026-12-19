@@ -51,6 +51,7 @@ from qureddy.cli._options import (
     TargetArg,
     TimeoutOpt,
     VerboseOpt,
+    is_human_output,
 )
 from qureddy.cli._render import _open_output_file, _prepare_output_dir, _render
 from qureddy.cli.main import scan_app
@@ -331,7 +332,7 @@ def _is_machine_format(output_dir: Path | None, output_format: OutputFormat) -> 
     # Markdown is a retrieval document, not a terminal report.  Treating it as
     # Rich lets structlog warnings land in the document when stdout/stderr are
     # redirected together (issue #1076).
-    return output_dir is not None or output_format not in {OutputFormat.RICH, OutputFormat.RICH4}
+    return not is_human_output(output_dir, output_format)
 
 
 def _render_result(

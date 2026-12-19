@@ -245,7 +245,7 @@ def _render(
         render_nuclei_jsonl(result, target)
     elif output_format is OutputFormat.MARKDOWN:
         render_markdown(result, target)
-    elif output_format is OutputFormat.RICH4:
+    elif output_format in {OutputFormat.RICH, OutputFormat.RICH4}:
         render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
-    else:
+    elif output_format is OutputFormat.RICH_LEGACY:
         render_rich(result, target, verbosity=verbose, min_severity=min_severity)

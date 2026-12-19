@@ -13,7 +13,7 @@ from qureddy._branding import PROJECT_URL
 from qureddy.cli._errors import EXIT_OK, EXIT_USAGE, _fail
 from qureddy.cli._execute import _execute_scan
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _colorize_help_text
-from qureddy.cli._options import FormatOpt, OutputDirOpt, VerboseOpt
+from qureddy.cli._options import FormatOpt, OutputDirOpt, VerboseOpt, is_human_output
 from qureddy.cli._render import _prepare_output_dir, _render
 from qureddy.cli.main import scan_app
 from qureddy.core.logging import start_run_logging
@@ -60,7 +60,7 @@ internal node keeps the queried account inside your boundary.
 OUTPUT:
 
 \b
---format         rich | rich4 | json | cbom | jsonl | markdown (repeat to override; last wins).
+--format         rich | rich4 | rich-do-not-use | json | cbom | jsonl | markdown (repeat to override; last wins).
 --output-dir     Write all supported projections into one run directory.
 
 EXIT CODES:
@@ -172,7 +172,7 @@ def scan_wallet_cmd(
     verbose: VerboseOpt = 0,
 ) -> None:
     """Scan a cryptocurrency wallet account for published key material."""
-    machine_format = output_dir is not None or fmt not in {OutputFormat.RICH, OutputFormat.RICH4}
+    machine_format = not is_human_output(output_dir, fmt)
     start_run_logging(
         verbosity=verbose, json_logs=False, quiet=machine_format and verbose == 0, log=None
     )

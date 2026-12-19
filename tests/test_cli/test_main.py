@@ -92,10 +92,11 @@ def test_scan_help_documents_distinct_verbosity_levels(protocol: str) -> None:
     help_text = " ".join(result.stdout.split())
 
     assert result.exit_code == 0
-    assert "-v INFO logs" in help_text
-    assert "-vv DEBUG logs including subprocess boundaries" in help_text
-    assert "-vvv also shows exact commands in Rich output" in help_text
-    assert "internal-error tracebacks" in help_text
+    assert "-v/--v" in help_text
+    assert "-vv/--vv" in help_text
+    assert "-vvv/--vvv" in help_text
+    assert "--verbose is repeatable" in help_text
+    assert "tracebacks" in help_text
 
 
 def test_scan_tls_help_assigns_subprocess_boundaries_to_vv() -> None:
@@ -347,17 +348,16 @@ def test_version_on_scan_subcommand_only_also_suggests_root_form(
     assert "qureddy --version" in combined
 
 
-@pytest.mark.parametrize("bad_flag", ["--v", "--vv", "--vvv", "--vvvv"])
+@pytest.mark.parametrize("bad_flag", ["--vvvv"])
 def test_double_dash_v_typo_emits_helpful_hint(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     bad_flag: str,
 ) -> None:
-    """Issue #74: `--v`/`--vv`/`--vvv` typos emit a hint about single-dash form.
+    """Issue #74: unsupported verbosity aliases emit a helpful hint.
 
-    Click's default error reads `No such option: --vvv` with no hint
-    that the verbosity flag is `-vvv` (single dash). Replace with an
-    actionable hint that names both the short and long form.
+    Click's default error provides no useful verbosity guidance. Replace it
+    with an actionable alias list.
     """
     monkeypatch.setattr(
         "sys.argv",
@@ -368,13 +368,7 @@ def test_double_dash_v_typo_emits_helpful_hint(
     assert exit_info.value.code == 4
     captured = capsys.readouterr()
     combined = captured.out + captured.err
-    # Hint must reference the single-dash form so the user knows what to type.
-    assert "-v" in combined, f"missing -v hint for {bad_flag}: {combined!r}"
-    # Hint should call out the dash-confusion explicitly so the user
-    # understands why their input was wrong, not just what to type instead.
-    assert "single" in combined.lower() or "single-dash" in combined.lower(), (
-        f"hint should mention single-dash for {bad_flag}: {combined!r}"
-    )
+    assert "-v/--v" in combined, f"missing verbosity aliases for {bad_flag}: {combined!r}"
 
 
 def test_verbose_typo_emits_helpful_hint(
@@ -391,11 +385,7 @@ def test_verbose_typo_emits_helpful_hint(
     assert exit_info.value.code == 4
     captured = capsys.readouterr()
     combined = captured.out + captured.err
-    # Same strong assertion as the dash-confusion tests: explicit
-    # mention of "single-dash" so the user understands the issue.
-    assert "single" in combined.lower() or "single-dash" in combined.lower(), (
-        f"hint should mention single-dash for --verbos: {combined!r}"
-    )
+    assert "-v/--v" in combined
 
 
 def test_unrelated_v_word_does_not_trigger_verbosity_hint(

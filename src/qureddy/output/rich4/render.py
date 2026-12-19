@@ -52,7 +52,7 @@ def render_rich4(
     collectors = coverage_table(result)
     if collectors is not None:
         console.print(collectors)
-    console.print(observation_table(index))
+    console.print(observation_table(index, verbosity=verbosity))
     certificate = certificate_panel(result)
     if certificate is not None:
         console.print(certificate)
@@ -101,7 +101,7 @@ def _print_identity(console: Console, index: RenderIndex) -> None:
                 ("sni", result.target.sni),
                 ("subject", result.target.subject),
                 ("scheme", result.target.scheme),
-                ("starttls", result.target.starttls_mode),
+                ("starttls_mode", result.target.starttls_mode),
                 ("asset_ids", " | ".join(index.assets)),
             ),
         )
