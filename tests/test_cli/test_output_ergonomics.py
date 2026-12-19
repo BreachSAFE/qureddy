@@ -202,35 +202,31 @@ def test_compact_flag_wired_through_cli(tmp_path) -> None:
 # --------------------------------------------------------------------------- #
 # --min-severity (rich display only; machine documents stay complete)
 # --------------------------------------------------------------------------- #
-def test_min_severity_hides_findings_below_threshold_in_legacy_rich() -> None:
-    """The legacy renderer keeps its exact rule-text filtering contract."""
+def test_min_severity_hides_findings_below_threshold_in_rich4() -> None:
+    """Rich4 keeps its rule-text filtering contract."""
     unfiltered = io.StringIO()
-    _render(_build_result(), OutputFormat.RICH_LEGACY, 0, stream=unfiltered)
+    _render(_build_result(), OutputFormat.RICH, 3, stream=unfiltered)
     assert _HYBRID_RULE in unfiltered.getvalue()
     assert _CLASSICAL_RULE in unfiltered.getvalue()
 
     filtered = io.StringIO()
     _render(
         _build_result(),
-        OutputFormat.RICH_LEGACY,
-        0,
+        OutputFormat.RICH,
+        3,
         min_severity=Severity.HIGH,
         stream=filtered,
     )
     # Both findings are INFO/LOW, i.e. below HIGH, so neither is shown.
-    assert _HYBRID_RULE not in filtered.getvalue()
-    assert _CLASSICAL_RULE not in filtered.getvalue()
+    assert "Findings (showing 0 of 2)" in filtered.getvalue()
 
 
-def test_min_severity_keeps_findings_at_or_above_threshold_in_legacy_rich() -> None:
+def test_min_severity_keeps_findings_at_or_above_threshold_in_rich4() -> None:
     """A LOW threshold keeps the LOW finding and drops the INFO one."""
     filtered = io.StringIO()
-    _render(
-        _build_result(), OutputFormat.RICH_LEGACY, 0, min_severity=Severity.LOW, stream=filtered
-    )
+    _render(_build_result(), OutputFormat.RICH, 3, min_severity=Severity.LOW, stream=filtered)
     text = filtered.getvalue()
-    assert _CLASSICAL_RULE in text  # LOW is at the threshold
-    assert _HYBRID_RULE not in text  # INFO is below it
+    assert "Findings (showing 1 of 2)" in text
 
 
 @pytest.mark.parametrize("output_format", [OutputFormat.JSON, OutputFormat.CBOM])

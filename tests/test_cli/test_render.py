@@ -174,6 +174,7 @@ def test_output_dir_emits_correlated_json_and_cbom_from_one_scan(tmp_path: Path)
         "scan.md",
         "cbom.md",
     }
+    assert "scan.rich4.txt" not in {item["name"] for item in manifest["artifacts"]}
 
 
 def test_markdown_stdout_is_machine_clean() -> None:

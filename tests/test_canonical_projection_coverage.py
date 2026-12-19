@@ -39,7 +39,6 @@ from qureddy.core.vocabulary import (
 )
 from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
 from qureddy.output.cbom_metadata import _add_coverage_properties, add_scan_target_metadata
-from qureddy.output.console import render_rich
 from qureddy.output.jsonl_finding import finding_record
 from qureddy.output.jsonl_ike import ike_probe_records
 from qureddy.output.jsonl_summary import _interpretation_record, summary_record
@@ -150,7 +149,6 @@ def test_cli_dispatches_rich4_projection() -> None:
     [
         (OutputFormat.RICH, "QuReddy Rich4"),
         (OutputFormat.RICH4, "QuReddy Rich4"),
-        (OutputFormat.RICH_LEGACY, "Cryptographic inventory"),
     ],
 )
 def test_public_rich_names_select_the_intended_renderer(
@@ -160,6 +158,12 @@ def test_public_rich_names_select_the_intended_renderer(
     output = io.StringIO()
     _render(_rich4_result(), output_format, 0, stream=output)
     assert marker in output.getvalue()
+
+
+def test_rich_compatibility_alias_warns_once(capsys: pytest.CaptureFixture[str]) -> None:
+    output = io.StringIO()
+    _render(_rich4_result(), OutputFormat.RICH, 0, stream=output)
+    assert capsys.readouterr().err.count("--format rich is an alias") == 1
 
 
 def test_rich4_compacts_inventory_until_verbose() -> None:
@@ -278,8 +282,8 @@ def test_cbom_and_console_preserve_coverage_and_ike_probe_metadata() -> None:
     assert "qureddy:ike.ikev2.duration_ms" in properties
 
     output = io.StringIO()
-    render_rich(result, output)
-    assert "Collector coverage" in output.getvalue()
+    render_rich4(result, output)
+    assert "Collectors" in output.getvalue()
     assert (
         _legacy_coverage(
             LegacyProtocolResult("-tls1", "TLSv1", True, (), probe_incomplete=False), "openssl"

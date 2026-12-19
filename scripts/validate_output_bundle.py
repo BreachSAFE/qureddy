@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Validate the correlated output bundle emitted by one QuReddy scan.
 
-One canonical ``ScanResult`` is projected into JSON, JSONL, Rich, Rich4, Markdown, and CBOM.
+One canonical ``ScanResult`` is projected into JSON, JSONL, Rich4, Markdown, and CBOM.
 This validator checks the machine contracts, the visible Rich contract, and
 the independent CycloneDX 1.7 oracle without re-scanning or re-interpreting
 the endpoint.  SARIF is accepted as an optional artifact once a SARIF renderer
@@ -30,7 +30,6 @@ _REQUIRED_ARTIFACTS = (
     "scan.cdx.json",
     "scan.jsonl",
     "scan.rich.txt",
-    "scan.rich4.txt",
     "scan.md",
     "cbom.md",
     "manifest.json",
@@ -103,7 +102,7 @@ def _validate_manifest(run_dir: Path, optional_artifacts: frozenset[str] = froze
     present = {
         path.name
         for path in run_dir.iterdir()
-        if path.is_file() and path.name != "manifest.json" and path.name not in optional_artifacts
+        if (path.is_file() and path.name != "manifest.json" and path.name not in optional_artifacts)
     }
     if listed != present or not expected <= listed:
         raise ValueError(f"manifest.json: artifact list does not match bundle: {listed ^ present}")
@@ -304,13 +303,18 @@ def _validate_jsonl_parity(
 
 
 def _validate_rich(run_dir: Path, scanner: str, findings: list[Any]) -> None:
-    """Validate the compact Rich sections and visible finding identity fields."""
+    """Validate Rich4 under the stable ``scan.rich.txt`` bundle filename."""
     rich = (run_dir / "scan.rich.txt").read_text(encoding="utf-8")
     if not rich.startswith("QuReddy"):
         raise ValueError("Rich output does not carry the QuReddy header")
     if scanner.upper() not in rich.upper():
         raise ValueError("Rich output does not identify the scanner")
-    missing_labels = [label for label in ("Findings", "Execution") if label not in rich]
+    required_labels = (
+        ("Scan identity", "Assessment", "Findings", "Run")
+        if "Scan identity" in rich
+        else ("Findings", "Execution")
+    )
+    missing_labels = [label for label in required_labels if label not in rich]
     if missing_labels:
         raise ValueError(f"Rich output missing sections: {', '.join(missing_labels)}")
     compact_rich = re.sub(r"\s+", "", rich)
@@ -322,9 +326,8 @@ def _validate_rich(run_dir: Path, scanner: str, findings: list[Any]) -> None:
                 raise ValueError(f"Rich output dropped finding value: {value}")
 
 
-def _validate_rich4(run_dir: Path, scanner: str, has_coverage: bool) -> None:
+def _validate_rich4_text(rich4: str, scanner: str, has_coverage: bool) -> None:
     """Validate Rich4's required canonical sections and scanner identity."""
-    rich4 = (run_dir / "scan.rich4.txt").read_text(encoding="utf-8")
     required_sections = [
         "Scan identity",
         "Assessment",
@@ -339,6 +342,13 @@ def _validate_rich4(run_dir: Path, scanner: str, has_coverage: bool) -> None:
     missing_sections = [section for section in required_sections if section not in rich4]
     if missing_sections:
         raise ValueError(f"Rich4 output missing sections: {', '.join(missing_sections)}")
+
+
+def _validate_migration_rich4(run_dir: Path, scanner: str, has_coverage: bool) -> None:
+    """Validate the duplicate Rich4 artifact retained by older bundles."""
+    path = run_dir / "scan.rich4.txt"
+    if path.is_file():
+        _validate_rich4_text(path.read_text(encoding="utf-8"), scanner, has_coverage)
 
 
 def _markdown_has(path: Path, field: str, value: Any) -> bool:
@@ -423,7 +433,10 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     _validate_markdown(run_dir, canonical, cbom)
     jsonl_count = _validate_jsonl_parity(run_dir, scan, summary, findings)
     _validate_rich(run_dir, scanner, findings)
-    _validate_rich4(run_dir, scanner, bool(canonical.get("coverage")))
+    rich_text = (run_dir / "scan.rich.txt").read_text(encoding="utf-8")
+    if "Scan identity" in rich_text:
+        _validate_rich4_text(rich_text, scanner, bool(canonical.get("coverage")))
+    _validate_migration_rich4(run_dir, scanner, bool(canonical.get("coverage")))
     sarif_count = "not-requested"
     if sarif is not None:
         sarif_count = str(_validate_sarif(sarif, findings))
