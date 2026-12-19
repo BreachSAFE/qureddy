@@ -10,10 +10,10 @@ from rich import box
 from rich.table import Table
 
 if TYPE_CHECKING:
-    from qureddy.core.models import ScanResult
+    from qureddy.core.models import ProbeResult, ScanResult
 
 
-def _probe_rows(result: ScanResult) -> list[tuple[tuple[str, ...], object]]:
+def _probe_rows(result: ScanResult) -> list[tuple[tuple[str, ...], ProbeResult]]:
     """Collect one row per distinct probe invocation."""
     seen: set[tuple[str, ...]] = set()
     rows = []
