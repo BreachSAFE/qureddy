@@ -98,7 +98,7 @@ For IKE, inspect the responder’s transforms and explicit responses. The
 
 ```console
 $ docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan ike netherlands.hide.me --nat-t --format rich
+    scan ike free-nl.hide.me --nat-t --format rich
 ```
 
 SSH evidence comes from the server identification and KEXINIT offer. IKE

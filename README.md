@@ -146,6 +146,18 @@ For a guided TLS or SSH run, use
 [`examples/guided-scan.sh`](examples/guided-scan.sh). It asks for the target
 and authorization before invoking the container.
 
+To exercise every scan family exposed by the CLI and validate the machine
+projections, run the real all-scan smoke script from a checked-out repository:
+
+```bash
+scripts/smoke_all_scans.sh
+```
+
+It runs TLS, SSH, IKE, and wallet scans, checks the JSON/JSONL/Nuclei/CBOM
+outputs, and reports directory/image scans as explicit skips unless
+`cbomkit-theia` and (for an image) `QUREDDY_SMOKE_IMAGE` are available. Set
+`QUREDDY_SMOKE_TIMEOUT` to adjust the per-probe timeout.
+
 ## 5. Use cases and scan lanes
 
 Quantum migration starts with a simple question: where is classical
@@ -161,7 +173,7 @@ the next review a baseline it can compare with.
 | Legacy TLS exposure | Find weak or deprecated protocol and cipher combinations that modern defaults can hide | `docker run --rm docker.io/breachsafe/qureddy:latest scan tls rc4.badssl.com:443` | Produces concrete weak-cipher findings, severity, and CWE identifiers when available, giving remediation tickets an actionable starting point |
 | STARTTLS downgrade surface | Check whether mail, directory, or database services complete their cleartext-to-TLS upgrade | `docker run --rm docker.io/breachsafe/qureddy:latest scan tls smtp.gmail.com:587 --starttls smtp` | Connects the application upgrade to the resulting TLS evidence, so a “TLS enabled” claim can be checked at the service boundary |
 | SSH fallback | Review the algorithms an SSH server offers before a policy or migration change | `docker run --rm docker.io/breachsafe/qureddy:latest scan ssh github.com` | Separates hybrid, classical, and weak options from the server’s direct algorithm offer, helping teams choose what to retire |
-| VPN negotiation | Inspect an IKE responder before trusting its negotiated protection | `docker run --rm docker.io/breachsafe/qureddy:latest scan ike netherlands.hide.me --nat-t` | Preserves the responder’s transforms and explicit tool responses so network teams can distinguish observed support from assumptions |
+| VPN negotiation | Inspect an IKE responder before trusting its negotiated protection | `docker run --rm docker.io/breachsafe/qureddy:latest scan ike free-nl.hide.me --nat-t` | Preserves the responder’s transforms and explicit tool responses so network teams can distinguish observed support from assumptions |
 | Public-key wallet exposure | Understand whether a public account has published key material or signing history | `docker run --rm docker.io/breachsafe/qureddy:latest scan wallet 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa` | Connects address type, key publication, signatures, nonce reuse, and balance to public indexer evidence for a defensible account review |
 | Artifact inventory | Inventory cryptographic material already present in a directory before release | `docker run --rm -v "$PWD:/scan:ro" docker.io/breachsafe/qureddy:latest scan dir /scan` | Produces a CycloneDX CBOM from the artifact bytes so inventory can enter build, review, and governance workflows |
 | Container-image inventory | Inspect an image’s layers before deployment | `docker run --rm --group-add 0 -v /var/run/docker.sock:/var/run/docker.sock:ro docker.io/breachsafe/qureddy:latest scan image nginx:latest` | Carries image-layer findings into a CycloneDX CBOM, making crypto dependencies visible before the image reaches production |
@@ -192,9 +204,13 @@ OpenSSL build no longer offers, so a normal run can include both current
 post-quantum capability and older weak-cipher evidence. The run details
 identify the legacy runtime separately; the modern TLS runtime remains the
 primary collector. The modern, legacy, and certificate supplemental probes run
-concurrently, while their evidence is emitted in stable order. If 1.0.2u cannot be found, the scan continues with a
-prominent incomplete-coverage warning. Use `--skip-legacy-openssl` only when
-an explicit opt-out is required.
+concurrently, while their evidence is emitted in stable order. If broad cipher
+negotiation fails, the legacy lane makes a bounded best-effort pass over the
+remaining candidates with up to five workers and a 120-second lane budget; it
+does not stop after an arbitrary failure count. Any timeout or partial sweep is
+retained as evidence and surfaced as incomplete coverage. If 1.0.2u cannot be
+found, the scan continues with a prominent incomplete-coverage warning. Use
+`--skip-legacy-openssl` only when an explicit opt-out is required.
 
 The compatibility lane is designed to widen suite coverage across the families
 that modern OpenSSL builds commonly remove or disable. The live badssl.com
@@ -221,7 +237,7 @@ SSH reads the server identification and KEXINIT offer directly.
 
 ```bash
 ike-scan --version
-qureddy scan ike netherlands.hide.me --nat-t
+qureddy scan ike free-nl.hide.me --nat-t
 ```
 
 The Python installation needs stock `ike-scan`; the container includes its

@@ -28,7 +28,7 @@ def test_root_and_scan_help_link_to_ike_help() -> None:
     scan = runner.invoke(app, ["scan", "--help"])
 
     assert root.exit_code == 0
-    assert "qureddy scan ike netherlands.hide.me --nat-t" in root.stdout
+    assert "qureddy scan ike free-nl.hide.me --nat-t" in root.stdout
     assert "qureddy scan ike --help" in root.stdout
     assert scan.exit_code == 0
     assert "qureddy scan ike --help" in scan.stdout

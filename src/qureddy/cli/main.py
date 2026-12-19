@@ -60,7 +60,7 @@ qureddy scan ssh github.com
 
 \b
 # Scan a public IKE gateway (requires stock ike-scan).
-qureddy scan ike netherlands.hide.me --nat-t
+qureddy scan ike free-nl.hide.me --nat-t
 
 \b
 # Inspect a public Bitcoin account.
