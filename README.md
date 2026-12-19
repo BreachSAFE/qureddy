@@ -192,9 +192,13 @@ OpenSSL build no longer offers, so a normal run can include both current
 post-quantum capability and older weak-cipher evidence. The run details
 identify the legacy runtime separately; the modern TLS runtime remains the
 primary collector. The modern, legacy, and certificate supplemental probes run
-concurrently, while their evidence is emitted in stable order. If 1.0.2u cannot be found, the scan continues with a
-prominent incomplete-coverage warning. Use `--skip-legacy-openssl` only when
-an explicit opt-out is required.
+concurrently, while their evidence is emitted in stable order. If broad cipher
+negotiation fails, the legacy lane makes a bounded best-effort pass over the
+remaining candidates with up to five workers and a 120-second lane budget; it
+does not stop after an arbitrary failure count. Any timeout or partial sweep is
+retained as evidence and surfaced as incomplete coverage. If 1.0.2u cannot be
+found, the scan continues with a prominent incomplete-coverage warning. Use
+`--skip-legacy-openssl` only when an explicit opt-out is required.
 
 The compatibility lane is designed to widen suite coverage across the families
 that modern OpenSSL builds commonly remove or disable. The live badssl.com
