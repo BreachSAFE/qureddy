@@ -90,6 +90,14 @@ readiness, or HNDL protection. Overall IPsec HNDL exposure remains unknown.
 
 ## 6. Troubleshoot
 
+Public VPN hostnames are not reliable acceptance targets for UDP discovery. In
+this environment, both `free-nl.hide.me` and `netherlands.hide.me` returned no
+response on UDP/500 and UDP/4500. QuReddy correctly emits a canonical
+`target_connect_failed` result and exits `2` in that case; this means the
+responder could not be tested from the current network location, not that the
+QuReddy process crashed. Use an authorized responder that you control for a
+repeatable IKE acceptance test.
+
 | Exit | Meaning | Action |
 | ---: | --- | --- |
 | `0` | Scan completed, including silence or explicit rejection | Inspect the structured status and findings |
