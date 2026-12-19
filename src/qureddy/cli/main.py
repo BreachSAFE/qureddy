@@ -99,7 +99,7 @@ qureddy scan tls pq.cloudflareresearch.com --format cbom
 qureddy scan tls tls-v1-2.badssl.com:1012 --retry-on tls_handshake_failed --retries 3
 
 \b
-# Verbose diagnostics (-v/-vv/-vvv).
+# Verbose diagnostics (-v/-vv/-vvv or --v/--vv/--vvv).
 qureddy scan tls tls-v1-2.badssl.com:1012 -v
 
 MORE HELP:
@@ -243,7 +243,7 @@ def _argv_verbosity() -> int:
 
     The top-level exception boundary runs outside Typer's callback context, so
     it cannot receive the parsed ``verbose`` value.  Re-reading only the
-    count-style flags preserves the ``-v``/``-vv``/``-vvv`` contract without
+    count-style flags preserves the short and long verbosity aliases without
     introducing a second option parser or changing normal command dispatch.
     """
     count = 0
@@ -255,6 +255,12 @@ def _argv_verbosity() -> int:
             if short_flags and set(short_flags) == {"v"}:
                 count += len(short_flags)
     return count
+
+
+def _normalize_verbosity_aliases() -> None:
+    """Normalize double-dash verbosity aliases before Typer parses argv."""
+    aliases = {"--v": "-v", "--vv": "-vv", "--vvv": "-vvv"}
+    sys.argv[1:] = [aliases.get(argument, argument) for argument in sys.argv[1:]]
 
 
 def main() -> None:
@@ -274,6 +280,7 @@ def main() -> None:
     root-level form.
     """
     _configure_utf8_stdio()
+    _normalize_verbosity_aliases()
     try:
         exit_code = app(standalone_mode=False)
     except click.exceptions.Exit as exc:
@@ -290,9 +297,8 @@ def main() -> None:
                 sys.exit(EXIT_USAGE)
             if _is_verbosity_dash_confusion(exc):
                 sys.stderr.write(
-                    "qureddy: did you mean -v / -vv / -vvv (single-dash)? "
-                    "Verbosity uses single-dash short flags per POSIX; "
-                    "--vvv is not a long flag. Use --verbose for the long form.\n"
+                    "qureddy: supported verbosity forms are -v/--v, -vv/--vv, "
+                    "-vvv/--vvv, or repeat --verbose.\n"
                 )
                 sys.exit(EXIT_USAGE)
             # ClickException.show() exists on both the real click hierarchy

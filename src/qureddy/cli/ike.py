@@ -27,6 +27,7 @@ from qureddy.cli._options import (
     SourcePortOpt,
     TimeoutOpt,
     VerboseOpt,
+    is_human_output,
 )
 from qureddy.cli._render import _open_output_file, _prepare_output_dir, _render
 from qureddy.cli.main import scan_app
@@ -112,7 +113,7 @@ def scan_ike_cmd(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan an IKE endpoint with the optional stock ike-scan executable."""
-    machine_format = output_dir is not None or fmt not in {OutputFormat.RICH, OutputFormat.RICH4}
+    machine_format = not is_human_output(output_dir, fmt)
     effective_quiet = quiet or (machine_format and verbose == 0)
     start_run_logging(verbosity=verbose, json_logs=json_logs, quiet=effective_quiet, log=None)
     scan_target = _parse_ike_scan_target(target)

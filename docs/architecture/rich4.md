@@ -11,9 +11,13 @@
 
 ## Purpose
 
-Rich4 is an opt-in terminal projection of one canonical `ScanResult`. It does not scan,
-classify, deduplicate, or derive security conclusions. The stable `rich` projection remains
-unchanged during migration.
+Rich4 is the canonical `rich` terminal projection of one canonical `ScanResult`. It does not scan,
+classify, deduplicate, or derive security conclusions. The previous projection remains available
+as the explicit `rich-do-not-use` compatibility escape hatch during migration.
+
+`rich4` remains a compatibility spelling for the canonical renderer. The internal
+`output/console` package is retained until the previous renderer is removed in a later cleanup
+change; the public format name and internal package name are intentionally decoupled.
 
 ```text
 collector ──▶ ScanResult ──▶ JSON / CBOM / JSONL / Nuclei / Rich / Rich4
@@ -45,9 +49,10 @@ Sections are emitted in this order:
 2. **Outcome** — readiness, severity, action, HNDL exposure, posture axes, and reason codes.
 3. **Collectors** — every coverage receipt, including complete, partial, failed, and not-run
    states, runtime, failure category, and reason.
-4. **Observed cryptography** — every canonical evidence record, including negative and failed
-   observations, with evidence ID, surface, runtime, protocol, algorithm/cipher, NIST level,
-   and state.
+4. **Observed cryptography** — negotiated and observed records are shown individually; large
+   offered and unavailable partitions are summarized by runtime, protocol, algorithm count, and
+   state by default. `-vv` expands every canonical evidence record with evidence ID, surface,
+   runtime, protocol, algorithm/cipher, NIST level, and state.
 5. **Certificate** — the first certificate evidence record with its canonical evidence ID and
    certificate fields. Other certificate evidence remains represented in the observation and
    verbose evidence sections.
