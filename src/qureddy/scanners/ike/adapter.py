@@ -33,6 +33,7 @@ from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
 
 _LOG = get_logger(__name__)
 _DEFAULT_OUTPUT_LIMIT = 256 * 1024
+_EXCERPT_LIMIT = 4096
 _DEFAULT_BACKOFF = 1.5
 _MAX_PORT = 65535
 
@@ -178,6 +179,8 @@ class IkeScanAdapter:
             stdout_sha256=_digest(output.stdout),
             stderr_sha256=_digest(output.stderr),
             parser_input=text,
+            stdout_excerpt=_decode(output.stdout)[:_EXCERPT_LIMIT],
+            stderr_excerpt=_decode(output.stderr)[:_EXCERPT_LIMIT],
             duration_ms=output.duration_ms,
             failure_category=category,
         )
@@ -255,12 +258,26 @@ def _output_failure_category(
     if output.output_limited:
         return FailureCategory.IKE_OUTPUT_LIMIT
     if output.return_code != 0:
-        return FailureCategory.LOCAL_IKE_SCAN_BROKEN
+        # Stock ike-scan reports DNS resolution failures as a non-zero process
+        # exit (rather than a distinct exit code). Keep that target failure
+        # separate from a broken local executable so posture cannot blame the
+        # scanner when the hostname did not resolve.
+        return (
+            FailureCategory.TARGET_CONNECT_FAILED
+            if _is_target_resolution_failure(output)
+            else FailureCategory.LOCAL_IKE_SCAN_BROKEN
+        )
     if response is not None and response.status is IKEParseStatus.NO_RESPONSE:
         return FailureCategory.IKE_TARGET_NO_RESPONSE
     if response is not None and response.status is IKEParseStatus.UNBOUND:
         return FailureCategory.IKE_OUTPUT_MALFORMED
     return None
+
+
+def _is_target_resolution_failure(output: ProcessOutput) -> bool:
+    """Return whether ike-scan's diagnostic identifies a DNS target failure."""
+    diagnostic = _decode(output.stdout + b"\n" + output.stderr).casefold()
+    return "gethostbyname failed" in diagnostic or "no hosts to process" in diagnostic
 
 
 def _process_response(mode: IKEMode, *, output: ProcessOutput, text: str) -> ParsedIKEResponse:
@@ -280,6 +297,11 @@ def _process_failure(output: ProcessOutput) -> CollectionFailure | None:
             message="tool output exceeded the configured byte limit",
         )
     if output.return_code != 0:
+        if _is_target_resolution_failure(output):
+            return CollectionFailure(
+                kind=CollectionFailureKind.EXECUTION,
+                message="target hostname could not be resolved by ike-scan",
+            )
         return CollectionFailure(
             kind=CollectionFailureKind.EXECUTION,
             message="ike-scan exited nonzero",
