@@ -105,7 +105,9 @@ def _render_projection_files(
     cbom_payload = build_cbom_payload(result, reproducible=reproducible)
     render_cbom_payload(cbom_payload, cbom_stream, compact=compact)
     render_jsonl(result, jsonl_stream, include_summary=True)
-    render_rich4(result, rich_stream)
+    # Bundles are persisted evidence, so retain the full Rich4 detail sections
+    # instead of the concise terminal view used by the default CLI invocation.
+    render_rich4(result, rich_stream, verbosity=3)
     render_markdown(result, markdown_stream)
     cbom_markdown = io.StringIO()
     render_cbom_markdown(cbom_payload, cbom_markdown)
