@@ -12,31 +12,47 @@
 set -u -o pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-timeout_seconds=${QUREDDY_SMOKE_TIMEOUT:-20}
+timeout_seconds=${QUREDDY_SMOKE_TIMEOUT:-100}
+artifact_timeout_seconds=${QUREDDY_SMOKE_ARTIFACT_TIMEOUT:-600}
 wallet_address=${QUREDDY_SMOKE_WALLET:-1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa}
 image_reference=${QUREDDY_SMOKE_IMAGE:-}
+runner_image=${QUREDDY_SMOKE_RUNNER_IMAGE:-}
 python_bin=${QUREDDY_PYTHON:-python3}
 verbosity=()
 
-case "${1:-}" in
-    --v|--vv|--vvv|--verbose)
-        verbosity=("$1")
-        shift
-        ;;
-    --help|-h)
-        printf 'Usage: %s [--v|--vv|--vvv]\n' "$0"
-        printf 'Run every QuReddy scan family and validate machine projections.\n'
-        exit 0
-        ;;
-esac
-
-if (( $# != 0 )); then
-    printf 'Usage: %s [--v|--vv|--vvv]\n' "$0" >&2
-    exit 4
-fi
+while (( $# > 0 )); do
+    case "$1" in
+        --v|--vv|--vvv|--verbose)
+            verbosity=("$1")
+            shift
+            ;;
+        --container)
+            if (( $# < 2 )); then
+                printf '%s requires an image reference\n' "$1" >&2
+                exit 4
+            fi
+            runner_image=$2
+            shift 2
+            ;;
+        --help|-h)
+            printf 'Usage: %s [--v|--vv|--vvv] [--container IMAGE]\n' "$0"
+            printf 'Run every QuReddy scan family and validate machine projections.\n'
+            printf 'Container mode always uses docker run --pull=always.\n'
+            exit 0
+            ;;
+        *)
+            printf 'Usage: %s [--v|--vv|--vvv] [--container IMAGE]\n' "$0" >&2
+            exit 4
+            ;;
+    esac
+done
 
 if ! [[ "$timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then
     printf 'QUREDDY_SMOKE_TIMEOUT must be a positive integer\n' >&2
+    exit 4
+fi
+if ! [[ "$artifact_timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then
+    printf 'QUREDDY_SMOKE_ARTIFACT_TIMEOUT must be a positive integer\n' >&2
     exit 4
 fi
 
@@ -52,6 +68,35 @@ skips=0
 fail() {
     failures=$((failures + 1))
     printf 'FAIL  %s\n' "$1" >&2
+}
+
+run_qureddy() {
+    if [[ -n "$runner_image" ]]; then
+        docker run --pull=always --rm "$runner_image" "$@"
+    else
+        uv run --locked qureddy "$@"
+    fi
+}
+
+run_qureddy_with_repo_mount() {
+    if [[ -n "$runner_image" ]]; then
+        docker run --pull=always --rm \
+            -v "$repo_root:/scan:ro" \
+            -v "$run_root:/out" \
+            "$runner_image" "$@"
+    else
+        uv run --locked qureddy "$@"
+    fi
+}
+
+run_qureddy_with_docker_socket() {
+    if [[ -n "$runner_image" ]]; then
+        docker run --pull=always --rm --group-add 0 \
+            -v /var/run/docker.sock:/var/run/docker.sock:ro \
+            "$runner_image" "$@"
+    else
+        uv run --locked qureddy "$@"
+    fi
 }
 
 skip() {
@@ -82,7 +127,7 @@ run_endpoint() {
     local error="$run_root/${label}.stderr"
     runs=$((runs + 1))
     printf 'RUN   %-8s %s\n' "$scanner" "$target"
-    uv run --locked qureddy scan "$scanner" "$target" \
+    run_qureddy scan "$scanner" "$target" \
         --format json --timeout "$timeout_seconds" "${verbosity[@]}" "$@" \
         > >(tee "$output") 2> >(tee "$error" >&2)
     local rc=$?
@@ -102,7 +147,7 @@ run_wallet() {
     local error="$run_root/wallet.stderr"
     runs=$((runs + 1))
     printf 'RUN   wallet   %s\n' "$wallet_address"
-    uv run --locked qureddy scan wallet "$wallet_address" --format json \
+    run_qureddy scan wallet "$wallet_address" --format json \
         "${verbosity[@]}" > >(tee "$output") 2> >(tee "$error" >&2)
     local rc=$?
     if ! summary=$(validate_scan_json "$output" 2>&1); then
@@ -121,7 +166,7 @@ run_projection() {
     local output="$run_root/${scanner}-${format}.out"
     local error="$run_root/${scanner}-${format}.stderr"
     printf 'RUN   %-8s %s format=%s\n' "$scanner" "$target" "$format"
-    uv run --locked qureddy scan "$scanner" "$target" --format "$format" \
+    run_qureddy scan "$scanner" "$target" --format "$format" \
         --timeout "$timeout_seconds" "${verbosity[@]}" \
         > >(tee "$output") 2> >(tee "$error" >&2)
     local rc=$?
@@ -155,11 +200,17 @@ PY
 }
 
 printf 'QuReddy all-scan smoke\n'
-printf 'repo=%s timeout=%ss\n' "$repo_root" "$timeout_seconds"
-printf 'version='; uv run --locked qureddy --version
+printf 'repo=%s timeout=%ss artifact_timeout=%ss\n' \
+    "$repo_root" "$timeout_seconds" "$artifact_timeout_seconds"
+if [[ -n "$runner_image" ]]; then
+    printf 'runner=container image=%s pull=always\n' "$runner_image"
+else
+    printf 'runner=workspace uv\n'
+fi
+printf 'version='; run_qureddy --version
 
 for scanner in tls ssh ike wallet dir image; do
-    if uv run --locked qureddy scan "$scanner" --help >/dev/null 2>&1; then
+    if run_qureddy scan "$scanner" --help >/dev/null 2>&1; then
         printf 'HELP  %-8s pass\n' "$scanner"
     else
         fail "scan $scanner --help"
@@ -176,12 +227,19 @@ run_projection jsonl ssh github.com
 run_projection nuclei ssh github.com
 run_projection cbom ssh github.com
 
-if command -v cbomkit-theia >/dev/null 2>&1; then
+if [[ -n "$runner_image" ]] || command -v cbomkit-theia >/dev/null 2>&1; then
     artifact_output="$run_root/directory.cdx.json"
     runs=$((runs + 1))
     printf 'RUN   dir      %s\n' "$repo_root"
-    uv run --locked qureddy scan dir "$repo_root" --timeout "$timeout_seconds" \
-        --output "$artifact_output" >"$run_root/dir.stdout" 2>"$run_root/dir.stderr"
+    if [[ -n "$runner_image" ]]; then
+        dir_target=/scan
+        dir_output=/out/directory.cdx.json
+    else
+        dir_target=$repo_root
+        dir_output=$artifact_output
+    fi
+    run_qureddy_with_repo_mount scan dir "$dir_target" --timeout "$artifact_timeout_seconds" \
+        --output "$dir_output" >"$run_root/dir.stdout" 2>"$run_root/dir.stderr"
     rc=$?
     if (( rc != 0 )) || ! "$python_bin" - "$artifact_output" <<'PY'
 import json
@@ -202,10 +260,11 @@ else
 fi
 
 if [[ -n "$image_reference" ]]; then
-    if command -v cbomkit-theia >/dev/null 2>&1; then
+    if [[ -n "$runner_image" ]] || command -v cbomkit-theia >/dev/null 2>&1; then
         runs=$((runs + 1))
         printf 'RUN   image    %s\n' "$image_reference"
-        uv run --locked qureddy scan image "$image_reference" --timeout "$timeout_seconds" \
+        run_qureddy_with_docker_socket scan image "$image_reference" \
+            --timeout "$artifact_timeout_seconds" \
             --output "$run_root/image.cdx.json" >"$run_root/image.stdout" 2>"$run_root/image.stderr"
         rc=$?
         if (( rc != 0 )); then

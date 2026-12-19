@@ -5,8 +5,8 @@
 The QuReddy container packages the release wheel with checksum-verified
 OpenSSL runtimes, stock `ike-scan`, and `cbomkit-theia` for artifact scans. It runs as an unprivileged user and
 is published to the BreachSAFE GitHub Container Registry (GHCR). Docker Hub is
-an optional mirror; it can remain behind GHCR when its credentials or promotion
-job are unavailable.
+the distribution mirror and is published from the same verified multi-arch
+manifest. GHCR remains canonical if a future mirror promotion is delayed.
 
 ## Contents
 
@@ -26,21 +26,21 @@ If Docker is installed, no Python or OpenSSL setup is required. Run a scan
 directly; Docker downloads the image automatically:
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --pull=always --rm docker.io/breachsafe/qureddy:latest \
   scan tls badssl.com:443
 ```
 
 For SSH:
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --pull=always --rm docker.io/breachsafe/qureddy:latest \
   scan ssh github.com
 ```
 
 For IKE:
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --pull=always --rm docker.io/breachsafe/qureddy:latest \
   scan ike free-nl.hide.me
 ```
 
@@ -68,9 +68,8 @@ docker pull docker.io/breachsafe/qureddy:latest
 ```
 
 GHCR is the canonical image registry. Docker Hub is promoted from the same
-verified multi-architecture manifest only when the mirror publication succeeds.
-Do not assume `:latest` is identical across registries; compare immutable
-digests when provenance matters.
+verified multi-architecture manifest. Pull with `--pull=always` when you want
+the current `:latest`; compare immutable digests when provenance matters.
 
 Docker Hub applies limits to unauthenticated pulls. Authenticate with
 `docker login` for automation, or use the GHCR copy when Docker Hub access is
@@ -78,6 +77,17 @@ limited.
 
 The image includes the TLS, IKE, and Theia artifact collectors. Host OpenSSL, `ike-scan`, and a
 `QUREDDY_OPENSSL` setting are unnecessary inside the container.
+
+For a complete real-scan smoke run with live verbose output:
+
+```bash
+QUREDDY_SMOKE_IMAGE=docker.io/breachsafe/qureddy:latest \
+  scripts/smoke_all_scans.sh \
+  --container docker.io/breachsafe/qureddy:latest --vvv
+```
+
+Container mode always pulls the image first. It uses 100 seconds for endpoint
+probes and 600 seconds for directory/image artifact scans by default.
 
 ## 2. Run a TLS scan
 
