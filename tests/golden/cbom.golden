@@ -380,7 +380,7 @@
           "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application",
-          "version": "0.9.35"
+          "version": "0.9.36"
         }
       ]
     }
