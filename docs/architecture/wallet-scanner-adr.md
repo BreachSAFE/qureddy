@@ -78,7 +78,7 @@ machinery is rebuilt. `cbom_ssh.py` is the precedent: a per-protocol module that
 own evidence and hands it to the shared `add_algorithm_assets` loop. The wallet equivalent is
 `cbom_wallet.py`, plus one import and one call in `cbom.py`, one entry in
 `_SPECIALIZED_EVIDENCE_TYPES` so the TLS emitter yields the asset, and one branch in
-`console/_tables.py` beside the SSH branch. A fifth change is general, and applies beyond the wallet lane: `jsonl.py` mapped a scheme through a dict subscript and raised `KeyError` for any
+`rich4/tables.py` beside the SSH branch. A fifth change is general, and applies beyond the wallet lane: `jsonl.py` mapped a scheme through a dict subscript and raised `KeyError` for any
 scheme absent from it, so a new scanner crashed `--output-dir` before writing a file. That
 lookup now falls back to the scheme name.
 
@@ -243,7 +243,7 @@ qureddy scan wallet ADDRESS --type --format --output-dir -v
          |                  +-------------------------> ScanResult
          |
          +-> _render(result, --format, verbose, stream, --output-dir)  cli._render
-                +- rich  -> output/console/
+                +- rich  -> output/rich4/
                 +- json  -> output/json.py
                 +- jsonl -> output/jsonl.py
                 +- cbom  -> output/cbom.py and 13 emitters
@@ -503,8 +503,7 @@ published projection and marks the bundle complete.
 | `scan.json` | `qureddy.scan.v1`, every finding with its evidence and `ProbeResult` transcripts |
 | `scan.cdx.json` | CycloneDX 1.7, the account key as a signature crypto asset at level 0 |
 | `scan.jsonl` | the findings stream, one object per line |
-| `scan.rich.txt` | the render above, ANSI stripped |
-| `scan.rich4.txt` | the canonical identity, coverage, evidence, and traceability render |
+| `scan.rich.txt` | the canonical identity, coverage, evidence, and traceability render, ANSI stripped |
 | `scan.md` | the retrieval-friendly typed scan projection |
 | `cbom.md` | the retrieval-friendly CycloneDX projection |
 | `manifest.json` | the hashed completion marker for the bundle |
@@ -531,7 +530,7 @@ renderer. Every value it displays is a `find_prop` against a `qureddy:scan.*` pr
 CBOM, so the tab classifies nothing and a posture change here reaches it with no edit there.
 
 ```text
-qureddy scan wallet  ->  ScanResult  ->  rich | rich4 | json | jsonl | cbom | certificate.pem
+qureddy scan wallet  ->  ScanResult  ->  rich | json | jsonl | cbom | certificate.pem
                                           |
                           run-<UTC>-btc/  |
                                           +-> the Wallet tab reads the CBOM properties

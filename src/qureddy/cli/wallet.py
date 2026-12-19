@@ -60,7 +60,7 @@ internal node keeps the queried account inside your boundary.
 OUTPUT:
 
 \b
---format         rich | rich4 | rich-do-not-use | json | cbom | jsonl | markdown (repeat to override; last wins).
+--format         rich | rich4 | json | cbom | jsonl | markdown (repeat to override; last wins).
 --output-dir     Write all supported projections into one run directory.
 
 EXIT CODES:

@@ -60,6 +60,33 @@ def field_table(title: str, rows: Iterable[tuple[str, object | None]]) -> Table:
     return table
 
 
+def wallet_summary_table(result: ScanResult) -> Table | None:
+    """Render wallet facts whose meaning is account state, not negotiation."""
+    if result.scan.scanner_name != "wallet":
+        return None
+    return field_table(
+        "Wallet",
+        (
+            ("subject", result.target.subject),
+            ("script", _wallet_finding(result, "script.type", "account.kind")),
+            ("key_published", _wallet_finding(result, "key.published")),
+            ("balance", _wallet_finding(result, "balance")),
+        ),
+    )
+
+
+def _wallet_finding(result: ScanResult, *finding_types: str) -> object:
+    """Return the value portion of the first matching wallet finding title."""
+    for finding_type in finding_types:
+        finding = next(
+            (item for item in result.findings if item.finding_type == finding_type), None
+        )
+        if finding is not None:
+            _, _, finding_value = finding.title.partition(": ")
+            return finding_value or "—"
+    return "—"
+
+
 def coverage_table(result: ScanResult) -> Table | None:
     """Render all canonical collector coverage receipts."""
     if not result.coverage:
@@ -216,6 +243,9 @@ def certificate_panel(result: ScanResult) -> Table | None:
     if evidence is None or evidence.certificate is None:
         return None
     cert = evidence.certificate
+    public_key = cert.public_key_algorithm or "—"
+    if cert.public_key_bits is not None and public_key != "—":
+        public_key = f"{public_key} ({cert.public_key_bits} bits)"
     return field_table(
         "Certificate",
         (
@@ -227,7 +257,7 @@ def certificate_panel(result: ScanResult) -> Table | None:
             ("valid_until", cert.not_valid_after),
             ("serial", cert.serial_number),
             ("signature", cert.signature_algorithm),
-            ("public_key", cert.public_key_algorithm),
+            ("public_key", public_key),
             ("key_bits", cert.public_key_bits),
             ("self_signed", cert.is_self_signed),
         ),

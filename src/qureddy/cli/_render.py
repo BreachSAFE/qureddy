@@ -16,7 +16,6 @@ from typing import IO
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_USAGE, _fail
 from qureddy.core.models import OutputFormat, ScanResult, Severity
 from qureddy.output.cbom import build_cbom_payload, render_cbom, render_cbom_payload
-from qureddy.output.console import render_rich
 from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.markdown import render_cbom_markdown, render_markdown
@@ -101,14 +100,14 @@ def _render_projection_files(
     cbom_stream = io.StringIO()
     jsonl_stream = io.StringIO()
     rich_stream = io.StringIO()
-    rich4_stream = io.StringIO()
     markdown_stream = io.StringIO()
     render_json(result, json_stream, compact=compact)
     cbom_payload = build_cbom_payload(result, reproducible=reproducible)
     render_cbom_payload(cbom_payload, cbom_stream, compact=compact)
     render_jsonl(result, jsonl_stream, include_summary=True)
-    render_rich(result, rich_stream)
-    render_rich4(result, rich4_stream)
+    # Bundles are persisted evidence, so retain the full Rich4 detail sections
+    # instead of the concise terminal view used by the default CLI invocation.
+    render_rich4(result, rich_stream, verbosity=3)
     render_markdown(result, markdown_stream)
     cbom_markdown = io.StringIO()
     render_cbom_markdown(cbom_payload, cbom_markdown)
@@ -117,7 +116,6 @@ def _render_projection_files(
         "scan.cdx.json": cbom_stream.getvalue(),
         "scan.jsonl": jsonl_stream.getvalue(),
         "scan.rich.txt": rich_stream.getvalue(),
-        "scan.rich4.txt": rich4_stream.getvalue(),
         "scan.md": markdown_stream.getvalue(),
         "cbom.md": cbom_markdown.getvalue(),
     }
@@ -245,7 +243,8 @@ def _render(
         render_nuclei_jsonl(result, target)
     elif output_format is OutputFormat.MARKDOWN:
         render_markdown(result, target)
-    elif output_format in {OutputFormat.RICH, OutputFormat.RICH4}:
+    elif output_format is OutputFormat.RICH:
+        print("warning: --format rich is an alias for --format rich4", file=sys.stderr)
         render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
-    elif output_format is OutputFormat.RICH_LEGACY:
-        render_rich(result, target, verbosity=verbose, min_severity=min_severity)
+    elif output_format is OutputFormat.RICH4:
+        render_rich4(result, target, verbosity=verbose, min_severity=min_severity)

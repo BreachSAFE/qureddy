@@ -502,7 +502,7 @@ from qureddy.core.errors import (
 )
 from qureddy.core.logging import configure_logging
 from qureddy.core.targets import parse_target
-from qureddy.output.console import render_rich
+from qureddy.output.rich4 import render_rich4
 from qureddy.output.json import render_json
 from qureddy.scanners.tls.scanner import TLSScanner
 
@@ -550,7 +550,7 @@ def scan_tls(
     if output_format == "json":
         render_json(result, sys.stdout)
     else:
-        render_rich(result, sys.stdout)
+        render_rich4(result, sys.stdout)
 ```
 
 ### Bad

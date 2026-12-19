@@ -206,7 +206,6 @@ class OutputFormat(str, Enum):
     """Define CLI output format choices."""
 
     RICH = "rich"
-    RICH_LEGACY = "rich-do-not-use"
     RICH4 = "rich4"
     JSON = "json"
     CBOM = "cbom"

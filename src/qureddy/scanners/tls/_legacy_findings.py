@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
 
 # Named once here (the module that owns this finding_type value) so
-# console.py's lookup imports it instead of re-typing the literal
+# Rich4's lookup imports it instead of re-typing the literal
 # string in a second place — same pattern as _cert_findings.py's
 # FINDING_TYPE_PQ_SIGNATURE/FINDING_TYPE_CLASSICAL_SIGNATURE.
 def _legacy_protocol_notes(result: LegacyProtocolResult) -> tuple[str, ...]:

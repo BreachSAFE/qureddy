@@ -13,8 +13,8 @@ from typing import Any
 import pytest
 
 from qureddy.output.cbom import render_cbom
-from qureddy.output.console import render_rich
 from qureddy.output.json import render_json
+from qureddy.output.rich4 import render_rich4
 from tests.test_output import _build_result
 
 GOLDEN_DIR = Path(__file__).parent / "golden"
@@ -58,7 +58,7 @@ def _actual_outputs() -> dict[str, str]:
     result = _build_result()
     outputs: dict[str, str] = {}
     for name, renderer in (
-        ("rich", render_rich),
+        ("rich", render_rich4),
         ("json", render_json),
         ("cbom", render_cbom),
     ):
