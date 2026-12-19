@@ -34,7 +34,7 @@ planned milestone, open issue, or accepted design as a delivered artifact.
 | MVP 0.4 | Shipped | SSH and SFTP endpoint scanner with key exchange and host key observations | Public PR #22, 2026-07-23 |
 | MVP 0.5 | Planned | Local cryptographic configuration scanner | No shipped artifact or tracking milestone |
 | MVP 0.6 | Planned | Source-code scanner | No shipped artifact or tracking milestone |
-| Packaging and distribution | Shipped | Installable wheel and source distribution, local and CI release gates, published GHCR container image with an optional Docker Hub mirror, TestPyPI distribution | GHCR is canonical. Docker Hub publication is a mirror and may lag when promotion credentials fail. Publication to the public PyPI index is still pending |
+| Packaging and distribution | Shipped | Installable wheel and source distribution, local and CI release gates, published GHCR container image with a Docker Hub mirror, TestPyPI distribution | `v0.9.37` is published to TestPyPI, GHCR, and Docker Hub. GHCR is canonical; Docker Hub remains a mirror. Publication to the public PyPI index is still pending |
 | Enterprise P2 | Planned | Operated fleet, persistence, integrations, tenancy, and support | No shipped product in this repository |
 
 The MVP labels above record the capability history. Current work is tracked in
@@ -45,9 +45,9 @@ GitHub milestones, listed in [§3](#3-current-release-program).
 The initial release sequence (issues #30 through #36: truthful green main, the
 CycloneDX 1.7 observation contract, independent CBOM conformance, package artifact
 proof, the repository-owned local release gate, documentation truth-up, and the
-TestPyPI rehearsal) is complete. QuReddy ships its current releases to TestPyPI
-and publishes the canonical container image to GHCR with an optional Docker Hub
-mirror that may lag when promotion credentials fail.
+TestPyPI rehearsal) is complete. QuReddy ships its current releases to TestPyPI,
+publishes the canonical container image to GHCR, and mirrors the release image
+to Docker Hub when promotion credentials are available.
 
 Active work is tracked in GitHub milestones. This page intentionally does not
 copy a versioned milestone table that would drift from the tracker; use the

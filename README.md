@@ -125,13 +125,14 @@ setup, executable discovery, and failure diagnostics.
 
 ## 4. Docker and development
 
-GHCR is the canonical container registry. Docker Hub is a mirror and can lag
-when its publication credentials or promotion job are unavailable. Check the
-image digest before treating the two registries as interchangeable:
+GHCR is the canonical container registry and Docker Hub is the distribution
+mirror. Pull explicitly when using `:latest`; use a release tag or immutable
+digest when reproducibility matters:
 
 ```bash
-docker pull ghcr.io/breachsafe/qureddy:latest
-docker pull docker.io/breachsafe/qureddy:latest
+docker pull --quiet ghcr.io/breachsafe/qureddy:latest
+docker pull --quiet docker.io/breachsafe/qureddy:latest
+docker run --pull=always --rm docker.io/breachsafe/qureddy:latest --version
 ```
 
 For reproducible deployments, replace `:latest` with a release tag or an
@@ -156,7 +157,18 @@ scripts/smoke_all_scans.sh
 It runs TLS, SSH, IKE, and wallet scans, checks the JSON/JSONL/Nuclei/CBOM
 outputs, and reports directory/image scans as explicit skips unless
 `cbomkit-theia` and (for an image) `QUREDDY_SMOKE_IMAGE` are available. Set
-`QUREDDY_SMOKE_TIMEOUT` to adjust the per-probe timeout.
+`QUREDDY_SMOKE_TIMEOUT` or `QUREDDY_SMOKE_ARTIFACT_TIMEOUT` to adjust the
+timeouts. To run the same suite through the freshly pulled container, with all
+stdout/stderr streamed at maximum verbosity:
+
+```bash
+QUREDDY_SMOKE_IMAGE=docker.io/breachsafe/qureddy:latest \
+  scripts/smoke_all_scans.sh \
+  --container docker.io/breachsafe/qureddy:latest --vvv
+```
+
+Container mode uses `docker run --pull=always`; its defaults are 100 seconds
+per endpoint probe and 600 seconds for directory/image artifact scans.
 
 ## 5. Use cases and scan lanes
 
