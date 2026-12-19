@@ -1,5 +1,13 @@
 # Rich4 cutover and bundle contract
 
+## Contents
+
+1. [Decision](#decision)
+2. [Current-state map before the cutover](#current-state-map-before-the-cutover)
+3. [Options considered](#options-considered)
+4. [State after the cutover](#state-after-the-cutover)
+5. [Compatibility and verification](#compatibility-and-verification)
+
 ## Decision
 
 Rich4 is the only terminal renderer. `--format rich` is the default and resolves to Rich4;
