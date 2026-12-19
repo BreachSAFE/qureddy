@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import time
 from concurrent.futures import ThreadPoolExecutor
+from itertools import chain
 from typing import TYPE_CHECKING
 
 from qureddy.core.coverage import CoverageReceipt
@@ -150,7 +151,7 @@ def collect_cipher_suite_evidence(
         deadline=probe_deadline,
         executor=probe_executor,
     )
-    evidence = [item for batch in observations for item in batch]
+    evidence = list(chain.from_iterable(observations))
     if not incomplete:
         state = CoverageState.COMPLETE
         reason = None

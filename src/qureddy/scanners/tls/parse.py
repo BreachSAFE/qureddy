@@ -122,7 +122,7 @@ def parse_brief_output(stdout: str, *, expected_group: str | None) -> ParsedNego
         return _ambiguous(protocol, cipher, negotiated, temp_key)
 
     server_evidence = negotiated or temp_key
-    if server_evidence is None and expected_group is None:
+    if server_evidence is expected_group is None:
         return ParsedNegotiation(
             protocol_version=protocol,
             cipher_suite=cipher,

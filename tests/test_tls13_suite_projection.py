@@ -12,6 +12,7 @@ from qureddy.output.cbom import render_cbom
 from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.rich4 import render_rich4
+from qureddy.output.tls13_suites import is_tls13_suite_probe
 from tests._cbom_fixtures import _build_result
 
 
@@ -77,6 +78,14 @@ def test_json_projects_all_suite_states_and_iana_ids() -> None:
     ]
     assert rows[0]["iana_identifiers"] == ["TLS_AES_128_GCM_SHA256", "0x13,0x01"]
     assert rows[0]["attempt_number"] == 1
+
+
+def test_suite_projection_accepts_canonical_suite_evidence_type() -> None:
+    evidence = _suite_evidence(
+        "suite-canonical", "TLS_AES_128_GCM_SHA256", ObservationType.NEGOTIATED
+    ).model_copy(update={"evidence_type": "tls.ciphersuite"})
+
+    assert is_tls13_suite_probe(evidence)
 
 
 def test_jsonl_projects_suite_rows_before_summary() -> None:

@@ -221,3 +221,28 @@ def test_cipher_suite_probe_decline_keeps_suite_axis_evidence() -> None:
     assert evidence.protocol_version == "TLSv1.3"
     assert evidence.cipher_suite == "TLS_CHACHA20_POLY1305_SHA256"
     assert evidence.notes == ("server declined offered ciphersuite TLS_CHACHA20_POLY1305_SHA256",)
+
+
+def test_cipher_suite_probe_parse_failure_keeps_suite_axis_evidence() -> None:
+    probe = ProbeResult(
+        command=ProbeCommand(executable="openssl", args=(), timeout_seconds=30),
+        return_code=0,
+        stdout_sha256="0" * 64,
+        stderr_sha256="0" * 64,
+        parser_input=(
+            "Protocol version: TLSv1.3\n"
+            "Ciphersuite: TLS_AES_128_GCM_SHA256\n"
+            "Negotiated TLS1.3 group: X25519\n"
+            "Server Temp Key: ECDH, prime256v1, 256 bits\n"
+        ),
+        duration_ms=1,
+    )
+
+    evidence = evidence_from_cipher_suite_probe(
+        asset=build_asset(_target()),
+        probe=probe,
+        expected_cipher_suite="TLS_AES_128_GCM_SHA256",
+    )
+
+    assert evidence.evidence_type == "tls.probe.parse"
+    assert evidence.cipher_suite == "TLS_AES_128_GCM_SHA256"

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import operator
 from typing import TYPE_CHECKING, Any
 
 from qureddy.core.models import ObservationType
@@ -56,7 +57,7 @@ def is_accepted_tls13_suite(evidence: Evidence) -> bool:
 def tls13_suite_rows(result: ScanResult) -> list[dict[str, Any]]:
     """Project explicit TLS 1.3 suite probes into one deterministic row shape."""
     rows = [_suite_row(evidence) for evidence in result.evidence if is_tls13_suite_probe(evidence)]
-    return sorted(rows, key=lambda row: (row["name"], row["evidence_id"]))
+    return sorted(rows, key=operator.itemgetter("name", "evidence_id"))
 
 
 def _suite_row(evidence: Evidence) -> dict[str, Any]:

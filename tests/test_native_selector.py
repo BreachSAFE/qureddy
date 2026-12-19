@@ -174,6 +174,24 @@ def test_native_selector_marks_starttls_as_incomplete_without_opening_socket(
     ) == ((), True)
 
 
+def test_native_selector_direct_starttls_selection_is_incomplete(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail(*_args: object, **_kwargs: object) -> socket.socket:
+        raise AssertionError("STARTTLS must not open a raw TLS socket")
+
+    monkeypatch.setattr("qureddy.scanners.tls.native_selector.socket.create_connection", fail)
+    assert select_excluded_suite(
+        "example.com",
+        443,
+        "example.com",
+        "TLSv1.2",
+        NativeSuite("RC4-SHA", 0x0005),
+        timeout_seconds=1,
+        starttls=StartTLSMode.SMTP,
+    ) == (False, False)
+
+
 def test_client_hello_offers_one_reviewed_suite() -> None:
     hello = _client_hello("example.com", "example.com", 0x0303, 0x0005)
     assert b"\x00\x05" in hello
