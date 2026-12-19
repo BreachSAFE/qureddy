@@ -64,6 +64,7 @@ from qureddy.output.cbom_cipher import (
 )
 from qureddy.output.cbom_protocol import _bare_protocol_version  # noqa: F401
 from qureddy.output.cbom_public_key import add_public_key_component, classify_public_key
+from qureddy.output.tls13_suites import is_accepted_tls13_suite, is_tls13_suite_probe
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -160,6 +161,8 @@ def add_cipher_suite_components(
 def _suite_name(evidence: Evidence) -> str | None:
     """Return a suite spelling from TLS evidence, excluding legacy cipher assets."""
     if evidence.evidence_type == "tls.legacy.cipher":
+        return None
+    if is_tls13_suite_probe(evidence) and not is_accepted_tls13_suite(evidence):
         return None
     return evidence.cipher_suite
 
