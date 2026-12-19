@@ -11,6 +11,7 @@ from qureddy.scanners.common.evaluation.facts import derive_signals, tls13_not_o
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence, FailureCategory, Finding
+    from qureddy.scanners.common.evaluation.facts import PostureSignals
 
 
 def reason_codes(
@@ -35,7 +36,7 @@ def reason_codes(
             "classical_wallet_signature_observed",
         ),
         (
-            _has_not_applicable_finding(findings),
+            _has_not_applicable_finding(findings, signals),
             "not_applicable_observation",
         ),
     )
@@ -52,6 +53,18 @@ def _has_wallet_signature(evidence: list[Evidence], account_without_key: bool) -
     )
 
 
-def _has_not_applicable_finding(findings: list[Finding]) -> bool:
-    """Return whether any finding records an informational observation."""
-    return any(finding.readiness is Readiness.NOT_APPLICABLE for finding in findings)
+def _has_not_applicable_finding(findings: list[Finding], signals: PostureSignals) -> bool:
+    """Return whether an informational observation is the only posture signal."""
+    has_posture_signal = any(
+        (
+            signals.hybrid,
+            signals.pure_pq,
+            signals.classical_kex,
+            signals.weak_algorithm,
+            signals.legacy_protocol,
+            signals.protocol_action_needed,
+        )
+    )
+    return not has_posture_signal and any(
+        finding.readiness is Readiness.NOT_APPLICABLE for finding in findings
+    )

@@ -36,6 +36,23 @@ def _overall_status(
     return "PQC protection could not be confirmed"
 
 
+def _future_quantum_risk(axes: PostureAxes, hndl_exposure: HndlExposure, protocol: str) -> str:
+    """Keep IKE key-establishment and tunnel risk scopes distinct."""
+    risk = {
+        HndlExposure.PROTECTED: "Protected against harvest-now/decrypt-later exposure",
+        HndlExposure.PROTECTED_DEFEASIBLE: "Protected today, but a classical downgrade path remains",
+        HndlExposure.AT_RISK: "At risk of harvest-now/decrypt-later exposure",
+        HndlExposure.UNKNOWN: "Exposure is unknown",
+    }[hndl_exposure]
+    if protocol.casefold() != "ike" or hndl_exposure is not HndlExposure.UNKNOWN:
+        return risk
+    if axes.pqc_support is PqcSupport.CLASSICAL_ONLY_OBSERVED:
+        return "IKE key establishment is exposed; IPsec tunnel exposure is unknown"
+    if axes.pqc_support in {PqcSupport.HYBRID_OBSERVED, PqcSupport.PURE_PQ_OBSERVED}:
+        return "IKE key establishment has post-quantum protection; IPsec tunnel exposure is unknown"
+    return "IKE key-establishment exposure and IPsec tunnel exposure are unknown"
+
+
 def build_display(
     axes: PostureAxes,
     *,
@@ -43,6 +60,7 @@ def build_display(
     hygiene_status: HygieneStatus,
     not_testable: bool,
     evaluation: PostureEvaluation,
+    protocol: str = "",
 ) -> InterpretationDisplay:
     """Translate stable machine statuses into concise CISO-facing language."""
     if not_testable:
@@ -61,14 +79,6 @@ def build_display(
         PqcSupport.UNKNOWN: "No PQC key exchange was confirmed",
         PqcSupport.NOT_TESTABLE: "PQC capability could not be tested",
     }[axes.pqc_support]
-    future_quantum_risk = {
-        HndlExposure.PROTECTED: "Protected against harvest-now/decrypt-later exposure",
-        HndlExposure.PROTECTED_DEFEASIBLE: (
-            "Protected today, but a classical downgrade path remains"
-        ),
-        HndlExposure.AT_RISK: "At risk of harvest-now/decrypt-later exposure",
-        HndlExposure.UNKNOWN: "Exposure is unknown",
-    }[hndl_exposure]
     current_hygiene = {
         HygieneStatus.OK: "No immediate protocol hardening issue identified",
         HygieneStatus.ACTION_NEEDED: "Protocol hardening is required",
@@ -78,7 +88,7 @@ def build_display(
     return InterpretationDisplay(
         overall_status=_overall_status(axes.pqc_support, hygiene_status),
         quantum_protection=quantum_protection,
-        future_quantum_risk=future_quantum_risk,
+        future_quantum_risk=_future_quantum_risk(axes, hndl_exposure, protocol),
         current_hygiene=current_hygiene,
         evaluation=evaluation,
     )

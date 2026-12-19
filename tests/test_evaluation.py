@@ -113,3 +113,21 @@ def test_classical_fact_requires_classical_control_probe_role() -> None:
     )
     interpretation = build_interpretation([finding], [hybrid], None, protocol="tls")
     assert interpretation.display.evaluation.observed_facts == ("TLS negotiated X25519MLKEM768",)
+
+
+def test_ike_evaluation_separates_key_establishment_from_tunnel_scope() -> None:
+    result = build_evaluation(
+        PostureFacts(
+            protocol="ike",
+            support=PqcSupport.CLASSICAL_ONLY_OBSERVED,
+            hndl_exposure=HndlExposure.UNKNOWN,
+            hygiene_status=HygieneStatus.ACTION_NEEDED,
+            negotiated_algorithm="modp1024",
+        )
+    )
+
+    assert result.hndl_risk == (
+        "IKE key establishment is exposed; IPsec tunnel exposure could not be determined"
+    )
+    assert "RFC 9370" in result.recommended_action
+    assert "RFC 8784" in result.recommended_action

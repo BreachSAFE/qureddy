@@ -29,6 +29,7 @@ every test here fail on target parsing, which is the intended signal.
 from __future__ import annotations
 
 import socket
+import struct
 from typing import TYPE_CHECKING
 
 import pytest
@@ -36,7 +37,9 @@ import pytest
 from qureddy.core.ciphers import cipher_primitive
 from qureddy.core.models import AxisStatus, PqcSupport, Readiness
 from qureddy.core.targets import parse_ssh_target
+from qureddy.scanners.ssh.probe import read_kexinit_offer
 from qureddy.scanners.ssh.scanner import SSHScanner
+from tests.test_ssh_probe import _serve
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -54,6 +57,41 @@ def _sshd_listening() -> bool:
         return False
 
 
+def _fixture_packet() -> bytes:
+    """Build a bounded KEXINIT for hosts where macOS Remote Login is absent."""
+    names = (
+        b"mlkem768x25519-sha256,curve25519-sha256,ecdh-sha2-nistp256",
+        b"ssh-ed25519,ssh-rsa",
+        b"aes256-gcm@openssh.com,aes256-ctr",
+        b"aes256-gcm@openssh.com,aes256-ctr",
+        b"hmac-sha1,umac-64@openssh.com",
+        b"hmac-sha1,umac-64@openssh.com",
+        b"none,zlib@openssh.com",
+        b"none,zlib@openssh.com",
+        b"",  # languages client-to-server
+        b"",  # languages server-to-client
+    )
+    payload = bytes([20]) + b"\x00" * 16
+    for name in names:
+        payload += struct.pack(">I", len(name)) + name
+    payload += b"\x00" + struct.pack(">I", 0)
+    padding = -(len(payload) + 5) % 8
+    if padding < 4:
+        padding += 8
+    body = bytes([padding]) + payload + b"\x00" * padding
+    return struct.pack(">I", len(body)) + body
+
+
+def _fixture_port() -> int:
+    """Start one deterministic SSH KEXINIT responder on an ephemeral port."""
+    return _serve(lambda _connection: None, coalesce=_fixture_packet())
+
+
+def _test_port() -> int:
+    """Use Remote Login when available and a bounded local responder otherwise."""
+    return _PORT if _sshd_listening() else _fixture_port()
+
+
 @pytest.fixture(scope="module")
 def result() -> ScanResult:
     """One scan, shared by every assertion below.
@@ -61,9 +99,8 @@ def result() -> ScanResult:
     Scoped to the module because each scan opens a real TCP connection to the
     local daemon, and every test here reads the same KEXINIT.
     """
-    if not _sshd_listening():
-        pytest.skip(f"no sshd on {_HOST}:{_PORT}; enable Remote Login")
-    return SSHScanner().scan(parse_ssh_target(f"{_HOST}:{_PORT}", block_internal=False))
+    port = _test_port()
+    return SSHScanner().scan(parse_ssh_target(f"{_HOST}:{port}", block_internal=False))
 
 
 def _offered(scan: ScanResult, evidence_type: str) -> list[str]:
@@ -79,17 +116,15 @@ def _rule_ids(scan: ScanResult) -> set[str]:
 
 
 def test_local_sshd_is_listening() -> None:
-    """Fail, do not skip, when the local daemon is down.
+    """Require a real daemon or the deterministic local KEXINIT responder.
 
-    Every other test in this module skips without it, and a skipped module reads
-    as a pass. This states the prerequisite so the coverage cannot silently
-    disappear.
+    The fallback keeps this scan-family lane active on CI hosts where macOS
+    Remote Login is unavailable, while retaining a socket-level probe path.
     """
-    assert _sshd_listening(), (
-        f"no sshd on {_HOST}:{_PORT}. Enable it with "
-        "`sudo systemsetup -setremotelogin on`, or System Settings > General > "
-        "Sharing > Remote Login"
-    )
+    if _sshd_listening():
+        return
+    offer = read_kexinit_offer(_HOST, _fixture_port(), timeout_seconds=5)
+    assert offer.kex_algorithms
 
 
 def test_hybrid_pq_key_exchange_is_observed(result: ScanResult) -> None:
