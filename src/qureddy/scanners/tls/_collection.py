@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 from qureddy.core.coverage import CoverageReceipt
@@ -22,7 +23,7 @@ from qureddy.scanners.tls._legacy_findings import (
     evidence_from_legacy_result,
     finding_from_legacy_result,
 )
-from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult, probe_all_legacy_protocols
+from qureddy.scanners.tls._legacy_protocols import probe_all_legacy_protocols
 from qureddy.scanners.tls.openssl_probe import (
     CLASSICAL_GROUP,
     HYBRID_GROUPS,
@@ -33,6 +34,7 @@ from qureddy.scanners.tls.openssl_probe import (
 
 if TYPE_CHECKING:
     from qureddy.scanners.tls.connection import StartTLSMode
+    from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult
     from qureddy.scanners.tls.scanner import TLSScanner
 
 
@@ -122,6 +124,8 @@ def collect_legacy_lane(
     runtime: str = "openssl",
     legacy_compat: bool = False,
     native_fallback: bool = False,
+    probe_executor: ThreadPoolExecutor | None = None,
+    probe_deadline: float | None = None,
 ) -> tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]:
     """Enumerate legacy protocols and ciphers without retrying the sweep."""
     log = get_logger(__name__)
@@ -135,6 +139,8 @@ def collect_legacy_lane(
         starttls=starttls,
         legacy_compat=legacy_compat,
         native_fallback=native_fallback,
+        probe_executor=probe_executor,
+        probe_deadline=probe_deadline,
     )
     log.info("probe.phase.complete", phase="legacy_tls1_tls11_tls12")
     evidence = [evidence_from_legacy_result(asset, result, runtime=runtime) for result in results]

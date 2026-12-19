@@ -58,11 +58,14 @@ from __future__ import annotations
 
 import re
 import subprocess
+import time
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from qureddy.core.logging import get_logger
 from qureddy.scanners.tls._classify import is_server_decline
+from qureddy.scanners.tls._legacy_probe_concurrency import run_bounded_probes
 from qureddy.scanners.tls.connection import StartTLSMode, build_s_client_args
 from qureddy.scanners.tls.native_selector import probe_excluded_suites
 from qureddy.scanners.tls.openssl_probe.executor import LaunchStatus, raise_for_launch
@@ -86,6 +89,11 @@ _LEGACY_CIPHERSUITE = re.compile(
 )
 
 DEFAULT_TIMEOUT_SECONDS = 10
+MAX_INDIVIDUAL_PROBE_WORKERS = 5
+# Temporary lane guard until the scan-wide budget in #998 is available. This
+# is a wall-clock safety limit, not a failure-count cutoff: responsive targets
+# still attempt the complete candidate list.
+INDIVIDUAL_SWEEP_BUDGET_SECONDS = 120
 _SECLEVEL_OVERRIDE = "@SECLEVEL=0"
 
 # SSLv2/SSLv3 intentionally excluded: OpenSSL 3.x does not compile them
@@ -251,6 +259,8 @@ def probe_legacy_protocol(
     starttls: StartTLSMode | None = None,
     legacy_compat: bool = False,
     native_fallback: bool = False,
+    probe_executor: ThreadPoolExecutor | None = None,
+    probe_deadline: float | None = None,
 ) -> LegacyProtocolResult:
     """Iterative-exclusion cipher enumeration for one legacy protocol version.
 
@@ -268,6 +278,8 @@ def probe_legacy_protocol(
         timeout_seconds=timeout_seconds,
         starttls=starttls,
         legacy_compat=legacy_compat,
+        probe_executor=probe_executor,
+        probe_deadline=probe_deadline,
     )
     accepted = _normalize_cipher_observations(accepted)
     if starttls is None and native_fallback and had_candidates and not incomplete:
@@ -308,18 +320,17 @@ def _enumerate_ciphers(
     timeout_seconds: int,
     starttls: StartTLSMode | None,
     legacy_compat: bool,
+    probe_executor: ThreadPoolExecutor | None = None,
+    probe_deadline: float | None = None,
 ) -> tuple[list[tuple[str, int | None]], bool, bool]:
-    """Run the OpenSSL sweep and report whether its candidate list was usable."""
     remaining, incomplete = _candidate_ciphers(
         openssl_path,
         protocol_flag,
         timeout_seconds=timeout_seconds,
         legacy_compat=legacy_compat,
     )
-    had_candidates = bool(remaining)
-    accepted: list[tuple[str, int | None]] = []
     if not remaining:
-        return accepted, incomplete, had_candidates
+        return [], incomplete, False
     accepted, sweep_incomplete, retry_individually = _sweep_cipher_candidates(
         openssl_path,
         host,
@@ -343,10 +354,12 @@ def _enumerate_ciphers(
             timeout_seconds=timeout_seconds,
             starttls=starttls,
             legacy_compat=legacy_compat,
+            probe_executor=probe_executor,
+            probe_deadline=probe_deadline,
         )
         accepted.extend(individual_accepted)
         incomplete = incomplete or individual_incomplete
-    return accepted, incomplete, had_candidates
+    return accepted, incomplete, True
 
 
 def _sweep_cipher_candidates(
@@ -399,11 +412,24 @@ def _enumerate_individually(
     timeout_seconds: int,
     starttls: StartTLSMode | None,
     legacy_compat: bool,
+    budget_seconds: int = INDIVIDUAL_SWEEP_BUDGET_SECONDS,
+    probe_executor: ThreadPoolExecutor | None = None,
+    probe_deadline: float | None = None,
 ) -> tuple[list[tuple[str, int | None]], bool]:
-    """Fallback to one-cipher handshakes after a broad-list client failure."""
-    accepted: list[tuple[str, int | None]] = []
-    incomplete = False
-    for candidate in candidates:
+    """Best-effort one-cipher fallback with bounded concurrency.
+
+    A broad-list client failure does not identify which candidate caused it,
+    so every candidate remains eligible. Five workers keep the subprocess
+    count bounded while a wall-clock budget prevents a non-responsive peer
+    from holding the scan forever. The budget is not a failure-count cutoff.
+    """
+    deadline = probe_deadline or (time.monotonic() + budget_seconds)
+
+    def probe(_index: int, candidate: str) -> tuple[tuple[str, int | None] | None, bool]:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None, True
+        probe_timeout = max(1, min(timeout_seconds, int(remaining + 0.999)))
         cipher, key_bits, timed_out, retry_individually = _handshake_with_cipher_list(
             openssl_path,
             host,
@@ -411,19 +437,21 @@ def _enumerate_individually(
             sni,
             protocol_flag,
             [candidate],
-            timeout_seconds=timeout_seconds,
+            timeout_seconds=probe_timeout,
             starttls=starttls,
             legacy_compat=legacy_compat,
         )
-        if timed_out:
-            incomplete = True
-            break
-        if retry_individually:
-            incomplete = True
-            continue
-        if cipher == candidate:
-            accepted.append((candidate, key_bits))
-    return accepted, incomplete
+        return ((candidate, key_bits) if cipher == candidate else None), (
+            timed_out or retry_individually
+        )
+
+    return run_bounded_probes(
+        candidates,
+        probe,
+        max_workers=MAX_INDIVIDUAL_PROBE_WORKERS,
+        deadline=deadline,
+        executor=probe_executor,
+    )
 
 
 def _legacy_protocol_result(
@@ -440,33 +468,4 @@ def _legacy_protocol_result(
         accepted_ciphers=tuple(cipher for cipher, _bits in observations),
         accepted_cipher_bits=tuple(observations),
         probe_incomplete=incomplete,
-    )
-
-
-def probe_all_legacy_protocols(
-    openssl_path: str,
-    host: str,
-    port: int,
-    sni: str | None,
-    *,
-    timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
-    starttls: StartTLSMode | None = None,
-    legacy_compat: bool = False,
-    native_fallback: bool = False,
-) -> tuple[LegacyProtocolResult, ...]:
-    """Run `probe_legacy_protocol` for every version in `LEGACY_PROTOCOLS`."""
-    return tuple(
-        probe_legacy_protocol(
-            openssl_path,
-            host,
-            port,
-            sni,
-            flag,
-            version,
-            timeout_seconds=timeout_seconds,
-            starttls=starttls,
-            legacy_compat=legacy_compat,
-            native_fallback=native_fallback,
-        )
-        for flag, version in LEGACY_PROTOCOLS
     )
