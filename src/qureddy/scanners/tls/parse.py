@@ -50,7 +50,8 @@ PEER_OR_SERVER_TEMP_KEY = re.compile(
     r"^[^\S\r\n]*(?:Peer|Server)[^\S\r\n]+Temp[^\S\r\n]+Key:"
     r"[^\S\r\n]*(?:(?:ECDH|DH)[^\S\r\n]*,[^\S\r\n]*"
     r"(?P<curve>[A-Za-z0-9_.-]+)|(?P<group>[A-Za-z0-9_]+))"
-    r"(?:[^\S\r\n]*,[^\S\r\n]*(?P<bits>\d{1,7})[^\S\r\n]+bits)?",
+    r"(?:[^\S\r\n]*,[^\S\r\n]*(?P<bits>\d{1,7})[^\S\r\n]+bits)?"
+    r"[^\S\r\n]*$",
     re.MULTILINE,
 )
 CLIENTHELLO_LINE = re.compile(r"^\s*ClientHello\b.*$", re.MULTILINE)
@@ -220,7 +221,12 @@ def _temp_key_group(text: str) -> str | None:
         return None
     curve = match.group("curve")
     if curve is not None:
-        return {"prime256v1": "secp256r1"}.get(curve, curve)
+        return {
+            "prime256v1": "secp256r1",
+            "P-256": "secp256r1",
+            "P-384": "secp384r1",
+            "P-521": "secp521r1",
+        }.get(curve, curve)
     return match.group("group")
 
 

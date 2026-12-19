@@ -149,6 +149,26 @@ class TestNistTempKeyForms:
             assert result.key_bits == bits
             assert result.failure_category is None
 
+    def test_common_p_curve_aliases_are_canonicalized(self) -> None:
+        for wire_name, canonical, bits in (
+            ("P-256", "secp256r1", 256),
+            ("P-384", "secp384r1", 384),
+            ("P-521", "secp521r1", 521),
+        ):
+            stdout = f"Peer Temp Key: ECDH, {wire_name}, {bits} bits\n"
+            result = parse_brief_output(stdout, expected_group=canonical)
+            assert result.negotiated_group == canonical
+            assert result.key_bits == bits
+            assert result.failure_category is None
+
+    def test_trailing_text_does_not_count_as_server_key_evidence(self) -> None:
+        result = parse_brief_output(
+            "Peer Temp Key: ECDH, prime256v1, 256 bits unexpected\n",
+            expected_group="secp256r1",
+        )
+
+        assert result.failure_category is FailureCategory.PARSE_NO_GROUP
+
 
 class TestMissingHandshakeDetails:
     """Missing optional OpenSSL lines stay unknown without inventing values."""

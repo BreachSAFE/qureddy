@@ -9,6 +9,8 @@ from qureddy.scanners.tls._net import build_connect_target
 
 __all__ = ["StartTLSMode", "build_s_client_args", "starttls_args"]
 
+_XMPP_STARTTLS_MODES = frozenset((StartTLSMode.XMPP, StartTLSMode.XMPP_SERVER))
+
 
 def starttls_args(mode: StartTLSMode | None) -> tuple[str, ...]:
     """Return the bounded OpenSSL argument contribution for one connection."""
@@ -28,5 +30,7 @@ def build_s_client_args(
     args = [openssl_path, "s_client", "-connect", build_connect_target(host, port), *extra]
     args.extend(starttls_args(starttls))
     if sni is not None and sni.strip():
+        if starttls in _XMPP_STARTTLS_MODES:
+            args.extend(["-xmpphost", sni])
         args.extend(["-servername", sni])
     return args

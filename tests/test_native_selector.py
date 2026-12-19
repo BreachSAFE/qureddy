@@ -9,6 +9,7 @@ import time
 
 import pytest
 
+from qureddy.scanners.tls.connection import StartTLSMode
 from qureddy.scanners.tls.native_selector import (
     NativeSuite,
     _client_hello,
@@ -154,6 +155,23 @@ def test_native_selector_reports_socket_failure(monkeypatch: pytest.MonkeyPatch)
         NativeSuite("RC4-SHA", 0x0005),
         timeout_seconds=1,
     ) == (False, False)
+
+
+def test_native_selector_marks_starttls_as_incomplete_without_opening_socket(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail(*_args: object, **_kwargs: object) -> socket.socket:
+        raise AssertionError("STARTTLS must stay on the OpenSSL upgrade path")
+
+    monkeypatch.setattr("qureddy.scanners.tls.native_selector.socket.create_connection", fail)
+    assert probe_excluded_suites(
+        "example.com",
+        443,
+        "example.com",
+        "TLSv1.2",
+        timeout_seconds=1,
+        starttls=StartTLSMode.SMTP,
+    ) == ((), True)
 
 
 def test_client_hello_offers_one_reviewed_suite() -> None:

@@ -36,6 +36,10 @@ import struct
 import time
 from contextlib import suppress
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from qureddy.scanners.tls.connection import StartTLSMode
 
 _MAX_RECORDS = 8
 _MAX_RECORD_BYTES = 16 * 1024
@@ -154,6 +158,7 @@ def select_excluded_suite(
     suite: NativeSuite,
     *,
     timeout_seconds: int,
+    starttls: StartTLSMode | None = None,
 ) -> tuple[bool, bool]:
     """Return ``(selected, conclusive)`` for one exact suite offer.
 
@@ -161,6 +166,8 @@ def select_excluded_suite(
     inconclusive. A valid ServerHello selecting another suite is also
     inconclusive because it violates the one-suite offer invariant.
     """
+    if starttls is not None:
+        return False, False
     version = _TLS_VERSIONS[protocol_version]
     deadline = time.monotonic() + timeout_seconds
     result = (False, False)
@@ -181,8 +188,17 @@ def probe_excluded_suites(
     protocol_version: str,
     *,
     timeout_seconds: int,
+    starttls: StartTLSMode | None = None,
 ) -> tuple[tuple[str, ...], bool]:
-    """Probe reviewed suites for direct TLS and return accepted names/incompleteness."""
+    """Probe reviewed suites for direct TLS and return accepted names/incompleteness.
+
+    The native reader has no application-protocol upgrade phase. A STARTTLS
+    request therefore returns explicit incomplete coverage before opening a
+    raw socket, so a future caller cannot turn an application protocol into a
+    false direct-TLS result.
+    """
+    if starttls is not None:
+        return (), True
     accepted: list[str] = []
     incomplete = False
     for suite in _EXCLUDED_SUITES:
