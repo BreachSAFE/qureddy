@@ -4,10 +4,6 @@
 [extend]
 useDefault = true
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Custom PII rules
-# ─────────────────────────────────────────────────────────────────────────────
-
 [[rules]]
 id = "pii-okta-tenant"
 description = "Okta tenant URL (non-placeholder)"
@@ -22,8 +18,6 @@ regexes = [
   '''\{tenant\}\.okta\.com''',
 ]
 
-# Corporate email detection: catches emails that are NOT on common personal/placeholder domains.
-# Allowlist covers personal email providers, placeholder domains, and scan target sites.
 [[rules]]
 id = "pii-work-email"
 description = "Work/corporate email address"
@@ -32,50 +26,18 @@ keywords = ["@"]
 [rules.allowlist]
 regexTarget = "match"
 regexes = [
-  # Personal email providers
-  '''@gmail\.com''',
-  '''@yahoo\.com''',
-  '''@hotmail\.com''',
-  '''@outlook\.com''',
-  '''@proton\.me''',
-  '''@protonmail\.com''',
-  '''@icloud\.com''',
-  '''@aol\.com''',
-  '''@mail\.com''',
-  # Placeholder/example domains
-  '''@example\.(com|org|net)''',
-  '''@test\.(com|org|net)''',
-  '''@localhost''',
-  '''@invalid''',
-  # GitHub/CI
-  '''@users\.noreply\.github\.com''',
-  '''noreply@''',
-  '''no-reply@''',
-  '''donotreply@''',
-  # Major tech (scan targets, not corporate PII)
-  '''@google\.com''',
-  '''@cloudflare\.com''',
-  '''@github\.com''',
-  '''@microsoft\.com''',
-  '''@amazon\.com''',
-  '''@apple\.com''',
-  '''@mozilla\.org''',
-  '''@letsencrypt\.org''',
-  # Test sites used in scans
-  '''@badssl\.com''',
-  '''@ssllabs\.com''',
-  '''@testssl\.sh''',
-  # SSH/crypto algorithm identifiers (not emails)
-  '''@openssh\.com''',
-  '''@libssh\.org''',
-  '''@openquantumsafe\.org''',
-  '''@lysator\.liu\.se''',  # SSH cipher identifier
-  # Algorithm-like patterns (cipher-name@domain)
-  '''^[a-z0-9-]+@[a-z0-9.-]+$''',  # Bare algorithm identifiers
-  # Test fixture patterns
-  '''user@''',
-  '''\.test$''',  # .test TLD is reserved for testing
-  '''\.example$''',  # .example TLD is reserved
+  '''@gmail\.com''', '''@yahoo\.com''', '''@hotmail\.com''',
+  '''@outlook\.com''', '''@proton\.me''', '''@protonmail\.com''',
+  '''@icloud\.com''', '''@aol\.com''', '''@mail\.com''',
+  '''@example\.(com|org|net)''', '''@test\.(com|org|net)''',
+  '''@localhost''', '''@invalid''', '''@users\.noreply\.github\.com''',
+  '''noreply@''', '''no-reply@''', '''donotreply@''',
+  '''@google\.com''', '''@cloudflare\.com''', '''@github\.com''',
+  '''@microsoft\.com''', '''@amazon\.com''', '''@apple\.com''',
+  '''@mozilla\.org''', '''@letsencrypt\.org''', '''@badssl\.com''',
+  '''@ssllabs\.com''', '''@testssl\.sh''', '''@openssh\.com''',
+  '''@libssh\.org''', '''@openquantumsafe\.org''', '''@lysator\.liu\.se''',
+  '''^[a-z0-9-]+@[a-z0-9.-]+$''', '''user@''', '''\.test$''', '''\.example$''',
 ]
 
 [[rules]]
@@ -86,25 +48,9 @@ keywords = [".internal", ".corp", ".private", ".intra"]
 [rules.allowlist]
 regexTarget = "line"
 regexes = [
-  '''metadata\.google\.internal''',  # GCP metadata endpoint (threat model docs)
-  '''169\.254\.169\.254''',          # Cloud metadata IP
-]
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Test fixture allowlists (private key headers in test code)
-# ─────────────────────────────────────────────────────────────────────────────
-
-[[allowlists]]
-description = "Private key headers in test fixtures"
-paths = [
-  '''tests/.*\.py$''',
-  '''tests/conformance/.*''',
-]
-regexTarget = "line"
-regexes = [
-  '''-----BEGIN.*PRIVATE KEY-----''',
-  '''-----BEGIN.*PUBLIC KEY-----''',
-  '''-----BEGIN CERTIFICATE-----''',
+  '''metadata\.google\.internal''',
+  '''169\.254\.169\.254''',
+  '''mint\.internal''',
 ]
 
 [[rules]]
@@ -119,97 +65,5 @@ description = "OpenAI API Key"
 regex = '''sk-proj-[a-zA-Z0-9-_]{20,}'''
 keywords = ["sk-proj-"]
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Global allowlist for intentional patterns
-# ─────────────────────────────────────────────────────────────────────────────
-
-[[allowlists]]
-description = "Intentional copyright/attribution emails"
-regexTarget = "match"
-regexes = [
-  '''paulvolosen@gmail\.com''',
-  '''paul007ex@gmail\.com''',
-]
-
-[[allowlists]]
-description = "Example/placeholder domains"
-regexTarget = "match"
-regexes = [
-  '''example\.com''',
-  '''example\.org''',
-  '''test\.example''',
-]
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Historical allowlists for specific commits
-# ─────────────────────────────────────────────────────────────────────────────
-
-# This is an inert OpenSSL parser fixture, not a credential. The default
-# generic-api-key rule reads "group:" as a credential assignment and extracts
-# the standardized TLS hybrid-group identifier as its candidate secret.
-#
-# Keep all four predicates: this exception applies only to the rule, historical
-# introducing commit, documentation path, and exact fixture line audited here.
-[[allowlists]]
-description = "OpenSSL X25519MLKEM768 parser fixture in an archived prompt"
-targetRules = ["generic-api-key"]
-condition = "AND"
-commits = ["72f3fa4d750a393460ac40348e71f4b6c717bbce"]
-paths = ['''^docs/mvp/MVP-0\.1-[Cc][Ll][Aa][Uu][Dd][Ee]-PROMPT\.md$''']
-regexTarget = "line"
-regexes = ['''^\s*-\s*`Server Temp Key: X25519MLKEM768`\s*$''']
-
-# This is the published SEC1 generator-point test vector used to prove CBOM
-# public-key material is emitted. It is public test data, not a credential.
-[[allowlists]]
-description = "Published SEC1 public-key test vector"
-targetRules = ["generic-api-key"]
-condition = "AND"
-commits = ["b82bd6cc34f48208d7ee551c76df77a238d0a7c3"]
-paths = ['''^tests/test_cbom_wallet\.py$''']
-regexTarget = "line"
-regexes = ['''^\s*_KEY\s*=\s*"0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"\s*$''']
-
-# This documentation fixture names the OpenSSL TLS transcript field; it is not
-# a secret and is intentionally asserted by the release-gate documentation.
-[[allowlists]]
-description = "OpenSSL transcript field documentation fixture"
-targetRules = ["generic-api-key"]
-condition = "AND"
-commits = ["16623fa5ac76f032f9ac2cb7ad93576bd422ae29"]
-paths = ['''^(docs/contributors/local-release-gate\.md|tests/test_release_gate\.py)$''']
-regexTarget = "line"
-regexes = ['''Server Temp Key: X25519MLKEM768''']
-
-# The same reviewed fixture was wrapped across two Markdown lines in the
-# historical documentation commit, so match the whole finding rather than one line.
-[[allowlists]]
-description = "Wrapped OpenSSL transcript field documentation fixture"
-targetRules = ["generic-api-key"]
-condition = "AND"
-commits = ["16623fa5ac76f032f9ac2cb7ad93576bd422ae29"]
-paths = ['''^docs/contributors/local-release-gate\.md$''']
-regexTarget = "match"
-regexes = ['''Server Temp Key:\s*X25519MLKEM768''']
-
-# Gitleaks' normalized match starts at the assignment value for this wrapped
-# historical line; constrain the exception to that exact public identifier.
-[[allowlists]]
-description = "Wrapped OpenSSL transcript identifier"
-targetRules = ["generic-api-key"]
-condition = "AND"
-commits = ["16623fa5ac76f032f9ac2cb7ad93576bd422ae29"]
-paths = ['''^docs/contributors/local-release-gate\.md$''']
-regexTarget = "secret"
-regexes = ['''^X25519MLKEM768$''']
-
-# The first release-gate attempt used one long public-key chunk; retain a
-# commit-specific exception for that superseded test-only spelling.
-[[allowlists]]
-description = "Superseded SEC1 public-key fixture spelling"
-targetRules = ["generic-api-key"]
-condition = "AND"
-commits = ["08647d61f90c87c42e777cded2de681b628bead2"]
-paths = ['''^tests/test_cbom_wallet\.py$''']
-regexTarget = "line"
-regexes = ['''^\s*_KEY\s*=\s*"0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce"\s*\+\s*"28d959f2815b16f81798"\s*$''']
+# Intentional historical fixtures are ignored by exact fingerprint in
+# .gitleaksignore because the reusable workflow pins gitleaks 8.21.2.
