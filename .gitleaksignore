@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 # Reviewed historical/test-only findings. These are exact fingerprints from
 # gitleaks 8.21.2, not broad rule or path suppressions.
 a4b0991a6ab9c5f15719204e944ede7fbc27a2c6:docs/architecture/mcp-masterclass.md:pii-internal-hostname:241
