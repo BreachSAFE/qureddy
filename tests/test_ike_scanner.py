@@ -128,9 +128,8 @@ def test_ike_scan_dns_failure_is_target_failure() -> None:
 
 
 def test_ike_scan_preserves_tool_diagnostic_in_probe_excerpt(tmp_path: Path) -> None:
-    script = tmp_path / "ike-scan-dns-failure"
+    script = tmp_path / "ike_scan_dns_failure.py"
     script.write_text(
-        "#!/usr/bin/env python3\n"
         "import sys\n"
         "if '--version' in sys.argv:\n"
         "    print('ike-scan 1.9.5')\n"
@@ -139,13 +138,19 @@ def test_ike_scan_preserves_tool_diagnostic_in_probe_excerpt(tmp_path: Path) -> 
         "    print('ERROR: No hosts to process.', file=sys.stderr)\n"
         "    raise SystemExit(1)\n"
     )
-    script.chmod(script.stat().st_mode | stat.S_IXUSR)
+    if os.name == "nt":
+        binary = tmp_path / "ike-scan-dns-failure.cmd"
+        binary.write_text(f'@"{sys.executable}" "{script}" %*\n')
+    else:
+        binary = tmp_path / "ike-scan-dns-failure"
+        binary.write_text(f"#!{sys.executable}\n{script.read_text()}")
+        binary.chmod(binary.stat().st_mode | stat.S_IXUSR)
     target = parse_ike_target("vpn.example")
     source = _scan_source(
         target, asset_id="asset-1", mode=IKEMode.IKEV1_MAIN, port=500, nat_t=False
     )
 
-    collected = IkeScanAdapter(str(script)).run(source, timeout_seconds=1)
+    collected = IkeScanAdapter(str(binary)).run(source, timeout_seconds=1)
 
     assert collected.evidence[0].probe_result is not None
     assert "gethostbyname failed" in collected.evidence[0].probe_result.stderr_excerpt
