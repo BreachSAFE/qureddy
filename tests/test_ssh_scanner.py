@@ -14,7 +14,7 @@ import pytest
 from qureddy.core.models import HndlExposure, Readiness
 from qureddy.core.targets import parse_ssh_target
 from qureddy.output.cbom import render_cbom
-from qureddy.output.console import render_rich
+from qureddy.output.rich4 import render_rich4
 from qureddy.scanners.ssh import classify
 from qureddy.scanners.ssh.probe import SSHOffer, SSHServerIdentity
 from qureddy.scanners.ssh.scanner import scan_ssh
@@ -487,7 +487,7 @@ def test_ssh_rich_output_has_no_tls_cert_recommendation() -> None:
     """SSH scan must not emit the TLS cert-axis recommendation or probe rows."""
     r = _run(("mlkem768x25519-sha256",), ("ssh-ed25519",))
     buf = io.StringIO()
-    render_rich(r, buf, verbosity=0)
+    render_rich4(r, buf, verbosity=0)
     out = buf.getvalue()
     assert "certificate signature not yet inspected" not in out
     assert "cipher_suite" not in out

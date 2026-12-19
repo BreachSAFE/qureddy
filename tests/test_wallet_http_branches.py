@@ -15,6 +15,7 @@ HTTP client or inventing a scanner result.
 from __future__ import annotations
 
 import http.server
+import io
 import json
 import os
 import threading
@@ -26,7 +27,6 @@ from typing import ClassVar
 
 import pytest
 import typer
-from rich.console import Console
 
 from qureddy.cli import wallet as wallet_cli
 from qureddy.cli.wallet import _detect_chain, _parse_wallet_target, _validate_address
@@ -40,9 +40,7 @@ from qureddy.core.models import (
     PqcSupport,
     ScanTarget,
 )
-from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
-from qureddy.output.console._nist import nist_categories_table
-from qureddy.output.console._tables import _summary_table
+from qureddy.output.rich4 import render_rich4
 from qureddy.scanners.common.evaluation.builder import build_evaluation
 from qureddy.scanners.common.evaluation.facts import PostureFacts
 from qureddy.scanners.common.signature_posture import (
@@ -449,19 +447,13 @@ def test_wallet_renderers_show_wallet_and_nist_rows() -> None:
         locator="btc://x:443",
     )
     result = _build_result(target, builder, datetime.now(UTC), "btc")
-    summary = _summary_table(result)
-    console = Console(record=True, width=120)
-    console.print(summary)
-    rendered = console.export_text()
+    output = io.StringIO()
+    render_rich4(result, output)
+    rendered = output.getvalue()
     assert "subject" in rendered and "key_published" in rendered and "balance" in rendered
-    evidence = result.evidence[0].model_copy(
-        update={
-            "evidence_type": WALLET_SIGNATURE_EVIDENCE,
-            "nist_quantum_security_level": 0,
-            "algorithm": "ECDSA secp256k1",
-        }
-    )
-    assert nist_categories_table(result.model_copy(update={"evidence": (evidence,)})) is not None
+    output = io.StringIO()
+    render_rich4(result, output)
+    assert "NIST levels" in output.getvalue()
 
 
 def test_cli_wallet_command_wires_machine_render_and_propagates_scan_failure(
@@ -637,9 +629,9 @@ def test_wallet_table_marks_not_tested_values() -> None:
         locator="btc://x:443",
     )
     result = _build_result(target, builder, datetime.now(UTC), "btc")
-    console = Console(record=True, width=120)
-    console.print(_summary_table(result))
-    assert "not tested" in console.export_text()
+    output = io.StringIO()
+    render_rich4(result, output)
+    assert "not tested" in output.getvalue()
 
 
 def test_transport_resolution_and_certificate_failures_are_reported(

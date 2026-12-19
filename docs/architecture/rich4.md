@@ -12,15 +12,14 @@
 ## Purpose
 
 Rich4 is the canonical `rich` terminal projection of one canonical `ScanResult`. It does not scan,
-classify, deduplicate, or derive security conclusions. The previous projection remains available
-as the explicit `rich-do-not-use` compatibility escape hatch during migration.
+classify, deduplicate, or derive security conclusions. `rich4` remains an accepted spelling for
+the same renderer while callers migrate to the default `rich` name.
 
-`rich4` remains a compatibility spelling for the canonical renderer. The internal
-`output/console` package is retained until the previous renderer is removed in a later cleanup
-change; the public format name and internal package name are intentionally decoupled.
+The public format names resolve to the same renderer. There is no second terminal implementation;
+the implementation boundary is `src/qureddy/output/rich4/`.
 
 ```text
-collector ──▶ ScanResult ──▶ JSON / CBOM / JSONL / Nuclei / Rich / Rich4
+collector ──▶ ScanResult ──▶ JSON / CBOM / JSONL / Nuclei / Rich
                   │
                   ├── Asset.id
                   ├── Evidence.id ────────┐
@@ -44,9 +43,10 @@ and runtime provenance.
 
 Sections are emitted in this order:
 
-1. **Identity** — scan ID, normalized locator, target fields, subject/starttls context, and
+1. **Scan identity** — scan ID, normalized locator, target fields, subject/starttls context, and
    asset IDs.
-2. **Outcome** — readiness, severity, action, HNDL exposure, posture axes, and reason codes.
+2. **Assessment** — readiness, severity, CWE exposure, NIST levels, recommendation, HNDL exposure,
+   posture axes, and reason codes.
 3. **Collectors** — every coverage receipt, including complete, partial, failed, and not-run
    states, runtime, failure category, and reason.
 4. **Observed cryptography** — negotiated and observed records are shown individually; large
@@ -58,7 +58,7 @@ Sections are emitted in this order:
    verbose evidence sections.
 6. **Findings** — every canonical finding, sorted by severity, with severity, protocol,
    runtime, NIST, CWE, rule, crypto, evidence links, finding ID, and title.
-7. **Interpretation** — the stored headline, effective readiness, display text, policy identity,
+7. **Verbose interpretation** — the stored headline, effective readiness, display text, policy identity,
    reason-linked evidence, and no newly derived verdict.
 8. **Traceability / Run** — graph counts, full graph IDs at `-vvv`, schema, status, timing,
    dependencies, policy, and build provenance.
@@ -88,6 +88,8 @@ canonical result, verdict, traceability counts, and machine formats remain compl
 ```text
 src/qureddy/output/rich4/
 ├── index.py   # canonical reference indexes and link validation
+├── commands.py # deduplicated probe commands at -vvv
+├── errors.py   # captured probe failure detail
 ├── tables.py  # Field/Value and repeated-record Rich factories
 ├── styles.py  # shared severity, readiness, coverage, and value styling
 └── render.py  # section order and terminal composition
@@ -98,9 +100,9 @@ model. JSON remains the complete machine-readable authority.
 
 ## Bundle and validation
 
-`--output-dir` renders `scan.rich4.txt` from the same in-memory result as `scan.json`,
-`scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`, `scan.md`, and `cbom.md`. The manifest hashes
-all published files. `scripts/validate_output_bundle.py` checks the Rich4 required sections
+`--output-dir` renders `scan.rich.txt` from the same in-memory result as `scan.json`,
+`scan.cdx.json`, `scan.jsonl`, `scan.md`, and `cbom.md`. The manifest hashes
+all published files. `scripts/validate_output_bundle.py` checks the Rich4 sections
 after checking JSON, JSONL, Markdown, CBOM, manifest, and CycloneDX semantics.
 
 Live acceptance commands use the real CLI against `example.com:443` and `badssl.com:443`;

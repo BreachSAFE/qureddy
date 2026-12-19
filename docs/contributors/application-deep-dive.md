@@ -89,7 +89,7 @@ src/qureddy/
     ├── jsonl.py             legacy finding records, one object per line
     ├── nuclei_jsonl.py      strict Nuclei ResultEvent adapter
     ├── cbom.py and cbom_*.py CycloneDX 1.7 projection and semantic helpers
-    └── console/              Rich verdict, tables, evidence, and command panels
+    └── rich4/                Rich verdict, tables, evidence, and command panels
 ```
 
 The dependency direction is deliberately one-way:
@@ -104,7 +104,7 @@ flowchart LR
     IKE --> Models
     Scanners --> Models["core.models: ScanResult"]
     Scanners --> Common["scanners/common: policy/evaluation/rollup"]
-    Models --> Outputs["output/{console,json,jsonl,cbom}"]
+    Models --> Outputs["output/{rich4,json,jsonl,cbom}"]
 ```
 
 Renderers must not open sockets, invoke OpenSSL, parse protocol text, or import a
@@ -153,12 +153,12 @@ sequenceDiagram
     Scanner-->>Collector: evidence/findings
     Collector-->>Result: one canonical result graph
     Result->>Renderers: selected format or output-dir bundle
-Renderers-->>User: rich/rich4/json/jsonl/markdown/cbom
+Renderers-->>User: rich/json/jsonl/markdown/cbom
 ```
 
 `--output-dir` does not run the network scan four times. `_render_bundle` renders
 the same `ScanResult` once into each current projection: `scan.json`,
-`scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`, `scan.rich4.txt`, `scan.md`, and
+`scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`, `scan.md`, and
 `cbom.md`, then
 publishes `manifest.json` as the hashed completion marker.
 
@@ -418,7 +418,7 @@ serialization adapters, not scanners.
 
 ### 9.1 Rich
 
-`output.console.render` composes the verdict panel, summary/run-detail tables,
+`output.rich4.render` composes the verdict panel, summary/run-detail tables,
 findings, evidence, and command panels. `min_severity` filters only the human
 findings table; it does not mutate or truncate the canonical result.
 
@@ -463,7 +463,6 @@ refs, and required relationships.
 ├── scan.cdx.json
 ├── scan.jsonl
 ├── scan.rich.txt
-├── scan.rich4.txt
 ├── scan.md
 ├── cbom.md
 └── manifest.json

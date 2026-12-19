@@ -15,6 +15,8 @@ from rich.text import Text
 
 from qureddy._branding import HEADER
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
+from qureddy.output.rich4.commands import commands_table
+from qureddy.output.rich4.errors import errors_table
 from qureddy.output.rich4.index import RenderIndex, build_index
 from qureddy.output.rich4.styles import nist_level_style, outcome_style, severity_style, styled
 from qureddy.output.rich4.tables import (
@@ -25,6 +27,7 @@ from qureddy.output.rich4.tables import (
     finding_details,
     finding_table,
     observation_table,
+    wallet_summary_table,
 )
 from qureddy.scanners.common.rollup import SEVERITY_ORDER
 
@@ -52,6 +55,9 @@ def render_rich4(
     collectors = coverage_table(result)
     if collectors is not None:
         console.print(collectors)
+    wallet = wallet_summary_table(result)
+    if wallet is not None:
+        console.print(wallet)
     console.print(observation_table(index, verbosity=verbosity))
     certificate = certificate_panel(result)
     if certificate is not None:
@@ -70,6 +76,12 @@ def render_rich4(
     if verbosity >= _FULL_DETAIL_VERBOSITY:
         console.print(evidence_details(index))
         console.print(finding_details(index))
+        commands = commands_table(result)
+        if commands is not None:
+            console.print(commands)
+    errors = errors_table(result)
+    if errors is not None:
+        console.print(errors)
     console.print(_run_table(index, verbosity))
 
 

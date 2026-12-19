@@ -48,7 +48,7 @@ if TYPE_CHECKING:
 
 
 # Named once here (the module that owns these finding_type values) so
-# console.py's lookup can import them instead of re-typing the literal
+# Rich4's lookup can import them instead of re-typing the literal
 # strings in a second place, where they could silently drift out of
 # sync with a rename here.
 def evidence_from_certificate(

@@ -21,7 +21,7 @@ from qureddy.core.retry import MAX_RETRIES, MAX_RETRY_DELAY_SECONDS, RETRYABLE_C
 from qureddy.scanners.tls.connection import StartTLSMode
 
 _MAX_TIMEOUT_SECONDS = 300
-_HUMAN_OUTPUT_FORMATS = frozenset({OutputFormat.RICH, OutputFormat.RICH4, OutputFormat.RICH_LEGACY})
+_HUMAN_OUTPUT_FORMATS = frozenset({OutputFormat.RICH, OutputFormat.RICH4})
 
 
 def is_human_output(output_dir: Path | None, output_format: OutputFormat) -> bool:
@@ -111,7 +111,7 @@ FormatOpt = Annotated[
     typer.Option(
         "--format",
         help=(
-            "Output format: rich | rich4 | rich-do-not-use | json | cbom | jsonl | "
+            "Output format: rich | rich4 | json | cbom | jsonl | "
             "nuclei | markdown (repeat to override; last wins)."
         ),
         case_sensitive=False,

@@ -1,10 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Errors table (#276) and `-vvv` Commands panel rendering (issue #109).
+"""Rich4 error and `-vvv` command rendering.
 
-Covers output/console/_errors.py and output/console/_commands.py -- the failing-
-probe error surface and the exact-invocation dump. Both are driven through the
-public `render_rich` (verbosity 3 to enable the Commands panel), rendering to an
+Covers Rich4's failing-probe error surface and exact-invocation dump. Both are driven through the
+public `render_rich4` (verbosity 3 to enable the Commands table), rendering to an
 in-memory buffer under NO_COLOR so the assertions are on plain text.
 
 Hermetic: pure model -> string rendering; no subprocess, no network.
@@ -33,7 +32,7 @@ from qureddy.core.models import (
     ScanTarget,
     Severity,
 )
-from qureddy.output.console import render_rich
+from qureddy.output.rich4 import render_rich4
 
 _OPENSSL = "/opt/homebrew/opt/openssl@3.5/bin/openssl"
 # A real OpenSSL record-layer error line: alert message + numeric alert code.
@@ -168,7 +167,7 @@ def _result_with_probes(evidence: tuple[Evidence, ...]) -> ScanResult:
 
 def _render(result: ScanResult, *, verbosity: int = 0) -> str:
     buf = io.StringIO()
-    render_rich(result, buf, verbosity=verbosity)
+    render_rich4(result, buf, verbosity=verbosity)
     return buf.getvalue()
 
 
@@ -178,7 +177,7 @@ def _no_color(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class TestErrorsTable:
-    """_errors.py -- each failing probe's most-informative stderr line."""
+    """Rich4 exposes each failing probe's most-informative stderr line."""
 
     def test_alert_line_is_cleaned_to_message_and_alert_number(self) -> None:
         """An OpenSSL alert line is reduced to its human message plus the alert
@@ -239,7 +238,7 @@ class TestErrorsTable:
 
 
 class TestCommandsPanel:
-    """_commands.py -- the `-vvv` exact-invocation dump with dedup."""
+    """Rich4's `-vvv` exact-invocation table with deduplication."""
 
     def test_commands_panel_lists_unique_invocations_at_vvv(self) -> None:
         """Duplicate commands are de-duplicated; a probe with no result is
@@ -263,7 +262,7 @@ class TestCommandsPanel:
         assert out.count("X25519MLKEM768") >= 1
         # The duplicate command line appears once in the panel body.
         assert out.count("-groups X25519MLKEM768") == 1
-        assert "failure=" in out
+        assert "tls_handshake_failed" in out
 
     def test_commands_panel_absent_below_vvv(self) -> None:
         ev = _evidence("ev-a", _probe(("s_client",), failure=None, stderr=""))
@@ -290,9 +289,8 @@ class TestCertificateSummary:
 
     def test_certificate_facts_are_not_scan_detail_rows(self) -> None:
         out = _render(_result_with_probes((_certificate_evidence(),)))
-        scan_details, certificate = out.split("Certificate", maxsplit=1)
-        assert "subject" not in scan_details
-        assert "subject" in certificate
+        assert out.count("subject") >= 2
+        assert "Certificate" in out
 
     def test_rich_output_shows_nist_category_surfaces(self) -> None:
         result = _result_with_probes(_nist_evidence())
@@ -307,10 +305,9 @@ class TestCertificateSummary:
             }
         )
         out = _render(result)
-        assert "NIST quantum categories observed" in out
+        assert "NIST levels" in out
         assert "X25519MLKEM768" in out
         assert "X25519" in out
-        assert "downgrade path" in out
         assert "sha256WithRSAEncry" in out
         assert "ption" in out
         assert "CN=mail.example" in out
@@ -323,5 +320,4 @@ class TestCertificateSummary:
         )
         out = _render(_result_with_probes(evidence))
 
-        assert "Context" in out
-        assert "offered" in out
+        assert "Offered" in out

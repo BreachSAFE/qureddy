@@ -158,9 +158,9 @@ at 50.
   scanners/wallet/                     output/cbom.py          +2     add_algorithm_assets
     scanner.py        276  orchestrate cbom_components.py      +2     add_algorithm_component
     record.py         103  Builder     jsonl.py               +12     select_by_evidence_type
-    transport.py      181  HTTP, cert  console/_tables.py     +22     signature_algorithm_...
-    bitcoin_records.py 287 ledger      console/_nist.py        +6     build_probe_result
-    eth_records.py    119  account     console/_verdict.py     +4     fetch_certificate_pem
+    transport.py      181  HTTP, cert  rich4/tables.py        +22     signature_algorithm_...
+    bitcoin_records.py 287 ledger      rich4/render.py         +6     build_probe_result
+    eth_records.py    119  account     rich4/render.py         +4     fetch_certificate_pem
     indexer.py        320  Esplora     core/vocabulary.py     +10     parse_certificate
     ethereum.py       252  JSON-RPC    core/models.py         +24     evidence_from_certificate
     address.py        254  decode      evaluation/facts.py     +2     resolve_openssl_path
@@ -263,7 +263,7 @@ Ethereum runs the same shape over three JSON-RPC posts, each captured the same w
 ```
 
 The JSON-RPC envelope travels in `request_body`, so the transcript shows what was asked as well
-as what came back. All three post to one URL, and the console's `Commands run` panel
+as what came back. All three post to one URL, and Rich4's `Commands run` panel
 deduplicates on the rendered command, so `HttpExchange.operation` carries the JSON-RPC method
 into the command line and keeps the three calls three lines.
 

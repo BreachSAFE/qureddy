@@ -1,44 +1,81 @@
 QuReddy 0.9.36 by BreachSAFE · https://github.com/breachsafe/qureddy
-───────────────────── QuReddy scan: tls://example.com:443 ──────────────────────
-Scan ID: scan-1
+───────────────────── QuReddy Rich4: tls://example.com:443 ─────────────────────
+             Scan identity
 
-Cryptographic inventory
-Runtime: openssl/3.5.7
+ Field           Value
+ ─────────────────────────────────────
+ scan_id         scan-1
+ locator         tls://example.com:443
+ host            example.com
+ port            443
+ sni             example.com
+ subject         —
+ scheme          tls
+ starttls_mode   —
+ asset_ids       asset-1
 
- Ref                  Surface            Field        Value
- ───────────────────────────────────────────────────────────────────────────
- QU-NEGOTIATED        Hybrid negotiated  protocol     TLSv1.3
-                                         key_exchange X25519MLKEM768
-                                         cipher_suite TLS_AES_256_GCM_SHA384
- QU-CLASSICAL-CONTROL Classical fallback protocol     TLSv1.3
-                                         key_exchange X25519
-                                         cipher_suite TLS_AES_256_GCM_SHA384
+            Assessment
 
+ Field              Value
+ ────────────────────────────────
+ Readiness          Hybrid: OK
+ Highest severity   Low · 2 total
+ CWE exposure       —
+ NIST levels        —
 
+Observed cryptography
+Negotiated
 
-Findings
-Findings · scan-level (2) · Runtime: scan-level
-
- Protocol Severity Finding ID             Rule / details
- ────────────────────────────────────────────────────────────────────────
- TLSv1.3  low      f-classical            tls.classical.negotiated_x25519
-                                          Crypto: X25519
-                                          CWE: —
-                                          Finding: Classical control
- TLSv1.3  info     f-hybrid               tls.hybrid.negotiated_pq
-                                          Crypto: X25519MLKEM768
-                                          CWE: —
-                                          Finding: Hybrid
-
-
+ Evidence ID    Surface           Runtime   Protocol   Algorithm/Cipher    NIST
  ──────────────────────────────────────────────────────────────────────────────
- READY — PQ hybrid X25519MLKEM768 negotiated
- Monitor; certificate signature not yet inspected (fetch failed, timed out, or
- was skipped).
+ ev-hybrid      tls-negotiation   —         TLSv1.3    TLS_AES_256_GCM_S   —
+                                                       HA384
+ ev-classical   tls-negotiation   —         TLSv1.3    TLS_AES_256_GCM_S   —
+                                                       HA384
+
+Findings (showing 2 of 2)
+                                    Findings
+
+ Severi   Proto   Runti                        Crypt   Eviden   Findi
+ ty       col     me      NIST   CWE   Rule    o       ce       ng ID   Title
  ──────────────────────────────────────────────────────────────────────────────
+ low      TLSv1   —       —      —     tls.c   X2551   ev-cla   f-cla   Classic
+          .3                           lassi   9       ssical   ssica   al
+                                       cal.n                    l       control
+                                       egoti
+                                       ated_
+                                       x2551
+                                       9
+ info     TLSv1   —       —      —     tls.h   X2551   ev-hyb   f-hyb   Hybrid
+          .3                           ybrid   9MLKE   rid      rid
+                                       .nego   M768
+                                       tiate
+                                       d_pq
 
-Execution
+       Traceability
 
- Field      Value
- ────────────────
- duration   0.0s
+ Field               Value
+ ─────────────────────────
+ assets              1
+ evidence            2
+ findings            2
+ finding_hashes      0
+ coverage_receipts   0
+
+                     Run
+
+ Field              Value
+ ────────────────────────────────────────────
+ schema             qureddy.scan.v1
+ status             completed
+ scanner            tls 0.9.36
+ started            2026-04-26 00:00:00+00:00
+ completed          2026-04-26 00:00:00+00:00
+ duration           0.000s
+ attempts           2
+ finding_count      2
+ dependencies       openssl/3.5.7
+ policy             —
+ source_revision    —
+ source_dirty       —
+ container_digest   —

@@ -4,8 +4,8 @@
 
 Single source of truth for the project name, URL, source URL, license,
 version banner, and Rich-output header. Both `qureddy.cli` and
-`qureddy.output.console` import from here. Defining any of these
-values twice (in cli.py + console.py, in cli.py + a test, etc.)
+`qureddy.output.rich4` import from here. Defining any of these
+values twice (in cli.py + Rich4, in cli.py + a test, etc.)
 violates the "Copy-paste duplication" rule in
 `docs/contributors/agent-antipatterns.md` because identity values
 (name, URL, version) are exactly the values that drift silently and

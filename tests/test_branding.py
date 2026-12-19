@@ -4,7 +4,7 @@
 
 The branding module is the single source of truth for project name,
 URL, source URL, license, and the version banner. Both `qureddy.cli`
-and `qureddy.output.console` import from it. Drift between consumers
+and Rich4 import from it. Drift between consumers
 would mean the help screen, the verdict panel, and the JSON output
 disagree about what the product is called — exactly the bug class the
 agent-antipatterns "Copy-paste duplication" rule is meant to prevent.
@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import qureddy._branding as branding_module
 import qureddy.cli as cli_module
-import qureddy.output.console as console_module
 from qureddy import __version__
 from qureddy._branding import (
     HEADER,
@@ -62,7 +61,7 @@ def test_version_banner_uses_canonical_version() -> None:
 def test_console_header_uses_canonical_version() -> None:
     """The Rich-output HEADER also reads from `__version__`.
 
-    Before this refactor, `output/console.py` defined
+    Before this refactor, the terminal renderer defined
     `HEADER = "QuReddy 0.1.0 by BreachSAFE"` with the version
     hardcoded as a literal — drifts on every release. After: HEADER
     references `__version__` via the branding module so help, verdict,
@@ -87,13 +86,3 @@ def test_cli_module_re_exports_canonical_branding() -> None:
     """
     assert cli_module.PROJECT_NAME is branding_module.PROJECT_NAME
     assert cli_module.VERSION_BANNER is branding_module.VERSION_BANNER
-
-
-def test_console_module_re_exports_canonical_header() -> None:
-    """`qureddy.output.console` consumes HEADER via import, not literal.
-
-    Before refactor: `HEADER = "QuReddy 0.1.0 by BreachSAFE"` —
-    a literal that drifts on every release. After: HEADER comes from
-    the branding module.
-    """
-    assert console_module.HEADER is branding_module.HEADER
