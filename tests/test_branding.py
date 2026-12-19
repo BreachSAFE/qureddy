@@ -61,7 +61,7 @@ def test_version_banner_uses_canonical_version() -> None:
 def test_console_header_uses_canonical_version() -> None:
     """The Rich-output HEADER also reads from `__version__`.
 
-    Before this refactor, `output/console.py` defined
+    Before this refactor, the terminal renderer defined
     `HEADER = "QuReddy 0.1.0 by BreachSAFE"` with the version
     hardcoded as a literal — drifts on every release. After: HEADER
     references `__version__` via the branding module so help, verdict,

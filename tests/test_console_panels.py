@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Rich4 error and `-vvv` command rendering.
 
-Covers output/console/_errors.py and output/console/_commands.py -- the failing-
-probe error surface and the exact-invocation dump. Both are driven through the
+Covers Rich4's failing-probe error surface and exact-invocation dump. Both are driven through the
 public `render_rich4` (verbosity 3 to enable the Commands table), rendering to an
 in-memory buffer under NO_COLOR so the assertions are on plain text.
 

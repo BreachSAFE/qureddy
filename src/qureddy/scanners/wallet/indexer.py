@@ -95,7 +95,7 @@ class HttpExchange:
     operation: str = ""
     """The call's name where the URL does not carry it, e.g. a JSON-RPC method.
 
-    Every Ethereum call posts to one URL, so without this the console's
+    Every Ethereum call posts to one URL, so without this Rich4's
     `Commands run` panel, which deduplicates on the rendered command, would
     collapse three distinct calls into one line.
     """
