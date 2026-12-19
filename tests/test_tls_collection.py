@@ -101,3 +101,19 @@ def test_probe_cipher_suite_uses_remaining_deadline(monkeypatch) -> None:
 
     assert len(evidence) == 1
     assert incomplete is False
+
+
+def test_probe_cipher_suite_stops_before_launch_after_deadline() -> None:
+    evidence, incomplete = _probe_cipher_suite(
+        object(),
+        target=_target(),
+        asset=build_asset(_target()),
+        openssl_path="/fixture/openssl",
+        runtime="openssl/3.5.7",
+        timeout_seconds=1,
+        cipher_suite="TLS_AES_128_GCM_SHA256",
+        probe_deadline=time.monotonic() - 1,
+    )
+
+    assert evidence == ()
+    assert incomplete is True
