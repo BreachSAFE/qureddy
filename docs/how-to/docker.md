@@ -41,7 +41,7 @@ For IKE:
 
 ```bash
 docker run --rm docker.io/breachsafe/qureddy:latest \
-  scan ike netherlands.hide.me
+  scan ike free-nl.hide.me
 ```
 
 The container needs outbound TCP port 443 for TLS, TCP port 22 for SSH, or UDP
@@ -52,7 +52,7 @@ If Docker Hub is unavailable, run the same commands from GHCR:
 ```bash
 docker run --rm ghcr.io/breachsafe/qureddy:latest scan tls badssl.com:443
 docker run --rm ghcr.io/breachsafe/qureddy:latest scan ssh github.com
-docker run --rm ghcr.io/breachsafe/qureddy:latest scan ike netherlands.hide.me
+docker run --rm ghcr.io/breachsafe/qureddy:latest scan ike free-nl.hide.me
 ```
 
 To download the image without running a scan:
@@ -106,7 +106,7 @@ SSH scans need outbound TCP 22 access and do not invoke OpenSSL.
 
 ```bash
 docker run --rm docker.io/breachsafe/qureddy:latest \
-  scan ike netherlands.hide.me --nat-t
+  scan ike free-nl.hide.me --nat-t
 ```
 
 IKE discovery needs outbound UDP 500, or UDP 4500 with `--nat-t`. The bundled

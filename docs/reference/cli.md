@@ -181,9 +181,9 @@ qureddy scan ike [OPTIONS] TARGET
 Examples:
 
 ```bash
-qureddy scan ike netherlands.hide.me
-qureddy scan ike netherlands.hide.me --nat-t
-qureddy scan ike netherlands.hide.me --nat-t --format cbom
+qureddy scan ike free-nl.hide.me
+qureddy scan ike free-nl.hide.me --nat-t
+qureddy scan ike free-nl.hide.me --nat-t --format cbom
 qureddy scan ike 192.0.2.10 --source-port 500 --format json
 ```
 
