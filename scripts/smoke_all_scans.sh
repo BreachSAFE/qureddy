@@ -16,6 +16,24 @@ timeout_seconds=${QUREDDY_SMOKE_TIMEOUT:-20}
 wallet_address=${QUREDDY_SMOKE_WALLET:-1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa}
 image_reference=${QUREDDY_SMOKE_IMAGE:-}
 python_bin=${QUREDDY_PYTHON:-python3}
+verbosity=()
+
+case "${1:-}" in
+    --v|--vv|--vvv|--verbose)
+        verbosity=("$1")
+        shift
+        ;;
+    --help|-h)
+        printf 'Usage: %s [--v|--vv|--vvv]\n' "$0"
+        printf 'Run every QuReddy scan family and validate machine projections.\n'
+        exit 0
+        ;;
+esac
+
+if (( $# != 0 )); then
+    printf 'Usage: %s [--v|--vv|--vvv]\n' "$0" >&2
+    exit 4
+fi
 
 if ! [[ "$timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then
     printf 'QUREDDY_SMOKE_TIMEOUT must be a positive integer\n' >&2
@@ -65,8 +83,8 @@ run_endpoint() {
     runs=$((runs + 1))
     printf 'RUN   %-8s %s\n' "$scanner" "$target"
     uv run --locked qureddy scan "$scanner" "$target" \
-        --format json --timeout "$timeout_seconds" "$@" \
-        >"$output" 2>"$error"
+        --format json --timeout "$timeout_seconds" "${verbosity[@]}" "$@" \
+        > >(tee "$output") 2> >(tee "$error" >&2)
     local rc=$?
     if ! summary=$(validate_scan_json "$output" 2>&1); then
         fail "$scanner $target: invalid JSON result ($summary)"
@@ -85,7 +103,7 @@ run_wallet() {
     runs=$((runs + 1))
     printf 'RUN   wallet   %s\n' "$wallet_address"
     uv run --locked qureddy scan wallet "$wallet_address" --format json \
-        >"$output" 2>"$error"
+        "${verbosity[@]}" > >(tee "$output") 2> >(tee "$error" >&2)
     local rc=$?
     if ! summary=$(validate_scan_json "$output" 2>&1); then
         fail "wallet $wallet_address: invalid JSON result ($summary)"
@@ -104,7 +122,8 @@ run_projection() {
     local error="$run_root/${scanner}-${format}.stderr"
     printf 'RUN   %-8s %s format=%s\n' "$scanner" "$target" "$format"
     uv run --locked qureddy scan "$scanner" "$target" --format "$format" \
-        --timeout "$timeout_seconds" >"$output" 2>"$error"
+        --timeout "$timeout_seconds" "${verbosity[@]}" \
+        > >(tee "$output") 2> >(tee "$error" >&2)
     local rc=$?
     if (( rc != 0 )); then
         fail "$scanner $target format=$format: exit $rc"
