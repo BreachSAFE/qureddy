@@ -13,10 +13,10 @@ if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
 
 
-def commands_table(result: ScanResult) -> Table | None:
-    """Render each distinct probe invocation with its execution metadata."""
-    rows = []
+def _probe_rows(result: ScanResult) -> list[tuple[tuple[str, ...], object]]:
+    """Collect one row per distinct probe invocation."""
     seen: set[tuple[str, ...]] = set()
+    rows = []
     for evidence in result.evidence:
         probe = evidence.probe_result
         if probe is None:
@@ -26,6 +26,12 @@ def commands_table(result: ScanResult) -> Table | None:
             continue
         seen.add(command)
         rows.append((command, probe))
+    return rows
+
+
+def commands_table(result: ScanResult) -> Table | None:
+    """Render each distinct probe invocation with its execution metadata."""
+    rows = _probe_rows(result)
     if not rows:
         return None
     table = Table(

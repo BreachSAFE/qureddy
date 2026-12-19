@@ -17,20 +17,36 @@ _OPENSSL_ERROR = re.compile(r"SSL routines:[^:]*:(?P<message>.+?):[^:]*\.c:\d+")
 _ALERT_NUMBER = re.compile(r"SSL alert number (?P<number>\d+)")
 
 
-def _error_line(probe: ProbeResult) -> str:
-    """Choose the most useful captured stderr line without probing again."""
-    lines = [line.strip() for line in probe.stderr_excerpt.splitlines() if line.strip()]
-    if not lines:
-        return "(no error output captured)"
-    selected = next((line for line in lines if "alert" in line.lower()), None)
-    selected = selected or next((line for line in lines if "timeout after" in line), None)
-    selected = selected or lines[-1]
-    match = _OPENSSL_ERROR.search(selected)
+def _stderr_lines(probe: ProbeResult) -> list[str]:
+    """Return non-empty captured stderr lines."""
+    return [line.strip() for line in probe.stderr_excerpt.splitlines() if line.strip()]
+
+
+def _select_stderr_line(lines: list[str]) -> str:
+    """Prefer a TLS alert, timeout marker, then the final stderr line."""
+    return (
+        next((line for line in lines if "alert" in line.lower()), None)
+        or next((line for line in lines if "timeout after" in line), None)
+        or lines[-1]
+    )
+
+
+def _clean_openssl_line(line: str) -> str:
+    """Reduce an OpenSSL diagnostic to its meaningful message."""
+    match = _OPENSSL_ERROR.search(line)
     if match is None:
-        return selected
-    alert = _ALERT_NUMBER.search(selected)
+        return line
+    alert = _ALERT_NUMBER.search(line)
     message = match.group("message")
     return f"{message} (alert {alert.group('number')})" if alert else message
+
+
+def _error_line(probe: ProbeResult) -> str:
+    """Choose the most useful captured stderr line without probing again."""
+    lines = _stderr_lines(probe)
+    if not lines:
+        return "(no error output captured)"
+    return _clean_openssl_line(_select_stderr_line(lines))
 
 
 def _probe_label(probe: ProbeResult, fallback: str) -> str:
