@@ -62,11 +62,13 @@ def test_public_api_exports_exact_adr_symbols_by_identity() -> None:
         "HYBRID_GROUPS",
         "MIN_OPENSSL_VERSION",
         "PURE_PQ_GROUPS",
+        "TLS13_CIPHERSUITES",
         "_classify_failure",
         "probe_capability",
         "raise_if_unusable",
         "resolve_openssl_path",
         "run_classical_probe",
+        "run_cipher_suite_probe",
         "run_group_probe",
         "run_hybrid_probe",
     }
@@ -79,7 +81,9 @@ def test_public_api_exports_exact_adr_symbols_by_identity() -> None:
     assert openssl_probe_api.HYBRID_GROUP is constants_module.HYBRID_GROUP
     assert openssl_probe_api.HYBRID_GROUPS is constants_module.HYBRID_GROUPS
     assert openssl_probe_api.PURE_PQ_GROUPS is constants_module.PURE_PQ_GROUPS
+    assert openssl_probe_api.TLS13_CIPHERSUITES is constants_module.TLS13_CIPHERSUITES
     assert openssl_probe_api.run_classical_probe is probe_module.run_classical_probe
+    assert openssl_probe_api.run_cipher_suite_probe is probe_module.run_cipher_suite_probe
     assert openssl_probe_api.run_group_probe is probe_module.run_group_probe
     assert openssl_probe_api.run_hybrid_probe is probe_module.run_hybrid_probe
     assert openssl_probe_api.run_hybrid_probe is openssl_probe_api.run_group_probe

@@ -6,11 +6,13 @@ from __future__ import annotations
 
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 from qureddy.core.coverage import CoverageReceipt
 from qureddy.core.logging import get_logger
 from qureddy.core.vocabulary import CoverageState
+from qureddy.scanners.tls._collection import collect_cipher_suite_evidence
 from qureddy.scanners.tls._scan_failures import target_appears_unreachable
 from qureddy.scanners.tls.legacy_probe import (
     INDIVIDUAL_SWEEP_BUDGET_SECONDS,
@@ -22,6 +24,20 @@ _LEGACY_RESULT_FIELDS = 2
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanTarget
     from qureddy.scanners.tls.scanner import TLSScanner
+
+
+@dataclass(frozen=True, slots=True)
+class _OptionalAxisContext:
+    scanner: TLSScanner
+    target: ScanTarget
+    asset: Asset
+    openssl_path: str
+    modern_runtime: str
+    legacy_openssl_path: str | None
+    legacy_runtime: str | None
+    timeout_seconds: int
+    probe_executor: ThreadPoolExecutor
+    probe_deadline: float
 
 
 def _submit_legacy(
@@ -53,6 +69,39 @@ def _submit_legacy(
     )
 
 
+def _submit_modern(
+    executor: ThreadPoolExecutor,
+    context: _OptionalAxisContext,
+) -> Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]]:
+    return _submit_legacy(
+        executor,
+        context.scanner,
+        context.target,
+        context.asset,
+        context.openssl_path,
+        context.timeout_seconds,
+        runtime=context.modern_runtime,
+        native_fallback=context.legacy_openssl_path is None,
+        probe_executor=context.probe_executor,
+        probe_deadline=context.probe_deadline,
+    )
+
+
+def _submit_cert(
+    executor: ThreadPoolExecutor,
+    context: _OptionalAxisContext,
+) -> Future[tuple[Evidence, tuple[Finding, ...]]]:
+    return executor.submit(
+        context.scanner._collect_cert_evidence,  # noqa: SLF001
+        target=context.target,
+        asset=context.asset,
+        openssl_path=context.openssl_path,
+        timeout_seconds=context.timeout_seconds,
+        runtime=context.modern_runtime,
+        starttls=context.scanner.starttls,
+    )
+
+
 def _merge_results(
     evidence: list[Evidence],
     findings: list[Finding],
@@ -63,6 +112,7 @@ def _merge_results(
     | None,
     compatibility_coverage: CoverageReceipt | None,
     cert_result: tuple[Evidence, tuple[Finding, ...]],
+    cipher_suite_result: tuple[list[Evidence], CoverageReceipt] | None = None,
 ) -> tuple[int, tuple[CoverageReceipt, ...]]:
     modern_evidence, modern_findings, modern_coverage = _legacy_result_parts(modern_result)
     evidence.extend(modern_evidence)
@@ -80,7 +130,13 @@ def _merge_results(
     cert_evidence, cert_findings = cert_result
     evidence.append(cert_evidence)
     findings.extend(cert_findings)
-    return len(modern_evidence) + 1, tuple(coverage)
+    attempts = len(modern_evidence) + 1
+    if cipher_suite_result is not None:
+        cipher_evidence, cipher_coverage = cipher_suite_result
+        evidence.extend(cipher_evidence)
+        coverage.append(cipher_coverage)
+        attempts += len(cipher_evidence)
+    return attempts, tuple(coverage)
 
 
 def _legacy_result_parts(
@@ -99,80 +155,57 @@ def _legacy_result_parts(
 
 def _submit_optional_futures(
     executor: ThreadPoolExecutor,
-    scanner: TLSScanner,
-    target: ScanTarget,
-    asset: Asset,
-    openssl_path: str,
-    modern_runtime: str,
-    legacy_openssl_path: str | None,
-    legacy_runtime: str | None,
-    timeout_seconds: int,
-    probe_executor: ThreadPoolExecutor,
-    probe_deadline: float,
+    context: _OptionalAxisContext,
 ) -> tuple[
     Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]],
     Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]] | None,
     Future[tuple[Evidence, tuple[Finding, ...]]],
+    Future[tuple[list[Evidence], CoverageReceipt]],
 ]:
-    modern_future = _submit_legacy(
-        executor,
-        scanner,
-        target,
-        asset,
-        openssl_path,
-        timeout_seconds,
-        runtime=modern_runtime,
-        native_fallback=legacy_openssl_path is None,
-        probe_executor=probe_executor,
-        probe_deadline=probe_deadline,
-    )
-    cert_future = executor.submit(
-        scanner._collect_cert_evidence,  # noqa: SLF001
-        target=target,
-        asset=asset,
-        openssl_path=openssl_path,
-        timeout_seconds=timeout_seconds,
-        runtime=modern_runtime,
-        starttls=scanner.starttls,
-    )
+    modern_future = _submit_modern(executor, context)
+    cert_future = _submit_cert(executor, context)
+    cipher_suite_future = _submit_cipher_suite(executor, context)
     compatibility_future = _submit_compatibility(
         executor,
-        scanner,
-        target,
-        asset,
-        legacy_openssl_path,
-        legacy_runtime,
-        timeout_seconds,
-        probe_executor,
-        probe_deadline,
+        context,
     )
-    return modern_future, compatibility_future, cert_future
+    return modern_future, compatibility_future, cert_future, cipher_suite_future
+
+
+def _submit_cipher_suite(
+    executor: ThreadPoolExecutor,
+    context: _OptionalAxisContext,
+) -> Future[tuple[list[Evidence], CoverageReceipt]]:
+    return executor.submit(
+        collect_cipher_suite_evidence,
+        context.scanner,
+        target=context.target,
+        asset=context.asset,
+        openssl_path=context.openssl_path,
+        runtime=context.modern_runtime,
+        timeout_seconds=context.timeout_seconds,
+        probe_executor=context.probe_executor,
+        probe_deadline=context.probe_deadline,
+    )
 
 
 def _submit_compatibility(
     executor: ThreadPoolExecutor,
-    scanner: TLSScanner,
-    target: ScanTarget,
-    asset: Asset,
-    legacy_openssl_path: str | None,
-    legacy_runtime: str | None,
-    timeout_seconds: int,
-    probe_executor: ThreadPoolExecutor,
-    probe_deadline: float,
+    context: _OptionalAxisContext,
 ) -> Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]] | None:
-    if legacy_openssl_path is None or scanner.skip_legacy_openssl:
+    if context.legacy_openssl_path is None or context.scanner.skip_legacy_openssl:
         return None
     return _submit_legacy(
         executor,
-        scanner,
-        target,
-        asset,
-        legacy_openssl_path,
-        timeout_seconds,
-        runtime=legacy_runtime or "openssl-legacy",
+        context.scanner,
+        context.target,
+        context.asset,
+        context.legacy_openssl_path,
+        context.timeout_seconds,
+        runtime=context.legacy_runtime or "openssl-legacy",
         legacy_compat=True,
-        probe_executor=probe_executor,
-        probe_deadline=probe_deadline,
+        probe_executor=context.probe_executor,
+        probe_deadline=context.probe_deadline,
     )
 
 
@@ -189,6 +222,7 @@ def _run_optional_futures(
     tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]],
     tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]] | None,
     tuple[Evidence, tuple[Finding, ...]],
+    tuple[list[Evidence], CoverageReceipt],
 ]:
     deadline = time.monotonic() + INDIVIDUAL_SWEEP_BUDGET_SECONDS
     with (
@@ -196,10 +230,9 @@ def _run_optional_futures(
             max_workers=MAX_INDIVIDUAL_PROBE_WORKERS,
             thread_name_prefix="qureddy-tls-cipher",
         ) as probe_executor,
-        ThreadPoolExecutor(max_workers=3, thread_name_prefix="qureddy-tls") as executor,
+        ThreadPoolExecutor(max_workers=4, thread_name_prefix="qureddy-tls") as executor,
     ):
-        modern, compatibility, cert = _submit_optional_futures(
-            executor,
+        context = _OptionalAxisContext(
             scanner,
             target,
             asset,
@@ -211,7 +244,13 @@ def _run_optional_futures(
             probe_executor,
             deadline,
         )
-        return modern.result(), compatibility.result() if compatibility else None, cert.result()
+        modern, compatibility, cert, cipher_suite = _submit_optional_futures(executor, context)
+        return (
+            modern.result(),
+            compatibility.result() if compatibility else None,
+            cert.result(),
+            cipher_suite.result(),
+        )
 
 
 def collect_optional_axes(
@@ -235,7 +274,7 @@ def collect_optional_axes(
             legacy_runtime or "openssl-legacy",
             "target_unreachable",
         )
-    modern_result, compatibility_result, cert_result = _run_optional_futures(
+    modern_result, compatibility_result, cert_result, cipher_suite_result = _run_optional_futures(
         scanner,
         target,
         asset,
@@ -255,6 +294,7 @@ def collect_optional_axes(
         compatibility_result,
         compatibility_coverage,
         cert_result,
+        cipher_suite_result,
     )
 
 
@@ -272,14 +312,23 @@ def _missing_legacy_coverage(scanner: TLSScanner, legacy_runtime: str | None) ->
 def _not_run_coverage(
     modern_runtime: str, compatibility_runtime: str, reason: str
 ) -> tuple[CoverageReceipt, ...]:
-    """Represent legacy lanes that were not reached as explicit coverage."""
-    return tuple(
+    """Represent optional lanes that were not reached as explicit coverage."""
+    return (
         CoverageReceipt(
-            collector="tls.legacy_cipher_sweep",
-            runtime=runtime,
-            scope="runtime",
+            collector="tls.tls13_ciphersuite_sweep",
+            runtime=modern_runtime,
+            scope="TLSv1.3",
             state=CoverageState.NOT_RUN,
             reason=reason,
-        )
-        for runtime in (modern_runtime, compatibility_runtime)
+        ),
+        *tuple(
+            CoverageReceipt(
+                collector="tls.legacy_cipher_sweep",
+                runtime=runtime,
+                scope="runtime",
+                state=CoverageState.NOT_RUN,
+                reason=reason,
+            )
+            for runtime in (modern_runtime, compatibility_runtime)
+        ),
     )

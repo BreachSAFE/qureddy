@@ -107,6 +107,20 @@ class TestParseNoGroup:
         assert result.failure_category is FailureCategory.PARSE_NO_GROUP
 
 
+class TestIndependentCipherSuiteAxis:
+    """A ciphersuite probe does not require a forced group to parse."""
+
+    def test_tls13_cipher_suite_is_parseable_without_group_evidence(self) -> None:
+        result = parse_brief_output(
+            "Protocol version: TLSv1.3\nCiphersuite: TLS_AES_128_GCM_SHA256\n",
+            expected_group=None,
+        )
+        assert result.protocol_version == "TLSv1.3"
+        assert result.cipher_suite == "TLS_AES_128_GCM_SHA256"
+        assert result.negotiated_group is None
+        assert result.failure_category is None
+
+
 class TestParseAmbiguous:
     """Conflicting Negotiated vs Peer Temp Key → PARSE_AMBIGUOUS."""
 

@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 import pytest
 
 import qureddy.scanners.tls.scanner as scanner_module
+from qureddy.core.coverage import CoverageReceipt
 from qureddy.core.errors import LocalOpenSSLMissing
 from qureddy.core.models import (
     Asset,
@@ -29,6 +30,7 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.core.policy import classify_evidence
+from qureddy.core.vocabulary import CoverageState
 from qureddy.scanners.tls._evidence import build_asset, evidence_from_probe
 from qureddy.scanners.tls.cert_probe import CertificateInfo
 from qureddy.scanners.tls.openssl_probe import HYBRID_GROUP
@@ -77,6 +79,19 @@ class TestTLSScannerOrchestration:
             return [], []
 
         monkeypatch.setattr(scanner, "_collect_legacy_evidence", collect_legacy)
+        monkeypatch.setattr(
+            "qureddy.scanners.tls._optional_axes.collect_cipher_suite_evidence",
+            lambda *_args, **_kwargs: (
+                [],
+                CoverageReceipt(
+                    collector="tls.tls13_ciphersuite_sweep",
+                    runtime="openssl/3.5.7",
+                    scope="TLSv1.3",
+                    state=CoverageState.NOT_RUN,
+                    reason="fixture",
+                ),
+            ),
+        )
 
         def collect_cert(**kwargs: object) -> tuple[Evidence, tuple[Finding, ...]]:
             asset = kwargs["asset"]

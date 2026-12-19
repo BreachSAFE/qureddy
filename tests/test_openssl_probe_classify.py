@@ -20,9 +20,11 @@ import pytest
 import qureddy.scanners.tls.openssl_probe._constants as constants_module
 import qureddy.scanners.tls.openssl_probe.probe as probe_module
 from qureddy.core.models import FailureCategory, ProbeResult
+from qureddy.core.vocabulary import StartTLSMode
 from qureddy.scanners.tls._classify import is_server_decline
 from qureddy.scanners.tls.openssl_probe import (
     _classify_failure,
+    run_cipher_suite_probe,
     run_hybrid_probe,
 )
 from qureddy.scanners.tls.openssl_probe._results import result_from_timeout
@@ -119,6 +121,37 @@ class TestStderrClassification:
 
         assert result.return_code == 1
         assert result.failure_category is FailureCategory.MIDDLEBOX_OR_MTU_FAILURE
+
+    def test_cipher_suite_probe_reuses_starttls_and_does_not_force_group(self) -> None:
+        outcome = OpenSSLOutcome(
+            returncode=0,
+            stdout="Protocol version: TLSv1.3\nCiphersuite: TLS_AES_128_GCM_SHA256\n",
+            stderr="",
+            timed_out=False,
+            duration_ms=1,
+            launch=LaunchStatus.OK,
+        )
+        with patch.object(probe_module, "execute", return_value=outcome):
+            result = run_cipher_suite_probe(
+                "openssl",
+                "smtp.example.com",
+                587,
+                "smtp.example.com",
+                cipher_suite="TLS_AES_128_GCM_SHA256",
+                starttls=StartTLSMode.SMTP,
+            )
+
+        args = result.command.args
+        assert args[0:2] == ("s_client", "-connect")
+        assert tuple(args[args.index("-ciphersuites") : args.index("-ciphersuites") + 2]) == (
+            "-ciphersuites",
+            "TLS_AES_128_GCM_SHA256",
+        )
+        assert tuple(args[args.index("-starttls") : args.index("-starttls") + 2]) == (
+            "-starttls",
+            "smtp",
+        )
+        assert "-groups" not in args
 
     @pytest.mark.parametrize(
         "transcript",
