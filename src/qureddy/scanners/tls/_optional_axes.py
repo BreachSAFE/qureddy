@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import TYPE_CHECKING, cast
 
@@ -11,6 +12,10 @@ from qureddy.core.coverage import CoverageReceipt
 from qureddy.core.logging import get_logger
 from qureddy.core.vocabulary import CoverageState
 from qureddy.scanners.tls._scan_failures import target_appears_unreachable
+from qureddy.scanners.tls.legacy_probe import (
+    INDIVIDUAL_SWEEP_BUDGET_SECONDS,
+    MAX_INDIVIDUAL_PROBE_WORKERS,
+)
 
 _LEGACY_RESULT_FIELDS = 2
 
@@ -30,6 +35,8 @@ def _submit_legacy(
     native_fallback: bool = False,
     runtime: str = "openssl",
     legacy_compat: bool = False,
+    probe_executor: ThreadPoolExecutor | None = None,
+    probe_deadline: float | None = None,
 ) -> Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]]:
     return executor.submit(
         scanner._collect_legacy_evidence,  # noqa: SLF001
@@ -41,6 +48,8 @@ def _submit_legacy(
         native_fallback=native_fallback,
         runtime=runtime,
         legacy_compat=legacy_compat,
+        probe_executor=probe_executor,
+        probe_deadline=probe_deadline,
     )
 
 
@@ -98,6 +107,8 @@ def _submit_optional_futures(
     legacy_openssl_path: str | None,
     legacy_runtime: str | None,
     timeout_seconds: int,
+    probe_executor: ThreadPoolExecutor,
+    probe_deadline: float,
 ) -> tuple[
     Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]],
     Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]] | None,
@@ -112,6 +123,8 @@ def _submit_optional_futures(
         timeout_seconds,
         runtime=modern_runtime,
         native_fallback=legacy_openssl_path is None,
+        probe_executor=probe_executor,
+        probe_deadline=probe_deadline,
     )
     cert_future = executor.submit(
         scanner._collect_cert_evidence,  # noqa: SLF001
@@ -122,21 +135,83 @@ def _submit_optional_futures(
         runtime=modern_runtime,
         starttls=scanner.starttls,
     )
-    compatibility_future: (
-        Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]] | None
-    ) = None
-    if legacy_openssl_path is not None and not scanner.skip_legacy_openssl:
-        compatibility_future = _submit_legacy(
+    compatibility_future = _submit_compatibility(
+        executor,
+        scanner,
+        target,
+        asset,
+        legacy_openssl_path,
+        legacy_runtime,
+        timeout_seconds,
+        probe_executor,
+        probe_deadline,
+    )
+    return modern_future, compatibility_future, cert_future
+
+
+def _submit_compatibility(
+    executor: ThreadPoolExecutor,
+    scanner: TLSScanner,
+    target: ScanTarget,
+    asset: Asset,
+    legacy_openssl_path: str | None,
+    legacy_runtime: str | None,
+    timeout_seconds: int,
+    probe_executor: ThreadPoolExecutor,
+    probe_deadline: float,
+) -> Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]] | None:
+    if legacy_openssl_path is None or scanner.skip_legacy_openssl:
+        return None
+    return _submit_legacy(
+        executor,
+        scanner,
+        target,
+        asset,
+        legacy_openssl_path,
+        timeout_seconds,
+        runtime=legacy_runtime or "openssl-legacy",
+        legacy_compat=True,
+        probe_executor=probe_executor,
+        probe_deadline=probe_deadline,
+    )
+
+
+def _run_optional_futures(
+    scanner: TLSScanner,
+    target: ScanTarget,
+    asset: Asset,
+    openssl_path: str,
+    modern_runtime: str,
+    legacy_openssl_path: str | None,
+    legacy_runtime: str | None,
+    timeout_seconds: int,
+) -> tuple[
+    tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]],
+    tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]] | None,
+    tuple[Evidence, tuple[Finding, ...]],
+]:
+    deadline = time.monotonic() + INDIVIDUAL_SWEEP_BUDGET_SECONDS
+    with (
+        ThreadPoolExecutor(
+            max_workers=MAX_INDIVIDUAL_PROBE_WORKERS,
+            thread_name_prefix="qureddy-tls-cipher",
+        ) as probe_executor,
+        ThreadPoolExecutor(max_workers=3, thread_name_prefix="qureddy-tls") as executor,
+    ):
+        modern, compatibility, cert = _submit_optional_futures(
             executor,
             scanner,
             target,
             asset,
+            openssl_path,
+            modern_runtime,
             legacy_openssl_path,
+            legacy_runtime,
             timeout_seconds,
-            runtime=legacy_runtime or "openssl-legacy",
-            legacy_compat=True,
+            probe_executor,
+            deadline,
         )
-    return modern_future, compatibility_future, cert_future
+        return modern.result(), compatibility.result() if compatibility else None, cert.result()
 
 
 def collect_optional_axes(
@@ -160,21 +235,16 @@ def collect_optional_axes(
             legacy_runtime or "openssl-legacy",
             "target_unreachable",
         )
-    with ThreadPoolExecutor(max_workers=3, thread_name_prefix="qureddy-tls") as executor:
-        modern_future, compatibility_future, cert_future = _submit_optional_futures(
-            executor,
-            scanner,
-            target,
-            asset,
-            openssl_path,
-            modern_runtime,
-            legacy_openssl_path,
-            legacy_runtime,
-            timeout_seconds,
-        )
-        modern_result = modern_future.result()
-        compatibility_result = compatibility_future.result() if compatibility_future else None
-        cert_result = cert_future.result()
+    modern_result, compatibility_result, cert_result = _run_optional_futures(
+        scanner,
+        target,
+        asset,
+        openssl_path,
+        modern_runtime,
+        legacy_openssl_path,
+        legacy_runtime,
+        timeout_seconds,
+    )
     compatibility_coverage = None
     if compatibility_result is None:
         compatibility_coverage = _missing_legacy_coverage(scanner, legacy_runtime)
