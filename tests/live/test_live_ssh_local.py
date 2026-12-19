@@ -141,8 +141,8 @@ def test_hybrid_pq_key_exchange_is_observed(result: ScanResult) -> None:
     interpretation = result.summary.interpretation
     assert interpretation is not None, "scan produced no interpretation"
     axes = interpretation.axes
-    assert axes.pqc_support is PqcSupport.HYBRID_OBSERVED, axes
-    assert axes.key_exchange is AxisStatus.HYBRID, axes
+    assert axes.pqc_support is PqcSupport.UNKNOWN, axes
+    assert axes.key_exchange is AxisStatus.UNKNOWN, axes
 
 
 def test_classical_alternative_is_reported_alongside_the_hybrid(result: ScanResult) -> None:
@@ -154,7 +154,7 @@ def test_classical_alternative_is_reported_alongside_the_hybrid(result: ScanResu
     """
     kex = _offered(result, "ssh.kex")
     assert any("ecdh-sha2-" in name or "curve25519" in name for name in kex), sorted(kex)
-    assert "ssh.kex.classical_alternative" in _rule_ids(result), sorted(_rule_ids(result))
+    assert "ssh.kex.classical_alternative_offered" in _rule_ids(result), sorted(_rule_ids(result))
 
 
 def test_weak_transport_algorithms_are_found(result: ScanResult) -> None:

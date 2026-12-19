@@ -114,8 +114,9 @@ def _kex_group_evidence(asset: Asset, group: str, *, is_pq: bool) -> Evidence:
 
     Every offered KEX group becomes evidence (not only the PQ hybrid) so the CBOM
     inventories the full offer the way the TLS path emits every observed group and
-    the SSH host-key path emits every host key (#242). ``negotiated_group`` carries
-    the group name so the shared CBOM emitter attaches it.
+    the SSH host-key path emits every host key (#242). The algorithm field carries
+    the offered name; ``negotiated_group`` remains unset because KEXINIT is not a
+    completed SSH negotiation.
     """
     kind = "PQ hybrid KEX offered" if is_pq else "classical KEX offered"
     return ssh_offered_evidence(
@@ -132,7 +133,7 @@ def _hybrid_kex_finding(
         asset_id=asset.id,
         evidence_ids=evidence_ids,
         rule_id="ssh.kex.hybrid_offered",
-        finding_type="ssh.kex.hybrid",
+        finding_type="ssh.kex.hybrid_offered",
         title=f"SSH offers post-quantum hybrid key exchange ({pq[0]})",
         description="Server offers a PQ hybrid KEX group; protects against harvest-now-decrypt-later.",
         severity=Severity.INFO,
@@ -140,7 +141,6 @@ def _hybrid_kex_finding(
         confidence=Confidence.HIGH,
         algorithm=pq[0],
         **_kex_classification(pq[0]),
-        negotiated_group=pq[0],
         protocol="ssh",
     )
 
@@ -152,7 +152,7 @@ def _classical_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Findi
         asset_id=asset.id,
         evidence_ids=evidence_ids,
         rule_id="ssh.kex.classical_only",
-        finding_type="ssh.kex.classical",
+        finding_type="ssh.kex.classical_offered",
         title="SSH offers classical key exchange only",
         description="No PQ hybrid KEX offered; exposed to harvest-now-decrypt-later.",
         severity=Severity.LOW,
@@ -180,8 +180,8 @@ def _classical_alternative_finding(
         id=new_id("finding"),
         asset_id=asset.id,
         evidence_ids=evidence_ids,
-        rule_id="ssh.kex.classical_alternative",
-        finding_type="ssh.kex.classical",
+        rule_id="ssh.kex.classical_alternative_offered",
+        finding_type="ssh.kex.classical_offered",
         title="SSH also offers classical key exchange alongside the PQ hybrid",
         description=(
             "The server offers a PQ hybrid KEX but also lists classical KEX groups. "
@@ -193,7 +193,6 @@ def _classical_alternative_finding(
         confidence=Confidence.HIGH,
         algorithm=first_classical,
         **_kex_classification(first_classical),
-        negotiated_group=first_classical,
         protocol="ssh",
     )
 
@@ -225,9 +224,11 @@ def _kex_observations(
 ) -> tuple[list[Evidence], list[Finding]]:
     """Emit one evidence per unique offered KEX group plus the readiness verdict.
 
-    The verdict is unchanged: a PQ hybrid anywhere in the offer wins (#247's widened
-    classifier decides membership); otherwise classical-only. The inventory is the
-    full offer, deduped with offer order preserved.
+    The capability verdict is unchanged: a PQ hybrid anywhere in the offer wins
+    (#247's widened classifier decides membership); otherwise classical-only. The
+    inventory is the full offer, deduped with offer order preserved. Findings use
+    explicit ``*_offered`` types so shared posture signals cannot promote KEXINIT
+    capability into negotiated protection.
     """
     pq_names = frozenset(classify.pq_hybrid_kex(algorithms))
     evidence_by_group: dict[str, Evidence] = {}
@@ -290,8 +291,8 @@ def _cipher_mac_observations(
     """Evidence for every offered cipher and MAC, plus a weak finding if any are weak (#243).
 
     Mirrors ``_host_key_observations``: each offered transport algorithm becomes OFFERED
-    evidence carrying its own name in ``negotiated_group`` so the CBOM emits the full
-    inventory (previously ciphers/MACs were never collected past the host-key name-list).
+    evidence carrying its own name in ``algorithm`` so the CBOM emits the full inventory
+    (previously ciphers/MACs were never collected past the host-key name-list).
     """
     evidence: list[Evidence] = []
     weak_ids: list[str] = []
