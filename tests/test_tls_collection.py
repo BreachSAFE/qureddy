@@ -7,7 +7,8 @@ from __future__ import annotations
 import time
 
 import qureddy.scanners.tls._collection as collection
-from qureddy.core.models import Evidence, ObservationType, ScanTarget
+from qureddy.core.models import Evidence, ObservationType, ProbeCommand, ProbeResult, ScanTarget
+from qureddy.scanners.tls._collection import _probe_cipher_suite
 from qureddy.scanners.tls._evidence import build_asset
 
 
@@ -69,3 +70,34 @@ def test_empty_ciphersuite_sweep_reports_failure(monkeypatch) -> None:
     assert evidence == []
     assert receipt.state.value == "failed"
     assert receipt.reason == "probe_timeout_before_observation"
+
+
+def test_probe_cipher_suite_uses_remaining_deadline(monkeypatch) -> None:
+    probe = ProbeResult(
+        command=ProbeCommand(executable="openssl", args=(), timeout_seconds=1),
+        return_code=1,
+        stdout_sha256="0" * 64,
+        stderr_sha256="0" * 64,
+        parser_input="SSL alert number 40\n",
+        duration_ms=1,
+    )
+
+    class ScannerStub:
+        starttls = None
+
+        def _probe_with_retries(self, *_args, **_kwargs):
+            return [probe]
+
+    evidence, incomplete = _probe_cipher_suite(
+        ScannerStub(),
+        target=_target(),
+        asset=build_asset(_target()),
+        openssl_path="/fixture/openssl",
+        runtime="openssl/3.5.7",
+        timeout_seconds=1,
+        cipher_suite="TLS_AES_128_GCM_SHA256",
+        probe_deadline=time.monotonic() + 1,
+    )
+
+    assert len(evidence) == 1
+    assert incomplete is False
