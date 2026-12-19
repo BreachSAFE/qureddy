@@ -141,7 +141,9 @@ def test_ike_scan_preserves_tool_diagnostic_in_probe_excerpt(tmp_path: Path) -> 
     )
     script.chmod(script.stat().st_mode | stat.S_IXUSR)
     target = parse_ike_target("vpn.example")
-    source = _scan_source(target, asset_id="asset-1", mode=IKEMode.IKEV1_MAIN, port=500, nat_t=False)
+    source = _scan_source(
+        target, asset_id="asset-1", mode=IKEMode.IKEV1_MAIN, port=500, nat_t=False
+    )
 
     collected = IkeScanAdapter(str(script)).run(source, timeout_seconds=1)
 
