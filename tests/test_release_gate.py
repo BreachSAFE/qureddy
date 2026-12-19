@@ -232,12 +232,13 @@ def test_archive_inspection_rejects_tests_in_sdist(tmp_path: Path) -> None:
 
 
 def test_archive_inspection_allows_legacy_runtime_in_sdist(tmp_path: Path) -> None:
-    wheel = tmp_path / "breachsafe_qureddy-0.9.34-py3-none-any.whl"
-    sdist = tmp_path / "breachsafe-qureddy-0.9.34.tar.gz"
+    version = release_support.source_version()
+    wheel = tmp_path / f"breachsafe_qureddy-{version}-py3-none-any.whl"
+    sdist = tmp_path / f"breachsafe-qureddy-{version}.tar.gz"
     with zipfile.ZipFile(wheel, "w") as bundle:
-        bundle.writestr("qureddy/__init__.py", "__version__ = '0.9.34'\n")
+        bundle.writestr("qureddy/__init__.py", f"__version__ = '{version}'\n")
     with tarfile.open(sdist, "w:gz") as bundle:
-        root = "breachsafe-qureddy-0.9.34"
+        root = f"breachsafe-qureddy-{version}"
         entries = (("PKG-INFO", b"Metadata-Version: 2.4\n"), ("openssl-legacy/README.md", b""))
         for name, data in entries:
             info = tarfile.TarInfo(f"{root}/{name}")

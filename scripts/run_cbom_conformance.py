@@ -92,9 +92,6 @@ def _capture_final_bytes(
         "--skip-legacy-openssl",
         "--openssl",
         str(openssl),
-        # The replay shim is a bounded classical fixture.  Do not add the
-        # machine's optional legacy runtime to this deterministic contract.
-        "--skip-legacy-openssl",
     ]
     if skip_legacy_openssl:
         command.append("--skip-legacy-openssl")
