@@ -90,6 +90,20 @@ def test_release_environment_ignores_host_openssl_overrides(
     assert "QUREDDY_LEGACY_OPENSSL" not in environment
 
 
+def test_release_environment_ignores_host_temp_overrides(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("TMPDIR", "/Volumes/ramdisk/tmp")
+    monkeypatch.setenv("TMP", "/Volumes/ramdisk/tmp")
+    monkeypatch.setenv("TEMP", "/Volumes/ramdisk/tmp")
+
+    environment = release_support.hermetic_environment()
+
+    assert "TMPDIR" not in environment
+    assert "TMP" not in environment
+    assert "TEMP" not in environment
+
+
 @pytest.mark.parametrize("gate_name", CRITICAL_GATES)
 def test_each_critical_command_fails_closed(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, gate_name: str
@@ -215,6 +229,22 @@ def test_archive_inspection_rejects_tests_in_sdist(tmp_path: Path) -> None:
         bundle.addfile(info)
     with pytest.raises(RuntimeError, match="unexpected sdist content"):
         release_support.inspect_archives([wheel, sdist])
+
+
+def test_archive_inspection_allows_legacy_runtime_in_sdist(tmp_path: Path) -> None:
+    version = release_support.source_version()
+    wheel = tmp_path / f"breachsafe_qureddy-{version}-py3-none-any.whl"
+    sdist = tmp_path / f"breachsafe-qureddy-{version}.tar.gz"
+    with zipfile.ZipFile(wheel, "w") as bundle:
+        bundle.writestr("qureddy/__init__.py", f"__version__ = '{version}'\n")
+    with tarfile.open(sdist, "w:gz") as bundle:
+        root = f"breachsafe-qureddy-{version}"
+        entries = (("PKG-INFO", b"Metadata-Version: 2.4\n"), ("openssl-legacy/README.md", b""))
+        for name, data in entries:
+            info = tarfile.TarInfo(f"{root}/{name}")
+            info.size = len(data)
+            bundle.addfile(info, BytesIO(data))
+    release_support.inspect_archives([wheel, sdist])
 
 
 def test_archive_inspection_rejects_incomplete_build(tmp_path: Path) -> None:

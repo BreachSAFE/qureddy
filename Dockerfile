@@ -4,7 +4,7 @@
 # Theia is compiled as a static Go helper and copied into the runtime image.
 # The source archive and builder image are pinned so the default artifact-scan
 # capability is reproducible rather than an unverified download.
-ARG OPENSSL_RUNTIME_IMAGE=ghcr.io/breachsafe/qureddy-openssl-runtime:3.5.8-1.0.2u
+ARG OPENSSL_RUNTIME_IMAGE=ghcr.io/breachsafe/qureddy-openssl-runtime@sha256:9bc1e912cf431dce74a45517021d3c2e3d7eb604c700f5c251f38daba23a24bb
 FROM docker.io/library/golang:1.26-alpine@sha256:ce864e7223ac17b1775e6fd0b4c0db580c2eb50e7953a427916379e4b92a1628 AS theia-build
 WORKDIR /src
 ADD --checksum=sha256:bb2859dc623e9ba53b4eccff72f6dc0c7d18190f5efe958aa3d5d5c6d17b5bdb \
