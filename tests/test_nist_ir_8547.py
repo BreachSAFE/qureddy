@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from qureddy.core.nist_ir_8547 import _key_agreement_family, transition_for_algorithm
+from qureddy.core.nist_ir_8547 import transition_for_algorithm
 from tests._cbom_fixtures import _build_result, _render
 
 
@@ -47,7 +47,7 @@ def test_transition_rejects_unqualified_algorithms_and_hybrids() -> None:
     assert transition_for_algorithm("sha256withrsaencryption", "signature", 112) is not None
     assert transition_for_algorithm("rsa", "signature", 0) is None
     assert transition_for_algorithm("dsa", "signature", 128) is None
-    assert _key_agreement_family("vendor-kex") is None
+    assert transition_for_algorithm("vendor-kex", "key-agree", 128) is None
     assert transition_for_algorithm("rsa", "signature", None) is None
     assert transition_for_algorithm("X25519MLKEM768", "combiner", 128) is None
     assert transition_for_algorithm("AES-256", "block-cipher", 256) is None
