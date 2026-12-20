@@ -37,6 +37,7 @@ from qureddy.scanners.ike.scanner import (
     scan_ike,
 )
 from qureddy.scanners.ike.types import IKEMode
+from tests._cbom_fixtures import _render
 
 
 def _tool(tmp_path: Path, output: str = "") -> str:
@@ -262,3 +263,22 @@ def test_summary_failure_and_status_precedence() -> None:
     assert _scan_status([notify], None) == "rejected"
     assert _scan_status([observed], None) == "completed"
     assert _scan_status([silent], None) == "no_response"
+
+
+def test_ike_transform_metadata_matches_the_cbom_without_rating_a_prf_as_a_hash(
+    tmp_path: Path,
+) -> None:
+    output = "Handshake returned (1 transforms) Encr=3DES Prf=SHA1 Group=2:modp1024"
+    result = IKEScanner(IkeScanAdapter(_tool(tmp_path, output))).scan(
+        parse_ike_target("127.0.0.1"), timeout_seconds=1
+    )
+    components = {component["name"]: component for component in _render(result)["components"]}
+    for name, strength in (("3DES", 112), ("SHA1", None), ("modp1024", 80)):
+        record = next(item for item in result.evidence if item.algorithm == name)
+        props = components[name]["cryptoProperties"]["algorithmProperties"]
+        assert record.nist_quantum_security_level == props["nistQuantumSecurityLevel"] == 0
+        assert record.classical_security_level == props.get("classicalSecurityLevel") == strength
+        assert record.oid is None
+    legacy = next(item for item in result.findings if item.algorithm == "3DES")
+    assert legacy.classical_security_level == 112
+    assert legacy.nist_quantum_security_level == 0

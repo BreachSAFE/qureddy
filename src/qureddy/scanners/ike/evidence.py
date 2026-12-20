@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, NamedTuple
 
 from qureddy.core.algorithm_profile import modp_group_bits
+from qureddy.core.ciphers import transport_nist_level
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
     Confidence,
@@ -171,6 +172,9 @@ def _algorithm_evidence(
             algorithm=name,
             confidence=Confidence.LOW,
             ike_group_id=group_id,
+            nist_quantum_security_level=transport_nist_level(
+                name, evidence_type.removeprefix("ike.")
+            ),
             key_bits=modp_group_bits(name) if group_id is not None else None,
             ike_exchange_mode=probe.ike_exchange_mode,
             transport=probe.transport,

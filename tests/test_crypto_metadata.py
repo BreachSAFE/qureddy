@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from qureddy.core.ciphers import transport_nist_level
 from qureddy.core.crypto_metadata import CryptoMetadata, resolve_crypto_metadata
 from qureddy.core.ids import canonicalize_scan_result
 from qureddy.core.models import CryptoClassificationStatus, ObservationType
@@ -171,3 +172,10 @@ def test_ike_modp_classification_requires_a_recognized_observed_name() -> None:
     absent = _resolve(algorithm="modp1024", observation_type=ObservationType.NOT_TESTABLE)
     assert absent.nist_quantum_security_level is None
     assert absent.classical_security_level is None
+
+
+def test_transport_levels_exclude_unrecognized_and_unrelated_algorithms() -> None:
+    assert transport_nist_level("hmac-sha2-256", "mac") == 0
+    assert transport_nist_level("vendor", "integrity") is None
+    assert transport_nist_level("vendor", "cipher") is None
+    assert transport_nist_level("modp1024", "dh_group") is None

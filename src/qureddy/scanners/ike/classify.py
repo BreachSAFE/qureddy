@@ -86,6 +86,7 @@ def _finding(
         algorithm=(algorithms.pop() if len(algorithms) == 1 else None),
         runtime=(runtimes.pop() if len(runtimes) == 1 else None),
         key_size=_unanimous_value(records, "key_bits"),
+        nist_quantum_security_level=_unanimous_value(records, "nist_quantum_security_level"),
         **_ike_finding_fields(records),
     )
 
