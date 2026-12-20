@@ -30,11 +30,7 @@ def finding_annotations(
     verdicts: dict[str, list[dict[str, str]]] = {}
     finding_keys: dict[str, int] = {}
     evidence_keys = _stable_evidence_keys(result)
-    certificate_refs = {
-        item.id: certificate_component_ref(item.certificate_record)
-        for item in result.evidence
-        if item.certificate_record is not None
-    }
+    certificate_refs = _certificate_refs(result)
     for finding in result.findings:
         subject = _finding_subject_ref(finding, certificate_refs)
         base_key = finding_hash(result.target, finding)
@@ -122,6 +118,15 @@ def _finding_failure_categories(result: ScanResult, finding: Finding) -> tuple[s
             }
         )
     )
+
+
+def _certificate_refs(result: ScanResult) -> dict[str, str]:
+    """Index certificate components by the observation that supplied them."""
+    return {
+        item.id: certificate_component_ref(item.certificate_record)
+        for item in result.evidence
+        if item.certificate_record is not None
+    }
 
 
 def _finding_subject_ref(finding: Finding, certificate_refs: dict[str, str]) -> str:
