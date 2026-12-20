@@ -52,8 +52,14 @@ def canonical_asset_identity(target: ScanTarget, *, protocol: str | None = None)
         "scheme": target.scheme,
         # A wallet subject is the logical asset. The indexer/RPC endpoint is
         # collector provenance and must not split the same account into assets.
-        "host": None if wallet_asset else target.host.lower(),
-        "port": None if wallet_asset else target.port,
+        "host": (
+            target.original_input
+            if target.scheme == "cert"
+            else None
+            if wallet_asset
+            else target.host.lower()
+        ),
+        "port": None if wallet_asset or target.scheme == "cert" else target.port,
         "sni": None if wallet_asset else target.sni.lower() if target.sni is not None else None,
         "subject": target.subject,
         "starttls_mode": (

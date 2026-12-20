@@ -20,6 +20,7 @@ the axis visible and honest, not blindly asserted.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -36,15 +37,53 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.scanners.common.finding_types import (
+    FINDING_TYPE_CERTIFICATE_ROLE,
     FINDING_TYPE_CLASSICAL_SIGNATURE,
     FINDING_TYPE_EXPIRED_CERTIFICATE,
+    FINDING_TYPE_MALFORMED_CERTIFICATE,
+    FINDING_TYPE_NOT_YET_VALID_CERTIFICATE,
     FINDING_TYPE_PQ_SIGNATURE,
+    FINDING_TYPE_UNSAFE_CA_CONSTRAINTS,
+    FINDING_TYPE_WEAK_CERTIFICATE_KEY,
     FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE,
+)
+from qureddy.scanners.tls._cert_chain_findings import (
+    _finding_copy,
+    _finding_seed,
+    chain_link_findings,
 )
 from qureddy.scanners.tls.cert_sig import pqc_signature_standard
 
+_MIN_RSA_BITS = 2048
+_MIN_EC_BITS = 224
+
 if TYPE_CHECKING:
     from qureddy.scanners.tls.cert_probe import CertificateInfo
+
+
+def certificate_hygiene_findings(
+    primary: Finding,
+    _evidence: Evidence,
+    certificate: CertificateInfo,
+    *,
+    now: datetime | None,
+) -> tuple[Finding, ...]:
+    """Build all secondary findings for one safely parsed certificate."""
+    findings: list[Finding] = []
+    weak = _weak_signature_finding(primary, certificate, certificate.signature_algorithm.lower())
+    if weak is not None:
+        findings.append(weak)
+    findings.extend(_validity_findings(primary, certificate, now=now))
+    weak_key = _weak_key_finding(primary, certificate)
+    if weak_key is not None:
+        findings.append(weak_key)
+    ca_constraints = _unsafe_ca_constraints_finding(primary, certificate)
+    if ca_constraints is not None:
+        findings.append(ca_constraints)
+    role = _certificate_role_finding(primary, certificate)
+    if role is not None:
+        findings.append(role)
+    return tuple(findings)
 
 
 # Named once here (the module that owns these finding_type values) so
@@ -86,6 +125,9 @@ def evidence_from_certificate(
         public_key_bits=certificate.public_key_bits,
         public_key_sha256=certificate.public_key_sha256,
         authority_key_identifier=certificate.authority_key_identifier,
+        certificate_role=certificate.certificate_role,
+        is_ca=certificate.is_ca,
+        source_path=certificate.source_path,
         is_self_signed=certificate.is_self_signed,
         is_post_quantum_signature=certificate.is_post_quantum_signature,
     )
@@ -170,15 +212,35 @@ def findings_from_certificate(
     primary = finding_from_certificate(asset, evidence, certificate)
     if primary is None:
         return ()
-    findings = [primary]
-    signature = certificate.signature_algorithm.lower()
-    weak = _weak_signature_finding(primary, certificate, signature)
-    if weak is not None:
-        findings.append(weak)
-    expired = _expired_certificate_finding(primary, certificate, now=now)
-    if expired is not None:
-        findings.append(expired)
-    return tuple(findings)
+    return (primary, *certificate_hygiene_findings(primary, evidence, certificate, now=now))
+
+
+def findings_from_certificate_chain(
+    asset: Asset,
+    records: Sequence[tuple[Evidence, CertificateInfo]],
+    *,
+    now: datetime | None = None,
+) -> tuple[Finding, ...]:
+    """Return per-certificate findings plus already-ordered chain-link findings."""
+    findings = tuple(
+        finding
+        for evidence, certificate in records
+        for finding in findings_from_certificate(asset, evidence, certificate, now=now)
+    )
+    return findings + chain_link_findings(asset, records)
+
+
+def malformed_certificate_finding(asset: Asset, evidence: Evidence, reason: str) -> Finding:
+    """Build a finding for a certificate file that could not produce metadata."""
+    return _finding_copy(
+        _finding_seed(asset, evidence, None),
+        rule_id="tls.cert.malformed",
+        finding_type=FINDING_TYPE_MALFORMED_CERTIFICATE,
+        title="Malformed certificate",
+        description=f"The certificate could not be safely classified: {reason}.",
+        severity=Severity.HIGH,
+        readiness=Readiness.UNKNOWN,
+    )
 
 
 def _weak_signature_finding(
@@ -226,4 +288,110 @@ def _expired_certificate_finding(
             "severity": Severity.HIGH,
             "readiness": Readiness.CLASSICALLY_WEAK,
         }
+    )
+
+
+def _validity_findings(
+    primary: Finding, certificate: CertificateInfo, *, now: datetime | None
+) -> tuple[Finding, ...]:
+    """Return malformed, expired, or not-yet-valid findings from the validity interval."""
+    not_before = parse_openssl_date(certificate.not_before)
+    not_after = parse_openssl_date(certificate.not_after)
+    if not_before is None or not_after is None:
+        return (
+            _finding_copy(
+                primary,
+                rule_id="tls.cert.malformed",
+                finding_type=FINDING_TYPE_MALFORMED_CERTIFICATE,
+                title="Malformed certificate metadata",
+                description="The certificate metadata could not be safely classified: validity interval is malformed.",
+                severity=Severity.HIGH,
+                readiness=Readiness.UNKNOWN,
+            ),
+        )
+    comparison_time = now or datetime.now(UTC)
+    findings: list[Finding] = []
+    expired = _expired_certificate_finding(primary, certificate, now=comparison_time)
+    if expired is not None:
+        findings.append(expired)
+    if not_before > comparison_time:
+        findings.append(
+            _finding_copy(
+                primary,
+                rule_id="tls.cert.not_yet_valid",
+                finding_type=FINDING_TYPE_NOT_YET_VALID_CERTIFICATE,
+                title="TLS certificate is not yet valid",
+                description=(
+                    f"Leaf certificate subject={certificate.subject!r} becomes valid at "
+                    f"{not_before.isoformat()}."
+                ),
+                severity=Severity.HIGH,
+                readiness=Readiness.CLASSICALLY_WEAK,
+            )
+        )
+    return tuple(findings)
+
+
+def _weak_key_finding(primary: Finding, certificate: CertificateInfo) -> Finding | None:
+    """Build a finding for asymmetric keys below conservative public-key floors."""
+    algorithm = (certificate.public_key_algorithm or "").casefold()
+    bits = certificate.public_key_bits
+    weak = bits is not None and (
+        (any(name in algorithm for name in ("rsa", "dsa", "dh")) and bits < _MIN_RSA_BITS)
+        or ("ec" in algorithm and bits < _MIN_EC_BITS)
+    )
+    if not weak:
+        return None
+    return _finding_copy(
+        primary,
+        rule_id="tls.cert.weak_key",
+        finding_type=FINDING_TYPE_WEAK_CERTIFICATE_KEY,
+        title="Weak certificate public key",
+        description=(
+            f"Certificate subject={certificate.subject!r} uses "
+            f"{certificate.public_key_algorithm} with {bits} bits, below the minimum "
+            "accepted public-key strength."
+        ),
+        severity=Severity.HIGH,
+        readiness=Readiness.CLASSICALLY_WEAK,
+    )
+
+
+def _unsafe_ca_constraints_finding(
+    primary: Finding, certificate: CertificateInfo
+) -> Finding | None:
+    """Detect disagreement between Basic Constraints and the classified certificate role."""
+    role = (certificate.certificate_role or "").casefold()
+    expected_ca = role in {"ca", "root", "intermediate"}
+    if certificate.is_ca is None or not role or certificate.is_ca == expected_ca:
+        return None
+    return _finding_copy(
+        primary,
+        rule_id="tls.cert.unsafe_ca_constraints",
+        finding_type=FINDING_TYPE_UNSAFE_CA_CONSTRAINTS,
+        title="Unsafe certificate CA constraints",
+        description=(
+            f"Certificate subject={certificate.subject!r} is classified as {role!r}, "
+            f"but Basic Constraints reports CA:{str(certificate.is_ca).upper()}."
+        ),
+        severity=Severity.HIGH,
+        readiness=Readiness.CLASSICALLY_WEAK,
+    )
+
+
+def _certificate_role_finding(primary: Finding, certificate: CertificateInfo) -> Finding | None:
+    """Build an informational finding that makes CA/intermediate/root roles explicit."""
+    role = (certificate.certificate_role or "").casefold()
+    if role == "ca" and certificate.is_self_signed is True:
+        role = "root"
+    if role not in {"leaf", "intermediate", "ca", "root"}:
+        return None
+    return _finding_copy(
+        primary,
+        rule_id=f"tls.cert.role.{role}",
+        finding_type=FINDING_TYPE_CERTIFICATE_ROLE,
+        title=f"Certificate role: {role}",
+        description=f"Certificate subject={certificate.subject!r} is classified as a {role} certificate.",
+        severity=Severity.INFO,
+        readiness=Readiness.NOT_APPLICABLE,
     )

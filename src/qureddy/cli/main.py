@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Typer app assembly and the installed `qureddy` entry point.
 
-Glue only — no command logic. The `scan tls`, `scan ssh`, and `scan ike` command bodies
-live in `scan.py`, `ssh.py`, and `ike.py` and register themselves onto `scan_app` when
+Glue only — no command logic. The `scan tls`, `scan ssh`, `scan ike`, and `scan cert` command bodies
+live in `scan.py`, `ssh.py`, `ike.py`, and `cert.py` and register themselves onto `scan_app` when
 the package `__init__` imports them.
 """
 
@@ -84,6 +84,10 @@ qureddy scan dir /opt/application
 qureddy scan image ghcr.io/example/application:latest
 
 \b
+# Inspect certificate files without network access.
+qureddy scan cert ./certs --format cbom
+
+\b
 # Write JSON, CBOM, JSONL, and Rich projections to one directory.
 qureddy scan tls badssl.com:443 --output-dir ./run
 
@@ -120,7 +124,7 @@ Project: {PROJECT_URL}
 # Issue #266: `qureddy scan --help` names the available scanner commands and
 # explains why the CLI uses a scan command group.
 _SCAN_EPILOG = _colorize_help_text("""\
-qureddy scans TLS, SSH, IKE endpoints, public wallet targets, and artifact directories/images. "scan" is a command group so each
+qureddy scans TLS, SSH, IKE endpoints, offline certificate files, public wallet targets, and artifact directories/images. "scan" is a command group so each
 scanner has its own options, output formats, and exit-code behavior.
 
 \b
@@ -130,10 +134,12 @@ qureddy scan ike <target>            # IKE endpoint (stock ike-scan adapter)
 qureddy scan wallet <address>       # public Bitcoin, Litecoin, or Ethereum account
 qureddy scan dir <path>              # artifact files in a directory (Theia CBOM)
 qureddy scan image <name:tag>        # container-image artifacts (Theia CBOM)
+qureddy scan cert <path>             # offline PEM/DER certificate evidence
 qureddy scan tls --help              # full options, examples, exit codes
 qureddy scan ssh --help              # SSH options and examples
 qureddy scan ike --help              # IKE options and trust boundary
 qureddy scan wallet --help           # wallet options and trust boundary
+qureddy scan cert --help             # offline certificate options and trust boundary
 """)
 
 # Issue #125: Typer's completion (`add_completion=True`) is what powers
@@ -183,7 +189,7 @@ scan_app = typer.Typer(
     # group, and the only line a user who doesn't read the epilog ever
     # sees on `qureddy --help`'s "Commands:" table. Now self-sufficient
     # without requiring the epilog below to explain what's being scanned.
-    help="Scan TLS, SSH, and IKE endpoints; public wallets; or artifact directories/images.",
+    help="Scan TLS, SSH, IKE, and certificate sources; public wallets; or artifact directories/images.",
     epilog=_SCAN_EPILOG,
     no_args_is_help=True,
     rich_markup_mode=None,

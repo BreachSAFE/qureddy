@@ -24,25 +24,74 @@ def patch_certificate_serial(payload: dict[str, Any], certificate_serial: str) -
 
 def patch_certificate_fingerprint(payload: dict[str, Any], certificate_pem: str | None) -> None:
     """Add the native CycloneDX SHA-256 certificate fingerprint when captured."""
-    if not certificate_pem:
+    der = _certificate_der(certificate_pem)
+    if der is None:
         return
+    certificate = _certificate_component(payload, CERTIFICATE_REF)
+    if certificate is None:
+        return
+    properties = _certificate_properties(certificate)
+    if properties is None:
+        return
+    properties["fingerprint"] = {
+        "alg": "SHA-256",
+        "content": hashlib.sha256(der).hexdigest(),
+    }
+
+
+def patch_certificate_fields(
+    payload: dict[str, Any], certificates: tuple[tuple[str, str, str | None], ...]
+) -> None:
+    """Patch native serial/fingerprint fields for every observed certificate."""
+    components = _certificate_components(payload)
+    for reference, serial, certificate_pem in certificates:
+        component = components.get(reference)
+        if not isinstance(component, dict):
+            continue
+        properties = _certificate_properties(component)
+        if properties is None:
+            continue
+        properties["serialNumber"] = serial
+        der = _certificate_der(certificate_pem)
+        if der is not None:
+            properties["fingerprint"] = {
+                "alg": "SHA-256",
+                "content": hashlib.sha256(der).hexdigest(),
+            }
+
+
+def _certificate_components(payload: dict[str, Any]) -> dict[Any, Any]:
+    return {
+        component.get("bom-ref"): component
+        for component in payload.get("components", [])
+        if isinstance(component, dict)
+    }
+
+
+def _certificate_component(payload: dict[str, Any], reference: str) -> dict[str, Any] | None:
+    component = _certificate_components(payload).get(reference)
+    return component if isinstance(component, dict) else None
+
+
+def _certificate_properties(component: dict[str, Any]) -> dict[str, Any] | None:
+    crypto = component.get("cryptoProperties")
+    if not isinstance(crypto, dict):
+        return None
+    properties = crypto.get("certificateProperties")
+    return properties if isinstance(properties, dict) else None
+
+
+def _certificate_der(certificate_pem: str | None) -> bytes | None:
+    if not certificate_pem:
+        return None
     encoded = re.search(
         r"-----BEGIN CERTIFICATE-----(?P<body>.*?)-----END CERTIFICATE-----",
         certificate_pem,
         re.DOTALL,
     )
     if encoded is None:
-        return
+        return None
     try:
-        der = base64.b64decode("".join(encoded.group("body").split()), validate=True)
+        return base64.b64decode("".join(encoded.group("body").split()), validate=True)
     except ValueError:
-        return
-    certificate = next(
-        component
-        for component in payload["components"]
-        if component.get("bom-ref") == CERTIFICATE_REF
-    )
-    certificate["cryptoProperties"]["certificateProperties"]["fingerprint"] = {
-        "alg": "SHA-256",
-        "content": hashlib.sha256(der).hexdigest(),
-    }
+        return None

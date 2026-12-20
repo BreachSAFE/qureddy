@@ -58,4 +58,4 @@ def test_subcommands_registered_in_display_order() -> None:
     """
     scan_main = importlib.import_module("qureddy.cli.main")
     registered = [command.name for command in scan_main.scan_app.registered_commands]
-    assert registered == ["tls", "ssh", "ike", "wallet", "dir", "image"]
+    assert registered == ["tls", "ssh", "ike", "wallet", "dir", "image", "cert"]

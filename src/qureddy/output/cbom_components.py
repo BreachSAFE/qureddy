@@ -31,6 +31,7 @@ Unknown cipher classification remains a CBOM component. Unrated strength leaves
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
@@ -76,6 +77,8 @@ CERTIFICATE_REF = "crypto/certificate/leaf"
 SELF_SIGNED_PROPERTY = "qureddy:certificate.is_self_signed"
 PUBLIC_KEY_SHA256_PROPERTY = "qureddy:pubkey.sha256"
 ISSUER_KEY_ID_PROPERTY = "qureddy:issuer.keyid"
+CERTIFICATE_ROLE_PROPERTY = "qureddy:certificate.role"
+CERTIFICATE_SOURCE_PROPERTY = "qureddy:certificate.source"
 # Evidence types handled by dedicated emitters (SSH host keys/KEX/cipher/MAC in cbom_ssh;
 # legacy TLS ciphers in cbom_legacy), skipped by the generic algorithm emitter so no bom-ref
 # is emitted twice and each keeps its specialized classification.
@@ -313,6 +316,12 @@ def _certificate_component_properties(certificate: CertificateObservation) -> li
             ),
         )
     ]
+    if certificate.certificate_role is not None:
+        properties.append(
+            Property(name=CERTIFICATE_ROLE_PROPERTY, value=certificate.certificate_role)
+        )
+    if certificate.source_path is not None:
+        properties.append(Property(name=CERTIFICATE_SOURCE_PROPERTY, value=certificate.source_path))
     if certificate.public_key_sha256 is not None:
         properties.append(
             Property(name=PUBLIC_KEY_SHA256_PROPERTY, value=certificate.public_key_sha256)
@@ -325,7 +334,11 @@ def _certificate_component_properties(certificate: CertificateObservation) -> li
 
 
 def add_certificate_component(
-    bom: Bom, certificate: CertificateObservation, provides_edges: dict[str, list[str]]
+    bom: Bom,
+    certificate: CertificateObservation,
+    provides_edges: dict[str, list[str]],
+    *,
+    certificate_ref: str | None = None,
 ) -> None:
     """One certificate component from a real fetched+parsed cert (cert_probe.py).
 
@@ -338,7 +351,7 @@ def add_certificate_component(
     native ``certificateProperties.serialNumber`` field, so the final-byte patch adds it
     after typed serialization.
     """
-    ref = CERTIFICATE_REF
+    ref = certificate_ref or certificate_component_ref(certificate)
     # #343: emit the subject key first so that when a fully-PQ cert's signature and subject key
     # are the same algorithm (ML-DSA-87 sig + ML-DSA-87 key), the one shared, deduped asset
     # keeps the subject key's readiness verdict; the signature ref then reuses it.
@@ -373,3 +386,12 @@ def add_certificate_component(
         )
     )
     add_provides_edge(provides_edges, ref)
+
+
+def certificate_component_ref(certificate: CertificateObservation) -> str:
+    """Return a stable ref, retaining the live TLS leaf ref for compatibility."""
+    if certificate.source_path is None:
+        return CERTIFICATE_REF
+    role = certificate.certificate_role or "certificate"
+    digest = hashlib.sha256(certificate.source_path.encode("utf-8")).hexdigest()[:16]
+    return f"crypto/certificate/{role}-{digest}"
