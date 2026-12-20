@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, Field, computed_field
 
@@ -19,7 +19,6 @@ from ._quscore_tables import (
     CERTIFICATE_POINTS,
     CIPHER_POINTS,
     CIPHER_STRONG_PATTERNS,
-    CIPHER_WEAK_PATTERNS,
     GROUP_EXACT,
     LEGACY_PENALTIES_NEGOTIATED,
     LEGACY_PENALTIES_OFFERED,
@@ -29,6 +28,7 @@ from ._quscore_tables import (
     WEAK_CIPHER_PENALTIES_OFFERED,
     compact_label,
 )
+from .ciphers import weak_cipher_family
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -166,22 +166,6 @@ def _match_strong_cipher(c: str) -> str | None:
     return next((n for p, n in CIPHER_STRONG_PATTERNS if p in c), None)
 
 
-def _match_weak_cipher(cipher: str) -> str | None:
-    """Match weak cipher from cipher string."""
-    c = cipher.upper()
-    weak = next((n for p, n in CIPHER_WEAK_PATTERNS if p in c), None)
-    if weak is None and "DES" in c and "3DES" not in c and "CBC3" not in c:
-        return "DES"
-    if weak is None and "anon" in cipher.lower():
-        return "anon"
-    return weak
-
-
-def _extract_cipher_strength(cipher: str) -> tuple[str | None, str | None]:
-    """Extract strength cipher and weak cipher from cipher suite name."""
-    return _match_strong_cipher(cipher.upper()), _match_weak_cipher(cipher)
-
-
 def _normalize_cert_algorithm(algo: str) -> str:
     """Normalize certificate signature algorithm name."""
     a = algo.upper().replace("-", "").replace("_", "")
@@ -209,8 +193,9 @@ class _ScoreAccumulator:
     pq_groups: set[str] = field(default_factory=set)
     protocols_neg: list[str] = field(default_factory=list)
     protocols_off: list[str] = field(default_factory=list)
-    weak_neg: list[str] = field(default_factory=list)
-    weak_off: list[str] = field(default_factory=list)
+    weak_neg: set[str] = field(default_factory=set)
+    weak_off: set[str] = field(default_factory=set)
+    best_offered_cipher: int = 0
     legacy_seen: set[str] = field(default_factory=set)
 
 
@@ -278,9 +263,9 @@ def _process_protocol_offered(proto: str, acc: _ScoreAccumulator) -> None:
     _apply_legacy_penalty(proto, LEGACY_PENALTIES_OFFERED, acc)
 
 
-def _process_protocol(e: dict[str, Any], obs: str, acc: _ScoreAccumulator) -> None:
+def _process_protocol(e: Mapping[str, object], obs: str, acc: _ScoreAccumulator) -> None:
     """Process protocol evidence."""
-    proto = e.get("protocol_version", "")
+    proto = str(e.get("protocol_version") or "")
     if not proto:
         return
     if obs == "negotiated":
@@ -289,41 +274,26 @@ def _process_protocol(e: dict[str, Any], obs: str, acc: _ScoreAccumulator) -> No
         _process_protocol_offered(proto, acc)
 
 
-def _process_cipher_negotiated(
-    strong: str | None, weak: str | None, acc: _ScoreAccumulator
-) -> None:
-    """Process negotiated cipher."""
-    if strong:
-        pts = CIPHER_POINTS.get(strong, 0)
-        if pts > acc.best_cipher:
-            acc.best_cipher = pts
-    if weak and weak not in acc.weak_neg:
-        acc.weak_neg.append(weak)
-
-
-def _process_cipher_offered(strong: str | None, weak: str | None, acc: _ScoreAccumulator) -> None:
-    """Process offered cipher."""
-    if strong and acc.best_cipher == 0:
-        pts = int(CIPHER_POINTS.get(strong, 0) * 0.8)
-        if pts > acc.best_cipher:
-            acc.best_cipher = pts
-    if weak and weak not in acc.weak_off and weak not in acc.weak_neg:
-        acc.weak_off.append(weak)
-
-
-def _process_cipher(e: dict[str, Any], obs: str, acc: _ScoreAccumulator) -> None:
-    """Process cipher evidence."""
-    cipher = str(e.get("cipher_suite", "") or "")
+def _process_cipher(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) -> None:
+    """Keep accepted and negotiated families distinct until all probes are known."""
+    cipher = str(row.get("cipher_suite") or "")
     if not cipher:
         return
-    strong, weak = _extract_cipher_strength(cipher)
+    if weak := weak_cipher_family(cipher):
+        if obs == "negotiated":
+            acc.weak_neg.add(weak)
+        elif obs == "offered":
+            acc.weak_off.add(weak)
+        return
+    strong = _match_strong_cipher(cipher.upper())
+    points = CIPHER_POINTS.get(strong, 0) if strong else 0
     if obs == "negotiated":
-        _process_cipher_negotiated(strong, weak, acc)
+        acc.best_cipher = max(acc.best_cipher, points)
     elif obs == "offered":
-        _process_cipher_offered(strong, weak, acc)
+        acc.best_offered_cipher = max(acc.best_offered_cipher, int(points * 0.8))
 
 
-def _check_tls13_probes(evidence: Sequence[dict[str, Any]], acc: _ScoreAccumulator) -> None:
+def _check_tls13_probes(evidence: Sequence[Mapping[str, object]], acc: _ScoreAccumulator) -> None:
     """Check TLS 1.3 from probe results."""
     for e in evidence:
         if e.get("failure_category") or e.get("probe_role") not in (
@@ -392,15 +362,23 @@ def _certificate_factor(
     return algorithm, certificate_points
 
 
-def _legacy_bonus(cipher_points: int, weak_count: int) -> int:
+def _legacy_bonus(
+    cipher_points: int, weak_count: int, evidence: Sequence[Mapping[str, object]]
+) -> int:
     """Require a measured cipher before awarding the zero-weakness bonus."""
+    if any(
+        row.get("evidence_type") == "tls.legacy.protocol"
+        and row.get("observation_type") == "not_testable"
+        for row in evidence
+    ):
+        return 0
     if weak_count == 0:
         return 30 if cipher_points else 0
     return 15 if weak_count <= 3 else 0
 
 
-def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
-    """Calculate QuScore from QuReddy scan evidence."""
+def _accumulate(evidence: Sequence[Mapping[str, object]]) -> _ScoreAccumulator:
+    """Fold successful observations and prefer negotiations over duplicate offers."""
     acc = _ScoreAccumulator()
     for e in evidence:
         if e.get("failure_category"):
@@ -411,9 +389,17 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
         _process_protocol(e, obs, acc)
         _process_cipher(e, obs, acc)
     _check_tls13_probes(evidence, acc)
+    acc.best_cipher = acc.best_cipher or acc.best_offered_cipher
+    acc.weak_off.difference_update(acc.weak_neg)
+    return acc
+
+
+def calculate_quscore(evidence: Sequence[Mapping[str, object]]) -> QuScoreResult:
+    """Calculate QuScore from QuReddy scan evidence."""
+    acc = _accumulate(evidence)
     factors = _build_factors(acc)
     weak_penalty = _calc_weak_penalty(acc)
-    all_weak = acc.weak_neg + acc.weak_off
+    all_weak = sorted(acc.weak_neg | acc.weak_off)
     if weak_penalty < 0:
         factors.append(
             ScoreFactor(
@@ -424,7 +410,7 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
         )
     leaf = leaf_signature(evidence)
     algorithm, certificate_points = _certificate_factor(leaf, acc.best_protocol > 0, factors)
-    clean_bonus = _legacy_bonus(acc.best_cipher, len(all_weak))
+    clean_bonus = _legacy_bonus(acc.best_cipher, len(all_weak), evidence)
     if clean_bonus > 0:
         label = "Zero weak ciphers" if clean_bonus == 30 else "Few weak ciphers"
         factors.append(

@@ -192,9 +192,13 @@ the factor and points regardless of probe order.
 | Weak ciphers | Points |
 |---|---|
 | 0 with a scored cipher suite | +30 |
-| No measured suites | +0 |
+| No measured suites or unavailable legacy sweep | +0 |
 | 1-3 | +15 |
 | 4+ | +0 |
+
+The scorer and scanner use the [same weak cipher classifier](../src/qureddy/core/ciphers.py).
+A negotiated weakness supersedes the offer of the same family. For example,
+IDEA-CBC-SHA incurs a penalty and prevents the full bonus.
 
 ## 7. Example scores
 
