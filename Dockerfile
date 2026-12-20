@@ -7,6 +7,7 @@
 # lock is recorded in third_party/dependencies.lock.json; refreshes arrive as
 # reviewed PRs and may be mirrored into BreachSAFE-controlled storage.
 ARG OPENSSL_RUNTIME_IMAGE=ghcr.io/breachsafe/qureddy-openssl-runtime@sha256:9bc1e912cf431dce74a45517021d3c2e3d7eb604c700f5c251f38daba23a24bb
+ARG PYTHON_RUNTIME_IMAGE=docker.io/library/python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
 FROM docker.io/library/golang:1.26-alpine@sha256:ce864e7223ac17b1775e6fd0b4c0db580c2eb50e7953a427916379e4b92a1628 AS theia-build
 WORKDIR /src
 ADD --checksum=sha256:bb2859dc623e9ba53b4eccff72f6dc0c7d18190f5efe958aa3d5d5c6d17b5bdb \
@@ -23,8 +24,8 @@ FROM ${OPENSSL_RUNTIME_IMAGE} AS openssl-runtime
 # Build the wheel from source inside the image (#253) so a fresh `docker build .`
 # needs no host-built dist/ artifact. hatchling reads the static version from
 # pyproject.toml, so the wheel version is intrinsic to the source, not an ARG.
-FROM python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 AS wheel-build
-RUN pip install --no-cache-dir build==1.3.0 hatchling==1.33.0
+FROM ${PYTHON_RUNTIME_IMAGE} AS wheel-build
+RUN pip install --no-cache-dir build==1.6.1 hatchling==1.33.0
 WORKDIR /src
 COPY pyproject.toml README.md LICENSE NOTICE ./
 COPY LICENSES/ ./LICENSES/
@@ -32,7 +33,7 @@ COPY src/ ./src/
 COPY openssl-legacy/ ./openssl-legacy/
 RUN python -m build --wheel --no-isolation --outdir /tmp/wheel
 
-FROM python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
+FROM ${PYTHON_RUNTIME_IMAGE}
 
 ARG QUREDDY_VERSION=0.9.36
 ARG QUREDDY_SOURCE_REVISION
@@ -132,11 +133,11 @@ RUN set -eu; \
     pip install --no-cache-dir /tmp/wheel/*.whl; \
     rm -rf /tmp/wheel; \
     python -m pip uninstall --yes pip setuptools; \
-    rm -rf /usr/local/lib/python3.14/site-packages/pip \
-           /usr/local/lib/python3.14/site-packages/pip-*.dist-info \
-           /usr/local/lib/python3.14/site-packages/setuptools \
-           /usr/local/lib/python3.14/site-packages/setuptools-*.dist-info \
-           /usr/local/lib/python3.14/site-packages/pkg_resources
+    rm -rf /usr/local/lib/python3.15/site-packages/pip \
+           /usr/local/lib/python3.15/site-packages/pip-*.dist-info \
+           /usr/local/lib/python3.15/site-packages/setuptools \
+           /usr/local/lib/python3.15/site-packages/setuptools-*.dist-info \
+           /usr/local/lib/python3.15/site-packages/pkg_resources
 
 USER qureddy
 WORKDIR /var/lib/qureddy
