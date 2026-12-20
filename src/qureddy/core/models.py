@@ -28,6 +28,11 @@ from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # 
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
 from qureddy.core.nist_levels import NistLevels  # noqa: TC001
+from qureddy.core.probe_models import ExternalToolDependency as ExternalToolDependency  # noqa: PLC0414
+from qureddy.core.probe_models import OpenSSLDependency as OpenSSLDependency  # noqa: PLC0414
+from qureddy.core.probe_models import ProbeCommand as ProbeCommand  # noqa: PLC0414
+from qureddy.core.probe_models import ProbeResult as ProbeResult  # noqa: TC001, PLC0414
+from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # noqa: TC001, PLC0414
 from qureddy.core.quscore import QuScoreResult  # noqa: TC001
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.vocabulary import (
@@ -195,61 +200,6 @@ class ScanTarget(BaseModel):
             msg = "subject cannot be empty or whitespace-only"
             raise ValueError(msg)
         return self
-
-
-class OpenSSLDependency(BaseModel):
-    """Local OpenSSL dependency metadata captured during capability check."""
-
-    model_config = FROZEN
-
-    name: str = "openssl"
-    path: str | None = None
-    version: str | None = None
-    supports_tls13_groups: bool = False
-    supports_x25519mlkem768: bool = False
-    failure_category: FailureCategory | None = None
-
-
-class ExternalToolDependency(BaseModel):
-    """Executable-backed scanner dependency captured as result provenance."""
-
-    model_config = FROZEN
-
-    name: str
-    path: str | None = None
-    version: str | None = None
-    failure_category: FailureCategory | None = None
-
-
-RuntimeDependency = OpenSSLDependency | ExternalToolDependency
-
-
-class ProbeCommand(BaseModel):
-    """Subprocess command issued for a single probe."""
-
-    model_config = FROZEN
-
-    executable: str
-    args: tuple[str, ...]
-    timeout_seconds: int
-    redacted: bool = False
-
-
-class ProbeResult(BaseModel):
-    """Outcome of a single local probe invocation."""
-
-    model_config = FROZEN
-
-    command: ProbeCommand
-    return_code: int
-    stdout_sha256: str
-    stderr_sha256: str
-    parser_input: str = Field(default="", exclude=True, repr=False)
-    stdout_excerpt: str = ""
-    stderr_excerpt: str = ""
-    duration_ms: int
-    attempt_number: int = 1
-    failure_category: FailureCategory | None = None
 
 
 class Asset(BaseModel):

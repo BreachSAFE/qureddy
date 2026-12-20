@@ -30,8 +30,7 @@ from qureddy.core.models import (
     ScanSummary,
     ScanTarget,
 )
-from qureddy.core.nist_levels import nist_levels
-from qureddy.core.quscore import calculate_quscore
+from qureddy.core.nist_levels import nist_levels as scoped_nist_levels
 from qureddy.scanners.common.evaluation import (
     PostureSignals,
     derive_signals,
@@ -43,6 +42,7 @@ from qureddy.scanners.common.evaluation.display import build_display
 from qureddy.scanners.common.rollup import (
     highest_severity,
     scan_nist_quantum_security_levels,
+    scan_quscore,
     scan_readiness,
 )
 from qureddy.scanners.common.signature_posture import (
@@ -390,7 +390,7 @@ def build_interpretation(
         findings, evidence, resolved_protocol, axes, hndl_exposure, hygiene_status
     )
     return ScanInterpretation(
-        effective=_effective_readiness(findings, evidence, unresolved),
+        effective=Readiness.UNKNOWN if unresolved else scan_readiness(findings, evidence),
         headline=headline,
         recommended_action=(
             evaluation.recommended_action
@@ -415,13 +415,6 @@ def build_interpretation(
     )
 
 
-def _effective_readiness(
-    findings: list[Finding], evidence: list[Evidence], pqc_unresolved: bool
-) -> Readiness:
-    """Return the one readiness rollup after unresolved probe handling."""
-    return Readiness.UNKNOWN if pqc_unresolved else scan_readiness(findings, evidence)
-
-
 def build_scan_summary(
     target: ScanTarget,
     findings: list[Finding],
@@ -431,21 +424,23 @@ def build_scan_summary(
     protocol: str,
 ) -> ScanSummary:
     """Build the canonical scan summary from protocol-neutral records."""
-    interpretation = build_interpretation(findings, evidence, failure_category, protocol=protocol)
+    interpretation = build_interpretation(
+        findings,
+        evidence,
+        failure_category,
+        protocol=protocol,
+    )
     unresolved = _is_pqc_unresolved(failure_category)
-    categories = None if unresolved else scan_nist_quantum_security_levels(evidence)
-    quscore = None
-    if not unresolved:
-        quscore = calculate_quscore([item.model_dump(mode="json") for item in evidence])
+    nist_levels = None if unresolved else scan_nist_quantum_security_levels(evidence)
     return ScanSummary(
         target=target.locator,
         finding_count=len(findings),
         highest_severity=highest_severity(findings),
         readiness=interpretation.effective,
-        nist_levels=None if unresolved else nist_levels(evidence),
-        nist_quantum_security_levels=categories,
-        nist_quantum_security_level_max=max(categories) if categories is not None else None,
+        nist_levels=None if unresolved else scoped_nist_levels(evidence),
+        nist_quantum_security_levels=nist_levels,
+        nist_quantum_security_level_max=max(nist_levels) if nist_levels is not None else None,
         failure_category=failure_category,
         interpretation=interpretation,
-        quscore=quscore,
+        quscore=None if unresolved else scan_quscore(protocol, evidence),
     )

@@ -299,8 +299,8 @@ also remains null instead of receiving a fabricated classification.
 | `readiness` | enum | Rolled-up readiness |
 | `transport_mode`, `starttls_mode` | optional strings | Same TLS transport fields as `scan`, independent of the port |
 | `nist_levels` | optional object | Key exchange categories by measurement basis |
-| `nist_quantum_security_levels` | array of integers `0..5` or null | Legacy inventory of classified exchange and signature categories |
-| `nist_quantum_security_level_max` | integer `0..5` or null | Maximum of that inventory, including alternate probes |
+| `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
+| `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
 

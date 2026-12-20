@@ -199,3 +199,16 @@ def test_help_prints_usage_and_exits_zero(repo: Path, capsys: pytest.CaptureFixt
 def test_rejects_non_semver(repo: Path) -> None:
     with pytest.raises(SystemExit):
         bump_version.bump("not-a-version")
+
+
+def test_rich_scanner_version_tracks_the_package(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Catch a stale scanner row even when the Rich banner has the current version."""
+    rich = repo / "tests/golden/rich.golden"
+    rich.write_text("QuReddy 0.0.1 by BreachSAFE\n scanner            tls 0.0.0\n")
+    assert bump_version.check() == 1
+    assert "rich.golden" in capsys.readouterr().err
+    assert bump_version.bump("0.0.1") == 0
+    assert " scanner            tls 0.0.1\n" in rich.read_text()
+    assert bump_version.check() == 0

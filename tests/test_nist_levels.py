@@ -8,6 +8,7 @@ import pytest
 
 from qureddy.core.models import Evidence, FailureCategory, ObservationType, ProbeRole
 from qureddy.core.nist_levels import NistLevels, nist_levels
+from qureddy.scanners.common.rollup import scan_nist_quantum_security_levels
 
 
 def _evidence(
@@ -169,3 +170,27 @@ def test_ssh_offers_contribute_capability_and_floor_without_negotiation() -> Non
 )
 def test_unknown_kex_evidence_returns_none(records: list[Evidence]) -> None:
     assert nist_levels(records) is None
+
+
+@pytest.mark.parametrize(("group", "signature"), [(3, 5), (5, 3)])
+def test_certificate_category_cannot_raise_or_lower_exchange_levels(
+    group: int, signature: int
+) -> None:
+    """The same inventory can describe two different pure-PQ coverage results."""
+    evidence = [
+        _evidence(
+            "group",
+            level=group,
+            observation=ObservationType.NEGOTIATED,
+            role=ProbeRole.PURE_PQ_COVERAGE,
+        ),
+        _evidence(
+            "issuer",
+            level=signature,
+            observation=ObservationType.OBSERVED,
+            evidence_type="tls.cert.signature",
+        ),
+    ]
+
+    assert scan_nist_quantum_security_levels(evidence) == (3, 5)
+    assert nist_levels(evidence) == NistLevels(negotiated=None, best_offered=group, floor=group)

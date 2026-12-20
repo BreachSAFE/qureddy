@@ -5,7 +5,7 @@ Reference documentation for the QuScore calculation engine.
 ## Contents
 
 1. [Overview](#1-overview)
-2. [CNSA 2.0 alignment](#2-cnsa-20-alignment)
+2. [NIST categories and QuScore](#2-nist-categories-and-quscore)
 3. [Score range and QuRating](#3-score-range-and-qurating)
 4. [Scoring pillars](#4-scoring-pillars)
 5. [Negotiated vs offered](#5-negotiated-vs-offered)
@@ -17,55 +17,92 @@ Reference documentation for the QuScore calculation engine.
 
 ## 1. Overview
 
-QuScore measures an endpoint's post-quantum cryptography readiness as a 300-850 numeric score. QuRating (A+ to F) provides quick classification.
+QuScore grades a measured TLS endpoint from 300 to 850. It requires a negotiated
+or accepted cipher suite and a protocol version. Offline certificates, SSH,
+IKE, wallet scans and unresolved TLS probes omit the endpoint grade. Rich shows
+an empty grade marker. JSON and CBOM omit the corresponding score fields.
 
-## 2. CNSA 2.0 alignment
+## 2. NIST categories and QuScore
 
-QuScore is aligned with NSA CNSA 2.0 (Commercial National Security Algorithm Suite) timeline
-requirements and NIST PQC standardization (FIPS 203, 204, 205).
+NIST security categories describe individual algorithm parameter sets. QuScore
+grades a TLS endpoint using the evidence in [section 3](#3-score-range-and-qurating).
+An A+ is a QuReddy policy decision. It does not establish CNSA compliance.
 
-```mermaid
-graph LR
-    subgraph CNSA 2.0 Timeline
-        A[2024: NIST finalizes ML-KEM, ML-DSA, SLH-DSA] --> B[2030: Software/firmware deadline]
-        B --> C[2033: Hardware deadline]
-    end
-
-    subgraph QuScore Mapping
-        D[A+ 800-850] -->|Full PQC| B
-        E[B 700-749] -->|Hybrid ready| B
-        F[D/F below 600] -->|Action needed| G[Migration gap]
-    end
-```
-
-| CNSA 2.0 Requirement | QuScore Pillar | Points |
+| Role | NIST source | Parameter sets and claimed categories |
 |---|---|---|
-| ML-KEM-1024 for key establishment | PQ Key Exchange | +180 max |
-| ML-DSA for signatures | Certificate | +90 max |
-| AES-256 for symmetric encryption | Cipher | +110 max |
-| Deprecate RSA, ECDH, ECDSA by 2035 | Legacy penalties | -60 to -10 |
+| Key establishment | [FIPS 203 §8](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=49) | ML-KEM-512 → 1, ML-KEM-768 → 3, ML-KEM-1024 → 5 |
+| Digital signature | [FIPS 204 §4, Table 1](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf#page=25) | ML-DSA-44 → 2, ML-DSA-65 → 3, ML-DSA-87 → 5 |
+| Digital signature | [FIPS 205, Table 2](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf#page=53) | SLH-DSA (SHA2 and SHAKE) 128s/f → 1, 192s/f → 3, 256s/f → 5 |
 
-CNSA 2.0 establishes NSA's mandatory transition timeline for National Security Systems:
-ML-KEM and ML-DSA required by 2030 for software/firmware, 2033 for hardware. QuScore
-rewards endpoints already supporting these algorithms while penalizing legacy protocols
-and weak ciphers that increase cryptographic risk.
+Two loopback scans illustrate why the maximum alone cannot describe a connection.
+
+| Negotiated group | Leaf certificate signature | Summary levels | Maximum |
+|---|---|---|---|
+| ML-KEM-768 (3) | ML-DSA-87 (5) | `[3, 5]` | 5 |
+| ML-KEM-1024 (5) | ML-DSA-65 (3) | `[3, 5]` | 5 |
+
+In [JSON](reference/json-schema.md), read `nist_quantum_security_level` on each
+evidence record. Check `negotiated_group` on `tls.negotiation` and
+`certificate.signature_algorithm` on `tls.cert.signature`. The latter identifies
+the issuer's signature on the leaf. A hybrid group's category describes its
+post-quantum component. It does not upgrade the classical component.
+
+The [CBOM](reference/cbom.md) scan properties and JSON summary collect distinct
+levels across recognized key exchanges and signatures. A [CycloneDX level](https://cyclonedx.org/docs/1.7/json/)
+of `0` means no category is met. QuReddy uses it for
+known classical observations in this summary. NIST's post-quantum categories
+start at 1. If no level is established, the JSON summary uses `null` and the
+CBOM omits the scan properties.
+
+For key exchange alone, read `summary.nist_levels`. In these examples
+only the pure PQ coverage probe completed. The best and lowest observed
+levels were both 3 in the first scan and both 5 in the second. The
+`negotiated` field stays `null` when the primary handshake is missing.
+An alternate probe can establish support without identifying the primary
+handshake's group.
+
+### FIPS references and module validation
+
+A finding can cite FIPS 203 for ML-KEM or FIPS 204 for ML-DSA.
+These references identify the algorithm standard. QuReddy does not assess
+FIPS 140-2 or 140-3 module validation from a TLS scan. That requires
+independent evidence for the deployed module, version and operating
+environment against a [NIST CMVP record](https://csrc.nist.gov/projects/cryptographic-module-validation-program/validated-modules).
+
+### QuScore fields
 
 | Output | Type | Description |
 |---|---|---|
-| `score` | `int` | 300-850 numeric, higher is better |
+| `raw_score` | `int` | 300 plus the signed factor points before limits |
+| `score` | `int` | Published value after limits and the A+ eligibility check |
 | `rating` | `QuRating` | A+ / A / B / C / D / F |
 | `rating_description` | `str` | Human-readable meaning |
 | `factors` | `list[ScoreFactor]` | Itemized breakdown by pillar |
 
 ## 3. Score range and QuRating
 
-Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
+The five pillars contribute up to 550 points above the 300 base.
+A raw sum of 800 or higher requires all three checks for A+.
+
+1. One TLS 1.3 negotiation records pure ML-KEM-1024, `TLS_AES_256_GCM_SHA384`
+   and an ML-DSA-87 handshake signature together.
+2. The certificate probe observes a leaf with an ML-DSA-87 subject key and
+   issuer signature on the same asset. The collector fetches the certificate
+   separately. An observed handshake signature alone earns no certificate points.
+3. Completed probes confirm rejection of TLS 1.0, 1.1 and 1.2. An incomplete
+   sweep or an accepted earlier protocol prevents the top grade.
+
+If any check fails, `score` is capped at 799. A zero-point protocol factor
+names the unmet requirement and `raw_score` preserves the arithmetic. For
+example, ML-KEM-768 can reach 800 raw points and receives 799 (A).
+The grade describes the scan evidence. It cannot certify compliance or
+establish that a separately collected leaf came from the exact same session.
 
 | Rating | Range | Description |
 |---|---|---|
-| A+ | 800-850 | CNSA 2.0 compliant: ML-KEM-1024, ML-DSA-87, AES-256, TLS 1.3 only |
-| A | 750-799 | PQ-capable with CNSA-approved KEX, minor gaps |
-| B | 700-749 | PQ-capable (Category 3), not CNSA compliant |
+| A+ | 800-850 | Meets all three QuScore eligibility checks |
+| A | 750-799 | Includes high raw totals with an unmet A+ requirement |
+| B | 700-749 | Below the A threshold, inspect the scoring factors |
 | C | 600-699 | Classical-secure, PQ upgrade needed |
 | D | 450-599 | Weak ciphers or protocols present |
 | F | 300-449 | Broken crypto, immediate action required |
@@ -85,7 +122,12 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 | Observation | Meaning | Penalty |
 |---|---|---|
 | `negotiated` | Server used this protocol/cipher with modern client | Full |
-| `offered` | Server accepts this (downgrade risk) | 50% |
+| `offered` | Server accepts this (downgrade risk) | Reduced as shown below |
+
+`pq_groups_accepted` lists each negotiated group once in lexical order.
+An offered group may earn 80% of its points. Its factor carries an
+`(offered)` label and references the offer. The highest-scoring group supplies
+the factor and points regardless of probe order.
 
 **Legacy protocol penalties:**
 
@@ -109,19 +151,19 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 
 ### PQ Key Exchange (max +180)
 
-| Algorithm | Points | NIST Level | CNSA 2.0 |
-|---|---|---|---|
-| ML-KEM-1024 | +180 | 5 | Approved |
-| SecP384r1MLKEM1024 | +175 | 5 (hybrid) | Approved |
-| ML-KEM-768 | +130 | 3 | - |
-| X25519MLKEM768 | +125 | 3 (hybrid) | - |
-| SecP256r1MLKEM768 | +120 | 3 (hybrid) | - |
-| ML-KEM-512 | +90 | 1 | - |
-| X25519 | +40 | classical | - |
-| secp384r1 | +40 | classical | - |
-| secp256r1 | +35 | classical | - |
-| ffdhe3072 | +30 | classical | - |
-| ffdhe2048 | +25 | classical | - |
+| Algorithm | Points | NIST category of KEM |
+|---|---|---|
+| ML-KEM-1024 | +180 | 5 |
+| SecP384r1MLKEM1024 | +175 | 5 (hybrid) |
+| ML-KEM-768 | +130 | 3 |
+| X25519MLKEM768 | +125 | 3 (hybrid) |
+| SecP256r1MLKEM768 | +120 | 3 (hybrid) |
+| ML-KEM-512 | +90 | 1 |
+| X25519 | +40 | classical |
+| secp384r1 | +40 | classical |
+| secp256r1 | +35 | classical |
+| ffdhe3072 | +30 | classical |
+| ffdhe2048 | +25 | classical |
 
 ### Protocol (max +140)
 
@@ -134,280 +176,84 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 
 ### Cipher (max +110)
 
-| Cipher | Points | CNSA 2.0 |
-|---|---|---|
-| AES-256-GCM | +110 | Approved |
-| AES-256-CCM | +100 | Approved |
-| ChaCha20-Poly1305 | +95 | - |
-| AES-128-GCM | +75 | - |
-| AES-256-CBC | +70 | Approved |
-| AES-128-CCM | +65 | - |
-| AES-128-CBC | +50 | - |
+| Cipher | Points |
+|---|---|
+| AES-256-GCM | +110 |
+| AES-256-CCM | +100 |
+| ChaCha20-Poly1305 | +95 |
+| AES-128-GCM | +75 |
+| AES-256-CBC | +70 |
+| AES-128-CCM | +65 |
+| AES-128-CBC | +50 |
 
 ### Certificate (max +90)
 
-| Algorithm | Points | Standard | CNSA 2.0 |
-|---|---|---|---|
-| ML-DSA-87 | +90 | FIPS 204 Level 5 | Approved |
-| LMS | +90 | SP 800-208 | Approved (firmware) |
-| XMSS | +90 | SP 800-208 | Approved (firmware) |
-| SLH-DSA-SHA2-256s/f | +75 | FIPS 205 | - |
-| ML-DSA-65 | +65 | FIPS 204 Level 3 | - |
-| SLH-DSA-SHA2-192s/f | +60 | FIPS 205 | - |
-| ML-DSA-44 | +50 | FIPS 204 Level 2 | - |
-| SLH-DSA-SHA2-128s/f | +45 | FIPS 205 | - |
-| ECDSA-384 | +40 | classical | - |
-| ECDSA-256 | +35 | classical | - |
-| RSA-4096 | +30 | classical | - |
-| RSA-3072 | +25 | classical | - |
-| RSA-2048 | +20 | classical | - |
-| RSA-1024 | +0 | deprecated | - |
+| Algorithm | Points | Standard |
+|---|---|---|
+| ML-DSA-87 | +90 | FIPS 204 category 5 |
+| LMS | +90 | SP 800-208 |
+| XMSS | +90 | SP 800-208 |
+| SLH-DSA-SHA2-256s/f | +75 | FIPS 205 |
+| ML-DSA-65 | +65 | FIPS 204 category 3 |
+| SLH-DSA-SHA2-192s/f | +60 | FIPS 205 |
+| ML-DSA-44 | +50 | FIPS 204 category 2 |
+| SLH-DSA-SHA2-128s/f | +45 | FIPS 205 |
+| ECDSA-384 | +40 | classical |
+| ECDSA-256 | +35 | classical |
+| RSA-4096 | +30 | classical |
+| RSA-3072 | +25 | classical |
+| RSA-2048 | +20 | classical |
+| RSA-1024 | +0 | deprecated |
 
 ### Clean legacy bonus (max +30)
 
 | Weak ciphers | Points |
 |---|---|
-| 0 | +30 |
+| 0 with a scored cipher suite | +30 |
+| No measured suites or unavailable legacy sweep | +0 |
 | 1-3 | +15 |
 | 4+ | +0 |
 
+The scorer and scanner use the [same weak cipher classifier](../src/qureddy/core/ciphers.py).
+A negotiated weakness supersedes the offer of the same family. For example,
+IDEA-CBC-SHA incurs a penalty and prevents the full bonus.
+
 ## 7. Example scores
 
-| Target | Score | Rating | PQ KEX | Protocol | Weak |
+The following loopback cases each used TLS 1.3 with no accepted legacy
+versions. The first four used an observed leaf. The issuer and handshake
+signature matched the leaf key in each of these examples.
+
+| KEX | Cipher | Signature | Raw | Score | Rating |
 |---|---|---|---|---|---|
-| Perfect CNSA | 850 | A+ | ML-KEM-1024 | TLS 1.3 only | 0 |
-| Hybrid (Cat 3) | 670 | C | X25519MLKEM768 | TLS 1.3 (1.0/1.1 offered) | 1 |
-| Cloudflare | 650 | C | X25519MLKEM768 | TLS 1.3 (1.0/1.1 offered) | 1 |
-| badssl.com | 430 | F | X25519 | TLS 1.0 negotiated | 12+ |
+| ML-KEM-1024 | AES-256-GCM | ML-DSA-87 | 850 | 850 | A+ |
+| ML-KEM-768 | AES-256-GCM | ML-DSA-87 | 800 | 799 | A |
+| ML-KEM-1024 | AES-128-GCM | ML-DSA-87 | 815 | 799 | A |
+| ML-KEM-1024 | AES-256-GCM | ML-DSA-65 | 825 | 799 | A |
+| ML-KEM-1024 | AES-256-GCM | Leaf unavailable | 760 | 760 | A |
 
 ## 8. CLI usage
 
+Inspect a saved TLS scan bundle with `jq`.
+
 ```bash
-python -m qureddy.core.quscore /tmp/scan_google.json
-```
-
-Output:
-
-```
-QuScore: 670 (C)
-Rating: Classical-secure, PQ upgrade needed
-
-Breakdown:
-  pq_kex: X25519MLKEM768 +125
-  protocol: TLS 1.3 +140
-  protocol: Legacy protocol penalty -25
-  cipher: Strong AEAD +95
-  certificate: ECDSA-256 +35
-
-PQ Groups: ['X25519MLKEM768']
-Protocols: ['TLSv1.3', 'TLSv1.2', 'TLSv1.1', 'TLSv1']
-Weak Ciphers: ['3DES']
+jq '.summary.quscore | {raw_score, score, rating, rating_description, factors}' result/scan.json
 ```
 
 ## 9. Rich output
 
-The scorer integrates with Rich for formatted terminal output:
-
-```
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                     QuScore™ Report                         ┃
-┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-
-  Target: google.com
-  Score:  670 / 850
-  Rating: C — Classical-secure, PQ upgrade needed
-
-┌─────────────────────────────────────────────────────────────┐
-│ Breakdown                                                   │
-├──────────────────┬────────────────────────────┬─────────────┤
-│ Pillar           │ Factor                     │ Points      │
-├──────────────────┼────────────────────────────┼─────────────┤
-│ 🔐 PQ KEX        │ X25519MLKEM768             │ +125        │
-│ 📡 Protocol      │ TLS 1.3                    │ +140        │
-│ ⚠️  Protocol      │ Legacy penalty             │ -25         │
-│ 🔒 Cipher        │ Strong AEAD                │ +95         │
-│ 📜 Certificate   │ ECDSA-256                  │ +35         │
-│ ✨ Clean Legacy  │ Few weak ciphers           │ +15         │
-└──────────────────┴────────────────────────────┴─────────────┘
-
-┌─────────────────────────────────────────────────────────────┐
-│ Evidence                                                    │
-├─────────────────────────────────────────────────────────────┤
-│ PQ Groups:    X25519MLKEM768                                │
-│ Protocols:    TLSv1.3, TLSv1.2, TLSv1.1, TLSv1              │
-│ Weak Ciphers: 3DES (offered)                                │
-│ Certificate:  ECDSA-256                                     │
-└─────────────────────────────────────────────────────────────┘
-
-  300 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●━━━━━━━━━━━━━━━━ 850
-      F        D        C     ▲      B       A       A+
-                              670
-```
-
-Color key:
-
-- 🟢 Green: PQ-capable factors (ML-KEM, ML-DSA)
-- 🟡 Yellow: Classical-secure factors (ECDSA, AES-GCM)
-- 🔴 Red: Penalties (legacy protocols, weak ciphers)
+The assessment displays the published score and rating together, such as
+`799 (A)`. JSON retains individual factors and the reason for any grade cap.
 
 ## 10. Integration
 
-### Data flow
+`build_scan_summary` calls `scan_quscore` in
+[`scanners/common/rollup.py`](../src/qureddy/scanners/common/rollup.py).
+The rollup filters unsupported scans before invoking
+[`calculate_quscore`](../src/qureddy/core/quscore.py). All renderers read the
+same optional `ScanSummary.quscore`.
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                           SCAN PHASE                                │
-└─────────────────────────────────────────────────────────────────────┘
-                                 │
-                                 ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  TLS Scanner                                                        │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐              │
-│  │ hybrid_probe │  │ legacy_probe │  │ cipher_probe │              │
-│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘              │
-│         │                 │                 │                       │
-│         └────────────┬────┴─────────────────┘                       │
-│                      ▼                                              │
-│            ┌─────────────────┐                                      │
-│            │ Evidence[ ]    │                                       │
-│            │ .expected_group │                                      │
-│            │ .protocol_ver   │                                      │
-│            │ .cipher_suite   │                                      │
-│            │ .observation    │                                      │
-│            └────────┬────────┘                                      │
-└─────────────────────┼───────────────────────────────────────────────┘
-                      │
-                      ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                        SCORING PHASE                                │
-└─────────────────────────────────────────────────────────────────────┘
-                      │
-                      ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  calculate_quscore(evidence)                                        │
-│  ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐       │
-│  │ PQ KEX     │ │ Protocol   │ │ Cipher     │ │ Certificate│       │
-│  │ +180 max   │ │ +140 max   │ │ +110 max   │ │ +90 max    │       │
-│  └─────┬──────┘ └─────┬──────┘ └─────┬──────┘ └─────┬──────┘       │
-│        │              │              │              │               │
-│        │   ┌──────────┴──────────────┴──────────────┘               │
-│        │   │  Legacy penalties (negotiated/offered)                 │
-│        │   │  -60 to -10 per weak protocol/cipher                   │
-│        │   └──────────┬─────────────────────────────                │
-│        │              │                                             │
-│        └──────┬───────┴───────┬─────────────────────                │
-│               ▼               ▼                                     │
-│        ┌────────────┐  ┌────────────┐                               │
-│        │ 300 + sum  │  │ Clean Leg. │                               │
-│        │ = raw      │  │ +30 bonus  │                               │
-│        └─────┬──────┘  └─────┬──────┘                               │
-│              └───────┬───────┘                                      │
-│                      ▼                                              │
-│            ┌─────────────────┐                                      │
-│            │ QuScoreResult   │                                      │
-│            │ .score = 705    │                                      │
-│            │ .rating = B     │                                      │
-│            │ .factors[ ]     │                                      │
-│            └────────┬────────┘                                      │
-└─────────────────────┼───────────────────────────────────────────────┘
-                      │
-                      ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                        OUTPUT PHASE                                 │
-└─────────────────────────────────────────────────────────────────────┘
-                      │
-                      ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│  ScanResult                                                         │
-│  ├── target: ScanTarget                                             │
-│  ├── evidence: tuple[Evidence, ...]                                 │
-│  ├── findings: tuple[Finding, ...]                                  │
-│  └── summary: ScanSummary                                           │
-│        ├── readiness: Readiness                                     │
-│        ├── interpretation: ScanInterpretation                       │
-│        └── quscore: QuScoreResult  ◄─────────────────────────────── │
-│              ├── score: 705                                         │
-│              ├── rating: B                                          │
-│              └── factors: [...]                                     │
-└─────────────────────────────────────────────────────────────────────┘
-                      │
-         ┌────────────┼────────────┬────────────┐
-         ▼            ▼            ▼            ▼
-    ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐
-    │  JSON   │ │  Rich   │ │  CBOM   │ │   MCP   │
-    │ output  │ │ console │ │ export  │ │ server  │
-    └─────────┘ └─────────┘ └─────────┘ └─────────┘
-```
-
-### Where QuScore lives
-
-```python
-# In core/models.py - add to ScanSummary
-class ScanSummary(BaseModel):
-    target: str
-    finding_count: int
-    highest_severity: Severity | None
-    readiness: Readiness
-    nist_quantum_security_levels: tuple[int, ...] | None
-    nist_quantum_security_level_max: int | None
-    failure_category: FailureCategory | None
-    interpretation: ScanInterpretation | None
-    quscore: QuScoreResult | None = None  # ← NEW
-```
-
-### Calculation point
-
-QuScore is calculated when building `ScanSummary` from evidence:
-
-```python
-# In scanner or summary builder
-from qureddy.core.quscore import calculate_quscore
-
-def build_summary(result: ScanResult) -> ScanSummary:
-    # Convert Evidence models to dicts for scorer
-    evidence_dicts = [e.model_dump() for e in result.evidence]
-    quscore = calculate_quscore(evidence_dicts)
-
-    return ScanSummary(
-        target=result.target.locator,
-        finding_count=len(result.findings),
-        # ... existing fields ...
-        quscore=quscore,
-    )
-```
-
-### Access from CLI/JSON
-
-```python
-# From ScanResult
-scan_result.summary.quscore.score        # 705
-scan_result.summary.quscore.rating.value # "B"
-
-# From JSON output
-{
-  "summary": {
-    "target": "google.com:443",
-    "quscore": {
-      "score": 705,
-      "rating": "B",
-      "rating_description": "Strong classical, PQ-capable",
-      "pq_kex_points": 155,
-      "protocol_points": 140,
-      "legacy_penalty": -25,
-      "cipher_points": 110,
-      "certificate_points": 40,
-      "factors": [...]
-    }
-  }
-}
-```
-
-### Evidence fields consumed
-
-| Field | Type | Example |
-|---|---|---|
-| `expected_group` | `str` | `"X25519MLKEM768"` |
-| `observation_type` | `str` | `"negotiated"` or `"offered"` |
-| `protocol_version` | `str` | `"TLSv1.3"` |
-| `cipher_suite` | `str` | `"TLS_AES_256_GCM_SHA384"` |
-| `signature_algorithm` | `str` | `"ECDSA-256"` |
+The scorer reads the negotiated group, protocol version, cipher suite and
+handshake signature from session evidence. It reads the leaf issuer signature
+from `certificate.signature_algorithm` and the subject key type from
+`certificate.public_key_algorithm`. Factor sources refer to evidence IDs.

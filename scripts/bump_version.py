@@ -83,7 +83,10 @@ def _simple_targets() -> list[tuple[Path, re.Pattern[str]]]:
 _GOLDEN_PATTERNS: dict[str, list[re.Pattern[str]]] = {
     "rich.golden": [
         re.compile(r"(?P<pre>QuReddy )(?P<v>\d+(?:\.\d+){2,3})(?P<post> by)"),
-        re.compile(r"(?P<pre>^ version +)(?P<v>\d+(?:\.\d+){2,3})(?P<post>)", re.MULTILINE),
+        re.compile(
+            r"(?P<pre>^ (?:version|scanner +[\w-]+) +)(?P<v>\d+(?:\.\d+){2,3})(?P<post>)",
+            re.MULTILINE,
+        ),
     ],
     "json.golden": [
         re.compile(r'(?P<pre>"scanner_version": ")(?P<v>\d+(?:\.\d+){2,3})(?P<post>")'),

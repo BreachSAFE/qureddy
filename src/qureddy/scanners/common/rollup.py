@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Scan-level readiness + severity rollup — ONE source of truth (#248).
 
+    Observations -> supported measurements -> optional endpoint grade
+
 Folds a scanner's per-finding records into a single scan verdict. Both the TLS and
 SSH scanners call these; previously SSH kept its own copy that omitted two readiness
 tiers (QUANTUM_SAFE, NOT_APPLICABLE) so a future pure-PQ SSH KEX would silently roll
@@ -13,6 +15,7 @@ from __future__ import annotations
 from qureddy.core.asset_verdicts import AssetVerdict, ssh_host_key_verdict
 from qureddy.core.models import Evidence, Finding, ObservationType, Readiness, ScanResult, Severity
 from qureddy.core.nist_levels import KEX_EVIDENCE_TYPES
+from qureddy.core.quscore import QuScoreResult, calculate_quscore
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 
 SEVERITY_ORDER: dict[Severity, int] = {
@@ -49,6 +52,26 @@ _NIST_EVIDENCE_TYPES: frozenset[str] = KEX_EVIDENCE_TYPES | frozenset(
     # NIST category the same way a host key or a certificate signature does.
     {"ssh.hostkey", "tls.cert.signature", WALLET_SIGNATURE_EVIDENCE}
 )
+
+
+def _observed_suite(item: Evidence) -> bool:
+    """An offered or negotiated suite identifies measured protocol coverage."""
+    return (
+        item.failure_category is None
+        and item.observation_type in {ObservationType.NEGOTIATED, ObservationType.OFFERED}
+        and bool(item.protocol_version)
+        and bool(item.cipher_suite)
+    )
+
+
+def scan_quscore(protocol: str, evidence: list[Evidence]) -> QuScoreResult | None:
+    """Grade only TLS endpoints with a confirmed session or accepted suite."""
+    if protocol.casefold() != "tls":
+        return None
+    rows = [item for item in evidence if item.protocol == "tls"]
+    if not any(map(_observed_suite, rows)):
+        return None
+    return calculate_quscore([item.model_dump(mode="json") for item in rows])
 
 
 def highest_severity(findings: list[Finding]) -> Severity | None:

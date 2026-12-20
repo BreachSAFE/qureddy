@@ -12,8 +12,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 ## Contents
 
 1. [Unreleased](#unreleased)
-2. [0.9.41](#0941---2026-12-20)
-3. [0.9.40](#0940---2026-12-20)
+2. [0.10.2](#0102---2026-12-20)
+3. [0.10.1](#0101---2026-12-20)
 4. [0.9.39](#0939---2026-12-20)
 5. [0.9.38](#0938---2026-12-20)
 6. [0.9.37](#0937---2026-12-19)
@@ -63,11 +63,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Changed
 
-- TLS summaries identify direct and upgraded connections. Key exchange
-  summaries distinguish the primary handshake, best offer and observed floor.
-- Offline certificate scans preserve all certificates in a PEM bundle.
+- TLS reports distinguish direct and upgraded connections. Key exchange
+  summaries show the primary handshake, best offer and lowest observed level.
+- Offline certificate scans preserve certificates across a PEM bundle.
 - IKE algorithm components are scoped to the observed protocol version.
-
 - The all-scan smoke script now supports container execution with
   `--container IMAGE`, always pulls the selected image, streams `--v`/`--vv`/
   `--vvv`, and uses separate long timeouts for endpoint and artifact scans.
@@ -82,22 +81,32 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
 
-## [0.9.41] - 2026-12-20
-
-### Changed
-
-- Updated the package version. The tagged scanner code is identical to 0.9.40.
-
-## [0.9.40] - 2026-12-20
-
-### Added
-
-- Added QuScore to scan summaries and the terminal assessment (#1439).
+## [0.10.2] - 2026-12-20
 
 ### Fixed
 
-- Reconciled NIST readiness, certificate chains and cryptographic evidence
-  across scanner output formats (#1438).
+- QuScore reserves A+ for a qualifying TLS 1.3 negotiation, an observed
+  leaf certificate on the same endpoint and completed legacy protocol checks.
+  Reports preserve the raw total and explain any cap.
+- The certificate request can reuse a confirmed TLS group when a default
+  connection cannot retrieve the leaf. This restores certificate evidence
+  for servers that accept only ML-KEM-1024.
+- Unsupported scans omit the TLS grade. Untested cipher suites earn no
+  clean-cipher bonus. IDEA-CBC-SHA uses the same classification as the scanner.
+- The version bump now updates the scanner row in Rich output and keeps
+  container defaults in sync with the package.
+
+### Added
+
+- The [NIST category reference](docs/quscore.md#2-nist-categories-and-quscore)
+  shows how two different TLS configurations produce the same summary.
+- Run `just test-quscore` to replay the grade controls and write a JUnit report.
+
+## [0.10.1] - 2026-12-20
+
+### Fixed
+
+- Rich, JSON and CBOM examples now match the 0.10.1 scanner version.
 
 ## [0.9.39] - 2026-12-20
 
