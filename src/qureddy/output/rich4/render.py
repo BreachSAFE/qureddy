@@ -402,3 +402,4 @@ def _dependency_label(
 if TYPE_CHECKING:
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.models import Finding, RuntimeDependency, ScanResult, Severity
+    from qureddy.core.quscore import QuScoreResult
