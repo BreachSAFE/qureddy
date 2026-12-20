@@ -26,7 +26,9 @@ def test_runtime_image_bundles_pinned_stock_ike_scan() -> None:
     assert "QUREDDY_DISTRIBUTION=container" in runtime
     assert "QUREDDY_SOURCE_REVISION=${QUREDDY_SOURCE_REVISION}" in runtime
     assert "QUREDDY_SOURCE_DIRTY=false" in runtime
-    assert runtime.index("apt-get install -y --no-install-recommends ike-scan") < runtime.index("USER qureddy")
+    assert runtime.index("apt-get install -y --no-install-recommends ike-scan") < runtime.index(
+        "USER qureddy"
+    )
 
 
 def test_container_smoke_executes_bundled_ike_scan() -> None:
