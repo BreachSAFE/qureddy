@@ -155,10 +155,7 @@ def build_cbom_payload(
     return _build_payload_with_library_gap_patches(
         bom,
         provides_edges,
-        tuple(
-            (reference, certificate.serial, certificate_pem)
-            for reference, certificate, certificate_pem in certificates
-        ),
+        certificates,
         result=result,
         reproducible=reproducible,
     )
@@ -307,7 +304,7 @@ def _add_tool_provenance(bom: Bom, result: ScanResult, *, reproducible: bool = F
 def _build_payload_with_library_gap_patches(
     bom: Bom,
     provides_edges: dict[str, list[str]],
-    certificates: tuple[tuple[str, str, str | None], ...],
+    certificates: tuple[tuple[str, CertificateObservation, str | None], ...],
     *,
     result: ScanResult,
     reproducible: bool = False,

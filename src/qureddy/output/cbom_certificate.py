@@ -7,9 +7,12 @@ from __future__ import annotations
 import base64
 import hashlib
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from qureddy.output.cbom_components import CERTIFICATE_REF
+
+if TYPE_CHECKING:
+    from qureddy.core.certificate import CertificateObservation
 
 
 def patch_certificate_serial(payload: dict[str, Any], certificate_serial: str) -> None:
@@ -40,18 +43,26 @@ def patch_certificate_fingerprint(payload: dict[str, Any], certificate_pem: str 
 
 
 def patch_certificate_fields(
-    payload: dict[str, Any], certificates: tuple[tuple[str, str, str | None], ...]
+    payload: dict[str, Any],
+    certificates: tuple[tuple[str, CertificateObservation, str | None], ...],
 ) -> None:
-    """Patch native serial/fingerprint fields for every observed certificate."""
+    """Patch the native fields missing from the installed certificate serializer."""
     components = _certificate_components(payload)
-    for reference, serial, certificate_pem in certificates:
+    for reference, certificate, certificate_pem in certificates:
         component = components.get(reference)
         if not isinstance(component, dict):
             continue
         properties = _certificate_properties(component)
         if properties is None:
             continue
-        properties["serialNumber"] = serial
+        properties["serialNumber"] = certificate.serial
+        if certificate.key_usage:
+            properties["certificateExtensions"] = [
+                {
+                    "commonExtensionName": "keyUsage",
+                    "commonExtensionValue": ",".join(certificate.key_usage),
+                }
+            ]
         der = _certificate_der(certificate_pem)
         if der is not None:
             properties["fingerprint"] = {

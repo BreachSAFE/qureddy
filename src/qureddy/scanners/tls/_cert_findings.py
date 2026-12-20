@@ -52,6 +52,7 @@ from qureddy.scanners.tls._cert_chain_findings import (
     _finding_seed,
     chain_link_findings,
 )
+from qureddy.scanners.tls._cert_key_usage import key_usage_findings
 from qureddy.scanners.tls.cert_sig import pqc_signature_standard
 
 _MIN_RSA_BITS = 2048
@@ -199,9 +200,13 @@ def findings_from_certificate(
     if certificate is None:
         return ()
     primary = finding_from_certificate(asset, evidence, certificate)
-    if primary is None:
-        return ()
-    findings = (primary, *certificate_hygiene_findings(primary, evidence, certificate, now=now))
+    findings = key_usage_findings(evidence, certificate)
+    if primary is not None:
+        findings = (
+            primary,
+            *certificate_hygiene_findings(primary, evidence, certificate, now=now),
+            *findings,
+        )
     if certificate.chain and certificate.chain.wire_index:
         label = f"chain[{certificate.chain.wire_index}] {certificate.subject}"
         return tuple(
