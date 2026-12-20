@@ -100,6 +100,9 @@ def _mode_evidence(
         nat_t=nat_t,
         state=_probe_state(response, probe_result),
     )
+    protocol_version = (
+        response.protocol_version if response.status is IKEParseStatus.RESPONDED else None
+    )
     return Evidence(
         id=new_id("ev"),
         asset_id=asset_id,
@@ -107,7 +110,7 @@ def _mode_evidence(
         observation_type=observation,
         source=source,
         protocol="ike",
-        protocol_version=response.protocol_version,
+        protocol_version=protocol_version,
         confidence=Confidence.LOW,
         probe_result=probe_result,
         failure_category=probe_result.failure_category,
@@ -152,7 +155,9 @@ def _algorithm_evidence(
             id=new_id("ev"),
             asset_id=asset_id,
             evidence_type=evidence_type,
-            observation_type=ObservationType.OBSERVED,
+            # ike-scan reports responder transform proposals. It does not
+            # complete authentication or prove that either side selected one.
+            observation_type=ObservationType.OFFERED,
             source=source,
             protocol="ike",
             protocol_version=response.protocol_version,
@@ -199,7 +204,9 @@ def _notify_evidence(
         observation_type=ObservationType.OBSERVED,
         source=source,
         protocol="ike",
-        protocol_version=response.protocol_version,
+        # A NOTIFY rejects the probe proposal; the attempted mode is not a
+        # negotiated protocol version and must not be projected as one.
+        protocol_version=None,
         algorithm=response.responder_notify,
         confidence=Confidence.LOW,
         ike_exchange_mode=probe.ike_exchange_mode,

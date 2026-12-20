@@ -29,6 +29,14 @@ _PROHIBITED_ALGORITHMS = frozenset(
 _LEGACY_ALGORITHMS = frozenset({"3DES", "ENCR_3DES"})
 _PROHIBITED_DH_GROUPS = frozenset({1, 22})
 _DISCOURAGED_DH_GROUPS = frozenset({2, 5, 23, 24})
+_RFC8247_DH_REQUIREMENTS = {
+    1: ("MUST NOT", "RFC 8247 section 2.4"),
+    2: ("SHOULD NOT", "RFC 8247 section 2.4, rfc8247:517"),
+    5: ("SHOULD NOT", "RFC 8247 section 2.4"),
+    22: ("MUST NOT", "RFC 8247 section 2.4, rfc8247:519"),
+    23: ("SHOULD NOT", "RFC 8247 section 2.4"),
+    24: ("SHOULD NOT", "RFC 8247 section 2.4"),
+}
 # Current named classical IKEv2 groups in the pinned IANA registry. Reserved and
 # unassigned identifiers are excluded; the separately scheduled registry will own
 # this vocabulary when it lands.
@@ -279,16 +287,24 @@ def _weak_dh_finding(asset: Asset, records: list[Evidence], *, prohibited: bool)
     if not records:
         return None
     identifiers = _sorted_group_identifiers(records)
+    versions = {record.protocol_version for record in records}
+    if versions == {"IKEv2"}:
+        requirements = "; ".join(
+            f"Group {identifier}: {_RFC8247_DH_REQUIREMENTS[int(identifier)][0]} "
+            f"({_RFC8247_DH_REQUIREMENTS[int(identifier)][1]})"
+            for identifier in identifiers
+            if int(identifier) in _RFC8247_DH_REQUIREMENTS
+        )
+        description = f"{requirements} for IKEv2. "
+    else:
+        description = "The tool-reported transform is a weak classical Diffie-Hellman group. "
     return _finding(
         asset,
         records,
         rule_id="ike.dh.weak",
         finding_type="ike.kex.weak",
         title=f"Weak IKE Diffie-Hellman group reported ({', '.join(identifiers)})",
-        description=(
-            "RFC 8247 marks groups 1 and 22 MUST NOT and groups 2, 5, 23, and 24 SHOULD NOT "
-            "for IKEv2. This tool-reported transform does not prove final negotiation."
-        ),
+        description=f"{description}This tool-reported transform does not prove final negotiation.",
         severity=Severity.HIGH if prohibited else Severity.MEDIUM,
         readiness=Readiness.CLASSICALLY_WEAK,
     )

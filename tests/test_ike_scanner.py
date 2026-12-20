@@ -94,6 +94,17 @@ def test_scanner_and_collector_run_real_adapter(tmp_path: Path) -> None:
     assert collected.provenance is not None
 
 
+def test_scanner_does_not_render_reported_transforms_as_negotiated(tmp_path: Path) -> None:
+    output = "Handshake returned (1 transforms) Encr=AES Group=2:1024-bit_MODP_group"
+    result = IKEScanner(IkeScanAdapter(_tool(tmp_path, output))).scan(
+        parse_ike_target("127.0.0.1"), timeout_seconds=1
+    )
+
+    evaluation = result.summary.interpretation.display.evaluation
+    assert all("negotiated" not in fact.casefold() for fact in evaluation.observed_facts)
+    assert "IKE weak algorithm offered: 1024-bit_MODP_group" in evaluation.observed_facts
+
+
 def test_collector_ignores_unsupported_source() -> None:
     collected = IKEScanner().collect(
         ScanSource(kind=SourceKind.STATIC_INVENTORY, protocol="ike", locator="inventory"),
