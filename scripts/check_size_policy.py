@@ -12,6 +12,7 @@ from pathlib import Path
 FILE_CEILING = 400
 FUNCTION_CEILING = 50
 CLASS_CEILING = 200
+REARCHITECTURE_RATIO = 0.5
 SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src" / "qureddy"
 
 
@@ -39,17 +40,28 @@ def _logical_line_count(lines: list[str], node: ast.AST) -> int:
     )
 
 
-def violations(source_root: Path = SOURCE_ROOT) -> list[str]:
-    """Return stable descriptions of source-size ceiling breaches."""
+def findings(source_root: Path = SOURCE_ROOT) -> tuple[list[str], list[str]]:
+    """Return hard-ceiling failures and early rearchitecture warnings."""
     failures: list[str] = []
+    warnings: list[str] = []
+
+    def record(path: Path, label: str, count: int, ceiling: int, *, warn: bool) -> None:
+        message = f"{path}{label}: {count} lines"
+        if count > ceiling:
+            failures.append(f"{message} exceeds {ceiling}")
+        elif warn and count >= ceiling * REARCHITECTURE_RATIO:
+            warnings.append(
+                f"{message} reached {REARCHITECTURE_RATIO:.0%} of {ceiling}; "
+                "rearchitecture review required"
+            )
+
     for path in sorted(source_root.rglob("*.py")):
         source = path.read_text(encoding="utf-8")
         lines = source.splitlines()
         tree = ast.parse(source)
         line_count = _logical_line_count(lines, tree)
         relative = path.relative_to(source_root.parent.parent)
-        if line_count > FILE_CEILING:
-            failures.append(f"{relative}: {line_count} lines exceeds {FILE_CEILING}")
+        record(relative, "", line_count, FILE_CEILING, warn=True)
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 limit = FUNCTION_CEILING
@@ -58,16 +70,23 @@ def violations(source_root: Path = SOURCE_ROOT) -> list[str]:
             else:
                 continue
             logical_lines = _logical_line_count(lines, node)
-            if logical_lines > limit:
-                failures.append(
-                    f"{relative}:{node.lineno} {node.name}: {logical_lines} lines exceeds {limit}"
-                )
+            record(relative, f":{node.lineno} {node.name}", logical_lines, limit, warn=False)
+    return failures, warnings
+
+
+def violations(source_root: Path = SOURCE_ROOT) -> list[str]:
+    """Return stable descriptions of source-size ceiling breaches."""
+    failures, _ = findings(source_root)
     return failures
 
 
 def main() -> int:
     """Print policy results and return nonzero on any hard-ceiling breach."""
-    failures = violations()
+    failures, warnings = findings()
+    if warnings:
+        print("File/function/class size policy warnings:", file=sys.stderr)
+        for warning in warnings:
+            print(f"  {warning}", file=sys.stderr)
     if failures:
         print("File/function/class size policy failed:", file=sys.stderr)
         for failure in failures:
