@@ -58,8 +58,7 @@ cd qureddy
 # Create the dev environment
 just setup
 # Or manually:
-uv venv
-uv pip install -e ".[dev]"
+uv sync --locked --python 3.15 --extra dev
 
 # Install pre-commit hooks (one-time, per docs/contributors/coding-rules.md §23)
 uv run pre-commit install
@@ -112,7 +111,7 @@ The gate builds and audits exact wheel and source distribution bytes. See the
 
 Read `docs/contributors/coding-rules.md` and `docs/contributors/examples.md`. The short version:
 
-- Python 3.14, typed (`mypy --strict`), formatted (`ruff format`), linted (`ruff check`)
+- Python 3.15 or newer, typed (`mypy --strict`), formatted (`ruff format`), linted (`ruff check`)
 - Functions ≤ 30 lines normal, 50 ceiling
 - Files ≤ 300 lines normal, 400 ceiling
 - Classes ≤ 200 lines

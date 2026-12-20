@@ -1,20 +1,5 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
-# Short Atheris fuzz run on pull requests (issues #86, #325, #327).
-#
-# Runs the tests/fuzz/ harnesses directly under Atheris on Python 3.14 — the
-# same interpreter the rest of the project targets after the 3.14 migration
-# (#327). Previously this used ClusterFuzzLite's OSS-Fuzz base-builder-python
-# image, which is pinned to Python 3.11 upstream and therefore could not fuzz
-# on 3.14. Atheris 3.1 is the first release with a cp314 wheel (#325); it ships
-# manylinux_x86_64 wheels only, so this job pins to ubuntu-latest (amd64).
-#
-# Scorecard's Fuzzing check detects the `import atheris` harnesses under
-# tests/fuzz/, so the fuzzing signal is preserved without the OSS-Fuzz image.
-#
-# A harness crash is a blocking PR signal: the parsers are total-by-contract and
-# the harnesses assert that invariant.
-
 name: CIFuzz
 
 on:
@@ -22,6 +7,8 @@ on:
     paths:
       - "src/qureddy/**"
       - "tests/fuzz/**"
+      - "pyproject.toml"
+      - "uv.lock"
       - ".github/workflows/cifuzz.yml"
 
 permissions: {}
@@ -36,8 +23,8 @@ defaults:
 
 jobs:
   fuzz:
-    name: Atheris fuzz (py3.14, amd64)
-    runs-on: ubuntu-latest # amd64 — atheris ships manylinux_x86_64 wheels only (#325)
+    name: Parser properties (Python 3.15.3)
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
@@ -45,7 +32,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python 3.14
+      - name: Set up Python 3.15.3
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15.3"
@@ -53,17 +40,19 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      - name: Install project + fuzz extra (atheris 3.1, cp314)
-        run: uv sync --locked --extra fuzz
-
-      - name: Fuzz each harness (bounded)
-        # 45s per harness keeps the PR gate to a couple of minutes. A crash makes
-        # Atheris exits non-zero on a crash; the workflow must fail closed and
-        # retain the reproducer in the job log for diagnosis.
+      - name: Check the locked test engine
         run: |
+          uv sync --locked --extra fuzz
+          .venv/bin/python -c 'import hypothesis, pytest; print(hypothesis.__version__)'
+
+      - name: Exercise each parser with generated inputs
+        run: |
+          set -euo pipefail
+          ulimit -v 4194304
           for harness in tests/fuzz/fuzz_*.py; do
             echo "::group::$harness"
-            uv run --locked --extra fuzz python "$harness" \
-              -max_total_time=45 -rss_limit_mb=4096
+            timeout --kill-after=5s 45s .venv/bin/python -m pytest -q -o addopts= \
+              --hypothesis-show-statistics "$harness" | tee "$RUNNER_TEMP/hypothesis.log"
+            grep -Eq '^[[:space:]]*- 1000 passing, 0 failing,' "$RUNNER_TEMP/hypothesis.log"
             echo "::endgroup::"
           done

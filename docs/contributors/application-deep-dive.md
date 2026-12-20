@@ -28,7 +28,7 @@ to create a parallel model or renderer.
 ## 1. Scope and source of truth
 
 The shipped application is a Python CLI package. `pyproject.toml` declares the
-install-time entry point as `qureddy = qureddy.cli:main`, requires Python `>=3.14`,
+install-time entry point as `qureddy = qureddy.cli:main`, requires Python `>=3.15`,
 and currently supports the `tls`, `ssh`, and `ike` schemes. The canonical repository is
 `github.com/breachsafe/qureddy`; similarly named personal checkouts are not product
 source.
@@ -550,17 +550,16 @@ The tests mirror the architecture:
 
 The repository's `justfile` defines the primary local gates: `just lint`,
 `just format-check`, `just typecheck`, `just test`, `just gates`, `just reuse-lint`,
-and `just release-gate`. The release gate uses Python 3.14, builds a wheel/sdist,
+and `just release-gate`. The release gate uses Python 3.15, builds a wheel/sdist,
 installs smoke environments, runs `twine check`, validates CBOM final bytes, and
 records evidence. CI additionally runs architecture, duplicate-code, secret,
 coverage, conformance, and workflow-specific checks. A green job that was skipped is
 not a passing gate; report skipped matrix entries as `NOT RUN`.
 
-For this document, the source snapshot was inspected directly. Validation should be
-repeated after edits with the repository's Python 3.14 environment:
+After editing, run these checks in the project's locked Python 3.15 environment.
 
 ```bash
-/opt/homebrew/bin/python3.12 -m compileall -q src  # host fallback only if 3.14 is unavailable
+uv run --locked --python 3.15 python -m compileall -q src
 uv run --locked pytest --ignore=tests/live --cov=qureddy --cov-fail-under=90
 uv run --locked ruff check .
 uv run --locked ruff format --check .
@@ -568,8 +567,7 @@ uv run --locked mypy src/qureddy --strict
 uv run --locked reuse lint
 ```
 
-The project guidance requires Python 3.14 for normal gates; the first command above
-is a syntax-only fallback and must not be reported as the full quality gate.
+`compileall` checks syntax only. Run `just gates` for the full quality check.
 
 ## 13. Known boundaries
 

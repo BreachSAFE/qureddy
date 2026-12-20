@@ -63,6 +63,12 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Changed
 
+- Python 3.15 is the minimum for development, builds and CI. CI uses 3.15.3.
+  The package audit now checks the installed wheel's own dependency directory
+  and fails if it finds no audited dependencies.
+- The five parser checks use Hypothesis on Python 3.15. The previous Atheris
+  dependency had no compatible wheel. The new checks report examples tested
+  and do not measure edge coverage.
 - The all-scan smoke script now supports container execution with
   `--container IMAGE`, always pulls the selected image, streams `--v`/`--vv`/
   `--vvv`, and uses separate long timeouts for endpoint and artifact scans.

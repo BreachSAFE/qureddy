@@ -19,7 +19,7 @@
 
 ## 1. Prerequisites
 
-Install QuReddy with Python 3.14 or newer. TLS scans require a separate OpenSSL 3.5.x LTS binary (minimum 3.5.7):
+Install QuReddy with Python 3.15 or newer. TLS scans require a separate OpenSSL 3.5.x LTS binary (minimum 3.5.7):
 
 ```bash
 qureddy --version

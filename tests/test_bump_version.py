@@ -55,7 +55,7 @@ def _write_repo(root: Path, version: str) -> None:
         f"1. [{version}](#{version.replace('.', '')}---2026-01-02)\n"
     )
     (root / "Dockerfile").write_text(
-        f'FROM python:3.12\nARG QUREDDY_VERSION={version}\nLABEL x="y"\n'
+        f'FROM python:3.15.3\nARG QUREDDY_VERSION={version}\nLABEL x="y"\n'
     )
     workflows = root / ".github" / "workflows"
     workflows.mkdir(parents=True, exist_ok=True)
@@ -160,7 +160,7 @@ def test_bump_stamps_dockerfile_arg(repo: Path) -> None:
 
 
 def test_check_detects_dockerfile_drift(repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    (repo / "Dockerfile").write_text("FROM python:3.12\nARG QUREDDY_VERSION=0.0.0\n")
+    (repo / "Dockerfile").write_text("FROM python:3.15.3\nARG QUREDDY_VERSION=0.0.0\n")
     assert bump_version.check() == 1
     assert "Dockerfile" in capsys.readouterr().err
 
