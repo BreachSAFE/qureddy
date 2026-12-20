@@ -72,16 +72,22 @@ def ssh_asset_verdicts(result: ScanResult, evidence_type: str) -> dict[str, Asse
     host key may have an intrinsic rating without a finding. KEXINIT alone
     never establishes a negotiated session.
     """
-    names: dict[str, str] = {}
-    for item in result.evidence:
-        if item.evidence_type.removesuffix(".weak") == evidence_type and item.algorithm:
-            names[item.id] = item.algorithm
+    names = _ssh_asset_names(result, evidence_type)
     verdicts = _linked_verdicts(result.findings, names)
     if evidence_type == "ssh.hostkey":
         for name in names.values():
             if name not in verdicts and (intrinsic := ssh_host_key_verdict(name)) is not None:
                 verdicts[name] = intrinsic
     return verdicts
+
+
+def _ssh_asset_names(result: ScanResult, evidence_type: str) -> dict[str, str]:
+    """Join per-algorithm weak observations to their ordinary inventory entries."""
+    names: dict[str, str] = {}
+    for item in result.evidence:
+        if item.evidence_type.removesuffix(".weak") == evidence_type and item.algorithm:
+            names[item.id] = item.algorithm
+    return names
 
 
 def _linked_verdicts(
