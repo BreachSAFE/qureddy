@@ -140,6 +140,21 @@ def cipher_evidence_from_legacy_result(
 _DEPRECATED_PROTOCOLS = frozenset({"TLSv1", "TLSv1.1"})
 
 
+def _confirmed_absence(
+    asset: Asset, evidence: Evidence, result: LegacyProtocolResult, runtime: str
+) -> bool:
+    """Require a completed negative observation from the same protocol sweep."""
+    return (
+        not result.probe_incomplete
+        and not result.accepted_ciphers
+        and evidence.observation_type is ObservationType.NOT_OFFERED
+        and evidence.evidence_type == "tls.legacy.protocol"
+        and evidence.asset_id == asset.id
+        and evidence.protocol_version == result.protocol_version
+        and evidence.runtime == runtime
+    )
+
+
 def _not_offered_finding(
     asset: Asset,
     evidence: Evidence,
@@ -206,9 +221,10 @@ def finding_from_legacy_result(
     in that compound case and HIGH otherwise. The classical-protocol-only
     case is LOW: it is expected, common behavior, not a defect being flagged.
     """
-    # Issue #642: emit hardening findings for deprecated protocols confirmed not offered.
     if not result.offered:
-        if result.protocol_version in _DEPRECATED_PROTOCOLS:
+        if result.protocol_version in _DEPRECATED_PROTOCOLS and _confirmed_absence(
+            asset, evidence, result, runtime
+        ):
             return (_not_offered_finding(asset, evidence, result, runtime),)
         return ()
     matched = weak_ciphers(result.accepted_ciphers)

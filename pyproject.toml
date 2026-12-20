@@ -58,9 +58,8 @@ dev = [
     "pytest-rerunfailures>=14.0",
     # MAX code-quality + architecture gates (#360). Mirrors the tools bundled by
     # breachsafe-common's reusable quality-gates-python.yml so this repo runs the
-    # same gate directly on 3.14 until it adopts `uses: ...@v1` (needs the v1 tag
-    # + the pinned 3.14 container). import-linter enforces the layered contract
-    # below; xenon/refurb/vulture/interrogate/diff-cover mirror the reusable gate.
+    # same gate directly using the supported Python interpreter.
+    # import-linter enforces the layered contract below.
     "import-linter>=2.0",
     "xenon>=0.9",
     "refurb>=2.0",
@@ -105,17 +104,10 @@ dev = [
     # any input; defusedxml is the project-mandated alternative.
     "defusedxml>=0.7",
 ]
-# Coverage-guided fuzzing of the untrusted-input parsers (issue #86, #37).
-# Fuzz-only and optional: atheris is NOT installed by the normal dev extra
-# or the release gate, and the harnesses under tests/fuzz/ (named fuzz_*.py,
-# so pytest never collects them) import it behind a guard. atheris 3.1 is the
-# first release with a cp314 wheel (#325); it ships manylinux_x86_64 only, so
-# the fuzz gate runs on ubuntu-latest (amd64) at Python 3.14 in cifuzz.yml.
-# atheris 3.1 has no cp315 wheel yet, so the fuzz extra is pinned to Python <3.15.
+# Run the five parser contracts independently of the developer toolchain.
 fuzz = [
-    # atheris 3.1 ships manylinux_x86_64 wheels only (no sdist, no macOS/arm64),
-    # and no cp315 wheel, so scope the requirement to where it can install.
-    "atheris>=3.1; sys_platform == 'linux' and platform_machine == 'x86_64' and python_version < '3.15'",
+    "hypothesis>=6.100",
+    "pytest>=8.0",
 ]
 # MCP server: wraps scan engines as tools under the Model Context Protocol
 # (MCP 2026-07-28, via mcp.server.mcpserver v2). Transport is Streamable HTTP
@@ -495,8 +487,6 @@ extend_exclude = ["scratch"]
 # scan; they are required by the independent final-byte test gate.
 # hypothesis is imported only by the property tests under tests/ (issue
 # #131), which deptry likewise does not scan, so it is listed here too.
-# atheris (fuzz optional group, issue #86) is imported only by the harnesses
-# under tests/fuzz/, which deptry does not scan, so it is listed here as well.
 DEP002 = [
     "bandit",
     "pip-audit",
@@ -515,7 +505,6 @@ DEP002 = [
     "types-jsonschema",
     "types-rfc3339-validator",
     "hypothesis",
-    "atheris",
     # MAX-gate CLI tools (#360): invoked as commands by quality-gates.yml, not
     # imported. allure-pytest is a pytest plugin loaded via the --alluredir
     # addopt, so it is never imported by name either.

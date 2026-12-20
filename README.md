@@ -9,7 +9,7 @@
 [![Latest release](https://img.shields.io/github/v/release/BreachSAFE/qureddy?display_name=tag&style=flat-square)](https://github.com/BreachSAFE/qureddy/releases/latest)
 [![CI](https://github.com/BreachSAFE/qureddy/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BreachSAFE/qureddy/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/breachsafe/qureddy/badge)](https://securityscorecards.dev/viewer/?uri=github.com/breachsafe/qureddy)
-[![Python](https://img.shields.io/badge/python-3.14%2B-blue?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Python](https://img.shields.io/badge/python-3.15%2B-blue?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue?style=flat-square)](LICENSE)
 [![OpenSSL 3.5.x](https://img.shields.io/badge/OpenSSL-3.5.x-721412?style=flat-square&logo=openssl)](https://github.com/openssl/openssl)
 [![CycloneDX 1.7 CBOM](https://img.shields.io/badge/CycloneDX-1.7%20CBOM-2f6690?style=flat-square)](https://cyclonedx.org/docs/1.7/)
@@ -99,8 +99,8 @@ upgrade behavior.
 
 ## 3. Install locally
 
-QuReddy currently distributes the package through TestPyPI. Python 3.14 or
-newer is required; Python 3.15.3 is the validated current runtime:
+QuReddy requires Python 3.15 or newer. This TestPyPI installation uses
+Python 3.15.3.
 
 ```bash
 pipx install --python 3.15.3 \
@@ -123,8 +123,7 @@ scans require stock `ike-scan`. Directory and image scans require
 
 ### Python 3.15 compatibility
 
-The source package requires Python 3.14 or newer and declares support for
-CPython 3.14 and 3.15. The official container is pinned to CPython 3.15.3.
+CI and the official container use CPython 3.15.3.
 Python 3.15.3 validation covers the CLI, scanner, certificate, build, wheel,
 sdist, and container paths.
 

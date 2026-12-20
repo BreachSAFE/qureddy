@@ -23,6 +23,8 @@ from typing import Any
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY_ROOT))
 
+from scripts.output_evidence import evidence_errors  # noqa: E402
+from scripts.output_scores import validate_native, validate_rich_score  # noqa: E402
 from tests.conformance.harness import official_errors, semantic_errors  # noqa: E402
 
 _REQUIRED_ARTIFACTS = (
@@ -50,6 +52,11 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--scanner", required=True)
     parser.add_argument("--target", required=True)
     parser.add_argument(
+        "--check-evidence",
+        action="store_true",
+        help="Also reject claims unsupported by collected evidence.",
+    )
+    parser.add_argument(
         "--sarif",
         type=Path,
         help="Optional SARIF 2.1.0 artifact to validate when a renderer exists.",
@@ -57,11 +64,19 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject conflicting keys before the JSON decoder silently keeps the last."""
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate object member")
+    return result
+
+
 def _read_json(path: Path) -> dict[str, Any]:
     """Read one JSON object and fail with an artifact-specific message."""
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        payload = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_fields)
+    except (OSError, ValueError) as exc:
         raise ValueError(f"{path.name}: invalid JSON: {exc}") from exc
     if not isinstance(payload, dict):
         raise ValueError(f"{path.name}: top level must be an object")
@@ -152,8 +167,8 @@ def _jsonl_findings(
         if not line.strip():
             continue
         try:
-            record = json.loads(line)
-        except json.JSONDecodeError as exc:
+            record = json.loads(line, object_pairs_hook=_unique_fields)
+        except ValueError as exc:
             raise ValueError(f"{path.name}:{line_number}: invalid JSONL: {exc}") from exc
         if not isinstance(record, dict):
             raise ValueError(f"{path.name}:{line_number}: record must be an object")
@@ -267,7 +282,10 @@ def _validate_cbom_summary(
     cbom: dict[str, Any], scan: dict[str, Any], summary: dict[str, Any]
 ) -> None:
     """Reject CBOM summary properties that contradict canonical scan JSON (#922)."""
+    score = summary.get("quscore") or {}
     fields = {
+        "quscore": ("qureddy:scan.quscore", [score.get("score")]),
+        "quscore_rating": ("qureddy:scan.quscore_rating", [score.get("rating")]),
         "status": ("qureddy:scan.status", [scan.get("status")]),
         "readiness": ("qureddy:scan.readiness", [summary.get("readiness")]),
         "failure_category": (
@@ -349,29 +367,42 @@ def _validate_rich(run_dir: Path, scanner: str, findings: list[Any]) -> None:
                 raise ValueError(f"Rich output dropped finding value: {value}")
 
 
-def _validate_rich4_text(rich4: str, scanner: str, has_coverage: bool) -> None:
+def _required_rich4_sections(canonical: dict[str, Any]) -> list[str]:
+    """Require each populated evidence section, including both on mixed runs."""
+    sections = ["Scan identity", "Assessment", "Findings", "Run"]
+    if canonical.get("coverage"):
+        sections.append("Collectors")
+    evidence = canonical.get("evidence")
+    if not isinstance(evidence, list):
+        raise ValueError("scan.json: evidence must be a list")
+    for item in evidence:
+        state = item.get("observation_type") if isinstance(item, dict) else None
+        if state in ("negotiated", "offered", "observed", "inferred"):
+            heading = "Observed cryptography"
+        elif state in ("not_offered", "not_testable", "no_response"):
+            heading = "Not observed / unavailable"
+        else:
+            raise ValueError("scan.json: invalid evidence observation_type")
+        if heading not in sections:
+            sections.append(heading)
+    return sections
+
+
+def _validate_rich4_text(rich4: str, scanner: str, required_sections: list[str]) -> None:
     """Validate Rich4's required canonical sections and scanner identity."""
-    required_sections = [
-        "Scan identity",
-        "Assessment",
-        "Observed cryptography",
-        "Findings",
-        "Run",
-    ]
-    if has_coverage:
-        required_sections.append("Collectors")
     if not rich4.startswith("QuReddy") or scanner.upper() not in rich4.upper():
         raise ValueError("Rich4 output does not identify QuReddy and the scanner")
-    missing_sections = [section for section in required_sections if section not in rich4]
+    lines = {line.strip() for line in rich4.splitlines()}
+    missing_sections = [section for section in required_sections if section not in lines]
     if missing_sections:
         raise ValueError(f"Rich4 output missing sections: {', '.join(missing_sections)}")
 
 
-def _validate_migration_rich4(run_dir: Path, scanner: str, has_coverage: bool) -> None:
+def _validate_migration_rich4(run_dir: Path, scanner: str, required_sections: list[str]) -> None:
     """Validate the duplicate Rich4 artifact retained by older bundles."""
     path = run_dir / "scan.rich4.txt"
     if path.is_file():
-        _validate_rich4_text(path.read_text(encoding="utf-8"), scanner, has_coverage)
+        _validate_rich4_text(path.read_text(encoding="utf-8"), scanner, required_sections)
 
 
 def _markdown_has(path: Path, field: str, value: Any) -> bool:
@@ -440,7 +471,14 @@ def _rich_contains_value(compact_rich: str, value: str) -> bool:
     return re.search("-".join(token_patterns), compact_rich) is not None
 
 
-def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None = None) -> str:
+def validate_bundle(
+    run_dir: Path,
+    scanner: str,
+    target: str,
+    sarif: Path | None = None,
+    *,
+    check_evidence: bool = False,
+) -> str:
     """Validate all supported projections from one scan bundle."""
     missing = [name for name in _REQUIRED_ARTIFACTS if not (run_dir / name).is_file()]
     if missing:
@@ -450,6 +488,8 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     scan = canonical["scan"]
     summary = canonical["summary"]
     findings = canonical["findings"]
+    required_sections = _required_rich4_sections(canonical)
+    validate_native(canonical)
     cbom = _validate_cbom(run_dir)
     _validate_cbom_identity(cbom, scanner, target)
     _validate_cbom_summary(cbom, scan, summary)
@@ -458,13 +498,18 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     _validate_rich(run_dir, scanner, findings)
     rich_text = (run_dir / "scan.rich.txt").read_text(encoding="utf-8")
     if "Scan identity" in rich_text:
-        _validate_rich4_text(rich_text, scanner, bool(canonical.get("coverage")))
-    _validate_migration_rich4(run_dir, scanner, bool(canonical.get("coverage")))
+        _validate_rich4_text(rich_text, scanner, required_sections)
+        validate_rich_score(rich_text, summary.get("quscore"))
+    _validate_migration_rich4(run_dir, scanner, required_sections)
     sarif_count = "not-requested"
     if sarif is not None:
         sarif_count = str(_validate_sarif(sarif, findings))
     optional_artifacts = frozenset({sarif.name}) if sarif is not None else frozenset()
     _validate_manifest(run_dir, optional_artifacts)
+    if check_evidence:
+        errors = evidence_errors(canonical)
+        if errors:
+            raise ValueError("unsupported claims: " + " | ".join(errors))
     return (
         f"status={scan['status']} findings={len(findings)} "
         f"evidence={len(canonical.get('evidence', []))} "
@@ -477,7 +522,15 @@ def main() -> int:
     """Run the fail-closed bundle validator."""
     args = _parse_args()
     try:
-        print(validate_bundle(args.run_dir, args.scanner, args.target, args.sarif))
+        print(
+            validate_bundle(
+                args.run_dir,
+                args.scanner,
+                args.target,
+                args.sarif,
+                check_evidence=args.check_evidence,
+            )
+        )
     except (OSError, ValueError) as exc:
         print(f"FAIL {exc}", file=sys.stderr)
         return 1

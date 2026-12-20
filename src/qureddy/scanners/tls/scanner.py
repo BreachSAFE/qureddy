@@ -291,6 +291,7 @@ class TLSScanner(Scanner[ScanTarget]):
         timeout_seconds: int,
         runtime: str = "openssl",
         starttls: StartTLSMode | None = None,
+        group: str | None = None,
         now: datetime | None = None,
     ) -> tuple[list[Evidence], tuple[Finding, ...]]:
         """Collect certificate evidence without making it a scan prerequisite."""
@@ -304,6 +305,7 @@ class TLSScanner(Scanner[ScanTarget]):
                 target.sni,
                 timeout_seconds=timeout_seconds,
                 starttls=starttls,
+                group=group,
             )
         except (LocalOpenSSLMissing, ValueError):  # fmt: skip
             pem = ""

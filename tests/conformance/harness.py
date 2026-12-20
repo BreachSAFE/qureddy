@@ -108,7 +108,7 @@ def semantic_errors(payload: dict[str, Any]) -> list[str]:
     return errors
 
 
-def independent_cli_errors(binary: Path, artifact: Path) -> list[str]:
+def independent_cli_errors(binary: Path, artifact: Path, *, version: str = "v1_7") -> list[str]:
     """Validate one artifact using the pinned independent CycloneDX CLI."""
     completed = subprocess.run(  # noqa: S603 - binary digest is verified before use.
         [
@@ -119,7 +119,7 @@ def independent_cli_errors(binary: Path, artifact: Path) -> list[str]:
             "--input-format",
             "json",
             "--input-version",
-            "v1_7",
+            version,
             "--fail-on-errors",
         ],
         check=False,

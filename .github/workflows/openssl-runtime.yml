@@ -53,7 +53,7 @@ jobs:
             --output "type=image,name=${IMAGE},push-by-digest=true,name-canonical=true,push=true" \
             --metadata-file "$RUNNER_TEMP/meta.json" \
             .
-          digest="$(python3 -c "import json; print(json.load(open('$RUNNER_TEMP/meta.json'))['containerimage.digest'])")"
+          digest="$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/meta.json")"
           mkdir -p "$RUNNER_TEMP/digests"
           echo "$digest" > "$RUNNER_TEMP/digests/${{ matrix.arch }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

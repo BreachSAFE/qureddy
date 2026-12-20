@@ -67,7 +67,7 @@ from qureddy.scanners.wallet.scanner import (
 @dataclass(frozen=True)
 class _Reply:
     status: int
-    body: bytes
+    body: bytes | None
 
 
 class _Responder(http.server.BaseHTTPRequestHandler):
@@ -75,6 +75,10 @@ class _Responder(http.server.BaseHTTPRequestHandler):
 
     def _serve(self) -> None:
         reply = type(self).replies.pop(0)
+        if reply.body is None:
+            # Keep the socket open until the client hits its own read deadline.
+            self.rfile.read()
+            return
         self.send_response(reply.status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(reply.body)))
@@ -92,7 +96,7 @@ class _Responder(http.server.BaseHTTPRequestHandler):
 def _endpoint(*replies: _Reply) -> Iterator[str]:
     _Responder.replies = list(replies)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Responder)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread = threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True)
     thread.start()
     try:
         yield f"http://127.0.0.1:{server.server_port}"
