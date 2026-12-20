@@ -13,7 +13,10 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from qureddy.core.models import ScanResult
+from qureddy.core.vocabulary import FailureCategory
+from qureddy.scanners.wallet.indexer import ChainFacts, HttpExchange
 from qureddy.scanners.wallet.profiles import PROFILES
+from qureddy.scanners.wallet.scanner import _lookup_failure
 from tests.test_wallet_http_branches import _address_summary, _endpoint, _Reply, _reply
 
 _ADDRESSES = {p.chain: p.address for p in PROFILES if p.key in {"btc-genesis", "ltc-genesis"}}
@@ -109,3 +112,16 @@ def test_missing_ethereum_balance_preserves_known_account_facts() -> None:
     assert result.scan.status == "completed"
     assert any(f.title == "account.nonce: 1" for f in result.findings)
     assert any(f.title == "balance: not tested" for f in result.findings)
+
+
+def test_offline_and_fallback_facts_are_distinct_from_an_exhausted_lookup() -> None:
+    """A retry that yields usable facts supersedes earlier connection failures."""
+    refused = HttpExchange("GET", "http://127.0.0.1", error="connection refused")
+    down = HttpExchange("GET", "http://127.0.0.1", status=503)
+    ok = HttpExchange("GET", "http://127.0.0.1", status=200)
+    assert _lookup_failure(ChainFacts()) is None
+    assert _lookup_failure(ChainFacts(exchanges=[refused])) == FailureCategory.TARGET_CONNECT_FAILED
+    assert (
+        _lookup_failure(ChainFacts(exchanges=[down, refused])) == FailureCategory.TARGET_SCAN_FAILED
+    )
+    assert _lookup_failure(ChainFacts(reachable=True, exchanges=[refused, ok])) is None
