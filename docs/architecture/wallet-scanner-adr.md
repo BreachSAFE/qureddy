@@ -32,8 +32,6 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 ## 1. Context
 
-
-
 A wallet holds a key on the same curve families QuReddy already grades. Bitcoin and Ethereum
 both sign with secp256k1, which meets no NIST post-quantum category, so every account on either
 chain carries `nistQuantumSecurityLevel` 0. That value is constant and therefore uninteresting
@@ -47,8 +45,6 @@ did not support. This ADR therefore fixes the claims contract first and treats t
 as settled, because the architecture is a reuse of `ScanResult`.
 
 ## 2. The seven defects this specification exists to stop
-
-
 
 Each was found in the prototype by a human reader, and each passed a green test suite.
 
@@ -66,8 +62,6 @@ Defects 1, 3 and 5 are the same failure: a claim with no source. Defects 2, 4 an
 failure: a claim wider than the evidence. Defect 7 is the surface those two hide behind.
 
 ## 3. Decision
-
-
 
 Add a `wallet` scanner under `scanners/wallet/` and a `qureddy scan wallet` subcommand. Produce a
 `ScanResult`, so `output/` renders rich, JSON, JSONL and CycloneDX through its existing
@@ -88,8 +82,6 @@ Introduce no grading scale. The engine already carries `nist_quantum_security_le
 
 ## 4. Claims contract
 
-
-
 This section is normative for the wallet scanner. A finding that breaks a rule here is a defect
 even when every test passes.
 
@@ -108,8 +100,6 @@ C2 has teeth on the Ethereum lane specifically. That lane reads account state, n
 material, so its exposure conclusion is `INFERRED` in every case.
 
 ## 5. Module layout
-
-
 
 New modules sit under `scanners/wallet/`. Every other layer is reused unchanged.
 
@@ -150,8 +140,6 @@ cli  ->  output  ->  scanners  ->  core
 ```
 
 ## 6. Data structures and their relationships
-
-
 
 Three dataclasses live inside the scanner and reach no consumer. They are folded into the
 models that already exist, so the only structure crossing the boundary is `ScanResult`.
@@ -205,8 +193,6 @@ Where each internal field lands:
 | `Signature.r` | the nonce-reuse finding at `Readiness.CLASSICALLY_WEAK` |
 
 ## 7. Call graph and parameter injection
-
-
 
 ```text
 qureddy scan wallet ADDRESS --type --format --output-dir -v
@@ -264,8 +250,6 @@ public indexer would disclose the account the setting exists to protect.
 
 ## 8. Subject model
 
-
-
 A wallet scan contacts an indexer and asks about an account, so the endpoint and the subject are
 different identifiers. `ScanTarget` gains one optional field:
 
@@ -283,8 +267,6 @@ value on a `tls` target is rejected at construction instead of travelling as dat
 reads. `schema_version` stays `qureddy.scan.v1`, because the change is one optional field.
 
 ## 9. Bitcoin lane
-
-
 
 Two lanes run, and their separation is what lets C3 hold.
 
@@ -321,8 +303,6 @@ whose funding output is `p2pk` yields `INFERRED` at best, and the coverage findi
 
 ## 10. Ethereum lane
 
-
-
 Three JSON-RPC calls: `eth_getCode`, `eth_getTransactionCount`, `eth_getBalance`.
 `QUREDDY_ETH_RPC` replaces the defaults on the same reasoning as the Esplora override.
 
@@ -343,8 +323,6 @@ slot. It reads no key.
 
 ## 11. Signing defects
 
-
-
 A repeated ECDSA nonce yields the private key by algebra from public data, with no quantum
 computer. That is `Readiness.CLASSICALLY_WEAK`, distinct from the `QUANTUM_VULNERABLE` exposure
 finding, and the two stay separate in the output.
@@ -359,8 +337,6 @@ balance, because Breitner and Heninger (FC 2019) found repeated-nonce addresses 
 bots that scan for exactly this. A finding that implies funds remain is a defect under C7.
 
 ## 12. Hard-coded addresses
-
-
 
 Per C6, each address compiled into source or documentation carries a check.
 
@@ -388,8 +364,6 @@ was dropped and why, and so this repository carries its own record:
 `PROFILES`.
 
 ## 13. CLI surface
-
-
 
 ```text
 qureddy scan wallet ADDRESS [--type bitcoin|ethereum] [--format ...] [--output-dir DIR] [-v]
@@ -538,8 +512,6 @@ qureddy scan wallet  ->  ScanResult  ->  rich | json | jsonl | cbom | certificat
 
 ## 15. Alternatives considered
 
-
-
 | Alternative | Rejected because |
 |---|---|
 | Carry the account in `ScanTarget.host` | `host` validates as a hostname or IP literal, and widening it would weaken an invariant three protocol scanners rely on |
@@ -549,8 +521,6 @@ qureddy scan wallet  ->  ScanResult  ->  rich | json | jsonl | cbom | certificat
 | Prove request attribution from a packet capture | The payload is TLS. A capture evidences a session in a window, and attributing individual records to individual calls is beyond it |
 
 ## 16. Consequences
-
-
 
 - `output/` renders every projection with no change, because the contract is `ScanResult`.
 - `tls`, `ssh` and `ike` serialization is unchanged, since `subject` is excluded when unset.
@@ -562,7 +532,6 @@ qureddy scan wallet  ->  ScanResult  ->  rich | json | jsonl | cbom | certificat
 - An application layer consuming this result decides how to grade it.
 
 ## 17. Acceptance gates
-
 
 Each gate maps to a rule it enforces. A gate with no test is `NOT RUN` and says so.
 
@@ -599,7 +568,6 @@ G3, G4, G5, G8, G9 and G10 are the machine-checkable form of the claims contract
 
 ## 18. Anti-pattern check
 
-
 Run before the branch merges. Each row names the prototype defect it would have caught.
 
 | # | Anti-pattern | Detect | Catches |
@@ -621,15 +589,11 @@ lane supplies a different input.
 
 ## 19. Revisit when
 
-
-
 - `:last_seen_txid` paging lands, which changes every coverage finding.
 - BIP-360 activates on mainnet, adding a post-quantum output type with a category above zero.
 - A second account-model chain is added, which tests whether §7 generalizes.
 
 ## 20. References
-
-
 
 - Esplora HTTP API, `Blockstream/esplora/API.md`, address and transaction endpoints.
 - BIP-173 and BIP-350, address encodings and their test vectors.

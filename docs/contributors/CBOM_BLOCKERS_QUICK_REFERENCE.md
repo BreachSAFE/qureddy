@@ -223,6 +223,7 @@ git diff origin/main -- src/qureddy/core/algorithm_profile.py
 ### Exit Criteria
 
 **Blockers Complete:**
+
 - [ ] #1 PASS
 - [ ] #2 PASS
 - [ ] #3 PASS
@@ -279,4 +280,3 @@ Agent: claude-haiku-4-5-20251001"
 ```
 
 Done! Move to blocker #4.
-

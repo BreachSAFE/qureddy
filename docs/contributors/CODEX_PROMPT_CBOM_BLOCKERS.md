@@ -124,17 +124,20 @@ cat /tmp/proof-#1166/scan.cdx.json | jq '.components[] | select(.name | contains
 After fixing a blocker, provide:
 
 1. **Code diff** (file + line numbers)
+
    ```bash
    git diff src/qureddy/core/algorithm_profile.py
    ```
 
 2. **Local test pass**
+
    ```bash
    python -m pytest tests/test_cbom_conformance_blockers.py::TestBlocking1166HybridKexQuantumLevel -v
    # Exit: 0 (PASS)
    ```
 
 3. **Live scan CBOM diff** (before & after)
+
    ```bash
    # Before: qureddy scan tls github.com --format cbom --output-dir /tmp/before-1166
    # After:  qureddy scan tls github.com --format cbom --output-dir /tmp/after-1166
@@ -146,6 +149,7 @@ After fixing a blocker, provide:
    ```
 
 4. **CycloneDX schema validation** (optional for schema completeness)
+
    ```bash
    cd /tmp/proof && python -c "
    import json
@@ -273,18 +277,21 @@ EOF
 ## Troubleshooting (If Fix Fails)
 
 ### Scenario 1: Test Still Fails After Fix
+
 ```bash
 python -m pytest tests/test_cbom_conformance_blockers.py::TestBlocking1166HybridKexQuantumLevel -vvs
 # Output: FAILED - nistQuantumSecurityLevel still NULL or wrong value
 ```
 
 **Action:**
+
 1. Re-read spec quote in Gap #1 appendix
 2. Verify field is being set in correct component type
 3. Check if field is on wrong nesting level (e.g., component vs cryptoProperties)
 4. Run `git diff src/qureddy/core/algorithm_profile.py` to compare actual change
 
 **File Issue:**
+
 ```
 Title: [BLOCKER] Gap #1166 nistQuantumSecurityLevel still not emitted
 
@@ -300,14 +307,17 @@ Attempted fix: [paste git diff output]
 ```
 
 ### Scenario 2: Live Scan Passes Test but CycloneDX Validation Fails
+
 ```bash
 qureddy scan tls github.com --format cbom --output-dir /tmp/proof
 # Output looks correct but validator rejects it
 ```
 
 **Action:**
+
 1. Check `specVersion` field exists and is `"1.7.2"`
 2. Run CycloneDX validator explicitly:
+
    ```bash
    python -c "
    import json
@@ -318,9 +328,11 @@ qureddy scan tls github.com --format cbom --output-dir /tmp/proof
    print('components count:', len(doc.get('components', [])))
    "
    ```
+
 3. Compare your output against a known-good CBOM from `main` branch
 
 **File Issue:**
+
 ```
 Title: [BLOCKER] CycloneDX 1.7.2 schema validation fails
 
@@ -335,18 +347,21 @@ Reference spec: https://cyclonedx.org/docs/1.7/json/
 ```
 
 ### Scenario 3: Fix Complete but CI/Gates Fail
+
 ```bash
 just gates
 # FAIL: some unrelated test broke
 ```
 
 **Action:**
+
 1. Verify your fix is minimal (only modifies target file)
 2. Run isolation test: `pytest tests/test_cbom_conformance_blockers.py -v` only
 3. Check for new import or dependency side effects
 4. Revert last commit and re-apply fix carefully
 
 **File Issue:**
+
 ```
 Title: [BLOCKER] Gate failure after Gap #1166 fix (unrelated test broken)
 
@@ -366,6 +381,7 @@ Hypothesis: [edge case or interaction you suspect]
 ## Success Criteria
 
 ✅ All blockers check these:
+
 1. Test assertion passes (field present, correct type, correct value range)
 2. Live scan produces valid CycloneDX 1.7.2 JSON
 3. `just gates` passes entirely
@@ -388,6 +404,7 @@ If ANY fail: file issue immediately with the data above. Do NOT merge.
 ## Appendix: CycloneDX 1.7.2 Spec Quotes (By Blocker)
 
 ### Gap #1: `nistQuantumSecurityLevel` (Hybrid KEX)
+
 ```json
 "nistQuantumSecurityLevel": {
   "type": "integer",
@@ -396,9 +413,11 @@ If ANY fail: file issue immediately with the data above. Do NOT merge.
   "maximum": 5
 }
 ```
+
 **Required:** YES for hybrid KEX (X25519MLKEM768, SecP256r1MLKEM768, etc.)
 
 ### Gap #2: `tlsSignatureSchemes`
+
 ```json
 "tlsSignatureSchemes": {
   "type": "array",
@@ -406,18 +425,22 @@ If ANY fail: file issue immediately with the data above. Do NOT merge.
   "description": "TLS signature schemes per RFC 8446 (e.g., 'rsa_pss_rsae_sha256', 'ecdsa_secp256r1_sha256')"
 }
 ```
+
 **Required:** YES on `component.cryptoProperties.algorithmProperties` for cipher suites
 
 ### Gap #3: Registry-Qualified IDs
+
 ```json
 "algorithmIdentifier": {
   "type": "string",
   "description": "Namespace-qualified algorithm ID: 'iana:X25519MLKEM768', 'nist:P-256MLKEM768', 'rfc:ChaCha20'"
 }
 ```
+
 **Required:** YES—bare names `"X25519MLKEM768"` are non-compliant
 
 ### Gap #4: `classicalSecurityLevel`
+
 ```json
 "classicalSecurityLevel": {
   "type": "integer",
@@ -426,9 +449,11 @@ If ANY fail: file issue immediately with the data above. Do NOT merge.
   "maximum": 7
 }
 ```
+
 **Required:** YES for signatures (RSA-2048=2, ECDSA P-256=2, Ed25519=5, etc.)
 
 ### Gap #5: `algorithmProperties` on Protocol
+
 ```json
 "protocolProperties": {
   "algorithmProperties": {
@@ -437,9 +462,11 @@ If ANY fail: file issue immediately with the data above. Do NOT merge.
   }
 }
 ```
+
 **Required:** YES on protocol component (TLS 1.3, SSH-2.0, etc.)
 
 ### Gap #6: `keyMaterial` on Certificate
+
 ```json
 "keyMaterial": {
   "type": "object",
@@ -450,9 +477,11 @@ If ANY fail: file issue immediately with the data above. Do NOT merge.
   "description": "RSA-2048, Ed25519, MLKEM-768, etc."
 }
 ```
+
 **Required:** YES on `certificateProperties.keyMaterial`
 
 ### Gap #7: KEX Component Emission
+
 ```json
 "component": {
   "type": "object",
@@ -464,9 +493,11 @@ If ANY fail: file issue immediately with the data above. Do NOT merge.
   }
 }
 ```
+
 **Required:** YES—emit one per observed KEX algorithm
 
 ### Gap #8: Scan-Level NIST Property
+
 ```json
 "metadata": {
   "properties": [
@@ -477,9 +508,11 @@ If ANY fail: file issue immediately with the data above. Do NOT merge.
   ]
 }
 ```
+
 **Required:** YES on BOM root metadata
 
 ### Gap #9: `nistQuantumSecurityLevel` on Symmetric
+
 ```json
 "nistQuantumSecurityLevel": {
   "type": "integer",
@@ -488,6 +521,7 @@ If ANY fail: file issue immediately with the data above. Do NOT merge.
   "description": "Post-quantum security level for symmetric ciphers"
 }
 ```
+
 **Required:** YES for PQC-capable symmetric algorithms
 
 ---
@@ -504,6 +538,7 @@ If ANY fail: file issue immediately with the data above. Do NOT merge.
 | All | CycloneDX 1.7.2 | JSON Schema (crypto-definitions-1.1) | https://cyclonedx.org/docs/1.7/json/ |
 
 **Key Citations:**
+
 - **FIPS 203 ML-KEM:** Quantum Security Level = 1 (ML-KEM-512), 3 (ML-KEM-768), 5 (ML-KEM-1024)
 - **RFC 8446 TLS 1.3:** `tlsSignatureSchemes` = `["rsa_pss_rsae_sha256", "ecdsa_secp256r1_sha256", ...]`
 - **SP 800-57 Table 2:** RSA-2048 = level 2, Ed25519 = level 5, ECDSA P-256 = level 2

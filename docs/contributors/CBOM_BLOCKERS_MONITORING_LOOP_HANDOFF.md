@@ -97,6 +97,7 @@ cd /tmp/qureddy-cbom-conformance/qureddy && git show HEAD --name-only
 ### Real-Time Tracking
 
 **Status Matrix:** `CBOM_BLOCKER_PROGRESS_TRACKING.md` tracks:
+
 - Blocker number, title, status (PENDING → IN_PROGRESS → COMPLETED or BLOCKED)
 - Estimated vs actual LOC written
 - Test pass rate per blocker
@@ -104,6 +105,7 @@ cd /tmp/qureddy-cbom-conformance/qureddy && git show HEAD --name-only
 - Notes on blockers, dependencies, or failures
 
 **Timeline:** Updates with each commit:
+
 - Start time for each blocker
 - File(s) edited
 - Test result (PASS/FAIL)
@@ -114,12 +116,14 @@ cd /tmp/qureddy-cbom-conformance/qureddy && git show HEAD --name-only
 ### Dynamic Documentation Updates
 
 **Triggered when:**
+
 - Blocker completed successfully → Add actual LOC to Priority Table
 - Failure encountered → Add failure scenario to reference docs + file GitHub issue
 - 50% completion → Update AUDIT_CBOM_BLOCKER_WORK.md with agent's actual performance
 - Spec ambiguity found → Update CODEX_PROMPT_CBOM_BLOCKERS.md with clarification
 
 **Update mechanism:**
+
 1. Read GitHub issue from agent
 2. Identify gap/failure type
 3. Update relevant doc section
@@ -136,6 +140,7 @@ cd /tmp/qureddy-cbom-conformance/qureddy && git show HEAD --name-only
 | **GATES_FAIL** | `just gates` returns non-zero | GATES_FAIL template | `type/gate-failure` |
 
 **Filing command template:**
+
 ```bash
 gh issue create \
   --title "[CBOM-BLOCKER] Gap #<n> <title> - <failure-type>" \
@@ -210,6 +215,7 @@ Agent should read in this order:
 **Signal:** `ls /tmp/qureddy-cbom-conformance/qureddy/` shows new worktree
 
 **Action:**
+
 - Record start time in CBOM_BLOCKER_PROGRESS_TRACKING.md
 - Verify agent has run `uv sync`
 - Confirm tests are visible and all FAIL (baseline)
@@ -219,6 +225,7 @@ Agent should read in this order:
 **Signal:** `git -C /tmp/qureddy-cbom-conformance/qureddy log --oneline | head -1` shows new commit
 
 **Action:**
+
 - Extract commit message to identify blocker number
 - Identify file(s) edited
 - Record blocker status as IN_PROGRESS
@@ -229,6 +236,7 @@ Agent should read in this order:
 **Signal:** `pytest tests/test_cbom_conformance_blockers.py::TestBlocking<n>` changes from FAIL to PASS
 
 **Action:**
+
 - Record test pass time
 - Capture actual LOC written (via `git diff HEAD~1`)
 - Update Status Matrix: blocker = COMPLETED
@@ -239,6 +247,7 @@ Agent should read in this order:
 **Signal:** `pytest tests/test_cbom_conformance_blockers.py -v --tb=short` returns FAILED on new commit
 
 **Action:**
+
 - Extract pytest output
 - File GitHub issue using TEST_FAILS template
 - Tag issue as BLOCKER_<N>_TEST_FAILS
@@ -250,6 +259,7 @@ Agent should read in this order:
 **Signal:** `uv run python scripts/validate_cbom_conformance.py` returns non-zero after code change
 
 **Action:**
+
 - Extract validation output
 - File GitHub issue using VALIDATION_FAILS template
 - Tag as BLOCKER_<N>_VALIDATION_FAILS
@@ -260,6 +270,7 @@ Agent should read in this order:
 **Signal:** `just gates` returns non-zero before merge
 
 **Action:**
+
 - Identify which gate failed (lint, typecheck, test, security, etc.)
 - Extract gate output
 - File GitHub issue using GATES_FAIL template
@@ -271,6 +282,7 @@ Agent should read in this order:
 **Signal:** Blocker #N PASS code, test, validation, and gates
 
 **Action:**
+
 - Record completion time
 - Record actual LOC (via git diff)
 - Update Status Matrix: blocker = ✅ COMPLETED
@@ -283,6 +295,7 @@ Agent should read in this order:
 **Signal:** Agent cannot proceed on blocker #N due to blocker #M not done
 
 **Action:**
+
 - Record dependency in Status Matrix: blocker #N = ⚠️ BLOCKED_ON_#M
 - File GitHub issue: `[CBOM-BLOCKER] Gap #N [title] [BLOCKED_ON_#M]`
 - Tag with both blocker numbers
@@ -293,6 +306,7 @@ Agent should read in this order:
 **Signal:** 6/12 blockers complete
 
 **Action:**
+
 - Update AUDIT_CBOM_BLOCKER_WORK.md with actual performance so far
 - Compare estimated LOC vs actual LOC per blocker
 - Note any patterns (e.g., agent consistently over/under-estimating)
@@ -303,6 +317,7 @@ Agent should read in this order:
 **Signal:** All 12 blockers PASS code, test, validation, gates; agent is ready to file PR
 
 **Action:**
+
 - Record completion time
 - Final performance metrics: total LOC, total issues filed, blocker-by-blocker summary
 - Update CBOM_BLOCKER_PROGRESS_TRACKING.md final status: ✅ COMPLETE
@@ -365,6 +380,7 @@ Estimated Time: 2–4 hours
 **Next step:** Agent creates worktree, runs `uv sync`, and begins blockers in priority order (#3, #4, #1, then others).
 
 **Monitoring will:**
+
 1. Track each blocker from start to completion
 2. Update documentation dynamically as agent progresses
 3. File GitHub issues for any failures encountered
@@ -375,5 +391,4 @@ Estimated Time: 2–4 hours
 
 ---
 
-**Agent: When ready, create your worktree and begin with CBOM_BLOCKERS_QUICK_REFERENCE.md**
-
+When ready, create your worktree and begin with `CBOM_BLOCKERS_QUICK_REFERENCE.md`.
