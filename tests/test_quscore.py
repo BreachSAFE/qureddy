@@ -69,25 +69,25 @@ class TestQuScoreResult:
             protocol_points=140,  # TLS 1.3
             legacy_penalty=0,
             cipher_points=110,  # AES-256-GCM
-            certificate_points=50,  # ECDSA-384
+            certificate_points=40,  # ECDSA-384
             clean_legacy_bonus=30,
         )
-        # 300 + 40 + 140 + 110 + 50 + 30 = 670
-        assert result.score == 670
+        # 300 + 40 + 140 + 110 + 40 + 30 = 660
+        assert result.score == 660
         assert result.rating == QuRating.C
 
     def test_hybrid_pq_with_legacy(self) -> None:
         """Hybrid PQ with legacy TLS support."""
         result = QuScoreResult(
-            pq_kex_points=155,  # X25519MLKEM768
+            pq_kex_points=125,  # X25519MLKEM768
             protocol_points=140,  # TLS 1.3
             legacy_penalty=-25,  # TLS 1.0/1.1 offered
             cipher_points=110,
-            certificate_points=40,  # ECDSA-256
+            certificate_points=35,  # ECDSA-256
             clean_legacy_bonus=15,  # few weak
         )
-        # 300 + 155 + 140 - 25 + 110 + 40 + 15 = 735
-        assert result.score == 735
+        # 300 + 125 + 140 - 25 + 110 + 35 + 15 = 700
+        assert result.score == 700
         assert result.rating == QuRating.B
 
     def test_score_clamped_to_min(self) -> None:
@@ -187,7 +187,7 @@ class TestCalculateQuscore:
             {"expected_group": "X25519MLKEM768", "observation_type": "negotiated"},
         ]
         result = calculate_quscore(evidence)
-        assert result.pq_kex_points == 155
+        assert result.pq_kex_points == 125
         assert "X25519MLKEM768" in result.pq_groups_accepted
 
     def test_pq_kex_offered_partial_credit(self) -> None:
@@ -261,7 +261,7 @@ class TestCalculateQuscore:
         assert result.cipher_points == 110
 
     def test_strong_cipher_chacha20(self) -> None:
-        """ChaCha20 earns full cipher points."""
+        """ChaCha20 scores below AES-256-GCM."""
         evidence = [
             {
                 "cipher_suite": "TLS_CHACHA20_POLY1305_SHA256",
@@ -269,7 +269,7 @@ class TestCalculateQuscore:
             },
         ]
         result = calculate_quscore(evidence)
-        assert result.cipher_points == 110
+        assert result.cipher_points == 95
 
     def test_weak_cipher_penalty_negotiated(self) -> None:
         """Weak cipher negotiated incurs full penalty."""
@@ -294,7 +294,7 @@ class TestCalculateQuscore:
             {"signature_algorithm": "ECDSA-256"},
         ]
         result = calculate_quscore(evidence)
-        assert result.certificate_points == 40
+        assert result.certificate_points == 35
         assert result.certificate_algorithm == "ECDSA-256"
 
     def test_certificate_ml_dsa(self) -> None:
@@ -347,9 +347,8 @@ class TestCalculateQuscore:
             {"signature_algorithm": "ECDSA-256"},
         ]
         result = calculate_quscore(evidence)
-        # Should be in B range (700-749)
-        assert 650 <= result.score <= 750
-        assert result.rating in (QuRating.B, QuRating.C)
+        assert result.score == 685
+        assert result.rating == QuRating.C
 
     def test_badssl_like_profile(self) -> None:
         """badssl-like profile: classical, TLS 1.0, many weak ciphers."""
@@ -398,12 +397,12 @@ class TestNormalization:
     @pytest.mark.parametrize(
         ("input_group", "expected_points"),
         [
-            ("x25519mlkem768", 155),
-            ("X25519MLKEM768", 155),
-            ("X25519_MLKEM768", 155),
-            # Note: "x25519_mlkem_768" is not normalized (extra underscores)
-            ("secp384r1mlkem1024", 170),
-            ("SecP384r1MLKEM1024", 170),
+            ("x25519mlkem768", 125),
+            ("X25519MLKEM768", 125),
+            ("X25519_MLKEM768", 125),
+            ("x25519_mlkem_768", 125),
+            ("secp384r1mlkem1024", 175),
+            ("SecP384r1MLKEM1024", 175),
             ("mlkem1024", 180),
             ("ML-KEM-1024", 180),
             ("x25519", 40),
@@ -468,8 +467,8 @@ class TestScanSummaryIntegration:
         )
 
         assert summary.quscore is not None
-        assert summary.quscore.score == 775
-        assert summary.quscore.rating == QuRating.A
+        assert summary.quscore.score == 740
+        assert summary.quscore.rating == QuRating.B
 
     def test_quscore_json_serialization(self) -> None:
         """QuScore serializes correctly in JSON output."""

@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING, Any, Final
 from pydantic import BaseModel, Field, computed_field
 
 from ._quscore_tables import (
-    CERTIFICATE_POINTS,
     CERT_PATTERNS,
+    CERTIFICATE_POINTS,
     CIPHER_POINTS,
     CIPHER_STRONG_PATTERNS,
     CIPHER_WEAK_PATTERNS,
@@ -27,7 +27,7 @@ from ._quscore_tables import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
 QUSCORE_MIN: Final[int] = 300
 QUSCORE_MAX: Final[int] = 850
@@ -222,7 +222,7 @@ def _process_kex(e: dict[str, Any], obs: str, acc: _ScoreAccumulator) -> None:
             acc.pq_groups.append(normalized)
 
 
-def _apply_legacy_penalty(proto: str, penalties: dict[str, int], acc: _ScoreAccumulator) -> None:
+def _apply_legacy_penalty(proto: str, penalties: Mapping[str, int], acc: _ScoreAccumulator) -> None:
     """Apply legacy protocol penalty if applicable."""
     if proto in penalties and proto not in acc.legacy_seen:
         acc.legacy_seen.add(proto)
@@ -259,7 +259,9 @@ def _process_protocol(e: dict[str, Any], obs: str, acc: _ScoreAccumulator) -> No
         _process_protocol_offered(proto, acc)
 
 
-def _process_cipher_negotiated(strong: str | None, weak: str | None, acc: _ScoreAccumulator) -> None:
+def _process_cipher_negotiated(
+    strong: str | None, weak: str | None, acc: _ScoreAccumulator
+) -> None:
     """Process negotiated cipher."""
     if strong:
         pts = CIPHER_POINTS.get(strong, 0)
@@ -328,13 +330,23 @@ def _build_factors(acc: _ScoreAccumulator) -> list[ScoreFactor]:
         )
     if acc.best_protocol > 0:
         proto_name = "TLS 1.3" if acc.best_protocol >= 140 else "TLS 1.2"
-        factors.append(ScoreFactor(category=ScoreCategory.PROTOCOL, factor=proto_name, points=acc.best_protocol))
+        factors.append(
+            ScoreFactor(
+                category=ScoreCategory.PROTOCOL, factor=proto_name, points=acc.best_protocol
+            )
+        )
     if acc.legacy_penalty < 0:
         factors.append(
-            ScoreFactor(category=ScoreCategory.PROTOCOL, factor="Legacy protocol penalty", points=acc.legacy_penalty)
+            ScoreFactor(
+                category=ScoreCategory.PROTOCOL,
+                factor="Legacy protocol penalty",
+                points=acc.legacy_penalty,
+            )
         )
     if acc.best_cipher > 0:
-        factors.append(ScoreFactor(category=ScoreCategory.CIPHER, factor="Strong AEAD", points=acc.best_cipher))
+        factors.append(
+            ScoreFactor(category=ScoreCategory.CIPHER, factor="Strong AEAD", points=acc.best_cipher)
+        )
     return factors
 
 
@@ -361,14 +373,24 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
     all_weak = acc.weak_neg + acc.weak_off
     if weak_penalty < 0:
         factors.append(
-            ScoreFactor(category=ScoreCategory.CIPHER, factor=f"{len(all_weak)} weak ciphers", points=weak_penalty)
+            ScoreFactor(
+                category=ScoreCategory.CIPHER,
+                factor=f"{len(all_weak)} weak ciphers",
+                points=weak_penalty,
+            )
         )
     if acc.cert_algo:
-        factors.append(ScoreFactor(category=ScoreCategory.CERTIFICATE, factor=acc.cert_algo, points=acc.best_cert))
+        factors.append(
+            ScoreFactor(
+                category=ScoreCategory.CERTIFICATE, factor=acc.cert_algo, points=acc.best_cert
+            )
+        )
     clean_bonus = 30 if not all_weak else (15 if len(all_weak) <= 3 else 0)
     if clean_bonus > 0:
         label = "Zero weak ciphers" if clean_bonus == 30 else "Few weak ciphers"
-        factors.append(ScoreFactor(category=ScoreCategory.LEGACY_CLEAN, factor=label, points=clean_bonus))
+        factors.append(
+            ScoreFactor(category=ScoreCategory.LEGACY_CLEAN, factor=label, points=clean_bonus)
+        )
     return QuScoreResult(
         pq_kex_points=acc.best_pq_kex,
         protocol_points=acc.best_protocol,
