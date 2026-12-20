@@ -363,12 +363,16 @@ def add_certificate_component(
     subject_key_ref = add_public_key_component(
         bom, certificate.public_key_algorithm, certificate.public_key_bits, provides_edges
     )
-    subject_key = classify_public_key(certificate.public_key_algorithm, certificate.public_key_bits)
+    signer = (
+        classify_public_key(certificate.public_key_algorithm, certificate.verified_signer_bits)
+        if certificate.verified_signer_bits is not None
+        else None
+    )
     sig_alg_ref = _add_signature_algorithm_component(
         bom,
         certificate.signature_algorithm,
         provides_edges,
-        subject_key.properties.classical_security_level if subject_key is not None else None,
+        signer.properties.classical_security_level if signer is not None else None,
     )
     bom.components.add(
         Component(

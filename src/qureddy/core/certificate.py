@@ -112,6 +112,11 @@ class CertificateObservation(BaseModel):
     is_ca: bool | None = Field(default=None, exclude=True, repr=False)
     source_path: str | None = Field(default=None, exclude=True, repr=False)
 
+    @property
+    def verified_signer_bits(self) -> int | None:
+        """Only verified self-signatures bind this subject key to the issuer signature."""
+        return self.public_key_bits if self.is_self_signed is True else None
+
     def public_details(self) -> CertificateDetails:
         """Project the internal observation onto the stable JSON contract."""
         not_before = parse_openssl_date(self.not_before)

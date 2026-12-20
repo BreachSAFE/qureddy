@@ -124,7 +124,7 @@ def evidence_from_certificate(
         primitive=profile.primitive,
         parameter_set_identifier=profile.parameter_set_identifier,
         nist_quantum_security_level=profile.nist_quantum_security_level,
-        key_bits=certificate.public_key_bits,
+        key_bits=certificate.verified_signer_bits,
         notes=(f"signature algorithm: {certificate.signature_algorithm}",),
         certificate_record=certificate,
     )

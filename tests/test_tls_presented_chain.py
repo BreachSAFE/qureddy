@@ -31,7 +31,7 @@ def _issue(directory: Path, openssl: str, name: str, parent: str | None) -> None
         "-newkey",
         "ec",
         "-pkeyopt",
-        "ec_paramgen_curve:P-256",
+        "ec_paramgen_curve:P-384" if name == "issuing" else "ec_paramgen_curve:P-256",
         "-noenc",
         "-keyout",
         f"{name}.key",
@@ -95,6 +95,10 @@ def test_served_chain_roundtrip(tmp_path: Path, include_root: bool) -> None:
         finally:
             server.terminate()
     assert [item.certificate_pem for item in evidence] == [pem.strip() for pem in pems]
+    assert evidence[0].certificate_record.public_key_bits == 256
+    assert evidence[1].certificate_record.public_key_bits == 384
+    # The subject key size must not be attributed to the issuer signature.
+    assert evidence[0].key_bits is None
     assert all(f.finding_type != "tls.cert.classical_signature_weak" for f in findings)
     assert sum(f.rule_id == "tls.cert.signature_algorithm" for f in findings) == len(names)
     files = _render_projection_files(
