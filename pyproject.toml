@@ -8,7 +8,7 @@ name = "breachsafe-qureddy"
 version = "0.9.41"
 description = "Open-source post-quantum readiness scanner for TLS, SSH, IKE, and wallet endpoints."
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE", "NOTICE", "LICENSES/*"]
 authors = [{name = "BreachSAFE QuReddy contributors"}]
@@ -21,7 +21,6 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
     "Topic :: Security :: Cryptography",
 ]
@@ -112,11 +111,11 @@ dev = [
 # so pytest never collects them) import it behind a guard. atheris 3.1 is the
 # first release with a cp314 wheel (#325); it ships manylinux_x86_64 only, so
 # the fuzz gate runs on ubuntu-latest (amd64) at Python 3.14 in cifuzz.yml.
+# atheris 3.1 has no cp315 wheel yet, so the fuzz extra is pinned to Python <3.15.
 fuzz = [
     # atheris 3.1 ships manylinux_x86_64 wheels only (no sdist, no macOS/arm64),
-    # so scope the requirement to where it can actually install; the fuzz gate
-    # runs on ubuntu-latest (amd64).
-    "atheris>=3.1; sys_platform == 'linux' and platform_machine == 'x86_64'",
+    # and no cp315 wheel, so scope the requirement to where it can install.
+    "atheris>=3.1; sys_platform == 'linux' and platform_machine == 'x86_64' and python_version < '3.15'",
 ]
 # MCP server: wraps scan engines as tools under the Model Context Protocol
 # (MCP 2026-07-28, via mcp.server.mcpserver v2). Transport is Streamable HTTP
@@ -184,9 +183,8 @@ include = [
 # ============================================================================
 [tool.ruff]
 line-length = 100
-# Python 3.14 remains the formatter target; Python 3.14 and 3.15 are supported
-# source runtimes. The official container pins CPython 3.15.3.
-target-version = "py314"
+# Python 3.15 is the canonical runtime. The official container pins CPython 3.15.3.
+target-version = "py315"
 src = ["src", "tests"]
 
 [tool.ruff.format]
@@ -334,7 +332,7 @@ ignore-signatures = true
 # mypy
 # ============================================================================
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.15"
 strict = true
 warn_return_any = true
 warn_unused_configs = true
