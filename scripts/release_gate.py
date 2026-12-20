@@ -98,9 +98,20 @@ def _install_smokes(uv: Path, gate: Gate, artifacts: list[Path]) -> tuple[Path, 
     gate.run("smoke-usage-error", [str(console), "scan", "tls"], expected_exit=4)
     suffix = ".cmd" if platform.system() == "Windows" else ".sh"
     replay = ROOT / f"tests/conformance/shims/openssl_classical_replay{suffix}"
+    # The replay shim covers the modern runtime. A second runtime would make a network probe.
     gate.run(
         "smoke-tls-scan",
-        [str(console), "scan", "tls", "192.0.2.10", "--openssl", str(replay), "--format", "json"],
+        [
+            str(console),
+            "scan",
+            "tls",
+            "192.0.2.10",
+            "--openssl",
+            str(replay),
+            "--skip-legacy-openssl",
+            "--format",
+            "json",
+        ],
     )
     gate.run(
         "smoke-ssh-scan",
