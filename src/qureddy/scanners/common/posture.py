@@ -15,6 +15,7 @@ collectors own acquisition, and renderers only project this result.
 from __future__ import annotations
 
 from qureddy.core.models import (
+    LOCAL_CAPABILITY_CATEGORIES,
     AxisStatus,
     Evidence,
     FailureCategory,
@@ -121,14 +122,7 @@ def _is_not_testable(failure_category: FailureCategory | None) -> bool:
     return failure_category in {
         FailureCategory.TARGET_CONNECT_FAILED,
         FailureCategory.TARGET_SCAN_FAILED,
-        FailureCategory.LOCAL_OPENSSL_MISSING,
-        FailureCategory.LOCAL_OPENSSL_BROKEN,
-        FailureCategory.LOCAL_OPENSSL_TOO_OLD,
-        FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH,
-        FailureCategory.LOCAL_OPENSSL_LACKS_GROUP,
-        FailureCategory.LOCAL_OPENSSL_LACKS_CIPHERSUITE,
-        FailureCategory.LOCAL_IKE_SCAN_MISSING,
-        FailureCategory.LOCAL_IKE_SCAN_BROKEN,
+        *LOCAL_CAPABILITY_CATEGORIES,
         FailureCategory.IKE_PROBE_TIMEOUT,
         FailureCategory.IKE_TARGET_NO_RESPONSE,
         FailureCategory.IKE_OUTPUT_LIMIT,

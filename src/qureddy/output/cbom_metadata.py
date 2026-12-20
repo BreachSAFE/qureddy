@@ -388,7 +388,7 @@ def _probe_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
     fields: list[tuple[str, str]] = []
     if evidence.probe_role:
         fields.append(("role", evidence.probe_role.value))
-    if evidence.probe_identity:
+    if evidence.ike_exchange_mode is None and evidence.probe_identity:
         fields.append(("probe_identity", evidence.probe_identity))
         if evidence.attempt_number is not None:
             fields.append(("attempt_number", str(evidence.attempt_number)))

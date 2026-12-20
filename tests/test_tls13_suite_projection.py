@@ -148,3 +148,4 @@ def test_cbom_emits_only_accepted_suite_assets_and_remains_cyclonedx_17() -> Non
     suite_context = next(context for context in contexts if "role=ciphersuite_coverage" in context)
     assert "role=ciphersuite_coverage" in suite_context
     assert "probe_identity=tls13-ciphersuite" in suite_context
+    assert "attempt_number=1" in suite_context
