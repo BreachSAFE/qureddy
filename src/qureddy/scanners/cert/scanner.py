@@ -24,7 +24,7 @@ from qureddy.core.vocabulary import ObservationType
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
-from qureddy.scanners.tls.cert_probe import parse_certificate
+from qureddy.scanners.tls.cert_probe import certificate_blocks, parse_certificate
 from qureddy.scanners.tls.openssl_probe.executor import raise_for_launch, run_openssl
 
 _CERTIFICATE_SUFFIXES = frozenset({".pem", ".crt", ".cer", ".der", ".cert"})
@@ -138,34 +138,47 @@ def _collect_files(
             data = certificate_path.read_bytes()
             if len(data) > _MAX_FILE_BYTES:
                 raise CertificateParseError("certificate file exceeds the 10 MiB limit")
-            pem = _certificate_pem(openssl_path, data, timeout_seconds)
-            certificate = parse_certificate(
-                openssl_path, pem, timeout_seconds=timeout_seconds
-            ).model_copy(update={"source_path": str(certificate_path.resolve())})
-            if not certificate.subject or not certificate.issuer or not certificate.serial:
-                raise CertificateParseError("OpenSSL returned incomplete certificate fields")
+            pems = certificate_blocks(_certificate_pem(openssl_path, data, timeout_seconds))
+            if not pems:
+                raise CertificateParseError("certificate file contains no PEM certificate block")
         except (CertificateParseError, OSError, ValueError) as exc:
             evidence.append(_invalid_evidence(asset, certificate_path, str(exc)))
             continue
-        record = evidence_from_certificate(
-            asset, certificate, runtime="openssl/offline"
-        ).model_copy(
-            update={
-                "protocol": "cert",
-                "certificate_pem": pem,
-                "notes": (
-                    "offline certificate file",
-                    f"path: {certificate_path.resolve()}",
-                    f"certificate role: {certificate.certificate_role or 'unknown'}",
-                    f"signature algorithm: {certificate.signature_algorithm}",
-                ),
-            }
-        )
-        evidence.append(record)
-        findings.extend(
-            item.model_copy(update={"protocol": "cert"})
-            for item in findings_from_certificate(asset, record, certificate)
-        )
+        for block_index, pem in enumerate(pems):
+            try:
+                certificate = parse_certificate(
+                    openssl_path, pem, timeout_seconds=timeout_seconds
+                ).model_copy(update={"source_path": str(certificate_path.resolve())})
+                if not certificate.subject or not certificate.issuer or not certificate.serial:
+                    raise CertificateParseError("OpenSSL returned incomplete certificate fields")
+            except (CertificateParseError, OSError, ValueError) as exc:
+                evidence.append(
+                    _invalid_evidence(
+                        asset,
+                        certificate_path,
+                        f"certificate block {block_index}: {exc}",
+                    )
+                )
+                continue
+            record = evidence_from_certificate(
+                asset, certificate, runtime="openssl/offline"
+            ).model_copy(
+                update={
+                    "protocol": "cert",
+                    "certificate_pem": pem,
+                    "notes": (
+                        "offline certificate file",
+                        f"path: {certificate_path.resolve()}",
+                        f"certificate role: {certificate.certificate_role or 'unknown'}",
+                        f"signature algorithm: {certificate.signature_algorithm}",
+                    ),
+                }
+            )
+            evidence.append(record)
+            findings.extend(
+                item.model_copy(update={"protocol": "cert"})
+                for item in findings_from_certificate(asset, record, certificate)
+            )
     return evidence, findings
 
 

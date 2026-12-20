@@ -9,11 +9,14 @@ import json
 import os
 import shutil
 import subprocess
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
+from qureddy.cli._render import _render_bundle
 from qureddy.core.certificate import CertificateObservation
+from qureddy.core.errors import CertificateParseError
 from qureddy.core.models import ObservationType
 from qureddy.output.cbom import render_cbom
 from qureddy.output.json import render_json
@@ -23,6 +26,7 @@ from qureddy.scanners.cert.scanner import PINNED_OPENSSL_PATH, scan_certificates
 from tests._cbom_fixtures import _build_result
 
 _CERT_FIXTURE = Path(__file__).parent / "fixtures" / "certs" / "self_signed.pem"
+_CHAIN_FIXTURE = Path(__file__).parent / "fixtures" / "certs" / "two_cert_chain.pem"
 
 
 def _openssl() -> str:
@@ -143,6 +147,115 @@ def test_scan_cert_directory_reads_der_and_pem(tmp_path: Path) -> None:
         for item in result.evidence
         if item.certificate_record
     } == {"ca"}
+
+
+def test_scan_cert_concatenated_pem_keeps_each_certificate_and_bundle_artifact(
+    tmp_path: Path,
+) -> None:
+    result = scan_certificates(_CHAIN_FIXTURE, openssl_path=_openssl(), timeout_seconds=5)
+
+    observed = [item for item in result.evidence if item.certificate_record is not None]
+    assert len(observed) == 2
+    assert [item.certificate_record.subject for item in observed if item.certificate_record] == [
+        "/OU=Domain Control Validated/OU=COMODO SSL Wildcard/CN=*.badssl.com",
+        "/C=GB/ST=Greater Manchester/L=Salford/O=COMODO CA Limited/CN=COMODO SSL CA",
+    ]
+
+    stream = io.StringIO()
+    render_cbom(result, stream, reproducible=True)
+    payload = json.loads(stream.getvalue())
+    certificates = [
+        item
+        for item in payload["components"]
+        if item.get("cryptoProperties", {}).get("assetType") == "certificate"
+    ]
+    assert len(certificates) == 2
+    assert len({item["bom-ref"] for item in certificates}) == 2
+
+    run_dir = tmp_path / "bundle"
+    run_dir.mkdir()
+    _render_bundle(result, run_dir, reproducible=True, compact=False)
+    certificate_pem = (run_dir / "certificate.pem").read_bytes()
+    assert certificate_pem.count(b"-----BEGIN CERTIFICATE-----") == 2
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    artifact = next(item for item in manifest["artifacts"] if item["name"] == "certificate.pem")
+    assert artifact["size"] == len(certificate_pem)
+    assert artifact["sha256"] == sha256(certificate_pem).hexdigest()
+
+
+def test_scan_cert_directory_keeps_each_certificate_in_bundle(tmp_path: Path) -> None:
+    blocks = _CHAIN_FIXTURE.read_text(encoding="ascii").split("-----END CERTIFICATE-----")
+    source = tmp_path / "chain"
+    source.mkdir()
+    for index, block in enumerate(block for block in blocks if "BEGIN CERTIFICATE" in block):
+        (source / f"cert-{index}.pem").write_text(
+            f"{block}-----END CERTIFICATE-----\n", encoding="ascii"
+        )
+
+    result = scan_certificates(source, openssl_path=_openssl(), timeout_seconds=5)
+    observed = [item for item in result.evidence if item.certificate_record is not None]
+    assert len(observed) == 2
+
+    run_dir = tmp_path / "bundle"
+    run_dir.mkdir()
+    _render_bundle(result, run_dir, reproducible=True, compact=False)
+    assert (run_dir / "certificate.pem").read_text(encoding="ascii").count(
+        "-----BEGIN CERTIFICATE-----"
+    ) == 2
+
+
+def test_scan_cert_bundle_excludes_non_certificate_pem_bytes(tmp_path: Path) -> None:
+    wrapped = tmp_path / "wrapped.pem"
+    wrapped.write_text(
+        "prefix\n-----BEGIN PRIVATE KEY-----\nplaceholder\n-----END PRIVATE KEY-----\n"
+        + _CHAIN_FIXTURE.read_text(encoding="ascii")
+        + "suffix\n",
+        encoding="ascii",
+    )
+
+    result = scan_certificates(wrapped, openssl_path=_openssl(), timeout_seconds=5)
+    run_dir = tmp_path / "bundle"
+    run_dir.mkdir()
+    _render_bundle(result, run_dir, reproducible=True, compact=False)
+    exported = (run_dir / "certificate.pem").read_text(encoding="ascii")
+    assert "PRIVATE KEY" not in exported
+    assert "prefix" not in exported
+    assert "suffix" not in exported
+
+
+def test_scan_cert_rejects_a_file_without_certificate_blocks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "not-a-certificate.pem"
+    source.write_text("certificate-shaped filename with no PEM block", encoding="ascii")
+    monkeypatch.setattr(scanner_module, "_certificate_pem", lambda *_args: "")
+
+    with pytest.raises(CertificateParseError, match=r"no readable X\.509 certificate"):
+        scan_certificates(source, openssl_path=_openssl(), timeout_seconds=5)
+
+
+def test_scan_cert_records_incomplete_certificate_as_unreadable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    incomplete = CertificateObservation(
+        subject="",
+        issuer="CN=issuer",
+        not_before="Jan 1 00:00:00 2026 GMT",
+        not_after="Jan 1 00:00:00 2030 GMT",
+        serial="01",
+        signature_algorithm="sha256WithRSAEncryption",
+        public_key_summary="Public-Key: (2048 bit)",
+        is_self_signed=False,
+        is_post_quantum_signature=False,
+    )
+    monkeypatch.setattr(
+        scanner_module,
+        "parse_certificate",
+        lambda _openssl, _pem, timeout_seconds: incomplete,
+    )
+
+    with pytest.raises(CertificateParseError, match=r"no readable X\.509 certificate"):
+        scan_certificates(_CERT_FIXTURE, openssl_path=_openssl(), timeout_seconds=5)
 
 
 def test_cbom_emits_each_offline_certificate_with_role_and_serial() -> None:
