@@ -121,6 +121,10 @@ def test_actual_orchestrator_fails_closed_at_each_gate(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, gate_name: str
 ) -> None:
     def succeed(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        if command[1:3] == ["scan", "tls"] and "--openssl" in command:
+            assert "--skip-legacy-openssl" in command
+        if len(command) > 1 and command[1] in {"sync", "run", "build", "venv"}:
+            assert command[command.index("--python") + 1] == sys.executable
         expected = (
             4
             if command[-2:] == ["scan", "tls"]

@@ -40,6 +40,7 @@ class _OptionalAxisContext:
     timeout_seconds: int
     probe_executor: ThreadPoolExecutor
     probe_deadline: float
+    certificate_group: str | None
 
 
 def _submit_legacy(
@@ -101,6 +102,7 @@ def _submit_cert(
         timeout_seconds=context.timeout_seconds,
         runtime=context.modern_runtime,
         starttls=context.scanner.starttls,
+        group=context.certificate_group,
     )
 
 
@@ -220,6 +222,7 @@ def _run_optional_futures(
     legacy_openssl_path: str | None,
     legacy_runtime: str | None,
     timeout_seconds: int,
+    certificate_group: str | None,
 ) -> tuple[
     tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]],
     tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]] | None,
@@ -245,6 +248,7 @@ def _run_optional_futures(
             timeout_seconds,
             probe_executor,
             deadline,
+            certificate_group,
         )
         modern, compatibility, cert, cipher_suite = _submit_optional_futures(executor, context)
         return (
@@ -265,6 +269,20 @@ def _new_group_negotiations(primary: list[Evidence], suites: list[Evidence]) -> 
             seen.add(group)
             additional.append(item)
     return additional
+
+
+def _certificate_group(evidence: list[Evidence], asset: Asset, runtime: str) -> str | None:
+    """Reuse a scanner-selected group only after a matching TLS 1.3 handshake."""
+    for item in evidence:
+        if (
+            item.asset_id == asset.id
+            and item.runtime == runtime
+            and is_tls13_negotiation(item)
+            and item.expected_group
+            and item.negotiated_group == item.expected_group
+        ):
+            return item.expected_group
+    return None
 
 
 def collect_optional_axes(
@@ -297,6 +315,7 @@ def collect_optional_axes(
         legacy_openssl_path,
         legacy_runtime,
         timeout_seconds,
+        _certificate_group(evidence, asset, modern_runtime),
     )
     compatibility_coverage = None
     if compatibility_result is None:

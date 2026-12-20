@@ -76,8 +76,8 @@ fields and answers three independent questions about it.
          None
 
   Reversing the pass sequence misrates DES-CBC3-SHA, EXP-RC4-MD5 and
-  EXP1024-RC4-SHA. `WEAK_CIPHER_MARKERS` is order-independent: it is a
-  membership test over a fixed set, evaluated in full.
+  EXP1024-RC4-SHA. The first matching weak marker identifies the family
+  used for scoring. EXPORT takes precedence over the underlying cipher.
 
   4. What each output means downstream
   ================================================================
@@ -141,17 +141,18 @@ fields and answers three independent questions about it.
 from __future__ import annotations
 
 WEAK_CIPHER_MARKERS: tuple[str, ...] = (
+    "NULL",
+    "EXPORT",
     "3DES",
     "DES",
     "RC4",
     "RC2",
     # RFC 5469 s4.2: IDEA SHOULD NOT be implemented and SHOULD be removed.
     "IDEA",
-    "NULL",
-    "EXPORT",
     "MD5",
     "ADH",
     "AECDH",
+    "ANON",
 )
 
 
@@ -328,14 +329,18 @@ def cipher_primitive(name: str) -> str:
     )
 
 
+def weak_cipher_family(cipher: str) -> str | None:
+    """Return the reviewed weak family for both scanner and scoring decisions."""
+    name = cipher.upper().replace("DES-CBC3", "3DES")
+    if name == "NONE":
+        return "NULL"
+    marker = next((item for item in WEAK_CIPHER_MARKERS if item in name), None)
+    return "anon" if marker in {"ANON", "ADH", "AECDH"} else marker
+
+
 def weak_ciphers(accepted_ciphers: tuple[str, ...]) -> tuple[str, ...]:
     """Return accepted suites matching the reviewed weak-cipher markers."""
-    return tuple(
-        cipher
-        for cipher in accepted_ciphers
-        if cipher.upper() == "NONE"
-        or any(marker in cipher.upper() for marker in WEAK_CIPHER_MARKERS)
-    )
+    return tuple(cipher for cipher in accepted_ciphers if weak_cipher_family(cipher))
 
 
 def has_weak_cipher(accepted_ciphers: tuple[str, ...]) -> bool:

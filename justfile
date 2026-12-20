@@ -55,6 +55,11 @@ test:
 test-unit:
     uv run --locked pytest --ignore=tests/live --ignore=tests/ike_lab --cov=qureddy --cov-fail-under=90
 
+# Replay the QuScore controls locally or collect JUnit results in Jenkins.
+test-quscore:
+    uv run --locked --extra dev pytest --reruns=0 -q --tb=short tests/test_quscore*.py \
+        --junitxml="${REPORT_DIR:-build/jenkins}/quscore.xml"
+
 # Run only live tests (network required).
 test-live:
     uv run --locked pytest tests/live/test_live_targets.py
@@ -125,7 +130,7 @@ cbom-determinism:
 
 # Build and verify one release-candidate artifact set with local evidence.
 release-gate:
-    uv run --locked --python 3.14 python scripts/release_gate.py
+    uv run --locked --python 3.15.3 python scripts/release_gate.py
 
 # Secret scan. Requires gitleaks installed externally; falls back to trufflehog.
 secrets:

@@ -167,6 +167,7 @@ The generated table shows both Python member names and serialized values.
 | `CryptoClassificationStatus` | `core.vocabulary` | `CLASSIFIED = "classified"`, `UNCLASSIFIED = "unclassified"`, `NOT_APPLICABLE_COMPOSITE = "not_applicable_composite"`, `NOT_OBSERVED = "not_observed"` |
 | `CryptoPrimitive` | `core.crypto_catalog.models` | `AE = "ae"`, `BLOCK_CIPHER = "block-cipher"`, `COMBINER = "combiner"`, `DRBG = "drbg"`, `HASH = "hash"`, `KDF = "kdf"`, `KEM = "kem"`, `KEY_AGREE = "key-agree"`, `KEY_WRAP = "key-wrap"`, `MAC = "mac"`, `PKE = "pke"`, `SIGNATURE = "signature"`, `STREAM_CIPHER = "stream-cipher"`, `XOF = "xof"`, `OTHER = "other"`, `UNKNOWN = "unknown"` |
 | `DigestScope` | `core.crypto_catalog.models` | `CANONICAL_DEFINITION = "canonical_definition"`, `PUBLISHED_BYTES = "published_bytes"` |
+| `EligibilityGap` | `core._quscore_evidence` | `LEAF = "A+ requires an observed ML-DSA-87 leaf key and issuer signature"`, `SESSION = "A+ requires ML-KEM-1024, AES-256-GCM and ML-DSA-87 in one TLS 1.3 negotiation"`, `PROTOCOL = "A+ requires confirmed rejection of TLS 1.0, TLS 1.1 and TLS 1.2"` |
 | `EntryKind` | `core.crypto_catalog.models` | `CIPHER_SUITE = "cipher_suite"`, `KEY_EXCHANGE = "key_exchange"`, `HOST_KEY = "host_key"`, `CIPHER = "cipher"`, `MAC = "mac"`, `PUBLIC_KEY = "public_key"`, `PRF = "prf"`, `INTEGRITY = "integrity"` |
 | `FailureCategory` | `core.vocabulary` | `LOCAL_OPENSSL_MISSING = "local_openssl_missing"`, `LOCAL_OPENSSL_BROKEN = "local_openssl_broken"`, `LOCAL_OPENSSL_VERSION_UNREADABLE = "local_openssl_version_unreadable"`, `LOCAL_OPENSSL_IS_LIBRESSL = "local_openssl_is_libressl"`, `LOCAL_OPENSSL_TOO_OLD = "local_openssl_too_old"`, `LOCAL_OPENSSL_VERSION_MISMATCH = "local_openssl_version_mismatch"`, `LOCAL_OPENSSL_LACKS_CIPHERSUITE = "local_openssl_lacks_ciphersuite"`, `LOCAL_OPENSSL_LACKS_GROUP = "local_openssl_lacks_group"`, `LOCAL_IKE_SCAN_MISSING = "local_ike_scan_missing"`, `LOCAL_IKE_SCAN_BROKEN = "local_ike_scan_broken"`, `TARGET_SCAN_FAILED = "target_scan_failed"`, `TARGET_CONNECT_FAILED = "target_connect_failed"`, `TLS_HANDSHAKE_FAILED = "tls_handshake_failed"`, `SNI_REQUIRED_OR_WRONG = "sni_required_or_wrong"`, `MIDDLEBOX_OR_MTU_FAILURE = "middlebox_or_mtu_failure"`, `PARSE_NO_GROUP = "parse_no_group"`, `PARSE_AMBIGUOUS = "parse_ambiguous"`, `UNEXPECTED_GROUP = "unexpected_group"`, `IKE_PROBE_TIMEOUT = "ike_probe_timeout"`, `IKE_TARGET_NO_RESPONSE = "ike_target_no_response"`, `IKE_OUTPUT_LIMIT = "ike_output_limit"`, `IKE_OUTPUT_MALFORMED = "ike_output_malformed"` |
 | `HndlExposure` | `core.vocabulary` | `PROTECTED = "protected"`, `PROTECTED_DEFEASIBLE = "protected_defeasible"`, `AT_RISK = "at_risk"`, `UNKNOWN = "unknown"` |
@@ -252,6 +253,7 @@ class CryptoMetadata
 class CryptoPrimitive { <<enum>> }
 class DecodedAddress
 class DigestScope { <<enum>> }
+class EligibilityGap { <<enum>> }
 class EntryKind { <<enum>> }
 class Evidence
 class ExternalToolDependency
@@ -271,6 +273,7 @@ class IkeScanAdapter
 class IkeTransport { <<enum>> }
 class InterpretationDisplay
 class LaunchStatus { <<enum>> }
+class LeafSignature
 class LegacyProtocolResult
 class LocalOpenSSLBroken
 class LocalOpenSSLIsLibreSSL
@@ -498,6 +501,7 @@ _IkeProbeFields --> IkeTransport
 _OptionalAxisContext *-- Asset
 _OptionalAxisContext *-- ScanTarget
 _OptionalAxisContext *-- TLSScanner
+_ScoreAccumulator *-- ScoreFactor
 ```
 <!-- END GENERATED: class-graph -->
 
