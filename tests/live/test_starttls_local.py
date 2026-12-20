@@ -99,6 +99,8 @@ def test_real_cli_records_loopback_smtp_starttls_identity(tmp_path: Path) -> Non
     assert completed.returncode == 0, completed.stderr
     scan = json.loads((output_dir / "scan.json").read_text(encoding="utf-8"))
     assert scan["target"]["starttls_mode"] == "smtp"
+    for section in ("scan", "summary"):
+        assert scan[section]["starttls_mode"] == scan[section]["transport_mode"] == "smtp"
     assert any(
         evidence.get("protocol_version") and evidence.get("cipher_suite")
         for evidence in scan["evidence"]

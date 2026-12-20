@@ -117,21 +117,6 @@ def _write_section(stream: IO[str], heading: str, value: JsonValue) -> None:
     stream.write("\n")
 
 
-def _target_projection(result: ScanResult, payload: Mapping[str, JsonValue]) -> JsonValue:
-    """Add explicit transport identity to the Markdown target projection."""
-    target = payload.get("target")
-    if not isinstance(target, Mapping):
-        return target
-    projected = dict(target)
-    mode = result.target.starttls_mode
-    projected["transport_mode"] = mode.value if mode is not None else "direct"
-    if mode is None:
-        projected.pop("starttls_mode", None)
-    else:
-        projected["starttls_mode"] = mode.value
-    return projected
-
-
 def _write_records(stream: IO[str], heading: str, records: JsonValue, label: str) -> None:
     """Write each record under a stable heading for independent retrieval chunks."""
     stream.write(f"## {heading}\n\n")
@@ -159,7 +144,7 @@ def render_scan_markdown(result: ScanResult, stream: IO[str]) -> None:
     stream.write(f"- projection_version: {SCAN_MARKDOWN_PROJECTION_VERSION}\n")
     stream.write(f"- schema_version: {_scalar(payload.get('schema_version'))}\n\n")
     _write_section(stream, "Run", payload.get("scan"))
-    _write_section(stream, "Target", _target_projection(result, payload))
+    _write_section(stream, "Target", {**payload["target"], **result.target.transport_fields()})
     _write_records(stream, "Dependencies", payload.get("dependencies"), "Dependency")
     _write_records(stream, "Assets", payload.get("assets"), "Asset")
     _write_records(stream, "Findings", payload.get("findings"), "Finding")

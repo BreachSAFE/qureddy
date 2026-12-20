@@ -36,6 +36,7 @@ _REQUIRED_ARTIFACTS = (
 )
 _SUMMARY_FIELDS = (
     "readiness",
+    "nist_levels",
     "nist_quantum_security_levels",
     "nist_quantum_security_level_max",
     "finding_count",
@@ -283,6 +284,9 @@ def _validate_cbom_summary(
             [summary.get("nist_quantum_security_level_max")],
         ),
     }
+    for basis in ("negotiated", "best_offered", "floor"):
+        level = (summary.get("nist_levels") or {}).get(basis)
+        fields[f"nist_levels.{basis}"] = (f"qureddy:scan.nist.{basis}", [level])
     for field, (property_name, expected_values) in fields.items():
         actual_values = _cbom_property_values(cbom, property_name)
         if not expected_values or expected_values == [None]:

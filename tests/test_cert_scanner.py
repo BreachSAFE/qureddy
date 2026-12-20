@@ -208,7 +208,7 @@ def test_scan_cert_bundle_excludes_non_certificate_pem_bytes(tmp_path: Path) -> 
     wrapped = tmp_path / "wrapped.pem"
     # A real ephemeral key must never be copied from mixed input to a bundle.
     key = subprocess.run(  # noqa: S603 -- local OpenSSL, fixed argv.
-        [_openssl(), "genpkey", "-algorithm", "ED25519"],
+        [_openssl(), "ecparam", "-name", "prime256v1", "-genkey", "-noout"],
         check=True,
         capture_output=True,
         timeout=10,

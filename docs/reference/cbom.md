@@ -88,6 +88,16 @@ contract.
 The metadata component is the graph root. It is not duplicated in
 `components`.
 
+Three optional metadata properties record measured key exchange categories.
+`qureddy:scan.nist.negotiated`, `qureddy:scan.nist.best_offered`, and
+`qureddy:scan.nist.floor` use the [JSON summary definitions](json-schema.md#10-summary).
+Unknown values are omitted. Category zero is retained.
+
+TLS protocol components record `qureddy:transport_mode` as `direct` or the
+upgrade mode. Only upgraded connections include `qureddy:starttls_mode`.
+IKE transform references stay within their observed IKE version. Only
+IKEv2 protocol components use the native `ikev2TransformTypes` field.
+
 ## 4. Endpoint root
 
 The endpoint root has:

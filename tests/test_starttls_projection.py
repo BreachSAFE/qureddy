@@ -7,13 +7,11 @@ from __future__ import annotations
 import io
 from typing import TYPE_CHECKING, Any
 
-from cyclonedx.model.bom_ref import BomRef
-
 from qureddy.core.vocabulary import StartTLSMode
 from qureddy.output.cbom import build_cbom_payload
-from qureddy.output.cbom_protocol import _protocol_component
 from qureddy.output.markdown import render_markdown
 from tests._cbom_fixtures import _build_result
+from tests.test_ssh_scanner import _run
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -75,6 +73,12 @@ def test_starttls_and_direct_transport_identity_is_consistent() -> None:
 
 def test_transport_identity_is_tls_only() -> None:
     """Do not attach TLS transport identity to another protocol asset."""
-    component = _protocol_component("ssh", "SSH-2.0", BomRef(value="protocol/ssh"), [], None)
-
-    assert not component.properties
+    result = _run(("curve25519-sha256",), ("ssh-ed25519",))
+    components = _protocol_components(build_cbom_payload(result, reproducible=True))
+    assert components
+    for component in components:
+        assert "qureddy:transport_mode" not in _properties(component)
+        assert "qureddy:starttls_mode" not in _properties(component)
+    markdown = io.StringIO()
+    render_markdown(result, markdown)
+    assert "transport_mode" not in markdown.getvalue()

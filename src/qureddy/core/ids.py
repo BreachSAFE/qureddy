@@ -210,7 +210,8 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
         _canonical_finding(item, asset_by_id, evidence_by_id, evidence_updates, finding_ids)
         for item in result.findings
     ]
-    summary = result.summary
+    transport = result.target.transport_fields()
+    summary = result.summary.model_copy(update=transport)
     if (interpretation := summary.interpretation) is not None:
         refs = _resolve_evidence_refs("summary", interpretation.evidence_refs, evidence_updates)
         summary = summary.model_copy(
@@ -218,6 +219,7 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
         )
     return result.model_copy(
         update={
+            "scan": result.scan.model_copy(update=transport),
             "assets": assets,
             "evidence": tuple(evidence),
             "findings": tuple(findings),
