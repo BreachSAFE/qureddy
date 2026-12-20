@@ -257,6 +257,7 @@ class DecodedAddress
 class DigestScope { <<enum>> }
 class EligibilityGap { <<enum>> }
 class EntryKind { <<enum>> }
+class EsploraSummary
 class Evidence
 class ExternalToolDependency
 class FailureCategory { <<enum>> }
@@ -363,6 +364,12 @@ class ToolPolicy { <<enum>> }
 class WalletScanner
 class _AlgorithmFields
 class _BoundedCapture
+class _EsploraConfirmed
+class _EsploraCounts
+class _EsploraInput
+class _EsploraOutput
+class _EsploraStatus
+class _EsploraTransaction
 class _Identified
 class _IkeProbeFields
 class _KexClassification
@@ -404,6 +411,8 @@ CryptoCatalogSnapshot *-- "*" AlgorithmSpec
 CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
+EsploraSummary *-- _EsploraConfirmed
+EsploraSummary *-- _EsploraCounts
 Evidence *-- CertificateObservation
 Evidence *-- ProbeResult
 Evidence *-- "*" RegistryIdentifier
@@ -499,6 +508,10 @@ ScanSummary --> Severity
 ScanTarget --> StartTLSMode
 ScoreFactor --> ScoreCategory
 ToolAdapter --> "*" Capability
+_EsploraInput *-- _EsploraOutput
+_EsploraTransaction *-- "*" _EsploraInput
+_EsploraTransaction *-- "*" _EsploraOutput
+_EsploraTransaction *-- _EsploraStatus
 _IkeProbeFields --> IkeExchangeMode
 _IkeProbeFields --> IkeProbeState
 _IkeProbeFields --> IkeTransport

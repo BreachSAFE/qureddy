@@ -79,6 +79,13 @@ def record_bitcoin_chain(builder: Builder, facts: ChainFacts, script: str = "") 
             builder.not_tested(name, facts.error or "the chain lane was unreachable", lane="chain")
         return
 
+    if facts.error:
+        # The summary is usable even when the transaction page cannot be read.
+        for name in ("key.published", "nonce.reuse", "scan.coverage"):
+            builder.not_tested(name, facts.error, lane="chain")
+        _record_ledger_counts(builder, facts)
+        return
+
     _record_key_publication(builder, facts, script)
     _record_ledger_counts(builder, facts)
     _record_bitcoin_defects(builder, facts)
@@ -180,6 +187,9 @@ _LEDGER_COUNTS: tuple[tuple[str, Callable[[ChainFacts], str], str], ...] = (
 def _record_ledger_counts(builder: Builder, facts: ChainFacts) -> None:
     """The counts the ledger holds, each naming the expression it came from."""
     for name, read, source in _LEDGER_COUNTS:
+        if facts.error and name not in {"outputs.funded", "outputs.spent", "balance"}:
+            builder.not_tested(name, facts.error, lane="chain")
+            continue
         builder.record(
             name, read(facts), lane="chain", source=source, observation=ObservationType.OBSERVED
         )

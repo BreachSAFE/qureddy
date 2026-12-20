@@ -62,6 +62,7 @@ from qureddy.scanners.wallet.scanner import (
     _scan_ethereum,
     _target_from_source,
 )
+from tests.wallet_fixtures import address_summary as _address_summary
 
 
 @dataclass(frozen=True)
@@ -121,10 +122,6 @@ def _setting(name: str, value: str) -> Iterator[None]:
 
 def _reply(value: object, status: int = 200) -> _Reply:
     return _Reply(status, json.dumps(value).encode())
-
-
-def _address_summary() -> dict[str, object]:
-    return {"chain_stats": {"tx_count": 1, "funded_txo_count": 1, "funded_txo_sum": 9}}
 
 
 def test_indexer_http_success_and_unavailable_transaction_page() -> None:
@@ -238,7 +235,7 @@ def test_cli_wallet_target_helpers_cover_chain_detection_and_rejection() -> None
 
 
 def test_scan_wallet_assembles_real_local_chain_evidence() -> None:
-    summary = {"chain_stats": {"tx_count": 0, "funded_txo_count": 0, "funded_txo_sum": 0}}
+    summary = _address_summary(tx_count=0, funded_txo_count=0, funded_txo_sum=0)
     with _endpoint(_reply(summary), _reply([])) as base, _setting(indexer.ESPLORA_URL_ENV, base):
         target = ScanTarget(
             original_input="1BoatSLRHtKNngkd Kid",  # normalized only by the caller

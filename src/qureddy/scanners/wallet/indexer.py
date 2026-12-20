@@ -17,9 +17,8 @@ under one count, so the whole returned page is kept and the two are counted
 apart. Deeper history needs the `:last_seen_txid` parameter, which this lane
 leaves unused, so coverage is the first page and `truncated` records it.
 
-A probe outcome is data. Every failure path returns `ChainFacts` with
-`reachable=False` and a reason, so a caller reports `not_testable` instead of
-inventing an answer.
+A probe outcome is data. An unusable summary leaves the chain untested. A
+failed transaction page preserves validated summary fields and records a reason.
 """
 
 from __future__ import annotations
@@ -34,10 +33,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from qureddy.core.logging import get_logger
+from qureddy.scanners.wallet import esplora
 
-# A third party serves this JSON, so its shape is established by isinstance checks at
-# each use rather than by a static type. Naming that here keeps the dynamism at the
-# boundary where the bytes arrive, in place of spreading ignores through the readers.
+# The Esplora wire validators run before any JSON value is used as evidence.
 Json = Any
 
 _log = get_logger(__name__)
@@ -56,7 +54,6 @@ DEFAULT_BASES_BY_CHAIN: dict[str, tuple[str, ...]] = {
 DEFAULT_BASES: tuple[str, ...] = DEFAULT_BASES_BY_CHAIN["bitcoin"]
 ESPLORA_URL_ENV = "QUREDDY_ESPLORA_URL"
 _USER_AGENT = "qureddy-wallet"
-_SATOSHI_PER_BTC = 100_000_000
 #: Ticker per chain, for the balance label. Both chains divide by 1e8.
 TICKER_BY_CHAIN = {"bitcoin": "BTC", "litecoin": "LTC"}
 #: Body characters kept in a transcript. Truncation is stated where it applies.
@@ -173,7 +170,8 @@ class ChainFacts:
     @property
     def balance_btc(self) -> str:
         """Confirmed balance in BTC. Mempool movement is excluded."""
-        return f"{self.balance_satoshi / _SATOSHI_PER_BTC:.8f}"
+        coins, fraction = divmod(self.balance_satoshi, esplora.UNITS_PER_COIN)
+        return f"{coins}.{fraction:08d}"
 
 
 def bases(chain: str = "bitcoin") -> tuple[str, ...]:
@@ -278,21 +276,21 @@ def _get_json(url: str, timeout: float, exchanges: list[HttpExchange] | None = N
             raw = read_response(response, exchange)
         if raw is None:
             return None
-        decoded: Json = json.loads(raw.decode("utf-8", "replace"))
+        body = raw.decode("utf-8", "replace")
+        exchange.body_text = bounded_body(body)
+        return json.loads(body)
     except urllib.error.HTTPError as exc:
         exchange.status, exchange.error = exc.code, f"HTTP {exc.code}"
         return None
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         exchange.error = f"{type(exc).__name__}: {exc}"
         return None
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         exchange.error = f"the body was not JSON: {exc}"
         return None
     finally:
         exchange.duration_ms = int((time.monotonic() - started) * 1000)
         log_exchange(exchange)
-    exchange.body_text = bounded_body(json.dumps(decoded, indent=2))
-    return decoded
 
 
 def parse_der_signature(value: str) -> tuple[str, str] | None:
@@ -389,17 +387,15 @@ def fetch(address: str, *, chain: str = "bitcoin", timeout_seconds: float = 12.0
     if not address:
         return ChainFacts(error="no address supplied")
     last_error = "every configured indexer was unreachable"
-    # Accumulated across every base, so a run that exhausts them still carries
-    # what it attempted. Scoping this inside the loop dropped the transcripts of
-    # each failed base and left the C3 not-tested rows with no evidence behind
-    # them, which is the opposite of what this module's contract says.
+    # Keep failed probes even when a later base serves a valid reply.
     exchanges: list[HttpExchange] = []
     for base in bases(chain):
         summary = _get_json(f"{base}/address/{address}", timeout_seconds, exchanges)
-        if not isinstance(summary, dict) or "chain_stats" not in summary:
-            last_error = f"{base} returned no address summary"
+        parsed = esplora.parse_summary(summary, chain)
+        if isinstance(parsed, str):
+            last_error = parsed
             continue
-        facts = _facts_from_summary(summary, base, chain, exchanges)
+        facts = _facts_from_summary(parsed, base, chain, exchanges)
         transactions = _get_json(f"{base}/address/{address}/txs", timeout_seconds, exchanges)
         _add_transactions(facts, transactions, address)
         return facts
@@ -407,19 +403,17 @@ def fetch(address: str, *, chain: str = "bitcoin", timeout_seconds: float = 12.0
 
 
 def _facts_from_summary(
-    summary: JsonObject, base: str, chain: str, exchanges: list[HttpExchange]
+    summary: esplora.EsploraSummary, base: str, chain: str, exchanges: list[HttpExchange]
 ) -> ChainFacts:
     """Translate one validated Esplora address summary into canonical chain facts."""
-    chain_stats = summary.get("chain_stats") or {}
-    mempool_stats = summary.get("mempool_stats") or {}
+    stats = summary["chain_stats"]
     return ChainFacts(
         reachable=True,
         source=base,
-        tx_count=int(chain_stats.get("tx_count", 0)) + int(mempool_stats.get("tx_count", 0)),
-        funded_txo_count=int(chain_stats.get("funded_txo_count", 0)),
-        spent_txo_count=int(chain_stats.get("spent_txo_count", 0)),
-        balance_satoshi=int(chain_stats.get("funded_txo_sum", 0))
-        - int(chain_stats.get("spent_txo_sum", 0)),
+        tx_count=stats["tx_count"] + summary["mempool_stats"]["tx_count"],
+        funded_txo_count=stats["funded_txo_count"],
+        spent_txo_count=stats["spent_txo_count"],
+        balance_satoshi=esplora.balance_satoshi(summary),
         chain=chain,
         exchanges=exchanges,
     )
@@ -429,6 +423,9 @@ def _add_transactions(facts: ChainFacts, transactions: Json, address: str) -> No
     """Attach the bounded first transaction page, or record that it was unavailable."""
     if not isinstance(transactions, list):
         facts.error = "address summary only; the transaction page was unavailable"
+        return
+    facts.error = esplora.page_error(transactions) or ""
+    if facts.error:
         return
     facts.transactions_examined = len(transactions)
     facts.transactions_confirmed = sum(
