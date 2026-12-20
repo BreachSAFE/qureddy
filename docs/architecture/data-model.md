@@ -365,6 +365,7 @@ class _LocalOpenSSLProblem
 class _NativeEndpointCollector
 class _OptionalAxisContext
 class _RootGroup
+class _ScoreAccumulator
 AccountFacts *-- "*" HttpExchange
 AlgorithmFacts --> CryptoPrimitive
 AlgorithmSpec *-- AlgorithmFacts
