@@ -93,12 +93,11 @@ $ docker run --rm docker.io/breachsafe/qureddy:latest \
     scan ssh github.com --format rich
 ```
 
-For IKE, inspect the responder’s transforms and explicit responses. The
-`--nat-t` form sends the probe through the NAT-T listener:
+For IKE, inspect the responder's transforms and explicit responses:
 
 ```console
 $ docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan ike free-nl.hide.me --nat-t --format rich
+    scan ike strongswan.org --format rich
 ```
 
 SSH evidence comes from the server identification and KEXINIT offer. IKE
