@@ -197,6 +197,12 @@ contains:
 | `retrieved` | Date the source bytes were retrieved |
 | `sha256` | Digest of the reviewed source bytes |
 | `license` | Applicable source terms or license |
+| `verified` | Boolean review flag, defaults to false. The compiler rejects claims that cite unverified sources. |
+
+The review flag records the catalog publisher’s attestation. The compiler does
+not fetch source bytes or verify their content. It checks source references,
+locators and digest syntax. Published-byte digests and canonical definition
+digests have different scopes and cannot substitute for one another.
 
 A `source_ref` contains a `source_id` and exact `locator`. Every rating MUST contain at least one resolvable source reference.
 

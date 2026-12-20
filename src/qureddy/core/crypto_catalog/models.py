@@ -120,6 +120,19 @@ class SourceRef(CatalogModel):
     source_id: StableId
     locator: Annotated[str, Field(min_length=1, max_length=512)]
 
+    @field_validator("locator")
+    @classmethod
+    def _locator_must_be_visible_text(cls, value: str) -> str:
+        """Reject blank or control-bearing locators before they enter provenance."""
+        if not value.strip():
+            raise ValueError("source locator must contain visible text")
+        if any(
+            ord(character) < _FIRST_CONTROL_CODE or ord(character) == _DELETE_CODE
+            for character in value
+        ):
+            raise ValueError("source locator contains a control character")
+        return value
+
 
 class SourceRecord(CatalogModel):
     """Pinned source identity retained in the runtime catalog."""
@@ -132,6 +145,7 @@ class SourceRecord(CatalogModel):
     retrieved: date
     sha256: Annotated[str, Field(pattern=_SHA256)]
     license: ShortText
+    verified: bool = Field(default=False, strict=True)
 
     @field_validator("uri")
     @classmethod

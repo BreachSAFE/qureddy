@@ -48,6 +48,7 @@ def _source() -> SourceRecord:
         retrieved=date(2026, 9, 2),
         sha256=_DIGEST,
         license="PolyForm-Noncommercial-1.0.0",
+        verified=True,
     )
 
 
@@ -247,6 +248,38 @@ def test_models_reject_unknown_fields_and_invalid_quantum_levels() -> None:
         SourceRecord.model_validate({**_source().model_dump(), "uri": "relative/source"})
     with pytest.raises(ValidationError, match="control character"):
         Identifier(namespace="wire-name", value="invalid\nidentifier")
+    with pytest.raises(ValidationError, match="source locator must contain visible text"):
+        SourceRef(source_id="source.fixture", locator=" \t")
+    with pytest.raises(ValidationError, match="control character"):
+        SourceRef(source_id="source.fixture", locator="section\n2")
+
+
+def test_catalog_claims_require_verified_source_records() -> None:
+    with pytest.raises(ValidationError):
+        SourceRecord.model_validate({**_source().model_dump(), "verified": "true"})
+    definition = _definition().model_copy(
+        update={"sources": (_source().model_copy(update={"verified": False}),)}
+    )
+
+    with pytest.raises(CatalogCompileError, match="unverified_source_reference") as caught:
+        compile_catalog(definition)
+
+    assert caught.value.code == "unverified_source_reference"
+    assert caught.value.path == "algorithms[0].fact_source_refs[0]"
+
+
+def test_published_digest_scope_is_explicit_and_well_formed() -> None:
+    with pytest.raises(CatalogCompileError, match="digest_scope_mismatch") as caught:
+        compile_catalog(
+            _definition(),
+            content_sha256=_DIGEST,
+            digest_scope=DigestScope.CANONICAL_DEFINITION,
+        )
+    assert caught.value.code == "digest_scope_mismatch"
+
+    with pytest.raises(CatalogCompileError, match="invalid_published_digest") as caught:
+        compile_catalog(_definition(), content_sha256="not-a-sha256")
+    assert caught.value.code == "invalid_published_digest"
 
 
 def test_algorithm_facts_require_provenance() -> None:
