@@ -130,7 +130,7 @@ cbom-determinism:
 
 # Build and verify one release-candidate artifact set with local evidence.
 release-gate:
-    uv run --locked --python 3.14 python scripts/release_gate.py
+    uv run --locked --python 3.15.3 python scripts/release_gate.py
 
 # Secret scan. Requires gitleaks installed externally; falls back to trufflehog.
 secrets:
