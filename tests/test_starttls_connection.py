@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from qureddy.scanners.tls._optional_axes import _native_coverage_gap
 from qureddy.scanners.tls.connection import (
     StartTLSMode,
     build_s_client_args,
@@ -68,3 +69,14 @@ def test_non_xmpp_starttls_does_not_add_an_xmpp_host() -> None:
     )
 
     assert "-xmpphost" not in args
+
+
+def test_starttls_does_not_claim_the_direct_only_native_selector() -> None:
+    """An OpenSSL handshake and native suite coverage are independent facts."""
+    assert _native_coverage_gap(None) == ()
+    for mode in StartTLSMode:
+        (receipt,) = _native_coverage_gap(mode)
+        assert receipt.collector == "tls.native_excluded_suites"
+        assert receipt.scope == f"starttls:{mode.value}"
+        assert receipt.state.value == "not_run"
+        assert receipt.reason == "native_selector_requires_direct_tls"

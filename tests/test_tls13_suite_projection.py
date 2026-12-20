@@ -7,7 +7,7 @@ from __future__ import annotations
 import io
 import json
 
-from qureddy.core.models import Evidence, ObservationType, ProbeCommand, ProbeResult
+from qureddy.core.models import Evidence, ObservationType, ProbeCommand, ProbeResult, ProbeRole
 from qureddy.output.cbom import render_cbom
 from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
@@ -35,6 +35,8 @@ def _suite_evidence(
         protocol_version="TLSv1.3",
         cipher_suite=suite,
         negotiated_group=group,
+        probe_identity="tls13-ciphersuite",
+        probe_role=ProbeRole.CIPHERSUITE_COVERAGE,
         attempt_number=attempt,
         probe_result=ProbeResult(
             command=ProbeCommand(
@@ -77,6 +79,8 @@ def test_json_projects_all_suite_states_and_iana_ids() -> None:
         ("TLS_CHACHA20_POLY1305_SHA256", "offered"),
     ]
     assert rows[0]["iana_identifiers"] == ["TLS_AES_128_GCM_SHA256", "0x13,0x01"]
+    assert rows[0]["probe_identity"] == "tls13-ciphersuite"
+    assert rows[0]["probe_role"] == "ciphersuite_coverage"
     assert rows[0]["attempt_number"] == 1
 
 
@@ -113,6 +117,8 @@ def test_rich_projects_suite_rows() -> None:
     assert "TLS_AES_128_GCM_SHA256" in rendered
     assert "declined" in rendered
     assert "not_tested" in rendered
+    assert "tls13-ciphersuite" in rendered
+    assert "ciphersuite_coverage" in rendered
 
 
 def test_cbom_emits_only_accepted_suite_assets_and_remains_cyclonedx_17() -> None:
@@ -133,3 +139,13 @@ def test_cbom_emits_only_accepted_suite_assets_and_remains_cyclonedx_17() -> Non
     }
     assert "TLS_CHACHA20_POLY1305_SHA256" not in {item["name"] for item in suites}
     assert payload["specVersion"] == "1.7"
+
+    contexts = [
+        occurrence["additionalContext"]
+        for component in payload["components"]
+        for occurrence in component.get("evidence", {}).get("occurrences", [])
+    ]
+    suite_context = next(context for context in contexts if "role=ciphersuite_coverage" in context)
+    assert "role=ciphersuite_coverage" in suite_context
+    assert "probe_identity=tls13-ciphersuite" in suite_context
+    assert "attempt_number=1" in suite_context

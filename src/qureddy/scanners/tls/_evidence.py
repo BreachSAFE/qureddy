@@ -38,6 +38,8 @@ from qureddy.scanners.common.assets import build_endpoint_asset
 from qureddy.scanners.tls._classify import is_server_decline
 from qureddy.scanners.tls.parse import ParsedNegotiation, parse_brief_output
 
+_TLS13_CIPHERSUITE_PROBE_IDENTITY = "tls13-ciphersuite"
+
 
 class _AlgorithmFields(TypedDict):
     algorithm: str | None
@@ -107,14 +109,7 @@ def evidence_from_cipher_suite_probe(
     runtime: str | None = None,
 ) -> Evidence:
     """Project one independent TLS 1.3 ciphersuite probe into existing evidence."""
-    if probe.failure_category is not None or probe.return_code != 0:
-        evidence = _evidence_for_probe_failure(asset, probe, None, None)
-    else:
-        parsed = parse_brief_output(probe.parser_input or probe.stdout_excerpt, expected_group=None)
-        if parsed.failure_category is not None:
-            evidence = _evidence_for_parse_failure(asset, probe, parsed, None, None)
-        else:
-            evidence = _evidence_for_negotiation(asset, probe, parsed, None, None)
+    evidence = _suite_outcome(asset, probe, expected_cipher_suite)
     notes: tuple[str, ...]
     if evidence.evidence_type == "tls.probe.not_offered":
         notes = (f"server declined offered ciphersuite {expected_cipher_suite}",)
@@ -130,9 +125,39 @@ def evidence_from_cipher_suite_probe(
             "cipher_suite": evidence.cipher_suite or expected_cipher_suite,
             "protocol_version": evidence.protocol_version or "TLSv1.3",
             "runtime": runtime,
+            "probe_role": ProbeRole.CIPHERSUITE_COVERAGE,
+            "probe_identity": _TLS13_CIPHERSUITE_PROBE_IDENTITY,
+            "attempt_number": probe.attempt_number,
+            "return_code": probe.return_code,
+            "duration_ms": probe.duration_ms,
             "notes": notes,
         }
     )
+
+
+def _suite_outcome(asset: Asset, probe: ProbeResult, expected_cipher_suite: str) -> Evidence:
+    """Require a matching TLS version and suite for a positive result."""
+    if probe.failure_category is not None or probe.return_code != 0:
+        evidence = _evidence_for_probe_failure(asset, probe, None, None)
+    else:
+        parsed = parse_brief_output(probe.parser_input or probe.stdout_excerpt, expected_group=None)
+        if (
+            parsed.failure_category is not None
+            or parsed.protocol_version != "TLSv1.3"
+            or parsed.cipher_suite != expected_cipher_suite
+        ):
+            # The requested suite identifies this attempt. Only the transcript
+            # can establish selection. Keep inconsistent output on the probe.
+            failure = ParsedNegotiation(
+                failure_category=parsed.failure_category or FailureCategory.PARSE_AMBIGUOUS,
+                notes=parsed.notes or ("unconfirmed TLS 1.3 ciphersuite selection",),
+            )
+            evidence = _evidence_for_parse_failure(asset, probe, failure, None, None).model_copy(
+                update={"observation_type": ObservationType.NOT_TESTABLE}
+            )
+        else:
+            evidence = _evidence_for_negotiation(asset, probe, parsed, None, None)
+    return evidence
 
 
 def _evidence_for_probe_failure(

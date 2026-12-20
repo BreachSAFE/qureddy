@@ -28,6 +28,7 @@ from qureddy.core.protocol_identifiers import (
     evidence_protocol_identifiers,
     finding_protocol_identifiers,
 )
+from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, ScanResult, ScanTarget
@@ -209,9 +210,30 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
         _canonical_finding(item, asset_by_id, evidence_by_id, evidence_updates, finding_ids)
         for item in result.findings
     ]
+    summary = result.summary
+    if (interpretation := summary.interpretation) is not None:
+        refs = _resolve_evidence_refs("summary", interpretation.evidence_refs, evidence_updates)
+        summary = summary.model_copy(
+            update={"interpretation": interpretation.model_copy(update={"evidence_refs": refs})}
+        )
     return result.model_copy(
-        update={"assets": assets, "evidence": tuple(evidence), "findings": tuple(findings)}
+        update={
+            "assets": assets,
+            "evidence": tuple(evidence),
+            "findings": tuple(findings),
+            "summary": summary,
+        }
     )
+
+
+def _resolve_evidence_refs(
+    source: str, refs: tuple[str, ...], updates: dict[str, str]
+) -> tuple[str, ...]:
+    """Keep each consumer's ordered selection when replacing temporary evidence IDs."""
+    missing = sorted(set(refs).difference(updates))
+    if missing:
+        raise ValueError(f"{source} references unknown evidence: {', '.join(missing)}")
+    return tuple(updates[ref] for ref in refs)
 
 
 def _canonical_asset(asset: Asset, target: ScanTarget) -> Asset:
@@ -266,10 +288,9 @@ def _canonical_finding(
 ) -> Finding:
     """Assign one finding identity and rewrite its evidence references."""
     item = item.model_copy(update=_metadata_update(item))
-    missing = sorted(set(item.evidence_ids) - set(evidence_updates))
-    if missing:
-        raise ValueError(f"finding {item.id!r} references unknown evidence: {', '.join(missing)}")
-    resolved_evidence_ids = tuple(evidence_updates[ref] for ref in item.evidence_ids)
+    resolved_evidence_ids = _resolve_evidence_refs(
+        f"finding {item.id!r}", item.evidence_ids, evidence_updates
+    )
     item = item.model_copy(
         update={
             "evidence_ids": resolved_evidence_ids,
@@ -299,6 +320,15 @@ def _canonical_finding(
     )
 
 
+def _record_suite(record: Evidence | Finding) -> str | None:
+    """Findings carry the selected TLS suite in their algorithm field."""
+    if isinstance(record, Evidence):
+        return record.cipher_suite
+    if record.protocol == "tls" and record.algorithm and cipher_suite_identity(record.algorithm)[1]:
+        return record.algorithm
+    return None
+
+
 def _metadata_update(record: Evidence | Finding) -> dict[str, object]:
     """Resolve shared crypto metadata before identity hashing and projection."""
     metadata = resolve_crypto_metadata(
@@ -307,7 +337,7 @@ def _metadata_update(record: Evidence | Finding) -> dict[str, object]:
         ),
         algorithm=record.algorithm,
         negotiated_group=record.negotiated_group,
-        cipher_suite=(record.cipher_suite if isinstance(record, Evidence) else None),
+        cipher_suite=_record_suite(record),
         oid=record.oid,
         nist_quantum_security_level=record.nist_quantum_security_level,
         classical_security_level=record.classical_security_level,

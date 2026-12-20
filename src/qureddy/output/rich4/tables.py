@@ -25,6 +25,7 @@ from qureddy.output.rich4.styles import (
 from qureddy.output.tls13_suites import tls13_suite_rows
 
 if TYPE_CHECKING:
+    from qureddy.core.certificate import CertificateDetails
     from qureddy.core.models import Evidence, Finding, ScanResult
 
 from qureddy.scanners.common.rollup import SEVERITY_ORDER
@@ -124,8 +125,10 @@ def tls13_suite_table(result: ScanResult) -> Table | None:
     rows = tls13_suite_rows(result)
     if not rows:
         return None
+    profile = value(rows[0]["probe_identity"])
+    role = value(rows[0]["probe_role"])
     table = _record_table(
-        "TLS 1.3 ciphersuites",
+        f"TLS 1.3 ciphersuites · profile={profile} · role={role}",
         ("State", "Ciphersuite", "IANA ID", "Group", "Runtime", "Attempt", "Evidence ID"),
     )
     for row in rows:
@@ -260,17 +263,31 @@ def finding_table(index: RenderIndex, findings: Sequence[Finding] | None = None)
     return table
 
 
-def certificate_panel(result: ScanResult) -> Table | None:
-    """Render the first observed certificate as a Field/Value panel."""
-    evidence = next((item for item in result.evidence if item.certificate is not None), None)
-    if evidence is None or evidence.certificate is None:
+def certificate_panel(result: ScanResult) -> Table | Group | None:
+    """Show the last presented CA first, keeping the wire position visible."""
+    rows = [(e, c) for e in result.evidence if (c := e.certificate) is not None]
+    if not rows:
         return None
-    cert = evidence.certificate
+    first = rows[0][1]
+    if first.chain is None:
+        return _certificate_table(*rows[0], "Certificate")
+    return Group(
+        Text(f"Root {first.chain.root_status}"),
+        *(
+            _certificate_table(e, c, f"Certificate chain[{c.chain.wire_index}]")
+            for e, c in reversed(rows)
+            if c.chain is not None
+        ),
+    )
+
+
+def _certificate_table(evidence: Evidence, cert: CertificateDetails, title: str) -> Table:
+    """Render the certificate from the same evidence as its findings."""
     public_key = cert.public_key_algorithm or "—"
     if cert.public_key_bits is not None and public_key != "—":
         public_key = f"{public_key} ({cert.public_key_bits} bits)"
     return field_table(
-        "Certificate",
+        title,
         (
             ("evidence_id", short_identifier(evidence.id)),
             ("runtime", evidence.runtime),

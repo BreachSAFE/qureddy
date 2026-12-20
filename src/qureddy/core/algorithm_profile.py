@@ -8,6 +8,7 @@ import re
 from typing import NamedTuple
 
 from qureddy.core import pqc
+from qureddy.core.crypto_strength import classical_security_level_for_family
 from qureddy.core.signatures import classify_pqc_signature
 
 _CLASSICAL_KEX_CURVES: tuple[tuple[re.Pattern[str], re.Pattern[str], str, int], ...] = (
@@ -26,32 +27,23 @@ _CLASSICAL_KEX_CURVES: tuple[tuple[re.Pattern[str], re.Pattern[str], str, int], 
     ),
     (re.compile(r"(?<![a-z0-9])x448(?![a-z0-9])"), re.compile(r"x448"), "curve448", 224),
     (
-        re.compile(r"(?<![a-z0-9])nistp256(?![a-z0-9])"),
+        re.compile(r"^secp256r1$|(?<![a-z0-9])nistp256(?![a-z0-9])"),
         re.compile(r"(?:secp256|nistp256|prime256v1)"),
         "P-256",
         128,
     ),
     (
-        re.compile(r"(?<![a-z0-9])nistp384(?![a-z0-9])"),
+        re.compile(r"^secp384r1$|(?<![a-z0-9])nistp384(?![a-z0-9])"),
         re.compile(r"(?:secp384|nistp384)"),
         "P-384",
         192,
     ),
     (
-        re.compile(r"(?<![a-z0-9])nistp521(?![a-z0-9])"),
+        re.compile(r"^secp521r1$|(?<![a-z0-9])nistp521(?![a-z0-9])"),
         re.compile(r"(?:secp521|nistp521)"),
         "P-521",
         256,
     ),
-)
-_CLASSICAL_SIGNATURE_MARKERS = (
-    "ecdsa",
-    "rsa",
-    "ed25519",
-    "ed448",
-    "schnorr",
-    "dsa",
-    "dss",
 )
 _CLASSICAL_SIGNATURE_STRENGTHS: tuple[tuple[re.Pattern[str], int], ...] = (
     (re.compile(r"(?:ecdsa[_-](?:secp)?256|nistp256)"), 128),
@@ -60,6 +52,17 @@ _CLASSICAL_SIGNATURE_STRENGTHS: tuple[tuple[re.Pattern[str], int], ...] = (
     (re.compile(r"ed25519"), 128),
     (re.compile(r"ed448"), 224),
     (re.compile(r"schnorr[_-](?:secp)?256k1"), 128),
+)
+_CLASSICAL_SIGNATURE_FAMILY_RULES = (
+    ({"ecdsa"}, ("ecdsa-", "ecdsa_"), "ECDSA"),
+    (
+        {"rsa", "rsae", "rsassa", "rsaencryption"},
+        ("rsa-", "rsa_", "rsassa-", "rsassa_", "ssh-rsa"),
+        "RSA",
+    ),
+    ({"ed25519", "ed448", "ssh-ed25519", "ssh-ed448"}, (), "EdDSA"),
+    ({"dsa"}, ("dsa-", "dsa_", "ssh-dss"), "DSA"),
+    ({"schnorr"}, ("schnorr-", "schnorr_"), "Schnorr"),
 )
 
 
@@ -72,6 +75,7 @@ class AlgorithmProfile(NamedTuple):
     curve: str | None = None
     classical_security_level: int | None = None
     is_hybrid: bool = False
+    family: str | None = None
 
 
 def classify_key_exchange(name: str) -> AlgorithmProfile | None:
@@ -105,6 +109,7 @@ def _classify_pqc_kem(name: str, lowered: str) -> AlgorithmProfile | None:
         parameter_set_identifier=parameter_set,
         classical_security_level=classical_level,
         is_hybrid=classical_level is not None,
+        family="KEM",
     )
 
 
@@ -112,16 +117,41 @@ def _classify_classical_kex(lowered: str) -> AlgorithmProfile | None:
     for standalone, _hybrid, curve, classical_level in _CLASSICAL_KEX_CURVES:
         if standalone.search(lowered):
             return AlgorithmProfile(
-                "key-agree", 0, curve=curve, classical_security_level=classical_level
+                "key-agree",
+                0,
+                curve=curve,
+                classical_security_level=classical_level,
+                family="EC",
             )
     return None
 
 
+# IANA IKE group names as printed by ike-scan. Only explicit MODP labels
+# carry a size. An opaque transform number alone is not a key measurement.
+_MODP_NAMES = {
+    alias: bits
+    for bits in (768, 1024, 1536, 2048, 3072, 4096, 6144, 8192)
+    for alias in (f"modp{bits}", f"{bits}-bit_modp_group")
+}
+
+
+def modp_group_bits(name: str) -> int | None:
+    """Return the named IKE MODP group's modulus length, if known."""
+    return _MODP_NAMES.get(name.casefold())
+
+
 def _classify_kex_fallback(lowered: str) -> AlgorithmProfile | None:
+    if (bits := modp_group_bits(lowered)) is not None:
+        return AlgorithmProfile(
+            "key-agree",
+            0,
+            family="FFDH",
+            classical_security_level=classical_security_level_for_family("FFDH", bits),
+        )
     if lowered.startswith("diffie-hellman"):
-        return AlgorithmProfile("key-agree", 0)
+        return AlgorithmProfile("key-agree", 0, family="FFDH")
     if lowered.startswith("rsa"):
-        return AlgorithmProfile("pke", 0)
+        return AlgorithmProfile("pke", 0, family="RSA")
     return None
 
 
@@ -130,15 +160,29 @@ def classify_signature_algorithm(name: str) -> AlgorithmProfile | None:
     classified = classify_pqc_signature(name)
     if classified is not None:
         parameter_set, level = classified
-        return AlgorithmProfile("signature", level, parameter_set_identifier=parameter_set.upper())
+        family = "SLH-DSA" if parameter_set.upper().startswith("SLH-DSA") else "ML-DSA"
+        return AlgorithmProfile(
+            "signature", level, parameter_set_identifier=parameter_set.upper(), family=family
+        )
     return _classify_classical_signature(name.lower())
 
 
 def _classify_classical_signature(lowered: str) -> AlgorithmProfile | None:
-    if not any(marker in lowered for marker in _CLASSICAL_SIGNATURE_MARKERS):
+    family = _classical_signature_family(lowered)
+    if family is None:
         return None
     classical_level = next(
         (level for pattern, level in _CLASSICAL_SIGNATURE_STRENGTHS if pattern.search(lowered)),
         None,
     )
-    return AlgorithmProfile("signature", 0, classical_security_level=classical_level)
+    return AlgorithmProfile("signature", 0, classical_security_level=classical_level, family=family)
+
+
+def _classical_signature_family(lowered: str) -> str | None:
+    """Recognize canonical signature spellings without accepting vendor substrings."""
+    for exact, prefixes, family in _CLASSICAL_SIGNATURE_FAMILY_RULES:
+        if lowered in exact or lowered.startswith(prefixes):
+            return family
+    if lowered.startswith(("sha", "md")) and "withrsa" in lowered:
+        return "RSA"
+    return None

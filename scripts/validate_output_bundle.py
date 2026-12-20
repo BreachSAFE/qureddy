@@ -120,10 +120,33 @@ def _finding_key(finding: dict[str, Any]) -> tuple[Any, ...]:
     )
 
 
+def _suite_start(records: list[dict[str, Any]], canonical: dict[str, Any]) -> int:
+    """Check the suite rows between the findings and the final scan summary."""
+    suites = canonical.get("tls13_ciphersuites", [])
+    if not isinstance(suites, list) or any(not isinstance(row, dict) for row in suites):
+        raise ValueError("scan.json: invalid TLS 1.3 suite list")
+    boundary = len(records) - 1 - len(suites)
+    if boundary < 0 or records[boundary:-1] != [
+        {**row, "type": "tls13_ciphersuite"} for row in suites
+    ]:
+        raise ValueError("scan.jsonl: TLS 1.3 suite rows differ from scan.json")
+    evidence_ids = {
+        item["id"]
+        for item in canonical.get("evidence", [])
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }
+    for row in suites:
+        ref = row.get("evidence_id")
+        if not isinstance(ref, str) or not ref or ref not in evidence_ids:
+            raise ValueError("scan.json: TLS 1.3 suite has no matching evidence")
+    return boundary
+
+
 def _jsonl_findings(
-    path: Path, scan: dict[str, Any]
-) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Parse JSONL and return its trailing summary plus finding records."""
+    path: Path, canonical: dict[str, Any]
+) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
+    """Validate the finding, TLS suite and summary sections of one JSONL stream."""
+    scan = canonical["scan"]
     records: list[dict[str, Any]] = []
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
@@ -144,12 +167,14 @@ def _jsonl_findings(
         raise ValueError("scan.jsonl: summary scan_id does not match scan.json")
     if summary.get("status") != scan.get("status"):
         raise ValueError("scan.jsonl: summary status does not match scan.json")
-    findings = records[:-1]
+    findings = records[: _suite_start(records, canonical)]
     for record in findings:
+        if record.get("type") == "tls13_ciphersuite":
+            raise ValueError("scan.jsonl: unexpected TLS 1.3 suite row among findings")
         metadata = record.get("info", {}).get("metadata", {})
         if metadata.get("scan_id") != scan.get("scan_id"):
             raise ValueError("scan.jsonl: finding scan_id does not match scan.json")
-    return summary, findings
+    return summary, findings, len(records)
 
 
 def _validate_sarif(path: Path, findings: list[Any]) -> int:
@@ -269,13 +294,11 @@ def _validate_cbom_summary(
             raise ValueError(f"CBOM summary field drift: {field}")
 
 
-def _validate_jsonl_parity(
-    run_dir: Path, scan: dict[str, Any], summary: dict[str, Any], findings: list[Any]
-) -> int:
+def _validate_jsonl_parity(run_dir: Path, canonical: dict[str, Any]) -> int:
     """Validate JSONL correlation and parity with native JSON findings."""
-    jsonl_summary, jsonl_findings = _jsonl_findings(run_dir / "scan.jsonl", scan)
-    if jsonl_summary.get("status") != scan.get("status"):
-        raise ValueError("JSONL summary field drift: status")
+    summary = canonical["summary"]
+    findings = canonical["findings"]
+    jsonl_summary, jsonl_findings, count = _jsonl_findings(run_dir / "scan.jsonl", canonical)
     for field in _SUMMARY_FIELDS:
         if jsonl_summary.get(field) != summary.get(field):
             raise ValueError(f"JSONL summary field drift: {field}")
@@ -299,7 +322,7 @@ def _validate_jsonl_parity(
     )
     if actual_keys != expected_keys:
         raise ValueError("JSONL finding identity drift")
-    return len(jsonl_findings) + 1
+    return count
 
 
 def _validate_rich(run_dir: Path, scanner: str, findings: list[Any]) -> None:
@@ -431,7 +454,7 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     _validate_cbom_identity(cbom, scanner, target)
     _validate_cbom_summary(cbom, scan, summary)
     _validate_markdown(run_dir, canonical, cbom)
-    jsonl_count = _validate_jsonl_parity(run_dir, scan, summary, findings)
+    jsonl_count = _validate_jsonl_parity(run_dir, canonical)
     _validate_rich(run_dir, scanner, findings)
     rich_text = (run_dir / "scan.rich.txt").read_text(encoding="utf-8")
     if "Scan identity" in rich_text:

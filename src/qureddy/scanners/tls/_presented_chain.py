@@ -1,0 +1,51 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Pair each certificate in one server response with its own evidence and findings."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from qureddy.core.certificate import ChainPosition
+from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from qureddy.core.certificate import CertificateObservation
+    from qureddy.core.models import Asset, Evidence, Finding
+
+
+def _observed_root(cert: CertificateObservation | None) -> bool:
+    """A matching DN by itself cannot establish a self-signed CA."""
+    return bool(cert and cert.is_self_signed and cert.is_ca)
+
+
+def presented_chain(
+    asset: Asset,
+    records: list[tuple[CertificateObservation | None, str]],
+    *,
+    runtime: str,
+    now: datetime | None,
+) -> tuple[list[Evidence], tuple[Finding, ...]]:
+    """Preserve the wire order and count one fetch even when parsing several PEMs."""
+    if not records:
+        return [evidence_from_certificate(asset, None, runtime=runtime)], ()
+    root_seen = _observed_root(records[-1][0])
+    evidence: list[Evidence] = []
+    findings: list[Finding] = []
+    for index, (parsed, pem) in enumerate(records):
+        cert = parsed
+        if cert is not None and len(records) > 1:
+            chain = ChainPosition(
+                wire_index=index,
+                display_index=len(records) - index - 1,
+                root_status="observed" if root_seen else "not_observed",
+            )
+            cert = cert.model_copy(update={"chain": chain})
+        item = evidence_from_certificate(asset, cert, runtime=runtime).model_copy(
+            update={"certificate_pem": pem}
+        )
+        evidence.append(item)
+        findings.extend(findings_from_certificate(asset, item, cert, now=now))
+    return evidence, tuple(findings)

@@ -40,6 +40,7 @@
 ### Gap #1: Hybrid KEX `nistQuantumSecurityLevel` (#1166)
 
 **CycloneDX 1.7.2 Spec:**
+
 ```json
 "nistQuantumSecurityLevel": {
   "type": "integer",
@@ -51,6 +52,7 @@
 ```
 
 **Current State (BROKEN):**
+
 ```json
 {
   "components": [{
@@ -64,6 +66,7 @@
 ```
 
 **After Fix (CONFORMANT):**
+
 ```json
 {
   "components": [{
@@ -79,11 +82,13 @@
 ```
 
 **Impact:**
+
 - breachsafe-ux readiness banner cannot render
 - OSCAL assurance evidence generation fails
 - Compliance reporting incomplete
 
 **Validation Test:**
+
 ```python
 def test_hybrid_kex_missing_nist_quantum_level(self) -> None:
     """Verify hybrid KEX components lack nistQuantumSecurityLevel."""
@@ -100,6 +105,7 @@ def test_hybrid_kex_missing_nist_quantum_level(self) -> None:
 ```
 
 **Fix Acceptance (after implementation):**
+
 ```python
 # X25519MLKEM768 → level = 3 (max of classical:2, quantum:3)
 # SecP256r1MLKEM768 → level = 3
@@ -111,6 +117,7 @@ def test_hybrid_kex_missing_nist_quantum_level(self) -> None:
 ### Gap #2: Cipher Suite `tlsSignatureSchemes` (#1167)
 
 **CycloneDX 1.7.2 Contract:**
+
 ```
 protocolProperties.cipherSuites[].tlsSignatureSchemes
   - Type: array<string>
@@ -122,11 +129,13 @@ protocolProperties.cipherSuites[].tlsSignatureSchemes
 **Current State:** Empty or NULL (cyclonedx-python-lib limitation; not exposed in model)
 
 **Impact:**
+
 - Cipher suite definition incomplete
 - Signature algorithm negotiation unrecorded
 - Compliance audit trails lack signature binding
 
 **Validation Test:**
+
 ```python
 def test_cipher_suite_missing_tls_signature_schemes(self) -> None:
     """Verify cipher suites lack tlsSignatureSchemes."""
@@ -139,6 +148,7 @@ def test_cipher_suite_missing_tls_signature_schemes(self) -> None:
 ```
 
 **Fix Acceptance:**
+
 ```
 Valid schemes: iana:ECDSA_SECP256R1_SHA256, iana:RSA_PSS_RSAE_SHA256,
               iana:ED25519, iana:ED448, iana:ECDSA_SECP384R1_SHA384
@@ -149,6 +159,7 @@ Valid schemes: iana:ECDSA_SECP256R1_SHA256, iana:RSA_PSS_RSAE_SHA256,
 ### Gap #3: Registry-Qualified KEX IDs (#1168)
 
 **CycloneDX 1.7.2 Contract:**
+
 ```
 algorithmProperties.ellipticCurve, algorithm name fields
   - Type: string
@@ -160,11 +171,13 @@ algorithmProperties.ellipticCurve, algorithm name fields
 **Current State:** Bare names like `X25519MLKEM768`, `P-256` (no prefix)
 
 **Impact:**
+
 - Schema validation fails (cyclonedx-cli 0.33.1 rejects)
 - CBOM unmarshallable by consuming parsers
 - CycloneDX conformance gate blocks
 
 **Validation Test:**
+
 ```python
 def test_elliptic_curve_unqualified_ids(self) -> None:
     """Verify curves and KEX lack registry prefix."""
@@ -179,6 +192,7 @@ def test_elliptic_curve_unqualified_ids(self) -> None:
 ```
 
 **Fix Acceptance:**
+
 ```
 Bare: X25519MLKEM768  →  Qualified: iana:X25519MLKEM768
 Bare: P-256           →  Qualified: iana:P-256
@@ -190,6 +204,7 @@ Bare: MLKEM-768       →  Qualified: iana:MLKEM-768
 ### Gap #4: Signature `classicalSecurityLevel` (#952)
 
 **CycloneDX 1.7.2 Contract:**
+
 ```
 algorithmProperties.classicalSecurityLevel (signature algorithms)
   - Type: integer (1–5, per SP 800-57 Part 1 Table 2)
@@ -204,11 +219,13 @@ algorithmProperties.classicalSecurityLevel (signature algorithms)
 **Current State:** NULL or missing for RSA, ECDSA, Ed25519, Ed448
 
 **Impact:**
+
 - Signature strength unassessable
 - Compliance scoring broken (RSA-2048 vs RSA-4096 indistinguishable)
 - Downstream tools cannot prioritize PQC migration
 
 **Validation Test:**
+
 ```python
 def test_signature_missing_classical_level(self) -> None:
     """Verify signatures lack classicalSecurityLevel."""
@@ -224,6 +241,7 @@ def test_signature_missing_classical_level(self) -> None:
 ```
 
 **SP 800-57 Table 2 Reference:**
+
 | Algorithm | Key Size | Level |
 |-----------|----------|-------|
 | RSA | 2048 | 2 |
@@ -240,6 +258,7 @@ def test_signature_missing_classical_level(self) -> None:
 ### Gap #5: Protocol `algorithmProperties` (#887)
 
 **CycloneDX 1.7.2 Contract:**
+
 ```
 protocolProperties.algorithms
   - Type: array<AlgorithmChoice>
@@ -254,11 +273,13 @@ protocolProperties.algorithms
 **Current State:** Empty or missing
 
 **Impact:**
+
 - Protocol crypto coverage incomplete
 - MAC algorithms not tracked separately
 - Compliance audit cannot list protocol-level ciphers
 
 **Validation Test:**
+
 ```python
 def test_protocol_component_missing_algorithms(self) -> None:
     """Verify protocol components lack algorithmProperties."""
@@ -278,6 +299,7 @@ def test_protocol_component_missing_algorithms(self) -> None:
 ### Gap #6: Certificate Key-Material Algorithm (#886)
 
 **CycloneDX 1.7.2 Contract:**
+
 ```
 certificateProperties.keyProperties.keyAlgorithm
   - Type: string
@@ -289,11 +311,13 @@ certificateProperties.keyProperties.keyAlgorithm
 **Current State:** NULL or missing
 
 **Impact:**
+
 - Certificate strength unverifiable
 - Compliance scoring impossible (RSA-2048 vs RSA-4096 appear same)
 - Root cause analysis blocked (which certs are weak?)
 
 **Validation Test:**
+
 ```python
 def test_certificate_missing_key_algorithm(self) -> None:
     """Verify certificates lack keyProperties.keyAlgorithm."""
@@ -306,6 +330,7 @@ def test_certificate_missing_key_algorithm(self) -> None:
 ```
 
 **Expected After Fix:**
+
 ```
 iana:RSA-2048    (level 2)
 iana:RSA-3072    (level 3)
@@ -322,6 +347,7 @@ iana:MLKEM-1024  (PQ level 5)
 ### Gap #7: KEX Component Emission (#885)
 
 **CycloneDX 1.7.2 Contract:**
+
 ```
 components[]
   - Type: array<Component>
@@ -337,11 +363,13 @@ components[]
 **Current State:** Never emitted (KEX only appears in `cipherSuites` nested)
 
 **Impact:**
+
 - KEX algorithm audit impossible
 - PQC coverage not surfaced at component level
 - Automated tools cannot list all KEX groups
 
 **Validation Test:**
+
 ```python
 def test_kex_component_never_emitted(self) -> None:
     """Verify discrete KEX components are absent."""
@@ -354,6 +382,7 @@ def test_kex_component_never_emitted(self) -> None:
 ```
 
 **Expected After Fix:**
+
 ```
 One component per group:
 - iana:X25519
@@ -371,6 +400,7 @@ One component per group:
 ### Gap #8: Scan-Level NIST Property (#882)
 
 **CycloneDX 1.7.2 Contract:**
+
 ```
 metadata.component.properties[]
   - One entry: { name: "nistQuantumSecurityLevel", value: "<int 1-5>" }
@@ -383,11 +413,13 @@ metadata.component.properties[]
 **Current State:** Never aggregated; missing from metadata
 
 **Impact:**
+
 - Scan posture unreadable
 - breachsafe-ux readiness banner cannot render
 - OSCAL control mapping lacks top-level assertion
 
 **Validation Test:**
+
 ```python
 def test_scan_level_nist_property_missing(self) -> None:
     """Verify scan-level NIST property is absent."""
@@ -398,6 +430,7 @@ def test_scan_level_nist_property_missing(self) -> None:
 ```
 
 **Aggregation Rule (After Fix):**
+
 ```
 If components have nistQuantumSecurityLevel ∈ {1, 2, 3, 3, 4, 5}
 Then metadata.component.nistQuantumSecurityLevel = 5 (max)
@@ -408,6 +441,7 @@ Then metadata.component.nistQuantumSecurityLevel = 5 (max)
 ### Gap #9: Symmetric `nistQuantumSecurityLevel` (#983)
 
 **CycloneDX 1.7.2 Contract:**
+
 ```
 algorithmProperties.nistQuantumSecurityLevel (symmetric algorithms)
   - Type: integer (1–5)
@@ -419,11 +453,13 @@ algorithmProperties.nistQuantumSecurityLevel (symmetric algorithms)
 **Current State:** NULL or missing
 
 **Impact:**
+
 - Symmetric algorithm quantum-readiness unclear
 - Compliance readiness scoring incomplete
 - PQC migration planning blocked
 
 **Validation Test:**
+
 ```python
 def test_symmetric_missing_nist_quantum_level(self) -> None:
     """Verify symmetric algorithms lack nistQuantumSecurityLevel."""
@@ -445,6 +481,7 @@ def test_symmetric_missing_nist_quantum_level(self) -> None:
 ### Infrastructure Blocker #10: Conformance Gate Missing (#965)
 
 **Requirement:**
+
 ```
 scripts/cbom-schema-validator.py
   - Validates CBOM against pinned CycloneDX 1.7.2 schema
@@ -457,11 +494,13 @@ scripts/cbom-schema-validator.py
 **Current State:** Script does not exist
 
 **Impact:**
+
 - Breaking changes merge undetected
 - Downstream tools fail silently
 - No early feedback on schema violations
 
 **Validation Test:**
+
 ```python
 def test_conformance_gate_missing(self) -> None:
     """Verify conformance gate script does not exist."""
@@ -470,6 +509,7 @@ def test_conformance_gate_missing(self) -> None:
 ```
 
 **Implementation Checklist:**
+
 - [ ] Create `scripts/cbom-schema-validator.py`
 - [ ] Pin cyclonedx-cli 0.33.1
 - [ ] Download CycloneDX 1.7.2 schema
@@ -482,6 +522,7 @@ def test_conformance_gate_missing(self) -> None:
 ### Infrastructure Blocker #11: Live Regression Coverage Missing (#798)
 
 **Requirement:**
+
 ```
 tests/test_cbom_live_endpoints.py
   - Real endpoint scans (github.com, gmail.com SMTP, imap.gmail.com, etc.)
@@ -493,10 +534,12 @@ tests/test_cbom_live_endpoints.py
 **Current State:** Test file does not exist
 
 **Impact:**
+
 - Live-world CBOM regressions undetected until customer report
 - Blind spot: internal tests pass, real scans fail
 
 **Validation Test:**
+
 ```python
 def test_live_regression_coverage_missing(self) -> None:
     """Verify live regression test does not exist."""
@@ -505,6 +548,7 @@ def test_live_regression_coverage_missing(self) -> None:
 ```
 
 **Implementation Checklist:**
+
 - [ ] Create `tests/test_cbom_live_endpoints.py`
 - [ ] Add github.com TLS scan (443)
 - [ ] Add gmail SMTP scan (smtp.gmail.com:587)
@@ -518,6 +562,7 @@ def test_live_regression_coverage_missing(self) -> None:
 ### Infrastructure Blocker #12: Finding Hash Not Surfaced (#641)
 
 **Requirement:**
+
 ```
 Finding model extension + JSON/JSONL output
   - Each finding carries deterministic hash
@@ -529,11 +574,13 @@ Finding model extension + JSON/JSONL output
 **Current State:** Hash computed internally; not exposed in output
 
 **Impact:**
+
 - SIEM cannot deduplicate
 - Compliance audit trails incomplete
 - Cross-scan correlation impossible
 
 **Validation Test:**
+
 ```python
 def test_finding_hash_not_surfaced(self) -> None:
     """Verify finding_hash is not in JSON/JSONL output."""
@@ -543,6 +590,7 @@ def test_finding_hash_not_surfaced(self) -> None:
 ```
 
 **Determinism Contract (After Fix):**
+
 ```python
 # Two findings with identical input
 finding_1 = {
@@ -564,6 +612,7 @@ expected_hash = hashlib.sha256(hash_input.encode()).hexdigest()
 ```
 
 **Implementation Checklist:**
+
 - [ ] Add `finding_hash: str` field to Finding model
 - [ ] Compute hash as SHA-256(rule_id + evidence_id + severity)
 - [ ] Surface in JSON output at Finding level
@@ -586,6 +635,7 @@ python -m pytest tests/test_cbom_conformance_blockers.py -v
 ```
 
 **Test Output Before Fixes:**
+
 ```
 test_cbom_conformance_blockers.py::TestBlocking1166HybridKexQuantumLevel::test_hybrid_kex_missing_nist_quantum_level PASSED
 test_cbom_conformance_blockers.py::TestBlocking1167TlsSignatureSchemes::test_cipher_suite_missing_tls_signature_schemes PASSED

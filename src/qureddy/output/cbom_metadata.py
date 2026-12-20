@@ -360,12 +360,7 @@ def _provenance_fields(
     # #326: co-observed cipher suite as a field (when it isn't already the occurrence subject).
     if evidence.cipher_suite and evidence.cipher_suite != name:
         fields.append(("cipher_suite", evidence.cipher_suite))
-    if evidence.probe_role:
-        fields.append(("role", evidence.probe_role.value))
-    if evidence.expected_group:
-        fields.append(("expected", evidence.expected_group))
-    if evidence.protocol_identifiers:
-        fields.append(("protocol_identifiers", _identifier_context(evidence)))
+    fields.extend(_probe_context_fields(evidence))
     fields.extend(_ike_context_fields(evidence))
     probe = evidence.probe_result
     if probe is not None:
@@ -385,6 +380,22 @@ def _provenance_fields(
         )
         if not reproducible:
             fields.append(("duration_ms", str(probe.duration_ms)))
+    return fields
+
+
+def _probe_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
+    """Keep the selection profile and attempt together in the occurrence record."""
+    fields: list[tuple[str, str]] = []
+    if evidence.probe_role:
+        fields.append(("role", evidence.probe_role.value))
+    if evidence.ike_exchange_mode is None and evidence.probe_identity:
+        fields.append(("probe_identity", evidence.probe_identity))
+        if evidence.attempt_number is not None:
+            fields.append(("attempt_number", str(evidence.attempt_number)))
+    if evidence.expected_group:
+        fields.append(("expected", evidence.expected_group))
+    if evidence.protocol_identifiers:
+        fields.append(("protocol_identifiers", _identifier_context(evidence)))
     return fields
 
 

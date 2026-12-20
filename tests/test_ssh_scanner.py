@@ -43,11 +43,13 @@ def _run(
         return scan_ssh(target, timeout_seconds=1)
 
 
-def test_pq_hybrid_offered_is_transitional_hybrid() -> None:
+def test_offer_only_hybrid_and_classical_alternative_remain_unknown() -> None:
     r = _run(("mlkem768x25519-sha256", "curve25519-sha256"), ("ssh-ed25519",))
-    assert r.summary.readiness is Readiness.TRANSITIONAL_HYBRID
+    assert r.summary.readiness is Readiness.UNKNOWN
     assert r.summary.interpretation.axes.pqc_support.value == "unknown"
     assert r.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
+    assert any(f.rule_id == "ssh.kex.hybrid_offered" for f in r.findings)
+    assert any(f.rule_id == "ssh.kex.classical_alternative_offered" for f in r.findings)
     assert "hybrid_pqc_observed" not in r.summary.interpretation.reason_codes
     finding = next(f for f in r.findings if f.rule_id == "ssh.kex.hybrid_offered")
     assert finding.finding_type == "ssh.kex.hybrid_offered"
@@ -164,9 +166,9 @@ def test_server_identity_is_typed_evidence_and_cbom_endpoint_property() -> None:
     assert result.summary.readiness is Readiness.QUANTUM_VULNERABLE
 
 
-def test_sntrup_also_counts_as_hybrid() -> None:
+def test_sntrup_offer_only_hybrid_remains_unknown() -> None:
     r = _run(("sntrup761x25519-sha512@openssh.com", "curve25519-sha256"), ("ssh-ed25519",))
-    assert r.summary.readiness is Readiness.TRANSITIONAL_HYBRID
+    assert r.summary.readiness is Readiness.UNKNOWN
 
 
 def test_captured_ssh_cbom_fixtures_carry_full_inventory() -> None:
@@ -336,9 +338,9 @@ def _cbom_components(result) -> dict:
     ],
 )
 def test_non_x25519_pq_hybrid_not_flagged_vulnerable(kex_name: str) -> None:
-    # #247: these were all misread as quantum_vulnerable by the x25519-only allowlist.
+    # The KEXINIT names remain in findings, but an offer is not a selected exchange.
     r = _run((kex_name, "ecdh-sha2-nistp256"), ("ssh-ed25519",))
-    assert r.summary.readiness is Readiness.TRANSITIONAL_HYBRID
+    assert r.summary.readiness is Readiness.UNKNOWN
     assert any(f.rule_id == "ssh.kex.hybrid_offered" for f in r.findings)
 
 
@@ -514,3 +516,12 @@ def test_weak_ssh_kex_algorithm_is_visible_in_ciso_evaluation() -> None:
     assert interpretation.hygiene_status.value == "weak"
     assert evaluation.hardening == "Protocol hardening is required"
     assert "SSH weak algorithm offered: diffie-hellman-group1-sha1" in evaluation.observed_facts
+
+
+def test_hybrid_only_offer_cannot_claim_selected_protection() -> None:
+    result = _run(("mlkem768x25519-sha256",), ("ssh-ed25519",))
+    assert result.summary.readiness is Readiness.UNKNOWN
+    assert result.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
+    offered = next(f for f in result.findings if f.rule_id == "ssh.kex.hybrid_offered")
+    assert offered.readiness is Readiness.UNKNOWN
+    assert "protects against" not in offered.description

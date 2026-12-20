@@ -346,3 +346,22 @@ def has_weak_cipher(accepted_ciphers: tuple[str, ...]) -> bool:
     policy response and finding text; this helper only matches the reviewed markers.
     """
     return bool(weak_ciphers(accepted_ciphers))
+
+
+def transport_nist_level(name: str, kind: str) -> int | None:
+    """Return CycloneDX's no-category marker for recognized transport primitives.
+
+    Zero is a sentinel, never a bit strength. A PRF named after a digest
+    cannot inherit that hash's collision strength. Unknown identifiers and
+    key exchange groups are left to their own classifiers.
+    """
+    if kind == "cipher":
+        return 0 if cipher_primitive(name) != "unknown" else None
+    if kind not in {"mac", "prf", "integrity"}:
+        return None
+    label = name.lower().replace("_", "-").removeprefix("auth-").removeprefix("prf-")
+    if label in {"none", "md5", "sha", "sha1", "sha2", "sha256", "sha384", "sha512"}:
+        return 0
+    if label.startswith(("hmac-", "umac-", "aes-xcbc", "aes-cmac", "aes-gmac")):
+        return 0
+    return None

@@ -7,7 +7,15 @@ from __future__ import annotations
 import time
 
 import qureddy.scanners.tls._collection as collection
-from qureddy.core.models import Evidence, ObservationType, ProbeCommand, ProbeResult, ScanTarget
+from qureddy.core.models import (
+    Evidence,
+    FailureCategory,
+    ObservationType,
+    ProbeCommand,
+    ProbeResult,
+    ProbeRole,
+    ScanTarget,
+)
 from qureddy.scanners.tls._collection import _probe_cipher_suite
 from qureddy.scanners.tls._evidence import build_asset
 from qureddy.scanners.tls.openssl_probe import TLS13_CIPHERSUITES
@@ -132,6 +140,11 @@ def test_probe_cipher_suite_uses_remaining_deadline(monkeypatch) -> None:
 
     assert len(evidence) == 1
     assert incomplete is False
+    assert evidence[0].probe_identity == "tls13-ciphersuite"
+    assert evidence[0].probe_role is ProbeRole.CIPHERSUITE_COVERAGE
+    assert evidence[0].attempt_number == probe.attempt_number
+    assert evidence[0].return_code == probe.return_code
+    assert evidence[0].duration_ms == probe.duration_ms
 
 
 def test_probe_cipher_suite_stops_before_launch_after_deadline() -> None:
@@ -148,3 +161,24 @@ def test_probe_cipher_suite_stops_before_launch_after_deadline() -> None:
 
     assert evidence == ()
     assert incomplete is True
+
+
+def test_suite_coverage_uses_the_final_attempt_and_keeps_local_errors(monkeypatch) -> None:
+    category = FailureCategory.LOCAL_OPENSSL_LACKS_CIPHERSUITE
+    error = _evidence().model_copy(
+        update={
+            "failure_category": category,
+            "observation_type": ObservationType.NOT_TESTABLE,
+            "return_code": 1,
+        }
+    )
+    _, failed = _collect(monkeypatch, [(error,)], True)
+    assert failed.state.value == "failed"
+    assert failed.reason == "probe_not_testable"
+    assert failed.failure_category is category
+    _, partial = _collect(monkeypatch, [(_evidence(),), (error,)], True)
+    assert partial.state.value == "partial"
+    assert partial.failure_category is category
+    _, recovered = _collect(monkeypatch, [(error, _evidence())], False)
+    assert recovered.state.value == "complete"
+    assert recovered.failure_category is None

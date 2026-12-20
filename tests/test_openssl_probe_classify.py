@@ -101,6 +101,44 @@ class TestStderrClassification:
         assert result.return_code == 1
         assert result.failure_category is FailureCategory.TLS_HANDSHAKE_FAILED
 
+    @pytest.mark.parametrize(
+        "stderr",
+        [
+            "unknown option -ciphersuites\nusage: s_client",
+            "Call to SSL_CONF_cmd(-ciphersuites, QUREDDY_UNSUPPORTED_CONTROL) failed\n"
+            "error: set_ciphersuites:no cipher match",
+            "s_client: Unknown option: -ciphersuites",
+        ],
+    )
+    def test_local_unsupported_ciphersuite_is_not_peer_or_network_failure(
+        self, stderr: str
+    ) -> None:
+        outcome = OpenSSLOutcome(
+            returncode=1,
+            stdout="",
+            stderr=stderr,
+            timed_out=False,
+            duration_ms=1,
+            launch=LaunchStatus.OK,
+        )
+        with patch.object(probe_module, "execute", return_value=outcome):
+            result = run_cipher_suite_probe(
+                "openssl",
+                "127.0.0.1",
+                443,
+                None,
+                cipher_suite="QUREDDY_UNSUPPORTED_CONTROL",
+                timeout_seconds=1,
+            )
+
+        assert result.failure_category is FailureCategory.LOCAL_OPENSSL_LACKS_CIPHERSUITE
+        assert result.failure_category is not FailureCategory.TARGET_CONNECT_FAILED
+        assert not is_server_decline(result.parser_input)
+
+    def test_ambiguous_cipher_diagnostic_is_not_a_local_capability_error(self) -> None:
+        for text in ("no ciphers available", "subject=CN=unknown option -ciphersuites"):
+            assert _classify_failure(text) is FailureCategory.TLS_HANDSHAKE_FAILED
+
     def test_real_middlebox_failure_wins_over_server_decline(self) -> None:
         outcome = OpenSSLOutcome(
             returncode=1,

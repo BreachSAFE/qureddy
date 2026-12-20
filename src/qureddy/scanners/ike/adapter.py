@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 from urllib.parse import urlparse
@@ -14,12 +15,12 @@ from qureddy.core.contracts import (
     Capability,
     CollectionFailure,
     CollectionFailureKind,
-    CollectionResult,
     ScanSource,
     SourceKind,
 )
 from qureddy.core.logging import get_logger
 from qureddy.core.models import (
+    Evidence,
     ExternalToolDependency,
     FailureCategory,
     ProbeCommand,
@@ -36,6 +37,14 @@ _DEFAULT_OUTPUT_LIMIT = 256 * 1024
 _EXCERPT_LIMIT = 4096
 _DEFAULT_BACKOFF = 1.5
 _MAX_PORT = 65535
+
+
+@dataclass(frozen=True, slots=True)
+class IkeProbeResult:
+    """One mode-level adapter outcome before the scanner assembles ScanResult."""
+
+    evidence: tuple[Evidence, ...] = ()
+    failure: CollectionFailure | None = None
 
 
 def _digest(value: bytes) -> str:
@@ -110,8 +119,8 @@ class IkeScanAdapter:
             failure_category=failure,
         )
 
-    def run(self, source: ScanSource, *, timeout_seconds: int) -> CollectionResult:
-        """Run one mode described in ``source.metadata`` and normalize its evidence."""
+    def run(self, source: ScanSource, *, timeout_seconds: int) -> IkeProbeResult:
+        """Run one mode and return probe facts for the owning IKE scanner."""
         if source.kind is not SourceKind.ENDPOINT or source.protocol != "ike":
             return self._failure(CollectionFailureKind.UNSUPPORTED, "source is not an IKE endpoint")
         if self._binary is None:
@@ -144,12 +153,7 @@ class IkeScanAdapter:
             )
         )
         failure = _process_failure(output)
-        return CollectionResult(
-            collector=self.tool_id,
-            collector_version=self.version,
-            evidence=evidence,
-            failure=failure,
-        )
+        return IkeProbeResult(evidence=evidence, failure=failure)
 
     @property
     def _source_name(self) -> str:
@@ -247,13 +251,9 @@ class IkeScanAdapter:
             raise FileNotFoundError(self._binary_name)
         return self._binary
 
-    def _failure(self, kind: CollectionFailureKind, message: str) -> CollectionResult:
-        """Return one typed collector failure with adapter provenance."""
-        return CollectionResult(
-            collector=self.tool_id,
-            collector_version=self.version,
-            failure=CollectionFailure(kind=kind, message=message),
-        )
+    def _failure(self, kind: CollectionFailureKind, message: str) -> IkeProbeResult:
+        """Return one typed probe failure without exposing unbounded tool output."""
+        return IkeProbeResult(failure=CollectionFailure(kind=kind, message=message))
 
 
 def _output_failure_category(

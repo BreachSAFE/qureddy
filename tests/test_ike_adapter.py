@@ -89,6 +89,39 @@ print("Handshake returned (1 transforms) Encr=AES KeyLength=256 Prf=SHA2 Integ=H
     }
 
 
+def test_tool_reported_transforms_are_offered_not_negotiated(tmp_path: Path) -> None:
+    """ike-scan proposals must not become a completed-negotiation claim."""
+    binary = _tool(
+        tmp_path,
+        """if "--version" in sys.argv:
+    print("ike-scan 9.9")
+    raise SystemExit
+print("Handshake returned (1 transforms) Encr=AES Group=14:modp2048")""",
+    )
+
+    result = IkeScanAdapter(binary).run(_source(), timeout_seconds=1)
+
+    transform_records = [
+        record for record in result.evidence if record.evidence_type != "ike.mode.responded"
+    ]
+    assert transform_records
+    assert {record.observation_type for record in transform_records} == {ObservationType.OFFERED}
+
+
+def test_rejection_does_not_assert_the_attempted_protocol_version() -> None:
+    rejected = ParsedIKEResponse(
+        mode=IKEMode.IKEV2,
+        status=IKEParseStatus.REJECTED,
+        responder_notify="NO_PROPOSAL_CHOSEN",
+    )
+
+    records = _response_evidence(
+        rejected, asset_id="asset-1", source="fixture", probe_result=_probe(), nat_t=False
+    )
+
+    assert all(record.protocol_version is None for record in records)
+
+
 def test_aggressive_probe_detects_psk_exposure_without_serializing_material(
     tmp_path: Path,
 ) -> None:

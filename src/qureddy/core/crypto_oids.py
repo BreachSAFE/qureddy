@@ -79,6 +79,9 @@ _ALGORITHM_OIDS = MappingProxyType(
 
 _ALGORITHM_OID_ALIASES = MappingProxyType(
     {
+        "secp256r1": "p-256",
+        "secp384r1": "p-384",
+        "secp521r1": "p-521",
         "ecdsa-secp256r1-sha256": "ecdsa-with-sha256",
         "ecdsa-sha2-nistp256": "ecdsa-with-sha256",
         "ecdsa-secp384r1-sha384": "ecdsa-with-sha384",

@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
+from qureddy.core.algorithm_profile import modp_group_bits
+from qureddy.core.ciphers import transport_nist_level
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
     Confidence,
@@ -100,6 +102,9 @@ def _mode_evidence(
         nat_t=nat_t,
         state=_probe_state(response, probe_result),
     )
+    protocol_version = (
+        response.protocol_version if response.status is IKEParseStatus.RESPONDED else None
+    )
     return Evidence(
         id=new_id("ev"),
         asset_id=asset_id,
@@ -107,7 +112,7 @@ def _mode_evidence(
         observation_type=observation,
         source=source,
         protocol="ike",
-        protocol_version=response.protocol_version,
+        protocol_version=protocol_version,
         confidence=Confidence.LOW,
         probe_result=probe_result,
         failure_category=probe_result.failure_category,
@@ -125,6 +130,18 @@ def _mode_evidence(
     )
 
 
+def _reported_transforms(
+    response: ParsedIKEResponse,
+) -> tuple[tuple[str, int | None, str], ...]:
+    """Keep the group number only for a reported DH transform."""
+    return (
+        *(("ike.cipher", None, name) for name in response.encryption),
+        *(("ike.prf", None, name) for name in response.prf),
+        *(("ike.integrity", None, name) for name in response.integrity),
+        *(("ike.dh_group", number, name) for number, name in response.dh_groups),
+    )
+
+
 def _algorithm_evidence(
     response: ParsedIKEResponse,
     *,
@@ -134,12 +151,6 @@ def _algorithm_evidence(
     nat_t: bool,
 ) -> list[Evidence]:
     """Build lossless, low-confidence records for tool-reported transforms."""
-    items = (
-        *(("ike.cipher", None, name) for name in response.encryption),
-        *(("ike.prf", None, name) for name in response.prf),
-        *(("ike.integrity", None, name) for name in response.integrity),
-        *(("ike.dh_group", number, name) for number, name in response.dh_groups),
-    )
     probe = _probe_fields(
         response,
         source=source,
@@ -152,13 +163,19 @@ def _algorithm_evidence(
             id=new_id("ev"),
             asset_id=asset_id,
             evidence_type=evidence_type,
-            observation_type=ObservationType.OBSERVED,
+            # ike-scan reports responder transform proposals. It does not
+            # complete authentication or prove that either side selected one.
+            observation_type=ObservationType.OFFERED,
             source=source,
             protocol="ike",
             protocol_version=response.protocol_version,
             algorithm=name,
             confidence=Confidence.LOW,
             ike_group_id=group_id,
+            nist_quantum_security_level=transport_nist_level(
+                name, evidence_type.removeprefix("ike.")
+            ),
+            key_bits=modp_group_bits(name) if group_id is not None else None,
             ike_exchange_mode=probe.ike_exchange_mode,
             transport=probe.transport,
             probe_state=probe.probe_state,
@@ -172,7 +189,7 @@ def _algorithm_evidence(
                 f"transport={'nat_t' if nat_t else 'udp'}",
             ),
         )
-        for evidence_type, group_id, name in items
+        for evidence_type, group_id, name in _reported_transforms(response)
     ]
 
 
@@ -199,7 +216,9 @@ def _notify_evidence(
         observation_type=ObservationType.OBSERVED,
         source=source,
         protocol="ike",
-        protocol_version=response.protocol_version,
+        # A NOTIFY rejects the probe proposal; the attempted mode is not a
+        # negotiated protocol version and must not be projected as one.
+        protocol_version=None,
         algorithm=response.responder_notify,
         confidence=Confidence.LOW,
         ike_exchange_mode=probe.ike_exchange_mode,

@@ -55,15 +55,15 @@ class IKEScanner:
             return CollectionResult(
                 collector=self.collector_name,
                 collector_version=self.collector_version,
-                failure=None,
+                failure=CollectionFailure(
+                    kind=CollectionFailureKind.UNSUPPORTED,
+                    message=f"collector does not support {source.kind.value}/{source.protocol!r}",
+                ),
             )
         result = self.scan(parse_ike_target(source.locator), timeout_seconds=timeout_seconds)
         return CollectionResult(
             collector=self.collector_name,
             collector_version=self.collector_version,
-            evidence=result.evidence,
-            findings=result.findings,
-            provenance=result.scan.provenance,
             scan_result=result,
         )
 

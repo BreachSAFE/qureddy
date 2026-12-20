@@ -81,7 +81,7 @@ clause.
 | RFC 5469 | DES and IDEA suite deprecation |
 | RFC 7465 | RC4 prohibition |
 | RFC 10015 | Obsolete TLS 1.2 key-establishment methods |
-| NIST IR 8547 initial public draft | Quantum-vulnerable key-establishment and signature schemes |
+| NIST IR 8547 final | Quantum-vulnerable key-establishment and signature schemes |
 | CycloneDX 1.7 JSON Schema | CBOM crypto-property names and enums |
 
 An individual Internet-Draft, including `draft-dev-xipher-cbom-extension-00`, is a design input.
@@ -434,8 +434,9 @@ Revisit this decision when any of these conditions occurs:
 - [RFC 5469](https://www.rfc-editor.org/rfc/rfc5469), DES and IDEA suite deprecation.
 - [RFC 7465](https://www.rfc-editor.org/rfc/rfc7465), RC4 prohibition.
 - [RFC 10015](https://www.rfc-editor.org/rfc/rfc10015), obsolete TLS 1.2 key establishment.
-- [NIST IR 8547 initial public draft](https://doi.org/10.6028/NIST.IR.8547.ipd), transition to
-  post-quantum cryptography standards.
+- [NIST IR 8547 final](https://doi.org/10.6028/NIST.IR.8547), transition to post-quantum
+  cryptography standards; its [initial public draft](https://doi.org/10.6028/NIST.IR.8547.ipd)
+  is historical provenance and was superseded by the final publication.
 - [CycloneDX 1.7 JSON Schema](https://cyclonedx.org/schema/bom-1.7.schema.json).
 - [`draft-dev-xipher-cbom-extension-00`](https://datatracker.ietf.org/doc/draft-dev-xipher-cbom-extension/).
 - [Open Quantum Secure at the reviewed commit](https://github.com/jimbo111/open-quantum-secure/blob/db003740b3d1cccd443ee2750f75bc332747751e/pkg/quantum/score.go), published Quantum Readiness Score bands and reference calculation.

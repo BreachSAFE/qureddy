@@ -240,6 +240,21 @@ The argument builder must be the only production location that adds
 `-starttls`, `-name`, or `-servername`. Profile branches must not construct
 their own subprocess commands.
 
+**Decision for [#710](https://github.com/BreachSAFE/qureddy/issues/710).**
+The OpenSSL subprocess owns each STARTTLS upgrade as specified by
+[#578](https://github.com/BreachSAFE/qureddy/issues/578) and
+[#590](https://github.com/BreachSAFE/qureddy/issues/590).
+The direct TLS selector in [#700](https://github.com/BreachSAFE/qureddy/issues/700)
+cannot reuse that subprocess's upgraded socket. QuReddy never sends a direct
+TLS ClientHello to the plaintext service as a fallback.
+
+For every STARTTLS mode, the `tls.native_excluded_suites` coverage entry
+reports `not_run` with reason `native_selector_requires_direct_tls`.
+This receipt describes a local limitation. It says nothing about which suites the
+peer accepts. An OpenSSL result retains its own scope and evidence independently.
+Direct TLS keeps its existing coverage. A future transport provider would need
+a fresh upgraded stream for each attempt and separate acceptance evidence.
+
 TDS/MSSQL is outside this boundary because OpenSSL has no TDS STARTTLS mode.
 It requires a separate, explicitly scoped `PRELOGIN` adapter tracked by
 [#581](https://github.com/BreachSAFE/qureddy/issues/581).

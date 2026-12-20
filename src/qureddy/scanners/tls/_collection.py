@@ -14,7 +14,6 @@ from qureddy.core.logging import get_logger
 from qureddy.core.models import (
     Asset,
     Evidence,
-    FailureCategory,
     Finding,
     ProbeRole,
     ScanTarget,
@@ -152,24 +151,38 @@ def collect_cipher_suite_evidence(
         executor=probe_executor,
     )
     evidence = list(chain.from_iterable(observations))
-    if not incomplete:
+    final = [attempts[-1] for attempts in observations if attempts]
+    receipt = _suite_coverage(final, incomplete, runtime)
+    log.info("probe.phase.complete", phase="tls13_ciphersuite", state=receipt.state.value)
+    return evidence, receipt
+
+
+def _suite_coverage(final: list[Evidence], incomplete: bool, runtime: str) -> CoverageReceipt:
+    """Summarize each candidate once, retaining earlier retries in the evidence."""
+    unresolved = [
+        item for item in final if item.failure_category is not None and item.return_code != -1
+    ]
+    if unresolved:
+        answered = any(item.failure_category is None for item in final)
+        state = CoverageState.PARTIAL if answered else CoverageState.FAILED
+        reason = "probe_not_testable"
+    elif not incomplete:
         state = CoverageState.COMPLETE
         reason = None
-    elif evidence:
+    elif final:
         state = CoverageState.PARTIAL
         reason = "probe_timeout_after_observations"
     else:
         state = CoverageState.FAILED
         reason = "probe_timeout_before_observation"
-    receipt = CoverageReceipt(
+    return CoverageReceipt(
         collector="tls.tls13_ciphersuite_sweep",
         runtime=runtime,
         scope="TLSv1.3",
+        failure_category=unresolved[0].failure_category if unresolved else None,
         state=state,
         reason=reason,
     )
-    log.info("probe.phase.complete", phase="tls13_ciphersuite", state=state.value)
-    return evidence, receipt
 
 
 def _probe_cipher_suite(
@@ -204,11 +217,7 @@ def _probe_cipher_suite(
         )
         for result in results
     )
-    final = results[-1]
-    return (
-        evidence,
-        final.return_code == -1 or final.failure_category is FailureCategory.TARGET_CONNECT_FAILED,
-    )
+    return evidence, evidence[-1].failure_category is not None
 
 
 def collect_legacy_lane(

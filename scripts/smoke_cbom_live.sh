@@ -59,8 +59,9 @@ run_scan() {
     mkdir -p "$run_dir"
     run_count=$((run_count + 1))
 
-    local stdout_path="$run_dir/cli.stdout"
-    local stderr_path="$run_dir/cli.stderr"
+    # Harness logs are not scan artifacts. Keep the manifest check exact.
+    local stdout_path="$run_root/$label.stdout"
+    local stderr_path="$run_root/$label.stderr"
     local -a command=(
         uv run --locked qureddy scan "$scanner" "$target"
         --output-dir "$run_dir"

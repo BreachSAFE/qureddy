@@ -10,6 +10,7 @@ import pytest
 from cyclonedx.model.bom import Bom
 
 from qureddy.cli._render import _render
+from qureddy.core.algorithm_profile import classify_signature_algorithm
 from qureddy.core.certificate import CertificateObservation
 from qureddy.core.coverage import CoverageReceipt
 from qureddy.core.crypto_metadata import _key_size_strength
@@ -248,8 +249,8 @@ def test_canonical_identity_rejects_conflicting_child_hashes() -> None:
 
 
 def test_crypto_and_registry_unknown_paths_are_explicit() -> None:
-    assert _key_size_strength("ECDSA", 256) == 128
-    assert _key_size_strength("unknown", 256) is None
+    assert _key_size_strength(classify_signature_algorithm("ECDSA"), 256) == 128
+    assert _key_size_strength(classify_signature_algorithm("unknown"), 256) is None
     assert _tls_cipher_identifiers("UNKNOWN-CIPHER")
     assert _unknown("opaque-wire-name").namespace == "unknown"
     with pytest.raises(ValueError, match="context delimiter"):

@@ -26,6 +26,7 @@ the process exit code. TLS retries accept a strict subset.
 | `local_openssl_too_old` | `3` | no | OpenSSL version is below the 3.5.x floor (3.5.8) |
 | `local_openssl_version_mismatch` | `3` | no | The OpenSSL executable or linked library is outside the supported 3.5.x LTS series |
 | `local_openssl_lacks_group` | `3` | no | OpenSSL does not list `X25519MLKEM768` as a TLS 1.3 group |
+| `local_openssl_lacks_ciphersuite` | probe only | no | Local OpenSSL rejected the TLS 1.3 ciphersuite option or candidate before connecting |
 | `local_ike_scan_missing` | `3` | no | No `ike-scan` executable resolved |
 | `local_ike_scan_broken` | `3` | no | `ike-scan` could not execute or exited nonzero |
 | `ike_probe_timeout` | `2` | no | A bounded IKE subprocess exceeded its deadline |

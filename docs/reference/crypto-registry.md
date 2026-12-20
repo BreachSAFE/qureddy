@@ -197,6 +197,12 @@ contains:
 | `retrieved` | Date the source bytes were retrieved |
 | `sha256` | Digest of the reviewed source bytes |
 | `license` | Applicable source terms or license |
+| `verified` | Boolean review flag, defaults to false. The compiler rejects claims that cite unverified sources. |
+
+The review flag records the catalog publisher’s attestation. The compiler does
+not fetch source bytes or verify their content. It checks source references,
+locators and digest syntax. Published-byte digests and canonical definition
+digests have different scopes and cannot substitute for one another.
 
 A `source_ref` contains a `source_id` and exact `locator`. Every rating MUST contain at least one resolvable source reference.
 
@@ -411,8 +417,9 @@ Normative sources for the proposed contract:
   vocabulary.
 - [RFC 7465](https://www.rfc-editor.org/rfc/rfc7465), RC4 prohibition.
 - [RFC 9847](https://www.rfc-editor.org/rfc/rfc9847), IANA recommendation semantics.
-- [NIST IR 8547 initial public draft](https://doi.org/10.6028/NIST.IR.8547.ipd), quantum-vulnerable
-  public-key schemes.
+- [NIST IR 8547 final](https://doi.org/10.6028/NIST.IR.8547), quantum-vulnerable public-key
+  schemes and their transition schedule. The [initial public draft](https://doi.org/10.6028/NIST.IR.8547.ipd)
+  is retained as historical provenance and was superseded by the final publication.
 
 Repository references:
 
@@ -424,3 +431,22 @@ Repository references:
 - [CycloneDX CBOM output](cbom.md)
 - [JSON output schema](json-schema.md)
 - QuReddy issues #599, #630, #669, #700, #708, #709, #710, #718, and #722
+
+## Offline probe plans and receipts
+
+The `qureddy.core.probe_plan` module validates already resolved schedules
+against a compiled catalog. Build a plan with `ProbePlan.from_catalog`.
+For a saved plan, use `ProbePlan.model_validate_json` and then
+`plan.validate_against_catalog(snapshot)` to check the catalog receipt
+and candidate IDs. Obtain the schema from `ProbePlan.model_json_schema()`.
+
+A `ProbeReceipt` requires one entry for every scheduled candidate in order.
+It rejects inconsistent terminal states, selections outside the recorded
+offer, and attempts beyond the plan's retry or total limits. Unattempted
+entries require an explicit truncation reason. A local failure can record
+an attempted command without attributing a rejection to the peer.
+
+These offline checks establish structural consistency. They cannot attest
+to a provider's runtime, the elapsed time, or the responder's identity.
+The scanner continues to use its existing bounded schedule. No new CLI
+profile is enabled.
