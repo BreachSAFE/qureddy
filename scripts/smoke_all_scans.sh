@@ -20,6 +20,12 @@ runner_image=${QUREDDY_SMOKE_RUNNER_IMAGE:-}
 python_bin=${QUREDDY_PYTHON:-python3}
 verbosity=()
 
+# Use a stable Python 3.15 patch release explicitly. `uv --python 3.15` can
+# select a locally installed pre-release (for example 3.15.0a2), which lacks
+# runtime features expected by the locked packaging toolchain.
+uv_python_version=${QUREDDY_UV_PYTHON_VERSION:-3.15.3}
+uv_python=(--python "$uv_python_version")
+
 while (( $# > 0 )); do
     case "$1" in
         --v|--vv|--vvv|--verbose)
@@ -78,7 +84,7 @@ run_qureddy() {
     if [[ -n "$runner_image" ]]; then
         docker run --pull=always --rm "$runner_image" "$@"
     else
-        uv run --locked qureddy "$@"
+        uv run --locked "${uv_python[@]}" qureddy "$@"
     fi
 }
 
@@ -89,7 +95,7 @@ run_qureddy_with_repo_mount() {
             -v "$run_root:/out" \
             "$runner_image" "$@"
     else
-        uv run --locked qureddy "$@"
+        uv run --locked "${uv_python[@]}" qureddy "$@"
     fi
 }
 
@@ -100,7 +106,7 @@ run_qureddy_with_docker_socket() {
             -v "$run_root:/out" \
             "$runner_image" "$@"
     else
-        uv run --locked qureddy "$@"
+        uv run --locked "${uv_python[@]}" qureddy "$@"
     fi
 }
 
