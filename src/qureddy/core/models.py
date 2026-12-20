@@ -67,7 +67,7 @@ HOSTNAME_PATTERN = re.compile(
 # Constrain schemes so deserialized input cannot reach downstream tooling (#369).
 # "btc" and "eth" name a wallet scan: the endpoint contacted is a chain indexer or
 # RPC node, and the account under examination travels in ScanTarget.subject.
-SUPPORTED_SCHEMES = frozenset({"tls", "ssh", "ike", "btc", "eth", "ltc"})
+SUPPORTED_SCHEMES = frozenset({"tls", "ssh", "ike", "btc", "eth", "ltc", "cert"})
 
 # Schemes whose subject is an account identifier rather than the endpoint itself.
 SUBJECT_SCHEMES = frozenset({"btc", "eth", "ltc"})
@@ -188,6 +188,10 @@ class ScanTarget(BaseModel):
 
     @model_validator(mode="after")
     def _locator_matches_endpoint(self) -> ScanTarget:
+        if self.scheme == "cert" and self.locator != f"cert://{self.original_input}":
+            raise ValueError(f"locator {self.locator!r} does not match certificate path")
+        if self.scheme == "cert":
+            return self
         rendered_host = f"[{self.host}]" if ":" in self.host else self.host
         expected = f"{self.scheme}://{rendered_host}:{self.port}"
         if self.locator != expected:

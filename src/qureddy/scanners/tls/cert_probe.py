@@ -253,6 +253,11 @@ _AUTHORITY_KEY_IDENTIFIER = re.compile(
     r"\n^[^\S\r\n]*(?:keyid:[ ]*)?(?P<keyid>[0-9A-Fa-f:]+)[^\S\r\n]*$",
     re.MULTILINE,
 )
+_BASIC_CONSTRAINTS = re.compile(
+    r"^[^\S\r\n]*X509v3 Basic Constraints:(?:[ ]+critical)?[^\S\r\n]*$"
+    r"\n^[^\S\r\n]*(?P<value>[^\r\n]+)$",
+    re.MULTILINE,
+)
 
 
 def _certificate_text_details(
@@ -283,6 +288,33 @@ def _certificate_text_details(
         int(bits_match.group("bits")) if bits_match else None,
         authority_key_match.group("keyid").upper() if authority_key_match else None,
     )
+
+
+def _certificate_is_ca(openssl_path: str, pem: str, timeout_seconds: int) -> bool | None:
+    """Read Basic Constraints separately to preserve the existing parser seam shape."""
+    text = _x509(openssl_path, pem, "-text", timeout_seconds=timeout_seconds)
+    constraints_match = _BASIC_CONSTRAINTS.search(text)
+    if constraints_match is None:
+        return None
+    ca_match = re.search(
+        r"(?:^|,\s*)CA\s*:\s*(TRUE|FALSE)(?:$|,)",
+        constraints_match.group("value"),
+        re.IGNORECASE,
+    )
+    return None if ca_match is None else ca_match.group(1).upper() == "TRUE"
+
+
+def _certificate_role(
+    *, subject: str, issuer: str, is_self_signed: bool | None, is_ca: bool | None
+) -> str | None:
+    """Classify a certificate from Basic Constraints and issuer identity."""
+    if is_ca is None:
+        return None
+    if not is_ca:
+        return "leaf"
+    if subject == issuer or is_self_signed is True:
+        return "ca"
+    return "intermediate"
 
 
 def _public_key_sha256(openssl_path: str, pem: str, timeout_seconds: int) -> str | None:
@@ -333,7 +365,11 @@ def parse_certificate(
         pubkey_bits,
         authority_key_identifier,
     ) = _certificate_text_details(openssl_path, pem, timeout_seconds)
+    is_ca = _certificate_is_ca(openssl_path, pem, timeout_seconds)
     public_key_sha256 = _public_key_sha256(openssl_path, pem, timeout_seconds)
+    is_self_signed = _is_self_signed(
+        openssl_path, pem, subject, issuer, timeout_seconds=timeout_seconds
+    )
     return CertificateInfo(
         subject=subject,
         issuer=issuer,
@@ -346,13 +382,15 @@ def parse_certificate(
         public_key_bits=pubkey_bits,
         public_key_sha256=public_key_sha256,
         authority_key_identifier=authority_key_identifier,
+        certificate_role=_certificate_role(
+            subject=subject, issuer=issuer, is_self_signed=is_self_signed, is_ca=is_ca
+        ),
+        is_ca=is_ca,
         is_post_quantum_signature=is_post_quantum,
         # Issue #224: subject==issuer proves only "self-issued" — a real
         # cryptographic signature check (_is_self_signed) is required to
         # tell that apart from "self-issued but signed by a different key".
         # #217's empty-subject/issuer guard is now subsumed by
         # _is_self_signed's own `if not subject` precondition.
-        is_self_signed=_is_self_signed(
-            openssl_path, pem, subject, issuer, timeout_seconds=timeout_seconds
-        ),
+        is_self_signed=is_self_signed,
     )

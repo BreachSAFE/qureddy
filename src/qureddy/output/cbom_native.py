@@ -14,7 +14,6 @@ from qureddy.output.cbom_assets import (
     POSITIVE_OBSERVATIONS,
     algorithm_ref,
 )
-from qureddy.output.cbom_components import CERTIFICATE_REF
 from qureddy.output.cbom_findings import finding_annotations
 from qureddy.output.cbom_metadata import evidence_occurrences
 
@@ -93,7 +92,16 @@ def _assert_library_collections(dependencies: Any, components: Any) -> None:
 
 def _assert_certificate_shape(components: list[Any]) -> None:
     certificate = next(
-        (item for item in components if item.get("bom-ref") == CERTIFICATE_REF), None
+        (
+            item
+            for item in components
+            if isinstance(item, dict)
+            and (
+                item.get("bom-ref") == "crypto/certificate/leaf"
+                or item.get("cryptoProperties", {}).get("assetType") == "certificate"
+            )
+        ),
+        None,
     )
     if not isinstance(certificate, dict):
         raise CbomError("cyclonedx-python-lib JSON shape changed: certificate component")

@@ -86,6 +86,9 @@ def evidence_from_certificate(
         public_key_bits=certificate.public_key_bits,
         public_key_sha256=certificate.public_key_sha256,
         authority_key_identifier=certificate.authority_key_identifier,
+        certificate_role=certificate.certificate_role,
+        is_ca=certificate.is_ca,
+        source_path=certificate.source_path,
         is_self_signed=certificate.is_self_signed,
         is_post_quantum_signature=certificate.is_post_quantum_signature,
     )
