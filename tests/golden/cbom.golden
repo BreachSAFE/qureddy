@@ -127,6 +127,12 @@
         }
       },
       "name": "TLSv1.3",
+      "properties": [
+        {
+          "name": "qureddy:transport_mode",
+          "value": "direct"
+        }
+      ],
       "type": "cryptographic-asset"
     },
     {
@@ -412,7 +418,7 @@
           "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application",
-          "version": "0.9.39"
+          "version": "0.9.41"
         }
       ]
     }
