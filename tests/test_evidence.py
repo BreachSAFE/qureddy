@@ -18,7 +18,11 @@ from qureddy.core.models import (
     ProbeRole,
     ScanTarget,
 )
-from qureddy.scanners.tls._evidence import build_asset, evidence_from_probe
+from qureddy.scanners.tls._evidence import (
+    build_asset,
+    evidence_from_cipher_suite_probe,
+    evidence_from_probe,
+)
 from qureddy.scanners.tls.openssl_probe import HYBRID_GROUP, run_hybrid_probe
 from tests._fake_openssl import fake_openssl
 
@@ -170,3 +174,75 @@ def test_real_probe_transcript_reaches_evidence_with_tls_fields() -> None:
 
     assert evidence.protocol_version == "TLSv1.3"
     assert evidence.cipher_suite == "TLS_AES_256_GCM_SHA384"
+
+
+def test_cipher_suite_probe_uses_existing_negotiation_evidence_shape() -> None:
+    transcript = "Protocol version: TLSv1.3\nCiphersuite: TLS_AES_128_GCM_SHA256\n"
+    probe = ProbeResult(
+        command=ProbeCommand(executable="openssl", args=(), timeout_seconds=30),
+        return_code=0,
+        stdout_sha256="0" * 64,
+        stderr_sha256="0" * 64,
+        parser_input=transcript,
+        duration_ms=1,
+    )
+
+    evidence = evidence_from_cipher_suite_probe(
+        asset=build_asset(_target()),
+        probe=probe,
+        expected_cipher_suite="TLS_AES_128_GCM_SHA256",
+        runtime="openssl/3.5.7",
+    )
+
+    assert evidence.evidence_type == "tls.negotiation"
+    assert evidence.observation_type is ObservationType.NEGOTIATED
+    assert evidence.cipher_suite == "TLS_AES_128_GCM_SHA256"
+    assert evidence.negotiated_group is None
+    assert evidence.probe_role is None
+
+
+def test_cipher_suite_probe_decline_keeps_suite_axis_evidence() -> None:
+    probe = ProbeResult(
+        command=ProbeCommand(executable="openssl", args=(), timeout_seconds=30),
+        return_code=1,
+        stdout_sha256="0" * 64,
+        stderr_sha256="0" * 64,
+        parser_input="SSL alert number 40\n",
+        duration_ms=1,
+    )
+
+    evidence = evidence_from_cipher_suite_probe(
+        asset=build_asset(_target()),
+        probe=probe,
+        expected_cipher_suite="TLS_CHACHA20_POLY1305_SHA256",
+    )
+
+    assert evidence.evidence_type == "tls.probe.not_offered"
+    assert evidence.protocol_version == "TLSv1.3"
+    assert evidence.cipher_suite == "TLS_CHACHA20_POLY1305_SHA256"
+    assert evidence.notes == ("server declined offered ciphersuite TLS_CHACHA20_POLY1305_SHA256",)
+
+
+def test_cipher_suite_probe_parse_failure_keeps_suite_axis_evidence() -> None:
+    probe = ProbeResult(
+        command=ProbeCommand(executable="openssl", args=(), timeout_seconds=30),
+        return_code=0,
+        stdout_sha256="0" * 64,
+        stderr_sha256="0" * 64,
+        parser_input=(
+            "Protocol version: TLSv1.3\n"
+            "Ciphersuite: TLS_AES_128_GCM_SHA256\n"
+            "Negotiated TLS1.3 group: X25519\n"
+            "Server Temp Key: ECDH, prime256v1, 256 bits\n"
+        ),
+        duration_ms=1,
+    )
+
+    evidence = evidence_from_cipher_suite_probe(
+        asset=build_asset(_target()),
+        probe=probe,
+        expected_cipher_suite="TLS_AES_128_GCM_SHA256",
+    )
+
+    assert evidence.evidence_type == "tls.probe.parse"
+    assert evidence.cipher_suite == "TLS_AES_128_GCM_SHA256"

@@ -22,6 +22,7 @@ from qureddy.output.rich4.styles import (
     styled,
     value,
 )
+from qureddy.output.tls13_suites import tls13_suite_rows
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence, Finding, ScanResult
@@ -116,6 +117,28 @@ def observation_table(index: RenderIndex, *, verbosity: int = 0) -> Group:
             panels.append(Text(section_label, style=_section_style(section_label)))
             panels.extend(section_panels)
     return Group(*panels)
+
+
+def tls13_suite_table(result: ScanResult) -> Table | None:
+    """Render explicit TLS 1.3 suite-sweep rows from canonical evidence."""
+    rows = tls13_suite_rows(result)
+    if not rows:
+        return None
+    table = _record_table(
+        "TLS 1.3 ciphersuites",
+        ("State", "Ciphersuite", "IANA ID", "Group", "Runtime", "Attempt", "Evidence ID"),
+    )
+    for row in rows:
+        table.add_row(
+            row["state"],
+            row["name"],
+            ", ".join(row["iana_identifiers"]) or "—",
+            value(row["negotiated_group"]),
+            value(row["runtime"]),
+            value(row["attempt_number"]),
+            short_identifier(row["evidence_id"]),
+        )
+    return table
 
 
 def _observation_section(

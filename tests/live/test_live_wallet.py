@@ -267,7 +267,7 @@ def test_real_rich_output_names_the_subject_and_the_level() -> None:
     assert completed.returncode == 0, completed.stderr
     assert "wallet" in completed.stdout.lower()
     assert BTC_UNSPENT[:12] in completed.stdout
-    assert "nist_levels" in completed.stdout
+    assert "NIST levels" in completed.stdout
 
 
 # --- the paths a real user gets wrong ---------------------------------------

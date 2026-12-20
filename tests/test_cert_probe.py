@@ -103,6 +103,17 @@ class TestFetchCertificatePem:
         ):
             fetch_certificate_pem("/usr/bin/openssl", "example.invalid", 443, None)
 
+    def test_fetch_preserves_the_complete_peer_certificate_chain(self) -> None:
+        chain = f"noise\n{FIXTURE_PEM}\nverification\n{FIXTURE_PEM}\n"
+        certificate = FIXTURE_PEM.strip()
+        with patch("qureddy.scanners.tls.openssl_probe.executor.subprocess.run") as mock_run:
+            mock_run.return_value.stdout = chain
+            mock_run.return_value.returncode = 0
+            observed = fetch_certificate_pem("/usr/bin/openssl", "example.invalid", 443, None)
+
+        assert observed == f"{certificate}\n{certificate}"
+        assert observed.count("-----BEGIN CERTIFICATE-----") == 2
+
 
 class TestParseCertificate:
     """Parsing logic against a real, offline, deterministic fixture."""

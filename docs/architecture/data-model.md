@@ -340,6 +340,7 @@ class _IkeProbeFields
 class _KexClassification
 class _LocalOpenSSLProblem
 class _NativeEndpointCollector
+class _OptionalAxisContext
 class _RootGroup
 AccountFacts *-- "*" HttpExchange
 AlgorithmFacts --> CryptoPrimitive
@@ -456,6 +457,9 @@ ToolAdapter --> "*" Capability
 _IkeProbeFields --> IkeExchangeMode
 _IkeProbeFields --> IkeProbeState
 _IkeProbeFields --> IkeTransport
+_OptionalAxisContext *-- Asset
+_OptionalAxisContext *-- ScanTarget
+_OptionalAxisContext *-- TLSScanner
 ```
 <!-- END GENERATED: class-graph -->
 

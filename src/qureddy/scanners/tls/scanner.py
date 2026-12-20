@@ -315,9 +315,14 @@ class TLSScanner(Scanner[ScanTarget]):
         openssl_path: str,
         timeout_seconds: int,
         group: str | None = None,
+        cipher_suite: str | None = None,
         starttls: StartTLSMode | None = None,
     ) -> list[ProbeResult]:
-        extra = {"group": group} if group is not None else {}
+        extra = {
+            key: value
+            for key, value in (("group", group), ("cipher_suite", cipher_suite))
+            if value is not None
+        }
         return run_with_retries(
             lambda n: probe_fn(
                 openssl_path,

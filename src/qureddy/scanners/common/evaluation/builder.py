@@ -17,6 +17,15 @@ if TYPE_CHECKING:
 def _hndl_risk(facts: PostureFacts) -> str:
     if facts.account_without_key:
         return "No key is held at this address, so it carries no harvest exposure"
+    if facts.protocol == "ike" and facts.hndl_exposure is HndlExposure.UNKNOWN:
+        if facts.support is PqcSupport.CLASSICAL_ONLY_OBSERVED:
+            return "IKE key establishment is exposed; IPsec tunnel exposure could not be determined"
+        if facts.support in {PqcSupport.HYBRID_OBSERVED, PqcSupport.PURE_PQ_OBSERVED}:
+            return (
+                "IKE key establishment has post-quantum protection; "
+                "IPsec tunnel exposure could not be determined"
+            )
+        return "IKE key-establishment exposure and IPsec tunnel exposure could not be determined"
     return {
         HndlExposure.AT_RISK: "At risk of harvest-now/decrypt-later exposure",
         HndlExposure.PROTECTED_DEFEASIBLE: (
@@ -84,6 +93,19 @@ def _protection(facts: PostureFacts) -> str:
     }.get(facts.support, "Post-quantum protection could not be confirmed")
 
 
+def _classical_action(facts: PostureFacts) -> str:
+    """Name the migration action for a classical-only protocol surface."""
+    if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
+        # No configuration on this side changes a chain's signing algorithm.
+        return "Track the published key, since exposure begins at publication."
+    if facts.protocol == "ike":
+        return (
+            "Add a post-quantum key exchange using RFC 9370 or post-quantum "
+            "preshared keys using RFC 8784, then re-run the assessment."
+        )
+    return f"Enable hybrid post-quantum protection for {facts.protocol.upper()} and re-run."
+
+
 def _action(facts: PostureFacts) -> str:
     if facts.account_without_key:
         return "Assess the owner and upgrade keys, which are held off this address."
@@ -92,10 +114,7 @@ def _action(facts: PostureFacts) -> str:
     if facts.support is PqcSupport.PURE_PQ_OBSERVED:
         return "Continue monitoring negotiated post-quantum protection."
     if facts.support is PqcSupport.CLASSICAL_ONLY_OBSERVED:
-        if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
-            # No configuration on this side changes a chain's signing algorithm.
-            return "Track the published key, since exposure begins at publication."
-        return f"Enable hybrid post-quantum protection for {facts.protocol.upper()} and re-run."
+        return _classical_action(facts)
     return "Resolve probe limitations and re-run the assessment."
 
 

@@ -27,6 +27,7 @@ from qureddy.output.rich4.tables import (
     finding_details,
     finding_table,
     observation_table,
+    tls13_suite_table,
     wallet_summary_table,
 )
 from qureddy.scanners.common.rollup import SEVERITY_ORDER
@@ -52,13 +53,10 @@ def render_rich4(
     console.print(Rule(Text(f"QuReddy Rich4: {result.target.locator}")))
     _print_identity(console, index)
     _print_outcome(console, index)
-    collectors = coverage_table(result)
-    if collectors is not None:
-        console.print(collectors)
-    wallet = wallet_summary_table(result)
-    if wallet is not None:
-        console.print(wallet)
+    _print_optional_table(console, coverage_table(result))
+    _print_optional_table(console, wallet_summary_table(result))
     console.print(observation_table(index, verbosity=verbosity))
+    _print_tls13_suite_table(console, result)
     certificate = certificate_panel(result)
     if certificate is not None:
         console.print(certificate)
@@ -86,6 +84,19 @@ def render_rich4(
 
 
 _FULL_DETAIL_VERBOSITY = 3
+
+
+def _print_tls13_suite_table(console: Console, result: ScanResult) -> None:
+    """Print the explicit TLS 1.3 suite sweep when canonical evidence contains it."""
+    suite_table = tls13_suite_table(result)
+    if suite_table is not None:
+        console.print(suite_table)
+
+
+def _print_optional_table(console: Console, table: Table | None) -> None:
+    """Print a table when its canonical source has rows."""
+    if table is not None:
+        console.print(table)
 
 
 def _filter_by_min_severity(

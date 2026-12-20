@@ -182,11 +182,11 @@ def test_ssh_classical_alternative_exposes_its_representative_algorithm() -> Non
     finding = next(
         item
         for item in _github_like_ssh_result().findings
-        if item.rule_id == "ssh.kex.classical_alternative"
+        if item.rule_id == "ssh.kex.classical_alternative_offered"
     )
 
     assert finding.algorithm == "curve25519-sha256"
-    assert finding.negotiated_group == finding.algorithm
+    assert finding.negotiated_group is None
 
 
 def test_unknown_ssh_offer_keeps_identity_without_fabricated_classification() -> None:

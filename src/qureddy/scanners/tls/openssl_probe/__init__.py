@@ -13,6 +13,7 @@ from qureddy.scanners.tls.openssl_probe._constants import (
     HYBRID_GROUPS,
     MIN_OPENSSL_VERSION,
     PURE_PQ_GROUPS,
+    TLS13_CIPHERSUITES,
 )
 from qureddy.scanners.tls.openssl_probe.capability import (
     probe_capability,
@@ -20,6 +21,7 @@ from qureddy.scanners.tls.openssl_probe.capability import (
     resolve_openssl_path,
 )
 from qureddy.scanners.tls.openssl_probe.probe import (
+    run_cipher_suite_probe,
     run_classical_probe,
     run_group_probe,
     run_hybrid_probe,
@@ -33,10 +35,12 @@ __all__ = [
     "HYBRID_GROUPS",
     "MIN_OPENSSL_VERSION",
     "PURE_PQ_GROUPS",
+    "TLS13_CIPHERSUITES",
     "_classify_failure",
     "probe_capability",
     "raise_if_unusable",
     "resolve_openssl_path",
+    "run_cipher_suite_probe",
     "run_classical_probe",
     "run_group_probe",
     "run_hybrid_probe",

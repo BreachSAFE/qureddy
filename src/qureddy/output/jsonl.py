@@ -16,6 +16,7 @@ from typing import IO, TYPE_CHECKING
 
 from qureddy.output.jsonl_finding import finding_record
 from qureddy.output.jsonl_summary import summary_record
+from qureddy.output.tls13_suites import tls13_suite_rows
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -35,6 +36,19 @@ def render_jsonl(
     for record in sorted(records, key=lambda r: r.get("finding_hash", "")):
         json.dump(record, target, ensure_ascii=True, separators=(",", ":"))
         target.write("\n")
+    _write_suite_rows(result, target)
     if include_summary:
         json.dump(summary_record(result), target, ensure_ascii=True, separators=(",", ":"))
+        target.write("\n")
+
+
+def _write_suite_rows(result: ScanResult, target: IO[str]) -> None:
+    """Write explicit TLS 1.3 suite observations as JSONL records."""
+    for suite in tls13_suite_rows(result):
+        json.dump(
+            {"type": "tls13_ciphersuite", **suite},
+            target,
+            ensure_ascii=True,
+            separators=(",", ":"),
+        )
         target.write("\n")

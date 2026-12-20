@@ -94,7 +94,13 @@ class CollectionFailure:
 
 @dataclass(frozen=True, slots=True)
 class CollectionResult:
-    """Normalized collector output consumed by the future orchestrator."""
+    """Normalized collector output consumed by the future orchestrator.
+
+    ``scan_result`` is the authoritative success payload.  The record fields
+    remain as compatibility mirrors for existing adapters, and a successful
+    result must carry exact mirrors so a caller cannot publish contradictory
+    evidence, findings, or provenance (#1381).
+    """
 
     collector: str
     collector_version: str
@@ -104,6 +110,26 @@ class CollectionResult:
     failure: CollectionFailure | None = None
     scan_result: ScanResult | None = None
     artifact_cbom: bytes | None = None
+
+    def __post_init__(self) -> None:
+        """Reject conflicting compatibility mirrors at the collector boundary."""
+        if self.scan_result is None:
+            return
+        mirrors = {
+            "evidence": (self.evidence, self.scan_result.evidence),
+            "findings": (self.findings, self.scan_result.findings),
+            "provenance": (self.provenance, self.scan_result.scan.provenance),
+        }
+        for field, (mirror, canonical) in mirrors.items():
+            if mirror != canonical:
+                raise ValueError(
+                    f"CollectionResult {field} disagrees with authoritative scan_result"
+                )
+
+    @property
+    def authoritative_result(self) -> ScanResult | None:
+        """Return the one authoritative scan payload for successful collection."""
+        return self.scan_result
 
 
 class ToolAdapter(Protocol):

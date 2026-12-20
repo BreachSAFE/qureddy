@@ -85,13 +85,37 @@ def run_classical_probe(
     return _run_probe(args, timeout_seconds=timeout_seconds, attempt_number=attempt_number)
 
 
+def run_cipher_suite_probe(
+    openssl_path: str,
+    host: str,
+    port: int,
+    sni: str | None,
+    *,
+    timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
+    attempt_number: int = 1,
+    cipher_suite: str,
+    starttls: StartTLSMode | None = None,
+) -> ProbeResult:
+    """Probe one TLS 1.3 ciphersuite without multiplying over groups."""
+    args = _build_probe_args(
+        openssl_path,
+        host,
+        port,
+        sni,
+        cipher_suite=cipher_suite,
+        starttls=starttls,
+    )
+    return _run_probe(args, timeout_seconds=timeout_seconds, attempt_number=attempt_number)
+
+
 def _build_probe_args(
     openssl_path: str,
     host: str,
     port: int,
     sni: str | None,
     *,
-    group: str,
+    group: str | None = None,
+    cipher_suite: str | None = None,
     starttls: StartTLSMode | None = None,
 ) -> list[str]:
     """Build the bounded TLS 1.3 command consumed by the brief parser.
@@ -99,6 +123,12 @@ def _build_probe_args(
     ``-brief`` is part of the probe/parser contract. The forced group remains
     an explicit argument so the parser can reject a different negotiated group.
     """
+    extra = ["-tls1_3"]
+    if cipher_suite is not None:
+        extra.extend(("-ciphersuites", cipher_suite))
+    if group is not None:
+        extra.extend(("-groups", group))
+    extra.append("-brief")
     return build_s_client_args(
         openssl_path,
         host,
@@ -107,7 +137,7 @@ def _build_probe_args(
         # ``parse_brief_output`` parses the stable ``-brief`` labels. OpenSSL
         # writes this transcript to stderr; ``_run_probe`` combines both
         # streams for parsing while retaining each raw stream for evidence.
-        extra=("-tls1_3", "-groups", group, "-brief"),
+        extra=tuple(extra),
         starttls=starttls,
     )
 
