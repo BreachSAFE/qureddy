@@ -102,6 +102,25 @@ def test_capabilities_json_reports_local_dependency_failure(monkeypatch) -> None
     assert "fixture OpenSSL is missing" in result.stderr
 
 
+def test_capabilities_text_reports_local_dependency_failure(monkeypatch, capsys) -> None:
+    dependency = OpenSSLDependency(
+        failure_category=FailureCategory.LOCAL_OPENSSL_MISSING,
+    )
+
+    def fail(explicit, *, timeout_seconds):
+        raise LocalOpenSSLMissing("fixture OpenSSL is missing", dependency=dependency)
+
+    monkeypatch.setattr(capabilities_cli, "resolve_openssl_with_capability", fail)
+
+    result = _RUNNER.invoke(app, ["capabilities"])
+
+    assert result.exit_code == 3
+    assert "fixture OpenSSL is missing" in result.stderr
+
+    capabilities_cli._emit_text(capabilities_cli._payload("failed", dependency))
+    assert "Failure category: local_openssl_missing" in capsys.readouterr().out
+
+
 def test_version_behavior_is_unchanged() -> None:
     result = _RUNNER.invoke(app, ["--version"])
 
