@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 def _observed_root(cert: CertificateObservation | None) -> bool:
     """A matching DN by itself cannot establish a self-signed CA."""
-    return cert is not None and cert.is_self_signed is True and cert.is_ca is True
+    return bool(cert and cert.is_self_signed and cert.is_ca)
 
 
 def presented_chain(
