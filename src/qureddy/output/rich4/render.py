@@ -266,24 +266,23 @@ def _nist_levels(levels: tuple[int, ...] | None) -> Text:
     return rendered
 
 
+_QUSCORE_RATING_STYLES: dict[str, str] = {
+    "A+": "bold green",
+    "A": "bold green",
+    "B": "green",
+    "C": "yellow",
+    "D": "orange1",
+    "F": "bold red",
+}
+
+
 def _quscore_value(quscore: QuScoreResult | None) -> Text:
     """Render QuScore with grade and color-coded rating."""
     if quscore is None:
         return styled("—", "dim")
-    score = quscore.score
-    rating = quscore.rating.value
-    # Color by grade band
-    if score >= 800:
-        style = "bold green"
-    elif score >= 700:
-        style = "green"
-    elif score >= 600:
-        style = "yellow"
-    elif score >= 450:
-        style = "orange1"
-    else:
-        style = "bold red"
-    return styled(f"{score} ({rating})", style)
+    rating_value = quscore.rating.value
+    style = _QUSCORE_RATING_STYLES.get(rating_value, "dim")
+    return styled(f"{quscore.score} ({rating_value})", style)
 
 
 def _print_interpretation(console: Console, index: RenderIndex) -> None:
