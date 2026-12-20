@@ -7,6 +7,7 @@ from __future__ import annotations
 import signal
 import subprocess
 import sys
+import threading
 import time
 
 import pytest
@@ -133,3 +134,52 @@ def test_run_bounded_escalates_a_cooperative_shutdown_and_reaps_child(
 
     assert output.timed_out
     assert not process_module._ACTIVE_PROCESSES  # noqa: SLF001 - registry lifecycle assertion.
+
+
+def test_shutdown_handler_records_signal_and_worker_install_is_noop() -> None:
+    """Keep signal registration main-thread-only while covering the handler seam."""
+    process_module.install_signal_handlers()
+    try:
+        worker = threading.Thread(target=process_module.install_signal_handlers)
+        worker.start()
+        worker.join(timeout=2)
+        assert not worker.is_alive()
+
+        process_module._handle_shutdown(signal.SIGINT, None)  # noqa: SLF001 - handler seam.
+        assert process_module.shutdown_requested()
+        assert process_module.shutdown_signal() == signal.SIGINT
+    finally:
+        process_module.install_signal_handlers()
+
+
+def test_graceful_shutdown_falls_back_to_kill_after_wait_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A child ignoring TERM must still reach the existing bounded KILL fallback."""
+
+    class HungProcess:
+        pid = 10**9
+
+        def wait(self, *, timeout: float) -> int:
+            del timeout
+            raise subprocess.TimeoutExpired(cmd=["fixture"], timeout=2)
+
+        def poll(self) -> None:
+            return None
+
+        def terminate(self) -> None:
+            pass
+
+    monkeypatch.setattr(process_module, "_terminate", lambda _process, tree=False: -9)
+    assert process_module._terminate_process_tree_gracefully(HungProcess()) == -9  # noqa: SLF001
+
+
+def test_wait_for_exit_returns_none_when_deadline_expires() -> None:
+    """The polling helper must convert a wait timeout into its non-terminal state."""
+
+    class SlowProcess:
+        def wait(self, *, timeout: float) -> int:
+            del timeout
+            raise subprocess.TimeoutExpired(cmd=["fixture"], timeout=1)
+
+    assert process_module._wait_for_exit(SlowProcess(), time.monotonic()) is None  # noqa: SLF001
