@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+# Reviewed historical/test-only findings. These are exact fingerprints from
+# gitleaks 8.21.2, not broad rule or path suppressions.
+a4b0991a6ab9c5f15719204e944ede7fbc27a2c6:docs/architecture/mcp-masterclass.md:pii-internal-hostname:241
+a4b0991a6ab9c5f15719204e944ede7fbc27a2c6:docs/architecture/mcp-masterclass.md:pii-internal-hostname:271
+a4b0991a6ab9c5f15719204e944ede7fbc27a2c6:docs/architecture/mcp-masterclass.md:pii-internal-hostname:483
+08647d61f90c87c42e777cded2de681b628bead2:tests/test_cbom_wallet.py:generic-api-key:33
+b82bd6cc34f48208d7ee551c76df77a238d0a7c3:tests/test_cbom_wallet.py:generic-api-key:31
+f4e6d17d14929e517f64df8b86c84eaf0ea53f6e:tests/test_cbom_semantics.py:private-key:89
+9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/conformance/fixtures/negative/n7-secret-material.cbom.json:private-key:108
+9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/conformance/generate_negative_fixtures.py:private-key:49
+9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/test_cbom.py:private-key:269
