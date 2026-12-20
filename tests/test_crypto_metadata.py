@@ -143,3 +143,22 @@ def test_unobserved_and_composite_values_are_not_guessed() -> None:
     assert failed.oid is None
     assert composite.classification_status is CryptoClassificationStatus.NOT_APPLICABLE_COMPOSITE
     assert composite.oid is None
+
+
+def test_tls_suite_finding_and_evidence_agree_on_composite_status() -> None:
+    base = _build_result()
+    suite = "ECDHE-RSA-AES128-SHA"
+    evidence = base.evidence[0].model_copy(
+        update={"algorithm": suite, "cipher_suite": suite, "negotiated_group": None}
+    )
+    finding = base.findings[0].model_copy(
+        update={"algorithm": suite, "protocol": "tls", "negotiated_group": None}
+    )
+    scan = canonicalize_scan_result(
+        base.model_copy(update={"evidence": (evidence,), "findings": (finding,)})
+    )
+    for item in (scan.evidence[0], scan.findings[0]):
+        assert item.classification_status is CryptoClassificationStatus.NOT_APPLICABLE_COMPOSITE
+        assert item.oid is None
+        assert item.nist_quantum_security_level is None
+        assert item.classical_security_level is None

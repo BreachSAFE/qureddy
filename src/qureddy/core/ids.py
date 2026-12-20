@@ -28,6 +28,7 @@ from qureddy.core.protocol_identifiers import (
     evidence_protocol_identifiers,
     finding_protocol_identifiers,
 )
+from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, ScanResult, ScanTarget
@@ -319,6 +320,15 @@ def _canonical_finding(
     )
 
 
+def _record_suite(record: Evidence | Finding) -> str | None:
+    """Findings carry the selected TLS suite in their algorithm field."""
+    if isinstance(record, Evidence):
+        return record.cipher_suite
+    if record.protocol == "tls" and record.algorithm and cipher_suite_identity(record.algorithm)[1]:
+        return record.algorithm
+    return None
+
+
 def _metadata_update(record: Evidence | Finding) -> dict[str, object]:
     """Resolve shared crypto metadata before identity hashing and projection."""
     metadata = resolve_crypto_metadata(
@@ -327,7 +337,7 @@ def _metadata_update(record: Evidence | Finding) -> dict[str, object]:
         ),
         algorithm=record.algorithm,
         negotiated_group=record.negotiated_group,
-        cipher_suite=(record.cipher_suite if isinstance(record, Evidence) else None),
+        cipher_suite=_record_suite(record),
         oid=record.oid,
         nist_quantum_security_level=record.nist_quantum_security_level,
         classical_security_level=record.classical_security_level,
