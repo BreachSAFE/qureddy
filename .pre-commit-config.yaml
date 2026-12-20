@@ -7,13 +7,8 @@
 
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    # Pin must match the ruff version in pyproject.toml [dev] to avoid format
-    # drift between pre-commit and `just gates`. Bump both together; ruff's
-    # formatter changes line-joining heuristics across minor versions, so
-    # mixing 0.6 vs 0.15 produces churn diffs even on already-formatted code.
-    # Per Section 23, autoupdate is deliberate — run `pre-commit autoupdate`
-    # in a PR alongside any pyproject.toml ruff bump.
-    rev: v0.15.12
+    # Keep the hook aligned with uv.lock so it produces the same edits as CI.
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         args: [--fix]
