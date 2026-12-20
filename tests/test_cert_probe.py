@@ -24,6 +24,7 @@ from qureddy.scanners.tls.cert_probe import (
     fetch_certificate_pem,
     parse_certificate,
 )
+from qureddy.scanners.tls.connection import StartTLSMode
 
 FIXTURE_PEM = (Path(__file__).parent / "fixtures" / "certs" / "self_signed.pem").read_text()
 
@@ -102,6 +103,35 @@ class TestFetchCertificatePem:
             pytest.raises(LocalOpenSSLBroken),
         ):
             fetch_certificate_pem("/usr/bin/openssl", "example.invalid", 443, None)
+
+    def test_group_fetch_preserves_postgres_sni_and_timeout(self) -> None:
+        with patch("qureddy.scanners.tls.openssl_probe.executor.subprocess.run") as run:
+            run.return_value.stdout = FIXTURE_PEM
+            run.return_value.returncode = 0
+            fetch_certificate_pem(
+                "openssl",
+                "127.0.0.1",
+                5432,
+                "localhost",
+                timeout_seconds=3,
+                starttls=StartTLSMode.POSTGRES,
+                group="MLKEM1024",
+            )
+        run.assert_called_once()
+        assert run.call_args.kwargs["timeout"] == 3
+        assert run.call_args.args[0] == [
+            "openssl",
+            "s_client",
+            "-connect",
+            "127.0.0.1:5432",
+            "-showcerts",
+            "-groups",
+            "MLKEM1024",
+            "-starttls",
+            "postgres",
+            "-servername",
+            "localhost",
+        ]
 
     def test_fetch_preserves_the_complete_peer_certificate_chain(self) -> None:
         chain = f"noise\n{FIXTURE_PEM}\nverification\n{FIXTURE_PEM}\n"
