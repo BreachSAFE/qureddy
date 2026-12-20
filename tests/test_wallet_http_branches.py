@@ -162,6 +162,11 @@ def test_ethereum_http_success_and_partial_balance() -> None:
     assert facts.nonce == 1
     assert facts.error == "balance was unavailable, so it reads not tested"
     assert len(facts.exchanges) == 3
+    builder = _builder("eth")
+    record_ethereum(builder, facts)
+    balance = next(e for e in builder.evidence if e.evidence_type == "balance")
+    assert balance.observation_type == "not_testable"
+    assert any(facts.error in note for note in balance.notes)
 
 
 def test_ethereum_http_error_and_invalid_json_are_unreachable() -> None:
