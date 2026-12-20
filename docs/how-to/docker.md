@@ -6,7 +6,7 @@ The QuReddy container packages the release wheel with checksum-verified
 OpenSSL runtimes, stock `ike-scan`, and `cbomkit-theia` for artifact scans. It runs as an unprivileged user and
 is published to the BreachSAFE GitHub Container Registry (GHCR), which is the
 canonical registry. `docker.io/breachsafe/qureddy` is an opt-in mirror and can
-lag GHCR; see section 9.
+lag GHCR; the `0.9.38` release is currently mirrored manually. See section 9.
 
 ## Contents
 

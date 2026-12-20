@@ -134,9 +134,10 @@ docker pull --quiet ghcr.io/breachsafe/qureddy:latest
 docker run --pull=always --rm ghcr.io/breachsafe/qureddy:latest --version
 ```
 
-The Docker Hub mirror is published only when the repository mirror gate is
-enabled and its Docker Hub credentials are configured. Use it explicitly when
-needed, and compare immutable digests if parity matters:
+Automated Docker Hub promotion is opt-in and requires the repository mirror
+gate plus Docker Hub credentials. The `0.9.38` release has also been manually
+promoted, so both registries currently serve that release. Use Docker Hub
+explicitly when needed, and compare immutable digests if parity matters:
 
 ```bash
 docker pull --quiet docker.io/breachsafe/qureddy:latest
