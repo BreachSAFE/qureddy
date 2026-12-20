@@ -24,6 +24,7 @@ _LEGACY_RESULT_FIELDS = 2
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanTarget
+    from qureddy.scanners.tls.connection import StartTLSMode
     from qureddy.scanners.tls.scanner import TLSScanner
 
 
@@ -282,7 +283,7 @@ def collect_optional_axes(
         get_logger(__name__).info(
             "scan.legacy_and_cert_probes_skipped", reason="target_appears_unreachable"
         )
-        return 0, _not_run_coverage(
+        return 0, _native_coverage_gap(scanner.starttls) + _not_run_coverage(
             modern_runtime,
             legacy_runtime or "openssl-legacy",
             "target_unreachable",
@@ -303,7 +304,7 @@ def collect_optional_axes(
     findings.extend(
         classify_evidence(asset, _new_group_negotiations(evidence, cipher_suite_result[0]))
     )
-    return _merge_results(
+    attempts, receipts = _merge_results(
         evidence,
         findings,
         modern_result,
@@ -311,6 +312,22 @@ def collect_optional_axes(
         compatibility_coverage,
         cert_result,
         cipher_suite_result,
+    )
+    return attempts, receipts + _native_coverage_gap(scanner.starttls)
+
+
+def _native_coverage_gap(mode: StartTLSMode | None) -> tuple[CoverageReceipt, ...]:
+    """OpenSSL owns STARTTLS and cannot lend its upgraded socket to the selector."""
+    if mode is None:
+        return ()
+    return (
+        CoverageReceipt(
+            collector="tls.native_excluded_suites",
+            runtime="native",
+            scope=f"starttls:{mode.value}",
+            state=CoverageState.NOT_RUN,
+            reason="native_selector_requires_direct_tls",
+        ),
     )
 
 
