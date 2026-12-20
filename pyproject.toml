@@ -58,9 +58,8 @@ dev = [
     "pytest-rerunfailures>=14.0",
     # MAX code-quality + architecture gates (#360). Mirrors the tools bundled by
     # breachsafe-common's reusable quality-gates-python.yml so this repo runs the
-    # same gate directly on 3.14 until it adopts `uses: ...@v1` (needs the v1 tag
-    # + the pinned 3.14 container). import-linter enforces the layered contract
-    # below; xenon/refurb/vulture/interrogate/diff-cover mirror the reusable gate.
+    # same gate directly using the supported Python interpreter.
+    # import-linter enforces the layered contract below.
     "import-linter>=2.0",
     "xenon>=0.9",
     "refurb>=2.0",
@@ -105,16 +104,10 @@ dev = [
     # any input; defusedxml is the project-mandated alternative.
     "defusedxml>=0.7",
 ]
-# Coverage-guided fuzzing of the untrusted-input parsers (issue #86, #37).
-# Fuzz-only and optional: atheris is NOT installed by the normal dev extra
-# or the release gate, and the harnesses under tests/fuzz/ (named fuzz_*.py,
-# so pytest never collects them) import it behind a guard. atheris 3.1 is the
-# first release with a cp314 wheel (#325); it ships manylinux_x86_64 only, so
-# the fuzz gate runs on ubuntu-latest (amd64) at Python 3.14 in cifuzz.yml.
-# atheris 3.1 has no cp315 wheel yet, so the fuzz extra is pinned to Python <3.15.
+# The Atheris marker currently excludes every supported interpreter (#1459).
+# Keep the engine out of normal builds. CI must verify the import before
+# claiming fuzz coverage. Do not use an older interpreter to satisfy it.
 fuzz = [
-    # atheris 3.1 ships manylinux_x86_64 wheels only (no sdist, no macOS/arm64),
-    # and no cp315 wheel, so scope the requirement to where it can install.
     "atheris>=3.1; sys_platform == 'linux' and platform_machine == 'x86_64' and python_version < '3.15'",
 ]
 # MCP server: wraps scan engines as tools under the Model Context Protocol

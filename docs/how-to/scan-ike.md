@@ -18,7 +18,7 @@ an endpoint you are authorized to test.
 
 ## 1. Prerequisites
 
-Install QuReddy with Python 3.14 or newer. Install stock `ike-scan` separately and confirm its
+Install QuReddy with Python 3.15 or newer. Install stock `ike-scan` separately and confirm its
 version:
 
 ```bash

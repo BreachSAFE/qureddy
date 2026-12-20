@@ -61,6 +61,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Changed
 
+- QuReddy requires Python 3.15 or newer. Installation examples, the local
+  release command and CI now use the supported Python baseline
+  ([#1419](https://github.com/BreachSAFE/qureddy/issues/1419)).
+
 - The all-scan smoke script now supports container execution with
   `--container IMAGE`, always pulls the selected image, streams `--v`/`--vv`/
   `--vvv`, and uses separate long timeouts for endpoint and artifact scans.

@@ -62,6 +62,6 @@ The base QuReddy package does not emit an OSCAL compliance verdict.
 ## 5. Run from source
 
 For host development, follow the reference-host source instructions in its
-repository. The host must be able to resolve a Python 3.14+
+repository. The host must be able to resolve a Python 3.15+
 QuReddy installation on `PATH`. Use the descriptor files in the host repository
 as the source of truth for command arguments and artifact handling.
