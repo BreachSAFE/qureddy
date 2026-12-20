@@ -32,11 +32,11 @@ docker run --pull=always --rm docker.io/breachsafe/qureddy:latest --version
 ```sh
 IMAGE=docker.io/breachsafe/qureddy:latest
 
-docker run --pull=always --rm "$IMAGE" scan tls badssl.com:443
-docker run --pull=always --rm "$IMAGE" scan tls smtp.gmail.com:587 --starttls smtp
-docker run --pull=always --rm "$IMAGE" scan ssh github.com
-docker run --pull=always --rm "$IMAGE" scan ike public-vpn-114.opengw.net --nat-t
-docker run --pull=always --rm "$IMAGE" scan wallet 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa
+docker run --pull=always --rm "$IMAGE" scan tls badssl.com:443 --vvv
+docker run --pull=always --rm "$IMAGE" scan tls smtp.gmail.com:587 --starttls smtp --vvv
+docker run --pull=always --rm "$IMAGE" scan ssh github.com --vvv
+docker run --pull=always --rm "$IMAGE" scan ike public-vpn-114.opengw.net --nat-t --vvv
+docker run --pull=always --rm "$IMAGE" scan wallet 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa --vvv
 docker run --pull=always --rm -v "$PWD:/scan:ro" "$IMAGE" scan dir /scan
 docker run --pull=always --rm --group-add 0 \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
@@ -62,23 +62,23 @@ Use `--compact` for single-line `json`/`cbom` streaming, and
 
 ```sh
 docker run --pull=always --rm "$IMAGE" \
-  scan tls badssl.com:443 --format json > tls.json
+  scan tls badssl.com:443 --format json --vvv > tls.json
 
 docker run --pull=always --rm "$IMAGE" \
-  scan ssh github.com --format cbom > ssh.cdx.json
+  scan ssh github.com --format cbom --vvv > ssh.cdx.json
 
 docker run --pull=always --rm "$IMAGE" \
-  scan ssh github.com --format nuclei > findings.jsonl
+  scan ssh github.com --format nuclei --vvv > findings.jsonl
 
 docker run --pull=always --rm "$IMAGE" \
-  scan ike public-vpn-114.opengw.net --format markdown > ike.md
+  scan ike public-vpn-114.opengw.net --format markdown --vvv > ike.md
 ```
 
 To write every supported projection from one scan, use `--output-dir`:
 
 ```sh
 docker run --pull=always --rm "$IMAGE" \
-  scan tls badssl.com:443 --output-dir evidence/badssl
+  scan tls badssl.com:443 --output-dir evidence/badssl --vvv
 ```
 
 The bundle contains `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`,
@@ -100,7 +100,9 @@ scripts/docker_all_scans.sh
 ```
 
 The suite pulls with `--pull=always` and exercises version, TLS, JSON output,
-SSH, IKE, wallet, directory, and container-image scans.
+SSH, IKE, wallet, directory, and container-image scans. It uses
+`tls-v1-2.badssl.com:1012` by default as a stable TLS fixture; set
+`QUREDDY_SMOKE_TLS_TARGET` to test another endpoint.
 
 Docker Hub is a distribution mirror; GHCR remains the canonical release
 registry.
