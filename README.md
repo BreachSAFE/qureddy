@@ -26,12 +26,13 @@
 5. [5. Use cases and scan lanes](#5-use-cases-and-scan-lanes)
 6. [6. Choose an output format](#6-choose-an-output-format)
 7. [7. Read the result correctly](#7-read-the-result-correctly)
-8. [8. Exit codes](#8-exit-codes)
-9. [9. Network and privacy](#9-network-and-privacy)
-10. [10. Documentation](#10-documentation)
-11. [11. Contributing](#11-contributing)
-12. [12. Open-source stack](#12-open-source-stack)
-13. [13. License](#13-license)
+8. [8. QuScore PQC readiness rating](#8-quscore-pqc-readiness-rating)
+9. [9. Exit codes](#9-exit-codes)
+10. [10. Network and privacy](#10-network-and-privacy)
+11. [11. Documentation](#11-documentation)
+12. [12. Contributing](#12-contributing)
+13. [13. Open-source stack](#13-open-source-stack)
+14. [14. License](#14-license)
 
 QuReddy is an open-source field kit for finding out what cryptography is
 actually in use and assessing readiness for the age when quantum computers can
@@ -371,7 +372,122 @@ The scan describes the evidence collected from the selected target. TLS
 certificate trust and revocation, SSH authentication, and an authenticated IKE
 tunnel require evidence outside the corresponding discovery probe.
 
-## 8. Exit codes
+## 8. QuScore PQC readiness rating
+
+QuScore is a 300-850 numeric score measuring an endpoint's post-quantum cryptography
+readiness, aligned with NSA CNSA 2.0 (Commercial National Security Algorithm Suite)
+timeline requirements and NIST PQC standardization. The scoring model uses FICO-style
+bands for familiar interpretation. QuScore appears in the Assessment section of Rich
+output and in the `summary.quscore` field of JSON results.
+
+### Score range and rating bands
+
+| Rating | Range | Description |
+| --- | --- | --- |
+| A+ | 800-850 | PQ-ready: ML-KEM, ML-DSA, TLS 1.3 only, zero weak ciphers |
+| A | 750-799 | Hybrid PQ-capable, minimal legacy exposure |
+| B | 700-749 | Strong classical, PQ-capable |
+| C | 600-699 | Classical-secure, legacy present |
+| D | 450-599 | Weak ciphers or protocols present |
+| F | 300-449 | Broken crypto, immediate action required |
+
+### Scoring pillars
+
+QuScore distributes 550 points (300 base + 550 = 850 max) across five independent pillars:
+
+| Pillar | Max | Weight | Measures |
+| --- | --- | --- | --- |
+| PQ Key Exchange | +180 | 33% | ML-KEM hybrid or pure; classical fallback scores lower |
+| Protocol | +140 | 25% | TLS 1.3 earns full; legacy TLS 1.0/1.1 triggers penalties |
+| Cipher | +110 | 20% | Strong AEAD (AES-256-GCM, ChaCha20); weak ciphers penalize |
+| Certificate | +90 | 16% | ML-DSA signatures earn most; RSA-2048 earns least |
+| Clean Legacy | +30 | 5% | Bonus for zero weak ciphers offered |
+
+### PQ key exchange points
+
+| Algorithm | Points | NIST Level |
+| --- | --- | --- |
+| ML-KEM-1024 | +180 | 5 |
+| SecP384r1MLKEM1024 | +170 | 5 (hybrid) |
+| X25519MLKEM768 | +155 | 3 (hybrid) |
+| ML-KEM-768 | +155 | 3 |
+| SecP256r1MLKEM768 | +150 | 3 (hybrid) |
+| ML-KEM-512 | +120 | 1 |
+| X25519 | +40 | classical |
+| secp384r1 | +40 | classical |
+| secp256r1 | +35 | classical |
+
+### Protocol points and penalties
+
+| Protocol | Points | Penalty if offered alongside TLS 1.3 |
+| --- | --- | --- |
+| TLS 1.3 | +140 | - |
+| TLS 1.2 | +70 | -0 |
+| TLS 1.1 | +30 | -10 |
+| TLS 1.0 | +0 | -15 |
+| SSLv3 | +0 | -40 |
+
+### Weak cipher penalties
+
+| Cipher | Negotiated | Offered only |
+| --- | --- | --- |
+| NULL | -60 | -40 |
+| EXPORT | -60 | -40 |
+| RC4 | -50 | -25 |
+| DES | -40 | -20 |
+| 3DES | -30 | -15 |
+
+### Certificate signature points
+
+| Algorithm | Points | Standard |
+| --- | --- | --- |
+| ML-DSA-87 | +90 | FIPS 204 Level 5 |
+| SLH-DSA-SHA2-256s/f | +85 | FIPS 205 |
+| ML-DSA-65 | +80 | FIPS 204 Level 3 |
+| ML-DSA-44 | +70 | FIPS 204 Level 2 |
+| ECDSA-384 | +50 | classical |
+| ECDSA-256 | +40 | classical |
+| RSA-4096 | +35 | classical |
+| RSA-3072 | +30 | classical |
+| RSA-2048 | +25 | classical |
+
+### Rich output
+
+The Assessment section displays QuScore alongside Readiness:
+
+```
+           Assessment
+
+ Field              Value
+ ────────────────────────────────
+ QuScore            705 (B)
+ Readiness          Hybrid: OK
+ Highest severity   Low · 2 total
+```
+
+### JSON output
+
+```json
+{
+  "summary": {
+    "quscore": {
+      "score": 705,
+      "rating": "B",
+      "rating_description": "Strong classical, PQ-capable",
+      "pq_kex_points": 155,
+      "protocol_points": 140,
+      "legacy_penalty": -25,
+      "cipher_points": 110,
+      "certificate_points": 40,
+      "factors": [...]
+    }
+  }
+}
+```
+
+For complete point tables and integration details, see [docs/quscore.md](docs/quscore.md).
+
+## 9. Exit codes
 
 | Code | Meaning |
 | ---: | --- |
@@ -385,7 +501,7 @@ Scripts should branch on the exit code and then inspect the structured result.
 See the [exit-code reference](docs/reference/exit-codes.md) for scanner-specific
 behavior.
 
-## 9. Network and privacy
+## 10. Network and privacy
 
 QuReddy connects to the target named on the command line. TLS, SSH, and IKE
 scans use bounded probes; wallet scans contact the configured indexer or RPC
@@ -395,10 +511,11 @@ operator's system unless the operator sends them elsewhere.
 
 Scan only systems and accounts you are authorized to inspect.
 
-## 10. Documentation
+## 11. Documentation
 
 - [Documentation index](docs/README.md)
 - [CLI reference](docs/reference/cli.md)
+- [QuScore PQC readiness scoring](docs/quscore.md)
 - [Install and troubleshoot](docs/how-to/install.md)
 - [Docker and GHCR guide](docs/how-to/docker.md)
 - [Scan an IKE endpoint](docs/how-to/scan-ike.md)
@@ -407,14 +524,14 @@ Scan only systems and accounts you are authorized to inspect.
 - [Security policy](SECURITY.md)
 - [Issue tracker](https://github.com/breachsafe/qureddy/issues)
 
-## 11. Contributing
+## 12. Contributing
 
 Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
 [contributor documentation](docs/contributors/). Changes should preserve the
 single canonical result model, bounded subprocess behavior, output parity, and
 the evidence contracts documented in this repository.
 
-## 12. Open-source stack
+## 13. Open-source stack
 
 <p align="center">
   <a href="https://www.python.org/"><img src="https://cdn.simpleicons.org/python/3776AB" alt="Python" width="48" height="48"></a>&nbsp;&nbsp;
@@ -428,7 +545,7 @@ CLI: [Click](https://click.palletsprojects.com/) and
 [CycloneDX CBOM](https://cyclonedx.org/) · Tooling:
 [uv](https://docs.astral.sh/uv/)
 
-## 13. License
+## 14. License
 
 PolyForm-Noncommercial-1.0.0. See [`LICENSE`](LICENSE), [`LICENSES/`](LICENSES/), and
 [`REUSE.toml`](REUSE.toml).
