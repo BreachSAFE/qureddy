@@ -27,6 +27,7 @@ from qureddy.cli import ike as ike  # command registration (see docstring)
 from qureddy.cli import wallet as wallet  # command registration (see docstring)
 from qureddy.cli import artifact as artifact  # command registration (see docstring)
 from qureddy.cli import cert as cert  # command registration (see docstring)
+from qureddy.cli import capabilities as capabilities  # command registration
 
 # isort: on
 from qureddy.cli.main import app, main
