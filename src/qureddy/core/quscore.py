@@ -394,11 +394,14 @@ def calculate_quscore(evidence: Sequence[dict]) -> QuScoreResult:
     best_cert = 0
 
     for e in evidence:
-        obs = e.get("observation_type", "")
+        # observation_type can be string or enum value
+        obs_raw = e.get("observation_type", "")
+        obs = obs_raw.value if hasattr(obs_raw, "value") else str(obs_raw)
         etype = str(e.get("evidence_type", ""))
 
         # === PQ KEX (negotiated = full points, offered = partial) ===
-        group = str(e.get("expected_group", "") or "")
+        # Check both negotiated_group (from Evidence model) and expected_group (legacy)
+        group = str(e.get("negotiated_group", "") or e.get("expected_group", "") or "")
         if group:
             normalized = _normalize_group_name(group)
             pts = PQ_KEX_POINTS.get(normalized, 0)
@@ -463,7 +466,12 @@ def calculate_quscore(evidence: Sequence[dict]) -> QuScoreResult:
                     weak_ciphers_offered.append(weak)
 
         # === Certificate ===
-        sig_algo = e.get("signature_algorithm", "") or e.get("cert_signature", "")
+        # Check multiple possible fields for signature algorithm
+        sig_algo = (
+            e.get("signature_algorithm", "")
+            or e.get("handshake_signature", "")
+            or e.get("cert_signature", "")
+        )
         if sig_algo and not cert_algo:
             cert_algo = _normalize_cert_algorithm(sig_algo)
             best_cert = CERTIFICATE_POINTS.get(cert_algo, 25)  # default RSA-2048

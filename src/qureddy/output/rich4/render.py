@@ -136,6 +136,7 @@ def _print_outcome(console: Console, index: RenderIndex) -> None:
     result = index.result
     interpretation = result.summary.interpretation
     decision_rows: list[tuple[str, object | None]] = [
+        ("QuScore", _quscore_value(result.summary.quscore)),
         ("Readiness", _readiness_value(result.summary.readiness)),
         (
             "Highest severity",
@@ -263,6 +264,26 @@ def _nist_levels(levels: tuple[int, ...] | None) -> Text:
             rendered.append(", ")
         rendered.append(str(level), style=nist_level_style(level))
     return rendered
+
+
+def _quscore_value(quscore: QuScoreResult | None) -> Text:
+    """Render QuScore with grade and color-coded rating."""
+    if quscore is None:
+        return styled("—", "dim")
+    score = quscore.score
+    rating = quscore.rating.value
+    # Color by grade band
+    if score >= 800:
+        style = "bold green"
+    elif score >= 700:
+        style = "green"
+    elif score >= 600:
+        style = "yellow"
+    elif score >= 450:
+        style = "orange1"
+    else:
+        style = "bold red"
+    return styled(f"{score} ({rating})", style)
 
 
 def _print_interpretation(console: Console, index: RenderIndex) -> None:
