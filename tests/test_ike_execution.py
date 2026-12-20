@@ -104,7 +104,7 @@ def test_bounded_capture_rejects_writes_after_stop() -> None:
 
 def test_terminate_stops_and_reaps_real_child() -> None:
     """Exercise the single-process termination path without mocks."""
-    process = subprocess.Popen(
+    process = subprocess.Popen(  # noqa: S603 - hardcoded safe command
         [sys.executable, "-c", "import time; time.sleep(5)"],
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
