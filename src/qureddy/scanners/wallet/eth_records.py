@@ -46,13 +46,17 @@ def _record_account_state(builder: Builder, facts: ethereum.AccountFacts) -> Non
         source="eth_getTransactionCount, hexadecimal to integer",
         observation=ObservationType.OBSERVED,
     )
-    builder.record(
-        "balance",
-        f"{facts.balance_ether} ETH",
-        lane="rpc",
-        source="eth_getBalance, wei divided by 1e18",
-        observation=ObservationType.OBSERVED,
-    )
+    # A missing balance is independent of the code and nonce already observed.
+    if facts.error:
+        builder.not_tested("balance", facts.error, lane="rpc")
+    else:
+        builder.record(
+            "balance",
+            f"{facts.balance_ether} ETH",
+            lane="rpc",
+            source="eth_getBalance, wei divided by 1e18",
+            observation=ObservationType.OBSERVED,
+        )
     if facts.delegate:
         builder.record(
             "account.delegate",

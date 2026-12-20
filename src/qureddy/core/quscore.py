@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: Apache-2.0
-"""QuScore™ 300-850 PQC readiness scoring system."""
+"""QuScore™ 300-850 PQC readiness scoring system.
+
+TLS observations -> scored factors -> bounded score and rating
+"""
 
 from __future__ import annotations
 
@@ -10,9 +13,10 @@ from typing import TYPE_CHECKING, Any, Final
 
 from pydantic import BaseModel, Field, computed_field
 
+from ._quscore_evidence import EligibilityGap, eligibility_gap, leaf_signature
 from ._quscore_tables import (
-    CERTIFICATE_POINTS,
     CERT_PATTERNS,
+    CERTIFICATE_POINTS,
     CIPHER_POINTS,
     CIPHER_STRONG_PATTERNS,
     CIPHER_WEAK_PATTERNS,
@@ -27,7 +31,9 @@ from ._quscore_tables import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
+
+    from ._quscore_evidence import LeafSignature
 
 QUSCORE_MIN: Final[int] = 300
 QUSCORE_MAX: Final[int] = 850
@@ -99,11 +105,23 @@ class QuScoreResult(BaseModel):
             + self.clean_legacy_bonus
         )
 
+    def _eligibility_gap(self) -> str | None:
+        """Recover the named zero-point constraint after a JSON round trip."""
+        for factor in self.factors:
+            if (
+                factor.category is ScoreCategory.PROTOCOL
+                and factor.points == 0
+                and factor.factor in EligibilityGap
+            ):
+                return factor.factor
+        return None
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def score(self) -> int:
-        """Clamped to 300-850."""
-        return max(QUSCORE_MIN, min(QUSCORE_MAX, self.raw_score))
+        """Limit top scores to the grade supported by the recorded evidence."""
+        ceiling = RATING_A_PLUS_MIN - 1 if self._eligibility_gap() else QUSCORE_MAX
+        return max(QUSCORE_MIN, min(ceiling, self.raw_score))
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -115,6 +133,8 @@ class QuScoreResult(BaseModel):
     @property
     def rating_description(self) -> str:
         """Human-readable rating meaning."""
+        if reason := self._eligibility_gap():
+            return reason
         descriptions = {
             QuRating.A_PLUS: "PQ-ready with ML-KEM and ML-DSA, TLS 1.3 only",
             QuRating.A: "Hybrid PQ-capable, minimal legacy exposure",
@@ -195,13 +215,11 @@ class _ScoreAccumulator:
     best_protocol: int = 0
     legacy_penalty: int = 0
     best_cipher: int = 0
-    best_cert: int = 0
     pq_groups: list[str] = field(default_factory=list)
     protocols_neg: list[str] = field(default_factory=list)
     protocols_off: list[str] = field(default_factory=list)
     weak_neg: list[str] = field(default_factory=list)
     weak_off: list[str] = field(default_factory=list)
-    cert_algo: str | None = None
     legacy_seen: set[str] = field(default_factory=set)
 
 
@@ -222,7 +240,7 @@ def _process_kex(e: dict[str, Any], obs: str, acc: _ScoreAccumulator) -> None:
             acc.pq_groups.append(normalized)
 
 
-def _apply_legacy_penalty(proto: str, penalties: dict[str, int], acc: _ScoreAccumulator) -> None:
+def _apply_legacy_penalty(proto: str, penalties: Mapping[str, int], acc: _ScoreAccumulator) -> None:
     """Apply legacy protocol penalty if applicable."""
     if proto in penalties and proto not in acc.legacy_seen:
         acc.legacy_seen.add(proto)
@@ -259,7 +277,9 @@ def _process_protocol(e: dict[str, Any], obs: str, acc: _ScoreAccumulator) -> No
         _process_protocol_offered(proto, acc)
 
 
-def _process_cipher_negotiated(strong: str | None, weak: str | None, acc: _ScoreAccumulator) -> None:
+def _process_cipher_negotiated(
+    strong: str | None, weak: str | None, acc: _ScoreAccumulator
+) -> None:
     """Process negotiated cipher."""
     if strong:
         pts = CIPHER_POINTS.get(strong, 0)
@@ -291,16 +311,6 @@ def _process_cipher(e: dict[str, Any], obs: str, acc: _ScoreAccumulator) -> None
         _process_cipher_offered(strong, weak, acc)
 
 
-def _process_cert(e: dict[str, Any], acc: _ScoreAccumulator) -> None:
-    """Process certificate evidence."""
-    if acc.cert_algo:
-        return
-    sig = e.get("signature_algorithm") or e.get("handshake_signature") or e.get("cert_signature")
-    if sig:
-        acc.cert_algo = _normalize_cert_algorithm(sig)
-        acc.best_cert = CERTIFICATE_POINTS.get(acc.cert_algo, 25)
-
-
 def _check_tls13_probes(evidence: Sequence[dict[str, Any]], acc: _ScoreAccumulator) -> None:
     """Check TLS 1.3 from probe results."""
     for e in evidence:
@@ -328,13 +338,23 @@ def _build_factors(acc: _ScoreAccumulator) -> list[ScoreFactor]:
         )
     if acc.best_protocol > 0:
         proto_name = "TLS 1.3" if acc.best_protocol >= 140 else "TLS 1.2"
-        factors.append(ScoreFactor(category=ScoreCategory.PROTOCOL, factor=proto_name, points=acc.best_protocol))
+        factors.append(
+            ScoreFactor(
+                category=ScoreCategory.PROTOCOL, factor=proto_name, points=acc.best_protocol
+            )
+        )
     if acc.legacy_penalty < 0:
         factors.append(
-            ScoreFactor(category=ScoreCategory.PROTOCOL, factor="Legacy protocol penalty", points=acc.legacy_penalty)
+            ScoreFactor(
+                category=ScoreCategory.PROTOCOL,
+                factor="Legacy protocol penalty",
+                points=acc.legacy_penalty,
+            )
         )
     if acc.best_cipher > 0:
-        factors.append(ScoreFactor(category=ScoreCategory.CIPHER, factor="Strong AEAD", points=acc.best_cipher))
+        factors.append(
+            ScoreFactor(category=ScoreCategory.CIPHER, factor="Strong AEAD", points=acc.best_cipher)
+        )
     return factors
 
 
@@ -343,6 +363,31 @@ def _calc_weak_penalty(acc: _ScoreAccumulator) -> int:
     penalty = sum(WEAK_CIPHER_PENALTIES_NEGOTIATED.get(wc, -20) for wc in acc.weak_neg)
     penalty += sum(WEAK_CIPHER_PENALTIES_OFFERED.get(wc, -10) for wc in acc.weak_off)
     return penalty
+
+
+def _certificate_factor(
+    leaf: LeafSignature | None, protocol_observed: bool, factors: list[ScoreFactor]
+) -> tuple[str | None, int]:
+    """Explain missing certificate evidence independently of handshake outcomes."""
+    algorithm = _normalize_cert_algorithm(leaf.algorithm) if leaf else None
+    certificate_points = CERTIFICATE_POINTS.get(algorithm, 25) if algorithm else 0
+    if leaf or protocol_observed:
+        factors.append(
+            ScoreFactor(
+                category=ScoreCategory.CERTIFICATE,
+                factor=algorithm or "Leaf certificate signature unavailable",
+                points=certificate_points,
+                source=leaf.source if leaf else None,
+            )
+        )
+    return algorithm, certificate_points
+
+
+def _legacy_bonus(cipher_points: int, weak_count: int) -> int:
+    """Require a measured cipher before awarding the zero-weakness bonus."""
+    if weak_count == 0:
+        return 30 if cipher_points else 0
+    return 15 if weak_count <= 3 else 0
 
 
 def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
@@ -354,31 +399,40 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
         _process_kex(e, obs, acc)
         _process_protocol(e, obs, acc)
         _process_cipher(e, obs, acc)
-        _process_cert(e, acc)
     _check_tls13_probes(evidence, acc)
     factors = _build_factors(acc)
     weak_penalty = _calc_weak_penalty(acc)
     all_weak = acc.weak_neg + acc.weak_off
     if weak_penalty < 0:
         factors.append(
-            ScoreFactor(category=ScoreCategory.CIPHER, factor=f"{len(all_weak)} weak ciphers", points=weak_penalty)
+            ScoreFactor(
+                category=ScoreCategory.CIPHER,
+                factor=f"{len(all_weak)} weak ciphers",
+                points=weak_penalty,
+            )
         )
-    if acc.cert_algo:
-        factors.append(ScoreFactor(category=ScoreCategory.CERTIFICATE, factor=acc.cert_algo, points=acc.best_cert))
-    clean_bonus = 30 if not all_weak else (15 if len(all_weak) <= 3 else 0)
+    leaf = leaf_signature(evidence)
+    algorithm, certificate_points = _certificate_factor(leaf, acc.best_protocol > 0, factors)
+    clean_bonus = _legacy_bonus(acc.best_cipher, len(all_weak))
     if clean_bonus > 0:
         label = "Zero weak ciphers" if clean_bonus == 30 else "Few weak ciphers"
-        factors.append(ScoreFactor(category=ScoreCategory.LEGACY_CLEAN, factor=label, points=clean_bonus))
-    return QuScoreResult(
+        factors.append(
+            ScoreFactor(category=ScoreCategory.LEGACY_CLEAN, factor=label, points=clean_bonus)
+        )
+    result = QuScoreResult(
         pq_kex_points=acc.best_pq_kex,
         protocol_points=acc.best_protocol,
         legacy_penalty=acc.legacy_penalty + weak_penalty,
         cipher_points=acc.best_cipher,
-        certificate_points=acc.best_cert,
+        certificate_points=certificate_points,
         clean_legacy_bonus=clean_bonus,
         factors=factors,
         pq_groups_accepted=list(set(acc.pq_groups)),
         protocols_offered=list(set(acc.protocols_neg + acc.protocols_off)),
         weak_ciphers_found=all_weak,
-        certificate_algorithm=acc.cert_algo,
+        certificate_algorithm=algorithm,
     )
+    if result.raw_score >= RATING_A_PLUS_MIN and (gap := eligibility_gap(evidence, leaf)):
+        constraint = ScoreFactor(category=ScoreCategory.PROTOCOL, factor=gap, points=0)
+        return result.model_copy(update={"factors": [*result.factors, constraint]})
+    return result

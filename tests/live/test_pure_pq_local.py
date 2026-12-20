@@ -6,9 +6,11 @@ from __future__ import annotations
 
 import json
 import socket
+import ssl
 import subprocess
 import sys
 import time
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -65,7 +67,7 @@ def _generate_certificate(openssl_path: str, directory: Path) -> tuple[Path, Pat
     return certificate, private_key
 
 
-def _scan_single_group(tmp_path: Path, group: str) -> dict:
+def _scan_single_group(tmp_path: Path, group: str, *, bundle: Path | None = None) -> dict:
     """Run the installed CLI against a loopback server with no alternative group."""
     openssl_path = _openssl_path()
     certificate, private_key = _generate_certificate(openssl_path, tmp_path)
@@ -104,8 +106,7 @@ def _scan_single_group(tmp_path: Path, group: str) -> dict:
                 openssl_path,
                 "--timeout",
                 "3",
-                "--format",
-                "json",
+                *(("--output-dir", str(bundle)) if bundle else ("--format", "json")),
             ],
             check=False,
             capture_output=True,
@@ -122,7 +123,29 @@ def _scan_single_group(tmp_path: Path, group: str) -> dict:
             server.wait(timeout=5)
 
     assert completed.returncode == 0, completed.stderr
+    if bundle:
+        return json.loads((bundle / "scan.json").read_text())
     return json.loads(completed.stdout)
+
+
+def test_single_group_certificate_fingerprint(tmp_path: Path) -> None:
+    """Capture the same leaf in the persisted PEM and CBOM on a restricted listener."""
+    bundle = tmp_path / "bundle"
+    payload = _scan_single_group(tmp_path, "MLKEM1024", bundle=bundle)
+    (leaf,) = (row for row in payload["evidence"] if row["evidence_type"] == "tls.cert.signature")
+    assert leaf["observation_type"] == "observed"
+    original = (tmp_path / "server.crt").read_text()
+    assert (bundle / "certificate.pem").read_text().strip() == original.strip()
+    bom = json.loads((bundle / "scan.cdx.json").read_text())
+    (certificate,) = (
+        item["cryptoProperties"]["certificateProperties"]
+        for item in bom["components"]
+        if item.get("cryptoProperties", {}).get("assetType") == "certificate"
+    )
+    assert (
+        certificate["fingerprint"]["content"]
+        == sha256(ssl.PEM_cert_to_DER_cert(original)).hexdigest()
+    )
 
 
 @pytest.mark.parametrize(
@@ -143,7 +166,10 @@ def test_real_cli_detects_pure_pq_only_endpoint(
     assert interpretation["axes"]["key_exchange"] == "pure_pq"
     assert interpretation["hndl_exposure"] == "protected"
     assert interpretation["headline"] == "Pure post-quantum key exchange was observed."
-    assert interpretation["reason_codes"] == ["pure_pq_observed"]
+    # The restricted group applies to key exchange. The fixture signs with Ed25519.
+    (leaf,) = (row for row in payload["evidence"] if row["evidence_type"] == "tls.cert.signature")
+    assert leaf["certificate"]["signature_algorithm"].upper() == "ED25519"
+    assert interpretation["reason_codes"] == ["pure_pq_observed", "classical_certificate_signature"]
     pure_finding = next(
         finding for finding in payload["findings"] if finding["rule_id"] == "tls.pq.negotiated_pure"
     )

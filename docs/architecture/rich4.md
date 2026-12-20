@@ -102,8 +102,20 @@ model. JSON remains the complete machine-readable authority.
 
 `--output-dir` renders `scan.rich.txt` from the same in-memory result as `scan.json`,
 `scan.cdx.json`, `scan.jsonl`, `scan.md`, and `cbom.md`. The manifest hashes
-all published files. `scripts/validate_output_bundle.py` checks the Rich4 sections
-after checking JSON, JSONL, Markdown, CBOM, manifest, and CycloneDX semantics.
+all published files. `scripts/validate_output_bundle.py` checks the native JSON
+schema, Rich4 evidence sections, QuScore and grade parity, JSONL, Markdown,
+CBOM, manifest, and CycloneDX semantics. Add `--check-evidence` to reject
+unsupported score factors and protocol exclusions.
+
+Run `just validate-outputs` locally or in Jenkins. It invokes the CLI against
+local TLS replays and a certificate fixture, checks the evidence, and writes
+JUnit results to `build/jenkins/outputs.xml` by default. Set `QUREDDY_OPENSSL`
+to the local OpenSSL 3.5 executable if it is outside `PATH`.
+
+Use `just validate-outputs path/to/runs` to check saved bundles offline in
+place of the CLI replays. An empty directory fails. Standalone Theia
+`*.cdx.json` files require the pinned CycloneDX CLI on `PATH` and receive
+a separate CycloneDX 1.6 schema check.
 
 Live acceptance commands use the real CLI against `example.com:443` and `badssl.com:443`;
 no projection fixture is used as scan evidence.

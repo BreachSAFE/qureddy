@@ -191,6 +191,10 @@ dev = [
     { name = "vulture" },
     { name = "xenon" },
 ]
+fuzz = [
+    { name = "hypothesis" },
+    { name = "pytest" },
+]
 mcp = [
     { name = "mcp" },
     { name = "uvicorn" },
@@ -199,7 +203,6 @@ mcp = [
 [package.metadata]
 requires-dist = [
     { name = "allure-pytest", marker = "extra == 'dev'", specifier = ">=2.13" },
-    { name = "atheris", marker = "python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'fuzz'", specifier = ">=3.1" },
     { name = "bandit", marker = "extra == 'dev'", specifier = ">=1.7" },
     { name = "click", specifier = ">=8.3.3,<8.6" },
     { name = "cyclonedx-python-lib", specifier = ">=11.11,<12" },
@@ -207,6 +210,7 @@ requires-dist = [
     { name = "deptry", marker = "extra == 'dev'", specifier = ">=0.20" },
     { name = "diff-cover", marker = "extra == 'dev'", specifier = ">=9.0" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
+    { name = "hypothesis", marker = "extra == 'fuzz'", specifier = ">=6.100" },
     { name = "import-linter", marker = "extra == 'dev'", specifier = ">=2.0" },
     { name = "interrogate", marker = "extra == 'dev'", specifier = ">=1.7" },
     { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4.25,<5" },
@@ -218,6 +222,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.7" },
     { name = "pylint", marker = "extra == 'dev'", specifier = ">=3.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
+    { name = "pytest", marker = "extra == 'fuzz'", specifier = ">=8.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5.0" },
     { name = "pytest-rerunfailures", marker = "extra == 'dev'", specifier = ">=14.0" },
     { name = "refurb", marker = "extra == 'dev'", specifier = ">=2.0" },

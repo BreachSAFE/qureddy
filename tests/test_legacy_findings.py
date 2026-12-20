@@ -71,7 +71,8 @@ def _finding(*, protocol: str, accepted: tuple[str, ...], offered: bool = True) 
         accepted_ciphers=accepted,
         probe_incomplete=False,
     )
-    findings = finding_from_legacy_result(_ASSET, _EVIDENCE, result)
+    evidence = evidence_from_legacy_result(_ASSET, result)
+    findings = finding_from_legacy_result(_ASSET, evidence, result)
     return findings[0] if findings else None
 
 

@@ -216,6 +216,16 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
         summary = summary.model_copy(
             update={"interpretation": interpretation.model_copy(update={"evidence_refs": refs})}
         )
+    if (score := summary.quscore) is not None:
+        factors = [
+            factor.model_copy(update={"source": evidence_updates[factor.source]})
+            if factor.source in evidence_updates
+            else factor
+            for factor in score.factors
+        ]
+        summary = summary.model_copy(
+            update={"quscore": score.model_copy(update={"factors": factors})}
+        )
     return result.model_copy(
         update={
             "assets": assets,

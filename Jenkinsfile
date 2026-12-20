@@ -49,6 +49,12 @@ pipeline {
       }
     }
 
+    stage('offline output validation') {
+      steps {
+        sh 'just validate-outputs'
+      }
+    }
+
     stage('runtimes') {
       // Both binaries are prerequisites, not optional. Assert them here so a
       // missing runtime reads as an environment failure at the top of the log

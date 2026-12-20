@@ -2,7 +2,7 @@
 
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
-Install the `breachsafe-qureddy` distribution with Python 3.14 or newer. Use `pipx` for
+Install the `breachsafe-qureddy` distribution with Python 3.15 or newer. Use `pipx` for
 the command line application or install into a managed virtual environment.
 SSH scanning works without OpenSSL. TLS scanning requires a separate OpenSSL
 3.5.x LTS binary (minimum 3.5.7). IKE scanning requires a separate stock
@@ -26,7 +26,7 @@ SSH scanning works without OpenSSL. TLS scanning requires a separate OpenSSL
 
 QuReddy requires:
 
-- Python `>=3.14`
+- Python `>=3.15`
 - macOS, Linux, or Windows
 - network reachability to the target
 - OpenSSL 3.5.x LTS (minimum 3.5.7) for `scan tls` only
@@ -35,13 +35,13 @@ QuReddy requires:
 Check Python before installing:
 
 ```bash
-python3.14 --version
+python3.15 --version
 ```
 
 On Windows PowerShell, use the Python launcher:
 
 ```powershell
-py -3.14 --version
+py -3.15 --version
 ```
 
 ## 2. Install with pipx
@@ -52,7 +52,7 @@ py -3.14 --version
 > pull runtime dependencies from PyPI:
 >
 > ```bash
-> pipx install --python 3.14 \
+> pipx install --python 3.15 \
 >   --index-url https://test.pypi.org/simple/ \
 >   --pip-args '--extra-index-url https://pypi.org/simple/' \
 >   breachsafe-qureddy
@@ -70,7 +70,7 @@ provides current platform instructions. After `pipx` is available:
 
 ```bash
 pipx ensurepath
-pipx install --python 3.14 \
+pipx install --python 3.15 \
   --index-url https://test.pypi.org/simple/ \
   --pip-args '--extra-index-url https://pypi.org/simple/' \
   breachsafe-qureddy
@@ -79,17 +79,16 @@ qureddy --version
 
 Open a new terminal if `qureddy` is not found after `pipx ensurepath`.
 
-QuReddy targets Python `>=3.14`. If your default `pipx` interpreter is
-newer (for example 3.13), a bare `pipx install` fails with
-`No matching distribution found`; pass `--python 3.14` (macOS/Linux) or use the
-`py -3.14` launcher (Windows) as shown in the platform sections below.
+If `pipx` selects an older interpreter, specify Python 3.15 with
+`--python python3.15` on macOS and Linux. On Windows, run `pipx` with
+`py -3.15 -m pipx` as shown below.
 
 ## 3. Install on macOS
 
 Homebrew can install Python and pipx:
 
 ```bash
-brew install python@3.14 pipx
+brew install python@3.15 pipx
 pipx ensurepath
 ```
 
@@ -103,7 +102,7 @@ ike-scan --version
 For the current TestPyPI-only release, use both indexes:
 
 ```bash
-pipx install --python "$(brew --prefix python@3.14)/bin/python3.14" \
+pipx install --python "$(brew --prefix python@3.15)/bin/python3.15" \
   --index-url https://test.pypi.org/simple/ \
   --pip-args '--extra-index-url https://pypi.org/simple/' \
   breachsafe-qureddy
@@ -137,12 +136,12 @@ or the [QuReddy container](docker.md); do not bypass the version gate.
 
 ## 4. Install on Linux
 
-Install Python 3.14 and pipx from the distribution's supported package source.
+Install Python 3.15 and pipx from the distribution's supported package source.
 Then run:
 
 ```bash
 pipx ensurepath
-pipx install --python python3.14 \
+pipx install --python python3.15 \
   --index-url https://test.pypi.org/simple/ \
   --pip-args '--extra-index-url https://pypi.org/simple/' \
   breachsafe-qureddy
@@ -166,12 +165,12 @@ Do not substitute a current or moving release. Record the resulting path in
 
 ## 5. Install on Windows
 
-Install Python 3.14 and pipx, then run in PowerShell:
+Install Python 3.15 and pipx, then run in PowerShell:
 
 ```powershell
-py -3.14 -m pip install --user pipx
-py -3.14 -m pipx ensurepath
-py -3.14 -m pipx install `
+py -3.15 -m pip install --user pipx
+py -3.15 -m pipx ensurepath
+py -3.15 -m pipx install `
   --index-url https://test.pypi.org/simple/ `
   --pip-args "--extra-index-url https://pypi.org/simple/" `
   breachsafe-qureddy
@@ -185,7 +184,7 @@ will have separate release instructions.
 For a repeat TestPyPI install in PowerShell, use:
 
 ```powershell
-py -3.14 -m pipx install `
+py -3.15 -m pipx install `
   --index-url https://test.pypi.org/simple/ `
   --pip-args "--extra-index-url https://pypi.org/simple/" `
   breachsafe-qureddy
@@ -207,7 +206,7 @@ SSH scans do not need this step.
 Use this path when an application or CI job already manages an environment:
 
 ```bash
-python3.14 -m venv .venv
+python3.15 -m venv .venv
 . .venv/bin/activate
 python -m pip install \
   --index-url https://test.pypi.org/simple/ \
@@ -219,7 +218,7 @@ qureddy --version
 On Windows PowerShell, activate with:
 
 ```powershell
-py -3.14 -m venv .venv
+py -3.15 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install `
   --index-url https://test.pypi.org/simple/ `
@@ -314,11 +313,10 @@ pipx list
 
 ### Python version is rejected
 
-The release metadata requires Python `>=3.14`. Point pipx at Python
-3.14 explicitly:
+Select Python 3.15 explicitly when installing with `pipx`.
 
 ```bash
-pipx install --python python3.14 \
+pipx install --python python3.15 \
   --index-url https://test.pypi.org/simple/ \
   --pip-args '--extra-index-url https://pypi.org/simple/' \
   breachsafe-qureddy

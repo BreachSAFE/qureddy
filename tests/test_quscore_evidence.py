@@ -1,0 +1,218 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Verify that each TLS score is supported by the observations in its scan."""
+
+from __future__ import annotations
+
+import pytest
+
+from qureddy.core.certificate import CertificateObservation
+from qureddy.core.ids import canonicalize_scan_result
+from qureddy.core.models import Evidence, ObservationType
+from qureddy.core.quscore import ScoreCategory, calculate_quscore
+from qureddy.scanners.common.posture import build_scan_summary
+from tests.output_fixture import _build_result
+
+
+def _session() -> dict[str, object]:
+    """Reproduce the fields of the MLKEM1024-only OpenSSL loopback handshake."""
+    return {
+        "id": "negotiation",
+        "asset_id": "endpoint",
+        "evidence_type": "tls.negotiation",
+        "observation_type": "negotiated",
+        "protocol_version": "TLSv1.3",
+        "negotiated_group": "MLKEM1024",
+        "cipher_suite": "TLS_AES_256_GCM_SHA384",
+        "handshake_signature": "ML-DSA-87",
+    }
+
+
+def _certificate() -> dict[str, object]:
+    """Project only the public fields used for identifying the observed leaf."""
+    return {
+        "id": "leaf",
+        "asset_id": "endpoint",
+        "evidence_type": "tls.cert.signature",
+        "observation_type": "observed",
+        "certificate": {
+            "signature_algorithm": "ML-DSA-87",
+            "public_key_algorithm": "ML-DSA-87",
+            "certificate_role": "leaf",
+        },
+    }
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"evidence_type": "tls.cert.signature", "observation_type": "not_testable"},
+        {**_certificate(), "observation_type": "not_testable"},
+        {**_certificate(), "asset_id": "other"},
+        {**_certificate(), "certificate": {"certificate_role": "leaf"}},
+        {
+            **_certificate(),
+            "certificate": {"signature_algorithm": "ML-DSA-87", "certificate_role": "ca"},
+        },
+        {
+            **_certificate(),
+            "certificate": {"signature_algorithm": "ML-DSA-87", "chain": {"wire_index": 1}},
+        },
+    ],
+)
+def test_unavailable_leaf_cannot_inherit_handshake_signature(row: dict[str, object]) -> None:
+    """A handshake, unrelated certificate or intermediate cannot establish a leaf signature."""
+    result = calculate_quscore([_session(), row])
+    assert result.certificate_algorithm is None
+    assert result.certificate_points == 0
+    assert result.score == 760
+    factor = next(f for f in result.factors if f.category == ScoreCategory.CERTIFICATE)
+    assert factor.points == 0
+    assert "unavailable" in factor.factor
+
+
+def test_certificate_credit_tracks_observed_issuer_signature() -> None:
+    """The handshake signature and subject key may differ from the issuer signature."""
+    row = _certificate()
+    row["certificate"] = {
+        "signature_algorithm": "ML-DSA-65",
+        "public_key_algorithm": "ML-DSA-87",
+        "chain": {"wire_index": 0},
+    }
+    result = calculate_quscore([_session(), row])
+    assert result.certificate_algorithm == "ML-DSA-65"
+    assert result.certificate_points == 65
+    factor = next(f for f in result.factors if f.category == ScoreCategory.CERTIFICATE)
+    assert factor.source == "leaf"
+
+
+def test_canonical_score_sources_resolve_to_the_final_evidence() -> None:
+    """Canonicalizing temporary collector IDs must preserve factor provenance."""
+    scan = _build_result()
+    certificate = CertificateObservation(
+        subject="CN=localhost",
+        issuer="CN=localhost",
+        not_before="Dec 20 20:34:06 2026 GMT",
+        not_after="Dec 21 20:34:06 2026 GMT",
+        serial="01",
+        signature_algorithm="ML-DSA-87",
+        public_key_summary="ML-DSA-87",
+        is_self_signed=True,
+        is_post_quantum_signature=True,
+        certificate_role="leaf",
+    )
+    leaf = Evidence(
+        id="temporary",
+        asset_id=scan.assets[0].id,
+        evidence_type="tls.cert.signature",
+        observation_type=ObservationType.OBSERVED,
+        source="test",
+        certificate_record=certificate,
+    )
+    rows = (*scan.evidence, leaf)
+    summary = build_scan_summary(scan.target, [], list(rows), None, protocol="tls")
+    result = canonicalize_scan_result(
+        scan.model_copy(update={"evidence": rows, "summary": summary})
+    )
+    score = result.summary.quscore
+    assert score is not None
+    assert score.certificate_points == 90
+    factor = next(f for f in score.factors if f.category == ScoreCategory.CERTIFICATE)
+    assert factor.source == result.evidence[-1].id != leaf.id
+    assert canonicalize_scan_result(result).summary.quscore == score
+
+
+def test_mixed_asset_ids_cannot_bind_a_leaf() -> None:
+    """A captured certificate belongs to only one endpoint."""
+    other = {**_session(), "asset_id": "other"}
+    result = calculate_quscore([_session(), _certificate(), other])
+    assert result.certificate_points == 0
+
+
+def _coverage() -> list[dict[str, object]]:
+    """Reproduce a completed legacy protocol sweep on the same endpoint."""
+    return [
+        {
+            "asset_id": "endpoint",
+            "evidence_type": "tls.legacy.protocol",
+            "protocol_version": version,
+            "observation_type": "not_offered",
+        }
+        for version in ("TLSv1", "TLSv1.1", "TLSv1.2")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("override", "raw"),
+    [
+        ({"negotiated_group": "MLKEM768"}, 800),
+        ({"negotiated_group": "SecP384r1MLKEM1024"}, 845),
+        ({"cipher_suite": "TLS_AES_128_GCM_SHA256"}, 815),
+        ({"handshake_signature": "ML-DSA-65"}, 850),
+        ({"handshake_signature": ""}, 850),
+    ],
+)
+def test_top_grade_requires_one_complete_negotiation(override: dict[str, object], raw: int) -> None:
+    """Independent pillar maxima can reach 800 without a qualifying TLS session."""
+    result = calculate_quscore([_session() | override, _certificate(), *_coverage()])
+    assert result.raw_score == raw
+    assert result.score == 799
+    assert result.rating.value == "A"
+    assert result.factors[-1].points == 0
+    assert "one TLS 1.3" in result.factors[-1].factor
+    assert result.raw_score == 300 + sum(f.points for f in result.factors)
+    assert type(result).model_validate_json(result.model_dump_json()).score == 799
+
+
+def test_partial_sessions_cannot_combine_into_an_a_plus() -> None:
+    """The required group and suite must appear on the same negotiated handshake."""
+    weaker_kem = _session() | {"negotiated_group": "MLKEM768"}
+    weaker_cipher = _session() | {"cipher_suite": "TLS_AES_128_GCM_SHA256"}
+    result = calculate_quscore([weaker_kem, weaker_cipher, _certificate(), *_coverage()])
+    assert result.raw_score == 850
+    assert result.score == 799
+
+
+@pytest.mark.parametrize("field", ["public_key_algorithm", "signature_algorithm"])
+def test_top_grade_checks_leaf_key_and_signature_independently(field: str) -> None:
+    """Either a different subject key or a different issuer signature blocks A+."""
+    details = {
+        "certificate_role": "leaf",
+        "public_key_algorithm": "ML-DSA-87",
+        "signature_algorithm": "ML-DSA-87",
+    }
+    details[field] = "ML-DSA-65"
+    result = calculate_quscore(
+        [_session(), _certificate() | {"certificate": details}, *_coverage()]
+    )
+    assert result.score == 799
+    assert "leaf" in result.factors[-1].factor
+
+
+@pytest.mark.parametrize("state", ["not_testable", "offered", "negotiated", None])
+def test_protocol_gaps_block_the_maximum_grade(state: str | None) -> None:
+    """Inconclusive or positive coverage cannot establish TLS 1.3 exclusivity."""
+    versions = _coverage()
+    if state is None:
+        versions.pop()
+    else:
+        versions[-1]["observation_type"] = state
+    result = calculate_quscore([_session(), _certificate(), *versions])
+    assert result.score == 799
+    assert "TLS 1.2" in result.factors[-1].factor
+
+
+def test_conflicting_legacy_probes_block_a_plus() -> None:
+    """One confirmed TLS 1.2 offer overrides a negative from another runtime."""
+    offered = _coverage()[-1] | {"observation_type": "offered"}
+    result = calculate_quscore([_session(), _certificate(), *_coverage(), offered])
+    assert result.score == 799
+
+
+def test_complete_negotiation_with_observed_leaf_and_protocol_coverage() -> None:
+    """One qualifying session, matching leaf and completed probes retain 850."""
+    result = calculate_quscore([_session(), _certificate(), *_coverage()])
+    assert result.raw_score == 850
+    assert result.score == 850
+    assert result.rating.value == "A+"
+    assert result.raw_score == 300 + sum(f.points for f in result.factors)

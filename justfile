@@ -123,9 +123,16 @@ cbom-determinism:
     uv run --locked pytest \
         tests/test_cbom_semantics.py::TestReproducibleHostPathCanonicalization -q
 
+# Run offline acceptance cases or verify an existing bundle tree without rescanning.
+validate-outputs $QUREDDY_BUNDLE_ROOT="":
+    uv run --locked --extra dev --extra mcp pytest --reruns=0 -q --tb=short \
+        tests/test_output_conformance.py tests/test_ike_bundle_headings.py \
+        tests/test_output_scores.py tests/test_output_evidence.py tests/conformance/output_gate.py \
+        --junitxml="${REPORT_DIR:-build/jenkins}/outputs.xml"
+
 # Build and verify one release-candidate artifact set with local evidence.
 release-gate:
-    uv run --locked --python 3.14 python scripts/release_gate.py
+    uv run --locked --python 3.15.3 python scripts/release_gate.py
 
 # Secret scan. Requires gitleaks installed externally; falls back to trufflehog.
 secrets:

@@ -412,7 +412,7 @@
           "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application",
-          "version": "0.9.39"
+          "version": "0.10.1"
         }
       ]
     }
