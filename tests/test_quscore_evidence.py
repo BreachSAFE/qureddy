@@ -271,3 +271,16 @@ def test_unscored_group_is_preserved_without_substring_credit() -> None:
     result = calculate_quscore([row])
     assert result.pq_groups_accepted == ["future-MLKEM1024"]
     assert result.pq_kex_points == 0
+
+
+def test_targeted_probe_wins_even_when_temporary_ids_sort_differently() -> None:
+    """A repeated group in the suite sweep cannot displace its dedicated probe."""
+    targeted = _session() | {
+        "id": "aaa",
+        "expected_group": "MLKEM1024",
+        "probe_role": "pure_pq_coverage",
+    }
+    suite = _session() | {"id": "zzz", "probe_role": "ciphersuite_coverage"}
+    result = calculate_quscore([targeted, suite])
+    assert result.factors[0].source == "aaa"
+    assert result == calculate_quscore([suite, targeted])
