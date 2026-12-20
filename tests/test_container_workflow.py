@@ -12,8 +12,11 @@ DOCKERFILE = (Path(__file__).parents[1] / "Dockerfile").read_text()
 
 def test_runtime_image_bundles_pinned_stock_ike_scan() -> None:
     """The published image must run the advertised IKE scanner without mutation."""
-    runtime = DOCKERFILE[DOCKERFILE.rindex("FROM python:3.14-slim-trixie") :]
+    runtime = DOCKERFILE[DOCKERFILE.rindex("FROM ${PYTHON_RUNTIME_IMAGE}\n") :]
 
+    assert (
+        "ARG PYTHON_RUNTIME_IMAGE=docker.io/library/python:3.15.3-slim-trixie@sha256:" in DOCKERFILE
+    )
     assert "ARG IKE_SCAN_VERSION=1.9.5-2" in runtime
     assert "apt-get install -y --no-install-recommends ike-scan" in runtime
     assert '"${IKE_SCAN_VERSION}"*)' in runtime
