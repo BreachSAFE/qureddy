@@ -376,9 +376,16 @@ tunnel require evidence outside the corresponding discovery probe.
 
 QuScore is a 300-850 numeric score measuring an endpoint's post-quantum cryptography
 readiness, aligned with NSA CNSA 2.0 (Commercial National Security Algorithm Suite)
-timeline requirements and NIST PQC standardization. The scoring model uses FICO-style
-bands for familiar interpretation. QuScore appears in the Assessment section of Rich
-output and in the `summary.quscore` field of JSON results.
+timeline requirements and NIST PQC standardization.
+
+CNSA 2.0 establishes NSA's mandatory transition timeline for National Security Systems:
+ML-KEM and ML-DSA required by 2030 for software/firmware, 2033 for hardware. QuScore
+rewards endpoints already supporting these algorithms while penalizing legacy protocols
+and weak ciphers that increase cryptographic risk. The scoring model uses FICO-style
+bands (300-850) for familiar interpretation.
+
+QuScore appears in the Assessment section of Rich output and in the `summary.quscore`
+field of JSON results. The full factor breakdown is available in JSON output.
 
 ### Score range and rating bands
 

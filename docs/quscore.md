@@ -5,18 +5,50 @@ Reference documentation for the QuScore calculation engine.
 ## Contents
 
 1. [Overview](#1-overview)
-2. [Score range and QuRating](#2-score-range-and-qurating)
-3. [Scoring pillars](#3-scoring-pillars)
-4. [Negotiated vs offered](#4-negotiated-vs-offered)
-5. [Point tables](#5-point-tables)
-6. [Example scores](#6-example-scores)
-7. [CLI usage](#7-cli-usage)
-8. [Rich output](#8-rich-output)
-9. [Integration](#9-integration)
+2. [CNSA 2.0 alignment](#2-cnsa-20-alignment)
+3. [Score range and QuRating](#3-score-range-and-qurating)
+4. [Scoring pillars](#4-scoring-pillars)
+5. [Negotiated vs offered](#5-negotiated-vs-offered)
+6. [Point tables](#6-point-tables)
+7. [Example scores](#7-example-scores)
+8. [CLI usage](#8-cli-usage)
+9. [Rich output](#9-rich-output)
+10. [Integration](#10-integration)
 
 ## 1. Overview
 
 QuScore measures an endpoint's post-quantum cryptography readiness as a 300-850 numeric score. QuRating (A+ to F) provides quick classification.
+
+## 2. CNSA 2.0 alignment
+
+QuScore is aligned with NSA CNSA 2.0 (Commercial National Security Algorithm Suite) timeline
+requirements and NIST PQC standardization (FIPS 203, 204, 205).
+
+```mermaid
+graph LR
+    subgraph CNSA 2.0 Timeline
+        A[2024: NIST finalizes ML-KEM, ML-DSA, SLH-DSA] --> B[2030: Software/firmware deadline]
+        B --> C[2033: Hardware deadline]
+    end
+
+    subgraph QuScore Mapping
+        D[A+ 800-850] -->|Full PQC| B
+        E[B 700-749] -->|Hybrid ready| B
+        F[D/F below 600] -->|Action needed| G[Migration gap]
+    end
+```
+
+| CNSA 2.0 Requirement | QuScore Pillar | Points |
+|---|---|---|
+| ML-KEM-1024 for key establishment | PQ Key Exchange | +180 max |
+| ML-DSA for signatures | Certificate | +90 max |
+| AES-256 for symmetric encryption | Cipher | +110 max |
+| Deprecate RSA, ECDH, ECDSA by 2035 | Legacy penalties | -60 to -10 |
+
+CNSA 2.0 establishes NSA's mandatory transition timeline for National Security Systems:
+ML-KEM and ML-DSA required by 2030 for software/firmware, 2033 for hardware. QuScore
+rewards endpoints already supporting these algorithms while penalizing legacy protocols
+and weak ciphers that increase cryptographic risk.
 
 | Output | Type | Description |
 |---|---|---|
@@ -25,7 +57,7 @@ QuScore measures an endpoint's post-quantum cryptography readiness as a 300-850 
 | `rating_description` | `str` | Human-readable meaning |
 | `factors` | `list[ScoreFactor]` | Itemized breakdown by pillar |
 
-## 2. Score range and QuRating
+## 3. Score range and QuRating
 
 Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 
@@ -38,7 +70,7 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 | D | 450-599 | Weak ciphers or protocols present |
 | F | 300-449 | Broken crypto, immediate action required |
 
-## 3. Scoring pillars
+## 4. Scoring pillars
 
 | Pillar | Max | Weight | Measures |
 |---|---|---|---|
@@ -48,7 +80,7 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 | Certificate | +90 | 16% | ML-DSA signatures earn most; RSA-2048 earns least |
 | Clean Legacy | +30 | 5% | Bonus for zero weak ciphers |
 
-## 4. Negotiated vs offered
+## 5. Negotiated vs offered
 
 | Observation | Meaning | Penalty |
 |---|---|---|
@@ -73,7 +105,7 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 | DES | -40 | -20 |
 | 3DES | -30 | -15 |
 
-## 5. Point tables
+## 6. Point tables
 
 ### PQ Key Exchange (max +180)
 
@@ -135,7 +167,7 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 | 1-3 | +15 |
 | 4+ | +0 |
 
-## 6. Example scores
+## 7. Example scores
 
 | Target | Score | Rating | PQ KEX | Protocol | Weak |
 |---|---|---|---|---|---|
@@ -144,7 +176,7 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 | Cloudflare | 680 | C | X25519MLKEM768 | TLS 1.3 (1.0/1.1 offered) | 1 |
 | badssl.com | 430 | F | X25519 | TLS 1.0 negotiated | 12+ |
 
-## 7. CLI usage
+## 8. CLI usage
 
 ```bash
 python -m qureddy.core.quscore /tmp/scan_google.json
@@ -167,7 +199,7 @@ Protocols: ['TLSv1.3', 'TLSv1.2', 'TLSv1.1', 'TLSv1']
 Weak Ciphers: ['3DES']
 ```
 
-## 8. Rich output
+## 9. Rich output
 
 The scorer integrates with Rich for formatted terminal output:
 
@@ -212,7 +244,7 @@ Color key:
 - 🟡 Yellow: Classical-secure factors (ECDSA, AES-GCM)
 - 🔴 Red: Penalties (legacy protocols, weak ciphers)
 
-## 9. Integration
+## 10. Integration
 
 ### Data flow
 
