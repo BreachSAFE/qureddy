@@ -161,13 +161,9 @@ class TestParseCertificate:
             "                Public-Key: (2048 bit)\n"
             "    Signature Algorithm: sha256WithRSAEncryption\n"
         )
-        with patch(
-            "qureddy.scanners.tls.cert_probe._x509",
-            return_value=injected_text,
-        ):
-            _sig, summary, _is_pq, pubkey_algorithm, pubkey_bits, _issuer_key_id = (
-                _certificate_text_details("/fixture/openssl", FIXTURE_PEM, timeout_seconds=5)
-            )
+        _sig, summary, _is_pq, pubkey_algorithm, pubkey_bits, _issuer_key_id = (
+            _certificate_text_details(injected_text)
+        )
         assert pubkey_algorithm == "rsaEncryption"
         assert pubkey_bits == 2048
         assert summary == "Public-Key: (2048 bit)"

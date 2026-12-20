@@ -195,26 +195,32 @@ The JSONL bundle summary preserves the same failed-collection context in
 `ike_dependency_status`. Strict Nuclei JSONL remains finding-only and does not
 invent a scan summary when no finding exists.
 
-The `certificate` object is present only when the TLS certificate probe
-produces an observed leaf certificate. Other evidence records omit the field.
-Its public fields are:
+A TLS or offline certificate scan attaches a `certificate` object to each
+parsed certificate observation. Other evidence records omit the field.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `subject` | string | Leaf certificate subject distinguished name |
+| `subject` | string | Certificate subject distinguished name |
 | `issuer` | string | Issuer distinguished name |
 | `not_valid_before` | RFC 3339 string or null | Validity start; null when OpenSSL text is unparseable |
 | `not_valid_after` | RFC 3339 string or null | Validity end; null when OpenSSL text is unparseable |
 | `serial_number` | string | Certificate serial number |
-| `signature_algorithm` | string | Issuer signature algorithm over the leaf certificate |
-| `public_key_algorithm` | string or null | Leaf subject-public-key algorithm |
-| `public_key_bits` | positive integer or null | Leaf subject-public-key size |
+| `signature_algorithm` | string | Issuer signature algorithm over the certificate |
+| `public_key_algorithm` | string or null | Subject public key algorithm |
+| `public_key_bits` | positive integer or null | Subject public key size |
+| `key_usage` | optional array of strings | X.509 key usage bit names, omitted when the extension is absent or unreadable |
 | `is_self_signed` | boolean or null | Verified self-signature state; null means the check was unavailable |
 | `is_post_quantum_signature` | boolean | Whether the issuer signature is a recognized PQ signature |
 
 QuReddy derives this public object from its internal certificate observation.
 The CBOM renderer consumes the same observation, so JSON and CycloneDX fields
 have one acquisition source.
+
+When an ML-DSA subject key has a prohibited usage bit, the
+`tls.cert.mldsa_invalid_key_usage` finding identifies the affected evidence
+record and names the bit. The check follows
+[RFC 9881 section 5](https://www.rfc-editor.org/rfc/rfc9881.html#section-5).
+The issuer signature and TLS key exchange remain separate observations.
 
 ## 8. Probe result
 
