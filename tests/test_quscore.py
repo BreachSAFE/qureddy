@@ -451,12 +451,14 @@ class TestScanSummaryIntegration:
 
     def test_quscore_in_scan_summary(self) -> None:
         """QuScore is present in ScanSummary when quscore field is set."""
-        quscore = calculate_quscore([
-            {"expected_group": "X25519MLKEM768", "observation_type": "negotiated"},
-            {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
-            {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-            {"signature_algorithm": "ECDSA-256"},
-        ])
+        quscore = calculate_quscore(
+            [
+                {"expected_group": "X25519MLKEM768", "observation_type": "negotiated"},
+                {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
+                {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
+                {"signature_algorithm": "ECDSA-256"},
+            ]
+        )
 
         summary = ScanSummary(
             target="tls://example.com:443",
@@ -471,12 +473,14 @@ class TestScanSummaryIntegration:
 
     def test_quscore_json_serialization(self) -> None:
         """QuScore serializes correctly in JSON output."""
-        quscore = calculate_quscore([
-            {"expected_group": "ML-KEM-1024", "observation_type": "negotiated"},
-            {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
-            {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-            {"signature_algorithm": "ML-DSA-87"},
-        ])
+        quscore = calculate_quscore(
+            [
+                {"expected_group": "ML-KEM-1024", "observation_type": "negotiated"},
+                {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
+                {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
+                {"signature_algorithm": "ML-DSA-87"},
+            ]
+        )
 
         summary = ScanSummary(
             target="tls://example.com:443",
@@ -489,7 +493,9 @@ class TestScanSummaryIntegration:
         assert "quscore" in data
         assert data["quscore"]["score"] == 850
         assert data["quscore"]["rating"] == "A+"
-        assert data["quscore"]["rating_description"] == "PQ-ready with ML-KEM and ML-DSA, TLS 1.3 only"
+        assert (
+            data["quscore"]["rating_description"] == "PQ-ready with ML-KEM and ML-DSA, TLS 1.3 only"
+        )
 
     def test_quscore_excluded_when_none(self) -> None:
         """QuScore field is excluded from JSON when None."""

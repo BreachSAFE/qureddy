@@ -473,9 +473,7 @@ class ScanSummary(BaseModel):
     interpretation: ScanInterpretation | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
-    quscore: QuScoreResult | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    quscore: QuScoreResult | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class ScanResult(BaseModel):
