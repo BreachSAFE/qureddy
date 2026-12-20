@@ -106,6 +106,7 @@ def show_capabilities(
             _echo_operator_diagnostic(str(exc), machine_format=True)
             _emit_json(payload)
             raise typer.Exit(code=EXIT_LOCAL_DEPENDENCY) from None
+        _emit_text(payload)
         _fail(str(exc), EXIT_LOCAL_DEPENDENCY)
 
     payload = _payload("ready", dependency)
