@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NamedTuple
 
+from qureddy.core.algorithm_profile import modp_group_bits
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
     Confidence,
@@ -128,6 +129,18 @@ def _mode_evidence(
     )
 
 
+def _reported_transforms(
+    response: ParsedIKEResponse,
+) -> tuple[tuple[str, int | None, str], ...]:
+    """Keep the group number only for a reported DH transform."""
+    return (
+        *(("ike.cipher", None, name) for name in response.encryption),
+        *(("ike.prf", None, name) for name in response.prf),
+        *(("ike.integrity", None, name) for name in response.integrity),
+        *(("ike.dh_group", number, name) for number, name in response.dh_groups),
+    )
+
+
 def _algorithm_evidence(
     response: ParsedIKEResponse,
     *,
@@ -137,12 +150,6 @@ def _algorithm_evidence(
     nat_t: bool,
 ) -> list[Evidence]:
     """Build lossless, low-confidence records for tool-reported transforms."""
-    items = (
-        *(("ike.cipher", None, name) for name in response.encryption),
-        *(("ike.prf", None, name) for name in response.prf),
-        *(("ike.integrity", None, name) for name in response.integrity),
-        *(("ike.dh_group", number, name) for number, name in response.dh_groups),
-    )
     probe = _probe_fields(
         response,
         source=source,
@@ -164,6 +171,7 @@ def _algorithm_evidence(
             algorithm=name,
             confidence=Confidence.LOW,
             ike_group_id=group_id,
+            key_bits=modp_group_bits(name) if group_id is not None else None,
             ike_exchange_mode=probe.ike_exchange_mode,
             transport=probe.transport,
             probe_state=probe.probe_state,
@@ -177,7 +185,7 @@ def _algorithm_evidence(
                 f"transport={'nat_t' if nat_t else 'udp'}",
             ),
         )
-        for evidence_type, group_id, name in items
+        for evidence_type, group_id, name in _reported_transforms(response)
     ]
 
 

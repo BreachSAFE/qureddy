@@ -102,6 +102,11 @@ def test_scanner_does_not_render_reported_transforms_as_negotiated(tmp_path: Pat
 
     evaluation = result.summary.interpretation.display.evaluation
     posture = result.summary.interpretation
+    transform = next(e for e in result.evidence if e.evidence_type == "ike.dh_group")
+    assert transform.key_bits == 1024
+    assert transform.classical_security_level == 80
+    assert transform.nist_quantum_security_level == 0
+    assert transform.oid is None
     assert "ike_classical_kex_offered" in posture.reason_codes
     assert "classical_kex_negotiated" not in posture.reason_codes
     assert posture.recommended_action == evaluation.recommended_action

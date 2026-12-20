@@ -8,6 +8,7 @@ import re
 from typing import NamedTuple
 
 from qureddy.core import pqc
+from qureddy.core.crypto_strength import classical_security_level_for_family
 from qureddy.core.signatures import classify_pqc_signature
 
 _CLASSICAL_KEX_CURVES: tuple[tuple[re.Pattern[str], re.Pattern[str], str, int], ...] = (
@@ -125,7 +126,28 @@ def _classify_classical_kex(lowered: str) -> AlgorithmProfile | None:
     return None
 
 
+# IANA IKE group names as printed by ike-scan. Only explicit MODP labels
+# carry a size. An opaque transform number alone is not a key measurement.
+_MODP_NAMES = {
+    alias: bits
+    for bits in (768, 1024, 1536, 2048, 3072, 4096, 6144, 8192)
+    for alias in (f"modp{bits}", f"{bits}-bit_modp_group")
+}
+
+
+def modp_group_bits(name: str) -> int | None:
+    """Return the named IKE MODP group's modulus length, if known."""
+    return _MODP_NAMES.get(name.casefold())
+
+
 def _classify_kex_fallback(lowered: str) -> AlgorithmProfile | None:
+    if (bits := modp_group_bits(lowered)) is not None:
+        return AlgorithmProfile(
+            "key-agree",
+            0,
+            family="FFDH",
+            classical_security_level=classical_security_level_for_family("FFDH", bits),
+        )
     if lowered.startswith("diffie-hellman"):
         return AlgorithmProfile("key-agree", 0, family="FFDH")
     if lowered.startswith("rsa"):

@@ -14,7 +14,7 @@ def classical_security_level_for_family(family: str, bits: int | None) -> int | 
     """Return NIST SP 800-57 comparable strength for a public-key family."""
     if bits is None:
         return None
-    if family == "RSA":
+    if family in {"RSA", "FFDH"}:
         return _RSA_OR_FFDH_STRENGTH.get(bits)
     if family in {"EC", "Ed25519", "Ed448"}:
         return _EC_STRENGTH.get(bits)

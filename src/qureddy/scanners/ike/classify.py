@@ -85,6 +85,7 @@ def _finding(
         protocol_version=(protocol_versions.pop() if len(protocol_versions) == 1 else None),
         algorithm=(algorithms.pop() if len(algorithms) == 1 else None),
         runtime=(runtimes.pop() if len(runtimes) == 1 else None),
+        key_size=_unanimous_value(records, "key_bits"),
         **_ike_finding_fields(records),
     )
 

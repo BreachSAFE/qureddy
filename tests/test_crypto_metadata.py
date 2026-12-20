@@ -162,3 +162,12 @@ def test_tls_suite_finding_and_evidence_agree_on_composite_status() -> None:
         assert item.oid is None
         assert item.nist_quantum_security_level is None
         assert item.classical_security_level is None
+
+
+def test_ike_modp_classification_requires_a_recognized_observed_name() -> None:
+    assert _resolve(algorithm="modp2048").classical_security_level == 112
+    assert _resolve(algorithm="modp4096").classical_security_level is None
+    assert _resolve(algorithm="modp1024-extra").classical_security_level is None
+    absent = _resolve(algorithm="modp1024", observation_type=ObservationType.NOT_TESTABLE)
+    assert absent.nist_quantum_security_level is None
+    assert absent.classical_security_level is None

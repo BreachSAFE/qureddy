@@ -113,7 +113,7 @@ def _key_size_strength(profile: AlgorithmProfile | None, key_bits: int) -> int |
     if profile is None:
         return None
     if profile.family in {"RSA", "FFDH"}:
-        return classical_security_level_for_family("RSA", key_bits)
+        return classical_security_level_for_family(profile.family, key_bits)
     if profile.family in {"EC", "ECDSA"}:
         return classical_security_level_for_family("EC", key_bits)
     return None
