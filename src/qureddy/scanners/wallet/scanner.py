@@ -38,8 +38,10 @@ from qureddy.core.models import (
     ScanResult,
     ScanTarget,
 )
+from qureddy.core.status import STATUS_COMPLETED
 from qureddy.core.vocabulary import (
     WALLET_SIGNATURE_EVIDENCE,
+    FailureCategory,
     ObservationType,
     Readiness,
 )
@@ -114,16 +116,31 @@ def _record_offline(builder: Builder, decoded: btc_address.DecodedAddress) -> No
     )
 
 
+def _lookup_failure(facts: ethereum.AccountFacts | indexer.ChainFacts) -> FailureCategory | None:
+    """Distinguish a failed lookup from offline-only or usable partial evidence."""
+    if facts.reachable or not facts.exchanges:
+        return None
+    if any(exchange.status for exchange in facts.exchanges):
+        return FailureCategory.TARGET_SCAN_FAILED
+    return FailureCategory.TARGET_CONNECT_FAILED
+
+
 def _build_result(
-    target: ScanTarget, builder: Builder, started: datetime, protocol: str
+    target: ScanTarget,
+    builder: Builder,
+    started: datetime,
+    protocol: str,
+    *,
+    failure: FailureCategory | None = None,
 ) -> ScanResult:
+    """Keep the process status and machine summary tied to the requested lookup."""
     return canonicalize_scan_result(
         ScanResult(
             scan=build_scan_metadata(
                 scan_id=scan_id(target, scanner_name="wallet"),
                 started_at=started,
                 scanner_name="wallet",
-                status="completed",
+                status=failure.value if failure else STATUS_COMPLETED,
                 total_attempts=sum(1 for item in builder.evidence if item.probe_result is not None)
                 or 1,
                 completed_at=datetime.now(UTC),
@@ -134,7 +151,7 @@ def _build_result(
             evidence=tuple(builder.evidence),
             findings=tuple(builder.findings),
             summary=build_scan_summary(
-                target, builder.findings, builder.evidence, None, protocol=protocol
+                target, builder.findings, builder.evidence, failure, protocol=protocol
             ),
         )
     )
@@ -157,14 +174,13 @@ def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
     builder = Builder(asset, protocol)
 
     if protocol == "eth":
-        _scan_ethereum(builder, subject, timeout_seconds)
+        facts: ethereum.AccountFacts | indexer.ChainFacts = _scan_ethereum(
+            builder, subject, timeout_seconds
+        )
     else:
         _record_offline(builder, decoded_btc)
-        record_bitcoin_chain(
-            builder,
-            indexer.fetch(subject, chain=decoded_btc.chain, timeout_seconds=timeout_seconds),
-            decoded_btc.script,
-        )
+        facts = indexer.fetch(subject, chain=decoded_btc.chain, timeout_seconds=timeout_seconds)
+        record_bitcoin_chain(builder, facts, decoded_btc.script)
 
     record_indexer_certificate(builder, target.host, target.port)
     builder.record(
@@ -174,10 +190,10 @@ def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
         source="this chain defines no certificate format",
         observation=ObservationType.OBSERVED,
     )
-    return _build_result(target, builder, started, protocol)
+    return _build_result(target, builder, started, protocol, failure=_lookup_failure(facts))
 
 
-def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> None:
+def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> ethereum.AccountFacts:
     """Keep the chain's signing algorithm separate from a contract's own exposure."""
     decoded_eth = ethereum.decode(subject)
     facts = ethereum.fetch(subject, timeout_seconds=timeout_seconds)
@@ -209,6 +225,7 @@ def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> None
         observation=ObservationType.OBSERVED,
     )
     record_ethereum(builder, facts)
+    return facts
 
 
 #: Schemes this collector answers for.

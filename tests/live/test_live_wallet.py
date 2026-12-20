@@ -352,7 +352,7 @@ def test_an_unreachable_indexer_reports_not_tested(tmp_path: Path) -> None:
         check=False,
         env=environment,
     )
-    assert completed.returncode == 0, completed.stderr
+    assert completed.returncode == 2, completed.stderr
     document = json.loads(completed.stdout)
     assert _value(document, "script.type") == "p2pkh", "the offline lane still answers"
     published = _finding(document, "key.published")
@@ -365,7 +365,7 @@ def test_an_unreachable_indexer_reports_not_tested(tmp_path: Path) -> None:
     ("override", "expected"),
     [
         ("http://127.0.0.1:9", "URLError"),
-        ("ftp://mempool.space", "refused: the scheme"),
+        ("ftp://127.0.0.1:9", "refused: the scheme"),
     ],
     ids=["unreachable", "refused-scheme"],
 )
@@ -387,7 +387,7 @@ def test_a_failed_indexer_still_records_what_was_attempted(override: str, expect
         check=False,
         env=environment,
     )
-    assert completed.returncode == 0, completed.stderr
+    assert completed.returncode == 2, completed.stderr
     document = json.loads(completed.stdout)
 
     attempts = [e for e in document["evidence"] if e["evidence_type"] == "wallet.http"]
@@ -403,7 +403,7 @@ def test_a_failed_indexer_still_records_what_was_attempted(override: str, expect
     ("override", "expected"),
     [
         ("http://127.0.0.1:9", "URLError"),
-        ("ftp://rpc.example", "refused: the scheme"),
+        ("ftp://127.0.0.1:9", "refused: the scheme"),
     ],
     ids=["unreachable", "refused-scheme"],
 )
@@ -418,7 +418,7 @@ def test_a_failed_rpc_still_records_what_was_attempted(override: str, expected: 
         check=False,
         env=environment,
     )
-    assert completed.returncode == 0, completed.stderr
+    assert completed.returncode == 2, completed.stderr
     document = json.loads(completed.stdout)
     attempts = [e for e in document["evidence"] if e["evidence_type"] == "wallet.http"]
     assert attempts, "a failed attempt is still an attempt, and it is evidence"
