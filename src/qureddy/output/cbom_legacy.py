@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
-from qureddy.core.ciphers import has_weak_cipher
+from qureddy.core.asset_verdicts import legacy_cipher_verdict
 from qureddy.output.cbom_assets import (
     add_algorithm_assets,
     verdict_pairs,
@@ -47,7 +47,11 @@ def _legacy_cipher_verdict(name: str) -> list[Property]:
     PQC verdict; attaching ``quantum_vulnerable`` here creates the
     contradictory policy input tracked in #1246.
     """
-    pairs = verdict_pairs("classically_weak", "high") if has_weak_cipher((name,)) else ()
+    verdict = legacy_cipher_verdict(name)
+    if verdict is None:
+        return []
+    readiness, severity = verdict
+    pairs = verdict_pairs(readiness.value, severity.value)
     return [Property(name=prop_name, value=value) for prop_name, value in pairs]
 
 

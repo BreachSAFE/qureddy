@@ -11,6 +11,7 @@ and how they classify the algorithmProperties.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
@@ -29,6 +30,7 @@ from qureddy.output.cbom_cipher import (
     mac_algorithm_properties,
 )
 from qureddy.output.cbom_components import signature_algorithm_properties
+from qureddy.scanners.common.rollup import ssh_asset_verdicts
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -71,49 +73,23 @@ def ssh_kex_algorithm_properties(name: str) -> AlgorithmProperties | None:
     return project_kex_algorithm_properties(spec)
 
 
-def _verdict_properties(readiness: str, severity: str) -> list[Property]:
-    """Build the same producer verdict properties used by the TLS legacy emitter."""
-    return [Property(name=key, value=value) for key, value in verdict_pairs(readiness, severity)]
+def _ssh_verdict_properties(
+    result: ScanResult, evidence_type: str
+) -> Callable[[str], list[Property]]:
+    """Project the scanner verdict without inferring negotiation from an offer."""
+    verdicts = ssh_asset_verdicts(result, evidence_type)
 
+    def properties(name: str) -> list[Property]:
+        verdict = verdicts.get(name)
+        if verdict is None:
+            return []
+        readiness, severity = verdict
+        return [
+            Property(name=key, value=value)
+            for key, value in verdict_pairs(readiness.value, severity.value)
+        ]
 
-def _ssh_kex_verdict(name: str) -> list[Property]:
-    """Classify an SSH KEX asset without upgrading an unknown name."""
-    if ssh_algorithms.weak_kex((name,)):
-        return _verdict_properties("classically_weak", "high")
-    if ssh_algorithms.is_pq_hybrid_kex(name):
-        # SSH KEXINIT proves offer, not negotiated use. Match the scanner's
-        # finding posture and avoid a contradictory second verdict property.
-        return _verdict_properties("transitional_hybrid", "info")
-    if ssh_algorithms.classify_kex(name) is not None:
-        return _verdict_properties("quantum_vulnerable", "low")
-    return []
-
-
-def _ssh_host_key_verdict(name: str) -> list[Property]:
-    """Classify an SSH host-key asset with the shared signature facts."""
-    if ssh_algorithms.weak_host_key_note(name) is not None:
-        return _verdict_properties("classically_weak", "high")
-    profile = ssh_algorithms.classify_offered_algorithm("ssh.hostkey", name)
-    if profile is None:
-        return []
-    readiness = (
-        "quantum_safe" if (profile.nist_quantum_security_level or 0) > 0 else "quantum_vulnerable"
-    )
-    return _verdict_properties(readiness, "low")
-
-
-def _ssh_cipher_verdict(name: str) -> list[Property]:
-    """Classify an SSH cipher asset with the TLS legacy parity contract."""
-    if ssh_algorithms.weak_cipher_note(name) is not None:
-        return _verdict_properties("classically_weak", "high")
-    return []
-
-
-def _ssh_mac_verdict(name: str) -> list[Property]:
-    """Classify an SSH MAC asset; all known MACs are classical primitives."""
-    if ssh_algorithms.weak_mac_note(name) is not None:
-        return _verdict_properties("classically_weak", "high")
-    return []
+    return properties
 
 
 def ssh_compression_algorithm_properties(name: str) -> AlgorithmProperties:
@@ -141,7 +117,7 @@ def add_ssh_kex_components(
     """Emit one crypto-asset component per offered SSH KEX group (#241/#242).
 
     The SSH scanner records every offered KEX group as ``ssh.kex`` evidence with the
-    group name in ``negotiated_group``; a classical-only endpoint inventories its
+    group name in ``algorithm``; a classical-only endpoint inventories its
     classical groups and a hybrid endpoint keeps its classical groups alongside the PQ
     one, each carrying the strongest observation seen.
     """
@@ -151,7 +127,7 @@ def add_ssh_kex_components(
         provides_edges,
         select=select_capability_by_evidence_type("ssh.kex"),
         algorithm_properties=ssh_kex_algorithm_properties,
-        extra_properties=_ssh_kex_verdict,
+        extra_properties=_ssh_verdict_properties(result, "ssh.kex"),
     )
 
 
@@ -172,7 +148,7 @@ def add_ssh_host_key_components(
         provides_edges,
         select=select_capability_by_evidence_type("ssh.hostkey"),
         algorithm_properties=signature_algorithm_properties,
-        extra_properties=_ssh_host_key_verdict,
+        extra_properties=_ssh_verdict_properties(result, "ssh.hostkey"),
     )
 
 
@@ -192,7 +168,7 @@ def add_ssh_transport_components(
         provides_edges,
         select=select_capability_by_evidence_type("ssh.cipher"),
         algorithm_properties=cipher_algorithm_properties,
-        extra_properties=_ssh_cipher_verdict,
+        extra_properties=_ssh_verdict_properties(result, "ssh.cipher"),
     )
     add_algorithm_assets(
         bom,
@@ -200,7 +176,7 @@ def add_ssh_transport_components(
         provides_edges,
         select=select_capability_by_evidence_type("ssh.mac"),
         algorithm_properties=mac_algorithm_properties,
-        extra_properties=_ssh_mac_verdict,
+        extra_properties=_ssh_verdict_properties(result, "ssh.mac"),
     )
     add_algorithm_assets(
         bom,

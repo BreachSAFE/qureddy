@@ -10,7 +10,8 @@ up to UNKNOWN, and used a bare ``max`` that raised on an empty finding set.
 
 from __future__ import annotations
 
-from qureddy.core.models import Evidence, Finding, ObservationType, Readiness, Severity
+from qureddy.core.asset_verdicts import AssetVerdict, ssh_host_key_verdict
+from qureddy.core.models import Evidence, Finding, ObservationType, Readiness, ScanResult, Severity
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 
 SEVERITY_ORDER: dict[Severity, int] = {
@@ -62,6 +63,40 @@ def highest_severity(findings: list[Finding]) -> Severity | None:
     if not findings:
         return None
     return max((f.severity for f in findings), key=lambda s: SEVERITY_ORDER[s])
+
+
+def ssh_asset_verdicts(result: ScanResult, evidence_type: str) -> dict[str, AssetVerdict]:
+    """Prefer the highest-severity linked finding for each SSH algorithm.
+
+    A weak KEX record describes the same algorithm as its ordinary offer. A
+    host key may have an intrinsic rating without a finding. KEXINIT alone
+    never establishes a negotiated session.
+    """
+    names: dict[str, str] = {}
+    for item in result.evidence:
+        if item.evidence_type.removesuffix(".weak") == evidence_type and item.algorithm:
+            names[item.id] = item.algorithm
+    verdicts = _linked_verdicts(result.findings, names)
+    if evidence_type == "ssh.hostkey":
+        for name in names.values():
+            if name not in verdicts and (intrinsic := ssh_host_key_verdict(name)) is not None:
+                verdicts[name] = intrinsic
+    return verdicts
+
+
+def _linked_verdicts(
+    findings: tuple[Finding, ...], names: dict[str, str]
+) -> dict[str, AssetVerdict]:
+    """Resolve overlapping findings by severity for each named observation."""
+    verdicts: dict[str, AssetVerdict] = {}
+    for finding in findings:
+        for evidence_id in finding.evidence_ids:
+            if (name := names.get(evidence_id)) is None:
+                continue
+            current = verdicts.get(name)
+            if current is None or SEVERITY_ORDER[finding.severity] > SEVERITY_ORDER[current[1]]:
+                verdicts[name] = finding.readiness, finding.severity
+    return verdicts
 
 
 def cwe_severities(findings: tuple[Finding, ...]) -> tuple[tuple[str, Severity], ...]:
