@@ -430,17 +430,19 @@ def build_scan_summary(
         failure_category,
         protocol=protocol,
     )
-    unresolved = _is_pqc_unresolved(failure_category)
-    nist_levels = None if unresolved else scan_nist_quantum_security_levels(evidence)
+    # Unresolved probes still inform the interpretation above. They cannot
+    # establish an exchange level, an inventory category or an endpoint grade.
+    measured = [] if _is_pqc_unresolved(failure_category) else evidence
+    categories = scan_nist_quantum_security_levels(measured)
     return ScanSummary(
         target=target.locator,
         finding_count=len(findings),
         highest_severity=highest_severity(findings),
         readiness=interpretation.effective,
-        nist_levels=None if unresolved else scoped_nist_levels(evidence),
-        nist_quantum_security_levels=nist_levels,
-        nist_quantum_security_level_max=max(nist_levels) if nist_levels is not None else None,
+        nist_levels=scoped_nist_levels(measured),
+        nist_quantum_security_levels=categories,
+        nist_quantum_security_level_max=max(categories) if categories is not None else None,
         failure_category=failure_category,
         interpretation=interpretation,
-        quscore=None if unresolved else scan_quscore(protocol, evidence),
+        quscore=scan_quscore(protocol, measured),
     )
