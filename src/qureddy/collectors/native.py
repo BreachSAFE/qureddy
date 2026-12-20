@@ -77,9 +77,6 @@ class _NativeEndpointCollector:
         return CollectionResult(
             collector=self.collector_name,
             collector_version=self.collector_version,
-            evidence=result.evidence,
-            findings=result.findings,
-            provenance=result.scan.provenance,
             scan_result=result,
         )
 

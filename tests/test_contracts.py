@@ -43,17 +43,17 @@ def test_partial_failure_is_typed_and_not_success() -> None:
     )
     assert result.failure is not None
     assert result.failure.kind is CollectionFailureKind.UNAVAILABLE
-    assert result.evidence == ()
+    assert result.scan_result is None
 
 
-def test_success_collection_rejects_conflicting_compatibility_mirrors() -> None:
+def test_success_collection_rejects_duplicate_compatibility_fields() -> None:
     canonical = SimpleNamespace(
         evidence=("canonical-evidence",),
         findings=("canonical-finding",),
         scan=SimpleNamespace(provenance="canonical-provenance"),
     )
 
-    with pytest.raises(ValueError, match="evidence disagrees"):
+    with pytest.raises(TypeError, match="unexpected keyword argument 'evidence'"):
         CollectionResult(
             collector="native",
             collector_version="1",
@@ -64,7 +64,7 @@ def test_success_collection_rejects_conflicting_compatibility_mirrors() -> None:
         )
 
 
-def test_success_collection_exposes_scan_result_as_authoritative_payload() -> None:
+def test_success_collection_has_only_one_authoritative_payload() -> None:
     canonical = SimpleNamespace(
         evidence=("canonical-evidence",),
         findings=("canonical-finding",),
@@ -73,10 +73,32 @@ def test_success_collection_exposes_scan_result_as_authoritative_payload() -> No
     collected = CollectionResult(
         collector="native",
         collector_version="1",
-        evidence=canonical.evidence,
-        findings=canonical.findings,
-        provenance=canonical.scan.provenance,
         scan_result=canonical,
     )
 
     assert collected.authoritative_result is canonical
+    assert not hasattr(collected, "evidence")
+    assert not hasattr(collected, "findings")
+    assert not hasattr(collected, "provenance")
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        {"scan_result": object(), "artifact_cbom": b"cbom"},
+        {
+            "scan_result": object(),
+            "failure": CollectionFailure(kind=CollectionFailureKind.EXECUTION, message="failed"),
+        },
+        {
+            "artifact_cbom": b"cbom",
+            "failure": CollectionFailure(kind=CollectionFailureKind.EXECUTION, message="failed"),
+        },
+    ],
+)
+def test_collection_result_rejects_zero_or_multiple_outcomes(
+    kwargs: dict[str, object],
+) -> None:
+    with pytest.raises(ValueError, match="exactly one"):
+        CollectionResult(collector="test", collector_version="1", **kwargs)

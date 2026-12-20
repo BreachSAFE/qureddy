@@ -40,7 +40,7 @@ def test_native_tls_collector_adapts_existing_scanner() -> None:
 
     assert result.failure is None
     assert result.scan_result is not None
-    assert result.evidence == ("evidence",)
+    assert result.scan_result.evidence == ("evidence",)
     assert scanner.calls[0][0].locator == "tls://example.com:443"
     assert scanner.calls[0][1] == 12
 

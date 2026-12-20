@@ -261,6 +261,7 @@ class IKEParseStatus { <<enum>> }
 class IKEScanner
 class Identifier
 class IkeExchangeMode { <<enum>> }
+class IkeProbeResult
 class IkeProbeState { <<enum>> }
 class IkeScanAdapter
 class IkeTransport { <<enum>> }
@@ -370,9 +371,6 @@ Classification --> MatchStatus
 Classification --> Protocol
 CollectionFailure --> CollectionFailureKind
 CollectionResult *-- CollectionFailure
-CollectionResult *-- "*" Evidence
-CollectionResult *-- "*" Finding
-CollectionResult *-- ScanProvenance
 CollectionResult *-- ScanResult
 Collector --> "*" Capability
 CollectorRegistry *-- "*" Collector
@@ -403,6 +401,8 @@ Finding --> IkeProbeState
 Finding --> IkeTransport
 Finding --> Readiness
 Finding --> Severity
+IkeProbeResult *-- CollectionFailure
+IkeProbeResult *-- "*" Evidence
 InterpretationDisplay *-- PostureEvaluation
 NucleiEvent *-- NucleiInfo
 NucleiInfo *-- NucleiClassification

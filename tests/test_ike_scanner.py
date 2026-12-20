@@ -90,8 +90,8 @@ def test_scanner_and_collector_run_real_adapter(tmp_path: Path) -> None:
     assert result.scan.total_attempts == 3
     assert result.assets[0].asset_type == "ike.endpoint"
     assert collected.scan_result is not None
-    assert collected.evidence
-    assert collected.provenance is not None
+    assert collected.scan_result.evidence
+    assert collected.scan_result.scan.provenance is not None
 
 
 def test_scanner_does_not_render_reported_transforms_as_negotiated(tmp_path: Path) -> None:
@@ -110,8 +110,9 @@ def test_collector_ignores_unsupported_source() -> None:
         ScanSource(kind=SourceKind.STATIC_INVENTORY, protocol="ike", locator="inventory"),
         timeout_seconds=1,
     )
-    assert collected.failure is None
-    assert not collected.evidence
+    assert collected.failure is not None
+    assert collected.failure.kind is CollectionFailureKind.UNSUPPORTED
+    assert not collected.scan_result
 
 
 def test_missing_tool_and_silent_tool_have_stable_status(tmp_path: Path) -> None:
