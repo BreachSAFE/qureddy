@@ -25,8 +25,8 @@ from qureddy.core.certificate import CertificateDetails, CertificateObservation 
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401, TC001
-from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.quscore import QuScoreResult  # noqa: TC001
+from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.vocabulary import (
     LOCAL_CAPABILITY_CATEGORIES as LOCAL_CAPABILITY_CATEGORIES,  # noqa: PLC0414
 )

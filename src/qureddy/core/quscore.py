@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final, Self
+from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, Field, computed_field
 
@@ -25,6 +25,13 @@ if TYPE_CHECKING:
 QUSCORE_MIN: Final[int] = 300
 QUSCORE_MAX: Final[int] = 850
 QUSCORE_RANGE: Final[int] = QUSCORE_MAX - QUSCORE_MIN  # 550 points
+
+# Rating thresholds
+RATING_A_PLUS_MIN: Final[int] = 800
+RATING_A_MIN: Final[int] = 750
+RATING_B_MIN: Final[int] = 700
+RATING_C_MIN: Final[int] = 600
+RATING_D_MIN: Final[int] = 450
 
 
 class QuRating(StrEnum):
@@ -244,15 +251,15 @@ class QuScoreResult(BaseModel):
 
 def rating_from_score(score: int) -> QuRating:
     """Map numeric score to letter rating."""
-    if score >= 800:
+    if score >= RATING_A_PLUS_MIN:
         return QuRating.A_PLUS
-    if score >= 750:
+    if score >= RATING_A_MIN:
         return QuRating.A
-    if score >= 700:
+    if score >= RATING_B_MIN:
         return QuRating.B
-    if score >= 600:
+    if score >= RATING_C_MIN:
         return QuRating.C
-    if score >= 450:
+    if score >= RATING_D_MIN:
         return QuRating.D
     return QuRating.F
 
