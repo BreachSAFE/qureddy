@@ -70,7 +70,9 @@ def test_artifact_command_closes_diagnostic_stream_and_rejects_empty_cbom(
             closed = True
 
     class EmptyAdapter:
-        def run(self, source: object, *, timeout_seconds: int) -> CollectionResult:
+        def run(
+            self, source: object, *, timeout_seconds: int, block_internal: bool = False
+        ) -> CollectionResult:
             return CollectionResult(collector="test", collector_version="test")
 
     monkeypatch.setattr(artifact_cli, "start_run_logging", lambda **_: LogStream())
