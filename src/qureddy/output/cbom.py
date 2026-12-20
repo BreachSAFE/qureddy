@@ -40,11 +40,12 @@ from qureddy.core.errors import CbomError
 from qureddy.core.models import ObservationType, OpenSSLDependency, ScanResult
 from qureddy.core.registry_identifiers import format_registry_identifiers
 from qureddy.output.cbom_assets import ENDPOINT_REF
-from qureddy.output.cbom_certificate import patch_certificate_fingerprint, patch_certificate_serial
+from qureddy.output.cbom_certificate import patch_certificate_fields
 from qureddy.output.cbom_components import (
     add_algorithm_components,
     add_certificate_component,
     add_cipher_suite_components,
+    certificate_component_ref,
 )
 from qureddy.output.cbom_ike import add_ike_transport_components, patch_ike_transform_types
 from qureddy.output.cbom_legacy import add_legacy_cipher_components
@@ -149,14 +150,15 @@ def build_cbom_payload(
     _add_tool_provenance(bom, result, reproducible=reproducible)
     add_scan_status_properties(bom, result, reproducible=reproducible)
     add_scan_target_metadata(bom, result, reproducible=reproducible)
-    certificate = _add_observed_components(bom, result, provides_edges)
-    certificate_pem = _captured_certificate_pem(result)
+    certificates = _add_observed_components(bom, result, provides_edges)
     bom.register_dependency(endpoint)
     return _build_payload_with_library_gap_patches(
         bom,
         provides_edges,
-        certificate.serial if certificate is not None else None,
-        certificate_pem,
+        tuple(
+            (reference, certificate.serial, certificate_pem)
+            for reference, certificate, certificate_pem in certificates
+        ),
         result=result,
         reproducible=reproducible,
     )
@@ -164,7 +166,7 @@ def build_cbom_payload(
 
 def _add_observed_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
-) -> CertificateObservation | None:
+) -> tuple[tuple[str, CertificateObservation, str | None], ...]:
     """Add every observed crypto asset and return the captured certificate."""
     algorithm_refs = add_algorithm_components(bom, result, provides_edges)
     add_ssh_host_key_components(bom, result, provides_edges)
@@ -176,10 +178,14 @@ def _add_observed_components(
     algorithm_refs.update(add_legacy_cipher_components(bom, result, provides_edges))
     add_protocol_components(bom, result, algorithm_refs, provides_edges)
     add_tls_handshake_components(bom, result, algorithm_refs, provides_edges)
-    certificate = _captured_certificate(result)
-    if certificate is not None:
-        add_certificate_component(bom, certificate, provides_edges)
-    return certificate
+    certificates = _certificate_records(result)
+    for certificate, _certificate_pem in certificates:
+        reference = certificate_component_ref(certificate)
+        add_certificate_component(bom, certificate, provides_edges, certificate_ref=reference)
+    return tuple(
+        (certificate_component_ref(certificate), certificate, certificate_pem)
+        for certificate, certificate_pem in certificates
+    )
 
 
 def _observed_certificates(result: ScanResult) -> list[CertificateObservation]:
@@ -199,6 +205,18 @@ def _captured_certificate(result: ScanResult) -> CertificateObservation | None:
         msg = f"expected at most one captured leaf certificate, got {len(observations)}"
         raise CbomError(msg)
     return observations[0] if observations else None
+
+
+def _certificate_records(
+    result: ScanResult,
+) -> list[tuple[CertificateObservation, str | None]]:
+    """Return every observed certificate and its paired captured PEM."""
+    return [
+        (evidence.certificate_record, evidence.certificate_pem)
+        for evidence in result.evidence
+        if evidence.observation_type is ObservationType.OBSERVED
+        and evidence.certificate_record is not None
+    ]
 
 
 def _captured_certificate_pem(result: ScanResult) -> str | None:
@@ -289,8 +307,7 @@ def _add_tool_provenance(bom: Bom, result: ScanResult, *, reproducible: bool = F
 def _build_payload_with_library_gap_patches(
     bom: Bom,
     provides_edges: dict[str, list[str]],
-    certificate_serial: str | None,
-    certificate_pem: str | None,
+    certificates: tuple[tuple[str, str, str | None], ...],
     *,
     result: ScanResult,
     reproducible: bool = False,
@@ -307,11 +324,9 @@ def _build_payload_with_library_gap_patches(
     payload = json.loads(serialized)
     if not isinstance(payload, dict):
         raise TypeError("CycloneDX serializer returned a non-object payload")
-    assert_library_serialization_shape(payload, certificate_serial is not None)
+    assert_library_serialization_shape(payload, bool(certificates))
     patch_provides_edges(payload, provides_edges)
-    if certificate_serial:
-        patch_certificate_serial(payload, certificate_serial)
-    patch_certificate_fingerprint(payload, certificate_pem)
+    patch_certificate_fields(payload, certificates)
     patch_native_crypto_fields(payload)
     patch_tls_group_fields(payload, result)
     patch_ike_transform_types(payload, result)

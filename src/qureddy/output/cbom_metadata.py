@@ -27,7 +27,7 @@ from qureddy.output.cbom_assets import (
     protocol_ref,
     ssh_compression_ref,
 )
-from qureddy.output.cbom_components import CERTIFICATE_REF
+from qureddy.output.cbom_components import certificate_component_ref
 from qureddy.output.cbom_findings import _stable_evidence_keys
 from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
 from qureddy.output.cbom_interpretation import add_interpretation_properties
@@ -325,7 +325,7 @@ def _occurrence_refs(evidence: Evidence, default_ref: str) -> tuple[str, ...]:
     certificate = evidence.certificate_record
     if certificate is None:
         return (default_ref,)
-    refs = [CERTIFICATE_REF]
+    refs = [certificate_component_ref(certificate)]
     if certificate.signature_algorithm != "UNKNOWN":
         refs.append(algorithm_ref(certificate.signature_algorithm))
     public_key = classify_public_key(certificate.public_key_algorithm, certificate.public_key_bits)

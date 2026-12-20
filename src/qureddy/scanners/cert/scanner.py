@@ -1,0 +1,233 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Read PEM/DER X.509 files into the canonical certificate observation seam."""
+
+from __future__ import annotations
+
+import os
+import tempfile
+from contextlib import suppress
+from datetime import UTC, datetime
+from pathlib import Path
+
+from qureddy.core.errors import CertificateParseError, LocalOpenSSLMissing
+from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
+from qureddy.core.models import (
+    Asset,
+    Evidence,
+    Finding,
+    OpenSSLDependency,
+    ScanResult,
+    ScanTarget,
+)
+from qureddy.core.vocabulary import ObservationType
+from qureddy.scanners.common.metadata import build_scan_metadata
+from qureddy.scanners.common.posture import build_scan_summary
+from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
+from qureddy.scanners.tls.cert_probe import parse_certificate
+from qureddy.scanners.tls.openssl_probe.executor import raise_for_launch, run_openssl
+
+_CERTIFICATE_SUFFIXES = frozenset({".pem", ".crt", ".cer", ".der", ".cert"})
+_MAX_FILE_BYTES = 10 * 1024 * 1024
+PINNED_OPENSSL_PATH = "/opt/openssl/bin/openssl"
+
+
+def _resolve_openssl(explicit: str | None) -> str:
+    """Resolve only the pinned runtime, or an explicit injected test/runtime path."""
+    path = explicit or PINNED_OPENSSL_PATH
+    if path is None or not Path(path).is_file() or not os.access(path, os.X_OK):
+        raise LocalOpenSSLMissing("no local OpenSSL binary was found for certificate parsing")
+    return path
+
+
+def _openssl_version(openssl_path: str, timeout_seconds: int) -> str | None:
+    outcome = run_openssl([openssl_path, "version"], timeout_seconds=timeout_seconds)
+    raise_for_launch(outcome, openssl_path)
+    if outcome.timed_out or outcome.returncode != 0:
+        return None
+    return outcome.stdout.strip() or None
+
+
+def _der_to_pem(openssl_path: str, data: bytes, timeout_seconds: int) -> str:
+    """Convert DER through a temporary input file because the process boundary is text-only."""
+    path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".der", delete=False) as handle:
+            handle.write(data)
+            path = handle.name
+        outcome = run_openssl(
+            [openssl_path, "x509", "-inform", "DER", "-in", path, "-outform", "PEM"],
+            timeout_seconds=timeout_seconds,
+        )
+        raise_for_launch(outcome, openssl_path)
+        if (
+            outcome.timed_out
+            or outcome.returncode != 0
+            or "BEGIN CERTIFICATE" not in outcome.stdout
+        ):
+            raise CertificateParseError("OpenSSL could not decode the DER certificate")
+        return outcome.stdout.strip()
+    finally:
+        if path is not None:
+            with suppress(OSError):
+                Path(path).unlink()
+
+
+def _certificate_pem(openssl_path: str, data: bytes, timeout_seconds: int) -> str:
+    if b"-----BEGIN CERTIFICATE-----" in data:
+        try:
+            pem = data.decode("ascii")
+        except UnicodeDecodeError as exc:
+            raise CertificateParseError("certificate PEM is not ASCII text") from exc
+        if "-----END CERTIFICATE-----" not in pem:
+            raise CertificateParseError("certificate PEM is missing its end marker")
+        return pem
+    return _der_to_pem(openssl_path, data, timeout_seconds)
+
+
+def _target(path: Path) -> ScanTarget:
+    absolute = path.resolve()
+    rendered = str(absolute)
+    return ScanTarget(
+        original_input=rendered,
+        host="offline",
+        port=443,
+        sni=None,
+        scheme="cert",
+        locator=f"cert://{rendered}",
+    )
+
+
+def _files(path: Path) -> tuple[Path, ...]:
+    if path.is_file():
+        return (path,)
+    if not path.is_dir():
+        raise CertificateParseError(f"certificate path is not a file or directory: {path}")
+    return tuple(
+        sorted(
+            item
+            for item in path.rglob("*")
+            if item.is_file() and (item.suffix.lower() in _CERTIFICATE_SUFFIXES or not item.suffix)
+        )
+    )
+
+
+def _invalid_evidence(asset: Asset, path: Path, error: str) -> Evidence:
+    return Evidence(
+        id=f"cert-invalid-{path.name}",
+        asset_id=asset.id,
+        evidence_type="cert.file",
+        observation_type=ObservationType.NOT_TESTABLE,
+        source="qureddy.scanners.cert",
+        protocol="cert",
+        notes=(f"path: {path}", f"certificate not parsed: {error}"),
+    )
+
+
+def _collect_files(
+    files: tuple[Path, ...],
+    asset: Asset,
+    openssl_path: str,
+    timeout_seconds: int,
+) -> tuple[list[Evidence], list[Finding]]:
+    """Parse each file and retain invalid-file evidence without network claims."""
+    evidence: list[Evidence] = []
+    findings: list[Finding] = []
+    for certificate_path in files:
+        try:
+            data = certificate_path.read_bytes()
+            if len(data) > _MAX_FILE_BYTES:
+                raise CertificateParseError("certificate file exceeds the 10 MiB limit")
+            pem = _certificate_pem(openssl_path, data, timeout_seconds)
+            certificate = parse_certificate(
+                openssl_path, pem, timeout_seconds=timeout_seconds
+            ).model_copy(update={"source_path": str(certificate_path.resolve())})
+            if not certificate.subject or not certificate.issuer or not certificate.serial:
+                raise CertificateParseError("OpenSSL returned incomplete certificate fields")
+        except (CertificateParseError, OSError, ValueError) as exc:
+            evidence.append(_invalid_evidence(asset, certificate_path, str(exc)))
+            continue
+        record = evidence_from_certificate(
+            asset, certificate, runtime="openssl/offline"
+        ).model_copy(
+            update={
+                "protocol": "cert",
+                "certificate_pem": pem,
+                "notes": (
+                    "offline certificate file",
+                    f"path: {certificate_path.resolve()}",
+                    f"certificate role: {certificate.certificate_role or 'unknown'}",
+                    f"signature algorithm: {certificate.signature_algorithm}",
+                ),
+            }
+        )
+        evidence.append(record)
+        findings.extend(
+            item.model_copy(update={"protocol": "cert"})
+            for item in findings_from_certificate(asset, record, certificate)
+        )
+    return evidence, findings
+
+
+def scan_certificates(
+    path: str | Path,
+    *,
+    openssl_path: str | None = None,
+    timeout_seconds: int = 30,
+) -> ScanResult:
+    """Scan one certificate file or a directory of certificate files offline."""
+    source = Path(path)
+    target = _target(source)
+    started = datetime.now(UTC)
+    resolved_openssl = _resolve_openssl(openssl_path)
+    files = _files(source)
+    asset = Asset(
+        id=asset_id(target, protocol="cert"),
+        asset_type="x509.certificate.file",
+        locator=target.locator,
+        display_name=str(source.resolve()),
+        protocol="cert",
+    )
+    evidence, findings = _collect_files(files, asset, resolved_openssl, timeout_seconds)
+    if not any(item.certificate_record is not None for item in evidence):
+        raise CertificateParseError(f"no readable X.509 certificate found under {source}")
+    dependency = OpenSSLDependency(
+        path=resolved_openssl,
+        version=_openssl_version(resolved_openssl, timeout_seconds),
+    )
+    summary = build_scan_summary(target, findings, evidence, None, protocol="cert")
+    return canonicalize_scan_result(
+        ScanResult(
+            scan=build_scan_metadata(
+                scan_id=scan_id(target, scanner_name="cert"),
+                started_at=started,
+                scanner_name="cert",
+                status="completed",
+                total_attempts=len(files) or 1,
+            ),
+            target=target,
+            dependencies=(dependency,),
+            assets=(asset,),
+            evidence=tuple(evidence),
+            findings=tuple(findings),
+            summary=summary,
+        )
+    )
+
+
+class CertificateScanner:
+    """Scanner contract adapter for offline certificate sources."""
+
+    scanner_name = "cert"
+
+    def __init__(self, *, openssl_path: str | None = None) -> None:
+        """Create a scanner with an optional x509-capable OpenSSL override."""
+        self._openssl_path = openssl_path
+
+    def scan(self, target: ScanTarget, *, timeout_seconds: int = 30) -> ScanResult:
+        """Scan the path carried by a canonical ``cert`` target."""
+        return scan_certificates(
+            target.original_input,
+            openssl_path=self._openssl_path,
+            timeout_seconds=timeout_seconds,
+        )

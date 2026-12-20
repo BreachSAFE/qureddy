@@ -8,7 +8,7 @@ import re
 from datetime import UTC, datetime
 from types import MappingProxyType
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 _FROZEN = ConfigDict(frozen=True, extra="forbid")
 # OpenSSL emits fixed English month abbreviations in its C-locale date format.
@@ -66,6 +66,7 @@ class CertificateDetails(BaseModel):
     public_key_bits: int | None = None
     is_self_signed: bool | None
     is_post_quantum_signature: bool
+    certificate_role: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class CertificateObservation(BaseModel):
@@ -94,6 +95,9 @@ class CertificateObservation(BaseModel):
     public_key_sha256: str | None = None
     # X.509 Authority Key Identifier, retained for distinguishing same-name issuers in CBOM.
     authority_key_identifier: str | None = None
+    certificate_role: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    is_ca: bool | None = Field(default=None, exclude=True, repr=False)
+    source_path: str | None = Field(default=None, exclude=True, repr=False)
 
     def public_details(self) -> CertificateDetails:
         """Project the internal observation onto the stable JSON contract."""
@@ -110,4 +114,5 @@ class CertificateObservation(BaseModel):
             public_key_bits=self.public_key_bits,
             is_self_signed=self.is_self_signed,
             is_post_quantum_signature=self.is_post_quantum_signature,
+            certificate_role=self.certificate_role,
         )

@@ -225,6 +225,7 @@ class CertSignature
 class CertificateDetails
 class CertificateObservation
 class CertificateParseError
+class CertificateScanner
 class ChainFacts
 class CipherSuiteParts
 class Classification
