@@ -34,6 +34,10 @@ class _Oversize(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def _serve(self) -> None:
+        # Consume the RPC POST before closing. Unread request bytes can reset
+        # the connection while the client is still reading the chunked body.
+        if self.command == "POST":
+            self.rfile.read(int(self.headers["Content-Length"]))
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Transfer-Encoding", "chunked")
