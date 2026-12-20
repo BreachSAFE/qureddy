@@ -391,13 +391,14 @@ class TestStderrMergedDetection:
         def _fstat_boom(_fd: int) -> object:
             raise OSError("fstat unavailable")
 
+        real_fstat = os.fstat
         with (
             (tmp_path / "out.log").open("w") as out_stream,
             (tmp_path / "err.log").open("w") as err_stream,
         ):
             monkeypatch.setattr(sys, "stdout", out_stream)
             monkeypatch.setattr(sys, "stderr", err_stream)
-            monkeypatch.setattr(errors_module.os, "fstat", _fstat_boom)
+            monkeypatch.setattr(os, "fstat", _fstat_boom)
             if os.name == "nt":
                 monkeypatch.setattr(
                     errors_module, "_windows_standard_handles_match", _raise_probe_failure
@@ -406,6 +407,8 @@ class TestStderrMergedDetection:
             assert _stderr_merged_into_stdout() is False
             # Machine mode opts into fail-closed.
             assert _stderr_merged_into_stdout(default_when_undetermined=True) is True
+            # Restore fstat before tmp_path cleanup uses it.
+            os.fstat = real_fstat
 
     def test_diagnostic_suppressed_in_machine_mode_when_stat_unavailable(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -417,7 +420,8 @@ class TestStderrMergedDetection:
         def _fstat_boom(_fd: int) -> object:
             raise OSError("fstat unavailable")
 
-        monkeypatch.setattr(errors_module.os, "fstat", _fstat_boom)
+        real_fstat = os.fstat
+        monkeypatch.setattr(os, "fstat", _fstat_boom)
         if os.name == "nt":
             monkeypatch.setattr(
                 errors_module, "_windows_standard_handles_match", _raise_probe_failure
@@ -433,3 +437,5 @@ class TestStderrMergedDetection:
             monkeypatch.setattr(sys, "stderr", err_stream)
             _echo_operator_diagnostic("boom-rich", machine_format=False)
         assert "boom-rich" in err_path.read_text()
+        # Restore fstat before tmp_path cleanup uses it.
+        os.fstat = real_fstat

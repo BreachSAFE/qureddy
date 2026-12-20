@@ -67,9 +67,8 @@ def evidence_protocol_identifiers(
             values.append(_tls_group_identifier(evidence.negotiated_group))
     elif evidence.protocol == "ssh":
         values.extend(_ssh_identifiers(evidence))
-    elif evidence.protocol == "ike":
-        if evidence.ike_group_id is not None:
-            values.append(_known("ike-transform", str(evidence.ike_group_id)))
+    elif evidence.protocol == "ike" and evidence.ike_group_id is not None:
+        values.append(_known("ike-transform", str(evidence.ike_group_id)))
     if target.starttls_mode is not None and evidence.protocol == "tls":
         values.append(_known("starttls", target.starttls_mode.value, case_sensitive=False))
     return _unique(values)
