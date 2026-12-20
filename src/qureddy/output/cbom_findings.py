@@ -9,6 +9,8 @@ from typing import TYPE_CHECKING, Any
 from qureddy.core.finding_identity import finding_hash
 from qureddy.output.cbom_assets import ENDPOINT_REF, algorithm_ref, protocol_ref
 from qureddy.output.cbom_cipher import decompose_cipher_suite
+from qureddy.output.cbom_components import certificate_component_ref
+from qureddy.scanners.common.finding_types import FINDING_TYPE_INVALID_ML_DSA_KEY_USAGE
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
@@ -28,8 +30,13 @@ def finding_annotations(
     verdicts: dict[str, list[dict[str, str]]] = {}
     finding_keys: dict[str, int] = {}
     evidence_keys = _stable_evidence_keys(result)
+    certificate_refs = {
+        item.id: certificate_component_ref(item.certificate_record)
+        for item in result.evidence
+        if item.certificate_record is not None
+    }
     for finding in result.findings:
-        subject = _finding_subject_ref(finding)
+        subject = _finding_subject_ref(finding, certificate_refs)
         base_key = finding_hash(result.target, finding)
         duplicate_number = finding_keys.get(base_key, 0)
         finding_keys[base_key] = duplicate_number + 1
@@ -117,8 +124,10 @@ def _finding_failure_categories(result: ScanResult, finding: Finding) -> tuple[s
     )
 
 
-def _finding_subject_ref(finding: Finding) -> str:
+def _finding_subject_ref(finding: Finding, certificate_refs: dict[str, str]) -> str:
     """Choose the emitted asset that owns one finding's fact."""
+    if finding.finding_type == FINDING_TYPE_INVALID_ML_DSA_KEY_USAGE:
+        return certificate_refs.get(finding.evidence_ids[0], ENDPOINT_REF)
     if (
         finding.rule_id
         in {

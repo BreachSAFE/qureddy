@@ -40,6 +40,7 @@ from pathlib import Path
 from qureddy.core.certificate import CertificateObservation
 from qureddy.core.errors import CertificateParseError
 from qureddy.core.logging import get_logger
+from qureddy.scanners.tls._cert_key_usage import parse_key_usage
 from qureddy.scanners.tls.cert_sig import parse_certificate_signature
 from qureddy.scanners.tls.connection import StartTLSMode, build_s_client_args
 from qureddy.scanners.tls.openssl_probe.executor import LaunchStatus, raise_for_launch
@@ -269,7 +270,7 @@ _BASIC_CONSTRAINTS = re.compile(
 
 
 def _certificate_text_details(
-    openssl_path: str, pem: str, timeout_seconds: int
+    text: str,
 ) -> tuple[str, str, bool, str | None, int | None, str | None]:
     """Read signature and public-key details from the x509 text output.
 
@@ -278,7 +279,6 @@ def _certificate_text_details(
     and the X.509 Authority Key Identifier. Optional fields stay None when the ``-text``
     output has no matching line rather than guessing.
     """
-    text = _x509(openssl_path, pem, "-text", timeout_seconds=timeout_seconds)
     cert_sig = parse_certificate_signature(text)
     # Anchor to line-start (#344 item 3): a bare ``"Public-Key:" in line``
     # substring test would also catch the token smuggled into a DN value.
@@ -298,9 +298,8 @@ def _certificate_text_details(
     )
 
 
-def _certificate_is_ca(openssl_path: str, pem: str, timeout_seconds: int) -> bool | None:
-    """Read Basic Constraints separately to preserve the existing parser seam shape."""
-    text = _x509(openssl_path, pem, "-text", timeout_seconds=timeout_seconds)
+def _certificate_is_ca(text: str) -> bool | None:
+    """Read CA status from the same extension text as the subject key usage."""
     constraints_match = _BASIC_CONSTRAINTS.search(text)
     if constraints_match is None:
         return None
@@ -341,22 +340,13 @@ def _public_key_sha256(openssl_path: str, pem: str, timeout_seconds: int) -> str
 def parse_certificate(
     openssl_path: str, pem: str, *, timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
 ) -> CertificateInfo:
-    """Parse a PEM certificate using single-purpose `openssl x509` flags only — no `-text` full-dump parsing except the one field (signature algorithm) with no dedicated flag, same as testssl.sh.
+    """Parse a PEM certificate with a bounded timeout on every OpenSSL call.
+
+    One x509 text result supplies the signature, subject key and extensions.
+    Empty input cannot establish a self-issued or self-signed certificate.
 
     Raises:
-        CertificateParseError: `pem` is empty. Reviewer-flagged bug: on an empty PEM,
-            every `-noout` call below returns "", so subject == issuer ==
-            "" and is_self_signed silently comes out True — a failed
-            fetch must not look identical to a genuine self-signed cert.
-            Callers check `if pem:` before calling this (see cli.py); this
-            guard exists so the function is correct even if a future
-            caller doesn't.
-
-    Issue #253: each of the five `_x509` calls below defaulted to its own
-    30-second timeout regardless of what the caller's own `--timeout`
-    requested (`fetch_certificate_pem` threaded it correctly; this
-    function didn't) — up to 150s in this stage alone on a slow/hanging
-    local OpenSSL. `timeout_seconds` is now threaded through every call.
+        CertificateParseError: The input PEM is empty.
     """
     if not pem.strip():
         msg = "cannot parse empty certificate PEM"
@@ -365,6 +355,7 @@ def parse_certificate(
     issuer = _x509_value(openssl_path, pem, "-issuer", "issuer=", timeout_seconds)
     not_before, not_after = _certificate_dates(openssl_path, pem, timeout_seconds)
     serial = _x509_value(openssl_path, pem, "-serial", "serial=", timeout_seconds)
+    text = _x509(openssl_path, pem, "-text", timeout_seconds=timeout_seconds)
     (
         sig_alg,
         pubkey_summary,
@@ -372,8 +363,8 @@ def parse_certificate(
         pubkey_algorithm,
         pubkey_bits,
         authority_key_identifier,
-    ) = _certificate_text_details(openssl_path, pem, timeout_seconds)
-    is_ca = _certificate_is_ca(openssl_path, pem, timeout_seconds)
+    ) = _certificate_text_details(text)
+    is_ca = _certificate_is_ca(text)
     public_key_sha256 = _public_key_sha256(openssl_path, pem, timeout_seconds)
     is_self_signed = _is_self_signed(
         openssl_path, pem, subject, issuer, timeout_seconds=timeout_seconds
@@ -388,6 +379,7 @@ def parse_certificate(
         public_key_summary=pubkey_summary,
         public_key_algorithm=pubkey_algorithm,
         public_key_bits=pubkey_bits,
+        key_usage=parse_key_usage(text),
         public_key_sha256=public_key_sha256,
         authority_key_identifier=authority_key_identifier,
         certificate_role=_certificate_role(

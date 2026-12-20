@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
+from enum import StrEnum
 from types import MappingProxyType
 from typing import Literal
 
@@ -62,6 +63,20 @@ class ChainPosition(BaseModel):
     root_status: Literal["observed", "not_observed"]
 
 
+class CertificateKeyUsage(StrEnum):
+    """X.509 KeyUsage bit names from RFC 5280 section 4.2.1.3."""
+
+    DIGITAL_SIGNATURE = "digitalSignature"
+    NON_REPUDIATION = "nonRepudiation"
+    KEY_ENCIPHERMENT = "keyEncipherment"
+    DATA_ENCIPHERMENT = "dataEncipherment"
+    KEY_AGREEMENT = "keyAgreement"
+    KEY_CERT_SIGN = "keyCertSign"
+    CRL_SIGN = "cRLSign"
+    ENCIPHER_ONLY = "encipherOnly"
+    DECIPHER_ONLY = "decipherOnly"
+
+
 class CertificateDetails(BaseModel):
     """Stable public certificate facts emitted by ``qureddy.scan.v1``."""
 
@@ -75,6 +90,9 @@ class CertificateDetails(BaseModel):
     signature_algorithm: str
     public_key_algorithm: str | None = None
     public_key_bits: int | None = None
+    key_usage: tuple[CertificateKeyUsage, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     is_self_signed: bool | None
     is_post_quantum_signature: bool
     certificate_role: str | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -104,6 +122,9 @@ class CertificateObservation(BaseModel):
     # Optional so an older/partial observation (or a parse that found no key line) stays valid.
     public_key_algorithm: str | None = None
     public_key_bits: int | None = None
+    key_usage: tuple[CertificateKeyUsage, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     public_key_sha256: str | None = None
     # X.509 Authority Key Identifier, retained for distinguishing same-name issuers in CBOM.
     authority_key_identifier: str | None = None
@@ -130,6 +151,7 @@ class CertificateObservation(BaseModel):
             signature_algorithm=self.signature_algorithm,
             public_key_algorithm=self.public_key_algorithm,
             public_key_bits=self.public_key_bits,
+            key_usage=self.key_usage,
             is_self_signed=self.is_self_signed,
             is_post_quantum_signature=self.is_post_quantum_signature,
             certificate_role=self.certificate_role,

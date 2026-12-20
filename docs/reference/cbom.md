@@ -494,13 +494,15 @@ asset claim.
 
 ## 12. Certificate fields
 
-The leaf certificate component may contain:
+An observed certificate component may contain the following fields.
 
 - subject name;
 - issuer name;
 - X.509 format;
 - validity start and end times when the OpenSSL date text parses;
 - certificate serial number;
+- `certificateExtensions` with `commonExtensionName` set to `keyUsage` and
+  `commonExtensionValue` containing comma-separated bit names when observed
 - a reference to the observed CA/issuer signature algorithm (`signatureAlgorithmRef`);
 - a reference to the certificate's own subject public key (`subjectPublicKeyRef`), a
   cryptographic-asset component naming the key algorithm and size (for example `RSA-2048`
