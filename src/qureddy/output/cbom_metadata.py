@@ -205,6 +205,15 @@ def _add_rollup_properties(bom: Bom, result: ScanResult) -> None:
                 value=result.summary.failure_category.value,
             )
         )
+    # QuScore: 300-850 PQC readiness score with rating breakdown
+    if result.summary.quscore is not None:
+        quscore = result.summary.quscore
+        bom.metadata.properties.add(
+            Property(name="qureddy:scan.quscore", value=str(quscore.score))
+        )
+        bom.metadata.properties.add(
+            Property(name="qureddy:scan.quscore_rating", value=quscore.rating.value)
+        )
 
 
 def _add_coverage_properties(bom: Bom, result: ScanResult) -> None:
