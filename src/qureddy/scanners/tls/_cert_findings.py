@@ -244,21 +244,19 @@ def _weak_signature_finding(
     """Build a hygiene finding for a deprecated or broken issuer signature."""
     if not any(marker in signature for marker in ("md5", "sha1", "sha-1")):
         return None
-    return primary.model_copy(
-        update={
-            "id": new_id("finding"),
-            "rule_id": "tls.cert.weak_signature_algorithm",
-            "finding_type": FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE,
-            "title": f"Weak certificate issuer signature: {certificate.signature_algorithm}",
-            "description": (
-                f"{_certificate_label(certificate)} subject={certificate.subject!r} uses "
-                f"{certificate.signature_algorithm}, which is deprecated or collision-broken "
-                "for certificate issuer signatures. Replace the certificate chain with a "
-                "SHA-2-or-stronger signature algorithm."
-            ),
-            "severity": Severity.CRITICAL if "md5" in signature else Severity.HIGH,
-            "readiness": Readiness.CLASSICALLY_WEAK,
-        }
+    return _finding_copy(
+        primary,
+        rule_id="tls.cert.weak_signature_algorithm",
+        finding_type=FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE,
+        title=f"Weak certificate issuer signature: {certificate.signature_algorithm}",
+        description=(
+            f"{_certificate_label(certificate)} subject={certificate.subject!r} uses "
+            f"{certificate.signature_algorithm}, which is deprecated or collision-broken "
+            "for certificate issuer signatures. Replace the certificate chain with a "
+            "SHA-2-or-stronger signature algorithm."
+        ),
+        severity=Severity.CRITICAL if "md5" in signature else Severity.HIGH,
+        readiness=Readiness.CLASSICALLY_WEAK,
     )
 
 

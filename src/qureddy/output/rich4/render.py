@@ -124,7 +124,7 @@ def _print_identity(console: Console, index: RenderIndex) -> None:
                 ("sni", result.target.sni),
                 ("subject", result.target.subject),
                 ("scheme", result.target.scheme),
-                ("starttls_mode", result.target.starttls_mode),
+                *result.target.transport_fields().items(),
                 ("asset_ids", " | ".join(index.assets)),
             ),
         )
@@ -143,7 +143,7 @@ def _print_outcome(console: Console, index: RenderIndex) -> None:
             _severity_value(result.summary.highest_severity, result.summary.finding_count),
         ),
         ("CWE exposure", _cwe_exposure(result.findings)),
-        ("NIST levels", _nist_levels(result.summary.nist_quantum_security_levels)),
+        *_nist_rows(result),
     ]
     if interpretation is not None:
         decision_rows.append(
@@ -252,6 +252,18 @@ def _axis_value(field: str, axis: AxisStatus | HygieneStatus) -> Text:
         else outcome_style(axis)
     )
     return styled(label, style)
+
+
+def _nist_rows(result: ScanResult) -> list[tuple[str, Text]]:
+    """Keep signature-only summaries distinct from the three exchange measurements."""
+    levels = result.summary.nist_levels
+    if levels is None and result.target.scheme != "tls":
+        return [("NIST levels", _nist_levels(result.summary.nist_quantum_security_levels))]
+    rows = []
+    for basis in ("negotiated", "best_offered", "floor"):
+        level = getattr(levels, basis) if levels is not None else None
+        rows.append((f"NIST {basis.replace('_', ' ')}", styled(level, nist_level_style(level))))
+    return rows
 
 
 def _nist_levels(levels: tuple[int, ...] | None) -> Text:

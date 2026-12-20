@@ -2,27 +2,29 @@ QuReddy 0.10.2 by BreachSAFE · https://github.com/breachsafe/qureddy
 ───────────────────── QuReddy Rich4: tls://example.com:443 ─────────────────────
              Scan identity
 
- Field           Value
- ─────────────────────────────────────
- scan_id         scan-1
- locator         tls://example.com:443
- host            example.com
- port            443
- sni             example.com
- subject         —
- scheme          tls
- starttls_mode   —
- asset_ids       asset-1
+ Field            Value
+ ──────────────────────────────────────
+ scan_id          scan-1
+ locator          tls://example.com:443
+ host             example.com
+ port             443
+ sni              example.com
+ subject          —
+ scheme           tls
+ transport_mode   direct
+ asset_ids        asset-1
 
             Assessment
 
- Field              Value
- ────────────────────────────────
- QuScore            —
- Readiness          Hybrid: OK
- Highest severity   Low · 2 total
- CWE exposure       —
- NIST levels        —
+ Field               Value
+ ─────────────────────────────────
+ QuScore             —
+ Readiness           Hybrid: OK
+ Highest severity    Low · 2 total
+ CWE exposure        —
+ NIST negotiated     —
+ NIST best offered   —
+ NIST floor          —
 
 Observed cryptography
 Negotiated

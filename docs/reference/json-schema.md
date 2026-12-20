@@ -63,6 +63,8 @@ code to distinguish completion from failure.
 | `scanner_name` | string | `tls`, `ssh`, or `ike` |
 | `scanner_version` | string | Installed QuReddy version |
 | `status` | string | `completed` or the top-level failure category |
+| `transport_mode` | optional string | TLS only. Either `direct` or the selected upgrade mode, such as `smtp` |
+| `starttls_mode` | optional string | Selected STARTTLS mode, omitted for direct TLS |
 | `total_attempts` | integer | Number of scanner probe attempts represented |
 
 Identifiers and timestamps are intentionally different across runs.
@@ -75,6 +77,7 @@ Identifiers and timestamps are intentionally different across runs.
 | `host` | string | Normalized hostname or IP | Normalized hostname or IP | Normalized hostname or IP |
 | `port` | integer `1..65535` | Default `443` | Default `22` | Default `500` |
 | `sni` | string or null | Hostname, override, or null for an IP | null | null |
+| `starttls_mode` | optional string | Upgrade mode, absent for direct TLS | absent | absent |
 | `scheme` | string | `tls` | `ssh` | `ike` |
 | `locator` | string | Canonical `tls://host:port` | Canonical `ssh://host:port` | Canonical `ike://host:port` |
 
@@ -294,10 +297,28 @@ also remains null instead of receiving a fabricated classification.
 | `finding_count` | integer | Number of findings |
 | `highest_severity` | enum or null | Highest finding severity |
 | `readiness` | enum | Rolled-up readiness |
+| `transport_mode`, `starttls_mode` | optional strings | Same TLS transport fields as `scan`, independent of the port |
+| `nist_levels` | optional object | Key exchange categories by measurement basis |
 | `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
+
+The additive `qureddy.scan.v1` field `summary.nist_levels` separates three
+measurements. The JSONL summary carries the same object.
+
+| Field | Evidence used | Example |
+| --- | --- | --- |
+| `negotiated` | Primary `hybrid_readiness` handshake only. Null if it did not establish a classified exchange | 3 |
+| `best_offered` | Highest classified exchange observed across successful probes and offers | 5 |
+| `floor` | Lowest such category, including any successful `classical_control` | 0 |
+
+In this example the primary handshake reached category 3. The endpoint also
+supported a category 5 alternative and a classical exchange. Zero records
+a known classical category. A missing object means no usable classification
+was established. An SSH offer alone leaves `negotiated` null. These fields
+describe observed capability and do not establish certification or prove
+that an attacker could force a downgrade.
 
 `summary.interpretation` contains the legacy `effective` readiness plus two
 independent risk windows:
@@ -466,7 +487,8 @@ not a captured current posture for the target.
 
 `--format jsonl` projects the same canonical `ScanResult` into one compact legacy
 QuReddy JSON object per finding, followed by a `scan_summary` object. The
-summary keeps zero-finding failures visible; IKE summaries include typed probe
+summary repeats TLS `transport_mode` and preserves a null `starttls_mode`
+for direct TLS. It keeps zero-finding failures visible. IKE summaries include typed probe
 and dependency rows. The separate `--format nuclei` adapter emits strict Nuclei
 `ResultEvent` objects for Nuclei-compatible ingestion and keeps QuReddy's
 finding hash under its namespaced `meta` extension.

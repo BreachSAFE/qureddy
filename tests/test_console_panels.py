@@ -305,7 +305,7 @@ class TestCertificateSummary:
             }
         )
         out = _render(result)
-        assert "NIST levels" in out
+        assert "NIST negotiated" in out
         assert "X25519MLKEM768" in out
         assert "X25519" in out
         assert "sha256WithRSAEncry" in out

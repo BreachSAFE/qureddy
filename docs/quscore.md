@@ -32,6 +32,7 @@ An A+ is a QuReddy policy decision. It does not establish CNSA compliance.
 |---|---|---|
 | Key establishment | [FIPS 203 §8](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=49) | ML-KEM-512 → 1, ML-KEM-768 → 3, ML-KEM-1024 → 5 |
 | Digital signature | [FIPS 204 §4, Table 1](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf#page=25) | ML-DSA-44 → 2, ML-DSA-65 → 3, ML-DSA-87 → 5 |
+| Digital signature | [FIPS 205, Table 2](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf#page=53) | SLH-DSA (SHA2 and SHAKE) 128s/f → 1, 192s/f → 3, 256s/f → 5 |
 
 Two loopback scans illustrate why the maximum alone cannot describe a connection.
 
@@ -52,6 +53,13 @@ of `0` means no category is met. QuReddy uses it for
 known classical observations in this summary. NIST's post-quantum categories
 start at 1. If no level is established, the JSON summary uses `null` and the
 CBOM omits the scan properties.
+
+For key exchange alone, read `summary.nist_levels`. In these examples
+only the pure PQ coverage probe completed. The best and lowest observed
+levels were both 3 in the first scan and both 5 in the second. The
+`negotiated` field stays `null` when the primary handshake is missing.
+An alternate probe can establish support without identifying the primary
+handshake's group.
 
 ### FIPS references and module validation
 

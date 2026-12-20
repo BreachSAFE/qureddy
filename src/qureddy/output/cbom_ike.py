@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from qureddy.output.cbom_assets import (
@@ -20,6 +21,8 @@ if TYPE_CHECKING:
 
     from qureddy.core.models import Evidence, ScanResult
 
+_SUPPORTED_IKE_VERSIONS = frozenset({"1.0", "2.0"})
+
 
 def add_ike_transport_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
@@ -29,23 +32,39 @@ def add_ike_transport_components(
         bom,
         result,
         provides_edges,
-        select=select_algorithm_by_evidence_type("ike.cipher"),
+        select=_select_ike_algorithm("ike.cipher"),
         algorithm_properties=cipher_algorithm_properties,
     )
     add_algorithm_assets(
         bom,
         result,
         provides_edges,
-        select=select_algorithm_by_evidence_type("ike.prf", "ike.integrity"),
+        select=_select_ike_algorithm("ike.prf", "ike.integrity"),
         algorithm_properties=mac_algorithm_properties,
     )
     add_algorithm_assets(
         bom,
         result,
         provides_edges,
-        select=select_algorithm_by_evidence_type("ike.dh_group"),
+        select=_select_ike_algorithm("ike.dh_group"),
         algorithm_properties=key_exchange_algorithm_properties,
     )
+
+
+def _select_ike_algorithm(*evidence_types: str) -> Callable[[Evidence], str | None]:
+    """Select only versioned IKE transform evidence for algorithm assets."""
+    select = select_algorithm_by_evidence_type(*evidence_types)
+
+    def select_versioned_ike(evidence: Evidence) -> str | None:
+        if (
+            evidence.protocol != "ike"
+            or evidence.protocol_version is None
+            or _ike_version(evidence.protocol_version) not in _SUPPORTED_IKE_VERSIONS
+        ):
+            return None
+        return select(evidence)
+
+    return select_versioned_ike
 
 
 def patch_ike_transform_types(payload: dict[str, Any], result: ScanResult) -> None:

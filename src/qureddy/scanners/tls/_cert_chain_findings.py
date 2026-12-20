@@ -87,8 +87,10 @@ def _finding_copy(
     readiness: Readiness,
 ) -> Finding:
     """Copy a finding while changing only rule-specific classification fields."""
-    return template.model_copy(
-        update={
+    # A new rule must rerun Finding's CWE mapping before hashing and projection.
+    return Finding.model_validate(
+        {
+            **template.model_dump(),
             "id": new_id("finding"),
             "rule_id": rule_id,
             "finding_type": finding_type,

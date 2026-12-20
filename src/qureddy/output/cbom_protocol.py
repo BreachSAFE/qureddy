@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from cyclonedx.model import Property
 from cyclonedx.model.bom_ref import BomRef
 from cyclonedx.model.component import Component, ComponentType
 from cyclonedx.model.crypto import (
@@ -58,6 +59,7 @@ def add_protocol_components(
                 protocol_version,
                 ref,
                 _protocol_cipher_suites(matching, algorithm_refs),
+                result.target.transport_fields() if protocol == "tls" else {},
             )
         )
         add_provides_edge(provides_edges, ref)
@@ -147,6 +149,7 @@ def _protocol_component(
     protocol_version: str,
     ref: str,
     cipher_suites: list[ProtocolPropertiesCipherSuite],
+    transport: dict[str, str],
 ) -> Component:
     """Build one CycloneDX protocol cryptographic asset."""
     protocol_type = {
@@ -158,6 +161,7 @@ def _protocol_component(
         name=protocol_version,
         type=ComponentType.CRYPTOGRAPHIC_ASSET,
         bom_ref=ref,
+        properties=[Property(name=f"qureddy:{k}", value=v) for k, v in transport.items()],
         crypto_properties=CryptoProperties(
             asset_type=CryptoAssetType.PROTOCOL,
             protocol_properties=ProtocolProperties(

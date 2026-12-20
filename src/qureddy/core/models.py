@@ -24,7 +24,10 @@ from qureddy import __version__ as _version
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
-from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401, TC001
+from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
+from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
+from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
+from qureddy.core.nist_levels import NistLevels  # noqa: TC001
 from qureddy.core.probe_models import ExternalToolDependency as ExternalToolDependency  # noqa: PLC0414
 from qureddy.core.probe_models import OpenSSLDependency as OpenSSLDependency  # noqa: PLC0414
 from qureddy.core.probe_models import ProbeCommand as ProbeCommand  # noqa: PLC0414
@@ -93,36 +96,6 @@ def _optional_metadata_field(*, ge: int | None = None) -> Any:
     return Field(default=None, ge=ge, exclude_if=lambda value: value is None)
 
 
-class PostureAxes(BaseModel):
-    """Independent posture dimensions derived from observed evidence."""
-
-    model_config = FROZEN
-
-    pqc_support: PqcSupport
-    key_exchange: AxisStatus
-    downgrade_resistance: AxisStatus
-    authentication: AxisStatus
-    protocol_hygiene: AxisStatus
-
-
-class ScanInterpretation(BaseModel):
-    """Explain the readiness rollup without changing the legacy verdict."""
-
-    model_config = FROZEN
-
-    effective: Readiness
-    headline: str
-    recommended_action: str
-    display: InterpretationDisplay
-    hndl_exposure: HndlExposure
-    hygiene_status: HygieneStatus
-    axes: PostureAxes
-    reason_codes: tuple[str, ...] = Field(default_factory=tuple)
-    evidence_refs: tuple[str, ...] = Field(default_factory=tuple)
-    policy_id: str
-    policy_version: str
-
-
 class ScanTarget(BaseModel):
     """A normalized scan target.
 
@@ -147,6 +120,17 @@ class ScanTarget(BaseModel):
     # which is what every existing consumer of locator already assumes.
     subject: str | None = Field(default=None, exclude_if=lambda value: value is None)
     locator: str
+
+    def transport_fields(self) -> dict[str, str]:
+        """Project TLS transport from the measured target, independently of port."""
+        if self.scheme != "tls":
+            return {}
+        if self.starttls_mode is None:
+            return {"transport_mode": "direct"}
+        return {
+            "transport_mode": self.starttls_mode.value,
+            "starttls_mode": self.starttls_mode.value,
+        }
 
     @field_validator("host")
     @classmethod
@@ -397,6 +381,8 @@ class ScanMetadata(BaseModel):
     scanner_name: str = "tls"
     scanner_version: str = _version
     status: str
+    transport_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    starttls_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)
     total_attempts: int = 1
     provenance: ScanProvenance | None = Field(default=None, exclude_if=lambda value: value is None)
 
@@ -417,12 +403,13 @@ class ScanSummary(BaseModel):
     finding_count: int
     highest_severity: Severity | None = None
     readiness: Readiness
+    transport_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    starttls_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    nist_levels: NistLevels | None = Field(default=None, exclude_if=lambda value: value is None)
     nist_quantum_security_levels: tuple[int, ...] | None = None
     nist_quantum_security_level_max: int | None = Field(default=None, ge=0, le=5)
     failure_category: FailureCategory | None = None
-    interpretation: ScanInterpretation | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    interpretation: ScanInterpretation | None = _optional_metadata_field()
     quscore: QuScoreResult | None = Field(default=None, exclude_if=lambda value: value is None)
 
 

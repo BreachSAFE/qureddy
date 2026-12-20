@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from qureddy.core.asset_verdicts import AssetVerdict, ssh_host_key_verdict
 from qureddy.core.models import Evidence, Finding, ObservationType, Readiness, ScanResult, Severity
+from qureddy.core.nist_levels import KEX_EVIDENCE_TYPES
 from qureddy.core.quscore import QuScoreResult, calculate_quscore
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 
@@ -46,15 +47,7 @@ _POSITIVE_READINESS: tuple[Readiness, ...] = (
 _POSITIVE_OBSERVATIONS: frozenset[ObservationType] = frozenset(
     {ObservationType.NEGOTIATED, ObservationType.OBSERVED}
 )
-_KEX_EVIDENCE_TYPES: frozenset[str] = frozenset(
-    {
-        "tls.negotiation",
-        "ssh.kex",
-        "ssh.kex.weak",
-        "ike.dh_group",
-    }
-)
-_NIST_EVIDENCE_TYPES: frozenset[str] = _KEX_EVIDENCE_TYPES | frozenset(
+_NIST_EVIDENCE_TYPES: frozenset[str] = KEX_EVIDENCE_TYPES | frozenset(
     # A wallet account signs with secp256k1, so its signing algorithm carries a
     # NIST category the same way a host key or a certificate signature does.
     {"ssh.hostkey", "tls.cert.signature", WALLET_SIGNATURE_EVIDENCE}

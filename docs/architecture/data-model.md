@@ -287,6 +287,7 @@ class NativeSSHCollector
 class NativeSuite
 class NativeTLSCollector
 class NistIr8547Transition
+class NistLevels
 class NucleiClassification
 class NucleiEvent
 class NucleiInfo
@@ -487,6 +488,7 @@ ScanResult *-- ScanMetadata
 ScanResult *-- ScanSummary
 ScanResult *-- ScanTarget
 ScanSource --> SourceKind
+ScanSummary *-- NistLevels
 ScanSummary *-- QuScoreResult
 ScanSummary *-- ScanInterpretation
 ScanSummary --> FailureCategory
