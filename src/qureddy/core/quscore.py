@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from pydantic import BaseModel, Field, computed_field
 
@@ -204,7 +204,7 @@ class QuScoreResult(BaseModel):
     weak_ciphers_found: list[str] = Field(default_factory=list)
     certificate_algorithm: str | None = None
 
-    @computed_field
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def raw_score(self) -> int:
         """Unclamped score."""
@@ -218,19 +218,19 @@ class QuScoreResult(BaseModel):
             + self.clean_legacy_bonus
         )
 
-    @computed_field
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def score(self) -> int:
         """Clamped to 300-850."""
         return max(QUSCORE_MIN, min(QUSCORE_MAX, self.raw_score))
 
-    @computed_field
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def rating(self) -> QuRating:
         """Letter rating (A+ to F)."""
         return rating_from_score(self.score)
 
-    @computed_field
+    @computed_field  # type: ignore[prop-decorator]
     @property
     def rating_description(self) -> str:
         """Human-readable rating meaning."""
@@ -370,7 +370,7 @@ def _normalize_cert_algorithm(algo: str) -> str:
     return algo
 
 
-def calculate_quscore(evidence: Sequence[dict]) -> QuScoreResult:
+def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
     """Calculate QuScore from QuReddy scan evidence.
 
     Scoring logic:
@@ -614,9 +614,9 @@ if __name__ == "__main__":
         print(f"Rating: {result.rating_description}")
         print()
         print("Breakdown:")
-        for f in result.factors:
-            sign = "+" if f.points > 0 else ""
-            print(f"  {f.category.value}: {f.factor} {sign}{f.points}")
+        for factor in result.factors:
+            sign = "+" if factor.points > 0 else ""
+            print(f"  {factor.category.value}: {factor.factor} {sign}{factor.points}")
         print()
         print(f"PQ Groups: {result.pq_groups_accepted}")
         print(f"Protocols: {result.protocols_offered}")
@@ -631,7 +631,7 @@ if __name__ == "__main__":
             {"signature_algorithm": "ECDSA-256"},
         ]
         result = calculate_quscore(demo_evidence)
-        print(f"Demo QuScore: {result.score} ({result.grade.value})")
+        print(f"Demo QuScore: {result.score} ({result.rating.value})")
         print(f"Raw: {result.raw_score}")
         for factor in result.factors:
             print(f"  {factor.category}: {factor.factor} {factor.points:+d}")
