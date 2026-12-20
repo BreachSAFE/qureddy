@@ -128,6 +128,7 @@ Each blocker shown with **CycloneDX Schema Location**, **Code Path**, **Downstre
 ### 🔴 SCHEMA GAPS (1–9)
 
 #### Gap #1 | #1166 | Hybrid KEX `nistQuantumSecurityLevel`
+
 ```
 Schema path:  algorithmProperties.nistQuantumSecurityLevel
 Type:         integer (1–5), required
@@ -138,6 +139,7 @@ Status:       ❌ MISSING (NULL for X25519MLKEM768, SecP256r1MLKEM768, etc.)
 ```
 
 #### Gap #2 | #1167 | Cipher Suite `tlsSignatureSchemes`
+
 ```
 Schema path:  protocolProperties.cipherSuites[].tlsSignatureSchemes
 Type:         array<string>, required
@@ -148,6 +150,7 @@ Status:       ❌ MISSING (cyclonedx-python-lib limitation or not exposed)
 ```
 
 #### Gap #3 | #1168 | Registry-Qualified KEX IDs
+
 ```
 Schema path:  algorithmProperties.ellipticCurve, algorithm name
 Format:       "iana:<name>" or "other:<custom>"  (NOT bare)
@@ -158,6 +161,7 @@ Status:       ❌ UNQUALIFIED (emitted as "X25519MLKEM768", "P-256", bare)
 ```
 
 #### Gap #4 | #952 | Signature `classicalSecurityLevel`
+
 ```
 Schema path:  algorithmProperties.classicalSecurityLevel (signature primitives)
 Type:         integer (1–5) per SP 800-57 Table 2
@@ -168,6 +172,7 @@ Status:       ❌ MISSING (NULL for RSA, ECDSA, Ed25519)
 ```
 
 #### Gap #5 | #887 | Protocol `algorithmProperties`
+
 ```
 Schema path:  protocolProperties.algorithms[]
 Type:         array of algorithm choices (MAC, symmetric, KEX)
@@ -178,6 +183,7 @@ Status:       ❌ MISSING (empty or never populated)
 ```
 
 #### Gap #6 | #886 | Certificate Key-Material Algorithm
+
 ```
 Schema path:  certificateProperties.keyProperties.keyAlgorithm
 Type:         string (e.g., "iana:RSA-2048", "iana:P-256", "iana:MLKEM-768")
@@ -188,6 +194,7 @@ Status:       ❌ MISSING (NULL for all certificates)
 ```
 
 #### Gap #7 | #885 | KEX Component Emission
+
 ```
 Schema path:  components[] with type="cryptographic-asset", primitive="key-agree"
 Type:         One per observed KEX group (X25519, P-256, MLKEM-768, hybrids)
@@ -198,6 +205,7 @@ Status:       ❌ MISSING (KEX only nested in cipherSuites, never standalone)
 ```
 
 #### Gap #8 | #882 | Scan-Level NIST Property
+
 ```
 Schema path:  metadata.component.properties[] → { name: "nistQuantumSecurityLevel", value: "<int>" }
 Type:         integer (1–5), value = max(all component levels)
@@ -208,6 +216,7 @@ Status:       ❌ MISSING (never aggregated to scan level)
 ```
 
 #### Gap #9 | #983 | Symmetric `nistQuantumSecurityLevel`
+
 ```
 Schema path:  algorithmProperties.nistQuantumSecurityLevel (symmetric: AES, ChaCha20)
 Type:         integer (1–5)
@@ -220,6 +229,7 @@ Status:       ❌ MISSING (NULL for symmetric algorithms)
 ### 🟣 INFRASTRUCTURE GAPS (10–12)
 
 #### Infra #10 | #965 | Conformance Gate Missing
+
 ```
 Type:         CI/Gate script
 Artifact:     scripts/cbom-schema-validator.py
@@ -231,6 +241,7 @@ Status:       ❌ MISSING (script does not exist)
 ```
 
 #### Infra #11 | #798 | Live Regression Coverage Missing
+
 ```
 Type:         Test/Regression
 Artifact:     tests/test_cbom_live_endpoints.py
@@ -242,6 +253,7 @@ Status:       ❌ MISSING (test file does not exist)
 ```
 
 #### Infra #12 | #641 | Finding Hash Not Surfaced
+
 ```
 Type:         Output/SIEM dedup
 Artifact:     Finding model extension + JSON/JSONL output
@@ -300,6 +312,7 @@ python -m pytest tests/test_cbom_conformance_blockers.py -v
 **Audit:** `docs/contributors/cbom-55-issues-audit.md` (this file)
 
 **Start with:**
+
 1. Gap #1 (#1166) → `src/qureddy/core/algorithm_profile.py`
 2. Gap #3 (#1168) → `src/qureddy/output/cbom_components.py`
 3. Infra #12 (#641) → `src/qureddy/core/models.py` + output layers

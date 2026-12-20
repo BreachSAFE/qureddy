@@ -12,7 +12,7 @@ from typer.testing import CliRunner
 
 from qureddy.cli import app
 from qureddy.cli import artifact as artifact_cli
-from qureddy.core.contracts import CollectionResult
+from qureddy.core.contracts import CollectionFailure, CollectionFailureKind, CollectionResult
 
 _RUNNER = CliRunner()
 _CBOM = b'{"bomFormat":"CycloneDX","specVersion":"1.7","components":[]}'
@@ -73,7 +73,14 @@ def test_artifact_command_closes_diagnostic_stream_and_rejects_empty_cbom(
         def run(
             self, source: object, *, timeout_seconds: int, block_internal: bool = False
         ) -> CollectionResult:
-            return CollectionResult(collector="test", collector_version="test")
+            return CollectionResult(
+                collector="test",
+                collector_version="test",
+                failure=CollectionFailure(
+                    kind=CollectionFailureKind.EXECUTION,
+                    message="cbomkit-theia returned no CBOM",
+                ),
+            )
 
     monkeypatch.setattr(artifact_cli, "start_run_logging", lambda **_: LogStream())
     monkeypatch.setattr(artifact_cli, "CbomkitTheiaAdapter", EmptyAdapter)

@@ -27,6 +27,7 @@ from cyclonedx.model.crypto import (
 
 from qureddy.core.crypto_oids import algorithm_oid
 from qureddy.core.models import ObservationType
+from qureddy.core.nist_ir_8547 import transition_for_algorithm
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -251,6 +252,7 @@ def add_algorithm_component(
     """
     if any(existing.bom_ref.value == ref for existing in bom.components):
         return BomRef(value=ref)
+    component_properties = [*properties, *_nist_ir_8547_properties(name, algorithm_properties)]
     bom.components.add(
         Component(
             name=name,
@@ -261,8 +263,37 @@ def add_algorithm_component(
                 algorithm_properties=algorithm_properties,
                 oid=algorithm_oid(name),
             ),
-            properties=list(properties),
+            properties=component_properties,
         )
     )
     add_provides_edge(provides_edges, ref)
     return BomRef(value=ref)
+
+
+def _nist_ir_8547_properties(
+    name: str, algorithm_properties: AlgorithmProperties | None
+) -> list[Property]:
+    """Project applicable IR 8547 facts as namespaced component properties."""
+    if algorithm_properties is None:
+        return []
+    primitive = (
+        algorithm_properties.primitive.value if algorithm_properties.primitive is not None else None
+    )
+    transition = transition_for_algorithm(
+        name, primitive, algorithm_properties.classical_security_level
+    )
+    if transition is None:
+        return []
+    return [
+        Property(name="qureddy:nist.ir8547.transition", value=transition.schedule),
+        Property(name="qureddy:nist.ir8547.family", value=transition.family),
+        Property(
+            name="qureddy:nist.ir8547.minimum_classical_security",
+            value=str(transition.minimum_classical_security_level),
+        ),
+        Property(name="qureddy:nist.ir8547.source", value=transition.source),
+        Property(name="qureddy:nist.ir8547.source_release", value=transition.source_release),
+        Property(name="qureddy:nist.ir8547.source_status", value=transition.source_status),
+        Property(name="qureddy:nist.ir8547.source_locator", value=transition.source_locator),
+        Property(name="qureddy:nist.ir8547.scope", value=transition.scope),
+    ]

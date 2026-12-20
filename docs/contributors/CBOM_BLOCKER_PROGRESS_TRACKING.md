@@ -28,6 +28,7 @@ Real-time audit loop monitoring agent performance on 12 CBOM conformance blocker
 **Start Time:** [TO BE FILLED]
 **Working Directory:** `/tmp/qureddy-cbom-conformance`
 **Reference Docs:**
+
 - `CODEX_PROMPT_CBOM_BLOCKERS.md` (blocker specifications)
 - `AUDIT_CBOM_BLOCKER_WORK.md` (expected code changes)
 - `cbom-conformance-blockers.md` (before/after examples)
@@ -50,6 +51,7 @@ Real-time audit loop monitoring agent performance on 12 CBOM conformance blocker
 | #12 | Finding hash not surfaced in CBOM | ⏸️ PENDING | 10–20 | — | — | — | Deduplication proof |
 
 **Legend:**
+
 - 🔵 IN_PROGRESS: Actively being worked on
 - ✅ COMPLETED: Code written, tests pass, live validation OK
 - ⏸️ PENDING: Not yet started
@@ -151,6 +153,7 @@ Dynamically updated as agent progresses:
 Format: `[CBOM-BLOCKER] #<n> <title> [status tag]`
 
 Example:
+
 - `[CBOM-BLOCKER] #1 Hybrid KEX nistQuantumSecurityLevel [TEST_FAILS_SCHEMA]`
 - `[CBOM-BLOCKER] #2 TLS ciphers tlsSignatureSchemes [VALIDATION_FAILS_RFC8446]`
 - `[CBOM-BLOCKER] #3 Algorithm registry qualification [GATES_FAIL_REUSE]`
@@ -175,6 +178,7 @@ Example:
 ## Monitoring Checklist
 
 **Check every 30 minutes:**
+
 - [ ] New files created in `/tmp/qureddy-cbom-conformance`
 - [ ] Tests passing/failing for edited files
 - [ ] Blocker status changed in this tracking doc
@@ -183,6 +187,7 @@ Example:
 - [ ] Reference docs need clarification updates
 
 **Check after each blocker completion:**
+
 - [ ] Code diff reviewed against spec requirements
 - [ ] Test pass rate is 100%
 - [ ] Live validation passes (cBOM schema + RFC compliance)
@@ -190,9 +195,9 @@ Example:
 - [ ] PR can be opened with real evidence
 
 **Check at session end:**
+
 - [ ] All blockers completed or blocked reason documented
 - [ ] Final performance metrics recorded
 - [ ] All GitHub issues filed and tagged
 - [ ] Milestone updated with actual completion data
 - [ ] Session timeline complete
-

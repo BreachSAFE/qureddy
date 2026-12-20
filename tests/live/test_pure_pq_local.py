@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Real-CLI coverage for OpenSSL pure post-quantum TLS groups."""
+"""Real-CLI coverage for OpenSSL servers restricted to one TLS group."""
 
 from __future__ import annotations
 
@@ -65,16 +65,8 @@ def _generate_certificate(openssl_path: str, directory: Path) -> tuple[Path, Pat
     return certificate, private_key
 
 
-@pytest.mark.parametrize(
-    ("group", "nist_level"),
-    [("MLKEM512", 1), ("MLKEM768", 3), ("MLKEM1024", 5)],
-)
-def test_real_cli_detects_pure_pq_only_endpoint(
-    tmp_path: Path,
-    group: str,
-    nist_level: int,
-) -> None:
-    """A pure-ML-KEM server must not collapse to the unknown/dead-port result (#521)."""
+def _scan_single_group(tmp_path: Path, group: str) -> dict:
+    """Run the installed CLI against a loopback server with no alternative group."""
     openssl_path = _openssl_path()
     certificate, private_key = _generate_certificate(openssl_path, tmp_path)
     port = _reserve_port()
@@ -130,7 +122,20 @@ def test_real_cli_detects_pure_pq_only_endpoint(
             server.wait(timeout=5)
 
     assert completed.returncode == 0, completed.stderr
-    payload = json.loads(completed.stdout)
+    return json.loads(completed.stdout)
+
+
+@pytest.mark.parametrize(
+    ("group", "nist_level"),
+    [("MLKEM512", 1), ("MLKEM768", 3), ("MLKEM1024", 5)],
+)
+def test_real_cli_detects_pure_pq_only_endpoint(
+    tmp_path: Path,
+    group: str,
+    nist_level: int,
+) -> None:
+    """A pure-ML-KEM server must not collapse to the unknown/dead-port result (#521)."""
+    payload = _scan_single_group(tmp_path, group)
     interpretation = payload["summary"]["interpretation"]
     assert payload["scan"]["status"] == "completed"
     assert payload["summary"]["readiness"] == "quantum_safe"
@@ -149,3 +154,20 @@ def test_real_cli_detects_pure_pq_only_endpoint(
         and evidence.get("negotiated_group") == group
         for evidence in payload["evidence"]
     )
+
+
+@pytest.mark.parametrize("group", ["secp256r1", "secp384r1", "secp521r1"])
+def test_real_cli_recognizes_suite_only_group(tmp_path: Path, group: str) -> None:
+    """A declined X25519 control can coexist with three successful suite probes."""
+    payload = _scan_single_group(tmp_path, group)
+    suites = payload["tls13_ciphersuites"]
+    assert len(suites) == 3
+    assert all(row["state"] == "accepted" and row["negotiated_group"] == group for row in suites)
+    posture = payload["summary"]["interpretation"]
+    assert posture["axes"]["key_exchange"] == "classical"
+    assert "tls13_not_offered" not in posture["reason_codes"]
+    findings = [row for row in payload["findings"] if row["finding_type"] == "tls.kex.classical"]
+    assert len(findings) == 1
+    assert findings[0]["negotiated_group"] == group
+    assert set(findings[0]["evidence_ids"]) <= {row["evidence_id"] for row in suites}
+    assert posture["evidence_refs"] == [item["id"] for item in payload["evidence"]]

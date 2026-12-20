@@ -33,6 +33,7 @@ from qureddy.core.models import (
 )
 from qureddy.core.targets import parse_target
 from qureddy.core.vocabulary import ObservationType
+from qureddy.scanners.common.posture import build_scan_summary
 
 
 def test_same_logical_endpoint_has_stable_asset_id() -> None:
@@ -147,11 +148,7 @@ def test_canonicalize_scan_result_remaps_finding_evidence_links() -> None:
         assets=(asset,),
         evidence=(evidence,),
         findings=(finding,),
-        summary=ScanSummary(
-            target=target.locator,
-            finding_count=1,
-            readiness=Readiness.NOT_APPLICABLE,
-        ),
+        summary=build_scan_summary(target, [finding], [evidence], None, protocol="tls"),
     )
 
     canonical = canonicalize_scan_result(result)
@@ -161,6 +158,12 @@ def test_canonicalize_scan_result_remaps_finding_evidence_links() -> None:
     assert canonical.findings[0].id.startswith("qr-finding-")
     assert canonical.findings[0].finding_hash == finding_identity_hash(canonical.findings[0])
     assert canonical.findings[0].evidence_ids == (canonical.evidence[0].id,)
+    assert canonical.summary.interpretation.evidence_refs == canonical.findings[0].evidence_ids
+    assert canonicalize_scan_result(canonical).summary == canonical.summary
+
+    broken = result.model_copy(update={"findings": (), "evidence": ()})
+    with pytest.raises(ValueError, match="summary references unknown evidence"):
+        canonicalize_scan_result(broken)
 
 
 def test_canonicalize_rejects_unknown_evidence_reference() -> None:

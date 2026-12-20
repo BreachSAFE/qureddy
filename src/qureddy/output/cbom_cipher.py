@@ -13,8 +13,9 @@ from dataclasses import dataclass
 
 from cyclonedx.model.crypto import AlgorithmProperties, CryptoFunction, CryptoPrimitive
 
-from qureddy.core.ciphers import cipher_classical_bits
+from qureddy.core.ciphers import cipher_classical_bits, transport_nist_level
 from qureddy.core.ciphers import cipher_primitive as classify_cipher_primitive
+from qureddy.core.crypto_strength import hash_collision_bits
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 __all__ = [
@@ -51,20 +52,8 @@ def cipher_algorithm_properties(name: str) -> AlgorithmProperties:
         primitive=primitive,
         classical_security_level=cipher_classical_bits(name),
         crypto_functions=_crypto_functions(primitive),
-        nist_quantum_security_level=0,
+        nist_quantum_security_level=transport_nist_level(name, "cipher"),
     )
-
-
-_HASH_STRENGTH = {
-    "MD5": 64,
-    "SHA": 80,
-    "SHA1": 80,
-    "SHA224": 112,
-    "SHA256": 128,
-    "SHA384": 192,
-    "SHA512": 256,
-    "SM3": 128,
-}
 
 
 def hash_algorithm_properties(name: str) -> AlgorithmProperties:
@@ -75,8 +64,7 @@ def hash_algorithm_properties(name: str) -> AlgorithmProperties:
     projection used by the wallet lane and is intentionally absent for an
     unknown digest rather than guessed (#806/#952).
     """
-    normalized = name.upper().replace("-", "")
-    bits = _HASH_STRENGTH.get(normalized)
+    bits = hash_collision_bits(name)
     return AlgorithmProperties(
         primitive=CryptoPrimitive.HASH,
         classical_security_level=bits,
@@ -180,5 +168,5 @@ def mac_algorithm_properties(name: str) -> AlgorithmProperties:
     return AlgorithmProperties(
         primitive=CryptoPrimitive.MAC,
         crypto_functions=list(functions),
-        nist_quantum_security_level=0,
+        nist_quantum_security_level=transport_nist_level(name, "mac"),
     )

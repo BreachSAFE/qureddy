@@ -11,7 +11,6 @@ from qureddy.scanners.common.evaluation.facts import derive_signals, tls13_not_o
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence, FailureCategory, Finding
-    from qureddy.scanners.common.evaluation.facts import PostureSignals
 
 
 def reason_codes(
@@ -19,6 +18,11 @@ def reason_codes(
 ) -> tuple[str, ...]:
     """Return deterministic machine-readable reasons for the posture result."""
     signals = derive_signals(findings, evidence)
+    classical_reason = (
+        "ike_classical_kex_offered"
+        if any(f.rule_id == "ike.kex.classical" for f in findings)
+        else "classical_kex_negotiated"
+    )
     candidates = (
         (signals.hybrid, "hybrid_pqc_observed"),
         (signals.pure_pq, "pure_pq_observed"),
@@ -27,7 +31,7 @@ def reason_codes(
             signals.hybrid_failed and not any((signals.hybrid, signals.pure_pq)),
             "hybrid_probe_failed",
         ),
-        (signals.classical_kex, "classical_kex_negotiated"),
+        (signals.classical_kex, classical_reason),
         (signals.classical_certificate, "classical_certificate_signature"),
         (signals.legacy_protocol, "deprecated_protocol_observed"),
         (signals.weak_algorithm, "weak_classical_algorithm_observed"),
@@ -35,36 +39,23 @@ def reason_codes(
             _has_wallet_signature(evidence, signals.account_without_key),
             "classical_wallet_signature_observed",
         ),
-        (
-            _has_not_applicable_finding(findings, signals),
-            "not_applicable_observation",
-        ),
     )
     codes = [code for present, code in candidates if present]
     if failure_category is not None:
         codes.append(failure_category.value)
+    # Informational rows (such as wallet address encoding) cannot negate a verdict.
+    if not codes and _only_informational(findings):
+        codes.append("not_applicable_observation")
     return tuple(dict.fromkeys(codes))
+
+
+def _only_informational(findings: list[Finding]) -> bool:
+    """Use the fallback only when every finding is explicitly inapplicable."""
+    return bool(findings) and all(f.readiness is Readiness.NOT_APPLICABLE for f in findings)
 
 
 def _has_wallet_signature(evidence: list[Evidence], account_without_key: bool) -> bool:
     """Return whether wallet signature evidence supports a classical result."""
     return not account_without_key and any(
         item.evidence_type == WALLET_SIGNATURE_EVIDENCE for item in evidence
-    )
-
-
-def _has_not_applicable_finding(findings: list[Finding], signals: PostureSignals) -> bool:
-    """Return whether an informational observation is the only posture signal."""
-    has_posture_signal = any(
-        (
-            signals.hybrid,
-            signals.pure_pq,
-            signals.classical_kex,
-            signals.weak_algorithm,
-            signals.legacy_protocol,
-            signals.protocol_action_needed,
-        )
-    )
-    return not has_posture_signal and any(
-        finding.readiness is Readiness.NOT_APPLICABLE for finding in findings
     )

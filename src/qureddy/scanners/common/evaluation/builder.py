@@ -72,10 +72,15 @@ def _classical_summary(facts: PostureFacts, protocol: str) -> str:
             f"{protocol} accounts sign with {algorithm}, which meets no NIST post-quantum category."
         )
     if facts.hndl_exposure is HndlExposure.UNKNOWN:
-        scope = "IPsec" if protocol == "IKE" else protocol
+        if protocol == "IKE":
+            return (
+                "The responder offered classical IKE key exchange. "
+                "Overall IPsec HNDL exposure could not be determined because "
+                "the scan ends before authentication and tunnel establishment."
+            )
         return (
             f"Only classical {protocol} key exchange was observed. "
-            f"Overall {scope} HNDL exposure could not be determined."
+            f"Overall {protocol} HNDL exposure could not be determined."
         )
     return (
         f"Only classical {protocol} key exchange was observed. "
@@ -100,8 +105,8 @@ def _classical_action(facts: PostureFacts) -> str:
         return "Track the published key, since exposure begins at publication."
     if facts.protocol == "ike":
         return (
-            "Add a post-quantum key exchange using RFC 9370 or post-quantum "
-            "preshared keys using RFC 8784, then re-run the assessment."
+            "Use IKEv2 and remove weak transforms. Evaluate an additional key exchange "
+            "under RFC 9370 or post-quantum preshared keys under RFC 8784, then re-scan."
         )
     return f"Enable hybrid post-quantum protection for {facts.protocol.upper()} and re-run."
 
@@ -140,7 +145,7 @@ def build_evaluation(facts: PostureFacts) -> PostureEvaluation:
     """Build CISO language from normalized protocol facts."""
     protocol = facts.protocol.upper()
     observed: list[str] = []
-    if facts.negotiated_algorithm:
+    if facts.negotiated_algorithm and facts.protocol not in SIGNATURE_ONLY_PROTOCOLS:
         observed.append(f"{protocol} negotiated {facts.negotiated_algorithm}")
     if facts.classical_alternative:
         observed.append(f"Classical alternative accepted: {facts.classical_alternative}")

@@ -14,7 +14,7 @@ def classical_security_level_for_family(family: str, bits: int | None) -> int | 
     """Return NIST SP 800-57 comparable strength for a public-key family."""
     if bits is None:
         return None
-    if family == "RSA":
+    if family in {"RSA", "FFDH"}:
         return _RSA_OR_FFDH_STRENGTH.get(bits)
     if family in {"EC", "Ed25519", "Ed448"}:
         return _EC_STRENGTH.get(bits)
@@ -31,3 +31,20 @@ def classical_security_level_for_kex(name: str, bits: int | None) -> int | None:
     if lowered.startswith(("dh", "dhe")) or "diffie-hellman" in lowered:
         return _RSA_OR_FFDH_STRENGTH.get(bits)
     return None
+
+
+_HASH_COLLISION_BITS = {
+    "MD5": 64,
+    "SHA": 80,
+    "SHA1": 80,
+    "SHA224": 112,
+    "SHA256": 128,
+    "SHA384": 192,
+    "SHA512": 256,
+    "SM3": 128,
+}
+
+
+def hash_collision_bits(name: str) -> int | None:
+    """Return nominal digest collision bits, independent of MACs and PQ categories."""
+    return _HASH_COLLISION_BITS.get(name.upper().replace("-", ""))

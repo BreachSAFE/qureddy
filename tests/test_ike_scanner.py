@@ -37,6 +37,7 @@ from qureddy.scanners.ike.scanner import (
     scan_ike,
 )
 from qureddy.scanners.ike.types import IKEMode
+from tests._cbom_fixtures import _render
 
 
 def _tool(tmp_path: Path, output: str = "") -> str:
@@ -90,8 +91,31 @@ def test_scanner_and_collector_run_real_adapter(tmp_path: Path) -> None:
     assert result.scan.total_attempts == 3
     assert result.assets[0].asset_type == "ike.endpoint"
     assert collected.scan_result is not None
-    assert collected.evidence
-    assert collected.provenance is not None
+    assert collected.scan_result.evidence
+    assert collected.scan_result.scan.provenance is not None
+
+
+def test_scanner_does_not_render_reported_transforms_as_negotiated(tmp_path: Path) -> None:
+    output = "Handshake returned (1 transforms) Encr=AES Group=2:1024-bit_MODP_group"
+    result = IKEScanner(IkeScanAdapter(_tool(tmp_path, output))).scan(
+        parse_ike_target("127.0.0.1"), timeout_seconds=1
+    )
+
+    evaluation = result.summary.interpretation.display.evaluation
+    posture = result.summary.interpretation
+    transform = next(e for e in result.evidence if e.evidence_type == "ike.dh_group")
+    assert transform.key_bits == 1024
+    assert transform.classical_security_level == 80
+    assert transform.nist_quantum_security_level == 0
+    assert transform.oid is None
+    assert "ike_classical_kex_offered" in posture.reason_codes
+    assert "classical_kex_negotiated" not in posture.reason_codes
+    assert posture.recommended_action == evaluation.recommended_action
+    assert "RFC 9370" in posture.recommended_action
+    assert "RFC 8784" in posture.recommended_action
+    assert "authentication" in evaluation.summary
+    assert all("negotiated" not in fact.casefold() for fact in evaluation.observed_facts)
+    assert "IKE weak algorithm offered: 1024-bit_MODP_group" in evaluation.observed_facts
 
 
 def test_collector_ignores_unsupported_source() -> None:
@@ -99,8 +123,9 @@ def test_collector_ignores_unsupported_source() -> None:
         ScanSource(kind=SourceKind.STATIC_INVENTORY, protocol="ike", locator="inventory"),
         timeout_seconds=1,
     )
-    assert collected.failure is None
-    assert not collected.evidence
+    assert collected.failure is not None
+    assert collected.failure.kind is CollectionFailureKind.UNSUPPORTED
+    assert not collected.scan_result
 
 
 def test_missing_tool_and_silent_tool_have_stable_status(tmp_path: Path) -> None:
@@ -238,3 +263,22 @@ def test_summary_failure_and_status_precedence() -> None:
     assert _scan_status([notify], None) == "rejected"
     assert _scan_status([observed], None) == "completed"
     assert _scan_status([silent], None) == "no_response"
+
+
+def test_ike_transform_metadata_matches_the_cbom_without_rating_a_prf_as_a_hash(
+    tmp_path: Path,
+) -> None:
+    output = "Handshake returned (1 transforms) Encr=3DES Prf=SHA1 Group=2:modp1024"
+    result = IKEScanner(IkeScanAdapter(_tool(tmp_path, output))).scan(
+        parse_ike_target("127.0.0.1"), timeout_seconds=1
+    )
+    components = {component["name"]: component for component in _render(result)["components"]}
+    for name, strength in (("3DES", 112), ("SHA1", None), ("modp1024", 80)):
+        record = next(item for item in result.evidence if item.algorithm == name)
+        props = components[name]["cryptoProperties"]["algorithmProperties"]
+        assert record.nist_quantum_security_level == props["nistQuantumSecurityLevel"] == 0
+        assert record.classical_security_level == props.get("classicalSecurityLevel") == strength
+        assert record.oid is None
+    legacy = next(item for item in result.findings if item.algorithm == "3DES")
+    assert legacy.classical_security_level == 112
+    assert legacy.nist_quantum_security_level == 0

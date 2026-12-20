@@ -40,7 +40,7 @@ from qureddy.core.algorithm_profile import (
     classify_key_exchange,
     classify_signature_algorithm,
 )
-from qureddy.core.ciphers import cipher_primitive
+from qureddy.core.ciphers import cipher_primitive, transport_nist_level
 
 # PQ KEM token/category tables live in the shared qureddy.core.pqc classifier (#330), so
 # TLS and SSH classify post-quantum groups through one structural source instead of copies.
@@ -171,9 +171,9 @@ def classify_offered_algorithm(evidence_type: str, name: str) -> AlgorithmProfil
     if evidence_type == "ssh.hostkey":
         return classify_signature_algorithm(name)
     if evidence_type == "ssh.cipher":
-        return AlgorithmProfile(cipher_primitive(name), None)
+        return AlgorithmProfile(cipher_primitive(name), transport_nist_level(name, "cipher"))
     if evidence_type == "ssh.mac":
-        return AlgorithmProfile("mac", None)
+        return AlgorithmProfile("mac", transport_nist_level(name, "mac"))
     if evidence_type == "ssh.compression":
         return AlgorithmProfile("other", None)
     return None

@@ -316,6 +316,11 @@ def _certificate_component_properties(certificate: CertificateObservation) -> li
             ),
         )
     ]
+    if certificate.chain:
+        properties.extend(
+            Property(name=f"qureddy:certificate.chain.{key}", value=str(value))
+            for key, value in certificate.chain.model_dump().items()
+        )
     if certificate.certificate_role is not None:
         properties.append(
             Property(name=CERTIFICATE_ROLE_PROPERTY, value=certificate.certificate_role)
@@ -358,12 +363,16 @@ def add_certificate_component(
     subject_key_ref = add_public_key_component(
         bom, certificate.public_key_algorithm, certificate.public_key_bits, provides_edges
     )
-    subject_key = classify_public_key(certificate.public_key_algorithm, certificate.public_key_bits)
+    signer = (
+        classify_public_key(certificate.public_key_algorithm, certificate.verified_signer_bits)
+        if certificate.verified_signer_bits is not None
+        else None
+    )
     sig_alg_ref = _add_signature_algorithm_component(
         bom,
         certificate.signature_algorithm,
         provides_edges,
-        subject_key.properties.classical_security_level if subject_key is not None else None,
+        signer.properties.classical_security_level if signer is not None else None,
     )
     bom.components.add(
         Component(
@@ -390,6 +399,8 @@ def add_certificate_component(
 
 def certificate_component_ref(certificate: CertificateObservation) -> str:
     """Return a stable ref, retaining the live TLS leaf ref for compatibility."""
+    if certificate.chain and certificate.chain.wire_index:
+        return f"crypto/certificate/chain-{certificate.chain.wire_index}"
     if certificate.source_path is None:
         return CERTIFICATE_REF
     role = certificate.certificate_role or "certificate"

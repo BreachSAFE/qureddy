@@ -23,7 +23,11 @@ class FakeCollector:
         self.capabilities = frozenset(capabilities)
 
     def collect(self, source: ScanSource, *, timeout_seconds: int) -> CollectionResult:
-        return CollectionResult(self.collector_name, self.collector_version)
+        return CollectionResult(
+            self.collector_name,
+            self.collector_version,
+            artifact_cbom=b"fixture",
+        )
 
 
 class FakeScanCollector(FakeCollector):

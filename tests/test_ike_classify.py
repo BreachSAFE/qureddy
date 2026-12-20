@@ -20,7 +20,13 @@ def _asset() -> Asset:
     )
 
 
-def _group(identifier: int, name: str, *, evidence_id: str = "ev-group") -> Evidence:
+def _group(
+    identifier: int,
+    name: str,
+    *,
+    evidence_id: str = "ev-group",
+    protocol_version: str = "IKEv2",
+) -> Evidence:
     return Evidence(
         id=evidence_id,
         asset_id="asset-ike",
@@ -28,7 +34,7 @@ def _group(identifier: int, name: str, *, evidence_id: str = "ev-group") -> Evid
         observation_type=ObservationType.OBSERVED,
         source="ike-scan/1.9.5",
         protocol="ike",
-        protocol_version="IKEv2",
+        protocol_version=protocol_version,
         algorithm=name,
         negotiated_group=name,
         ike_group_id=identifier,
@@ -75,6 +81,33 @@ def test_weak_group_emits_separate_quantum_and_hygiene_findings() -> None:
     assert by_rule["ike.dh.weak"].protocol_version == "IKEv2"
     assert by_rule["ike.dh.weak"].algorithm == "1024-bit_MODP_group"
     assert by_rule["ike.dh.weak"].runtime == "ike-scan/1.9.5"
+    assert "Group 2: SHOULD NOT" in by_rule["ike.dh.weak"].description
+    assert "rfc8247:517" in by_rule["ike.dh.weak"].description
+
+
+def test_prohibited_group_keeps_its_distinct_rfc8247_requirement() -> None:
+    weak = next(
+        item
+        for item in classify_ike(_asset(), [_group(22, "1024-bit_MODP_group")])
+        if item.rule_id == "ike.dh.weak"
+    )
+
+    assert "Group 22: MUST NOT" in weak.description
+    assert "rfc8247:519" in weak.description
+    assert "Group 22: SHOULD NOT" not in weak.description
+
+
+def test_ikev1_weak_group_does_not_borrow_ikev2_rfc8247_status() -> None:
+    weak = next(
+        item
+        for item in classify_ike(
+            _asset(), [_group(2, "1024-bit_MODP_group", protocol_version="IKEv1")]
+        )
+        if item.rule_id == "ike.dh.weak"
+    )
+
+    assert "RFC 8247" not in weak.description
+    assert "does not prove final negotiation" in weak.description
 
 
 def test_multi_record_finding_does_not_choose_one_algorithm() -> None:

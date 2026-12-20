@@ -101,7 +101,7 @@ def test_merge_results_preserves_compatibility_coverage() -> None:
         ([], [], ()),
         None,
         receipt,
-        (certificate, ()),
+        ([certificate], ()),
     )
 
     assert count == 1

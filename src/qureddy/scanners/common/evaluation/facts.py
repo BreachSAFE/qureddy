@@ -19,6 +19,7 @@ from qureddy.core.models import (
     ProbeRole,
     Readiness,
 )
+from qureddy.core.policy import is_tls13_negotiation
 from qureddy.core.signals import SemanticSignal
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 
@@ -98,7 +99,9 @@ def derive_signals(findings: list[Finding], evidence: list[Evidence]) -> Posture
 
 
 def tls13_not_offered(evidence: list[Evidence]) -> bool:
-    """Return whether every TLS 1.3 KEX probe explicitly received no offer."""
+    """A successful suite probe can negotiate a group outside the forced group set."""
+    if any(is_tls13_negotiation(item) for item in evidence):
+        return False
     probes = [
         item
         for item in evidence

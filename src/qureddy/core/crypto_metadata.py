@@ -104,16 +104,17 @@ def _security_levels(
     if classical_level is None and candidate.casefold() not in {"none", "hmac-none"}:
         classical_level = cipher_classical_bits(candidate)
     if classical_level is None and key_bits is not None:
-        classical_level = _key_size_strength(candidate, key_bits)
+        classical_level = _key_size_strength(profile, key_bits)
     return nist_level, classical_level
 
 
-def _key_size_strength(candidate: str, key_bits: int) -> int | None:
-    """Map an observed RSA or elliptic-curve key size to classical strength."""
-    lowered = candidate.casefold()
-    if "rsa" in lowered:
-        return classical_security_level_for_family("RSA", key_bits)
-    if "ecdsa" in lowered or "ecdh" in lowered:
+def _key_size_strength(profile: AlgorithmProfile | None, key_bits: int) -> int | None:
+    """Map a classified RSA, finite-field, or elliptic-curve key size to strength."""
+    if profile is None:
+        return None
+    if profile.family in {"RSA", "FFDH"}:
+        return classical_security_level_for_family(profile.family, key_bits)
+    if profile.family in {"EC", "ECDSA"}:
         return classical_security_level_for_family("EC", key_bits)
     return None
 

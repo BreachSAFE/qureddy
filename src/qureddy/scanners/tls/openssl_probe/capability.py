@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import os  # noqa: F401 -- compatibility module attribute for existing callers/tests
+from dataclasses import dataclass
 
 from packaging.version import Version
 
@@ -21,7 +22,7 @@ from qureddy.scanners.tls.openssl_probe._capability_io import (
     extract_library_version,
     extract_libressl_version,
     extract_version,
-    parse_group_list,
+    parse_tls_list,
     run_openssl,
 )
 from qureddy.scanners.tls.openssl_probe._constants import (
@@ -48,11 +49,21 @@ _INSTALL_GUIDANCE = (
 )
 
 __all__ = [
+    "OpenSSLInventories",
     "probe_capability",
+    "probe_inventories",
     "raise_if_unusable",
     "resolve_openssl_path",
     "resolve_openssl_with_capability",
 ]
+
+
+@dataclass(frozen=True, slots=True)
+class OpenSSLInventories:
+    """Target-free local lists reported by the selected OpenSSL executable."""
+
+    kex_groups: tuple[str, ...]
+    signature_algorithms: tuple[str, ...]
 
 
 def probe_capability(
@@ -65,13 +76,40 @@ def probe_capability(
         [openssl_path, "list", "-tls1_3", "-tls-groups"],
         timeout_seconds=timeout_seconds,
     )
-    groups = parse_group_list(groups_text)
+    groups = parse_tls_list(groups_text)
     return _dependency_from_capability(
         openssl_path,
         version_text,
         supports_groups=bool(groups),
         supports_hybrid=HYBRID_GROUP.lower() in {group.lower() for group in groups},
     )
+
+
+def probe_inventories(
+    openssl_path: str,
+    timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
+) -> OpenSSLInventories:
+    """Read supported KEX groups and signature algorithms without a target."""
+    groups = parse_tls_list(
+        run_openssl(
+            [openssl_path, "list", "-tls1_3", "-tls-groups"],
+            timeout_seconds=timeout_seconds,
+        )
+    )
+    signatures = parse_tls_list(
+        run_openssl(
+            [openssl_path, "list", "-tls-signature-algorithms"],
+            timeout_seconds=timeout_seconds,
+        )
+    )
+    if not groups or not signatures:
+        raise LocalOpenSSLBroken(
+            "OpenSSL returned an empty TLS inventory",
+            dependency=OpenSSLDependency(
+                path=openssl_path, failure_category=FailureCategory.LOCAL_OPENSSL_BROKEN
+            ),
+        )
+    return OpenSSLInventories(tuple(groups), tuple(signatures))
 
 
 def _dependency_from_capability(

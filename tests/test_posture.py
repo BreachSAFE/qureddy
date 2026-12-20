@@ -66,6 +66,39 @@ def _ssh_evidence(evidence_type: str = "ssh.hostkey") -> Evidence:
     )
 
 
+@pytest.mark.parametrize("protocol", ["btc", "eth"])
+def test_wallet_information_does_not_override_a_classical_signature(protocol: str) -> None:
+    signature = Evidence(
+        id="ev-1",
+        asset_id="asset-1",
+        evidence_type="wallet.signature",
+        observation_type=ObservationType.OBSERVED,
+        source="test",
+        protocol=protocol,
+        algorithm="ECDSA-secp256k1",
+        nist_quantum_security_level=0,
+    )
+    findings = [
+        _finding("algorithm", "algorithm", Readiness.QUANTUM_VULNERABLE, protocol=protocol),
+        _finding(
+            "address.encoding", "address.encoding", Readiness.NOT_APPLICABLE, protocol=protocol
+        ),
+    ]
+    result = build_interpretation(findings, [signature], None, protocol=protocol)
+    assert result.reason_codes == ("classical_wallet_signature_observed",)
+    assert result.effective is Readiness.QUANTUM_VULNERABLE
+    assert result.display.quantum_protection == result.display.evaluation.protection
+    assert "key exchange" not in result.display.quantum_protection
+    assert "protocol" not in result.display.current_hygiene.casefold()
+
+
+def test_informational_reason_is_a_fallback_only() -> None:
+    info = _finding("info", "info", Readiness.NOT_APPLICABLE)
+    assert build_interpretation([info], [], None).reason_codes == ("not_applicable_observation",)
+    failed = build_interpretation([info], [], FailureCategory.TARGET_CONNECT_FAILED)
+    assert failed.reason_codes == ("target_connect_failed",)
+
+
 def test_failed_hybrid_probe_does_not_claim_classical_only() -> None:
     interpretation = build_interpretation(
         [

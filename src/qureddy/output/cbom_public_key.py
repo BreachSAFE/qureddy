@@ -29,6 +29,7 @@ from cyclonedx.model.crypto import (
     RelatedCryptoMaterialType,
 )
 
+from qureddy.core.asset_verdicts import public_key_verdict
 from qureddy.core.crypto_strength import classical_security_level_for_family
 from qureddy.core.signatures import classify_pqc_signature
 from qureddy.output.cbom_assets import add_algorithm_component, add_provides_edge, algorithm_ref
@@ -54,9 +55,6 @@ _PUBLIC_KEY_FAMILY: MappingProxyType[str, str] = MappingProxyType(
         "dsa": "DSA",
     }
 )
-# NIST SP 800-131A: RSA below 2048 bits is disallowed (classically weak), not merely
-# quantum-vulnerable like a still-adequate classical key.
-_RSA_MIN_ACCEPTABLE_BITS = 2048
 
 
 class PublicKeyAsset(NamedTuple):
@@ -89,7 +87,8 @@ def classify_public_key(
             parameter_set_identifier=parameter_set.upper(),
             nist_quantum_security_level=level,
         )
-        return PublicKeyAsset(parameter_set.upper(), properties, "quantum_safe", "low")
+        readiness, severity = public_key_verdict(parameter_set, bits, post_quantum=True)
+        return PublicKeyAsset(parameter_set.upper(), properties, readiness.value, severity.value)
     return _classify_classical_public_key(algorithm, bits, curve)
 
 
@@ -100,7 +99,8 @@ def _classify_classical_public_key(
     family = _PUBLIC_KEY_FAMILY.get(algorithm.lower())
     if family is None:
         return None
-    primitive, strength, weak = _classical_properties(family, bits)
+    primitive = CryptoPrimitive.PKE if family == "RSA" else CryptoPrimitive.SIGNATURE
+    strength = classical_security_level_for_family(family, bits)
     name = f"{family}-{curve or bits}" if (curve or bits) else family
     properties = AlgorithmProperties(
         primitive=primitive,
@@ -110,22 +110,8 @@ def _classify_classical_public_key(
         # This is a valid no-category sentinel, not a fabricated NIST category.
         nist_quantum_security_level=0,
     )
-    readiness = "classically_weak" if weak else "quantum_vulnerable"
-    severity = "high" if weak else "low"
-    return PublicKeyAsset(name, properties, readiness, severity)
-
-
-def _classical_properties(
-    family: str, bits: int | None
-) -> tuple[CryptoPrimitive, int | None, bool]:
-    """Return the primitive, classical strength, and classical weakness for a family."""
-    if family == "RSA":
-        return (
-            CryptoPrimitive.PKE,
-            classical_security_level_for_family(family, bits),
-            bits is not None and bits < _RSA_MIN_ACCEPTABLE_BITS,
-        )
-    return CryptoPrimitive.SIGNATURE, classical_security_level_for_family(family, bits), False
+    readiness, severity = public_key_verdict(family, bits, post_quantum=False)
+    return PublicKeyAsset(name, properties, readiness.value, severity.value)
 
 
 def add_public_key_material(

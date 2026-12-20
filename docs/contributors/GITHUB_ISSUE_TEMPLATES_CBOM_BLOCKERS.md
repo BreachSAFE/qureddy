@@ -24,6 +24,7 @@ Three failure templates capture the most common blockers encountered during CBOM
 **When to file:** `pytest tests/test_cbom_conformance_blockers.py::TestBlocking<N> -xvs` returns FAILED
 
 **Command to trigger filing:**
+
 ```bash
 cd /tmp/qureddy-cbom-conformance && \
 python -m pytest tests/test_cbom_conformance_blockers.py -x --tb=short 2>&1 | \
@@ -71,6 +72,7 @@ Reapply fix or escalate to design review if spec interpretation unclear.
 ```
 
 **Filing command:**
+
 ```bash
 gh issue create \
   --title "[CBOM-BLOCKER] Gap #N [title] - Test Fails" \
@@ -89,6 +91,7 @@ EOF
 **When to file:** Live CycloneDX validation fails after code is written
 
 **Command to trigger filing:**
+
 ```bash
 cd /tmp/qureddy-cbom-conformance && \
 uv run python scripts/validate_cbom_conformance.py \
@@ -99,7 +102,7 @@ grep -A 10 "FAIL\|ValidationError\|schema"
 
 **Issue template:**
 
-```markdown
+````markdown
 ---
 name: CBOM Blocker Fix - Validation Fails
 about: CycloneDX schema validation failed on blocker fix
@@ -148,9 +151,10 @@ uv run python scripts/validate_cbom_conformance.py \
 
 ## Next Action
 Review JSON format carefully or escalate if schema interpretation unclear.
-```
+````
 
 **Filing command:**
+
 ```bash
 gh issue create \
   --title "[CBOM-BLOCKER] Gap #N [title] - Validation Fails" \
@@ -169,6 +173,7 @@ EOF
 **When to file:** `just gates` or specific gate fails before merge
 
 **Command to trigger filing:**
+
 ```bash
 cd /tmp/qureddy-cbom-conformance && \
 just gates 2>&1 | tail -100
@@ -176,7 +181,7 @@ just gates 2>&1 | tail -100
 
 **Issue template:**
 
-```markdown
+````markdown
 ---
 name: CBOM Blocker Fix - Gates Fail
 about: Quality gate failed on blocker fix
@@ -228,9 +233,10 @@ All quality gates should PASS before merge.
 
 ## Next Action
 Fix the specific gate violation and re-run gates.
-```
+````
 
 **Filing command:**
+
 ```bash
 gh issue create \
   --title "[CBOM-BLOCKER] Gap #N [title] - Gates Fail: [gate-name]" \
@@ -281,7 +287,7 @@ EOF
 ```
 
 **Examples:**
+
 - `[CBOM-BLOCKER] Gap #1 Hybrid KEX nistQuantumSecurityLevel - Test Fails`
 - `[CBOM-BLOCKER] Gap #3 Algorithm registry qualification - Validation Fails`
 - `[CBOM-BLOCKER] Gap #10 Conformance gate not implemented - Gates Fail: typecheck`
-

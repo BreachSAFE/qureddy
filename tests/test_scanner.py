@@ -93,17 +93,19 @@ class TestTLSScannerOrchestration:
             ),
         )
 
-        def collect_cert(**kwargs: object) -> tuple[Evidence, tuple[Finding, ...]]:
+        def collect_cert(**kwargs: object) -> tuple[list[Evidence], tuple[Finding, ...]]:
             asset = kwargs["asset"]
             assert isinstance(asset, Asset)
             return (
-                Evidence(
-                    id="ev-cert",
-                    asset_id=asset.id,
-                    evidence_type="tls.cert.signature",
-                    observation_type=ObservationType.NOT_TESTABLE,
-                    source="fixture",
-                ),
+                [
+                    Evidence(
+                        id="ev-cert",
+                        asset_id=asset.id,
+                        evidence_type="tls.cert.signature",
+                        observation_type=ObservationType.NOT_TESTABLE,
+                        source="fixture",
+                    )
+                ],
                 (),
             )
 
@@ -174,7 +176,7 @@ class TestTLSScannerOrchestration:
         target = self._target()
         asset = build_asset(target)
         monkeypatch.setattr(scanner_module, "fetch_certificate_pem", lambda *_args, **_kwargs: "")
-        evidence, findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
+        (evidence,), findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
             target=target,
             asset=asset,
             openssl_path="/fixture/openssl",
@@ -203,7 +205,7 @@ class TestTLSScannerOrchestration:
         monkeypatch.setattr(
             scanner_module, "parse_certificate", lambda *_args, **_kwargs: certificate
         )
-        evidence, findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
+        (evidence,), findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
             target=target,
             asset=asset,
             openssl_path="/fixture/openssl",
@@ -240,7 +242,7 @@ class TestTLSScannerOrchestration:
         monkeypatch.setattr(
             scanner_module, "parse_certificate", lambda *_args, **_kwargs: expired_md5
         )
-        evidence, findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
+        (evidence,), findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
             target=target,
             asset=asset,
             openssl_path="/fixture/openssl",
@@ -280,7 +282,7 @@ class TestTLSScannerOrchestration:
         monkeypatch.setattr(
             scanner_module, "parse_certificate", lambda *_args, **_kwargs: unknown_certificate
         )
-        evidence, findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
+        (evidence,), findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
             target=target,
             asset=asset,
             openssl_path="/fixture/openssl",
@@ -312,7 +314,7 @@ class TestTLSScannerOrchestration:
             raise LocalOpenSSLMissing("fixture openssl missing")
 
         monkeypatch.setattr(scanner_module, "fetch_certificate_pem", missing_openssl)
-        evidence, findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
+        (evidence,), findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
             target=target,
             asset=asset,
             openssl_path="/fixture/openssl",

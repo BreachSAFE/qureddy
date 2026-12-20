@@ -82,6 +82,19 @@ def extract_libressl_version(text: str) -> str | None:
     return match.group("version") if match else None
 
 
-def parse_group_list(text: str) -> list[str]:
-    tokens = re.split(r"[\s:]+", text.strip())
-    return [token for token in tokens if token and not token.endswith(":") and ":" not in token]
+def parse_tls_list(text: str) -> list[str]:
+    """Read the ordered colon-delimited lists from OpenSSL TLS inventory commands."""
+    groups: list[str] = []
+    for raw_line in text.splitlines():
+        for group in _tls_tokens(raw_line.strip()):
+            if group not in groups:
+                groups.append(group)
+    return groups
+
+
+def _tls_tokens(line: str) -> tuple[str, ...]:
+    if not line or (line.endswith(":") and any(char.isspace() for char in line[:-1])):
+        return ()
+    if any(char.isspace() for char in line) and ":" not in line:
+        return ()
+    return tuple(token.strip() for token in line.split(":") if token.strip())

@@ -160,7 +160,7 @@ It is not a favorable or unfavorable result.
 | `handshake_hash` | string or null | Hash reported for the live TLS CertificateVerify signature |
 | `key_bits` | positive integer or null | Observed ephemeral public-key size |
 | `certificate` | object or absent | Typed leaf-certificate facts for observed `tls.cert.signature` evidence |
-| `probe_role` | string or null | `hybrid_readiness` or `classical_control` for relevant TLS probes |
+| `probe_role` | string or null | `hybrid_readiness`, `classical_control`, or `ciphersuite_coverage` for relevant TLS probes |
 | `expected_group` | string or null | Group requested by a TLS probe |
 | `ike_exchange_mode` | enum or absent | `ikev1_main`, `ikev1_aggressive`, or `ikev2` |
 | `transport` | enum or absent | IKE wire transport, currently `udp` or `nat_t` |

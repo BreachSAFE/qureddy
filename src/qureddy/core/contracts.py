@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Protocol, TypeVar, runtime_checkable
 from pydantic import BaseModel, ConfigDict, Field
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Evidence, Finding, ScanProvenance, ScanResult, ScanTarget
+    from qureddy.core.models import ScanResult, ScanTarget
 
 SubjectT_contra = TypeVar("SubjectT_contra", contravariant=True)
 
@@ -94,37 +94,28 @@ class CollectionFailure:
 
 @dataclass(frozen=True, slots=True)
 class CollectionResult:
-    """Normalized collector output consumed by the future orchestrator.
+    """Normalized collector output with one authoritative success payload.
 
-    ``scan_result`` is the authoritative success payload.  The record fields
-    remain as compatibility mirrors for existing adapters, and a successful
-    result must carry exact mirrors so a caller cannot publish contradictory
-    evidence, findings, or provenance (#1381).
+    Endpoint collectors return ``scan_result``. Artifact collectors may return
+    opaque ``artifact_cbom`` bytes instead; typed failures carry neither. The
+    evidence, findings, and provenance of a scan exist only inside ScanResult.
     """
 
     collector: str
     collector_version: str
-    evidence: tuple[Evidence, ...] = ()
-    findings: tuple[Finding, ...] = ()
-    provenance: ScanProvenance | None = None
     failure: CollectionFailure | None = None
     scan_result: ScanResult | None = None
     artifact_cbom: bytes | None = None
 
     def __post_init__(self) -> None:
-        """Reject conflicting compatibility mirrors at the collector boundary."""
-        if self.scan_result is None:
-            return
-        mirrors = {
-            "evidence": (self.evidence, self.scan_result.evidence),
-            "findings": (self.findings, self.scan_result.findings),
-            "provenance": (self.provenance, self.scan_result.scan.provenance),
-        }
-        for field, (mirror, canonical) in mirrors.items():
-            if mirror != canonical:
-                raise ValueError(
-                    f"CollectionResult {field} disagrees with authoritative scan_result"
-                )
+        """Require exactly one typed collection outcome."""
+        present = sum(
+            value is not None for value in (self.scan_result, self.artifact_cbom, self.failure)
+        )
+        if present != 1:
+            raise ValueError(
+                "CollectionResult requires exactly one of scan_result, artifact_cbom, or failure"
+            )
 
     @property
     def authoritative_result(self) -> ScanResult | None:

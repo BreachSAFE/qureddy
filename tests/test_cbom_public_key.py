@@ -9,7 +9,9 @@ import pytest
 from qureddy.core.certificate import CertificateObservation
 from qureddy.core.models import Evidence, ObservationType
 from qureddy.output.cbom_public_key import classify_public_key
+from qureddy.scanners.tls._cert_findings import evidence_from_certificate
 from tests._cbom_fixtures import _build_result, _render
+from tests.test_cert_findings import _certificate
 
 
 @pytest.mark.parametrize(
@@ -54,3 +56,31 @@ def test_rsa_4096_cbom_omits_interpolated_classical_strength() -> None:
 
     assert "classicalSecurityLevel" not in properties
     assert properties["nistQuantumSecurityLevel"] == 0
+
+
+@pytest.mark.parametrize("self_signed", [True, False, None])
+def test_issuer_signature_never_borrows_an_unverified_subject_key(self_signed: bool | None) -> None:
+    certificate = _certificate(
+        is_self_signed=self_signed,
+        subject="CN=Same" if self_signed else "CN=Leaf",
+        issuer="CN=Same" if self_signed else "CN=Issuer",
+    )
+    base = _build_result()
+    item = evidence_from_certificate(base.assets[0], certificate, runtime="openssl")
+    result = base.model_copy(update={"evidence": (*base.evidence, item)})
+    payload = _render(result)
+    by_name = {
+        c["name"]: c["cryptoProperties"] for c in payload["components"] if "cryptoProperties" in c
+    }
+    assert by_name["RSA-2048"]["algorithmProperties"]["classicalSecurityLevel"] == 112
+    signature = by_name["sha256WithRSAEncryption"]
+    assert item.key_bits == (2048 if self_signed else None)
+    assert signature["algorithmProperties"].get("classicalSecurityLevel") == (
+        112 if self_signed else None
+    )
+    assert any(
+        p["name"] == "qureddy:nist.ir8547.transition"
+        for c in payload["components"]
+        if c["name"] == "sha256WithRSAEncryption"
+        for p in c.get("properties", [])
+    ) is bool(self_signed)

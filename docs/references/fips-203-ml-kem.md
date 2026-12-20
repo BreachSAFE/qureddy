@@ -61,12 +61,16 @@ non-interoperable with the published standard.
 
 ## 6. Deprecation timeline
 
-Per NIST IR 8547:
+The final [NIST IR 8547](https://doi.org/10.6028/NIST.IR.8547) Tables 2 and 4
+describe the following schedule for the listed quantum-vulnerable public-key
+families at their stated classical-security thresholds:
 
 | Date | Status |
 |------|--------|
-| 2030 | RSA and Diffie-Hellman-based schemes deprecated |
-| 2035 | RSA and Diffie-Hellman-based schemes disallowed |
+| After 2030 | Listed quantum-vulnerable public-key families are deprecated under NIST standards and guidelines |
+| After 2035 | Listed quantum-vulnerable public-key families are disallowed under NIST standards and guidelines |
 
-This reflects urgency around harvest-now-decrypt-later (HNDL) threats targeting
-recorded encrypted sessions.
+This is not a blanket deadline for every organization or algorithm. IR 8547
+also records earlier federal deadlines for specified systems and says that
+migration timelines vary by use case. These dates reflect urgency around
+harvest-now-decrypt-later (HNDL) threats targeting recorded encrypted sessions.

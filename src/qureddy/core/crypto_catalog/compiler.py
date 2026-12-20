@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Hashable, Mapping
 
 from qureddy.core.crypto_catalog.models import (
@@ -81,22 +82,36 @@ def _normalized(identifier: Identifier) -> str:
     return identifier.value if identifier.case_sensitive else identifier.value.casefold()
 
 
-def _validate_source_ref(source_ids: set[str], source_ref: SourceRef, *, path: str) -> None:
-    """Require one source reference to resolve inside the same definition."""
-    if source_ref.source_id not in source_ids:
+_SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _validate_source_ref(
+    sources: Mapping[str, SourceRecord], source_ref: SourceRef, *, path: str
+) -> None:
+    """Require one source reference to resolve to a verified source record."""
+    source = sources.get(source_ref.source_id)
+    if source is None:
         raise CatalogCompileError(
             "unresolved_source_reference",
             path,
             f"source {source_ref.source_id!r} does not exist",
         )
+    if not source.verified:
+        raise CatalogCompileError(
+            "unverified_source_reference",
+            path,
+            f"source {source_ref.source_id!r} is not verified",
+        )
 
 
-def _validate_ratings(source_ids: set[str], ratings: tuple[Rating, ...], *, path: str) -> None:
+def _validate_ratings(
+    sources: Mapping[str, SourceRecord], ratings: tuple[Rating, ...], *, path: str
+) -> None:
     """Require every rating source reference to resolve atomically."""
     for rating_index, rating in enumerate(ratings):
         for ref_index, source_ref in enumerate(rating.source_refs):
             _validate_source_ref(
-                source_ids,
+                sources,
                 source_ref,
                 path=f"{path}.ratings[{rating_index}].source_refs[{ref_index}]",
             )
@@ -104,7 +119,7 @@ def _validate_ratings(source_ids: set[str], ratings: tuple[Rating, ...], *, path
 
 def _compile_algorithms(
     definition: CatalogDefinition,
-    source_ids: set[str],
+    sources: Mapping[str, SourceRecord],
 ) -> tuple[dict[str, AlgorithmSpec], dict[AlgorithmIdentity, AlgorithmSpec], dict[str, bool]]:
     """Compile canonical algorithm and alias indexes."""
     algorithms: dict[str, AlgorithmSpec] = {}
@@ -121,11 +136,11 @@ def _compile_algorithms(
         )
         for ref_index, source_ref in enumerate(algorithm.fact_source_refs):
             _validate_source_ref(
-                source_ids,
+                sources,
                 source_ref,
                 path=f"{path}.fact_source_refs[{ref_index}]",
             )
-        _validate_ratings(source_ids, algorithm.ratings, path=path)
+        _validate_ratings(sources, algorithm.ratings, path=path)
         for identifier_index, identifier in enumerate(algorithm.identifiers):
             identifier_path = f"{path}.identifiers[{identifier_index}]"
             _register_case_policy(policies, identifier.namespace, identifier, path=identifier_path)
@@ -143,7 +158,7 @@ def _compile_algorithms(
 def _compile_protocol_entries(
     definition: CatalogDefinition,
     algorithms: Mapping[str, AlgorithmSpec],
-    source_ids: set[str],
+    sources: Mapping[str, SourceRecord],
 ) -> tuple[
     dict[str, ProtocolEntry],
     dict[ProtocolIdentity, ProtocolEntry],
@@ -169,7 +184,7 @@ def _compile_protocol_entries(
                     f"{path}.algorithms[{use_index}].algorithm_id",
                     f"algorithm {use.algorithm_id!r} does not exist",
                 )
-        _validate_ratings(source_ids, entry.ratings, path=path)
+        _validate_ratings(sources, entry.ratings, path=path)
         for identifier_index, identifier in enumerate(entry.identifiers):
             identifier_path = f"{path}.identifiers[{identifier_index}]"
             namespace = (entry.protocol, identifier.namespace)
@@ -192,11 +207,23 @@ def _build_receipt(
     digest_scope: DigestScope | None,
 ) -> CatalogReceipt:
     """Bind the catalog identity to canonical definition or published bytes."""
+    if content_sha256 is not None and not _SHA256_PATTERN.fullmatch(content_sha256):
+        raise CatalogCompileError(
+            "invalid_published_digest",
+            "receipt.sha256",
+            "published bytes require a lowercase SHA-256 digest",
+        )
     if content_sha256 is None and digest_scope is DigestScope.PUBLISHED_BYTES:
         raise CatalogCompileError(
             "missing_published_digest",
             "receipt.sha256",
             "published bytes require a caller-supplied digest",
+        )
+    if content_sha256 is not None and digest_scope is DigestScope.CANONICAL_DEFINITION:
+        raise CatalogCompileError(
+            "digest_scope_mismatch",
+            "receipt.digest_scope",
+            "a supplied content digest represents published bytes",
         )
     resolved_scope = digest_scope or (
         DigestScope.PUBLISHED_BYTES
@@ -227,15 +254,14 @@ def compile_catalog(
             code="duplicate_source_id",
             path=f"sources[{index}].id",
         )
-    source_ids = set(sources)
     algorithms, algorithm_identities, algorithm_policies = _compile_algorithms(
         definition,
-        source_ids,
+        sources,
     )
     entries, protocol_identities, protocol_policies = _compile_protocol_entries(
         definition,
         algorithms,
-        source_ids,
+        sources,
     )
     receipt = _build_receipt(
         definition,

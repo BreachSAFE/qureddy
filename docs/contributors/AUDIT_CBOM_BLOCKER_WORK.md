@@ -72,6 +72,7 @@
 
 **File:** `src/qureddy/core/algorithm_profile.py`
 **Current State (BROKEN):**
+
 ```json
 {
   "components": [{
@@ -84,6 +85,7 @@
 ```
 
 **Required State (CONFORMANT):**
+
 ```json
 {
   "components": [{
@@ -98,6 +100,7 @@
 ```
 
 **CycloneDX 1.7.2 Spec Quote:**
+
 ```json
 "nistQuantumSecurityLevel": {
   "type": "integer",
@@ -109,6 +112,7 @@
 ```
 
 **Mapping (FIPS 203):**
+
 - ML-KEM-512 → level 1
 - ML-KEM-768 → level 3
 - ML-KEM-1024 → level 5
@@ -121,6 +125,7 @@
 
 **File:** `src/qureddy/output/cbom_cipher.py`
 **Current State (BROKEN):**
+
 ```json
 {
   "components": [{
@@ -134,6 +139,7 @@
 ```
 
 **Required State (CONFORMANT):**
+
 ```json
 {
   "components": [{
@@ -152,6 +158,7 @@
 ```
 
 **CycloneDX 1.7.2 Spec Quote:**
+
 ```json
 "tlsSignatureSchemes": {
   "type": "array",
@@ -163,6 +170,7 @@
 **RFC 8446 §4.1.3 Reference:** https://tools.ietf.org/html/rfc8446#section-4.1.3
 
 **Valid Values (Examples):**
+
 - `"rsa_pss_rsae_sha256"` (RSA PSS with SHA-256)
 - `"ecdsa_secp256r1_sha256"` (ECDSA with P-256, SHA-256)
 - `"rsa_pss_pss_sha256"` (RSA PSS with PSS mask, SHA-256)
@@ -176,6 +184,7 @@
 
 **File:** `src/qureddy/core/algorithm_profile.py`
 **Current State (BROKEN):**
+
 ```json
 {
   "components": [{
@@ -190,6 +199,7 @@
 ```
 
 **Required State (CONFORMANT):**
+
 ```json
 {
   "components": [{
@@ -204,6 +214,7 @@
 ```
 
 **CycloneDX 1.7.2 Registry Format:**
+
 ```
 {namespace}:{name}
 
@@ -215,6 +226,7 @@ Valid namespaces:
 ```
 
 **Examples (CONFORMANT):**
+
 - `"iana:X25519MLKEM768"` (IANA-registered hybrid)
 - `"nist:P-256"` (NIST curve)
 - `"nist:MLKEM768"` (NIST PQC)
@@ -222,6 +234,7 @@ Valid namespaces:
 - `"iana:AES"` (IANA-registered cipher)
 
 **Non-Compliant:**
+
 - `"X25519MLKEM768"` (bare name, missing namespace)
 - `"MLKEM768"` (bare name)
 - `"P-256"` (bare name, should be "nist:P-256")
@@ -234,6 +247,7 @@ Valid namespaces:
 
 **File:** `src/qureddy/core/signatures.py`
 **Current State (BROKEN):**
+
 ```json
 {
   "components": [{
@@ -247,6 +261,7 @@ Valid namespaces:
 ```
 
 **Required State (CONFORMANT):**
+
 ```json
 {
   "components": [{
@@ -262,6 +277,7 @@ Valid namespaces:
 ```
 
 **CycloneDX 1.7.2 Spec Quote:**
+
 ```json
 "classicalSecurityLevel": {
   "type": "integer",
@@ -272,6 +288,7 @@ Valid namespaces:
 ```
 
 **SP 800-57 Table 2 Mapping:**
+
 | Algorithm | Bits | Level |
 |---|---|---|
 | RSA-1024 | 1024 | 1 |
@@ -295,6 +312,7 @@ Valid namespaces:
 
 **File:** `src/qureddy/output/cbom_tls_handshake.py`
 **Current State (BROKEN):**
+
 ```json
 {
   "components": [{
@@ -307,6 +325,7 @@ Valid namespaces:
 ```
 
 **Required State (CONFORMANT):**
+
 ```json
 {
   "components": [{
@@ -325,6 +344,7 @@ Valid namespaces:
 ```
 
 **CycloneDX 1.7.2 Spec Quote:**
+
 ```json
 "protocolProperties": {
   "type": "object",
@@ -345,6 +365,7 @@ Valid namespaces:
 
 **File:** `src/qureddy/output/cbom_public_key.py`
 **Current State (BROKEN):**
+
 ```json
 {
   "components": [{
@@ -358,6 +379,7 @@ Valid namespaces:
 ```
 
 **Required State (CONFORMANT):**
+
 ```json
 {
   "components": [{
@@ -376,6 +398,7 @@ Valid namespaces:
 ```
 
 **CycloneDX 1.7.2 Spec Quote:**
+
 ```json
 "keyMaterial": {
   "type": "object",
@@ -388,6 +411,7 @@ Valid namespaces:
 ```
 
 **Valid Examples:**
+
 - `{"algorithm": "RSA-2048", "size": 2048}`
 - `{"algorithm": "RSA-3072", "size": 3072}`
 - `{"algorithm": "ECDSA P-256", "size": 256}`
@@ -402,6 +426,7 @@ Valid namespaces:
 
 **File:** `src/qureddy/output/cbom_components.py`
 **Current State (BROKEN):**
+
 ```json
 {
   "components": []
@@ -410,6 +435,7 @@ Valid namespaces:
 ```
 
 **Required State (CONFORMANT):**
+
 ```json
 {
   "components": [
@@ -438,6 +464,7 @@ Valid namespaces:
 ```
 
 **CycloneDX 1.7.2 Component Model:**
+
 ```json
 "component": {
   "type": "object",
@@ -451,6 +478,7 @@ Valid namespaces:
 ```
 
 **Component Count Requirement:**
+
 - For each observed KEX algorithm → one component
 - Naming: `bom-ref` = `"kex/{algorithm-name}"` (e.g., `"kex/X25519"`)
 
@@ -462,6 +490,7 @@ Valid namespaces:
 
 **File:** `src/qureddy/output/cbom_metadata.py`
 **Current State (BROKEN):**
+
 ```json
 {
   "metadata": {
@@ -472,6 +501,7 @@ Valid namespaces:
 ```
 
 **Required State (CONFORMANT):**
+
 ```json
 {
   "metadata": {
@@ -486,6 +516,7 @@ Valid namespaces:
 ```
 
 **CycloneDX 1.7.2 Metadata Properties:**
+
 ```json
 "properties": {
   "type": "array",
@@ -500,6 +531,7 @@ Valid namespaces:
 ```
 
 **Scan-Level Property Naming Convention:**
+
 - `"qureddy:scan:nistQuantumSecurityLevel"` (namespace-qualified)
 - Value: string representation of integer (e.g., `"2"`, `"3"`, `"5"`)
 - Represents: highest/strongest quantum security level observed across scan
@@ -512,6 +544,7 @@ Valid namespaces:
 
 **File:** `src/qureddy/core/ciphers.py`
 **Current State (BROKEN):**
+
 ```json
 {
   "components": [{
@@ -525,6 +558,7 @@ Valid namespaces:
 ```
 
 **Required State (CONFORMANT):**
+
 ```json
 {
   "components": [{
@@ -540,6 +574,7 @@ Valid namespaces:
 ```
 
 **CycloneDX 1.7.2 Spec Quote:**
+
 ```json
 "nistQuantumSecurityLevel": {
   "type": "integer",
@@ -550,6 +585,7 @@ Valid namespaces:
 ```
 
 **Security Level Mapping (Symmetric):**
+
 | Cipher | Key Size | Level | Rationale |
 |---|---|---|---|
 | AES-128 | 128 | 2 | ~128-bit equivalent to RSA-3072 |
@@ -567,6 +603,7 @@ Valid namespaces:
 **Current State:** DOES NOT EXIST
 
 **Required Implementation:**
+
 ```python
 #!/usr/bin/env python3
 """CycloneDX 1.7.2 conformance gate for CBOM output."""
@@ -621,6 +658,7 @@ if __name__ == "__main__":
 ```
 
 **Usage in CI:**
+
 ```bash
 qureddy scan tls github.com --format cbom --output-dir /tmp/out
 python scripts/validate_cbom_conformance.py /tmp/out/scan.cdx.json
@@ -637,9 +675,11 @@ python scripts/validate_cbom_conformance.py /tmp/out/scan.cdx.json
 **Current State:** EXISTS (12 test classes)
 
 **What's Needed:** Live smoke test coverage
+
 - Test against real TLS targets (github.com, google.com, badssl.com)
 - Verify hybrid KEX negotiation triggers all 9 schema fields
 - Example:
+
 ```python
 def test_live_hybrid_kex_all_gaps():
     """Regression: Verify all 9 gaps filled on live hybrid KEX scan."""
@@ -669,6 +709,7 @@ def test_live_hybrid_kex_all_gaps():
 
 **File:** `src/qureddy/output/cbom_metadata.py`
 **Current State (BROKEN):**
+
 ```json
 {
   "metadata": {
@@ -679,6 +720,7 @@ def test_live_hybrid_kex_all_gaps():
 ```
 
 **Required State (CONFORMANT):**
+
 ```json
 {
   "metadata": {
@@ -702,6 +744,7 @@ def test_live_hybrid_kex_all_gaps():
 ```
 
 **Finding Hash Format:**
+
 ```
 SHA-256(
   rule_id +
@@ -721,6 +764,7 @@ Example:
 ```
 
 **Surfacing Requirements:**
+
 1. Add `findingHashAlgorithm` to metadata.properties
 2. Add `finding/{hash}` reference to component evidence occurrences
 3. Enable SIEM deduplication (same hash = same finding, regardless of scan time)
@@ -759,6 +803,7 @@ Example:
 **Location:** `CODEX_PROMPT_CBOM_BLOCKERS.md` §"Troubleshooting (If Fix Fails)" Scenario 1
 
 **Template Body:**
+
 ```
 Title: [BLOCKER] Gap #1166 nistQuantumSecurityLevel still not emitted
 
@@ -774,6 +819,7 @@ Attempted fix: [paste git diff output]
 ```
 
 **Verification:**
+
 - ✅ Title includes blocker number
 - ✅ Code path specific
 - ✅ Expected vs actual clear
@@ -781,6 +827,7 @@ Attempted fix: [paste git diff output]
 - ✅ Diff placeholder for reproduction
 
 **When to File:**
+
 - Test still fails after code change
 - Field is NULL/missing despite fix attempt
 - Need investigation of implementation detail
@@ -792,6 +839,7 @@ Attempted fix: [paste git diff output]
 **Location:** `CODEX_PROMPT_CBOM_BLOCKERS.md` §"Troubleshooting" Scenario 2
 
 **Template Body:**
+
 ```
 Title: [BLOCKER] CycloneDX 1.7.2 schema validation fails
 
@@ -806,12 +854,14 @@ Reference spec: https://cyclonedx.org/docs/1.7/json/
 ```
 
 **Verification:**
+
 - ✅ Validator identified
 - ✅ Full error message placeholder
 - ✅ CBOM diff for reproduction
 - ✅ Spec reference for investigation
 
 **When to File:**
+
 - Local test passes, but validator rejects output
 - Field present but wrong schema format
 - Nesting level incorrect (e.g., field on wrong parent)
@@ -823,6 +873,7 @@ Reference spec: https://cyclonedx.org/docs/1.7/json/
 **Location:** `CODEX_PROMPT_CBOM_BLOCKERS.md` §"Troubleshooting" Scenario 3
 
 **Template Body:**
+
 ```
 Title: [BLOCKER] Gate failure after Gap #1166 fix (unrelated test broken)
 
@@ -838,12 +889,14 @@ Hypothesis: [edge case or interaction you suspect]
 ```
 
 **Verification:**
+
 - ✅ Clear link to blocker being fixed
 - ✅ Failing test identified
 - ✅ Minimal reproduction command
 - ✅ Hypothesis space for investigation
 
 **When to File:**
+
 - Fix is correct (passes local blocker test)
 - But CI/gates fail on unrelated tests
 - Side effect or dependency issue suspected
@@ -940,6 +993,7 @@ Hypothesis: [edge case or interaction you suspect]
 ### 5.2 Handoff Readiness
 
 **Next Agent Can:**
+
 - ✅ Read 3 reference files (understand all 12 blockers)
 - ✅ See priority order (spec/RFC cited)
 - ✅ Understand code changes (file + before/after JSON)
@@ -969,4 +1023,3 @@ Hypothesis: [edge case or interaction you suspect]
 **Audit Completed:** 2026-12-12
 **Auditor:** Claude Code (Haiku 4.5)
 **Status:** ✅ PASS - Ready for next agent execution
-

@@ -21,6 +21,10 @@ def _interpretation_record(result: ScanResult) -> dict[str, Any] | None:
     if evaluation is None:
         return None
     return {
+        "effective": interpretation.effective.value,
+        "headline": interpretation.headline,
+        "recommended_action": interpretation.recommended_action,
+        "evidence_refs": list(interpretation.evidence_refs),
         "overall_status": interpretation.display.overall_status,
         "quantum_protection": interpretation.display.quantum_protection,
         "future_quantum_risk": interpretation.display.future_quantum_risk,
@@ -56,6 +60,15 @@ def _coverage_records(result: ScanResult) -> list[dict[str, Any]]:
     ]
 
 
+def _certificate_chain(result: ScanResult) -> list[dict[str, Any]]:
+    """Retain server order and canonical positions on the JSONL summary."""
+    return [
+        cert.model_dump(mode="json")
+        for item in result.evidence
+        if (cert := item.certificate) is not None and cert.chain is not None
+    ]
+
+
 def summary_record(result: ScanResult) -> dict[str, Any]:
     """Project the canonical scan summary into one deterministic JSONL record."""
     highest_severity = result.summary.highest_severity
@@ -84,6 +97,9 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
         "coverage": _coverage_records(result),
         "interpretation": _interpretation_record(result),
     }
+    chain = _certificate_chain(result)
+    if chain:
+        record["certificate_chain"] = chain
     if result.target.scheme == "ike":
         record["ike_probes"] = ike_probe_records(result)
         record["ike_dependency_status"] = ike_dependency_status(result)

@@ -40,6 +40,52 @@ def test_bundle_validator_accepts_canonical_projection_bundle(tmp_path: Path) ->
     assert "sarif_results=not-requested" in result
 
 
+def _write_suite_bundle(directory: Path) -> None:
+    result = _build_result()
+    suite = result.evidence[0].model_copy(update={"evidence_type": "tls.ciphersuite"})
+    _write_bundle(directory, result.model_copy(update={"evidence": (suite,)}))
+
+
+def test_suite_row_is_counted_separately_from_findings(tmp_path: Path) -> None:
+    _write_suite_bundle(tmp_path)
+    result = validate_bundle(tmp_path, "tls", "example.com")
+    assert "findings=1" in result
+    assert "jsonl_records=3" in result
+
+
+@pytest.mark.parametrize("mutation", ["changed", "missing", "duplicate", "orphan"])
+def test_suite_parity_is_checked_before_manifest(tmp_path: Path, mutation: str) -> None:
+    _write_suite_bundle(tmp_path)
+    path = tmp_path / "scan.jsonl"
+    records = [json.loads(line) for line in path.read_text().splitlines()]
+    assert records[1]["type"] == "tls13_ciphersuite"
+    if mutation == "changed":
+        records[1]["state"] = "declined"
+    elif mutation == "missing":
+        records.pop(1)
+    elif mutation == "duplicate":
+        records.insert(1, records[1])
+    else:
+        canonical = tmp_path / "scan.json"
+        data = json.loads(canonical.read_text())
+        data["tls13_ciphersuites"][0]["evidence_id"] = "orphan"
+        records[1]["evidence_id"] = "orphan"
+        canonical.write_text(json.dumps(data))
+    path.write_text("".join(json.dumps(row) + "\n" for row in records))
+    with pytest.raises(ValueError, match=r"TLS 1\.3 suite"):
+        validate_bundle(tmp_path, "tls", "example.com")
+
+
+def test_suite_rows_do_not_exempt_findings_from_scan_id_check(tmp_path: Path) -> None:
+    _write_suite_bundle(tmp_path)
+    path = tmp_path / "scan.jsonl"
+    records = [json.loads(line) for line in path.read_text().splitlines()]
+    records[0]["info"]["metadata"]["scan_id"] = "other"
+    path.write_text("".join(json.dumps(row) + "\n" for row in records))
+    with pytest.raises(ValueError, match="finding scan_id"):
+        validate_bundle(tmp_path, "tls", "example.com")
+
+
 def test_bundle_with_certificate_publishes_each_artifact_once(tmp_path: Path) -> None:
     """Certificate evidence must not make the atomic bundle commit repeat a file."""
     result = _build_result()

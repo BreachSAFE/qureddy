@@ -11,8 +11,8 @@
 
 ## Scope
 
-This decision records the identity contract implemented for issues #1330 and
-#1331. It covers logical assets, scan executions, evidence facts, and policy
+This decision records the identity contract implemented for issues #1330 and #1331.
+It covers logical assets, scan executions, evidence facts, and policy
 findings. Output adapters project these fields and do not derive identities.
 
 ## Current state

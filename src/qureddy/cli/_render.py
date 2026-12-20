@@ -184,11 +184,14 @@ def _rollback_bundle(
 
 
 def _certificate_text(result: ScanResult) -> str | None:
-    """Return the observed leaf PEM without adding it to machine results."""
-    certificate_pem = next(
-        (e.certificate_pem for e in result.evidence if e.certificate_pem is not None), None
-    )
-    return None if certificate_pem is None else certificate_pem + "\n"
+    """Keep the served TLS chain in its original wire order."""
+    pems = [item.certificate_pem for item in result.evidence if item.certificate_pem]
+    return _join_pems(pems if result.target.scheme == "tls" else pems[:1])
+
+
+def _join_pems(pems: list[str]) -> str | None:
+    """Separate presented certificate blocks with exactly one newline."""
+    return "\n".join(pems) + "\n" if pems else None
 
 
 def _bundle_manifest(stage: Path, files: dict[str, str]) -> dict[str, object]:

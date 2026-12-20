@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, cast
 
 from qureddy.core.coverage import CoverageReceipt
 from qureddy.core.logging import get_logger
+from qureddy.core.policy import classify_evidence, is_tls13_negotiation
 from qureddy.core.vocabulary import CoverageState
 from qureddy.scanners.tls._collection import collect_cipher_suite_evidence
 from qureddy.scanners.tls._scan_failures import target_appears_unreachable
@@ -23,6 +24,7 @@ _LEGACY_RESULT_FIELDS = 2
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanTarget
+    from qureddy.scanners.tls.connection import StartTLSMode
     from qureddy.scanners.tls.scanner import TLSScanner
 
 
@@ -90,7 +92,7 @@ def _submit_modern(
 def _submit_cert(
     executor: ThreadPoolExecutor,
     context: _OptionalAxisContext,
-) -> Future[tuple[Evidence, tuple[Finding, ...]]]:
+) -> Future[tuple[list[Evidence], tuple[Finding, ...]]]:
     return executor.submit(
         context.scanner._collect_cert_evidence,  # noqa: SLF001
         target=context.target,
@@ -111,7 +113,7 @@ def _merge_results(
     | tuple[list[Evidence], list[Finding]]
     | None,
     compatibility_coverage: CoverageReceipt | None,
-    cert_result: tuple[Evidence, tuple[Finding, ...]],
+    cert_result: tuple[list[Evidence], tuple[Finding, ...]],
     cipher_suite_result: tuple[list[Evidence], CoverageReceipt] | None = None,
 ) -> tuple[int, tuple[CoverageReceipt, ...]]:
     modern_evidence, modern_findings, modern_coverage = _legacy_result_parts(modern_result)
@@ -128,7 +130,7 @@ def _merge_results(
     if compatibility_coverage is not None:
         coverage.append(compatibility_coverage)
     cert_evidence, cert_findings = cert_result
-    evidence.append(cert_evidence)
+    evidence.extend(cert_evidence)
     findings.extend(cert_findings)
     attempts = len(modern_evidence) + 1
     if cipher_suite_result is not None:
@@ -159,7 +161,7 @@ def _submit_optional_futures(
 ) -> tuple[
     Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]],
     Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]] | None,
-    Future[tuple[Evidence, tuple[Finding, ...]]],
+    Future[tuple[list[Evidence], tuple[Finding, ...]]],
     Future[tuple[list[Evidence], CoverageReceipt]],
 ]:
     modern_future = _submit_modern(executor, context)
@@ -221,7 +223,7 @@ def _run_optional_futures(
 ) -> tuple[
     tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]],
     tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]] | None,
-    tuple[Evidence, tuple[Finding, ...]],
+    tuple[list[Evidence], tuple[Finding, ...]],
     tuple[list[Evidence], CoverageReceipt],
 ]:
     deadline = time.monotonic() + INDIVIDUAL_SWEEP_BUDGET_SECONDS
@@ -253,6 +255,18 @@ def _run_optional_futures(
         )
 
 
+def _new_group_negotiations(primary: list[Evidence], suites: list[Evidence]) -> list[Evidence]:
+    """Keep one successful suite observation for each group missed by primary probes."""
+    seen = {item.negotiated_group for item in primary if is_tls13_negotiation(item)}
+    additional = []
+    for item in suites:
+        group = item.negotiated_group
+        if group and group not in seen and is_tls13_negotiation(item):
+            seen.add(group)
+            additional.append(item)
+    return additional
+
+
 def collect_optional_axes(
     scanner: TLSScanner,
     target: ScanTarget,
@@ -269,7 +283,7 @@ def collect_optional_axes(
         get_logger(__name__).info(
             "scan.legacy_and_cert_probes_skipped", reason="target_appears_unreachable"
         )
-        return 0, _not_run_coverage(
+        return 0, _native_coverage_gap(scanner.starttls) + _not_run_coverage(
             modern_runtime,
             legacy_runtime or "openssl-legacy",
             "target_unreachable",
@@ -287,7 +301,10 @@ def collect_optional_axes(
     compatibility_coverage = None
     if compatibility_result is None:
         compatibility_coverage = _missing_legacy_coverage(scanner, legacy_runtime)
-    return _merge_results(
+    findings.extend(
+        classify_evidence(asset, _new_group_negotiations(evidence, cipher_suite_result[0]))
+    )
+    attempts, receipts = _merge_results(
         evidence,
         findings,
         modern_result,
@@ -295,6 +312,22 @@ def collect_optional_axes(
         compatibility_coverage,
         cert_result,
         cipher_suite_result,
+    )
+    return attempts, receipts + _native_coverage_gap(scanner.starttls)
+
+
+def _native_coverage_gap(mode: StartTLSMode | None) -> tuple[CoverageReceipt, ...]:
+    """OpenSSL owns STARTTLS and cannot lend its upgraded socket to the selector."""
+    if mode is None:
+        return ()
+    return (
+        CoverageReceipt(
+            collector="tls.native_excluded_suites",
+            runtime="native",
+            scope=f"starttls:{mode.value}",
+            state=CoverageState.NOT_RUN,
+            reason="native_selector_requires_direct_tls",
+        ),
     )
 
 
