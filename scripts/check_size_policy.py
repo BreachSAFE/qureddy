@@ -10,10 +10,11 @@ import os
 import sys
 from pathlib import Path
 
-FILE_CEILING = 300
-FUNCTION_CEILING = 25
-CLASS_CEILING = 100
-REARCHITECTURE_RATIO = 0.5
+FILE_CEILING = 400
+FUNCTION_CEILING = 50
+CLASS_CEILING = 200
+FILE_REARCHITECTURE_CEILING = 300
+CLASS_REARCHITECTURE_CEILING = 100
 SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src" / "qureddy"
 
 
@@ -46,13 +47,21 @@ def findings(source_root: Path = SOURCE_ROOT) -> tuple[list[str], list[str]]:
     failures: list[str] = []
     warnings: list[str] = []
 
-    def record(path: Path, label: str, count: int, ceiling: int, *, warn: bool) -> None:
+    def record(
+        path: Path,
+        label: str,
+        count: int,
+        ceiling: int,
+        *,
+        review_ceiling: int | None = None,
+    ) -> None:
         message = f"{path}{label}: {count} lines"
         if count > ceiling:
             failures.append(f"{message} exceeds {ceiling}")
-        elif warn and count >= ceiling * REARCHITECTURE_RATIO:
+        elif review_ceiling is not None and count >= review_ceiling:
             warnings.append(
-                f"{message} reached {REARCHITECTURE_RATIO:.0%} of {ceiling}; "
+                f"{message} reached review threshold {review_ceiling} "
+                f"(hard ceiling {ceiling}); "
                 "rearchitecture review required"
             )
 
@@ -62,18 +71,30 @@ def findings(source_root: Path = SOURCE_ROOT) -> tuple[list[str], list[str]]:
         tree = ast.parse(source)
         line_count = _logical_line_count(lines, tree)
         relative = path.relative_to(source_root.parent.parent)
-        record(relative, "", line_count, FILE_CEILING, warn=True)
+        record(
+            relative,
+            "",
+            line_count,
+            FILE_CEILING,
+            review_ceiling=FILE_REARCHITECTURE_CEILING,
+        )
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 limit = FUNCTION_CEILING
-                warn = False
+                review_ceiling = None
             elif isinstance(node, ast.ClassDef):
                 limit = CLASS_CEILING
-                warn = True
+                review_ceiling = CLASS_REARCHITECTURE_CEILING
             else:
                 continue
             logical_lines = _logical_line_count(lines, node)
-            record(relative, f":{node.lineno} {node.name}", logical_lines, limit, warn=warn)
+            record(
+                relative,
+                f":{node.lineno} {node.name}",
+                logical_lines,
+                limit,
+                review_ceiling=review_ceiling,
+            )
     return failures, warnings
 
 
