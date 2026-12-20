@@ -16,6 +16,8 @@ import pytest
 from qureddy.core.certificate import CertificateObservation
 from qureddy.core.models import ObservationType
 from qureddy.output.cbom import render_cbom
+from qureddy.output.json import render_json
+from qureddy.output.nuclei_jsonl import render_nuclei_jsonl
 from qureddy.scanners.cert import scanner as scanner_module
 from qureddy.scanners.cert.scanner import PINNED_OPENSSL_PATH, scan_certificates
 from tests._cbom_fixtures import _build_result
@@ -90,6 +92,37 @@ def test_scan_cert_reads_pem_without_network_claims() -> None:
     assert observed[0].certificate is not None
     assert observed[0].certificate.certificate_role == "ca"
     assert all("network" not in note.lower() for note in observed[0].notes)
+
+
+def test_certificate_scan_result_projects_through_json_cbom_and_nuclei() -> None:
+    result = scan_certificates(_CERT_FIXTURE, openssl_path=_openssl(), timeout_seconds=5)
+
+    json_stream = io.StringIO()
+    render_json(result, json_stream)
+    json_payload = json.loads(json_stream.getvalue())
+    certificate_evidence = next(
+        item for item in json_payload["evidence"] if item["certificate"] is not None
+    )
+    assert certificate_evidence["certificate"]["certificate_role"] == "ca"
+
+    cbom_stream = io.StringIO()
+    render_cbom(result, cbom_stream, reproducible=True)
+    cbom_payload = json.loads(cbom_stream.getvalue())
+    certificate_component = next(
+        item
+        for item in cbom_payload["components"]
+        if item.get("cryptoProperties", {}).get("assetType") == "certificate"
+    )
+    assert cbom_payload["specVersion"] == "1.7"
+    assert certificate_component["cryptoProperties"]["certificateProperties"]["serialNumber"]
+
+    nuclei_stream = io.StringIO()
+    render_nuclei_jsonl(result, nuclei_stream)
+    nuclei_lines = [json.loads(line) for line in nuclei_stream.getvalue().splitlines()]
+    assert len(nuclei_lines) == len(result.findings)
+    assert nuclei_lines[0]["type"] == "cert"
+    assert nuclei_lines[0]["meta"]["qureddy:evidence_ids"] == [result.findings[0].evidence_ids[0]]
+    assert None not in nuclei_lines[0].values()
 
 
 def test_scan_cert_directory_reads_der_and_pem(tmp_path: Path) -> None:
