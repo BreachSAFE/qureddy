@@ -234,6 +234,15 @@ def test_scan_cert_rejects_a_file_without_certificate_blocks(
         scan_certificates(source, openssl_path=_openssl(), timeout_seconds=5)
 
 
+def test_scan_cert_rejects_an_oversized_certificate_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(scanner_module, "_MAX_FILE_BYTES", 0)
+
+    with pytest.raises(CertificateParseError, match=r"no readable X\.509 certificate"):
+        scan_certificates(_CERT_FIXTURE, openssl_path=_openssl(), timeout_seconds=5)
+
+
 def test_scan_cert_records_incomplete_certificate_as_unreadable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -256,6 +265,22 @@ def test_scan_cert_records_incomplete_certificate_as_unreadable(
 
     with pytest.raises(CertificateParseError, match=r"no readable X\.509 certificate"):
         scan_certificates(_CERT_FIXTURE, openssl_path=_openssl(), timeout_seconds=5)
+
+
+def test_scan_cert_keeps_valid_blocks_after_a_malformed_block(tmp_path: Path) -> None:
+    source = tmp_path / "malformed-then-valid.pem"
+    source.write_text(
+        "-----BEGIN CERTIFICATE-----\nmalformed\n-----END CERTIFICATE-----\n"
+        + _CHAIN_FIXTURE.read_text(encoding="ascii"),
+        encoding="ascii",
+    )
+
+    result = scan_certificates(source, openssl_path=_openssl(), timeout_seconds=5)
+    observed = [item for item in result.evidence if item.certificate_record is not None]
+    unreadable = [item for item in result.evidence if item.certificate_record is None]
+    assert len(observed) == 2
+    assert len(unreadable) == 1
+    assert all(item.certificate_record for item in observed)
 
 
 def test_cbom_emits_each_offline_certificate_with_role_and_serial() -> None:
