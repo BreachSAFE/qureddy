@@ -63,10 +63,6 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Changed
 
-- TLS reports distinguish direct and upgraded connections. Key exchange
-  summaries show the primary handshake, best offer and lowest observed level.
-- Offline certificate scans preserve certificates across a PEM bundle.
-- IKE algorithm components are scoped to the observed protocol version.
 - The all-scan smoke script now supports container execution with
   `--container IMAGE`, always pulls the selected image, streams `--v`/`--vv`/
   `--vvv`, and uses separate long timeouts for endpoint and artifact scans.
@@ -82,6 +78,13 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   scan execution a readable, run-unique `qr-scan` identifier.
 
 ## [0.10.2] - 2026-12-20
+
+### Changed
+
+- TLS reports distinguish direct and upgraded connections. Key exchange
+  summaries show the primary handshake, best offer and lowest observed level.
+- Offline certificate scans preserve certificates across a PEM bundle.
+- IKE algorithm components are scoped to the observed protocol version.
 
 ### Fixed
 
