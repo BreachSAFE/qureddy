@@ -3,7 +3,9 @@
 
 # Theia is compiled as a static Go helper and copied into the runtime image.
 # The source archive and builder image are pinned so the default artifact-scan
-# capability is reproducible rather than an unverified download.
+# capability is reproducible rather than an unverified download. The dependency
+# lock is recorded in third_party/dependencies.lock.json; refreshes arrive as
+# reviewed PRs and may be mirrored into BreachSAFE-controlled storage.
 ARG OPENSSL_RUNTIME_IMAGE=ghcr.io/breachsafe/qureddy-openssl-runtime@sha256:9bc1e912cf431dce74a45517021d3c2e3d7eb604c700f5c251f38daba23a24bb
 FROM docker.io/library/golang:1.26-alpine@sha256:ce864e7223ac17b1775e6fd0b4c0db580c2eb50e7953a427916379e4b92a1628 AS theia-build
 WORKDIR /src
@@ -21,7 +23,7 @@ FROM ${OPENSSL_RUNTIME_IMAGE} AS openssl-runtime
 # Build the wheel from source inside the image (#253) so a fresh `docker build .`
 # needs no host-built dist/ artifact. hatchling reads the static version from
 # pyproject.toml, so the wheel version is intrinsic to the source, not an ARG.
-FROM python:3.14-slim-bookworm@sha256:9ab8d9c8514b44f90cf0029dd42fdd7e9e211e639c8b995304cc04568dee900f AS wheel-build
+FROM python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76 AS wheel-build
 RUN pip install --no-cache-dir build==1.3.0 hatchling==1.33.0
 WORKDIR /src
 COPY pyproject.toml README.md LICENSE NOTICE ./
@@ -30,11 +32,11 @@ COPY src/ ./src/
 COPY openssl-legacy/ ./openssl-legacy/
 RUN python -m build --wheel --no-isolation --outdir /tmp/wheel
 
-FROM python:3.14-slim-bookworm@sha256:9ab8d9c8514b44f90cf0029dd42fdd7e9e211e639c8b995304cc04568dee900f
+FROM python:3.14-slim-trixie@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
 
 ARG QUREDDY_VERSION=0.9.36
 ARG QUREDDY_SOURCE_REVISION
-ARG IKE_SCAN_VERSION=1.9.5-1+b1
+ARG IKE_SCAN_VERSION=1.9.5-2
 ARG OPENSSL_VERSION=3.5.8
 ARG THEIA_VERSION=1.1.2
 LABEL org.opencontainers.image.title="QuReddy" \
@@ -55,10 +57,17 @@ COPY --from=openssl-runtime /opt/openssl /opt/openssl
 COPY --from=openssl-runtime /opt/openssl-legacy /opt/openssl-legacy
 COPY --from=theia-build /out/cbomkit-theia /usr/local/bin/cbomkit-theia
 
-# IKE scans invoke Debian's stock ike-scan as a separate process. Keep the
+# IKE scans invoke Debian's stock ike-scan as a separate process. Debian may
+# append an architecture rebuild suffix (for example, +b2), so the lock is a
+# version family rather than an amd64-only exact package string. Keep the
 # package's installed copyright and license notice with the runtime image.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends "ike-scan=${IKE_SCAN_VERSION}" \
+    && apt-get install -y --no-install-recommends ike-scan \
+    && installed_ike_scan="$(dpkg-query -W -f='${Version}' ike-scan)" \
+    && case "$installed_ike_scan" in \
+         "${IKE_SCAN_VERSION}"*) ;; \
+         *) echo "installed ike-scan $installed_ike_scan is outside ${IKE_SCAN_VERSION}" >&2; exit 1 ;; \
+       esac \
     && test -r /usr/share/doc/ike-scan/copyright \
     && rm -rf /var/lib/apt/lists/*
 

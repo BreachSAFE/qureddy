@@ -12,10 +12,11 @@ DOCKERFILE = (Path(__file__).parents[1] / "Dockerfile").read_text()
 
 def test_runtime_image_bundles_pinned_stock_ike_scan() -> None:
     """The published image must run the advertised IKE scanner without mutation."""
-    runtime = DOCKERFILE[DOCKERFILE.rindex("FROM python:3.14-slim-bookworm") :]
+    runtime = DOCKERFILE[DOCKERFILE.rindex("FROM python:3.14-slim-trixie") :]
 
-    assert "ARG IKE_SCAN_VERSION=1.9.5-1+b1" in runtime
-    assert '"ike-scan=${IKE_SCAN_VERSION}"' in runtime
+    assert "ARG IKE_SCAN_VERSION=1.9.5-2" in runtime
+    assert "apt-get install -y --no-install-recommends ike-scan" in runtime
+    assert '"${IKE_SCAN_VERSION}"*)' in runtime
     assert "rm -rf /var/lib/apt/lists/*" in runtime
     assert "/usr/share/doc/ike-scan/copyright" in runtime
     assert "GPL-3.0-or-later WITH openvpn-openssl-exception" in runtime
@@ -25,7 +26,7 @@ def test_runtime_image_bundles_pinned_stock_ike_scan() -> None:
     assert "QUREDDY_DISTRIBUTION=container" in runtime
     assert "QUREDDY_SOURCE_REVISION=${QUREDDY_SOURCE_REVISION}" in runtime
     assert "QUREDDY_SOURCE_DIRTY=false" in runtime
-    assert runtime.index('"ike-scan=${IKE_SCAN_VERSION}"') < runtime.index("USER qureddy")
+    assert runtime.index("apt-get install -y --no-install-recommends ike-scan") < runtime.index("USER qureddy")
 
 
 def test_container_smoke_executes_bundled_ike_scan() -> None:
@@ -36,7 +37,7 @@ def test_container_smoke_executes_bundled_ike_scan() -> None:
     assert "--version" in smoke
     assert "io.breachsafe.qureddy.ike-scan.version" in smoke
     assert "-W -f='${Version}' ike-scan" in smoke
-    assert 'test "$actual" = "$expected"' in smoke
+    assert '"$expected"*) ;;' in smoke
     assert "test -r /usr/share/doc/ike-scan/copyright" in smoke
 
 

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "release_inputs": "digest-pinned",
+    "refresh_mode": "reviewed-pr",
+    "offline_mirror": "required-before-release"
+  },
+  "dependencies": {
+    "cbomkit-theia": {
+      "version": "1.1.2",
+      "repository": "https://github.com/cbomkit/cbomkit-theia",
+      "ref": "v1.1.2",
+      "archive": "https://github.com/cbomkit/cbomkit-theia/archive/refs/tags/v1.1.2.tar.gz",
+      "archive_sha256": "bb2859dc623e9ba53b4eccff72f6dc0c7d18190f5efe958aa3d5d5c6d17b5bdb",
+      "packaging": "static-go-binary"
+    },
+    "ike-scan": {
+      "version_family": "1.9.5-2",
+      "distribution": "debian-trixie",
+      "package": "ike-scan",
+      "architecture_suffixes": ["", "+b2"],
+      "packaging": "debian-package"
+    },
+    "python-runtime": {
+      "reference": "docker.io/library/python:3.14-slim-trixie",
+      "digest": "sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76"
+    }
+  }
+}

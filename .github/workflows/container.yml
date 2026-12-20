@@ -12,6 +12,8 @@ on:
       - .github/workflows/container.yml
       - pyproject.toml
       - src/**
+      - scripts/docker_all_scans.sh
+      - third_party/dependencies.lock.json
   push:
     branches: [main]
   release:
@@ -96,7 +98,10 @@ jobs:
             --format '{{ index .Config.Labels "io.breachsafe.qureddy.ike-scan.version" }}')"
           actual="$(docker run --rm --entrypoint dpkg-query qureddy-container:smoke \
             -W -f='${Version}' ike-scan)"
-          test "$actual" = "$expected"
+          case "$actual" in
+            "$expected"*) ;;
+            *) echo "ike-scan $actual is outside locked family $expected" >&2; exit 1 ;;
+          esac
           docker run --rm --entrypoint ike-scan qureddy-container:smoke --version
           docker run --rm --entrypoint sh qureddy-container:smoke -c \
             'test -r /usr/share/doc/ike-scan/copyright'
