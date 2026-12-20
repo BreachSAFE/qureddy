@@ -216,3 +216,58 @@ def test_complete_negotiation_with_observed_leaf_and_protocol_coverage() -> None
     assert result.score == 850
     assert result.rating.value == "A+"
     assert result.raw_score == 300 + sum(f.points for f in result.factors)
+
+
+def test_protocol_coverage_is_specific_to_the_endpoint() -> None:
+    """A different endpoint's legacy rejection cannot complete this endpoint's sweep."""
+    versions = _coverage()
+    versions[0]["asset_id"] = "other"
+    assert calculate_quscore([_session(), _certificate(), *versions]).score == 799
+
+
+def test_negotiated_legacy_version_blocks_a_plus_even_after_a_negative_sweep() -> None:
+    """A conflicting session establishes that an older version is available."""
+    legacy = _session() | {"protocol_version": "TLSv1.2", "negotiated_group": "X25519"}
+    result = calculate_quscore([_session(), legacy, _certificate(), *_coverage()])
+    assert result.score == 799
+
+
+def test_group_inventory_and_points_ignore_duplicates_and_probe_order() -> None:
+    """The winning group carries its actual points and evidence ID in every order."""
+    low = _session() | {"id": "group768", "negotiated_group": "MLKEM768"}
+    high = _session() | {"id": "group1024"}
+    rows = [low, high, _certificate(), *_coverage()]
+    result = calculate_quscore(rows)
+    assert result.pq_groups_accepted == ["ML-KEM-1024", "ML-KEM-768"]
+    assert result.factors[0].factor == "ML-KEM-1024"
+    assert result.factors[0].source == "group1024"
+    assert result.factors[0].points == result.pq_kex_points == 180
+    assert result == calculate_quscore(rows[::-1])
+    assert result == calculate_quscore([high, *rows, low])
+
+
+def test_offer_cannot_be_listed_as_an_accepted_group() -> None:
+    """A group offer receives discounted credit with an explicit attribution."""
+    offer = _session() | {"observation_type": "offered", "id": "offered"}
+    result = calculate_quscore([offer])
+    assert result.pq_groups_accepted == []
+    assert result.pq_kex_points == 144
+    assert result.factors[0].factor == "ML-KEM-1024 (offered)"
+    assert result.factors[0].source == "offered"
+
+
+def test_failed_or_unconfirmed_proposal_cannot_supply_kex_credit() -> None:
+    """The requested group cannot substitute for a missing negotiated value."""
+    missing = _session() | {"negotiated_group": None, "expected_group": "MLKEM1024"}
+    failed = _session() | {"failure_category": "parse_no_group"}
+    result = calculate_quscore([missing, failed])
+    assert result.pq_groups_accepted == []
+    assert result.pq_kex_points == 0
+
+
+def test_unscored_group_is_preserved_without_substring_credit() -> None:
+    """A new group with a familiar suffix cannot impersonate a scored group."""
+    row = _session() | {"negotiated_group": "future-MLKEM1024"}
+    result = calculate_quscore([row])
+    assert result.pq_groups_accepted == ["future-MLKEM1024"]
+    assert result.pq_kex_points == 0

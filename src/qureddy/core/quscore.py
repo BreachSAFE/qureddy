@@ -21,13 +21,13 @@ from ._quscore_tables import (
     CIPHER_STRONG_PATTERNS,
     CIPHER_WEAK_PATTERNS,
     GROUP_EXACT,
-    GROUP_PATTERNS,
     LEGACY_PENALTIES_NEGOTIATED,
     LEGACY_PENALTIES_OFFERED,
     PQ_KEX_POINTS,
     PROTOCOL_POINTS,
     WEAK_CIPHER_PENALTIES_NEGOTIATED,
     WEAK_CIPHER_PENALTIES_OFFERED,
+    compact_label,
 )
 
 if TYPE_CHECKING:
@@ -161,15 +161,6 @@ def rating_from_score(score: int) -> QuRating:
     return QuRating.F
 
 
-def _normalize_group_name(group: str) -> str:
-    """Normalize KEX group name for lookup using table-driven matching."""
-    gl = group.strip().lower().replace("-", "").replace("_", "")
-    for pattern, normalized in GROUP_PATTERNS:
-        if pattern in gl:
-            return normalized
-    return GROUP_EXACT.get(gl, group)
-
-
 def _match_strong_cipher(c: str) -> str | None:
     """Match strong cipher from uppercase cipher string."""
     return next((n for p, n in CIPHER_STRONG_PATTERNS if p in c), None)
@@ -211,11 +202,11 @@ def _normalize_cert_algorithm(algo: str) -> str:
 class _ScoreAccumulator:
     """Mutable state during score calculation."""
 
-    best_pq_kex: int = 0
+    kex: ScoreFactor | None = None
     best_protocol: int = 0
     legacy_penalty: int = 0
     best_cipher: int = 0
-    pq_groups: list[str] = field(default_factory=list)
+    pq_groups: set[str] = field(default_factory=set)
     protocols_neg: list[str] = field(default_factory=list)
     protocols_off: list[str] = field(default_factory=list)
     weak_neg: list[str] = field(default_factory=list)
@@ -223,21 +214,42 @@ class _ScoreAccumulator:
     legacy_seen: set[str] = field(default_factory=set)
 
 
-def _process_kex(e: dict[str, Any], obs: str, acc: _ScoreAccumulator) -> None:
-    """Process KEX evidence."""
-    group = str(e.get("negotiated_group", "") or e.get("expected_group", "") or "")
-    if not group:
+def _group_name(row: Mapping[str, object], obs: str) -> str:
+    """Only historical factor inputs may omit the negotiated value."""
+    group = row.get("negotiated_group")
+    if obs == "offered" or "evidence_type" not in row:
+        group = group or row.get("expected_group")
+    name = str(group or "").strip()
+    return GROUP_EXACT.get(compact_label(name), name)
+
+
+def _kex_rank(factor: ScoreFactor) -> tuple[int, str, str]:
+    """Break equal-point ties consistently for reversed or repeated observations."""
+    return factor.points, factor.factor, factor.source or ""
+
+
+def _process_kex(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) -> None:
+    """Retain negotiated groups independently of the winning factor."""
+    if obs not in {"negotiated", "offered"}:
         return
-    normalized = _normalize_group_name(group)
-    pts = PQ_KEX_POINTS.get(normalized, 0)
-    if obs == "negotiated" and pts > acc.best_pq_kex:
-        acc.best_pq_kex = pts
-        acc.pq_groups.append(normalized)
-    elif obs == "offered":
-        offered_pts = int(pts * 0.8)
-        if offered_pts > acc.best_pq_kex:
-            acc.best_pq_kex = offered_pts
-            acc.pq_groups.append(normalized)
+    group = _group_name(row, obs)
+    if obs == "negotiated" and group:
+        acc.pq_groups.add(group)
+    points = PQ_KEX_POINTS.get(group, 0)
+    if not points:
+        return
+    if obs == "offered":
+        points = int(points * 0.8)
+        group = f"{group} (offered)"
+    source = row.get("id")
+    candidate = ScoreFactor(
+        category=ScoreCategory.PQ_KEX,
+        factor=group,
+        points=points,
+        source=str(source) if source else None,
+    )
+    if acc.kex is None or _kex_rank(candidate) > _kex_rank(acc.kex):
+        acc.kex = candidate
 
 
 def _apply_legacy_penalty(proto: str, penalties: Mapping[str, int], acc: _ScoreAccumulator) -> None:
@@ -314,7 +326,10 @@ def _process_cipher(e: dict[str, Any], obs: str, acc: _ScoreAccumulator) -> None
 def _check_tls13_probes(evidence: Sequence[dict[str, Any]], acc: _ScoreAccumulator) -> None:
     """Check TLS 1.3 from probe results."""
     for e in evidence:
-        if e.get("probe_role") not in ("hybrid_readiness", "classical_control"):
+        if e.get("failure_category") or e.get("probe_role") not in (
+            "hybrid_readiness",
+            "classical_control",
+        ):
             continue
         obs = e.get("observation_type", "")
         if obs == "negotiated" and acc.best_protocol < 140:
@@ -328,14 +343,8 @@ def _check_tls13_probes(evidence: Sequence[dict[str, Any]], acc: _ScoreAccumulat
 def _build_factors(acc: _ScoreAccumulator) -> list[ScoreFactor]:
     """Build factor list from accumulated scores."""
     factors: list[ScoreFactor] = []
-    if acc.best_pq_kex > 0:
-        factors.append(
-            ScoreFactor(
-                category=ScoreCategory.PQ_KEX,
-                factor=acc.pq_groups[0] if acc.pq_groups else "PQ KEX",
-                points=acc.best_pq_kex,
-            )
-        )
+    if acc.kex is not None:
+        factors.append(acc.kex)
     if acc.best_protocol > 0:
         proto_name = "TLS 1.3" if acc.best_protocol >= 140 else "TLS 1.2"
         factors.append(
@@ -394,6 +403,8 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
     """Calculate QuScore from QuReddy scan evidence."""
     acc = _ScoreAccumulator()
     for e in evidence:
+        if e.get("failure_category"):
+            continue
         obs_raw = e.get("observation_type", "")
         obs = obs_raw.value if hasattr(obs_raw, "value") else str(obs_raw)
         _process_kex(e, obs, acc)
@@ -420,15 +431,15 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
             ScoreFactor(category=ScoreCategory.LEGACY_CLEAN, factor=label, points=clean_bonus)
         )
     result = QuScoreResult(
-        pq_kex_points=acc.best_pq_kex,
+        pq_kex_points=acc.kex.points if acc.kex else 0,
         protocol_points=acc.best_protocol,
         legacy_penalty=acc.legacy_penalty + weak_penalty,
         cipher_points=acc.best_cipher,
         certificate_points=certificate_points,
         clean_legacy_bonus=clean_bonus,
         factors=factors,
-        pq_groups_accepted=list(set(acc.pq_groups)),
-        protocols_offered=list(set(acc.protocols_neg + acc.protocols_off)),
+        pq_groups_accepted=sorted(acc.pq_groups),
+        protocols_offered=sorted(set(acc.protocols_neg + acc.protocols_off)),
         weak_ciphers_found=all_weak,
         certificate_algorithm=algorithm,
     )

@@ -6,23 +6,20 @@ from __future__ import annotations
 
 from typing import Any
 
-from qureddy.core._quscore_tables import GROUP_EXACT, GROUP_PATTERNS, PQ_KEX_POINTS
+from qureddy.core._quscore_tables import GROUP_EXACT, PQ_KEX_POINTS, compact_label
 from qureddy.core.pqc import is_pq_kem
 from qureddy.core.quscore import RATING_A_PLUS_MIN
 from qureddy.core.signatures import classify_pqc_signature
 from qureddy.scanners.tls.legacy_probe import LEGACY_PROTOCOLS
 
 type Row = dict[str, Any]
-_GROUPS = dict(GROUP_PATTERNS)
 _LOWER = {version for _, version in LEGACY_PROTOCOLS}
 _NEGATIVE = "tls.legacy.protocol_not_offered"
 
 
 def _group(name: object) -> str:
     """Match the whole group so a hybrid cannot satisfy a pure KEM claim."""
-    label = str(name).strip().lower()
-    token = label.replace("-", "").replace("_", "")
-    return _GROUPS.get(token, GROUP_EXACT.get(label, label))
+    return GROUP_EXACT.get(compact_label(name), str(name).strip())
 
 
 def _group_errors(score: Row, negotiated: list[Row]) -> list[str]:

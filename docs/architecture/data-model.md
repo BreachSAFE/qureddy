@@ -505,6 +505,7 @@ _IkeProbeFields --> IkeTransport
 _OptionalAxisContext *-- Asset
 _OptionalAxisContext *-- ScanTarget
 _OptionalAxisContext *-- TLSScanner
+_ScoreAccumulator *-- ScoreFactor
 ```
 <!-- END GENERATED: class-graph -->
 
