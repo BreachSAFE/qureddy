@@ -455,8 +455,11 @@ def test_ike_global_hndl_guard_uses_normalized_resolved_protocol(
     )
 
     assert interpretation.hndl_exposure is HndlExposure.UNKNOWN
-    assert interpretation.display.future_quantum_risk == "Exposure is unknown"
-    assert interpretation.display.evaluation.hndl_risk == "Exposure could not be determined"
+    assert "IPsec tunnel exposure is unknown" in interpretation.display.future_quantum_risk
+    assert (
+        "IPsec tunnel exposure could not be determined"
+        in interpretation.display.evaluation.hndl_risk
+    )
 
 
 def test_classical_only_is_at_risk_and_action_needed() -> None:
@@ -574,3 +577,26 @@ def test_shared_summary_builder_preserves_ike_posture() -> None:
     assert summary.readiness is Readiness.QUANTUM_VULNERABLE
     assert summary.interpretation is not None
     assert summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
+
+
+def test_ike_display_keeps_exposed_key_establishment_visible() -> None:
+    interpretation = build_interpretation(
+        [
+            _finding(
+                "ike.kex.classical",
+                "ike.kex.classical",
+                Readiness.QUANTUM_VULNERABLE,
+                protocol="ike",
+            )
+        ],
+        [],
+        None,
+        protocol="ike",
+    )
+
+    assert interpretation.display.future_quantum_risk == (
+        "IKE key establishment is exposed; IPsec tunnel exposure is unknown"
+    )
+    assert interpretation.display.evaluation.hndl_risk == (
+        "IKE key establishment is exposed; IPsec tunnel exposure could not be determined"
+    )

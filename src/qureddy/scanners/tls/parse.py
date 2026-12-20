@@ -50,7 +50,8 @@ PEER_OR_SERVER_TEMP_KEY = re.compile(
     r"^[^\S\r\n]*(?:Peer|Server)[^\S\r\n]+Temp[^\S\r\n]+Key:"
     r"[^\S\r\n]*(?:(?:ECDH|DH)[^\S\r\n]*,[^\S\r\n]*"
     r"(?P<curve>[A-Za-z0-9_.-]+)|(?P<group>[A-Za-z0-9_]+))"
-    r"(?:[^\S\r\n]*,[^\S\r\n]*(?P<bits>\d{1,7})[^\S\r\n]+bits)?",
+    r"(?:[^\S\r\n]*,[^\S\r\n]*(?P<bits>\d{1,7})[^\S\r\n]+bits)?"
+    r"[^\S\r\n]*$",
     re.MULTILINE,
 )
 CLIENTHELLO_LINE = re.compile(r"^\s*ClientHello\b.*$", re.MULTILINE)
@@ -94,7 +95,7 @@ class ParsedNegotiation:
     notes: tuple[str, ...] = ()
 
 
-def parse_brief_output(stdout: str, *, expected_group: str) -> ParsedNegotiation:
+def parse_brief_output(stdout: str, *, expected_group: str | None) -> ParsedNegotiation:
     """Parse an ``openssl s_client -brief`` transcript into negotiation data.
 
     Args:
@@ -121,10 +122,18 @@ def parse_brief_output(stdout: str, *, expected_group: str) -> ParsedNegotiation
         return _ambiguous(protocol, cipher, negotiated, temp_key)
 
     server_evidence = negotiated or temp_key
+    if server_evidence is expected_group is None:
+        return ParsedNegotiation(
+            protocol_version=protocol,
+            cipher_suite=cipher,
+            handshake_signature=_handshake_signature(stdout),
+            handshake_hash=_first_match(HASH_USED, stdout, "hash"),
+            key_bits=_temp_key_bits(stdout),
+        )
     if server_evidence is None:
         return _no_group(stdout, protocol, cipher, expected_group)
 
-    if server_evidence != expected_group:
+    if expected_group is not None and server_evidence != expected_group:
         return _unexpected(protocol, cipher, server_evidence, expected_group)
 
     return ParsedNegotiation(
@@ -155,10 +164,10 @@ def _no_group(
     stdout: str,
     protocol: str | None,
     cipher: str | None,
-    expected_group: str,
+    expected_group: str | None,
 ) -> ParsedNegotiation:
     notes: list[str] = []
-    if _has_clienthello_context(stdout, expected_group):
+    if expected_group is not None and _has_clienthello_context(stdout, expected_group):
         notes.append(f"{expected_group} appeared only in ClientHello-derived context")
     notes.append("no ServerHello-derived group line present")
     return ParsedNegotiation(
@@ -220,7 +229,12 @@ def _temp_key_group(text: str) -> str | None:
         return None
     curve = match.group("curve")
     if curve is not None:
-        return {"prime256v1": "secp256r1"}.get(curve, curve)
+        return {
+            "prime256v1": "secp256r1",
+            "P-256": "secp256r1",
+            "P-384": "secp384r1",
+            "P-521": "secp521r1",
+        }.get(curve, curve)
     return match.group("group")
 
 

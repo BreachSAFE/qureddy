@@ -40,3 +40,31 @@ def test_starttls_mode_is_bounded_and_shared() -> None:
     )
 
     assert args[-5:] == ["-brief", "-starttls", "mysql", "-servername", "localhost"]
+
+
+def test_xmpp_starttls_uses_sni_as_the_stream_host() -> None:
+    for mode in (StartTLSMode.XMPP, StartTLSMode.XMPP_SERVER):
+        args = build_s_client_args(
+            "openssl",
+            "192.0.2.10",
+            5222,
+            "chat.example.test",
+            starttls=mode,
+        )
+
+        assert args[-6:] == [
+            "-starttls",
+            mode.value,
+            "-xmpphost",
+            "chat.example.test",
+            "-servername",
+            "chat.example.test",
+        ]
+
+
+def test_non_xmpp_starttls_does_not_add_an_xmpp_host() -> None:
+    args = build_s_client_args(
+        "openssl", "192.0.2.10", 25, "mail.example.test", starttls=StartTLSMode.SMTP
+    )
+
+    assert "-xmpphost" not in args

@@ -52,6 +52,11 @@ _log = get_logger(__name__)
 
 DEFAULT_TIMEOUT_SECONDS = 30
 
+_CERTIFICATE_PEM = re.compile(
+    r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----",
+    re.DOTALL,
+)
+
 
 def _run_openssl(
     args: list[str],
@@ -104,7 +109,12 @@ def fetch_certificate_pem(
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
     starttls: StartTLSMode | None = None,
 ) -> str:
-    """Fetch the leaf certificate as PEM text via `openssl s_client`. Analysis mode: no -verify flags are set, so s_client will not abort the handshake over an invalid chain (expired/self-signed/untrusted certs are still captured via -showcerts).
+    """Fetch the peer-presented certificate chain as PEM text.
+
+    The blocks retain OpenSSL's wire order: leaf first, followed by any
+    intermediates and an optional root. Analysis mode leaves verification
+    disabled so expired, self-signed, and otherwise untrusted chains remain
+    observable.
 
     Raises:
         LocalOpenSSLMissing: `openssl_path` does not resolve to an executable.
@@ -121,11 +131,8 @@ def fetch_certificate_pem(
         starttls=starttls,
     )
     stdout = _run_openssl(args, event_prefix="cert_probe.fetch", timeout_seconds=timeout_seconds)
-    pem_start = stdout.find("-----BEGIN CERTIFICATE-----")
-    pem_end = stdout.find("-----END CERTIFICATE-----")
-    if -1 in (pem_start, pem_end):
-        return ""
-    return stdout[pem_start : pem_end + len("-----END CERTIFICATE-----")]
+    certificates = [match.group(0).strip() for match in _CERTIFICATE_PEM.finditer(stdout)]
+    return "\n".join(certificates)
 
 
 def _x509(

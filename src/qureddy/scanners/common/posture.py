@@ -401,6 +401,7 @@ def build_interpretation(
             hygiene_status=hygiene_status,
             not_testable=not_testable,
             evaluation=evaluation,
+            protocol=resolved_protocol,
         ),
         hndl_exposure=hndl_exposure,
         hygiene_status=hygiene_status,

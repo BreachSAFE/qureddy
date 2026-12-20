@@ -24,6 +24,7 @@ from qureddy.output.cbom_assets import (
     protocol_ref,
 )
 from qureddy.output.cbom_cipher import decompose_cipher_suite
+from qureddy.output.tls13_suites import is_accepted_tls13_suite, is_tls13_suite_probe
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -67,7 +68,9 @@ def _positive_protocol_evidence(result: ScanResult) -> list[Evidence]:
     return [
         evidence
         for evidence in result.evidence
-        if evidence.observation_type in POSITIVE_OBSERVATIONS and evidence.protocol_version
+        if evidence.observation_type in POSITIVE_OBSERVATIONS
+        and evidence.protocol_version
+        and (not is_tls13_suite_probe(evidence) or is_accepted_tls13_suite(evidence))
     ]
 
 

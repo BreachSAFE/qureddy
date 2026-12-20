@@ -42,7 +42,6 @@ def ssh_offered_evidence(
         nist_quantum_security_level=(
             profile.nist_quantum_security_level if profile is not None else None
         ),
-        negotiated_group=name,
         notes=notes,
     )
 

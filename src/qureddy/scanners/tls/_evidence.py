@@ -70,7 +70,7 @@ def evidence_from_probe(
     *,
     asset: Asset,
     probe: ProbeResult,
-    expected_group: str,
+    expected_group: str | None,
     probe_role: ProbeRole,
     runtime: str | None = None,
 ) -> Evidence:
@@ -99,11 +99,47 @@ def evidence_from_probe(
     return evidence.model_copy(update={"runtime": runtime})
 
 
+def evidence_from_cipher_suite_probe(
+    *,
+    asset: Asset,
+    probe: ProbeResult,
+    expected_cipher_suite: str,
+    runtime: str | None = None,
+) -> Evidence:
+    """Project one independent TLS 1.3 ciphersuite probe into existing evidence."""
+    if probe.failure_category is not None or probe.return_code != 0:
+        evidence = _evidence_for_probe_failure(asset, probe, None, None)
+    else:
+        parsed = parse_brief_output(probe.parser_input or probe.stdout_excerpt, expected_group=None)
+        if parsed.failure_category is not None:
+            evidence = _evidence_for_parse_failure(asset, probe, parsed, None, None)
+        else:
+            evidence = _evidence_for_negotiation(asset, probe, parsed, None, None)
+    notes: tuple[str, ...]
+    if evidence.evidence_type == "tls.probe.not_offered":
+        notes = (f"server declined offered ciphersuite {expected_cipher_suite}",)
+    elif evidence.evidence_type == "tls.probe.failure":
+        notes = (
+            f"probe for ciphersuite {expected_cipher_suite} failed",
+            *evidence.notes[1:],
+        )
+    else:
+        notes = (*evidence.notes, f"requested TLS 1.3 ciphersuite {expected_cipher_suite}")
+    return evidence.model_copy(
+        update={
+            "cipher_suite": evidence.cipher_suite or expected_cipher_suite,
+            "protocol_version": evidence.protocol_version or "TLSv1.3",
+            "runtime": runtime,
+            "notes": notes,
+        }
+    )
+
+
 def _evidence_for_probe_failure(
     asset: Asset,
     probe: ProbeResult,
-    expected_group: str,
-    probe_role: ProbeRole,
+    expected_group: str | None,
+    probe_role: ProbeRole | None,
 ) -> Evidence:
     if probe.failure_category is None and is_server_decline(probe.parser_input):
         return Evidence(
@@ -148,8 +184,8 @@ def _evidence_for_parse_failure(
     asset: Asset,
     probe: ProbeResult,
     parsed: ParsedNegotiation,
-    expected_group: str,
-    probe_role: ProbeRole,
+    expected_group: str | None,
+    probe_role: ProbeRole | None,
 ) -> Evidence:
     return Evidence(
         id=new_id("ev"),
@@ -176,8 +212,8 @@ def _evidence_for_negotiation(
     asset: Asset,
     probe: ProbeResult,
     parsed: ParsedNegotiation,
-    expected_group: str,
-    probe_role: ProbeRole,
+    expected_group: str | None,
+    probe_role: ProbeRole | None,
 ) -> Evidence:
     return Evidence(
         id=new_id("ev"),

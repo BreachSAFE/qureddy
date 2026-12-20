@@ -9,6 +9,7 @@ import sys
 from typing import IO, TYPE_CHECKING
 
 from qureddy.core.finding_identity import finding_hash
+from qureddy.output.tls13_suites import tls13_suite_rows
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -42,6 +43,9 @@ def render_json(
         # Production scans carry the canonical hash. Legacy callers that build
         # ScanResult fixtures directly retain the pre-canonical output contract.
         serialized["finding_hash"] = finding_hash(result.target, finding)
+    suite_rows = tls13_suite_rows(result)
+    if suite_rows:
+        payload["tls13_ciphersuites"] = suite_rows
     # ``ensure_ascii`` is an output-boundary guarantee: machine JSON remains
     # writable even when an embedding caller supplies a legacy Windows text
     # stream instead of entering through the UTF-8-configured CLI.

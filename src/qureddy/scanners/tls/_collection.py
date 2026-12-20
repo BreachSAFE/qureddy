@@ -4,7 +4,9 @@
 
 from __future__ import annotations
 
+import time
 from concurrent.futures import ThreadPoolExecutor
+from itertools import chain
 from typing import TYPE_CHECKING
 
 from qureddy.core.coverage import CoverageReceipt
@@ -12,22 +14,27 @@ from qureddy.core.logging import get_logger
 from qureddy.core.models import (
     Asset,
     Evidence,
+    FailureCategory,
     Finding,
     ProbeRole,
     ScanTarget,
 )
 from qureddy.core.vocabulary import CoverageState
-from qureddy.scanners.tls._evidence import evidence_from_probe
+from qureddy.scanners.tls._evidence import evidence_from_cipher_suite_probe, evidence_from_probe
 from qureddy.scanners.tls._legacy_findings import (
     cipher_evidence_from_legacy_result,
     evidence_from_legacy_result,
     finding_from_legacy_result,
 )
+from qureddy.scanners.tls._legacy_probe_concurrency import run_bounded_probes
 from qureddy.scanners.tls._legacy_protocols import probe_all_legacy_protocols
+from qureddy.scanners.tls.legacy_probe import MAX_INDIVIDUAL_PROBE_WORKERS
 from qureddy.scanners.tls.openssl_probe import (
     CLASSICAL_GROUP,
     HYBRID_GROUPS,
     PURE_PQ_GROUPS,
+    TLS13_CIPHERSUITES,
+    run_cipher_suite_probe,
     run_classical_probe,
     run_group_probe,
 )
@@ -112,6 +119,96 @@ def collect_classical_evidence(
         for result in results
     ]
     return evidence, len(results)
+
+
+def collect_cipher_suite_evidence(
+    scanner: TLSScanner,
+    *,
+    target: ScanTarget,
+    asset: Asset,
+    openssl_path: str,
+    runtime: str,
+    timeout_seconds: int,
+    probe_executor: ThreadPoolExecutor,
+    probe_deadline: float,
+) -> tuple[list[Evidence], CoverageReceipt]:
+    """Acquire the bounded TLS 1.3 ciphersuite axis independently of groups."""
+    log = get_logger(__name__)
+    log.info("probe.phase.start", phase="tls13_ciphersuite", candidates=TLS13_CIPHERSUITES)
+    observations, incomplete = run_bounded_probes(
+        TLS13_CIPHERSUITES,
+        lambda _index, cipher_suite: _probe_cipher_suite(
+            scanner,
+            target=target,
+            asset=asset,
+            openssl_path=openssl_path,
+            runtime=runtime,
+            timeout_seconds=timeout_seconds,
+            cipher_suite=cipher_suite,
+            probe_deadline=probe_deadline,
+        ),
+        max_workers=MAX_INDIVIDUAL_PROBE_WORKERS,
+        deadline=probe_deadline,
+        executor=probe_executor,
+    )
+    evidence = list(chain.from_iterable(observations))
+    if not incomplete:
+        state = CoverageState.COMPLETE
+        reason = None
+    elif evidence:
+        state = CoverageState.PARTIAL
+        reason = "probe_timeout_after_observations"
+    else:
+        state = CoverageState.FAILED
+        reason = "probe_timeout_before_observation"
+    receipt = CoverageReceipt(
+        collector="tls.tls13_ciphersuite_sweep",
+        runtime=runtime,
+        scope="TLSv1.3",
+        state=state,
+        reason=reason,
+    )
+    log.info("probe.phase.complete", phase="tls13_ciphersuite", state=state.value)
+    return evidence, receipt
+
+
+def _probe_cipher_suite(
+    scanner: TLSScanner,
+    *,
+    target: ScanTarget,
+    asset: Asset,
+    openssl_path: str,
+    runtime: str,
+    timeout_seconds: int,
+    cipher_suite: str,
+    probe_deadline: float,
+) -> tuple[tuple[Evidence, ...], bool]:
+    remaining = probe_deadline - time.monotonic()
+    if remaining <= 0:
+        return (), True
+    probe_timeout = max(1, min(timeout_seconds, int(remaining + 0.999)))
+    results = scanner._probe_with_retries(  # noqa: SLF001
+        run_cipher_suite_probe,
+        target=target,
+        openssl_path=openssl_path,
+        timeout_seconds=probe_timeout,
+        cipher_suite=cipher_suite,
+        starttls=scanner.starttls,
+    )
+    evidence = tuple(
+        evidence_from_cipher_suite_probe(
+            asset=asset,
+            probe=result,
+            expected_cipher_suite=cipher_suite,
+            runtime=runtime,
+        )
+        for result in results
+    )
+    final = results[-1]
+    return (
+        evidence,
+        final.return_code == -1 or final.failure_category is FailureCategory.TARGET_CONNECT_FAILED,
+    )
 
 
 def collect_legacy_lane(

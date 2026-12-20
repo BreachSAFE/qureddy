@@ -46,9 +46,16 @@ def _run(
 def test_pq_hybrid_offered_is_transitional_hybrid() -> None:
     r = _run(("mlkem768x25519-sha256", "curve25519-sha256"), ("ssh-ed25519",))
     assert r.summary.readiness is Readiness.TRANSITIONAL_HYBRID
+    assert r.summary.interpretation.axes.pqc_support.value == "unknown"
+    assert r.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
+    assert "hybrid_pqc_observed" not in r.summary.interpretation.reason_codes
     finding = next(f for f in r.findings if f.rule_id == "ssh.kex.hybrid_offered")
+    assert finding.finding_type == "ssh.kex.hybrid_offered"
     assert finding.primitive == "kem"
     assert finding.nist_quantum_security_level == 3
+    evidence = next(e for e in r.evidence if e.algorithm == "mlkem768x25519-sha256")
+    assert evidence.observation_type.value == "offered"
+    assert evidence.negotiated_group is None
 
 
 def test_pq_hybrid_with_classical_fallback_is_defeasible() -> None:
@@ -63,14 +70,16 @@ def test_pq_hybrid_with_classical_fallback_is_defeasible() -> None:
 
     rules = {finding.rule_id for finding in result.findings}
     assert "ssh.kex.hybrid_offered" in rules
-    assert "ssh.kex.classical_alternative" in rules
-    assert result.summary.interpretation.hndl_exposure is HndlExposure.PROTECTED_DEFEASIBLE
-    assert "classical_kex_negotiated" in result.summary.interpretation.reason_codes
-    assert "Classical alternative accepted: curve25519-sha256" in (
+    assert "ssh.kex.classical_alternative_offered" in rules
+    assert result.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
+    assert "classical_kex_negotiated" not in result.summary.interpretation.reason_codes
+    assert "Classical alternative accepted: curve25519-sha256" not in (
         result.summary.interpretation.display.evaluation.observed_facts
     )
     classical = next(
-        finding for finding in result.findings if finding.rule_id == "ssh.kex.classical_alternative"
+        finding
+        for finding in result.findings
+        if finding.rule_id == "ssh.kex.classical_alternative_offered"
     )
     assert classical.primitive == "key-agree"
     assert classical.nist_quantum_security_level == 0
@@ -85,8 +94,8 @@ def test_kex_pseudo_marker_is_not_reported_as_classical_downgrade(marker: str) -
 
     rules = {finding.rule_id for finding in result.findings}
     assert "ssh.kex.hybrid_offered" in rules
-    assert "ssh.kex.classical_alternative" not in rules
-    assert result.summary.interpretation.hndl_exposure is HndlExposure.PROTECTED
+    assert "ssh.kex.classical_alternative_offered" not in rules
+    assert result.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
 
 
 @pytest.mark.parametrize(
@@ -97,8 +106,8 @@ def test_unrecognized_classical_kex_is_reported_as_downgrade(classical_kex: str)
 
     rules = {finding.rule_id for finding in result.findings}
     assert "ssh.kex.hybrid_offered" in rules
-    assert "ssh.kex.classical_alternative" in rules
-    assert result.summary.interpretation.hndl_exposure is HndlExposure.PROTECTED_DEFEASIBLE
+    assert "ssh.kex.classical_alternative_offered" in rules
+    assert result.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
 
 
 def test_classical_only_is_quantum_vulnerable() -> None:
