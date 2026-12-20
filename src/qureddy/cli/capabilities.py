@@ -20,6 +20,7 @@ from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS
 from qureddy.cli.main import app
 from qureddy.core.errors import _LocalOpenSSLProblem
 from qureddy.core.models import FailureCategory, OpenSSLDependency
+from qureddy.scanners.tls.openssl_probe.capability import OpenSSLInventories, probe_inventories
 from qureddy.scanners.tls.openssl_probe.resolver import resolve_openssl_with_capability
 
 _SCHEMA_VERSION = "qureddy.capabilities.v1"
@@ -55,8 +56,20 @@ CapabilityTimeoutOpt = Annotated[
 ]
 
 
-def _payload(status: str, dependency: OpenSSLDependency) -> dict[str, object]:
+def _payload(
+    status: str,
+    dependency: OpenSSLDependency,
+    inventories: OpenSSLInventories | None = None,
+) -> dict[str, object]:
     """Build the stable, target-free capability document."""
+    scanner = (
+        {
+            "kex_groups": list(inventories.kex_groups),
+            "signature_algorithms": list(inventories.signature_algorithms),
+        }
+        if inventories is not None
+        else {"kex_groups": None, "signature_algorithms": None}
+    )
     return {
         "schema_version": _SCHEMA_VERSION,
         "target_free": True,
@@ -67,6 +80,7 @@ def _payload(status: str, dependency: OpenSSLDependency) -> dict[str, object]:
             "source_url": SOURCE_URL,
         },
         "openssl": dependency.model_dump(mode="json"),
+        "scanner": scanner,
     }
 
 
@@ -79,11 +93,19 @@ def _emit_text(payload: dict[str, object]) -> None:
     """Write a concise operator-facing capability summary."""
     qureddy = cast("dict[str, object]", payload["qureddy"])
     openssl = cast("dict[str, object]", payload["openssl"])
+    scanner = cast("dict[str, object]", payload["scanner"])
+    kex_groups = cast("list[str] | None", scanner["kex_groups"])
+    signature_algorithms = cast("list[str] | None", scanner["signature_algorithms"])
     typer.echo(f"{qureddy['name']} {qureddy['version']}")
     typer.echo(f"OpenSSL: {openssl['version'] or 'unavailable'}")
     typer.echo(f"Path: {openssl['path'] or 'unavailable'}")
     typer.echo(f"TLS 1.3 groups: {'yes' if openssl['supports_tls13_groups'] else 'no'}")
     typer.echo(f"X25519MLKEM768: {'yes' if openssl['supports_x25519mlkem768'] else 'no'}")
+    typer.echo(f"KEX groups: {', '.join(kex_groups) if kex_groups else 'unavailable'}")
+    typer.echo(
+        "Signature algorithms: "
+        f"{', '.join(signature_algorithms) if signature_algorithms else 'unavailable'}"
+    )
     if openssl["failure_category"] is not None:
         typer.echo(f"Failure category: {openssl['failure_category']}")
 
@@ -95,11 +117,15 @@ def show_capabilities(
     timeout: CapabilityTimeoutOpt = 30,
 ) -> None:
     """Report local QuReddy and OpenSSL capabilities without contacting a target."""
+    dependency: OpenSSLDependency | None = None
     try:
-        _, dependency = resolve_openssl_with_capability(openssl, timeout_seconds=timeout)
+        path, dependency = resolve_openssl_with_capability(openssl, timeout_seconds=timeout)
+        inventories = probe_inventories(path, timeout_seconds=timeout)
     except _LocalOpenSSLProblem as exc:
-        dependency = exc.dependency or OpenSSLDependency(
-            failure_category=FailureCategory.LOCAL_OPENSSL_MISSING
+        dependency = (
+            exc.dependency
+            or dependency
+            or OpenSSLDependency(failure_category=FailureCategory.LOCAL_OPENSSL_MISSING)
         )
         payload = _payload("failed", dependency)
         if output_format is CapabilityFormat.JSON:
@@ -109,7 +135,7 @@ def show_capabilities(
         _emit_text(payload)
         _fail(str(exc), EXIT_LOCAL_DEPENDENCY)
 
-    payload = _payload("ready", dependency)
+    payload = _payload("ready", dependency, inventories)
     if output_format is CapabilityFormat.JSON:
         _emit_json(payload)
     else:

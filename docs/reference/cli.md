@@ -38,11 +38,66 @@ qureddy [OPTIONS] COMMAND [ARGS]...
 | --- | --- |
 | `help` | Print root help and exit |
 | `scan` | Select the TLS, SSH, IKE, or wallet scanner |
+| `capabilities` | Report target-free local QuReddy and OpenSSL capabilities |
 
 The version line is:
 
 ```text
 BreachSAFE QuReddy <version> -- https://github.com/breachsafe/qureddy
+```
+
+### `qureddy capabilities`
+
+```text
+qureddy capabilities [OPTIONS]
+```
+
+The command performs local executable inspection only. It does not resolve a
+hostname or contact a scan target. The selected OpenSSL executable supplies
+the version banner, TLS 1.3 key-exchange groups, and TLS signature schemes
+using `list -tls1_3 -tls-groups` and `list -tls-signature-algorithms`.
+These are local capabilities. A peer may support a different set.
+
+| Option | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `--format` | `text` or `json` | `text` | Select an operator or machine-readable response |
+| `--openssl` | path | automatic | Select the local OpenSSL 3.5.x LTS executable |
+| `--timeout` | integer `1..300` | `30` | Timeout for each local capability command |
+| `-h`, `--help` | flag | n/a | Print capability help and exit |
+
+The JSON response uses schema `qureddy.capabilities.v1`:
+
+```json
+{
+  "schema_version": "qureddy.capabilities.v1",
+  "target_free": true,
+  "status": "ready",
+  "qureddy": {"name": "BreachSAFE QuReddy", "version": "<version>", "source_url": "<url>"},
+  "openssl": {
+    "name": "openssl",
+    "path": "<selected executable>",
+    "version": "<reported version>",
+    "supports_tls13_groups": true,
+    "supports_x25519mlkem768": true,
+    "failure_category": null
+  },
+  "scanner": {
+    "kex_groups": ["X25519MLKEM768", "x25519"],
+    "signature_algorithms": ["ed25519", "mldsa65"]
+  }
+}
+```
+
+When local inspection fails, `status` is `failed`, `openssl.failure_category`
+identifies the typed local failure, and both `scanner` inventories are `null`.
+This marks the inventories unavailable without making a support claim.
+
+Examples:
+
+```bash
+qureddy capabilities
+qureddy capabilities --format json
+qureddy capabilities --openssl /absolute/path/to/openssl --format json
 ```
 
 ## 2. `qureddy scan`

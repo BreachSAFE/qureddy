@@ -283,6 +283,7 @@ class NucleiEvent
 class NucleiInfo
 class ObservationType { <<enum>> }
 class OpenSSLDependency
+class OpenSSLInventories
 class OpenSSLOutcome
 class OutputFormat { <<enum>> }
 class ParsedIKEResponse
