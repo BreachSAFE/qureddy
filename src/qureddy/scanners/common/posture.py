@@ -389,7 +389,11 @@ def build_interpretation(
     return ScanInterpretation(
         effective=_effective_readiness(findings, evidence, _is_pqc_unresolved(failure_category)),
         headline=headline,
-        recommended_action=recommended_action,
+        recommended_action=(
+            evaluation.recommended_action
+            if "ike_classical_kex_offered" in reason_codes
+            else recommended_action
+        ),
         display=build_display(
             axes,
             hndl_exposure=hndl_exposure,

@@ -101,6 +101,13 @@ def test_scanner_does_not_render_reported_transforms_as_negotiated(tmp_path: Pat
     )
 
     evaluation = result.summary.interpretation.display.evaluation
+    posture = result.summary.interpretation
+    assert "ike_classical_kex_offered" in posture.reason_codes
+    assert "classical_kex_negotiated" not in posture.reason_codes
+    assert posture.recommended_action == evaluation.recommended_action
+    assert "RFC 9370" in posture.recommended_action
+    assert "RFC 8784" in posture.recommended_action
+    assert "authentication" in evaluation.summary
     assert all("negotiated" not in fact.casefold() for fact in evaluation.observed_facts)
     assert "IKE weak algorithm offered: 1024-bit_MODP_group" in evaluation.observed_facts
 
