@@ -294,8 +294,8 @@ also remains null instead of receiving a fabricated classification.
 | `finding_count` | integer | Number of findings |
 | `highest_severity` | enum or null | Highest finding severity |
 | `readiness` | enum | Rolled-up readiness |
-| `nist_quantum_security_levels` | array of integers `0..5` or null | Distinct NIST categories among recognized key-exchange observations; null when none is established or observed |
-| `nist_quantum_security_level_max` | integer `0..5` or null | Highest observed category for upstream product routing; null when none is established or observed |
+| `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
+| `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
 

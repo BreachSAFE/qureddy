@@ -3,7 +3,7 @@
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
 The repository-owned release gate is the authority for candidate artifacts. Run it from a
-clean checkout with Python 3.14:
+clean checkout with Python 3.15.3:
 
 ```console
 python scripts/release_gate.py
@@ -14,8 +14,12 @@ current supported platform. It creates an isolated environment, runs every block
 check, builds one wheel and one sdist, inspects and clean-installs those exact bytes, and
 writes `dist/release-evidence/manifest.json`.
 
+Keep that manifest with the matching artifacts and publish verification
+information for the distributed files. [NIST SP 800-218, PS.2 and PS.3](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf#page=19)
+describe release integrity and archival practices.
+
 The `release-gate` GitHub Actions workflow is a thin mirror on Linux, macOS, and Windows:
-it checks out full candidate history, selects Python 3.14, invokes this same command, and
+it checks out full candidate history, selects Python 3.15.3, invokes this same command, and
 uploads the manifest and exact candidate artifacts even when the command fails. It does
 not carry a second release policy or replace a failed command with a hosted-only check.
 
