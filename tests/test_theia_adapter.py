@@ -5,11 +5,14 @@
 from __future__ import annotations
 
 import os
+import socket
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from typer.testing import CliRunner
 
+from qureddy.cli import app
 from qureddy.core.contracts import CollectionFailureKind, ScanSource, SourceKind
 from qureddy.scanners.artifact import adapter as adapter_module
 from qureddy.scanners.artifact.adapter import CbomkitTheiaAdapter
@@ -59,6 +62,105 @@ def test_image_scan_rejects_local_path_before_subprocess(tmp_path: Path) -> None
     assert result.failure is not None
     assert result.failure.kind is CollectionFailureKind.MALFORMED
     assert "OCI" in result.failure.message
+
+
+@pytest.mark.parametrize(
+    ("reference", "resolved_address"),
+    [
+        ("127.0.0.1:5000/audit/app:1", None),
+        ("registry.example:5000/audit/app:1", "192.168.1.20"),
+        ("[::1]:5000/audit/app:1", None),
+    ],
+)
+def test_internal_registry_is_rejected_before_theia_runs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    reference: str,
+    resolved_address: str | None,
+) -> None:
+    marker = tmp_path / "theia-ran"
+    tool = _tool(
+        tmp_path,
+        f'touch \'{marker}\' && printf \'%s\' \'{{"bomFormat":"CycloneDX","specVersion":"1.7","components":[]}}\'',
+    )
+
+    def fake_getaddrinfo(*_args: object, **_kwargs: object) -> list[tuple[object, ...]]:
+        address = resolved_address or "127.0.0.1"
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 5000))]
+
+    monkeypatch.setattr(adapter_module.socket, "getaddrinfo", fake_getaddrinfo)
+    result = CbomkitTheiaAdapter(str(tool)).run(
+        _source(SourceKind.CONTAINER_IMAGE, reference),
+        timeout_seconds=2,
+        block_internal=True,
+    )
+
+    assert result.failure is not None
+    assert result.failure.kind is CollectionFailureKind.MALFORMED
+    assert "internal-target guard" in result.failure.message
+    assert not marker.exists()
+
+
+def test_cli_environment_blocks_image_registry_before_theia_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    marker = tmp_path / "theia-ran"
+    tool = _tool(
+        tmp_path,
+        f'touch \'{marker}\' && printf \'%s\' \'{{"bomFormat":"CycloneDX","specVersion":"1.7","components":[]}}\'',
+    )
+    monkeypatch.setenv("QUREDDY_THEIA", str(tool))
+    monkeypatch.setenv("QUREDDY_BLOCK_INTERNAL_TARGETS", "1")
+
+    result = CliRunner().invoke(app, ["scan", "image", "127.0.0.1:5000/audit/app:1"])
+
+    assert result.exit_code == 2
+    assert "internal-target guard" in result.output
+    assert not marker.exists()
+
+
+@pytest.mark.parametrize("reference", ["ghcr.io/breachsafe/qureddy:latest", "nginx:latest"])
+def test_public_registry_still_reaches_theia_with_internal_guard(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reference: str
+) -> None:
+    tool = _tool(
+        tmp_path,
+        'printf \'%s\' \'{"bomFormat":"CycloneDX","specVersion":"1.7","components":[]}\'',
+    )
+    monkeypatch.setattr(
+        adapter_module.socket,
+        "getaddrinfo",
+        lambda *_args, **_kwargs: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))
+        ],
+    )
+
+    result = CbomkitTheiaAdapter(str(tool)).run(
+        _source(SourceKind.CONTAINER_IMAGE, reference),
+        timeout_seconds=2,
+        block_internal=True,
+    )
+
+    assert result.failure is None
+
+
+def test_guard_off_does_not_resolve_registry_before_theia_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tool = _tool(
+        tmp_path,
+        'printf \'%s\' \'{"bomFormat":"CycloneDX","specVersion":"1.7","components":[]}\'',
+    )
+
+    def unexpected_resolution(*_args: object, **_kwargs: object) -> list[tuple[object, ...]]:
+        raise AssertionError("guard-off image scans must not resolve the registry in QuReddy")
+
+    monkeypatch.setattr(adapter_module.socket, "getaddrinfo", unexpected_resolution)
+    result = CbomkitTheiaAdapter(str(tool)).run(
+        _source(SourceKind.CONTAINER_IMAGE, "127.0.0.1:5000/audit/app:1"), timeout_seconds=2
+    )
+
+    assert result.failure is None
 
 
 def test_malformed_stdout_is_not_accepted(tmp_path: Path) -> None:

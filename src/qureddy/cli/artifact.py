@@ -17,6 +17,7 @@ from typing import Annotated
 import structlog
 import typer
 
+from qureddy.cli._environment import block_internal_targets
 from qureddy.cli._errors import EXIT_TARGET_FAILED, EXIT_USAGE, _fail
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _colorize_help_text
 from qureddy.cli.main import scan_app
@@ -55,7 +56,9 @@ def _scan_artifact(kind: SourceKind, reference: str, timeout: int, output: Path 
     log_stream = start_run_logging(verbosity=0, json_logs=False, quiet=True, log=None)
     try:
         result = CbomkitTheiaAdapter().run(
-            ScanSource(kind=kind, locator=reference), timeout_seconds=timeout
+            ScanSource(kind=kind, locator=reference),
+            timeout_seconds=timeout,
+            block_internal=block_internal_targets(),
         )
     finally:
         structlog.contextvars.clear_contextvars()

@@ -19,6 +19,7 @@ import json
 import os
 import re
 import shutil
+import socket
 from functools import cached_property
 from pathlib import Path
 
@@ -30,11 +31,16 @@ from qureddy.core.contracts import (
     ScanSource,
     SourceKind,
 )
+from qureddy.core.targets import _is_internal_host
 from qureddy.scanners.common.process import run_bounded
 
 _DEFAULT_OUTPUT_LIMIT = 32 * 1024 * 1024
 _ERROR_DETAIL_LIMIT = 4096
-_IMAGE_REFERENCE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9./:@_-]{0,4095}$")
+_DEFAULT_REGISTRY_HOST = "registry-1.docker.io"
+_IMAGE_REFERENCE = re.compile(
+    r"^(?:[A-Za-z0-9][A-Za-z0-9./:@_-]{0,4095}|"
+    r"\[[0-9A-Fa-f:.%]+\](?::[0-9]{1,5})?/[A-Za-z0-9][A-Za-z0-9./:@_-]{0,4095})$"
+)
 
 
 class CbomkitTheiaAdapter:
@@ -88,15 +94,19 @@ class CbomkitTheiaAdapter:
         """Return whether the configured executable is present and executable."""
         return self._binary is not None
 
-    def run(self, source: ScanSource, *, timeout_seconds: int) -> CollectionResult:
+    def run(
+        self, source: ScanSource, *, timeout_seconds: int, block_internal: bool = False
+    ) -> CollectionResult:
         """Run Theia and return its validated CycloneDX bytes or typed failure."""
-        prepared = self._prepare(source)
+        prepared = self._prepare(source, block_internal=block_internal)
         if isinstance(prepared, CollectionResult):
             return prepared
         mode, binary = prepared
         return self._execute(binary, mode, source.locator, timeout_seconds=timeout_seconds)
 
-    def _prepare(self, source: ScanSource) -> tuple[str, str] | CollectionResult:
+    def _prepare(
+        self, source: ScanSource, *, block_internal: bool
+    ) -> tuple[str, str] | CollectionResult:
         """Validate source and resolve the executable before child-process work."""
         mode = _mode_for(source)
         if mode is None:
@@ -105,7 +115,7 @@ class CbomkitTheiaAdapter:
             )
         if not self.available():
             return self._failure(CollectionFailureKind.UNAVAILABLE, "cbomkit-theia is unavailable")
-        validation_error = _validate_reference(source, mode)
+        validation_error = _validate_reference(source, mode, block_internal=block_internal)
         if validation_error is not None:
             return self._failure(CollectionFailureKind.MALFORMED, validation_error)
         binary = self._binary
@@ -170,20 +180,85 @@ def _mode_for(source: ScanSource) -> str | None:
     }.get(source.kind)
 
 
-def _validate_reference(source: ScanSource, mode: str) -> str | None:
+def _validate_reference(
+    source: ScanSource, mode: str, *, block_internal: bool = False
+) -> str | None:
     """Reject impossible or unsafe references before invoking Theia."""
     if not source.locator or source.locator != source.locator.strip():
         return "Theia reference must be non-empty and have no surrounding whitespace"
     if mode == "dir":
-        path = Path(source.locator).expanduser()
-        if not path.is_dir():
-            return "Theia directory reference is not a directory"
-        if not os.access(path, os.R_OK | os.X_OK):
-            return "Theia directory reference is not readable"
-        return None
-    if source.locator.startswith("/") or not _IMAGE_REFERENCE.fullmatch(source.locator):
-        return "Theia image reference is not a valid OCI reference"
+        return _validate_directory_reference(source.locator)
+    return _validate_image_reference(source.locator, block_internal=block_internal)
+
+
+def _validate_directory_reference(locator: str) -> str | None:
+    """Validate a local directory without applying registry policy."""
+    path = Path(locator).expanduser()
+    if not path.is_dir():
+        return "Theia directory reference is not a directory"
+    if not os.access(path, os.R_OK | os.X_OK):
+        return "Theia directory reference is not readable"
     return None
+
+
+def _validate_image_reference(reference: str, *, block_internal: bool) -> str | None:
+    """Validate an OCI reference and, when enabled, its registry addresses."""
+    if reference.startswith("/") or not _IMAGE_REFERENCE.fullmatch(reference):
+        return "Theia image reference is not a valid OCI reference"
+    if block_internal:
+        return _validate_registry_target(reference)
+    return None
+
+
+def _validate_registry_target(reference: str) -> str | None:
+    """Resolve an image registry and reject addresses inside the SSRF boundary."""
+    host = _registry_host(reference)
+    if _is_internal_host(host):
+        return _internal_registry_message(host)
+    try:
+        addresses = _resolved_addresses(host)
+    except socket.gaierror as exc:
+        return f"cannot resolve image registry host {host!r} while internal-target guard is enabled: {exc}"
+    if not addresses:
+        return f"image registry host {host!r} resolved to no addresses"
+    for address in addresses:
+        if _is_internal_host(address):
+            return _internal_registry_message(host, address)
+    return None
+
+
+def _resolved_addresses(host: str) -> set[str]:
+    """Return address strings from the registry DNS result."""
+    addresses: set[str] = set()
+    for info in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM):
+        sockaddr = info[4]
+        if isinstance(sockaddr, tuple) and sockaddr and isinstance(sockaddr[0], str):
+            addresses.add(sockaddr[0])
+    return addresses
+
+
+def _registry_host(reference: str) -> str:
+    """Extract the registry host using OCI's default-registry rule."""
+    authority, separator, _ = reference.partition("/")
+    if not separator or not _has_explicit_registry(authority):
+        return _DEFAULT_REGISTRY_HOST
+    if authority.startswith("["):
+        return authority[1 : authority.index("]")]
+    return authority.rsplit(":", 1)[0] if authority.count(":") == 1 else authority
+
+
+def _has_explicit_registry(authority: str) -> bool:
+    """Return whether an OCI first component identifies a registry authority."""
+    return "." in authority or ":" in authority or authority == "localhost"
+
+
+def _internal_registry_message(host: str, address: str | None = None) -> str:
+    """Build the stable diagnostic for a blocked registry authority."""
+    resolved = f" resolving to {address!r}" if address is not None else ""
+    return (
+        f"image registry host {host!r}{resolved} is internal, link-local, or metadata; "
+        "blocked by the internal-target guard (unset QUREDDY_BLOCK_INTERNAL_TARGETS to allow it)"
+    )
 
 
 def _validate_cbom(document: bytes) -> str | None:
