@@ -63,10 +63,10 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 
 | Rating | Range | Description |
 |---|---|---|
-| A+ | 800-850 | PQ-ready: ML-KEM, ML-DSA, TLS 1.3 only, zero weak ciphers |
-| A | 750-799 | Hybrid PQ-capable, minimal legacy exposure |
-| B | 700-749 | Strong classical, PQ-capable |
-| C | 600-699 | Classical-secure, legacy present |
+| A+ | 800-850 | CNSA 2.0 compliant: ML-KEM-1024, ML-DSA-87, AES-256, TLS 1.3 only |
+| A | 750-799 | PQ-capable with CNSA-approved KEX, minor gaps |
+| B | 700-749 | PQ-capable (Category 3), not CNSA compliant |
+| C | 600-699 | Classical-secure, PQ upgrade needed |
 | D | 450-599 | Weak ciphers or protocols present |
 | F | 300-449 | Broken crypto, immediate action required |
 
@@ -109,17 +109,19 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 
 ### PQ Key Exchange (max +180)
 
-| Algorithm | Points | NIST Level |
-|---|---|---|
-| ML-KEM-1024 | +180 | 5 |
-| SecP384r1MLKEM1024 | +170 | 5 (hybrid) |
-| X25519MLKEM768 | +155 | 3 (hybrid) |
-| ML-KEM-768 | +155 | 3 |
-| SecP256r1MLKEM768 | +150 | 3 (hybrid) |
-| ML-KEM-512 | +120 | 1 |
-| X25519 | +40 | classical |
-| secp384r1 | +40 | classical |
-| secp256r1 | +35 | classical |
+| Algorithm | Points | NIST Level | CNSA 2.0 |
+|---|---|---|---|
+| ML-KEM-1024 | +180 | 5 | Approved |
+| SecP384r1MLKEM1024 | +175 | 5 (hybrid) | Approved |
+| ML-KEM-768 | +130 | 3 | - |
+| X25519MLKEM768 | +125 | 3 (hybrid) | - |
+| SecP256r1MLKEM768 | +120 | 3 (hybrid) | - |
+| ML-KEM-512 | +90 | 1 | - |
+| X25519 | +40 | classical | - |
+| secp384r1 | +40 | classical | - |
+| secp256r1 | +35 | classical | - |
+| ffdhe3072 | +30 | classical | - |
+| ffdhe2048 | +25 | classical | - |
 
 ### Protocol (max +140)
 
@@ -132,32 +134,34 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 
 ### Cipher (max +110)
 
-| Cipher | Points |
-|---|---|
-| AES-256-GCM | +110 |
-| ChaCha20-Poly1305 | +110 |
-| AES-128-GCM | +90 |
-| AES-256-CCM | +85 |
-| AES-128-CCM | +75 |
-| AES-256-CBC | +60 |
-| AES-128-CBC | +50 |
+| Cipher | Points | CNSA 2.0 |
+|---|---|---|
+| AES-256-GCM | +110 | Approved |
+| AES-256-CCM | +100 | Approved |
+| ChaCha20-Poly1305 | +95 | - |
+| AES-128-GCM | +75 | - |
+| AES-256-CBC | +70 | Approved |
+| AES-128-CCM | +65 | - |
+| AES-128-CBC | +50 | - |
 
 ### Certificate (max +90)
 
-| Algorithm | Points | Standard |
-|---|---|---|
-| ML-DSA-87 | +90 | FIPS 204 Level 5 |
-| SLH-DSA-SHA2-256s/f | +85 | FIPS 205 |
-| ML-DSA-65 | +80 | FIPS 204 Level 3 |
-| SLH-DSA-SHA2-192s/f | +75 | FIPS 205 |
-| ML-DSA-44 | +70 | FIPS 204 Level 2 |
-| SLH-DSA-SHA2-128s/f | +65 | FIPS 205 |
-| ECDSA-384 | +50 | classical |
-| ECDSA-256 | +40 | classical |
-| RSA-4096 | +35 | classical |
-| RSA-3072 | +30 | classical |
-| RSA-2048 | +25 | classical |
-| RSA-1024 | +0 | deprecated |
+| Algorithm | Points | Standard | CNSA 2.0 |
+|---|---|---|---|
+| ML-DSA-87 | +90 | FIPS 204 Level 5 | Approved |
+| LMS | +90 | SP 800-208 | Approved (firmware) |
+| XMSS | +90 | SP 800-208 | Approved (firmware) |
+| SLH-DSA-SHA2-256s/f | +75 | FIPS 205 | - |
+| ML-DSA-65 | +65 | FIPS 204 Level 3 | - |
+| SLH-DSA-SHA2-192s/f | +60 | FIPS 205 | - |
+| ML-DSA-44 | +50 | FIPS 204 Level 2 | - |
+| SLH-DSA-SHA2-128s/f | +45 | FIPS 205 | - |
+| ECDSA-384 | +40 | classical | - |
+| ECDSA-256 | +35 | classical | - |
+| RSA-4096 | +30 | classical | - |
+| RSA-3072 | +25 | classical | - |
+| RSA-2048 | +20 | classical | - |
+| RSA-1024 | +0 | deprecated | - |
 
 ### Clean legacy bonus (max +30)
 
@@ -171,9 +175,9 @@ Base: 300. Maximum: 850. Range: 550 points distributed across five pillars.
 
 | Target | Score | Rating | PQ KEX | Protocol | Weak |
 |---|---|---|---|---|---|
-| Perfect PQC | 850 | A+ | ML-KEM-1024 | TLS 1.3 only | 0 |
-| Google | 705 | B | X25519MLKEM768 | TLS 1.3 (1.0/1.1 offered) | 1 |
-| Cloudflare | 680 | C | X25519MLKEM768 | TLS 1.3 (1.0/1.1 offered) | 1 |
+| Perfect CNSA | 850 | A+ | ML-KEM-1024 | TLS 1.3 only | 0 |
+| Hybrid (Cat 3) | 670 | C | X25519MLKEM768 | TLS 1.3 (1.0/1.1 offered) | 1 |
+| Cloudflare | 650 | C | X25519MLKEM768 | TLS 1.3 (1.0/1.1 offered) | 1 |
 | badssl.com | 430 | F | X25519 | TLS 1.0 negotiated | 12+ |
 
 ## 8. CLI usage
@@ -184,15 +188,15 @@ python -m qureddy.core.quscore /tmp/scan_google.json
 
 Output:
 ```
-QuScore: 705 (B)
-Rating: Strong classical, PQ-capable
+QuScore: 670 (C)
+Rating: Classical-secure, PQ upgrade needed
 
 Breakdown:
-  pq_kex: X25519MLKEM768 +155
+  pq_kex: X25519MLKEM768 +125
   protocol: TLS 1.3 +140
   protocol: Legacy protocol penalty -25
-  cipher: Strong AEAD +110
-  certificate: ECDSA-256 +40
+  cipher: Strong AEAD +95
+  certificate: ECDSA-256 +35
 
 PQ Groups: ['X25519MLKEM768']
 Protocols: ['TLSv1.3', 'TLSv1.2', 'TLSv1.1', 'TLSv1']
@@ -209,19 +213,19 @@ The scorer integrates with Rich for formatted terminal output:
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 
   Target: google.com
-  Score:  705 / 850
-  Rating: B — Strong classical, PQ-capable
+  Score:  670 / 850
+  Rating: C — Classical-secure, PQ upgrade needed
 
 ┌─────────────────────────────────────────────────────────────┐
 │ Breakdown                                                   │
 ├──────────────────┬────────────────────────────┬─────────────┤
 │ Pillar           │ Factor                     │ Points      │
 ├──────────────────┼────────────────────────────┼─────────────┤
-│ 🔐 PQ KEX        │ X25519MLKEM768             │ +155        │
+│ 🔐 PQ KEX        │ X25519MLKEM768             │ +125        │
 │ 📡 Protocol      │ TLS 1.3                    │ +140        │
 │ ⚠️  Protocol      │ Legacy penalty             │ -25         │
-│ 🔒 Cipher        │ Strong AEAD                │ +110        │
-│ 📜 Certificate   │ ECDSA-256                  │ +40         │
+│ 🔒 Cipher        │ Strong AEAD                │ +95         │
+│ 📜 Certificate   │ ECDSA-256                  │ +35         │
 │ ✨ Clean Legacy  │ Few weak ciphers           │ +15         │
 └──────────────────┴────────────────────────────┴─────────────┘
 
@@ -234,9 +238,9 @@ The scorer integrates with Rich for formatted terminal output:
 │ Certificate:  ECDSA-256                                     │
 └─────────────────────────────────────────────────────────────┘
 
-  300 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●━━━━━━━━━━ 850
-      F        D        C        B    ▲    A       A+
-                                      705
+  300 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●━━━━━━━━━━━━━━━━ 850
+      F        D        C     ▲      B       A       A+
+                              670
 ```
 
 Color key:
