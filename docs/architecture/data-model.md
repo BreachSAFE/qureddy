@@ -229,6 +229,7 @@ class CertificateObservation
 class CertificateParseError
 class CertificateScanner
 class ChainFacts
+class ChainPosition
 class CipherSuiteParts
 class Classification
 class CollectionFailure
@@ -357,6 +358,8 @@ CatalogDefinition *-- "*" AlgorithmSpec
 CatalogDefinition *-- "*" ProtocolEntry
 CatalogDefinition *-- "*" SourceRecord
 CatalogReceipt --> DigestScope
+CertificateDetails *-- ChainPosition
+CertificateObservation *-- ChainPosition
 ChainFacts *-- "*" HttpExchange
 ChainFacts *-- "*" Signature
 Classification *-- CatalogReceipt

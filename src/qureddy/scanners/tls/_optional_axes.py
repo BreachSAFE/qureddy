@@ -92,7 +92,7 @@ def _submit_modern(
 def _submit_cert(
     executor: ThreadPoolExecutor,
     context: _OptionalAxisContext,
-) -> Future[tuple[Evidence, tuple[Finding, ...]]]:
+) -> Future[tuple[list[Evidence], tuple[Finding, ...]]]:
     return executor.submit(
         context.scanner._collect_cert_evidence,  # noqa: SLF001
         target=context.target,
@@ -113,7 +113,7 @@ def _merge_results(
     | tuple[list[Evidence], list[Finding]]
     | None,
     compatibility_coverage: CoverageReceipt | None,
-    cert_result: tuple[Evidence, tuple[Finding, ...]],
+    cert_result: tuple[list[Evidence], tuple[Finding, ...]],
     cipher_suite_result: tuple[list[Evidence], CoverageReceipt] | None = None,
 ) -> tuple[int, tuple[CoverageReceipt, ...]]:
     modern_evidence, modern_findings, modern_coverage = _legacy_result_parts(modern_result)
@@ -130,7 +130,7 @@ def _merge_results(
     if compatibility_coverage is not None:
         coverage.append(compatibility_coverage)
     cert_evidence, cert_findings = cert_result
-    evidence.append(cert_evidence)
+    evidence.extend(cert_evidence)
     findings.extend(cert_findings)
     attempts = len(modern_evidence) + 1
     if cipher_suite_result is not None:
@@ -161,7 +161,7 @@ def _submit_optional_futures(
 ) -> tuple[
     Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]],
     Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]] | None,
-    Future[tuple[Evidence, tuple[Finding, ...]]],
+    Future[tuple[list[Evidence], tuple[Finding, ...]]],
     Future[tuple[list[Evidence], CoverageReceipt]],
 ]:
     modern_future = _submit_modern(executor, context)
@@ -223,7 +223,7 @@ def _run_optional_futures(
 ) -> tuple[
     tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]],
     tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]] | None,
-    tuple[Evidence, tuple[Finding, ...]],
+    tuple[list[Evidence], tuple[Finding, ...]],
     tuple[list[Evidence], CoverageReceipt],
 ]:
     deadline = time.monotonic() + INDIVIDUAL_SWEEP_BUDGET_SECONDS

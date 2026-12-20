@@ -316,6 +316,11 @@ def _certificate_component_properties(certificate: CertificateObservation) -> li
             ),
         )
     ]
+    if certificate.chain:
+        properties.extend(
+            Property(name=f"qureddy:certificate.chain.{key}", value=str(value))
+            for key, value in certificate.chain.model_dump().items()
+        )
     if certificate.certificate_role is not None:
         properties.append(
             Property(name=CERTIFICATE_ROLE_PROPERTY, value=certificate.certificate_role)
@@ -390,6 +395,8 @@ def add_certificate_component(
 
 def certificate_component_ref(certificate: CertificateObservation) -> str:
     """Return a stable ref, retaining the live TLS leaf ref for compatibility."""
+    if certificate.chain and certificate.chain.wire_index:
+        return f"crypto/certificate/chain-{certificate.chain.wire_index}"
     if certificate.source_path is None:
         return CERTIFICATE_REF
     role = certificate.certificate_role or "certificate"

@@ -33,10 +33,6 @@ from qureddy.core.models import (
 from qureddy.core.policy import classify_evidence
 from qureddy.core.retry import run_with_retries
 from qureddy.scanners.common.metadata import build_scan_metadata
-from qureddy.scanners.tls._cert_findings import (
-    evidence_from_certificate,
-    findings_from_certificate,
-)
 from qureddy.scanners.tls._collection import (
     collect_classical_evidence,
     collect_group_evidence,
@@ -44,6 +40,7 @@ from qureddy.scanners.tls._collection import (
 )
 from qureddy.scanners.tls._evidence import build_asset
 from qureddy.scanners.tls._optional_axes import collect_optional_axes
+from qureddy.scanners.tls._presented_chain import presented_chain
 from qureddy.scanners.tls._scan_failures import (
     build_capability_failure_result,
     build_scan_failure_result,
@@ -54,18 +51,34 @@ from qureddy.scanners.tls._summary import (
     scan_status,
     summary_failure_category,
 )
-from qureddy.scanners.tls.cert_probe import fetch_certificate_pem, parse_certificate
+from qureddy.scanners.tls.cert_probe import (
+    certificate_blocks,
+    fetch_certificate_pem,
+    parse_certificate,
+)
 from qureddy.scanners.tls.openssl_probe import DEFAULT_TIMEOUT_SECONDS
 from qureddy.scanners.tls.openssl_probe.capability import resolve_openssl_with_capability
 from qureddy.scanners.tls.openssl_probe.resolver import resolve_legacy_openssl
 
 if TYPE_CHECKING:
+    from qureddy.core.certificate import CertificateObservation
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.scanners.tls.connection import StartTLSMode
 
 _build_summary = build_summary
 _scan_readiness = scan_readiness
 _summary_failure_category = summary_failure_category
+
+
+def _parse_presented_certificate(
+    openssl_path: str, pem: str, timeout_seconds: int
+) -> CertificateObservation | None:
+    """Preserve adjacent wire positions if a single member cannot be read."""
+    try:
+        certificate = parse_certificate(openssl_path, pem, timeout_seconds=timeout_seconds)
+    except (LocalOpenSSLMissing, ValueError):  # fmt: skip
+        return None
+    return certificate if certificate.serial else None
 
 
 def _runtime_label(dependency: OpenSSLDependency) -> str:
@@ -279,11 +292,10 @@ class TLSScanner(Scanner[ScanTarget]):
         runtime: str = "openssl",
         starttls: StartTLSMode | None = None,
         now: datetime | None = None,
-    ) -> tuple[Evidence, tuple[Finding, ...]]:
+    ) -> tuple[list[Evidence], tuple[Finding, ...]]:
         """Collect certificate evidence without making it a scan prerequisite."""
         log = get_logger(__name__)
         log.info("probe.phase.start", phase="certificate")
-        pem = ""
         try:
             pem = fetch_certificate_pem(
                 openssl_path,
@@ -293,19 +305,14 @@ class TLSScanner(Scanner[ScanTarget]):
                 timeout_seconds=timeout_seconds,
                 starttls=starttls,
             )
-            certificate = (
-                parse_certificate(openssl_path, pem, timeout_seconds=timeout_seconds)
-                if pem
-                else None
-            )
         except (LocalOpenSSLMissing, ValueError):  # fmt: skip
-            certificate = None
-        evidence = evidence_from_certificate(asset, certificate, runtime=runtime).model_copy(
-            update={"certificate_pem": pem or None}
-        )
-        findings = findings_from_certificate(asset, evidence, certificate, now=now)
-        log.info("probe.phase.complete", phase="certificate", observed=certificate is not None)
-        return evidence, findings
+            pem = ""
+        records = [
+            (_parse_presented_certificate(openssl_path, block, timeout_seconds), block)
+            for block in certificate_blocks(pem)
+        ]
+        log.info("probe.phase.complete", phase="certificate", count=len(records))
+        return presented_chain(asset, records, runtime=runtime, now=now)
 
     def _probe_with_retries(
         self,

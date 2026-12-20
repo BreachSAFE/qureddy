@@ -100,6 +100,11 @@ def _run_openssl(
     return outcome.stdout
 
 
+def certificate_blocks(pem: str) -> list[str]:
+    """Split the captured chain into individual PEM inputs in wire order."""
+    return _CERTIFICATE_PEM.findall(pem) or ([pem] if pem else [])
+
+
 def fetch_certificate_pem(
     openssl_path: str,
     host: str,

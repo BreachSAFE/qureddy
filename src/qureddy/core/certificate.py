@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime
 from types import MappingProxyType
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -51,6 +52,16 @@ def parse_openssl_date(text: str) -> datetime | None:
         return None
 
 
+class ChainPosition(BaseModel):
+    """Order of presentation only. A self-signed CA is not a verified trust anchor."""
+
+    model_config = _FROZEN
+
+    wire_index: int = Field(ge=0)
+    display_index: int = Field(ge=0)
+    root_status: Literal["observed", "not_observed"]
+
+
 class CertificateDetails(BaseModel):
     """Stable public certificate facts emitted by ``qureddy.scan.v1``."""
 
@@ -67,6 +78,7 @@ class CertificateDetails(BaseModel):
     is_self_signed: bool | None
     is_post_quantum_signature: bool
     certificate_role: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    chain: ChainPosition | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class CertificateObservation(BaseModel):
@@ -96,6 +108,7 @@ class CertificateObservation(BaseModel):
     # X.509 Authority Key Identifier, retained for distinguishing same-name issuers in CBOM.
     authority_key_identifier: str | None = None
     certificate_role: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    chain: ChainPosition | None = Field(default=None, exclude_if=lambda value: value is None)
     is_ca: bool | None = Field(default=None, exclude=True, repr=False)
     source_path: str | None = Field(default=None, exclude=True, repr=False)
 
@@ -115,4 +128,5 @@ class CertificateObservation(BaseModel):
             is_self_signed=self.is_self_signed,
             is_post_quantum_signature=self.is_post_quantum_signature,
             certificate_role=self.certificate_role,
+            chain=self.chain,
         )

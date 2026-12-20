@@ -25,7 +25,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from qureddy.core.algorithm_profile import AlgorithmProfile, classify_signature_algorithm
-from qureddy.core.certificate import CertificateObservation, parse_openssl_date
+from qureddy.core.certificate import parse_openssl_date
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
     Asset,
@@ -113,24 +113,6 @@ def evidence_from_certificate(
     profile = classify_signature_algorithm(certificate.signature_algorithm) or AlgorithmProfile(
         "signature", None
     )
-    observation = CertificateObservation(
-        subject=certificate.subject,
-        issuer=certificate.issuer,
-        not_before=certificate.not_before,
-        not_after=certificate.not_after,
-        serial=certificate.serial,
-        signature_algorithm=certificate.signature_algorithm,
-        public_key_summary=certificate.public_key_summary,
-        public_key_algorithm=certificate.public_key_algorithm,
-        public_key_bits=certificate.public_key_bits,
-        public_key_sha256=certificate.public_key_sha256,
-        authority_key_identifier=certificate.authority_key_identifier,
-        certificate_role=certificate.certificate_role,
-        is_ca=certificate.is_ca,
-        source_path=certificate.source_path,
-        is_self_signed=certificate.is_self_signed,
-        is_post_quantum_signature=certificate.is_post_quantum_signature,
-    )
     return Evidence(
         id=new_id("ev"),
         asset_id=asset.id,
@@ -144,8 +126,15 @@ def evidence_from_certificate(
         nist_quantum_security_level=profile.nist_quantum_security_level,
         key_bits=certificate.public_key_bits,
         notes=(f"signature algorithm: {certificate.signature_algorithm}",),
-        certificate_record=observation,
+        certificate_record=certificate,
     )
+
+
+def _certificate_label(certificate: CertificateInfo) -> str:
+    """Preserve historical leaf text and identify non-leaf findings on the wire."""
+    if certificate.chain and certificate.chain.wire_index:
+        return f"Certificate chain[{certificate.chain.wire_index}]"
+    return "Leaf certificate"
 
 
 def finding_from_certificate(
@@ -170,7 +159,7 @@ def finding_from_certificate(
             + (" (post-quantum)" if pq else " (classical)")
         ),
         description=(
-            f"Leaf certificate subject={certificate.subject!r} was issued using "
+            f"{_certificate_label(certificate)} subject={certificate.subject!r} was issued using "
             f"{certificate.signature_algorithm} as the CA/issuer signature over "
             "the certificate. "
             + (
@@ -212,7 +201,13 @@ def findings_from_certificate(
     primary = finding_from_certificate(asset, evidence, certificate)
     if primary is None:
         return ()
-    return (primary, *certificate_hygiene_findings(primary, evidence, certificate, now=now))
+    findings = (primary, *certificate_hygiene_findings(primary, evidence, certificate, now=now))
+    if certificate.chain and certificate.chain.wire_index:
+        label = f"chain[{certificate.chain.wire_index}] {certificate.subject}"
+        return tuple(
+            item.model_copy(update={"title": f"{label} — {item.title}"}) for item in findings
+        )
+    return findings
 
 
 def findings_from_certificate_chain(
@@ -256,7 +251,7 @@ def _weak_signature_finding(
             "finding_type": FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE,
             "title": f"Weak certificate issuer signature: {certificate.signature_algorithm}",
             "description": (
-                f"Leaf certificate subject={certificate.subject!r} uses "
+                f"{_certificate_label(certificate)} subject={certificate.subject!r} uses "
                 f"{certificate.signature_algorithm}, which is deprecated or collision-broken "
                 "for certificate issuer signatures. Replace the certificate chain with a "
                 "SHA-2-or-stronger signature algorithm."
@@ -282,7 +277,7 @@ def _expired_certificate_finding(
             "finding_type": FINDING_TYPE_EXPIRED_CERTIFICATE,
             "title": "Expired TLS certificate",
             "description": (
-                f"Leaf certificate subject={certificate.subject!r} expired at "
+                f"{_certificate_label(certificate)} subject={certificate.subject!r} expired at "
                 f"{not_after.isoformat()}. Replace it before relying on this endpoint."
             ),
             "severity": Severity.HIGH,
@@ -322,7 +317,7 @@ def _validity_findings(
                 finding_type=FINDING_TYPE_NOT_YET_VALID_CERTIFICATE,
                 title="TLS certificate is not yet valid",
                 description=(
-                    f"Leaf certificate subject={certificate.subject!r} becomes valid at "
+                    f"{_certificate_label(certificate)} subject={certificate.subject!r} becomes valid at "
                     f"{not_before.isoformat()}."
                 ),
                 severity=Severity.HIGH,
