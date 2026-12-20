@@ -431,3 +431,22 @@ Repository references:
 - [CycloneDX CBOM output](cbom.md)
 - [JSON output schema](json-schema.md)
 - QuReddy issues #599, #630, #669, #700, #708, #709, #710, #718, and #722
+
+## Offline probe plans and receipts
+
+The `qureddy.core.probe_plan` module validates already resolved schedules
+against a compiled catalog. Build a plan with `ProbePlan.from_catalog`.
+For a saved plan, use `ProbePlan.model_validate_json` and then
+`plan.validate_against_catalog(snapshot)` to check the catalog receipt
+and candidate IDs. Obtain the schema from `ProbePlan.model_json_schema()`.
+
+A `ProbeReceipt` requires one entry for every scheduled candidate in order.
+It rejects inconsistent terminal states, selections outside the recorded
+offer, and attempts beyond the plan's retry or total limits. Unattempted
+entries require an explicit truncation reason. A local failure can record
+an attempted command without attributing a rejection to the peer.
+
+These offline checks establish structural consistency. They cannot attest
+to a provider's runtime, the elapsed time, or the responder's identity.
+The scanner continues to use its existing bounded schedule. No new CLI
+profile is enabled.

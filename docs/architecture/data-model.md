@@ -181,6 +181,8 @@ The generated table shows both Python member names and serialized values.
 | `ObservationType` | `core.vocabulary` | `NEGOTIATED = "negotiated"`, `OFFERED = "offered"`, `OBSERVED = "observed"`, `INFERRED = "inferred"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `NO_RESPONSE = "no_response"` |
 | `OutputFormat` | `core.vocabulary` | `RICH = "rich"`, `RICH4 = "rich4"`, `JSON = "json"`, `CBOM = "cbom"`, `JSONL = "jsonl"`, `NUCLEI = "nuclei"`, `MARKDOWN = "markdown"` |
 | `PqcSupport` | `core.vocabulary` | `HYBRID_OBSERVED = "hybrid_observed"`, `PURE_PQ_OBSERVED = "pure_pq_observed"`, `CLASSICAL_ONLY_OBSERVED = "classical_only_observed"`, `UNKNOWN = "unknown"`, `NOT_TESTABLE = "not_testable"` |
+| `ProbeBackend` | `core.probe_plan` | `OPENSSL = "openssl"`, `NATIVE_SERVERHELLO_SELECTOR = "native-serverhello-selector"` |
+| `ProbeOutcome` | `core.probe_plan` | `OFFERED = "offered"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `AMBIGUOUS = "ambiguous"`, `NOT_ATTEMPTED = "not_attempted"` |
 | `ProbeRole` | `core.vocabulary` | `HYBRID_READINESS = "hybrid_readiness"`, `CLASSICAL_CONTROL = "classical_control"`, `HYBRID_COVERAGE = "hybrid_coverage"`, `PURE_PQ_COVERAGE = "pure_pq_coverage"`, `CIPHERSUITE_COVERAGE = "ciphersuite_coverage"` |
 | `Protocol` | `core.crypto_catalog.models` | `TLS = "tls"`, `SSH = "ssh"`, `IKE = "ike"`, `CERTIFICATE = "certificate"` |
 | `RatingAxis` | `core.crypto_catalog.models` | `CLASSICAL = "classical"`, `QUANTUM = "quantum"`, `DEPLOYMENT = "deployment"` |
@@ -296,7 +298,15 @@ class PostureEvaluation
 class PostureFacts
 class PostureSignals
 class PqcSupport { <<enum>> }
+class ProbeAttempt
+class ProbeBackend { <<enum>> }
+class ProbeCandidate
 class ProbeCommand
+class ProbeCoverageEntry
+class ProbeLimits
+class ProbeOutcome { <<enum>> }
+class ProbePlan
+class ProbeReceipt
 class ProbeResult
 class ProbeRole { <<enum>> }
 class ProcessOutput
@@ -421,6 +431,16 @@ PostureFacts --> HndlExposure
 PostureFacts --> HygieneStatus
 PostureFacts --> PqcSupport
 PostureSignals --> "*" SemanticSignal
+ProbeAttempt --> ProbeBackend
+ProbeAttempt --> ProbeOutcome
+ProbeCandidate --> ProbeBackend
+ProbeCoverageEntry *-- "*" ProbeAttempt
+ProbeCoverageEntry --> ProbeOutcome
+ProbePlan *-- CatalogReceipt
+ProbePlan *-- "*" ProbeCandidate
+ProbePlan *-- ProbeLimits
+ProbeReceipt *-- "*" ProbeCoverageEntry
+ProbeReceipt *-- ProbePlan
 ProbeResult *-- ProbeCommand
 ProbeResult --> FailureCategory
 ProtocolEntry *-- "*" AlgorithmUse
