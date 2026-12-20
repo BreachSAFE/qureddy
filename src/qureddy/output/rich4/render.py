@@ -136,6 +136,7 @@ def _print_outcome(console: Console, index: RenderIndex) -> None:
     result = index.result
     interpretation = result.summary.interpretation
     decision_rows: list[tuple[str, object | None]] = [
+        ("QuScore", _quscore_value(result.summary.quscore)),
         ("Readiness", _readiness_value(result.summary.readiness)),
         (
             "Highest severity",
@@ -265,6 +266,25 @@ def _nist_levels(levels: tuple[int, ...] | None) -> Text:
     return rendered
 
 
+_QUSCORE_RATING_STYLES: dict[str, str] = {
+    "A+": "bold green",
+    "A": "bold green",
+    "B": "green",
+    "C": "yellow",
+    "D": "orange1",
+    "F": "bold red",
+}
+
+
+def _quscore_value(quscore: QuScoreResult | None) -> Text:
+    """Render QuScore with grade and color-coded rating."""
+    if quscore is None:
+        return styled("—", "dim")
+    rating_value = quscore.rating.value
+    style = _QUSCORE_RATING_STYLES.get(rating_value, "dim")
+    return styled(f"{quscore.score} ({rating_value})", style)
+
+
 def _print_interpretation(console: Console, index: RenderIndex) -> None:
     """Print the canonical policy explanation without deriving a new verdict."""
     interpretation = index.result.summary.interpretation
@@ -381,3 +401,4 @@ def _dependency_label(
 if TYPE_CHECKING:
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.models import Finding, RuntimeDependency, ScanResult, Severity
+    from qureddy.core.quscore import QuScoreResult

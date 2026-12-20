@@ -30,6 +30,7 @@ from qureddy.core.models import (
     ScanSummary,
     ScanTarget,
 )
+from qureddy.core.quscore import QuScoreResult, calculate_quscore
 from qureddy.scanners.common.evaluation import (
     PostureSignals,
     derive_signals,
@@ -419,6 +420,18 @@ def _effective_readiness(
     return Readiness.UNKNOWN if pqc_unresolved else scan_readiness(findings, evidence)
 
 
+def _compute_quscore(
+    evidence: list[Evidence],
+    failure_category: FailureCategory | None,
+) -> QuScoreResult | None:
+    """Calculate QuScore from evidence, returning None on probe failure."""
+    if _is_pqc_unresolved(failure_category):
+        return None
+    # Convert Evidence models to dicts for the scorer
+    evidence_dicts = [e.model_dump(mode="json") for e in evidence]
+    return calculate_quscore(evidence_dicts)
+
+
 def build_scan_summary(
     target: ScanTarget,
     findings: list[Finding],
@@ -439,6 +452,7 @@ def build_scan_summary(
         if _is_pqc_unresolved(failure_category)
         else scan_nist_quantum_security_levels(evidence)
     )
+    quscore = _compute_quscore(evidence, failure_category)
     return ScanSummary(
         target=target.locator,
         finding_count=len(findings),
@@ -448,4 +462,5 @@ def build_scan_summary(
         nist_quantum_security_level_max=max(nist_levels) if nist_levels is not None else None,
         failure_category=failure_category,
         interpretation=interpretation,
+        quscore=quscore,
     )
