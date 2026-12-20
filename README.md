@@ -143,6 +143,10 @@ docker pull --quiet docker.io/breachsafe/qureddy:latest
 docker run --pull=always --rm docker.io/breachsafe/qureddy:latest --version
 ```
 
+See the [Docker Hub quick reference](docs/dockerhub/README.md) for the full
+Docker scan surface, including TLS/STARTTLS, SSH, IKE, wallets, directories,
+and container images.
+
 For reproducible deployments, replace `:latest` with a release tag or an
 immutable digest. To build locally from a fresh clone:
 
