@@ -5,7 +5,7 @@ Reference documentation for the QuScore calculation engine.
 ## Contents
 
 1. [Overview](#1-overview)
-2. [CNSA 2.0 alignment](#2-cnsa-20-alignment)
+2. [NIST categories and QuScore](#2-nist-categories-and-quscore)
 3. [Score range and QuRating](#3-score-range-and-qurating)
 4. [Scoring pillars](#4-scoring-pillars)
 5. [Negotiated vs offered](#5-negotiated-vs-offered)
@@ -22,36 +22,38 @@ or accepted cipher suite and a protocol version. Offline certificates, SSH,
 IKE, wallet scans and unresolved TLS probes omit the endpoint grade. Rich shows
 an empty grade marker. JSON and CBOM omit the corresponding score fields.
 
-## 2. CNSA 2.0 alignment
+## 2. NIST categories and QuScore
 
-QuScore is aligned with NSA CNSA 2.0 (Commercial National Security Algorithm Suite) timeline
-requirements and NIST PQC standardization (FIPS 203, 204, 205).
+NIST security categories describe individual algorithm parameter sets. QuScore
+grades a TLS endpoint using the evidence in [section 3](#3-score-range-and-qurating).
+An A+ is a QuReddy policy decision. It does not establish CNSA compliance.
 
-```mermaid
-graph LR
-    subgraph CNSA 2.0 Timeline
-        A[2024: NIST finalizes ML-KEM, ML-DSA, SLH-DSA] --> B[2030: Software/firmware deadline]
-        B --> C[2033: Hardware deadline]
-    end
-
-    subgraph QuScore Mapping
-        D[A+ 800-850] -->|Full PQC| B
-        E[B 700-749] -->|Hybrid ready| B
-        F[D/F below 600] -->|Action needed| G[Migration gap]
-    end
-```
-
-| CNSA 2.0 Requirement | QuScore Pillar | Points |
+| Role | NIST source | Parameter sets and claimed categories |
 |---|---|---|
-| ML-KEM-1024 for key establishment | PQ Key Exchange | +180 max |
-| ML-DSA for signatures | Certificate | +90 max |
-| AES-256 for symmetric encryption | Cipher | +110 max |
-| Deprecate RSA, ECDH, ECDSA by 2035 | Legacy penalties | -60 to -10 |
+| Key establishment | [FIPS 203 §8](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf#page=49) | ML-KEM-512 → 1, ML-KEM-768 → 3, ML-KEM-1024 → 5 |
+| Digital signature | [FIPS 204 §4, Table 1](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf#page=25) | ML-DSA-44 → 2, ML-DSA-65 → 3, ML-DSA-87 → 5 |
 
-CNSA 2.0 establishes NSA's mandatory transition timeline for National Security Systems:
-ML-KEM and ML-DSA required by 2030 for software/firmware, 2033 for hardware. QuScore
-rewards endpoints already supporting these algorithms while penalizing legacy protocols
-and weak ciphers that increase cryptographic risk.
+Two loopback scans illustrate why the maximum alone cannot describe a connection.
+
+| Negotiated group | Leaf certificate signature | Summary levels | Maximum |
+|---|---|---|---|
+| ML-KEM-768 (3) | ML-DSA-87 (5) | `[3, 5]` | 5 |
+| ML-KEM-1024 (5) | ML-DSA-65 (3) | `[3, 5]` | 5 |
+
+In [JSON](reference/json-schema.md), read `nist_quantum_security_level` on each
+evidence record. Check `negotiated_group` on `tls.negotiation` and
+`certificate.signature_algorithm` on `tls.cert.signature`. The latter identifies
+the issuer's signature on the leaf. A hybrid group's category describes its
+post-quantum component. It does not upgrade the classical component.
+
+The [CBOM](reference/cbom.md) scan properties and JSON summary collect distinct
+levels across recognized key exchanges and signatures. A [CycloneDX level](https://cyclonedx.org/docs/1.7/json/)
+of `0` means no category is met. QuReddy uses it for
+known classical observations in this summary. NIST's post-quantum categories
+start at 1. If no level is established, the JSON summary uses `null` and the
+CBOM omits the scan properties.
+
+### QuScore fields
 
 | Output | Type | Description |
 |---|---|---|
@@ -84,7 +86,7 @@ establish that a separately collected leaf came from the exact same session.
 |---|---|---|
 | A+ | 800-850 | Meets all three QuScore eligibility checks |
 | A | 750-799 | Includes high raw totals with an unmet A+ requirement |
-| B | 700-749 | PQ-capable (Category 3), not CNSA compliant |
+| B | 700-749 | Below the A threshold, inspect the scoring factors |
 | C | 600-699 | Classical-secure, PQ upgrade needed |
 | D | 450-599 | Weak ciphers or protocols present |
 | F | 300-449 | Broken crypto, immediate action required |
@@ -104,7 +106,7 @@ establish that a separately collected leaf came from the exact same session.
 | Observation | Meaning | Penalty |
 |---|---|---|
 | `negotiated` | Server used this protocol/cipher with modern client | Full |
-| `offered` | Server accepts this (downgrade risk) | 50% |
+| `offered` | Server accepts this (downgrade risk) | Reduced as shown below |
 
 `pq_groups_accepted` lists each negotiated group once in lexical order.
 An offered group may earn 80% of its points. Its factor carries an
@@ -133,19 +135,19 @@ the factor and points regardless of probe order.
 
 ### PQ Key Exchange (max +180)
 
-| Algorithm | Points | NIST Level | CNSA 2.0 |
-|---|---|---|---|
-| ML-KEM-1024 | +180 | 5 | Approved |
-| SecP384r1MLKEM1024 | +175 | 5 (hybrid) | Approved |
-| ML-KEM-768 | +130 | 3 | - |
-| X25519MLKEM768 | +125 | 3 (hybrid) | - |
-| SecP256r1MLKEM768 | +120 | 3 (hybrid) | - |
-| ML-KEM-512 | +90 | 1 | - |
-| X25519 | +40 | classical | - |
-| secp384r1 | +40 | classical | - |
-| secp256r1 | +35 | classical | - |
-| ffdhe3072 | +30 | classical | - |
-| ffdhe2048 | +25 | classical | - |
+| Algorithm | Points | NIST category of KEM |
+|---|---|---|
+| ML-KEM-1024 | +180 | 5 |
+| SecP384r1MLKEM1024 | +175 | 5 (hybrid) |
+| ML-KEM-768 | +130 | 3 |
+| X25519MLKEM768 | +125 | 3 (hybrid) |
+| SecP256r1MLKEM768 | +120 | 3 (hybrid) |
+| ML-KEM-512 | +90 | 1 |
+| X25519 | +40 | classical |
+| secp384r1 | +40 | classical |
+| secp256r1 | +35 | classical |
+| ffdhe3072 | +30 | classical |
+| ffdhe2048 | +25 | classical |
 
 ### Protocol (max +140)
 
@@ -158,34 +160,34 @@ the factor and points regardless of probe order.
 
 ### Cipher (max +110)
 
-| Cipher | Points | CNSA 2.0 |
-|---|---|---|
-| AES-256-GCM | +110 | Approved |
-| AES-256-CCM | +100 | Approved |
-| ChaCha20-Poly1305 | +95 | - |
-| AES-128-GCM | +75 | - |
-| AES-256-CBC | +70 | Approved |
-| AES-128-CCM | +65 | - |
-| AES-128-CBC | +50 | - |
+| Cipher | Points |
+|---|---|
+| AES-256-GCM | +110 |
+| AES-256-CCM | +100 |
+| ChaCha20-Poly1305 | +95 |
+| AES-128-GCM | +75 |
+| AES-256-CBC | +70 |
+| AES-128-CCM | +65 |
+| AES-128-CBC | +50 |
 
 ### Certificate (max +90)
 
-| Algorithm | Points | Standard | CNSA 2.0 |
-|---|---|---|---|
-| ML-DSA-87 | +90 | FIPS 204 Level 5 | Approved |
-| LMS | +90 | SP 800-208 | Approved (firmware) |
-| XMSS | +90 | SP 800-208 | Approved (firmware) |
-| SLH-DSA-SHA2-256s/f | +75 | FIPS 205 | - |
-| ML-DSA-65 | +65 | FIPS 204 Level 3 | - |
-| SLH-DSA-SHA2-192s/f | +60 | FIPS 205 | - |
-| ML-DSA-44 | +50 | FIPS 204 Level 2 | - |
-| SLH-DSA-SHA2-128s/f | +45 | FIPS 205 | - |
-| ECDSA-384 | +40 | classical | - |
-| ECDSA-256 | +35 | classical | - |
-| RSA-4096 | +30 | classical | - |
-| RSA-3072 | +25 | classical | - |
-| RSA-2048 | +20 | classical | - |
-| RSA-1024 | +0 | deprecated | - |
+| Algorithm | Points | Standard |
+|---|---|---|
+| ML-DSA-87 | +90 | FIPS 204 category 5 |
+| LMS | +90 | SP 800-208 |
+| XMSS | +90 | SP 800-208 |
+| SLH-DSA-SHA2-256s/f | +75 | FIPS 205 |
+| ML-DSA-65 | +65 | FIPS 204 category 3 |
+| SLH-DSA-SHA2-192s/f | +60 | FIPS 205 |
+| ML-DSA-44 | +50 | FIPS 204 category 2 |
+| SLH-DSA-SHA2-128s/f | +45 | FIPS 205 |
+| ECDSA-384 | +40 | classical |
+| ECDSA-256 | +35 | classical |
+| RSA-4096 | +30 | classical |
+| RSA-3072 | +25 | classical |
+| RSA-2048 | +20 | classical |
+| RSA-1024 | +0 | deprecated |
 
 ### Clean legacy bonus (max +30)
 

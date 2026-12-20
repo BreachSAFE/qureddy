@@ -94,6 +94,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- The [NIST category reference](docs/quscore.md#2-nist-categories-and-quscore)
+  shows how two different TLS configurations produce the same summary.
 - Run `just test-quscore` to replay the grade controls and write a JUnit report.
 
 ## [0.10.1] - 2026-12-20
