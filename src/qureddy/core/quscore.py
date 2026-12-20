@@ -187,6 +187,7 @@ class _ScoreAccumulator:
     """Mutable state during score calculation."""
 
     kex: ScoreFactor | None = None
+    kex_rank: tuple[int, str, bool, str, str] | None = None
     best_protocol: int = 0
     legacy_penalty: int = 0
     best_cipher: int = 0
@@ -208,9 +209,19 @@ def _group_name(row: Mapping[str, object], obs: str) -> str:
     return GROUP_EXACT.get(compact_label(name), name)
 
 
-def _kex_rank(factor: ScoreFactor) -> tuple[int, str, str]:
-    """Break equal-point ties consistently for reversed or repeated observations."""
-    return factor.points, factor.factor, factor.source or ""
+def _kex_rank(row: Mapping[str, object], factor: ScoreFactor) -> tuple[int, str, bool, str, str]:
+    """Prefer a dedicated group probe to an incidental suite sweep.
+
+    Temporary IDs change during canonicalization. Use measured properties
+    before the ID so the same probe remains the source on JSON replay.
+    """
+    return (
+        factor.points,
+        factor.factor,
+        bool(row.get("expected_group")),
+        str(row.get("cipher_suite") or ""),
+        factor.source or "",
+    )
 
 
 def _process_kex(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) -> None:
@@ -233,8 +244,10 @@ def _process_kex(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) ->
         points=points,
         source=str(source) if source else None,
     )
-    if acc.kex is None or _kex_rank(candidate) > _kex_rank(acc.kex):
+    rank = _kex_rank(row, candidate)
+    if acc.kex_rank is None or rank > acc.kex_rank:
         acc.kex = candidate
+        acc.kex_rank = rank
 
 
 def _apply_legacy_penalty(proto: str, penalties: Mapping[str, int], acc: _ScoreAccumulator) -> None:

@@ -116,8 +116,7 @@ def _qualifying_session(row: Mapping[str, object], asset: str) -> bool:
                 and compact_label(group) == "MLKEM1024"
                 and compact_label(signature) == "MLDSA87"
             )
-        case _:
-            return False
+    return False
 
 
 def _confirmed_rejection(row: Mapping[str, object]) -> bool:
