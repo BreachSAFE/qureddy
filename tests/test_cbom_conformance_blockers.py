@@ -50,6 +50,24 @@ def test_1167_tls_suite_carries_observed_signature_scheme() -> None:
     assert suite["tlsSignatureSchemes"] == ["rsa_pss_rsae_sha256"]
 
 
+def test_1352_x25519_openssl_253_bit_material_is_valid_cyclonedx() -> None:
+    """Preserve OpenSSL's X25519 cryptographic length in related material (#1352)."""
+    payload = _render(_result_with_handshake_details())
+    material = next(
+        item
+        for item in payload["components"]
+        if item["cryptoProperties"].get("assetType") == "related-crypto-material"
+    )
+    properties = material["cryptoProperties"]["relatedCryptoMaterialProperties"]
+
+    assert payload["specVersion"] == "1.7"
+    assert properties["type"] == "public-key"
+    assert properties["algorithmRef"] == "crypto/algorithm/x25519"
+    assert properties["size"] == 253
+    assert not official_errors(payload)
+    assert not semantic_errors(payload)
+
+
 def test_1168_curve_fields_use_cyclonedx_registry_identifiers() -> None:
     result = _build_result()
     evidence = result.evidence[0].model_copy(update={"negotiated_group": "nistp256"})

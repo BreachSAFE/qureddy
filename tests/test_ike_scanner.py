@@ -167,6 +167,18 @@ def test_nat_t_plan_deduplicates_responding_modes(tmp_path: Path) -> None:
     assert all("transport=nat_t" in record.notes for record in result.evidence)
 
 
+def test_shutdown_requested_stops_ike_probe_plan_before_first_attempt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A cooperative shutdown must not start another external IKE probe."""
+    monkeypatch.setattr("qureddy.scanners.ike.scanner.shutdown_requested", lambda: True)
+
+    result = IKEScanner().scan(parse_ike_target("vpn.example"), timeout_seconds=1)
+
+    assert result.scan.total_attempts == 0
+    assert not result.evidence
+
+
 def test_probe_plans_and_sources_cover_transport_shapes() -> None:
     direct = parse_ike_target("vpn.example")
     natt = parse_ike_target("vpn.example:4500")
@@ -184,7 +196,7 @@ def test_probe_plans_and_sources_cover_transport_shapes() -> None:
     ("kind", "expected"),
     [
         (CollectionFailureKind.TIMEOUT, FailureCategory.IKE_PROBE_TIMEOUT),
-        (CollectionFailureKind.MALFORMED, FailureCategory.IKE_OUTPUT_LIMIT),
+        (CollectionFailureKind.MALFORMED, FailureCategory.IKE_OUTPUT_MALFORMED),
         (CollectionFailureKind.UNAVAILABLE, FailureCategory.LOCAL_IKE_SCAN_MISSING),
         (CollectionFailureKind.EXECUTION, FailureCategory.LOCAL_IKE_SCAN_BROKEN),
         (CollectionFailureKind.UNSUPPORTED, FailureCategory.IKE_OUTPUT_MALFORMED),

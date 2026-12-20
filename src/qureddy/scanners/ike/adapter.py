@@ -97,7 +97,12 @@ class IkeScanAdapter:
 
     def dependency(self) -> ExternalToolDependency:
         """Describe the exact external runtime used by this adapter."""
-        failure = None if self.available() else FailureCategory.LOCAL_IKE_SCAN_MISSING
+        if not self.available():
+            failure = FailureCategory.LOCAL_IKE_SCAN_MISSING
+        elif self.version == "unknown":
+            failure = FailureCategory.LOCAL_IKE_SCAN_BROKEN
+        else:
+            failure = None
         return ExternalToolDependency(
             name=self.tool_id,
             path=self._binary,
@@ -167,7 +172,9 @@ class IkeScanAdapter:
             for arg in argv[1:]
         )
         response = _process_response(mode, output=output, text=text)
-        category = _output_failure_category(output, response=response)
+        category = _output_failure_category(
+            output, response=response, binary_usable=self.version != "unknown"
+        )
         probe_result = ProbeResult(
             command=ProbeCommand(
                 executable=binary,
@@ -250,23 +257,23 @@ class IkeScanAdapter:
 
 
 def _output_failure_category(
-    output: ProcessOutput, *, response: ParsedIKEResponse | None = None
+    output: ProcessOutput,
+    *,
+    response: ParsedIKEResponse | None = None,
+    binary_usable: bool = True,
 ) -> FailureCategory | None:
     """Map bounded process state onto the stable scan failure vocabulary."""
     if output.timed_out:
         return FailureCategory.IKE_PROBE_TIMEOUT
     if output.output_limited:
         return FailureCategory.IKE_OUTPUT_LIMIT
-    if output.return_code != 0:
-        # Stock ike-scan reports DNS resolution failures as a non-zero process
-        # exit (rather than a distinct exit code). Keep that target failure
-        # separate from a broken local executable so posture cannot blame the
-        # scanner when the hostname did not resolve.
-        return (
-            FailureCategory.TARGET_CONNECT_FAILED
-            if _is_target_resolution_failure(output)
-            else FailureCategory.LOCAL_IKE_SCAN_BROKEN
-        )
+    if output.return_code == 0:
+        return _completed_failure_category(response)
+    return _nonzero_failure_category(output, binary_usable=binary_usable)
+
+
+def _completed_failure_category(response: ParsedIKEResponse | None) -> FailureCategory | None:
+    """Classify a zero-exit response without turning silence into a tool failure."""
     if response is not None and response.status is IKEParseStatus.NO_RESPONSE:
         return FailureCategory.IKE_TARGET_NO_RESPONSE
     if response is not None and response.status is IKEParseStatus.UNBOUND:
@@ -274,10 +281,40 @@ def _output_failure_category(
     return None
 
 
+def _nonzero_failure_category(output: ProcessOutput, *, binary_usable: bool) -> FailureCategory:
+    """Classify a nonzero exit using only bounded, pinned-tool diagnostics."""
+    # Stock ike-scan reports DNS and source-port failures as non-zero exits.
+    # Match only its bounded diagnostics so a target/environment failure cannot
+    # be reported as a broken local executable.
+    if _is_target_resolution_failure(output):
+        return FailureCategory.TARGET_CONNECT_FAILED
+    if _is_source_port_bind_failure(output):
+        # There is no separate public IKE bind category in the stable
+        # vocabulary. Keep the existing exit-3 local-dependency surface,
+        # while reserving local_ike_scan_broken for an unusable binary.
+        return FailureCategory.LOCAL_IKE_SCAN_MISSING
+    return (
+        FailureCategory.LOCAL_IKE_SCAN_BROKEN
+        if not binary_usable
+        else FailureCategory.TARGET_SCAN_FAILED
+    )
+
+
 def _is_target_resolution_failure(output: ProcessOutput) -> bool:
     """Return whether ike-scan's diagnostic identifies a DNS target failure."""
     diagnostic = _decode(output.stdout + b"\n" + output.stderr).casefold()
     return "gethostbyname failed" in diagnostic or "no hosts to process" in diagnostic
+
+
+def _is_source_port_bind_failure(output: ProcessOutput) -> bool:
+    """Return whether pinned ike-scan diagnostics report a local source bind failure."""
+    diagnostic = _decode(output.stdout + b"\n" + output.stderr).casefold()
+    return (
+        "could not bind network socket to local port" in diagnostic
+        or "bind: address already in use" in diagnostic
+        or "bind: permission denied" in diagnostic
+        or "bind: operation not permitted" in diagnostic
+    )
 
 
 def _process_response(mode: IKEMode, *, output: ProcessOutput, text: str) -> ParsedIKEResponse:

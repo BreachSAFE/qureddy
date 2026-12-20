@@ -128,6 +128,9 @@ jobs:
       - name: Verify canonical QuReddy provenance
         run: python scripts/verify_canonical_provenance.py
 
+      - name: Verify OpenSSL subprocess boundary
+        run: python scripts/check_openssl_boundary.py
+
       - name: Set up Python 3.14
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:

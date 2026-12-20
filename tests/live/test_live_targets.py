@@ -116,14 +116,26 @@ def test_tls12_only_server_declines_tls13_groups(scanner: TLSScanner) -> None:
 
 
 def test_www_cloudflare_completes_within_timeout(scanner: TLSScanner) -> None:
-    """www.cloudflare.com completes a scan within the default timeout."""
+    """Cloudflare returns negotiated protocol, cipher, and certificate evidence."""
     target = parse_target("www.cloudflare.com")
     result = scanner.scan(target)
-    assert result.summary.target == "tls://www.cloudflare.com:443"
+    assert result.summary.failure_category is None
+    assert any(evidence.protocol_version for evidence in result.evidence)
+    assert any(evidence.cipher_suite for evidence in result.evidence)
+    assert any(
+        evidence.certificate is not None and evidence.certificate.signature_algorithm
+        for evidence in result.evidence
+    )
 
 
 def test_www_google_completes_within_timeout(scanner: TLSScanner) -> None:
-    """www.google.com completes a scan within the default timeout."""
+    """Google returns negotiated protocol, cipher, and certificate evidence."""
     target = parse_target("www.google.com")
     result = scanner.scan(target)
-    assert result.summary.target == "tls://www.google.com:443"
+    assert result.summary.failure_category is None
+    assert any(evidence.protocol_version for evidence in result.evidence)
+    assert any(evidence.cipher_suite for evidence in result.evidence)
+    assert any(
+        evidence.certificate is not None and evidence.certificate.signature_algorithm
+        for evidence in result.evidence
+    )

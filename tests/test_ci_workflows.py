@@ -76,6 +76,33 @@ def test_legacy_ci_uses_the_release_gate_secret_scanner() -> None:
     assert "gitleaks/gitleaks-action@" not in workflow
 
 
+def test_phase_one_wires_the_openssl_subprocess_boundary_gate() -> None:
+    """Rule 7.1 must run in the blocking static phase, not only at release time."""
+    workflow = CI_WORKFLOW.read_text(encoding="utf-8")
+    static_phase = workflow.split("  phase-1-static:", 1)[1].split("  phase-2-unit:", 1)[0]
+
+    assert "python scripts/check_openssl_boundary.py" in static_phase
+
+
+def test_live_verification_scripts_have_discoverable_local_commands() -> None:
+    """Environment-specific smoke lanes remain explicit without becoming PR gates."""
+    justfile = Path("justfile").read_text(encoding="utf-8")
+
+    assert "smoke-cbom-live:" in justfile
+    assert "smoke-tls-rich:" in justfile
+    assert "starttls-matrix:" in justfile
+
+
+def test_repository_contains_no_unconfigured_jenkins_placeholder() -> None:
+    """Prevent the stale placeholder URL from returning to repository config."""
+    tracked_ci_files = [Path("Jenkinsfile"), *Path(".github").rglob("*")]
+    contents = "\n".join(
+        path.read_text(encoding="utf-8") for path in tracked_ci_files if path.is_file()
+    )
+
+    assert "unconfigured-jenkins-location" not in contents
+
+
 def test_pinned_openssl_setup_has_network_and_step_timeouts() -> None:
     workflow = CI_WORKFLOW.read_text(encoding="utf-8")
     action = Path(".github/actions/setup-openssl/action.yml").read_text(encoding="utf-8")

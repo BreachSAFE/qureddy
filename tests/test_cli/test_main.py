@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import importlib
+import signal
 from urllib.parse import urlsplit
 
 import pytest
@@ -414,6 +416,22 @@ def test_unrelated_v_word_does_not_trigger_verbosity_hint(
     assert "single-dash" not in combined.lower(), (
         f"unrelated --view typo got verbosity hint: {combined!r}"
     )
+
+
+def test_main_returns_signal_exit_status_after_cooperative_shutdown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Translate a recorded SIGTERM into the conventional shell exit status."""
+    main_module = importlib.import_module("qureddy.cli.main")
+    monkeypatch.setattr(main_module, "install_signal_handlers", lambda: None)
+    monkeypatch.setattr(main_module, "shutdown_signal", lambda: signal.SIGTERM)
+    monkeypatch.setattr(main_module, "app", lambda *, standalone_mode: None)
+    monkeypatch.setattr("sys.argv", ["qureddy"])
+
+    with pytest.raises(SystemExit) as exit_info:
+        main()
+
+    assert exit_info.value.code == 128 + signal.SIGTERM
 
 
 def test_scan_tls_bad_log_path_is_usage_error_not_traceback(tmp_path) -> None:

@@ -10,6 +10,7 @@ import qureddy.scanners.tls._collection as collection
 from qureddy.core.models import Evidence, ObservationType, ProbeCommand, ProbeResult, ScanTarget
 from qureddy.scanners.tls._collection import _probe_cipher_suite
 from qureddy.scanners.tls._evidence import build_asset
+from qureddy.scanners.tls.openssl_probe import TLS13_CIPHERSUITES
 
 
 def _target() -> ScanTarget:
@@ -70,6 +71,36 @@ def test_empty_ciphersuite_sweep_reports_failure(monkeypatch) -> None:
     assert evidence == []
     assert receipt.state.value == "failed"
     assert receipt.reason == "probe_timeout_before_observation"
+
+
+def test_ciphersuite_sweep_uses_stable_independent_candidate_order(monkeypatch) -> None:
+    seen: list[str] = []
+
+    def fake_probe(_scanner, *, cipher_suite: str, **_kwargs):
+        seen.append(cipher_suite)
+        return (_evidence(),), False
+
+    def fake_scheduler(candidates, probe, **_kwargs):
+        assert tuple(candidates) == TLS13_CIPHERSUITES
+        return [probe(index, candidate)[0] for index, candidate in enumerate(candidates)], False
+
+    monkeypatch.setattr(collection, "_probe_cipher_suite", fake_probe)
+    monkeypatch.setattr(collection, "run_bounded_probes", fake_scheduler)
+
+    evidence, receipt = collection.collect_cipher_suite_evidence(
+        object(),
+        target=_target(),
+        asset=build_asset(_target()),
+        openssl_path="/fixture/openssl",
+        runtime="openssl/3.5.7",
+        timeout_seconds=1,
+        probe_executor=None,
+        probe_deadline=time.monotonic() + 1,
+    )
+
+    assert seen == list(TLS13_CIPHERSUITES)
+    assert len(evidence) == len(TLS13_CIPHERSUITES)
+    assert receipt.state.value == "complete"
 
 
 def test_probe_cipher_suite_uses_remaining_deadline(monkeypatch) -> None:
