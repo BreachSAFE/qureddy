@@ -113,6 +113,7 @@ def fetch_certificate_pem(
     *,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
     starttls: StartTLSMode | None = None,
+    group: str | None = None,
 ) -> str:
     """Fetch the peer-presented certificate chain as PEM text.
 
@@ -127,12 +128,14 @@ def fetch_certificate_pem(
     On timeout, returns "" (same as "no certificate observed") — see
     `_run_openssl`.
     """
+    # The default ClientHello omits some groups accepted by the explicit probes.
+    options = ("-showcerts", "-groups", group) if group else ("-showcerts",)
     args = build_s_client_args(
         openssl_path,
         host,
         port,
         sni,
-        extra=("-showcerts",),
+        extra=options,
         starttls=starttls,
     )
     stdout = _run_openssl(args, event_prefix="cert_probe.fetch", timeout_seconds=timeout_seconds)
