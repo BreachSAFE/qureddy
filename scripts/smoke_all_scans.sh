@@ -20,10 +20,11 @@ runner_image=${QUREDDY_SMOKE_RUNNER_IMAGE:-}
 python_bin=${QUREDDY_PYTHON:-python3}
 verbosity=()
 
-# QuReddy supports Python 3.14 and CI/release-gate runs on that interpreter.
-# Without an explicit selector, uv may choose a newer local interpreter whose
-# build tooling is not compatible with the supported packaging stack.
-uv_python=(--python 3.14)
+# Use a stable Python 3.15 patch release explicitly. `uv --python 3.15` can
+# select a locally installed pre-release (for example 3.15.0a2), which lacks
+# runtime features expected by the locked packaging toolchain.
+uv_python_version=${QUREDDY_UV_PYTHON_VERSION:-3.15.3}
+uv_python=(--python "$uv_python_version")
 
 while (( $# > 0 )); do
     case "$1" in
