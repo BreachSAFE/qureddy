@@ -137,7 +137,7 @@ class QuScoreResult(BaseModel):
             return reason
         descriptions = {
             QuRating.A_PLUS: "PQ-ready with ML-KEM and ML-DSA, TLS 1.3 only",
-            QuRating.A: "Hybrid PQ-capable, minimal legacy exposure",
+            QuRating.A: "Below the A+ threshold. Review the recorded score factors.",
             QuRating.B: "Strong classical, PQ-capable",
             QuRating.C: "Classical-secure, legacy present",
             QuRating.D: "Weak ciphers or protocols present",
