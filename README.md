@@ -99,10 +99,10 @@ upgrade behavior.
 ## 3. Install locally
 
 QuReddy currently distributes the package through TestPyPI. Python 3.14 or
-newer is required:
+newer is required; Python 3.15.3 is the validated current runtime:
 
 ```bash
-pipx install --python 3.14 \
+pipx install --python 3.15.3 \
   --index-url https://test.pypi.org/simple/ \
   --pip-args '--extra-index-url https://pypi.org/simple/' \
   breachsafe-qureddy
@@ -120,6 +120,16 @@ supported OpenSSL 3.5.x LTS build with the `X25519MLKEM768` TLS group. IKE
 scans require stock `ike-scan`. Directory and image scans require
 `cbomkit-theia`; the container includes it.
 
+### Python 3.15 compatibility
+
+The source package requires Python 3.14 or newer and declares support for
+CPython 3.14 and 3.15. The official container is pinned to CPython 3.15.3.
+Python 3.15.3 validation covers the CLI, scanner, certificate, build, wheel,
+sdist, and container paths.
+
+When building on Python 3.15, use `build` 1.6.1 or newer. `build` 1.3.0 is
+not compatible with Python 3.15.3's `argparse` changes.
+
 See [installation and troubleshooting](docs/how-to/install.md) for platform
 setup, executable discovery, and failure diagnostics.
 
@@ -128,6 +138,12 @@ setup, executable discovery, and failure diagnostics.
 GHCR is the canonical container registry. Docker Hub is an opt-in distribution
 mirror and may lag GHCR. Pull the canonical image explicitly when using
 `:latest`; use a release tag or immutable digest when reproducibility matters:
+
+The image bundles the scanner runtime and its external scan tools: CPython
+3.15.3, OpenSSL 3.5.x, isolated legacy OpenSSL 1.0.2u, Debian `ike-scan`, and
+CBOMkit Theia. The base images and Theia source are pinned; release images
+should still be consumed by release tag or digest rather than an unreviewed
+candidate tag.
 
 ```bash
 docker pull --quiet ghcr.io/breachsafe/qureddy:latest
