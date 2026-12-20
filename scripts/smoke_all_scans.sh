@@ -224,7 +224,7 @@ done
 
 run_endpoint tls_badssl tls badssl.com:443
 run_endpoint ssh_github ssh github.com
-run_endpoint ike_hide_me ike free-nl.hide.me --nat-t
+run_endpoint ike_vpngate ike public-vpn-114.opengw.net --nat-t
 run_wallet
 
 # Exercise the documented machine projections on one stable endpoint.
