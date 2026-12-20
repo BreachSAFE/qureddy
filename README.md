@@ -151,9 +151,8 @@ docker run --pull=always --rm ghcr.io/breachsafe/qureddy:latest --version
 ```
 
 Automated Docker Hub promotion is opt-in and requires the repository mirror
-gate plus Docker Hub credentials. The `0.9.38` release has also been manually
-promoted, so both registries currently serve that release. Use Docker Hub
-explicitly when needed, and compare immutable digests if parity matters:
+gate plus Docker Hub credentials. Compare immutable digests to verify that
+both registries serve the same release.
 
 ```bash
 docker pull --quiet docker.io/breachsafe/qureddy:latest
