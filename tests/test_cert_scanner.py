@@ -156,9 +156,11 @@ def test_scan_cert_concatenated_pem_keeps_each_certificate_and_bundle_artifact(
 
     observed = [item for item in result.evidence if item.certificate_record is not None]
     assert len(observed) == 2
-    assert [item.certificate_record.subject for item in observed if item.certificate_record] == [
-        "/OU=Domain Control Validated/OU=COMODO SSL Wildcard/CN=*.badssl.com",
-        "/C=GB/ST=Greater Manchester/L=Salford/O=COMODO CA Limited/CN=COMODO SSL CA",
+    # OpenSSL and LibreSSL format distinguished names differently. The ordered
+    # serial numbers identify these certificates independently of presentation.
+    assert [item.certificate_record.serial for item in observed if item.certificate_record] == [
+        "BE004269D7587957103C04E7AA4ED8B2",
+        "6EBAF08F7983FA9DE1B26F96FC6E98BF",
     ]
 
     stream = io.StringIO()
