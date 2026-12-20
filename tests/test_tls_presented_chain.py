@@ -159,6 +159,7 @@ def test_weak_signature_identifies_intermediate_and_preserves_leaf() -> None:
     assert "chain[1] CN=Intermediate" in weak.title
     assert "Leaf certificate" not in weak.description
     assert weak.severity.value == "high"
+    assert weak.cwe_ids == ("CWE-328",)
     assert weak.evidence_ids == (records[1].id,)
     assert findings[0].rule_id == "tls.cert.signature_algorithm"
     assert findings[0].evidence_ids == (records[0].id,)

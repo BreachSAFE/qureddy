@@ -111,6 +111,8 @@ class CertificateObservation(BaseModel):
     chain: ChainPosition | None = Field(default=None, exclude_if=lambda value: value is None)
     is_ca: bool | None = Field(default=None, exclude=True, repr=False)
     source_path: str | None = Field(default=None, exclude=True, repr=False)
+    # Offline PEM order is provenance, independent of any TLS wire order.
+    source_block: int = Field(default=0, ge=0, exclude=True, repr=False)
 
     @property
     def verified_signer_bits(self) -> int | None:

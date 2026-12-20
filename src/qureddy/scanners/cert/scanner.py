@@ -139,8 +139,6 @@ def _read_certificate_blocks(
         if len(data) > _MAX_FILE_BYTES:
             raise CertificateParseError("certificate file exceeds the 10 MiB limit")
         pems = tuple(certificate_blocks(_certificate_pem(openssl_path, data, timeout_seconds)))
-        if not pems:
-            raise CertificateParseError("certificate file contains no PEM certificate block")
     except (CertificateParseError, OSError, ValueError) as exc:
         return (), str(exc)
     return pems, None
@@ -149,12 +147,13 @@ def _read_certificate_blocks(
 def _parse_certificate_block(
     certificate_path: Path,
     pem: str,
+    block_index: int,
     openssl_path: str,
     timeout_seconds: int,
 ) -> CertificateObservation:
     """Parse one PEM block and retain its source path."""
     certificate = parse_certificate(openssl_path, pem, timeout_seconds=timeout_seconds).model_copy(
-        update={"source_path": str(certificate_path.resolve())}
+        update={"source_path": str(certificate_path.resolve()), "source_block": block_index}
     )
     if not certificate.subject or not certificate.issuer or not certificate.serial:
         raise CertificateParseError("OpenSSL returned incomplete certificate fields")
@@ -174,7 +173,7 @@ def _parse_certificate_blocks(
     for block_index, pem in enumerate(pems):
         try:
             certificate = _parse_certificate_block(
-                certificate_path, pem, openssl_path, timeout_seconds
+                certificate_path, pem, block_index, openssl_path, timeout_seconds
             )
         except (CertificateParseError, OSError, ValueError) as exc:
             evidence.append(

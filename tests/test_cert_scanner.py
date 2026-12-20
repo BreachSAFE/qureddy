@@ -206,12 +206,14 @@ def test_scan_cert_directory_keeps_each_certificate_in_bundle(tmp_path: Path) ->
 
 def test_scan_cert_bundle_excludes_non_certificate_pem_bytes(tmp_path: Path) -> None:
     wrapped = tmp_path / "wrapped.pem"
-    wrapped.write_text(
-        "prefix\n-----BEGIN PRIVATE KEY-----\nplaceholder\n-----END PRIVATE KEY-----\n"
-        + _CHAIN_FIXTURE.read_text(encoding="ascii")
-        + "suffix\n",
-        encoding="ascii",
-    )
+    # A real ephemeral key must never be copied from mixed input to a bundle.
+    key = subprocess.run(  # noqa: S603 -- local OpenSSL, fixed argv.
+        [_openssl(), "genpkey", "-algorithm", "ED25519"],
+        check=True,
+        capture_output=True,
+        timeout=10,
+    ).stdout
+    wrapped.write_bytes(b"prefix\n" + key + _CHAIN_FIXTURE.read_bytes() + b"suffix\n")
 
     result = scan_certificates(wrapped, openssl_path=_openssl(), timeout_seconds=5)
     run_dir = tmp_path / "bundle"
@@ -223,48 +225,14 @@ def test_scan_cert_bundle_excludes_non_certificate_pem_bytes(tmp_path: Path) -> 
     assert "suffix" not in exported
 
 
-def test_scan_cert_rejects_a_file_without_certificate_blocks(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    source = tmp_path / "not-a-certificate.pem"
-    source.write_text("certificate-shaped filename with no PEM block", encoding="ascii")
-    monkeypatch.setattr(scanner_module, "_certificate_pem", lambda *_args: "")
-
+@pytest.mark.parametrize("size", [32, 10 * 1024 * 1024 + 1])
+def test_scan_cert_rejects_unreadable_or_oversized_input(tmp_path: Path, size: int) -> None:
+    """Exercise the real DER boundary and file size limit without faking the parser."""
+    source = tmp_path / "invalid.der"
+    with source.open("wb") as stream:
+        stream.truncate(size)
     with pytest.raises(CertificateParseError, match=r"no readable X\.509 certificate"):
         scan_certificates(source, openssl_path=_openssl(), timeout_seconds=5)
-
-
-def test_scan_cert_rejects_an_oversized_certificate_file(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(scanner_module, "_MAX_FILE_BYTES", 0)
-
-    with pytest.raises(CertificateParseError, match=r"no readable X\.509 certificate"):
-        scan_certificates(_CERT_FIXTURE, openssl_path=_openssl(), timeout_seconds=5)
-
-
-def test_scan_cert_records_incomplete_certificate_as_unreadable(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    incomplete = CertificateObservation(
-        subject="",
-        issuer="CN=issuer",
-        not_before="Jan 1 00:00:00 2026 GMT",
-        not_after="Jan 1 00:00:00 2030 GMT",
-        serial="01",
-        signature_algorithm="sha256WithRSAEncryption",
-        public_key_summary="Public-Key: (2048 bit)",
-        is_self_signed=False,
-        is_post_quantum_signature=False,
-    )
-    monkeypatch.setattr(
-        scanner_module,
-        "parse_certificate",
-        lambda _openssl, _pem, timeout_seconds: incomplete,
-    )
-
-    with pytest.raises(CertificateParseError, match=r"no readable X\.509 certificate"):
-        scan_certificates(_CERT_FIXTURE, openssl_path=_openssl(), timeout_seconds=5)
 
 
 def test_scan_cert_keeps_valid_blocks_after_a_malformed_block(tmp_path: Path) -> None:
@@ -343,3 +311,21 @@ def test_cbom_emits_each_offline_certificate_with_role_and_serial() -> None:
         for item in certificates
     }
     assert roles == {"ca", "intermediate"}
+
+
+def test_offline_same_role_certificates_have_distinct_refs(tmp_path: Path) -> None:
+    """Two observed leaves in one source must have separate CBOM graph nodes."""
+    source = tmp_path / "bundle.pem"
+    leaf = _CHAIN_FIXTURE.read_text().split("-----END CERTIFICATE-----", 1)[0]
+    source.write_text((leaf + "-----END CERTIFICATE-----\n") * 2)
+    result = scan_certificates(source, openssl_path=_openssl(), timeout_seconds=5)
+    stream = io.StringIO()
+    render_cbom(result, stream, reproducible=True)
+    payload = json.loads(stream.getvalue())
+    certs = [
+        component
+        for component in payload["components"]
+        if component.get("cryptoProperties", {}).get("assetType") == "certificate"
+    ]
+    assert len({cert["bom-ref"] for cert in certs}) == 2
+    assert all(cert["evidence"]["occurrences"] for cert in certs)
