@@ -411,8 +411,9 @@ Normative sources for the proposed contract:
   vocabulary.
 - [RFC 7465](https://www.rfc-editor.org/rfc/rfc7465), RC4 prohibition.
 - [RFC 9847](https://www.rfc-editor.org/rfc/rfc9847), IANA recommendation semantics.
-- [NIST IR 8547 initial public draft](https://doi.org/10.6028/NIST.IR.8547.ipd), quantum-vulnerable
-  public-key schemes.
+- [NIST IR 8547 final](https://doi.org/10.6028/NIST.IR.8547), quantum-vulnerable public-key
+  schemes and their transition schedule. The [initial public draft](https://doi.org/10.6028/NIST.IR.8547.ipd)
+  is retained as historical provenance and was superseded by the final publication.
 
 Repository references:
 

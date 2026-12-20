@@ -194,6 +194,31 @@ When a registry Object Identifier is known for an algorithm, it belongs at
 inside `algorithmProperties`; composite suites and constructions without one
 unambiguous OID remain without an OID.
 
+#### NIST IR 8547 transition properties
+
+For a standalone, observed public-key algorithm whose family and measured
+classical strength match [NIST IR 8547](https://doi.org/10.6028/NIST.IR.8547) Table 2 (digital signatures) or Table 4
+(key establishment), QuReddy adds source-qualified producer properties to the
+algorithm component. These are properties, not new CycloneDX native fields:
+
+| Property | Meaning |
+| --- | --- |
+| `qureddy:nist.ir8547.transition` | The source schedule `deprecated-after-2030;disallowed-after-2035`; it is not a current status or a blanket organizational deadline. |
+| `qureddy:nist.ir8547.family` | The matched source family, such as `ECDSA`, `EdDSA`, `RSA`, `ECDH-MQV`, or `DH-MQV`. |
+| `qureddy:nist.ir8547.minimum_classical_security` | The table-row threshold used for the match, in bits. |
+| `qureddy:nist.ir8547.source` / `source_release` / `source_locator` | The final NIST publication, release date, and table locator. |
+| `qureddy:nist.ir8547.source_status` | `final`. |
+| `qureddy:nist.ir8547.scope` | `NIST standards and guidelines; quantum-vulnerable public-key algorithms`. |
+
+The final report says the 2030–2035 window applies under NIST standards and
+guidelines to the listed quantum-vulnerable public-key families at their stated
+strength thresholds. It also describes earlier, separate federal deadlines and
+states that migration timelines vary by use case. QuReddy therefore does not
+emit `approved`, `pqc-approved`, a current status, or a transition property for
+a hybrid, an unmeasured RSA/DH strength, or an algorithm outside those tables.
+The final publication supersedes the [initial public draft](https://doi.org/10.6028/NIST.IR.8547.ipd);
+that historical draft caveat is kept in this reference rather than repeated on every component.
+
 ### Ephemeral key material
 
 When OpenSSL reports a temporary public-key size, the CBOM links native
