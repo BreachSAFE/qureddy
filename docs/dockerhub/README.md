@@ -1,7 +1,14 @@
 # QuReddy on Docker Hub
 
-QuReddy is a crypto-readiness scanner. The Docker image covers live service
-scans and artifact inventories; it is not limited to SSH and TLS.
+Scan cryptography where it actually lives: public services, VPNs, wallets,
+source trees, and container images. QuReddy turns observed algorithms,
+certificates, key exchange, and crypto artifacts into reproducible evidence
+and CycloneDX CBOMs—with JSON, Nuclei, Markdown, and terminal projections from
+one run.
+
+The image covers TLS/STARTTLS, SSH, IKE, wallets, directories, and container
+images. It is an evidence-first crypto-readiness scanner, not just a port
+checker.
 
 ```sh
 docker pull --quiet docker.io/breachsafe/qureddy:latest
