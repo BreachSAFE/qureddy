@@ -71,6 +71,15 @@ def test_unavailable_leaf_cannot_inherit_handshake_signature(row: dict[str, obje
     assert "unavailable" in factor.factor
 
 
+def test_pure_kem_without_a_leaf_does_not_claim_hybrid_support() -> None:
+    """A pure ML-KEM negotiation can reach A without a hybrid session."""
+    unavailable = {"evidence_type": "tls.cert.signature", "observation_type": "not_testable"}
+    result = calculate_quscore([_session(), unavailable, *_coverage()])
+    assert result.pq_groups_accepted == ["ML-KEM-1024"]
+    assert (result.score, result.rating) == (760, "A")
+    assert "hybrid" not in result.rating_description.lower()
+
+
 def test_certificate_credit_tracks_observed_issuer_signature() -> None:
     """The handshake signature and subject key may differ from the issuer signature."""
     row = _certificate()
