@@ -126,6 +126,7 @@ def _is_not_testable(failure_category: FailureCategory | None) -> bool:
         FailureCategory.LOCAL_OPENSSL_TOO_OLD,
         FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH,
         FailureCategory.LOCAL_OPENSSL_LACKS_GROUP,
+        FailureCategory.LOCAL_OPENSSL_LACKS_CIPHERSUITE,
         FailureCategory.LOCAL_IKE_SCAN_MISSING,
         FailureCategory.LOCAL_IKE_SCAN_BROKEN,
         FailureCategory.IKE_PROBE_TIMEOUT,

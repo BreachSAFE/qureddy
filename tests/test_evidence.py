@@ -257,3 +257,30 @@ def test_cipher_suite_probe_parse_failure_keeps_suite_axis_evidence() -> None:
     assert evidence.cipher_suite == "TLS_AES_128_GCM_SHA256"
     assert evidence.probe_identity == "tls13-ciphersuite"
     assert evidence.probe_role is ProbeRole.CIPHERSUITE_COVERAGE
+
+
+def test_unconfirmed_suite_never_becomes_a_negotiated_asset() -> None:
+    for transcript in (
+        "",
+        "Protocol version: TLSv1.3\n",
+        "Ciphersuite: TLS_AES_128_GCM_SHA256\n",
+        "Protocol version: TLSv1.3\nCiphersuite: TLS_AES_256_GCM_SHA384\n",
+        "Protocol version: TLSv1.2\nCiphersuite: TLS_AES_128_GCM_SHA256\n",
+    ):
+        probe = ProbeResult(
+            command=ProbeCommand(executable="openssl", args=(), timeout_seconds=1),
+            return_code=0,
+            stdout_sha256="0" * 64,
+            stderr_sha256="0" * 64,
+            parser_input=transcript,
+            duration_ms=1,
+        )
+        evidence = evidence_from_cipher_suite_probe(
+            asset=build_asset(_target()),
+            probe=probe,
+            expected_cipher_suite="TLS_AES_128_GCM_SHA256",
+        )
+        assert evidence.observation_type is ObservationType.NOT_TESTABLE
+        assert evidence.failure_category is FailureCategory.PARSE_AMBIGUOUS
+        assert evidence.cipher_suite == "TLS_AES_128_GCM_SHA256"
+        assert evidence.probe_result == probe

@@ -9,6 +9,7 @@ import time
 import qureddy.scanners.tls._collection as collection
 from qureddy.core.models import (
     Evidence,
+    FailureCategory,
     ObservationType,
     ProbeCommand,
     ProbeResult,
@@ -160,3 +161,24 @@ def test_probe_cipher_suite_stops_before_launch_after_deadline() -> None:
 
     assert evidence == ()
     assert incomplete is True
+
+
+def test_suite_coverage_uses_the_final_attempt_and_keeps_local_errors(monkeypatch) -> None:
+    category = FailureCategory.LOCAL_OPENSSL_LACKS_CIPHERSUITE
+    error = _evidence().model_copy(
+        update={
+            "failure_category": category,
+            "observation_type": ObservationType.NOT_TESTABLE,
+            "return_code": 1,
+        }
+    )
+    _, failed = _collect(monkeypatch, [(error,)], True)
+    assert failed.state.value == "failed"
+    assert failed.reason == "probe_not_testable"
+    assert failed.failure_category is category
+    _, partial = _collect(monkeypatch, [(_evidence(),), (error,)], True)
+    assert partial.state.value == "partial"
+    assert partial.failure_category is category
+    _, recovered = _collect(monkeypatch, [(error, _evidence())], False)
+    assert recovered.state.value == "complete"
+    assert recovered.failure_category is None

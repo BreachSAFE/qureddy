@@ -170,6 +170,7 @@ class FailureCategory(str, Enum):
     LOCAL_OPENSSL_IS_LIBRESSL = "local_openssl_is_libressl"
     LOCAL_OPENSSL_TOO_OLD = "local_openssl_too_old"
     LOCAL_OPENSSL_VERSION_MISMATCH = "local_openssl_version_mismatch"
+    LOCAL_OPENSSL_LACKS_CIPHERSUITE = "local_openssl_lacks_ciphersuite"
     LOCAL_OPENSSL_LACKS_GROUP = "local_openssl_lacks_group"
     LOCAL_IKE_SCAN_MISSING = "local_ike_scan_missing"
     LOCAL_IKE_SCAN_BROKEN = "local_ike_scan_broken"
@@ -197,6 +198,7 @@ LOCAL_CAPABILITY_CATEGORIES: frozenset[FailureCategory] = frozenset(
         FailureCategory.LOCAL_OPENSSL_TOO_OLD,
         FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH,
         FailureCategory.LOCAL_OPENSSL_LACKS_GROUP,
+        FailureCategory.LOCAL_OPENSSL_LACKS_CIPHERSUITE,
         FailureCategory.LOCAL_IKE_SCAN_MISSING,
         FailureCategory.LOCAL_IKE_SCAN_BROKEN,
     }

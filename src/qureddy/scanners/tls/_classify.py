@@ -40,6 +40,17 @@ _DECLINE_SIGNATURES: tuple[str, ...] = (
 )
 _ALLOWED_DECLINE_CONTEXT_PREFIXES: tuple[str, ...] = ("connecting to ",)
 
+# These are emitted before a socket is opened when the local OpenSSL build
+# cannot accept the TLS 1.3 ciphersuite option or candidate. They describe the
+# probe runtime, not a peer response, so they must stay outside the server
+# decline and target-connect categories.
+_LOCAL_UNSUPPORTED_SUITE_SIGNATURES: tuple[str, ...] = (
+    "unknown option -ciphersuites",
+    "unknown option: -ciphersuites",
+    "s_client: unknown option: -ciphersuites",
+    "call to ssl_conf_cmd(-ciphersuites,",
+)
+
 
 def is_server_decline(transcript: str) -> bool:
     """Return whether a forced capability probe was declined by the peer.
@@ -151,6 +162,8 @@ def classify_failure_detail(stderr: str) -> tuple[FailureCategory, bool]:
     if not stderr:
         return FailureCategory.TLS_HANDSHAKE_FAILED, False
     lower = stderr.lower()
+    if lower.lstrip().startswith(_LOCAL_UNSUPPORTED_SUITE_SIGNATURES):
+        return FailureCategory.LOCAL_OPENSSL_LACKS_CIPHERSUITE, True
     for needle, category in _STDERR_SIGNATURES:
         if needle in lower:
             matched = not (
