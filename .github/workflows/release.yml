@@ -57,10 +57,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Build distributions
         run: |
-          uv tool run --from "build==1.6.1" python -m build  # → dist/*.whl + dist/*.tar.gz
+          uv tool run --python 3.15.3 --from "build==1.6.1" python -m build  # → dist/*.whl + dist/*.tar.gz
       - name: Check with twine
         run: |
-          uv tool run --from "twine==7.0.0" twine check dist/*
+          uv tool run --python 3.15.3 --from "twine==7.0.0" twine check dist/*
       # SLSA build provenance for the wheel + sdist (#85). Verifiable with
       # `gh attestation verify <file> --repo breachsafe/qureddy`. The TestPyPI
       # publish also emits PEP 740 attestations via OIDC (id-token in that job).

@@ -199,7 +199,7 @@ jobs:
           python-version: "3.15.3"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Build release wheel (pure-python; Dockerfile COPYs dist/*.whl)
-        run: uv tool run --from "build==1.6.1" python -m build --wheel
+        run: uv tool run --python 3.15.3 --from "build==1.6.1" python -m build --wheel
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin

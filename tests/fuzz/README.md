@@ -5,28 +5,15 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 # QuReddy parser fuzzing
 
-Coverage-guided [Atheris](https://github.com/google/atheris) fuzz harnesses for
-the parsers that consume untrusted external input: user-supplied target strings,
-OpenSSL subprocess output, and the cleartext SSH `KEXINIT` a remote server
-sends. This closes the OpenSSF Scorecard "Fuzzing" gap tracked in issue #86 and
-extends the property-based coverage from issue #37 / #131.
+The `fuzz` extra uses Hypothesis on stable Python 3.15 or newer. It exercises
+the five parser contracts with generated inputs. The job counts passing
+examples. It does not measure libFuzzer edge coverage.
 
 ## Contents
 
-1. [Overview](#overview)
-2. [Harnesses](#harnesses)
-3. [Run a harness locally](#run-a-harness-locally)
-4. [Atheris fuzzing in CI](#atheris-fuzzing-in-ci)
-
-## Overview
-
-`atheris` is an optional, fuzz-only dependency: it is not installed by the
-normal `dev` extra or the release gate, and it builds only against
-libFuzzer/Clang (Linux). The harness files are named `fuzz_*.py`, so `pytest`
-never collects them, and every harness imports `atheris` behind a guard, so the
-module still imports in an environment where `atheris` is absent. Each harness
-asserts the same contract: for any input the parser either returns a valid
-result or raises only its declared exception type, never an unhandled crash.
+1. [Harnesses](#harnesses)
+2. [Run locally](#run-locally)
+3. [CI checks](#ci-checks)
 
 ## Harnesses
 
@@ -38,27 +25,23 @@ result or raises only its declared exception type, never an unhandled crash.
 | `fuzz_ssh_kexinit.py` | SSH packet framing + `KEXINIT` name-list parsing | `SSHProbeError` |
 | `fuzz_cert_sig.py` | `qureddy.scanners.tls.cert_sig.parse_certificate_signature` | none (total) |
 
-## Run a harness locally
+## Run locally
 
-Atheris requires Linux with Clang. Install the `fuzz` extra and run any harness
-directly; pass libFuzzer flags after the harness name.
-
-```bash
-# Install the fuzz-only dependency group.
-uv pip install --python 3.14 -e '.[fuzz]'
-
-# Fuzz one parser for 60 seconds.
-python tests/fuzz/fuzz_target.py -max_total_time=60
-
-# Reproduce a crash from a saved input.
-python tests/fuzz/fuzz_ssh_kexinit.py path/to/crash-input
+```sh
+uv sync --locked --python 3.15.3 --extra fuzz
+uv run --locked --extra fuzz python -m pytest -q -o addopts= \
+  --hypothesis-show-statistics tests/fuzz/fuzz_*.py
 ```
 
-## Atheris fuzzing in CI
+Select a single file to repeat a check. Pass `--hypothesis-seed=1234` for a
+repeatable sequence with the locked dependencies. Explicit file paths select
+these checks separately from the default unit suite. Clearing pytest's
+project options keeps this environment independent of development plugins.
 
-Pull requests that touch the parsers, the harnesses, or the fuzzing setup run a
-short, bounded Atheris session via `.github/workflows/cifuzz.yml`. The workflow
-installs the Python 3.14 `atheris>=3.1` wheel on an amd64 Linux runner and runs
-each harness for 45 seconds. This is the repository's PR-time fuzz check; it is
-separate from the optional hosted Google OSS-Fuzz onboarding tracked in issue
-#372.
+## CI checks
+
+CIFuzz verifies that the engine imports, then runs each file in its own
+process on Linux. Each process gets 45 seconds and a 4 GiB virtual memory
+limit. A missing module, failed test, timeout, skip or fewer than 1,000
+passing examples in any file fails the job. The SSH packet check uses an
+in-memory socket. No endpoint is contacted.

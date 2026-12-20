@@ -5,8 +5,8 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 # QuReddy agent fast path
 
-This file is the compact operating card for coding agents. Read `CLAUDE.md` for
-the complete policy; this file intentionally avoids restating it.
+Read this operating card, `CONTRIBUTING.md` and the engineering standards in
+`docs/contributors/coding-rules.md` before changing QuReddy.
 
 ## Contents
 
@@ -19,7 +19,9 @@ the complete policy; this file intentionally avoids restating it.
 ## Non-negotiable context
 
 - Canonical repository: `github.com/BreachSAFE/qureddy`.
-- Python baseline: 3.14+; use `uv run --locked` for project commands.
+- Require stable Python 3.15 or newer for development, tests, builds and CI.
+  Use CPython 3.15.3 for reproducible checks and `uv run --locked` for project
+  commands. Never fall back to an older interpreter.
 - Release index: TestPyPI only. Production PyPI is out of scope.
 - Repository license is PolyForm-Noncommercial-1.0.0; all source files must have the
   SPDX header. Any licensing decision requires explicit maintainer authorization.
