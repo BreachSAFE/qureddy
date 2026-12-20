@@ -184,7 +184,7 @@ def test_probe_plans_and_sources_cover_transport_shapes() -> None:
     ("kind", "expected"),
     [
         (CollectionFailureKind.TIMEOUT, FailureCategory.IKE_PROBE_TIMEOUT),
-        (CollectionFailureKind.MALFORMED, FailureCategory.IKE_OUTPUT_LIMIT),
+        (CollectionFailureKind.MALFORMED, FailureCategory.IKE_OUTPUT_MALFORMED),
         (CollectionFailureKind.UNAVAILABLE, FailureCategory.LOCAL_IKE_SCAN_MISSING),
         (CollectionFailureKind.EXECUTION, FailureCategory.LOCAL_IKE_SCAN_BROKEN),
         (CollectionFailureKind.UNSUPPORTED, FailureCategory.IKE_OUTPUT_MALFORMED),

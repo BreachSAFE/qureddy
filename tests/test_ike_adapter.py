@@ -269,6 +269,40 @@ def test_version_falls_back_for_empty_nonzero_and_unexecutable_tools(tmp_path: P
     empty = IkeScanAdapter(_tool(tmp_path, "raise SystemExit(0)"))
     assert empty.version == "unknown"
     assert IkeScanAdapter(_tool(tmp_path, "raise SystemExit(2)")).version == "unknown"
+    assert empty.dependency().failure_category is FailureCategory.LOCAL_IKE_SCAN_BROKEN
+
+
+@pytest.mark.parametrize(
+    ("stderr", "expected"),
+    [
+        (
+            b'WARNING: gethostbyname failed for "vpn.example" - target ignored\n'
+            b"ERROR: No hosts to process.\n",
+            FailureCategory.TARGET_CONNECT_FAILED,
+        ),
+        (
+            b"ERROR: Could not bind network socket to local port 40000\n"
+            b"ERROR: bind: Address already in use\n",
+            FailureCategory.LOCAL_IKE_SCAN_MISSING,
+        ),
+    ],
+)
+def test_nonzero_ike_scan_diagnostics_keep_target_and_local_failures_distinct(
+    stderr: bytes, expected: FailureCategory
+) -> None:
+    output = ProcessOutput(return_code=1, stdout=b"", stderr=stderr, duration_ms=1)
+
+    assert _output_failure_category(output, binary_usable=True) is expected
+
+
+def test_nonzero_exit_from_usable_binary_is_not_reported_as_broken_install() -> None:
+    output = ProcessOutput(
+        return_code=7, stdout=b"", stderr=b"unexpected target error", duration_ms=1
+    )
+
+    assert (
+        _output_failure_category(output, binary_usable=True) is FailureCategory.TARGET_SCAN_FAILED
+    )
 
 
 def test_process_state_helpers_cover_each_typed_outcome() -> None:
@@ -281,7 +315,7 @@ def test_process_state_helpers_cover_each_typed_outcome() -> None:
     assert [_output_failure_category(item) for item in outputs] == [
         FailureCategory.IKE_PROBE_TIMEOUT,
         FailureCategory.IKE_OUTPUT_LIMIT,
-        FailureCategory.LOCAL_IKE_SCAN_BROKEN,
+        FailureCategory.TARGET_SCAN_FAILED,
         None,
     ]
     assert [

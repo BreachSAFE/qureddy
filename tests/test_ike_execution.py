@@ -4,12 +4,14 @@
 
 from __future__ import annotations
 
+import signal
 import subprocess
 import sys
 import time
 
 import pytest
 
+from qureddy.scanners.common import process as process_module
 from qureddy.scanners.ike.adapter import IkeScanAdapter
 from qureddy.scanners.ike.execution import _BoundedCapture, _terminate, run_bounded
 from qureddy.scanners.ike.types import IKEMode
@@ -111,3 +113,23 @@ def test_terminate_stops_and_reaps_real_child() -> None:
     return_code = _terminate(process)
     assert return_code != 0
     assert process.poll() is not None
+
+
+def test_run_bounded_escalates_a_cooperative_shutdown_and_reaps_child(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A requested shutdown has a bounded grace period and leaves no registry entry."""
+    process_module.install_signal_handlers()
+    monkeypatch.setattr(process_module, "_SHUTDOWN_GRACE_SECONDS", 0.05)
+    try:
+        process_module.request_shutdown(signal.SIGTERM)
+        output = process_module.run_bounded(
+            [sys.executable, "-c", "import time; time.sleep(5)"],
+            timeout_seconds=10,
+            output_limit=1024,
+        )
+    finally:
+        process_module.install_signal_handlers()
+
+    assert output.timed_out
+    assert not process_module._ACTIVE_PROCESSES  # noqa: SLF001 - registry lifecycle assertion.

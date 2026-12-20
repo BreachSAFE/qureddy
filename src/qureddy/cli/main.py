@@ -29,6 +29,7 @@ from qureddy.cli._errors import (
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _colorize_help_text
 from qureddy.cli._options import VersionOpt
 from qureddy.core.logging import get_logger
+from qureddy.scanners.common.process import install_signal_handlers, shutdown_signal
 
 _LOG = get_logger(__name__)
 _TRACEBACK_VERBOSITY = 3
@@ -280,6 +281,7 @@ def main() -> None:
     root-level form.
     """
     _configure_utf8_stdio()
+    install_signal_handlers()
     _normalize_verbosity_aliases()
     try:
         exit_code = app(standalone_mode=False)
@@ -319,4 +321,7 @@ def main() -> None:
         if _argv_verbosity() >= _TRACEBACK_VERBOSITY:
             traceback.print_exception(exc, file=sys.stderr)
         sys.exit(EXIT_INTERNAL_ERROR)
+    signum = shutdown_signal()
+    if signum is not None:
+        sys.exit(128 + signum)
     sys.exit(EXIT_OK if exit_code is None else exit_code)
