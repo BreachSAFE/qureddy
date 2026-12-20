@@ -42,6 +42,12 @@ SPDX-FileCopyrightText = "2026 BreachSAFE"
 SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
 
 [[annotations]]
+path = "third_party/dependencies.lock.json"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 BreachSAFE"
+SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+
+[[annotations]]
 path = ".[Cc][Ll][Aa][Uu][Dd][Ee]/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 BreachSAFE"
