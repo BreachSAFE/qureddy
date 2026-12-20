@@ -469,7 +469,11 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
                     if pts > best_cipher:
                         best_cipher = pts
                 # Offered weak = lighter penalty (downgrade risk)
-                if weak and weak not in weak_ciphers_offered and weak not in weak_ciphers_negotiated:
+                if (
+                    weak
+                    and weak not in weak_ciphers_offered
+                    and weak not in weak_ciphers_negotiated
+                ):
                     weak_ciphers_offered.append(weak)
 
         # === Certificate ===
