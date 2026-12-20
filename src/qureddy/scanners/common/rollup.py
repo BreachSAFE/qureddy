@@ -61,18 +61,22 @@ _NIST_EVIDENCE_TYPES: frozenset[str] = _KEX_EVIDENCE_TYPES | frozenset(
 )
 
 
+def _observed_suite(item: Evidence) -> bool:
+    """An offered or negotiated suite identifies measured protocol coverage."""
+    return (
+        item.failure_category is None
+        and item.observation_type in {ObservationType.NEGOTIATED, ObservationType.OFFERED}
+        and bool(item.protocol_version)
+        and bool(item.cipher_suite)
+    )
+
+
 def scan_quscore(protocol: str, evidence: list[Evidence]) -> QuScoreResult | None:
     """Grade only TLS endpoints with a confirmed session or accepted suite."""
     if protocol.casefold() != "tls":
         return None
     rows = [item for item in evidence if item.protocol == "tls"]
-    if not any(
-        item.failure_category is None
-        and item.observation_type in {ObservationType.NEGOTIATED, ObservationType.OFFERED}
-        and item.protocol_version
-        and item.cipher_suite
-        for item in rows
-    ):
+    if not any(map(_observed_suite, rows)):
         return None
     return calculate_quscore([item.model_dump(mode="json") for item in rows])
 
