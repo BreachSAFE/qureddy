@@ -4,9 +4,13 @@
 
 from __future__ import annotations
 
+import pydantic
 import pytest
+from pydantic import ValidationError
 
+from qureddy.core.models import Readiness, ScanSummary
 from qureddy.core.quscore import (
+    CIPHER_POINTS,
     QUSCORE_MAX,
     QUSCORE_MIN,
     QuRating,
@@ -374,7 +378,7 @@ class TestScoreFactor:
             factor="ML-KEM-1024",
             points=180,
         )
-        with pytest.raises(Exception):  # ValidationError or AttributeError
+        with pytest.raises(ValidationError):
             factor.points = 0  # type: ignore[misc]
 
     def test_factor_with_source(self) -> None:
@@ -425,15 +429,11 @@ class TestNormalization:
     def test_cipher_extraction(self, cipher: str, expected_strong: str) -> None:
         evidence = [{"cipher_suite": cipher, "observation_type": "negotiated"}]
         result = calculate_quscore(evidence)
-        # Check that we got points matching the expected cipher
-        from qureddy.core.quscore import CIPHER_POINTS
-
         assert result.cipher_points == CIPHER_POINTS[expected_strong]
 
 
 def _pydantic_supports_exclude_if() -> bool:
     """Check if Pydantic version supports exclude_if argument."""
-    import pydantic
     version = tuple(int(x) for x in pydantic.__version__.split(".")[:2])
     return version >= (2, 11)
 
@@ -451,13 +451,6 @@ class TestScanSummaryIntegration:
 
     def test_quscore_in_scan_summary(self) -> None:
         """QuScore is present in ScanSummary when quscore field is set."""
-        try:
-            from qureddy.core.models import ScanSummary, Readiness
-        except TypeError as e:
-            if "exclude_if" in str(e):
-                pytest.skip(_PYDANTIC_SKIP_REASON)
-            raise
-
         quscore = calculate_quscore([
             {"expected_group": "X25519MLKEM768", "observation_type": "negotiated"},
             {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
@@ -478,13 +471,6 @@ class TestScanSummaryIntegration:
 
     def test_quscore_json_serialization(self) -> None:
         """QuScore serializes correctly in JSON output."""
-        try:
-            from qureddy.core.models import ScanSummary, Readiness
-        except TypeError as e:
-            if "exclude_if" in str(e):
-                pytest.skip(_PYDANTIC_SKIP_REASON)
-            raise
-
         quscore = calculate_quscore([
             {"expected_group": "ML-KEM-1024", "observation_type": "negotiated"},
             {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
@@ -507,13 +493,6 @@ class TestScanSummaryIntegration:
 
     def test_quscore_excluded_when_none(self) -> None:
         """QuScore field is excluded from JSON when None."""
-        try:
-            from qureddy.core.models import ScanSummary, Readiness
-        except TypeError as e:
-            if "exclude_if" in str(e):
-                pytest.skip(_PYDANTIC_SKIP_REASON)
-            raise
-
         summary = ScanSummary(
             target="tls://example.com:443",
             finding_count=0,
