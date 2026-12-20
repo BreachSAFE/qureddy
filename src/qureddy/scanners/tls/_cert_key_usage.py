@@ -59,6 +59,11 @@ def parse_key_usage(text: str) -> tuple[CertificateKeyUsage, ...] | None:
         return None
 
 
+def _prohibited_bits(certificate: CertificateObservation) -> list[str]:
+    """Return the prohibited bits in the order reported by OpenSSL."""
+    return [bit.value for bit in certificate.key_usage or () if bit in _PROHIBITED]
+
+
 def key_usage_findings(
     evidence: Evidence, certificate: CertificateObservation
 ) -> tuple[Finding, ...]:
@@ -66,7 +71,7 @@ def key_usage_findings(
     profile = classify_signature_algorithm(certificate.public_key_algorithm or "")
     if profile is None or profile.family != "ML-DSA":
         return ()
-    prohibited = [bit.value for bit in certificate.key_usage or () if bit in _PROHIBITED]
+    prohibited = _prohibited_bits(certificate)
     if not prohibited:
         return ()
     return (
