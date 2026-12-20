@@ -109,3 +109,10 @@ def test_pinned_openssl_setup_has_network_and_step_timeouts() -> None:
 
     assert workflow.count("timeout-minutes: 30") >= 3
     assert action.count("--connect-timeout 30 --max-time 300") == 2
+
+
+def test_macos_release_artifacts_use_native_runners() -> None:
+    """Both native binaries must execute before the release can attach either archive."""
+    workflow = CI_WORKFLOW.with_name("openssl-legacy-artifacts.yml").read_text(encoding="utf-8")
+    assert "arch: arm64\n            runner: macos-15\n" in workflow
+    assert "arch: x86_64\n            runner: macos-15-intel\n" in workflow
