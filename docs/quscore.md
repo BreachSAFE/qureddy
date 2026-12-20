@@ -53,6 +53,14 @@ known classical observations in this summary. NIST's post-quantum categories
 start at 1. If no level is established, the JSON summary uses `null` and the
 CBOM omits the scan properties.
 
+### FIPS references and module validation
+
+A finding can cite FIPS 203 for ML-KEM or FIPS 204 for ML-DSA.
+These references identify the algorithm standard. QuReddy does not assess
+FIPS 140-2 or 140-3 module validation from a TLS scan. That requires
+independent evidence for the deployed module, version and operating
+environment against a [NIST CMVP record](https://csrc.nist.gov/projects/cryptographic-module-validation-program/validated-modules).
+
 ### QuScore fields
 
 | Output | Type | Description |
