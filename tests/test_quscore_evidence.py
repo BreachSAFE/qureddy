@@ -127,3 +127,92 @@ def test_mixed_asset_ids_cannot_bind_a_leaf() -> None:
     other = {**_session(), "asset_id": "other"}
     result = calculate_quscore([_session(), _certificate(), other])
     assert result.certificate_points == 0
+
+
+def _coverage() -> list[dict[str, object]]:
+    """Reproduce a completed legacy protocol sweep on the same endpoint."""
+    return [
+        {
+            "asset_id": "endpoint",
+            "evidence_type": "tls.legacy.protocol",
+            "protocol_version": version,
+            "observation_type": "not_offered",
+        }
+        for version in ("TLSv1", "TLSv1.1", "TLSv1.2")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("override", "raw"),
+    [
+        ({"negotiated_group": "MLKEM768"}, 800),
+        ({"negotiated_group": "SecP384r1MLKEM1024"}, 845),
+        ({"cipher_suite": "TLS_AES_128_GCM_SHA256"}, 815),
+        ({"handshake_signature": "ML-DSA-65"}, 850),
+        ({"handshake_signature": ""}, 850),
+    ],
+)
+def test_top_grade_requires_one_complete_negotiation(override: dict[str, object], raw: int) -> None:
+    """Independent pillar maxima can reach 800 without a qualifying TLS session."""
+    result = calculate_quscore([_session() | override, _certificate(), *_coverage()])
+    assert result.raw_score == raw
+    assert result.score == 799
+    assert result.rating.value == "A"
+    assert result.factors[-1].points == 0
+    assert "one TLS 1.3" in result.factors[-1].factor
+    assert result.raw_score == 300 + sum(f.points for f in result.factors)
+    assert type(result).model_validate_json(result.model_dump_json()).score == 799
+
+
+def test_partial_sessions_cannot_combine_into_an_a_plus() -> None:
+    """The required group and suite must appear on the same negotiated handshake."""
+    weaker_kem = _session() | {"negotiated_group": "MLKEM768"}
+    weaker_cipher = _session() | {"cipher_suite": "TLS_AES_128_GCM_SHA256"}
+    result = calculate_quscore([weaker_kem, weaker_cipher, _certificate(), *_coverage()])
+    assert result.raw_score == 850
+    assert result.score == 799
+
+
+@pytest.mark.parametrize("field", ["public_key_algorithm", "signature_algorithm"])
+def test_top_grade_checks_leaf_key_and_signature_independently(field: str) -> None:
+    """Either a different subject key or a different issuer signature blocks A+."""
+    details = {
+        "certificate_role": "leaf",
+        "public_key_algorithm": "ML-DSA-87",
+        "signature_algorithm": "ML-DSA-87",
+    }
+    details[field] = "ML-DSA-65"
+    result = calculate_quscore(
+        [_session(), _certificate() | {"certificate": details}, *_coverage()]
+    )
+    assert result.score == 799
+    assert "leaf" in result.factors[-1].factor
+
+
+@pytest.mark.parametrize("state", ["not_testable", "offered", "negotiated", None])
+def test_protocol_gaps_block_the_maximum_grade(state: str | None) -> None:
+    """Inconclusive or positive coverage cannot establish TLS 1.3 exclusivity."""
+    versions = _coverage()
+    if state is None:
+        versions.pop()
+    else:
+        versions[-1]["observation_type"] = state
+    result = calculate_quscore([_session(), _certificate(), *versions])
+    assert result.score == 799
+    assert "TLS 1.2" in result.factors[-1].factor
+
+
+def test_conflicting_legacy_probes_block_a_plus() -> None:
+    """One confirmed TLS 1.2 offer overrides a negative from another runtime."""
+    offered = _coverage()[-1] | {"observation_type": "offered"}
+    result = calculate_quscore([_session(), _certificate(), *_coverage(), offered])
+    assert result.score == 799
+
+
+def test_complete_negotiation_with_observed_leaf_and_protocol_coverage() -> None:
+    """One qualifying session, matching leaf and completed probes retain 850."""
+    result = calculate_quscore([_session(), _certificate(), *_coverage()])
+    assert result.raw_score == 850
+    assert result.score == 850
+    assert result.rating.value == "A+"
+    assert result.raw_score == 300 + sum(f.points for f in result.factors)

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from pydantic import BaseModel, Field, computed_field
 
-from ._quscore_evidence import leaf_signature
+from ._quscore_evidence import EligibilityGap, eligibility_gap, leaf_signature
 from ._quscore_tables import (
     CERT_PATTERNS,
     CERTIFICATE_POINTS,
@@ -105,11 +105,23 @@ class QuScoreResult(BaseModel):
             + self.clean_legacy_bonus
         )
 
+    def _eligibility_gap(self) -> str | None:
+        """Recover the named zero-point constraint after a JSON round trip."""
+        for factor in self.factors:
+            if (
+                factor.category is ScoreCategory.PROTOCOL
+                and factor.points == 0
+                and factor.factor in EligibilityGap
+            ):
+                return factor.factor
+        return None
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def score(self) -> int:
-        """Clamped to 300-850."""
-        return max(QUSCORE_MIN, min(QUSCORE_MAX, self.raw_score))
+        """Limit top scores to the grade supported by the recorded evidence."""
+        ceiling = RATING_A_PLUS_MIN - 1 if self._eligibility_gap() else QUSCORE_MAX
+        return max(QUSCORE_MIN, min(ceiling, self.raw_score))
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -121,6 +133,8 @@ class QuScoreResult(BaseModel):
     @property
     def rating_description(self) -> str:
         """Human-readable rating meaning."""
+        if reason := self._eligibility_gap():
+            return reason
         descriptions = {
             QuRating.A_PLUS: "PQ-ready with ML-KEM and ML-DSA, TLS 1.3 only",
             QuRating.A: "Hybrid PQ-capable, minimal legacy exposure",
@@ -369,6 +383,13 @@ def _certificate_factor(
     return algorithm, certificate_points
 
 
+def _legacy_bonus(cipher_points: int, weak_count: int) -> int:
+    """Require a measured cipher before awarding the zero-weakness bonus."""
+    if weak_count == 0:
+        return 30 if cipher_points else 0
+    return 15 if weak_count <= 3 else 0
+
+
 def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
     """Calculate QuScore from QuReddy scan evidence."""
     acc = _ScoreAccumulator()
@@ -392,15 +413,13 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
         )
     leaf = leaf_signature(evidence)
     algorithm, certificate_points = _certificate_factor(leaf, acc.best_protocol > 0, factors)
-    clean_bonus = 30 if acc.best_cipher and not all_weak else 0
-    if 1 <= len(all_weak) <= 3:
-        clean_bonus = 15
+    clean_bonus = _legacy_bonus(acc.best_cipher, len(all_weak))
     if clean_bonus > 0:
         label = "Zero weak ciphers" if clean_bonus == 30 else "Few weak ciphers"
         factors.append(
             ScoreFactor(category=ScoreCategory.LEGACY_CLEAN, factor=label, points=clean_bonus)
         )
-    return QuScoreResult(
+    result = QuScoreResult(
         pq_kex_points=acc.best_pq_kex,
         protocol_points=acc.best_protocol,
         legacy_penalty=acc.legacy_penalty + weak_penalty,
@@ -413,3 +432,7 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
         weak_ciphers_found=all_weak,
         certificate_algorithm=algorithm,
     )
+    if result.raw_score >= RATING_A_PLUS_MIN and (gap := eligibility_gap(evidence, leaf)):
+        constraint = ScoreFactor(category=ScoreCategory.PROTOCOL, factor=gap, points=0)
+        return result.model_copy(update={"factors": [*result.factors, constraint]})
+    return result

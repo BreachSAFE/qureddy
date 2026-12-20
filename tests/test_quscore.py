@@ -490,11 +490,11 @@ class TestScanSummaryIntegration:
 
         data = summary.model_dump(mode="json")
         assert "quscore" in data
-        assert data["quscore"]["score"] == 850
-        assert data["quscore"]["rating"] == "A+"
-        assert (
-            data["quscore"]["rating_description"] == "PQ-ready with ML-KEM and ML-DSA, TLS 1.3 only"
-        )
+        # Independent factor rows cannot establish one complete TLS session.
+        assert data["quscore"]["raw_score"] == 850
+        assert data["quscore"]["score"] == 799
+        assert data["quscore"]["rating"] == "A"
+        assert "leaf" in data["quscore"]["rating_description"]
 
     def test_quscore_excluded_when_none(self) -> None:
         """QuScore field is excluded from JSON when None."""

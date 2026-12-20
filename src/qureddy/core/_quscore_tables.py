@@ -2,14 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """QuScore point tables - single source of truth for scoring weights.
 
-Scoring is calibrated so A+ (800-850) requires CNSA 2.0 approved algorithms:
+    Point tables -> raw score -> evidence eligibility check -> grade
+
+QuScore reserves A+ (800-850) for the following observations:
   - ML-KEM-1024 for key establishment
-  - ML-DSA-87 for signatures (or LMS/XMSS)
-  - AES-256 for symmetric encryption
+  - ML-DSA-87 for the session signature, leaf key and issuer signature
+  - AES-256-GCM for symmetric encryption
   - TLS 1.3 only
 
-Non-CNSA algorithms (ML-KEM-768, ChaCha20, ML-DSA-65, etc.) are scored lower
-so the best non-CNSA stack cannot exceed 799 (grade A, not A+).
+Weights alone can exceed 799 without a qualifying negotiation.
+The eligibility check in _quscore_evidence caps those scores at 799.
 """
 
 from __future__ import annotations
