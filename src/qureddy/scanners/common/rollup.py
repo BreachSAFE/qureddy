@@ -64,6 +64,17 @@ def highest_severity(findings: list[Finding]) -> Severity | None:
     return max((f.severity for f in findings), key=lambda s: SEVERITY_ORDER[s])
 
 
+def cwe_severities(findings: tuple[Finding, ...]) -> tuple[tuple[str, Severity], ...]:
+    """Rank each CWE once at the highest severity of its linked findings."""
+    highest: dict[str, Severity] = {}
+    for finding in findings:
+        for cwe_id in finding.cwe_ids:
+            current = highest.get(cwe_id)
+            if current is None or SEVERITY_ORDER[finding.severity] > SEVERITY_ORDER[current]:
+                highest[cwe_id] = finding.severity
+    return tuple(sorted(highest.items(), key=lambda item: (-SEVERITY_ORDER[item[1]], item[0])))
+
+
 def _conclusive_evidence_ids(evidence: list[Evidence] | None) -> frozenset[str]:
     """Return evidence identifiers that prove an observed protocol result."""
     if not evidence:

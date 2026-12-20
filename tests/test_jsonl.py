@@ -12,6 +12,7 @@ import pytest
 from qureddy.core.finding_identity import finding_hash
 from qureddy.core.models import Finding, ScanTarget
 from qureddy.output.jsonl import render_jsonl
+from qureddy.scanners.common.posture import build_scan_summary
 from tests.test_output import _build_result
 
 
@@ -130,3 +131,19 @@ def test_jsonl_summary_preserves_canonical_scan_status(scheme: str, status: str)
 
     summary = json.loads(output.getvalue().splitlines()[-1])
     assert summary["status"] == result.scan.status
+
+
+def test_jsonl_uses_the_canonical_interpretation_and_evidence_links() -> None:
+    result = _build_result()
+    summary = build_scan_summary(
+        result.target, list(result.findings), list(result.evidence), None, protocol="tls"
+    )
+    interpretation = summary.interpretation
+    assert interpretation is not None
+    output = io.StringIO()
+    render_jsonl(result.model_copy(update={"summary": summary}), output)
+    record = json.loads(output.getvalue().splitlines()[-1])["interpretation"]
+    assert record["effective"] == interpretation.effective.value
+    assert record["headline"] == interpretation.headline
+    assert record["recommended_action"] == interpretation.recommended_action
+    assert record["evidence_refs"] == list(interpretation.evidence_refs)

@@ -30,7 +30,7 @@ from qureddy.output.rich4.tables import (
     tls13_suite_table,
     wallet_summary_table,
 )
-from qureddy.scanners.common.rollup import SEVERITY_ORDER
+from qureddy.scanners.common.rollup import SEVERITY_ORDER, cwe_severities
 
 
 def render_rich4(
@@ -205,21 +205,14 @@ def _severity_value(severity: Severity | None, count: int) -> Text:
 
 def _cwe_exposure(findings: tuple[Finding, ...]) -> Text:
     """Summarize canonical CWE IDs, retaining their most severe source."""
-    highest: dict[str, Severity] = {}
-    for finding in findings:
-        for cwe_id in finding.cwe_ids:
-            current = highest.get(cwe_id)
-            if current is None or SEVERITY_ORDER[finding.severity] > SEVERITY_ORDER[current]:
-                highest[cwe_id] = finding.severity
-    if not highest:
+    ranked = cwe_severities(findings)
+    if not ranked:
         return styled(None, "dim")
     rendered = Text()
-    for index, cwe_id in enumerate(
-        sorted(highest, key=lambda item: (-SEVERITY_ORDER[highest[item]], item))
-    ):
+    for index, (cwe_id, severity) in enumerate(ranked):
         if index:
             rendered.append(" · ")
-        rendered.append(cwe_id, style=severity_style(highest[cwe_id]))
+        rendered.append(cwe_id, style=severity_style(severity))
     return rendered
 
 

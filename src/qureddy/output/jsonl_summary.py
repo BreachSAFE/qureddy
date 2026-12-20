@@ -21,6 +21,10 @@ def _interpretation_record(result: ScanResult) -> dict[str, Any] | None:
     if evaluation is None:
         return None
     return {
+        "effective": interpretation.effective.value,
+        "headline": interpretation.headline,
+        "recommended_action": interpretation.recommended_action,
+        "evidence_refs": list(interpretation.evidence_refs),
         "overall_status": interpretation.display.overall_status,
         "quantum_protection": interpretation.display.quantum_protection,
         "future_quantum_risk": interpretation.display.future_quantum_risk,
