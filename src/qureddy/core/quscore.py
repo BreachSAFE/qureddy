@@ -365,7 +365,7 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
         )
     if acc.cert_algo:
         factors.append(ScoreFactor(category=ScoreCategory.CERTIFICATE, factor=acc.cert_algo, points=acc.best_cert))
-    clean_bonus = 30 if len(all_weak) == 0 else (15 if len(all_weak) <= 3 else 0)
+    clean_bonus = 30 if not all_weak else (15 if len(all_weak) <= 3 else 0)
     if clean_bonus > 0:
         label = "Zero weak ciphers" if clean_bonus == 30 else "Few weak ciphers"
         factors.append(ScoreFactor(category=ScoreCategory.LEGACY_CLEAN, factor=label, points=clean_bonus))
