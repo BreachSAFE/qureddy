@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from cyclonedx.model import Property
 from cyclonedx.model.bom_ref import BomRef
 from cyclonedx.model.component import Component, ComponentType
 from cyclonedx.model.crypto import (
@@ -30,6 +31,7 @@ if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
     from qureddy.core.models import Evidence, ScanResult
+    from qureddy.core.vocabulary import StartTLSMode
 
 
 def add_protocol_components(
@@ -58,6 +60,7 @@ def add_protocol_components(
                 protocol_version,
                 ref,
                 _protocol_cipher_suites(matching, algorithm_refs),
+                result.target.starttls_mode if protocol == "tls" else None,
             )
         )
         add_provides_edge(provides_edges, ref)
@@ -147,6 +150,7 @@ def _protocol_component(
     protocol_version: str,
     ref: str,
     cipher_suites: list[ProtocolPropertiesCipherSuite],
+    starttls_mode: StartTLSMode | None,
 ) -> Component:
     """Build one CycloneDX protocol cryptographic asset."""
     protocol_type = {
@@ -158,6 +162,7 @@ def _protocol_component(
         name=protocol_version,
         type=ComponentType.CRYPTOGRAPHIC_ASSET,
         bom_ref=ref,
+        properties=_transport_properties(protocol, starttls_mode),
         crypto_properties=CryptoProperties(
             asset_type=CryptoAssetType.PROTOCOL,
             protocol_properties=ProtocolProperties(
@@ -167,6 +172,17 @@ def _protocol_component(
             ),
         ),
     )
+
+
+def _transport_properties(protocol: str, starttls_mode: StartTLSMode | None) -> list[Property]:
+    """Return the TLS transport identity properties for a protocol component."""
+    if protocol != "tls":
+        return []
+    transport_mode = starttls_mode.value if starttls_mode is not None else "direct"
+    properties = [Property(name="qureddy:transport_mode", value=transport_mode)]
+    if starttls_mode is not None:
+        properties.append(Property(name="qureddy:starttls_mode", value=starttls_mode.value))
+    return properties
 
 
 def _bare_protocol_version(protocol: str, protocol_version: str) -> str:
