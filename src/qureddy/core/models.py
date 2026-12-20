@@ -26,6 +26,7 @@ from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401, TC001
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
+from qureddy.core.quscore import QuScoreResult  # noqa: TC001
 from qureddy.core.vocabulary import (
     LOCAL_CAPABILITY_CATEGORIES as LOCAL_CAPABILITY_CATEGORIES,  # noqa: PLC0414
 )
@@ -470,6 +471,9 @@ class ScanSummary(BaseModel):
     nist_quantum_security_level_max: int | None = Field(default=None, ge=0, le=5)
     failure_category: FailureCategory | None = None
     interpretation: ScanInterpretation | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    quscore: QuScoreResult | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
 
