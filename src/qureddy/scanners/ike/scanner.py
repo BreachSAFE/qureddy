@@ -27,6 +27,7 @@ from qureddy.core.targets import parse_ike_target
 from qureddy.scanners.common.assets import build_endpoint_asset
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
+from qureddy.scanners.common.process import shutdown_requested
 from qureddy.scanners.ike.adapter import IkeScanAdapter
 from qureddy.scanners.ike.classify import classify_ike
 from qureddy.scanners.ike.types import IKEMode
@@ -104,6 +105,8 @@ class IKEScanner:
         responding_modes: set[IKEMode] = set()
         attempts = 0
         for mode, port, nat_t in plan:
+            if shutdown_requested():
+                break
             if not nat_t and mode in responding_modes:
                 continue
             source = _scan_source(target, asset_id=asset_id, mode=mode, port=port, nat_t=nat_t)
@@ -178,7 +181,7 @@ def _collection_failure_category(failure: CollectionFailure | None) -> FailureCa
         return None
     return {
         CollectionFailureKind.TIMEOUT: FailureCategory.IKE_PROBE_TIMEOUT,
-        CollectionFailureKind.MALFORMED: FailureCategory.IKE_OUTPUT_LIMIT,
+        CollectionFailureKind.MALFORMED: FailureCategory.IKE_OUTPUT_MALFORMED,
         CollectionFailureKind.UNAVAILABLE: FailureCategory.LOCAL_IKE_SCAN_MISSING,
         CollectionFailureKind.EXECUTION: FailureCategory.LOCAL_IKE_SCAN_BROKEN,
     }.get(failure.kind, FailureCategory.IKE_OUTPUT_MALFORMED)

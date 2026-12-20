@@ -79,6 +79,21 @@ deptry:
 reuse-lint:
     uv run --locked reuse lint
 
+# Verify that TLS OpenSSL subprocesses stay behind the single executor boundary.
+openssl-boundary:
+    uv run --locked python scripts/check_openssl_boundary.py
+
+# Live verification scripts. These require the documented local network/runtime
+# prerequisites and are intentionally not PR-blocking hosted jobs.
+smoke-cbom-live:
+    bash scripts/smoke_cbom_live.sh
+
+smoke-tls-rich:
+    bash scripts/smoke_tls_rich.sh
+
+starttls-matrix:
+    bash scripts/run-starttls-matrix.sh
+
 # Semgrep is report-only and runs in an isolated tool environment.
 # It is deliberately outside the release/dev lock because Semgrep 1.171.0
 # exact-pins a vulnerable MCP SDK that QuReddy does not use.
