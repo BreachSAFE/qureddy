@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: Apache-2.0
-"""QuScore™ 300-850 PQC readiness scoring system."""
+"""QuScore™ 300-850 PQC readiness scoring system.
+
+TLS observations -> scored factors -> bounded score and rating
+"""
 
 from __future__ import annotations
 
@@ -385,7 +388,9 @@ def calculate_quscore(evidence: Sequence[dict[str, Any]]) -> QuScoreResult:
                 category=ScoreCategory.CERTIFICATE, factor=acc.cert_algo, points=acc.best_cert
             )
         )
-    clean_bonus = 30 if not all_weak else (15 if len(all_weak) <= 3 else 0)
+    clean_bonus = 30 if acc.best_cipher and not all_weak else 0
+    if 1 <= len(all_weak) <= 3:
+        clean_bonus = 15
     if clean_bonus > 0:
         label = "Zero weak ciphers" if clean_bonus == 30 else "Few weak ciphers"
         factors.append(

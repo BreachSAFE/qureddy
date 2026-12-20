@@ -175,10 +175,10 @@ class TestCalculateQuscore:
     """Test calculate_quscore from evidence."""
 
     def test_empty_evidence(self) -> None:
-        """Empty evidence returns base score + clean legacy bonus."""
+        """The raw calculator cannot award a bonus for untested suites."""
         result = calculate_quscore([])
-        # 300 base + 30 clean legacy bonus (zero weak ciphers)
-        assert result.score == 330
+        assert result.score == QUSCORE_MIN
+        assert result.clean_legacy_bonus == 0
         assert result.rating == QuRating.F
 
     def test_pq_kex_negotiated(self) -> None:

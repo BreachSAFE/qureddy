@@ -1,0 +1,85 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Keep the TLS endpoint grade off unsupported scanner output."""
+
+from __future__ import annotations
+
+import io
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from qureddy.core.models import Evidence, ObservationType
+from qureddy.output.cbom import render_cbom
+from qureddy.output.rich4 import render_rich4
+from qureddy.scanners.cert.scanner import scan_certificates
+from qureddy.scanners.common.posture import build_scan_summary
+from tests.output_fixture import _build_result
+
+
+@pytest.mark.parametrize(
+    ("name", "signatures"),
+    [
+        # Older X.509 readers print the ML-DSA-87 object identifier verbatim.
+        ("ml_dsa_87.pem", ("ML-DSA-87", "2.16.840.1.101.3.4.3.19")),
+        ("self_signed.pem", ("sha256WithRSAEncryption",)),
+    ],
+)
+def test_offline_certificate_preserves_signature_without_tls_grade(
+    name: str, signatures: tuple[str, ...]
+) -> None:
+    """Both public PEM fixtures supply certificate evidence without a negotiated session."""
+    openssl = shutil.which("openssl")
+    assert openssl is not None
+    result = scan_certificates(
+        Path(__file__).parent / "fixtures" / "certs" / name, openssl_path=openssl
+    )
+    data = result.model_dump(mode="json")
+    assert data["evidence"][0]["certificate"]["signature_algorithm"] in signatures
+    assert "quscore" not in data["summary"]
+    rich = io.StringIO()
+    render_rich4(result, stream=rich)
+    line = next(line for line in rich.getvalue().splitlines() if "QuScore" in line)
+    assert line.split() == ["QuScore", "\N{EM DASH}"]
+    cbom = io.StringIO()
+    render_cbom(result, stream=cbom)
+    properties = json.loads(cbom.getvalue())["metadata"]["properties"]
+    assert all(not item["name"].startswith("qureddy:scan.quscore") for item in properties)
+
+
+@pytest.mark.parametrize(
+    ("protocol", "kind", "state"),
+    [
+        ("ssh", "ssh.kex", ObservationType.OFFERED),
+        ("ike", "ike.dh_group", ObservationType.NO_RESPONSE),
+        ("eth", "wallet.balance", ObservationType.OBSERVED),
+        ("tls", "tls.cert.signature", ObservationType.OBSERVED),
+        ("tls", "tls.negotiation", ObservationType.NOT_TESTABLE),
+    ],
+)
+def test_unsupported_or_unavailable_observations_keep_score_absent(
+    protocol: str, kind: str, state: ObservationType
+) -> None:
+    """A supported scanner alone cannot prove that its handshake completed."""
+    row = Evidence(
+        id="ev1",
+        asset_id="asset1",
+        protocol=protocol,
+        evidence_type=kind,
+        observation_type=state,
+        source="test",
+        algorithm="mlkem768x25519-sha256" if protocol == "ssh" else None,
+    )
+    summary = build_scan_summary(_build_result().target, [], [row], None, protocol=protocol)
+    assert summary.quscore is None
+    assert "quscore" not in summary.model_dump(mode="json")
+
+
+def test_observed_tls_connection_remains_scored() -> None:
+    """The existing negotiated TLS fixture still earns an endpoint score."""
+    result = _build_result()
+    summary = build_scan_summary(result.target, [], list(result.evidence), None, protocol="tls")
+    assert summary.quscore is not None
+    assert summary.quscore.clean_legacy_bonus == 30

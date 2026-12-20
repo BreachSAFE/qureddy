@@ -30,7 +30,6 @@ from qureddy.core.models import (
     ScanSummary,
     ScanTarget,
 )
-from qureddy.core.quscore import QuScoreResult, calculate_quscore
 from qureddy.scanners.common.evaluation import (
     PostureSignals,
     derive_signals,
@@ -42,6 +41,7 @@ from qureddy.scanners.common.evaluation.display import build_display
 from qureddy.scanners.common.rollup import (
     highest_severity,
     scan_nist_quantum_security_levels,
+    scan_quscore,
     scan_readiness,
 )
 from qureddy.scanners.common.signature_posture import (
@@ -377,18 +377,19 @@ def build_interpretation(
     headline, recommended_action = _ciso_text(
         axes, reason_codes, positive_evidence, resolved_protocol, signals.account_without_key
     )
+    unresolved = _is_pqc_unresolved(failure_category)
     hndl_exposure, hygiene_status = _statuses(
         signals,
         protocol=resolved_protocol,
         not_testable=not_testable,
-        hndl_not_testable=_is_pqc_unresolved(failure_category),
+        hndl_not_testable=unresolved,
         has_findings=bool(findings),
     )
     evaluation = evaluate_posture_state(
         findings, evidence, resolved_protocol, axes, hndl_exposure, hygiene_status
     )
     return ScanInterpretation(
-        effective=_effective_readiness(findings, evidence, _is_pqc_unresolved(failure_category)),
+        effective=Readiness.UNKNOWN if unresolved else scan_readiness(findings, evidence),
         headline=headline,
         recommended_action=(
             evaluation.recommended_action
@@ -413,25 +414,6 @@ def build_interpretation(
     )
 
 
-def _effective_readiness(
-    findings: list[Finding], evidence: list[Evidence], pqc_unresolved: bool
-) -> Readiness:
-    """Return the one readiness rollup after unresolved probe handling."""
-    return Readiness.UNKNOWN if pqc_unresolved else scan_readiness(findings, evidence)
-
-
-def _compute_quscore(
-    evidence: list[Evidence],
-    failure_category: FailureCategory | None,
-) -> QuScoreResult | None:
-    """Calculate QuScore from evidence, returning None on probe failure."""
-    if _is_pqc_unresolved(failure_category):
-        return None
-    # Convert Evidence models to dicts for the scorer
-    evidence_dicts = [e.model_dump(mode="json") for e in evidence]
-    return calculate_quscore(evidence_dicts)
-
-
 def build_scan_summary(
     target: ScanTarget,
     findings: list[Finding],
@@ -447,12 +429,8 @@ def build_scan_summary(
         failure_category,
         protocol=protocol,
     )
-    nist_levels = (
-        None
-        if _is_pqc_unresolved(failure_category)
-        else scan_nist_quantum_security_levels(evidence)
-    )
-    quscore = _compute_quscore(evidence, failure_category)
+    unresolved = _is_pqc_unresolved(failure_category)
+    nist_levels = None if unresolved else scan_nist_quantum_security_levels(evidence)
     return ScanSummary(
         target=target.locator,
         finding_count=len(findings),
@@ -462,5 +440,5 @@ def build_scan_summary(
         nist_quantum_security_level_max=max(nist_levels) if nist_levels is not None else None,
         failure_category=failure_category,
         interpretation=interpretation,
-        quscore=quscore,
+        quscore=None if unresolved else scan_quscore(protocol, evidence),
     )
