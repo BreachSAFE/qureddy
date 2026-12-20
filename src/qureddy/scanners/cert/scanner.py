@@ -9,6 +9,7 @@ import tempfile
 from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from qureddy.core.errors import CertificateParseError, LocalOpenSSLMissing
 from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
@@ -24,8 +25,11 @@ from qureddy.core.vocabulary import ObservationType
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
-from qureddy.scanners.tls.cert_probe import parse_certificate
+from qureddy.scanners.tls.cert_probe import certificate_blocks, parse_certificate
 from qureddy.scanners.tls.openssl_probe.executor import raise_for_launch, run_openssl
+
+if TYPE_CHECKING:
+    from qureddy.core.certificate import CertificateObservation
 
 _CERTIFICATE_SUFFIXES = frozenset({".pem", ".crt", ".cer", ".der", ".cert"})
 _MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -124,28 +128,61 @@ def _invalid_evidence(asset: Asset, path: Path, error: str) -> Evidence:
     )
 
 
-def _collect_files(
-    files: tuple[Path, ...],
+def _read_certificate_blocks(
+    certificate_path: Path,
+    openssl_path: str,
+    timeout_seconds: int,
+) -> tuple[tuple[str, ...], str | None]:
+    """Read one file and return only its PEM certificate blocks."""
+    try:
+        data = certificate_path.read_bytes()
+        if len(data) > _MAX_FILE_BYTES:
+            raise CertificateParseError("certificate file exceeds the 10 MiB limit")
+        pems = tuple(certificate_blocks(_certificate_pem(openssl_path, data, timeout_seconds)))
+    except (CertificateParseError, OSError, ValueError) as exc:
+        return (), str(exc)
+    return pems, None
+
+
+def _parse_certificate_block(
+    certificate_path: Path,
+    pem: str,
+    block_index: int,
+    openssl_path: str,
+    timeout_seconds: int,
+) -> CertificateObservation:
+    """Parse one PEM block and retain its source path."""
+    certificate = parse_certificate(openssl_path, pem, timeout_seconds=timeout_seconds).model_copy(
+        update={"source_path": str(certificate_path.resolve()), "source_block": block_index}
+    )
+    if not certificate.subject or not certificate.issuer or not certificate.serial:
+        raise CertificateParseError("OpenSSL returned incomplete certificate fields")
+    return certificate
+
+
+def _parse_certificate_blocks(
+    certificate_path: Path,
+    pems: tuple[str, ...],
     asset: Asset,
     openssl_path: str,
     timeout_seconds: int,
 ) -> tuple[list[Evidence], list[Finding]]:
-    """Parse each file and retain invalid-file evidence without network claims."""
+    """Parse every PEM block and keep later valid blocks after a malformed block."""
     evidence: list[Evidence] = []
     findings: list[Finding] = []
-    for certificate_path in files:
+    for block_index, pem in enumerate(pems):
         try:
-            data = certificate_path.read_bytes()
-            if len(data) > _MAX_FILE_BYTES:
-                raise CertificateParseError("certificate file exceeds the 10 MiB limit")
-            pem = _certificate_pem(openssl_path, data, timeout_seconds)
-            certificate = parse_certificate(
-                openssl_path, pem, timeout_seconds=timeout_seconds
-            ).model_copy(update={"source_path": str(certificate_path.resolve())})
-            if not certificate.subject or not certificate.issuer or not certificate.serial:
-                raise CertificateParseError("OpenSSL returned incomplete certificate fields")
+            certificate = _parse_certificate_block(
+                certificate_path, pem, block_index, openssl_path, timeout_seconds
+            )
         except (CertificateParseError, OSError, ValueError) as exc:
-            evidence.append(_invalid_evidence(asset, certificate_path, str(exc)))
+            evidence.append(
+                _invalid_evidence(
+                    asset,
+                    certificate_path,
+                    f"certificate block {block_index}: {exc}",
+                )
+            )
             continue
         record = evidence_from_certificate(
             asset, certificate, runtime="openssl/offline"
@@ -166,6 +203,28 @@ def _collect_files(
             item.model_copy(update={"protocol": "cert"})
             for item in findings_from_certificate(asset, record, certificate)
         )
+    return evidence, findings
+
+
+def _collect_files(
+    files: tuple[Path, ...],
+    asset: Asset,
+    openssl_path: str,
+    timeout_seconds: int,
+) -> tuple[list[Evidence], list[Finding]]:
+    """Parse each file and retain invalid-file evidence without network claims."""
+    evidence: list[Evidence] = []
+    findings: list[Finding] = []
+    for certificate_path in files:
+        pems, error = _read_certificate_blocks(certificate_path, openssl_path, timeout_seconds)
+        if error is not None:
+            evidence.append(_invalid_evidence(asset, certificate_path, error))
+            continue
+        block_evidence, block_findings = _parse_certificate_blocks(
+            certificate_path, pems, asset, openssl_path, timeout_seconds
+        )
+        evidence.extend(block_evidence)
+        findings.extend(block_findings)
     return evidence, findings
 
 

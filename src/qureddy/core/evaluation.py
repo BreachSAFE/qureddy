@@ -6,6 +6,14 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from qureddy.core.vocabulary import (  # noqa: TC001
+    AxisStatus,
+    HndlExposure,
+    HygieneStatus,
+    PqcSupport,
+    Readiness,
+)
+
 _FROZEN = ConfigDict(frozen=True, extra="forbid")
 
 
@@ -43,3 +51,33 @@ class InterpretationDisplay(BaseModel):
     future_quantum_risk: str
     current_hygiene: str
     evaluation: PostureEvaluation = Field(default_factory=_default_posture_evaluation)
+
+
+class PostureAxes(BaseModel):
+    """Independent posture dimensions derived from observed evidence."""
+
+    model_config = _FROZEN
+
+    pqc_support: PqcSupport
+    key_exchange: AxisStatus
+    downgrade_resistance: AxisStatus
+    authentication: AxisStatus
+    protocol_hygiene: AxisStatus
+
+
+class ScanInterpretation(BaseModel):
+    """Explain the readiness rollup without changing the legacy verdict."""
+
+    model_config = _FROZEN
+
+    effective: Readiness
+    headline: str
+    recommended_action: str
+    display: InterpretationDisplay
+    hndl_exposure: HndlExposure
+    hygiene_status: HygieneStatus
+    axes: PostureAxes
+    reason_codes: tuple[str, ...] = Field(default_factory=tuple)
+    evidence_refs: tuple[str, ...] = Field(default_factory=tuple)
+    policy_id: str
+    policy_version: str

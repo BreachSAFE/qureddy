@@ -109,6 +109,122 @@ def test_ike_protocol_link_skips_other_protocol_versions() -> None:
     )
 
 
+def test_ike_mapping_omits_cross_protocol_and_unknown_version_evidence() -> None:
+    """Do not inventory an IKE transform unless its evidence is IKE-v1/v2."""
+    result = _build_result()
+    records = tuple(
+        result.evidence[0].model_copy(
+            update={
+                "id": f"ike-invalid-{label}",
+                "evidence_type": "ike.cipher",
+                "observation_type": observation,
+                "protocol": protocol,
+                "protocol_version": version,
+                "algorithm": "ENCR_AES_CBC",
+                "cipher_suite": None,
+                "negotiated_group": None,
+            }
+        )
+        for label, protocol, version, observation in (
+            ("tls", "tls", "TLSv1.3", ObservationType.OFFERED),
+            ("missing-version", "ike", None, ObservationType.OFFERED),
+            ("future-version", "ike", "IKEv3", ObservationType.OFFERED),
+            ("not-testable", "ike", "IKEv2", ObservationType.NOT_TESTABLE),
+        )
+    )
+
+    payload = _render(result.model_copy(update={"evidence": records}))
+
+    assert "ENCR_AES_CBC" not in {item["name"] for item in payload["components"]}
+
+
+def test_ike_mapping_links_ikev1_and_ikev2_assets_by_version() -> None:
+    """Keep generic protocol links scoped to the matching IKE version."""
+    result = _build_result()
+    records = tuple(
+        result.evidence[0].model_copy(
+            update={
+                "id": f"ike-{version}",
+                "evidence_type": "ike.cipher",
+                "observation_type": ObservationType.OFFERED,
+                "protocol": "ike",
+                "protocol_version": version,
+                "algorithm": algorithm,
+                "cipher_suite": None,
+                "negotiated_group": None,
+            }
+        )
+        for version, algorithm in (("IKEv1", "ENCR_3DES"), ("IKEv2", "ENCR_AES_CBC"))
+    )
+
+    payload = _render(result.model_copy(update={"evidence": records}))
+    protocols = {
+        item["cryptoProperties"]["protocolProperties"]["version"]: {
+            relation["ref"]
+            for relation in item["cryptoProperties"]["protocolProperties"].get(
+                "relatedCryptographicAssets", []
+            )
+        }
+        for item in payload["components"]
+        if item.get("cryptoProperties", {}).get("assetType") == "protocol"
+    }
+
+    assert protocols["1.0"] == {"crypto/algorithm/encr_3des"}
+    assert protocols["2.0"] == {"crypto/algorithm/encr_aes_cbc"}
+
+
+def test_ikev2_native_mapping_carries_each_transform_type() -> None:
+    """Keep native ENCR, PRF, INTEG, and KE entries linked to their assets."""
+    result = _build_result()
+    transforms = (
+        ("ike.cipher", "ENCR_AES_GCM_16", None),
+        ("ike.prf", "PRF_HMAC_SHA2_256", None),
+        ("ike.integrity", "AUTH_HMAC_SHA2_256_128", None),
+        ("ike.dh_group", "modp2048", 14),
+    )
+    evidence = tuple(
+        result.evidence[0].model_copy(
+            update={
+                "id": f"ike-native-{evidence_type}",
+                "evidence_type": evidence_type,
+                "observation_type": ObservationType.OFFERED,
+                "protocol": "ike",
+                "protocol_version": "IKEv2",
+                "algorithm": algorithm,
+                "ike_group_id": group_id,
+                "cipher_suite": None,
+                "negotiated_group": None,
+            }
+        )
+        for evidence_type, algorithm, group_id in transforms
+    )
+
+    payload = _render(result.model_copy(update={"evidence": evidence}))
+    protocol = next(
+        item
+        for item in payload["components"]
+        if item.get("cryptoProperties", {}).get("assetType") == "protocol"
+    )
+    native = protocol["cryptoProperties"]["protocolProperties"]["ikev2TransformTypes"]
+
+    assert native == {
+        "encr": [{"algorithm": "crypto/algorithm/encr_aes_gcm_16", "name": "ENCR_AES_GCM_16"}],
+        "integ": [
+            {
+                "algorithm": "crypto/algorithm/auth_hmac_sha2_256_128",
+                "name": "AUTH_HMAC_SHA2_256_128",
+            }
+        ],
+        "ke": [{"algorithm": "crypto/algorithm/modp2048", "group": 14}],
+        "prf": [
+            {
+                "algorithm": "crypto/algorithm/prf_hmac_sha2_256",
+                "name": "PRF_HMAC_SHA2_256",
+            }
+        ],
+    }
+
+
 def test_external_tool_provenance_preserves_path_only_when_nondeterministic() -> None:
     dependency = ExternalToolDependency(name="ike-scan", path="/usr/bin/ike-scan", version="1.9.5")
     result = _build_result().model_copy(update={"dependencies": (dependency,)})

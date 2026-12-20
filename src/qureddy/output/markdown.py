@@ -144,7 +144,7 @@ def render_scan_markdown(result: ScanResult, stream: IO[str]) -> None:
     stream.write(f"- projection_version: {SCAN_MARKDOWN_PROJECTION_VERSION}\n")
     stream.write(f"- schema_version: {_scalar(payload.get('schema_version'))}\n\n")
     _write_section(stream, "Run", payload.get("scan"))
-    _write_section(stream, "Target", payload.get("target"))
+    _write_section(stream, "Target", {**payload["target"], **result.target.transport_fields()})
     _write_records(stream, "Dependencies", payload.get("dependencies"), "Dependency")
     _write_records(stream, "Assets", payload.get("assets"), "Asset")
     _write_records(stream, "Findings", payload.get("findings"), "Finding")

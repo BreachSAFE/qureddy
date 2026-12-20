@@ -234,6 +234,11 @@ class TLSScanner(Scanner[ScanTarget]):
         timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
     ) -> ScanResult:
         """Run a full TLS scan against the target."""
+        # Programmatic callers can configure an upgrade solely on the scanner.
+        # Bind it before deriving IDs so all evidence describes the actual connection.
+        if target.starttls_mode is not None and target.starttls_mode != self.starttls:
+            raise ValueError("target and scanner STARTTLS modes disagree")
+        target = target.model_copy(update={"starttls_mode": self.starttls})
         return _run_tls_scan(self, target, timeout_seconds)
 
     def _check_capability(self, timeout_seconds: int) -> tuple[str, OpenSSLDependency]:

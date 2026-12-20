@@ -405,4 +405,6 @@ def certificate_component_ref(certificate: CertificateObservation) -> str:
         return CERTIFICATE_REF
     role = certificate.certificate_role or "certificate"
     digest = hashlib.sha256(certificate.source_path.encode("utf-8")).hexdigest()[:16]
-    return f"crypto/certificate/{role}-{digest}"
+    # Block zero retains the existing identity of all single-certificate files.
+    suffix = f"-block-{certificate.source_block}" if certificate.source_block else ""
+    return f"crypto/certificate/{role}-{digest}{suffix}"

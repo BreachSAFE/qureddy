@@ -127,6 +127,12 @@
         }
       },
       "name": "TLSv1.3",
+      "properties": [
+        {
+          "name": "qureddy:transport_mode",
+          "value": "direct"
+        }
+      ],
       "type": "cryptographic-asset"
     },
     {

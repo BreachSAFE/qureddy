@@ -184,9 +184,9 @@ def _rollback_bundle(
 
 
 def _certificate_text(result: ScanResult) -> str | None:
-    """Keep the served TLS chain in its original wire order."""
+    """Keep every observed certificate in its source order."""
     pems = [item.certificate_pem for item in result.evidence if item.certificate_pem]
-    return _join_pems(pems if result.target.scheme == "tls" else pems[:1])
+    return _join_pems(pems if result.target.scheme in {"tls", "cert"} else pems[:1])
 
 
 def _join_pems(pems: list[str]) -> str | None:

@@ -137,13 +137,16 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
 
 def _nist_category_properties(summary: ScanSummary) -> tuple[Property, ...]:
     """Project every scan-level NIST category as a CycloneDX multi-value property."""
-    levels = summary.nist_quantum_security_levels
-    if levels is None:
-        return ()
-    values = tuple(str(level) for level in levels)
-    return tuple(
-        Property(name="qureddy:scan.nist_quantum_security_level", value=value) for value in values
-    )
+    properties = [
+        Property(name="qureddy:scan.nist_quantum_security_level", value=str(level))
+        for level in summary.nist_quantum_security_levels or ()
+    ]
+    if summary.nist_levels is not None:
+        properties.extend(
+            Property(name=f"qureddy:scan.nist.{basis}", value=str(level))
+            for basis, level in summary.nist_levels.model_dump(exclude_none=True).items()
+        )
+    return tuple(properties)
 
 
 def _scan_identifier_context(result: ScanResult) -> str:

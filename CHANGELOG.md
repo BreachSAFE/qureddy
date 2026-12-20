@@ -79,6 +79,13 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ## [0.10.2] - 2026-12-20
 
+### Changed
+
+- TLS reports distinguish direct and upgraded connections. Key exchange
+  summaries show the primary handshake, best offer and lowest observed level.
+- Offline certificate scans preserve certificates across a PEM bundle.
+- IKE algorithm components are scoped to the observed protocol version.
+
 ### Fixed
 
 - QuScore reserves A+ for a qualifying TLS 1.3 negotiation, an observed

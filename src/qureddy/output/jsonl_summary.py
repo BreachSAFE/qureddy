@@ -97,6 +97,9 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
         "coverage": _coverage_records(result),
         "interpretation": _interpretation_record(result),
     }
+    record.update(result.target.transport_fields())
+    if result.summary.nist_levels is not None:
+        record["nist_levels"] = result.summary.nist_levels.model_dump(mode="json")
     chain = _certificate_chain(result)
     if chain:
         record["certificate_chain"] = chain
