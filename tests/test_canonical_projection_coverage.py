@@ -51,6 +51,7 @@ from qureddy.scanners.common.evaluation import derive_signals
 from qureddy.scanners.common.posture import _ciso_text, _downgrade_axis, build_interpretation
 from qureddy.scanners.tls._collection import _legacy_coverage
 from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult
+from qureddy.scanners.wallet import ethereum
 from qureddy.scanners.wallet import scanner as wallet_scanner
 from tests.test_output import _build_result
 
@@ -394,7 +395,9 @@ def test_remaining_projection_guardrails_and_posture_branches(
         == "not_applicable"
     )
 
-    monkeypatch.setattr(wallet_scanner, "_scan_ethereum", lambda builder, subject, timeout: None)
+    # Skip the RPC call and let the wallet scanner build the offline observations.
+    offline = ethereum.AccountFacts(error="offline")
+    monkeypatch.setattr(ethereum, "fetch", lambda address, *, timeout_seconds: offline)
     monkeypatch.setattr(
         wallet_scanner, "record_indexer_certificate", lambda builder, host, port: None
     )
@@ -403,3 +406,6 @@ def test_remaining_projection_guardrails_and_posture_branches(
     )
     normalized = wallet_scanner.scan_wallet(target)
     assert normalized.target.subject != target.subject
+    assert normalized.scan.status == "completed"
+    assert normalized.summary.failure_category is None
+    assert any(item.evidence_type == "address.encoding" for item in normalized.evidence)
