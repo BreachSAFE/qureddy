@@ -185,10 +185,12 @@ The generated table shows both Python member names and serialized values.
 | `ProbeOutcome` | `core.probe_plan` | `OFFERED = "offered"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `AMBIGUOUS = "ambiguous"`, `NOT_ATTEMPTED = "not_attempted"` |
 | `ProbeRole` | `core.vocabulary` | `HYBRID_READINESS = "hybrid_readiness"`, `CLASSICAL_CONTROL = "classical_control"`, `HYBRID_COVERAGE = "hybrid_coverage"`, `PURE_PQ_COVERAGE = "pure_pq_coverage"`, `CIPHERSUITE_COVERAGE = "ciphersuite_coverage"` |
 | `Protocol` | `core.crypto_catalog.models` | `TLS = "tls"`, `SSH = "ssh"`, `IKE = "ike"`, `CERTIFICATE = "certificate"` |
+| `QuRating` | `core.quscore` | `A_PLUS = "A+"`, `A = "A"`, `B = "B"`, `C = "C"`, `D = "D"`, `F = "F"` |
 | `RatingAxis` | `core.crypto_catalog.models` | `CLASSICAL = "classical"`, `QUANTUM = "quantum"`, `DEPLOYMENT = "deployment"` |
 | `RatingVerdict` | `core.crypto_catalog.models` | `CLASSICALLY_WEAK = "classically_weak"`, `QUANTUM_VULNERABLE = "quantum_vulnerable"`, `QUANTUM_SAFE = "quantum_safe"`, `DISCOURAGED = "discouraged"`, `PROHIBITED = "prohibited"`, `UNKNOWN = "unknown"` |
 | `Readiness` | `core.vocabulary` | `QUANTUM_VULNERABLE = "quantum_vulnerable"`, `CLASSICALLY_WEAK = "classically_weak"`, `TRANSITIONAL_HYBRID = "transitional_hybrid"`, `QUANTUM_SAFE = "quantum_safe"`, `UNKNOWN = "unknown"`, `NOT_APPLICABLE = "not_applicable"` |
 | `RuleField` | `core.policy` | `NEGOTIATED_GROUP = "negotiated_group"`, `OBSERVATION_TYPE = "observation_type"`, `FAILURE_CATEGORY = "failure_category"`, `PROBE_ROLE = "probe_role"`, `TLS13_NEGOTIATION = "tls13_negotiation"` |
+| `ScoreCategory` | `core.quscore` | `PQ_KEX = "pq_kex"`, `PROTOCOL = "protocol"`, `CIPHER = "cipher"`, `CERTIFICATE = "certificate"`, `LEGACY_CLEAN = "legacy_clean"` |
 | `SemanticSignal` | `core.signals` | `HYBRID_PQC = "kex.hybrid_pqc"`, `PURE_PQC = "kex.pure_pqc"`, `CLASSICAL_KEX = "kex.classical"`, `HYBRID_PROBE_FAILED = "kex.hybrid_probe_failed"`, `DOWNGRADE_ACTION_NEEDED = "downgrade.action_needed"`, `AUTHENTICATION_CLASSICAL = "authentication.classical"`, `AUTHENTICATION_PQ = "authentication.pq"`, `CLASSICAL_CERTIFICATE = "certificate.signature.classical"`, `LEGACY_PROTOCOL = "protocol.legacy"`, `WEAK_ALGORITHM = "algorithm.weak"`, `PROTOCOL_ACTION_NEEDED = "protocol.action_needed"`, `HYGIENE_WEAK = "hygiene.weak"` |
 | `Severity` | `core.vocabulary` | `CRITICAL = "critical"`, `HIGH = "high"`, `MEDIUM = "medium"`, `LOW = "low"`, `INFO = "info"` |
 | `SourceKind` | `core.contracts` | `ENDPOINT = "endpoint"`, `SSH_PUBLIC_KEY = "ssh_public_key"`, `SSH_CONFIG = "ssh_config"`, `CERTIFICATE = "certificate"`, `STATIC_INVENTORY = "static_inventory"`, `CONTAINER_IMAGE = "container_image"`, `FILESYSTEM_DIRECTORY = "filesystem_directory"` |
@@ -313,6 +315,8 @@ class ProcessOutput
 class Protocol { <<enum>> }
 class ProtocolEntry
 class PublicKeyAsset
+class QuRating { <<enum>> }
+class QuScoreResult
 class QureddyError
 class Rating
 class RatingAxis { <<enum>> }
@@ -337,6 +341,8 @@ class ScanSource
 class ScanSummary
 class ScanTarget
 class Scanner
+class ScoreCategory { <<enum>> }
+class ScoreFactor
 class SemanticSignal { <<enum>> }
 class Severity { <<enum>> }
 class Signature
@@ -448,6 +454,7 @@ ProtocolEntry *-- "*" Identifier
 ProtocolEntry *-- "*" Rating
 ProtocolEntry --> EntryKind
 ProtocolEntry --> Protocol
+QuScoreResult *-- "*" ScoreFactor
 Rating *-- "*" SourceRef
 Rating --> RatingAxis
 Rating --> RatingVerdict
@@ -476,11 +483,13 @@ ScanResult *-- ScanMetadata
 ScanResult *-- ScanSummary
 ScanResult *-- ScanTarget
 ScanSource --> SourceKind
+ScanSummary *-- QuScoreResult
 ScanSummary *-- ScanInterpretation
 ScanSummary --> FailureCategory
 ScanSummary --> Readiness
 ScanSummary --> Severity
 ScanTarget --> StartTLSMode
+ScoreFactor --> ScoreCategory
 ToolAdapter --> "*" Capability
 _IkeProbeFields --> IkeExchangeMode
 _IkeProbeFields --> IkeProbeState
