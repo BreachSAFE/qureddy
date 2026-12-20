@@ -105,15 +105,14 @@ class ProbePlan(BaseModel):
         limits: ProbeLimits,
     ) -> ProbePlan:
         """Build and bind a plan to a compiled catalog and its receipt."""
-        plan = cls(
+        return cls(
             plan_id=plan_id,
             plan_version=plan_version,
             profile_id=profile_id,
             registry=catalog.receipt,
             candidates=candidates,
             limits=limits,
-        )
-        return plan.validate_against_catalog(catalog)
+        ).validate_against_catalog(catalog)
 
     def validate_against_catalog(self, catalog: CryptoCatalogSnapshot) -> ProbePlan:
         """Require the plan receipt and every candidate ID to match a catalog."""
