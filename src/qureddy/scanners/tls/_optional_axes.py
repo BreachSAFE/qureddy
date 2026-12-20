@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, cast
 
 from qureddy.core.coverage import CoverageReceipt
 from qureddy.core.logging import get_logger
+from qureddy.core.policy import classify_evidence, is_tls13_negotiation
 from qureddy.core.vocabulary import CoverageState
 from qureddy.scanners.tls._collection import collect_cipher_suite_evidence
 from qureddy.scanners.tls._scan_failures import target_appears_unreachable
@@ -253,6 +254,18 @@ def _run_optional_futures(
         )
 
 
+def _new_group_negotiations(primary: list[Evidence], suites: list[Evidence]) -> list[Evidence]:
+    """Keep one successful suite observation for each group missed by primary probes."""
+    seen = {item.negotiated_group for item in primary if is_tls13_negotiation(item)}
+    additional = []
+    for item in suites:
+        group = item.negotiated_group
+        if group and group not in seen and is_tls13_negotiation(item):
+            seen.add(group)
+            additional.append(item)
+    return additional
+
+
 def collect_optional_axes(
     scanner: TLSScanner,
     target: ScanTarget,
@@ -287,6 +300,9 @@ def collect_optional_axes(
     compatibility_coverage = None
     if compatibility_result is None:
         compatibility_coverage = _missing_legacy_coverage(scanner, legacy_runtime)
+    findings.extend(
+        classify_evidence(asset, _new_group_negotiations(evidence, cipher_suite_result[0]))
+    )
     return _merge_results(
         evidence,
         findings,

@@ -193,7 +193,7 @@ class TestProbeFailedRule:
 
 class TestNonMatchingEvidence:
     def test_unrecognized_group_does_not_fire_any_rule(self) -> None:
-        ev = _evidence(negotiated_group="secp256r1")
+        ev = _evidence(negotiated_group="unregistered-group")
         assert classify_evidence(_asset(), [ev]) == []
 
 

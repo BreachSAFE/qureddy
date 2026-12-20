@@ -140,7 +140,7 @@ def build_evaluation(facts: PostureFacts) -> PostureEvaluation:
     """Build CISO language from normalized protocol facts."""
     protocol = facts.protocol.upper()
     observed: list[str] = []
-    if facts.negotiated_algorithm:
+    if facts.negotiated_algorithm and facts.protocol not in SIGNATURE_ONLY_PROTOCOLS:
         observed.append(f"{protocol} negotiated {facts.negotiated_algorithm}")
     if facts.classical_alternative:
         observed.append(f"Classical alternative accepted: {facts.classical_alternative}")

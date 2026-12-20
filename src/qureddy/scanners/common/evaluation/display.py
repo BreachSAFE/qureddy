@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.evaluation import InterpretationDisplay
 from qureddy.core.models import HndlExposure, HygieneStatus, PqcSupport
+from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from qureddy.core.evaluation import PostureEvaluation
@@ -69,6 +70,16 @@ def build_display(
             quantum_protection="PQC capability could not be tested",
             future_quantum_risk="Exposure is unknown",
             current_hygiene="Security hygiene could not be assessed",
+            evaluation=evaluation,
+        )
+
+    if protocol in SIGNATURE_ONLY_PROTOCOLS:
+        # Account signatures have no negotiated exchange or transport to harden.
+        return InterpretationDisplay(
+            overall_status=evaluation.summary,
+            quantum_protection=evaluation.protection,
+            future_quantum_risk=evaluation.hndl_risk,
+            current_hygiene=evaluation.hardening,
             evaluation=evaluation,
         )
 

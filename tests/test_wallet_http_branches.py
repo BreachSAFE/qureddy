@@ -38,6 +38,7 @@ from qureddy.core.models import (
     HygieneStatus,
     OutputFormat,
     PqcSupport,
+    Readiness,
     ScanTarget,
 )
 from qureddy.output.rich4 import render_rich4
@@ -58,6 +59,7 @@ from qureddy.scanners.wallet.scanner import (
     WalletScanner,
     _build_result,
     _record_offline,
+    _scan_ethereum,
     _target_from_source,
 )
 
@@ -402,6 +404,32 @@ def test_cli_wallet_endpoint_defaults_and_missing_host(monkeypatch: pytest.Monke
     assert _validate_address("0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", "ethereum")
     with pytest.raises(typer.Exit):
         _validate_address("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "litecoin")
+
+
+def test_contract_chain_algorithm_does_not_imply_an_account_key() -> None:
+    address = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
+    builder = _builder("eth")
+    replies = tuple(_reply({"result": value}) for value in ("0x6001", "0x1", "0x0"))
+    with _endpoint(*replies) as base, _setting(ethereum.ETH_RPC_ENV, base):
+        _scan_ethereum(builder, address, 2)
+    target = ScanTarget(
+        original_input=address,
+        host="localhost",
+        port=443,
+        sni=None,
+        scheme="eth",
+        subject=address,
+        locator="eth://localhost:443",
+    )
+    result = _build_result(target, builder, datetime.now(UTC), "eth")
+    assert result.summary.readiness is Readiness.NOT_APPLICABLE
+    assert result.summary.nist_quantum_security_level_max == 0
+    assert result.summary.interpretation.reason_codes == ("not_applicable_observation",)
+    assert not result.summary.interpretation.display.evaluation.observed_facts
+    display = result.summary.interpretation.display
+    assert display.quantum_protection == display.evaluation.protection
+    assert display.future_quantum_risk == display.evaluation.hndl_risk
+    assert "could not be confirmed" not in display.overall_status
 
 
 def test_wallet_scan_eth_path_and_source_contract_success(monkeypatch: pytest.MonkeyPatch) -> None:

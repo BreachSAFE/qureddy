@@ -178,17 +178,20 @@ def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
 
 
 def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> None:
-    """The offline facts an Ethereum address alone establishes, then its account state."""
+    """Keep the chain's signing algorithm separate from a contract's own exposure."""
     decoded_eth = ethereum.decode(subject)
+    facts = ethereum.fetch(subject, timeout_seconds=timeout_seconds)
+    is_contract = facts.reachable and facts.kind == ethereum.KIND_CONTRACT
+    readiness = Readiness.NOT_APPLICABLE if is_contract else Readiness.QUANTUM_VULNERABLE
     builder.record(
         "algorithm",
         f"ECDSA {CURVE}",
         lane="offline",
-        source="every Ethereum account signs on this curve",
+        source="Ethereum externally owned accounts sign on this curve",
         observation=ObservationType.OBSERVED,
-        readiness=Readiness.QUANTUM_VULNERABLE,
+        readiness=readiness,
         evidence_type=WALLET_SIGNATURE_EVIDENCE,
-        negotiated_group=f"ECDSA-{CURVE}",
+        negotiated_group=None if is_contract else f"ECDSA-{CURVE}",
     )
     builder.record(
         "nist.quantum_security_level",
@@ -196,7 +199,7 @@ def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> None
         lane="constant",
         source="scanner.NIST_LEVEL_SECP256K1",
         observation=ObservationType.OBSERVED,
-        readiness=Readiness.QUANTUM_VULNERABLE,
+        readiness=readiness,
     )
     builder.record(
         "address.encoding",
@@ -205,7 +208,7 @@ def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> None
         source="mixed case implies an EIP-55 checksum",
         observation=ObservationType.OBSERVED,
     )
-    record_ethereum(builder, ethereum.fetch(subject, timeout_seconds=timeout_seconds))
+    record_ethereum(builder, facts)
 
 
 #: Schemes this collector answers for.

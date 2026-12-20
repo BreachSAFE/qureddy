@@ -42,6 +42,7 @@ class RuleField(str, Enum):
     OBSERVATION_TYPE = "observation_type"
     FAILURE_CATEGORY = "failure_category"
     PROBE_ROLE = "probe_role"
+    TLS13_NEGOTIATION = "tls13_negotiation"
 
 
 class RuleCondition(BaseModel):
@@ -57,7 +58,7 @@ class RuleCondition(BaseModel):
     probe_role: ProbeRole | None = None
     # #330: structural PQ classification of the negotiated group, replacing the single
     # hardcoded X25519MLKEM768 literal so every standardized/future hybrid is recognized.
-    negotiated_group_kind: Literal["hybrid_pq", "pure_pq"] | None = None
+    negotiated_group_kind: Literal["hybrid_pq", "pure_pq", "classical_ecdh"] | None = None
 
 
 class PolicyRule(BaseModel):
@@ -215,9 +216,9 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
     PolicyRule(
         id="tls.classical.negotiated_x25519",
         finding_type="tls.kex.classical",
-        title="Classical X25519 available on TLS 1.3 control probe",
+        title="Classical X25519 available on TLS 1.3",
         description=(
-            "The forced classical control probe negotiated X25519. This "
+            "The TLS 1.3 probe negotiated X25519. This "
             "demonstrates the server still accepts pure classical key "
             "exchange when offered, which provides no protection against "
             "harvest-now-decrypt-later. A separate hybrid finding may "
@@ -241,6 +242,19 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
         remediation=(
             "Enable post-quantum hybrid key exchange (X25519MLKEM768) alongside classical groups. "
             "Configure server to prefer hybrid groups when client supports them."
+        ),
+    ),
+    PolicyRule(
+        id="tls.classical.negotiated_ecdh",
+        finding_type="tls.kex.classical",
+        title="TLS 1.3 negotiated a classical ECDH group",
+        description="The observed handshake used classical elliptic-curve key exchange.",
+        severity=Severity.LOW,
+        readiness=Readiness.QUANTUM_VULNERABLE,
+        confidence=Confidence.HIGH,
+        conditions=(
+            RuleCondition(field=RuleField.NEGOTIATED_GROUP, negotiated_group_kind="classical_ecdh"),
+            RuleCondition(field=RuleField.TLS13_NEGOTIATION),
         ),
     ),
     PolicyRule(
@@ -272,6 +286,16 @@ MVP_POLICY: tuple[PolicyRule, ...] = (
 )
 
 
+def is_tls13_negotiation(item: Evidence) -> bool:
+    """Recognize successful TLS 1.3 handshakes from both group and suite probes."""
+    return (
+        item.protocol == "tls"
+        and item.protocol_version == "TLSv1.3"
+        and item.observation_type is ObservationType.NEGOTIATED
+        and item.failure_category is None
+    )
+
+
 def classify_evidence(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
     """Classify a list of Evidence into Finding objects.
 
@@ -297,6 +321,9 @@ def _negotiated_group_matches(condition: RuleCondition, group: str | None) -> bo
         return group is not None and pqc.is_hybrid_pq(group)
     if condition.negotiated_group_kind == "pure_pq":
         return group is not None and pqc.is_pure_pq(group)
+    if condition.negotiated_group_kind == "classical_ecdh":
+        profile = classify_key_exchange(group) if group else None
+        return profile is not None and profile.curve is not None
     return group == condition.equals
 
 
@@ -312,7 +339,7 @@ def _condition_matches(condition: RuleCondition, evidence: Evidence) -> bool:
             return evidence.failure_category in condition.failure_category_in
     if condition.field is RuleField.PROBE_ROLE:
         return evidence.probe_role is condition.probe_role
-    return False
+    return condition.field is RuleField.TLS13_NEGOTIATION and is_tls13_negotiation(evidence)
 
 
 def _build_finding(asset: Asset, rule: PolicyRule, evidence: Evidence) -> Finding:
