@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from ._quscore_tables import compact_label
+
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
@@ -96,23 +98,26 @@ class EligibilityGap(StrEnum):
     PROTOCOL = "A+ requires confirmed rejection of TLS 1.0, TLS 1.1 and TLS 1.2"
 
 
-def _canonical_name(value: object) -> str:
-    """Compare complete algorithm labels while allowing delimiter variations."""
-    return str(value).upper().replace("-", "").replace("_", "")
-
-
 def _qualifying_session(row: Mapping[str, object], asset: str) -> bool:
     """Prevent constructing a top-grade stack from independent probe maxima."""
-    return (
-        row.get("asset_id") == asset
-        and row.get("evidence_type") == "tls.negotiation"
-        and row.get("observation_type") == "negotiated"
-        and row.get("failure_category") is None
-        and row.get("protocol_version") == "TLSv1.3"
-        and _canonical_name(row.get("negotiated_group")) == "MLKEM1024"
-        and row.get("cipher_suite") == "TLS_AES_256_GCM_SHA384"
-        and _canonical_name(row.get("handshake_signature")) == "MLDSA87"
-    )
+    match row:
+        case {
+            "asset_id": endpoint,
+            "evidence_type": "tls.negotiation",
+            "observation_type": "negotiated",
+            "protocol_version": "TLSv1.3",
+            "negotiated_group": group,
+            "cipher_suite": "TLS_AES_256_GCM_SHA384",
+            "handshake_signature": signature,
+        }:
+            return (
+                endpoint == asset
+                and row.get("failure_category") is None
+                and compact_label(group) == "MLKEM1024"
+                and compact_label(signature) == "MLDSA87"
+            )
+        case _:
+            return False
 
 
 def _confirmed_rejection(row: Mapping[str, object]) -> bool:
@@ -144,9 +149,9 @@ def eligibility_gap(
     rows: Sequence[Mapping[str, object]], leaf: LeafSignature | None
 ) -> EligibilityGap | None:
     """Bind the negotiation, separate certificate fetch and legacy sweep by asset."""
-    if not leaf or not leaf.asset or _canonical_name(leaf.key) != "MLDSA87":
+    if not leaf or not leaf.asset or compact_label(leaf.key) != "MLDSA87":
         return EligibilityGap.LEAF
-    if _canonical_name(leaf.algorithm) != "MLDSA87":
+    if compact_label(leaf.algorithm) != "MLDSA87":
         return EligibilityGap.LEAF
     if not any(_qualifying_session(row, leaf.asset) for row in rows):
         return EligibilityGap.SESSION

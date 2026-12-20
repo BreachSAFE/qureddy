@@ -106,6 +106,11 @@ establish that a separately collected leaf came from the exact same session.
 | `negotiated` | Server used this protocol/cipher with modern client | Full |
 | `offered` | Server accepts this (downgrade risk) | 50% |
 
+`pq_groups_accepted` lists each negotiated group once in lexical order.
+An offered group may earn 80% of its points. Its factor carries an
+`(offered)` label and references the offer. The highest-scoring group supplies
+the factor and points regardless of probe order.
+
 **Legacy protocol penalties:**
 
 | Protocol | Negotiated | Offered |
