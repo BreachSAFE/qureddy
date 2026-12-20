@@ -114,6 +114,7 @@ class ProbeRole(str, Enum):
     CLASSICAL_CONTROL = "classical_control"
     HYBRID_COVERAGE = "hybrid_coverage"
     PURE_PQ_COVERAGE = "pure_pq_coverage"
+    CIPHERSUITE_COVERAGE = "ciphersuite_coverage"
 
 
 class IkeExchangeMode(str, Enum):

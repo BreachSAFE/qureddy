@@ -7,7 +7,14 @@ from __future__ import annotations
 import time
 
 import qureddy.scanners.tls._collection as collection
-from qureddy.core.models import Evidence, ObservationType, ProbeCommand, ProbeResult, ScanTarget
+from qureddy.core.models import (
+    Evidence,
+    ObservationType,
+    ProbeCommand,
+    ProbeResult,
+    ProbeRole,
+    ScanTarget,
+)
 from qureddy.scanners.tls._collection import _probe_cipher_suite
 from qureddy.scanners.tls._evidence import build_asset
 from qureddy.scanners.tls.openssl_probe import TLS13_CIPHERSUITES
@@ -132,6 +139,11 @@ def test_probe_cipher_suite_uses_remaining_deadline(monkeypatch) -> None:
 
     assert len(evidence) == 1
     assert incomplete is False
+    assert evidence[0].probe_identity == "tls13-ciphersuite"
+    assert evidence[0].probe_role is ProbeRole.CIPHERSUITE_COVERAGE
+    assert evidence[0].attempt_number == probe.attempt_number
+    assert evidence[0].return_code == probe.return_code
+    assert evidence[0].duration_ms == probe.duration_ms
 
 
 def test_probe_cipher_suite_stops_before_launch_after_deadline() -> None:

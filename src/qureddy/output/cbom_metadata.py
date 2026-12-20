@@ -362,6 +362,8 @@ def _provenance_fields(
         fields.append(("cipher_suite", evidence.cipher_suite))
     if evidence.probe_role:
         fields.append(("role", evidence.probe_role.value))
+    if evidence.probe_identity:
+        fields.append(("probe_identity", evidence.probe_identity))
     if evidence.expected_group:
         fields.append(("expected", evidence.expected_group))
     if evidence.protocol_identifiers:

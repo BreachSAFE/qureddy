@@ -38,6 +38,8 @@ from qureddy.scanners.common.assets import build_endpoint_asset
 from qureddy.scanners.tls._classify import is_server_decline
 from qureddy.scanners.tls.parse import ParsedNegotiation, parse_brief_output
 
+_TLS13_CIPHERSUITE_PROBE_IDENTITY = "tls13-ciphersuite"
+
 
 class _AlgorithmFields(TypedDict):
     algorithm: str | None
@@ -130,6 +132,11 @@ def evidence_from_cipher_suite_probe(
             "cipher_suite": evidence.cipher_suite or expected_cipher_suite,
             "protocol_version": evidence.protocol_version or "TLSv1.3",
             "runtime": runtime,
+            "probe_role": ProbeRole.CIPHERSUITE_COVERAGE,
+            "probe_identity": _TLS13_CIPHERSUITE_PROBE_IDENTITY,
+            "attempt_number": probe.attempt_number,
+            "return_code": probe.return_code,
+            "duration_ms": probe.duration_ms,
             "notes": notes,
         }
     )
