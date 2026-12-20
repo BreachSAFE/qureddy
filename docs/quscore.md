@@ -187,6 +187,7 @@ python -m qureddy.core.quscore /tmp/scan_google.json
 ```
 
 Output:
+
 ```
 QuScore: 670 (C)
 Rating: Classical-secure, PQ upgrade needed
@@ -244,6 +245,7 @@ The scorer integrates with Rich for formatted terminal output:
 ```
 
 Color key:
+
 - 🟢 Green: PQ-capable factors (ML-KEM, ML-DSA)
 - 🟡 Yellow: Classical-secure factors (ECDSA, AES-GCM)
 - 🔴 Red: Penalties (legacy protocols, weak ciphers)

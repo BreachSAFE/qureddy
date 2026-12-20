@@ -8,8 +8,8 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 Coverage-guided [Atheris](https://github.com/google/atheris) fuzz harnesses for
 the parsers that consume untrusted external input: user-supplied target strings,
 OpenSSL subprocess output, and the cleartext SSH `KEXINIT` a remote server
-sends. This closes the OpenSSF Scorecard "Fuzzing" gap tracked in issue #86 and
-extends the property-based coverage from issue #37 / #131.
+sends. See [#1459](https://github.com/BreachSAFE/qureddy/issues/1459) for the
+current Python compatibility blocker.
 
 ## Contents
 
@@ -40,25 +40,26 @@ result or raises only its declared exception type, never an unhandled crash.
 
 ## Run a harness locally
 
-Atheris requires Linux with Clang. Install the `fuzz` extra and run any harness
-directly; pass libFuzzer flags after the harness name.
+Use Python 3.15 or newer. The locked `fuzz` extra currently excludes Atheris
+on all supported interpreters. Verify that the engine imports before running
+a harness. If this check fails, report fuzzing as **NOT RUN**.
 
 ```bash
-# Install the fuzz-only dependency group.
-uv pip install --python 3.14 -e '.[fuzz]'
+uv sync --locked --python 3.15.3 --extra fuzz
+uv run --locked --extra fuzz python -c 'import atheris'
+```
 
-# Fuzz one parser for 60 seconds.
-python tests/fuzz/fuzz_target.py -max_total_time=60
+Once a compatible engine is available, run a bounded session or replay a
+saved input from the same environment.
 
-# Reproduce a crash from a saved input.
-python tests/fuzz/fuzz_ssh_kexinit.py path/to/crash-input
+```bash
+uv run --locked --extra fuzz python tests/fuzz/fuzz_target.py -max_total_time=60
+uv run --locked --extra fuzz python tests/fuzz/fuzz_ssh_kexinit.py path/to/crash-input
 ```
 
 ## Atheris fuzzing in CI
 
-Pull requests that touch the parsers, the harnesses, or the fuzzing setup run a
-short, bounded Atheris session via `.github/workflows/cifuzz.yml`. The workflow
-installs the Python 3.14 `atheris>=3.1` wheel on an amd64 Linux runner and runs
-each harness for 45 seconds. This is the repository's PR-time fuzz check; it is
-separate from the optional hosted Google OSS-Fuzz onboarding tracked in issue
-#372.
+The CIFuzz workflow selects CPython 3.15.3 on Linux amd64. A missing
+engine fails the job before the harness loop. When the engine loads, the
+workflow gives each harness 45 seconds. A successful dependency sync alone
+does not establish that any inputs ran.

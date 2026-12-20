@@ -2,13 +2,7 @@
 #
 # MAX code-quality + architecture gates (#360).
 #
-# INTERIM WIRING. This runs the same tools specified by breachsafe-common's
-# reusable `quality-gates-python.yml` directly on Python 3.14, so the gate is
-# live now without waiting on its prerequisites. Once breachsafe-common is
-# tagged `v1` and the golden container is published, this whole file collapses
-# to a 4-line caller job that invokes the reusable workflow at the golden
-# Python workflow (tag v1)
-#   with: module: qureddy, coverage_min: 90, container_tag: 3.14-openssl3.5
+# Run the common Python quality tools locally using the pinned CI interpreter.
 # The reusable caller was tested at v1.1.1, but GitHub rejects private
 # cross-owner reusable workflows before job creation.
 # Keep this fail-closed local implementation until the common workflow is hosted
@@ -109,7 +103,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python 3.14
+      - name: Set up Python 3.15.3
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15.3"
@@ -156,7 +150,7 @@ jobs:
       - name: Install OpenSSL 3.5 LTS (probes need it)
         run: sudo apt-get update && sudo apt-get install -y openssl
 
-      - name: Set up Python 3.14
+      - name: Set up Python 3.15.3
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15.3"
@@ -201,6 +195,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Set up Python 3.15.3
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15.3"
+
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv run --locked ruff check .
       - run: python scripts/check_size_policy.py
