@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 
+from qureddy.core.ciphers import has_weak_cipher
 from qureddy.core.quscore import calculate_quscore
 
 
@@ -61,3 +62,46 @@ def test_anonymous_cipher_penalty() -> None:
     )
     assert result.weak_ciphers_found == ["anon"]
     assert result.legacy_penalty == -50
+
+
+@pytest.mark.parametrize(
+    ("suite", "family"),
+    [
+        ("IDEA-CBC-SHA", "IDEA"),
+        ("RC4-SHA", "RC4"),
+        ("RC2-CBC-MD5", "RC2"),
+        ("DES-CBC3-SHA", "3DES"),
+        ("TLS_DH_anon_WITH_AES_128_CBC_SHA", "anon"),
+        ("ADH-AES256-GCM-SHA384", "anon"),
+        ("NONE", "NULL"),
+        ("TLS_AES_256_GCM_SHA384", None),
+    ],
+)
+def test_cipher_factor_agrees_with_registry(suite: str, family: str | None) -> None:
+    """Only measured suites passing the shared classifier can earn the full bonus."""
+    score = calculate_quscore([{"observation_type": "negotiated", "cipher_suite": suite}])
+    assert has_weak_cipher((suite,)) == bool(family)
+    assert score.weak_ciphers_found == ([family] if family else [])
+    assert score.clean_legacy_bonus == (15 if family else 30)
+    assert any(f.factor == "Zero weak ciphers" for f in score.factors) == (family is None)
+
+
+def test_negotiated_cipher_supersedes_offer_in_either_order() -> None:
+    """A duplicate offer cannot charge a second penalty for one weakness."""
+    offer = {"observation_type": "offered", "cipher_suite": "RC4-SHA"}
+    used = {**offer, "observation_type": "negotiated"}
+    result = calculate_quscore([used, offer])
+    assert result == calculate_quscore([offer, used])
+    assert result.legacy_penalty == -50
+
+
+def test_unmeasured_legacy_support_withholds_clean_bonus() -> None:
+    """An interrupted sweep leaves cipher coverage incomplete."""
+    result = calculate_quscore(
+        [
+            {"observation_type": "negotiated", "cipher_suite": "TLS_AES_256_GCM_SHA384"},
+            {"evidence_type": "tls.legacy.protocol", "observation_type": "not_testable"},
+        ]
+    )
+    assert result.clean_legacy_bonus == 0
+    assert result.cipher_points == 110
