@@ -349,16 +349,32 @@ def test_gitleaks_false_positive_classification_is_exactly_scoped() -> None:
     config_path = Path(__file__).parents[1] / ".gitleaks.toml"
     config = tomllib.loads(config_path.read_text(encoding="utf-8"))
     assert config["extend"] == {"useDefault": True}
-    assert [entry["description"] for entry in config["allowlists"]] == [
-        "OpenSSL X25519MLKEM768 parser fixture in an archived prompt",
-        "Published SEC1 public-key test vector",
-        "OpenSSL transcript field documentation fixture",
-        "Wrapped OpenSSL transcript field documentation fixture",
-        "Wrapped OpenSSL transcript identifier",
-        "Superseded SEC1 public-key fixture spelling",
+    assert [entry["id"] for entry in config["rules"]] == [
+        "pii-okta-tenant",
+        "pii-work-email",
+        "pii-internal-hostname",
+        "anthropic-api-key",
+        "openai-api-key",
     ]
-    assert all(entry["targetRules"] == ["generic-api-key"] for entry in config["allowlists"])
-    assert all(entry["condition"] == "AND" for entry in config["allowlists"])
+    assert all(entry["description"] and entry["regex"] for entry in config["rules"])
+
+    ignore_path = Path(__file__).parents[1] / ".gitleaksignore"
+    fingerprints = [
+        line
+        for line in ignore_path.read_text(encoding="utf-8").splitlines()
+        if line and not line.startswith("#")
+    ]
+    assert fingerprints == [
+        "a4b0991a6ab9c5f15719204e944ede7fbc27a2c6:docs/architecture/mcp-masterclass.md:pii-internal-hostname:241",
+        "a4b0991a6ab9c5f15719204e944ede7fbc27a2c6:docs/architecture/mcp-masterclass.md:pii-internal-hostname:271",
+        "a4b0991a6ab9c5f15719204e944ede7fbc27a2c6:docs/architecture/mcp-masterclass.md:pii-internal-hostname:483",
+        "08647d61f90c87c42e777cded2de681b628bead2:tests/test_cbom_wallet.py:generic-api-key:33",
+        "b82bd6cc34f48208d7ee551c76df77a238d0a7c3:tests/test_cbom_wallet.py:generic-api-key:31",
+        "f4e6d17d14929e517f64df8b86c84eaf0ea53f6e:tests/test_cbom_semantics.py:private-key:89",
+        "9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/conformance/fixtures/negative/n7-secret-material.cbom.json:private-key:108",
+        "9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/conformance/generate_negative_fixtures.py:private-key:49",
+        "9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/test_cbom.py:private-key:269",
+    ]
 
 
 def test_all_github_actions_are_commit_pinned() -> None:
