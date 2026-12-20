@@ -17,7 +17,7 @@ artifact_timeout_seconds=${QUREDDY_SMOKE_ARTIFACT_TIMEOUT:-300}
 wallet_address=${QUREDDY_SMOKE_WALLET:-1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa}
 image_reference=${QUREDDY_SMOKE_IMAGE:-}
 runner_image=${QUREDDY_SMOKE_RUNNER_IMAGE:-}
-python_bin=${QUREDDY_PYTHON:-python3}
+python_bin=${QUREDDY_PYTHON:-python3.15}
 verbosity=()
 
 # Use a stable Python 3.15 patch release explicitly. `uv --python 3.15` can
@@ -60,6 +60,12 @@ fi
 if ! [[ "$artifact_timeout_seconds" =~ ^[1-9][0-9]*$ ]]; then
     printf 'QUREDDY_SMOKE_ARTIFACT_TIMEOUT must be a positive integer\n' >&2
     exit 4
+fi
+
+# Container runs also use the host interpreter to validate output.
+if ! "$python_bin" -I -c 'import sys; sys.exit(sys.version_info < (3, 15) or sys.version_info.releaselevel != "final")'; then
+    printf 'Set QUREDDY_PYTHON to a stable Python 3.15 or newer executable.\n' >&2
+    exit 3
 fi
 
 tmp_parent=${TMPDIR:-/tmp}
@@ -308,4 +314,3 @@ printf 'RESULT runs=%s skips=%s failures=%s\n' "$runs" "$skips" "$failures"
 if (( failures != 0 )); then
     exit 1
 fi
-

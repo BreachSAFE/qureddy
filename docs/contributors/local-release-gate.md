@@ -6,7 +6,7 @@ The repository-owned release gate is the authority for candidate artifacts. Run 
 clean checkout with Python 3.15.3:
 
 ```console
-python scripts/release_gate.py
+just release-gate
 ```
 
 The command downloads checksum-pinned `uv`, Gitleaks, and CycloneDX CLI binaries for the
@@ -18,10 +18,10 @@ Keep that manifest with the matching artifacts and publish verification
 information for the distributed files. [NIST SP 800-218, PS.2 and PS.3](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf#page=19)
 describe release integrity and archival practices.
 
-The `release-gate` GitHub Actions workflow is a thin mirror on Linux, macOS, and Windows:
-it checks out full candidate history, selects Python 3.15.3, invokes this same command, and
-uploads the manifest and exact candidate artifacts even when the command fails. It does
-not carry a second release policy or replace a failed command with a hosted-only check.
+The `release-gate` GitHub Actions workflow runs on Linux and macOS. It checks
+out the full history, selects Python 3.15.3 and runs the same
+`scripts/release_gate.py` entry point. It uploads the manifest and available
+candidate artifacts even when the command fails.
 
 A failed or timed-out gate exits nonzero and still writes a machine-readable failure
 manifest. Public TLS probes and the real SSH self-scan run weekly or by explicit manual

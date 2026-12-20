@@ -1525,7 +1525,7 @@ every milestone.
 The architecture is not permission to lower the repository's coding standards.
 Every production slice must meet the following bar before review:
 
-- Python 3.14+, locked environment, strict typing, formatter/linter clean, and
+- Python 3.15+, locked environment, strict typing, formatter/linter clean, and
   repository quality gates run with recorded exit codes;
 - files target 300 lines or fewer and must not exceed 400 without an issue-backed
   exception; functions target 30 lines or fewer and must not exceed 50;

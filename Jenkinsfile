@@ -36,6 +36,7 @@ pipeline {
 
   environment {
     REPORT_DIR      = 'build/jenkins'
+    UV_PYTHON       = "3.15.3"
     QUREDDY_OPENSSL = "${params.QUREDDY_OPENSSL}"
     LEGACY_OPENSSL  = "${params.LEGACY_OPENSSL}"
     CBOMKIT_API     = "${params.CBOMKIT_API}"
