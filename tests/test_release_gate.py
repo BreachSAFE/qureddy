@@ -280,7 +280,7 @@ def test_size_policy_rejects_oversized_file(tmp_path: Path) -> None:
     lines = ["def oversized():", *["    value = 1" for _ in range(51)], "    return value"]
     (source / "oversized.py").write_text("\n".join(lines + ["# padding"] * 350), encoding="utf-8")
     failures = size_policy.violations(source)
-    assert any("lines exceeds 400" in failure for failure in failures)
+    assert any("lines exceeds 300" in failure for failure in failures)
 
 
 def test_tool_download_rejects_checksum_mismatch(

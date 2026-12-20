@@ -6,12 +6,13 @@
 from __future__ import annotations
 
 import ast
+import os
 import sys
 from pathlib import Path
 
-FILE_CEILING = 400
-FUNCTION_CEILING = 50
-CLASS_CEILING = 200
+FILE_CEILING = 300
+FUNCTION_CEILING = 25
+CLASS_CEILING = 100
 REARCHITECTURE_RATIO = 0.5
 SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src" / "qureddy"
 
@@ -65,12 +66,14 @@ def findings(source_root: Path = SOURCE_ROOT) -> tuple[list[str], list[str]]:
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 limit = FUNCTION_CEILING
+                warn = False
             elif isinstance(node, ast.ClassDef):
                 limit = CLASS_CEILING
+                warn = True
             else:
                 continue
             logical_lines = _logical_line_count(lines, node)
-            record(relative, f":{node.lineno} {node.name}", logical_lines, limit, warn=False)
+            record(relative, f":{node.lineno} {node.name}", logical_lines, limit, warn=warn)
     return failures, warnings
 
 
@@ -87,6 +90,9 @@ def main() -> int:
         print("File/function/class size policy warnings:", file=sys.stderr)
         for warning in warnings:
             print(f"  {warning}", file=sys.stderr)
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                path, _, message = warning.partition(":")
+                print(f"::warning file={path}::{message.lstrip()}")
     if failures:
         print("File/function/class size policy failed:", file=sys.stderr)
         for failure in failures:

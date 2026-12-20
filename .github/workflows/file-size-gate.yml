@@ -3,10 +3,10 @@
 # File-size gate — enforces docs/contributors/coding-rules.md §2.2 and
 # Rule 2.2.1's edge bands.
 #
-# - Red band (>400 LOC in src/qureddy/): blocks merge.
-# - Orange band (361-400): emits a warning, does not block.
-# - Yellow band (320-360): emits a notice, does not block.
-# - Green band (<=319): silent.
+# - Red band (>300 logical LOC in src/qureddy/): blocks merge.
+# - Orange band (226-300): emits an early rearchitecture warning.
+# - Yellow band (150-225): emits an early rearchitecture warning.
+# - Green band (<150): silent.
 #
 # The workflow runs on every push and pull-request that touches src/.
 # An ANTIPATTERN-ACCEPTED override is intentionally NOT supported here:
