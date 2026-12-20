@@ -1,6 +1,16 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: Apache-2.0
-"""QuScore point tables - single source of truth for scoring weights."""
+"""QuScore point tables - single source of truth for scoring weights.
+
+Scoring is calibrated so A+ (800-850) requires CNSA 2.0 approved algorithms:
+  - ML-KEM-1024 for key establishment
+  - ML-DSA-87 for signatures (or LMS/XMSS)
+  - AES-256 for symmetric encryption
+  - TLS 1.3 only
+
+Non-CNSA algorithms (ML-KEM-768, ChaCha20, ML-DSA-65, etc.) are scored lower
+so the best non-CNSA stack cannot exceed 799 (grade A, not A+).
+"""
 
 from __future__ import annotations
 
@@ -8,19 +18,24 @@ from types import MappingProxyType
 from typing import Final
 
 # PQ Key Exchange (max +180)
+# CNSA 2.0: ML-KEM-1024 only. Category 5 = 180, Category 3 = 130, Category 1 = 90
 PQ_KEX_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
     {
+        # CNSA 2.0 approved (Category 5)
         "ML-KEM-1024": 180,
-        "SecP384r1MLKEM1024": 170,
-        "X25519MLKEM768": 155,
-        "ML-KEM-768": 155,
-        "SecP256r1MLKEM768": 150,
-        "ML-KEM-512": 120,
+        "SecP384r1MLKEM1024": 175,  # hybrid with approved KEM
+        # PQ-capable but not CNSA approved (Category 3)
+        "ML-KEM-768": 130,
+        "X25519MLKEM768": 125,
+        "SecP256r1MLKEM768": 120,
+        # PQ-capable but not CNSA approved (Category 1)
+        "ML-KEM-512": 90,
+        # Classical only - no PQ protection
         "X25519": 40,
         "secp384r1": 40,
         "secp256r1": 35,
-        "ffdhe2048": 25,
         "ffdhe3072": 30,
+        "ffdhe2048": 25,
     }
 )
 
@@ -38,14 +53,17 @@ LEGACY_PENALTIES_OFFERED: Final[MappingProxyType[str, int]] = MappingProxyType(
 )
 
 # Cipher strength (max +110, best available)
+# CNSA 2.0: AES-256 only. ChaCha20 is strong but not CNSA-approved.
 CIPHER_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
     {
+        # CNSA 2.0 approved
         "AES-256-GCM": 110,
-        "CHACHA20-POLY1305": 110,
-        "AES-128-GCM": 90,
-        "AES-256-CCM": 85,
-        "AES-128-CCM": 75,
-        "AES-256-CBC": 60,
+        "AES-256-CCM": 100,
+        "AES-256-CBC": 70,
+        # Strong but not CNSA approved
+        "CHACHA20-POLY1305": 95,
+        "AES-128-GCM": 75,
+        "AES-128-CCM": 65,
         "AES-128-CBC": 50,
     }
 )
@@ -59,22 +77,28 @@ WEAK_CIPHER_PENALTIES_OFFERED: Final[MappingProxyType[str, int]] = MappingProxyT
 )
 
 # Certificate signature (max +90)
+# CNSA 2.0: ML-DSA-87 only (or LMS/XMSS for firmware). Lower ML-DSA variants not approved.
 CERTIFICATE_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
     {
+        # CNSA 2.0 approved
         "ML-DSA-87": 90,
-        "ML-DSA-65": 80,
-        "ML-DSA-44": 70,
-        "SLH-DSA-SHA2-256s": 85,
-        "SLH-DSA-SHA2-256f": 85,
-        "SLH-DSA-SHA2-192s": 75,
-        "SLH-DSA-SHA2-192f": 75,
-        "SLH-DSA-SHA2-128s": 65,
-        "SLH-DSA-SHA2-128f": 65,
-        "ECDSA-384": 50,
-        "ECDSA-256": 40,
-        "RSA-4096": 35,
-        "RSA-3072": 30,
-        "RSA-2048": 25,
+        "LMS": 90,  # stateful hash-based, CNSA approved for firmware
+        "XMSS": 90,  # stateful hash-based, CNSA approved for firmware
+        # PQ but not CNSA approved
+        "SLH-DSA-SHA2-256s": 75,
+        "SLH-DSA-SHA2-256f": 75,
+        "ML-DSA-65": 65,
+        "SLH-DSA-SHA2-192s": 60,
+        "SLH-DSA-SHA2-192f": 60,
+        "ML-DSA-44": 50,
+        "SLH-DSA-SHA2-128s": 45,
+        "SLH-DSA-SHA2-128f": 45,
+        # Classical - deprecated by 2035
+        "ECDSA-384": 40,
+        "ECDSA-256": 35,
+        "RSA-4096": 30,
+        "RSA-3072": 25,
+        "RSA-2048": 20,
         "RSA-1024": 0,
     }
 )
