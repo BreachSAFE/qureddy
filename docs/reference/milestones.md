@@ -8,12 +8,13 @@ planned milestone, open issue, or accepted design as a delivered artifact.
 ## Contents
 
 1. [Status definitions](#1-status-definitions)
-2. [Milestone table](#2-milestone-table)
-3. [Current release program](#3-current-release-program)
-4. [Non-goals](#4-non-goals)
-5. [Historical implementation material](#5-historical-implementation-material)
-6. [Decision records](#6-decision-records)
-7. [Related documentation](#7-related-documentation)
+2. [Priority definitions](#2-priority-definitions)
+3. [Shipped milestones](#3-shipped-milestones)
+4. [Planned milestones](#4-planned-milestones)
+5. [Current release program](#5-current-release-program)
+6. [Non-goals](#6-non-goals)
+7. [Tags](#7-tags)
+8. [Related documentation](#8-related-documentation)
 
 ## 1. Status definitions
 
@@ -24,42 +25,110 @@ planned milestone, open issue, or accepted design as a delivered artifact.
 | Release candidate | Code and metadata are staged for publication; registry rehearsal is incomplete |
 | Planned | Tracked intent without a shipped implementation |
 
-## 2. Milestone table
+## 2. Priority definitions
 
-| Milestone | Status | Scope | Evidence date |
-| --- | --- | --- | --- |
-| MVP 0.1 | Shipped | TLS 1.3 hybrid and classical control probes, Rich and JSON output, typed failures | Public `v0.1.0` tag, 2026-05-10 |
-| MVP 0.2 | Shipped | Leaf certificate signature observation and legacy TLS 1.0, 1.1, and 1.2 enumeration | Current source and tests |
-| MVP 0.3 | Shipped and independently verified | CycloneDX 1.7 CBOM output with pinned schema, CLI, semantic, and determinism checks | Public PRs #48 and #51, 2026-07-27 |
-| MVP 0.4 | Shipped | SSH and SFTP endpoint scanner with key exchange and host key observations | Public PR #22, 2026-07-23 |
-| MVP 0.5 | Planned | Local cryptographic configuration scanner | No shipped artifact or tracking milestone |
-| MVP 0.6 | Planned | Source-code scanner | No shipped artifact or tracking milestone |
-| Packaging and distribution | Shipped | Installable wheel and source distribution, local and CI release gates, published GHCR container image with a Docker Hub mirror, TestPyPI distribution | `v0.9.37` is published to TestPyPI, GHCR, and Docker Hub. GHCR is canonical; Docker Hub remains a mirror. Publication to the public PyPI index is still pending |
-| Enterprise P2 | Planned | Operated fleet, persistence, integrations, tenancy, and support | No shipped product in this repository |
+| Priority | Meaning | Examples |
+| --- | --- | --- |
+| P0 | Critical path. Blocks release, revenue, compliance, or security. | CycloneDX compliance, typed failures |
+| P1 | High value. Significant customer value or competitive differentiation. | Multi-tool fusion, SSH scanner |
+| P2 | Important. Improves coverage, usability, or maintainability. | KB consolidation, local config scanner |
+| P3 | Nice-to-have. Future consideration, R&D, or exploration. | Rego policy, wallet scanner |
 
-The MVP labels above record the capability history. Current work is tracked in
-GitHub milestones, listed in [§3](#3-current-release-program).
+## 3. Shipped milestones
 
-## 3. Current release program
+| ID | Priority | Status | Scope | Evidence |
+| --- | --- | --- | --- | --- |
+| COL-001 | P0 | Shipped | TLS 1.3 hybrid and classical control probes | Public `v0.1.0` tag, 2026-05-10 |
+| COL-002 | P0 | Verified | CycloneDX 1.7 CBOM output with pinned schema | PRs #48, #51, 2026-07-27 |
+| COL-003 | P0 | Shipped | Typed failure categories and exit codes | Current source and tests |
+| COL-004 | P0 | Shipped | Partial-failure preservation | Current source and tests |
+| COL-005 | P1 | Shipped | SSH and SFTP key exchange observation | PR #22, 2026-07-23 |
+| COL-006 | P1 | Shipped | IKE/IPsec bounded adapter (ike-scan) | Current source and tests |
+| COL-007 | P1 | Shipped | Legacy TLS 1.0, 1.1, and 1.2 enumeration | Current source and tests |
+| COL-008 | P1 | Shipped | Leaf certificate signature observation | Current source and tests |
+| COL-009 | P1 | Shipped | Structural PQC classification (not allowlist) | Current source and tests |
+| COL-010 | P2 | Shipped | Provenance tracking (runtime field) | Current source and tests |
+| COL-011 | P2 | Shipped | Deterministic finding identity | Current source and tests |
+| COL-023 | P1 | Shipped | Bundled OpenSSL 1.0.2u for weak cipher detection | `_vendor/openssl-legacy/1.0.2u/` |
+| COL-024 | P1 | Shipped | Legacy probe with parallel sweep + merge | `legacy_probe.py`, resolver.py |
+| PKG-001 | P1 | Shipped | Installable wheel and source distribution | TestPyPI `v0.9.37` |
+| PKG-002 | P1 | Shipped | GHCR container image with Docker Hub mirror | GHCR canonical, Docker Hub mirror |
 
-The initial release sequence (issues #30 through #36: truthful green main, the
-CycloneDX 1.7 observation contract, independent CBOM conformance, package artifact
-proof, the repository-owned local release gate, documentation truth-up, and the
-TestPyPI rehearsal) is complete. QuReddy ships its current releases to TestPyPI,
-publishes the canonical container image to GHCR, and mirrors the release image
-to Docker Hub when promotion credentials are available.
+## 4. Planned milestones
 
-Active work is tracked in GitHub milestones. This page intentionally does not
-copy a versioned milestone table that would drift from the tracker; use the
-linked milestones list for current names, owners, and state.
+### 4.1 Multi-tool enhancements (P2)
 
-The always-current view is the
-[milestones list](https://github.com/breachsafe/qureddy/milestones) and the
-[public issue tracker](https://github.com/breachsafe/qureddy/issues). This table
-records the milestones open when the page was last revised; treat the tracker as
-the source of truth where they differ.
+| ID | Priority | Status | Scope | Tags |
+| --- | --- | --- | --- | --- |
+| COL-012 | P2 | Planned | Multi-tool TLS adapter: nmap ssl-enum-ciphers | `weak-cipher`, `redundancy` |
+| COL-013 | P2 | Planned | Multi-tool TLS adapter: testssl.sh | `vulnerability`, `enhancement` |
+| COL-015 | P2 | Planned | Reconciliation module (multi-tool union) | `accuracy`, `multi-tool` |
 
-## 4. Non-goals
+**Current state**: QuReddy ships bundled OpenSSL 1.0.2u binaries for macOS
+(arm64 + x86_64) and builds them at container image time for Docker. The
+`legacy_probe.py` module runs parallel sweeps with modern OpenSSL 3.5 and
+legacy 1.0.2u, merging findings from both runtimes. This closes the primary
+weak-cipher detection gap on supported platforms.
+
+**Value of multi-tool fusion**: Adding nmap and testssl.sh adapters would
+provide:
+
+- Redundant weak-cipher coverage for Linux/Windows native installs
+- Vulnerability checks (Heartbleed, ROBOT, POODLE) via testssl.sh
+- Cross-validation and confidence scoring from multiple independent sources
+
+See [Known limitations § OpenSSL 3.x cipher coverage](known-limitations.md#1-openssl-3x-cipher-coverage).
+
+### 4.2 Architecture improvements (P2)
+
+| ID | Priority | Status | Scope | Tags |
+| --- | --- | --- | --- | --- |
+| COL-014 | P2 | Planned | Multi-tool TLS adapter: tlsx (MIT license) | `licensing`, `portability` |
+| COL-016 | P2 | Planned | Knowledge base consolidation | `maintainability`, `accuracy` |
+| COL-017 | P2 | Planned | Normalize module extraction | `maintainability`, `architecture` |
+
+**Problem statement**: The knowledge base (algorithm → primitive → NIST level)
+is scattered across `core/pqc.py`, `core/algorithm_profile.py`, and
+`core/crypto_*.py`. Canonicalization logic is embedded in classifiers.
+
+**Solution**: Extract to consolidated `kb/` and `normalize/` modules with a
+single entry point and JSON-based registry for updates without code changes.
+
+### 4.3 Extensibility (P3)
+
+| ID | Priority | Status | Scope | Tags |
+| --- | --- | --- | --- | --- |
+| COL-018 | P3 | Planned | Policy migration to Rego | `extensibility`, `enterprise` |
+
+**Problem statement**: Policy rules are Python-hardcoded in `core/policy.py`.
+Adding or modifying a rule requires a code change and release.
+
+**Solution**: Migrate to Rego/OPA with Python fallback for environments without
+OPA. Rules become data, not code.
+
+### 4.4 Future modalities
+
+| ID | Priority | Status | Scope | Tags |
+| --- | --- | --- | --- | --- |
+| COL-019 | P2 | Planned | Local cryptographic configuration scanner | `static`, `local` |
+| COL-020 | P2 | Planned | Source-code scanner (supplement CBOMkit) | `source`, `static` |
+| COL-021 | P2 | Planned | eBPF passive TLS observer | `passive`, `runtime`, `kernel` |
+| COL-022 | P3 | Planned | Wallet/blockchain address scanner | `blockchain`, `niche` |
+
+## 5. Current release program
+
+The initial release sequence (issues #30 through #36) is complete. QuReddy
+ships current releases to TestPyPI, publishes the canonical container image to
+GHCR, and mirrors the release image to Docker Hub.
+
+Active work is tracked in GitHub milestones:
+- [Milestones list](https://github.com/breachsafe/qureddy/milestones)
+- [Issue tracker](https://github.com/breachsafe/qureddy/issues)
+
+This page records milestone definitions; the tracker is the source of truth for
+current state and ownership.
+
+## 6. Non-goals
 
 QuReddy does not provide:
 
@@ -69,29 +138,56 @@ QuReddy does not provide:
 - AI or non-human identity inventory;
 - hidden telemetry;
 - support for end-of-life platforms;
-- a hosted multi-tenant service in this repository.
+- a hosted multi-tenant service in this repository;
+- persistence, dashboards, or user management (see CRYSP/EnXemble).
 
-## 5. Historical implementation material
+## 7. Tags
 
-The original TLS-only implementation milestone was captured in maintainer-local
-working notes (`.agents/skills/breachsafe-implement/SKILL.md` and
-`docs/contributors/agents/mvp-0.1-bootstrap-prompt.md`), which are kept out of the
-public tree. They are historical and are not authority for the shipped SSH, CBOM,
-packaging, or release surfaces.
+Tags categorize milestones for filtering and search.
 
-Current changes must follow the repository contributor rules, accepted ADRs,
-public issue acceptance criteria, code, tests, and installed artifact
-behavior.
+### Capability tags
 
-## 6. Decision records
+| Tag | Meaning |
+| --- | --- |
+| `collector` | Relates to data collection |
+| `protocol` | Relates to protocol support (TLS, SSH, IKE) |
+| `output` | Relates to output formats (JSON, CBOM, Rich) |
 
-Architecture decision records are maintained locally by the maintainer and are
-not part of the public tree, customer documentation, or release artifacts.
-Propose a decision that would change a documented rule or contract by opening a
-public issue; the maintainer records the accepted decision in the local ledger.
+### Quality tags
 
-## 7. Related documentation
+| Tag | Meaning |
+| --- | --- |
+| `coverage-gap` | Addresses a detection coverage gap |
+| `weak-cipher` | Relates to weak/legacy cipher detection |
+| `vulnerability` | Relates to known vulnerability detection |
+| `accuracy` | Improves detection accuracy |
+| `multi-tool` | Involves multiple tool adapters |
+
+### Architecture tags
+
+| Tag | Meaning |
+| --- | --- |
+| `maintainability` | Improves code maintainability |
+| `architecture` | Structural/architectural change |
+| `licensing` | Relates to licensing considerations |
+| `portability` | Improves cross-platform portability |
+| `extensibility` | Improves extensibility |
+
+### Modality tags
+
+| Tag | Meaning |
+| --- | --- |
+| `static` | Static/offline analysis |
+| `passive` | Passive observation (no probe traffic) |
+| `runtime` | Runtime observation |
+| `kernel` | Kernel-level observation |
+| `source` | Source code analysis |
+| `local` | Local filesystem analysis |
+
+## 8. Related documentation
 
 - [Changelog](../../CHANGELOG.md)
+- [Known limitations](known-limitations.md)
+- [Architecture](../explanation/architecture.md)
 - [Local release gate](../contributors/local-release-gate.md)
 - [CBOM conformance](../contributors/cbom-conformance.md)
