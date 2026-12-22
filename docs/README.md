@@ -70,6 +70,8 @@ Look-it-up information. Comprehensive, accurate, dry.
 - [CycloneDX CBOM output](reference/cbom.md) — emitted 1.7 components, references, metadata, and limits
 - [Failure categories](reference/failure-categories.md) — the `FailureCategory` enum, what each value means, retry eligibility
 - [Host integration](reference/host-integration.md) — CLI, stdout artifact, exit-code, CBOM, and posture contract for GUI hosts
+- [Milestones](reference/milestones.md) — shipped and planned capabilities, priority definitions, tags
+- [Known limitations](reference/known-limitations.md) — coverage gaps, constraints, severity, planned fixes
 
 ### [Explanation](explanation/)
 
@@ -80,6 +82,8 @@ Conceptual discussion. Why we made the choices we did.
 - [Harvest now, decrypt later (HNDL)](explanation/hndl.md) — the threat model that drives the timeline
 - [Threat model and scope](explanation/threat-model.md) — what QuReddy assumes, what it doesn't try to defend against
 - [Markdown output projection](explanation/markdown-output-architecture.md) — designed architecture for retrieval-oriented Markdown output
+- [Collector architecture](explanation/collector-architecture.md) — scope boundaries, layered design, adapter pattern, enterprise integration
+- [Multi-tool fusion](explanation/multi-tool-fusion.md) — why multiple tools, reconciliation, confidence scoring
 
 ## 3. Contributor documentation
 
