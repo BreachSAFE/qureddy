@@ -1,9 +1,8 @@
 # Read QuReddy sample output
 
 These examples follow a [BadSSL assessment](../../README.md#51-badssl-findings-and-cwe-mappings)
-recorded with QuReddy 0.10.3. The excerpts show which
-fields each tool reads. Use [the Docker commands](#3-create-files-for-import)
-to generate complete files for import.
+and show which fields each tool reads. [Create your own import files](#3-create-files-for-import)
+with the separate, self-contained Docker example.
 
 ## Contents
 
@@ -64,41 +63,36 @@ gets its title, severity and CWE mapping.
 }
 ```
 
-The [DefectDojo import](../images/badssl-defectdojo.png) retained seven CWE
-mappings and displayed 11 findings after grouping. Counts can vary with
+The [DefectDojo import](../images/badssl-defectdojo.png) grouped the events into
+11 findings. Seven carried a CWE identifier, either CWE-327 or CWE-757. Counts can vary with
 parser version, minimum severity and deduplication settings.
 
 ## 3. Create files for import
 
-Run these Docker commands in any writable directory. They read the ISRG
-Root X1 certificate inside the image. Your shell saves the two files in
-the current directory.
+To create import files, use the
+[isolated Docker demo](../../README.md#2-docker-quick-start). The BadSSL
+examples above are saved reports. The commands below produce a new TLS
+assessment of Caddy. Run them in a writable directory.
 
 ```bash
-docker run --rm --network none docker.io/breachsafe/qureddy:latest \
-  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format nuclei > findings.jsonl
-docker run --rm --network none docker.io/breachsafe/qureddy:latest \
-  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format cbom > inventory.cdx.json
+docker run -d --rm --name qureddy-demo --network none \
+  docker.io/library/caddy:latest caddy file-server --domain localhost &&
+docker run --rm --network container:qureddy-demo docker.io/breachsafe/qureddy:latest \
+  scan tls localhost:443 --format nuclei > findings.jsonl &&
+docker run --rm --network container:qureddy-demo docker.io/breachsafe/qureddy:latest \
+  scan tls localhost:443 --format cbom > inventory.cdx.json &&
+docker stop qureddy-demo
 ```
 
 1. **Findings** — In DefectDojo, select **Import Scan** and **Nuclei Scan**.
-   Choose the **Info** threshold and upload only `findings.jsonl`.
-2. **Inventory** — Open `inventory.cdx.json` in the [BreachSAFE CBOM Visualizer](../../README.md#41-breachsafe-cbom-visualizer).
-   Our proprietary tool charts the assets by policy status and NIST quantum
-   security level.
+   Choose the **Info** threshold and upload `findings.jsonl`.
+2. **Inventory** — Open `inventory.cdx.json` in a CycloneDX viewer that
+   supports cryptographic assets. The [BreachSAFE CBOM Visualizer](../../README.md#41-breachsafe-cbom-visualizer)
+   displays the key exchange, certificate and QuScore for a measured TLS endpoint.
 
-To keep all native reports from one scan, mount a writable output directory.
-Choose a fresh output path for each run.
-
-```bash
-mkdir -p reports
-docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:latest \
-  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
-```
-
-Open `reports/cert/scan.md` for the human report or `reports/cert/scan.cdx.json`
-for the CBOM. The [manifest and native reports](../reference/cli.md#10-output-formats)
-share a run identity. Use the separate Nuclei export for DefectDojo.
+The two exports come from separate runs. To keep a CBOM and the native
+reports from one run, [save an evidence bundle](../../README.md#6-audit-evidence).
+Use the separate Nuclei export for DefectDojo.
 
 ## 4. Save a CBOM in CRYPT
 
