@@ -16,7 +16,7 @@ import ipaddress
 import operator
 import re
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
@@ -24,6 +24,7 @@ from qureddy import __version__ as _version
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
+from qureddy.core.email import MailDelivery, PostmasterReport  # noqa: TC001 -- runtime model fields
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
@@ -203,6 +204,39 @@ class ScanTarget(BaseModel):
         return self
 
 
+class EmailDomainTarget(BaseModel):
+    """Email domain → portless inventory asset, never a connectable endpoint."""
+
+    model_config = FROZEN
+
+    host: str
+    original_input: str
+    locator: str
+    scheme: Literal["email"] = "email"
+    port: None = None
+    sni: None = None
+    subject: None = None
+    starttls_mode: None = None
+
+    @model_validator(mode="after")
+    def _validate_domain(self) -> EmailDomainTarget:
+        if (
+            not HOSTNAME_PATTERN.fullmatch(self.host)
+            or _is_ip_literal(self.host)
+            or self.host != self.original_input.lower().removesuffix(".")
+            or self.locator != f"email://{self.host}"
+        ):
+            raise ValueError("invalid mail domain or locator")
+        return self
+
+    def transport_fields(self) -> dict[str, str]:
+        """A domain has no transport. A supplied SMTP receipt has its own scope."""
+        return {}
+
+
+ReportTarget = ScanTarget | EmailDomainTarget
+
+
 class Asset(BaseModel):
     """A scanned crypto asset (e.g., a TLS endpoint)."""
 
@@ -287,6 +321,9 @@ class Evidence(BaseModel):
     failure_category: FailureCategory | None = None
     confidence: Confidence = Confidence.HIGH
     notes: tuple[str, ...] = Field(default_factory=tuple)
+    email: MailDelivery | PostmasterReport | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     certificate_record: CertificateObservation | None = Field(
         default=None, exclude=True, repr=False
     )
@@ -422,7 +459,7 @@ class ScanResult(BaseModel):
 
     schema_version: str = "qureddy.scan.v1"
     scan: ScanMetadata
-    target: ScanTarget
+    target: ReportTarget
     dependencies: tuple[RuntimeDependency, ...]
     coverage: tuple[CoverageReceipt, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     assets: tuple[Asset, ...]

@@ -124,7 +124,7 @@ Project: {PROJECT_URL}
 # Issue #266: `qureddy scan --help` names the available scanner commands and
 # explains why the CLI uses a scan command group.
 _SCAN_EPILOG = _colorize_help_text("""\
-qureddy scans TLS, SSH, IKE endpoints, offline certificate files, public wallet targets, and artifact directories/images. "scan" is a command group so each
+qureddy scans TLS, SSH, IKE endpoints, offline certificate files, saved email receipts, public wallet targets, and artifact directories/images. "scan" is a command group so each
 scanner has its own options, output formats, and exit-code behavior.
 
 \b
@@ -135,6 +135,7 @@ qureddy scan wallet <address>       # public Bitcoin, Litecoin, or Ethereum acco
 qureddy scan dir <path>              # artifact files in a directory (Theia CBOM)
 qureddy scan image <name:tag>        # container-image artifacts (Theia CBOM)
 qureddy scan cert <path>             # offline PEM/DER certificate evidence
+qureddy scan email <domain> --evidence <path>  # saved email receipt
 qureddy scan tls --help              # full options, examples, exit codes
 qureddy scan ssh --help              # SSH options and examples
 qureddy scan ike --help              # IKE options and trust boundary
@@ -187,7 +188,7 @@ scan_app = typer.Typer(
     # group, and the only line a user who doesn't read the epilog ever
     # sees on `qureddy --help`'s "Commands:" table. Now self-sufficient
     # without requiring the epilog below to explain what's being scanned.
-    help="Scan TLS, SSH, IKE, and certificate sources; public wallets; or artifact directories/images.",
+    help="Inspect TLS, SSH, IKE, certificates, email receipts, wallets, directories and images.",
     epilog=_SCAN_EPILOG,
     no_args_is_help=True,
     rich_markup_mode=None,

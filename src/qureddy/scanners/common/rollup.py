@@ -51,7 +51,7 @@ _POSITIVE_OBSERVATIONS: frozenset[ObservationType] = frozenset(
 _NIST_EVIDENCE_TYPES: frozenset[str] = KEX_EVIDENCE_TYPES | frozenset(
     # A wallet account signs with secp256k1, so its signing algorithm carries a
     # NIST category the same way a host key or a certificate signature does.
-    {"ssh.hostkey", "tls.cert.signature", WALLET_SIGNATURE_EVIDENCE}
+    {"ssh.hostkey", "tls.cert.signature", "email.dkim.signature", WALLET_SIGNATURE_EVIDENCE}
 )
 
 
@@ -197,7 +197,7 @@ def scan_readiness(findings: list[Finding], evidence: list[Evidence] | None = No
 
 
 def scan_nist_quantum_security_levels(evidence: list[Evidence]) -> tuple[int, ...] | None:
-    """Return every observed NIST category for key-exchange evidence.
+    """Return every observed NIST category for exchange and signature evidence.
 
     This is deliberately narrower than the readiness rollup: NIST/CycloneDX
     levels describe recognized algorithm observations, while readiness also

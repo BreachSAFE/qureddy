@@ -182,8 +182,7 @@ measured connection, so the certificate report shows `—`.
 
 ## 3. Scan coverage and STARTTLS modes
 
-QuReddy covers the eight scan types above with seven commands. Direct TLS
-and STARTTLS share `scan tls`. Add `--starttls` to select the service protocol.
+Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service protocol.
 
 | Command | What QuReddy records | Access required |
 | --- | --- | --- |
@@ -191,12 +190,22 @@ and STARTTLS share `scan tls`. Add `--starttls` to select the service protocol.
 | `scan ssh` | Key exchange, host key and encryption algorithms | SSH service |
 | `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
+| `scan email` | Saved DKIM, SMTP session and optional Postmaster evidence | Local JSON receipt |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
 | `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
 | `scan image` | Cryptographic files in container layers | Access to the image and container runtime |
 
 Assess only authorized systems. Use public wallet identifiers only.
 The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
+
+**Try the offline email example** from the repository root.
+
+```sh
+qureddy scan email qureddy.test --evidence tests/fixtures/email/delivery.json --format rich4 --vvv
+```
+
+The example imports one saved delivery. It trusts the recorded verifier result and
+makes no network requests. See the [email export commands](docs/reference/cli.md#saved-email-evidence).
 
 ### 3.1 TLS coverage
 

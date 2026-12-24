@@ -18,6 +18,7 @@ from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
 from qureddy.core.quscore import QUSCORE_MIN, QuScoreResult
 from qureddy.core.ssh_score import SSHScore
 from qureddy.output.rich4.commands import commands_table
+from qureddy.output.rich4.email import email_tables
 from qureddy.output.rich4.errors import errors_table
 from qureddy.output.rich4.index import RenderIndex, build_index
 from qureddy.output.rich4.styles import nist_level_style, outcome_style, severity_style, styled
@@ -56,6 +57,8 @@ def render_rich4(
     _print_identity(console, index)
     _print_outcome(console, index)
     _print_optional_table(console, coverage_table(result))
+    for table in email_tables(result, detail=verbosity >= _FULL_DETAIL_VERBOSITY):
+        console.print(table)
     _print_optional_table(console, wallet_summary_table(result))
     console.print(observation_table(index, verbosity=verbosity))
     _print_tls13_suite_table(console, result)
@@ -275,6 +278,8 @@ def _nist_rows(result: ScanResult) -> list[tuple[str, Text]]:
     if levels is None and result.target.scheme != "tls":
         return [("NIST levels", _nist_levels(result.summary.nist_quantum_security_levels))]
     rows = []
+    if result.target.scheme == "email":
+        rows.append(("NIST inventory", _nist_levels(result.summary.nist_quantum_security_levels)))
     for basis in ("negotiated", "best_offered", "floor"):
         level = getattr(levels, basis) if levels is not None else None
         rows.append((f"NIST {basis.replace('_', ' ')}", styled(level, nist_level_style(level))))

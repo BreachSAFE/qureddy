@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import sys
 from datetime import datetime
-from typing import IO, TYPE_CHECKING, Any
+from typing import IO, TYPE_CHECKING, Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -28,7 +28,7 @@ from qureddy.core.finding_identity import finding_hash
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Finding, ScanResult, ScanTarget
+    from qureddy.core.models import Finding, ScanResult
 
 
 class NucleiClassification(BaseModel):
@@ -36,9 +36,9 @@ class NucleiClassification(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
-    cwe_id: list[str] | None = Field(default=None, serialization_alias="cwe-id")
-    cvss_metrics: str | None = Field(default=None, serialization_alias="cvss-metrics")
-    cvss_score: float | None = Field(default=None, serialization_alias="cvss-score")
+    cwe_id: Annotated[list[str] | None, Field(alias="cwe-id")] = None
+    cvss_metrics: Annotated[str | None, Field(alias="cvss-metrics")] = None
+    cvss_score: Annotated[float | None, Field(alias="cvss-score")] = None
 
 
 class NucleiInfo(BaseModel):
@@ -63,19 +63,17 @@ class NucleiEvent(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
-    template_id: str = Field(serialization_alias="template-id")
+    template_id: Annotated[str, Field(alias="template-id")]
     type: str
     host: str
-    matched_at: str = Field(serialization_alias="matched-at")
+    matched_at: Annotated[str, Field(alias="matched-at")]
     url: str | None = None
     port: str | None = None
     ip: str | None = None
     timestamp: datetime
-    matcher_name: str | None = Field(default=None, serialization_alias="matcher-name")
-    matcher_status: bool | None = Field(default=None, serialization_alias="matcher-status")
-    extracted_results: list[str] | None = Field(
-        default=None, serialization_alias="extracted-results"
-    )
+    matcher_name: Annotated[str | None, Field(alias="matcher-name")] = None
+    matcher_status: Annotated[bool | None, Field(alias="matcher-status")] = None
+    extracted_results: Annotated[list[str] | None, Field(alias="extracted-results")] = None
     info: NucleiInfo
     meta: dict[str, Any] | None = None
 
@@ -108,10 +106,14 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
         cvss_score=finding.cvss_score,
     )
     classification_data = classification.model_dump(by_alias=True, exclude_none=True)
+    description = finding.description
+    if result.target.scheme == "email":
+        # The DefectDojo Nuclei importer retains descriptions but drops event.meta.
+        description += "\nEvidence IDs: " + ", ".join(finding.evidence_ids)
     return NucleiInfo(
         name=finding.title,
         severity=finding.severity.value,
-        description=finding.description,
+        description=description,
         tags=["pqc", result.scan.scanner_name, finding.finding_type],
         reference=list(finding.references) if finding.references else None,
         remediation=finding.remediation,
@@ -145,9 +147,9 @@ def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
 
 def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
     """Build a typed NucleiEvent from a QuReddy finding."""
-    target: ScanTarget = result.target
+    target = result.target
 
-    endpoint = f"{target.host}:{target.port}"
+    endpoint = target.host if target.port is None else f"{target.host}:{target.port}"
     subject = target.subject or endpoint
 
     extracted = _extracted_results(finding)
@@ -159,7 +161,7 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
         host=endpoint,
         matched_at=subject,
         url=target.locator,
-        port=str(target.port),
+        port=str(target.port) if target.port is not None else None,
         ip=_ip_or_none(target.host),
         timestamp=result.scan.completed_at,
         matcher_name=first_extracted,
