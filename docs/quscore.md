@@ -1,4 +1,4 @@
-# QuScore™ for TLS endpoints
+# QuScore™ for TLS endpoints and SSH offers
 
 ## Contents
 
@@ -12,13 +12,13 @@
 8. [CLI usage](#8-cli-usage)
 9. [Rich output](#9-rich-output)
 10. [Integration](#10-integration)
+11. [SSH offers](#11-ssh-offers)
 
 ## 1. Overview
 
-QuScore grades a measured TLS endpoint from 300 to 850. It requires a negotiated
-or accepted cipher suite and a protocol version. Offline certificates, SSH,
-IKE, wallet scans and unresolved TLS probes omit the endpoint grade. Rich shows
-an empty grade marker. JSON and CBOM omit the corresponding score fields.
+TLS and SSH share the 300–850 scale and letter grades. TLS requires a measured
+protocol version and a negotiated or accepted cipher suite. [SSH](#11-ssh-offers)
+grades the algorithms a server advertises. The following sections describe TLS.
 
 ## 2. NIST categories and QuScore
 
@@ -247,11 +247,40 @@ The assessment displays the published score and rating together, such as
 
 `build_scan_summary` calls `scan_quscore` in
 [`scanners/common/rollup.py`](../src/qureddy/scanners/common/rollup.py).
-The rollup filters unsupported scans before invoking
-[`calculate_quscore`](../src/qureddy/core/quscore.py). All renderers read the
-same optional `ScanSummary.quscore`.
+The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py)
+or [SSH offer scoring](../src/qureddy/core/ssh_score.py). Renderers read
+`ScanSummary.quscore`.
 
-The scorer reads the negotiated group, protocol version, cipher suite and
+The TLS scorer reads the negotiated group, protocol version, cipher suite and
 handshake signature from session evidence. It reads the leaf issuer signature
 from `certificate.signature_algorithm` and the subject key type from
 `certificate.public_key_algorithm`. Factor sources refer to evidence IDs.
+
+## 11. SSH offers
+
+QuReddy needs a classified key exchange and host key from the same SSH offer.
+The grade describes the advertised configuration. The client’s selection
+remains unknown.
+
+Start at **300** and add these draft BreachSAFE weights.
+
+| Factor | Points |
+| --- | --- |
+| Best key exchange | 125 for a positive PQ category, 50 for classical |
+| Lowest-rated key exchange | Same scale as the best exchange |
+| Lowest-rated host key | 150 for a positive PQ category, 75 for classical |
+| Lowest-rated cipher | 100 |
+| Lowest-rated MAC | 50 |
+
+A linked `classically_weak` finding gives that offer zero points. Repeated
+names count once per role. Missing cipher or MAC evidence earns zero.
+Unknown algorithms earn no credit and stay outside the ranked offers.
+
+For example, a mixed exchange list with a classified PQ option and a
+classical option, a classical host key and full transport credit earns
+**700 (B)** from `300 + 125 + 50 + 75 + 100 + 50`.
+
+JSON and JSONL expose `method` (`ssh-offers-v1`), `scope` (`offered`) and
+the factors with evidence references. The CBOM records the score, rating,
+method and scope. When a required role is missing, the summary reports
+`quscore_reason` and omits the grade.

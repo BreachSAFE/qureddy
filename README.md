@@ -27,7 +27,8 @@ infrastructure, identifying exposure to conventional and emerging quantum threat
   Compare the negotiated key exchange with the alternatives the server accepts.
 - **STARTTLS** — Assess TLS upgrades in [**14 modes**](#32-all-14-starttls-modes),
   including SMTP, IMAP, PostgreSQL, MySQL and LDAP.
-- **SSH** — Review host keys, key exchange and encryption algorithms.
+- **SSH** — Get a [QuScore for the server’s advertised algorithms](docs/quscore.md#11-ssh-offers).
+  Review key exchange, host keys, ciphers and message authentication codes (MACs).
 - **IKE** — Identify the IKE versions and cryptographic transforms a VPN gateway supports.
 - **Certificates** — Inspect PEM and DER files for certificate chains, public keys,
   issuer signatures and expiry dates.
@@ -244,7 +245,7 @@ for the classical alternative. [See the scoring breakdown](docs/reference/startt
 
 ## 4. QuScore and TLS assessments
 
-QuScore combines key exchange, protocol versions, cipher suites, certificate
+The TLS QuScore combines key exchange, protocol versions, cipher suites, certificate
 signatures and legacy support. A dash (`—`) means the assessment lacked
 a measured TLS version or an accepted cipher suite. For a TLS endpoint,
 check the handshake status and coverage before repeating the assessment.
@@ -253,7 +254,7 @@ check the handshake status and coverage before repeating the assessment.
 | --- | --- | --- | --- | --- | --- | --- |
 | QuScore | 800–850 | 750–799 | 700–749 | 600–699 | 450–599 | 300–449 |
 
-BreachSAFE sets the [scoring rules](docs/quscore.md). If an endpoint misses any
+BreachSAFE sets the [scoring rules](docs/quscore.md). If a TLS endpoint misses any
 [A+ requirement](docs/quscore.md#3-score-range-and-qurating), its score is capped at **799**.
 
 **NIST security categories** describe individual algorithm parameter sets.

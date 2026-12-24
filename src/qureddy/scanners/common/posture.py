@@ -434,6 +434,7 @@ def build_scan_summary(
     # establish an exchange level, an inventory category or an endpoint grade.
     measured = [] if _is_pqc_unresolved(failure_category) else evidence
     categories = scan_nist_quantum_security_levels(measured)
+    score, reason = scan_quscore(protocol, measured, findings)
     return ScanSummary(
         target=target.locator,
         finding_count=len(findings),
@@ -444,5 +445,6 @@ def build_scan_summary(
         nist_quantum_security_level_max=max(categories) if categories is not None else None,
         failure_category=failure_category,
         interpretation=interpretation,
-        quscore=scan_quscore(protocol, measured),
+        quscore=score,
+        quscore_reason=reason,
     )

@@ -191,7 +191,7 @@ The generated table shows both Python member names and serialized values.
 | `RatingVerdict` | `core.crypto_catalog.models` | `CLASSICALLY_WEAK = "classically_weak"`, `QUANTUM_VULNERABLE = "quantum_vulnerable"`, `QUANTUM_SAFE = "quantum_safe"`, `DISCOURAGED = "discouraged"`, `PROHIBITED = "prohibited"`, `UNKNOWN = "unknown"` |
 | `Readiness` | `core.vocabulary` | `QUANTUM_VULNERABLE = "quantum_vulnerable"`, `CLASSICALLY_WEAK = "classically_weak"`, `TRANSITIONAL_HYBRID = "transitional_hybrid"`, `QUANTUM_SAFE = "quantum_safe"`, `UNKNOWN = "unknown"`, `NOT_APPLICABLE = "not_applicable"` |
 | `RuleField` | `core.policy` | `NEGOTIATED_GROUP = "negotiated_group"`, `OBSERVATION_TYPE = "observation_type"`, `FAILURE_CATEGORY = "failure_category"`, `PROBE_ROLE = "probe_role"`, `TLS13_NEGOTIATION = "tls13_negotiation"` |
-| `ScoreCategory` | `core.quscore` | `PQ_KEX = "pq_kex"`, `PROTOCOL = "protocol"`, `CIPHER = "cipher"`, `CERTIFICATE = "certificate"`, `LEGACY_CLEAN = "legacy_clean"` |
+| `ScoreCategory` | `core.quscore` | `PQ_KEX = "pq_kex"`, `PROTOCOL = "protocol"`, `CIPHER = "cipher"`, `HOST_KEY = "host_key"`, `MAC = "mac"`, `CERTIFICATE = "certificate"`, `LEGACY_CLEAN = "legacy_clean"` |
 | `SemanticSignal` | `core.signals` | `HYBRID_PQC = "kex.hybrid_pqc"`, `PURE_PQC = "kex.pure_pqc"`, `CLASSICAL_KEX = "kex.classical"`, `HYBRID_PROBE_FAILED = "kex.hybrid_probe_failed"`, `DOWNGRADE_ACTION_NEEDED = "downgrade.action_needed"`, `AUTHENTICATION_CLASSICAL = "authentication.classical"`, `AUTHENTICATION_PQ = "authentication.pq"`, `CLASSICAL_CERTIFICATE = "certificate.signature.classical"`, `LEGACY_PROTOCOL = "protocol.legacy"`, `WEAK_ALGORITHM = "algorithm.weak"`, `PROTOCOL_ACTION_NEEDED = "protocol.action_needed"`, `HYGIENE_WEAK = "hygiene.weak"` |
 | `Severity` | `core.vocabulary` | `CRITICAL = "critical"`, `HIGH = "high"`, `MEDIUM = "medium"`, `LOW = "low"`, `INFO = "info"` |
 | `SourceKind` | `core.contracts` | `ENDPOINT = "endpoint"`, `SSH_PUBLIC_KEY = "ssh_public_key"`, `SSH_CONFIG = "ssh_config"`, `CERTIFICATE = "certificate"`, `STATIC_INVENTORY = "static_inventory"`, `CONTAINER_IMAGE = "container_image"`, `FILESYSTEM_DIRECTORY = "filesystem_directory"` |
@@ -335,6 +335,7 @@ class RuleField { <<enum>> }
 class SSHOffer
 class SSHProbeError
 class SSHScanner
+class SSHScore
 class SSHServerIdentity
 class ScanCollector
 class ScanInterpretation
@@ -367,6 +368,7 @@ class _IkeProbeFields
 class _KexClassification
 class _LocalOpenSSLProblem
 class _NativeEndpointCollector
+class _Offer
 class _OptionalAxisContext
 class _RootGroup
 class _ScoreAccumulator
@@ -474,6 +476,7 @@ RuleCondition --> ObservationType
 RuleCondition --> ProbeRole
 RuleCondition --> RuleField
 SSHOffer *-- SSHServerIdentity
+SSHScore *-- "*" ScoreFactor
 ScanInterpretation *-- InterpretationDisplay
 ScanInterpretation *-- PostureAxes
 ScanInterpretation --> HndlExposure
@@ -490,6 +493,7 @@ ScanResult *-- ScanTarget
 ScanSource --> SourceKind
 ScanSummary *-- NistLevels
 ScanSummary *-- QuScoreResult
+ScanSummary *-- SSHScore
 ScanSummary *-- ScanInterpretation
 ScanSummary --> FailureCategory
 ScanSummary --> Readiness

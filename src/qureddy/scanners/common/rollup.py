@@ -16,6 +16,7 @@ from qureddy.core.asset_verdicts import AssetVerdict, ssh_host_key_verdict
 from qureddy.core.models import Evidence, Finding, ObservationType, Readiness, ScanResult, Severity
 from qureddy.core.nist_levels import KEX_EVIDENCE_TYPES
 from qureddy.core.quscore import QuScoreResult, calculate_quscore
+from qureddy.core.ssh_score import SSHScore, score_ssh_offers
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 
 SEVERITY_ORDER: dict[Severity, int] = {
@@ -64,14 +65,21 @@ def _observed_suite(item: Evidence) -> bool:
     )
 
 
-def scan_quscore(protocol: str, evidence: list[Evidence]) -> QuScoreResult | None:
-    """Grade only TLS endpoints with a confirmed session or accepted suite."""
+def scan_quscore(
+    protocol: str, evidence: list[Evidence], findings: list[Finding]
+) -> tuple[SSHScore | QuScoreResult | None, str | None]:
+    """Grade SSH offers separately from measured TLS sessions."""
+    if protocol.casefold() == "ssh":
+        score = score_ssh_offers(evidence, findings)
+        if score is None:
+            return None, "SSH needs classified exchange and host key offers from one server."
+        return score, None
     if protocol.casefold() != "tls":
-        return None
+        return None, None
     rows = [item for item in evidence if item.protocol == "tls"]
     if not any(map(_observed_suite, rows)):
-        return None
-    return calculate_quscore([item.model_dump(mode="json") for item in rows])
+        return None, None
+    return calculate_quscore([item.model_dump(mode="json") for item in rows]), None
 
 
 def highest_severity(findings: list[Finding]) -> Severity | None:

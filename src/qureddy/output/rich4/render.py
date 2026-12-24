@@ -15,6 +15,8 @@ from rich.text import Text
 
 from qureddy._branding import HEADER
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
+from qureddy.core.quscore import QUSCORE_MIN
+from qureddy.core.ssh_score import SSHScore
 from qureddy.output.rich4.commands import commands_table
 from qureddy.output.rich4.errors import errors_table
 from qureddy.output.rich4.index import RenderIndex, build_index
@@ -131,12 +133,11 @@ def _print_identity(console: Console, index: RenderIndex) -> None:
     )
 
 
-def _print_outcome(console: Console, index: RenderIndex) -> None:
-    """Print the decision and observation scopes without recomputing policy."""
-    result = index.result
+def _print_assessment(console: Console, result: ScanResult) -> None:
+    """Show the grade and its recorded SSH factors together."""
     interpretation = result.summary.interpretation
     decision_rows: list[tuple[str, object | None]] = [
-        ("QuScore", _quscore_value(result.summary.quscore)),
+        ("QuScore", _quscore_value(result.summary.quscore, result.summary.quscore_reason)),
         ("Readiness", _readiness_value(result.summary.readiness)),
         (
             "Highest severity",
@@ -153,6 +154,15 @@ def _print_outcome(console: Console, index: RenderIndex) -> None:
             )
         )
     console.print(field_table("Assessment", decision_rows))
+    if isinstance(score := result.summary.quscore, SSHScore):
+        rows = [(f"{factor.points:+d}", factor.factor) for factor in score.factors]
+        console.print(field_table(f"SSH offers · {QUSCORE_MIN} base points", rows))
+
+
+def _print_outcome(console: Console, index: RenderIndex) -> None:
+    """Print the decision and observation scopes without recomputing policy."""
+    _print_assessment(console, index.result)
+    interpretation = index.result.summary.interpretation
     if interpretation is not None:
         console.print(
             field_table(
@@ -288,13 +298,14 @@ _QUSCORE_RATING_STYLES: dict[str, str] = {
 }
 
 
-def _quscore_value(quscore: QuScoreResult | None) -> Text:
+def _quscore_value(quscore: SSHScore | QuScoreResult | None, reason: str | None = None) -> Text:
     """Render QuScore with grade and color-coded rating."""
     if quscore is None:
-        return styled("—", "dim")
+        return styled(f"— {reason}" if reason else "—", "dim")
     rating_value = quscore.rating.value
     style = _QUSCORE_RATING_STYLES.get(rating_value, "dim")
-    return styled(f"{quscore.score} ({rating_value})", style)
+    scope = " · SSH offers" if isinstance(quscore, SSHScore) else ""
+    return styled(f"{quscore.score} ({rating_value}){scope}", style)
 
 
 def _print_interpretation(console: Console, index: RenderIndex) -> None:
