@@ -28,10 +28,10 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /et
 
 A certificate report shows the public key and issuer signature. A TLS
 assessment also measures the protocol and cipher suite to compute QuScore.
-[Compare the saved examples](https://github.com/BreachSAFE/qureddy#quscore-and-four-tls-assessments)
+[Compare the saved examples](https://github.com/BreachSAFE/qureddy#4-quscore-and-tls-assessments)
 from the local PQC lab (850), PostgreSQL (799), `example.com` (715) and BadSSL (453)
 in the BreachSAFE CBOM Visualizer.
-[See the BadSSL graph](https://github.com/BreachSAFE/qureddy#visualize-cbom-evidence)
+[See the BadSSL graph](https://github.com/BreachSAFE/qureddy#52-cbom-visualization)
 for a preview of BreachSAFE CRYPT, a proprietary platform in development.
 
 ## Contents
@@ -103,7 +103,7 @@ docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:0.10.3 s_clien
 ```
 
 For a QuScore, run a full TLS assessment on a service you own or have
-permission to assess. The [recorded BadSSL report](https://github.com/BreachSAFE/qureddy#badssl-findings-and-cwe-mappings) shows the
+permission to assess. The [recorded BadSSL report](https://github.com/BreachSAFE/qureddy#51-badssl-findings-and-cwe-mappings) shows the
 score, the accepted protocols and the findings.
 
 ## Examples
@@ -138,7 +138,7 @@ Use `--compact` for single-line `json`/`cbom` streaming, and
 
 Run these commands in a writable directory. Import `findings.jsonl` into
 DefectDojo as **Nuclei Scan** with the minimum severity set to **Info**.
-Open `inventory.cdx.json` in the [BreachSAFE CBOM Visualizer](https://github.com/BreachSAFE/qureddy#breachsafe-cbom-visualizer),
+Open `inventory.cdx.json` in the [BreachSAFE CBOM Visualizer](https://github.com/BreachSAFE/qureddy#41-breachsafe-cbom-visualizer),
 our proprietary tool for reviewing cryptographic assets and policy results.
 
 ```sh

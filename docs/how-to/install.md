@@ -60,7 +60,7 @@ gh attestation verify breachsafe_qureddy-0.10.3.tar.gz --repo BreachSAFE/qureddy
 ```
 
 Cosign verifies the signature. GitHub CLI verifies the build attestation.
-See the [wheel and image checks](../../README.md#verify-a-signed-release)
+See the [wheel and image checks](../../README.md#71-verify-a-signed-release)
 for the other artifacts.
 
 ## 2. Install with pipx

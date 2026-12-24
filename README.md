@@ -6,34 +6,41 @@
 [![Legacy OpenSSL 1.0.2u](https://img.shields.io/badge/Legacy%20OpenSSL-1.0.2u-934515?style=flat-square&logo=openssl)](https://openssl-library.org/source/old/1.0.2/)\
 [![CycloneDX 1.7 CBOM](https://img.shields.io/badge/CycloneDX-1.7%20CBOM-2f6690?style=flat-square)](https://cyclonedx.org/capabilities/cbom/)
 [![Nuclei JSONL for DefectDojo](https://img.shields.io/badge/DefectDojo-Nuclei%20JSONL-086873?style=flat-square)](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
-[![Signed releases](https://img.shields.io/badge/Sigstore-verify%20release-146b45?style=flat-square)](#verify-a-signed-release)
+[![Signed releases](https://img.shields.io/badge/Sigstore-verify%20release-146b45?style=flat-square)](#71-verify-a-signed-release)
 [![Use and Sharing License](https://img.shields.io/badge/license-QuReddy%201.0-495561?style=flat-square)](LICENSE)
 
+Sophisticated adversaries can [collect encrypted traffic today](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
+and store it for years. Advances in quantum computing or new attacks on
+encryption could eventually expose the financial records, identity documents
+and trade secrets in those archives. **Upgrading a service tomorrow cannot
+protect traffic an adversary records today.**
+
 **Get a comprehensive view of an endpoint’s cryptographic exposure in minutes.**
-QuReddy inventories cryptography across TLS, STARTTLS, SSH, IKE, certificates,
-public wallets, directories and container images. Each measured TLS or
-STARTTLS endpoint gets a
-**QuScore™ from 300 to 850** and a **grade from A+ to F**.
+QuReddy shows which key exchange protected the connection, which weaker
+alternatives the service still accepts and what to upgrade first. Each
+measured TLS or STARTTLS endpoint gets a **QuScore™ from 300 to 850**
+and a **grade from A+ to F**. The same CLI inventories SSH, IKE, certificates,
+public wallets, directories and container images.
 
 **7 scan types** · **14 STARTTLS modes** · **179 candidate cipher suites across TLS 1.0–1.3**
 
 ## Contents
 
-1. [Harvest now, decrypt later](#harvest-now-decrypt-later)
-2. [Docker quick start](#docker-quick-start)
-3. [Scan coverage and STARTTLS modes](#scan-coverage-and-starttls-modes)
-4. [QuScore and four TLS assessments](#quscore-and-four-tls-assessments)
-5. [Output formats, DefectDojo and CBOMs](#output-formats-defectdojo-and-cboms)
-6. [Audit evidence](#audit-evidence)
-7. [Release verification and licensing](#release-verification-and-licensing)
-8. [Documentation and support](#documentation-and-support)
+1. [**Harvest now, decrypt later**](#1-harvest-now-decrypt-later)
+2. [**Docker quick start**](#2-docker-quick-start)<br>
+   [2.1 ML-DSA-87 certificate](#21-ml-dsa-87-certificate) · [2.2 OpenSSL versions in Docker](#22-openssl-versions-in-docker)
+3. [**Scan coverage and STARTTLS modes**](#3-scan-coverage-and-starttls-modes)<br>
+   [3.1 TLS coverage](#31-tls-coverage) · [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes) · [3.3 Public Docker examples](#33-public-docker-examples)
+4. [**QuScore and TLS assessments**](#4-quscore-and-tls-assessments)<br>
+   [4.1 BreachSAFE CBOM Visualizer](#41-breachsafe-cbom-visualizer)
+5. [**Output formats, DefectDojo and CBOMs**](#5-output-formats-defectdojo-and-cboms)<br>
+   [5.1 BadSSL findings and CWE mappings](#51-badssl-findings-and-cwe-mappings) · [5.2 CBOM visualization](#52-cbom-visualization) · [5.3 Post-quantum certificates in DefectDojo](#53-post-quantum-certificates-in-defectdojo)
+6. [**Audit evidence**](#6-audit-evidence)
+7. [**Release verification and licensing**](#7-release-verification-and-licensing)<br>
+   [7.1 Verify a signed release](#71-verify-a-signed-release) · [7.2 License](#72-license)
+8. [**Documentation and support**](#8-documentation-and-support)
 
-## Harvest now, decrypt later
-
-Sophisticated adversaries can [collect encrypted traffic today](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
-and store it for years. Advances in quantum computing and new attacks on
-encryption may eventually let them read it. **Upgrading a service tomorrow
-cannot protect traffic an adversary records today.**
+## 1. Harvest now, decrypt later
 
 <p align="center">
   <a href="https://breachsafe.io/hndl">
@@ -44,12 +51,11 @@ cannot protect traffic an adversary records today.**
   </a>
 </p>
 
-Prioritize services that transmit financial records, identity documents or
-other data that must stay confidential for years. QuReddy shows which key
-exchange protected the measured connection and whether the same service
-also accepted a classical fallback.
+Start with services that carry data you need to keep confidential for years.
+A service can negotiate post-quantum key exchange with one client and accept a classical fallback with another. The
+[715 (B) assessment](#41-breachsafe-cbom-visualizer) shows both outcomes.
 
-## Docker quick start
+## 2. Docker quick start
 
 Run this from any directory. The [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy)
 includes OpenSSL and the sample certificate. The scan runs offline.
@@ -61,7 +67,7 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /et
 The report shows **ISRG Root X1**, a **4096-bit RSA** key and two informational
 findings. A certificate file has no TLS handshake, so its QuScore field shows `—`.
 
-### Try an ML-DSA-87 certificate
+### 2.1 ML-DSA-87 certificate
 
 Build the current source to include the [public demo certificate](tests/fixtures/certs/ml_dsa_87.pem)
 at `/certs/ml_dsa_87.pem`.
@@ -83,7 +89,7 @@ On Apple Silicon with [QuReddy](docs/how-to/install.md) and Homebrew
 qureddy scan cert certs/ml_dsa_87.pem --openssl /opt/homebrew/opt/openssl@3.5/bin/openssl --format rich4
 ```
 
-### Check both OpenSSL versions in Docker
+### 2.2 OpenSSL versions in Docker
 
 The Linux AMD64 and ARM64 images include **OpenSSL 3.5.8** and an isolated
 **OpenSSL 1.0.2u** helper for legacy TLS.
@@ -97,7 +103,7 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 capabilities
 `capabilities` lists the primary runtime. During a TLS assessment, `--vvv`
 shows the helper path and version under `legacy_openssl.resolved`.
 
-## Scan coverage and STARTTLS modes
+## 3. Scan coverage and STARTTLS modes
 
 | Command | What QuReddy records | Access required |
 | --- | --- | --- |
@@ -112,7 +118,7 @@ shows the helper path and version under `legacy_openssl.resolved`.
 Assess only authorized systems. Use public wallet identifiers only.
 The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
 
-### TLS coverage
+### 3.1 TLS coverage
 
 The 0.10.3 image lists **176 distinct cipher suite candidates for TLS 1.0–1.2**
 and **three for TLS 1.3**. Each report identifies the suites the service
@@ -122,7 +128,7 @@ QuReddy checks three hybrid groups, three pure ML-KEM parameter sets and
 classical X25519. The [JSON report](docs/reference/json-schema.md) records
 the negotiated group and the highest and lowest NIST categories observed.
 
-### All 14 STARTTLS modes
+### 3.2 All 14 STARTTLS modes
 
 | Service | Values for `--starttls` |
 | --- | --- |
@@ -134,7 +140,7 @@ the negotiated group and the highest and lowest NIST categories observed.
 
 [STARTTLS compatibility by service and OpenSSL version](docs/reference/starttls-profiles.md#cli-mode-and-live-evidence-matrix)
 
-### Public examples with Docker
+### 3.3 Public Docker examples
 
 These examples use outbound connections. The first reads the public certificate
 from [Cloudflare’s post-quantum demo](https://pq.cloudflareresearch.com/).
@@ -163,7 +169,7 @@ docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:0.10.3 s_clien
   -CAfile /etc/ssl/certs/ca-certificates.crt
 ```
 
-## QuScore and four TLS assessments
+## 4. QuScore and TLS assessments
 
 QuScore combines key exchange, protocol versions, cipher suites, certificate
 signatures and legacy support. A grade requires a TLS version and an accepted
@@ -178,7 +184,7 @@ describe individual algorithm parameter sets. For example,
 [ML-KEM-768](https://csrc.nist.gov/pubs/fips/203/final) is category 3 and
 [ML-DSA-87](https://csrc.nist.gov/pubs/fips/204/final) is category 5.
 
-### BreachSAFE CBOM Visualizer
+### 4.1 BreachSAFE CBOM Visualizer
 
 Each diagram shows a CycloneDX cryptography bill of materials (CBOM)
 from QuReddy in our proprietary **BreachSAFE CBOM Visualizer**. Select a
@@ -215,7 +221,7 @@ diagram to enlarge it.
 negotiated the same hybrid group. The database used ML-DSA-87 for its
 certificate signature and the website used ECDSA.
 
-## Output formats, DefectDojo and CBOMs
+## 5. Output formats, DefectDojo and CBOMs
 
 | Flag | Use |
 | --- | --- |
@@ -230,7 +236,7 @@ TLS, SSH, IKE, certificate and wallet scans support all six formats.
 Directory and image scans produce CycloneDX CBOMs through CBOMkit Theia.
 [Create the import files with Docker](docs/how-to/sample-output.md#3-create-files-for-import).
 
-### BadSSL findings and CWE mappings
+### 5.1 BadSSL findings and CWE mappings
 
 QuReddy 0.10.3 recorded **453 (D)** and **14 findings** for `badssl.com:443`.
 
@@ -251,7 +257,7 @@ Common Weakness Enumeration (CWE) identifier.
 
 ![BadSSL findings and CWE identifiers after import into DefectDojo](docs/images/badssl-defectdojo.png)
 
-### Visualize CBOM evidence
+### 5.2 CBOM visualization
 
 We imported the BadSSL CBOM into a database to trace how certificates,
 TLS versions and cipher suites connect to the two CWE categories.
@@ -260,7 +266,7 @@ TLS versions and cipher suites connect to the two CWE categories.
 
 *Visualized with BreachSAFE CRYPT, a proprietary platform in development.*
 
-### Post-quantum certificates in DefectDojo
+### 5.3 Post-quantum certificates in DefectDojo
 
 QuReddy read two public certificates for `pqc.breachsafe.io` from disk.
 One used **ML-KEM-1024** for key encapsulation and the other **ML-DSA-87**
@@ -275,7 +281,7 @@ Both certificates shared the same leaf role and issuer signature algorithm.
 
 [Compare certificate and TLS reports](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
 
-## Audit evidence
+## 6. Audit evidence
 
 Use a fresh output directory for each assessment. This offline example
 saves the reports under `reports/cert`.
@@ -311,9 +317,9 @@ Check for critical findings, skipped checks and timeouts.
 Record exceptions with the scan ID, control, owner and next review date.
 Before sharing a report, review hostnames, file paths and certificate details.
 
-## Release verification and licensing
+## 7. Release verification and licensing
 
-### Verify a signed release
+### 7.1 Verify a signed release
 
 From the repository root, use `gh`, `jq` and `cosign` to verify the
 [v0.10.3 Python release](https://github.com/BreachSAFE/qureddy/releases/tag/v0.10.3)
@@ -330,7 +336,7 @@ The release script checks for both Python signature bundles and verifies
 the wheel signature. The container script verifies the image by digest.
 [Verify the source archive separately](docs/how-to/install.md#verify-a-signed-source-archive).
 
-### License
+### 7.2 License
 
 | Build | License |
 | --- | --- |
@@ -347,7 +353,7 @@ The Docker image includes [CBOMkit Theia](LICENSES/Apache-2.0.txt) and
 [Third-party notices](NOTICE) list license terms and exceptions.
 [Debian publishes the corresponding `ike-scan` source](https://packages.debian.org/trixie/ike-scan).
 
-## Documentation and support
+## 8. Documentation and support
 
 - [Documentation](docs/README.md) · [Installation](docs/how-to/install.md) · [CLI options](docs/reference/cli.md)
 - [QuScore calculation](docs/quscore.md) · [CBOM fields](docs/reference/cbom.md) · [Sample reports](docs/how-to/sample-output.md)

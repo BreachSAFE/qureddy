@@ -1,6 +1,6 @@
 # Read QuReddy sample output
 
-These examples follow a [BadSSL assessment](../../README.md#badssl-findings-and-cwe-mappings)
+These examples follow a [BadSSL assessment](../../README.md#51-badssl-findings-and-cwe-mappings)
 recorded with QuReddy 0.10.3. The excerpts show which
 fields each tool reads. Use [the Docker commands](#3-create-files-for-import)
 to generate complete files for import.
@@ -83,7 +83,7 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 \
 
 1. In DefectDojo, select **Import Scan** and **Nuclei Scan**. Choose the
    **Info** threshold and upload `findings.jsonl`.
-2. Open `inventory.cdx.json` in the [BreachSAFE CBOM Visualizer](../../README.md#breachsafe-cbom-visualizer).
+2. Open `inventory.cdx.json` in the [BreachSAFE CBOM Visualizer](../../README.md#41-breachsafe-cbom-visualizer).
    Our proprietary tool charts the assets by policy status and NIST quantum
    security level.
 
@@ -129,7 +129,7 @@ the graph or send findings directly to DefectDojo.
 
 ## 5. Compare certificate and TLS results
 
-The [BadSSL visualization](../../README.md#visualize-cbom-evidence) shows
+The [BadSSL visualization](../../README.md#52-cbom-visualization) shows
 how a database can connect evidence from one CycloneDX CBOM. The comparison
 below uses two reports.
 
@@ -193,7 +193,7 @@ For repeat assessments, compare `qureddy:scan.coverage` and
 
 ### PostgreSQL over STARTTLS
 
-The [development database in the README](../../README.md#breachsafe-cbom-visualizer)
+The [development database in the README](../../README.md#41-breachsafe-cbom-visualizer)
 scored **799 (A)** with QuReddy 0.10.3. The CBOM records `postgres` in
 `qureddy:target.starttls_mode`. The following report comes from a
 different database on port 55432.
