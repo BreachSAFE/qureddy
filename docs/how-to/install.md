@@ -29,7 +29,8 @@ QuReddy requires:
 - Python `>=3.15`
 - macOS, Linux, or Windows
 - network reachability for remote targets
-- OpenSSL 3.5.x LTS (minimum 3.5.7) for `scan tls` only
+- OpenSSL 3.5.x LTS for `scan tls`
+- OpenSSL for `scan cert`. The [Docker example](../../README.md#8-documentation-and-support) includes the runtime.
 - stock `ike-scan` for `scan ike` only
 
 Check Python before installing:
@@ -46,17 +47,21 @@ py -3.15 --version
 
 ### Verify a signed source archive
 
-For the Python source distribution, use GitHub CLI and Cosign in an empty
-directory. Pin verification to the release workflow and tag.
+Use GitHub CLI and Cosign in an empty directory. Resolve the latest release
+once so the download and the signing identity use the same tag.
 
 ```bash
-gh release download v0.10.3 --repo BreachSAFE/qureddy \
-  --pattern 'breachsafe_qureddy-0.10.3.tar.gz*'
-cosign verify-blob --bundle breachsafe_qureddy-0.10.3.tar.gz.sigstore \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/BreachSAFE/qureddy/.github/workflows/release.yml@refs/tags/v0.10.3 \
-  breachsafe_qureddy-0.10.3.tar.gz
-gh attestation verify breachsafe_qureddy-0.10.3.tar.gz --repo BreachSAFE/qureddy
+(
+  set -eu
+  tag=$(gh release view --repo BreachSAFE/qureddy --json tagName --jq .tagName)
+  archive="breachsafe_qureddy-${tag#v}.tar.gz"
+  gh release download "$tag" --repo BreachSAFE/qureddy --pattern "$archive*"
+  cosign verify-blob --bundle "$archive.sigstore" \
+    --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    --certificate-identity "https://github.com/BreachSAFE/qureddy/.github/workflows/release.yml@refs/tags/$tag" \
+    "$archive"
+  gh attestation verify "$archive" --repo BreachSAFE/qureddy
+)
 ```
 
 Cosign verifies the signature. GitHub CLI verifies the build attestation.

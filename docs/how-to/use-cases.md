@@ -154,7 +154,7 @@ comes from the image. Use a fresh output path for each run.
 
 ```bash
 mkdir -p reports
-docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:0.10.3 \
+docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:latest \
   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
 ```
 

@@ -24,7 +24,7 @@ Try an offline scan from any directory. Docker pulls the image on first use.
 QuReddy reads a public root certificate from the container's own trust store.
 
 ```bash
-docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
+docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
 ```
 
 Look for `ISRG Root X1` and `rsaEncryption (4096 bits)` in the certificate table.
@@ -36,7 +36,7 @@ docker run --pull=always --rm --network none docker.io/breachsafe/qureddy:latest
 
 ### What's in the image
 
-| Component | How the 0.10.3 image gets it | Purpose |
+| Component | How the image gets it | Purpose |
 | --- | --- | --- |
 | QuReddy | Builds and installs the Python wheel from the release source | CLI, scan processing and reports |
 | OpenSSL 3.5.8 and 1.0.2u | Copies the pinned OpenSSL runtime and isolated legacy helper | TLS and certificate processing, including legacy TLS coverage |
@@ -48,14 +48,13 @@ See the [third-party notices](../../NOTICE), [Theia license](../../LICENSES/Apac
 and the [Debian source package](https://packages.debian.org/trixie/ike-scan).
 
 Docker Hub includes a software bill of materials (SBOM) for each architecture.
-In 0.10.3 the Debian package version for `ike-scan` is `1.9.5-2` on AMD64
-and `1.9.5-2+b2` on ARM64. To check your image's package record, run
+Check the installed `ike-scan` package version for your architecture.
 
 ```bash
-docker run --rm --network none --entrypoint dpkg-query docker.io/breachsafe/qureddy:0.10.3 -W ike-scan
+docker run --rm --network none --entrypoint dpkg-query docker.io/breachsafe/qureddy:latest -W ike-scan
 ```
 
-To [check both OpenSSL binaries](../../README.md#23-openssl-versions-in-docker),
+To [check both OpenSSL binaries](../../README.md#21-openssl-versions-in-docker),
 run their `version` commands inside the container. The `capabilities` command
 lists the primary runtime. A TLS scan with `--vvv` logs
 `legacy_openssl.resolved` on standard error with the helper path and version.
@@ -161,7 +160,7 @@ failure.
 ## 7. Pin the image digest
 
 ```bash
-docker buildx imagetools inspect docker.io/breachsafe/qureddy:0.10.3
+docker buildx imagetools inspect docker.io/breachsafe/qureddy:latest
 ```
 
 Use the top-level digest to pin the multi-platform image.
@@ -175,7 +174,7 @@ trust store. These commands use the image built from this checkout.
 
 ```bash
 docker build --tag qureddy:local .
-docker run --rm --network none qureddy:local scan cert /certs/self_signed.pem --format rich4
+docker run --rm --network none qureddy:local scan cert /certs/self_signed.pem --format rich
 docker run --rm --network none qureddy:local scan cert /certs/ml_dsa_87.pem --format json
 ```
 
@@ -184,23 +183,10 @@ The first certificate uses a 2048-bit RSA key. The second is the self-signed
 public key and signature and expires on December 24, 2027. Only the public
 certificate ships in the build.
 
-The local image includes both files under `/certs`. A host mount at that
-path hides them. The published Docker Hub 0.10.3 image predates these
-examples. Use [ISRG Root X1](#1-pull-the-release-image) with that image.
-
-### Run the native CLI on Apple Silicon
-
-With QuReddy and Homebrew's `openssl@3.5` installed, run this from the
-repository root on your Mac. The Docker commands above use the OpenSSL
-binaries inside the image.
-
-```bash
-qureddy scan cert certs/ml_dsa_87.pem --openssl /opt/homebrew/opt/openssl@3.5/bin/openssl --format rich4
-```
-
-The checkout's `certs` symlink points to `tests/fixtures/certs`. If your
-checkout disables symlinks, use `tests/fixtures/certs/ml_dsa_87.pem`
-as the certificate path.
+The local build includes both files under `/certs`. A host mount there
+hides them. To try the same certificate with the published image, follow
+the [offline PQC example](../../README.md#8-documentation-and-support).
+Docker supplies OpenSSL on all supported hosts.
 
 ## 9. Publish a release image
 
