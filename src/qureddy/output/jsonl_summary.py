@@ -109,6 +109,8 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
     }
     record.update(result.target.transport_fields())
     record.update(_ssh_score_fields(result))
+    if result.target.scheme == "email":
+        record["email_evidence"] = [item.model_dump(mode="json") for item in result.evidence]
     if result.summary.nist_levels is not None:
         record["nist_levels"] = result.summary.nist_levels.model_dump(mode="json")
     chain = _certificate_chain(result)

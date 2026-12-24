@@ -17,18 +17,25 @@ from qureddy.core.errors import TargetParseError
 from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
 from qureddy.core.models import (
     Asset,
+    Confidence,
     EmailDomainTarget,
     Evidence,
+    Finding,
     ObservationType,
     Readiness,
     ScanResult,
     ScanSummary,
+    Severity,
 )
+from qureddy.core.nist_levels import nist_levels
 from qureddy.scanners.common.metadata import build_scan_metadata
+from qureddy.scanners.common.rollup import scan_nist_quantum_security_levels
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
+
+    from qureddy.core.email import DKIMSignature, MailDelivery
 
 _MAX_BYTES = 4 * 1024 * 1024
 
@@ -94,6 +101,20 @@ def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
             primitive="signature",
             key_bits=sig.public_key.bits,
         )
+        # Feed the existing TLS projectors only the session actually observed.
+        session = local.transport
+        yield Evidence(
+            id="mail-session",
+            asset_id=asset.id,
+            protocol="tls",
+            evidence_type="tls.negotiation",
+            observation_type=ObservationType.NEGOTIATED,
+            source="Imported SMTP session",
+            protocol_version=session.tls,
+            cipher_suite=session.cipher,
+            negotiated_group=session.group,
+            notes=(f"Delivery {local.run_id}",),
+        )
     google = receipt.postmaster
     if google.compliance is not None or google.daily is not None:
         yield Evidence(
@@ -104,6 +125,81 @@ def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
             observation_type=ObservationType.OBSERVED,
             source="Imported Postmaster v2 report",
             email=google,
+        )
+
+
+def _signature_record(sig: DKIMSignature, asset: Asset) -> Finding:
+    """Preserve the verifier's result as a scoped informational record."""
+    key = sig.public_key
+    verdict = "verified" if sig.verified else "failed verification"
+    return Finding(
+        id="dkim-signature",
+        asset_id=asset.id,
+        evidence_ids=("mail-delivery",),
+        rule_id="email.dkim.signature",
+        finding_type="email.dkim.signature",
+        title=f"DKIM signature · {sig.domain} · {sig.selector} · {key.algorithm}-{key.bits}",
+        description=(
+            f"The imported verifier reported that this {sig.signature_algorithm} signature "
+            f"{verdict}. Key owner {key.owner}. SPKI SHA-256 {key.spki_sha256}. "
+            "This observation covers one message."
+        ),
+        severity=Severity.INFO,
+        readiness=Readiness.UNKNOWN,
+        confidence=Confidence.MEDIUM,
+        protocol="email",
+        algorithm=sig.signature_algorithm,
+        primitive="signature",
+        key_size=key.bits,
+    )
+
+
+def _session_record(local: MailDelivery, asset: Asset) -> Finding:
+    """Attribute a recorded TLS negotiation to one delivery."""
+    session = local.transport
+    return Finding(
+        id="smtp-session",
+        asset_id=asset.id,
+        evidence_ids=("mail-session",),
+        rule_id="email.smtp.session",
+        finding_type="email.smtp.session",
+        title=f"SMTP delivery · {local.dkim.domain} · {session.tls}",
+        description=(
+            f"One saved SMTP session used {session.tls} with {session.cipher}. "
+            f"Key exchange group {session.group or 'unreported'}. "
+            "This receipt covers one connection."
+        ),
+        severity=Severity.INFO,
+        readiness=Readiness.UNKNOWN,
+        confidence=Confidence.MEDIUM,
+        protocol="tls",
+        protocol_version=session.tls,
+        negotiated_group=session.group,
+    )
+
+
+def _inventory(receipt: EmailReceipt, asset: Asset) -> Iterator[Finding]:
+    """Report positive inventory facts for finding consumers, without rating the domain."""
+    if local := receipt.local:
+        yield _signature_record(local.dkim, asset)
+        yield _session_record(local, asset)
+    google = receipt.postmaster
+    if google.compliance or google.daily:
+        yield Finding(
+            id="postmaster-report",
+            asset_id=asset.id,
+            evidence_ids=("mail-domain",),
+            rule_id="email.postmaster",
+            finding_type="email.postmaster",
+            title=f"Postmaster report · {google.domain}",
+            description=(
+                f"Imported {len(google.compliance or {})} compliance states and "
+                f"{len(google.daily or ())} daily rates. Domain aggregates only."
+            ),
+            severity=Severity.INFO,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.MEDIUM,
+            protocol="email",
         )
 
 
@@ -120,11 +216,12 @@ def import_email(domain: str, path: Path) -> ScanResult:
         display_name=host,
         protocol="email",
     )
+    findings = tuple(_inventory(receipt, asset))
     result = ScanResult(
         target=target,
         assets=(asset,),
         dependencies=(),
-        findings=(),
+        findings=findings,
         evidence=tuple(_observations(receipt, asset)),
         coverage=tuple(_coverage(receipt)),
         scan=build_scan_metadata(
@@ -136,9 +233,28 @@ def import_email(domain: str, path: Path) -> ScanResult:
         ),
         summary=ScanSummary(
             target=target.locator,
-            finding_count=0,
+            finding_count=len(findings),
+            highest_severity=Severity.INFO if findings else None,
             readiness=Readiness.UNKNOWN,
             quscore_reason="Evidence import only. No domain grade.",
         ),
     )
-    return canonicalize_scan_result(result)
+    return _summarize(canonicalize_scan_result(result))
+
+
+def _summarize(result: ScanResult) -> ScanResult:
+    """Use the classified inventory for min/max, and only the SMTP session for KEX."""
+    measured = [
+        item
+        for item in result.evidence
+        if item.evidence_type != "tls.negotiation" or item.negotiated_group
+    ]
+    categories = scan_nist_quantum_security_levels(measured)
+    summary = result.summary.model_copy(
+        update={
+            "nist_quantum_security_levels": categories,
+            "nist_quantum_security_level_max": max(categories) if categories else None,
+            "nist_levels": nist_levels(measured),
+        }
+    )
+    return result.model_copy(update={"summary": summary})

@@ -124,6 +124,7 @@ def add_public_key_material(
     size: int | None = None,
     value: str | None = None,
     key_format: str | None = None,
+    state: RelatedCryptoMaterialState | None = RelatedCryptoMaterialState.ACTIVE,
 ) -> None:
     """Emit one observed public key as `related-crypto-material`.
 
@@ -151,7 +152,7 @@ def add_public_key_material(
                 asset_type=CryptoAssetType.RELATED_CRYPTO_MATERIAL,
                 related_crypto_material_properties=RelatedCryptoMaterialProperties(
                     type=RelatedCryptoMaterialType.PUBLIC_KEY,
-                    state=RelatedCryptoMaterialState.ACTIVE,
+                    state=state,
                     algorithm_ref=BomRef(value=algorithm_ref),
                     size=size,
                     value=value,

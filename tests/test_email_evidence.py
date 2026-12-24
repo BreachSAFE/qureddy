@@ -29,7 +29,14 @@ def test_offline_projection() -> None:
     assert scan.target.port is None
     assert scan.summary.quscore is None
     assert scan.summary.readiness.value == "unknown"
-    assert len(scan.assets) == len(scan.evidence) == 1
+    assert len(scan.assets) == 1
+    assert len(scan.evidence) == len(scan.findings) == scan.summary.finding_count == 2
+    assert {item.evidence_type for item in scan.evidence} == {
+        "email.dkim.signature",
+        "tls.negotiation",
+    }
+    assert all(item.severity.value == "info" for item in scan.findings)
+    assert {e.id for e in scan.evidence} == {f.evidence_ids[0] for f in scan.findings}
     item = scan.evidence[0]
     assert item.asset_id == scan.assets[0].id
     assert item.evidence_type == "email.dkim.signature"

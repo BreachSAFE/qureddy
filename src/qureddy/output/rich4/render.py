@@ -278,6 +278,8 @@ def _nist_rows(result: ScanResult) -> list[tuple[str, Text]]:
     if levels is None and result.target.scheme != "tls":
         return [("NIST levels", _nist_levels(result.summary.nist_quantum_security_levels))]
     rows = []
+    if result.target.scheme == "email":
+        rows.append(("NIST inventory", _nist_levels(result.summary.nist_quantum_security_levels)))
     for basis in ("negotiated", "best_offered", "floor"):
         level = getattr(levels, basis) if levels is not None else None
         rows.append((f"NIST {basis.replace('_', ' ')}", styled(level, nist_level_style(level))))

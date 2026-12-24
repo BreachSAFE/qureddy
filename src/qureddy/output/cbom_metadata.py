@@ -260,7 +260,6 @@ def add_scan_target_metadata(bom: Bom, result: ScanResult, *, reproducible: bool
         ("qureddy:scan.scanner_name", scan.scanner_name),
         ("qureddy:target.original_input", target.original_input),
         ("qureddy:target.host", target.host),
-        ("qureddy:target.port", str(target.port)),
         ("qureddy:target.scheme", target.scheme),
         ("qureddy:target.locator", target.locator),
     ]
@@ -273,6 +272,8 @@ def add_scan_target_metadata(bom: Bom, result: ScanResult, *, reproducible: bool
             ("qureddy:scan.completed_at", scan.completed_at.isoformat()),
             *pairs,
         ]
+    if target.port is not None:
+        pairs.append(("qureddy:target.port", str(target.port)))
     if target.sni is not None:
         pairs.append(("qureddy:target.sni", target.sni))
     if target.subject is not None:
@@ -302,7 +303,13 @@ def evidence_occurrences(
     evidence_keys = _stable_evidence_keys(result)
     for evidence in result.evidence:
         name = evidence.negotiated_group or evidence.cipher_suite
-        if evidence.protocol == "ike" and evidence.algorithm:
+        if evidence.evidence_type == "email.dkim.signature":
+            name = evidence.algorithm
+        elif result.target.scheme == "email" and evidence.evidence_type == "tls.negotiation":
+            # A suite is decomposed into multiple primitives. Without a group,
+            # attach the occurrence to the protocol instead of a missing suite ref.
+            name = evidence.negotiated_group
+        elif evidence.protocol == "ike" and evidence.algorithm:
             # IKE transform evidence uses ``algorithm`` rather than the
             # TLS/SSH negotiated-group fields.  Keep it attached to the
             # emitted transform component for protocol-to-algorithm evidence
