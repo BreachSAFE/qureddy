@@ -402,6 +402,8 @@ rejected before the external tool runs.
 | `jsonl` | QuReddy JSONL: one finding record per line plus a trailing canonical scan summary |
 | `nuclei` | Strict Nuclei `ResultEvent` JSONL for DefectDojo and Nuclei-compatible parsers |
 | `markdown` | Native Markdown projection of the complete `ScanResult` |
+| `pdf` | Executive PDF report rendered via `breachsafe-pdf`; writes `report.pdf` when no `--output` is given |
+| `html` | Standalone HTML report rendered via `breachsafe-pdf`; writes `report.html` when no `--output` is given |
 
 For TLS, SSH, IKE, certificate and wallet scans, `--compact` minifies JSON
 or CBOM. The `--min-severity` filter affects only the Rich findings table.

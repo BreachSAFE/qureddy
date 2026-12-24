@@ -213,7 +213,7 @@ def _bundle_manifest(stage: Path, files: dict[str, str]) -> dict[str, object]:
     }
 
 
-def _render(
+def _render(  # noqa: PLR0912 -- format dispatch requires branches
     result: ScanResult,
     output_format: OutputFormat,
     verbose: int,
@@ -239,10 +239,11 @@ def _render(
     auto_opened: IO[bytes] | IO[str] | None = None
     if output_format in (OutputFormat.PDF, OutputFormat.HTML) and stream is None:
         ext = output_format.value
-        default_name = f"report.{ext}"
-        auto_opened = open(default_name, "wb" if output_format is OutputFormat.PDF else "w")
+        default_path = Path(f"report.{ext}")
+        mode = "wb" if output_format is OutputFormat.PDF else "w"
+        auto_opened = default_path.open(mode)
         stream = auto_opened
-        print(f"Writing {default_name}", file=sys.stderr)
+        print(f"Writing {default_path}", file=sys.stderr)
     try:
         target = stream if stream is not None else sys.stdout
         if output_format is OutputFormat.JSON:
@@ -261,11 +262,11 @@ def _render(
         elif output_format is OutputFormat.RICH4:
             render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
         elif output_format is OutputFormat.PDF:
-            from qureddy.output.pdf import render_pdf
+            from qureddy.output.pdf import render_pdf  # noqa: PLC0415 -- lazy import for optional dependency
 
             render_pdf(result, target)
         elif output_format is OutputFormat.HTML:
-            from qureddy.output.html import render_html
+            from qureddy.output.html import render_html  # noqa: PLC0415 -- lazy import for optional dependency
 
             render_html(result, target)
     finally:

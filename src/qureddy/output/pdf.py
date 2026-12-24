@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import io
 import subprocess
+import sys
 from typing import IO, TYPE_CHECKING
 
 from qureddy.output.cbom import render_cbom
@@ -14,31 +15,41 @@ if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
 
 
-def render_pdf(result: ScanResult, stream: IO[str] | None = None) -> None:
+def render_pdf(result: ScanResult, stream: IO[bytes] | IO[str] | None = None) -> None:
     """Render a ScanResult as PDF via breachsafe-pdf binary.
 
     Converts result to CBOM, pipes to breachsafe-pdf, writes PDF bytes.
-    If stream is a file, writes to its underlying buffer.
+    Accepts binary or text streams; uses buffer attribute when available.
     """
     cbom_buf = io.StringIO()
-    render_cbom(result, cbom_buf, reproducible=True, compact=True)
+    render_cbom(result, cbom_buf, reproducible=False, compact=True)
 
     try:
         proc = subprocess.run(
-            ["breachsafe-pdf", "-", "-"],
-            input=cbom_buf.getvalue().encode(),
+            ["breachsafe-pdf", "-", "-"],  # noqa: S607 -- PATH lookup intended
+            input=cbom_buf.getvalue().encode("utf-8"),
             capture_output=True,
             check=True,
         )
     except FileNotFoundError:
         raise RuntimeError("breachsafe-pdf not found; install it or add to PATH") from None
+    except subprocess.CalledProcessError as exc:
+        stderr_msg = exc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"breachsafe-pdf failed (exit {exc.returncode}): {stderr_msg}") from None
 
-    # Write binary PDF data
-    if hasattr(stream, "buffer"):
-        stream.buffer.write(proc.stdout)
-    elif hasattr(stream, "write"):
-        stream.write(proc.stdout)
+    # Write binary PDF data to the appropriate output
+    pdf_bytes = proc.stdout
+    if stream is None:
+        sys.stdout.buffer.write(pdf_bytes)
+    elif hasattr(stream, "buffer"):
+        # Text stream with underlying binary buffer (e.g., sys.stdout wrapper)
+        stream.buffer.write(pdf_bytes)
+    elif hasattr(stream, "mode") and "b" in getattr(stream, "mode", ""):
+        # Binary file stream
+        stream.write(pdf_bytes)  # type: ignore[arg-type]  # runtime-checked binary mode
+    elif isinstance(stream, io.BufferedWriter | io.RawIOBase):
+        # Direct binary stream
+        stream.write(pdf_bytes)
     else:
-        # Fallback - shouldn't happen with proper stream
-        import sys
-        sys.stdout.buffer.write(proc.stdout)
+        # Fallback for text streams - shouldn't happen with proper --output handling
+        sys.stdout.buffer.write(pdf_bytes)

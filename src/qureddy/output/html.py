@@ -18,20 +18,24 @@ if TYPE_CHECKING:
 def render_html(result: ScanResult, stream: IO[str] | None = None) -> None:
     """Render a ScanResult as HTML via breachsafe-pdf binary.
 
-    Converts result to CBOM, pipes to breachsafe-pdf with .html output.
+    Converts result to CBOM, pipes to breachsafe-pdf with -html flag.
     """
     cbom_buf = io.StringIO()
-    render_cbom(result, cbom_buf, reproducible=True, compact=True)
+    render_cbom(result, cbom_buf, reproducible=False, compact=True)
 
     try:
         proc = subprocess.run(
-            ["breachsafe-pdf", "-", "-html"],
-            input=cbom_buf.getvalue().encode(),
+            ["breachsafe-pdf", "-", "-html"],  # noqa: S607 -- PATH lookup intended
+            input=cbom_buf.getvalue().encode("utf-8"),
             capture_output=True,
             check=True,
         )
     except FileNotFoundError:
         raise RuntimeError("breachsafe-pdf not found; install it or add to PATH") from None
+    except subprocess.CalledProcessError as exc:
+        stderr_msg = exc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"breachsafe-pdf failed (exit {exc.returncode}): {stderr_msg}") from None
 
+    html_text = proc.stdout.decode("utf-8")
     target = stream if stream is not None else sys.stdout
-    target.write(proc.stdout.decode())
+    target.write(html_text)
