@@ -327,10 +327,11 @@ Use the **CBOM** to trace a finding back to the affected assets.
 | `--format jsonl` | One record per finding and a final scan summary |
 | `--format nuclei` | DefectDojo's Nuclei importer |
 | `--format cbom` | [CycloneDX 1.7 cryptographic inventory](docs/reference/cbom.md) |
+| `--format csv` | Prisma CSPM CSV for ArcherySec |
 | `--format pdf` | Executive PDF report (requires `breachsafe-pdf` binary) |
 | `--format html` | Standalone HTML report (requires `breachsafe-pdf` binary) |
 
-- **TLS, SSH, IKE, certificate and wallet scans** support all eight formats.
+- **TLS, SSH, IKE, certificate and wallet scans** support all nine formats.
 - **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
   to inventory files and produce a **CycloneDX CBOM**. Source code analysis
   of cryptographic API calls requires a separate tool.
