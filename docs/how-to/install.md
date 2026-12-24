@@ -30,7 +30,7 @@ QuReddy requires:
 - macOS, Linux, or Windows
 - network reachability for remote targets
 - OpenSSL 3.5.x LTS for `scan tls`
-- OpenSSL for `scan cert`. The [Docker example](../../README.md#8-documentation-and-support) includes the runtime.
+- OpenSSL for `scan cert`. The [Docker example](../../README.md#81-offline-ml-dsa-87-example) includes the runtime.
 - stock `ike-scan` for `scan ike` only
 
 Check Python before installing:

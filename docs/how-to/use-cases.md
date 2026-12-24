@@ -106,23 +106,19 @@ the output keeps that evidence boundary visible.
 
 ## 5. Review public wallet exposure
 
-Wallet scans help establish whether a public account has exposed signing key
-material and how its account history is classified by the selected indexer:
+Use a published Bitcoin test vector to check the address format. The
+[Taproot example](../../README.md#21-ssh-starttls-and-public-wallets)
+comes from [BIP 350](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki#test-vectors).
+The older example is the [Bitcoin genesis address](https://blockstream.info/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa).
 
-```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan wallet 1A1zP1eP5Gefi2DMPTfTL5SLmv7DivfNa --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan wallet Ler4HNAEfwYhBmGXcFP2Po1NpRUEiK8km2 \
-    --type litecoin --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan wallet 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 --format rich
-```
+| Bitcoin example | `network` | `address.encoding` | `script.type` |
+| --- | --- | --- | --- |
+| BIP 350 Taproot | `mainnet` | `bech32m` | `v1_p2tr` |
+| Genesis address | `mainnet` | `base58check` | `p2pkh` |
 
-The report names the address type, public-key status, signatures examined,
-nonce-reuse observations, balance returned by the indexer, and the source of
-each value. Account state changes over time, so retain the JSON or CBOM when a
-review needs a dated record.
+These fields describe the address itself. Online lookups send the public
+identifier to an indexer or RPC service. Keep private keys and recovery
+phrases out of scan inputs.
 
 ## 6. Inventory directories and images
 

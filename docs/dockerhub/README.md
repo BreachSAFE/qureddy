@@ -14,28 +14,32 @@ certificates, public wallets, directories and container images.
 
 QuReddy runs on Linux AMD64 and ARM64. The image includes
 `ike-scan` for IKE and CBOMkit Theia for directory and image inventories.
+For internal business use, [build the current source](https://github.com/BreachSAFE/qureddy/blob/main/docs/how-to/docker.md#8-build-locally).
 See the [v0.10.3 PolyForm Noncommercial license](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE),
 [third-party notices](https://github.com/BreachSAFE/qureddy/blob/main/NOTICE),
 [Theia license](https://github.com/BreachSAFE/qureddy/blob/main/LICENSES/Apache-2.0.txt),
 [`ike-scan` terms](https://github.com/BreachSAFE/qureddy/blob/main/third_party/ike-scan/copyright)
 and [Debian source package](https://packages.debian.org/trixie/ike-scan).
 
-**Get a QuScore for a TLS service you run.** This example assumes an
-existing HTTPS test service on your computer at port 8443.
-[Docker Desktop](https://docs.docker.com/desktop/features/networking/networking-how-tos/#i-want-to-connect-from-a-container-to-a-service-on-the-host)
-uses `host.docker.internal` to reach it. The image includes OpenSSL.
+**Get a QuScore with Docker.** These commands start a temporary
+[Caddy HTTPS server](https://caddyserver.com/docs/command-line#caddy-file-server),
+run QuReddy and stop the server. Docker downloads both images. The demo
+uses an [isolated loopback network](https://docs.docker.com/engine/network/drivers/none/)
+and publishes no ports. QuReddy includes OpenSSL.
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest scan tls host.docker.internal:8443 --format rich
+docker run -d --rm --name qureddy-demo --network none \
+  docker.io/library/caddy:latest caddy file-server --domain localhost &&
+docker run --rm -t --network container:qureddy-demo \
+  docker.io/breachsafe/qureddy:latest scan tls localhost:443 --format rich &&
+docker stop qureddy-demo
 ```
 
-**No local service?** [Try the offline example](#offline-certificate)
-from any directory.
+Our run scored **710 (B)**. The server negotiated **X25519MLKEM768**
+and also accepted **X25519**. One legacy TLS 1.1 check timed out.
+[See what the coverage fields mean](https://github.com/BreachSAFE/qureddy#31-tls-coverage).
 
-Our local TLS demo scored **705 (B)**. It negotiated **X25519MLKEM768**
-and also accepted classical **X25519**.
-
-![Local QuReddy TLS assessment with QuScore 705 B, NIST negotiated category 3 and floor 0](https://raw.githubusercontent.com/BreachSAFE/qureddy/main/docs/images/local-tls-rich.png)
+![QuReddy on Caddy, 710 B, negotiated category 3 with a classical fallback and category 0 floor](https://raw.githubusercontent.com/BreachSAFE/qureddy/main/docs/images/docker-tls-rich.png)
 
 [Compare the saved examples](https://github.com/BreachSAFE/qureddy#4-quscore-and-tls-assessments)
 from the local PQC lab (850), PostgreSQL (799), `example.com` (715) and BadSSL (453)
@@ -58,7 +62,7 @@ for a preview of BreachSAFE CRYPT, a proprietary platform in development.
 | Target | Command | What it reports |
 | --- | --- | --- |
 | TLS / STARTTLS | `scan tls HOST:PORT [--starttls MODE]` | Protocols, cipher suites, key exchange, certificate chain, signatures, and PQC signals |
-| SSH / SFTP | `scan ssh HOST[:PORT]` | Server identification, KEX, host keys, authentication methods, and PQC signals |
+| SSH / SFTP | `scan ssh HOST[:PORT]` | Server identification, key exchange, host key algorithms and ciphers |
 | IKE / VPN | `scan ike HOST [--nat-t]` | Responder discovery, transforms, modes, and explicit `ike-scan` evidence |
 | Certificate | `scan cert /etc/ssl/certs/ISRG_Root_X1.pem` | Local PEM or DER certificate evidence |
 | Wallet | `scan wallet ADDRESS [--type bitcoin\|litecoin\|ethereum]` | Public-key exposure, signatures, nonce reuse, and public indexer evidence |
@@ -78,43 +82,49 @@ Choose the value that matches the service. For PostgreSQL, use
 | Messaging | `xmpp` (client to server), `xmpp-server` (server to server), `irc` |
 | File transfer, directories and remote terminals | `ftp`, `ldap`, `telnet` |
 
-The upgrade depends on the service and the OpenSSL build.
-See the [mode and interoperability table](https://github.com/BreachSAFE/qureddy/blob/main/docs/reference/starttls-profiles.md#31-recorded-starttls-results).
+Compare six service reports and eight loopback examples in the
+[STARTTLS results table](https://github.com/BreachSAFE/qureddy/blob/main/docs/reference/starttls-profiles.md#31-recorded-starttls-results).
 
 ## Examples
 
-**SSH** · Review the algorithms offered by a local SSH test service on port 2222.
+**SSH · GitHub.** The [saved SSH inventory](https://github.com/BreachSAFE/qureddy/blob/main/tests/conformance/fixtures/positive/p3-ssh-hybrid.cbom.json)
+for `github.com` lists `ssh-ed25519` among the host key algorithms and
+`sntrup761x25519-sha512` among the key exchanges. The CBOM records the
+server’s offer before a client chooses an algorithm.
 
-```bash
-docker run --rm docker.io/breachsafe/qureddy:latest scan ssh host.docker.internal:2222 --format rich
+**STARTTLS · Gmail.** The [recorded SMTP handshake](https://github.com/BreachSAFE/qureddy/blob/main/docs/reference/starttls-profiles.md#33-smtp-handshake)
+upgraded the mail connection to **TLS 1.3** and negotiated **X25519MLKEM768**.
+Compare the [PostgreSQL results](https://github.com/BreachSAFE/qureddy#33-postgresql-before-and-after)
+to see how a change in key exchange affects QuScore.
+
+**Bitcoin · Taproot.** QuReddy App uses this public
+[BIP 350 test address](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki#test-vectors).
+The table compares its decoded fields with a saved QuReddy report for the
+[Bitcoin genesis address](https://blockstream.info/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa).
+
+```text
+bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0
 ```
 
-**STARTTLS** · Assess a local PostgreSQL test database configured for TLS on port 5432.
+| Bitcoin example | Network | Address encoding | Script type |
+| --- | --- | --- | --- |
+| BIP 350 Taproot | Mainnet | Bech32m | `v1_p2tr` |
+| Genesis address | Mainnet | Base58Check | `p2pkh` |
 
-```bash
-docker run --rm docker.io/breachsafe/qureddy:latest scan tls host.docker.internal:5432 --starttls postgres --format rich
-```
-
-**Public wallets** · QuReddy supports Bitcoin, Litecoin and Ethereum.
-Online lookups send the public address to an indexer.
-[View the Bitcoin genesis address](https://blockstream.info/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa)
-or explore the wallet options offline.
-
-```bash
-docker run --rm --network none docker.io/breachsafe/qureddy:latest scan wallet --help
-```
+QuReddy decodes these fields locally. Online wallet lookups also send the
+public address to an indexer.
 
 ### Offline certificate
 
-**ISRG Root X1** is already in the image. Read its public key and issuer
-directly from the container’s trust store.
+**ISRG Root X1** ships in the image’s trust store. Run this from any
+directory to inspect its issuer and **4096-bit RSA public key**.
 
 ```bash
 docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
 ```
 
-The report shows a **4096-bit RSA key**. QuScore requires a TLS handshake,
-so a file scan shows `—`.
+A certificate file describes a key and its issuer. QuScore requires a
+measured connection, so the certificate report shows `—`.
 
 [Compare two PostgreSQL STARTTLS assessments](https://github.com/BreachSAFE/qureddy#33-postgresql-before-and-after)
 on the same database before and after enabling hybrid key exchange.
@@ -136,26 +146,28 @@ Directory and image scans produce CycloneDX CBOM output through CBOMkit Theia.
 Use `--compact` for single-line `json`/`cbom` streaming, and
 `--min-severity` to filter the terminal findings table.
 
-Run these commands in a writable directory. Import `findings.jsonl` into
-DefectDojo as **Nuclei Scan** with the minimum severity set to **Info**.
-Open `inventory.cdx.json` in the [BreachSAFE CBOM Visualizer](https://github.com/BreachSAFE/qureddy#41-breachsafe-cbom-visualizer),
-our proprietary tool for reviewing cryptographic assets and policy results.
+To create import files, use the
+[isolated Docker demo](https://github.com/BreachSAFE/qureddy#2-docker-quick-start). Run these commands in a writable directory.
 
-```sh
-docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format nuclei > findings.jsonl
-docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format cbom > inventory.cdx.json
+```bash
+docker run -d --rm --name qureddy-demo --network none \
+  docker.io/library/caddy:latest caddy file-server --domain localhost &&
+docker run --rm --network container:qureddy-demo docker.io/breachsafe/qureddy:latest \
+  scan tls localhost:443 --format nuclei > findings.jsonl &&
+docker run --rm --network container:qureddy-demo docker.io/breachsafe/qureddy:latest \
+  scan tls localhost:443 --format cbom > inventory.cdx.json &&
+docker stop qureddy-demo
 ```
 
-Save the reports in a writable directory on your host. The input certificate
-comes from the image. Use a fresh output path for each run.
+1. **Findings** — In DefectDojo, select **Import Scan** and **Nuclei Scan**.
+   Choose the **Info** threshold and upload `findings.jsonl`.
+2. **Inventory** — Open `inventory.cdx.json` in a CycloneDX viewer that
+   supports cryptographic assets. The [BreachSAFE CBOM Visualizer](https://github.com/BreachSAFE/qureddy#41-breachsafe-cbom-visualizer)
+   displays the key exchange, certificate and QuScore for a measured TLS endpoint.
 
-```sh
-mkdir -p reports
-docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
-```
-
-The `reports/cert` directory contains `scan.json`, `scan.jsonl`, `scan.cdx.json`,
-`scan.rich.txt`, `scan.md`, `cbom.md`, `certificate.pem` and `manifest.json`.
+The two exports come from separate runs. To keep a CBOM and the native
+reports from one run, [save an evidence bundle](https://github.com/BreachSAFE/qureddy#6-audit-evidence).
+Use the separate Nuclei export for DefectDojo.
 
 ## Exit codes
 
