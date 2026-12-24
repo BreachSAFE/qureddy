@@ -83,9 +83,9 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 \
 
 1. In DefectDojo, select **Import Scan** and **Nuclei Scan**. Choose the
    **Info** threshold and upload `findings.jsonl`.
-2. In a [CycloneDX 1.7 CBOM viewer](../images/badssl-cbom.png), open
-   `inventory.cdx.json`. Look for cryptographic assets in `components`.
-   The viewer can apply its own local policy to the inventory.
+2. In [CBOMkit](https://github.com/cbomkit/cbomkit/blob/2.5.0/README.md#inspect-import-and-export-cboms), select **Upload a CBOM** and choose
+   `inventory.cdx.json`. The [QuReddy CBOM Viewer](../images/badssl-cbom.png)
+   opens the same file.
 
 To keep all native reports from one scan, mount a writable output directory.
 Choose a fresh output path for each run.

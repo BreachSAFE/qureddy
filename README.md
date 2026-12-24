@@ -113,10 +113,10 @@ Common Weakness Enumeration (CWE) identifiers.
 
 ### CycloneDX CBOM viewer
 
-Export with `--format cbom` and open the JSON file in a viewer that supports
-[CycloneDX cryptography bills of materials](docs/reference/cbom.md).
-The QuReddy CBOM Viewer found **29 cryptographic assets** in the BadSSL
-report, including protocols, algorithms and certificates.
+Export a [CycloneDX 1.7 CBOM](docs/reference/cbom.md) with `--format cbom`.
+In [CBOMkit](https://github.com/cbomkit/cbomkit/blob/2.5.0/README.md#inspect-import-and-export-cboms), select **Upload a CBOM** and choose the JSON file.
+You can also open it in the QuReddy CBOM Viewer, shown below with
+**29 cryptographic assets** from BadSSL.
 
 ![QuReddy CBOM Viewer showing 29 cryptographic assets and the NIST category chart](docs/images/badssl-cbom.png)
 
