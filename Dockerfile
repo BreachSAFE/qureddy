@@ -139,6 +139,9 @@ RUN set -eu; \
            /usr/local/lib/python3.15/site-packages/setuptools-*.dist-info \
            /usr/local/lib/python3.15/site-packages/pkg_resources
 
+# Two public certificates for offline examples. Keep them outside the trust store.
+COPY tests/fixtures/certs/self_signed.pem tests/fixtures/certs/ml_dsa_87.pem /certs/
+
 USER qureddy
 WORKDIR /var/lib/qureddy
 ENTRYPOINT ["qureddy"]

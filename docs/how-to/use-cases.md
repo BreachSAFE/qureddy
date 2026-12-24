@@ -149,14 +149,13 @@ output preserves Theia’s declared specification version and component model.
 
 ## 7. Save the evidence bundle
 
-For a review or repeat scan, keep the reports on the host. Run this from
-the repository root to try the included certificate offline.
+Save the reports in a writable directory on your host. The input certificate
+comes from the image. Use a fresh output path for each run.
 
 ```bash
 mkdir -p reports
-docker run --rm --network none -v ./tests/fixtures/certs:/certs:ro \
-  -v ./reports:/reports ghcr.io/breachsafe/qureddy:0.10.3 \
-  scan cert /certs/self_signed.pem --output-dir /reports/cert
+docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:0.10.3 \
+  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
 ```
 
 The bundle contains `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`,

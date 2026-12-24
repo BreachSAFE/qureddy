@@ -2,11 +2,9 @@
 
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
-The QuReddy container packages the release wheel with checksum-verified
-OpenSSL runtimes, stock `ike-scan`, and `cbomkit-theia` for artifact scans. It runs as an unprivileged user and
-is published to the BreachSAFE GitHub Container Registry (GHCR), which is the
-canonical registry. `docker.io/breachsafe/qureddy` is an opt-in mirror and can
-lag GHCR. See section 9 for the publication steps.
+The [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy)
+includes QuReddy, OpenSSL, `ike-scan` and CBOMkit Theia. It runs as
+the unprivileged `qureddy` user on Linux AMD64 and ARM64.
 
 ## Contents
 
@@ -22,76 +20,41 @@ lag GHCR. See section 9 for the publication steps.
 
 ## 1. Pull the release image
 
-If Docker is installed, no Python or OpenSSL setup is required. Run a scan
-directly; Docker downloads the image automatically:
+Try an offline scan from any directory. Docker pulls the image on first use.
+QuReddy reads a public root certificate from the container's own trust store.
 
 ```bash
-docker run --pull=always --rm docker.io/breachsafe/qureddy:latest \
-  scan tls badssl.com:443
+docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
 ```
 
-For SSH:
+Look for `ISRG Root X1` and `rsaEncryption (4096 bits)` in the certificate table.
+To refresh a cached `latest` tag and check the installed version, run
 
 ```bash
-docker run --pull=always --rm docker.io/breachsafe/qureddy:latest \
-  scan ssh github.com
+docker run --pull=always --rm --network none docker.io/breachsafe/qureddy:latest --version
 ```
 
-For IKE:
+### What's in the image
+
+| Component | How the 0.10.3 image gets it | Purpose |
+| --- | --- | --- |
+| QuReddy | Builds and installs the Python wheel from the release source | CLI, scan processing and reports |
+| OpenSSL 3.5.8 and 1.0.2u | Copies the pinned OpenSSL runtime and isolated legacy helper | TLS and certificate processing, including legacy TLS coverage |
+| `ike-scan` | Installs the Debian package in the final image at `/usr/bin/ike-scan` | IKE evidence |
+| CBOMkit Theia 1.1.2 | Builds the helper from a checksum-verified archive and copies it into the image | Directory and container image inventories |
+
+Docker Hub includes a software bill of materials (SBOM) for each architecture.
+In 0.10.3 the Debian package version for `ike-scan` is `1.9.5-2` on AMD64
+and `1.9.5-2+b2` on ARM64. To check your image's package record, run
 
 ```bash
-docker run --pull=always --rm docker.io/breachsafe/qureddy:latest \
-  scan ike free-nl.hide.me
+docker run --rm --network none --entrypoint dpkg-query docker.io/breachsafe/qureddy:0.10.3 -W ike-scan
 ```
 
-The container needs outbound TCP port 443 for TLS, TCP port 22 for SSH, or UDP
-port 500/4500 for IKE.
-
-GHCR carries the canonical image. Prefer these:
-
-```bash
-docker run --rm ghcr.io/breachsafe/qureddy:latest scan tls badssl.com:443
-docker run --rm ghcr.io/breachsafe/qureddy:latest scan ssh github.com
-docker run --rm ghcr.io/breachsafe/qureddy:latest scan ike free-nl.hide.me
-```
-
-To download the image without running a scan:
-
-```bash
-docker pull ghcr.io/breachsafe/qureddy:latest
-```
-
-The mirror serves the same image when it is current:
-
-```bash
-docker pull docker.io/breachsafe/qureddy:latest
-```
-
-GHCR is the canonical image registry. The mirror receives a copy of the same
-verified multi-architecture manifest on the runs where it is enabled. Pull with
-`--pull=always` when you want the current `:latest`; compare immutable digests
-when provenance matters.
-
-Docker Hub applies limits to unauthenticated pulls. Authenticate with
-`docker login` for automation, or use the GHCR copy when Docker Hub access is
-limited.
-
-The image includes the TLS, IKE, and Theia artifact collectors. Host OpenSSL, `ike-scan`, and a
-`QUREDDY_OPENSSL` setting are unnecessary inside the container.
-
-For a complete real-scan smoke run with live verbose output:
-
-```bash
-QUREDDY_SMOKE_IMAGE=docker.io/breachsafe/qureddy:latest \
-  scripts/smoke_all_scans.sh \
-  --container docker.io/breachsafe/qureddy:latest --vvv
-```
-
-Container mode always pulls the image first. It uses 100 seconds for endpoint
-probes and 300 seconds for directory/image artifact scans by default.
-The public IKE target may be silent from a given network location; QuReddy
-records that as `target_connect_failed` (exit `2`) while still emitting the
-canonical result.
+The [Dockerfile](../../Dockerfile) shows the build stages. The
+[release workflow](../../.github/workflows/container.yml) attaches the SBOM
+and build provenance to the multi-platform image. For reports about your
+own files, see [artifact scans](#5-run-an-artifact-scan).
 
 ## 2. Run a TLS scan
 
@@ -189,27 +152,27 @@ failure.
 ## 7. Pin the image digest
 
 ```bash
-docker pull ghcr.io/breachsafe/qureddy:latest
-docker image inspect ghcr.io/breachsafe/qureddy:latest \
-  --format '{{index .RepoDigests 0}}'
+docker buildx imagetools inspect docker.io/breachsafe/qureddy:0.10.3
 ```
 
-Replace the tag with the returned `@sha256:...` reference in production jobs.
+Use the top-level digest to pin the multi-platform image.
+[Verify the signature](../../README.md#5-verify-a-signed-release) before use.
 
 ## 8. Build locally
 
-A fresh clone builds with no prerequisites; the image builds the wheel from
-source in an in-image stage, so no host `python -m build` step is needed:
+From the repository root, build the image and try both public test
+certificates. The build installs them under `/certs` outside the system
+trust store. These commands use the image built from this checkout.
 
 ```bash
 docker build --tag qureddy:local .
-docker run --rm qureddy:local --version
+docker run --rm --network none qureddy:local scan cert /certs/self_signed.pem --format rich4
+docker run --rm --network none qureddy:local scan cert /certs/ml_dsa_87.pem --format json
 ```
 
-The Dockerfile verifies the OpenSSL source archive SHA-256 before compiling,
-installs a version-pinned Debian `ike-scan` package with its license notice,
-builds the wheel from source, and copies only the required runtime into the
-final image.
+The first certificate uses a 2048-bit RSA key. The second uses ML-DSA-87.
+Mounting a host folder over `/certs` hides these files. For the published
+0.10.3 image, use [the ISRG Root X1 example](#1-pull-the-release-image).
 
 ## 9. Publish a release image
 

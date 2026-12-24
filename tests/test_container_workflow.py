@@ -134,3 +134,31 @@ def test_docker_hub_mirror_is_gated_and_parity_is_always_reported() -> None:
     assert "if: always()" in parity[: parity.index("run: |")]
     assert "GITHUB_STEP_SUMMARY" in parity
     assert "::warning title=Docker Hub mirror diverges from GHCR" in parity
+
+
+def test_container_smoke_scans_public_certificates_without_mounts() -> None:
+    """Keep the offline examples independent of the user's working directory."""
+    smoke = WORKFLOW[: WORKFLOW.index("\n  version:\n")]
+    for name in ("self_signed.pem", "ml_dsa_87.pem"):
+        assert (
+            f"docker run --rm --network none qureddy-container:smoke scan cert /certs/{name}"
+            in smoke
+        )
+        sample = Path(__file__).parent / "fixtures" / "certs" / name
+        boundaries = [line for line in sample.read_text().splitlines() if line.startswith("-----")]
+        assert boundaries == ["-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----"]
+
+
+def test_docker_quick_start_runs_without_a_checkout() -> None:
+    """Keep the first command independent of prompts, shell variables and host files."""
+    root = Path(__file__).resolve().parents[1]
+    commands = []
+    for doc in (root / "README.md", root / "docs/dockerhub/README.md"):
+        readme = doc.read_text(encoding="utf-8")
+        command = readme.split("```", 2)[1].splitlines()[1:]
+        assert len(command) == 1
+        assert command[0].startswith("docker run --rm --network none docker.io/breachsafe/qureddy:")
+        assert " scan cert /etc/ssl/certs/ISRG_Root_X1.pem" in command[0]
+        assert "$" not in command[0]
+        commands.append(command[0])
+    assert commands[0] == commands[1]

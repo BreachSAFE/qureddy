@@ -1,10 +1,9 @@
 # Read QuReddy sample output
 
-Use these excerpts to choose a report for a person, an automated check,
-DefectDojo or a CBOM viewer. The first two sections use a recorded
-[BadSSL assessment](../../README.md#1-sample-output-from-badssl) with QuReddy
-0.10.3 on December 20, 2026. The snippets select fields for readability.
-Import complete files into other tools.
+These examples follow a [BadSSL assessment](../../README.md#1-sample-output-from-badssl)
+recorded with QuReddy 0.10.3 on December 20, 2026. The excerpts show which
+fields each tool reads. Use [the Docker commands](#3-create-files-for-import)
+to generate complete files for import.
 
 ## Contents
 
@@ -71,17 +70,15 @@ parser version, minimum severity and deduplication settings.
 
 ## 3. Create files for import
 
-Run these examples in a QuReddy checkout with Docker. They use a local test
-certificate so you can try both imports offline. The results describe that
-certificate and omit the TLS endpoint grade.
+Run these Docker commands in any writable directory. They read the ISRG
+Root X1 certificate inside the image. Your shell saves the two files in
+the current directory.
 
 ```bash
-docker run --rm --network none -v ./tests/fixtures/certs:/certs:ro \
-  ghcr.io/breachsafe/qureddy:0.10.3 scan cert /certs/self_signed.pem \
-  --format nuclei > findings.jsonl
-docker run --rm --network none -v ./tests/fixtures/certs:/certs:ro \
-  ghcr.io/breachsafe/qureddy:0.10.3 scan cert /certs/self_signed.pem \
-  --format cbom > inventory.cdx.json
+docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 \
+  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format nuclei > findings.jsonl
+docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 \
+  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format cbom > inventory.cdx.json
 ```
 
 1. In DefectDojo, select **Import Scan** and **Nuclei Scan**. Choose the
@@ -90,14 +87,13 @@ docker run --rm --network none -v ./tests/fixtures/certs:/certs:ro \
    `inventory.cdx.json`. Look for cryptographic assets in `components`.
    The viewer can apply its own local policy to the inventory.
 
-To save multiple reports from the same scan, use a writable host directory.
+To keep all native reports from one scan, mount a writable output directory.
 Choose a fresh output path for each run.
 
 ```bash
 mkdir -p reports
-docker run --rm --network none -v ./tests/fixtures/certs:/certs:ro \
-  -v ./reports:/reports ghcr.io/breachsafe/qureddy:0.10.3 \
-  scan cert /certs/self_signed.pem --output-dir /reports/cert
+docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:0.10.3 \
+  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
 ```
 
 Open `reports/cert/scan.md` for the human report or `reports/cert/scan.cdx.json`
@@ -106,9 +102,7 @@ share a run identity. Use the separate Nuclei export for DefectDojo.
 
 ## 4. Save a CBOM in CRYPT
 
-In our CRYPT deployment, the BreachSAFE CRYSP console stores and retrieves
-QuReddy reports. Use the **CycloneDX CBOM** for the saved inventory. The
-Nuclei JSONL file is for a separate DefectDojo import.
+The BreachSAFE CRYSP console stores QuReddy reports in CRYPT.
 
 1. Choose `scan.cdx.json` from the bundle or the complete `--format cbom`
    output. Check that the inventory is suitable for everyone with access
@@ -130,9 +124,8 @@ The [saved BadSSL report](../images/badssl-crypt.png) retained QuScore 453
 The asset table expands these into 29 entries. The downloaded document
 matched the input after parsing.
 
-Reporting belongs to the host console. Standalone viewers may only display
-an uploaded file. Graph exploration and direct delivery to DefectDojo depend
-on the deployment and its permissions. The file import above works independently.
+Your CRYSP deployment and permissions determine whether you can explore
+the graph or send findings directly to DefectDojo.
 
 ## 5. Compare certificate and TLS results
 
@@ -142,28 +135,26 @@ KRYPTONITE**. Choose **Compare** and select a second saved report in
 
 ![KRYPTONITE comparison of BreachSAFE certificate evidence and the BadSSL assessment with CWE citations](../images/crypt-comparison.png)
 
-The left panel shows an offline directory with two public certificates.
-The right panel shows the earlier BadSSL TLS result. The `offline:443` label
-identifies a file scan. It does not imply a network connection.
+The left panel shows two public certificates read from disk. The
+`offline:443` label identifies the file scan. The right panel shows
+the recorded BadSSL TLS result.
 
 | Certificate for `pqc.breachsafe.io` | Public key | Issuer signature |
 | --- | --- | --- |
 | Digital signature | ML-DSA-87 | ML-DSA-87 |
 | Key encapsulation | ML-KEM-1024 | ML-DSA-87 |
 
-![Rich certificate excerpt showing the key encapsulation certificate and the issuing CA](../images/pqc-certificate.png)
+![QuReddy certificate tables showing each public key and the shared signature algorithm](../images/pqc-certificate.png)
 
-QuReddy 0.10.3 reported four informational findings and NIST category 5
-across the two files. The grade is absent because no handshake took place.
-Try the included ML-DSA-87 test certificate to see a single signing key.
+QuReddy 0.10.3 recorded NIST category 5 and four informational findings.
+Each certificate contributed a leaf role and an ML-DSA-87 issuer signature.
+DefectDojo grouped the four Nuclei events by finding in this import.
 
-```bash
-docker run --rm --network none -v ./tests/fixtures/certs:/certs:ro   ghcr.io/breachsafe/qureddy:0.10.3 scan cert /certs/ml_dsa_87.pem --format json
-```
+![DefectDojo import with two informational findings for the BreachSAFE certificates](../images/pqc-defectdojo.png)
 
-In JSON, inspect `evidence[].certificate.public_key_algorithm` and
+In JSON, compare `evidence[].certificate.public_key_algorithm` with
 `evidence[].certificate.signature_algorithm` to distinguish the subject's
-key from the issuer's signature.
+key from the issuer's signature. [Try the bundled ML-DSA-87 example in a local build](docker.md#8-build-locally).
 
 ### A measured TLS grade
 

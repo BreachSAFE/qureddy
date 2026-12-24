@@ -30,6 +30,17 @@ in automation. Import **Nuclei JSONL** findings into **DefectDojo** and open a
 **CycloneDX 1.7 CBOM** in a compatible viewer. Save the CBOM in
 [CRYPT](#saved-reports-in-crypt) to revisit the assessment later.
 
+**Try it with Docker.** Run this from any directory. Docker downloads the
+[image](https://hub.docker.com/r/breachsafe/qureddy) on first use. QuReddy
+reads the ISRG Root X1 certificate inside the container with networking disabled.
+
+```bash
+docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
+```
+
+Look for `ISRG Root X1`, a **4096-bit RSA** public key and two informational
+findings. [Save the results for DefectDojo or a CBOM viewer](docs/how-to/sample-output.md#3-create-files-for-import).
+
 [![KRYPTONITE compares two offline BreachSAFE PQC certificates with the BadSSL TLS report and its CWE mappings](docs/images/crypt-comparison.png)](#saved-reports-in-crypt)
 
 *BreachSAFE CRYSP's KRYPTONITE view compares two saved reports. The
@@ -49,22 +60,20 @@ assessment on the right connects QuScore 453 (D) to seven CWE citations.*
 ## 1. Sample output from BadSSL
 
 QuReddy 0.10.3 recorded **453 (D)** and **14 findings** for `badssl.com:443`
-on December 20, 2026. The reports in this section use that same assessment.
-The service may have changed since then.
+on December 20, 2026.
 
 ### Rich terminal and QuScore
 
 ![QuReddy Rich output for BadSSL with QuScore 453, grade D, 14 findings and two CWE categories](docs/images/badssl-rich.png)
 
-[QuScore](docs/quscore.md) ranges from **300 to 850**. It considers key
+[QuScore](docs/quscore.md) grades TLS endpoints from **300 to 850** using key
 exchange, protocol versions, cipher suites, certificate signatures and
-legacy support. A score requires a TLS version and a negotiated or accepted
-cipher suite. Other scans omit the grade.
+legacy support. QuReddy needs a TLS version and a negotiated or accepted
+cipher suite to calculate the score.
 
-QuReddy reports **NIST security categories** separately for recognized
-post-quantum algorithms, including [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final)
-and [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final). QuScore uses
-QuReddy's own scoring rules. A grade alone cannot establish compliance.
+For [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) and
+[ML-DSA](https://csrc.nist.gov/pubs/fips/204/final), the report shows the
+**NIST security category** of each observed parameter set.
 [See how a local TLS test earned 850 (A+)](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
 
 ### DefectDojo and CWE mappings
@@ -74,8 +83,8 @@ Export with `--format nuclei`. In DefectDojo, choose **Import Scan**, select
 and upload the JSONL file. Select **Info** as the minimum severity to include
 informational results.
 
-DefectDojo grouped 14 events into **11 findings** in this import. All seven
-findings with a Common Weakness Enumeration (CWE) identifier retained it.
+DefectDojo grouped 14 events into **11 findings**. Seven retained their
+Common Weakness Enumeration (CWE) identifiers.
 
 | CWE | What QuReddy recorded | Findings |
 | --- | --- | ---: |
@@ -117,7 +126,7 @@ to its certificate or algorithm.
 | --- | --- |
 | `scan tls` | TLS handshakes, cipher suites, key exchange, certificates and [14 STARTTLS modes](docs/reference/starttls-profiles.md) |
 | `scan ssh` | The SSH server's advertised key exchange, host key and encryption algorithms |
-| `scan ike` | IKE responder and transform evidence reported by `ike-scan` |
+| `scan ike` | IKE responder details and transforms from `ike-scan`, included in the Docker image |
 | `scan cert` | PEM or DER certificates, individually or in a directory, without a network connection |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum account records for published keys and signatures |
 | `scan dir` | Cryptographic artifacts in a source tree or build directory |
@@ -139,35 +148,34 @@ Review reports for internal hostnames, paths and certificates before sharing.
 
 ## 3. Try an offline scan
 
-From the root of a QuReddy checkout, run the [published container](https://github.com/BreachSAFE/qureddy/pkgs/container/qureddy)
-against the included test certificate. Docker mounts the fixtures read-only
-and disables networking for the scan.
+The `capabilities` command lists the OpenSSL version and post-quantum
+support inside the image.
 
 ```bash
-docker run --rm --network none -v ./tests/fixtures/certs:/certs:ro \
-  ghcr.io/breachsafe/qureddy:0.10.3 scan cert /certs/self_signed.pem
+docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 capabilities
 ```
 
-To check local OpenSSL and post-quantum support without contacting an
-endpoint, run the built-in capability check.
+[Build this checkout locally](docs/how-to/docker.md#8-build-locally) to try
+the [self-signed RSA](tests/fixtures/certs/self_signed.pem) and
+[ML-DSA-87](tests/fixtures/certs/ml_dsa_87.pem) test certificates.
+The published 0.10.3 image uses its built-in ISRG Root X1 for the example above.
 
-```bash
-docker run --rm --network none ghcr.io/breachsafe/qureddy:0.10.3 capabilities
-```
+### Post-quantum certificates in QuReddy and DefectDojo
 
-### Post-quantum certificate example
+QuReddy 0.10.3 read two public certificates for `pqc.breachsafe.io` from disk.
+One uses **ML-KEM-1024** for key encapsulation. The other uses **ML-DSA-87**
+for digital signatures. Both parameter sets have NIST security category 5.
+The BreachSAFE PQC Root CA signed both certificates with ML-DSA-87.
 
-QuReddy read two BreachSAFE certificates from disk. Both carry ML-DSA-87
-issuer signatures. The signing certificate has an ML-DSA-87 public key.
-The second certificate, shown here, has an **ML-KEM-1024** public key for
-key encapsulation.
+![QuReddy Rich output showing ML-KEM-1024 and ML-DSA-87 public keys and both issuer signatures](docs/images/pqc-certificate.png)
 
-![Rich certificate table for pqc.breachsafe.io showing the ML-DSA-87 signature and ML-KEM-1024 public key](docs/images/pqc-certificate.png)
+DefectDojo grouped four Nuclei events into two informational findings.
+Both certificates share the same leaf role and issuer signature algorithm.
+The `public_key` rows above show where they differ.
 
-The scan returned four informational findings and NIST category 5.
-Inspecting a file cannot establish what a server negotiates or whether a
-client trusts the issuer. Only the TLS report has a QuScore.
-[Compare the reports](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
+![DefectDojo displaying the leaf role and ML-DSA-87 issuer signature from the two BreachSAFE certificates](docs/images/pqc-defectdojo.png)
+
+[Compare the certificate inventory with a graded TLS connection](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
 
 See the [installation guide](docs/how-to/install.md) for
 Python 3.15+ and the [Docker guide](docs/how-to/docker.md) for image options.
@@ -194,14 +202,14 @@ Check the findings and coverage before making a release decision.
 
 ## 5. Verify a signed release
 
-From a checkout with authenticated GitHub CLI, `jq` and `cosign` installed,
-verify the [v0.10.3 release](https://github.com/BreachSAFE/qureddy/releases/tag/v0.10.3)
-and the published container digest.
+Verify the [v0.10.3 Python release](https://github.com/BreachSAFE/qureddy/releases/tag/v0.10.3)
+and [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy/tags)
+from the repository root. Install `gh`, `jq` and `cosign` and sign in with `gh`.
 
 ```bash
 bash scripts/verify_release_signed.sh v0.10.3 BreachSAFE/qureddy
 bash scripts/verify_container_signature.sh \
-  ghcr.io/breachsafe/qureddy@sha256:6b6709d9cde40c3d00d4a37c1b5c28615107930810ccac04ea365806c1709ba1
+  docker.io/breachsafe/qureddy@sha256:6b6709d9cde40c3d00d4a37c1b5c28615107930810ccac04ea365806c1709ba1
 ```
 
 The release check requires both Python signature bundles and verifies the
@@ -223,5 +231,5 @@ companies. You may share unchanged official copies with friends and coworkers
 for free. Keep the branding, license and [notices](NOTICE) intact.
 
 Modification, repackaging, rebranding and resale require separate permission.
-Each release keeps the terms it shipped with, including
-[the v0.10.3 license](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE).
+The [published v0.10.3 release](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE)
+retains its original PolyForm Noncommercial license.
