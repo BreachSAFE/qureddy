@@ -85,8 +85,7 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 \
    **Info** threshold and upload `findings.jsonl`.
 2. Open `inventory.cdx.json` in the [BreachSAFE CBOM Visualizer](../../README.md#breachsafe-cbom-visualizer).
    Our proprietary tool charts the assets by policy status and NIST quantum
-   security level. The [BadSSL example](../images/badssl-cbom.png) shows
-   29 cryptographic assets.
+   security level.
 
 To keep all native reports from one scan, mount a writable output directory.
 Choose a fresh output path for each run.
