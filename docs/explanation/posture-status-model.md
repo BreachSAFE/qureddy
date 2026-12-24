@@ -410,7 +410,7 @@ flowchart TD
     Rich4 --> Operator["Human operator"]
     JSON --> API["Machine consumer"]
     JSONL --> DefectDojo["DefectDojo"]
-    CBOM --> Viewer["CBOMkit / viewer"]
+    CBOM --> Viewer["BreachSAFE CBOM Visualizer"]
 ```
 
 The following fields retain the same meaning in every projection:
