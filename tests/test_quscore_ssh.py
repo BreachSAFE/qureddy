@@ -41,13 +41,22 @@ def test_exchange_credit_tracks_best_and_floor(
 
 
 def test_weak_duplicates_and_missing_transport() -> None:
-    """Resolve a weak exchange to its linked evidence and omit missing sources."""
+    """Weak finding links to canonical ssh.kex evidence, not duplicated (#1518)."""
     result = _run(("diffie-hellman-group1-sha1", CLASSICAL), ("ssh-ed25519",))
     score = result.summary.quscore
     assert score is not None
     assert [f.points for f in score.factors] == [50, 0, 75, 0, 0]
-    weak = next(row for row in result.evidence if row.evidence_type == "ssh.kex.weak")
-    assert score.factors[1].source == weak.id
+    # #1518: No separate ssh.kex.weak evidence record should exist.
+    assert not any(row.evidence_type == "ssh.kex.weak" for row in result.evidence)
+    # The weak finding links to the canonical ssh.kex evidence for the weak algo.
+    weak_finding = next(f for f in result.findings if f.finding_type == "ssh.kex.weak")
+    weak_kex_evidence = next(
+        row for row in result.evidence
+        if row.evidence_type == "ssh.kex" and row.algorithm == "diffie-hellman-group1-sha1"
+    )
+    assert weak_kex_evidence.id in weak_finding.evidence_ids
+    # The score floor factor links to this same evidence record.
+    assert score.factors[1].source == weak_kex_evidence.id
     assert all(f.source is None for f in score.factors[-2:])
 
 
