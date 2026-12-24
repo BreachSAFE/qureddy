@@ -350,7 +350,7 @@ def test_unknown_and_classical_kex_never_false_flagged() -> None:
     assert r.summary.readiness is Readiness.QUANTUM_VULNERABLE
 
 
-def test_empty_kex_offer_is_classical_only_no_crash() -> None:
+def test_empty_kex_offer_is_unknown_no_crash() -> None:
     # Degenerate: a server offering no KEX name-list must not crash.
     # #1514: empty/unrecognized KEX list produces UNKNOWN with LOW confidence.
     r = _run((), ("ssh-ed25519",))
