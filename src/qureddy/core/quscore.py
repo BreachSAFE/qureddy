@@ -61,6 +61,8 @@ class ScoreCategory(StrEnum):
     PQ_KEX = "pq_kex"
     PROTOCOL = "protocol"
     CIPHER = "cipher"
+    HOST_KEY = "host_key"
+    MAC = "mac"
     CERTIFICATE = "certificate"
     LEGACY_CLEAN = "legacy_clean"
 
