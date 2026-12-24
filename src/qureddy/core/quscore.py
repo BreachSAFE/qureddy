@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, Field, computed_field
 
@@ -81,6 +81,7 @@ class ScoreFactor(BaseModel):
 class QuScoreResult(BaseModel):
     """Complete QuScore calculation result."""
 
+    method: Literal["quscore-v1"]
     pq_kex_points: int = 0
     protocol_points: int = 0
     legacy_penalty: int = 0
@@ -432,6 +433,7 @@ def calculate_quscore(evidence: Sequence[Mapping[str, object]]) -> QuScoreResult
             ScoreFactor(category=ScoreCategory.LEGACY_CLEAN, factor=label, points=clean_bonus)
         )
     result = QuScoreResult(
+        method="quscore-v1",
         pq_kex_points=acc.kex.points if acc.kex else 0,
         protocol_points=acc.best_protocol,
         legacy_penalty=acc.legacy_penalty + weak_penalty,
