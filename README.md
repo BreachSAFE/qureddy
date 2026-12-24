@@ -114,10 +114,8 @@ Common Weakness Enumeration (CWE) identifiers.
 ### BreachSAFE CBOM Visualizer
 
 Export a [CycloneDX 1.7 CBOM](docs/reference/cbom.md) with `--format cbom`.
-Our proprietary visualizer groups the BadSSL report’s **29 cryptographic
-assets** by policy status and NIST quantum security level.
-
-![BreachSAFE CBOM Visualizer showing 29 BadSSL assets, policy results and NIST quantum security levels](docs/images/badssl-cbom.png)
+Open the JSON file in our proprietary BreachSAFE CBOM Visualizer to review
+assets by policy status and NIST quantum security level.
 
 ### Visualize CBOM evidence
 
