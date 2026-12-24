@@ -15,13 +15,13 @@ from qureddy.core.models import (
     Evidence,
     FailureCategory,
     Finding,
-    ObservationType,
     Readiness,
     ScanResult,
     ScanTarget,
     Severity,
 )
 from qureddy.scanners.common.assets import build_endpoint_asset
+from qureddy.scanners.common.failures import build_failure_result
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.ssh import classify
@@ -69,47 +69,22 @@ def build_ssh_failure_result(
     completed_at: datetime | None = None,
 ) -> ScanResult:
     """Build a structured result for an SSH probe failure."""
-    started = started_at or datetime.now(UTC)
-    completed = completed_at or datetime.now(UTC)
     failure_category = (
         FailureCategory.TARGET_CONNECT_FAILED
         if isinstance(error.__cause__, OSError | TimeoutError)
         else FailureCategory.PARSE_AMBIGUOUS
     )
-    asset = build_endpoint_asset(target, asset_type="ssh.endpoint", protocol="ssh")
-    evidence = Evidence(
-        id=new_id("ev"),
-        asset_id=asset.id,
-        evidence_type="ssh.kex",
-        observation_type=ObservationType.NOT_TESTABLE,
-        source="qureddy.scanners.ssh.probe",
+    return build_failure_result(
+        target,
+        failure_category,
         protocol="ssh",
-        failure_category=failure_category,
-        notes=(cleaned_error,),
-    )
-    return canonicalize_scan_result(
-        ScanResult(
-            scan=build_scan_metadata(
-                scan_id=scan_id(target, scanner_name="ssh"),
-                started_at=started,
-                scanner_name="ssh",
-                status=failure_category.value,
-                total_attempts=1,
-                completed_at=completed,
-            ),
-            target=target,
-            dependencies=(),
-            assets=(asset,),
-            evidence=(evidence,),
-            findings=(),
-            summary=build_scan_summary(
-                target,
-                [],
-                [evidence],
-                failure_category,
-                protocol="ssh",
-            ),
-        )
+        evidence_type="ssh.kex",
+        source="qureddy.scanners.ssh.probe",
+        note=cleaned_error,
+        scanner_name="ssh",
+        started_at=started_at,
+        completed_at=completed_at,
+        total_attempts=1,
     )
 
 
