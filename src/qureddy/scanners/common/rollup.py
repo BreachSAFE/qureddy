@@ -131,9 +131,15 @@ def _ssh_asset_names(result: ScanResult, evidence_type: str) -> dict[str, str]:
 def _linked_verdicts(
     findings: tuple[Finding, ...], names: dict[str, str]
 ) -> dict[str, AssetVerdict]:
-    """Resolve overlapping findings by severity for each named observation."""
+    """Resolve overlapping findings by severity for each named observation.
+
+    Issue #1521: sort findings by severity descending to ensure deterministic
+    verdict selection regardless of input order.
+    """
     verdicts: dict[str, AssetVerdict] = {}
-    for finding in findings:
+    # Sort by severity descending for deterministic first-match when equal
+    sorted_findings = sorted(findings, key=lambda f: SEVERITY_ORDER[f.severity], reverse=True)
+    for finding in sorted_findings:
         for evidence_id in finding.evidence_ids:
             if (name := names.get(evidence_id)) is None:
                 continue
