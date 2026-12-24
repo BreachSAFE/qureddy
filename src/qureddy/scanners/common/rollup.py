@@ -65,6 +65,16 @@ def _observed_suite(item: Evidence) -> bool:
     )
 
 
+def _has_cert_signature(evidence: list[Evidence]) -> bool:
+    """Certificate scans score signature algorithms without a protocol suite."""
+    return any(
+        item.evidence_type == "tls.cert.signature"
+        and item.observation_type == ObservationType.OBSERVED
+        and item.failure_category is None
+        for item in evidence
+    )
+
+
 def scan_quscore(
     protocol: str, evidence: list[Evidence], findings: list[Finding]
 ) -> tuple[SSHScore | QuScoreResult | None, str | None]:
@@ -74,6 +84,10 @@ def scan_quscore(
         if score is None:
             return None, "SSH needs classified exchange and host key offers from one server."
         return score, None
+    if protocol.casefold() == "cert":
+        if not _has_cert_signature(evidence):
+            return None, "Certificate scan needs at least one parsed X.509 signature."
+        return calculate_quscore([item.model_dump(mode="json") for item in evidence]), None
     if protocol.casefold() != "tls":
         return None, None
     rows = [item for item in evidence if item.protocol == "tls"]
