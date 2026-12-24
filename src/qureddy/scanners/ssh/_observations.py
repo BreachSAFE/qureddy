@@ -71,35 +71,42 @@ def ssh_weak_finding(
     )
 
 
-def weak_kex_observation(
-    asset: Asset, algorithms: tuple[str, ...]
-) -> tuple[list[Evidence], Finding] | None:
-    """Build named evidence for each deprecated KEX algorithm offered."""
+def weak_kex_finding_from_evidence(
+    asset: Asset,
+    algorithms: tuple[str, ...],
+    evidence_by_group: dict[str, Evidence],
+) -> Finding | None:
+    """Build the weak KEX finding referencing existing evidence records (#1518).
+
+    Instead of creating duplicate evidence for weak exchanges, this references
+    the canonical `ssh.kex` evidence already created by `_kex_observations`.
+    """
     weak = classify.weak_kex(algorithms)
     if not weak:
         return None
-    reasons = classify.weak_kex_reasons(algorithms)
-    evidence = [
-        ssh_offered_evidence(
-            asset,
-            evidence_type="ssh.kex.weak",
-            name=algorithm,
-            notes=(reason,),
-        )
-        for algorithm, reason in zip(weak, reasons, strict=True)
-    ]
-    finding = ssh_weak_finding(
+    # Deduplicate weak algorithms to avoid repeated evidence references.
+    weak_unique = tuple(dict.fromkeys(weak))
+    # Link to existing evidence IDs rather than creating new ssh.kex.weak records.
+    evidence_ids = tuple(
+        evidence_by_group[name].id for name in weak_unique if name in evidence_by_group
+    )
+    if not evidence_ids:
+        return None
+    # Include per-algorithm weakness explanations in the description.
+    weak_reasons = classify.weak_kex_reasons(algorithms)
+    weak_reasons_unique = tuple(dict.fromkeys(weak_reasons))
+    return ssh_weak_finding(
         asset,
         rule_id="ssh.kex.weak",
         finding_type="ssh.kex.weak",
-        title=f"Weak SSH key-exchange algorithm offered ({', '.join(weak)})",
+        title=f"Weak SSH key-exchange algorithm offered ({', '.join(weak_unique)})",
         description=(
             "Deprecated key-exchange algorithms offered. Small (1024-bit) MODP groups "
-            "and SHA-1 key-exchange hashes are disabled by default in modern OpenSSH."
+            "and SHA-1 key-exchange hashes are disabled by default in modern OpenSSH. "
+            f"Weak algorithms: {'; '.join(weak_reasons_unique)}."
         ),
-        evidence_ids=tuple(record.id for record in evidence),
+        evidence_ids=evidence_ids,
     )
-    return evidence, finding
 
 
 def terrapin_observation(
