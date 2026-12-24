@@ -11,6 +11,7 @@ The importer takes verifier statements. It never reads message bytes or secrets.
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Annotated, Literal
 
@@ -39,7 +40,7 @@ class SigningKey(_Record):
     """Identify the actual key even when a selector is reused."""
 
     owner: Label
-    algorithm: Literal["RSA"]
+    algorithm: Literal["RSA", "Ed25519"]
     bits: int = Field(strict=True, gt=0)
     spki_sha256: Digest
 
@@ -52,7 +53,7 @@ class DKIMSignature(_Record):
     selector: Label
     from_domain: Label
     from_domain_match: StrictBool
-    signature_algorithm: Literal["rsa-sha256"]
+    signature_algorithm: Literal["rsa-sha256", "ed25519-sha256", "rsa-sha1"]
     signed_headers: tuple[Label, ...] = Field(min_length=1, max_length=256)
     canonicalization: str = Field(pattern=r"^(simple|relaxed)(/(simple|relaxed))?$")
     signed_at: AwareDatetime | None
@@ -68,6 +69,11 @@ class DKIMSignature(_Record):
         # evidence after expiration, so never compare either value with today's clock.
         if self.signed_at and self.expires_at and self.expires_at <= self.signed_at:
             raise ValueError("DKIM expiration must follow signing time")
+        # RFC 8463 section 3 defines a 32-octet Ed25519 public key.
+        if self.signature_algorithm.split("-")[0] != self.public_key.algorithm.lower():
+            raise ValueError("DKIM signature and key algorithms disagree")
+        if self.public_key.algorithm == "Ed25519" and self.public_key.bits != 256:
+            raise ValueError("invalid Ed25519 public key size")
         owner = f"{self.selector}._domainkey.{self.domain}"
         if owner.lower() != self.public_key.owner.lower():
             raise ValueError("DKIM key owner does not match signature")
@@ -119,20 +125,45 @@ class MailDelivery(_Record):
     contacts: ReportDestinations
 
 
+# Google Postmaster v2 MetricDefinition. Each error type has its own reasons.
+_ERROR_REASONS = {
+    "reject": {
+        "bad_attachment",
+        "bad_or_missing_ptr_record",
+        "ip_in_rbls",
+        "low_domain_reputation",
+        "low_ip_reputation",
+        "spammy_content",
+        "stamp_policy_error",
+        "other",
+    },
+    "temp_fail": {"anomalous_traffic_pattern", "other"},
+}
+_DELIVERY_FILTER = re.compile(
+    r'error_type *= *"(reject|temp_fail)"(?: +AND +error_reason *= *"([a-z_]+)")?'
+)
+
+
 class DailyRate(_Record):
     """A single named rate from the matching Postmaster query and date."""
 
     day: date
     kind: Literal["AUTH_SUCCESS_RATE", "TLS_ENCRYPTION_RATE", "DELIVERY_ERROR_RATE", "SPAM_RATE"]
-    filter: str = Field(
-        pattern=r'^(auth_type\s*=\s*"(spf|dkim|dmarc)"|traffic_direction\s*=\s*"(inbound|outbound)"|)$'
-    )
+    filter: str = Field(max_length=160)
     rate: float = Field(strict=True, ge=0, le=1)
 
     @model_validator(mode="after")
     def _match_filter(self) -> DailyRate:
-        expected = {"AUTH_SUCCESS_RATE": "auth_type", "TLS_ENCRYPTION_RATE": "traffic_direction"}
-        if self.filter.split("=")[0].strip() != expected.get(self.kind, ""):
+        if self.kind == "AUTH_SUCCESS_RATE":
+            valid = bool(re.fullmatch(r'auth_type *= *"(spf|dkim|dmarc)"', self.filter))
+        elif self.kind == "TLS_ENCRYPTION_RATE":
+            valid = bool(re.fullmatch(r'traffic_direction *= *"(inbound|outbound)"', self.filter))
+        elif self.kind == "DELIVERY_ERROR_RATE" and self.filter:
+            match = _DELIVERY_FILTER.fullmatch(self.filter)
+            valid = bool(match and (not match[2] or match[2] in _ERROR_REASONS[match[1]]))
+        else:
+            valid = not self.filter
+        if not valid:
             raise ValueError("metric and filter disagree")
         return self
 
@@ -144,6 +175,15 @@ class PostmasterReport(_Record):
     compliance: dict[Label, Literal["COMPLIANT", "NEEDS_WORK", "STATE_UNSPECIFIED"]] | None = None
     daily: tuple[DailyRate, ...] | None = None
     partial: StrictBool = False
+
+    @model_validator(mode="after")
+    def _check_rates(self) -> PostmasterReport:
+        if self.partial and self.daily is None:
+            raise ValueError("pagination requires a daily response")
+        rows = self.daily or ()
+        if len({(r.day, r.kind, r.filter.replace(" ", "")) for r in rows}) != len(rows):
+            raise ValueError("duplicate Postmaster daily metric")
+        return self
 
 
 class EmailReceipt(_Record):

@@ -134,6 +134,12 @@ def _signature_record(sig: DKIMSignature, asset: Asset) -> Finding:
     """Preserve the verifier's result as a scoped informational record."""
     key = sig.public_key
     verdict = "verified" if sig.verified else "failed verification"
+    # Preserve the historical verdict independently of current DKIM requirements.
+    policy = (
+        " RFC 8301 section 3.1 prohibits rsa-sha1 for DKIM signing and verification."
+        if sig.signature_algorithm == "rsa-sha1"
+        else ""
+    )
     return Finding(
         id="dkim-signature",
         asset_id=asset.id,
@@ -144,7 +150,7 @@ def _signature_record(sig: DKIMSignature, asset: Asset) -> Finding:
         description=(
             f"The imported verifier reported that this {sig.signature_algorithm} signature "
             f"{verdict}. Key owner {key.owner}. SPKI SHA-256 {key.spki_sha256}. "
-            "This observation covers one message."
+            f"This observation covers one message.{policy}"
         ),
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
