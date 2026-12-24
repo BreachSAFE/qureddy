@@ -165,7 +165,7 @@ docker buildx imagetools inspect docker.io/breachsafe/qureddy:0.10.3
 ```
 
 Use the top-level digest to pin the multi-platform image.
-[Verify the signature](../../README.md#5-verify-a-signed-release) before use.
+[Verify the signature](../../README.md#verify-a-signed-release) before use.
 
 ## 8. Build locally
 
