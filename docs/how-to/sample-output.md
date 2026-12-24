@@ -81,9 +81,9 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 \
   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format cbom > inventory.cdx.json
 ```
 
-1. In DefectDojo, select **Import Scan** and **Nuclei Scan**. Choose the
-   **Info** threshold and upload `findings.jsonl`.
-2. Open `inventory.cdx.json` in the [BreachSAFE CBOM Visualizer](../../README.md#41-breachsafe-cbom-visualizer).
+1. **Findings** — In DefectDojo, select **Import Scan** and **Nuclei Scan**.
+   Choose the **Info** threshold and upload only `findings.jsonl`.
+2. **Inventory** — Open `inventory.cdx.json` in the [BreachSAFE CBOM Visualizer](../../README.md#41-breachsafe-cbom-visualizer).
    Our proprietary tool charts the assets by policy status and NIST quantum
    security level.
 
@@ -148,9 +148,6 @@ the recorded BadSSL TLS result.
 
 QuReddy 0.10.3 recorded NIST category 5 and four informational findings.
 Each certificate contributed a leaf role and an ML-DSA-87 issuer signature.
-DefectDojo grouped the four Nuclei events by finding in this import.
-
-![DefectDojo import with two informational findings for the BreachSAFE certificates](../images/pqc-defectdojo.png)
 
 In JSON, compare `evidence[].certificate.public_key_algorithm` with
 `evidence[].certificate.signature_algorithm` to distinguish the subject's

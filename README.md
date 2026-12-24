@@ -21,34 +21,44 @@ and [urges organizations to accelerate the transition](https://www.nist.gov/pqc/
 to post-quantum cryptography (PQC), starting with critical systems.
 
 **Get a comprehensive view of an endpoint’s cryptographic exposure in minutes.**
-QuReddy brings **seven scan types** into one CLI.
+QuReddy measures how a service protects data in transit and identifies
+where it still accepts older cryptography.
 
-- **TLS and STARTTLS** — The Docker image covers **179 candidate cipher suites**
-  across TLS 1.0–1.3 and **14 STARTTLS modes**. Compare the negotiated key exchange with the
-  alternatives the service accepts. Each measured endpoint gets a
-  **QuScore™ (300–850, A+ to F)**.
-- **SSH and IKE** — Review SSH host keys, key exchange algorithms and VPN
-  gateway proposals.
-- **Certificates and public wallets** — Inspect certificate chains, public
-  keys and signatures.
-- **Directories and container images** — Inventory cryptographic files in
-  repositories, build outputs and container layers.
-- **Reports and exports** — Review **Rich** or **Markdown** reports, automate
-  with **JSON** or **JSONL**, export a **CycloneDX CBOM** or import
-  **Nuclei JSONL** into **DefectDojo**.
+**What QuReddy scans**
+
+- **TLS** — Check **179 candidate cipher suites** across TLS 1.0–1.3 in Docker.
+  Compare the negotiated key exchange with the alternatives the server accepts.
+- **STARTTLS** — Assess TLS upgrades in [**14 modes**](#32-all-14-starttls-modes),
+  including SMTP, IMAP, PostgreSQL, MySQL and LDAP.
+- **SSH** — Review host keys, key exchange and encryption algorithms.
+- **IKE** — Identify the IKE versions and cryptographic transforms a VPN gateway supports.
+- **Certificates** — Inspect PEM and DER files for certificate chains, public keys,
+  issuer signatures and expiry dates.
+- **Public wallets** — Review public keys and signatures on Bitcoin, Litecoin and Ethereum.
+- **Directories** — Inventory certificates, keys and OpenSSL configurations in
+  source repositories and build outputs.
+- **Container images** — Find cryptographic files packaged in image layers.
+
+**QuScore™** grades each measured TLS or STARTTLS endpoint from **300 to 850
+(F to A+)**. See [how four endpoints scored](#41-breachsafe-cbom-visualizer)
+and which algorithms they negotiated.
+
+Read the results in **Rich** or **Markdown**, automate reporting with **JSON**
+or **JSONL**, export a **CycloneDX CBOM** or send findings to **DefectDojo**
+as **Nuclei JSONL**.
 
 ## Contents
 
 1. [**Harvest now, decrypt later**](#1-harvest-now-decrypt-later)<br>
    [1.1 Plan the migration](#11-plan-the-migration)
 2. [**Docker quick start**](#2-docker-quick-start)<br>
-   [2.1 ML-DSA-87 certificate](#21-ml-dsa-87-certificate) · [2.2 OpenSSL versions in Docker](#22-openssl-versions-in-docker)
+   [2.1 ML-DSA-87 certificate](#21-ml-dsa-87-certificate) · [2.2 Post-quantum certificate report](#22-post-quantum-certificate-report) · [2.3 OpenSSL versions in Docker](#23-openssl-versions-in-docker)
 3. [**Scan coverage and STARTTLS modes**](#3-scan-coverage-and-starttls-modes)<br>
    [3.1 TLS coverage](#31-tls-coverage) · [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes) · [3.3 Public Docker examples](#33-public-docker-examples)
 4. [**QuScore and TLS assessments**](#4-quscore-and-tls-assessments)<br>
    [4.1 BreachSAFE CBOM Visualizer](#41-breachsafe-cbom-visualizer)
 5. [**Output formats, DefectDojo and CBOMs**](#5-output-formats-defectdojo-and-cboms)<br>
-   [5.1 BadSSL findings and CWE mappings](#51-badssl-findings-and-cwe-mappings) · [5.2 CBOM visualization](#52-cbom-visualization) · [5.3 Post-quantum certificates](#53-post-quantum-certificates)
+   [5.1 BadSSL findings and CWE mappings](#51-badssl-findings-and-cwe-mappings) · [5.2 CBOM visualization](#52-cbom-visualization)
 6. [**Audit evidence**](#6-audit-evidence)<br>
    [6.1 Financial sector requirements](#61-financial-sector-requirements)
 7. [**Release verification and licensing**](#7-release-verification-and-licensing)<br>
@@ -120,7 +130,22 @@ On Apple Silicon with [QuReddy](docs/how-to/install.md) and Homebrew
 qureddy scan cert certs/ml_dsa_87.pem --openssl /opt/homebrew/opt/openssl@3.5/bin/openssl --format rich4
 ```
 
-### 2.2 OpenSSL versions in Docker
+### 2.2 Post-quantum certificate report
+
+This example shows two public certificates for `pqc.breachsafe.io` read
+from disk. The certificates serve different purposes.
+
+- **ML-KEM-1024** encapsulates a shared secret for key establishment.
+- **ML-DSA-87** verifies digital signatures.
+
+The **BreachSAFE PQC Root CA** signed both certificates with **ML-DSA-87**.
+The report lists the public key and issuer signature separately.
+
+![QuReddy Rich output showing ML-KEM-1024 and ML-DSA-87 public keys and both issuer signatures](docs/images/pqc-certificate.png)
+
+[Compare certificate and TLS reports](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
+
+### 2.3 OpenSSL versions in Docker
 
 The Linux AMD64 and ARM64 images include **OpenSSL 3.5.8** and an isolated
 **OpenSSL 1.0.2u** helper for legacy TLS.
@@ -276,9 +301,9 @@ exported by QuReddy. Select a diagram to enlarge it.
 
 ![BadSSL Rich terminal report with QuScore 453 D and 14 findings](docs/images/badssl-rich.png)
 
-1. Export the findings with `--format nuclei`.
+1. Export the **TLS findings** with `--format nuclei`.
 2. In **DefectDojo**, select **Import Scan** and choose [**Nuclei Scan**](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/).
-3. Upload the JSONL file. Set the minimum severity to **Info** to include informational findings.
+3. Upload the **Nuclei JSONL** file. Set the minimum severity to **Info** to include informational findings.
 
 DefectDojo grouped 14 events into **11 findings**. Seven retained a
 Common Weakness Enumeration (CWE) identifier.
@@ -298,18 +323,6 @@ TLS versions and cipher suites connect to the two CWE categories.
 ![BadSSL graph connecting certificates, protocols, cipher suites and two CWE categories](docs/images/crypt-explore.png)
 
 *Visualized with BreachSAFE CRYPT, a proprietary platform in development.*
-
-### 5.3 Post-quantum certificates
-
-QuReddy read two public certificates for `pqc.breachsafe.io` from disk.
-
-- **ML-KEM-1024** provides key encapsulation.
-- **ML-DSA-87** provides digital signatures.
-- **BreachSAFE PQC Root CA** signed both certificates with ML-DSA-87.
-
-![QuReddy Rich output showing ML-KEM-1024 and ML-DSA-87 public keys and both issuer signatures](docs/images/pqc-certificate.png)
-
-[Compare certificate and TLS reports](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
 
 ## 6. Audit evidence
 
