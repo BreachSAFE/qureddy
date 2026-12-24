@@ -1,9 +1,10 @@
 # QuReddy on Docker Hub
 
-Get a comprehensive view of an endpoint’s cryptographic exposure in minutes.
-QuReddy shows what protected the connection, which alternatives the service
-still accepts and where sensitive data remains exposed to
-[harvest now, decrypt later](https://breachsafe.io/hndl).
+**Assess your cryptographic security posture and post-quantum readiness in minutes.**
+
+QuReddy provides a comprehensive assessment of cryptographic algorithms,
+protocols, cipher suites, certificates and key exchanges across your
+infrastructure, identifying exposure to conventional and emerging quantum threats.
 
 The image covers 179 candidate TLS cipher suites across OpenSSL 3.5.x and
 an isolated OpenSSL 1.0.2u helper. Assess direct TLS and 14 STARTTLS modes,
@@ -11,23 +12,21 @@ then review the [QuScore](https://github.com/BreachSAFE/qureddy/blob/main/docs/q
 and the evidence behind each grade. The CLI also inventories SSH, IKE,
 certificates, public wallets, directories and container images.
 
-QuReddy 0.10.3 runs on Linux AMD64 and ARM64. The image includes
+QuReddy runs on Linux AMD64 and ARM64. The image includes
 `ike-scan` for IKE and CBOMkit Theia for directory and image inventories.
-See the [PolyForm Noncommercial release license](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE),
+See the [v0.10.3 PolyForm Noncommercial license](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE),
 [third-party notices](https://github.com/BreachSAFE/qureddy/blob/main/NOTICE),
 [Theia license](https://github.com/BreachSAFE/qureddy/blob/main/LICENSES/Apache-2.0.txt),
 [`ike-scan` terms](https://github.com/BreachSAFE/qureddy/blob/main/third_party/ike-scan/copyright)
 and [Debian source package](https://packages.debian.org/trixie/ike-scan).
 
-Try an offline scan from any directory. The image includes the ISRG Root X1
-certificate and all the tools needed to read it.
+Check the image’s key exchange groups and signature algorithms from any directory.
 
 ```sh
-docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
+docker run --pull=always --rm --network none docker.io/breachsafe/qureddy:latest capabilities
 ```
 
-A certificate report shows the public key and issuer signature. A TLS
-assessment also measures the protocol and cipher suite to compute QuScore.
+A TLS assessment measures the protocol and cipher suite to compute QuScore.
 [Compare the saved examples](https://github.com/BreachSAFE/qureddy#4-quscore-and-tls-assessments)
 from the local PQC lab (850), PostgreSQL (799), `example.com` (715) and BadSSL (453)
 in the BreachSAFE CBOM Visualizer.
@@ -36,13 +35,13 @@ for a preview of BreachSAFE CRYPT, a proprietary platform in development.
 
 ## Contents
 
-1. [Scan surface](#scan-surface)
+1. [Supported Protocols, Assets and Scan Types](#supported-protocols-assets-and-scan-types)
 2. [Examples](#examples)
 3. [Output formats](#output-formats)
 4. [Exit codes](#exit-codes)
 5. [Run the complete Docker smoke suite](#run-the-complete-docker-smoke-suite)
 
-## Scan surface
+## Supported Protocols, Assets and Scan Types
 
 | Target | Command | What it reports |
 | --- | --- | --- |
@@ -82,12 +81,12 @@ and `public_key`. The certificate describes the signing key. The TLS
 handshake determines the key exchange.
 
 ```bash
-docker run --rm --entrypoint sh docker.io/breachsafe/qureddy:0.10.3 -ec '
+docker run --rm --entrypoint sh docker.io/breachsafe/qureddy:latest -ec '
   openssl s_client -connect pq.cloudflareresearch.com:443 -showcerts \
     -verify_return_error -verify_hostname pq.cloudflareresearch.com \
     -CAfile /etc/ssl/certs/ca-certificates.crt </dev/null >/tmp/session.txt
   openssl x509 -in /tmp/session.txt -out /tmp/leaf.pem
-  qureddy scan cert /tmp/leaf.pem --format rich4
+  qureddy scan cert /tmp/leaf.pem --format rich
 '
 ```
 
@@ -96,7 +95,7 @@ offers an explicit TLS upgrade. This example uses the image's OpenSSL client.
 Look for the negotiated protocol, cipher suite and verification result.
 
 ```bash
-docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:0.10.3 s_client \
+docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:latest s_client \
   -brief -starttls imap -connect test.rebex.net:143 \
   -verify_return_error -verify_hostname test.rebex.net \
   -CAfile /etc/ssl/certs/ca-certificates.crt
@@ -108,11 +107,10 @@ score, the accepted protocols and the findings.
 
 ## Examples
 
-Check the installed version and OpenSSL capabilities from any directory.
+Inspect the ISRG Root X1 certificate offline using the image’s trust store.
 
 ```sh
-docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 --version
-docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 capabilities
+docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
 ```
 
 The [Docker guide](https://github.com/BreachSAFE/qureddy/blob/main/docs/how-to/docker.md)
@@ -125,7 +123,7 @@ Network, wallet and certificate scans support these output formats.
 
 | Format | Contract | Typical use |
 | --- | --- | --- |
-| `rich4` / `rich` | Terminal report with assessment and findings | Operator review |
+| `rich` | Terminal report with assessment and findings | Operator review |
 | `json` | Complete `qureddy.scan.v1` document | CI, APIs, and evidence storage |
 | `cbom` | CycloneDX 1.7 cryptographic inventory | CBOM tooling and governance |
 | `jsonl` | One QuReddy finding per line plus a final scan summary | Streaming and log shippers |
@@ -142,8 +140,8 @@ Open `inventory.cdx.json` in the [BreachSAFE CBOM Visualizer](https://github.com
 our proprietary tool for reviewing cryptographic assets and policy results.
 
 ```sh
-docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format nuclei > findings.jsonl
-docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format cbom > inventory.cdx.json
+docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format nuclei > findings.jsonl
+docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format cbom > inventory.cdx.json
 ```
 
 Save the reports in a writable directory on your host. The input certificate
@@ -151,7 +149,7 @@ comes from the image. Use a fresh output path for each run.
 
 ```sh
 mkdir -p reports
-docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
+docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
 ```
 
 The `reports/cert` directory contains `scan.json`, `scan.jsonl`, `scan.cdx.json`,

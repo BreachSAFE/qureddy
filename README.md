@@ -20,11 +20,13 @@ NIST is reassessing how long today’s public-key algorithms will remain secure
 and [urges organizations to accelerate the transition](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security)
 to post-quantum cryptography (PQC), starting with critical systems.
 
-**Get a comprehensive view of an endpoint’s cryptographic exposure in minutes.**
-QuReddy measures how a service protects data in transit and identifies
-where it still accepts older cryptography.
+**Assess your cryptographic security posture and post-quantum readiness in minutes.**
 
-**What QuReddy scans**
+QuReddy provides a comprehensive assessment of cryptographic algorithms,
+protocols, cipher suites, certificates and key exchanges across your
+infrastructure, identifying exposure to conventional and emerging quantum threats.
+
+**Supported Protocols, Assets and Scan Types**
 
 - **TLS** — Check **179 candidate cipher suites** across TLS 1.0–1.3 in Docker.
   Compare the negotiated key exchange with the alternatives the server accepts.
@@ -52,7 +54,7 @@ as **Nuclei JSONL**.
 1. [**Harvest now, decrypt later**](#1-harvest-now-decrypt-later)<br>
    [1.1 Plan the migration](#11-plan-the-migration)
 2. [**Docker quick start**](#2-docker-quick-start)<br>
-   [2.1 ML-DSA-87 certificate](#21-ml-dsa-87-certificate) · [2.2 Post-quantum certificate report](#22-post-quantum-certificate-report) · [2.3 OpenSSL versions in Docker](#23-openssl-versions-in-docker)
+   [2.1 OpenSSL versions in Docker](#21-openssl-versions-in-docker)
 3. [**Scan coverage and STARTTLS modes**](#3-scan-coverage-and-starttls-modes)<br>
    [3.1 TLS coverage](#31-tls-coverage) · [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes) · [3.3 Public Docker examples](#33-public-docker-examples)
 4. [**QuScore and TLS assessments**](#4-quscore-and-tls-assessments)<br>
@@ -97,63 +99,26 @@ systems that will take the longest to upgrade.
 
 ## 2. Docker quick start
 
-Run this from any directory. The [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy)
-includes OpenSSL and the sample certificate. The scan runs offline.
+Run this from any directory to see the key exchange groups and signature
+algorithms supported by the [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy).
+Both OpenSSL runtimes ship in the image.
 
 ```bash
-docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
+docker run --pull=always --rm --network none docker.io/breachsafe/qureddy:latest capabilities
 ```
 
-- **Certificate** — ISRG Root X1 with a 4096-bit RSA public key.
-- **Findings** — Two informational results.
-- **QuScore** — A certificate file has no TLS handshake, so the report shows `—`.
+For a **QuScore**, [assess a TLS service you manage](docs/how-to/docker.md#2-run-a-tls-scan).
+[Compare four saved reports](#41-breachsafe-cbom-visualizer) to see how key
+exchange, certificates and legacy protocols affect the grade.
 
-### 2.1 ML-DSA-87 certificate
-
-Build the current source to include the [public demo certificate](tests/fixtures/certs/ml_dsa_87.pem)
-at `/certs/ml_dsa_87.pem`.
-
-```bash
-git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
-cd qureddy
-docker build --tag qureddy:local .
-docker run --rm --network none qureddy:local scan cert /certs/ml_dsa_87.pem --format rich4
-```
-
-The one-year certificate for `pqc.example.invalid` uses **ML-DSA-87** for
-both the public key and the issuer signature. QuReddy reports **NIST category 5**.
-
-On Apple Silicon with [QuReddy](docs/how-to/install.md) and Homebrew
-`openssl@3.5` installed, run this from the repository root.
-
-```bash
-qureddy scan cert certs/ml_dsa_87.pem --openssl /opt/homebrew/opt/openssl@3.5/bin/openssl --format rich4
-```
-
-### 2.2 Post-quantum certificate report
-
-This example shows two public certificates for `pqc.breachsafe.io` read
-from disk. The certificates serve different purposes.
-
-- **ML-KEM-1024** encapsulates a shared secret for key establishment.
-- **ML-DSA-87** verifies digital signatures.
-
-The **BreachSAFE PQC Root CA** signed both certificates with **ML-DSA-87**.
-The report lists the public key and issuer signature separately.
-
-![QuReddy Rich output showing ML-KEM-1024 and ML-DSA-87 public keys and both issuer signatures](docs/images/pqc-certificate.png)
-
-[Compare certificate and TLS reports](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
-
-### 2.3 OpenSSL versions in Docker
+### 2.1 OpenSSL versions in Docker
 
 The Linux AMD64 and ARM64 images include **OpenSSL 3.5.8** and an isolated
 **OpenSSL 1.0.2u** helper for legacy TLS.
 
 ```bash
-docker run --rm --network none --entrypoint /opt/openssl/bin/openssl docker.io/breachsafe/qureddy:0.10.3 version
-docker run --rm --network none --entrypoint /opt/openssl-legacy/bin/openssl docker.io/breachsafe/qureddy:0.10.3 version
-docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 capabilities
+docker run --rm --network none --entrypoint /opt/openssl/bin/openssl docker.io/breachsafe/qureddy:latest version
+docker run --rm --network none --entrypoint /opt/openssl-legacy/bin/openssl docker.io/breachsafe/qureddy:latest version
 ```
 
 `capabilities` lists the primary runtime. During a TLS assessment, `--vvv`
@@ -202,13 +167,13 @@ These examples use outbound connections. The first reads the public certificate
 from [Cloudflare’s post-quantum demo](https://pq.cloudflareresearch.com/).
 
 ```bash
-docker run --rm --entrypoint sh docker.io/breachsafe/qureddy:0.10.3 -ec '
+docker run --rm --entrypoint sh docker.io/breachsafe/qureddy:latest -ec '
   openssl s_client -connect pq.cloudflareresearch.com:443 -showcerts \
     -verify_return_error -verify_hostname pq.cloudflareresearch.com \
     -CAfile /etc/ssl/certs/ca-certificates.crt </dev/null >/tmp/session.txt
   grep -E "^New,|^Negotiated TLS1.3 group:" /tmp/session.txt || true
   openssl x509 -in /tmp/session.txt -out /tmp/leaf.pem
-  qureddy scan cert /tmp/leaf.pem --format rich4
+  qureddy scan cert /tmp/leaf.pem --format rich
 '
 ```
 
@@ -219,7 +184,7 @@ The second example upgrades an IMAP connection on the
 [Rebex test server](https://test.rebex.net/) to TLS.
 
 ```bash
-docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:0.10.3 s_client \
+docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:latest s_client \
   -brief -starttls imap -connect test.rebex.net:143 \
   -verify_return_error -verify_hostname test.rebex.net \
   -CAfile /etc/ssl/certs/ca-certificates.crt
@@ -281,7 +246,7 @@ exported by QuReddy. Select a diagram to enlarge it.
 
 | Flag | Use |
 | --- | --- |
-| `--format rich` or `--format rich4` | Terminal review. Rich is the default |
+| `--format rich` | Terminal review. Rich is the default |
 | `--format markdown` | Reviews, tickets and pull requests |
 | `--format json` | Complete [scan document](docs/reference/json-schema.md) |
 | `--format jsonl` | One record per finding and a final scan summary |
@@ -331,7 +296,7 @@ saves the reports under `reports/cert`.
 
 ```bash
 mkdir -p reports
-docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:0.10.3 \
+docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:latest \
   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
 ```
 
@@ -382,15 +347,18 @@ The command requires `jq` and `shasum`.
 
 ### 7.1 Verify a signed release
 
-From the repository root, use `gh`, `jq` and `cosign` to verify the
-[v0.10.3 Python release](https://github.com/BreachSAFE/qureddy/releases/tag/v0.10.3)
+Use `gh`, `jq`, Docker Buildx and `cosign` to verify the
+[latest Python release](https://github.com/BreachSAFE/qureddy/releases/latest)
 and [Docker image](https://hub.docker.com/r/breachsafe/qureddy/tags).
-Sign in with `gh` first.
+Sign in with `gh` and run these commands from the repository root.
 
 ```bash
-bash scripts/verify_release_signed.sh v0.10.3 BreachSAFE/qureddy
-bash scripts/verify_container_signature.sh \
-  docker.io/breachsafe/qureddy@sha256:6b6709d9cde40c3d00d4a37c1b5c28615107930810ccac04ea365806c1709ba1
+tag=$(gh release view --repo BreachSAFE/qureddy --json tagName --jq .tagName) &&
+  bash scripts/verify_release_signed.sh "$tag" BreachSAFE/qureddy
+
+image=docker.io/breachsafe/qureddy
+digest=$(docker buildx imagetools inspect "$image:latest" --format '{{.Manifest.Digest}}') &&
+  bash scripts/verify_container_signature.sh "$image@$digest"
 ```
 
 The release script checks for both Python signature bundles and verifies
@@ -418,6 +386,17 @@ The Docker image includes [CBOMkit Theia](LICENSES/Apache-2.0.txt) and
 [Debian publishes the corresponding `ike-scan` source](https://packages.debian.org/trixie/ike-scan).
 
 ## 8. Documentation and support
+
+**Try a post-quantum certificate offline.** The repository includes a
+[public ML-DSA-87 certificate](tests/fixtures/certs/ml_dsa_87.pem).
+Use Docker to inspect its public key and issuer signature.
+
+```bash
+git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
+cd qureddy
+docker run --rm --network none -v ./tests/fixtures/certs:/examples:ro \
+  docker.io/breachsafe/qureddy:latest scan cert /examples/ml_dsa_87.pem --format rich
+```
 
 - [Documentation](docs/README.md) · [Installation](docs/how-to/install.md) · [CLI options](docs/reference/cli.md)
 - [QuScore calculation](docs/quscore.md) · [CBOM fields](docs/reference/cbom.md) · [Sample reports](docs/how-to/sample-output.md)
