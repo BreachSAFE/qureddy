@@ -28,7 +28,7 @@ and check which version Docker downloaded.
 docker run --pull=always --rm --network none docker.io/breachsafe/qureddy:latest --version
 ```
 
-[Run the self-contained TLS demo](../../README.md#2-docker-quick-start) for a
+[Assess a local TLS service](../../README.md#2-docker-quick-start) for a
 QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#21-ssh-starttls-and-public-wallets).
 
 ### What's in the image
@@ -51,10 +51,16 @@ Check the installed `ike-scan` package version for your architecture.
 docker run --rm --network none --entrypoint dpkg-query docker.io/breachsafe/qureddy:latest -W ike-scan
 ```
 
-To [check both OpenSSL binaries](../../README.md#22-openssl-versions-in-docker),
-run their `version` commands inside the container. The `capabilities` command
-lists the primary runtime. A TLS scan with `--vvv` logs
-`legacy_openssl.resolved` on standard error with the helper path and version.
+The Linux AMD64 and ARM64 images include **OpenSSL 3.5.x** and an isolated
+**OpenSSL 1.0.2u** helper for legacy TLS.
+
+```bash
+docker run --rm --network none --entrypoint /opt/openssl/bin/openssl docker.io/breachsafe/qureddy:latest version
+docker run --rm --network none --entrypoint /opt/openssl-legacy/bin/openssl docker.io/breachsafe/qureddy:latest version
+```
+
+`capabilities` lists the primary runtime. During a TLS assessment, `--vvv`
+shows the helper path and version under `legacy_openssl.resolved`.
 
 The [Dockerfile](../../Dockerfile) shows the build stages. The
 [release workflow](../../.github/workflows/container.yml) attaches the SBOM
