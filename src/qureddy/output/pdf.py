@@ -37,10 +37,19 @@ def render_pdf(result: ScanResult, stream: IO[bytes] | IO[str] | None = None) ->
         stderr_msg = exc.stderr.decode("utf-8", errors="replace").strip()
         raise RuntimeError(f"breachsafe-pdf failed (exit {exc.returncode}): {stderr_msg}") from None
 
-    # Write binary PDF data to the appropriate output
+    # Validate converter output (#1524)
     pdf_bytes = proc.stdout
+    if not pdf_bytes:
+        raise RuntimeError("breachsafe-pdf produced empty output")
+    if not pdf_bytes.startswith(b"%PDF"):
+        raise RuntimeError("breachsafe-pdf output is not a valid PDF (missing %PDF header)")
+
+    # Write binary PDF data to the appropriate output
     if stream is None:
         sys.stdout.buffer.write(pdf_bytes)
+    elif isinstance(stream, io.BytesIO):
+        # BytesIO stream (#1523)
+        stream.write(pdf_bytes)
     elif hasattr(stream, "buffer"):
         # Text stream with underlying binary buffer (e.g., sys.stdout wrapper)
         stream.buffer.write(pdf_bytes)
@@ -51,5 +60,4 @@ def render_pdf(result: ScanResult, stream: IO[bytes] | IO[str] | None = None) ->
         # Direct binary stream
         stream.write(pdf_bytes)
     else:
-        # Fallback for text streams - shouldn't happen with proper --output handling
-        sys.stdout.buffer.write(pdf_bytes)
+        raise RuntimeError(f"unsupported stream type for PDF output: {type(stream).__name__}")
