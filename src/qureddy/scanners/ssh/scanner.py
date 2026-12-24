@@ -146,7 +146,7 @@ def _hybrid_kex_finding(
 
 
 def _classical_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Finding:
-    """Verdict finding when no PQ-hybrid KEX is offered."""
+    """Verdict finding when confirmed classical KEX is offered without PQ hybrid."""
     return Finding(
         id=new_id("finding"),
         asset_id=asset.id,
@@ -158,6 +158,27 @@ def _classical_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Findi
         severity=Severity.LOW,
         readiness=Readiness.QUANTUM_VULNERABLE,
         confidence=Confidence.HIGH,
+        protocol="ssh",
+    )
+
+
+def _unrecognized_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Finding:
+    """Verdict finding when no recognized KEX is offered (#1514).
+
+    Issue #1514: an empty or unrecognized exchange list should not produce a
+    high-confidence classical-only verdict. Use UNKNOWN with LOW confidence.
+    """
+    return Finding(
+        id=new_id("finding"),
+        asset_id=asset.id,
+        evidence_ids=evidence_ids,
+        rule_id="ssh.kex.unrecognized",
+        finding_type="ssh.kex.unrecognized",
+        title="SSH key exchange algorithm not recognized",
+        description="No PQ hybrid or recognized classical KEX was offered; posture unknown.",
+        severity=Severity.INFO,
+        readiness=Readiness.UNKNOWN,
+        confidence=Confidence.LOW,
         protocol="ssh",
     )
 
@@ -229,6 +250,9 @@ def _kex_observations(
     inventory is the full offer, deduped with offer order preserved. Findings use
     explicit ``*_offered`` types so shared posture signals cannot promote KEXINIT
     capability into negotiated protection.
+
+    Issue #1514: an empty or unrecognized KEX list produces an UNKNOWN verdict with
+    LOW confidence instead of a high-confidence classical-only finding.
     """
     pq_names = frozenset(classify.pq_hybrid_kex(algorithms))
     evidence_by_group: dict[str, Evidence] = {}
@@ -240,7 +264,11 @@ def _kex_observations(
             asset, evidence_by_group, pq_names
         )
     evidence = list(evidence_by_group.values()) or [_no_kex_evidence(asset)]
-    return evidence, [_classical_kex_finding(asset, tuple(e.id for e in evidence))]
+    evidence_ids = tuple(e.id for e in evidence)
+    # #1514: require recognized classical KEX for a confident classical verdict.
+    if classify.has_recognized_classical_kex(algorithms):
+        return evidence, [_classical_kex_finding(asset, evidence_ids)]
+    return evidence, [_unrecognized_kex_finding(asset, evidence_ids)]
 
 
 def _host_key_evidence(asset: Asset, algorithm: str) -> tuple[Evidence, bool]:
