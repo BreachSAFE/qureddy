@@ -215,6 +215,8 @@ class OutputFormat(str, Enum):
     JSONL = "jsonl"
     NUCLEI = "nuclei"
     MARKDOWN = "markdown"
+    PDF = "pdf"
+    HTML = "html"
 
 
 #: Evidence type the wallet scanner records for an account's signing algorithm.

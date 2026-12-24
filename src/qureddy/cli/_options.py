@@ -22,6 +22,7 @@ from qureddy.scanners.tls.connection import StartTLSMode
 
 _MAX_TIMEOUT_SECONDS = 300
 _HUMAN_OUTPUT_FORMATS = frozenset({OutputFormat.RICH, OutputFormat.RICH4})
+FORMAT_CHOICES = " | ".join(f.value for f in OutputFormat)
 
 
 def is_human_output(output_dir: Path | None, output_format: OutputFormat) -> bool:
@@ -110,10 +111,7 @@ FormatOpt = Annotated[
     # command line.
     typer.Option(
         "--format",
-        help=(
-            "Output format: rich | rich4 | json | cbom | jsonl | "
-            "nuclei | markdown (repeat to override; last wins)."
-        ),
+        help=f"Output format: {FORMAT_CHOICES} (repeat to override; last wins).",
         case_sensitive=False,
     ),
 ]
