@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Deterministic coverage for the bounded legacy TLS probe scheduler."""
 
 from __future__ import annotations

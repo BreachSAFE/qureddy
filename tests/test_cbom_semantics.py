@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """CBOM semantic-guard, occurrence-provenance, and reproducibility tests.
 
 Split out of tests/test_cbom.py (issue #298); the CycloneDX 1.7 structural

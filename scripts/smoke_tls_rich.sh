@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 # Run the dual-runtime TLS smoke scans directly in the terminal.
 #
 # This is intentionally TLS-only. SSH and IKE have different toolchains and

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # Theia is compiled as a static Go helper and copied into the runtime image.
 # The source archive and builder image are pinned so the default artifact-scan
@@ -41,9 +41,9 @@ ARG IKE_SCAN_VERSION=1.9.5-2
 ARG OPENSSL_VERSION=3.5.8
 ARG THEIA_VERSION=1.1.2
 LABEL org.opencontainers.image.title="QuReddy" \
-      org.opencontainers.image.description="Post-quantum readiness scanner for TLS, SSH, and IKE endpoints" \
+      org.opencontainers.image.description="Cryptography inventory and post-quantum readiness with QuScore, Nuclei JSONL for DefectDojo and CycloneDX CBOM export" \
       org.opencontainers.image.source="https://github.com/breachsafe/qureddy" \
-      org.opencontainers.image.licenses="Apache-2.0 AND (GPL-3.0-or-later WITH openvpn-openssl-exception)" \
+      org.opencontainers.image.licenses="LicenseRef-QuReddy-1.0 AND OpenSSL AND Apache-2.0 AND (GPL-3.0-or-later WITH openvpn-openssl-exception)" \
       org.opencontainers.image.version="${QUREDDY_VERSION}" \
       org.opencontainers.image.revision="${QUREDDY_SOURCE_REVISION}" \
       io.breachsafe.qureddy.openssl.version="${OPENSSL_VERSION}" \

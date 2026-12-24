@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # Registry signature indexes can be briefly stale after `cosign sign`. Retry
 # only that read-after-write boundary, then fail closed before mutable tags move.

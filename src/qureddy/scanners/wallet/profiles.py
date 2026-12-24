@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Grounding for every address compiled into the wallet scanner.
 
 This module is the data form of `docs/architecture/wallet-scanner-adr.md`

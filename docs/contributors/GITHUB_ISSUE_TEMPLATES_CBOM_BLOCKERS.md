@@ -1,7 +1,7 @@
 # GitHub Issue Templates for CBOM Blocker Failures
 <!-- markdownlint-disable MD022 MD025 MD026 -->
 <!-- SPDX-FileCopyrightText: 2026 BreachSAFE -->
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
 ## Contents
 
@@ -220,7 +220,7 @@ All quality gates should PASS before merge.
 - **reuse-lint fails:** Add SPDX header to new files
   ```
   # SPDX-FileCopyrightText: 2026 BreachSAFE
-  # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+  # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   ```
 - **lint fails:** Run `uv run ruff check --fix src/`
 - **typecheck fails:** Add type hints to function parameters and returns

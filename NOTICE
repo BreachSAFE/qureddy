@@ -1,7 +1,14 @@
 BreachSAFE QuReddy
 Copyright 2026 BreachSAFE (https://www.breachsafe.io)
 
-This product is licensed under the PolyForm-Noncommercial-1.0.0 (see LICENSE).
+QuReddy is distributed under the BreachSAFE QuReddy Use and Sharing
+License 1.0 (LicenseRef-QuReddy-1.0). See LICENSE for the terms.
+
+The legacy OpenSSL executables under openssl-legacy/ retain their
+upstream license. See LICENSES/OpenSSL.txt.
+
+Screenshots show QuReddy output in the QuReddy CBOM Viewer, CRYSP and
+DefectDojo. Third-party names and marks belong to their respective owners.
 
 This product bundles vendored CycloneDX JSON schemas under
 tests/conformance/schemas/, which are Copyright the CycloneDX contributors
