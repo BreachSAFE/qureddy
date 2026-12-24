@@ -351,10 +351,11 @@ def test_unknown_and_classical_kex_never_false_flagged() -> None:
 
 
 def test_empty_kex_offer_is_classical_only_no_crash() -> None:
-    # Degenerate: a server offering no KEX name-list must not crash and stays classical.
+    # Degenerate: a server offering no KEX name-list must not crash.
+    # #1514: empty/unrecognized KEX list produces UNKNOWN with LOW confidence.
     r = _run((), ("ssh-ed25519",))
-    assert r.summary.readiness is Readiness.QUANTUM_VULNERABLE
-    assert any(f.rule_id == "ssh.kex.classical_only" for f in r.findings)
+    assert r.summary.readiness is Readiness.UNKNOWN
+    assert any(f.rule_id == "ssh.kex.unrecognized" for f in r.findings)
 
 
 def test_terrapin_posture_is_reported_as_fact_without_readiness_downgrade() -> None:
