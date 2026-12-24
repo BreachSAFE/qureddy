@@ -9,7 +9,11 @@ for post-quantum readiness.
 
 QuReddy 0.10.3 runs on Linux AMD64 and ARM64. The image includes
 `ike-scan` for IKE and CBOMkit Theia for directory and image inventories.
-See the [release license](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE).
+See the [release license](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE),
+[third-party notices](https://github.com/BreachSAFE/qureddy/blob/main/NOTICE),
+[Theia license](https://github.com/BreachSAFE/qureddy/blob/main/LICENSES/Apache-2.0.txt),
+[`ike-scan` terms](https://github.com/BreachSAFE/qureddy/blob/main/third_party/ike-scan/copyright)
+and [Debian source package](https://packages.debian.org/trixie/ike-scan).
 
 Try an offline scan from any directory. The image includes the ISRG Root X1
 certificate and all the tools needed to read it.
@@ -17,6 +21,12 @@ certificate and all the tools needed to read it.
 ```sh
 docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
 ```
+
+A certificate report shows the public key and issuer signature. A TLS
+assessment also measures the protocol and cipher suite to compute QuScore.
+[Compare the saved examples](https://github.com/BreachSAFE/qureddy#breachsafe-qureddy)
+from the local PQC lab (850), `example.com` (715) and BadSSL (453). [Preview CRYPT](https://github.com/BreachSAFE/qureddy#saved-reports-in-crypt)
+to see the same CBOM in the KRYPTONITE knowledge graph.
 
 ## Contents
 
@@ -30,13 +40,65 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /et
 
 | Target | Command | What it reports |
 | --- | --- | --- |
-| TLS / STARTTLS | `scan tls HOST:PORT [--starttls smtp\|imap\|...]` | Protocols, cipher suites, key exchange, certificate chain, signatures, and PQC signals |
+| TLS / STARTTLS | `scan tls HOST:PORT [--starttls MODE]` | Protocols, cipher suites, key exchange, certificate chain, signatures, and PQC signals |
 | SSH / SFTP | `scan ssh HOST[:PORT]` | Server identification, KEX, host keys, authentication methods, and PQC signals |
 | IKE / VPN | `scan ike HOST [--nat-t]` | Responder discovery, transforms, modes, and explicit `ike-scan` evidence |
-| Certificate | `scan cert /certs` | Local PEM or DER certificate evidence |
+| Certificate | `scan cert /etc/ssl/certs/ISRG_Root_X1.pem` | Local PEM or DER certificate evidence |
 | Wallet | `scan wallet ADDRESS [--type bitcoin\|litecoin\|ethereum]` | Public-key exposure, signatures, nonce reuse, and public indexer evidence |
 | Directory | `scan dir /scan` | Cryptographic artifacts in mounted source or build output |
 | Container image | `scan image IMAGE` | Cryptographic artifacts in image layers |
+
+### All 14 STARTTLS modes
+
+Choose the value that matches the service. For PostgreSQL, use
+`--starttls postgres`. For XMPP, select the client or server connection.
+
+| Service | Values for `--starttls` |
+| --- | --- |
+| Mail delivery and retrieval | `smtp`, `lmtp`, `imap`, `pop3` |
+| Mail filtering and news | `sieve` (ManageSieve), `nntp` |
+| Databases | `postgres` (PostgreSQL), `mysql` |
+| Messaging | `xmpp` (client to server), `xmpp-server` (server to server), `irc` |
+| File transfer, directories and remote terminals | `ftp`, `ldap`, `telnet` |
+
+The upgrade depends on the service and the OpenSSL build.
+See the [mode and interoperability table](https://github.com/BreachSAFE/qureddy/blob/main/docs/reference/starttls-profiles.md#cli-mode-and-live-evidence-matrix).
+
+### Public examples with Docker
+
+These examples use the tools inside the QuReddy image. Each opens one
+connection without signing in. They require outbound network access.
+
+**Direct TLS on port 443.** Retrieve the public leaf certificate from
+[Cloudflare's post-quantum demo](https://pq.cloudflareresearch.com/)
+and inspect it with QuReddy. Look for `subject`, `issuer`, `signature`
+and `public_key`. The certificate describes the signing key. The TLS
+handshake determines the key exchange.
+
+```bash
+docker run --rm --entrypoint sh docker.io/breachsafe/qureddy:0.10.3 -ec '
+  openssl s_client -connect pq.cloudflareresearch.com:443 -showcerts \
+    -verify_return_error -verify_hostname pq.cloudflareresearch.com \
+    -CAfile /etc/ssl/certs/ca-certificates.crt </dev/null >/tmp/session.txt
+  openssl x509 -in /tmp/session.txt -out /tmp/leaf.pem
+  qureddy scan cert /tmp/leaf.pem --format rich4
+'
+```
+
+**IMAP on port 143.** The [Rebex test server](https://test.rebex.net/)
+offers an explicit TLS upgrade. This example uses the image's OpenSSL client.
+Look for the negotiated protocol, cipher suite and verification result.
+
+```bash
+docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:0.10.3 s_client \
+  -brief -starttls imap -connect test.rebex.net:143 \
+  -verify_return_error -verify_hostname test.rebex.net \
+  -CAfile /etc/ssl/certs/ca-certificates.crt
+```
+
+For a QuScore, run a full TLS assessment on a service you own or have
+permission to assess. The [recorded BadSSL report](https://github.com/BreachSAFE/qureddy#1-sample-output-from-badssl) shows the
+score, the accepted protocols and the findings.
 
 ## Examples
 

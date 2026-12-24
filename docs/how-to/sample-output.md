@@ -168,3 +168,50 @@ an ML-DSA-87 certificate. The best observed category and floor were both
 was unrecorded. The [scoring rules](../quscore.md) explain the grade.
 
 ![QuReddy loopback TLS assessment with QuScore 850 A+, NIST best offered 5 and floor 5](../images/quscore-850.png)
+
+### Compare saved reports
+
+![KRYPTONITE showing example.com at 715 B with hybrid key exchange](../images/example-quscore.png)
+
+Two saved QuReddy 0.10.3 reports for `example.com:443` show why coverage
+matters. Both used OpenSSL 3.5.10 and recorded hybrid key exchange.
+
+| Observation time (UTC) | Legacy OpenSSL coverage | QuScore |
+| --- | --- | ---: |
+| 2026-12-20 23:07 | OpenSSL 1.0.2u completed all three checks | **715 (B)** |
+| 2026-12-22 04:43 | The run skipped the helper by request | **685 (C)** |
+
+KRYPTONITE displays local save times. The table uses the observation
+timestamps in the CBOM. Check `metadata.tools.components` and the
+`qureddy:scan.coverage` properties before comparing scores. Both the
+coverage and the observed results differed between these runs. The
+later report recorded an additional weak cipher. The 30-point difference is
+consistent with a [15-point penalty for the offer](../quscore.md#5-negotiated-vs-offered)
+and a [15-point reduction in the bonus](../quscore.md#clean-legacy-bonus-max-30).
+The original scan JSON was unavailable for replay.
+
+### PostgreSQL over STARTTLS
+
+The [development database in the README](../../README.md#all-14-starttls-modes)
+scored **799 (A)** with QuReddy 0.10.3. The CBOM records `postgres` in
+`qureddy:target.starttls_mode`. The following report comes from a
+different database on port 55432.
+
+![Saved PostgreSQL STARTTLS report showing 850 A+ in QuReddy 0.9.41](../images/postgres-starttls.png)
+
+The PostgreSQL 19 lab used `--starttls postgres` on December 20, 2026.
+QuReddy 0.9.41 recorded **850 (A+)**. Replaying the saved evidence with
+the 0.10.3 scorer gives **730 (B)**.
+
+| Score component | What the archive contains | Points in 0.10.3 |
+| --- | --- | ---: |
+| Base score | A measured TLS connection | 300 |
+| Key exchange | ML-KEM-1024 | 180 |
+| Protocol | TLS 1.3 | 140 |
+| Cipher | AES-256-GCM | 110 |
+| Certificate | ML-DSA-87 handshake signature, leaf certificate unavailable | 0 |
+| Legacy coverage | Three checks timed out | 0 |
+
+Version 0.10.3 requires the leaf certificate to award the 90 certificate
+points and completed checks for the 30-point clean legacy bonus.
+KRYPTONITE displays the score saved by the original scanner.
