@@ -132,11 +132,11 @@ qureddy scan ssh [OPTIONS] TARGET
 
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; `rich` is the canonical Rich4 renderer and `rich4` is a compatibility alias |
+| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
 | `--output`, `-o` | path | standard output | Write the rendered document to a file instead of standard output; standard output stays empty; a path that cannot be opened exits `4` |
 | `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`, `scan.md`, `cbom.md`); cannot be combined with `--output` |
-| `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; JSONL is always one object per line; no effect on `rich` or `rich4` |
-| `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich/Rich4 output only: hide findings below this severity; machine formats stay complete |
+| `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; JSONL is always one object per line |
+| `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `8` | Socket timeout in seconds |
 | `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | count | `0` | Equivalent aliases: level 1 INFO, level 2 DEBUG, level 3 DEBUG plus traceability detail; `--verbose` is repeatable |
 | `--json-logs` | flag | off | Write structured diagnostic logs to standard error |
@@ -171,10 +171,10 @@ qureddy scan tls [OPTIONS] TARGET
 | `--sni` | text | target hostname | Override TLS Server Name Indication; required for IP targets that need a virtual host |
 | `--starttls` | `smtp`, `pop3`, `imap`, `ftp`, `xmpp`, `xmpp-server`, `telnet`, `irc`, `mysql`, `postgres`, `lmtp`, `nntp`, `sieve`, or `ldap` | none | Upgrade a cleartext service before TLS; use the service's cleartext port, such as SMTP `587` rather than implicit-TLS `465` |
 | `--openssl` | path | automatic | Select a supported OpenSSL 3.5.x LTS binary (minimum 3.5.7) |
-| `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; `rich` is the canonical Rich4 renderer and `rich4` is a compatibility alias |
+| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
 | `--output`, `-o` | path | standard output | Write the rendered document to a file instead of standard output; standard output stays empty; a path that cannot be opened exits `4` |
-| `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; no effect on `rich` or `rich4` |
-| `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich/Rich4 output only: hide findings below this severity; machine formats stay complete |
+| `--compact` | flag | off | Minify `--format json` or `cbom` to a single line |
+| `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `30` | Timeout for each probe in seconds |
 | `--retry-on` | `CATEGORY[,CATEGORY...]` | none | Retry only the named allowlisted categories: `middlebox_or_mtu_failure`, `parse_no_group`, `target_connect_failed`, or `tls_handshake_failed` |
 | `--retries` | integer `0..3` | `0` | Additional attempts; requires `--retry-on` |
@@ -222,7 +222,7 @@ qureddy scan ike [OPTIONS] TARGET
 | `--ike-scan` | path or command | `ike-scan` | Select the stock executable |
 | `--nat-t` | flag | off | Probe RFC 3947 framing on UDP/4500 first and use the target port as fallback per exchange mode |
 | `--source-port` | integer `0..65535` | `0` | Override the UDP source port; `0` selects 500 direct or 4500 with NAT-T, and binding 500 may require privilege |
-| `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; `rich` is the canonical Rich4 renderer and `rich4` is a compatibility alias |
+| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
 | `--output`, `-o` | path | standard output | Write one rendered document to a file |
 | `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` |
 | `--compact` | flag | off | Minify JSON or CBOM output |
@@ -260,7 +260,7 @@ qureddy scan wallet [OPTIONS] ADDRESS
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `--type` | `bitcoin`, `litecoin`, or `ethereum` | inferred | Select the chain; the address is validated against it |
-| `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; `rich` is the canonical Rich4 renderer and `rich4` is a compatibility alias |
+| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
 | `--output-dir` | directory | none | Write the native reports plus `manifest.json` |
 | `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | count | `0` | Select INFO, DEBUG, or command traceability detail; `--verbose` is repeatable |
 | `-h`, `--help` | flag | n/a | Print wallet help and exit |

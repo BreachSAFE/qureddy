@@ -141,6 +141,8 @@ Network, wallet and certificate scans support these output formats.
 | `jsonl` | One QuReddy finding per line plus a final scan summary | Streaming and log shippers |
 | `nuclei` | Strict Nuclei `ResultEvent` JSONL | DefectDojo and Nuclei-compatible ingestion |
 | `markdown` | Markdown report | Tickets and human reports |
+| `pdf` | Executive PDF report | Requires `breachsafe-pdf` binary |
+| `html` | Standalone HTML report | Requires `breachsafe-pdf` binary |
 
 Directory and image scans produce CycloneDX CBOM output through CBOMkit Theia.
 Use `--compact` for single-line `json`/`cbom` streaming, and
