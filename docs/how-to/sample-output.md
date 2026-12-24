@@ -1,6 +1,6 @@
 # Read QuReddy sample output
 
-These examples follow a [BadSSL assessment](../../README.md#4-review-badssl-findings-and-cwe-mappings)
+These examples follow a [BadSSL assessment](../../README.md#badssl-findings-and-cwe-mappings)
 recorded with QuReddy 0.10.3. The excerpts show which
 fields each tool reads. Use [the Docker commands](#3-create-files-for-import)
 to generate complete files for import.
