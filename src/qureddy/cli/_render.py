@@ -286,14 +286,22 @@ def _render(  # noqa: PLR0912 -- format dispatch requires branches
         _render_bundle(result, output_dir, reproducible=reproducible, compact=compact)
         return
     # PDF and HTML are binary formats - auto-generate filename if no --output
+    # Issue #1520: write to temp file first, then atomic rename on success
     auto_opened: IO[bytes] | IO[str] | None = None
+    auto_temp_path: Path | None = None
+    auto_final_path: Path | None = None
     if output_format in (OutputFormat.PDF, OutputFormat.HTML) and stream is None:
         ext = output_format.value
-        default_path = Path(f"report.{ext}")
+        auto_final_path = Path(f"report.{ext}")
         mode = "wb" if output_format is OutputFormat.PDF else "w"
-        auto_opened = default_path.open(mode)
+        # Create temp file in same directory for atomic rename
+        import tempfile as _tf
+
+        fd, temp_name = _tf.mkstemp(prefix=".qureddy-", suffix=f".{ext}", dir=auto_final_path.parent)
+        auto_temp_path = Path(temp_name)
+        auto_opened = open(fd, mode, closefd=True)  # noqa: SIM115 -- fd ownership
         stream = auto_opened
-        print(f"Writing {default_path}", file=sys.stderr)
+        print(f"Writing {auto_final_path}", file=sys.stderr)
     try:
         target = stream if stream is not None else sys.stdout
         if output_format is OutputFormat.JSON:
@@ -319,6 +327,15 @@ def _render(  # noqa: PLR0912 -- format dispatch requires branches
             from qureddy.output.html import render_html  # noqa: PLC0415 -- lazy import for optional dependency
 
             render_html(result, target)
+        # Atomic rename on success (#1520)
+        if auto_temp_path is not None and auto_final_path is not None:
+            auto_opened.close()
+            auto_opened = None
+            auto_temp_path.replace(auto_final_path)
+            auto_temp_path = None
     finally:
         if auto_opened is not None:
             auto_opened.close()
+        # Clean up temp file on failure
+        if auto_temp_path is not None:
+            auto_temp_path.unlink(missing_ok=True)

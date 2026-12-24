@@ -36,6 +36,13 @@ def render_html(result: ScanResult, stream: IO[str] | None = None) -> None:
         stderr_msg = exc.stderr.decode("utf-8", errors="replace").strip()
         raise RuntimeError(f"breachsafe-pdf failed (exit {exc.returncode}): {stderr_msg}") from None
 
-    html_text = proc.stdout.decode("utf-8")
+    # Validate converter output (#1524)
+    html_bytes = proc.stdout
+    if not html_bytes:
+        raise RuntimeError("breachsafe-pdf produced empty HTML output")
+    html_text = html_bytes.decode("utf-8")
+    if "<html" not in html_text.lower() and "<!doctype" not in html_text.lower():
+        raise RuntimeError("breachsafe-pdf output is not valid HTML")
+
     target = stream if stream is not None else sys.stdout
     target.write(html_text)
