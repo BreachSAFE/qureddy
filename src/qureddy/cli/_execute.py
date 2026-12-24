@@ -24,8 +24,9 @@ process; that was the #925 contract mismatch.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING
 
+import structlog
 import typer
 
 from qureddy.cli._errors import (
@@ -186,3 +187,13 @@ def _execute_scan(
     if exit_code == EXIT_OK:
         exit_code = _result_exit_code(result)
     return result, exit_code
+
+
+def cleanup_run_context(log_stream: IO[str] | None = None) -> None:
+    """Clear per-run context variables and close the optional log stream.
+
+    Call this in a finally block after a scan run completes or fails.
+    """
+    structlog.contextvars.clear_contextvars()
+    if log_stream is not None:
+        log_stream.close()

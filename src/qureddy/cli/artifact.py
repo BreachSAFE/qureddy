@@ -14,11 +14,11 @@ import sys
 from pathlib import Path
 from typing import Annotated
 
-import structlog
 import typer
 
 from qureddy.cli._environment import block_internal_targets
 from qureddy.cli._errors import EXIT_TARGET_FAILED, EXIT_USAGE, _fail
+from qureddy.cli._execute import cleanup_run_context
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _colorize_help_text
 from qureddy.cli.main import scan_app
 from qureddy.core.contracts import ScanSource, SourceKind
@@ -61,9 +61,7 @@ def _scan_artifact(kind: SourceKind, reference: str, timeout: int, output: Path 
             block_internal=block_internal_targets(),
         )
     finally:
-        structlog.contextvars.clear_contextvars()
-        if log_stream is not None:
-            log_stream.close()
+        cleanup_run_context(log_stream)
     if result.failure is not None:
         typer.echo(result.failure.message, err=True)
         raise typer.Exit(code=EXIT_TARGET_FAILED)

@@ -14,7 +14,7 @@ import structlog
 import typer
 
 from qureddy._branding import PROJECT_URL
-from qureddy.cli._environment import block_internal_targets
+from qureddy.cli._environment import parse_target_or_fail
 from qureddy.cli._errors import (
     EXIT_INTERNAL_ERROR,
     EXIT_LOCAL_DEPENDENCY,
@@ -24,7 +24,7 @@ from qureddy.cli._errors import (
     _echo_operator_diagnostic,
     _fail,
 )
-from qureddy.cli._execute import _execute_scan
+from qureddy.cli._execute import _execute_scan, cleanup_run_context
 from qureddy.cli._help import (
     _NO_WRAP_CONTEXT_SETTINGS,
     _OUTPUT_HELP_SECTION,
@@ -51,13 +51,14 @@ from qureddy.cli._options import (
     TargetArg,
     TimeoutOpt,
     VerboseOpt,
+    effective_quiet,
     is_human_output,
 )
-from qureddy.cli._render import _commit_output, _open_output_file, _prepare_output_dir, _render
+from qureddy.cli._render import _commit_output, _render, prepare_output
 from qureddy.cli.main import scan_app
 from qureddy.collectors import NativeTLSCollector
 from qureddy.core.contracts import ScanCollector, ScanSource, SourceKind
-from qureddy.core.errors import CbomError, RetryConfigError, TargetParseError
+from qureddy.core.errors import CbomError, RetryConfigError
 from qureddy.core.logging import start_run_logging
 from qureddy.core.models import FailureCategory, OutputFormat, ScanResult, ScanTarget, Severity
 from qureddy.core.registry import CollectorRegistry
@@ -180,7 +181,7 @@ def _open_run_log(
     is a usage error (exit 4), reported before any scan work.
     """
     if log is not None:
-        effective_quiet = False
+        computed_quiet = False
         log_verbosity = max(verbose, 1)
     else:
         # JSON/CBOM stdout is a single machine-parsed document. The #15 fd-snapshot
@@ -190,11 +191,11 @@ def _open_run_log(
         # `| jq` consumer. Default to quiet in these formats so the common case is
         # safe; an explicit -v/-vv/-vvv still wins (the user then accepts they must
         # keep stdout/stderr genuinely separate, not `2>&1`, to keep clean JSON).
-        effective_quiet = quiet or (machine_format and verbose == 0)
+        computed_quiet = effective_quiet(quiet, machine_format, verbose)
         log_verbosity = verbose
     try:
         return start_run_logging(
-            verbosity=log_verbosity, json_logs=json_logs, quiet=effective_quiet, log=log
+            verbosity=log_verbosity, json_logs=json_logs, quiet=computed_quiet, log=log
         )
     except OSError as exc:
         _fail(f"cannot write --log file {log}: {exc.strerror or exc}", EXIT_USAGE)
@@ -295,8 +296,7 @@ def _scan_and_render(
     reproducible: bool,
 ) -> int:
     machine_format = _is_machine_format(output_dir, output_format)
-    _prepare_output_dir(output_dir, output)
-    output_stream: IO[str] | None = _open_output_file(output)
+    output_stream: IO[str] | None = prepare_output(output_dir, output)
     try:
         retry_set = _parse_retry_args(retry_on, retries, retry_delay)
         scan_target = _parse_cli_target(target, sni, starttls)
@@ -401,8 +401,7 @@ def _close_output_stream(stream: IO[str] | None) -> None:
 
 def _finish_run(log_stream: TextIO | None) -> None:
     """Clear per-run context and close the owned diagnostic stream."""
-    structlog.contextvars.clear_contextvars()
-    _close_output_stream(log_stream)
+    cleanup_run_context(log_stream)
 
 
 def _parse_retry_args(
@@ -421,12 +420,5 @@ def _parse_retry_args(
 
 def _parse_cli_target(target: str, sni: str | None, starttls: StartTLSMode | None) -> ScanTarget:
     """Parse the positional target arg; exit 4 on a malformed target."""
-    try:
-        parsed = parse_target(
-            target,
-            sni_override=sni,
-            block_internal=block_internal_targets(),
-        )
-        return parsed.model_copy(update={"starttls_mode": starttls})
-    except TargetParseError as exc:
-        _fail(f"invalid target: {exc}", EXIT_USAGE)
+    parsed = parse_target_or_fail(parse_target, target, sni_override=sni)
+    return parsed.model_copy(update={"starttls_mode": starttls})

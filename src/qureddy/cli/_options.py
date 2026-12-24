@@ -30,6 +30,15 @@ def is_human_output(output_dir: Path | None, output_format: OutputFormat) -> boo
     return output_dir is None and output_format in _HUMAN_OUTPUT_FORMATS
 
 
+def effective_quiet(quiet: bool, machine_format: bool, verbose: int) -> bool:
+    """Compute the effective quiet flag for logging configuration.
+
+    Machine formats (JSON/CBOM) auto-quiet when verbose is 0 to avoid log
+    lines corrupting the single-document stdout contract.
+    """
+    return quiet or (machine_format and verbose == 0)
+
+
 def _version_callback(value: bool) -> None:
     """Eager --version callback: print banner, exit 0.
 
