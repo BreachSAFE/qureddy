@@ -18,35 +18,47 @@
 
 **Find legacy cryptography and measure post-quantum readiness across your infrastructure.**
 
-QuReddy checks **100+ modern and legacy TLS cipher suites** across direct TLS
-and [**14 STARTTLS modes**](#all-14-starttls-modes). Each measured TLS endpoint gets a **QuScore from
-300 to 850**. See which protocols, ciphers and certificates shaped the grade
-and where clients can still fall back to classical cryptography.
+QuReddy checks **100+ modern and legacy cipher suites** over direct TLS
+and [**14 STARTTLS modes**](#all-14-starttls-modes). Each measured endpoint
+gets a [**QuScore from 300 to 850**](docs/quscore.md) based on key exchange,
+protocols, ciphers and certificate signatures.
 
 Inspect **SSH, IKE, certificates, directories, container images and public
 wallets**. Run with [Docker](https://hub.docker.com/r/breachsafe/qureddy) or
 install from TestPyPI with [pip](docs/how-to/install.md#6-install-in-a-virtual-environment)
 or [pipx](docs/how-to/install.md#2-install-with-pipx).
 
-[![KRYPTONITE compares a local TLS test at 850 A+ with BadSSL at 453 D and its seven CWE citations](docs/images/kryptonite-quscore.png)](#saved-reports-in-crypt)
+<table>
+  <thead>
+    <tr>
+      <th width="33%" align="center"><a href="docs/how-to/sample-output.md#a-measured-tls-grade">Local PQC lab</a> · 850 (A+)</th>
+      <th width="33%" align="center"><a href="docs/how-to/sample-output.md#compare-saved-reports">example.com</a> · 715 (B)</th>
+      <th width="33%" align="center"><a href="#1-sample-output-from-badssl">badssl.com</a> · 453 (D)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="docs/images/lab-quscore.png"><img src="docs/images/lab-quscore.png" alt="Local PQC lab, QuScore 850 A+"></a></td>
+      <td><a href="docs/images/example-quscore.png"><img src="docs/images/example-quscore.png" alt="example.com, QuScore 715 B"></a></td>
+      <td><a href="docs/images/badssl-quscore.png"><img src="docs/images/badssl-quscore.png" alt="badssl.com, QuScore 453 D"></a></td>
+    </tr>
+    <tr>
+      <td align="center">ML-KEM-1024 · ML-DSA-87</td>
+      <td align="center">X25519MLKEM768 · ECDSA</td>
+      <td align="center">Classical key exchange · RSA</td>
+    </tr>
+  </tbody>
+</table>
 
-**Three TLS results from December 20, 2026.** KRYPTONITE shows the local
-lab on the left and BadSSL on the right. The `example.com` report falls
-between them.
+*TLS assessments from December 20, 2026, shown in [KRYPTONITE](#saved-reports-in-crypt).*
 
-| TLS endpoint | QuScore | What QuReddy observed |
-| --- | ---: | --- |
-| [Local PQC lab](docs/how-to/sample-output.md#a-measured-tls-grade) | **850 (A+)** | ML-KEM-1024 key exchange and an ML-DSA-87 certificate |
-| [`example.com`](#how-examplecom-scored-715) | **715 (B)** | Hybrid X25519MLKEM768 key exchange and an ECDSA certificate |
-| [`badssl.com`](#1-sample-output-from-badssl) | **453 (D)** | Classical key exchange and an RSA certificate |
+Read reports in **Rich** or **Markdown** and export **JSON** or **JSONL**.
+Import **Nuclei JSONL** into [**DefectDojo**](#defectdojo-and-cwe-mappings).
+Open a **CycloneDX 1.7 CBOM** in a [viewer](#cyclonedx-cbom-viewer)
+or [explore the graph in CRYPT](#saved-reports-in-crypt).
 
-Read the **Rich** report, share **Markdown** or automate with **JSON** and
-**JSONL**. Import **Nuclei JSONL** into **DefectDojo** and open a
-**CycloneDX 1.7 CBOM** in a viewer or [preview CRYPT's knowledge graph](#saved-reports-in-crypt).
-
-**Try it with Docker.** Run this from any directory. The image includes both
-OpenSSL versions and the ISRG Root X1 certificate. Docker pulls the image
-on first use, then runs the scan with networking disabled.
+**Try it with Docker.** Run from any directory. The image includes both
+OpenSSL versions and the ISRG Root X1 certificate.
 See the [third-party notices](NOTICE) and [Debian source for `ike-scan`](https://packages.debian.org/trixie/ike-scan).
 
 ```bash
@@ -77,11 +89,6 @@ on December 20, 2026.
 
 ![QuReddy Rich output for BadSSL with QuScore 453, grade D, 14 findings and two CWE categories](docs/images/badssl-rich.png)
 
-[QuScore](docs/quscore.md) grades TLS endpoints from **300 to 850** using key
-exchange, protocol versions, cipher suites, certificate signatures and
-legacy support. QuReddy needs a TLS version and a negotiated or accepted
-cipher suite to calculate the score.
-
 For [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) and
 [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final), the report shows the
 **NIST security category** of each observed parameter set.
@@ -108,9 +115,8 @@ Common Weakness Enumeration (CWE) identifiers.
 
 Export with `--format cbom` and open the JSON file in a viewer that supports
 [CycloneDX cryptography bills of materials](docs/reference/cbom.md).
-The QuReddy CBOM Viewer counted **29 cryptographic assets** in this report.
-An asset is an inventory item, such as a protocol, algorithm or certificate.
-The policy banner reflects the viewer's local settings.
+The QuReddy CBOM Viewer found **29 cryptographic assets** in the BadSSL
+report, including protocols, algorithms and certificates.
 
 ![QuReddy CBOM Viewer showing 29 cryptographic assets and the NIST category chart](docs/images/badssl-cbom.png)
 
@@ -142,18 +148,6 @@ items nested inside those 23 components.
 [Compare the output formats](docs/how-to/sample-output.md) or
 [save a report in CRYPT](docs/how-to/sample-output.md#4-save-a-cbom-in-crypt).
 
-### How example.com scored 715
-
-QuReddy 0.10.3 recorded **715 (B)** for `example.com:443` on December 20,
-2026. The connection used both X25519 and ML-KEM-768 for key exchange.
-The server authenticated with an ECDSA certificate.
-
-![KRYPTONITE showing the December 20 example.com assessment with QuScore 715 B and hybrid key exchange](docs/images/example-quscore.png)
-
-This run used OpenSSL 3.5.10 and the 1.0.2u helper. A later report with
-the helper disabled recorded **685 (C)**. [Compare coverage and timestamps](docs/how-to/sample-output.md#compare-saved-reports)
-before interpreting a change in score.
-
 ## 2. What QuReddy scans
 
 | Command | What you can inspect |
@@ -166,24 +160,16 @@ before interpreting a change in score.
 | `scan dir` | Cryptographic artifacts in a source tree or build directory |
 | `scan image` | Cryptographic artifacts in container image layers |
 
-TLS reports distinguish direct connections from STARTTLS upgrades and show
-the negotiated, best offered and lowest observed NIST categories when known.
-The certificate scanner reads every certificate in a PEM bundle. IKE reports
-associate algorithms with the protocol version in which they appeared.
-
-The 0.10.3 container listed **176 distinct candidate cipher suites** across
-OpenSSL 3.5.8 and its isolated legacy OpenSSL 1.0.2u helper. Actual coverage
-depends on the build, protocol and scan limits. The report shows which
-suites the endpoint accepted.
+OpenSSL 3.5.8 and 1.0.2u provide **176 distinct cipher suites** in the
+0.10.3 Docker image. TLS reports show which suites the endpoint accepted
+and the negotiated, highest offered and lowest observed NIST categories
+when available.
 
 Inspect only systems and data you have permission to assess. Wallet lookups
 send public identifiers to an indexer. Keep wallet secrets out of the CLI.
 Review reports for internal hostnames, paths and certificates before sharing.
 
 ### All 14 STARTTLS modes
-
-Choose the value that matches the service. For PostgreSQL, use
-`--starttls postgres`. For XMPP, select the client or server connection.
 
 | Service | Values for `--starttls` |
 | --- | --- |
@@ -193,43 +179,34 @@ Choose the value that matches the service. For PostgreSQL, use
 | Messaging | `xmpp` (client to server), `xmpp-server` (server to server), `irc` |
 | File transfer, directories and remote terminals | `ftp`, `ldap`, `telnet` |
 
-The upgrade depends on the service and the OpenSSL build.
-See the [mode and interoperability table](docs/reference/starttls-profiles.md#cli-mode-and-live-evidence-matrix).
+[STARTTLS compatibility by service and OpenSSL version](docs/reference/starttls-profiles.md#cli-mode-and-live-evidence-matrix)
 
-**PostgreSQL over STARTTLS.** The CRYSP development database scored
-**799 (A)** in a saved QuReddy 0.10.3 assessment using `--starttls postgres`.
-The connection negotiated X25519MLKEM768. The certificate used ML-DSA-87
-for both the public key and signature.
+**PostgreSQL over STARTTLS.** With `--starttls postgres`, QuReddy 0.10.3
+gave the CRYSP development database **799 (A)**. It negotiated
+X25519MLKEM768 and presented an ML-DSA-87 certificate.
 
 ![KRYPTONITE showing PostgreSQL on localhost port 5432 with hybrid key exchange, ML-DSA-87 and QuScore 799 A](docs/images/postgres-quscore.png)
 
-[See how QuScore handles missing certificate evidence](docs/how-to/sample-output.md#postgresql-over-starttls)
-in a separate PostgreSQL lab.
-
 ### Public examples with Docker
 
-These examples use the tools inside the QuReddy image. Each opens one
-connection without signing in. They require outbound network access.
-
-**Direct TLS on port 443.** Retrieve the public leaf certificate from
-[Cloudflare's post-quantum demo](https://pq.cloudflareresearch.com/)
-and inspect it with QuReddy. Look for `subject`, `issuer`, `signature`
-and `public_key`. The certificate describes the signing key. The TLS
-handshake determines the key exchange.
+**Direct TLS on port 443.** Read the public certificate from
+[Cloudflare's post-quantum demo](https://pq.cloudflareresearch.com/).
+On December 24, 2026, OpenSSL negotiated `X25519MLKEM768` over TLS 1.3.
+QuReddy identified a 256-bit EC public key and an ECDSA signature.
 
 ```bash
 docker run --rm --entrypoint sh docker.io/breachsafe/qureddy:0.10.3 -ec '
   openssl s_client -connect pq.cloudflareresearch.com:443 -showcerts \
     -verify_return_error -verify_hostname pq.cloudflareresearch.com \
     -CAfile /etc/ssl/certs/ca-certificates.crt </dev/null >/tmp/session.txt
+  grep -E "^New,|^Negotiated TLS1.3 group:" /tmp/session.txt || true
   openssl x509 -in /tmp/session.txt -out /tmp/leaf.pem
   qureddy scan cert /tmp/leaf.pem --format rich4
 '
 ```
 
-**IMAP on port 143.** The [Rebex test server](https://test.rebex.net/)
-offers an explicit TLS upgrade. This example uses the image's OpenSSL client.
-Look for the negotiated protocol, cipher suite and verification result.
+**IMAP on port 143.** Use the image's OpenSSL client to upgrade an IMAP
+connection on the [Rebex test server](https://test.rebex.net/) to TLS.
 
 ```bash
 docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:0.10.3 s_client \
@@ -237,10 +214,6 @@ docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:0.10.3 s_clien
   -verify_return_error -verify_hostname test.rebex.net \
   -CAfile /etc/ssl/certs/ca-certificates.crt
 ```
-
-For a QuScore, run a full TLS assessment on a service you own or have
-permission to assess. The [recorded BadSSL report](#1-sample-output-from-badssl) shows the
-score, the accepted protocols and the findings.
 
 ## 3. Try an offline scan
 
@@ -262,16 +235,15 @@ Look for `pqc.example.invalid`, **ML-DSA-87** in both `signature` and
 `public_key`, and **NIST category 5**. This self-signed demo certificate
 expires on December 24, 2027.
 
-**Already have QuReddy installed?** On an Apple Silicon Mac with Homebrew
-`openssl@3.5`, run this from the repository root.
+**Native CLI on Apple Silicon.** With QuReddy and Homebrew `openssl@3.5`
+installed, run this from the repository root.
 
 ```bash
 qureddy scan cert certs/ml_dsa_87.pem --openssl /opt/homebrew/opt/openssl@3.5/bin/openssl --format rich4
 ```
 
-**Why does QuScore show a dash?** A certificate file tells you which key
-and signature it uses. QuScore also needs a TLS version and a cipher suite
-from a connection. [Compare certificate and TLS output](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
+A certificate scan shows `QuScore —`. [Scoring a TLS connection](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results)
+requires a protocol version and a cipher suite.
 
 The [Docker guide](docs/how-to/docker.md#8-build-locally) also covers the
 [self-signed RSA example](tests/fixtures/certs/self_signed.pem).
@@ -303,7 +275,6 @@ The BreachSAFE PQC Root CA signed both certificates with ML-DSA-87.
 
 DefectDojo grouped four Nuclei events into two informational findings.
 Both certificates share the same leaf role and issuer signature algorithm.
-The `public_key` rows above show where they differ.
 
 ![DefectDojo displaying the leaf role and ML-DSA-87 issuer signature from the two BreachSAFE certificates](docs/images/pqc-defectdojo.png)
 
@@ -329,8 +300,7 @@ Directory and image scans produce a CBOM through CBOMkit Theia.
 
 Use `--output-dir` to save JSON, native JSONL, Rich, Markdown, CBOM and a
 manifest from one run. [Export Nuclei JSONL separately](docs/how-to/sample-output.md#3-create-files-for-import) for DefectDojo.
-A [zero exit code](docs/reference/exit-codes.md) means the scan completed.
-Check the findings and coverage before making a release decision.
+A scan can report critical findings and still [exit successfully](docs/reference/exit-codes.md).
 
 ## 5. Verify a signed release
 
