@@ -53,7 +53,7 @@ from qureddy.cli._options import (
     VerboseOpt,
     is_human_output,
 )
-from qureddy.cli._render import _open_output_file, _prepare_output_dir, _render
+from qureddy.cli._render import _commit_output, _open_output_file, _prepare_output_dir, _render
 from qureddy.cli.main import scan_app
 from qureddy.collectors import NativeTLSCollector
 from qureddy.core.contracts import ScanCollector, ScanSource, SourceKind
@@ -322,6 +322,8 @@ def _scan_and_render(
             machine_format=machine_format,
         ):
             return EXIT_INTERNAL_ERROR
+        # Issue #1513: commit output only after successful render.
+        _commit_output(output_stream)
         return exit_code
     finally:
         _close_output_stream(output_stream)
