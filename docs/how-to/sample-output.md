@@ -1,7 +1,7 @@
 # Read QuReddy sample output
 
-These examples follow a [BadSSL assessment](../../README.md#1-sample-output-from-badssl)
-recorded with QuReddy 0.10.3 on December 20, 2026. The excerpts show which
+These examples follow a [BadSSL assessment](../../README.md#4-review-badssl-findings-and-cwe-mappings)
+recorded with QuReddy 0.10.3. The excerpts show which
 fields each tool reads. Use [the Docker commands](#3-create-files-for-import)
 to generate complete files for import.
 
@@ -160,7 +160,7 @@ key from the issuer's signature. [Try the bundled ML-DSA-87 example in a local b
 
 ![Local TLS result of 850 A+ and the BadSSL result of 453 D](../images/tls-comparison.png)
 
-The loopback test on December 20, 2026 earned **850 (A+)** with
+The loopback test earned **850 (A+)** with
 QuReddy 0.10.2. The local server used a short-lived `localhost` certificate.
 The saved evidence includes TLS 1.3, ML-KEM-1024 and
 an ML-DSA-87 certificate. The best observed category and floor were both
@@ -173,32 +173,34 @@ was unrecorded. The [scoring rules](../quscore.md) explain the grade.
 
 ![Saved example.com assessment at 715 B with hybrid key exchange](../images/example-quscore.png)
 
-Two saved QuReddy 0.10.3 reports for `example.com:443` show why coverage
-matters. Both used OpenSSL 3.5.10 and recorded hybrid key exchange.
+The primary connection negotiated hybrid `X25519MLKEM768`. The same endpoint
+also accepted classical `X25519`. QuReddy 0.10.3 recorded the following
+[CycloneDX properties](../reference/cbom.md) for the 715 (B) assessment.
 
-| Observation time (UTC) | Legacy OpenSSL coverage | QuScore |
-| --- | --- | ---: |
-| 2026-12-20 23:07 | OpenSSL 1.0.2u completed all three checks | **715 (B)** |
-| 2026-12-22 04:43 | The run skipped the helper by request | **685 (C)** |
+| Property | Value |
+| --- | --- |
+| `qureddy:scan.axis.key_exchange` | `hybrid` |
+| `qureddy:scan.axis.authentication` | `classical` |
+| `qureddy:scan.nist.negotiated` | `3` |
+| `qureddy:scan.nist.floor` | `0` |
+| `qureddy:scan.hndl_exposure` | `protected_defeasible` |
+| `qureddy:scan.hygiene_status` | `action_needed` |
 
-The table uses the observation timestamps in each CBOM. Check `metadata.tools.components` and the
-`qureddy:scan.coverage` properties before comparing scores. Both the
-coverage and the observed results differed between these runs. The
-later report recorded an additional weak cipher. The 30-point difference is
-consistent with a [15-point penalty for the offer](../quscore.md#5-negotiated-vs-offered)
-and a [15-point reduction in the bonus](../quscore.md#clean-legacy-bonus-max-30).
-The original scan JSON was unavailable for replay.
+The negotiated category applies to ML-KEM-768. The floor of zero reflects
+the classical alternative. The protocol findings identify TLS 1.0 and 1.1.
+For repeat assessments, compare `qureddy:scan.coverage` and
+`metadata.tools.components` alongside the score.
 
 ### PostgreSQL over STARTTLS
 
-The [development database in the README](../../README.md#all-14-starttls-modes)
+The [development database in the README](../../README.md#breachsafe-cbom-visualizer)
 scored **799 (A)** with QuReddy 0.10.3. The CBOM records `postgres` in
 `qureddy:target.starttls_mode`. The following report comes from a
 different database on port 55432.
 
 ![Saved PostgreSQL STARTTLS report showing 850 A+ in QuReddy 0.9.41](../images/postgres-starttls.png)
 
-The PostgreSQL 19 lab used `--starttls postgres` on December 20, 2026.
+The PostgreSQL 19 lab used `--starttls postgres`.
 QuReddy 0.9.41 recorded **850 (A+)**. Replaying the saved evidence with
 the 0.10.3 scorer gives **730 (B)**.
 

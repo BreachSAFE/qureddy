@@ -1,15 +1,19 @@
 # QuReddy on Docker Hub
 
-Assess cryptographic exposure across TLS, SSH, IKE, certificate files,
-public wallets, directories and container images. The image includes
-OpenSSL 3.5.x and an isolated OpenSSL 1.0.2u helper for coverage of 100+
-modern and legacy TLS cipher suites. Measured TLS endpoints get a
-[QuScore](https://github.com/BreachSAFE/qureddy/blob/main/docs/quscore.md)
-for post-quantum readiness.
+Get a comprehensive view of an endpoint’s cryptographic exposure in minutes.
+QuReddy shows what protected the connection, which alternatives the service
+still accepts and where sensitive data remains exposed to
+[harvest now, decrypt later](https://breachsafe.io/hndl).
+
+The image covers 179 candidate TLS cipher suites across OpenSSL 3.5.x and
+an isolated OpenSSL 1.0.2u helper. Assess direct TLS and 14 STARTTLS modes,
+then review the [QuScore](https://github.com/BreachSAFE/qureddy/blob/main/docs/quscore.md)
+and the evidence behind each grade. The CLI also inventories SSH, IKE,
+certificates, public wallets, directories and container images.
 
 QuReddy 0.10.3 runs on Linux AMD64 and ARM64. The image includes
 `ike-scan` for IKE and CBOMkit Theia for directory and image inventories.
-See the [release license](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE),
+See the [PolyForm Noncommercial release license](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE),
 [third-party notices](https://github.com/BreachSAFE/qureddy/blob/main/NOTICE),
 [Theia license](https://github.com/BreachSAFE/qureddy/blob/main/LICENSES/Apache-2.0.txt),
 [`ike-scan` terms](https://github.com/BreachSAFE/qureddy/blob/main/third_party/ike-scan/copyright)
@@ -24,8 +28,9 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /et
 
 A certificate report shows the public key and issuer signature. A TLS
 assessment also measures the protocol and cipher suite to compute QuScore.
-[Compare the saved examples](https://github.com/BreachSAFE/qureddy#breachsafe-qureddy)
-from the local PQC lab (850), `example.com` (715) and BadSSL (453).
+[Compare the saved examples](https://github.com/BreachSAFE/qureddy#2-compare-four-tls-results)
+from the local PQC lab (850), PostgreSQL (799), `example.com` (715) and BadSSL (453)
+in the BreachSAFE CBOM Visualizer.
 [See the BadSSL graph](https://github.com/BreachSAFE/qureddy#visualize-cbom-evidence)
 for a preview of BreachSAFE CRYPT, a proprietary platform in development.
 
@@ -98,7 +103,7 @@ docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:0.10.3 s_clien
 ```
 
 For a QuScore, run a full TLS assessment on a service you own or have
-permission to assess. The [recorded BadSSL report](https://github.com/BreachSAFE/qureddy#1-sample-output-from-badssl) shows the
+permission to assess. The [recorded BadSSL report](https://github.com/BreachSAFE/qureddy#4-review-badssl-findings-and-cwe-mappings) shows the
 score, the accepted protocols and the findings.
 
 ## Examples
