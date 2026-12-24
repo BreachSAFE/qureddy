@@ -18,6 +18,7 @@ from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
 from qureddy.core.quscore import QUSCORE_MIN, QuScoreResult
 from qureddy.core.ssh_score import SSHScore
 from qureddy.output.rich4.commands import commands_table
+from qureddy.output.rich4.email import email_tables
 from qureddy.output.rich4.errors import errors_table
 from qureddy.output.rich4.index import RenderIndex, build_index
 from qureddy.output.rich4.styles import nist_level_style, outcome_style, severity_style, styled
@@ -56,6 +57,8 @@ def render_rich4(
     _print_identity(console, index)
     _print_outcome(console, index)
     _print_optional_table(console, coverage_table(result))
+    for table in email_tables(result, detail=verbosity >= _FULL_DETAIL_VERBOSITY):
+        console.print(table)
     _print_optional_table(console, wallet_summary_table(result))
     console.print(observation_table(index, verbosity=verbosity))
     _print_tls13_suite_table(console, result)

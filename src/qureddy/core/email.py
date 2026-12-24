@@ -1,0 +1,149 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Sanitized evidence supplied by the mail lab.
+
+    signed message → signature and key identity
+    mail logs      → one transport receipt
+    Google export  → domain rates and compliance, never a per-message result
+
+The importer takes verifier statements. It never reads message bytes or secrets.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Literal
+
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    IPvAnyAddress,
+    StrictBool,
+    model_validator,
+)
+
+Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+Label = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._-]{1,253}$")]
+ReportAddress = Annotated[str, Field(pattern=r"^(mailto:)?[\w.+-]+@[\w.-]+$", max_length=320)]
+
+
+class _Record(BaseModel):
+    """Reject unknown fields at every nesting level of a receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+
+class SigningKey(_Record):
+    """Identify the actual key even when a selector is reused."""
+
+    owner: Label
+    algorithm: Literal["RSA"]
+    bits: int = Field(strict=True, gt=0)
+    spki_sha256: Digest
+
+
+class DKIMSignature(_Record):
+    """One verifier result bound to its signing key and message digest."""
+
+    verified: StrictBool
+    domain: Label
+    selector: Label
+    from_domain: Label
+    from_domain_match: StrictBool
+    signature_algorithm: Literal["rsa-sha256"]
+    signed_headers: tuple[Label, ...] = Field(min_length=1, max_length=256)
+    canonicalization: str = Field(pattern=r"^(simple|relaxed)(/(simple|relaxed))?$")
+    signed_at: AwareDatetime | None
+    expires_at: AwareDatetime | None
+    body_length_limit: int | None = Field(ge=0)
+    signature_sha256: Digest
+    message_sha256: Digest
+    public_key: SigningKey
+
+    @model_validator(mode="after")
+    def _bind_key(self) -> DKIMSignature:
+        owner = f"{self.selector}._domainkey.{self.domain}"
+        if owner.lower() != self.public_key.owner.lower():
+            raise ValueError("DKIM key owner does not match signature")
+        if self.from_domain_match != (self.from_domain.lower() == self.domain.lower()):
+            raise ValueError("inconsistent From domain match")
+        if self.verified and "from" not in {h.lower() for h in self.signed_headers}:
+            raise ValueError("verified signature must cover From")
+        return self
+
+
+class MailSession(_Record):
+    """A saved SMTP session, with no domain-wide negotiation claim."""
+
+    utc: AwareDatetime
+    client_ip: IPvAnyAddress
+    receiver_ip: IPvAnyAddress
+    public_sending_ip: None
+    tls: Label
+    cipher: Label
+    group: Label | None
+
+
+class MailPolicy(_Record):
+    """Published controls carry no receiver pass rate."""
+
+    dmarc: Literal["none", "quarantine", "reject"]
+    adkim: Literal["s", "r"]
+    aspf: Literal["s", "r"]
+    spf: str = Field(pattern=r"^v=spf1[ -~]*$", max_length=2048)
+    receiver_dmarc: None
+    receiver_spf: None
+
+
+class ReportDestinations(_Record):
+    """Published destinations do not establish administrator identity."""
+
+    administrator: None
+    dmarc_reports: tuple[ReportAddress, ...]
+    tls_reports: tuple[ReportAddress, ...]
+
+
+class MailDelivery(_Record):
+    """A sanitized delivery binds the signature, policy and session to one run."""
+
+    run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    dkim: DKIMSignature
+    transport: MailSession
+    policy: MailPolicy
+    contacts: ReportDestinations
+
+
+class DailyRate(_Record):
+    """A single named rate from the matching Postmaster query and date."""
+
+    day: date
+    kind: Literal["AUTH_SUCCESS_RATE", "TLS_ENCRYPTION_RATE", "DELIVERY_ERROR_RATE", "SPAM_RATE"]
+    filter: str = Field(
+        pattern=r'^(auth_type\s*=\s*"(spf|dkim|dmarc)"|traffic_direction\s*=\s*"(inbound|outbound)"|)$'
+    )
+    rate: float = Field(strict=True, ge=0, le=1)
+
+    @model_validator(mode="after")
+    def _match_filter(self) -> DailyRate:
+        expected = {"AUTH_SUCCESS_RATE": "auth_type", "TLS_ENCRYPTION_RATE": "traffic_direction"}
+        if self.filter.split("=")[0].strip() != expected.get(self.kind, ""):
+            raise ValueError("metric and filter disagree")
+        return self
+
+
+class PostmasterReport(_Record):
+    """Absent, empty and paginated responses are different coverage states."""
+
+    domain: Label
+    compliance: dict[Label, Literal["COMPLIANT", "NEEDS_WORK", "STATE_UNSPECIFIED"]] | None
+    daily: tuple[DailyRate, ...] | None
+    partial: StrictBool
+
+
+class EmailReceipt(_Record):
+    """The offline import boundary. Both scopes must describe the requested domain."""
+
+    local: MailDelivery | None
+    postmaster: PostmasterReport

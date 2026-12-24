@@ -28,7 +28,7 @@ from qureddy.core.finding_identity import finding_hash
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Finding, ScanResult, ScanTarget
+    from qureddy.core.models import Finding, ScanResult
 
 
 class NucleiClassification(BaseModel):
@@ -145,9 +145,9 @@ def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
 
 def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
     """Build a typed NucleiEvent from a QuReddy finding."""
-    target: ScanTarget = result.target
+    target = result.target
 
-    endpoint = f"{target.host}:{target.port}"
+    endpoint = target.host if target.port is None else f"{target.host}:{target.port}"
     subject = target.subject or endpoint
 
     extracted = _extracted_results(finding)
@@ -159,7 +159,7 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
         host=endpoint,
         matched_at=subject,
         url=target.locator,
-        port=str(target.port),
+        port=str(target.port) if target.port is not None else None,
         ip=_ip_or_none(target.host),
         timestamp=result.scan.completed_at,
         matcher_name=first_extracted,

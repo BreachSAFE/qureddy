@@ -1,0 +1,144 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Saved verifier receipt → domain-bound observations → canonical ScanResult.
+
+Verification ran in the producer. Import never promotes one local session or
+a domain statistic into a claim about all routes, messages or keys.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+from qureddy.core.coverage import CoverageReceipt, CoverageState
+from qureddy.core.email import EmailReceipt
+from qureddy.core.errors import TargetParseError
+from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
+from qureddy.core.models import (
+    Asset,
+    EmailDomainTarget,
+    Evidence,
+    ObservationType,
+    Readiness,
+    ScanResult,
+    ScanSummary,
+)
+from qureddy.scanners.common.metadata import build_scan_metadata
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from pathlib import Path
+
+_MAX_BYTES = 4 * 1024 * 1024
+
+
+def _read_receipt(path: Path, domain: str) -> EmailReceipt:
+    """Fail closed on mismatched domains, especially for delegated DKIM signers."""
+    source = path.resolve(strict=True)
+    if not source.is_file():
+        raise TargetParseError("expected a regular receipt file")
+    with source.open("rb") as stream:
+        raw = stream.read(_MAX_BYTES + 1)
+    if len(raw) > _MAX_BYTES:
+        raise TargetParseError("receipt exceeds 4 MiB")
+    receipt = EmailReceipt.model_validate_json(raw)
+    if receipt.postmaster.domain != domain or (
+        receipt.local and receipt.local.dkim.domain != domain
+    ):
+        raise TargetParseError("domain mismatch")
+    if (
+        receipt.local is None
+        and receipt.postmaster.daily is None
+        and receipt.postmaster.compliance is None
+    ):
+        raise TargetParseError("no email evidence supplied")
+    return receipt
+
+
+def _coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
+    """Separate availability of verifier results, daily metrics and compliance."""
+    status = CoverageState
+    yield CoverageReceipt(
+        collector="import",
+        scope="Signed message and SMTP session",
+        state=status.COMPLETE if receipt.local else status.NOT_RUN,
+        reason="One saved delivery" if receipt.local else "No saved delivery",
+    )
+    google = receipt.postmaster
+    for scope, rows in (("Compliance", google.compliance), ("Daily rates", google.daily)):
+        if rows is None:
+            state, reason = status.NOT_RUN, "No response supplied"
+        elif scope == "Daily rates" and google.partial:
+            state, reason = status.PARTIAL, "Additional pages available"
+        elif not rows:
+            state, reason = status.PARTIAL, "No measurements returned"
+        else:
+            state, reason = status.COMPLETE, "Supplied rows only"
+        yield CoverageReceipt(collector="Postmaster v2", scope=scope, state=state, reason=reason)
+
+
+def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
+    """Keep delivery and receiver aggregates separately attributable."""
+    if local := receipt.local:
+        sig = local.dkim
+        yield Evidence(
+            id="mail-delivery",
+            asset_id=asset.id,
+            protocol="email",
+            evidence_type="email.dkim.signature",
+            observation_type=ObservationType.OBSERVED,
+            source="Imported DKIM verifier receipt",
+            email=local,
+            algorithm=sig.signature_algorithm,
+            primitive="signature",
+            key_bits=sig.public_key.bits,
+        )
+    google = receipt.postmaster
+    if google.compliance is not None or google.daily is not None:
+        yield Evidence(
+            id="mail-domain",
+            asset_id=asset.id,
+            protocol="email",
+            evidence_type="email.postmaster",
+            observation_type=ObservationType.OBSERVED,
+            source="Imported Postmaster v2 report",
+            email=google,
+        )
+
+
+def import_email(domain: str, path: Path) -> ScanResult:
+    """Read a single bounded JSON receipt without DNS, SMTP or Google access."""
+    started = datetime.now(UTC)
+    host = domain.lower().removesuffix(".")
+    target = EmailDomainTarget(host=host, original_input=domain, locator=f"email://{host}")
+    receipt = _read_receipt(path, host)
+    asset = Asset(
+        id=asset_id(target),
+        asset_type="email.domain",
+        locator=target.locator,
+        display_name=host,
+        protocol="email",
+    )
+    result = ScanResult(
+        target=target,
+        assets=(asset,),
+        dependencies=(),
+        findings=(),
+        evidence=tuple(_observations(receipt, asset)),
+        coverage=tuple(_coverage(receipt)),
+        scan=build_scan_metadata(
+            scan_id=scan_id(target, scanner_name="email"),
+            started_at=started,
+            scanner_name="email",
+            status="completed",
+            total_attempts=0,
+        ),
+        summary=ScanSummary(
+            target=target.locator,
+            finding_count=0,
+            readiness=Readiness.UNKNOWN,
+            quscore_reason="Evidence import only. No domain grade.",
+        ),
+    )
+    return canonicalize_scan_result(result)

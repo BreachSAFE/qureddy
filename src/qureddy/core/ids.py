@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Canonical scan and asset identity helpers.
 
-    ScanTarget ──▶ canonical identity ──▶ stable asset digest
+    ReportTarget ──▶ canonical identity ──▶ stable asset digest
          │                    └─────────▶ readable bounded slug
          └────────────────────▶ run hint + high-entropy scan ID
 
@@ -31,7 +31,7 @@ from qureddy.core.protocol_identifiers import (
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Asset, ScanResult, ScanTarget
+    from qureddy.core.models import Asset, ReportTarget, ScanResult
 
 _ASSET_DIGEST_HEX_LEN = 20
 _LEGACY_ID_HEX_LEN = 12
@@ -45,7 +45,7 @@ def _slug(value: str) -> str:
     return (normalized or "target")[:_SLUG_MAX_LENGTH].rstrip("-")
 
 
-def canonical_asset_identity(target: ScanTarget, *, protocol: str | None = None) -> str:
+def canonical_asset_identity(target: ReportTarget, *, protocol: str | None = None) -> str:
     """Serialize the logical target fields used for stable asset identity."""
     logical_protocol = protocol or target.scheme
     wallet_asset = logical_protocol in _WALLET_SCHEMES
@@ -71,20 +71,20 @@ def canonical_asset_identity(target: ScanTarget, *, protocol: str | None = None)
     return json.dumps(fields, sort_keys=True, separators=(",", ":"))
 
 
-def asset_id(target: ScanTarget, *, protocol: str | None = None) -> str:
+def asset_id(target: ReportTarget, *, protocol: str | None = None) -> str:
     """Return a stable, readable QuReddy asset ID for a logical target."""
     identity = canonical_asset_identity(target, protocol=protocol)
     digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:_ASSET_DIGEST_HEX_LEN]
     subject_hint = target.subject or target.host
     hint = (
         f"{target.scheme}-{subject_hint}"
-        if (protocol or target.scheme) in _WALLET_SCHEMES
+        if target.port is None or (protocol or target.scheme) in _WALLET_SCHEMES
         else f"{target.scheme}-{subject_hint}-{target.port}"
     )
     return f"qr-asset-{_slug(hint)}-{digest}"
 
 
-def asset_identity_hash(target: ScanTarget, *, protocol: str | None = None) -> str:
+def asset_identity_hash(target: ReportTarget, *, protocol: str | None = None) -> str:
     """Return the full SHA-256 identity hash behind an asset ID."""
     identity = canonical_asset_identity(target, protocol=protocol)
     return hashlib.sha256(identity.encode("utf-8")).hexdigest()
@@ -141,6 +141,9 @@ def evidence_identity_hash(evidence: Evidence) -> str:
         "public_key_format": evidence.public_key_format,
         "notes": evidence.notes,
     }
+    # Keep the identity of non-mail records byte-stable.
+    if evidence.email is not None:
+        payload["email"] = evidence.email.model_dump(mode="json")
     return _digest(payload)
 
 
@@ -248,7 +251,7 @@ def _resolve_evidence_refs(
     return tuple(updates[ref] for ref in refs)
 
 
-def _canonical_asset(asset: Asset, target: ScanTarget) -> Asset:
+def _canonical_asset(asset: Asset, target: ReportTarget) -> Asset:
     """Validate or assign the full identity hash for one asset."""
     identity_hash = asset_identity_hash(target, protocol=asset.protocol)
     if asset.identity_hash and asset.identity_hash != identity_hash:
@@ -262,7 +265,7 @@ def _canonical_asset(asset: Asset, target: ScanTarget) -> Asset:
 
 
 def _canonical_evidence(
-    item: Evidence, target: ScanTarget, assets: dict[str, Asset], seen_ids: set[str]
+    item: Evidence, target: ReportTarget, assets: dict[str, Asset], seen_ids: set[str]
 ) -> tuple[str, Evidence]:
     """Assign one evidence identity and reject collisions or conflicts."""
     item = item.model_copy(
@@ -374,10 +377,11 @@ def _unique_identity_id(base_id: str, seen_ids: set[str]) -> str:
     return candidate
 
 
-def scan_id(target: ScanTarget, *, scanner_name: str) -> str:
+def scan_id(target: ReportTarget, *, scanner_name: str) -> str:
     """Return a run-unique ID with a bounded target hint and UTC timestamp."""
     timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    hint = _slug(f"{scanner_name}-{target.subject or target.host}-{target.port}")
+    port = f"-{target.port}" if target.port is not None else ""
+    hint = _slug(f"{scanner_name}-{target.subject or target.host}{port}")
     return f"qr-scan-{hint}-{timestamp}-{secrets.token_hex(10)}"
 
 

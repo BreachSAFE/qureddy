@@ -9,10 +9,10 @@ from typing import TYPE_CHECKING
 from qureddy.core.ids import finding_identity_hash
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Finding, ScanTarget
+    from qureddy.core.models import Finding, ReportTarget
 
 
-def finding_hash(target: ScanTarget, finding: Finding) -> str:
+def finding_hash(target: ReportTarget, finding: Finding) -> str:
     """Return the shared canonical finding hash for legacy callers.
 
     ``target`` remains in this compatibility signature for existing output
