@@ -55,7 +55,7 @@ and `1.9.5-2+b2` on ARM64. To check your image's package record, run
 docker run --rm --network none --entrypoint dpkg-query docker.io/breachsafe/qureddy:0.10.3 -W ike-scan
 ```
 
-To [check both OpenSSL binaries](../../README.md#22-openssl-versions-in-docker),
+To [check both OpenSSL binaries](../../README.md#23-openssl-versions-in-docker),
 run their `version` commands inside the container. The `capabilities` command
 lists the primary runtime. A TLS scan with `--vvv` logs
 `legacy_openssl.resolved` on standard error with the helper path and version.
