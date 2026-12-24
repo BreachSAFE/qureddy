@@ -1,6 +1,6 @@
 # Read QuReddy sample output
 
-These examples follow a [BadSSL assessment](../../README.md#51-badssl-findings-and-cwe-mappings)
+These examples follow a [BadSSL assessment](../../README.md#51-defectdojo-integration)
 and show which fields each tool reads. [Create your own import files](#3-create-files-for-import)
 with the separate, self-contained Docker example.
 
@@ -63,9 +63,10 @@ gets its title, severity and CWE mapping.
 }
 ```
 
-The [DefectDojo import](../images/badssl-defectdojo.png) grouped the events into
-11 findings. Seven carried a CWE identifier, either CWE-327 or CWE-757. Counts can vary with
-parser version, minimum severity and deduplication settings.
+The [DefectDojo import](../images/badssl-defectdojo.png) shows 180 findings from 16 public
+endpoints including BadSSL variants, GitHub, GitLab, Bitbucket, Google and Cloudflare PQ
+research servers. Findings carry CWE identifiers such as CWE-327 (weak cipher) and CWE-757
+(deprecated protocol). Counts vary with parser version, minimum severity and deduplication.
 
 ## 3. Create files for import
 
