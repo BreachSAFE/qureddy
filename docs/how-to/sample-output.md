@@ -75,9 +75,9 @@ Root X1 certificate inside the image. Your shell saves the two files in
 the current directory.
 
 ```bash
-docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 \
+docker run --rm --network none docker.io/breachsafe/qureddy:latest \
   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format nuclei > findings.jsonl
-docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 \
+docker run --rm --network none docker.io/breachsafe/qureddy:latest \
   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format cbom > inventory.cdx.json
 ```
 
@@ -92,7 +92,7 @@ Choose a fresh output path for each run.
 
 ```bash
 mkdir -p reports
-docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:0.10.3 \
+docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:latest \
   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
 ```
 

@@ -103,7 +103,7 @@ All formats derive from one canonical scan result:
 qureddy scan tls www.example.com --format json > tls.json
 qureddy scan tls www.example.com --format jsonl > tls.jsonl
 qureddy scan tls www.example.com --format cbom > tls.cdx.json
-qureddy scan tls www.example.com --format rich4
+qureddy scan tls www.example.com --format rich
 qureddy scan tls www.example.com --output-dir evidence/scan
 ```
 
