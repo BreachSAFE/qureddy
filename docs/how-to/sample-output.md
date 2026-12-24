@@ -129,11 +129,11 @@ the graph or send findings directly to DefectDojo.
 
 ## 5. Compare certificate and TLS results
 
-In a graph-enabled CRYSP console, open a saved report and select **Explore in
-KRYPTONITE**. Choose **Compare** and select a second saved report in
-**Compare with**. Select a node to inspect its evidence.
+The [BadSSL visualization](../../README.md#visualize-cbom-evidence) shows
+how a database can connect evidence from one CycloneDX CBOM. The comparison
+below uses two reports.
 
-![KRYPTONITE comparison of BreachSAFE certificate evidence and the BadSSL assessment with CWE citations](../images/crypt-comparison.png)
+![Comparison of BreachSAFE certificate evidence and the BadSSL assessment with CWE citations](../images/crypt-comparison.png)
 
 The left panel shows two public certificates read from disk. The
 `offline:443` label identifies the file scan. The right panel shows
@@ -158,7 +158,7 @@ key from the issuer's signature. [Try the bundled ML-DSA-87 example in a local b
 
 ### A measured TLS grade
 
-![KRYPTONITE showing the local TLS result of 850 A+ and the BadSSL result of 453 D](../images/kryptonite-quscore.png)
+![Local TLS result of 850 A+ and the BadSSL result of 453 D](../images/tls-comparison.png)
 
 The loopback test on December 20, 2026 earned **850 (A+)** with
 QuReddy 0.10.2. The local server used a short-lived `localhost` certificate.
@@ -171,7 +171,7 @@ was unrecorded. The [scoring rules](../quscore.md) explain the grade.
 
 ### Compare saved reports
 
-![KRYPTONITE showing example.com at 715 B with hybrid key exchange](../images/example-quscore.png)
+![Saved example.com assessment at 715 B with hybrid key exchange](../images/example-quscore.png)
 
 Two saved QuReddy 0.10.3 reports for `example.com:443` show why coverage
 matters. Both used OpenSSL 3.5.10 and recorded hybrid key exchange.
@@ -181,8 +181,7 @@ matters. Both used OpenSSL 3.5.10 and recorded hybrid key exchange.
 | 2026-12-20 23:07 | OpenSSL 1.0.2u completed all three checks | **715 (B)** |
 | 2026-12-22 04:43 | The run skipped the helper by request | **685 (C)** |
 
-KRYPTONITE displays local save times. The table uses the observation
-timestamps in the CBOM. Check `metadata.tools.components` and the
+The table uses the observation timestamps in each CBOM. Check `metadata.tools.components` and the
 `qureddy:scan.coverage` properties before comparing scores. Both the
 coverage and the observed results differed between these runs. The
 later report recorded an additional weak cipher. The 30-point difference is
@@ -214,4 +213,4 @@ the 0.10.3 scorer gives **730 (B)**.
 
 Version 0.10.3 requires the leaf certificate to award the 90 certificate
 points and completed checks for the 30-point clean legacy bonus.
-KRYPTONITE displays the score saved by the original scanner.
+The graph shows the score saved by the original scanner.
