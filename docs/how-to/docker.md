@@ -28,7 +28,7 @@ and check which version Docker downloaded.
 docker run --pull=always --rm --network none docker.io/breachsafe/qureddy:latest --version
 ```
 
-[Assess a local TLS service](../../README.md#2-docker-quick-start) for a
+[Run an isolated HTTPS demo](../../README.md#2-docker-quick-start) for a
 QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#21-ssh-starttls-and-public-wallets).
 
 ### What's in the image
@@ -171,9 +171,19 @@ Use the top-level digest to pin the multi-platform image.
 
 ## 8. Build locally
 
-From the repository root, build the image and try both public test
-certificates. The build installs them under `/certs` outside the system
-trust store. These commands use the image built from this checkout.
+The [current source license](../../LICENSE) permits internal business use
+of unmodified builds. Start with a new checkout or skip these two commands
+if you are already at the repository root.
+
+```bash
+git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
+cd qureddy
+```
+
+Build the image and try both public test certificates. The build installs
+them under `/certs` outside the system trust store. In the Docker examples,
+use `qureddy:local` in place of `docker.io/breachsafe/qureddy:latest`
+to run the image you built.
 
 ```bash
 docker build --tag qureddy:local .
@@ -188,7 +198,7 @@ certificate ships in the build.
 
 The local build includes both files under `/certs`. A host mount there
 hides them. To try the same certificate with the published image, follow
-the [offline PQC example](../../README.md#8-documentation-and-support).
+the [offline PQC example](../../README.md#81-offline-ml-dsa-87-example).
 Docker supplies OpenSSL on all supported hosts.
 
 ## 9. Publish a release image
