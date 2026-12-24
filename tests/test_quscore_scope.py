@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import json
 import shutil
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,22 @@ from qureddy.output.rich4 import render_rich4
 from qureddy.scanners.cert.scanner import scan_certificates
 from qureddy.scanners.common.posture import build_scan_summary
 from tests.output_fixture import _build_result
+
+
+def test_pqc_readme_certificate_has_one_year_of_validity() -> None:
+    """Catch short-lived lab certificates accidentally used for the Docker demo."""
+    openssl = shutil.which("openssl")
+    assert openssl is not None
+    sample = Path(__file__).parent / "fixtures" / "certs" / "ml_dsa_87.pem"
+    result = scan_certificates(sample, openssl_path=openssl)
+    cert = result.evidence[0].certificate
+    assert cert is not None
+    assert cert.not_valid_before
+    assert cert.not_valid_after
+    start = datetime.fromisoformat(cert.not_valid_before)
+    expiry = datetime.fromisoformat(cert.not_valid_after)
+    assert expiry - start == timedelta(days=365)
+    assert "pqc.example.invalid" in cert.subject
 
 
 @pytest.mark.parametrize(

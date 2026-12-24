@@ -51,6 +51,11 @@ and `1.9.5-2+b2` on ARM64. To check your image's package record, run
 docker run --rm --network none --entrypoint dpkg-query docker.io/breachsafe/qureddy:0.10.3 -W ike-scan
 ```
 
+To [check both OpenSSL binaries](../../README.md#check-both-openssl-versions-in-docker),
+run their `version` commands inside the container. The `capabilities` command
+lists the primary runtime. A TLS scan with `--vvv` logs
+`legacy_openssl.resolved` on standard error with the helper path and version.
+
 The [Dockerfile](../../Dockerfile) shows the build stages. The
 [release workflow](../../.github/workflows/container.yml) attaches the SBOM
 and build provenance to the multi-platform image. For reports about your
@@ -170,7 +175,10 @@ docker run --rm --network none qureddy:local scan cert /certs/self_signed.pem --
 docker run --rm --network none qureddy:local scan cert /certs/ml_dsa_87.pem --format json
 ```
 
-The first certificate uses a 2048-bit RSA key. The second uses ML-DSA-87.
+The first certificate uses a 2048-bit RSA key. The second is the self-signed
+`pqc.example.invalid` demonstration certificate. It uses ML-DSA-87 for the
+public key and signature and expires on December 24, 2027. Only the public
+certificate ships in the build.
 Mounting a host folder over `/certs` hides these files. For the published
 0.10.3 image, use [the ISRG Root X1 example](#1-pull-the-release-image).
 

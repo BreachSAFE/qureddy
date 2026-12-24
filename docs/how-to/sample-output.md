@@ -158,8 +158,11 @@ key from the issuer's signature. [Try the bundled ML-DSA-87 example in a local b
 
 ### A measured TLS grade
 
-A separate loopback test on December 20, 2026 earned **850 (A+)** with
-QuReddy 0.10.2. The saved evidence includes TLS 1.3, ML-KEM-1024 and
+![KRYPTONITE showing the local TLS result of 850 A+ and the BadSSL result of 453 D](../images/kryptonite-quscore.png)
+
+The loopback test on December 20, 2026 earned **850 (A+)** with
+QuReddy 0.10.2. The local server used a short-lived `localhost` certificate.
+The saved evidence includes TLS 1.3, ML-KEM-1024 and
 an ML-DSA-87 certificate. The best observed category and floor were both
 5. The dash for **NIST negotiated** means the primary handshake category
 was unrecorded. The [scoring rules](../quscore.md) explain the grade.
