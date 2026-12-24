@@ -43,6 +43,10 @@ docker run --pull=always --rm --network none docker.io/breachsafe/qureddy:latest
 | `ike-scan` | Installs the Debian package in the final image at `/usr/bin/ike-scan` | IKE evidence |
 | CBOMkit Theia 1.1.2 | Builds the helper from a checksum-verified archive and copies it into the image | Directory and container image inventories |
 
+See the [third-party notices](../../NOTICE), [Theia license](../../LICENSES/Apache-2.0.txt),
+[`ike-scan` copyright and exceptions](../../third_party/ike-scan/copyright)
+and the [Debian source package](https://packages.debian.org/trixie/ike-scan).
+
 Docker Hub includes a software bill of materials (SBOM) for each architecture.
 In 0.10.3 the Debian package version for `ike-scan` is `1.9.5-2` on AMD64
 and `1.9.5-2+b2` on ARM64. To check your image's package record, run
@@ -179,8 +183,24 @@ The first certificate uses a 2048-bit RSA key. The second is the self-signed
 `pqc.example.invalid` demonstration certificate. It uses ML-DSA-87 for the
 public key and signature and expires on December 24, 2027. Only the public
 certificate ships in the build.
-Mounting a host folder over `/certs` hides these files. For the published
-0.10.3 image, use [the ISRG Root X1 example](#1-pull-the-release-image).
+
+The local image includes both files under `/certs`. A host mount at that
+path hides them. The published Docker Hub 0.10.3 image predates these
+examples. Use [ISRG Root X1](#1-pull-the-release-image) with that image.
+
+### Run the native CLI on Apple Silicon
+
+With QuReddy and Homebrew's `openssl@3.5` installed, run this from the
+repository root on your Mac. The Docker commands above use the OpenSSL
+binaries inside the image.
+
+```bash
+qureddy scan cert certs/ml_dsa_87.pem --openssl /opt/homebrew/opt/openssl@3.5/bin/openssl --format rich4
+```
+
+The checkout's `certs` symlink points to `tests/fixtures/certs`. If your
+checkout disables symlinks, use `tests/fixtures/certs/ml_dsa_87.pem`
+as the certificate path.
 
 ## 9. Publish a release image
 
