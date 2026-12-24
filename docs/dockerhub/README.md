@@ -20,23 +20,20 @@ See the [v0.10.3 PolyForm Noncommercial license](https://github.com/BreachSAFE/q
 [`ike-scan` terms](https://github.com/BreachSAFE/qureddy/blob/main/third_party/ike-scan/copyright)
 and [Debian source package](https://packages.debian.org/trixie/ike-scan).
 
-**Get a QuScore with one Docker command.** Start a temporary TLS 1.3
-service and assess it inside the same container. Docker supplies QuReddy
-and OpenSSL. The service listens only on the container’s loopback interface.
+**Get a QuScore for a TLS service you run.** This example assumes an
+existing HTTPS test service on your computer at port 8443.
+[Docker Desktop](https://docs.docker.com/desktop/features/networking/networking-how-tos/#i-want-to-connect-from-a-container-to-a-service-on-the-host)
+uses `host.docker.internal` to reach it. The image includes OpenSSL.
 
 ```bash
-docker run --pull=always --rm --network none --entrypoint sh docker.io/breachsafe/qureddy:latest -ec '
-  openssl req -x509 -newkey ML-DSA-87 -noenc -subj /CN=localhost \
-    -keyout /tmp/key.pem -out /tmp/cert.pem -days 1
-  openssl s_server -quiet -www -accept 127.0.0.1:8443 -tls1_3 \
-    -key /tmp/key.pem -cert /tmp/cert.pem > /tmp/server.log 2>&1 &
-  sleep 1
-  qureddy scan tls 127.0.0.1:8443 --format rich
-'
+docker run --rm docker.io/breachsafe/qureddy:latest scan tls host.docker.internal:8443 --format rich
 ```
 
-The demo scored **705 (B)**. It negotiated **X25519MLKEM768** and also
-accepted classical **X25519**. The local CLI produced this Rich report.
+**No local service?** [Try the offline example](#offline-certificate)
+from any directory.
+
+Our local TLS demo scored **705 (B)**. It negotiated **X25519MLKEM768**
+and also accepted classical **X25519**.
 
 ![Local QuReddy TLS assessment with QuScore 705 B, NIST negotiated category 3 and floor 0](https://raw.githubusercontent.com/BreachSAFE/qureddy/main/docs/images/local-tls-rich.png)
 
@@ -51,6 +48,7 @@ for a preview of BreachSAFE CRYPT, a proprietary platform in development.
 1. [Supported Protocols, Assets and Scan Types](#supported-protocols-assets-and-scan-types)
    - [All 14 STARTTLS modes](#all-14-starttls-modes)
 2. [Examples](#examples)
+   - [Offline certificate](#offline-certificate)
 3. [Output formats](#output-formats)
 4. [Exit codes](#exit-codes)
 5. [Run the complete Docker smoke suite](#run-the-complete-docker-smoke-suite)
@@ -85,61 +83,38 @@ See the [mode and interoperability table](https://github.com/BreachSAFE/qureddy/
 
 ## Examples
 
-Select an example. Each uses the tools in the Docker image and makes
-one public request or connection.
-
-<details>
-<summary><strong>SSH</strong> · Read the saved GitHub SSH inventory</summary>
-
-This [QuReddy CBOM](https://github.com/BreachSAFE/qureddy/blob/main/tests/conformance/fixtures/positive/p3-ssh-hybrid.cbom.json)
-lists the algorithms GitHub offered in the recorded session. Look for
-`ssh-ed25519` and `sntrup761x25519-sha512`.
+**SSH** · Review the algorithms offered by a local SSH test service on port 2222.
 
 ```bash
-docker run --rm -e SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
-  --entrypoint python docker.io/breachsafe/qureddy:latest -c '
-import json, urllib.request
-url = "https://raw.githubusercontent.com/BreachSAFE/qureddy/main/tests/conformance/fixtures/positive/p3-ssh-hybrid.cbom.json"
-report = json.load(urllib.request.urlopen(url, timeout=15))
-print(report["metadata"]["component"]["name"])
-print(*(item["name"] for item in report["components"]), sep="\n")
-'
+docker run --rm docker.io/breachsafe/qureddy:latest scan ssh host.docker.internal:2222 --format rich
 ```
 
-</details>
-
-<details>
-<summary><strong>STARTTLS</strong> · Upgrade an SMTP connection on port 587</summary>
-
-OpenSSL negotiated **TLS 1.3** with **X25519MLKEM768** and verified
-`smtp.gmail.com`. This example stops before sign-in.
+**STARTTLS** · Assess a local PostgreSQL test database configured for TLS on port 5432.
 
 ```bash
-docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:latest s_client \
-  -brief -starttls smtp -connect smtp.gmail.com:587 \
-  -verify_return_error -verify_hostname smtp.gmail.com \
-  -CAfile /etc/ssl/certs/ca-certificates.crt
+docker run --rm docker.io/breachsafe/qureddy:latest scan tls host.docker.internal:5432 --starttls postgres --format rich
 ```
 
-</details>
-
-<details>
-<summary><strong>Public wallet</strong> · Read the Bitcoin genesis address’s transaction count</summary>
-
-This lookup sends the [public Bitcoin address](https://blockstream.info/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa)
-to Blockstream’s indexer and prints its confirmed transaction count.
+**Public wallets** · QuReddy supports Bitcoin, Litecoin and Ethereum.
+Online lookups send the public address to an indexer.
+[View the Bitcoin genesis address](https://blockstream.info/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa)
+or explore the wallet options offline.
 
 ```bash
-docker run --rm -e SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
-  --entrypoint python docker.io/breachsafe/qureddy:latest -c '
-import json, urllib.request
-address = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
-data = json.load(urllib.request.urlopen("https://blockstream.info/api/address/" + address, timeout=15))
-print(data["address"], "confirmed transactions", data["chain_stats"]["tx_count"])
-'
+docker run --rm --network none docker.io/breachsafe/qureddy:latest scan wallet --help
 ```
 
-</details>
+### Offline certificate
+
+**ISRG Root X1** is already in the image. Read its public key and issuer
+directly from the container’s trust store.
+
+```bash
+docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
+```
+
+The report shows a **4096-bit RSA key**. QuScore requires a TLS handshake,
+so a file scan shows `—`.
 
 [Compare two PostgreSQL STARTTLS assessments](https://github.com/BreachSAFE/qureddy#33-postgresql-before-and-after)
 on the same database before and after enabling hybrid key exchange.

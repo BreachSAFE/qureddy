@@ -152,8 +152,7 @@ certificate points. The entire 85-point change came from key exchange.
 
 ### 3.3 SMTP handshake
 
-The [SMTP example](../../README.md#21-ssh-starttls-and-public-wallets) on
-port 587 produced this OpenSSL output. It verifies the TLS upgrade and
+An SMTP connection to `smtp.gmail.com:587` produced this OpenSSL output. It verifies the TLS upgrade and
 server identity. The SMTP grade in §3.1 comes from a separate QuReddy report.
 
 ```text
