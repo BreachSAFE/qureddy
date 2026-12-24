@@ -38,7 +38,7 @@ from qureddy.cli._options import (
     VerboseOpt,
     is_human_output,
 )
-from qureddy.cli._render import _open_output_file, _prepare_output_dir, _render
+from qureddy.cli._render import _commit_output, _open_output_file, _prepare_output_dir, _render
 from qureddy.cli.main import scan_app
 from qureddy.collectors import NativeSSHCollector
 from qureddy.core.contracts import ScanCollector, ScanSource, SourceKind
@@ -172,6 +172,8 @@ def scan_ssh_cmd(
                 f"internal error rendering output: {exc}", machine_format=machine_format
             )
             raise typer.Exit(code=EXIT_INTERNAL_ERROR) from None
+        # Issue #1513: commit output only after successful render.
+        _commit_output(output_stream)
         if exit_code != EXIT_OK:
             raise typer.Exit(code=exit_code)
     finally:

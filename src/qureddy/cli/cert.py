@@ -28,7 +28,7 @@ from qureddy.cli._options import (
     VerboseOpt,
     is_human_output,
 )
-from qureddy.cli._render import _open_output_file, _prepare_output_dir, _render
+from qureddy.cli._render import _commit_output, _open_output_file, _prepare_output_dir, _render
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, CertificateParseError, LocalOpenSSLMissing
 from qureddy.core.logging import start_run_logging
@@ -90,6 +90,8 @@ def scan_cert_cmd(
             min_severity,
             deterministic or reproducible,
         )
+        # Issue #1513: commit output only after successful render.
+        _commit_output(output_stream)
     finally:
         if output_stream is not None:
             output_stream.close()
