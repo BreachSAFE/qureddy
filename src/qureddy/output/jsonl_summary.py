@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from qureddy.core.ssh_score import SSHScore
 from qureddy.output.jsonl_ike import ike_dependency_status, ike_probe_records
 
 if TYPE_CHECKING:
@@ -69,6 +70,15 @@ def _certificate_chain(result: ScanResult) -> list[dict[str, Any]]:
     ]
 
 
+def _ssh_score_fields(result: ScanResult) -> dict[str, Any]:
+    """Preserve the SSH grade or its missing-evidence explanation."""
+    if isinstance(result.summary.quscore, SSHScore):
+        return {"quscore": result.summary.quscore.model_dump(mode="json")}
+    if result.summary.quscore_reason:
+        return {"quscore_reason": result.summary.quscore_reason}
+    return {}
+
+
 def summary_record(result: ScanResult) -> dict[str, Any]:
     """Project the canonical scan summary into one deterministic JSONL record."""
     highest_severity = result.summary.highest_severity
@@ -98,6 +108,7 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
         "interpretation": _interpretation_record(result),
     }
     record.update(result.target.transport_fields())
+    record.update(_ssh_score_fields(result))
     if result.summary.nist_levels is not None:
         record["nist_levels"] = result.summary.nist_levels.model_dump(mode="json")
     chain = _certificate_chain(result)

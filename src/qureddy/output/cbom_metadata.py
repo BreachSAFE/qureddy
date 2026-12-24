@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 from cyclonedx.model import Property
 
 from qureddy.core.registry_identifiers import RegistryIdentifier, format_registry_identifiers
+from qureddy.core.ssh_score import SSHScore
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
     algorithm_ref,
@@ -214,6 +215,15 @@ def _add_rollup_properties(bom: Bom, result: ScanResult) -> None:
         bom.metadata.properties.add(Property(name="qureddy:scan.quscore", value=str(quscore.score)))
         bom.metadata.properties.add(
             Property(name="qureddy:scan.quscore_rating", value=quscore.rating.value)
+        )
+        if isinstance(quscore, SSHScore):
+            for key, value in (("scope", quscore.scope), ("method", quscore.method)):
+                bom.metadata.properties.add(
+                    Property(name=f"qureddy:scan.quscore_{key}", value=value)
+                )
+    elif result.summary.quscore_reason:
+        bom.metadata.properties.add(
+            Property(name="qureddy:scan.quscore_reason", value=result.summary.quscore_reason)
         )
 
 
