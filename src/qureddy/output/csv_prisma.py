@@ -340,7 +340,7 @@ def _finding_to_row(result: ScanResult, finding: Finding) -> dict[str, str]:
         # --- Target fields ---
         "target_original_input": result.target.original_input,
         "target_host": result.target.host,
-        "target_port": str(result.target.port),
+        "target_port": _serialize(result.target.port),
         "target_sni": _serialize(result.target.sni),
         "target_scheme": result.target.scheme,
         "target_starttls_mode": _serialize(result.target.starttls_mode),
