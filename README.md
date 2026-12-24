@@ -56,10 +56,11 @@ or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
    - [3.1 TLS coverage](#31-tls-coverage)
    - [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes)
    - [3.3 PostgreSQL before and after](#33-postgresql-before-and-after)
+   - [3.4 Offline ML-DSA-87 example](#34-offline-ml-dsa-87-example)
 4. [**QuScore and TLS assessments**](#4-quscore-and-tls-assessments)
    - [4.1 BreachSAFE CBOM Visualizer](#41-breachsafe-cbom-visualizer)
 5. [**Output formats, DefectDojo and CBOMs**](#5-output-formats-defectdojo-and-cboms)
-   - [5.1 BadSSL findings and CWE mappings](#51-badssl-findings-and-cwe-mappings)
+   - [5.1 DefectDojo integration](#51-defectdojo-integration)
    - [5.2 CBOM visualization](#52-cbom-visualization)
 6. [**Audit evidence**](#6-audit-evidence)
    - [6.1 Financial sector requirements](#61-financial-sector-requirements)
@@ -67,7 +68,6 @@ or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
    - [7.1 Verify a signed release](#71-verify-a-signed-release)
    - [7.2 License](#72-license)
 8. [**Documentation and support**](#8-documentation-and-support)
-   - [8.1 Offline ML-DSA-87 example](#81-offline-ml-dsa-87-example)
 
 ## 1. Harvest now, decrypt later
 
@@ -243,6 +243,20 @@ The server still accepted classical X25519. The second report shows
 **NIST negotiated 3** for the hybrid connection and **NIST floor 0**
 for the classical alternative. [See the scoring breakdown](docs/reference/starttls-profiles.md#32-postgresql-comparison).
 
+### 3.4 Offline ML-DSA-87 example
+
+The repository includes a
+[public ML-DSA-87 certificate](tests/fixtures/certs/ml_dsa_87.pem).
+Compare it with the [RSA root](#22-offline-certificate). Here both the
+public key and the certificate signature use **ML-DSA-87**.
+
+```bash
+git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
+cd qureddy
+docker run --rm --network none -v ./tests/fixtures/certs:/examples:ro \
+  docker.io/breachsafe/qureddy:latest scan cert /examples/ml_dsa_87.pem --format rich
+```
+
 ## 4. QuScore and TLS assessments
 
 The TLS QuScore combines key exchange, protocol versions, cipher suites, certificate
@@ -323,25 +337,18 @@ Use the **CBOM** to trace a finding back to the affected assets.
 
 [Compare the two JSONL formats](docs/how-to/sample-output.md#2-compare-jsonl-formats) or [export the Docker demo](docs/how-to/sample-output.md#3-create-files-for-import).
 
-### 5.1 BadSSL findings and CWE mappings
+### 5.1 DefectDojo integration
 
-**BadSSL** · `badssl.com:443` · **QuScore 453 (D)** · **14 findings**
+Export findings with `--format nuclei` and import into **DefectDojo** using the [**Nuclei Scan**](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/) parser.
 
-![BadSSL Rich terminal report with QuScore 453 D and 14 findings](docs/images/badssl-rich.png)
+The screenshot below shows **180 findings** from **16 public endpoints** including BadSSL variants, GitHub, GitLab, Bitbucket, Google and Cloudflare PQ research servers.
 
-1. Export the **TLS findings** with `--format nuclei`.
-2. In **DefectDojo**, select **Import Scan** and choose [**Nuclei Scan**](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/).
-3. Upload the **Nuclei JSONL** file. Set the minimum severity to **Info** to include informational findings.
+| CWE | Saved observation | Example |
+| --- | --- | --- |
+| [CWE-327](https://cwe.mitre.org/data/definitions/327.html) | Weak cipher accepted (3DES, RC4, NULL) | `tls.transport.weak` |
+| [CWE-757](https://cwe.mitre.org/data/definitions/757.html) | Deprecated protocol offered (TLS 1.0, 1.1) | `tls.legacy.protocol_offered` |
 
-DefectDojo grouped the 14 events into **11 findings**. Seven findings
-carried one of **two Common Weakness Enumeration (CWE) identifiers**.
-
-| CWE | Saved observation | Findings |
-| --- | --- | ---: |
-| [CWE-327](https://cwe.mitre.org/data/definitions/327.html) | The endpoint accepted a cipher suite using 3DES | 3 |
-| [CWE-757](https://cwe.mitre.org/data/definitions/757.html) | The endpoint offered TLS 1.0 or 1.1 | 4 |
-
-![BadSSL findings and CWE identifiers after import into DefectDojo](docs/images/badssl-defectdojo.png)
+![180 QuReddy findings from 16 endpoints imported into DefectDojo](docs/images/badssl-defectdojo.png)
 
 ### 5.2 CBOM visualization
 
@@ -474,20 +481,6 @@ The Docker image includes [CBOMkit Theia](LICENSES/Apache-2.0.txt) and
 - **Read a report** · [QuScore calculation](docs/quscore.md) · [CBOM fields](docs/reference/cbom.md) · [Sample reports](docs/how-to/sample-output.md)
 - **Automate** · [JSON in CI](docs/how-to/json-output-for-ci.md) · [Exit codes](docs/reference/exit-codes.md)
 - **Get help** · [Report a bug](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
-
-### 8.1 Offline ML-DSA-87 example
-
-The repository includes a
-[public ML-DSA-87 certificate](tests/fixtures/certs/ml_dsa_87.pem).
-Compare it with the [RSA root](#22-offline-certificate). Here both the
-public key and the certificate signature use **ML-DSA-87**.
-
-```bash
-git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
-cd qureddy
-docker run --rm --network none -v ./tests/fixtures/certs:/examples:ro \
-  docker.io/breachsafe/qureddy:latest scan cert /examples/ml_dsa_87.pem --format rich
-```
 
 <p align="center">
   <a href="https://www.python.org/"><img src="https://cdn.simpleicons.org/python/3776AB" alt="Python" width="48" height="48"></a>&nbsp;&nbsp;
