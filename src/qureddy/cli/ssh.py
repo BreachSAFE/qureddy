@@ -81,9 +81,15 @@ qureddy scan ssh github.com --min-severity medium
 VERDICTS:
 
 \b
-transitional_hybrid   PQ hybrid KEX offered (mlkem768x25519 / sntrup761x25519)
+transitional_hybrid   PQ hybrid KEX negotiated or confirmed (requires a client probe)
 quantum_vulnerable    classical KEX only -- harvest-now-decrypt-later exposure
 classically_weak      a weak/deprecated host key (e.g. ssh-dss) is offered
+unknown               PQ hybrid offered but not confirmed (KEXINIT-only observation)
+
+NOTE: SSH scans read the server's KEXINIT name-list (what it offers) without
+completing a handshake. When a PQ hybrid like mlkem768x25519 appears in
+offers alongside classical algorithms, readiness remains "unknown" because
+the scan cannot confirm whether a PQ session would actually negotiate.
 
 WHAT IT CHECKS (two axes):
 
