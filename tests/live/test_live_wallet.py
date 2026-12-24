@@ -215,6 +215,7 @@ def test_real_output_dir_writes_the_complete_projection_bundle(tmp_path: Path) -
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
+        "scan.csv",
         "cbom.md",
         "manifest.json",
     } <= set(written)
@@ -224,6 +225,7 @@ def test_real_output_dir_writes_the_complete_projection_bundle(tmp_path: Path) -
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
+        "scan.csv",
         "cbom.md",
         "manifest.json",
         "certificate.pem",

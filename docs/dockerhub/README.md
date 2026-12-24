@@ -140,6 +140,7 @@ Network, wallet and certificate scans support these output formats.
 | `cbom` | CycloneDX 1.7 cryptographic inventory | CBOM tooling and governance |
 | `jsonl` | One QuReddy finding per line plus a final scan summary | Streaming and log shippers |
 | `nuclei` | Strict Nuclei `ResultEvent` JSONL | DefectDojo and Nuclei-compatible ingestion |
+| `csv` | Prisma CSPM CSV | ArcherySec cloud scanner import |
 | `markdown` | Markdown report | Tickets and human reports |
 | `pdf` | Executive PDF report | Requires `breachsafe-pdf` binary |
 | `html` | Standalone HTML report | Requires `breachsafe-pdf` binary |

@@ -278,6 +278,7 @@ def test_real_cli_writes_every_output_from_one_scan(live_responder: None, tmp_pa
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
+        "scan.csv",
         "cbom.md",
         "manifest.json",
     }

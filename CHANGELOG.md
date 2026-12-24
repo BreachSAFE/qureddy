@@ -12,15 +12,16 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 ## Contents
 
 1. [Unreleased](#unreleased)
-2. [0.11.5](#0115---2026-12-24)
-3. [0.11.4](#0114---2026-12-24)
-4. [0.11.3](#0113---2026-12-24)
-5. [0.11.2](#0112---2026-12-23)
-6. [0.11.1](#0111---2026-12-22)
-7. [0.11.0](#0110---2026-12-21)
-8. [0.10.3](#0103---2026-12-20)
-9. [0.10.2](#0102---2026-12-20)
-10. [0.10.1](#0101---2026-12-20)
+2. [0.11.6](#0116---2026-12-24)
+3. [0.11.5](#0115---2026-12-24)
+4. [0.11.4](#0114---2026-12-24)
+5. [0.11.3](#0113---2026-12-24)
+6. [0.11.2](#0112---2026-12-23)
+7. [0.11.1](#0111---2026-12-22)
+8. [0.11.0](#0110---2026-12-21)
+9. [0.10.3](#0103---2026-12-20)
+10. [0.10.2](#0102---2026-12-20)
+11. [0.10.1](#0101---2026-12-20)
 11. [0.9.39](#0939---2026-12-20)
 12. [0.9.38](#0938---2026-12-20)
 13. [0.9.37](#0937---2026-12-19)
@@ -68,6 +69,11 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ## Unreleased
 
+### Added
+
+- Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
+  QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
+
 ### Changed
 
 - The QuReddy Use and Sharing License permits free personal and internal
@@ -90,6 +96,13 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   probe provenance into the canonical evidence graph.
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
+
+## [0.11.6] - 2026-12-24
+
+### Added
+
+- Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
+  QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
 
 ## [0.11.5] - 2026-12-24
 
