@@ -224,7 +224,7 @@ def _render(
     stream: IO[str] | None = None,
     output_dir: Path | None = None,
 ) -> None:
-    """Dispatch to the JSON, CBOM, JSONL, Markdown, or Rich renderer.
+    """Dispatch to the JSON, CBOM, JSONL, Markdown, PDF, HTML, or Rich renderer.
 
     ``stream`` defaults to the current ``sys.stdout``; ``--output`` supplies a
     file stream instead, which keeps stdout empty (and byte-clean) for the
@@ -235,19 +235,39 @@ def _render(
     if output_dir is not None:
         _render_bundle(result, output_dir, reproducible=reproducible, compact=compact)
         return
-    target = stream if stream is not None else sys.stdout
-    if output_format is OutputFormat.JSON:
-        render_json(result, target, compact=compact)
-    elif output_format is OutputFormat.CBOM:
-        render_cbom(result, target, reproducible=reproducible, compact=compact)
-    elif output_format is OutputFormat.JSONL:
-        render_jsonl(result, target)
-    elif output_format is OutputFormat.NUCLEI:
-        render_nuclei_jsonl(result, target)
-    elif output_format is OutputFormat.MARKDOWN:
-        render_markdown(result, target)
-    elif output_format is OutputFormat.RICH:
-        print("warning: --format rich is an alias for --format rich4", file=sys.stderr)
-        render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
-    elif output_format is OutputFormat.RICH4:
-        render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
+    # PDF and HTML are binary formats - auto-generate filename if no --output
+    auto_opened: IO[bytes] | IO[str] | None = None
+    if output_format in (OutputFormat.PDF, OutputFormat.HTML) and stream is None:
+        ext = output_format.value
+        default_name = f"report.{ext}"
+        auto_opened = open(default_name, "wb" if output_format is OutputFormat.PDF else "w")
+        stream = auto_opened
+        print(f"Writing {default_name}", file=sys.stderr)
+    try:
+        target = stream if stream is not None else sys.stdout
+        if output_format is OutputFormat.JSON:
+            render_json(result, target, compact=compact)
+        elif output_format is OutputFormat.CBOM:
+            render_cbom(result, target, reproducible=reproducible, compact=compact)
+        elif output_format is OutputFormat.JSONL:
+            render_jsonl(result, target)
+        elif output_format is OutputFormat.NUCLEI:
+            render_nuclei_jsonl(result, target)
+        elif output_format is OutputFormat.MARKDOWN:
+            render_markdown(result, target)
+        elif output_format is OutputFormat.RICH:
+            print("warning: --format rich is an alias for --format rich4", file=sys.stderr)
+            render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
+        elif output_format is OutputFormat.RICH4:
+            render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
+        elif output_format is OutputFormat.PDF:
+            from qureddy.output.pdf import render_pdf
+
+            render_pdf(result, target)
+        elif output_format is OutputFormat.HTML:
+            from qureddy.output.html import render_html
+
+            render_html(result, target)
+    finally:
+        if auto_opened is not None:
+            auto_opened.close()
