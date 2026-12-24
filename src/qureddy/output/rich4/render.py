@@ -15,7 +15,7 @@ from rich.text import Text
 
 from qureddy._branding import HEADER
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
-from qureddy.core.quscore import QUSCORE_MIN
+from qureddy.core.quscore import QUSCORE_MIN, QuScoreResult
 from qureddy.core.ssh_score import SSHScore
 from qureddy.output.rich4.commands import commands_table
 from qureddy.output.rich4.errors import errors_table
@@ -154,9 +154,14 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
             )
         )
     console.print(field_table("Assessment", decision_rows))
-    if isinstance(score := result.summary.quscore, SSHScore):
-        rows = [(f"{factor.points:+d}", factor.factor) for factor in score.factors]
-        console.print(field_table(f"SSH offers · {QUSCORE_MIN} base points", rows))
+    score = result.summary.quscore
+    if isinstance(score, (SSHScore, QuScoreResult)):
+        rows = [
+            (styled(f"{f.points:+d}", "green" if f.points > 0 else ("red" if f.points < 0 else "yellow")), f.factor)
+            for f in score.factors
+        ]
+        label = "SSH offers" if isinstance(score, SSHScore) else ("TLS" if result.target.scheme == "tls" else "Certificate")
+        console.print(field_table(f"{label} · {QUSCORE_MIN} base points", rows))
 
 
 def _print_outcome(console: Console, index: RenderIndex) -> None:
