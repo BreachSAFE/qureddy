@@ -50,14 +50,13 @@ def _read_receipt(path: Path, domain: str) -> EmailReceipt:
     if len(raw) > _MAX_BYTES:
         raise TargetParseError("receipt exceeds 4 MiB")
     receipt = EmailReceipt.model_validate_json(raw)
-    if receipt.postmaster.domain != domain or (
+    if (receipt.postmaster and receipt.postmaster.domain != domain) or (
         receipt.local and receipt.local.dkim.domain != domain
     ):
         raise TargetParseError("domain mismatch")
-    if (
-        receipt.local is None
-        and receipt.postmaster.daily is None
-        and receipt.postmaster.compliance is None
+    google = receipt.postmaster
+    if receipt.local is None and (
+        google is None or (google.daily is None and google.compliance is None)
     ):
         raise TargetParseError("no email evidence supplied")
     return receipt
@@ -73,10 +72,13 @@ def _coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
         reason="One saved delivery" if receipt.local else "No saved delivery",
     )
     google = receipt.postmaster
-    for scope, rows in (("Compliance", google.compliance), ("Daily rates", google.daily)):
+    for scope, rows in (
+        ("Compliance", google.compliance if google else None),
+        ("Daily rates", google.daily if google else None),
+    ):
         if rows is None:
             state, reason = status.NOT_RUN, "No response supplied"
-        elif scope == "Daily rates" and google.partial:
+        elif scope == "Daily rates" and google and google.partial:
             state, reason = status.PARTIAL, "Additional pages available"
         elif not rows:
             state, reason = status.PARTIAL, "No measurements returned"
@@ -116,7 +118,7 @@ def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
             notes=(f"Delivery {local.run_id}",),
         )
     google = receipt.postmaster
-    if google.compliance is not None or google.daily is not None:
+    if google and (google.compliance is not None or google.daily is not None):
         yield Evidence(
             id="mail-domain",
             asset_id=asset.id,
@@ -184,7 +186,7 @@ def _inventory(receipt: EmailReceipt, asset: Asset) -> Iterator[Finding]:
         yield _signature_record(local.dkim, asset)
         yield _session_record(local, asset)
     google = receipt.postmaster
-    if google.compliance or google.daily:
+    if google and (google.compliance or google.daily):
         yield Finding(
             id="postmaster-report",
             asset_id=asset.id,

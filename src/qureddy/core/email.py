@@ -64,6 +64,10 @@ class DKIMSignature(_Record):
 
     @model_validator(mode="after")
     def _bind_key(self) -> DKIMSignature:
+        # RFC 6376 section 3.5 binds x= to t=. A historical verdict remains valid
+        # evidence after expiration, so never compare either value with today's clock.
+        if self.signed_at and self.expires_at and self.expires_at <= self.signed_at:
+            raise ValueError("DKIM expiration must follow signing time")
         owner = f"{self.selector}._domainkey.{self.domain}"
         if owner.lower() != self.public_key.owner.lower():
             raise ValueError("DKIM key owner does not match signature")
@@ -137,13 +141,13 @@ class PostmasterReport(_Record):
     """Absent, empty and paginated responses are different coverage states."""
 
     domain: Label
-    compliance: dict[Label, Literal["COMPLIANT", "NEEDS_WORK", "STATE_UNSPECIFIED"]] | None
-    daily: tuple[DailyRate, ...] | None
-    partial: StrictBool
+    compliance: dict[Label, Literal["COMPLIANT", "NEEDS_WORK", "STATE_UNSPECIFIED"]] | None = None
+    daily: tuple[DailyRate, ...] | None = None
+    partial: StrictBool = False
 
 
 class EmailReceipt(_Record):
     """The offline import boundary. Both scopes must describe the requested domain."""
 
-    local: MailDelivery | None
-    postmaster: PostmasterReport
+    local: MailDelivery | None = None
+    postmaster: PostmasterReport | None = None
