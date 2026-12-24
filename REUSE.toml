@@ -107,3 +107,17 @@ SPDX-License-Identifier = "Apache-2.0"
 path = "LICENSES/Apache-2.0.txt"
 SPDX-FileCopyrightText = "2004 Apache Software Foundation"
 SPDX-License-Identifier = "Apache-2.0"
+
+# The unmodified Debian notice identifies both base licenses.
+# Its two OpenSSL exception clauses are preserved in the notice itself.
+[[annotations]]
+path = "third_party/ike-scan/copyright"
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+    "2003-2013 Roy Hills",
+    "2003-2005 Benoit Mortier",
+    "2007-2009 Jan Christoph Nordholz",
+    "2018 Raphaël Hertzog",
+    "2021 Sophie Brun",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later AND GPL-2.0-only"

@@ -13,3 +13,22 @@ DefectDojo. Third-party names and marks belong to their respective owners.
 This product bundles vendored CycloneDX JSON schemas under
 tests/conformance/schemas/, which are Copyright the CycloneDX contributors
 and licensed under the Apache License, Version 2.0.
+
+The Docker image includes the following separately licensed programs.
+
+CBOMkit Theia 1.1.2
+The image builds CBOMkit Theia from the upstream v1.1.2 archive.
+See LICENSES/Apache-2.0.txt for the Apache License, Version 2.0.
+https://github.com/cbomkit/cbomkit-theia/tree/v1.1.2
+
+ike-scan (Debian trixie)
+The image installs the Debian package built from source version 1.9.5-2.
+The program uses GPL version 3 or later. The Debian packaging uses GPL
+version 2. Each includes the OpenSSL exception in the Debian copyright
+file. See third_party/ike-scan/copyright in the repository or
+/usr/share/doc/ike-scan/copyright in the image. The complete GPL texts
+are in LICENSES/GPL-3.0-or-later.txt and LICENSES/GPL-2.0-only.txt.
+
+For the corresponding source, use the Debian source package descriptor,
+the upstream archive and the Debian packaging archive under Download
+Source Package at https://packages.debian.org/trixie/ike-scan.
