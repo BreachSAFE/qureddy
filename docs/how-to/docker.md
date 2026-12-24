@@ -9,6 +9,7 @@ the unprivileged `qureddy` user on Linux AMD64 and ARM64.
 ## Contents
 
 1. [Pull the release image](#1-pull-the-release-image)
+   - [What's in the image](#whats-in-the-image)
 2. [Run a TLS scan](#2-run-a-tls-scan)
 3. [Run an SSH scan](#3-run-an-ssh-scan)
 4. [Run an IKE scan](#4-run-an-ike-scan)
@@ -20,26 +21,22 @@ the unprivileged `qureddy` user on Linux AMD64 and ARM64.
 
 ## 1. Pull the release image
 
-Try an offline scan from any directory. Docker pulls the image on first use.
-QuReddy reads a public root certificate from the container's own trust store.
-
-```bash
-docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
-```
-
-Look for `ISRG Root X1` and `rsaEncryption (4096 bits)` in the certificate table.
-To refresh a cached `latest` tag and check the installed version, run
+Pull the [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy)
+and check which version Docker downloaded.
 
 ```bash
 docker run --pull=always --rm --network none docker.io/breachsafe/qureddy:latest --version
 ```
+
+[Run the self-contained TLS demo](../../README.md#2-docker-quick-start) for a
+QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#21-ssh-starttls-and-public-wallets).
 
 ### What's in the image
 
 | Component | How the image gets it | Purpose |
 | --- | --- | --- |
 | QuReddy | Builds and installs the Python wheel from the release source | CLI, scan processing and reports |
-| OpenSSL 3.5.8 and 1.0.2u | Copies the pinned OpenSSL runtime and isolated legacy helper | TLS and certificate processing, including legacy TLS coverage |
+| OpenSSL 3.5.x and 1.0.2u | Copies the pinned OpenSSL runtime and isolated legacy helper | TLS and certificate processing, including legacy TLS coverage |
 | `ike-scan` | Installs the Debian package in the final image at `/usr/bin/ike-scan` | IKE evidence |
 | CBOMkit Theia 1.1.2 | Builds the helper from a checksum-verified archive and copies it into the image | Directory and container image inventories |
 
@@ -54,7 +51,7 @@ Check the installed `ike-scan` package version for your architecture.
 docker run --rm --network none --entrypoint dpkg-query docker.io/breachsafe/qureddy:latest -W ike-scan
 ```
 
-To [check both OpenSSL binaries](../../README.md#21-openssl-versions-in-docker),
+To [check both OpenSSL binaries](../../README.md#22-openssl-versions-in-docker),
 run their `version` commands inside the container. The `capabilities` command
 lists the primary runtime. A TLS scan with `--vvv` logs
 `legacy_openssl.resolved` on standard error with the helper path and version.
