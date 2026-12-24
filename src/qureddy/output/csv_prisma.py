@@ -36,6 +36,28 @@ PRISMA_COLUMNS = (
 )
 
 
+def _build_description(result: ScanResult, finding: Finding) -> str:
+    """Build description with structured suffix for high-signal fields."""
+    parts = [finding.description]
+    tags = []
+    # QuScore at start for visibility
+    quscore = getattr(result.summary, "quscore", None)
+    if quscore:
+        score = getattr(quscore, "score", None)
+        rating = getattr(quscore, "rating", None)
+        if score is not None and rating:
+            tags.append(f"QuScore:{score}/{rating}")
+    if finding.rule_id:
+        tags.append(f"rule:{finding.rule_id}")
+    if finding.cwe_ids:
+        tags.append(" ".join(finding.cwe_ids))
+    if finding.readiness:
+        tags.append(f"readiness:{finding.readiness.value}")
+    if tags:
+        parts.append(f" [{' | '.join(tags)}]")
+    return "".join(parts)
+
+
 def _finding_to_row(result: ScanResult, finding: Finding) -> dict[str, str]:
     """Map a QuReddy finding to a Prisma CSPM CSV row."""
     return {
@@ -48,7 +70,7 @@ def _finding_to_row(result: ScanResult, finding: Finding) -> dict[str, str]:
         "Cloud Account Name": "QuReddy Scan",
         "Cloud Account Id": result.scan.scan_id,
         "Region": "global",
-        "Description": finding.description,
+        "Description": _build_description(result, finding),
         "Recommendation": finding.remediation or "",
         "Alert Status": "Open",
         "Alert Time": result.scan.completed_at.isoformat(),
