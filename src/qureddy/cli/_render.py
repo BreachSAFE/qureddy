@@ -38,6 +38,8 @@ def _open_output_file(output: Path | None) -> IO[str] | None:
         return None
     # Validate the destination is writable without truncating.
     try:
+        if output.exists() and not output.is_file():
+            _fail(f"--output must be a regular file: {output}", EXIT_USAGE)
         parent = output.parent
         if not parent.exists():
             parent.mkdir(parents=True, exist_ok=True)

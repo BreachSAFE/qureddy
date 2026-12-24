@@ -73,6 +73,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 - Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
   QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
+- Import a signed delivery receipt and optional saved Postmaster data with
+  `scan email`. Export DKIM and SMTP observations to CycloneDX and Nuclei.
 
 ### Changed
 

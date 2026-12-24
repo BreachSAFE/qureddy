@@ -180,7 +180,7 @@ The generated table shows both Python member names and serialized values.
 | `LaunchStatus` | `scanners.tls.openssl_probe.executor` | `OK = "ok"`, `MISSING = "missing"`, `UNLAUNCHABLE = "unlaunchable"` |
 | `MatchStatus` | `core.crypto_catalog.models` | `EXACT = "exact"`, `FAMILY_ONLY = "family_only"`, `UNKNOWN = "unknown"` |
 | `ObservationType` | `core.vocabulary` | `NEGOTIATED = "negotiated"`, `OFFERED = "offered"`, `OBSERVED = "observed"`, `INFERRED = "inferred"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `NO_RESPONSE = "no_response"` |
-| `OutputFormat` | `core.vocabulary` | `RICH = "rich"`, `RICH4 = "rich4"`, `JSON = "json"`, `CBOM = "cbom"`, `JSONL = "jsonl"`, `NUCLEI = "nuclei"`, `MARKDOWN = "markdown"` |
+| `OutputFormat` | `core.vocabulary` | `RICH = "rich"`, `RICH4 = "rich4"`, `JSON = "json"`, `CBOM = "cbom"`, `JSONL = "jsonl"`, `NUCLEI = "nuclei"`, `MARKDOWN = "markdown"`, `PDF = "pdf"`, `HTML = "html"` |
 | `PqcSupport` | `core.vocabulary` | `HYBRID_OBSERVED = "hybrid_observed"`, `PURE_PQ_OBSERVED = "pure_pq_observed"`, `CLASSICAL_ONLY_OBSERVED = "classical_only_observed"`, `UNKNOWN = "unknown"`, `NOT_TESTABLE = "not_testable"` |
 | `ProbeBackend` | `core.probe_plan` | `OPENSSL = "openssl"`, `NATIVE_SERVERHELLO_SELECTOR = "native-serverhello-selector"` |
 | `ProbeOutcome` | `core.probe_plan` | `OFFERED = "offered"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `AMBIGUOUS = "ambiguous"`, `NOT_ATTEMPTED = "not_attempted"` |
@@ -251,9 +251,13 @@ class CryptoCatalogSnapshot
 class CryptoClassificationStatus { <<enum>> }
 class CryptoMetadata
 class CryptoPrimitive { <<enum>> }
+class DKIMSignature
+class DailyRate
 class DecodedAddress
 class DigestScope { <<enum>> }
 class EligibilityGap { <<enum>> }
+class EmailDomainTarget
+class EmailReceipt
 class EntryKind { <<enum>> }
 class Evidence
 class ExternalToolDependency
@@ -282,6 +286,9 @@ class LocalOpenSSLMissing
 class LocalOpenSSLTooOld
 class LocalOpenSSLVersionMismatch
 class LocalOpenSSLVersionUnreadable
+class MailDelivery
+class MailPolicy
+class MailSession
 class MatchStatus { <<enum>> }
 class NativeSSHCollector
 class NativeSuite
@@ -299,6 +306,7 @@ class OutputFormat { <<enum>> }
 class ParsedIKEResponse
 class ParsedNegotiation
 class PolicyRule
+class PostmasterReport
 class PostureAxes
 class PostureEvaluation
 class PostureFacts
@@ -328,6 +336,7 @@ class RatingVerdict { <<enum>> }
 class Readiness { <<enum>> }
 class RegistryIdentifier
 class RenderIndex
+class ReportDestinations
 class RetryConfig
 class RetryConfigError
 class RuleCondition
@@ -351,6 +360,7 @@ class ScoreFactor
 class SemanticSignal { <<enum>> }
 class Severity { <<enum>> }
 class Signature
+class SigningKey
 class SourceKind { <<enum>> }
 class SourceRecord
 class SourceRef
@@ -370,6 +380,7 @@ class _LocalOpenSSLProblem
 class _NativeEndpointCollector
 class _Offer
 class _OptionalAxisContext
+class _Record
 class _RootGroup
 class _ScoreAccumulator
 AccountFacts *-- "*" HttpExchange
@@ -403,7 +414,12 @@ CryptoCatalogSnapshot *-- "*" AlgorithmSpec
 CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
+DKIMSignature *-- SigningKey
+EmailReceipt *-- MailDelivery
+EmailReceipt *-- PostmasterReport
 Evidence *-- CertificateObservation
+Evidence *-- MailDelivery
+Evidence *-- PostmasterReport
 Evidence *-- ProbeResult
 Evidence *-- "*" RegistryIdentifier
 Evidence --> Confidence
@@ -427,6 +443,10 @@ Finding --> Severity
 IkeProbeResult *-- CollectionFailure
 IkeProbeResult *-- "*" Evidence
 InterpretationDisplay *-- PostureEvaluation
+MailDelivery *-- DKIMSignature
+MailDelivery *-- MailPolicy
+MailDelivery *-- MailSession
+MailDelivery *-- ReportDestinations
 NucleiEvent *-- NucleiInfo
 NucleiInfo *-- NucleiClassification
 OpenSSLDependency --> FailureCategory
@@ -438,6 +458,7 @@ PolicyRule *-- "*" RuleCondition
 PolicyRule --> Confidence
 PolicyRule --> Readiness
 PolicyRule --> Severity
+PostmasterReport *-- "*" DailyRate
 PostureAxes --> AxisStatus
 PostureAxes --> PqcSupport
 PostureFacts --> HndlExposure
@@ -489,7 +510,6 @@ ScanResult *-- "*" Evidence
 ScanResult *-- "*" Finding
 ScanResult *-- ScanMetadata
 ScanResult *-- ScanSummary
-ScanResult *-- ScanTarget
 ScanSource --> SourceKind
 ScanSummary *-- NistLevels
 ScanSummary *-- QuScoreResult

@@ -18,14 +18,16 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
     """Project one domain finding into the QuReddy JSONL contract."""
     extracted = _extracted_values(finding)
     # Wallet scans identify by subject (account), not the indexer endpoint.
-    identity = result.target.subject or f"{result.target.host}:{result.target.port}"
+    host = result.target.host
+    port = result.target.port
+    identity = result.target.subject or (host if port is None else f"{host}:{port}")
     record: dict[str, Any] = {
         "template-id": finding.rule_id,
         "type": _nuclei_type(result.target.scheme),
         "host": identity,
         "matched-at": identity,
         "url": result.target.locator,
-        "port": str(result.target.port),
+        **({"port": str(port)} if port is not None else {}),
         "timestamp": result.scan.completed_at.isoformat(),
         "matcher-status": True,
         "extracted-results": extracted,

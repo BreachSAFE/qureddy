@@ -116,9 +116,33 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `ssh` | Scan an SSH or SFTP endpoint |
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
 | `cert` | Inspect a PEM or DER certificate file or a directory of certificates offline |
+| `email` | Read a domain-bound JSON receipt offline |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with bundled `cbomkit-theia` |
 | `image` | Scan a container image with bundled `cbomkit-theia` |
+
+### Saved email evidence
+
+Run from the repository root. Replace the fixture with a trusted receipt from the
+same signing domain. The positional argument must match the saved domain.
+
+```sh
+receipt=tests/fixtures/email/delivery.json
+qureddy scan email qureddy.test --evidence "$receipt" --format cbom -o email.cdx.json
+qureddy scan email qureddy.test --evidence "$receipt" --format nuclei -o email.nuclei.jsonl
+```
+
+The saved delivery contains a DKIM verifier result, signing key fingerprint, SMTP
+session, published policy and report destinations. Saved Postmaster data is optional.
+No raw message, server connection or Google authorization is required for import.
+An absent report has coverage `not_run`. A signed message alone cannot establish
+a domain QuScore.
+
+Use `rich4` (default), `rich`, `json`, `jsonl`, `cbom`, `nuclei` or `markdown`.
+JSONL includes a summary. Nuclei exports informational events only. Select
+**Nuclei Scan** with minimum severity **Info** in DefectDojo. Use a separate
+test engagement. Correlate exports by evidence IDs and finding hashes because
+independent command invocations have different scan IDs.
 
 ## 3. `qureddy scan ssh`
 
