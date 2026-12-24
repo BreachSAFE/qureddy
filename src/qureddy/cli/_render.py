@@ -100,6 +100,18 @@ def _prepare_output_dir(output_dir: Path | None, output: Path | None) -> None:
         _fail(f"cannot create --output-dir {output_dir}: {exc.strerror or exc}", EXIT_USAGE)
 
 
+def prepare_output(
+    output_dir: Path | None, output: Path | None
+) -> IO[str] | None:
+    """Prepare output destination and return the stream (caller owns it).
+
+    Validates --output-dir, creates directories as needed, and opens the
+    --output file buffer. The two options are mutually exclusive.
+    """
+    _prepare_output_dir(output_dir, output)
+    return _open_output_file(output)
+
+
 def _render_bundle(
     result: ScanResult,
     output_dir: Path,

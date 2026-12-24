@@ -7,7 +7,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import IO, Annotated, TextIO
 
-import structlog
 import typer
 
 from qureddy._branding import PROJECT_URL
@@ -26,9 +25,11 @@ from qureddy.cli._options import (
     QuietOpt,
     TimeoutOpt,
     VerboseOpt,
+    effective_quiet,
     is_human_output,
 )
-from qureddy.cli._render import _commit_output, _open_output_file, _prepare_output_dir, _render
+from qureddy.cli._execute import cleanup_run_context
+from qureddy.cli._render import _commit_output, _render, prepare_output
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, CertificateParseError, LocalOpenSSLMissing
 from qureddy.core.logging import start_run_logging
@@ -76,8 +77,7 @@ def scan_cert_cmd(
     """Scan PEM/DER certificate files or a directory without network access."""
     _validate_path(path)
     log_stream = _start_cert_logging(verbose, json_logs, quiet, output_dir, fmt)
-    _prepare_output_dir(output_dir, output)
-    output_stream = _open_output_file(output)
+    output_stream = prepare_output(output_dir, output)
     try:
         result = _run_cert_scan(path, openssl, timeout)
         _render_cert_result(
@@ -95,9 +95,7 @@ def scan_cert_cmd(
     finally:
         if output_stream is not None:
             output_stream.close()
-        structlog.contextvars.clear_contextvars()
-        if log_stream is not None:
-            log_stream.close()
+        cleanup_run_context(log_stream)
 
 
 def _validate_path(path: Path) -> None:
@@ -115,7 +113,7 @@ def _start_cert_logging(
     return start_run_logging(
         verbosity=verbose,
         json_logs=json_logs,
-        quiet=quiet or (machine_format and verbose == 0),
+        quiet=effective_quiet(quiet, machine_format, verbose),
         log=None,
     )
 

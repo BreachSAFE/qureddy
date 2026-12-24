@@ -10,14 +10,12 @@ from datetime import UTC, datetime
 import typer
 
 from qureddy._branding import PROJECT_URL
-from qureddy.cli._environment import block_internal_targets
+from qureddy.cli._environment import parse_target_or_fail
 from qureddy.cli._errors import (
     EXIT_INTERNAL_ERROR,
     EXIT_OK,
     EXIT_TARGET_FAILED,
-    EXIT_USAGE,
     _echo_operator_diagnostic,
-    _fail,
 )
 from qureddy.cli._help import (
     _NO_WRAP_CONTEXT_SETTINGS,
@@ -37,13 +35,14 @@ from qureddy.cli._options import (
     SshTargetArg,
     TimeoutOpt,
     VerboseOpt,
+    effective_quiet,
     is_human_output,
 )
-from qureddy.cli._render import _commit_output, _open_output_file, _prepare_output_dir, _render
+from qureddy.cli._render import _commit_output, _render, prepare_output
 from qureddy.cli.main import scan_app
 from qureddy.collectors import NativeSSHCollector
 from qureddy.core.contracts import ScanCollector, ScanSource, SourceKind
-from qureddy.core.errors import CbomError, SSHProbeError, TargetParseError
+from qureddy.core.errors import CbomError, SSHProbeError
 from qureddy.core.logging import start_run_logging
 from qureddy.core.models import OutputFormat, ScanResult, ScanTarget
 from qureddy.core.registry import CollectorRegistry
@@ -150,11 +149,14 @@ def scan_ssh_cmd(
 ) -> None:
     """Scan an SSH endpoint for post-quantum readiness."""
     machine_format = not is_human_output(output_dir, fmt)
-    effective_quiet = quiet or (machine_format and verbose == 0)
-    start_run_logging(verbosity=verbose, json_logs=json_logs, quiet=effective_quiet, log=None)
+    start_run_logging(
+        verbosity=verbose,
+        json_logs=json_logs,
+        quiet=effective_quiet(quiet, machine_format, verbose),
+        log=None,
+    )
     scan_target = _parse_ssh_scan_target(target)
-    _prepare_output_dir(output_dir, output)
-    output_stream = _open_output_file(output)
+    output_stream = prepare_output(output_dir, output)
     try:
         result, exit_code = _run_ssh_probe(
             _select_ssh_scanner(scan_target),
@@ -222,10 +224,7 @@ def _run_ssh_probe(
 
 def _parse_ssh_scan_target(target: str) -> ScanTarget:
     """Parse an SSH CLI target and preserve the usage-error contract."""
-    try:
-        return parse_ssh_target(target, block_internal=block_internal_targets())
-    except TargetParseError as exc:
-        _fail(f"invalid target: {exc}", EXIT_USAGE)
+    return parse_target_or_fail(parse_ssh_target, target)
 
 
 def _select_ssh_scanner(target: ScanTarget) -> ScanCollector:
