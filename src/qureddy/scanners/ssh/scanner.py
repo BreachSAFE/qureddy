@@ -65,9 +65,12 @@ def build_ssh_failure_result(
     error: SSHProbeError,
     *,
     cleaned_error: str,
+    started_at: datetime | None = None,
+    completed_at: datetime | None = None,
 ) -> ScanResult:
     """Build a structured result for an SSH probe failure."""
-    started = datetime.now(UTC)
+    started = started_at or datetime.now(UTC)
+    completed = completed_at or datetime.now(UTC)
     failure_category = (
         FailureCategory.TARGET_CONNECT_FAILED
         if isinstance(error.__cause__, OSError | TimeoutError)
@@ -92,6 +95,7 @@ def build_ssh_failure_result(
                 scanner_name="ssh",
                 status=failure_category.value,
                 total_attempts=1,
+                completed_at=completed,
             ),
             target=target,
             dependencies=(),
