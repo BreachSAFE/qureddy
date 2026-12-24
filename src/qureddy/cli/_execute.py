@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Shared scan execution and failure-to-exit-code mapping.
 
 The result document and process status have separate consumers, but one source

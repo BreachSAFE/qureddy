@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Conservative OID lookup for named cryptographic algorithms.
 
 An OID identifies an algorithm or named parameter set, not an arbitrary packed

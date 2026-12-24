@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # Reviewed historical/test-only findings. These are exact fingerprints from
 # gitleaks 8.21.2, not broad rule or path suppressions.

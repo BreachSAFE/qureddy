@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Transport evidence: HTTP transcripts and the indexer's TLS certificate.
 
 A REST call is a probe like any other, so it travels as a `ProbeResult` beside

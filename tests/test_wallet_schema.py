@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Gate G7: the optional `subject` field leaves existing scan JSON byte identical.
 
 `ScanTarget` gained `subject` so a wallet scan (`btc`, `eth`) can name the account

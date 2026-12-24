@@ -29,13 +29,10 @@ This guide covers using `--format json` to capture scan results in a way CI pipe
 qureddy scan tls www.google.com --format json > scan.json
 ```
 
-The output is a single JSON document. Top-level keys are locked and appear in this order:
-
-```
-schema_version, scan, target, dependencies, assets, evidence, findings, summary
-```
-
-Don't depend on field order *inside* the nested objects; only the top level is contractually stable.
+Read the [JSON document](../reference/json-schema.md) by field name.
+Use `summary.finding_count` for the total and `summary.quscore.score` when
+a TLS grade is present. See [sample output](sample-output.md) for the same
+assessment in JSON, Markdown and both JSONL formats.
 
 When an evidence pipeline needs JSON and CBOM from the same observation, use
 bundle mode instead of invoking two scans:

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Protocol-neutral TLS contracts shared by local lab tests.
 
 These contracts are test-lab inputs and descriptive expectations. They do not

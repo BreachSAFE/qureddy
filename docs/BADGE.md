@@ -1,6 +1,7 @@
 # OpenSSF Best Practices badge: passing-level self-certification draft
 
-This document drafts QuReddy's answers to the [OpenSSF Best Practices
+QuReddy's current [license](../LICENSE) does not qualify for this badge.
+The following historical draft records QuReddy's answers to the [OpenSSF Best Practices
 badge](https://www.bestpractices.dev/) **passing** questionnaire, with the
 concrete evidence that already exists in this repository. It is a working
 draft for the maintainer to transcribe into the questionnaire; the badge
@@ -42,9 +43,9 @@ on the form.
 | `interact` | Met | GitHub Issues + Discussions enabled on `breachsafe/qureddy`; `CONTRIBUTING.md` §4 "Open an issue first". |
 | `contribution` | Met | `CONTRIBUTING.md` documents the full workflow. |
 | `contribution_requirements` | Met | `CONTRIBUTING.md` §5 "Coding style" points to `docs/contributors/coding-rules.md` as the "Source of truth"; Conventional Commits, ruff/mypy requirements. |
-| `floss_license` | Unmet | License changed to PolyForm-Noncommercial-1.0.0 (source-available, not FLOSS). Root `LICENSE` file, `pyproject.toml` `license = "PolyForm-Noncommercial-1.0.0"`. |
-| `floss_license_osi` | Unmet | PolyForm-Noncommercial-1.0.0 is not OSI-approved. This disqualifies the passing-level badge. |
-| `license_location` | Met | Root `LICENSE` file, `LICENSES/PolyForm-Noncommercial-1.0.0.txt`, `REUSE.toml`. |
+| `floss_license` | Unmet | License changed to LicenseRef-QuReddy-1.0 (source-available, not FLOSS). Root `LICENSE` file, `pyproject.toml` `license = "LicenseRef-QuReddy-1.0"`. |
+| `floss_license_osi` | Unmet | LicenseRef-QuReddy-1.0 is not OSI-approved. This disqualifies the passing-level badge. |
+| `license_location` | Met | Root `LICENSE` file, `LICENSES/LicenseRef-QuReddy-1.0.txt`, `REUSE.toml`. |
 | `documentation_basics` | Met | `docs/` Diataxis tree (tutorials, how-to, reference, explanation) plus `README.md`. |
 | `documentation_interface` | Met | `docs/reference/cli.md`, `docs/reference/exit-codes.md`, `docs/reference/json-schema.md`, `docs/reference/cbom.md`. |
 | `sites_https` | Met | GitHub project and docs are served over HTTPS. |

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Typer app assembly and the installed `qureddy` entry point.
 
 Glue only — no command logic. The `scan tls`, `scan ssh`, `scan ike`, and `scan cert` command bodies
@@ -170,9 +170,7 @@ class _RootGroup(TyperGroup):
 app = typer.Typer(
     name="qureddy",
     cls=_RootGroup,
-    help=(
-        f"{PROJECT_NAME} {PROJECT_VERSION} -- {DESCRIPTION} for endpoints, wallets, and artifacts."
-    ),
+    help=f"{PROJECT_NAME} {PROJECT_VERSION} -- {DESCRIPTION}.",
     epilog=_ROOT_EPILOG,
     no_args_is_help=True,
     add_completion=True,
@@ -214,7 +212,7 @@ def _configure_utf8_stdio() -> None:
 
 
 @app.callback(
-    help=(f"{PROJECT_NAME} {PROJECT_VERSION} -- {DESCRIPTION}."),
+    help=f"{PROJECT_NAME} {PROJECT_VERSION} -- {DESCRIPTION}.",
 )
 def _root(
     version: VersionOpt = None,

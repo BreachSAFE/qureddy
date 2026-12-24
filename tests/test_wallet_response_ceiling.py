@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """The wallet HTTP lanes cap what they read, not just what they keep.
 
 `_MAX_BODY_TRACE` bounds the transcript after the body is already resident, so

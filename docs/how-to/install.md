@@ -28,7 +28,7 @@ QuReddy requires:
 
 - Python `>=3.15`
 - macOS, Linux, or Windows
-- network reachability to the target
+- network reachability for remote targets
 - OpenSSL 3.5.x LTS (minimum 3.5.7) for `scan tls` only
 - stock `ike-scan` for `scan ike` only
 
@@ -43,6 +43,25 @@ On Windows PowerShell, use the Python launcher:
 ```powershell
 py -3.15 --version
 ```
+
+### Verify a signed source archive
+
+For the Python source distribution, use GitHub CLI and Cosign in an empty
+directory. Pin verification to the release workflow and tag.
+
+```bash
+gh release download v0.10.3 --repo BreachSAFE/qureddy \
+  --pattern 'breachsafe_qureddy-0.10.3.tar.gz*'
+cosign verify-blob --bundle breachsafe_qureddy-0.10.3.tar.gz.sigstore \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/BreachSAFE/qureddy/.github/workflows/release.yml@refs/tags/v0.10.3 \
+  breachsafe_qureddy-0.10.3.tar.gz
+gh attestation verify breachsafe_qureddy-0.10.3.tar.gz --repo BreachSAFE/qureddy
+```
+
+Cosign verifies the signature. GitHub CLI verifies the build attestation.
+See the [wheel and image checks](../../README.md#5-verify-a-signed-release)
+for the other artifacts.
 
 ## 2. Install with pipx
 

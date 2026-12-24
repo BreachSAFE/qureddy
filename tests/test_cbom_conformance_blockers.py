@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Regression contract for the twelve CBOM blocker work items.
 
 The source issue list predates the released 1.7.2 JSON schema and names a few

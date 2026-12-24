@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Fail-closed CycloneDX 1.7.2 CBOM conformance gate.
 
 The validator is intentionally offline: ``tests.conformance.harness`` verifies

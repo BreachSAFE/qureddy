@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """QuScore point tables - single source of truth for scoring weights.
 
     Point tables -> raw score -> evidence eligibility check -> grade

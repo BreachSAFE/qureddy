@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Pinned TLS cipher-suite identity mapping for CBOM protocol assets.
 
 The table is keyed by the IANA two-byte codepoint. Names and aliases were

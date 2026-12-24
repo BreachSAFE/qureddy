@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Strict Nuclei ResultEvent JSONL adapter (#1310).
 
 Pydantic-typed adapter for Nuclei's ResultEvent contract:

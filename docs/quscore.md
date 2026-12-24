@@ -1,6 +1,4 @@
-# QuScore™ — PQC Readiness Scoring
-
-Reference documentation for the QuScore calculation engine.
+# QuScore™ for TLS endpoints
 
 ## Contents
 
@@ -24,9 +22,9 @@ an empty grade marker. JSON and CBOM omit the corresponding score fields.
 
 ## 2. NIST categories and QuScore
 
-NIST security categories describe individual algorithm parameter sets. QuScore
-grades a TLS endpoint using the evidence in [section 3](#3-score-range-and-qurating).
-An A+ is a QuReddy policy decision. It does not establish CNSA compliance.
+NIST security categories apply to individual parameter sets.
+[QuScore](#3-score-range-and-qurating) grades a TLS endpoint using its
+handshake, certificate and supported protocols.
 
 | Role | NIST source | Parameter sets and claimed categories |
 |---|---|---|
@@ -34,7 +32,8 @@ An A+ is a QuReddy policy decision. It does not establish CNSA compliance.
 | Digital signature | [FIPS 204 §4, Table 1](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf#page=25) | ML-DSA-44 → 2, ML-DSA-65 → 3, ML-DSA-87 → 5 |
 | Digital signature | [FIPS 205, Table 2](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf#page=53) | SLH-DSA (SHA2 and SHAKE) 128s/f → 1, 192s/f → 3, 256s/f → 5 |
 
-Two loopback scans illustrate why the maximum alone cannot describe a connection.
+Both loopback scans reached category 5. In the first, the signature reached
+5. In the second, the key exchange did.
 
 | Negotiated group | Leaf certificate signature | Summary levels | Maximum |
 |---|---|---|---|
@@ -44,8 +43,8 @@ Two loopback scans illustrate why the maximum alone cannot describe a connection
 In [JSON](reference/json-schema.md), read `nist_quantum_security_level` on each
 evidence record. Check `negotiated_group` on `tls.negotiation` and
 `certificate.signature_algorithm` on `tls.cert.signature`. The latter identifies
-the issuer's signature on the leaf. A hybrid group's category describes its
-post-quantum component. It does not upgrade the classical component.
+the issuer's signature on the leaf. For a hybrid group, the category applies
+to its post-quantum component.
 
 The [CBOM](reference/cbom.md) scan properties and JSON summary collect distinct
 levels across recognized key exchanges and signatures. A [CycloneDX level](https://cyclonedx.org/docs/1.7/json/)
@@ -63,11 +62,9 @@ handshake's group.
 
 ### FIPS references and module validation
 
-A finding can cite FIPS 203 for ML-KEM or FIPS 204 for ML-DSA.
-These references identify the algorithm standard. QuReddy does not assess
-FIPS 140-2 or 140-3 module validation from a TLS scan. That requires
-independent evidence for the deployed module, version and operating
-environment against a [NIST CMVP record](https://csrc.nist.gov/projects/cryptographic-module-validation-program/validated-modules).
+FIPS 203 specifies ML-KEM and FIPS 204 specifies ML-DSA. To verify FIPS 140-2
+or 140-3 module validation, match the deployed module, version and operating
+environment to a [NIST CMVP record](https://csrc.nist.gov/projects/cryptographic-module-validation-program/validated-modules).
 
 ### QuScore fields
 
@@ -88,15 +85,16 @@ A raw sum of 800 or higher requires all three checks for A+.
    and an ML-DSA-87 handshake signature together.
 2. The certificate probe observes a leaf with an ML-DSA-87 subject key and
    issuer signature on the same asset. The collector fetches the certificate
-   separately. An observed handshake signature alone earns no certificate points.
+   separately. Certificate points come from the leaf evidence.
 3. Completed probes confirm rejection of TLS 1.0, 1.1 and 1.2. An incomplete
    sweep or an accepted earlier protocol prevents the top grade.
 
 If any check fails, `score` is capped at 799. A zero-point protocol factor
 names the unmet requirement and `raw_score` preserves the arithmetic. For
 example, ML-KEM-768 can reach 800 raw points and receives 799 (A).
-The grade describes the scan evidence. It cannot certify compliance or
-establish that a separately collected leaf came from the exact same session.
+The handshake and certificate probes can use different sessions on the same
+endpoint. For a session-specific review, compare their evidence IDs and
+check which certificate the client received.
 
 | Rating | Range | Description |
 |---|---|---|
@@ -111,10 +109,10 @@ establish that a separately collected leaf came from the exact same session.
 
 | Pillar | Max | Weight | Measures |
 |---|---|---|---|
-| PQ Key Exchange | +180 | 33% | ML-KEM hybrid or pure; classical fallback scores lower |
-| Protocol | +140 | 25% | TLS 1.3 earns full; legacy TLS 1.0/1.1 triggers penalties |
-| Cipher | +110 | 20% | Strong AEAD (AES-256-GCM, ChaCha20); weak ciphers penalize |
-| Certificate | +90 | 16% | ML-DSA signatures earn most; RSA-2048 earns least |
+| PQ Key Exchange | +180 | 33% | Pure and hybrid ML-KEM score above classical fallback |
+| Protocol | +140 | 25% | TLS 1.3 earns full points. TLS 1.0 and 1.1 incur penalties |
+| Cipher | +110 | 20% | AEAD suites earn points. Weak ciphers incur penalties |
+| Certificate | +90 | 16% | ML-DSA-87 earns 90 points. RSA-2048 earns 20 |
 | Clean Legacy | +30 | 5% | Bonus for zero weak ciphers |
 
 ## 5. Negotiated vs offered

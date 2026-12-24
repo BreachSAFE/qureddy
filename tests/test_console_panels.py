@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Rich4 error and `-vvv` command rendering.
 
 Covers Rich4's failing-probe error surface and exact-invocation dump. Both are driven through the

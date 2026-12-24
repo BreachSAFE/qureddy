@@ -37,7 +37,7 @@ qureddy [OPTIONS] COMMAND [ARGS]...
 | Command | Meaning |
 | --- | --- |
 | `help` | Print root help and exit |
-| `scan` | Select the TLS, SSH, IKE, or wallet scanner |
+| `scan` | Select TLS, SSH, IKE, certificate, wallet, directory or image scanning |
 | `capabilities` | Report target-free local QuReddy and OpenSSL capabilities |
 
 The version line is:
@@ -115,6 +115,7 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `tls` | Scan a TLS endpoint |
 | `ssh` | Scan an SSH or SFTP endpoint |
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
+| `cert` | Inspect a PEM or DER certificate file or a directory of certificates offline |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with bundled `cbomkit-theia` |
 | `image` | Scan a container image with bundled `cbomkit-theia` |
@@ -133,7 +134,7 @@ qureddy scan ssh [OPTIONS] TARGET
 | --- | --- | --- | --- |
 | `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; `rich` is the canonical Rich4 renderer and `rich4` is a compatibility alias |
 | `--output`, `-o` | path | standard output | Write the rendered document to a file instead of standard output; standard output stays empty; a path that cannot be opened exits `4` |
-| `--output-dir` | directory | none | Run one scan and write every supported projection plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`, `scan.md`, `cbom.md`); cannot be combined with `--output` |
+| `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`, `scan.md`, `cbom.md`); cannot be combined with `--output` |
 | `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; JSONL is always one object per line; no effect on `rich` or `rich4` |
 | `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich/Rich4 output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `8` | Socket timeout in seconds |
@@ -223,7 +224,7 @@ qureddy scan ike [OPTIONS] TARGET
 | `--source-port` | integer `0..65535` | `0` | Override the UDP source port; `0` selects 500 direct or 4500 with NAT-T, and binding 500 may require privilege |
 | `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; `rich` is the canonical Rich4 renderer and `rich4` is a compatibility alias |
 | `--output`, `-o` | path | standard output | Write one rendered document to a file |
-| `--output-dir` | directory | none | Run one scan and write all projections plus `manifest.json` |
+| `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` |
 | `--compact` | flag | off | Minify JSON or CBOM output |
 | `--min-severity` | severity | none | Filter the Rich findings table only |
 | `--timeout` | integer `1..300` | `8` | Per-probe timeout in seconds |
@@ -260,7 +261,7 @@ qureddy scan wallet [OPTIONS] ADDRESS
 | --- | --- | --- | --- |
 | `--type` | `bitcoin`, `litecoin`, or `ethereum` | inferred | Select the chain; the address is validated against it |
 | `--format` | `rich`, `rich4`, `json`, `cbom`, `jsonl`, `nuclei`, or `markdown` | `rich` | Select output; `rich` is the canonical Rich4 renderer and `rich4` is a compatibility alias |
-| `--output-dir` | directory | none | Write all projections plus `manifest.json` |
+| `--output-dir` | directory | none | Write the native reports plus `manifest.json` |
 | `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | count | `0` | Select INFO, DEBUG, or command traceability detail; `--verbose` is repeatable |
 | `-h`, `--help` | flag | n/a | Print wallet help and exit |
 
@@ -397,27 +398,20 @@ rejected before the external tool runs.
 | `rich` | Canonical human terminal projection with stable identity, coverage, evidence, findings, and traceability tables |
 | `rich4` | Compatibility alias for `rich` |
 | `json` | QuReddy scan document with schema version `qureddy.scan.v1` |
-| `cbom` | CycloneDX 1.7 CBOM containing positively observed cryptographic assets for endpoint and wallet scans; final-byte conformance is pinned to 1.7.2 assets |
+| `cbom` | CycloneDX 1.7 CBOM containing positively observed cryptographic assets for endpoints, certificates and wallets. Final-byte conformance is pinned to 1.7.2 assets |
 | `jsonl` | QuReddy JSONL: one finding record per line plus a trailing canonical scan summary |
 | `nuclei` | Strict Nuclei `ResultEvent` JSONL for DefectDojo and Nuclei-compatible parsers |
 | `markdown` | Native Markdown projection of the complete `ScanResult` |
 
-`json` and `cbom` are indented by default. `jsonl` emits one QuReddy finding
-object per line with stable `finding_hash` identity, followed by the canonical
-scan summary. `nuclei` emits strict
-Nuclei event fields and places the QuReddy finding hash under its `meta`
-extension; it is a separate contract from `jsonl`. `--compact` minifies either to a
-single line for streaming to `jq` or a log shipper. `--min-severity` trims the
-`rich` and `rich4` findings table only; the `json` and `cbom` documents always carry every
-finding, so the machine-document contract holds regardless of the filter.
+For TLS, SSH, IKE, certificate and wallet scans, `--compact` minifies JSON
+or CBOM. The `--min-severity` filter affects only the Rich findings table.
+Directory and image scans return the CBOM produced by CBOMkit Theia.
 
-`--output-dir` is the evidence-bundle mode. It executes the scanner once and
-writes every supported projection from the same in-memory result, preserving the
-same `scan.scan_id`, timestamps, target, findings, and evidence. The bundle
-contains `scan.json` (`qureddy.scan.v1`), `scan.cdx.json` (CycloneDX 1.7),
-`scan.jsonl` (legacy one-finding-per-line projection), `scan.rich.txt`,
-`scan.md`, `cbom.md`, and
-`manifest.json` (the hashed completion marker).
+`--output-dir` writes `scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`,
+`scan.md`, `cbom.md` and `manifest.json` from a single result. The manifest
+records file hashes. Use `--format nuclei` separately for a DefectDojo
+**Nuclei Scan** import. The native `scan.jsonl` includes a summary that the
+Nuclei parser does not expect. See the [sample reports](../how-to/sample-output.md).
 
 ## 11. Output streams
 
