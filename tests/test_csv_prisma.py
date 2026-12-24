@@ -173,3 +173,39 @@ def test_csv_includes_summary_fields() -> None:
         assert row["summary_target"] == result.summary.target
         assert row["summary_finding_count"] == str(result.summary.finding_count)
         assert row["summary_readiness"], "summary_readiness should be populated"
+
+
+def test_csv_column_order_stability() -> None:
+    """Column order matches PRISMA_COLUMNS tuple exactly."""
+    result = _build_result()
+    buf = io.StringIO()
+    render_prisma_csv(result, buf)
+    buf.seek(0)
+    reader = csv.reader(buf)
+    header = next(reader)
+    # Verify column order matches the PRISMA_COLUMNS tuple
+    assert tuple(header) == PRISMA_COLUMNS
+    assert len(header) == 140, f"Expected 140 columns, got {len(header)}"
+
+
+def test_csv_roundtrip_all_columns_readable() -> None:
+    """CSV can be read back with all columns intact."""
+    result = _build_result()
+    buf = io.StringIO()
+    render_prisma_csv(result, buf)
+    csv_content = buf.getvalue()
+    # Read back
+    buf2 = io.StringIO(csv_content)
+    reader = csv.DictReader(buf2)
+    rows = list(reader)
+    assert len(rows) == len(result.findings)
+    # Verify all columns are present
+    assert set(reader.fieldnames) == set(PRISMA_COLUMNS)
+    # Verify no data corruption in key fields
+    for row in rows:
+        assert row["Policy Name"], "Policy Name should not be empty"
+        assert row["Resource ID"], "Resource ID should not be empty"
+        assert row["scan_id"], "scan_id should not be empty"
+        # Check no literal "None" strings
+        for col in ["target_port", "target_sni", "target_starttls_mode"]:
+            assert row[col] != "None", f"{col} should not be literal 'None'"
