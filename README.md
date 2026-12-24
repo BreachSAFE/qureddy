@@ -351,7 +351,15 @@ The screenshot below shows **180 findings** from **16 public endpoints** includi
 
 ![180 QuReddy findings from 16 endpoints imported into DefectDojo](docs/images/badssl-defectdojo.png)
 
-### 5.2 CBOM visualization
+### 5.2 ArcherySec integration
+
+Export findings with `--format csv` and import into **ArcherySec** using the **Prisma CSPM** parser:
+
+```bash
+qureddy scan tls example.com --format csv --output scan.csv
+```
+
+### 5.3 CBOM visualization
 
 We imported the CycloneDX CBOM into a database to explore the same evidence
 by relationship. In the BadSSL graph, follow **3DES-EDE-CBC** to
