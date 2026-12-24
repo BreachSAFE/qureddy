@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 
 import typer
 
@@ -201,16 +202,21 @@ def _run_ssh_probe(
     machine formats return a failure document carrying ``summary.failure_category``
     plus exit 2 (issue #30) so stdout is never left empty.
     """
+    started = datetime.now(UTC)
     try:
         return scanner.scan(scan_target, timeout_seconds=timeout), EXIT_OK
     except SSHProbeError as exc:
+        # Capture completion time immediately, before diagnostic output.
+        completed = datetime.now(UTC)
         # Present a clean, classified message on stderr — never the raw
         # OSError/errno. Exit 2 (target scan failed), same contract as tls.
         cleaned = _clean_ssh_error(str(exc))
         _echo_operator_diagnostic(f"ssh scan failed: {cleaned}", machine_format=machine_format)
         if not machine_format:
             raise typer.Exit(code=EXIT_TARGET_FAILED) from None
-        result = build_ssh_failure_result(scan_target, exc, cleaned_error=cleaned)
+        result = build_ssh_failure_result(
+            scan_target, exc, cleaned_error=cleaned, started_at=started, completed_at=completed
+        )
         return result, EXIT_TARGET_FAILED
 
 
