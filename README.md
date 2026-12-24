@@ -21,13 +21,21 @@ and [urges organizations to accelerate the transition](https://www.nist.gov/pqc/
 to post-quantum cryptography (PQC), starting with critical systems.
 
 **Get a comprehensive view of an endpoint’s cryptographic exposure in minutes.**
-QuReddy shows which key exchange protected the connection, where classical
-fallback remains available and which certificates still rely on RSA or ECDSA.
-Each measured TLS or STARTTLS endpoint gets a **QuScore™ from 300 to 850**
-and a **grade from A+ to F**. The same CLI inventories SSH, IKE, certificates,
-public wallets, directories and container images.
+QuReddy brings **seven scan types** into one CLI.
 
-**7 scan types** · **14 STARTTLS modes** · **179 candidate cipher suites across TLS 1.0–1.3**
+- **TLS and STARTTLS** — The Docker image covers **179 candidate cipher suites**
+  across TLS 1.0–1.3 and **14 STARTTLS modes**. Compare the negotiated key exchange with the
+  alternatives the service accepts. Each measured endpoint gets a
+  **QuScore™ (300–850, A+ to F)**.
+- **SSH and IKE** — Review SSH host keys, key exchange algorithms and VPN
+  gateway proposals.
+- **Certificates and public wallets** — Inspect certificate chains, public
+  keys and signatures.
+- **Directories and container images** — Inventory cryptographic files in
+  repositories, build outputs and container layers.
+- **Reports and exports** — Review **Rich** or **Markdown** reports, automate
+  with **JSON** or **JSONL**, export a **CycloneDX CBOM** or import
+  **Nuclei JSONL** into **DefectDojo**.
 
 ## Contents
 
@@ -40,7 +48,7 @@ public wallets, directories and container images.
 4. [**QuScore and TLS assessments**](#4-quscore-and-tls-assessments)<br>
    [4.1 BreachSAFE CBOM Visualizer](#41-breachsafe-cbom-visualizer)
 5. [**Output formats, DefectDojo and CBOMs**](#5-output-formats-defectdojo-and-cboms)<br>
-   [5.1 BadSSL findings and CWE mappings](#51-badssl-findings-and-cwe-mappings) · [5.2 CBOM visualization](#52-cbom-visualization) · [5.3 Post-quantum certificates in DefectDojo](#53-post-quantum-certificates-in-defectdojo)
+   [5.1 BadSSL findings and CWE mappings](#51-badssl-findings-and-cwe-mappings) · [5.2 CBOM visualization](#52-cbom-visualization) · [5.3 Post-quantum certificates](#53-post-quantum-certificates)
 6. [**Audit evidence**](#6-audit-evidence)<br>
    [6.1 Financial sector requirements](#61-financial-sector-requirements)
 7. [**Release verification and licensing**](#7-release-verification-and-licensing)<br>
@@ -64,20 +72,18 @@ Start with services that carry financial records, identity documents or
 trade secrets. Prioritize data that must stay confidential for years and
 systems that will take the longest to upgrade.
 
-1. **Inventory the cryptography in use.** Export a CycloneDX cryptography
-   bill of materials (CBOM) for each service. Record the owner, the data it
-   carries and how long that data must remain confidential.
-2. **Review key establishment.** Check whether the connection negotiated
-   [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) on its own or in a hybrid
-   exchange. The [715 (B) assessment](#41-breachsafe-cbom-visualizer) shows
-   a service that also accepted a classical alternative.
-3. **Review authentication separately.** A service can negotiate a hybrid
-   key exchange and still use an RSA certificate. Track the transition to
-   [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) or
-   [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final) for digital signatures.
-4. **Verify the change.** Check [client interoperability](https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc)
-   and compare the new report with the original. Record which fallback
-   options remain and which checks were incomplete.
+1. **Inventory the cryptography in use.**
+   - Export a **CycloneDX cryptography bill of materials (CBOM)** for each service.
+   - Record the owner, the data it carries and how long that data must remain confidential.
+2. **Review key establishment.**
+   - Check whether the connection negotiated [**ML-KEM**](https://csrc.nist.gov/pubs/fips/203/final) on its own or in a hybrid exchange.
+   - Identify classical fallback, as in the [715 (B) assessment](#41-breachsafe-cbom-visualizer).
+3. **Review authentication separately.**
+   - A service can negotiate a hybrid key exchange and still use an **RSA certificate**.
+   - Track the transition to [**ML-DSA**](https://csrc.nist.gov/pubs/fips/204/final) or [**SLH-DSA**](https://csrc.nist.gov/pubs/fips/205/final) for digital signatures.
+4. **Verify the change.**
+   - Check [client interoperability](https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc) and compare the new report with the original.
+   - Record remaining fallback options and incomplete checks.
 
 ## 2. Docker quick start
 
@@ -88,8 +94,9 @@ includes OpenSSL and the sample certificate. The scan runs offline.
 docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
 ```
 
-The report shows **ISRG Root X1**, a **4096-bit RSA** key and two informational
-findings. A certificate file has no TLS handshake, so its QuScore field shows `—`.
+- **Certificate** — ISRG Root X1 with a 4096-bit RSA public key.
+- **Findings** — Two informational results.
+- **QuScore** — A certificate file has no TLS handshake, so the report shows `—`.
 
 ### 2.1 ML-DSA-87 certificate
 
@@ -136,21 +143,21 @@ shows the helper path and version under `legacy_openssl.resolved`.
 | `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
-| `scan dir` | Cryptographic artifacts in source trees and build outputs | Read access to the directory |
-| `scan image` | Cryptographic artifacts in container layers | Access to the image and container runtime |
+| `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
+| `scan image` | Cryptographic files in container layers | Access to the image and container runtime |
 
 Assess only authorized systems. Use public wallet identifiers only.
 The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
 
 ### 3.1 TLS coverage
 
-The 0.10.3 image lists **176 distinct cipher suite candidates for TLS 1.0–1.2**
-and **three for TLS 1.3**. Each report identifies the suites the service
-accepted and flags incomplete checks.
-
-QuReddy checks three hybrid groups, three pure ML-KEM parameter sets and
-classical X25519. The [JSON report](docs/reference/json-schema.md) records
-the negotiated group and the highest and lowest NIST categories observed.
+- **Cipher suites** — The Docker image lists 176 distinct candidates for
+  TLS 1.0–1.2 and three for TLS 1.3.
+- **Key exchange** — QuReddy checks three hybrid groups, three pure ML-KEM
+  parameter sets and classical X25519.
+- **Results** — The [JSON report](docs/reference/json-schema.md) identifies
+  accepted suites, incomplete checks, the negotiated group and the highest
+  and lowest NIST categories observed.
 
 ### 3.2 All 14 STARTTLS modes
 
@@ -234,21 +241,16 @@ exported by QuReddy. Select a diagram to enlarge it.
   </tbody>
 </table>
 
-*The local PQC lab used QuReddy 0.10.2. The other assessments used 0.10.3.*
-
-**Classical fallback.** The primary connection to `example.com` negotiated
-`X25519MLKEM768`. Separate connections also succeeded with classical
-`X25519`, TLS 1.0 and TLS 1.1. The assessment took **2.2 seconds**.
-
-**Certificate signatures.** PostgreSQL on port 5432 and `example.com`
-negotiated the same hybrid group. The database used ML-DSA-87 for its
-certificate signature and the website used ECDSA.
-
-**NIST transition references.** The `example.com` CBOM links ECDSA to
-Table 2 of [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) and
-classical X25519 key establishment to Table 4. The
-[CBOM properties](docs/reference/cbom.md#nist-ir-8547-transition-properties)
-identify the algorithm family, source table and transition schedule.
+- **Classical fallback** — The primary connection to `example.com` negotiated
+  `X25519MLKEM768`. Separate connections also succeeded with classical
+  `X25519`, TLS 1.0 and TLS 1.1. The assessment took **2.2 seconds**.
+- **Certificate signatures** — PostgreSQL and `example.com` negotiated the
+  same hybrid group. The database used **ML-DSA-87** for its certificate
+  signature and the website used **ECDSA**.
+- **NIST transition references** — The [CBOM properties](docs/reference/cbom.md#nist-ir-8547-transition-properties)
+  for `example.com` map two algorithms to [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final).
+  - **Table 2** covers the ECDSA signature.
+  - **Table 4** covers classical X25519 key establishment.
 
 ## 5. Output formats, DefectDojo and CBOMs
 
@@ -261,20 +263,22 @@ identify the algorithm family, source table and transition schedule.
 | `--format nuclei` | DefectDojo’s Nuclei importer |
 | `--format cbom` | [CycloneDX 1.7 cryptographic inventory](docs/reference/cbom.md) |
 
-TLS, SSH, IKE, certificate and wallet scans support all six formats.
-Directory and image scans produce CycloneDX CBOMs through CBOMkit Theia.
+- **TLS, SSH, IKE, certificate and wallet scans** support all six formats.
+- **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
+  to inventory files and produce a **CycloneDX CBOM**. Source code analysis
+  of cryptographic API calls requires a separate tool.
+
 [Create the import files with Docker](docs/how-to/sample-output.md#3-create-files-for-import).
 
 ### 5.1 BadSSL findings and CWE mappings
 
-QuReddy 0.10.3 recorded **453 (D)** and **14 findings** for `badssl.com:443`.
+**BadSSL** · `badssl.com:443` · **QuScore 453 (D)** · **14 findings**
 
 ![BadSSL Rich terminal report with QuScore 453 D and 14 findings](docs/images/badssl-rich.png)
 
-Export with `--format nuclei`. In DefectDojo, select **Import Scan**,
-choose [**Nuclei Scan**](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
-and upload the JSONL file. Set the minimum severity to **Info** to include
-informational findings.
+1. Export the findings with `--format nuclei`.
+2. In **DefectDojo**, select **Import Scan** and choose [**Nuclei Scan**](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/).
+3. Upload the JSONL file. Set the minimum severity to **Info** to include informational findings.
 
 DefectDojo grouped 14 events into **11 findings**. Seven retained a
 Common Weakness Enumeration (CWE) identifier.
@@ -295,18 +299,15 @@ TLS versions and cipher suites connect to the two CWE categories.
 
 *Visualized with BreachSAFE CRYPT, a proprietary platform in development.*
 
-### 5.3 Post-quantum certificates in DefectDojo
+### 5.3 Post-quantum certificates
 
 QuReddy read two public certificates for `pqc.breachsafe.io` from disk.
-One used **ML-KEM-1024** for key encapsulation and the other **ML-DSA-87**
-for signatures. The BreachSAFE PQC Root CA signed both with ML-DSA-87.
+
+- **ML-KEM-1024** provides key encapsulation.
+- **ML-DSA-87** provides digital signatures.
+- **BreachSAFE PQC Root CA** signed both certificates with ML-DSA-87.
 
 ![QuReddy Rich output showing ML-KEM-1024 and ML-DSA-87 public keys and both issuer signatures](docs/images/pqc-certificate.png)
-
-DefectDojo grouped four Nuclei events into two informational findings.
-Both certificates shared the same leaf role and issuer signature algorithm.
-
-![DefectDojo displaying the leaf role and ML-DSA-87 issuer signature from the two BreachSAFE certificates](docs/images/pqc-defectdojo.png)
 
 [Compare certificate and TLS reports](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
 
@@ -341,18 +342,28 @@ The command requires `jq` and `shasum`.
 )
 ```
 
-A [zero exit code](docs/reference/exit-codes.md) means the scan completed.
-Check for critical findings, skipped checks and timeouts.
-Record exceptions with the scan ID, control, owner and next review date.
-Before sharing a report, review hostnames, file paths and certificate details.
+- **Review findings** even when the [exit code is zero](docs/reference/exit-codes.md).
+  Check for critical findings, skipped checks and timeouts.
+- **Record exceptions** with the scan ID, control, owner and next review date.
+- **Before sharing**, check for internal hostnames, file paths and certificate details.
 
 ### 6.1 Financial sector requirements
 
-| Scope | Requirement or supervisory expectation | Evidence to retain |
-| --- | --- | --- |
-| [New York, 23 NYCRR § 500.15](https://www.dfs.ny.gov/industry_guidance/cybersecurity/23_nycrr_part_500#page=13) | Firms subject to this section must implement a written policy requiring industry-standard encryption of nonpublic information in transit over external networks and at rest. The rule specifies an exception process for data at rest. | Keep TLS reports for external services alongside separate evidence for storage encryption. |
-| [EU, DORA technical standards, Article 7](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ%3AL_202401774#page=11) | Financial entities subject to the full framework must maintain a register of certificates and certificate-storing devices for systems supporting critical or important functions and renew certificates before expiry. | Match certificate fingerprints and expiry dates to devices in the register. |
-| [Canada, OSFI supervisory expectations](https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/osfi-expects-institutions-accelerate-post-quantum-cryptography-pqc-migration) | OSFI expects federally regulated financial institutions to accelerate post-quantum migration and demonstrate progress. | Compare dated CBOMs and record owners, milestones and outstanding dependencies. |
+- **[New York, 23 NYCRR § 500.15](https://www.dfs.ny.gov/industry_guidance/cybersecurity/23_nycrr_part_500#page=13)**<br>
+  Firms subject to this section must implement a written policy requiring
+  industry-standard encryption of nonpublic information in transit over external networks
+  and at rest. The rule specifies an exception process for data at rest.
+  - Keep TLS reports for external services alongside separate evidence for storage
+    encryption.
+- **[EU, DORA technical standards, Article 7](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ%3AL_202401774#page=11)**<br>
+  Financial entities subject to the full framework must maintain a register of
+  certificates and certificate-storing devices for systems supporting critical or
+  important functions and renew certificates before expiry.
+  - Match certificate fingerprints and expiry dates to devices in the register.
+- **[Canada, OSFI supervisory expectations](https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/osfi-expects-institutions-accelerate-post-quantum-cryptography-pqc-migration)**<br>
+  OSFI expects federally regulated financial institutions to accelerate
+  post-quantum migration and demonstrate progress.
+  - Compare dated CBOMs and record owners, milestones and outstanding dependencies.
 
 ## 7. Release verification and licensing
 
@@ -380,10 +391,13 @@ the wheel signature. The container script verifies the image by digest.
 | Current source | [QuReddy Use and Sharing License 1.0](LICENSE) |
 | Published v0.10.3 release and Docker image | [PolyForm Noncommercial 1.0.0](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE) |
 
-Under the current source license, you can run unmodified QuReddy for free
-at home or internally at work. You can give friends and coworkers unchanged
-official copies at no charge. Keep the branding, license and [notices](NOTICE)
-intact. Modification, repackaging, rebranding and resale require separate permission.
+- **Personal and internal use** — Run unmodified builds of the current source
+  for free at home or internally at work.
+- **Sharing** — Under the current source license, you may give friends and
+  coworkers unchanged official copies at no charge.
+  Keep the branding, license and [notices](NOTICE) intact.
+
+Modification, repackaging, rebranding and resale require separate permission.
 
 The Docker image includes [CBOMkit Theia](LICENSES/Apache-2.0.txt) and
 [`ike-scan`](third_party/ike-scan/copyright).
