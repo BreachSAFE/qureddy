@@ -50,12 +50,12 @@ or [pipx](docs/how-to/install.md#2-install-with-pipx).
   </tbody>
 </table>
 
-*TLS assessments from December 20, 2026, shown in [KRYPTONITE](#saved-reports-in-crypt).*
+*TLS assessments recorded December 20, 2026.*
 
 Read reports in **Rich** or **Markdown** and export **JSON** or **JSONL**.
 Import **Nuclei JSONL** into [**DefectDojo**](#defectdojo-and-cwe-mappings).
 Open a **CycloneDX 1.7 CBOM** in a [viewer](#cyclonedx-cbom-viewer)
-or [explore the graph in CRYPT](#saved-reports-in-crypt).
+or [visualize the results](#visualize-cbom-evidence).
 
 **Try it with Docker.** Run from any directory. The image includes both
 OpenSSL versions and the ISRG Root X1 certificate.
@@ -120,33 +120,15 @@ report, including protocols, algorithms and certificates.
 
 ![QuReddy CBOM Viewer showing 29 cryptographic assets and the NIST category chart](docs/images/badssl-cbom.png)
 
-### Saved reports in CRYPT
+### Visualize CBOM evidence
 
-**Preview CRYPT.** Save QuReddy's CycloneDX CBOM in CRYPT and open it
-in the BreachSAFE CRYSP console. In **KRYPTONITE**, select **Explore**
-to see how the endpoint connects to certificates, protocols, algorithms
-and findings. Select a node to inspect the saved evidence.
+We imported the CycloneDX CBOM for `badssl.com` into a database and mapped
+the connections between its certificate chain, TLS versions, cipher suites
+and CWE findings.
 
-![BreachSAFE CRYSP console with the navigation sidebar and KRYPTONITE Explore view of the BadSSL report](docs/images/crypt-explore.png)
+![BadSSL graph linking the endpoint to its certificates, TLS versions, cipher suites, CWE-327 and CWE-757](docs/images/crypt-explore.png)
 
-The BadSSL graph has **40 nodes and 157 links**. The red nodes group
-findings by CWE. Switch to **Compare** to see another assessment
-alongside this one.
-
-<details>
-<summary>View the BadSSL report in CRYSP</summary>
-
-**Reporting** shows the same **453 (D)**, **14 findings**, **CWE-327**
-and **CWE-757** as the terminal report. The CBOM contains 17 algorithms,
-three protocols and three certificates. The asset table also lists
-items nested inside those 23 components.
-
-![BreachSAFE CRYSP Reporting showing the saved BadSSL assessment, grade, CWE mappings and cryptographic assets](docs/images/badssl-crypt.png)
-
-</details>
-
-[Compare the output formats](docs/how-to/sample-output.md) or
-[save a report in CRYPT](docs/how-to/sample-output.md#4-save-a-cbom-in-crypt).
+*Visualized with BreachSAFE CRYPT, a proprietary platform in development.*
 
 ## 2. What QuReddy scans
 
@@ -181,18 +163,19 @@ Review reports for internal hostnames, paths and certificates before sharing.
 
 [STARTTLS compatibility by service and OpenSSL version](docs/reference/starttls-profiles.md#cli-mode-and-live-evidence-matrix)
 
-**PostgreSQL over STARTTLS.** With `--starttls postgres`, QuReddy 0.10.3
-gave the CRYSP development database **799 (A)**. It negotiated
-X25519MLKEM768 and presented an ML-DSA-87 certificate.
+**PostgreSQL over STARTTLS.** Our development database scored **799 (A)**
+with `--starttls postgres`. The connection used X25519MLKEM768 for key
+exchange and an ML-DSA-87 certificate.
 
-![KRYPTONITE showing PostgreSQL on localhost port 5432 with hybrid key exchange, ML-DSA-87 and QuScore 799 A](docs/images/postgres-quscore.png)
+![PostgreSQL on localhost port 5432 with hybrid key exchange, ML-DSA-87 and QuScore 799 A](docs/images/postgres-quscore.png)
 
 ### Public examples with Docker
 
 **Direct TLS on port 443.** Read the public certificate from
 [Cloudflare's post-quantum demo](https://pq.cloudflareresearch.com/).
 On December 24, 2026, OpenSSL negotiated `X25519MLKEM768` over TLS 1.3.
-QuReddy identified a 256-bit EC public key and an ECDSA signature.
+QuReddy found a 256-bit EC key and an ECDSA signature. The certificate
+report shows `QuScore —` because `scan cert` reads a file.
 
 ```bash
 docker run --rm --entrypoint sh docker.io/breachsafe/qureddy:0.10.3 -ec '
