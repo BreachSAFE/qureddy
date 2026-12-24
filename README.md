@@ -327,10 +327,11 @@ Use the **CBOM** to trace a finding back to the affected assets.
 | `--format jsonl` | One record per finding and a final scan summary |
 | `--format nuclei` | DefectDojo's Nuclei importer |
 | `--format cbom` | [CycloneDX 1.7 cryptographic inventory](docs/reference/cbom.md) |
+| `--format csv` | Comprehensive 140-column CSV (1:1 field mapping); ArcherySec Prisma CSPM compatible |
 | `--format pdf` | Executive PDF report (requires `breachsafe-pdf` binary) |
 | `--format html` | Standalone HTML report (requires `breachsafe-pdf` binary) |
 
-- **TLS, SSH, IKE, certificate and wallet scans** support all eight formats.
+- **TLS, SSH, IKE, certificate and wallet scans** support all nine formats.
 - **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
   to inventory files and produce a **CycloneDX CBOM**. Source code analysis
   of cryptographic API calls requires a separate tool.
@@ -350,7 +351,15 @@ The screenshot below shows **180 findings** from **16 public endpoints** includi
 
 ![180 QuReddy findings from 16 endpoints imported into DefectDojo](docs/images/badssl-defectdojo.png)
 
-### 5.2 CBOM visualization
+### 5.2 ArcherySec integration
+
+Export findings with `--format csv` or use `scan.csv` from an output bundle. Filter by QuScore, protocol, algorithm, CWE and readiness. Import findings into **ArcherySec** with the **Prisma CSPM** parser, or map the columns in **DefectDojo Pro**. ArcherySec ignores additional columns, so the description carries the score when available.
+
+```bash
+qureddy scan tls example.com --format csv --output scan.csv
+```
+
+### 5.3 CBOM visualization
 
 We imported the CycloneDX CBOM into a database to explore the same evidence
 by relationship. In the BadSSL graph, follow **3DES-EDE-CBC** to

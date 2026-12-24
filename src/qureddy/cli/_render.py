@@ -158,11 +158,14 @@ def _render_projection_files(
     result: ScanResult, *, reproducible: bool, compact: bool
 ) -> dict[str, str]:
     """Render every bundle projection from one canonical result."""
+    from qureddy.output.csv_prisma import render_prisma_csv  # noqa: PLC0415
+
     json_stream = io.StringIO()
     cbom_stream = io.StringIO()
     jsonl_stream = io.StringIO()
     rich_stream = io.StringIO()
     markdown_stream = io.StringIO()
+    csv_stream = io.StringIO()
     render_json(result, json_stream, compact=compact)
     cbom_payload = build_cbom_payload(result, reproducible=reproducible)
     render_cbom_payload(cbom_payload, cbom_stream, compact=compact)
@@ -171,6 +174,7 @@ def _render_projection_files(
     # instead of the concise terminal view used by the default CLI invocation.
     render_rich4(result, rich_stream, verbosity=3)
     render_markdown(result, markdown_stream)
+    render_prisma_csv(result, csv_stream)
     cbom_markdown = io.StringIO()
     render_cbom_markdown(cbom_payload, cbom_markdown)
     files = {
@@ -180,6 +184,7 @@ def _render_projection_files(
         "scan.rich.txt": rich_stream.getvalue(),
         "scan.md": markdown_stream.getvalue(),
         "cbom.md": cbom_markdown.getvalue(),
+        "scan.csv": csv_stream.getvalue(),
     }
     certificate_pem = _certificate_text(result)
     if certificate_pem is not None:
@@ -339,6 +344,10 @@ def _render(  # noqa: PLR0912 -- format dispatch requires branches
             from qureddy.output.html import render_html  # noqa: PLC0415 -- lazy import for optional dependency
 
             render_html(result, target)
+        elif output_format is OutputFormat.CSV:
+            from qureddy.output.csv_prisma import render_prisma_csv  # noqa: PLC0415
+
+            render_prisma_csv(result, target)
         # Atomic rename on success (#1520)
         if auto_temp_path is not None and auto_final_path is not None:
             auto_opened.close()

@@ -172,6 +172,7 @@ def test_output_dir_emits_correlated_json_and_cbom_from_one_scan(tmp_path: Path)
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
+        "scan.csv",
         "cbom.md",
     }
     assert "scan.rich4.txt" not in {item["name"] for item in manifest["artifacts"]}

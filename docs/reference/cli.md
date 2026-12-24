@@ -404,6 +404,30 @@ rejected before the external tool runs.
 | `markdown` | Native Markdown projection of the complete `ScanResult` |
 | `pdf` | Executive PDF report rendered via `breachsafe-pdf`; writes `report.pdf` when no `--output` is given |
 | `html` | Standalone HTML report rendered via `breachsafe-pdf`; writes `report.html` when no `--output` is given |
+| `csv` | Comprehensive 140-column CSV with 1:1 field mapping from ScanResult; compatible with Prisma CSPM / ArcherySec import |
+
+### CSV examples
+
+```bash
+# TLS scan to CSV file
+qureddy scan tls example.com --format csv -o scan.csv
+
+# SSH scan to stdout
+qureddy scan ssh github.com --format csv
+
+# IKE scan to CSV
+qureddy scan ike vpn.example.com --format csv -o ike-results.csv
+
+# STARTTLS SMTP to CSV
+qureddy scan tls smtp.gmail.com:587 --starttls smtp --format csv -o smtp.csv
+
+# Certificate file to CSV
+qureddy scan cert server.pem --format csv -o certs.csv
+```
+
+The CSV contains 140 columns covering Prisma CSPM core fields, finding metadata,
+evidence details, certificate properties, IKE/wallet fields, target info, scan
+metadata, and summary statistics including NIST quantum security levels and QuScore.
 
 For TLS, SSH, IKE, certificate and wallet scans, `--compact` minifies JSON
 or CBOM. The `--min-severity` filter affects only the Rich findings table.
