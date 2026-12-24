@@ -122,6 +122,11 @@ def fetch_certificate_pem(
     disabled so expired, self-signed, and otherwise untrusted chains remain
     observable.
 
+    Issue #1473: TLS 1.2-only endpoints may reject a default ClientHello that
+    advertises TLS 1.3. When the initial fetch returns no certificates, retry
+    with an explicit ``-tls1_2`` constraint so the CBOM is never empty for a
+    reachable endpoint that simply lacks TLS 1.3 support.
+
     Raises:
         LocalOpenSSLMissing: `openssl_path` does not resolve to an executable.
 
@@ -139,6 +144,23 @@ def fetch_certificate_pem(
         starttls=starttls,
     )
     stdout = _run_openssl(args, event_prefix="cert_probe.fetch", timeout_seconds=timeout_seconds)
+    certificates = [match.group(0).strip() for match in _CERTIFICATE_PEM.finditer(stdout)]
+    if certificates:
+        return "\n".join(certificates)
+    # TLS 1.2 fallback: endpoint may have rejected TLS 1.3 ClientHello (#1473).
+    _log.info("cert_probe.fetch.tls12_fallback", host=host, port=port)
+    tls12_options = (*options, "-tls1_2")
+    tls12_args = build_s_client_args(
+        openssl_path,
+        host,
+        port,
+        sni,
+        extra=tls12_options,
+        starttls=starttls,
+    )
+    stdout = _run_openssl(
+        tls12_args, event_prefix="cert_probe.fetch.tls12", timeout_seconds=timeout_seconds
+    )
     certificates = [match.group(0).strip() for match in _CERTIFICATE_PEM.finditer(stdout)]
     return "\n".join(certificates)
 
