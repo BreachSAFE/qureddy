@@ -7,13 +7,14 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
 from pathlib import Path
 from typing import IO
 
-from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_USAGE, _fail
+from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_LOCAL_DEPENDENCY, EXIT_USAGE, _fail
 from qureddy.core.models import OutputFormat, ScanResult, Severity
 from qureddy.output.cbom import build_cbom_payload, render_cbom, render_cbom_payload
 from qureddy.output.json import render_json
@@ -23,7 +24,20 @@ from qureddy.output.nuclei_jsonl import render_nuclei_jsonl
 from qureddy.output.rich4 import render_rich4
 
 
-def _open_output_file(output: Path | None) -> IO[str] | None:
+class _ReportBuffer(io.StringIO):
+    """Keep text or binary report bytes private until rendering succeeds."""
+
+    def __init__(self, path: Path) -> None:
+        super().__init__()
+        self.path = path
+        self.buffer = io.BytesIO()
+
+    def close(self) -> None:
+        self.buffer.close()
+        super().close()
+
+
+def _open_output_file(output: Path | None) -> _ReportBuffer | None:
     """Open the ``--output`` destination for writing; return None when unset.
 
     A path that cannot be opened is a usage error (exit 4), reported before any
@@ -48,10 +62,7 @@ def _open_output_file(output: Path | None) -> IO[str] | None:
             pass
     except OSError as exc:
         _fail(f"cannot write --output file {output}: {exc.strerror or exc}", EXIT_USAGE)
-    # Return a StringIO buffer; _commit_output will atomically write to the path.
-    buf = io.StringIO()
-    buf.name = str(output)  # type: ignore[attr-defined]  # Attach path for _commit_output
-    return buf
+    return _ReportBuffer(output)
 
 
 def _commit_output(stream: IO[str] | None) -> None:
@@ -60,18 +71,18 @@ def _commit_output(stream: IO[str] | None) -> None:
     Issue #1513: preserve previous reports when scan or render fails. Write to
     a temporary file beside the destination, then rename on success.
     """
-    if stream is None or not hasattr(stream, "name") or stream.name == "<stdout>":
+    if not isinstance(stream, _ReportBuffer):
         return
-    output = Path(stream.name)
-    content = stream.getvalue()
+    output = stream.path
+    # PDF bytes must never pass through a text codec. Binary writes also preserve
+    # the CSV writer's CRLF pairs on Windows.
+    content = stream.buffer.getvalue() or stream.getvalue().encode("utf-8")
     temp_fd = None
     temp_path: Path | None = None
     try:
-        temp_fd, temp_name = tempfile.mkstemp(
-            prefix=".qureddy-", suffix=".tmp", dir=output.parent, text=True
-        )
+        temp_fd, temp_name = tempfile.mkstemp(prefix=".qureddy-", suffix=".tmp", dir=output.parent)
         temp_path = Path(temp_name)
-        with open(temp_fd, "w", encoding="utf-8", closefd=True) as f:
+        with os.fdopen(temp_fd, "wb") as f:
             temp_fd = None  # Ownership transferred to context manager
             f.write(content)
         temp_path.replace(output)
@@ -83,8 +94,6 @@ def _commit_output(stream: IO[str] | None) -> None:
         )
     finally:
         if temp_fd is not None:
-            import os
-
             os.close(temp_fd)
         if temp_path is not None:
             temp_path.unlink(missing_ok=True)
@@ -102,9 +111,7 @@ def _prepare_output_dir(output_dir: Path | None, output: Path | None) -> None:
         _fail(f"cannot create --output-dir {output_dir}: {exc.strerror or exc}", EXIT_USAGE)
 
 
-def prepare_output(
-    output_dir: Path | None, output: Path | None
-) -> IO[str] | None:
+def prepare_output(output_dir: Path | None, output: Path | None) -> IO[str] | None:
     """Prepare output destination and return the stream (caller owns it).
 
     Validates --output-dir, creates directories as needed, and opens the
@@ -120,6 +127,7 @@ def _render_bundle(
     *,
     reproducible: bool,
     compact: bool,
+    protected_input: Path | None = None,
 ) -> None:
     """Publish every projection as one complete, rollback-safe bundle.
 
@@ -131,6 +139,14 @@ def _render_bundle(
     records hashes for the published artifacts.
     """
     files = _render_projection_files(result, reproducible=reproducible, compact=compact)
+    # Validate the actual artifact names, including files removed as stale.
+    # Never move an existing directory into the disposable backup.
+    for name in (*files, "manifest.json", "certificate.pem"):
+        dest = output_dir / name
+        if dest.exists() and not dest.is_file():
+            _fail(f"expected regular file for bundle output {dest}", EXIT_USAGE)
+        if protected_input and dest.exists() and dest.samefile(protected_input):
+            _fail("bundle output must differ from the input receipt", EXIT_USAGE)
     stage: Path | None = None
     backup: Path | None = None
     preserve_backup = False
@@ -282,7 +298,14 @@ def _bundle_manifest(stage: Path, files: dict[str, str]) -> dict[str, object]:
     }
 
 
-def _render(  # noqa: PLR0912 -- format dispatch requires branches
+def default_report_path(fmt: OutputFormat) -> Path | None:
+    """Return the implicit file destination shared by report commands."""
+    if fmt in (OutputFormat.PDF, OutputFormat.HTML):
+        return Path(f"report.{fmt.value}")
+    return None
+
+
+def _render(
     result: ScanResult,
     output_format: OutputFormat,
     verbose: int,
@@ -292,8 +315,9 @@ def _render(  # noqa: PLR0912 -- format dispatch requires branches
     min_severity: Severity | None = None,
     stream: IO[str] | None = None,
     output_dir: Path | None = None,
+    protected_input: Path | None = None,
 ) -> None:
-    """Dispatch to the JSON, CBOM, JSONL, Markdown, PDF, HTML, or Rich renderer.
+    """Dispatch a canonical report to its selected renderer or the bundle writer.
 
     ``stream`` defaults to the current ``sys.stdout``; ``--output`` supplies a
     file stream instead, which keeps stdout empty (and byte-clean) for the
@@ -302,63 +326,58 @@ def _render(  # noqa: PLR0912 -- format dispatch requires branches
     (issue #30 machine-purity contract).
     """
     if output_dir is not None:
-        _render_bundle(result, output_dir, reproducible=reproducible, compact=compact)
+        _render_bundle(
+            result,
+            output_dir,
+            reproducible=reproducible,
+            compact=compact,
+            protected_input=protected_input,
+        )
         return
-    # PDF and HTML are binary formats - auto-generate filename if no --output
-    # Issue #1520: write to temp file first, then atomic rename on success
-    auto_opened: IO[bytes] | IO[str] | None = None
-    auto_temp_path: Path | None = None
-    auto_final_path: Path | None = None
-    if output_format in (OutputFormat.PDF, OutputFormat.HTML) and stream is None:
-        ext = output_format.value
-        auto_final_path = Path(f"report.{ext}")
-        mode = "wb" if output_format is OutputFormat.PDF else "w"
-        # Create temp file in same directory for atomic rename
-        import tempfile as _tf
+    if output_format in (OutputFormat.PDF, OutputFormat.HTML):
+        _render_document(result, output_format, stream)
+        return
+    target = stream if stream is not None else sys.stdout
+    if output_format is OutputFormat.JSON:
+        render_json(result, target, compact=compact)
+    elif output_format is OutputFormat.CBOM:
+        render_cbom(result, target, reproducible=reproducible, compact=compact)
+    elif output_format is OutputFormat.JSONL:
+        render_jsonl(result, target)
+    elif output_format is OutputFormat.NUCLEI:
+        render_nuclei_jsonl(result, target)
+    elif output_format is OutputFormat.MARKDOWN:
+        render_markdown(result, target)
+    elif output_format is OutputFormat.CSV:
+        from qureddy.output.csv_prisma import render_prisma_csv  # noqa: PLC0415
 
-        fd, temp_name = _tf.mkstemp(prefix=".qureddy-", suffix=f".{ext}", dir=auto_final_path.parent)
-        auto_temp_path = Path(temp_name)
-        auto_opened = open(fd, mode, closefd=True)  # noqa: SIM115 -- fd ownership
-        stream = auto_opened
-        print(f"Writing {auto_final_path}", file=sys.stderr)
-    try:
-        target = stream if stream is not None else sys.stdout
-        if output_format is OutputFormat.JSON:
-            render_json(result, target, compact=compact)
-        elif output_format is OutputFormat.CBOM:
-            render_cbom(result, target, reproducible=reproducible, compact=compact)
-        elif output_format is OutputFormat.JSONL:
-            render_jsonl(result, target)
-        elif output_format is OutputFormat.NUCLEI:
-            render_nuclei_jsonl(result, target)
-        elif output_format is OutputFormat.MARKDOWN:
-            render_markdown(result, target)
-        elif output_format is OutputFormat.RICH:
+        render_prisma_csv(result, target)
+    elif output_format in (OutputFormat.RICH, OutputFormat.RICH4):
+        if output_format is OutputFormat.RICH:
             print("warning: --format rich is an alias for --format rich4", file=sys.stderr)
-            render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
-        elif output_format is OutputFormat.RICH4:
-            render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
-        elif output_format is OutputFormat.PDF:
-            from qureddy.output.pdf import render_pdf  # noqa: PLC0415 -- lazy import for optional dependency
+        render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
 
+
+def _render_document(result: ScanResult, fmt: OutputFormat, stream: IO[str] | None) -> None:
+    """Use the same atomic output path for both explicit and implicit destinations."""
+    from qureddy.output.html import render_html  # noqa: PLC0415
+    from qureddy.output.pdf import render_pdf  # noqa: PLC0415
+
+    if shutil.which("breachsafe-pdf") is None:
+        _fail("breachsafe-pdf is required for PDF and HTML output", EXIT_LOCAL_DEPENDENCY)
+    implicit = _open_output_file(default_report_path(fmt)) if stream is None else None
+    target = implicit if implicit is not None else stream
+    try:
+        if fmt is OutputFormat.PDF:
             render_pdf(result, target)
-        elif output_format is OutputFormat.HTML:
-            from qureddy.output.html import render_html  # noqa: PLC0415 -- lazy import for optional dependency
-
+        else:
             render_html(result, target)
-        elif output_format is OutputFormat.CSV:
-            from qureddy.output.csv_prisma import render_prisma_csv  # noqa: PLC0415
-
-            render_prisma_csv(result, target)
-        # Atomic rename on success (#1520)
-        if auto_temp_path is not None and auto_final_path is not None:
-            auto_opened.close()
-            auto_opened = None
-            auto_temp_path.replace(auto_final_path)
-            auto_temp_path = None
+        if implicit is not None:
+            _commit_output(implicit)
+            print(f"Writing {implicit.path}", file=sys.stderr)
+    except RuntimeError, OSError, UnicodeError:
+        # Converter stderr may contain private receipt details.
+        _fail(f"could not render {fmt.value} with breachsafe-pdf", EXIT_INTERNAL_ERROR)
     finally:
-        if auto_opened is not None:
-            auto_opened.close()
-        # Clean up temp file on failure
-        if auto_temp_path is not None:
-            auto_temp_path.unlink(missing_ok=True)
+        if implicit is not None:
+            implicit.close()

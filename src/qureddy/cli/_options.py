@@ -213,7 +213,7 @@ OutputDirOpt = Annotated[
     Path | None,
     typer.Option(
         "--output-dir",
-        help="Write every supported projection to this run directory (JSON, CBOM, JSONL, Rich).",
+        help="Write the standard bundle (JSON, CBOM, JSONL, CSV, Rich and Markdown).",
     ),
 ]
 CompactOpt = Annotated[

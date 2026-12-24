@@ -88,6 +88,10 @@ qureddy scan image ghcr.io/example/application:latest
 qureddy scan cert ./certs --format cbom
 
 \b
+# Read saved email evidence without network access.
+qureddy scan email qureddy.test --evidence tests/fixtures/email/delivery.json
+
+\b
 # Write JSON, CBOM, JSONL, and Rich projections to one directory.
 qureddy scan tls badssl.com:443 --output-dir ./run
 
@@ -141,6 +145,7 @@ qureddy scan ssh --help              # SSH options and examples
 qureddy scan ike --help              # IKE options and trust boundary
 qureddy scan wallet --help           # wallet options and trust boundary
 qureddy scan cert --help             # offline certificate options and trust boundary
+qureddy scan email --help            # saved DKIM, SMTP and Postmaster reports
 """)
 
 # Issue #125: Typer's completion (`add_completion=True`) is what powers
