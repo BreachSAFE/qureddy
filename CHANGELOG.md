@@ -75,6 +75,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
 - Import a signed delivery receipt and optional saved Postmaster data with
   `scan email`. Export DKIM and SMTP observations to CycloneDX and Nuclei.
+- Email reports support Prisma CSV, standard bundles and the optional HTML/PDF
+  converter. Import Ed25519 and historical RSA-SHA1 observations, validate Google
+  Postmaster rate filters and reject mismatched DKIM key types.
 
 ### Changed
 

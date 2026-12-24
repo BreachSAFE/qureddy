@@ -18,6 +18,7 @@ the unprivileged `qureddy` user on Linux AMD64 and ARM64.
 7. [Pin the image digest](#7-pin-the-image-digest)
 8. [Build locally](#8-build-locally)
 9. [Publish a release image](#9-publish-a-release-image)
+10. [Read a saved email receipt](#10-read-a-saved-email-receipt)
 
 ## 1. Pull the release image
 
@@ -227,3 +228,29 @@ mirror's state is on the run page whether the mirror executed or was skipped.
 
 See [installation and troubleshooting](install.md), [CBOM reference](../reference/cbom.md),
 and [exit codes](../reference/exit-codes.md) for the surrounding contracts.
+
+## 10. Read a saved email receipt
+
+From the repository root, build a local image. The image includes one sanitized
+delivery from the loopback mail lab. These runs need no network or account.
+
+```sh
+docker build -t qureddy:email .
+docker run --rm --network none qureddy:email scan email --help
+docker run --rm --network none --read-only qureddy:email scan email qureddy.test \
+  --evidence /examples/email/delivery.json --format csv > email.csv
+```
+
+For your own receipt, mount the file read-only and use its signing domain.
+Use a directory writable by the image user for `--output-dir`.
+
+```sh
+mkdir -p mail-run
+docker run --rm --network none --read-only \
+  --mount "type=bind,src=$PWD/mail.json,dst=/mail.json,readonly" \
+  --mount "type=bind,src=$PWD/mail-run,dst=/reports" \
+  qureddy:email scan email example.org --evidence /mail.json --output-dir /reports
+```
+
+The image imports a saved verifier result. It does not include the mail lab,
+a Google sign-in client or the optional `breachsafe-pdf` converter.

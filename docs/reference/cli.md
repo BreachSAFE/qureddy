@@ -130,6 +130,11 @@ same signing domain. The positional argument must match the saved domain.
 receipt=tests/fixtures/email/delivery.json
 qureddy scan email qureddy.test --evidence "$receipt" --format cbom -o email.cdx.json
 qureddy scan email qureddy.test --evidence "$receipt" --format nuclei -o email.nuclei.jsonl
+qureddy scan email qureddy.test --evidence "$receipt" --format csv -o email.csv
+qureddy scan email qureddy.test --evidence "$receipt" --output-dir ./mail-run
+# With breachsafe-pdf on PATH
+qureddy scan email qureddy.test --evidence "$receipt" --format html -o email.html
+qureddy scan email qureddy.test --evidence "$receipt" --format pdf -o email.pdf
 ```
 
 The saved delivery contains a DKIM verifier result, signing key fingerprint, SMTP
@@ -138,11 +143,30 @@ No raw message, server connection or Google authorization is required for import
 An absent report has coverage `not_run`. A signed message alone cannot establish
 a domain QuScore.
 
-Use `rich4` (default), `rich`, `json`, `jsonl`, `cbom`, `nuclei` or `markdown`.
+Use `rich4` (default), `rich`, `json`, `jsonl`, `cbom`, `nuclei`, `markdown`, `csv`,
+`html` or `pdf`. The 140-column CSV leaves the domain port empty. The standard
+bundle contains JSON, JSONL, CBOM, CSV, Rich, two Markdown views and a manifest.
+Generate Nuclei, PDF and HTML separately. The latter two require the external
+`breachsafe-pdf` converter and default to `report.pdf` and `report.html`.
+
+The receipt limit is 4 MiB. Use `RSA` with `rsa-sha256` or `Ed25519` with a 256-bit
+key and `ed25519-sha256` ([RFC 8463 §3](https://www.rfc-editor.org/rfc/rfc8463.html#section-3)).
+The importer preserves historical `rsa-sha1` reports and labels the prohibition
+in [RFC 8301 §3.1](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.1).
+It never signs or verifies mail. In normalized Postmaster reports, use the
+[Google v2 metric filters](https://developers.google.com/workspace/gmail/postmaster/reference/rest/v2/MetricDefinition)
+for authentication, TLS direction and delivery errors. Supply an empty filter for
+spam rates. A domain, day and metric may have only one value per filter.
+
 JSONL includes a summary. Nuclei exports informational events only. Select
 **Nuclei Scan** with minimum severity **Info** in DefectDojo. Use a separate
 test engagement. Correlate exports by evidence IDs and finding hashes because
 independent command invocations have different scan IDs.
+
+With the locked development environment and the optional converter installed,
+run `sh scripts/check-email.sh` to exercise all ten formats without a build.
+It keeps the reports in a new temporary directory and exits nonzero if an
+export fails or the converter is unavailable.
 
 ## 3. `qureddy scan ssh`
 
