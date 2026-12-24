@@ -1,15 +1,15 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 # Release metadata and quality-tool configuration for the TLS, SSH, and IKE
 # scanner package. Keep the project table aligned with the tested wheel.
 
 [project]
 name = "breachsafe-qureddy"
 version = "0.10.3"
-description = "Open-source post-quantum readiness scanner for TLS, SSH, IKE, and wallet endpoints."
+description = "Cryptography inventory and post-quantum readiness with QuScore, Nuclei JSONL for DefectDojo and CycloneDX CBOM export"
 readme = "README.md"
 requires-python = ">=3.15"
-license = "PolyForm-Noncommercial-1.0.0"
+license = "LicenseRef-QuReddy-1.0"
 license-files = ["LICENSE", "NOTICE", "LICENSES/*"]
 authors = [{name = "BreachSAFE QuReddy contributors"}]
 keywords = ["pqc", "post-quantum", "cryptography", "tls", "ssh", "ike", "scanner", "cbom"]

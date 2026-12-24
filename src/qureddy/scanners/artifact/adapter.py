@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Bounded adapter for the external ``cbomkit-theia`` artifact scanner.
 
     structured source ──▶ list-form argv ──▶ bounded subprocess

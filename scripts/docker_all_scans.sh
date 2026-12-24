@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 #
 # Run the Docker-first QuReddy smoke suite. Every scan invocation uses
 # --pull=always so the selected image cannot silently come from a stale local

@@ -1,18 +1,21 @@
 # QuReddy on Docker Hub
 
-Scan cryptography where it actually lives: public services, VPNs, wallets,
-source trees, and container images. QuReddy turns observed algorithms,
-certificates, key exchange, and crypto artifacts into reproducible evidence
-and CycloneDX CBOMs—with JSON, Nuclei, Markdown, and terminal projections from
-one run.
+Assess cryptographic exposure across TLS, SSH, IKE, certificate files,
+public wallets, directories and container images. The image includes
+OpenSSL 3.5.x and an isolated OpenSSL 1.0.2u helper for coverage of 100+
+modern and legacy TLS cipher suites. Measured TLS endpoints get a
+[QuScore](https://github.com/BreachSAFE/qureddy/blob/main/docs/quscore.md)
+for post-quantum readiness.
 
-The image covers TLS/STARTTLS, SSH, IKE, wallets, directories, and container
-images. It is an evidence-first crypto-readiness scanner, not just a port
-checker.
+QuReddy 0.10.3 runs on Linux AMD64 and ARM64. The image includes
+`ike-scan` for IKE and CBOMkit Theia for directory and image inventories.
+See the [release license](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE).
+
+Try an offline scan from any directory. The image includes the ISRG Root X1
+certificate and all the tools needed to read it.
 
 ```sh
-docker pull --quiet docker.io/breachsafe/qureddy:latest
-docker run --pull=always --rm docker.io/breachsafe/qureddy:latest --version
+docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
 ```
 
 ## Contents
@@ -30,86 +33,70 @@ docker run --pull=always --rm docker.io/breachsafe/qureddy:latest --version
 | TLS / STARTTLS | `scan tls HOST:PORT [--starttls smtp\|imap\|...]` | Protocols, cipher suites, key exchange, certificate chain, signatures, and PQC signals |
 | SSH / SFTP | `scan ssh HOST[:PORT]` | Server identification, KEX, host keys, authentication methods, and PQC signals |
 | IKE / VPN | `scan ike HOST [--nat-t]` | Responder discovery, transforms, modes, and explicit `ike-scan` evidence |
+| Certificate | `scan cert /certs` | Local PEM or DER certificate evidence |
 | Wallet | `scan wallet ADDRESS [--type bitcoin\|litecoin\|ethereum]` | Public-key exposure, signatures, nonce reuse, and public indexer evidence |
 | Directory | `scan dir /scan` | Cryptographic artifacts in mounted source or build output |
 | Container image | `scan image IMAGE` | Cryptographic artifacts in image layers |
 
 ## Examples
 
-```sh
-IMAGE=docker.io/breachsafe/qureddy:latest
+Check the installed version and OpenSSL capabilities from any directory.
 
-docker run --pull=always --rm "$IMAGE" scan tls badssl.com:443 --vvv
-docker run --pull=always --rm "$IMAGE" scan tls smtp.gmail.com:587 --starttls smtp --vvv
-docker run --pull=always --rm "$IMAGE" scan ssh github.com --vvv
-docker run --pull=always --rm "$IMAGE" scan ike public-vpn-114.opengw.net --nat-t --vvv
-docker run --pull=always --rm "$IMAGE" scan wallet 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa --vvv
-docker run --pull=always --rm -v "$PWD:/scan:ro" "$IMAGE" scan dir /scan
-docker run --pull=always --rm --group-add 0 \
-  -v /var/run/docker.sock:/var/run/docker.sock:ro \
-  "$IMAGE" scan image nginx:latest
+```sh
+docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 --version
+docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 capabilities
 ```
+
+The [Docker guide](https://github.com/BreachSAFE/qureddy/blob/main/docs/how-to/docker.md)
+covers your own files, container images and services. Only assess systems
+you have permission to inspect.
 
 ## Output formats
 
-Network and wallet scans derive every projection from one canonical scan result:
+Network, wallet and certificate scans support these output formats.
 
 | Format | Contract | Typical use |
 | --- | --- | --- |
-| `rich` / `rich4` | Human-readable terminal report (`rich4` is an alias) | Operator review |
+| `rich4` / `rich` | Terminal report with assessment and findings | Operator review |
 | `json` | Complete `qureddy.scan.v1` document | CI, APIs, and evidence storage |
 | `cbom` | CycloneDX 1.7 cryptographic inventory | CBOM tooling and governance |
 | `jsonl` | One QuReddy finding per line plus a final scan summary | Streaming and log shippers |
 | `nuclei` | Strict Nuclei `ResultEvent` JSONL | DefectDojo and Nuclei-compatible ingestion |
-| `markdown` | Complete native Markdown projection | Tickets and human reports |
+| `markdown` | Markdown report | Tickets and human reports |
 
 Directory and image scans produce CycloneDX CBOM output through CBOMkit Theia.
 Use `--compact` for single-line `json`/`cbom` streaming, and
 `--min-severity` to filter the terminal findings table.
 
-```sh
-docker run --pull=always --rm "$IMAGE" \
-  scan tls badssl.com:443 --format json --vvv > tls.json
-
-docker run --pull=always --rm "$IMAGE" \
-  scan ssh github.com --format cbom --vvv > ssh.cdx.json
-
-docker run --pull=always --rm "$IMAGE" \
-  scan ssh github.com --format nuclei --vvv > findings.jsonl
-
-docker run --pull=always --rm "$IMAGE" \
-  scan ike public-vpn-114.opengw.net --format markdown --vvv > ike.md
-```
-
-To write every supported projection from one scan, use `--output-dir`:
+Run these commands in a writable directory. Import `findings.jsonl` into
+DefectDojo as **Nuclei Scan** with the minimum severity set to **Info**.
+Open `inventory.cdx.json` in a CycloneDX CBOM viewer.
 
 ```sh
-docker run --pull=always --rm "$IMAGE" \
-  scan tls badssl.com:443 --output-dir evidence/badssl --vvv
+docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format nuclei > findings.jsonl
+docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format cbom > inventory.cdx.json
 ```
 
-The bundle contains `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`,
-`scan.md`, `cbom.md`, and `manifest.json`. JSON and CBOM go to standard output;
-diagnostics go to standard error.
+Save the reports in a writable directory on your host. The input certificate
+comes from the image. Use a fresh output path for each run.
+
+```sh
+mkdir -p reports
+docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
+```
+
+The `reports/cert` directory contains `scan.json`, `scan.jsonl`, `scan.cdx.json`,
+`scan.rich.txt`, `scan.md`, `cbom.md`, `certificate.pem` and `manifest.json`.
 
 ## Exit codes
 
-`0` means the scan completed; inspect its findings. `2` indicates a target
-connection, handshake, timeout, or parse failure. `3` means a required local
-tool is missing, `4` means invalid input, and `70` is an internal QuReddy error.
+`0` means the scan completed. Check the findings and coverage in the report.
+`2` indicates a connection, handshake, timeout or parse failure. `3` means a
+required tool is missing, `4` means invalid input and `70` indicates an
+internal QuReddy error.
 
 ## Run the complete Docker smoke suite
 
-From a QuReddy checkout:
-
-```sh
-scripts/docker_all_scans.sh
-```
-
-The suite pulls with `--pull=always` and exercises version, TLS, JSON output,
-SSH, IKE, wallet, directory, and container-image scans. It uses
-`tls-v1-2.badssl.com:1012` by default as a stable TLS fixture; set
-`QUREDDY_SMOKE_TLS_TARGET` to test another endpoint.
-
-Docker Hub is a distribution mirror; GHCR remains the canonical release
-registry.
+The [maintainer smoke suite](https://github.com/BreachSAFE/qureddy/blob/main/scripts/docker_all_scans.sh)
+requires a source checkout, network access and a local Docker daemon.
+It exercises the CLI, network collectors, wallet lookup and artifact scans.

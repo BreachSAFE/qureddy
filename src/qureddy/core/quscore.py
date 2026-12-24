@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """QuScore™ 300-850 PQC readiness scoring system.
 
 TLS observations -> scored factors -> bounded score and rating

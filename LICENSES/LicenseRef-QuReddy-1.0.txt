@@ -1,0 +1,50 @@
+BreachSAFE QuReddy Use and Sharing License 1.0
+
+Copyright 2026 BreachSAFE
+License identifier: LicenseRef-QuReddy-1.0
+
+Scope
+
+This license covers the QuReddy software and documentation that BreachSAFE
+and the other copyright holders provide under these terms. It applies only
+to versions distributed with this license. Earlier releases keep the terms
+that accompanied them. Separately licensed material, including third-party
+components, remains subject to its own terms.
+
+Use at home and at work
+
+The copyright holders grant you a nonexclusive, worldwide, royalty-free
+license to read the source and to download, build, install and run
+unmodified QuReddy for personal use or for your organization's internal
+operations. This includes businesses of any size, employees and contractors
+acting for the organization, and use in development, testing and production.
+You may make the copies needed for these purposes, including backups.
+
+You may configure QuReddy through its supported interfaces and use and
+share the reports it produces. You remain responsible for having permission
+to inspect the systems and data you use with QuReddy.
+
+Sharing
+
+You may share the official download link with anyone. You may give friends
+and coworkers exact copies of the official release at no charge, including
+through an internal company file share. Include this license, the copyright
+and other notices, and the original BreachSAFE and QuReddy branding. Each
+recipient receives these permissions directly from the copyright holders.
+
+Limits
+
+You may not modify QuReddy, create derivative works, repackage it, rebrand
+it, sell it, or present it as your own software. Distribution is limited to
+the sharing permitted above. Other uses require separate permission from
+the relevant rights holders.
+
+These terms do not limit rights granted by applicable law, by separate
+licenses, or by the terms of a hosting platform for activity on that
+platform. The copyright holders reserve all other rights.
+
+Warranty and liability
+
+To the extent permitted by law, the software is provided as is, without
+warranties of any kind. To that same extent, the copyright holders and
+contributors are not liable for damages arising from use of the software.

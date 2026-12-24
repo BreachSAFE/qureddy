@@ -64,6 +64,13 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Changed
 
+- The QuReddy Use and Sharing License permits free personal and internal
+  business use and free sharing of unmodified releases with friends and
+  coworkers. It prohibits modification, rebranding, repackaging and resale.
+  Earlier releases retain their original licenses.
+- The README illustrates the Rich report, Nuclei JSONL import into DefectDojo,
+  CycloneDX CBOM viewer and CRYPT reporting using one recorded TLS assessment.
+
 - The all-scan smoke script now supports container execution with
   `--container IMAGE`, always pulls the selected image, streams `--v`/`--vv`/
   `--vvv`, and uses separate long timeouts for endpoint and artifact scans.

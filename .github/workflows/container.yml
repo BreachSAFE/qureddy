@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 name: Container
 
@@ -9,6 +9,8 @@ on:
       - Dockerfile
       - Dockerfile.openssl-runtime
       - .dockerignore
+      - tests/fixtures/certs/self_signed.pem
+      - tests/fixtures/certs/ml_dsa_87.pem
       - .github/workflows/container.yml
       - pyproject.toml
       - src/**
@@ -105,6 +107,20 @@ jobs:
           docker run --rm --entrypoint ike-scan qureddy-container:smoke --version
           docker run --rm --entrypoint sh qureddy-container:smoke -c \
             'test -r /usr/share/doc/ike-scan/copyright'
+      - name: Verify offline certificate examples without host mounts
+        run: |
+          set -euo pipefail
+          docker run --rm --network none qureddy-container:smoke scan cert /certs/self_signed.pem --format json > rsa.json
+          docker run --rm --network none qureddy-container:smoke scan cert /certs/ml_dsa_87.pem --format json > dsa.json
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+
+          for name, key in (("rsa.json", "rsaEncryption"), ("dsa.json", "ML-DSA-87")):
+              scan = json.loads(Path(name).read_text())
+              assert scan["scan"]["status"] == "completed"
+              assert [e["certificate"]["public_key_algorithm"] for e in scan["evidence"]] == [key]
+          PYTHON
       - name: Verify TLS CBOM and streams
         run: |
           set -euo pipefail

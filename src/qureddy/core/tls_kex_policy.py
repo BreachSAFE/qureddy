@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Standards-backed TLS 1.2 key-exchange policy classification.
 
 The policy is deliberately keyed by the canonical IANA suite name, not an

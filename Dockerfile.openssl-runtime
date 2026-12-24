@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # This image is the one-time producer for the OpenSSL runtimes consumed by
 # Dockerfile. It is published as a pinned multi-architecture GHCR image.

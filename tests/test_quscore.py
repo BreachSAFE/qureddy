@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Unit tests for QuScore PQC readiness scoring."""
 
 from __future__ import annotations
