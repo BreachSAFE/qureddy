@@ -217,6 +217,7 @@ class OutputFormat(str, Enum):
     MARKDOWN = "markdown"
     PDF = "pdf"
     HTML = "html"
+    CSV = "csv"
 
 
 #: Evidence type the wallet scanner records for an account's signing algorithm.
