@@ -34,9 +34,13 @@ pipx install --python 3.15 \
 If `pipx` or Python 3.15 is not available, follow the
 [installation guide](../how-to/install.md).
 
-To run QuReddy without a local install, use the container image and prefix each
-command below with `docker run --rm ghcr.io/breachsafe/qureddy:latest`, for example
-`docker run --rm ghcr.io/breachsafe/qureddy:latest scan ssh github.com`.
+For [Docker](../../README.md#2-docker-quick-start), pull the latest image
+and replace the initial `qureddy` in each command with
+`docker run --rm docker.io/breachsafe/qureddy:latest`.
+
+```bash
+docker pull docker.io/breachsafe/qureddy:latest
+```
 
 ## 2. Check the command
 

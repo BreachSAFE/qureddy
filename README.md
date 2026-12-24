@@ -54,9 +54,9 @@ as **Nuclei JSONL**.
 1. [**Harvest now, decrypt later**](#1-harvest-now-decrypt-later)<br>
    [1.1 Plan the migration](#11-plan-the-migration)
 2. [**Docker quick start**](#2-docker-quick-start)<br>
-   [2.1 OpenSSL versions in Docker](#21-openssl-versions-in-docker)
+   [2.1 SSH, STARTTLS and public wallets](#21-ssh-starttls-and-public-wallets) · [2.2 OpenSSL versions in Docker](#22-openssl-versions-in-docker)
 3. [**Scan coverage and STARTTLS modes**](#3-scan-coverage-and-starttls-modes)<br>
-   [3.1 TLS coverage](#31-tls-coverage) · [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes) · [3.3 Public Docker examples](#33-public-docker-examples)
+   [3.1 TLS coverage](#31-tls-coverage) · [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes) · [3.3 PostgreSQL before and after](#33-postgresql-before-and-after)
 4. [**QuScore and TLS assessments**](#4-quscore-and-tls-assessments)<br>
    [4.1 BreachSAFE CBOM Visualizer](#41-breachsafe-cbom-visualizer)
 5. [**Output formats, DefectDojo and CBOMs**](#5-output-formats-defectdojo-and-cboms)<br>
@@ -99,21 +99,87 @@ systems that will take the longest to upgrade.
 
 ## 2. Docker quick start
 
-Run this from any directory to see the key exchange groups and signature
-algorithms supported by the [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy).
-Both OpenSSL runtimes ship in the image.
+**Get a QuScore with one Docker command.** Start a temporary TLS 1.3
+service and assess it inside the same container. Docker supplies QuReddy
+and OpenSSL. The service listens only on the container’s loopback interface.
 
 ```bash
-docker run --pull=always --rm --network none docker.io/breachsafe/qureddy:latest capabilities
+docker run --pull=always --rm --network none --entrypoint sh docker.io/breachsafe/qureddy:latest -ec '
+  openssl req -x509 -newkey ML-DSA-87 -noenc -subj /CN=localhost \
+    -keyout /tmp/key.pem -out /tmp/cert.pem -days 1
+  openssl s_server -quiet -www -accept 127.0.0.1:8443 -tls1_3 \
+    -key /tmp/key.pem -cert /tmp/cert.pem > /tmp/server.log 2>&1 &
+  sleep 1
+  qureddy scan tls 127.0.0.1:8443 --format rich
+'
 ```
 
-For a **QuScore**, [assess a TLS service you manage](docs/how-to/docker.md#2-run-a-tls-scan).
-[Compare four saved reports](#41-breachsafe-cbom-visualizer) to see how key
-exchange, certificates and legacy protocols affect the grade.
+The demo scored **705 (B)**. It negotiated **X25519MLKEM768** and also
+accepted classical **X25519**. The local CLI produced this Rich report.
 
-### 2.1 OpenSSL versions in Docker
+![Local QuReddy TLS assessment with QuScore 705 B, NIST negotiated category 3 and floor 0](docs/images/local-tls-rich.png)
 
-The Linux AMD64 and ARM64 images include **OpenSSL 3.5.8** and an isolated
+### 2.1 SSH, STARTTLS and public wallets
+
+Select an example. Each uses the tools in the Docker image and makes
+one public request or connection.
+
+<details>
+<summary><strong>SSH</strong> · Read the saved GitHub SSH inventory</summary>
+
+This [QuReddy CBOM](tests/conformance/fixtures/positive/p3-ssh-hybrid.cbom.json)
+lists the algorithms GitHub offered in the recorded session. Look for
+`ssh-ed25519` and `sntrup761x25519-sha512`.
+
+```bash
+docker run --rm -e SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+  --entrypoint python docker.io/breachsafe/qureddy:latest -c '
+import json, urllib.request
+url = "https://raw.githubusercontent.com/BreachSAFE/qureddy/main/tests/conformance/fixtures/positive/p3-ssh-hybrid.cbom.json"
+report = json.load(urllib.request.urlopen(url, timeout=15))
+print(report["metadata"]["component"]["name"])
+print(*(item["name"] for item in report["components"]), sep="\n")
+'
+```
+
+</details>
+
+<details>
+<summary><strong>STARTTLS</strong> · Upgrade an SMTP connection on port 587</summary>
+
+OpenSSL negotiated **TLS 1.3** with **X25519MLKEM768** and verified
+`smtp.gmail.com`. This example stops before sign-in.
+
+```bash
+docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:latest s_client \
+  -brief -starttls smtp -connect smtp.gmail.com:587 \
+  -verify_return_error -verify_hostname smtp.gmail.com \
+  -CAfile /etc/ssl/certs/ca-certificates.crt
+```
+
+</details>
+
+<details>
+<summary><strong>Public wallet</strong> · Read the Bitcoin genesis address’s transaction count</summary>
+
+This lookup sends the [public Bitcoin address](https://blockstream.info/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa)
+to Blockstream’s indexer and prints its confirmed transaction count.
+
+```bash
+docker run --rm -e SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+  --entrypoint python docker.io/breachsafe/qureddy:latest -c '
+import json, urllib.request
+address = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+data = json.load(urllib.request.urlopen("https://blockstream.info/api/address/" + address, timeout=15))
+print(data["address"], "confirmed transactions", data["chain_stats"]["tx_count"])
+'
+```
+
+</details>
+
+### 2.2 OpenSSL versions in Docker
+
+The Linux AMD64 and ARM64 images include **OpenSSL 3.5.x** and an isolated
 **OpenSSL 1.0.2u** helper for legacy TLS.
 
 ```bash
@@ -159,36 +225,22 @@ The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
 | Messaging | `xmpp` (client to server), `xmpp-server` (server to server), `irc` |
 | File transfer, directories and remote terminals | `ftp`, `ldap`, `telnet` |
 
-[STARTTLS compatibility by service and OpenSSL version](docs/reference/starttls-profiles.md#cli-mode-and-live-evidence-matrix)
+[See recorded results for all 14 modes](docs/reference/starttls-profiles.md#31-recorded-starttls-results).
 
-### 3.3 Public Docker examples
+### 3.3 PostgreSQL before and after
 
-These examples use outbound connections. The first reads the public certificate
-from [Cloudflare’s post-quantum demo](https://pq.cloudflareresearch.com/).
+We changed [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS)
+on a local database. Adding **X25519MLKEM768** raised its QuScore by
+**85 points**. Both connections used TLS 1.3, `TLS_AES_256_GCM_SHA384`
+and the same ML-DSA-87 certificate.
 
-```bash
-docker run --rm --entrypoint sh docker.io/breachsafe/qureddy:latest -ec '
-  openssl s_client -connect pq.cloudflareresearch.com:443 -showcerts \
-    -verify_return_error -verify_hostname pq.cloudflareresearch.com \
-    -CAfile /etc/ssl/certs/ca-certificates.crt </dev/null >/tmp/session.txt
-  grep -E "^New,|^Negotiated TLS1.3 group:" /tmp/session.txt || true
-  openssl x509 -in /tmp/session.txt -out /tmp/leaf.pem
-  qureddy scan cert /tmp/leaf.pem --format rich
-'
-```
+| Before · X25519 · 590 (D) | After · X25519MLKEM768 · 675 (C) |
+| --- | --- |
+| [![Local PostgreSQL assessment before enabling hybrid key exchange](docs/images/postgres-before.png)](docs/images/postgres-before.png) | [![Local PostgreSQL assessment with hybrid key exchange](docs/images/postgres-after.png)](docs/images/postgres-after.png) |
 
-In the saved run, OpenSSL negotiated `X25519MLKEM768` over TLS 1.3.
-QuReddy read a 256-bit EC key and an ECDSA signature from the certificate.
-
-The second example upgrades an IMAP connection on the
-[Rebex test server](https://test.rebex.net/) to TLS.
-
-```bash
-docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:latest s_client \
-  -brief -starttls imap -connect test.rebex.net:143 \
-  -verify_return_error -verify_hostname test.rebex.net \
-  -CAfile /etc/ssl/certs/ca-certificates.crt
-```
+The server still accepted classical X25519. The second report shows
+**NIST negotiated 3** for the hybrid connection and **NIST floor 0**
+for the classical alternative. [See the scoring breakdown](docs/reference/starttls-profiles.md#32-postgresql-comparison).
 
 ## 4. QuScore and TLS assessments
 
@@ -200,7 +252,9 @@ cipher suite.
 | --- | --- | --- | --- | --- | --- | --- |
 | QuScore | 800–850 | 750–799 | 700–749 | 600–699 | 450–599 | 300–449 |
 
-BreachSAFE defines the [scoring rules](docs/quscore.md). NIST categories
+BreachSAFE sets the [scoring rules](docs/quscore.md). If an endpoint misses any
+[A+ requirement](docs/quscore.md#3-score-range-and-qurating), its score is capped at **799**.
+NIST categories
 describe individual algorithm parameter sets. For example,
 [ML-KEM-768](https://csrc.nist.gov/pubs/fips/203/final) is category 3 and
 [ML-DSA-87](https://csrc.nist.gov/pubs/fips/204/final) is category 5.
@@ -292,7 +346,7 @@ TLS versions and cipher suites connect to the two CWE categories.
 ## 6. Audit evidence
 
 Use a fresh output directory for each assessment. This offline example
-saves the reports under `reports/cert`.
+saves a certificate inventory under `reports/cert`. QuScore requires a TLS handshake.
 
 ```bash
 mkdir -p reports
