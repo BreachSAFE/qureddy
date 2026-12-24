@@ -30,7 +30,7 @@ from qureddy.scanners.ssh._observations import (
     ssh_offered_evidence,
     ssh_weak_finding,
     terrapin_observation,
-    weak_kex_observation,
+    weak_kex_finding_from_evidence,
 )
 from qureddy.scanners.ssh.probe import read_kexinit_offer
 
@@ -246,7 +246,7 @@ def _hybrid_kex_findings(
 
 def _kex_observations(
     asset: Asset, algorithms: tuple[str, ...]
-) -> tuple[list[Evidence], list[Finding]]:
+) -> tuple[list[Evidence], list[Finding], dict[str, Evidence]]:
     """Emit one evidence per unique offered KEX group plus the readiness verdict.
 
     The capability verdict is unchanged: a PQ hybrid anywhere in the offer wins
@@ -257,6 +257,11 @@ def _kex_observations(
 
     Issue #1514: an empty or unrecognized KEX list produces an UNKNOWN verdict with
     LOW confidence instead of a high-confidence classical-only finding.
+
+    Returns:
+        A tuple of (evidence list, findings list, evidence_by_group dict).
+        The dict maps algorithm names to their evidence records for reuse by
+        dependent findings like weak_kex (#1518).
     """
     pq_names = frozenset(classify.pq_hybrid_kex(algorithms))
     evidence_by_group: dict[str, Evidence] = {}
@@ -264,15 +269,17 @@ def _kex_observations(
         if group not in evidence_by_group:
             evidence_by_group[group] = _kex_group_evidence(asset, group, is_pq=group in pq_names)
     if pq_names:
-        return list(evidence_by_group.values()), _hybrid_kex_findings(
-            asset, evidence_by_group, pq_names
+        return (
+            list(evidence_by_group.values()),
+            _hybrid_kex_findings(asset, evidence_by_group, pq_names),
+            evidence_by_group,
         )
     evidence = list(evidence_by_group.values()) or [_no_kex_evidence(asset)]
     evidence_ids = tuple(e.id for e in evidence)
     # #1514: require recognized classical KEX for a confident classical verdict.
     if classify.has_recognized_classical_kex(algorithms):
-        return evidence, [_classical_kex_finding(asset, evidence_ids)]
-    return evidence, [_unrecognized_kex_finding(asset, evidence_ids)]
+        return evidence, [_classical_kex_finding(asset, evidence_ids)], evidence_by_group
+    return evidence, [_unrecognized_kex_finding(asset, evidence_ids)], evidence_by_group
 
 
 def _host_key_evidence(asset: Asset, algorithm: str) -> tuple[Evidence, bool]:
@@ -412,13 +419,16 @@ def _scan_ssh(target: ScanTarget, *, timeout_seconds: int = 8) -> ScanResult:
     started = datetime.now(UTC)
     offer = read_kexinit_offer(target.host, target.port, timeout_seconds=timeout_seconds)
     asset = build_endpoint_asset(target, asset_type="ssh.endpoint", protocol="ssh")
-    kex_evidence, kex_findings = _kex_observations(asset, offer.kex_algorithms)
+    kex_evidence, kex_findings, kex_evidence_by_group = _kex_observations(
+        asset, offer.kex_algorithms
+    )
     evidence, findings = kex_evidence.copy(), kex_findings.copy()
     evidence.extend(server_identity_observations(asset, offer.server_identity))
-    weak_kex_result = weak_kex_observation(asset, offer.kex_algorithms)
-    if weak_kex_result is not None:
-        weak_kex_evidence, weak_kex_finding = weak_kex_result
-        evidence.extend(weak_kex_evidence)
+    # #1518: reuse existing evidence for weak KEX finding instead of duplicating.
+    weak_kex_finding = weak_kex_finding_from_evidence(
+        asset, offer.kex_algorithms, kex_evidence_by_group
+    )
+    if weak_kex_finding is not None:
         findings.append(weak_kex_finding)
     host_key_evidence, weak_host_key_finding = _host_key_observations(
         asset, offer.host_key_algorithms
