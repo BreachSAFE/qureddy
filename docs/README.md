@@ -49,6 +49,7 @@ Learning-oriented walkthroughs for someone new to the tool.
 Task-oriented recipes for someone who already knows the basics.
 
 - [Read sample output and import it into DefectDojo or a CBOM viewer](how-to/sample-output.md)
+- [Compare a PQC certificate with a graded TLS report](how-to/sample-output.md#5-compare-certificate-and-tls-results)
 - [Save and verify a QuReddy report in CRYPT](how-to/sample-output.md#4-save-a-cbom-in-crypt)
 - [Verify a signed source archive](how-to/install.md#verify-a-signed-source-archive)
 - [Run with Docker and container registries](how-to/docker.md)

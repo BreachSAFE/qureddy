@@ -1,7 +1,7 @@
 # Read QuReddy sample output
 
 Use these excerpts to choose a report for a person, an automated check,
-DefectDojo or a CBOM viewer. All values come from the same recorded
+DefectDojo or a CBOM viewer. The first two sections use a recorded
 [BadSSL assessment](../../README.md#1-sample-output-from-badssl) with QuReddy
 0.10.3 on December 20, 2026. The snippets select fields for readability.
 Import complete files into other tools.
@@ -12,6 +12,7 @@ Import complete files into other tools.
 2. [Compare JSONL formats](#2-compare-jsonl-formats)
 3. [Create files for import](#3-create-files-for-import)
 4. [Save a CBOM in CRYPT](#4-save-a-cbom-in-crypt)
+5. [Compare certificate and TLS results](#5-compare-certificate-and-tls-results)
 
 ## 1. Read QuScore and findings
 
@@ -132,3 +133,44 @@ matched the input after parsing.
 Reporting belongs to the host console. Standalone viewers may only display
 an uploaded file. Graph exploration and direct delivery to DefectDojo depend
 on the deployment and its permissions. The file import above works independently.
+
+## 5. Compare certificate and TLS results
+
+In a graph-enabled CRYSP console, open a saved report and select **Explore in
+KRYPTONITE**. Choose **Compare** and select a second saved report in
+**Compare with**. Select a node to inspect its evidence.
+
+![KRYPTONITE comparison of BreachSAFE certificate evidence and the BadSSL assessment with CWE citations](../images/crypt-comparison.png)
+
+The left panel shows an offline directory with two public certificates.
+The right panel shows the earlier BadSSL TLS result. The `offline:443` label
+identifies a file scan. It does not imply a network connection.
+
+| Certificate for `pqc.breachsafe.io` | Public key | Issuer signature |
+| --- | --- | --- |
+| Digital signature | ML-DSA-87 | ML-DSA-87 |
+| Key encapsulation | ML-KEM-1024 | ML-DSA-87 |
+
+![Rich certificate excerpt showing the key encapsulation certificate and the issuing CA](../images/pqc-certificate.png)
+
+QuReddy 0.10.3 reported four informational findings and NIST category 5
+across the two files. The grade is absent because no handshake took place.
+Try the included ML-DSA-87 test certificate to see a single signing key.
+
+```bash
+docker run --rm --network none -v ./tests/fixtures/certs:/certs:ro   ghcr.io/breachsafe/qureddy:0.10.3 scan cert /certs/ml_dsa_87.pem --format json
+```
+
+In JSON, inspect `evidence[].certificate.public_key_algorithm` and
+`evidence[].certificate.signature_algorithm` to distinguish the subject's
+key from the issuer's signature.
+
+### A measured TLS grade
+
+A separate loopback test on December 20, 2026 earned **850 (A+)** with
+QuReddy 0.10.2. The saved evidence includes TLS 1.3, ML-KEM-1024 and
+an ML-DSA-87 certificate. The best observed category and floor were both
+5. The dash for **NIST negotiated** means the primary handshake category
+was unrecorded. The [scoring rules](../quscore.md) explain the grade.
+
+![QuReddy loopback TLS assessment with QuScore 850 A+, NIST best offered 5 and floor 5](../images/quscore-850.png)

@@ -30,6 +30,12 @@ in automation. Import **Nuclei JSONL** findings into **DefectDojo** and open a
 **CycloneDX 1.7 CBOM** in a compatible viewer. Save the CBOM in
 [CRYPT](#saved-reports-in-crypt) to revisit the assessment later.
 
+[![KRYPTONITE compares two offline BreachSAFE PQC certificates with the BadSSL TLS report and its CWE mappings](docs/images/crypt-comparison.png)](#saved-reports-in-crypt)
+
+*BreachSAFE CRYSP's KRYPTONITE view compares two saved reports. The
+offline certificate inventory on the left shows ML-DSA-87. The TLS
+assessment on the right connects QuScore 453 (D) to seven CWE citations.*
+
 ## Contents
 
 1. [Sample output from BadSSL](#1-sample-output-from-badssl)
@@ -43,7 +49,7 @@ in automation. Import **Nuclei JSONL** findings into **DefectDojo** and open a
 ## 1. Sample output from BadSSL
 
 QuReddy 0.10.3 recorded **453 (D)** and **14 findings** for `badssl.com:443`
-on December 20, 2026. The four screenshots below show the same assessment.
+on December 20, 2026. The reports in this section use that same assessment.
 The service may have changed since then.
 
 ### Rich terminal and QuScore
@@ -59,6 +65,7 @@ QuReddy reports **NIST security categories** separately for recognized
 post-quantum algorithms, including [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final)
 and [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final). QuScore uses
 QuReddy's own scoring rules. A grade alone cannot establish compliance.
+[See how a local TLS test earned 850 (A+)](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
 
 ### DefectDojo and CWE mappings
 
@@ -94,6 +101,10 @@ Under **Reporting**, the BadSSL record shows the same **453 (D)**, **14 findings
 and **CWE-327** and **CWE-757** mappings as the terminal report. Its **23 CBOM
 components** include 17 algorithms, three protocols and three certificates.
 The asset table also lists entries nested inside those components.
+
+On consoles with the knowledge graph enabled, select **Explore in KRYPTONITE**
+to compare saved assessments, inspect relationships and follow a finding
+to its certificate or algorithm.
 
 ![BreachSAFE CRYSP Reporting showing the saved BadSSL assessment, grade, CWE mappings and cryptographic assets](docs/images/badssl-crypt.png)
 
@@ -144,9 +155,21 @@ endpoint, run the built-in capability check.
 docker run --rm --network none ghcr.io/breachsafe/qureddy:0.10.3 capabilities
 ```
 
-The certificate report identifies the certificate role and signature algorithm. Offline
-inspection cannot establish whether a service uses the certificate or a
-client trusts it. See the [installation guide](docs/how-to/install.md) for
+### Post-quantum certificate example
+
+QuReddy read two BreachSAFE certificates from disk. Both carry ML-DSA-87
+issuer signatures. The signing certificate has an ML-DSA-87 public key.
+The second certificate, shown here, has an **ML-KEM-1024** public key for
+key encapsulation.
+
+![Rich certificate table for pqc.breachsafe.io showing the ML-DSA-87 signature and ML-KEM-1024 public key](docs/images/pqc-certificate.png)
+
+The scan returned four informational findings and NIST category 5.
+Inspecting a file cannot establish what a server negotiates or whether a
+client trusts the issuer. Only the TLS report has a QuScore.
+[Compare the reports](docs/how-to/sample-output.md#5-compare-certificate-and-tls-results).
+
+See the [installation guide](docs/how-to/install.md) for
 Python 3.15+ and the [Docker guide](docs/how-to/docker.md) for image options.
 
 ## 4. Choose an output format
