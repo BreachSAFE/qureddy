@@ -7,8 +7,9 @@ License 1.0 (LicenseRef-QuReddy-1.0). See LICENSE for the terms.
 The legacy OpenSSL executables under openssl-legacy/ retain their
 upstream license. See LICENSES/OpenSSL.txt.
 
-Screenshots show QuReddy output in the QuReddy CBOM Viewer, CRYSP and
-DefectDojo. Third-party names and marks belong to their respective owners.
+Screenshots show QuReddy output in the BreachSAFE CBOM Visualizer,
+BreachSAFE CRYPT and DefectDojo. Third-party names and marks belong
+to their respective owners.
 
 This product bundles vendored CycloneDX JSON schemas under
 tests/conformance/schemas/, which are Copyright the CycloneDX contributors

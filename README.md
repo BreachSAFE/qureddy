@@ -54,8 +54,8 @@ or [pipx](docs/how-to/install.md#2-install-with-pipx).
 
 Read reports in **Rich** or **Markdown** and export **JSON** or **JSONL**.
 Import **Nuclei JSONL** into [**DefectDojo**](#defectdojo-and-cwe-mappings).
-Open a **CycloneDX 1.7 CBOM** in a [viewer](#cyclonedx-cbom-viewer)
-or [visualize the results](#visualize-cbom-evidence).
+Explore a **CycloneDX 1.7 CBOM** in the [BreachSAFE CBOM Visualizer](#breachsafe-cbom-visualizer)
+or [view the BadSSL graph](#visualize-cbom-evidence).
 
 **Try it with Docker.** Run from any directory. The image includes both
 OpenSSL versions and the ISRG Root X1 certificate.
@@ -68,7 +68,7 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /et
 Look for `ISRG Root X1`, a **4096-bit RSA** public key and two informational
 findings. [Try the public examples](#public-examples-with-docker),
 [test an ML-DSA-87 certificate](#3-try-an-offline-scan) or
-[export findings for DefectDojo and a CBOM viewer](docs/how-to/sample-output.md#3-create-files-for-import).
+[export files for DefectDojo and the BreachSAFE CBOM Visualizer](docs/how-to/sample-output.md#3-create-files-for-import).
 
 ## Contents
 
@@ -111,14 +111,13 @@ Common Weakness Enumeration (CWE) identifiers.
 
 ![DefectDojo Nuclei Scan import with severity, title and CWE columns for 11 BadSSL findings](docs/images/badssl-defectdojo.png)
 
-### CycloneDX CBOM viewer
+### BreachSAFE CBOM Visualizer
 
 Export a [CycloneDX 1.7 CBOM](docs/reference/cbom.md) with `--format cbom`.
-In [CBOMkit](https://github.com/cbomkit/cbomkit/blob/2.5.0/README.md#inspect-import-and-export-cboms), select **Upload a CBOM** and choose the JSON file.
-You can also open it in the QuReddy CBOM Viewer, shown below with
-**29 cryptographic assets** from BadSSL.
+Our proprietary **BreachSAFE CBOM Visualizer** displays the **29 cryptographic
+assets** in the BadSSL report by policy status and NIST quantum security level.
 
-![QuReddy CBOM Viewer showing 29 cryptographic assets and the NIST category chart](docs/images/badssl-cbom.png)
+![BreachSAFE CBOM Visualizer showing 29 BadSSL assets, policy results and NIST quantum security levels](docs/images/badssl-cbom.png)
 
 ### Visualize CBOM evidence
 

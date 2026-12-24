@@ -498,7 +498,7 @@ what went unmeasured.
 
 `BreachSAFE/qureddy-app` renders this scan as the `Wallet` tab, declared in
 `tools/wallet/wallet.yaml`. The descriptor invokes the CLI, declares the five artifacts above,
-and routes each to the viewer that already exists: `renderer: cbom` to the CBOMkit viewer,
+and routes each to its viewer. `renderer: cbom` opens the CBOM view,
 `renderer: certificate` to the certificate viewer, `renderer: findings` to the findings
 renderer. Every value it displays is a `find_prop` against a `qureddy:scan.*` property on the
 CBOM, so the tab classifies nothing and a posture change here reaches it with no edit there.
