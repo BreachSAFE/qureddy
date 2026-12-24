@@ -28,10 +28,27 @@ wallets**. Run with [Docker](https://hub.docker.com/r/breachsafe/qureddy) or
 install from TestPyPI with [pip](docs/how-to/install.md#6-install-in-a-virtual-environment)
 or [pipx](docs/how-to/install.md#2-install-with-pipx).
 
-| [Local PQC lab](docs/how-to/sample-output.md#a-measured-tls-grade) · **850 (A+)** | [example.com](docs/how-to/sample-output.md#compare-saved-reports) · **715 (B)** | [badssl.com](#1-sample-output-from-badssl) · **453 (D)** |
-| :---: | :---: | :---: |
-| [![Local PQC lab, QuScore 850 A+](docs/images/lab-quscore.png)](docs/images/lab-quscore.png) | [![example.com, QuScore 715 B](docs/images/example-quscore.png)](docs/images/example-quscore.png) | [![badssl.com, QuScore 453 D](docs/images/badssl-quscore.png)](docs/images/badssl-quscore.png) |
-| ML-KEM-1024 · ML-DSA-87 | X25519MLKEM768 · ECDSA | Classical key exchange · RSA |
+<table>
+  <thead>
+    <tr>
+      <th width="33%" align="center"><a href="docs/how-to/sample-output.md#a-measured-tls-grade">Local PQC lab</a> · 850 (A+)</th>
+      <th width="33%" align="center"><a href="docs/how-to/sample-output.md#compare-saved-reports">example.com</a> · 715 (B)</th>
+      <th width="33%" align="center"><a href="#1-sample-output-from-badssl">badssl.com</a> · 453 (D)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="docs/images/lab-quscore.png"><img src="docs/images/lab-quscore.png" alt="Local PQC lab, QuScore 850 A+"></a></td>
+      <td><a href="docs/images/example-quscore.png"><img src="docs/images/example-quscore.png" alt="example.com, QuScore 715 B"></a></td>
+      <td><a href="docs/images/badssl-quscore.png"><img src="docs/images/badssl-quscore.png" alt="badssl.com, QuScore 453 D"></a></td>
+    </tr>
+    <tr>
+      <td align="center">ML-KEM-1024 · ML-DSA-87</td>
+      <td align="center">X25519MLKEM768 · ECDSA</td>
+      <td align="center">Classical key exchange · RSA</td>
+    </tr>
+  </tbody>
+</table>
 
 *TLS assessments from December 20, 2026, shown in [KRYPTONITE](#saved-reports-in-crypt).*
 
