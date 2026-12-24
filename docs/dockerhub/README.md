@@ -1,14 +1,16 @@
 # QuReddy on Docker Hub
 
-Scan cryptography where it actually lives: public services, VPNs, wallets,
-source trees, and container images. QuReddy turns observed algorithms,
-certificates, key exchange, and crypto artifacts into reproducible evidence
-and CycloneDX CBOMs—with JSON, Nuclei, Markdown, and terminal projections from
-one run.
+Assess cryptographic exposure across TLS, SSH, IKE, certificate files,
+public wallets, directories and container images. The image includes
+OpenSSL 3.5.x and an isolated OpenSSL 1.0.2u helper for coverage of 100+
+modern and legacy TLS cipher suites. Measured TLS endpoints get a
+[QuScore](https://github.com/BreachSAFE/qureddy/blob/main/docs/quscore.md)
+for post-quantum readiness.
 
-The image covers TLS/STARTTLS, SSH, IKE, wallets, directories, and container
-images. It is an evidence-first crypto-readiness scanner, not just a port
-checker.
+[See the sample reports](https://github.com/BreachSAFE/qureddy#1-sample-output-from-badssl)
+in Rich, DefectDojo and a CycloneDX CBOM viewer. Check the
+[license shipped with your release](https://github.com/BreachSAFE/qureddy/releases)
+before use.
 
 ```sh
 docker pull --quiet docker.io/breachsafe/qureddy:latest
@@ -30,6 +32,7 @@ docker run --pull=always --rm docker.io/breachsafe/qureddy:latest --version
 | TLS / STARTTLS | `scan tls HOST:PORT [--starttls smtp\|imap\|...]` | Protocols, cipher suites, key exchange, certificate chain, signatures, and PQC signals |
 | SSH / SFTP | `scan ssh HOST[:PORT]` | Server identification, KEX, host keys, authentication methods, and PQC signals |
 | IKE / VPN | `scan ike HOST [--nat-t]` | Responder discovery, transforms, modes, and explicit `ike-scan` evidence |
+| Certificate | `scan cert /certs` | Local PEM or DER certificate evidence |
 | Wallet | `scan wallet ADDRESS [--type bitcoin\|litecoin\|ethereum]` | Public-key exposure, signatures, nonce reuse, and public indexer evidence |
 | Directory | `scan dir /scan` | Cryptographic artifacts in mounted source or build output |
 | Container image | `scan image IMAGE` | Cryptographic artifacts in image layers |
@@ -52,7 +55,7 @@ docker run --pull=always --rm --group-add 0 \
 
 ## Output formats
 
-Network and wallet scans derive every projection from one canonical scan result:
+Network, wallet and certificate scans support these output formats.
 
 | Format | Contract | Typical use |
 | --- | --- | --- |
@@ -81,11 +84,14 @@ docker run --pull=always --rm "$IMAGE" \
   scan ike public-vpn-114.opengw.net --format markdown --vvv > ike.md
 ```
 
-To write every supported projection from one scan, use `--output-dir`:
+From a QuReddy checkout, use `--output-dir` with a writable volume to keep the native reports.
+Export Nuclei JSONL separately for DefectDojo.
 
 ```sh
-docker run --pull=always --rm "$IMAGE" \
-  scan tls badssl.com:443 --output-dir evidence/badssl --vvv
+mkdir -p reports
+docker run --rm --network none -v ./tests/fixtures/certs:/certs:ro \
+  -v ./reports:/reports docker.io/breachsafe/qureddy:latest \
+  scan cert /certs/self_signed.pem --output-dir /reports/cert
 ```
 
 The bundle contains `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`,

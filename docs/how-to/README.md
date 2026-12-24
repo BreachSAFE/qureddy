@@ -19,3 +19,4 @@ specific task. Return to [the documentation index](../README.md).
 8. [Use cases and live examples](use-cases.md)
 9. [Capture machine-readable output for CI](json-output-for-ci.md)
 10. [Run QuReddy with a GUI](run-with-a-gui.md)
+11. [Read sample output and create files for import](sample-output.md)

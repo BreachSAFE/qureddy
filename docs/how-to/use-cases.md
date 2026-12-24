@@ -22,12 +22,12 @@ run them only when you are authorized to test the target.
 Start with a service you operate, then compare the result over time after
 changing TLS configuration. These public endpoints are useful smoke targets:
 
-```console
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+```bash
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls www.google.com --format rich
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls www.cloudflare.com --format rich
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls pq.cloudflareresearch.com --format rich
 ```
 
@@ -35,8 +35,8 @@ The Rich report shows the negotiated protocol, key exchange, certificate
 signatures, readiness assessment, and probe limits. Use JSON when a pipeline
 needs the complete canonical scan document:
 
-```console
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+```bash
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls www.google.com --format json > google-tls.json
 ```
 
@@ -46,14 +46,14 @@ BadSSL publishes deliberately weak services for controlled verification of
 TLS scanners. These targets demonstrate protocol and cipher findings without
 requiring credentials:
 
-```console
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+```bash
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls tls-v1-2.badssl.com:1012 --format rich
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls tls-v1-1.badssl.com:1011 --format rich
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls tls-v1-0.badssl.com:1010 --format rich
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls rc4.badssl.com:443 --format rich
 ```
 
@@ -67,14 +67,14 @@ STARTTLS can leave a service looking healthy when only the direct TLS listener
 has been checked. Probe the cleartext service port so QuReddy can record the
 upgrade and the TLS session that follows it:
 
-```console
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+```bash
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls smtp.gmail.com:587 --starttls smtp --format rich
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls imap.gmail.com:143 --starttls imap --format rich
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls pop.gmail.com:110 --starttls pop3 --format rich
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan tls jabber.org:5222 --starttls xmpp --format rich
 ```
 
@@ -88,15 +88,15 @@ for the complete profile catalog and port guidance.
 For SSH, review the server’s algorithm offer before changing an SSH policy or
 retiring a classical fallback:
 
-```console
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+```bash
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan ssh github.com --format rich
 ```
 
 For IKE, inspect the responder's transforms and explicit responses:
 
-```console
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+```bash
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan ike strongswan.org --format rich
 ```
 
@@ -109,13 +109,13 @@ the output keeps that evidence boundary visible.
 Wallet scans help establish whether a public account has exposed signing key
 material and how its account history is classified by the selected indexer:
 
-```console
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+```bash
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan wallet 1A1zP1eP5Gefi2DMPTfTL5SLmv7DivfNa --format rich
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan wallet Ler4HNAEfwYhBmGXcFP2Po1NpRUEiK8km2 \
     --type litecoin --format rich
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm docker.io/breachsafe/qureddy:latest \
     scan wallet 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 --format rich
 ```
 
@@ -129,16 +129,16 @@ review needs a dated record.
 Use a directory scan before release to inventory artifact bytes such as
 certificates, keystores, configuration, and binaries:
 
-```console
-$ docker run --rm -v "$PWD:/scan:ro" \
+```bash
+docker run --rm -v "$PWD:/scan:ro" \
     docker.io/breachsafe/qureddy:latest scan dir /scan > artifacts.cdx.json
 ```
 
 Use an image scan before deployment. The container needs read-only access to
 the Docker socket so Theia can inspect the image layers:
 
-```console
-$ docker run --rm --group-add 0 \
+```bash
+docker run --rm --group-add 0 \
     -v /var/run/docker.sock:/var/run/docker.sock:ro \
     docker.io/breachsafe/qureddy:latest \
     scan image nginx:latest > nginx.cdx.json
@@ -149,25 +149,20 @@ output preserves Theia’s declared specification version and component model.
 
 ## 7. Save the evidence bundle
 
-When a result will support a ticket, review, or repeat scan, write all
-projections and diagnostics into one directory:
+For a review or repeat scan, keep the reports on the host. Run this from
+the repository root to try the included certificate offline.
 
-```console
-$ docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls badssl.com:443 --output-dir evidence/badssl
+```bash
+mkdir -p reports
+docker run --rm --network none -v ./tests/fixtures/certs:/certs:ro \
+  -v ./reports:/reports ghcr.io/breachsafe/qureddy:0.10.3 \
+  scan cert /certs/self_signed.pem --output-dir /reports/cert
 ```
 
-For a local installation, increase diagnostic detail with `-vvv` and separate
-the machine-readable result from the diagnostic log:
-
-```console
-$ qureddy scan tls badssl.com:443 --format json \
-    --output-dir evidence/badssl -vvv --log evidence/badssl/run.log
-```
-
-The endpoint and wallet bundle contains `scan.json`, `scan.jsonl`,
-`scan.cdx.json`, `scan.rich.txt`, `scan.md`, `cbom.md`, and `manifest.json`, plus the run log
-when requested.
+The bundle contains `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`,
+`scan.md`, `cbom.md` and `manifest.json`. A certificate may also be saved as
+`certificate.pem`. Use the [separate Nuclei export](sample-output.md) to
+import findings into DefectDojo.
 
 ## 8. Read the result
 
