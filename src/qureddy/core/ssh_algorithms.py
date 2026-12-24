@@ -193,6 +193,23 @@ def is_classical_kex(name: str) -> bool:
     return not (is_pq_hybrid_kex(name) or lowered.startswith(_PSEUDO_KEX_MARKERS))
 
 
+def is_recognized_classical_kex(name: str) -> bool:
+    """Return whether ``name`` is a recognized classical KEX (not unclassified).
+
+    Issue #1514: a high-confidence classical-only verdict requires at least one
+    recognized classical KEX. Unknown algorithm names like ``some-future-kex@vendor``
+    should not produce a confident classical finding.
+    """
+    if is_pq_hybrid_kex(name) or name.lower().startswith(_PSEUDO_KEX_MARKERS):
+        return False
+    return classify_kex(name) is not None
+
+
+def has_recognized_classical_kex(algorithms: tuple[str, ...]) -> bool:
+    """Return whether any algorithm in the offer is a recognized classical KEX."""
+    return any(is_recognized_classical_kex(name) for name in algorithms)
+
+
 def weak_host_keys(offer_host_keys: tuple[str, ...]) -> tuple[str, ...]:
     """Deprecated/weak host-key algorithms offered (e.g. ssh-dss, ssh-rsa)."""
     return tuple(a for a in offer_host_keys if a in _WEAK_HOST_KEYS)
