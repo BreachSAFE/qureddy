@@ -28,7 +28,7 @@ docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /et
 
 A certificate report shows the public key and issuer signature. A TLS
 assessment also measures the protocol and cipher suite to compute QuScore.
-[Compare the saved examples](https://github.com/BreachSAFE/qureddy#2-compare-four-tls-results)
+[Compare the saved examples](https://github.com/BreachSAFE/qureddy#quscore-and-four-tls-assessments)
 from the local PQC lab (850), PostgreSQL (799), `example.com` (715) and BadSSL (453)
 in the BreachSAFE CBOM Visualizer.
 [See the BadSSL graph](https://github.com/BreachSAFE/qureddy#visualize-cbom-evidence)
@@ -103,7 +103,7 @@ docker run --rm --entrypoint openssl docker.io/breachsafe/qureddy:0.10.3 s_clien
 ```
 
 For a QuScore, run a full TLS assessment on a service you own or have
-permission to assess. The [recorded BadSSL report](https://github.com/BreachSAFE/qureddy#4-review-badssl-findings-and-cwe-mappings) shows the
+permission to assess. The [recorded BadSSL report](https://github.com/BreachSAFE/qureddy#badssl-findings-and-cwe-mappings) shows the
 score, the accepted protocols and the findings.
 
 ## Examples
