@@ -70,6 +70,67 @@ def test_require_classified_offers_from_one_server(change: dict[str, object]) ->
     assert score_ssh_offers([kex, host.model_copy(update=change)], result.findings) is None
 
 
+SNTRUP_HYBRID = "sntrup761x25519-sha512"
+
+
+def test_sntrup_hybrid_kex_included_in_score_despite_no_nist_level() -> None:
+    """Issue #1516: sntrup761x25519 is PQ hybrid but has no NIST level; it must still be scored."""
+    result = _run(
+        (SNTRUP_HYBRID, CLASSICAL),
+        ("ssh-ed25519",),
+        ciphers=("aes128-ctr",),
+        macs=("hmac-sha2-256",),
+        strict_kex=True,
+    )
+    score = result.summary.quscore
+    assert score is not None
+    # #1516: PQ hybrid KEX gets full PQ credit (125) even without a NIST level.
+    # Best exchange: 125, Floor: 50 (classical fallback), Host key: 75, Cipher: 100, MAC: 50
+    assert score.score == 300 + 125 + 50 + 75 + 100 + 50
+    assert score.score == 700
+    assert score.rating == "B"
+    # Verify the sntrup exchange appears in a factor (not omitted).
+    assert any(SNTRUP_HYBRID in f.factor for f in score.factors)
+
+
+def test_sntrup_only_stays_ungraded() -> None:
+    """Issue #1548: PQ hybrid without NIST level alone cannot establish a gradable baseline."""
+    result = _run(
+        (SNTRUP_HYBRID,),
+        ("ssh-ed25519",),
+        ciphers=("aes128-ctr",),
+        macs=("hmac-sha2-256",),
+        strict_kex=True,
+    )
+    # SNTRUP-only should not be scored - needs at least one exchange with NIST level.
+    assert result.summary.quscore is None
+
+
+def test_synthetic_unknown_kex_earns_no_credit() -> None:
+    """Issue #1548: synthetic names like mlkem9999-test must not earn PQ credit."""
+    # Synthetic unknown alone
+    result = _run(
+        ("mlkem9999-test",),
+        ("ssh-ed25519",),
+        ciphers=("aes128-ctr",),
+        macs=("hmac-sha2-256",),
+        strict_kex=True,
+    )
+    assert result.summary.quscore is None
+    # Synthetic unknown + classical = only classical counted
+    result2 = _run(
+        ("mlkem9999-test", CLASSICAL),
+        ("ssh-ed25519",),
+        ciphers=("aes128-ctr",),
+        macs=("hmac-sha2-256",),
+        strict_kex=True,
+    )
+    score = result2.summary.quscore
+    assert score is not None
+    assert score.score == 625  # Only classical (50+50+75+100+50)
+    assert score.rating == "C"
+
+
 @pytest.mark.parametrize("kex", [(HYBRID, CLASSICAL), ()])
 def test_ssh_bundle_reports_the_same_grade_or_reason(tmp_path: Path, kex: tuple[str, ...]) -> None:
     """Exercise the CLI with only the SSH reader replaced."""

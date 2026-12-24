@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Literal, NamedTuple
 
 from pydantic import BaseModel, computed_field
 
+from .ssh_algorithms import classify_kex
 from .quscore import (
     QUSCORE_MAX,
     QUSCORE_MIN,
@@ -75,16 +76,26 @@ def _credit(kind: str, level: int | None) -> int | None:
 
 
 def _classified_offer(row: Evidence, weak: set[str]) -> tuple[str, _Offer] | None:
-    """Accept only observed SSH offers with a classification or a linked weakness."""
+    """Accept only observed SSH offers with a classification or a linked weakness.
+
+    Issue #1516: include PQ hybrid KEX even when ``nist_quantum_security_level``
+    is None (e.g. sntrup761x25519 predates NIST categories but is still PQ).
+    """
     if row.protocol != "ssh" or row.observation_type is not ObservationType.OFFERED:
         return None
     if row.failure_category is not None or not row.algorithm:
         return None
     level = row.nist_quantum_security_level
-    if level is None and row.id not in weak:
-        return None
     kind = row.evidence_type.removesuffix(".weak")
-    points = _credit(kind, level)
+    # #1516: for KEX, recognize PQ hybrids even without a NIST level.
+    # #1548: use classify_kex().is_hybrid to reject synthetic names like mlkem9999-test.
+    kex_profile = classify_kex(row.algorithm) if kind == "ssh.kex" else None
+    is_recognized_pq_hybrid = kex_profile is not None and kex_profile.is_hybrid
+    if level is None and row.id not in weak and not is_recognized_pq_hybrid:
+        return None
+    # #1516: PQ hybrid KEX gets full PQ credit (125) even without a NIST level.
+    effective_level = level if level else (1 if is_recognized_pq_hybrid else None)
+    points = _credit(kind, effective_level)
     if points is None:
         return None
     return kind, _Offer(0 if row.id in weak else points, row.algorithm, row.id)
@@ -119,6 +130,12 @@ def score_ssh_offers(evidence: Sequence[Evidence], findings: Sequence[Finding]) 
     """Grade the strongest and weakest exchanges and the floor of each other role."""
     groups = _offers(evidence, findings)
     if not groups.get("ssh.kex") or not groups.get("ssh.hostkey"):
+        return None
+    # #1516: require at least one exchange with an assigned NIST level (classical or PQ).
+    # PQ hybrids without a NIST level (like sntrup) are included for scoring credit,
+    # but alone they cannot establish a gradable baseline.
+    kex_evidence = [e for e in evidence if e.evidence_type == "ssh.kex"]
+    if not any(e.nist_quantum_security_level is not None for e in kex_evidence):
         return None
     exchanges = groups["ssh.kex"].values()
     factors = [
