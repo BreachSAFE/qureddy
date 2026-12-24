@@ -133,7 +133,9 @@ Use `--compact` for single-line `json`/`cbom` streaming, and
 
 Run these commands in a writable directory. Import `findings.jsonl` into
 DefectDojo as **Nuclei Scan** with the minimum severity set to **Info**.
-Open `inventory.cdx.json` in a CycloneDX CBOM viewer.
+In [CBOMkit](https://github.com/cbomkit/cbomkit/blob/2.5.0/README.md#inspect-import-and-export-cboms), select **Upload a CBOM**
+and choose `inventory.cdx.json`. Other CycloneDX 1.7 CBOM viewers can
+open the same file.
 
 ```sh
 docker run --rm --network none docker.io/breachsafe/qureddy:0.10.3 scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format nuclei > findings.jsonl
