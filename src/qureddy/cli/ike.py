@@ -29,7 +29,7 @@ from qureddy.cli._options import (
     VerboseOpt,
     is_human_output,
 )
-from qureddy.cli._render import _open_output_file, _prepare_output_dir, _render
+from qureddy.cli._render import _commit_output, _open_output_file, _prepare_output_dir, _render
 from qureddy.cli.main import scan_app
 from qureddy.core.contracts import ScanSource, SourceKind
 from qureddy.core.errors import TargetParseError
@@ -136,6 +136,8 @@ def scan_ike_cmd(
             stream=output_stream,
             output_dir=output_dir,
         )
+        # Issue #1513: commit output only after successful render.
+        _commit_output(output_stream)
         if exit_code != EXIT_OK:
             raise typer.Exit(code=exit_code)
     finally:

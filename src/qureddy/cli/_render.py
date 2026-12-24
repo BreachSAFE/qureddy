@@ -29,13 +29,63 @@ def _open_output_file(output: Path | None) -> IO[str] | None:
     A path that cannot be opened is a usage error (exit 4), reported before any
     scan work — the same failure contract as ``--log`` in ``scan.py``. The
     caller owns the returned stream and closes it.
+
+    Issue #1513: return a StringIO buffer instead of truncating the file. The
+    caller writes to the buffer; ``_commit_output`` atomically replaces the
+    destination only after a successful render.
     """
     if output is None:
         return None
+    # Validate the destination is writable without truncating.
     try:
-        return output.open("w", encoding="utf-8")
+        parent = output.parent
+        if not parent.exists():
+            parent.mkdir(parents=True, exist_ok=True)
+        # Touch a temp file in the parent to validate write permission.
+        with tempfile.NamedTemporaryFile(dir=parent, delete=True):
+            pass
     except OSError as exc:
         _fail(f"cannot write --output file {output}: {exc.strerror or exc}", EXIT_USAGE)
+    # Return a StringIO buffer; _commit_output will atomically write to the path.
+    buf = io.StringIO()
+    buf.name = str(output)  # type: ignore[attr-defined]  # Attach path for _commit_output
+    return buf
+
+
+def _commit_output(stream: IO[str] | None) -> None:
+    """Atomically write the buffered output to the destination file.
+
+    Issue #1513: preserve previous reports when scan or render fails. Write to
+    a temporary file beside the destination, then rename on success.
+    """
+    if stream is None or not hasattr(stream, "name") or stream.name == "<stdout>":
+        return
+    output = Path(stream.name)
+    content = stream.getvalue()
+    temp_fd = None
+    temp_path: Path | None = None
+    try:
+        temp_fd, temp_name = tempfile.mkstemp(
+            prefix=".qureddy-", suffix=".tmp", dir=output.parent, text=True
+        )
+        temp_path = Path(temp_name)
+        with open(temp_fd, "w", encoding="utf-8", closefd=True) as f:
+            temp_fd = None  # Ownership transferred to context manager
+            f.write(content)
+        temp_path.replace(output)
+        temp_path = None  # Successfully replaced
+    except OSError as exc:
+        _fail(
+            f"cannot write --output file {output}: {exc.strerror or exc}",
+            EXIT_INTERNAL_ERROR,
+        )
+    finally:
+        if temp_fd is not None:
+            import os
+
+            os.close(temp_fd)
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
 
 
 def _prepare_output_dir(output_dir: Path | None, output: Path | None) -> None:
