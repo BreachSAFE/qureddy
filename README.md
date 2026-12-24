@@ -10,15 +10,20 @@
 [![Use and Sharing License](https://img.shields.io/badge/license-QuReddy%201.0-495561?style=flat-square)](LICENSE)
 
 Sophisticated adversaries can [collect encrypted traffic today](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
-and store it for years. Advances in quantum computing or new attacks on
-encryption could eventually expose the financial records, identity documents
-and trade secrets in those archives. **Upgrading a service tomorrow cannot
-protect traffic an adversary records today.**
+and store it for years. A sufficiently powerful quantum computer is expected
+to make RSA and conventional elliptic-curve cryptography obsolete for
+[key establishment and digital signatures](https://csrc.nist.gov/pubs/ir/8547/final).
+**Upgrading a service tomorrow cannot protect traffic an adversary records today.**
+
+[Advances in AI are accelerating research into attacks on encryption](https://www.cyber.gc.ca/en/guidance/advances-artificial-intelligence-reinforce-need-prepare-future-cryptographic-threats).
+NIST is reassessing how long today’s public-key algorithms will remain secure
+and [urges organizations to accelerate the transition](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security)
+to post-quantum cryptography (PQC), starting with critical systems.
 
 **Get a comprehensive view of an endpoint’s cryptographic exposure in minutes.**
-QuReddy shows which key exchange protected the connection, which weaker
-alternatives the service still accepts and what to upgrade first. Each
-measured TLS or STARTTLS endpoint gets a **QuScore™ from 300 to 850**
+QuReddy shows which key exchange protected the connection, where classical
+fallback remains available and which certificates still rely on RSA or ECDSA.
+Each measured TLS or STARTTLS endpoint gets a **QuScore™ from 300 to 850**
 and a **grade from A+ to F**. The same CLI inventories SSH, IKE, certificates,
 public wallets, directories and container images.
 
@@ -26,7 +31,8 @@ public wallets, directories and container images.
 
 ## Contents
 
-1. [**Harvest now, decrypt later**](#1-harvest-now-decrypt-later)
+1. [**Harvest now, decrypt later**](#1-harvest-now-decrypt-later)<br>
+   [1.1 Plan the migration](#11-plan-the-migration)
 2. [**Docker quick start**](#2-docker-quick-start)<br>
    [2.1 ML-DSA-87 certificate](#21-ml-dsa-87-certificate) · [2.2 OpenSSL versions in Docker](#22-openssl-versions-in-docker)
 3. [**Scan coverage and STARTTLS modes**](#3-scan-coverage-and-starttls-modes)<br>
@@ -35,7 +41,8 @@ public wallets, directories and container images.
    [4.1 BreachSAFE CBOM Visualizer](#41-breachsafe-cbom-visualizer)
 5. [**Output formats, DefectDojo and CBOMs**](#5-output-formats-defectdojo-and-cboms)<br>
    [5.1 BadSSL findings and CWE mappings](#51-badssl-findings-and-cwe-mappings) · [5.2 CBOM visualization](#52-cbom-visualization) · [5.3 Post-quantum certificates in DefectDojo](#53-post-quantum-certificates-in-defectdojo)
-6. [**Audit evidence**](#6-audit-evidence)
+6. [**Audit evidence**](#6-audit-evidence)<br>
+   [6.1 Financial sector requirements](#61-financial-sector-requirements)
 7. [**Release verification and licensing**](#7-release-verification-and-licensing)<br>
    [7.1 Verify a signed release](#71-verify-a-signed-release) · [7.2 License](#72-license)
 8. [**Documentation and support**](#8-documentation-and-support)
@@ -51,9 +58,26 @@ public wallets, directories and container images.
   </a>
 </p>
 
-Start with services that carry data you need to keep confidential for years.
-A service can negotiate post-quantum key exchange with one client and accept a classical fallback with another. The
-[715 (B) assessment](#41-breachsafe-cbom-visualizer) shows both outcomes.
+### 1.1 Plan the migration
+
+Start with services that carry financial records, identity documents or
+trade secrets. Prioritize data that must stay confidential for years and
+systems that will take the longest to upgrade.
+
+1. **Inventory the cryptography in use.** Export a CycloneDX cryptography
+   bill of materials (CBOM) for each service. Record the owner, the data it
+   carries and how long that data must remain confidential.
+2. **Review key establishment.** Check whether the connection negotiated
+   [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) on its own or in a hybrid
+   exchange. The [715 (B) assessment](#41-breachsafe-cbom-visualizer) shows
+   a service that also accepted a classical alternative.
+3. **Review authentication separately.** A service can negotiate a hybrid
+   key exchange and still use an RSA certificate. Track the transition to
+   [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) or
+   [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final) for digital signatures.
+4. **Verify the change.** Check [client interoperability](https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc)
+   and compare the new report with the original. Record which fallback
+   options remain and which checks were incomplete.
 
 ## 2. Docker quick start
 
@@ -186,9 +210,8 @@ describe individual algorithm parameter sets. For example,
 
 ### 4.1 BreachSAFE CBOM Visualizer
 
-Each diagram shows a CycloneDX cryptography bill of materials (CBOM)
-from QuReddy in our proprietary **BreachSAFE CBOM Visualizer**. Select a
-diagram to enlarge it.
+Our proprietary **BreachSAFE CBOM Visualizer** displays these four CBOMs
+exported by QuReddy. Select a diagram to enlarge it.
 
 <table>
   <tbody>
@@ -220,6 +243,12 @@ diagram to enlarge it.
 **Certificate signatures.** PostgreSQL on port 5432 and `example.com`
 negotiated the same hybrid group. The database used ML-DSA-87 for its
 certificate signature and the website used ECDSA.
+
+**NIST transition references.** The `example.com` CBOM links ECDSA to
+Table 2 of [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) and
+classical X25519 key establishment to Table 4. The
+[CBOM properties](docs/reference/cbom.md#nist-ir-8547-transition-properties)
+identify the algorithm family, source table and transition schedule.
 
 ## 5. Output formats, DefectDojo and CBOMs
 
@@ -316,6 +345,14 @@ A [zero exit code](docs/reference/exit-codes.md) means the scan completed.
 Check for critical findings, skipped checks and timeouts.
 Record exceptions with the scan ID, control, owner and next review date.
 Before sharing a report, review hostnames, file paths and certificate details.
+
+### 6.1 Financial sector requirements
+
+| Scope | Requirement or supervisory expectation | Evidence to retain |
+| --- | --- | --- |
+| [New York, 23 NYCRR § 500.15](https://www.dfs.ny.gov/industry_guidance/cybersecurity/23_nycrr_part_500#page=13) | Firms subject to this section must implement a written policy requiring industry-standard encryption of nonpublic information in transit over external networks and at rest. The rule specifies an exception process for data at rest. | Keep TLS reports for external services alongside separate evidence for storage encryption. |
+| [EU, DORA technical standards, Article 7](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ%3AL_202401774#page=11) | Financial entities subject to the full framework must maintain a register of certificates and certificate-storing devices for systems supporting critical or important functions and renew certificates before expiry. | Match certificate fingerprints and expiry dates to devices in the register. |
+| [Canada, OSFI supervisory expectations](https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/osfi-expects-institutions-accelerate-post-quantum-cryptography-pqc-migration) | OSFI expects federally regulated financial institutions to accelerate post-quantum migration and demonstrate progress. | Compare dated CBOMs and record owners, milestones and outstanding dependencies. |
 
 ## 7. Release verification and licensing
 
