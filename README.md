@@ -55,7 +55,7 @@ or [pipx](docs/how-to/install.md#2-install-with-pipx).
 Read reports in **Rich** or **Markdown** and export **JSON** or **JSONL**.
 Import **Nuclei JSONL** into [**DefectDojo**](#defectdojo-and-cwe-mappings).
 Open a **CycloneDX 1.7 CBOM** in a [viewer](#cyclonedx-cbom-viewer)
-or [visualize the results](#visualize-scan-results).
+or [visualize the results](#visualize-cbom-evidence).
 
 **Try it with Docker.** Run from any directory. The image includes both
 OpenSSL versions and the ISRG Root X1 certificate.
@@ -120,14 +120,15 @@ report, including protocols, algorithms and certificates.
 
 ![QuReddy CBOM Viewer showing 29 cryptographic assets and the NIST category chart](docs/images/badssl-cbom.png)
 
-### Visualize scan results
+### Visualize CBOM evidence
 
-Follow the links from `badssl.com` to its certificate chain, TLS versions,
-cipher suites and CWE findings.
+We imported the CycloneDX CBOM for `badssl.com` into a database and mapped
+the connections between its certificate chain, TLS versions, cipher suites
+and CWE findings.
 
-![BadSSL graph linking the endpoint to its certificates, protocols, algorithms, CWE-327 and CWE-757](docs/images/crypt-explore.png)
+![BadSSL graph linking the endpoint to its certificates, TLS versions, cipher suites, CWE-327 and CWE-757](docs/images/crypt-explore.png)
 
-*BadSSL’s CycloneDX CBOM visualized in BreachSAFE CRYPT, currently in development.*
+*Visualized with BreachSAFE CRYPT, a proprietary platform in development.*
 
 ## 2. What QuReddy scans
 

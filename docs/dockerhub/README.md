@@ -26,8 +26,8 @@ A certificate report shows the public key and issuer signature. A TLS
 assessment also measures the protocol and cipher suite to compute QuScore.
 [Compare the saved examples](https://github.com/BreachSAFE/qureddy#breachsafe-qureddy)
 from the local PQC lab (850), `example.com` (715) and BadSSL (453).
-[See the BadSSL graph](https://github.com/BreachSAFE/qureddy#visualize-scan-results)
-for a preview of BreachSAFE CRYPT, currently in development.
+[See the BadSSL graph](https://github.com/BreachSAFE/qureddy#visualize-cbom-evidence)
+for a preview of BreachSAFE CRYPT, a proprietary platform in development.
 
 ## Contents
 
