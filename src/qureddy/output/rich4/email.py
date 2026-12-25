@@ -77,6 +77,12 @@ def _transport_rows(session: MailSession) -> list[tuple[str, object]]:
         ("Certificate checked at", session.certificate_validated_at),
         ("STARTTLS offered", session.starttls_advertised),
         ("REQUIRETLS offered", session.requiretls_advertised),
+        (
+            "REQUIRETLS phase",
+            session.requiretls_phase or "Unspecified"
+            if session.requiretls_advertised is not None
+            else None,
+        ),
         ("REQUIRETLS requested", session.requiretls_requested),
     ]
 

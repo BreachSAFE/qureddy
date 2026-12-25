@@ -59,10 +59,11 @@ class MailSession(MailRecord):
     certificate_validation: Literal["pass", "fail", "unchecked"] | None = None
     certificate_validator: Label | None = None
     certificate_validated_at: AwareDatetime | None = None
-    # RFC 3207 §4.2 resets SMTP extensions. Keep the pre-upgrade announcement
-    # separate from the subsequent REQUIRETLS offer and the message's requirement.
+    # RFC 3207 §4.2 resets SMTP extensions. An unqualified advertisement
+    # cannot establish what the server offered after STARTTLS.
     starttls_advertised: StrictBool | None = None
     requiretls_advertised: StrictBool | None = None
+    requiretls_phase: Literal["pre_tls", "post_tls"] | None = None
     requiretls_requested: StrictBool | None = None
 
     @field_validator("tls", "cipher", "group")
@@ -94,6 +95,17 @@ class MailSession(MailRecord):
             self.certificate_validator or self.certificate_validated_at
         ) and self.certificate_validation not in {"pass", "fail"}:
             raise ValueError("certificate provenance requires a validation result")
+        return self
+
+    @model_validator(mode="after")
+    def _check_requiretls_phase(self) -> MailSession:
+        """RFC 8689 §§2, 4.2 rely on the subsequent EHLO. Never promote an earlier offer."""
+        if self.requiretls_phase and self.requiretls_advertised is None:
+            raise ValueError("REQUIRETLS phase requires an advertisement observation")
+        if self.requiretls_phase == "pre_tls" and self.mode == "implicit":
+            raise ValueError("implicit TLS has no pre-TLS EHLO")
+        if self.requiretls_phase == "post_tls" and self.outcome not in {"encrypted", "unknown"}:
+            raise ValueError("post-TLS EHLO contradicts SMTP outcome")
         return self
 
     @property
