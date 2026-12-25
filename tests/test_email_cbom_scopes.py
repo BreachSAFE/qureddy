@@ -90,3 +90,11 @@ def test_cbom_uses_scoped_finding_properties_for_mixed_sources(tmp_path: Path) -
             assert prefix + "quscore" not in props
         else:
             assert props[prefix + "quscore"] == str(expected["quscore"])
+
+
+def test_single_delivery_has_no_redundant_evidence_asset_links() -> None:
+    """The bundle checker pins the single-domain property contract."""
+    scan = import_email(None, _DELIVERY)
+    props = json.loads(_render(scan))["metadata"]["properties"]
+    names = {row["name"] for row in props if row["name"].startswith("qureddy:email.evidence/")}
+    assert not any(name.endswith(".asset_id") for name in names)

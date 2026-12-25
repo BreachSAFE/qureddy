@@ -58,7 +58,10 @@ def add_email_components(
 
 def _add_evidence_metadata(bom: Bom, result: ScanResult, prefix: str, item: Evidence) -> None:
     """Keep the score on its delivery and limit DNS exports to redacted observations."""
-    fields = {"id": item.id, "asset_id": item.asset_id}
+    fields = {"id": item.id}
+    # Single-domain receipts have one unambiguous parent. Batches require a join key.
+    if len(result.assets) > 1:
+        fields["asset_id"] = item.asset_id
     if item.dns:
         fields["dns"] = item.dns.model_dump_json(exclude_none=True)
     if isinstance(item.email, DeliveryContext):
