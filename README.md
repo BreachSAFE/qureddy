@@ -190,7 +190,7 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 | `scan ssh` | Key exchange, host key and encryption algorithms | SSH service |
 | `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
-| `scan email` | Saved DKIM, SMTP session and optional Postmaster evidence | Local JSON receipt |
+| `scan email` | DKIM headers, optional supplied-key check, saved SMTP and Postmaster evidence | Local message, stdin or JSON receipt |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
 | `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
 | `scan image` | Cryptographic files in container layers | Access to the image and container runtime |
@@ -201,13 +201,13 @@ The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
 **Try the offline email example** from the repository root.
 
 ```sh
-receipt=tests/fixtures/email/delivery.json
-uv run --locked qureddy scan email qureddy.test --evidence "$receipt" --format rich4 --vvv
-uv run --locked qureddy scan email qureddy.test --evidence "$receipt" --output-dir ./mail-run
+mail=tests/fixtures/email
+uv run --locked qureddy --email "$mail/delivery.eml" --dkim-key "$mail/delivery-key.txt" -vvv
+uv run --locked qureddy scan email "$mail/delivery.json" --output-dir ./mail-run
 ```
 
-The example imports one saved delivery. It trusts the recorded verifier result and
-makes no network requests. See the [email export commands](docs/reference/cli.md#saved-email-evidence)
+Omit `--dkim-key` to inspect headers alone. The JSON example imports recorded outcomes.
+See the [email export commands](docs/reference/cli.md#saved-email-evidence)
 and [Docker example](docs/how-to/docker.md#10-read-a-saved-email-receipt).
 
 ### 3.1 TLS coverage

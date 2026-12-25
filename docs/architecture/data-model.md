@@ -360,6 +360,7 @@ class SSHProbeError
 class SSHScanner
 class SSHScore
 class SSHServerIdentity
+class SavedKey
 class ScanCollector
 class ScanInterpretation
 class ScanMetadata
@@ -532,6 +533,7 @@ RuleCondition --> ProbeRole
 RuleCondition --> RuleField
 SSHOffer *-- SSHServerIdentity
 SSHScore *-- "*" ScoreFactor
+SavedKey *-- SigningKey
 ScanInterpretation *-- InterpretationDisplay
 ScanInterpretation *-- PostureAxes
 ScanInterpretation --> HndlExposure

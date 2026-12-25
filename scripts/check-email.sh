@@ -13,6 +13,18 @@ if [ ! -x .venv/bin/qureddy ] || [ ! -x .venv/bin/python ]; then
   echo "Prepare the locked development environment first." >&2
   exit 3
 fi
+export PYTHONDONTWRITEBYTECODE=1
+if [ "$#" -eq 1 ] && [ "$1" = "--message" ]; then
+  .venv/bin/python -m pytest -q -o addopts='' tests/test_email*.py
+  printf '\nSigned lab message checked against the saved RSA key (Rich4 -vvv)\n'
+  exec qureddy --email tests/fixtures/email/delivery.eml \
+    --dkim-key tests/fixtures/email/delivery-key.txt --format rich4 -vvv
+fi
+if [ "$#" -ne 0 ]; then
+  echo 'Usage: sh scripts/check-email.sh [--message]' >&2
+  exit 4
+fi
+
 out=$(mktemp -d "${TMPDIR:-/tmp}/qureddy-email.XXXXXXXX")
 finish_email_check() {
   status=$?
@@ -25,11 +37,10 @@ finish_email_check() {
 }
 trap finish_email_check EXIT
 receipt=$PWD/tests/fixtures/email/delivery.json
-export PYTHONDONTWRITEBYTECODE=1
 failed=0
 printf '\nFocused tests for email and shared outputs\n'
 .venv/bin/python -m pytest -q -o addopts='' tests/test_email*.py tests/test_csv_prisma.py \
-  tests/test_cli/test_render.py tests/test_cli/test_output_ergonomics.py \
+  tests/test_cli/test_main.py tests/test_cli/test_render.py tests/test_cli/test_output_ergonomics.py \
   tests/test_nuclei_jsonl.py tests/test_jsonl.py tests/test_cli_package_imports.py || failed=1
 
 qureddy scan email --help > "$out/help.txt"
@@ -38,7 +49,7 @@ grep -q -- '--output-dir' "$out/help.txt" || {
   exit 1
 }
 render_email() {
-  qureddy scan email qureddy.test --evidence "$receipt" "$@"
+  qureddy scan email "$receipt" "$@"
 }
 printf '\nSaved delivery from qureddy.test  (Rich4 -vvv)\n'
 # Print the saved text without a pipeline that could hide a failed CLI exit.
