@@ -41,7 +41,9 @@ def test_rsa_policy(tmp_path: Path, bits: int, policy: str, severity: str, verif
     finding = next(f for f in scan.findings if f.dkim)
     assert finding.dkim
     assert finding.dkim.policy == policy
-    assert finding.severity.value == severity
+    # A failed verifier check must remain visible even with an acceptable RSA key.
+    expected = "medium" if not verified and severity == "info" else severity
+    assert finding.severity.value == expected
     assert scan.summary.highest_severity == finding.severity
     assert scan.summary.quscore is None
     assert ("reported success" in finding.description) == verified

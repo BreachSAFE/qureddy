@@ -29,6 +29,7 @@ from qureddy.core.email_policy import (
 
 OFFLINE_DKIM_SOURCE = "Checked against supplied DKIM key"
 _ED25519_PUBLIC_BITS = 256
+type DKIMExpiry = Literal["not_set", "unknown", "expired", "valid"]
 type DKIMVerdict = Literal["pass", "fail", "temporary_error", "unchecked"]
 DKIMPolicy = Literal["prohibited", "below_recommendation", "no_conflict", "unknown"]
 
@@ -116,6 +117,15 @@ class DKIMSignature(MailRecord):
             return "pass" if self.verified else "fail"
         return "unchecked" if self.reason == "unchecked" else "temporary_error"
 
+    @property
+    def expiry(self) -> DKIMExpiry:
+        """RFC 6376 §3.5. Compare x= to the verification instant, never the import clock."""
+        if self.expires_at is None:
+            return "not_set"
+        if self.verified_at is None:
+            return "unknown"
+        return "expired" if self.verified_at > self.expires_at else "valid"
+
     def result_label(self, source: str) -> str:
         """A name in an imported receipt cannot establish a local verification."""
         if self.verdict == "unchecked":
@@ -125,20 +135,19 @@ class DKIMSignature(MailRecord):
         return self._saved_result()
 
     def _saved_result(self) -> str:
-        """Compare x= only to the saved verifier time, never the import clock."""
+        """A verifier may accept a signature past x=. Preserve its original decision."""
         if self.verified:
             label = "reported success"
         else:
             label = "failed verification" if self.verified is False else "inconclusive"
             if self.reason:
                 label += f" ({self.reason})"
-        # RFC 6376 §3.5 permits a verifier to accept a signature past x=.
-        # A timestamp comparison cannot override that verifier's decision.
-        if self.expires_at is None:
+        expiry = self.expiry
+        if expiry == "not_set":
             return label
-        if self.verified_at is None:
+        if expiry == "unknown":
             return f"{label}. Expiration at verification time unknown"
-        when = "past" if self.verified_at > self.expires_at else "at or before"
+        when = "past" if expiry == "expired" else "at or before"
         return f"{label}. Recorded verification time was {when} expiration"
 
 
