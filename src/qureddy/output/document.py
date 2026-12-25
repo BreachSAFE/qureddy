@@ -21,6 +21,11 @@ def convert_document(result: ScanResult, *, html: bool) -> bytes:
     """Send canonical CBOM bytes and keep converter diagnostics off report streams."""
     buffer = io.StringIO()
     render_cbom(result, buffer, reproducible=False, compact=True)
+    return convert_cbom(buffer.getvalue().encode("utf-8"), html=html)
+
+
+def convert_cbom(data: bytes, *, html: bool) -> bytes:
+    """Pass existing CBOM bytes unchanged, including property order during replay."""
     # Some older binaries treat -html as a filename. Never let them replace
     # the caller's files, even when the converter ultimately returns no output.
     binary = shutil.which("breachsafe-pdf")
@@ -30,7 +35,7 @@ def convert_document(result: ScanResult, *, html: bool) -> bytes:
             proc = subprocess.run(  # noqa: S603 -- fixed converter arguments, no shell
                 [executable, "-", "-html" if html else "-"],
                 cwd=directory,
-                input=buffer.getvalue().encode("utf-8"),
+                input=data,
                 capture_output=True,
                 timeout=45,
                 check=True,

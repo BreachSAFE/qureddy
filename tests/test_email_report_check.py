@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from scripts.check_email_order import reverse_levels
+from scripts.check_email_order import check_orders, reverse_levels
 from scripts.validate_email_reports import validate_reports
 from typer.testing import CliRunner
 
@@ -191,3 +191,22 @@ def test_swap_inventory_only(reports: Path) -> None:
     del props[first]
     with pytest.raises(ValueError, match="inventory levels"):
         reverse_levels(json.dumps(original).encode())
+
+
+def test_replay_preserves_caller_files(reports: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A standalone replay must isolate the same legacy -html behavior as the CLI."""
+    monkeypatch.chdir(reports)
+    stray = reports / "-html"
+    stray.write_bytes(b"keep")
+
+    def old_converter(
+        args: list[str], *, cwd: str = ".", **kwargs: object
+    ) -> subprocess.CompletedProcess[bytes]:
+        if args[-1] == "-html":
+            (Path(cwd) / "-html").write_bytes(b"converter output")
+        return subprocess.CompletedProcess(args, 0, stdout=b"")
+
+    monkeypatch.setattr(subprocess, "run", old_converter)
+    with pytest.raises(ValueError, match="no HTML"):
+        check_orders(reports)
+    assert stray.read_bytes() == b"keep"

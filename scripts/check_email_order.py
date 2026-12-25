@@ -11,6 +11,8 @@ from pathlib import Path
 
 from scripts.validate_email_reports import _documents
 
+from qureddy.output.document import convert_cbom
+
 _LEVEL = "qureddy:scan.nist_quantum_security_level"
 
 
@@ -26,10 +28,14 @@ def reverse_levels(raw: bytes) -> bytes:
     return json.dumps(bom, separators=(",", ":")).encode()
 
 
-def _convert(command: list[str], data: bytes) -> bytes:
-    """Use the actual converter and PDF text extractor. Suppress private diagnostics."""
-    return subprocess.run(  # noqa: S603 -- fixed executable names and arguments below
-        command, input=data, capture_output=True, timeout=45, check=True
+def _pdf_text(data: bytes) -> bytes:
+    """Read the entire replayed PDF independently of the CLI's header check."""
+    return subprocess.run(
+        ["pdftotext", "-raw", "-", "-"],  # noqa: S607 -- use installed Poppler
+        input=data,
+        capture_output=True,
+        timeout=45,
+        check=True,
     ).stdout
 
 
@@ -40,9 +46,11 @@ def check_orders(root: Path) -> None:
     for label, data in (("original", raw), ("reversed", reverse_levels(raw))):
         folder = root / label
         folder.mkdir(exist_ok=True)
-        html = _convert(["breachsafe-pdf", "-", "-html"], data)
-        pdf = _convert(["breachsafe-pdf", "-", "-"], data)
-        text = _convert(["pdftotext", "-raw", "-", "-"], pdf)
+        html = convert_cbom(data, html=True)
+        if not html:
+            raise ValueError("converter returned no HTML on stdout")
+        pdf = convert_cbom(data, html=False)
+        text = _pdf_text(pdf)
         (folder / "report.html").write_bytes(html)
         (folder / "report.pdf").write_bytes(pdf)
         (folder / "pdf.txt").write_bytes(text)
@@ -53,6 +61,13 @@ def check_orders(root: Path) -> None:
 if __name__ == "__main__":
     try:
         check_orders(Path(sys.argv[1]))
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+    except (
+        OSError,
+        RuntimeError,
+        ValueError,
+        KeyError,
+        TypeError,
+        subprocess.SubprocessError,
+    ) as error:
         print(f"FAIL  Email report order check (#1590) {error}", file=sys.stderr)
         sys.exit(1)
