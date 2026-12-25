@@ -60,14 +60,14 @@ def render_rich4(
     print_outcome(console, result, verbosity=verbosity)
     _print_observations(console, index, verbosity)
     shown_findings = _filter_by_min_severity(result.findings, min_severity)
-    console.print(
-        Text(
-            f"Findings (showing {len(shown_findings)} of {len(result.findings)})",
-            style="bold cyan",
-        )
-    )
-    detail = verbosity >= _FULL_DETAIL_VERBOSITY
-    console.print(finding_table(index, findings=shown_findings, detail=detail))
+    # A DNS inventory can have observations alone. Preserve the count when a filter hides rows.
+    show_empty = result.target.scheme != "dns"
+    if result.findings or show_empty:
+        count = f"Findings (showing {len(shown_findings)} of {len(result.findings)})"
+        console.print(Text(count, style="bold cyan"))
+    if shown_findings or show_empty:
+        detail = verbosity >= _FULL_DETAIL_VERBOSITY
+        console.print(finding_table(index, findings=shown_findings, detail=detail))
     _print_run_details(console, index, verbosity, shown_findings)
 
 

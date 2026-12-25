@@ -157,7 +157,7 @@ def _observation_section(
             for item in index.result.evidence
             if item.observation_type.value in states
             and (
-                index.result.target.scheme != "email"
+                index.result.target.scheme not in {"email", "dns"}
                 or any((item.algorithm, item.cipher_suite, item.negotiated_group))
             )
         )
