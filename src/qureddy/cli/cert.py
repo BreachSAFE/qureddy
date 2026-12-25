@@ -11,6 +11,7 @@ import typer
 
 from qureddy._branding import PROJECT_URL
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_TARGET_FAILED, EXIT_USAGE, _fail
+from qureddy.cli._execute import cleanup_run_context
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _OUTPUT_HELP_SECTION, _colorize_help_text
 from qureddy.cli._options import (
     CompactOpt,
@@ -28,7 +29,6 @@ from qureddy.cli._options import (
     effective_quiet,
     is_human_output,
 )
-from qureddy.cli._execute import cleanup_run_context
 from qureddy.cli._render import _commit_output, _render, prepare_output
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, CertificateParseError, LocalOpenSSLMissing
