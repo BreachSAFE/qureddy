@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import sys
 import traceback
+from typing import NoReturn
 
 import click
 import typer
@@ -88,8 +89,9 @@ qureddy scan image ghcr.io/example/application:latest
 qureddy scan cert ./certs --format cbom
 
 \b
-# Read saved email evidence without network access.
-qureddy scan email qureddy.test --evidence tests/fixtures/email/delivery.json
+# Inspect a saved message or receipt offline.
+qureddy --email message.eml
+qureddy scan email tests/fixtures/email/delivery.json
 
 \b
 # Write JSON, CBOM, JSONL, and Rich projections to one directory.
@@ -128,7 +130,7 @@ Project: {PROJECT_URL}
 # Issue #266: `qureddy scan --help` names the available scanner commands and
 # explains why the CLI uses a scan command group.
 _SCAN_EPILOG = _colorize_help_text("""\
-qureddy scans TLS, SSH, IKE endpoints, offline certificate files, saved email receipts, public wallet targets, and artifact directories/images. "scan" is a command group so each
+qureddy scans TLS, SSH, IKE endpoints, offline certificate files, messages and email receipts, public wallet targets, and artifact directories/images. "scan" is a command group so each
 scanner has its own options, output formats, and exit-code behavior.
 
 \b
@@ -139,7 +141,7 @@ qureddy scan wallet <address>       # public Bitcoin, Litecoin, or Ethereum acco
 qureddy scan dir <path>              # artifact files in a directory (Theia CBOM)
 qureddy scan image <name:tag>        # container-image artifacts (Theia CBOM)
 qureddy scan cert <path>             # offline PEM/DER certificate evidence
-qureddy scan email <domain> --evidence <path>  # saved email receipt
+qureddy scan email <file>           # .eml message or JSON receipt
 qureddy scan tls --help              # full options, examples, exit codes
 qureddy scan ssh --help              # SSH options and examples
 qureddy scan ike --help              # IKE options and trust boundary
@@ -162,6 +164,12 @@ _COMPLETION_OPTION_NAMES = frozenset({"install_completion", "show_completion"})
 
 class _RootGroup(TyperGroup):
     """Root command group that keeps completion options out of `--help`."""
+
+    def parse_args(self, ctx: _typer_click.Context, args: list[str]) -> list[str]:
+        """Route a leading --email to the existing command, preserving its option parser."""
+        if args[:1] == ["--email"]:
+            args = ["scan", "email", *args[1:]]
+        return super().parse_args(ctx, args)
 
     def format_options(
         self, ctx: _typer_click.Context, formatter: _typer_click.HelpFormatter
@@ -274,6 +282,41 @@ def _normalize_verbosity_aliases() -> None:
     sys.argv[1:] = [aliases.get(argument, argument) for argument in sys.argv[1:]]
 
 
+def _exit_with_error(exc: Exception) -> NoReturn:
+    """Handle both Click hierarchies while distinguishing internal and usage failures."""
+    if _is_usage_error(exc):
+        if _is_version_misplacement(exc):
+            sys.stderr.write(
+                "qureddy: --version is a top-level flag. "
+                "Try `qureddy --version` (without a subcommand).\n"
+            )
+            sys.exit(EXIT_USAGE)
+        if _is_verbosity_dash_confusion(exc):
+            sys.stderr.write(
+                "qureddy: supported verbosity forms are -v/--v, -vv/--vv, "
+                "-vvv/--vvv, or repeat --verbose.\n"
+            )
+            sys.exit(EXIT_USAGE)
+        # ClickException.show() exists on both the real click hierarchy
+        # and Typer's vendored fork (issue #186) — mypy can't verify
+        # this across the two unrelated class hierarchies, same
+        # reasoning as _is_usage_error's name-based MRO check.
+        exc.show(file=sys.stderr)  # type: ignore[attr-defined]
+        sys.exit(EXIT_USAGE)
+    # Internal qureddy bugs route to EX_SOFTWARE (70), not exit 2.
+    # CI scripts branching on `$? == 2` must be able to trust that
+    # 2 means "target scan failed", not "qureddy itself crashed".
+    _LOG.exception(
+        "cli.internal_error",
+        error_type=type(exc).__name__,
+        exc_info=True,
+    )
+    sys.stderr.write(f"qureddy: unexpected error: {exc}\n")
+    if _argv_verbosity() >= _TRACEBACK_VERBOSITY:
+        traceback.print_exception(exc, file=sys.stderr)
+    sys.exit(EXIT_INTERNAL_ERROR)
+
+
 def main() -> None:
     """Entry point that maps Click usage errors to project exit code 4.
 
@@ -300,37 +343,7 @@ def main() -> None:
     except SystemExit:
         raise
     except Exception as exc:  # noqa: BLE001 -- dispatch by shape (_is_usage_error), not isinstance
-        if _is_usage_error(exc):
-            if _is_version_misplacement(exc):
-                sys.stderr.write(
-                    "qureddy: --version is a top-level flag. "
-                    "Try `qureddy --version` (without a subcommand).\n"
-                )
-                sys.exit(EXIT_USAGE)
-            if _is_verbosity_dash_confusion(exc):
-                sys.stderr.write(
-                    "qureddy: supported verbosity forms are -v/--v, -vv/--vv, "
-                    "-vvv/--vvv, or repeat --verbose.\n"
-                )
-                sys.exit(EXIT_USAGE)
-            # ClickException.show() exists on both the real click hierarchy
-            # and Typer's vendored fork (issue #186) — mypy can't verify
-            # this across the two unrelated class hierarchies, same
-            # reasoning as _is_usage_error's name-based MRO check.
-            exc.show(file=sys.stderr)  # type: ignore[attr-defined]
-            sys.exit(EXIT_USAGE)
-        # Internal qureddy bugs route to EX_SOFTWARE (70), not exit 2.
-        # CI scripts branching on `$? == 2` must be able to trust that
-        # 2 means "target scan failed", not "qureddy itself crashed".
-        _LOG.exception(
-            "cli.internal_error",
-            error_type=type(exc).__name__,
-            exc_info=True,
-        )
-        sys.stderr.write(f"qureddy: unexpected error: {exc}\n")
-        if _argv_verbosity() >= _TRACEBACK_VERBOSITY:
-            traceback.print_exception(exc, file=sys.stderr)
-        sys.exit(EXIT_INTERNAL_ERROR)
+        _exit_with_error(exc)
     signum = shutdown_signal()
     if signum is not None:
         sys.exit(128 + signum)

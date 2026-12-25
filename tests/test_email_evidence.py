@@ -76,7 +76,8 @@ def test_rich_detail() -> None:
         "unrelated.test",
         "qureddy.test:25",
         "127.0.0.1",
-        "sender@qureddy.test",
+        "sender@unrelated.test",
+        "sender@@qureddy.test",
         "https://qureddy.test",
     ],
 )
