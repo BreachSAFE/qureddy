@@ -66,13 +66,14 @@ def _session_coverage(session: MailSession | None) -> Iterator[CoverageReceipt]:
 
 
 def _receiver_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
-    if local.policy and local.policy.authserv_id:
-        for name, result in (
-            ("SPF", local.policy.receiver_spf),
-            ("DMARC", local.policy.receiver_dmarc),
-        ):
-            state = CoverageState.COMPLETE if result else CoverageState.NOT_RUN
-            yield _receipt(f"Receiver {name}", state, result or "No result supplied")
+    """Published sender policy cannot supply a missing receiver observation."""
+    policy = local.policy
+    for name, result in (
+        ("SPF", policy.receiver_spf if policy else None),
+        ("DMARC", policy.receiver_dmarc if policy else None),
+    ):
+        state = CoverageState.COMPLETE if result else CoverageState.NOT_RUN
+        yield _receipt(f"Receiver {name}", state, result or "No result supplied")
 
 
 def _route_coverage(route: MailRoute | None) -> Iterator[CoverageReceipt]:
