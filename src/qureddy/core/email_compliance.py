@@ -66,10 +66,17 @@ class PostmasterVerdict(MailRecord):
             return
         if kind != "deliverability_status" and self.status == "COMPLIANT":
             raise ValueError("compliant unsubscribe verdict requires an empty reason")
-        reasons = {
-            "deliverability_status": _DeliverabilityReason,
-            "one_click_unsubscribe": _OneClickReason,
-            "honor_unsubscribe": _HonorReason,
-        }
-        if self.reason != "REASON_UNSPECIFIED" and self.reason not in get_args(reasons[kind]):
-            raise ValueError("reason does not match Postmaster verdict")
+        _check_reason_family(kind, self.reason)
+
+
+def _check_reason_family(kind: VerdictKind, reason: VerdictReason) -> None:
+    """Only the unspecified code is shared across all three Google verdicts."""
+    if reason == "REASON_UNSPECIFIED":
+        return
+    families = {
+        "deliverability_status": _DeliverabilityReason,
+        "one_click_unsubscribe": _OneClickReason,
+        "honor_unsubscribe": _HonorReason,
+    }
+    if reason not in get_args(families[kind]):
+        raise ValueError("reason does not match Postmaster verdict")

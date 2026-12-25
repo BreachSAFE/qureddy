@@ -83,15 +83,18 @@ class DKIMSignature(MailRecord):
         if (self.verified is None) != (self.reason in {"unchecked", "temporary_error"}):
             raise ValueError("inconclusive signature requires a matching reason")
         if self.public_key is None:
-            # RFC 6376 §6.1.1 allows expiry rejection before key retrieval (§6.1.2).
-            if self.reason == "expired" and self.expires_at is not None:
-                return
-            if self.reason not in {"unchecked", "temporary_error", "no_key", "revoked"}:
-                raise ValueError("missing signing key without a reason")
+            self._check_missing_key()
             return
         if self.reason in {"no_key", "revoked"}:
             raise ValueError("key material contradicts missing key")
         self._validate_key(self.public_key)
+
+    def _check_missing_key(self) -> None:
+        """RFC 6376 §6.1.1 allows expiry rejection before key retrieval (§6.1.2)."""
+        if self.reason in {"unchecked", "temporary_error", "no_key", "revoked"}:
+            return
+        if self.reason != "expired" or self.expires_at is None:
+            raise ValueError("missing signing key without a reason")
 
     def _validate_key(self, key: SigningKey) -> None:
         # RFC 8463 section 3 defines a 32-octet Ed25519 public key.
@@ -169,6 +172,15 @@ class MailDelivery(DeliveryContext):
     @model_validator(mode="after")
     def _bind_message(self) -> MailDelivery:
         signatures = self.signatures
+        domain, has_message = self._message_scope(signatures)
+        if self.dkim is None and not any((self.transport, self.policy, self.route, self.contacts)):
+            raise ValueError("no saved mail observations")
+        self._bind_policy(domain, has_message)
+        self._check_keys(signatures)
+        return self
+
+    def _message_scope(self, signatures: tuple[DKIMSignature, ...]) -> tuple[str, bool]:
+        """Merge the explicit author and digest with the identities on every signature."""
         domains = {sig.from_domain.lower() for sig in signatures}
         messages = {sig.message_sha256 for sig in signatures}
         if self.author_domain:
@@ -177,11 +189,7 @@ class MailDelivery(DeliveryContext):
             messages.add(self.message_sha256)
         if len(domains) != 1 or (self.dkim is not None and len(messages) != 1):
             raise ValueError("delivery requires one author domain and one message")
-        if self.dkim is None and not any((self.transport, self.policy, self.route, self.contacts)):
-            raise ValueError("no saved mail observations")
-        self._bind_policy(next(iter(domains)), bool(messages))
-        self._check_keys(signatures)
-        return self
+        return next(iter(domains)), bool(messages)
 
     @staticmethod
     def _check_keys(signatures: tuple[DKIMSignature, ...]) -> None:
@@ -239,6 +247,17 @@ _DELIVERY_FILTER = re.compile(
 )
 
 
+def _valid_delivery_filter(expression: str) -> bool:
+    """An unfiltered error rate is valid. A supplied reason must belong to its error type."""
+    if not expression:
+        return True
+    match = _DELIVERY_FILTER.fullmatch(expression)
+    if not match:
+        return False
+    error_type, reason = match.groups()
+    return reason is None or reason in _ERROR_REASONS[error_type]
+
+
 class RateDefinition(MailRecord):
     """Google v2 rate family and the dimensions that define one time series."""
 
@@ -256,9 +275,8 @@ class RateDefinition(MailRecord):
             valid = bool(re.fullmatch(r'auth_type *= *"(spf|dkim|dmarc)"', self.filter))
         elif self.kind == "TLS_ENCRYPTION_RATE":
             valid = bool(re.fullmatch(r'traffic_direction *= *"(inbound|outbound)"', self.filter))
-        elif self.kind == "DELIVERY_ERROR_RATE" and self.filter:
-            match = _DELIVERY_FILTER.fullmatch(self.filter)
-            valid = bool(match and (not match[2] or match[2] in _ERROR_REASONS[match[1]]))
+        elif self.kind == "DELIVERY_ERROR_RATE":
+            valid = _valid_delivery_filter(self.filter)
         else:
             valid = not self.filter
         if not valid:

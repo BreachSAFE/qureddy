@@ -76,29 +76,22 @@ class MailSession(MailRecord):
 
     @model_validator(mode="after")
     def _check_outcome(self) -> MailSession:
-        if self.outcome not in {"encrypted", "unknown"} and any(
-            (self.tls, self.cipher, self.group)
-        ):
+        permits_tls = self.outcome in {"encrypted", "unknown"}
+        if not permits_tls and any((self.tls, self.cipher, self.group)):
             raise ValueError("TLS parameters contradict SMTP outcome")
-        if self.outcome == "unknown" and self.tls and self.cipher:
+        if self.outcome == "unknown" and all((self.tls, self.cipher)):
             raise ValueError("negotiated TLS parameters contradict unknown outcome")
-        if self.mode == "implicit" and (
-            self.outcome not in {"encrypted", "unknown"} or self.starttls_advertised is not None
-        ):
+        if self.mode == "implicit" and (not permits_tls or self.starttls_advertised is not None):
             raise ValueError("implicit TLS cannot describe plaintext or STARTTLS")
         return self
 
     @model_validator(mode="after")
     def _check_certificate(self) -> MailSession:
         """A failed TLS attempt can still have a recorded certificate result."""
-        if self.certificate_validation in {"pass", "fail"} and self.outcome in {
-            "plaintext",
-            "starttls_unavailable",
-        }:
+        checked = self.certificate_validation in {"pass", "fail"}
+        if checked and self.outcome in {"plaintext", "starttls_unavailable"}:
             raise ValueError("certificate check requires a TLS attempt")
-        if (
-            self.certificate_validator or self.certificate_validated_at
-        ) and self.certificate_validation not in {"pass", "fail"}:
+        if not checked and any((self.certificate_validator, self.certificate_validated_at)):
             raise ValueError("certificate provenance requires a validation result")
         return self
 
@@ -160,8 +153,9 @@ class MailPolicy(MailRecord):
 
     def check_scope(self, domain: str, has_message: bool) -> None:
         """Require a related sender domain and bind receiver claims to the message."""
+        # A leading dot binds both exact and parent matches to a DNS label boundary.
         for name in (self.policy_domain, self.organizational_domain):
-            if name and domain != name.lower() and not domain.endswith("." + name.lower()):
+            if name and not f".{domain}".endswith(f".{name.lower()}"):
                 raise ValueError("unrelated sender policy domain")
         if self.authserv_id and not has_message:
             raise ValueError("receiver results require a message")
@@ -172,9 +166,9 @@ class MailPolicy(MailRecord):
         if not any((self.dmarc, self.spf, self.receiver_spf, self.receiver_dmarc)):
             raise ValueError("empty policy evidence")
         has_result = any((self.receiver_spf, self.receiver_dmarc, self.receiver_disposition))
-        if has_result and not (self.authserv_id and self.observed_at):
+        if has_result and not all((self.authserv_id, self.observed_at)):
             raise ValueError("receiver evidence requires source and time")
-        if self.receiver_spf and not (self.spf_domain and self.spf_identity):
+        if self.receiver_spf and not all((self.spf_domain, self.spf_identity)):
             raise ValueError("receiver SPF requires its checked domain and identity")
         return self
 
@@ -207,7 +201,8 @@ class MailRoute(MailRecord):
         supplied = (self.sts_mode, self.sts_max_age, self.sts_mx_match)
         if not validated and any(value is not None for value in supplied):
             raise ValueError("MTA-STS content requires a recorded policy validation")
-        if validated and (self.sts_mode is None or self.sts_max_age is None):
+        # Zero is a legitimate policy lifetime.
+        if validated and None in (self.sts_mode, self.sts_max_age):
             raise ValueError("MTA-STS policy requires mode and lifetime")
         if self.tlsa in {"match", "mismatch"} and self.dnssec != "secure":
             raise ValueError("DANE validation requires secure DNSSEC evidence")
