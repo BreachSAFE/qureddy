@@ -82,6 +82,9 @@ class DKIMSignature(MailRecord):
         if (self.verified is None) != (self.reason in {"unchecked", "temporary_error"}):
             raise ValueError("inconclusive signature requires a matching reason")
         if self.public_key is None:
+            # RFC 6376 §6.1.1 allows expiry rejection before key retrieval (§6.1.2).
+            if self.reason == "expired" and self.expires_at is not None:
+                return
             if self.reason not in {"unchecked", "temporary_error", "no_key", "revoked"}:
                 raise ValueError("missing signing key without a reason")
             return
@@ -108,11 +111,21 @@ class DKIMSignature(MailRecord):
 
     @property
     def result_label(self) -> str:
-        """Preserve an explicit failure and distinguish unavailable verification."""
+        """Compare x= only to the saved verifier time, never the import clock."""
         if self.verified:
-            return "reported success"
-        label = "failed verification" if self.verified is False else "inconclusive"
-        return f"{label} ({self.reason})" if self.reason else label
+            label = "reported success"
+        else:
+            label = "failed verification" if self.verified is False else "inconclusive"
+            if self.reason:
+                label += f" ({self.reason})"
+        # RFC 6376 §3.5 permits a verifier to accept a signature past x=.
+        # A timestamp comparison cannot override that verifier's decision.
+        if self.expires_at is None:
+            return label
+        if self.verified_at is None or self.reason == "unchecked":
+            return f"{label}. Expiration at verification time unknown"
+        when = "past" if self.verified_at > self.expires_at else "at or before"
+        return f"{label}. Recorded verification time was {when} expiration"
 
 
 class DKIMAssessment(MailRecord):
