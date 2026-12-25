@@ -111,6 +111,12 @@ check_publication() {
         any(.evidence[].dns; .source == "loopback-pinned-dnskey") as $pinned |
         if .scan.scanner_name != "email" or (.scan.scan_id | startswith("qr-scan-email-") | not)
         then error("Email scan identity differs from the report subject")
+        elif (.summary.interpretation.headline | endswith("No combined domain grade.") | not)
+           or ($dane[0].finding_type != "email.dane.not_applicable" and
+               ((.summary.interpretation.headline | contains("SMTP transport · Not assessed") | not)
+                or (.summary.interpretation.display.evaluation.observed_facts |
+                    map(select(startswith("SMTP transport ·"))) != ["SMTP transport · Not assessed"])))
+        then error("The report must separate DNS publication and unmeasured SMTP transport")
         elif states("DNSSEC"; "Local chain validation") != ["not_run"]
            or ((states("DNSSEC"; "Pinned RRset signatures") | length) != (if $pinned then 1 else 0 end))
         then error("DNSSEC chain and direct signature coverage disagree with the resolver")

@@ -143,7 +143,7 @@ def policy_limitation(gaps: tuple[PolicyGap, ...], score: int | None) -> str:
     if score is None:
         return f"No policy grade. {detail}"
     if policy_rating(score, gaps) is None:
-        return f"Provisional subtotal {score}. {detail}"
+        return f"Provisional subtotal {score} for published controls only. {detail}"
     return f"Published controls only. {detail}"
 
 

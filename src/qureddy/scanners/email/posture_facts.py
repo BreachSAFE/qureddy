@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 # The source can contain hundreds of dates for many series. Keep all the
 # measurements in the evidence, without expanding an unbounded summary.
 _RATE_PREVIEW = 8
+SMTP_NOT_ASSESSED = "SMTP transport · Not assessed"
 
 
 def _status(value: str | None) -> str:
@@ -150,7 +151,8 @@ def _extension_facts(session: MailSession) -> Iterator[str]:
         yield f"Message REQUIRETLS requested {_observed(session.requiretls_requested)}."
 
 
-def _delivery_facts(item: Evidence, delivery: DeliveryContext) -> Iterator[str]:
+def _dkim_examination_facts(delivery: DeliveryContext) -> Iterator[str]:
+    """A receiver verdict and a local examination are independent observations."""
     if delivery.dkim_examination == "unexamined":
         if delivery.policy and delivery.policy.receiver_dkim:
             yield "Local DKIM verification was not performed."
@@ -158,9 +160,15 @@ def _delivery_facts(item: Evidence, delivery: DeliveryContext) -> Iterator[str]:
             yield "No DKIM examination supplied."
     elif delivery.dkim_examination == "unsigned":
         yield "The examined message was unsigned."
+
+
+def _delivery_facts(
+    item: Evidence, delivery: DeliveryContext, *, report_missing_session: bool
+) -> Iterator[str]:
+    yield from _dkim_examination_facts(delivery)
     if delivery.transport:
         yield from _session_facts(item, delivery.transport)
-    else:
+    elif report_missing_session:
         yield "No SMTP session supplied."
     # A message with no policy block still has an unknown receiver verdict (#1645).
     if delivery.policy or delivery.message_sha256:
@@ -214,20 +222,27 @@ def _hop_coverage(row: Evidence, session: MailSession) -> str:
     return f"{detail} · peer check failed" if session.certificate_validation == "fail" else detail
 
 
-def _smtp_coverage(result: ScanResult) -> str:
-    """A mail policy never supplies a negotiated session, even for a secure MX answer."""
-    sessions = [
+def _recorded_sessions(result: ScanResult) -> list[tuple[Evidence, MailSession]]:
+    """Only deliveries with actual session data can describe transport."""
+    return [
         (row, row.email.transport)
         for row in result.evidence
         if isinstance(row.email, DeliveryContext) and row.email.transport
     ]
+
+
+def _smtp_coverage(result: ScanResult) -> str:
+    """A mail policy never supplies a negotiated session, even for a secure MX answer."""
+    sessions = _recorded_sessions(result)
     if not sessions:
-        return "Not applicable (Null MX)" if has_null_mx(result.findings) else "Not assessed"
+        if has_null_mx(result.findings):
+            return "SMTP transport · Not applicable (Null MX)"
+        return SMTP_NOT_ASSESSED
     if len(sessions) == 1:
-        return _hop_coverage(*sessions[0])
+        return f"SMTP transport · {_hop_coverage(*sessions[0])} · recorded route only"
     failures = sum(session.certificate_validation == "fail" for _, session in sessions)
     suffix = f" · failed peer checks {failures}" if failures else ""
-    return f"{len(sessions)} recorded sessions{suffix}"
+    return f"SMTP transport · {len(sessions)} recorded sessions only{suffix}"
 
 
 def _domain_facts(result: ScanResult) -> Iterator[str]:
@@ -236,17 +251,18 @@ def _domain_facts(result: ScanResult) -> Iterator[str]:
     if records:
         yield policy_coverage(result.findings)
         yield dnssec_coverage_fact(records, result.coverage)
-        yield f"SMTP transport · {_smtp_coverage(result)}"
+        yield _smtp_coverage(result)
         # With no recipient MX observation there is no applicable evidence
         # for a DANE finding. Explain this gap without fabricating a lookup.
         if response_for(records, result.target.host, "MX") is None:
             yield "DANE publication · Not assessed (no recipient MX observation)"
 
 
-def dns_only(result: ScanResult) -> bool:
+def _policy_only(result: ScanResult) -> bool:
     """Policy-only results have neither a message, a saved session nor provider facts."""
     return any(item.dns for item in result.evidence) and not any(
-        item.email for item in result.evidence
+        isinstance(item.email, DeliveryContext | DKIMSignature | PostmasterReport)
+        for item in result.evidence
     )
 
 
@@ -254,15 +270,17 @@ def observed_email_facts(result: ScanResult) -> tuple[str, ...]:
     """Preserve the source and scope of each fact, including coverage without findings."""
     assessments = result.dkim_by_evidence()
     facts = list(_domain_facts(result))
+    # DNS coverage already reports a missing session for a single message.
+    report_missing = not facts or len(result.assets) > 1
     for item in result.evidence:
         data = item.email
         if isinstance(data, DeliveryContext):
-            facts.extend(_delivery_facts(item, data))
+            facts.extend(_delivery_facts(item, data, report_missing_session=report_missing))
         elif isinstance(data, DKIMSignature):
             facts.append(_signature_fact(item, data, assessments.get(item.id)))
         elif isinstance(data, PostmasterReport):
             facts.extend(_provider_facts(data, result.coverage))
-    if not dns_only(result):
+    if not _policy_only(result):
         facts.append(
             "End-to-end message encryption, downgrade resistance and other routes are unknown."
         )
