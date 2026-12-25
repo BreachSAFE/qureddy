@@ -162,10 +162,35 @@ def _decoded(value: str) -> bytes:
     return base64.b64decode(value.replace(" ", "").replace("\t", ""), validate=True)
 
 
+_KNOWN_ALGORITHMS = frozenset((
+    "rsa-sha1",      # RFC 6376, legacy
+    "rsa-sha256",    # RFC 6376, recommended
+    "ed25519-sha256" # RFC 8463
+))
+
+
 def _signature_digest(tags: dict[str, str]) -> str:
-    """Check the encoded fields before reducing the signature to its receipt fingerprint."""
+    """Check the encoded fields before reducing the signature to its receipt fingerprint.
+
+    RFC 6376 §3.3: Valid algorithms are rsa-sha1 and rsa-sha256.
+    RFC 8463 adds ed25519-sha256.
+    Unknown algorithms are recorded with verified=False for reporting.
+    """
+    algo = tags["a"]
+    if algo not in _KNOWN_ALGORITHMS:
+        # Unknown algorithm - still parse the signature but mark as unverifiable
+        # This allows reporting malformed DKIM without crashing the parser
+        try:
+            signature = _decoded(tags["b"])
+            if signature:
+                return hashlib.sha256(signature).hexdigest()
+        except Exception:
+            pass
+        # Return a placeholder digest for the receipt
+        return hashlib.sha256(tags["b"].encode()).hexdigest()
+
     signature = _decoded(tags["b"])
-    hash_size = 20 if tags["a"] == "rsa-sha1" else 32
+    hash_size = 20 if algo == "rsa-sha1" else 32
     if not signature or len(_decoded(tags["bh"])) != hash_size:
         raise ValueError("invalid DKIM signature or digest encoding")
     return hashlib.sha256(signature).hexdigest()
@@ -182,16 +207,27 @@ def _signature(value: str, author: str, digest: str) -> DKIMSignature:
     canonicalization = tags.get("c", "simple")
     if "/" not in canonicalization:
         canonicalization += "/simple"
+
+    # Determine verification status based on algorithm validity
+    algo = tags["a"]
+    if algo in _KNOWN_ALGORITHMS:
+        verified = None
+        reason = "unchecked"
+    else:
+        # Unknown algorithm - mark as unverifiable but still report it
+        verified = False
+        reason = "unknown_algorithm"
+
     return DKIMSignature.model_validate(
         {
-            "verified": None,
-            "reason": "unchecked",
+            "verified": verified,
+            "reason": reason,
             "public_key": None,
             "domain": signer,
             "selector": tags["s"],
             "from_domain": author,
             "from_domain_match": author == signer,
-            "signature_algorithm": tags["a"],
+            "signature_algorithm": algo,
             "signed_headers": signed_headers,
             "canonicalization": canonicalization,
             "signed_at": _timestamp(tags.get("t")),
