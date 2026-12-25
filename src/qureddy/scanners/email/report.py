@@ -137,7 +137,9 @@ def _session_record(local: MailDelivery, asset: Asset, evidence: Evidence) -> Fi
         asset_id=asset.id,
         evidence_ids=(evidence.id,),
         rule_id=rule,
-        finding_type=rule,
+        # Canonical hashes include the finding type and exclude delivery-specific
+        # evidence IDs. Distinguish outcomes even when no TLS parameters are known.
+        finding_type=f"{rule}.{session.outcome}" if session else rule,
         title=f"SMTP session · {asset.display_name} · {session.outcome_label}"
         if session
         else f"Mail delivery · {asset.display_name}",

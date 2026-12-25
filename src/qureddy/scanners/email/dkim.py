@@ -84,7 +84,7 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str, source: str) ->
         title=(f"DKIM ({status}) · {assessment.domain} · {assessment.selector} · {label}"),
         description=(
             f"{origin} {sig.signature_algorithm} signature. {sig.result_label(source)}. "
-            f"{assessment.explanation} {material}"
+            f"DKIM policy {assessment.policy}. {assessment.explanation} {material}"
         ).rstrip(),
         severity=_SEVERITY[assessment.policy],
         readiness=Readiness.UNKNOWN,
