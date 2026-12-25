@@ -17,6 +17,7 @@ from typer.testing import CliRunner
 from qureddy._branding import HEADER
 from qureddy.cli import _render as render_module
 from qureddy.cli import app, main
+from qureddy.cli._bundle import publish_bundle
 from qureddy.scanners.tls.openssl_probe import executor
 from tests._cbom_fixtures import _build_result
 from tests._fake_openssl import fake_openssl
@@ -48,7 +49,7 @@ def test_output_dir_removes_certificate_from_previous_run(tmp_path: Path) -> Non
     run_dir = tmp_path / "run"
     run_dir.mkdir()
     stale = run_dir / "certificate.pem"
-    stale.write_text("-----BEGIN CERTIFICATE-----\nstale\n", encoding="utf-8")
+    publish_bundle(run_dir, {"certificate.pem": b"-----BEGIN CERTIFICATE-----\nstale\n"})
 
     result = CliRunner().invoke(
         app,
