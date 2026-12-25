@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
-from qureddy.core.email_policy_score import pending_policy
 from qureddy.core.email_scope import has_bound_negotiation, scoped_observations
 from qureddy.core.email_transport import transport_alerts
 from qureddy.core.evaluation import (
@@ -29,7 +28,8 @@ from qureddy.core.evaluation import (
 from qureddy.core.vocabulary import AxisStatus, HndlExposure, HygieneStatus, PqcSupport, Readiness
 from qureddy.scanners.common.posture import POLICY_ID, POLICY_VERSION
 from qureddy.scanners.email.actions import TRANSPORT_ISSUES, next_action
-from qureddy.scanners.email.posture_facts import observed_email_facts
+from qureddy.scanners.email.coverage import has_null_mx
+from qureddy.scanners.email.posture_facts import dns_only, observed_email_facts
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -138,10 +138,18 @@ def _method_reasons(item: Evidence) -> Iterator[str]:
         yield "classical_dkim_method"
 
 
+def _policy_reasons(result: ScanResult) -> set[str]:
+    """Keep the published SPF finding distinct from a receiver's SPF result."""
+    reasons = {item.finding_type for item in result.findings if item.rule_id == "email.spf"}
+    if has_null_mx(result):
+        reasons.add("null_mx")
+    return reasons
+
+
 def _reasons(result: ScanResult) -> set[str]:
     """Associate findings only with the scoped signature rows retained in the assessment."""
     assessments = result.dkim_by_evidence()
-    reasons: set[str] = set()
+    reasons = _policy_reasons(result)
     for item in result.evidence:
         data = item.email
         if isinstance(data, DeliveryContext):
@@ -156,9 +164,6 @@ def _reasons(result: ScanResult) -> set[str]:
                 reasons.update((f"dkim_{claim.verdict}", f"dkim_{claim.policy}"))
         elif item.dns is not None:
             reasons.add("email_dns")
-    reasons.update(pending_policy(result.findings))
-    if any(f.finding_type == "email.dane.not_applicable" for f in result.findings):
-        reasons.add("null_mx")
     return reasons
 
 
@@ -205,6 +210,8 @@ def _exposure(axes: PostureAxes, reasons: set[str]) -> tuple[HndlExposure, str]:
         if "multiple_deliveries" in reasons:
             return HndlExposure.PROTECTED, "Observed exchanges reduce exposure on recorded hops."
         return HndlExposure.PROTECTED, "This exchange reduces future decryption risk on this hop."
+    if "email_dns" in reasons and "email_local" not in reasons:
+        return HndlExposure.UNKNOWN, "Requires a recorded key exchange."
     return HndlExposure.UNKNOWN, "Future decryption risk is unknown."
 
 
@@ -305,14 +312,14 @@ def _policy_summary(reasons: set[str]) -> str:
     if "null_mx" in reasons:
         return "Null MX declares that this domain accepts no incoming mail."
     if "email_dns" in reasons:
-        return "DNS policy alone cannot establish protection of a delivery."
+        return "Delivery security is outside the scope of a policy check."
     return "Postmaster data cannot establish protection of a delivery."
 
 
 def _display(
     result: ScanResult, protection: str, risk: str, action: str, hygiene: HygieneStatus
 ) -> InterpretationDisplay:
-    summary = f"{protection} Domain readiness is unknown."
+    summary = protection if dns_only(result) else f"{protection} Domain readiness is unknown."
     hardening = (
         "A recorded issue needs review."
         if hygiene is HygieneStatus.ACTION_NEEDED
@@ -324,10 +331,7 @@ def _display(
         protection=protection,
         hardening=hardening,
         recommended_action=action,
-        observed_facts=(
-            *observed_email_facts(result),
-            "End-to-end message encryption, downgrade resistance and other routes are unknown.",
-        ),
+        observed_facts=observed_email_facts(result),
     )
     return InterpretationDisplay(
         overall_status=summary,

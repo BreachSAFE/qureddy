@@ -361,6 +361,16 @@ Policy-only results use `summary.quscore`. A message and its DNS policy retain
 separate grades in `summary.quscore` and `summary.policy_score`. The policy
 grade cannot raise the message score. Each factor points to its evidence ID.
 
+**Reading coverage.** For reports with DNS evidence, the first three
+entries in `summary.interpretation.display.evaluation.observed_facts` explain
+what the assessment covers. Rich, JSON, JSONL and CBOM share these entries.
+
+| Scope | How to read it |
+| --- | --- |
+| DNS policy | The count includes confirmed missing controls. An unresolved SPF redirect or MTA-STS indicator alone leaves that control incomplete. Null MX excludes both inbound controls. |
+| DNSSEC | The counts describe source labels for individual DNS questions. Local chain validation has its own coverage status. |
+| SMTP transport | A recorded exchange describes that session. Without one, transport stays unassessed. A declared Null MX makes inbound transport inapplicable. |
+
 **Provider reports.** Add the lowest reported daily TLS encryption fraction
 times 550, rounded down. Without a measured rate, an explicit encryption
 compliance pass earns 100 and needs-work earns zero. An attributed Microsoft

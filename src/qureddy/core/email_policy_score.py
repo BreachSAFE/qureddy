@@ -30,6 +30,23 @@ _CONTROLS = {
 }
 
 
+_ZERO_RESULTS = {"review", "missing", "invalid", "mismatch"}
+
+
+def _control_state(finding: Finding) -> str:
+    """Use the same typed finding suffix for both coverage and points."""
+    return finding.finding_type.removeprefix(finding.rule_id + ".")
+
+
+def policy_coverage(findings: Sequence[Finding]) -> str:
+    """Count conclusive controls, including measured gaps, independently of points earned."""
+    states = {item.rule_id: _control_state(item) for item in findings if item.rule_id in _CONTROLS}
+    applicable = len(_CONTROLS) - sum(state == "not_applicable" for state in states.values())
+    conclusive = _ZERO_RESULTS | {"observed"}
+    assessed = sum(state in conclusive for state in states.values())
+    return f"DNS policy · {assessed} of {applicable} controls assessed"
+
+
 type PolicyGap = Literal["email.spf.unassessed", "email.spf.delegated"]
 
 
@@ -140,13 +157,13 @@ def _preference(row: Evidence) -> tuple[bool, str]:
 def _contribution(finding: Finding, sources: dict[str, Evidence]) -> ScoreFactor | None:
     rule = finding.rule_id
     label, kind, success, weight = _CONTROLS[rule]
-    state = finding.finding_type.removeprefix(rule + ".")
+    state = _control_state(finding)
     row = _anchor(finding, sources, kind, state)
     if row is None or not row.dns:
         return None
     if state == "observed" and row.dns.status == "answer":
         return _factor(row.id, f"{label} · {success}", weight)
-    if state in {"review", "missing", "invalid", "mismatch"}:
+    if state in _ZERO_RESULTS:
         return _factor(row.id, f"{label} · {state}, control not established", 0)
     if rule == "email.mta_sts" and state == "unassessed" and row.dns.status == "answer":
         # assess_mta_sts validates the indicator before returning unassessed on an answer.

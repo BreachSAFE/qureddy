@@ -13,9 +13,11 @@ from typing import TYPE_CHECKING
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_policy_score import policy_coverage
 from qureddy.core.email_scope import has_bound_negotiation, signature_body_scope
 from qureddy.core.email_transport import transport_alerts
-from qureddy.scanners.email.coverage import postmaster_description
+from qureddy.scanners.common.dns_evidence import dnssec_coverage_fact
+from qureddy.scanners.email.coverage import has_null_mx, postmaster_description
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -201,10 +203,51 @@ def _signature_fact(item: Evidence, sig: DKIMSignature, assessment: DKIMAssessme
     )
 
 
+def _hop_coverage(row: Evidence, session: MailSession) -> str:
+    """Keep the peer result independent of the protocol recorded for the session."""
+    if has_bound_negotiation(row):
+        detail = f"{row.protocol_version} recorded"
+    else:
+        detail = "Negotiation unconfirmed" if session.has_negotiation else session.outcome_label
+    return f"{detail} · peer check failed" if session.certificate_validation == "fail" else detail
+
+
+def _smtp_coverage(result: ScanResult) -> str:
+    """A mail policy never supplies a negotiated session, even for a secure MX answer."""
+    sessions = [
+        (row, row.email.transport)
+        for row in result.evidence
+        if isinstance(row.email, DeliveryContext) and row.email.transport
+    ]
+    if not sessions:
+        return "Not applicable (Null MX)" if has_null_mx(result) else "Not assessed"
+    if len(sessions) == 1:
+        return _hop_coverage(*sessions[0])
+    failures = sum(session.certificate_validation == "fail" for _, session in sessions)
+    suffix = f" · failed peer checks {failures}" if failures else ""
+    return f"{len(sessions)} recorded sessions{suffix}"
+
+
+def _domain_facts(result: ScanResult) -> Iterator[str]:
+    """Keep coverage on the shared evaluation for all consumers of the same ScanResult."""
+    records = [item.dns for item in result.evidence if item.dns is not None]
+    if records:
+        yield policy_coverage(result.findings)
+        yield dnssec_coverage_fact(records, result.coverage)
+        yield f"SMTP transport · {_smtp_coverage(result)}"
+
+
+def dns_only(result: ScanResult) -> bool:
+    """Policy-only results have neither a message, a saved session nor provider facts."""
+    return any(item.dns for item in result.evidence) and not any(
+        item.email for item in result.evidence
+    )
+
+
 def observed_email_facts(result: ScanResult) -> tuple[str, ...]:
     """Preserve the source and scope of each fact, including coverage without findings."""
     assessments = result.dkim_by_evidence()
-    facts: list[str] = []
+    facts = list(_domain_facts(result))
     for item in result.evidence:
         data = item.email
         if isinstance(data, DeliveryContext):
@@ -213,4 +256,8 @@ def observed_email_facts(result: ScanResult) -> tuple[str, ...]:
             facts.append(_signature_fact(item, data, assessments.get(item.id)))
         elif isinstance(data, PostmasterReport):
             facts.extend(_provider_facts(data, result.coverage))
+    if not dns_only(result):
+        facts.append(
+            "End-to-end message encryption, downgrade resistance and other routes are unknown."
+        )
     return tuple(facts)

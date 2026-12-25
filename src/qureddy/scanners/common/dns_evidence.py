@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING
 
 from qureddy.core.coverage import CoverageReceipt, CoverageState
@@ -14,6 +15,23 @@ if TYPE_CHECKING:
 
     from qureddy.core.dns import DNSObservation, DNSRecord
     from qureddy.core.models import Asset
+
+
+_LOCAL_CHAIN = "Local chain validation"
+
+
+def dnssec_coverage_fact(
+    records: Sequence[DNSObservation], coverage: Sequence[CoverageReceipt]
+) -> str:
+    """Summarize per-question source labels separately from local validation coverage."""
+    counts = Counter(record.dnssec for record in records)
+    reported = ", ".join(f"{n} {state}" for state, n in sorted(counts.items()))
+    local = next(
+        (item for item in coverage if item.collector == "DNSSEC" and item.scope == _LOCAL_CHAIN),
+        None,
+    )
+    status = local.state.value.replace("_", " ") if local else "unreported"
+    return f"DNSSEC · source reported {reported} · local check {status}"
 
 
 def dns_evidence(records: Sequence[DNSRecord], asset: Asset) -> Iterator[Evidence]:
@@ -68,7 +86,7 @@ def dns_snapshot_coverage(
     yield dns_coverage(records, collector=collector, scope=scope)
     yield CoverageReceipt(
         collector="DNSSEC",
-        scope="Local chain validation",
+        scope=_LOCAL_CHAIN,
         state=CoverageState.NOT_RUN,
         reason=(
             "No local validation was performed. Any supplied DNSSEC status is source-reported."

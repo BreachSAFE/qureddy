@@ -44,7 +44,10 @@ _NON_DELIVERY_ACTIONS = {
     "postmaster_no_rates": "Supply a Postmaster report with measurements for the requested dates.",
     "null_mx": "Confirm the domain is intended to accept no incoming mail.",
     "email.spf.unassessed": "Retry the SPF TXT lookup to confirm the policy.",
+    "email.spf.missing": "Confirm the sending domain has an SPF policy in DNS.",
+    "email.spf.invalid": "Check the SPF record for conflicting or invalid entries.",
     "email.spf.delegated": "Check the SPF redirect target before grading the fallback policy.",
+    "email_dns": "To assess delivery encryption, include a recorded SMTP session.",
 }
 _COVERAGE_ACTIONS = {
     "dkim_unchecked": "Verify this message with an independently trusted DKIM key.",
