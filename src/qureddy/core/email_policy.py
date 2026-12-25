@@ -68,11 +68,18 @@ def _key_policy(key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
 
 
 def signing_policy(method: str, key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
-    """Use the same RFC 8301 checks for reported findings and eligibility."""
+    """Explain the method independently of the signature verification result."""
     policy, reasons = _key_policy(key)
     if method == "rsa-sha1":
         policy = "prohibited"
         reasons = ("RFC 8301 §3.1 prohibits RSA-SHA1.", *reasons)
+    elif method == "ed25519-sha256":
+        if key is None:
+            reasons = ("RFC 8463 §3 defines Ed25519-SHA256.", *reasons)
+        else:
+            reasons = ("The 256-bit Ed25519 public key matches RFC 8463 §4.2.",)
+    elif policy == "no_conflict":
+        reasons = ("The RSA key meets the RFC 8301 §3.2 recommendation of at least 2048 bits.",)
     return policy, reasons
 
 
