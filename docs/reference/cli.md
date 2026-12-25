@@ -123,8 +123,9 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 
 ### Saved email evidence
 
-Run from the repository root. Replace the fixture with a trusted receipt from the
-same signing domain. The positional argument must match the saved domain.
+Run from the repository root. Use the saved From domain as the positional
+argument, even when a third party signed the message. A Postmaster export
+must match that domain. For a provider-only report use its Postmaster domain.
 
 ```sh
 receipt=tests/fixtures/email/delivery.json
@@ -158,7 +159,7 @@ It never signs or verifies mail. In normalized Postmaster reports, use the
 for authentication, TLS direction and delivery errors. Supply an empty filter for
 spam rates. A domain, day and metric may have only one value per filter.
 
-JSONL includes a summary. Nuclei exports informational events only. Select
+JSONL includes a summary. Nuclei preserves each finding’s severity. Select
 **Nuclei Scan** with minimum severity **Info** in DefectDojo. Use a separate
 test engagement. Correlate exports by evidence IDs and finding hashes because
 independent command invocations have different scan IDs.

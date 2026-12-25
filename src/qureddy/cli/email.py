@@ -50,7 +50,9 @@ INPUT AND COVERAGE:
 
 Supply a normalized JSON receipt up to 4 MiB with a delivery, Google Postmaster
 rates or compliance data, or both. Use the From or Postmaster domain without a port.
-A delivery may carry multiple DKIM signatures, including delegated signers.
+Use local.dkim for one signature or a list of up to 32, including delegated
+signers. For unsigned mail use [] with local.author_domain and local.message_sha256.
+Omit local.dkim when signature examination is unknown.
 For Google, supply normalized postmaster data or a saved postmaster_v2 export
 with domain, DAILY request and pages, and optional compliance response.
 Only rate metrics are supported. Exclude credentials and message contents.

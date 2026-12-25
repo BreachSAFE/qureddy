@@ -241,7 +241,7 @@ docker run --rm --network none --read-only qureddy:email scan email qureddy.test
   --evidence /examples/email/delivery.json --format csv > email.csv
 ```
 
-For your own receipt, mount the file read-only and use its signing domain.
+Mount your receipt read-only and use its From domain or Postmaster domain.
 Use a directory writable by the image user for `--output-dir`.
 
 ```sh

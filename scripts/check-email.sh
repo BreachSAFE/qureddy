@@ -44,6 +44,8 @@ for fmt in rich4 rich json jsonl cbom markdown csv nuclei html pdf; do
     failed=1
   fi
 done
+render_email --format rich4 -vvv > "$out/detail.rich4"
+grep -q 'qureddy.test' "$out/detail.rich4"
 render_email --output-dir "$out/bundle"
 printf 'previous report' > "$out/existing"
 printf '{"private-marker":' > "$out/invalid.json"
