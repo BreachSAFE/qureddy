@@ -63,6 +63,8 @@ or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
    - [5.1 DefectDojo integration](#51-defectdojo-integration)
    - [5.2 ArcherySec integration](#52-archerysec-integration)
    - [5.3 CBOM visualization](#53-cbom-visualization)
+   - [5.4 SARIF for GitHub Code Scanning](#54-sarif-for-github-code-scanning)
+   - [5.5 OCSF for SIEM integration](#55-ocsf-for-siem-integration)
 6. [**Audit evidence**](#6-audit-evidence)
    - [6.1 Financial sector requirements](#61-financial-sector-requirements)
 7. [**Release verification and licensing**](#7-release-verification-and-licensing)
@@ -343,10 +345,12 @@ Use the **CBOM** to trace a finding back to the affected assets.
 | `--format nuclei` | DefectDojo's Nuclei importer |
 | `--format cbom` | [CycloneDX 1.7 cryptographic inventory](docs/reference/cbom.md) |
 | `--format csv` | Comprehensive 140-column CSV (1:1 field mapping); ArcherySec Prisma CSPM compatible |
+| `--format sarif` | [SARIF 2.1.0](https://sarifweb.azurewebsites.net/) for GitHub Code Scanning and security dashboards |
+| `--format ocsf` | [OCSF v1.6.0](https://schema.ocsf.io/) Vulnerability Finding for SIEM integration |
 | `--format pdf` | Executive PDF report (requires `breachsafe-pdf` binary) |
 | `--format html` | Standalone HTML report (requires `breachsafe-pdf` binary) |
 
-- **TLS, SSH, IKE, certificate, wallet and email scans** support all nine formats.
+- **TLS, SSH, IKE, certificate, wallet and email scans** support all eleven formats.
   Email HTML and PDF require a converter that preserves an ungraded result.
   Email PDF also requires Poppler’s `pdftotext` to check the first page.
 - **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
@@ -389,6 +393,39 @@ by relationship. In the BadSSL graph, follow **3DES-EDE-CBC** to
 ![BadSSL graph connecting certificates, protocols, cipher suites and two CWE categories](docs/images/crypt-explore.png)
 
 *Visualized with BreachSAFE CRYPT, a proprietary platform in development.*
+
+### 5.4 SARIF for GitHub Code Scanning
+
+Export findings with `--format sarif` to integrate with GitHub Code Scanning, VS Code SARIF Viewer, or other SARIF-compatible security dashboards. QuReddy generates [SARIF 2.1.0](https://sarifweb.azurewebsites.net/) output with CWE references, severity levels and rule definitions.
+
+```bash
+qureddy scan tls badssl.com --format sarif --output scan.sarif.json
+```
+
+The screenshot below shows **11 findings** from `badssl.com:443` displayed in the GLOG SARIF Viewer.
+
+![QuReddy SARIF output showing 11 findings from badssl.com in GLOG SARIF Viewer](docs/images/badssl-sarif.png)
+
+Upload the SARIF file to GitHub Code Scanning or view it locally with:
+- [GLOG SARIF Viewer](https://github.com/glogai/glog-sarif-viewer) (browser-based, local processing)
+- [VS Code SARIF Viewer](https://marketplace.visualstudio.com/items?itemName=MS-SarifVSCode.sarif-viewer) extension
+- [sarif-tools](https://github.com/microsoft/sarif-tools) CLI utilities
+
+### 5.5 OCSF for SIEM integration
+
+Export findings with `--format ocsf` to integrate with SIEM platforms that support the [Open Cybersecurity Schema Framework](https://schema.ocsf.io/). QuReddy generates OCSF v1.6.0 Vulnerability Finding events (class 2002).
+
+```bash
+qureddy scan tls example.com --format ocsf --output findings.ocsf.json
+```
+
+Each finding includes:
+- `finding_info` with rule ID, title and description
+- `vulnerabilities` array with CWE references
+- `severity_id` mapped from QuReddy severity levels
+- `resources` identifying the scanned endpoint
+
+OCSF output integrates with Splunk, AWS Security Lake and other platforms that consume the schema.
 
 ## 6. Audit evidence
 
