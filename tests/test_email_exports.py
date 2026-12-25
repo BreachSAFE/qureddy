@@ -136,10 +136,20 @@ def test_inventory_categories_are_separate_from_exchange_and_grade() -> None:
     assert sorted(categories) == ["0", "3"]
     values = {p["name"]: p["value"] for p in props}
     assert values["qureddy:scan.nist_quantum_security_level_max"] == "3"
-    assert values["qureddy:scan.nist.floor"] == "3"
+    assert not any(name.startswith("qureddy:scan.nist.") for name in values)
+    assert payload["summary"].get("nist_levels") is None
+    session = next(e for e in payload["evidence"] if e["evidence_type"] == "tls.negotiation")
+    assert session["negotiated_group"] == "X25519MLKEM768"
+    assert session["nist_quantum_security_level"] == 3
+    summary = json.loads(_export("jsonl").splitlines()[-1])
+    assert summary.get("nist_levels") is None
+    assert summary["nist_quantum_security_levels"] == [0, 3]
     assert "qureddy:scan.quscore" not in values
     assert values["qureddy:scan.quscore_reason"]
-    assert "NIST inventory" in _export("rich4")
+    rich = _export("rich4")
+    assert "NIST inventory" in rich
+    assert "NIST best offered" not in rich
+    assert "NIST floor" not in rich
 
 
 @pytest.mark.parametrize("port", [None, 0, 65536])
