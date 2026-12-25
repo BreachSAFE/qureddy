@@ -26,7 +26,7 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.scanners.common.metadata import build_scan_metadata
-from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels
+from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels, scan_quscore
 from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.inputs import read_email
@@ -135,16 +135,19 @@ def _route_description(route: MailRoute) -> str:
 def _session_record(local: MailDelivery, asset: Asset, evidence: Evidence) -> Finding:
     """Attribute transport only when this message has a saved session."""
     session = local.transport
+    # Track DKIM examination state to distinguish dkim=[] from dkim=null (#1642).
+    dkim_suffix = ".unsigned" if local.dkim is not None else ".unexamined"
     if session:
         rule = "email.smtp.session"
         # The finding type distinguishes outcomes with no TLS parameters.
-        finding_type = f"{rule}.{session.outcome}"
+        finding_type = f"{rule}.{session.outcome}{dkim_suffix}"
         title = f"SMTP session · {asset.display_name} · {session.outcome_label}"
         detail = f"One saved SMTP session. {session.outcome_label}."
         if evidence.evidence_type == "tls.negotiation":
             detail += f" Key exchange group {evidence.negotiated_group or 'unreported'}."
     else:
-        rule = finding_type = "email.delivery"
+        rule = "email.delivery"
+        finding_type = f"{rule}{dkim_suffix}"
         title = f"Mail delivery · {asset.display_name}"
         detail = "No SMTP session supplied. Transport security is unknown."
     return Finding(
@@ -245,10 +248,13 @@ def _summarize(result: ScanResult) -> ScanResult:
         if item.evidence_type != "tls.negotiation" or item.negotiated_group
     ]
     categories = scan_nist_quantum_security_levels(measured)
+    quscore, quscore_reason = scan_quscore("email", list(result.evidence), list(result.findings))
     summary = result.summary.model_copy(
         update={
             "nist_quantum_security_levels": categories,
             "nist_quantum_security_level_max": max(categories) if categories else None,
+            "quscore": quscore,
+            "quscore_reason": quscore_reason,
         }
     )
     return result.model_copy(update={"summary": summary})

@@ -15,12 +15,27 @@ if TYPE_CHECKING:
 
 _RSA_MINIMUM = 1024
 _RSA_RECOMMENDED = 2048
-_SEVERITY = {
+_POLICY_SEVERITY = {
     "prohibited": Severity.HIGH,
     "below_recommendation": Severity.MEDIUM,
     "no_conflict": Severity.INFO,
     "unknown": Severity.INFO,
 }
+_VERDICT_SEVERITY = {
+    "fail": Severity.HIGH,
+    "permerror": Severity.HIGH,
+    "temperror": Severity.MEDIUM,
+}
+_SEVERITY_ORDER = [Severity.INFO, Severity.LOW, Severity.MEDIUM, Severity.HIGH, Severity.CRITICAL]
+
+
+def _combined_severity(policy: str, verdict: str) -> Severity:
+    """RFC 6376 §6.1: Failed verification is a security signal, not informational."""
+    policy_sev = _POLICY_SEVERITY.get(policy, Severity.INFO)
+    verdict_sev = _VERDICT_SEVERITY.get(verdict, Severity.INFO)
+    if _SEVERITY_ORDER.index(verdict_sev) > _SEVERITY_ORDER.index(policy_sev):
+        return verdict_sev
+    return policy_sev
 
 
 def _key_policy(key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
@@ -88,7 +103,7 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str, source: str) ->
             f"{origin} {sig.signature_algorithm} signature. {sig.result_label(source)}. "
             f"DKIM policy {assessment.policy}. {assessment.explanation} {material}"
         ).rstrip(),
-        severity=_SEVERITY[assessment.policy],
+        severity=_combined_severity(assessment.policy, assessment.verdict),
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.MEDIUM,
         protocol="email",
