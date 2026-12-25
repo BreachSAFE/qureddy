@@ -78,6 +78,21 @@ def test_mail_identity_has_no_endpoint_placeholders(
     assert fields.isdisjoint({"port", "sni", "subject"})
 
 
+def test_saved_session_posture_uses_only_declared_scope() -> None:
+    """A classified SMTP hop has a real interpretation without inferred offers (#1645)."""
+    scan = import_email(_DOMAIN, _RECEIPT)
+    replay = ScanResult.model_validate_json(scan.model_dump_json())
+    assessment = replay.summary.interpretation
+    assert assessment is not None
+    assert set(assessment.evidence_refs) == {item.id for item in scan.evidence}
+    assert assessment.axes.key_exchange.value == "hybrid"
+    assert assessment.axes.authentication.value == "classical"
+    assert assessment.axes.downgrade_resistance.value == "unknown"
+    assert assessment.recommended_action
+    assert replay.summary.nist_levels is None
+    assert assessment.effective == replay.summary.readiness
+
+
 def test_rich_detail() -> None:
     """Only the verbose view shows signature and message digests."""
     standard = CliRunner().invoke(app, _ARGS)

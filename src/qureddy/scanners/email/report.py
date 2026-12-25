@@ -30,6 +30,7 @@ from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_s
 from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.inputs import read_email
+from qureddy.scanners.email.posture import assess_email_posture
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -266,8 +267,11 @@ def _summarize(result: ScanResult) -> ScanResult:
         if item.evidence_type != "tls.negotiation" or item.negotiated_group
     ]
     categories = scan_nist_quantum_security_levels(measured)
+    interpretation = assess_email_posture(result)
     summary = result.summary.model_copy(
         update={
+            "interpretation": interpretation,
+            "readiness": interpretation.effective,
             "nist_quantum_security_levels": categories,
             "nist_quantum_security_level_max": max(categories) if categories else None,
         }
