@@ -47,15 +47,30 @@ def _verify_one(raw: bytes, index: int, sig: DKIMSignature, saved: SavedKey) -> 
 def verify_message(
     raw: bytes, signatures: tuple[DKIMSignature, ...], key_file: Path
 ) -> tuple[DKIMSignature, ...]:
-    """Use message order for dkimpy indices, before the inventory sorts by digest."""
+    """Use message order for dkimpy indices, before the inventory sorts by digest.
+
+    Supports verification of:
+    - RSA-SHA256 signatures (RFC 6376)
+    - RSA-SHA1 signatures (RFC 6376, deprecated per RFC 8301)
+    - Ed25519-SHA256 signatures (RFC 8463)
+    """
     saved = read_key(key_file)
     results = list(signatures)
     matched = False
+
+    # Map key algorithm to compatible signature algorithms
+    compatible_algos = {
+        "RSA": ("rsa-sha256", "rsa-sha1"),
+        "Ed25519": ("ed25519-sha256",),
+    }
+    allowed_algos = compatible_algos.get(saved.key.algorithm, ())
+
     for index, sig in enumerate(signatures):
         owner = f"{sig.selector}._domainkey.{sig.domain}".lower()
-        if owner == saved.key.owner and sig.signature_algorithm == "rsa-sha256":
+        if owner == saved.key.owner and sig.signature_algorithm in allowed_algos:
             results[index] = _verify_one(raw, index, sig, saved)
             matched = True
     if not matched:
-        raise TargetParseError("no RSA-SHA256 signature matches the supplied DKIM key")
+        algo_desc = " or ".join(allowed_algos) if allowed_algos else saved.key.algorithm
+        raise TargetParseError(f"no {algo_desc} signature matches the supplied DKIM key")
     return tuple(results)

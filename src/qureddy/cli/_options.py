@@ -258,3 +258,20 @@ SourcePortOpt = Annotated[
         max=65535,
     ),
 ]
+InboxOpt = Annotated[
+    str | None,
+    typer.Option(
+        "--inbox",
+        help=(
+            "Collect messages from an inbox URL: MailHog HTTP (http://host:8025) "
+            "or IMAPS (imaps://user:pass@host:993)."
+        ),
+    ),
+]
+OfflineOpt = Annotated[
+    bool,
+    typer.Option(
+        "--offline",
+        help="Process .eml files only; skip all DNS lookups (SPF, DMARC, DKIM, MTA-STS).",
+    ),
+]

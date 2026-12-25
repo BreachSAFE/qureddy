@@ -19,7 +19,9 @@ from qureddy.cli._options import (  # noqa: TC001 -- Typer resolves these option
     CompactOpt,
     DeterministicOpt,
     FormatOpt,
+    InboxOpt,
     MinSeverityOpt,
+    OfflineOpt,
     OutputDirOpt,
     OutputOpt,
     VerboseOpt,
@@ -143,6 +145,8 @@ def scan_email_cmd(
     file: Annotated[Path | None, typer.Argument(help="Optional .eml or JSON input.")] = None,
     evidence: _EvidenceOpt = None,
     dkim_key: _KeyOpt = None,
+    inbox: InboxOpt = None,
+    offline: OfflineOpt = False,
     fmt: FormatOpt = OutputFormat.RICH4,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
@@ -154,6 +158,10 @@ def scan_email_cmd(
     """Inspect a message or saved DKIM, SMTP and Postmaster evidence offline."""
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
+    if inbox and (file or evidence):
+        _fail("--inbox cannot be combined with file or --evidence inputs", EXIT_USAGE)
+    if offline and inbox:
+        _fail("--offline mode processes local files only; incompatible with --inbox", EXIT_USAGE)
     destination = output or (default_report_path(fmt) if output_dir is None else None)
     result, inputs = _import_input(target, file or evidence, destination, dkim_key)
     stream = prepare_output(output_dir, output)
