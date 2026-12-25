@@ -141,6 +141,8 @@ RUN set -eu; \
 
 # Two public certificates for offline examples. Keep them outside the trust store.
 COPY tests/fixtures/certs/self_signed.pem tests/fixtures/certs/ml_dsa_87.pem /certs/
+# Sanitized loopback receipt for the offline email quickstart.
+COPY --chmod=0444 tests/fixtures/email/delivery.json /examples/email/delivery.json
 
 USER qureddy
 WORKDIR /var/lib/qureddy

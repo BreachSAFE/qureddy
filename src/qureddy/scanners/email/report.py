@@ -8,10 +8,10 @@ a domain statistic into a claim about all routes, messages or keys.
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from qureddy.core.coverage import CoverageReceipt, CoverageState
 from qureddy.core.email import EmailReceipt
 from qureddy.core.errors import TargetParseError
 from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
@@ -29,15 +29,39 @@ from qureddy.core.models import (
 )
 from qureddy.core.nist_levels import nist_levels
 from qureddy.scanners.common.metadata import build_scan_metadata
-from qureddy.scanners.common.rollup import scan_nist_quantum_security_levels
+from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels
+from qureddy.scanners.email.coverage import email_coverage
+from qureddy.scanners.email.dkim import signature_record
+from qureddy.scanners.email.postmaster import PostmasterExport
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from qureddy.core.email import DKIMSignature, MailDelivery
+    from qureddy.core.email import MailDelivery
+    from qureddy.core.email_policy import MailRoute
 
 _MAX_BYTES = 4 * 1024 * 1024
+
+
+def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """Reject ambiguous JSON before a second domain or measurement replaces the first."""
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate field in email evidence")
+    return result
+
+
+def _parse_receipt(raw: bytes) -> EmailReceipt:
+    try:
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
+    except RecursionError as exc:
+        raise ValueError("excessive receipt nesting") from exc
+    if isinstance(data, dict) and "postmaster_v2" in data:
+        if "postmaster" in data:
+            raise ValueError("provide a single Postmaster source")
+        data["postmaster"] = PostmasterExport.model_validate(data.pop("postmaster_v2")).normalize()
+    return EmailReceipt.model_validate(data)
 
 
 def _read_receipt(path: Path, domain: str) -> EmailReceipt:
@@ -49,76 +73,27 @@ def _read_receipt(path: Path, domain: str) -> EmailReceipt:
         raw = stream.read(_MAX_BYTES + 1)
     if len(raw) > _MAX_BYTES:
         raise TargetParseError("receipt exceeds 4 MiB")
-    receipt = EmailReceipt.model_validate_json(raw)
-    if (receipt.postmaster and receipt.postmaster.domain != domain) or (
-        receipt.local and receipt.local.dkim.domain != domain
-    ):
-        raise TargetParseError("domain mismatch")
-    google = receipt.postmaster
-    if receipt.local is None and (
-        google is None or (google.daily is None and google.compliance is None)
-    ):
-        raise TargetParseError("no email evidence supplied")
+    receipt = _parse_receipt(raw)
+    _check_scope(receipt, domain)
     return receipt
 
 
-def _coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
-    """Separate availability of verifier results, daily metrics and compliance."""
-    status = CoverageState
-    yield CoverageReceipt(
-        collector="import",
-        scope="Signed message and SMTP session",
-        state=status.COMPLETE if receipt.local else status.NOT_RUN,
-        reason="One saved delivery" if receipt.local else "No saved delivery",
-    )
-    google = receipt.postmaster
-    for scope, rows in (
-        ("Compliance", google.compliance if google else None),
-        ("Daily rates", google.daily if google else None),
+def _check_scope(receipt: EmailReceipt, domain: str) -> None:
+    if (receipt.postmaster and receipt.postmaster.domain.lower() != domain) or (
+        receipt.local and (receipt.local.context().author_domain or "").lower() != domain
     ):
-        if rows is None:
-            state, reason = status.NOT_RUN, "No response supplied"
-        elif scope == "Daily rates" and google and google.partial:
-            state, reason = status.PARTIAL, "Additional pages available"
-        elif not rows:
-            state, reason = status.PARTIAL, "No measurements returned"
-        else:
-            state, reason = status.COMPLETE, "Supplied rows only"
-        yield CoverageReceipt(collector="Postmaster v2", scope=scope, state=state, reason=reason)
+        raise TargetParseError("domain mismatch")
+    google = receipt.postmaster
+    if receipt.local is None and not (google and google.supplied):
+        raise TargetParseError("no email evidence supplied")
 
 
 def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
     """Keep delivery and receiver aggregates separately attributable."""
     if local := receipt.local:
-        sig = local.dkim
-        yield Evidence(
-            id="mail-delivery",
-            asset_id=asset.id,
-            protocol="email",
-            evidence_type="email.dkim.signature",
-            observation_type=ObservationType.OBSERVED,
-            source="Imported DKIM verifier receipt",
-            email=local,
-            algorithm=sig.signature_algorithm,
-            primitive="signature",
-            key_bits=sig.public_key.bits,
-        )
-        # Feed the existing TLS projectors only the session actually observed.
-        session = local.transport
-        yield Evidence(
-            id="mail-session",
-            asset_id=asset.id,
-            protocol="tls",
-            evidence_type="tls.negotiation",
-            observation_type=ObservationType.NEGOTIATED,
-            source="Imported SMTP session",
-            protocol_version=session.tls,
-            cipher_suite=session.cipher,
-            negotiated_group=session.group,
-            notes=(f"Delivery {local.run_id}",),
-        )
+        yield from _delivery_observations(local, asset)
     google = receipt.postmaster
-    if google and (google.compliance is not None or google.daily is not None):
+    if google and google.supplied:
         yield Evidence(
             id="mail-domain",
             asset_id=asset.id,
@@ -130,60 +105,97 @@ def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
         )
 
 
-def _signature_record(sig: DKIMSignature, asset: Asset) -> Finding:
-    """Preserve the verifier's result as a scoped informational record."""
-    key = sig.public_key
-    verdict = "verified" if sig.verified else "failed verification"
-    return Finding(
-        id="dkim-signature",
+def _delivery_observations(local: MailDelivery, asset: Asset) -> Iterator[Evidence]:
+    """One signature per observation, plus one copy of the shared delivery context."""
+    for sig in local.signatures:
+        yield Evidence(
+            id=sig.signature_sha256,
+            asset_id=asset.id,
+            protocol="email",
+            evidence_type="email.dkim.signature",
+            observation_type=ObservationType.OBSERVED,
+            source="Imported DKIM verifier receipt",
+            email=sig,
+            algorithm=sig.signature_algorithm,
+            primitive="signature",
+            key_bits=sig.public_key.bits if sig.public_key else None,
+        )
+    session = local.transport
+    yield Evidence(
+        id="mail-delivery",
         asset_id=asset.id,
-        evidence_ids=("mail-delivery",),
-        rule_id="email.dkim.signature",
-        finding_type="email.dkim.signature",
-        title=f"DKIM signature · {sig.domain} · {sig.selector} · {key.algorithm}-{key.bits}",
-        description=(
-            f"The imported verifier reported that this {sig.signature_algorithm} signature "
-            f"{verdict}. Key owner {key.owner}. SPKI SHA-256 {key.spki_sha256}. "
-            "This observation covers one message."
-        ),
-        severity=Severity.INFO,
-        readiness=Readiness.UNKNOWN,
-        confidence=Confidence.MEDIUM,
-        protocol="email",
-        algorithm=sig.signature_algorithm,
-        primitive="signature",
-        key_size=key.bits,
+        protocol="tls" if session else "email",
+        evidence_type="tls.negotiation" if session else "email.delivery",
+        observation_type=ObservationType.NEGOTIATED if session else ObservationType.OBSERVED,
+        source="Imported SMTP session" if session else "Imported message context",
+        email=local.context(),
+        protocol_version=session.tls if session else None,
+        cipher_suite=session.cipher if session else None,
+        negotiated_group=session.group if session else None,
+        notes=(f"Delivery {local.run_id}",),
+    )
+
+
+def _delivery_description(local: MailDelivery, detail: str) -> str:
+    """Include explicit receiver claims in flat projections without inferring any pass."""
+    facts = [detail]
+    if local.dkim is None:
+        facts.append("No signature examination supplied.")
+    elif not local.signatures:
+        facts.append("Unsigned message.")
+    if (policy := local.policy) and policy.authserv_id:
+        facts.append(
+            f"Receiver {policy.authserv_id} reported SPF {policy.receiver_spf or 'unknown'}, "
+            f"DMARC {policy.receiver_dmarc or 'unknown'} and "
+            f"disposition {policy.receiver_disposition or 'unknown'}."
+        )
+    if route := local.route:
+        facts.append(_route_description(route))
+    return " ".join(facts)
+
+
+def _route_description(route: MailRoute) -> str:
+    return (
+        f"Recorded MX {route.mx} for {route.recipient_domain}. "
+        f"MTA-STS retrieval {route.sts_fetch or 'unknown'}, "
+        f"DNSSEC {route.dnssec or 'unknown'}, TLSA {route.tlsa or 'unknown'}."
     )
 
 
 def _session_record(local: MailDelivery, asset: Asset) -> Finding:
-    """Attribute a recorded TLS negotiation to one delivery."""
+    """Attribute transport only when this message has a saved session."""
     session = local.transport
+    detail = (
+        f"One saved SMTP session used {session.tls} with {session.cipher}. "
+        f"Key exchange group {session.group or 'unreported'}. This receipt covers one connection."
+        if session
+        else "No SMTP session supplied. Transport security is unknown."
+    )
+    rule = "email.smtp.session" if session else "email.delivery"
     return Finding(
-        id="smtp-session",
+        id="mail-context",
         asset_id=asset.id,
-        evidence_ids=("mail-session",),
-        rule_id="email.smtp.session",
-        finding_type="email.smtp.session",
-        title=f"SMTP delivery · {local.dkim.domain} · {session.tls}",
-        description=(
-            f"One saved SMTP session used {session.tls} with {session.cipher}. "
-            f"Key exchange group {session.group or 'unreported'}. "
-            "This receipt covers one connection."
-        ),
+        evidence_ids=("mail-delivery",),
+        rule_id=rule,
+        finding_type=rule,
+        title=f"SMTP delivery · {asset.display_name} · {session.tls}"
+        if session
+        else f"Mail delivery · {asset.display_name}",
+        description=_delivery_description(local, detail),
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.MEDIUM,
-        protocol="tls",
-        protocol_version=session.tls,
-        negotiated_group=session.group,
+        protocol="tls" if session else "email",
+        protocol_version=session.tls if session else None,
+        negotiated_group=session.group if session else None,
     )
 
 
 def _inventory(receipt: EmailReceipt, asset: Asset) -> Iterator[Finding]:
     """Report positive inventory facts for finding consumers, without rating the domain."""
     if local := receipt.local:
-        yield _signature_record(local.dkim, asset)
+        for sig in local.signatures:
+            yield signature_record(sig, asset, sig.signature_sha256)
         yield _session_record(local, asset)
     google = receipt.postmaster
     if google and (google.compliance or google.daily):
@@ -225,7 +237,7 @@ def import_email(domain: str, path: Path) -> ScanResult:
         dependencies=(),
         findings=findings,
         evidence=tuple(_observations(receipt, asset)),
-        coverage=tuple(_coverage(receipt)),
+        coverage=tuple(email_coverage(receipt)),
         scan=build_scan_metadata(
             scan_id=scan_id(target, scanner_name="email"),
             started_at=started,
@@ -236,7 +248,7 @@ def import_email(domain: str, path: Path) -> ScanResult:
         summary=ScanSummary(
             target=target.locator,
             finding_count=len(findings),
-            highest_severity=Severity.INFO if findings else None,
+            highest_severity=highest_severity(list(findings)),
             readiness=Readiness.UNKNOWN,
             quscore_reason="Evidence import only. No domain grade.",
         ),

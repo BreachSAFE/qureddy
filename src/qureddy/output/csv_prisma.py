@@ -179,7 +179,7 @@ def _serialize(value: object) -> str:
     if value is None:
         return ""
     if isinstance(value, Enum):
-        return value.value
+        return str(value.value)
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, (list, tuple)):
@@ -231,7 +231,7 @@ def _finding_to_row(result: ScanResult, finding: Finding) -> dict[str, str]:
     row: dict[str, str] = {
         # --- Prisma CSPM core (13 columns) ---
         "Policy Name": finding.title,
-        "Policy Type": "Network",
+        "Policy Type": "Email" if result.target.scheme == "email" else "Network",
         "Policy Severity": finding.severity.value,
         "Resource Name": result.target.host,
         "Resource ID": result.target.locator,

@@ -201,11 +201,14 @@ The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
 **Try the offline email example** from the repository root.
 
 ```sh
-qureddy scan email qureddy.test --evidence tests/fixtures/email/delivery.json --format rich4 --vvv
+receipt=tests/fixtures/email/delivery.json
+uv run --locked qureddy scan email qureddy.test --evidence "$receipt" --format rich4 --vvv
+uv run --locked qureddy scan email qureddy.test --evidence "$receipt" --output-dir ./mail-run
 ```
 
 The example imports one saved delivery. It trusts the recorded verifier result and
-makes no network requests. See the [email export commands](docs/reference/cli.md#saved-email-evidence).
+makes no network requests. See the [email export commands](docs/reference/cli.md#saved-email-evidence)
+and [Docker example](docs/how-to/docker.md#10-read-a-saved-email-receipt).
 
 ### 3.1 TLS coverage
 
