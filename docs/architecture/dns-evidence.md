@@ -59,6 +59,11 @@ flowchart TD
     end
     I --> J["JSON"]
     I --> K["Rich DNS table"]
+    H -->|email findings| L["Finding.primary_evidence"]
+    L -->|one reference plus all linked IDs| N["Email CSV"]
+    M -->|recorded policy| O["Shared DMARC selection"]
+    C -->|parsed tags| O
+    O -->|effective request| I
 ```
 
 The [DNS importer](../../src/qureddy/scanners/dns/report.py) validates the
@@ -81,6 +86,8 @@ references together. Rendering performs no DNS lookups.
 | `evidence[].asset_id` | Points to the subject asset. A DNS observation can belong to an email domain. |
 | `evidence[].dns` | `DNSObservation` carries `name`, `rrtype`, `status`, `dnssec`, `source`, `observed_at` and optional `ttl`. |
 | `evidence[].notes` | SHA-256 of the sorted, unique record values. This fingerprint is for correlation. |
+| `evidence[].dns.details` | RRSIG answers carry capture-time metadata. The raw signature stays private. |
+| `findings[].dmarc_request` | Email carries the effective publisher request separately from receiver action. |
 | `findings[].evidence_ids` | Policy owns the conclusion and selects the relevant evidence. |
 | `summary` | `ScanSummary` owns the rollup and scoped scores. DNS availability alone earns no cryptographic grade. |
 
@@ -118,6 +125,8 @@ src/qureddy/
 │   ├── dns.py                     DNSRecord → DNSObservation, usability
 │   ├── dnssec.py                  RRSIG capture time and replay checks
 │   ├── dns_budget.py              Shared weights and standalone budget
+│   ├── email_dmarc.py             Select the request from DNS tags or saved policy
+│   ├── email_policy_score.py      Select the evidence source and score each control
 │   └── ids.py                     Canonical IDs and reference reconciliation
 ├── scanners/
 │   ├── common/
@@ -154,6 +163,24 @@ Keep one observation per normalized owner and type in a snapshot. That pair
 identifies temporary references today. Two resolvers or different capture times
 for the same question would collide. Define and test a source-scoped reference
 before combining such snapshots. Never silently overwrite a response.
+
+### One policy decision across inputs and outputs
+
+The [DMARC selector](../../src/qureddy/core/email_dmarc.py) compares the author
+and policy domains case-insensitively, selects the applicable tag and applies
+test mode once. For example, a saved `p=reject; t=y` policy and a TXT record
+requesting quarantine each earn 100 points. See the [email score rules](../quscore.md#12-email).
+
+The [policy scorer](../../src/qureddy/core/email_policy_score.py) and
+[`Finding.primary_evidence`](../../src/qureddy/core/models.py) use the same
+`policy_anchor` function. For a DANE publication covering two mail exchangers,
+the score and CSV cite the same TLSA observation. The finding keeps both
+associations and their MX evidence in `evidence_ids`. An unrelated observation
+stays in inventory. The CSV writer only needs the shared selection.
+
+```python
+primary = finding.primary_evidence(evidence)
+```
 
 ### Signature replay
 
@@ -214,8 +241,18 @@ Track that distinction in the [email assessment issue](https://github.com/Breach
 ## 6. Focused checks
 
 Run the group for the behavior being changed. These tests use saved data.
-To see the example from the repository root, run
-`uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
+Compare the two report scopes from the repository root.
+
+```sh
+uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv
+uv run --locked qureddy scan email tests/fixtures/email/profiles/qureddy.test.json --offline --format rich4 -vvv
+```
+
+The DNS inventory has three observations and no numeric grade. The separate
+saved email profile earns 750 (A) for published policy. Both show local
+DNSSEC validation as `not_run`.
+
+Run the relevant tests independently.
 
 ```sh
 uv run --locked pytest -q --reruns=0 tests/test_dns_evidence.py
