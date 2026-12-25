@@ -45,66 +45,198 @@ _KeyOpt = Annotated[
 ]
 
 _EMAIL_EPILOG = _colorize_help_text(f"""\
+QUICK START:
+
+\b
+# Analyze a saved email message (.eml file).
+qureddy scan email message.eml
+
+\b
+# Analyze offline evidence from your MTA/delivery system.
+qureddy scan email example.com --evidence delivery.json --format json
+
+\b
+# Export findings to CycloneDX CBOM for compliance workflows.
+qureddy scan email example.com --evidence delivery.json --format cbom -o report.cdx.json
+
 EXAMPLES:
 
 \b
-# Infer the author from the message or the domain from a receipt.
-qureddy --email message.eml
-qureddy --email tests/fixtures/email/delivery.eml --dkim-key tests/fixtures/email/delivery-key.txt
-qureddy scan email tests/fixtures/email/delivery.json -vvv
+# 1. LIVE MESSAGE ANALYSIS
+# Parse a raw .eml file and validate DKIM signatures.
+qureddy scan email message.eml
+qureddy scan email message.eml --dkim-key saved-pubkey.txt
 
 \b
-# Check an expected From domain or read the message from stdin.
-qureddy scan email example.org message.eml
-qureddy --email sender@example.org < message.eml
+# Read from stdin with an expected From domain.
+qureddy scan email sender@example.org < message.eml
 qureddy scan email - < message.eml
 
 \b
-# Export a saved receipt to Prisma CSV, CycloneDX or DefectDojo.
-qureddy scan email example.org --evidence mail.json --format csv -o mail.csv
+# 2. OFFLINE EVIDENCE ANALYSIS (MTA/Gateway integration)
+# Analyze pre-recorded DKIM, SMTP and TLS evidence from your mail system.
+qureddy scan email example.com --evidence /path/to/delivery.json
+qureddy scan email example.com --evidence delivery.json --format json -vvv
+
+\b
+# 3. EXPORT FORMATS
+# CycloneDX CBOM for SBOM/compliance tools.
 qureddy scan email example.org --evidence mail.json --format cbom -o mail.cdx.json
+
+\b
+# SARIF for GitHub/GitLab security dashboards.
+qureddy scan email example.org --evidence mail.json --format sarif -o mail.sarif.json
+
+\b
+# CSV for Prisma Cloud, spreadsheets, or bulk import.
+qureddy scan email example.org --evidence mail.json --format csv -o mail.csv
+
+\b
+# Nuclei JSONL for DefectDojo or vulnerability management.
 qureddy scan email example.org --evidence mail.json --format nuclei -o mail.jsonl
 
 \b
-# Keep the same scan ID across the standard bundle.
+# 4. BUNDLE OUTPUT (all formats at once, same scan ID)
 qureddy scan email example.org --evidence mail.json --output-dir ./reports
+
+\b
+# 5. VERBOSE/DEBUG
+qureddy scan email example.com --evidence mail.json -vvv
 
 {_OUTPUT_HELP_SECTION}
 
-INPUT AND COVERAGE:
+WHAT THIS SCANNER CHECKS:
 
-Read one .eml message or saved JSON file up to 4 MiB. Use - for a piped message.
-Bare domains and mailboxes bind stdin even if a file has that name. Use ./NAME
-to read a file with the same name. A mailbox checks only the domain.
-For a Postmaster-only report the expected domain checks the provider domain.
-Message headers declare DKIM metadata. Use --dkim-key to check RSA-SHA256
-against a saved public key. This check establishes neither DNS trust nor TLS.
-A JSON receipt can include a delivery, Google Postmaster data or both.
-Use local.dkim for one signature or a list of up to 32, including delegated
-signers. For unsigned mail use [] with local.author_domain and local.message_sha256.
-Omit local.dkim when signature examination is unknown.
-For local.transport.outcome use encrypted, plaintext, starttls_unavailable,
-starttls_failed or unknown. Only a recorded TLS version and cipher together
-can establish the session negotiation. An absent session has no result.
-For Google, supply normalized postmaster data or a saved postmaster_v2 export
-with domain, DAILY request and pages, and optional compliance response.
-Only rate metrics are supported. Use JSON for coverage when CSV or Nuclei
-has no findings. Exclude credentials and message contents.
-The command trusts saved verifier results. It makes no DNS, SMTP or Google
-requests. A single delivery cannot establish a domain QuScore.
+\b
+DKIM (RFC 6376, RFC 8301, RFC 8463):
+  - Signature verification status (pass/fail/missing)
+  - Key algorithm strength (RSA-2048+, Ed25519)
+  - Quantum readiness (Ed25519 is PQ-ready, RSA is not)
+  - Selector and signing domain alignment
+  - Signed header coverage (From, To, Subject, Date, etc.)
+  - Signature expiration and body hash integrity
 
-PDF and HTML require a compatible breachsafe-pdf. Email PDF also requires
-Poppler pdftotext to validate the header. Without -o they write report.pdf
-or report.html in the current directory. Export Nuclei and PDF/HTML separately
-from the standard bundle.
+\b
+DMARC (RFC 7489):
+  - Policy strength (none, quarantine, reject)
+  - DKIM alignment mode (strict/relaxed)
+  - SPF alignment mode (strict/relaxed)
+  - Aggregate report (rua) and forensic report (ruf) endpoints
+
+\b
+SPF (RFC 7208):
+  - Record presence and syntax
+  - Policy strictness (-all, ~all, ?all)
+
+\b
+MTA-STS (RFC 8461) & TLS-RPT (RFC 8460):
+  - TLS enforcement policy
+  - Report delivery endpoints (mailto/https)
+
+\b
+TRANSPORT SECURITY:
+  - TLS version negotiated (TLSv1.2, TLSv1.3)
+  - Cipher suite strength
+  - Key exchange algorithm (ECDHE, X25519, ML-KEM)
+  - Quantum readiness of the transport session
+
+EVIDENCE JSON STRUCTURE:
+
+The --evidence file accepts JSON from your MTA, gateway, or delivery system.
+Minimal structure for DKIM analysis:
+
+\b
+{{
+  "local": {{
+    "author_domain": "example.com",
+    "dkim": [
+      {{
+        "verified": true,
+        "domain": "example.com",
+        "selector": "s1",
+        "signature_algorithm": "rsa-sha256",
+        "public_key": {{
+          "algorithm": "RSA",
+          "bits": 2048
+        }}
+      }}
+    ]
+  }}
+}}
+
+\b
+Full evidence structure supports:
+  local.dkim[]              DKIM signature results (list of 1-32)
+  local.transport           TLS session details (tls, cipher, group)
+  local.policy              DMARC/SPF policy records
+  local.contacts            Report endpoints (dmarc_reports, tls_reports)
+  local.author_domain       The From: header domain
+  local.message_sha256      Message body hash (for unsigned mail, use with [])
+  postmaster                Google Postmaster Tools data (optional)
+
+\b
+DKIM signature fields:
+  verified                  true/false - signature verification result
+  reason                    "bad_signature", "key_not_found", etc. (if failed)
+  domain                    Signing domain (d= tag)
+  selector                  DKIM selector (s= tag)
+  from_domain               From: header domain
+  from_domain_match         true if d= aligns with From:
+  signature_algorithm       "rsa-sha256", "ed25519-sha256"
+  signed_headers            ["from", "to", "subject", "date", ...]
+  public_key.algorithm      "RSA" or "Ed25519"
+  public_key.bits           Key size (2048, 4096, etc.)
+
+\b
+Transport fields:
+  tls                       "TLSv1.2", "TLSv1.3"
+  cipher                    "TLS_AES_256_GCM_SHA384", etc.
+  group                     "X25519", "X25519MLKEM768" (hybrid PQ)
+  outcome                   "encrypted", "plaintext", "starttls_failed"
+
+QUANTUM READINESS:
+
+Email scanner assesses post-quantum cryptographic readiness:
+
+\b
+  DKIM Signatures:
+    Ed25519-SHA256    Quantum-ready (recommended)
+    RSA-SHA256        Not quantum-ready (harvest-now-decrypt-later risk)
+
+\b
+  TLS Transport:
+    X25519MLKEM768    Quantum-ready hybrid key exchange
+    X25519            Classical (not quantum-ready)
+    ECDHE             Classical (not quantum-ready)
+
+\b
+  Findings report quantum readiness status for each signature and session.
+
+SEVERITY LEVELS:
+
+\b
+  CRITICAL   DKIM signature failed + DMARC reject policy
+  HIGH       DKIM signature failed, missing DMARC, weak keys
+  MEDIUM     Relaxed DMARC alignment, missing TLS-RPT
+  LOW        Informational findings, best practice recommendations
+  INFO       Positive findings (signature passed, strong policy)
 
 EXIT CODES:
 
 \b
 0   Report written
-3   Required report converter unavailable
+3   Required report converter unavailable (breachsafe-pdf for PDF/HTML)
 4   Invalid domain, input, options or output path
-70  Rendering or output commit failed
+70  Rendering or output commit failed (internal error)
+
+COVERAGE NOTES:
+
+\b
+  - Reads .eml messages or JSON evidence up to 4 MiB
+  - Trusts saved verifier results (makes no DNS/SMTP/Google requests)
+  - Use - for piped messages; bare domains bind stdin
+  - A single delivery cannot establish a domain QuScore
+  - PDF/HTML require breachsafe-pdf; email PDF also requires Poppler pdftotext
 
 Project: {PROJECT_URL}
 """)
