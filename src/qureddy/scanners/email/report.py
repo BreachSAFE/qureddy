@@ -20,7 +20,7 @@ from qureddy.core.email import (
 )
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_score import delivery_scores
-from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
+from qureddy.core.ids import asset_id, canonicalize_scan_result
 from qureddy.core.models import (
     Asset,
     Confidence,
@@ -34,10 +34,14 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.scanners.common.assets import build_domain_asset
-from qureddy.scanners.common.metadata import build_scan_metadata
+from qureddy.scanners.common.metadata import build_inventory_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.email.bimi import LogoCheck, collect_logo
-from qureddy.scanners.email.coverage import email_coverage, postmaster_description
+from qureddy.scanners.email.coverage import (
+    add_publication_coverage,
+    email_coverage,
+    postmaster_description,
+)
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.domain_policy import has_policy_answer
 from qureddy.scanners.email.domain_report import domain_evidence, domain_findings
@@ -46,6 +50,7 @@ from qureddy.scanners.email.message_report import message_findings
 from qureddy.scanners.email.posture import assess_email_posture
 from qureddy.scanners.email.posture_facts import receiver_authentication_facts
 from qureddy.scanners.email.publisher import published_policy
+from qureddy.scanners.email.sts_https import collect_sts, sts_coverage
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
@@ -55,15 +60,16 @@ if TYPE_CHECKING:
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.email import MailDelivery
     from qureddy.core.email_policy import MailPolicy, MailRoute
+    from qureddy.core.email_sts import STSObservation
     from qureddy.core.models import EmailDomainTarget
     from qureddy.scanners.email.profile import EmailProfile
 
 
 def _domain_observations(
-    receipt: EmailReceipt, asset: Asset, logo: LogoCheck | None
+    receipt: EmailReceipt, asset: Asset, logo: LogoCheck | None, sts: STSObservation | None
 ) -> Iterator[Evidence]:
     """Keep provider and DNS data on the domain, regardless of delivery count."""
-    yield from domain_evidence(receipt, asset, logo)
+    yield from domain_evidence(receipt, asset, logo, sts)
     google = receipt.postmaster
     if google and google.supplied:
         yield Evidence(
@@ -260,13 +266,14 @@ def _collect(
     *,
     source: str,
     logo: LogoCheck | None,
+    sts: STSObservation | None,
 ) -> tuple[tuple[Asset, ...], tuple[Evidence, ...], tuple[Finding, ...]]:
     """Group before canonicalization to avoid crossing message or receiver boundaries."""
     root = _asset(target)
     assets = [root]
     evidence: list[Evidence] = []
     findings: list[Finding] = []
-    shared = tuple(_domain_observations(receipt, root, logo))
+    shared = tuple(_domain_observations(receipt, root, logo, sts))
     # Saved reports can contain unrelated TXT records. Only the live inbox used these lookups.
     key_ids = {
         row.dns.name: row.id
@@ -287,7 +294,7 @@ def _collect(
         findings.extend(_inventory(child, items, (), key_ids))
     evidence.extend(shared)
     findings.extend(_inventory(root, shared, coverage, {}))
-    findings.extend(domain_findings(receipt, root, shared, logo))
+    findings.extend(domain_findings(receipt, root, shared, logo, sts))
     return tuple(assets), tuple(evidence), tuple(findings)
 
 
@@ -337,7 +344,13 @@ def _build_report(
     failed = resolved and not receipt.messages and not has_policy_answer(target.host, receipt.dns)
     failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
     logo = collect_logo(target.host, receipt.dns) if resolved else None
-    assets, evidence, findings = _collect(target, receipt, coverage, source=source, logo=logo)
+    sts = collect_sts(target.host, receipt.dns) if resolved else None
+    assets, evidence, findings = _collect(
+        target, receipt, coverage, source=source, logo=logo, sts=sts
+    )
+    if receipt.dns:
+        coverage = add_publication_coverage(coverage, findings, sts_coverage(sts, findings))
+    attempts = len(receipt.dns) + int(logo is not None) + int(sts is not None)
     result = ScanResult(
         target=target,
         assets=assets,
@@ -345,12 +358,8 @@ def _build_report(
         findings=findings,
         evidence=evidence,
         coverage=coverage,
-        scan=build_scan_metadata(
-            scan_id=scan_id(target, scanner_name="email"),
-            started_at=started,
-            scanner_name="email",
-            status=failure.value if failure else "completed",
-            total_attempts=len(receipt.dns) + int(logo is not None) if resolved else 0,
+        scan=build_inventory_metadata(
+            target, started, failure, attempts=attempts if resolved else 0
         ),
         summary=ScanSummary(
             target=target.locator,

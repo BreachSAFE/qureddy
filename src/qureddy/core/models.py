@@ -318,10 +318,12 @@ class ScanSummary(BaseModel):
         score = self.quscore
         if isinstance(score, EmailScore):
             fields.update(score.metadata())
-        if score is not None and score.score is not None and score.rating is not None:
+        if score is not None and score.score is not None:
+            # A provisional subtotal still has a direction and a scale.
+            if score.rating is not None:
+                fields["quscore_rating"] = score.rating.value
             fields.update(
                 quscore=score.score,
-                quscore_rating=score.rating.value,
                 quscore_method=score.method,
                 quscore_scope=score.scope,
                 quscore_status=score.status

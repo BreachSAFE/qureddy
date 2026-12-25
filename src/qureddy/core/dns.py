@@ -41,6 +41,13 @@ class DNSResponse(BaseModel):
     source: str = Field(pattern=r"^[A-Za-z0-9._-]{1,128}$")
     ttl: int | None = Field(default=None, strict=True, ge=0, le=2147483647)
 
+    @model_validator(mode="after")
+    def _consistent_verdict(self) -> DNSResponse:
+        """A resolver can report validation failure without returning an answer."""
+        if self.status == "error" and self.dnssec in {"secure", "insecure"}:
+            raise ValueError("DNS lookup error cannot establish a secure or insecure response")
+        return self
+
     @property
     def usable_response(self) -> bool:
         """Negative answers count as responses. Availability alone conveys no DNSSEC trust."""

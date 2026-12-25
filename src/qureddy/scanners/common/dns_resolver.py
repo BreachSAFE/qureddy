@@ -40,10 +40,15 @@ def _zones() -> dict[str, object]:
     return zones
 
 
+def _port(value: object) -> int:
+    """Ports must be explicitly configured integers, never booleans or hostnames."""
+    if type(value) is not int or not MIN_PORT <= value <= MAX_PORT:
+        raise ValueError("invalid loopback service port")
+    return value
+
+
 def _pin(config: dict[str, object]) -> str:
     """Reject incomplete pins instead of silently reverting to an unverified service."""
-    if config.keys() != {"port", "dnskey"}:
-        raise ValueError("expected a loopback port and DNSKEY")
     key = config["dnskey"]
     if not isinstance(key, str) or not key.strip():
         raise ValueError("expected a DNSKEY")
@@ -58,14 +63,19 @@ class LabResolver(dns.resolver.Resolver):
         super().__init__(configure=False)
         self.zone = zone
         self.dnskey: str | None = None
+        self.sts_port: int | None = None
         if isinstance(config, dict):
-            self.dnskey = _pin(config)
-            self.use_edns(edns=0, ednsflags=dns.flags.DO, payload=1232)
+            options = set(config) - {"port"}
+            if "port" not in config or not options or not options <= {"dnskey", "sts_port"}:
+                raise ValueError("invalid loopback service configuration")
+            if "dnskey" in options:
+                self.dnskey = _pin(config)
+                self.use_edns(edns=0, ednsflags=dns.flags.DO, payload=1232)
+            if "sts_port" in options:
+                self.sts_port = _port(config["sts_port"])
             config = config["port"]
-        if type(config) is not int or not MIN_PORT <= config <= MAX_PORT:
-            raise ValueError("invalid loopback DNS port")
         self.nameservers = ["127.0.0.1"]
-        self.port = config
+        self.port = _port(config)
 
     def contains(self, name: str) -> bool:
         """Compare complete labels, never string suffixes of an unrelated zone."""

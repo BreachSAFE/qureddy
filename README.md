@@ -136,9 +136,9 @@ docker run --rm --network none docker.io/breachsafe/qureddy:latest \
   scan email /tests/artifacts/email/delivery.json --offline --format rich4 --vvv
 ```
 
-Expect **725 (B)** for this recorded delivery. A domain-only grade covers
-published policy. The live TXT checks can earn at most **625 (C)** and
-cannot establish which TLS session protected a message.
+Expect **725 (B)** for this recorded delivery. A domain check measures
+published policy. TXT records alone can bring the score to **625**.
+They cannot establish which TLS session protected a message.
 [Compare the nine reports](tests/artifacts/README.md#2-compare-the-reports)
 or [download the examples and two complete runs](https://github.com/BreachSAFE/qureddy/releases/download/v0.12.1/qureddy-examples-0.12.1.tar.gz).
 
@@ -225,9 +225,14 @@ offline command supports Rich and JSON.
 
 For [local mail DNS](docs/reference/cli.md#local-mail-dns), use
 `qureddy scan dns qureddy.test -vvv`. To check the newest matching message
-and see its score alongside the domain policy grade, run
+and see its score alongside the domain policy assessment, run
 `qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 -vvv`.
 Both examples require your running [local services](docs/reference/email-profiles.md).
+
+In a local `qureddy scan email qureddy.test` run from this checkout,
+four TXT controls added 325 points to the base of 300. The result was
+**625 provisional**. DNS responses left 125 DANE points unresolved,
+enough to change the grade. QuReddy kept the subtotal and withheld the letter.
 
 Run `qureddy scan email example.org` to inspect published policy. A live
 check can also fetch the advertised BIMI logo over HTTPS. To verify a

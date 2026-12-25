@@ -256,12 +256,32 @@ returns 2 if all responses are unusable. The second evaluates mail policy.
 The third adds the latest matching original and checks its available signing
 keys. Reading an inbox does not measure SMTP. Use the MailHog HTTP port here.
 
+In the email report, inspect `SMTP DANE publication` separately from DNS
+collection. An unsigned negative response can leave publication unresolved.
+The optional [local HTTPS service](email-profiles.md#collect-an-original-from-a-test-inbox)
+uses `sts_port` for MTA-STS. A failed retrieval appears in coverage and
+leaves the DNS indicator visible. A provisional score keeps its subtotal
+and lists unresolved controls in `policy_gaps`.
+
 From a checkout with the CLI and jq on PATH, run
 `bash scripts/check-live-mailhog.sh qureddy.test`. Each check contacts the
 running services. The script prints DNS response states, message and policy
 scores, linked signing lookups, OCSF finding counts and CBOM DNS counts.
 It checks that only positive answers carry an RRset digest. It never sends
 mail, changes messages or reads an example file.
+
+If your OCSF import filters by class, include
+[Detection Finding 2004](https://schema.ocsf.io/1.6.0/classes/detection_finding)
+for email and DNS observations without a mapped CWE. These events use
+`severity_id` and omit `vulnerabilities`. Findings with a mapped CWE use
+[Vulnerability Finding 2002](https://schema.ocsf.io/1.6.0/classes/vulnerability_finding).
+Use `finding_info.uid` to correlate a finding with its evidence.
+
+When a score is available, the `qureddy_assessment` enrichment identifies the
+assessed resource. For numeric QuScores, its `data` includes method, scope,
+status, direction (`higher_is_better`) and bounds (300–850). A provisional
+policy subtotal omits `quscore_rating`. The finding retains its own severity
+and evidence IDs.
 
 ### Saved DNS snapshots
 
@@ -286,7 +306,7 @@ normalized owner and type pair must be unique.
 | `source`, `observed_at` | Source label and timestamp with a UTC offset |
 | `status` | `answer` by default, or `nodata`, `nxdomain` or `error` |
 | `values` | A nonempty array of record strings for an answer. Omit or use an empty array for other states. |
-| `dnssec` | Source-reported `secure`, `insecure`, `bogus` or `indeterminate`. Defaults to `indeterminate`. |
+| `dnssec` | Source-reported `secure`, `insecure`, `bogus` or `indeterminate`. Defaults to `indeterminate`. A lookup error cannot establish `secure` or `insecure`. |
 | `ttl` | Optional lifetime in seconds |
 
 Rich4 is the default. `--format rich` selects the same view. `--format json`

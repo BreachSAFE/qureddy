@@ -43,6 +43,9 @@ flowchart TD
     Q["Configured loopback zone"] -->|TXT, MX, SMTP TLSA| V["Optional pinned signature check"]
     V -->|scan dns| B
     V -->|scan email| M
+    M -->|eligible local indicator and sts_port| W["MTA-STS HTTPS observation"]
+    W -->|policy at capture| C
+    W -->|redacted evidence and coverage| G
     S["DNS snapshot file"] -->|validate and bind domain| B["DNSRecord"]
     M -->|shared observations| B
     subgraph P["Inside the assessment"]
@@ -124,10 +127,12 @@ A digest can correlate repeated values and cannot guarantee confidentiality.
 The shared `dns_collection_coverage` function reports response availability
 and `Local chain validation` for each nonempty input. The chain remains
 `not_run`. A live run with an operator pin adds `Pinned RRset signatures`.
-That receipt counts conclusive checks, including bogus answers. It cannot
-be created by copying a source label into an import. Only direct positive
-answers are eligible. Aliases, wildcards and unproven negative answers
-remain indeterminate ([RFC 4035 §5](https://www.rfc-editor.org/rfc/rfc4035.html#section-5)).
+Its denominator counts positive answers. The numerator counts verified
+and bogus results. Failed and negative responses appear separately.
+A source label in a saved import cannot create a local validation receipt.
+The verifier binds the response to the question and checks the signature
+at capture time. Aliases, wildcards and unproven negative answers remain
+indeterminate ([RFC 4035 §5](https://www.rfc-editor.org/rfc/rfc4035.html#section-5)).
 
 Keep `status` and `dnssec` independent. A negative answer differs from a lookup
 error. An omitted DNSSEC status defaults to `indeterminate`. A provider's
@@ -143,6 +148,13 @@ questions. Both collectors use the same MX interpretation as the evaluator.
 A TXT-only run reports
 `DANE publication · Not assessed` because it has no recipient MX observation.
 A sender's TXT policy cannot establish which host received a message.
+
+The optional local MTA-STS collector places an `STSObservation` on
+`Evidence.email` and links it to the same finding as the DNS indicator
+and MX question. The observation records a retrieval outcome, time and
+domain. A verified document adds a digest, mode, lifetime and applicable
+MX match. A saved document supplies no HTTPS verification. Both paths use
+the same policy parser. The delivery's SMTP evidence stays independent.
 
 For live and saved routes, `response_for` selects the same question by owner and type
 before and after redaction. A TLSA answer can exist even when its DNSSEC state
@@ -171,12 +183,14 @@ src/qureddy/
 │   ├── dnssec.py                  RRSIG capture time and replay checks
 │   ├── dns_budget.py              Shared weights and standalone budget
 │   ├── email_routes.py            MX selection and SMTP TLSA owners
+│   ├── email_sts.py               MTA-STS retrieval outcome and applicability
 │   ├── email_dmarc.py             Select the request from DNS tags or saved policy
 │   ├── email_policy_score.py      Select the evidence source and score each control
 │   └── ids.py                     Canonical IDs and reference reconciliation
 ├── scanners/
 │   ├── common/
 │   │   ├── assets.py              Domain and endpoint asset builders
+│   │   ├── metadata.py            Use the target scheme for DNS and email run IDs
 │   │   ├── receipts.py            Shared JSON decoding and duplicate field rejection
 │   │   ├── dns_local.py           Bound queries to configured mail zones
 │   │   ├── dns_query.py           Preserve status and resolver provenance
@@ -187,6 +201,8 @@ src/qureddy/
 │       ├── report.py              Assemble one report per input
 │       ├── coverage.py            Choose scope and collector provenance
 │       ├── domain_policy.py       Interpret mail policy
+│       ├── sts_https.py           Retrieve the configured loopback policy
+│       ├── transport_policy.py    Assess MTA-STS, TLS-RPT and DANE publication
 │       └── domain_report.py       Link policy findings to observations
 └── output/rich4/
     ├── render.py                  Select tables by available evidence
