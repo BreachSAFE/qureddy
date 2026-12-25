@@ -18,7 +18,6 @@ from qureddy._branding import HEADER
 from qureddy.cli import _render as render_module
 from qureddy.cli import app, main
 from qureddy.cli._bundle import publish_bundle
-from qureddy.scanners.tls.openssl_probe import executor
 from tests._cbom_fixtures import _build_result
 from tests._fake_openssl import fake_openssl
 
@@ -207,14 +206,14 @@ def test_output_bundle_write_failure_leaves_no_partial_bundle(
     fake = fake_openssl("openssl_too_old")
     run_dir = tmp_path / "run"
     run_dir.mkdir()
-    original_write_text = Path.write_text
+    original_write_bytes = Path.write_bytes
 
-    def fail_write_text(self: Path, *args: object, **kwargs: object) -> int:
+    def fail_write_bytes(self: Path, data: bytes) -> int:
         if self.name == "scan.cdx.json":
             raise OSError(28, "no space left on device")
-        return original_write_text(self, *args, **kwargs)
+        return original_write_bytes(self, data)
 
-    monkeypatch.setattr(Path, "write_text", fail_write_text)
+    monkeypatch.setattr(Path, "write_bytes", fail_write_bytes)
     result = CliRunner().invoke(
         app,
         [
@@ -416,7 +415,7 @@ class TestCapabilityFailureNoDoubleProbe:
             return subprocess.CompletedProcess(args, 0, stdout=stdout, stderr="")
 
         # #296: the single subprocess boundary now lives in the executor.
-        monkeypatch.setattr(executor.subprocess, "run", run_fake)
+        monkeypatch.setattr(subprocess, "run", run_fake)
         fake = fake_openssl("openssl_too_old")
 
         runner = CliRunner()
