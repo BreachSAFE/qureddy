@@ -148,7 +148,12 @@ COPY tests/fixtures/certs/self_signed.pem tests/fixtures/certs/ml_dsa_87.pem /ce
 # Sanitized loopback receipt for the offline email quickstart.
 COPY --chmod=0444 tests/fixtures/email/delivery.json /examples/email/delivery.json
 COPY --chmod=0444 tests/fixtures/email/delivery.eml tests/fixtures/email/delivery-key.txt /examples/email/
+# COPY can apply 0444 to new parent directories. The runtime user needs traversal.
+RUN chmod 0555 /examples /examples/email
 
 USER qureddy
+RUN test -r /examples/email/delivery.json \
+    && test -r /examples/email/delivery.eml \
+    && test -r /examples/email/delivery-key.txt
 WORKDIR /var/lib/qureddy
 ENTRYPOINT ["qureddy"]
