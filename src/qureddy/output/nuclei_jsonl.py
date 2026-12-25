@@ -146,8 +146,8 @@ def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
         # matcher-status describes the event. The verifier verdict and method
         # policy belong to the signature and can disagree even on a successful match.
         meta["qureddy:dkim"] = finding.dkim.model_dump(mode="json", exclude_none=True)
-    # Use shared IKE metadata helper with qureddy: prefix
-    for key, value in ike_metadata(finding).items():
+    # Keep the report assessment separate from event severity and template identity.
+    for key, value in (ike_metadata(finding) | result.summary.quscore_metadata()).items():
         meta[f"qureddy:{key}"] = value
     if finding.algorithm:
         meta["qureddy:algorithm"] = finding.algorithm
