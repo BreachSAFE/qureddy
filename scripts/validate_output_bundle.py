@@ -229,14 +229,14 @@ def _load_canonical(run_dir: Path, scanner: str, target: str) -> dict[str, Any]:
     return canonical
 
 
-def _validate_cbom(run_dir: Path) -> dict[str, Any]:
+def validate_cbom_file(path: Path) -> dict[str, Any]:
     """Validate CBOM bytes with the pinned schema and semantic oracle."""
-    cbom = _read_json(run_dir / "scan.cdx.json")
+    cbom = _read_json(path)
     errors = official_errors(cbom) + semantic_errors(cbom)
     if errors:
-        raise ValueError(f"scan.cdx.json: {' | '.join(errors)}")
+        raise ValueError(f"{path.name}: {' | '.join(errors)}")
     if cbom.get("bomFormat") != "CycloneDX" or cbom.get("specVersion") != "1.7":
-        raise ValueError("scan.cdx.json: expected CycloneDX 1.7")
+        raise ValueError(f"{path.name}: expected CycloneDX 1.7")
     return cbom
 
 
@@ -454,7 +454,7 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     scan = canonical["scan"]
     summary = canonical["summary"]
     findings = canonical["findings"]
-    cbom = _validate_cbom(run_dir)
+    cbom = validate_cbom_file(run_dir / "scan.cdx.json")
     _validate_cbom_identity(cbom, scanner, target)
     _validate_cbom_summary(cbom, scan, summary)
     _validate_markdown(run_dir, canonical, cbom)
