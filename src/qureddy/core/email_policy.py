@@ -9,8 +9,11 @@ route + contacts → independent policy and reporting evidence
 
 from __future__ import annotations
 
+import re
+from email.errors import MessageError
+from email.headerregistry import Address
 from typing import Annotated, Literal
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from pydantic import (
     AfterValidator,
@@ -25,9 +28,10 @@ from pydantic import (
     model_validator,
 )
 
+from qureddy.core.target_models import HOSTNAME_PATTERN
+
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Label = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._-]{1,253}$")]
-ReportAddress = Annotated[str, Field(pattern=r"^(mailto:)?[\w.+-]+@[\w.-]+$", max_length=320)]
 
 
 class MailRecord(BaseModel):
@@ -209,18 +213,56 @@ class MailRoute(MailRecord):
         return self
 
 
-def _tls_report_origin(value: str) -> str:
-    """RFC 8460 §3. Keep only the HTTPS origin, even in machine-readable evidence."""
-    if any(ch.isspace() or not ch.isprintable() or ch == "\\" for ch in value):
+# RFC 3986 §2 requires two hex digits per escape. In a TLS-RPT URI,
+# RFC 8460 §3 additionally requires escaping comma, semicolon and '!'.
+_INVALID_REPORT_URI = re.compile(r"[^A-Za-z0-9._~:/?#\[\]@$&'()*+=%-]|%(?![0-9A-Fa-f]{2})")
+
+
+def _mailbox_text(value: str) -> str:
+    """A mailto destination carries one address. Never retain mail header parameters."""
+    if not value.lower().startswith("mailto:"):
+        return value
+    if _INVALID_REPORT_URI.search(value) or "?" in value or "#" in value:
+        raise ValueError("expected one reporting mailbox")
+    return unquote(value[7:], errors="strict")
+
+
+def _report_address(value: str) -> str:
+    """Check the decoded address, keeping the supplied URI encoded for export."""
+    address = _mailbox_text(value)
+    try:
+        mailbox = Address(addr_spec=address)
+    except (MessageError, ValueError, IndexError, RecursionError) as exc:
+        raise ValueError("invalid reporting mailbox") from exc
+    if not mailbox.username or not HOSTNAME_PATTERN.fullmatch(mailbox.domain):
+        raise ValueError("expected a mailbox with a reporting domain")
+    if mailbox.addr_spec != address:
+        raise ValueError("unexpected text in reporting mailbox")
+    return value
+
+
+def _report_authority(value: str) -> str:
+    """Check the full URI before removing private paths, queries and fragments."""
+    if _INVALID_REPORT_URI.search(value) or value.count("#") > 1:
         raise ValueError("invalid TLS reporting URI")
     parts = urlsplit(value)
     if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc:
         raise ValueError("expected an HTTPS report destination without credentials")
-    # Drop paths, queries and fragments before a URL can reach evidence or diagnostics.
-    origin = HttpUrl(f"https://{parts.netloc}")
+    if any(ch in "[]" for ch in parts.path + parts.query + parts.fragment):
+        raise ValueError("unescaped bracket in TLS reporting URI")
+    return parts.netloc
+
+
+def _tls_report_origin(value: str) -> str:
+    """Keep only an HTTPS origin. HttpUrl already validates bracketed IPv6 literals."""
+    origin = HttpUrl(f"https://{_report_authority(value)}")
+    host = (origin.host or "").removesuffix(".")
+    if not host.startswith("[") and not HOSTNAME_PATTERN.fullmatch(host):
+        raise ValueError("invalid TLS reporting host")
     return str(origin).removesuffix("/")
 
 
+ReportAddress = Annotated[str, Field(max_length=320), AfterValidator(_report_address)]
 _ReportOrigin = Annotated[str, Field(max_length=2048), AfterValidator(_tls_report_origin)]
 
 

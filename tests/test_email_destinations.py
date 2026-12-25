@@ -47,11 +47,32 @@ def test_invalid_tls_report(value: str) -> None:
         ReportDestinations(administrator=None, dmarc_reports=(), tls_reports=(value,))
 
 
-def test_https_is_specific_to_tls_reports() -> None:
+@pytest.mark.parametrize("destination", ["https://example.test", "reports..daily@example.test"])
+def test_dmarc_requires_a_mailbox(destination: str) -> None:
     with pytest.raises(ValidationError):
-        ReportDestinations(
-            administrator=None, dmarc_reports=("https://example.test",), tls_reports=()
-        )
+        ReportDestinations(administrator=None, dmarc_reports=(destination,), tls_reports=())
+
+
+def test_valid_encoded_tls_destinations() -> None:
+    """RFC 8460 §3 delimiters may be encoded within a single destination."""
+    contacts = ReportDestinations(
+        administrator=None,
+        dmarc_reports=("dmarc@qureddy.test",),
+        tls_reports=(
+            "mailto:tls'reports@qureddy.test",
+            "mailto:ops%21alerts@qureddy.test",
+            "https://reports.example/a%2Cb?name=a%3Bb#%21",
+            "https://[2001:db8::1]:8443/ingest",
+            "https://reports.example./ingest",
+        ),
+    )
+    assert contacts.tls_reports == (
+        "mailto:tls'reports@qureddy.test",
+        "mailto:ops%21alerts@qureddy.test",
+        "https://reports.example",
+        "https://[2001:db8::1]:8443",
+        "https://reports.example.",
+    )
 
 
 @pytest.mark.parametrize("urls", [(), ("https://reports.example/a", "https://REPORTS.example/b")])
@@ -62,9 +83,33 @@ def test_https_only_or_empty(urls: tuple[str, ...]) -> None:
     assert contacts.administrator is None
 
 
-def test_invalid_destination_preserves_output(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "destination",
+    [
+        "http://reports.test/private-marker",
+        "https://reports.test/private-marker%ZZ",
+        "https://reports.test/?private-marker=%",
+        "https://reports.test/private-marker,second",
+        "https://reports.test/private-marker;second",
+        "https://reports.test/private-marker!second",
+        "https://reports.test/private-marker|second",
+        "https://reports.test/private-marker[second]",
+        "https://reports.test/private-marker#first#second",
+        "https://reports..test/private-marker",
+        "mailto:private-marker..daily@qureddy.test",
+        "mailto:private-marker%2E.daily@qureddy.test",
+        "mailto:private-marker@qureddy..test",
+        "mailto:private-marker!daily@qureddy.test",
+        "mailto:private-marker%XX@qureddy.test",
+        "mailto:private-marker@qureddy.test?subject=details",
+        "mailto:private-marker(comment)@qureddy.test",
+        "mailto:private-marker@-invalid.example",
+    ],
+)
+def test_invalid_destination_preserves_output(tmp_path: Path, destination: str) -> None:
+    """A bad second destination invalidates the receipt before any export starts."""
     raw = json.loads(_RECEIPT.read_bytes())
-    raw["local"]["contacts"]["tls_reports"] = ["http://reports.test/private-marker"]
+    raw["local"]["contacts"]["tls_reports"].append(destination)
     source = tmp_path / "mail.json"
     source.write_text(json.dumps(raw))
     report = tmp_path / "existing report.json"

@@ -105,6 +105,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 - Keep piped messages bound to mailboxes containing a slash, even when a file
   has the same name. Use `./` to select that file explicitly (#1619).
+- Validate reporting mailboxes and the full TLS reporting URI before reducing
+  HTTPS destinations to their public origins. Invalid destinations leave
+  existing reports untouched (#1580).
 
 ## [0.11.7] - 2026-12-24
 
