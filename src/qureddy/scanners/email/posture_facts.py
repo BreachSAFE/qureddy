@@ -8,13 +8,12 @@ measurements retain their own domain, dates and filters even in a mixed report.
 
 from __future__ import annotations
 
-from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
-from qureddy.core.email_scope import has_bound_negotiation
+from qureddy.core.email_scope import has_bound_negotiation, signature_body_scope
 from qureddy.core.email_transport import transport_alerts
 from qureddy.scanners.email.coverage import postmaster_description
 
@@ -179,31 +178,13 @@ def _provider_facts(
     )
 
 
-def _rate_percent(rate: float) -> str:
-    """Keep observed fractions distinct from zero and 100% in both mail views."""
-    return f"{(Decimal(str(rate)) * 100).normalize():f}%"
-
-
 def _rate_facts(rows: tuple[DailyRate, ...]) -> Iterator[str]:
     rates = sorted(rows, key=lambda row: (row.day, row.series))
     for row in rates[:_RATE_PREVIEW]:
         metric = f"{row.kind} {row.filter}".rstrip()
-        yield f"Postmaster {row.day} {metric} measured {_rate_percent(row.rate)}."
+        yield f"Postmaster {row.day} {metric} measured {row.percent}."
     if len(rates) > _RATE_PREVIEW:
         yield f"See Postmaster evidence for all {len(rates)} daily rates."
-
-
-def signature_body_scope(sig: DKIMSignature, assessment: DKIMAssessment | None) -> str:
-    """Qualify the declared body length using only this signature's linked assessment."""
-    limit = sig.body_length_limit
-    declared = "no l= limit" if limit is None else f"l={limit}"
-    if not assessment or not assessment.eligible_for(sig):
-        return f"Body coverage unverified ({declared})."
-    if limit is None:
-        return "Full canonicalized body covered (no l= limit)."
-    if limit == 0:
-        return "No body bytes covered (l=0)."
-    return f"Body coverage limited to {limit} canonicalized bytes ({declared})."
 
 
 def _signature_fact(item: Evidence, sig: DKIMSignature, assessment: DKIMAssessment | None) -> str:

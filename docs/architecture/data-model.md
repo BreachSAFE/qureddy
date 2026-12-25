@@ -260,6 +260,7 @@ class CryptoMetadata
 class CryptoPrimitive { <<enum>> }
 class DKIMAssessment
 class DKIMSignature
+class DNSDomainTarget
 class DNSObservation
 class DNSRecord
 class DailyRate
@@ -412,6 +413,7 @@ class _NativeEndpointCollector
 class _Offer
 class _OptionalAxisContext
 class _Page
+class _PortlessTarget
 class _Range
 class _Receiver
 class _ReportBuffer

@@ -18,6 +18,7 @@ from qureddy.core.vocabulary import ObservationType
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
+    from qureddy.core.email import DKIMAssessment
     from qureddy.core.models import Evidence
 
 
@@ -53,6 +54,19 @@ def delivery_groups(
         if isinstance(row.email, DeliveryContext):
             key = _message_key(row)
             yield row, row.email, tuple(signatures.get(key, ())) if key else ()
+
+
+def signature_body_scope(sig: DKIMSignature, assessment: DKIMAssessment | None) -> str:
+    """Qualify the declared body length using only this signature's linked assessment."""
+    limit = sig.body_length_limit
+    declared = "no l= limit" if limit is None else f"l={limit}"
+    if not assessment or not assessment.eligible_for(sig):
+        return f"Body coverage unverified ({declared})."
+    if limit is None:
+        return "Full canonicalized body covered (no l= limit)."
+    if limit == 0:
+        return "No body bytes covered (l=0)."
+    return f"Body coverage limited to {limit} canonicalized bytes ({declared})."
 
 
 def has_bound_negotiation(row: Evidence) -> bool:

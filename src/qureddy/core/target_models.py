@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Validated endpoint and email domain targets for QuReddy reports."""
+"""Validated endpoint, domain and saved-message targets for QuReddy reports."""
 
 from __future__ import annotations
 
@@ -150,19 +150,58 @@ class ScanTarget(BaseModel):
         return self
 
 
-class EmailDomainTarget(BaseModel):
-    """Portless email inventory subject. An unbound file is identified by its digest."""
+class _PortlessTarget(BaseModel):
+    """A report subject has no connection fields. Concrete schemes own locator semantics."""
 
     model_config = FROZEN
 
     host: str
     original_input: str
     locator: str
-    scheme: Literal["email"] = "email"
+    scheme: str
     port: None = None
     sni: None = None
     subject: None = None
     starttls_mode: None = None
+
+    def _matches_domain(self) -> bool:
+        return (
+            bool(HOSTNAME_PATTERN.fullmatch(self.host))
+            and not is_ip_literal(self.host)
+            and self.host == self.original_input.lower().removesuffix(".")
+        )
+
+    def transport_fields(self) -> dict[str, str]:
+        """Any observed transport belongs to a separate connection."""
+        return {}
+
+
+class DNSDomainTarget(_PortlessTarget):
+    """A DNS report can describe several record sets under a single domain.
+
+    RFC 4501 §3 assigns the authority of a dns: URI to a resolver. Use a
+    QuReddy report identifier so this domain can never name that resolver.
+    """
+
+    scheme: Literal["dns"] = "dns"
+
+    @classmethod
+    def for_domain(cls, domain: str) -> DNSDomainTarget:
+        """Keep the supplied spelling while giving the report a stable subject."""
+        host = domain.lower().removesuffix(".")
+        return cls(host=host, original_input=domain, locator=f"qureddy:dns:{host}")
+
+    @model_validator(mode="after")
+    def _validate_domain(self) -> DNSDomainTarget:
+        if not self._matches_domain() or self.locator != f"qureddy:dns:{self.host}":
+            raise ValueError("invalid DNS report domain or locator")
+        return self
+
+
+class EmailDomainTarget(_PortlessTarget):
+    """Portless email inventory subject. An unbound file is identified by its digest."""
+
+    scheme: Literal["email"] = "email"
 
     @classmethod
     def for_message(cls, run_id: str) -> EmailDomainTarget:
@@ -183,18 +222,9 @@ class EmailDomainTarget(BaseModel):
             if self.original_input != self.host or self.locator != f"email:{self.host}":
                 raise ValueError("inconsistent message identity")
             return self
-        if (
-            not HOSTNAME_PATTERN.fullmatch(self.host)
-            or is_ip_literal(self.host)
-            or self.host != self.original_input.lower().removesuffix(".")
-            or self.locator != f"email://{self.host}"
-        ):
+        if not self._matches_domain() or self.locator != f"email://{self.host}":
             raise ValueError("invalid mail domain or locator")
         return self
 
-    def transport_fields(self) -> dict[str, str]:
-        """A domain has no transport. A supplied SMTP receipt has its own scope."""
-        return {}
 
-
-ReportTarget = ScanTarget | EmailDomainTarget
+ReportTarget = ScanTarget | EmailDomainTarget | DNSDomainTarget

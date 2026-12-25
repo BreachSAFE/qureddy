@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import Field, StrictBool, model_validator
@@ -74,6 +75,11 @@ class DailyRate(RateDefinition):
 
     day: date
     rate: float = Field(strict=True, ge=0, le=1)
+
+    @property
+    def percent(self) -> str:
+        """Keep measured fractions distinct from zero and 100% in both mail views."""
+        return f"{(Decimal(str(self.rate)) * 100).normalize():f}%"
 
 
 class RateQuery(MailRecord):
