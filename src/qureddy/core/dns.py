@@ -34,6 +34,11 @@ class DNSObservation(BaseModel):
     source: str = Field(pattern=r"^[A-Za-z0-9._-]{1,128}$")
     ttl: int | None = Field(default=None, strict=True, ge=0, le=2147483647)
 
+    @property
+    def usable_response(self) -> bool:
+        """Negative answers count as responses. Availability alone conveys no DNSSEC trust."""
+        return self.status != "error" and self.dnssec != "bogus"
+
     @field_validator("name")
     @classmethod
     def _owner(cls, value: str) -> str:

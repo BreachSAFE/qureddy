@@ -30,7 +30,7 @@ def _exists(records: tuple[DNSRecord, ...], domain: str) -> bool | None:
 
 def _usable(records: tuple[DNSRecord, ...]) -> tuple[DNSRecord, ...]:
     """A bogus DNSSEC response is unusable even when its status says answer."""
-    return tuple(row for row in records if row.status != "error" and row.dnssec != "bogus")
+    return tuple(row for row in records if row.usable_response)
 
 
 def has_policy_answer(domain: str, records: tuple[DNSRecord, ...]) -> bool:

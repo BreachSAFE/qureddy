@@ -37,7 +37,7 @@ def _usable(row: Evidence, rule: str, kind: str) -> bool:
     record = row.dns
     if not record or record.rrtype != kind:
         return False
-    if record.status == "error" or record.dnssec == "bogus":
+    if not record.usable_response:
         return False
     return rule != "email.dmarc" or record.name.startswith("_dmarc.")
 

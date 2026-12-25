@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.email import bimi_owner
 from qureddy.core.models import Confidence, Evidence, Finding, ObservationType, Readiness, Severity
+from qureddy.scanners.common.dns_evidence import dns_evidence
 from qureddy.scanners.email.domain_policy import assess_domain
 
 if TYPE_CHECKING:
@@ -27,17 +28,7 @@ def domain_evidence(
     receipt: EmailReceipt, asset: Asset, logo: LogoCheck | None = None
 ) -> Iterator[Evidence]:
     """Keep stable record identity without publishing a full customer DNS export."""
-    for record in sorted(receipt.dns, key=lambda row: (row.name, row.rrtype)):
-        yield Evidence(
-            id=f"dns-{record.rrtype}-{record.name}",
-            asset_id=asset.id,
-            protocol="dns",
-            evidence_type=f"dns.{record.rrtype.lower()}",
-            observation_type=ObservationType.OBSERVED,
-            source=record.source,
-            dns=record.observation(),
-            notes=(f"RRset SHA-256 {record.digest}",),
-        )
+    yield from dns_evidence(receipt.dns, asset)
     if logo and logo[2]:
         yield _logo_evidence(asset, logo[2])
     if receipt.sts_policy is not None:
