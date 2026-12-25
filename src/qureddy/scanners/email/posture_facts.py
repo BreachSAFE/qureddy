@@ -53,14 +53,14 @@ def receiver_authentication_facts(policy: MailPolicy) -> Iterator[str]:
         yield f"Reported action {policy.receiver_action}."
 
 
-def _policy_facts(policy: MailPolicy) -> Iterator[str]:
+def _policy_facts(policy: MailPolicy | None) -> Iterator[str]:
     """Publication, authentication and handling are independent claims."""
-    if policy.dmarc:
+    if policy and policy.dmarc:
         scope = policy.policy_domain or "domain unspecified"
         yield f"Published DMARC p={policy.dmarc} ({scope})."
-    if policy.spf:
+    if policy and policy.spf:
         yield "An SPF record was supplied."
-    if policy.authserv_id and policy.observed_at:
+    if policy and policy.authserv_id and policy.observed_at:
         yield (
             f"Receiver {policy.authserv_id} at {policy.observed_at} reported "
             f"DMARC {_status(policy.receiver_dmarc)}, "
@@ -161,7 +161,8 @@ def _delivery_facts(item: Evidence, delivery: DeliveryContext) -> Iterator[str]:
         yield from _session_facts(item, delivery.transport)
     else:
         yield "No SMTP session supplied."
-    if delivery.policy:
+    # A message with no policy block still has an unknown receiver verdict (#1645).
+    if delivery.policy or delivery.message_sha256:
         yield from _policy_facts(delivery.policy)
     if delivery.route:
         yield from _route_facts(delivery.route)
