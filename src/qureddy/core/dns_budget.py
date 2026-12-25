@@ -30,8 +30,8 @@ MAX_POINTS = MappingProxyType(
 )
 
 
-def dns_policy_score(points: Mapping[str, int | None]) -> int | None:
-    """Normalize once. Omission, non-applicability and uncertainty cannot create a grade."""
+def _measured_units(points: Mapping[str, int | None]) -> int | None:
+    """Validate every supplied contribution, including those in incomplete results."""
     if points.keys() - MAX_POINTS.keys():
         raise ValueError("control outside the DNS policy budget")
     total = 0
@@ -42,6 +42,14 @@ def dns_policy_score(points: Mapping[str, int | None]) -> int | None:
             raise ValueError("invalid DNS policy contribution")
         total += value
     if points.keys() != MAX_POINTS.keys() or None in points.values():
+        return None
+    return total
+
+
+def dns_policy_score(points: Mapping[str, int | None]) -> int | None:
+    """Normalize once. Omission, non-applicability and uncertainty cannot create a grade."""
+    total = _measured_units(points)
+    if total is None:
         return None
     budget = sum(MAX_POINTS.values())
     scaled = total * (QUSCORE_MAX - QUSCORE_MIN)
