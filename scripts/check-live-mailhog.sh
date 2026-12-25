@@ -114,6 +114,9 @@ check_publication() {
            or (if $q.status == "provisional" then $q.rating != null or ($gaps | length) == 0
                else ($q.rating | type) != "string" end)
         then error("Inconsistent policy subtotal, rating or DANE gap")
+        elif .summary.quscore.scope == "policy" and $gaps == ["email.dane.unassessed"]
+           and (.summary.interpretation.reason_codes | index($gaps[0]) == null)
+        then error("A DNS publication gap cannot be resolved by a saved SMTP session")
         else . end'
 }
 
