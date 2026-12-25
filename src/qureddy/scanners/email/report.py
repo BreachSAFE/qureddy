@@ -48,7 +48,7 @@ from qureddy.scanners.email.posture_facts import receiver_authentication_facts
 from qureddy.scanners.email.publisher import published_policy
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Mapping
     from pathlib import Path
     from typing import BinaryIO
 
@@ -207,20 +207,19 @@ def _inventory(
     asset: Asset,
     evidence: tuple[Evidence, ...],
     coverage: tuple[CoverageReceipt, ...],
+    key_ids: Mapping[str, str],
 ) -> Iterator[Finding]:
     """Project each finding from its observation. Coverage-only responses stay visible."""
     for item in evidence:
         data = item.email
         if isinstance(data, DKIMSignature):
-            yield signature_record(data, asset, item.id, item.source)
+            yield signature_record(data, asset, item.id, item.source, key_ids.get(data.key_owner))
         elif isinstance(data, DeliveryContext):
-            if data.unbound_message:
-                yield from message_findings(data, item)
-                continue
-            if data.message_sha256 and data.dkim_examination != "signed":
-                yield _examination_record(asset, item, data)
-            yield _session_record(data, asset, item)
-            yield from message_findings(data, item)
+            if not data.unbound_message:
+                if data.message_sha256 and data.dkim_examination != "signed":
+                    yield _examination_record(asset, item, data)
+                yield _session_record(data, asset, item)
+            yield from message_findings(data, item, key_ids)
         elif isinstance(data, PostmasterReport) and any(
             (data.compliance, data.verdicts, data.daily)
         ):
@@ -267,6 +266,13 @@ def _collect(
     assets = [root]
     evidence: list[Evidence] = []
     findings: list[Finding] = []
+    shared = tuple(_domain_observations(receipt, root, logo))
+    # Saved reports can contain unrelated TXT records. Only the live inbox used these lookups.
+    key_ids = {
+        row.dns.name: row.id
+        for row in shared
+        if source == DNS_DKIM_SOURCE and row.dns and row.dns.rrtype == "TXT"
+    }
     messages = receipt.messages
     for message in messages:
         child = _asset(target, message.run_id) if len(messages) > 1 else root
@@ -278,10 +284,9 @@ def _collect(
                 row.model_copy(update={"id": f"{message.run_id}-{row.id}"}) for row in items
             )
         evidence.extend(items)
-        findings.extend(_inventory(child, items, ()))
-    shared = tuple(_domain_observations(receipt, root, logo))
+        findings.extend(_inventory(child, items, (), key_ids))
     evidence.extend(shared)
-    findings.extend(_inventory(root, shared, coverage))
+    findings.extend(_inventory(root, shared, coverage, {}))
     findings.extend(domain_findings(receipt, root, shared, logo))
     return tuple(assets), tuple(evidence), tuple(findings)
 

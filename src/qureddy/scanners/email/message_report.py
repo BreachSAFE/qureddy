@@ -10,7 +10,7 @@ from qureddy.core.models import Confidence, Finding, Readiness, Severity
 from qureddy.scanners.email.trace import trace_summary
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Mapping
 
     from qureddy.core.email_policy import DeliveryContext, MessageFormatIssue
     from qureddy.core.models import Evidence
@@ -59,11 +59,13 @@ _FORMATS: dict[MessageFormatIssue, tuple[str, str, Severity]] = {
 }
 
 
-def _finding(row: Evidence, kind: str, title: str, detail: str, severity: Severity) -> Finding:
+def _finding(
+    row: Evidence, kind: str, title: str, detail: str, severity: Severity, *supporting: str
+) -> Finding:
     return Finding(
         id=kind,
         asset_id=row.asset_id,
-        evidence_ids=(row.id,),
+        evidence_ids=(row.id, *supporting),
         rule_id=kind.rpartition(".")[0],
         finding_type=kind,
         title=title,
@@ -75,7 +77,9 @@ def _finding(row: Evidence, kind: str, title: str, detail: str, severity: Severi
     )
 
 
-def message_findings(context: DeliveryContext, row: Evidence) -> Iterator[Finding]:
+def message_findings(
+    context: DeliveryContext, row: Evidence, key_ids: Mapping[str, str]
+) -> Iterator[Finding]:
     """An ARC verification result establishes neither signer trust nor author alignment."""
     for issue in context.format_issues:
         yield _finding(row, f"email.format.{issue}", *_FORMATS[issue])
@@ -96,7 +100,10 @@ def message_findings(context: DeliveryContext, row: Evidence) -> Iterator[Findin
         )
         if arc.reason:
             detail += f" Reason {arc.reason.replace('_', ' ')}."
-        yield _finding(row, f"email.arc.{verdict}", f"ARC chain · {verdict}", detail, severity)
+        refs = (key_ids[name] for name in arc.owners if name in key_ids)
+        yield _finding(
+            row, f"email.arc.{verdict}", f"ARC chain · {verdict}", detail, severity, *refs
+        )
     if context.content_protection:
         yield _mime_finding(row, context.content_protection, context.declared_mime_digest)
 

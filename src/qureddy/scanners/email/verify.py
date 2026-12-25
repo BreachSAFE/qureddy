@@ -165,7 +165,7 @@ def verify_message(
     profile: EmailProfile | SigningDNS | None = None,
 ) -> tuple[DKIMSignature, ...]:
     """Use message order for dkimpy indices, before the inventory sorts by digest."""
-    owners = tuple(f"{sig.selector}._domainkey.{sig.domain}".lower() for sig in signatures.values())
+    owners = tuple(sig.key_owner for sig in signatures.values())
     keys = _keys(key_file, profile, owners)
     results = dict(signatures)
     failures = profile.failures if isinstance(profile, SigningDNS) else {}

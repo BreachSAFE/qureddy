@@ -373,15 +373,19 @@ def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:
 def finding_score(result: ScanResult, finding: Finding) -> EmailScore:
     """Resolve only the linked scope, including policy or provider rows in mixed reports."""
     refs = set(finding.evidence_ids)
-    linked = tuple(
-        row for row in result.evidence if row.id in refs and row.asset_id == finding.asset_id
-    )
-    if len(linked) != len(refs):
+    linked = {
+        row.id: row
+        for row in result.evidence
+        if row.id in refs and row.asset_id == finding.asset_id
+    }
+    primary = finding.primary_evidence(linked)
+    if len(linked) != len(refs) or primary is None:
         return score_email((), {})
-    if any(row.dns for row in linked):
+    # A signing key supports a message check without changing its assessment to policy.
+    if primary.dns:
         return _published_primary(result)
-    if any(isinstance(row.email, PostmasterReport) for row in linked):
-        return score_email(linked, {})
+    if isinstance(primary.email, PostmasterReport):
+        return score_email(tuple(linked.values()), {})
     return _delivery_for_asset(result, finding.asset_id)
 
 

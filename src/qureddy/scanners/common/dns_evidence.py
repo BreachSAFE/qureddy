@@ -54,6 +54,7 @@ def dns_evidence(records: Sequence[DNSRecord], asset: Asset) -> Iterator[Evidenc
             observation = record.observation()
         except ValueError:
             raise TargetParseError(f"invalid {record.rrtype} record in DNS snapshot") from None
+        digest = observation.rrset_sha256
         yield Evidence(
             id=f"dns-{record.rrtype}-{record.name}",
             asset_id=asset.id,
@@ -62,7 +63,7 @@ def dns_evidence(records: Sequence[DNSRecord], asset: Asset) -> Iterator[Evidenc
             observation_type=ObservationType.OBSERVED,
             source=record.source,
             dns=observation,
-            notes=(f"RRset SHA-256 {record.digest}",),
+            notes=(f"RRset SHA-256 {digest}",) if digest else (),
         )
 
 

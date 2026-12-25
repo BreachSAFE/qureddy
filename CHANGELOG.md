@@ -104,6 +104,15 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
 
+### Fixed
+
+- Live DKIM and ARC findings now cite their signing-key lookups and retain
+  the message QuScore. OCSF events carry the ordered evidence IDs.
+- DNS and email reports now export `dns.rrset_sha256` for positive answers,
+  including in email CBOMs. Negative responses and errors omit the digest.
+  Earlier reports without a positive answer digest cannot be replayed as
+  the new `ScanResult`. Saved DNS input files are unchanged.
+
 ## [0.13.0] - 2026-12-25
 
 ### Added

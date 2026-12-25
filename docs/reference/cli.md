@@ -258,8 +258,10 @@ keys. Reading an inbox does not measure SMTP. Use the MailHog HTTP port here.
 
 From a checkout with the CLI and jq on PATH, run
 `bash scripts/check-live-mailhog.sh qureddy.test`. Each check contacts the
-running services. The script prints response states and scores without
-sending mail, changing messages or reading an example file.
+running services. The script prints DNS response states, message and policy
+scores, linked signing lookups, OCSF finding counts and CBOM DNS counts.
+It checks that only positive answers carry an RRset digest. It never sends
+mail, changes messages or reads an example file.
 
 ### Saved DNS snapshots
 
