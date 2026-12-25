@@ -16,6 +16,7 @@ from typer.testing import CliRunner
 from qureddy.cli import app
 from qureddy.core.email import DKIMSignature, EmailReceipt
 from qureddy.scanners.email.report import import_email
+from tests._email_score import assert_email_score
 from tests.conformance.harness import official_errors, semantic_errors
 
 _SAMPLE = Path(__file__).parent / "fixtures/email/delivery.json"
@@ -52,6 +53,8 @@ def test_shared_key_preserves_both_selectors(tmp_path: Path) -> None:
     reordered = import_email("qureddy.test", path)
     assert original.evidence == reordered.evidence
     assert original.findings == reordered.findings
+    assert_email_score(original, "delivery", "graded")
+    assert original.summary.quscore == reordered.summary.quscore
     assert len({f.finding_hash for f in original.findings}) == 3
     bom = _bom(path)
     assert sum("DKIM" in c["name"] for c in bom["components"]) == 1
@@ -83,7 +86,7 @@ def test_delegated_signer_and_different_methods(dual_signed_receipt: Path) -> No
     scan = import_email("qureddy.test", dual_signed_receipt)
     claims = [e.email for e in scan.evidence if isinstance(e.email, DKIMSignature)]
     assert {s.domain: s.verified for s in claims} == {"provider.test": True, "qureddy.test": False}
-    assert scan.summary.quscore is None
+    assert_email_score(scan, "delivery", "graded")
     names = {c["name"] for c in _bom(dual_signed_receipt)["components"]}
     assert {"ed25519-sha256", "rsa-sha256"} <= names
 
@@ -100,9 +103,11 @@ def test_ed25519_method_policy(dual_signed_receipt: Path, verified: bool) -> Non
     assert finding.key_size == 256
     assert finding.dkim
     assert finding.dkim.policy == "no_conflict"
-    assert not finding.dkim.reasons
+    assert "RFC 8463 §4.2" in finding.dkim.explanation
+    assert "RFC 8463 §4.2" in finding.description
+    assert "RFC 8301" not in finding.description
     assert finding.dkim.verdict == ("pass" if verified else "fail")
-    assert scan.summary.quscore is None
+    assert_email_score(scan, "delivery", "graded")
 
 
 def test_ed25519_without_key(dual_signed_receipt: Path) -> None:
@@ -117,6 +122,9 @@ def test_ed25519_without_key(dual_signed_receipt: Path) -> None:
     assert finding.dkim
     assert finding.dkim.policy == "unknown"
     assert finding.dkim.verdict == "temporary_error"
+    assert "RFC 8463 §3" in finding.description
+    assert "Key size unknown" in finding.description
+    assert "256-bit" not in finding.description
 
 
 @pytest.mark.parametrize("invalid", ["different_message", "different_author", "duplicate", "key"])

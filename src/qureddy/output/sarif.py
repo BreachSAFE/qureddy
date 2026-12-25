@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """SARIF 2.1.0 output format renderer.
 
-Produces Static Analysis Results Interchange Format for GitHub Security tab,
-DefectDojo, and other SARIF consumers.
+ScanSummary → namespaced run property bag
+Actual findings → SARIF results with stable rule IDs and fingerprints
 """
 
 from __future__ import annotations
@@ -11,9 +11,10 @@ from __future__ import annotations
 import json
 import sys
 from typing import IO, TYPE_CHECKING, Any
+from uuid import NAMESPACE_URL, uuid5
 
+from qureddy.core.finding_identity import finding_hash
 from qureddy.output._finding_common import SEVERITY_TO_SARIF, finding_meta
-from qureddy.output._nuclei_common import _ip_or_none
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
@@ -45,13 +46,6 @@ def _sarif_taxa(cwe_ids: tuple[str, ...]) -> list[dict[str, Any]]:
     return [{"id": cwe_id, "toolComponent": {"name": "cwe"}} for cwe_id in cwe_ids]
 
 
-def _sarif_fixes(remediation: str | None) -> list[dict[str, Any]] | None:
-    """Build SARIF fixes from remediation."""
-    if not remediation:
-        return None
-    return [{"description": {"text": remediation}}]
-
-
 def _sarif_rule(finding: Finding) -> dict[str, Any]:
     """Build SARIF rule definition from finding."""
     rule: dict[str, Any] = {
@@ -81,71 +75,57 @@ def _sarif_result(result: ScanResult, finding: Finding, rule_index: int) -> dict
     if finding.cwe_ids:
         sarif_result["taxa"] = _sarif_taxa(finding.cwe_ids)
 
-    # Remediation
-    fixes = _sarif_fixes(finding.remediation)
-    if fixes:
-        sarif_result["fixes"] = fixes
-
-    # Fingerprint for deduplication
     meta = finding_meta(result, finding)
-    if "finding_hash" in meta:
-        sarif_result["fingerprints"] = {"finding_hash": meta["finding_hash"]}
-
-    # All metadata in properties
+    # SARIF fixes require artifact edits. Retain prose in properties instead.
+    if finding.remediation:
+        meta["remediation"] = finding.remediation
+    sarif_result["fingerprints"] = {"finding_hash": meta["finding_hash"]}
     sarif_result["properties"] = meta
-
     return sarif_result
 
 
+def _sarif_tool(result: ScanResult, rules: list[dict[str, Any]]) -> dict[str, Any]:
+    """Associate each rule with the version that produced this report."""
+    return {
+        "driver": {
+            "name": "QuReddy",
+            "version": result.scan.scanner_version,
+            "semanticVersion": result.scan.scanner_version,
+            "informationUri": TOOL_INFO_URI,
+            "rules": rules,
+        }
+    }
+
+
 def _build_sarif_log(result: ScanResult) -> dict[str, Any]:
-    """Build complete SARIF log structure."""
-    # Deduplicate rules by rule_id
+    """Retain the run assessment even when no finding produced an alert."""
     rules_by_id: dict[str, dict[str, Any]] = {}
     for finding in result.findings:
         if finding.rule_id not in rules_by_id:
             rules_by_id[finding.rule_id] = _sarif_rule(finding)
 
     rules = list(rules_by_id.values())
-    rule_index_map = {rule["id"]: idx for idx, rule in enumerate(rules)}
-
-    # Build results sorted by finding_hash for determinism
-    results = []
-    for finding in sorted(
-        result.findings,
-        key=lambda f: finding_meta(result, f).get("finding_hash", ""),
-    ):
-        results.append(_sarif_result(result, finding, rule_index_map[finding.rule_id]))
-
-    return {
-        "$schema": SARIF_SCHEMA,
-        "version": SARIF_VERSION,
-        "runs": [
+    indices = {rule["id"]: idx for idx, rule in enumerate(rules)}
+    ordered = sorted(result.findings, key=lambda f: finding_hash(result.target, f))
+    run: dict[str, Any] = {
+        "tool": _sarif_tool(result, rules),
+        "taxonomies": [
             {
-                "tool": {
-                    "driver": {
-                        "name": "QuReddy",
-                        "version": result.scan.scanner_version,
-                        "semanticVersion": result.scan.scanner_version,
-                        "informationUri": TOOL_INFO_URI,
-                        "rules": rules,
-                    }
-                },
-                "taxonomies": [
-                    {
-                        "name": "cwe",
-                        "organization": "MITRE",
-                        "shortDescription": {"text": "Common Weakness Enumeration"},
-                        "informationUri": "https://cwe.mitre.org/",
-                    }
-                ],
-                "automationDetails": {
-                    "id": result.scan.scan_id,
-                    "guid": result.scan.scan_id,
-                },
-                "results": results,
+                "name": "cwe",
+                "organization": "MITRE",
+                "shortDescription": {"text": "Common Weakness Enumeration"},
+                "informationUri": "https://cwe.mitre.org/",
             }
         ],
+        "automationDetails": {
+            "id": result.scan.scan_id,
+            "guid": str(uuid5(NAMESPACE_URL, f"urn:qureddy:scan:{result.scan.scan_id}")),
+        },
+        "results": [_sarif_result(result, f, indices[f.rule_id]) for f in ordered],
     }
+    if assessment := result.summary.quscore_metadata():
+        run["properties"] = {"qureddy:assessment": assessment}
+    return {"$schema": SARIF_SCHEMA, "version": SARIF_VERSION, "runs": [run]}
 
 
 def render_sarif(result: ScanResult, stream: IO[str] | None = None) -> None:

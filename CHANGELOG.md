@@ -72,6 +72,38 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- `qureddy scan email example.org` and `qureddy scan example.org` now check
+  published mail policy via DNS when no message or profile is supplied.
+  [Issue #1658](https://github.com/BreachSAFE/qureddy/issues/1658) tracks
+  live policy support. File input and `--offline` remain local.
+- Domain and inbox checks now look up the [default BIMI assertion](docs/reference/email-profiles.md)
+  and can retrieve one public HTTPS logo for static SVG Tiny PS checks.
+  Branding does not affect QuScore.
+- DKIM findings identify prohibited RSA-SHA1 and short RSA keys separately.
+  DMARC monitoring and testing raise a medium warning. Reports distinguish
+  aggregate and failure destinations.
+- `qureddy scan email example.org --inbox imaps://mail.example.org:993`
+  collects one matching original from a dedicated inbox, retrieves DKIM
+  and ARC keys through DNS and reports the message alongside the domain
+  policy. [MailHog and IMAPS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+- [Email QuScore v2](docs/quscore.md#12-email) separates publisher controls,
+  message signing, transport and provider measurements. Confirmed zero points
+  now produce a numeric result. Unverified declarations remain provisional.
+- Email policy and signature checks can use a loopback DNS server for
+  configured `.test` domains. See the [local DNS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+- Saved messages now report deprecated MD5 declarations in signed MIME and
+  summarize relay protocol claims separately from measured SMTP transport.
+- Standalone email files report unusable authors, NULs in headers, malformed
+  DKIM signatures, overlong header lines and binary content indicators.
+  An examined unsigned message raises a medium finding. Saved Null MX
+  policies mark inbound delivery controls as inapplicable.
+- [Email profiles](docs/reference/email-profiles.md) select saved evidence
+  by domain. Review individual delivery grades, recorded mail policies,
+  Microsoft receiver exports and offline ARC verification in
+  [PR #1655](https://github.com/BreachSAFE/qureddy/pull/1655).
+  [Issue #1638](https://github.com/BreachSAFE/qureddy/issues/1638) tracks
+  how QuScore distinguishes message, transport and provider evidence.
+
 - Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
   QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
 - Email reports support Prisma CSV, standard bundles and the optional HTML/PDF
@@ -100,6 +132,23 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   probe provenance into the canonical evidence graph.
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
+
+### Fixed
+
+- Keep piped messages bound to mailboxes containing a slash, even when a file
+  has the same name. Use `./` to select that file explicitly (#1619).
+- Validate reporting mailboxes and the full TLS reporting URI before reducing
+  HTTPS destinations to their public origins. Invalid destinations leave
+  existing reports untouched (#1580).
+- Keep a saved message’s DKIM results visible alongside the SMTP hop, including
+  mixed outcomes, unsigned mail and unexamined messages (#1641, #1642).
+- Check the signing method and key together when determining DKIM body
+  coverage, including when two signatures share a key (#1640).
+- Recognize registered FFDHE groups and supported elliptic curve names
+  consistently in saved SMTP session evidence (#1611).
+- Reject mismatched evidence, importer identities and summary fields in the
+  offline email report checks. Name the damaged report when JSONL metadata
+  or coverage is malformed (#1593).
 
 ## [0.11.7] - 2026-12-24
 

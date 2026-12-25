@@ -22,6 +22,7 @@ from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.nuclei_jsonl import render_nuclei_jsonl
 from qureddy.scanners.email.report import import_email
+from tests._email_score import assert_email_score
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -69,7 +70,7 @@ def test_requirements_in_finding_exports(
 ) -> None:
     """Complete coverage describes data availability even when a requirement needs work."""
     scan = _report(tmp_path / "rows.json", rows)
-    assert scan.summary.quscore is None
+    assert_email_score(scan, "provider", "ungraded")
     assert scan.coverage[-2].state.value == coverage
     for text in _descriptions(scan):
         assert f"Compliance coverage {coverage}" in text

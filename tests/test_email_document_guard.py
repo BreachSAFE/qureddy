@@ -27,9 +27,13 @@ _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
 _PDF = b"%PDF-1.7\n%%EOF\n"
 _TITLE = f"QuReddy Report v{__version__}"
 _TARGET = "TARGET email://qureddy.test"
-_SCORE = "QUSCORE™ Ungraded"
+_SCORE = "QUSCORE™ 725 B"
+_CONTEXT = (
+    "RECOMMENDED ACTION Saved delivery only. No domain grade. "
+    "Collect the SMTP peer certificate check for this hop. Overall hygiene is unknown."
+)
 _STATE = "READINESS unknown"
-_HEADER = f"{_TITLE} {_TARGET} {_SCORE} {_STATE} NIST INVENTORY 0, 3"
+_HEADER = f"{_TITLE} {_TARGET} {_SCORE} {_STATE} NIST INVENTORY 0, 3 {_CONTEXT}"
 
 
 def _output(content: bytes) -> subprocess.CompletedProcess[bytes]:
@@ -50,6 +54,12 @@ def _html(text: str) -> bytes:
         _HEADER.replace(_TARGET, _TARGET + ".invalid"),
         _HEADER.replace(_TARGET, "TARGET qureddy.test"),
         _HEADER.replace(_SCORE, "QUSCORE™ Unknown"),
+        _HEADER.replace(_SCORE, "QUSCORE™ Ungraded"),
+        _HEADER.replace(_SCORE, "QUSCORE™ 726 B"),
+        _HEADER.replace(_SCORE, "QUSCORE™ 725 A"),
+        _HEADER.replace("Saved delivery only.", "Domain assessment."),
+        _HEADER.replace("No domain grade.", ""),
+        _HEADER.replace(_CONTEXT, ""),
         _HEADER.replace(_SCORE, ""),
         _HEADER.replace(_STATE, "READINESS quantum_safe"),
         _HEADER.replace(_STATE, ""),
@@ -144,7 +154,7 @@ def test_pdf_reads_first_page_in_raw_order_without_a_sidecar() -> None:
     text = (
         f"BREACHSAFE\n{_TITLE}\n2026-12-25 01:07 UTC\n{scan.scan.scan_id}\n"
         f"{_STATE}\nNIST INVENTORY\n0, 3\n{_TARGET}\n{_SCORE}\n"
-        "Evidenceimportonly.Nodomaingrade.\nCWE EXPOSURE\nNone detected"
+        f"{_CONTEXT.replace(' ', '')}\nCWE EXPOSURE\nNone detected"
     )
     with patch("subprocess.run", side_effect=[_output(_PDF), _output(text.encode())]) as command:
         render_pdf(scan, stream)
@@ -166,7 +176,7 @@ def test_html_uses_the_result_version_and_locator(tmp_path: Path) -> None:
     scan = scan.model_copy(update={"scan": metadata})
     text = (
         "<header>QuReddy Report v12.34.56+local</header><p>TARGET</p><p>email://other.test</p>"
-        "<p>QUSCORE&trade;</p><p>Ungraded</p>Evidence import only. No domain grade."
+        "<p>QUSCORE&trade;</p><p>Ungraded</p>Insufficient measurements for a numeric grade. No domain grade."
         "<p>READINESS</p><p>unknown</p><p>NIST INVENTORY</p><p>Unreported</p>"
     )
     html = _html(text)

@@ -14,6 +14,9 @@ collectors own acquisition, and renderers only project this result.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+from qureddy.core.email_score import EmailScore, secondary_policy
 from qureddy.core.models import (
     LOCAL_CAPABILITY_CATEGORIES,
     AxisStatus,
@@ -26,9 +29,9 @@ from qureddy.core.models import (
     PostureAxes,
     PqcSupport,
     Readiness,
+    ReportTarget,
     ScanInterpretation,
     ScanSummary,
-    ScanTarget,
 )
 from qureddy.core.nist_levels import nist_levels as scoped_nist_levels
 from qureddy.scanners.common.evaluation import (
@@ -39,6 +42,7 @@ from qureddy.scanners.common.evaluation import (
 )
 from qureddy.scanners.common.evaluation import reason_codes as build_reason_codes
 from qureddy.scanners.common.evaluation.display import build_display
+from qureddy.scanners.common.evaluation.headline import assessment_headline as _ciso_text
 from qureddy.scanners.common.rollup import (
     highest_severity,
     scan_nist_quantum_security_levels,
@@ -47,77 +51,14 @@ from qureddy.scanners.common.rollup import (
 )
 from qureddy.scanners.common.signature_posture import (
     protocol_hndl_exposure,
-    signature_only_ciso_text,
     signature_only_pqc_axis,
 )
 
+if TYPE_CHECKING:
+    from qureddy.core.evaluation import InterpretationDisplay
+
 POLICY_ID = "qureddy-readiness"
 POLICY_VERSION = "1"
-
-
-def _ciso_text(
-    axes: PostureAxes,
-    reasons: tuple[str, ...],
-    has_positive_evidence: bool,
-    protocol: str = "",
-    account_without_key: bool = False,
-) -> tuple[str, str]:
-    """Create deterministic headline/action text from structured reasons."""
-    signature_only = signature_only_ciso_text(
-        protocol=protocol, account_without_key=account_without_key
-    )
-    if signature_only is not None:
-        return signature_only
-    if "weak_classical_algorithm_observed" in reasons:
-        return (
-            "Classically weak algorithm exposure was observed.",
-            "Remove weak algorithms and re-scan the endpoint.",
-        )
-    if "tls13_not_offered" in reasons:
-        return "TLS 1.3 key exchange unavailable.", "Review TLS 1.3 support and re-scan."
-    if "hybrid_pqc_observed" in reasons and "deprecated_protocol_observed" in reasons:
-        return (
-            "Hybrid PQC is available, but legacy protocol exposure remains.",
-            "Disable TLS 1.0/1.1 and remove classical fallback where compatible.",
-        )
-    if (
-        "hybrid_probe_failed" in reasons
-        and has_positive_evidence
-        and axes.pqc_support
-        not in {
-            PqcSupport.HYBRID_OBSERVED,
-            PqcSupport.PURE_PQ_OBSERVED,
-            PqcSupport.NOT_TESTABLE,
-        }
-    ):
-        return (
-            "PQC support could not be confirmed; classical key exchange was observed.",
-            "Verify the target TLS terminator supports the requested hybrid group and re-scan.",
-        )
-    return _CISO_TEXT_BY_SUPPORT.get(
-        axes.pqc_support,
-        ("PQC posture is unknown.", "Resolve probe limitations and re-run the assessment."),
-    )
-
-
-_CISO_TEXT_BY_SUPPORT: dict[PqcSupport, tuple[str, str]] = {
-    PqcSupport.PURE_PQ_OBSERVED: (
-        "Pure post-quantum key exchange was observed.",
-        "Continue monitoring negotiated posture.",
-    ),
-    PqcSupport.HYBRID_OBSERVED: (
-        "Hybrid post-quantum key exchange was observed.",
-        "Continue monitoring negotiated posture.",
-    ),
-    PqcSupport.NOT_TESTABLE: (
-        "PQC posture could not be tested.",
-        "Resolve the scan failure and re-run the assessment.",
-    ),
-    PqcSupport.CLASSICAL_ONLY_OBSERVED: (
-        "Only classical key exchange was observed.",
-        "Enable a supported hybrid group and re-run the assessment.",
-    ),
-}
 
 
 def _is_not_testable(failure_category: FailureCategory | None) -> bool:
@@ -326,9 +267,7 @@ def _build_axes(
     )
     authentication = _authentication_axis(signals, not_testable=transport_not_testable)
     protocol_hygiene = _protocol_axis(
-        signals,
-        has_findings=bool(findings),
-        not_testable=transport_not_testable,
+        signals, has_findings=bool(findings), not_testable=transport_not_testable
     )
     axes = PostureAxes(
         pqc_support=pqc_support,
@@ -362,6 +301,28 @@ def _statuses(
     )
 
 
+def _axis_display(
+    findings: list[Finding],
+    evidence: list[Evidence],
+    protocol: str,
+    axes: PostureAxes,
+    statuses: tuple[HndlExposure, HygieneStatus],
+    *,
+    unavailable: bool,
+) -> InterpretationDisplay:
+    """Bind explanatory text to the same status pair used for policy evaluation."""
+    exposure, hygiene = statuses
+    evaluation = evaluate_posture_state(findings, evidence, protocol, axes, exposure, hygiene)
+    return build_display(
+        axes,
+        hndl_exposure=exposure,
+        hygiene_status=hygiene,
+        not_testable=unavailable,
+        evaluation=evaluation,
+        protocol=protocol,
+    )
+
+
 def build_interpretation(
     findings: list[Finding],
     evidence: list[Evidence],
@@ -369,44 +330,32 @@ def build_interpretation(
     protocol: str | None = None,
 ) -> ScanInterpretation:
     """Build stable posture axes and provenance from observed findings."""
-    resolved_protocol = _resolve_protocol(findings, evidence, protocol)
-    axes, signals, not_testable = _build_axes(
-        findings, evidence, failure_category, resolved_protocol
-    )
+    protocol = _resolve_protocol(findings, evidence, protocol)
+    axes, signals, blocked = _build_axes(findings, evidence, failure_category, protocol)
     reason_codes = build_reason_codes(findings, evidence, failure_category)
     positive_evidence = _has_positive_evidence(evidence, failure_category)
-    headline, recommended_action = _ciso_text(
-        axes, reason_codes, positive_evidence, resolved_protocol, signals.account_without_key
-    )
     unresolved = _is_pqc_unresolved(failure_category)
-    hndl_exposure, hygiene_status = _statuses(
+    statuses = _statuses(
         signals,
-        protocol=resolved_protocol,
-        not_testable=not_testable,
+        protocol=protocol,
+        not_testable=blocked,
         hndl_not_testable=unresolved,
         has_findings=bool(findings),
     )
-    evaluation = evaluate_posture_state(
-        findings, evidence, resolved_protocol, axes, hndl_exposure, hygiene_status
+    display = _axis_display(findings, evidence, protocol, axes, statuses, unavailable=blocked)
+    headline, action = _ciso_text(
+        axes, reason_codes, positive_evidence, protocol, signals.account_without_key
     )
+    if "ike_classical_kex_offered" in reason_codes:
+        action = display.evaluation.recommended_action
+    exposure, hygiene = statuses
     return ScanInterpretation(
         effective=Readiness.UNKNOWN if unresolved else scan_readiness(findings, evidence),
         headline=headline,
-        recommended_action=(
-            evaluation.recommended_action
-            if "ike_classical_kex_offered" in reason_codes
-            else recommended_action
-        ),
-        display=build_display(
-            axes,
-            hndl_exposure=hndl_exposure,
-            hygiene_status=hygiene_status,
-            not_testable=not_testable,
-            evaluation=evaluation,
-            protocol=resolved_protocol,
-        ),
-        hndl_exposure=hndl_exposure,
-        hygiene_status=hygiene_status,
+        recommended_action=action,
+        display=display,
+        hndl_exposure=exposure,
+        hygiene_status=hygiene,
         axes=axes,
         reason_codes=reason_codes,
         evidence_refs=tuple(ev.id for ev in evidence),
@@ -416,20 +365,17 @@ def build_interpretation(
 
 
 def build_scan_summary(
-    target: ScanTarget,
+    target: ReportTarget,
     findings: list[Finding],
     evidence: list[Evidence],
     failure_category: FailureCategory | None,
     *,
     protocol: str,
+    interpretation: ScanInterpretation | None = None,
 ) -> ScanSummary:
-    """Build the canonical scan summary from protocol-neutral records."""
-    interpretation = build_interpretation(
-        findings,
-        evidence,
-        failure_category,
-        protocol=protocol,
-    )
+    """Use one scoring and inventory boundary even for pre-interpreted saved evidence."""
+    if interpretation is None:
+        interpretation = build_interpretation(findings, evidence, failure_category, protocol)
     # Unresolved probes still inform the interpretation above. They cannot
     # establish an exchange level, an inventory category or an endpoint grade.
     measured = [] if _is_pqc_unresolved(failure_category) else evidence
@@ -446,5 +392,8 @@ def build_scan_summary(
         failure_category=failure_category,
         interpretation=interpretation,
         quscore=score,
+        policy_score=secondary_policy(score, measured, findings)
+        if isinstance(score, EmailScore)
+        else None,
         quscore_reason=reason,
     )
