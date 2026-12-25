@@ -31,6 +31,7 @@ from qureddy.core.email_provider import DailyRate as DailyRate  # noqa: PLC0414
 from qureddy.core.email_provider import PostmasterReport as PostmasterReport  # noqa: PLC0414
 from qureddy.core.email_provider import RateDefinition as RateDefinition  # noqa: PLC0414
 from qureddy.core.email_provider import RateQuery as RateQuery  # noqa: PLC0414
+from qureddy.core.email_sts import STSObservation
 
 DNS_DKIM_SOURCE = "DKIM verification using DNS"
 OFFLINE_DKIM_SOURCE = "Checked against supplied DKIM key"
@@ -281,7 +282,7 @@ class MailDelivery(DeliveryContext):
 
 
 # Renderers receive exactly one scoped payload per observation.
-EmailObservation = DKIMSignature | DeliveryContext | PostmasterReport
+EmailObservation = DKIMSignature | DeliveryContext | PostmasterReport | STSObservation
 
 
 class EmailReceipt(MailRecord):

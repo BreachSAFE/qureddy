@@ -311,7 +311,7 @@ def publisher_score(evidence: Sequence[Evidence], findings: Sequence[Finding]) -
     if not any(row.dns for row in evidence):
         return None
     score = _standalone("policy", policy_factors(evidence, findings))
-    return score.model_copy(update={"policy_gaps": pending_policy(findings)})
+    return score.model_copy(update={"policy_gaps": pending_policy(evidence, findings)})
 
 
 def score_email(
