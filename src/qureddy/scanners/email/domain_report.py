@@ -126,8 +126,17 @@ def _txt_applies(name: str, rule: str, domain: str) -> bool:
     return owners.get(rule) == name
 
 
+def _dmarc_refs(rows: list[Evidence], domain: str, owner: str) -> tuple[str, ...]:
+    """Only the selected positive policy can earn credit. Keep existence and negative answers."""
+    return tuple(
+        row.id
+        for row in rows
+        if row.dns and (row.dns.name in {owner, domain} or row.dns.status != "answer")
+    )
+
+
 def _policy_refs(
-    evidence: tuple[Evidence, ...], rule: str, domain: str, status: str
+    evidence: tuple[Evidence, ...], rule: str, domain: str, status: str, dmarc_owner: str | None
 ) -> tuple[str, ...]:
     """A Null MX determines route applicability independently of TLSA or STS data."""
     if status == "not_applicable":
@@ -136,7 +145,10 @@ def _policy_refs(
             for row in evidence
             if row.dns and (row.dns.name, row.dns.rrtype) == (domain, "MX")
         )
-    return tuple(row.id for row in evidence if _applies(row, rule, domain))
+    rows = [row for row in evidence if _applies(row, rule, domain)]
+    if rule == "email.dmarc" and dmarc_owner:
+        return _dmarc_refs(rows, domain, dmarc_owner)
+    return tuple(row.id for row in rows)
 
 
 def domain_findings(
@@ -148,12 +160,12 @@ def domain_findings(
     """Attribute each control to its saved capture, including negative answers."""
     if not receipt.dns:
         return
-    checks = list(assess_domain(asset.display_name, receipt.dns, receipt.sts_policy))
+    owner, checks = assess_domain(asset.display_name, receipt.dns, receipt.sts_policy)
     if logo:
         checks.append((f"email.bimi.logo.{logo[0]}", "BIMI SVG Tiny PS", logo[1]))
     for kind, title, detail in checks:
         rule, _, status = kind.rpartition(".")
-        refs = _policy_refs(evidence, rule, asset.display_name, status)
+        refs = _policy_refs(evidence, rule, asset.display_name, status, owner)
         if not refs:
             continue
         yield Finding(

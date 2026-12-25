@@ -246,16 +246,9 @@ def _policy_source(domain: str, txt: _TXT) -> tuple[str, str, _Tags] | None:
     return (domain, domain, direct) if direct else _walk(domain, txt)
 
 
-def _policy(domain: str, txt: _TXT, exists: bool | None) -> Iterator[_Finding]:
-    selected = _policy_source(domain, txt)
-    if not selected:
-        yield (
-            "email.dmarc.unassessed",
-            "DMARC policy",
-            "DNS evidence for DMARC is incomplete.",
-        )
-        return
-    _, publisher, tags = selected
+def _policy(
+    domain: str, txt: _TXT, exists: bool | None, publisher: str, tags: _Tags
+) -> Iterator[_Finding]:
     if not tags:
         yield "email.dmarc.missing", "DMARC policy", "No usable DMARC policy in the DNS tree."
         return
@@ -273,9 +266,21 @@ def _policy(domain: str, txt: _TXT, exists: bool | None) -> Iterator[_Finding]:
                 yield _report_finding(tag, tags, publisher, txt)
 
 
-def assess_dmarc(domain: str, txt: _TXT, exists: bool | None) -> Iterator[_Finding]:
-    """Assess policy publication and requested reporting paths independently of receiver verdicts."""
+def assess_dmarc(
+    domain: str, txt: _TXT, exists: bool | None
+) -> tuple[str | None, tuple[_Finding, ...]]:
+    """Preserve the selected policy owner before redacting the TXT values."""
     try:
-        yield from _policy(domain, txt, exists)
+        selected = _policy_source(domain, txt)
     except ValueError as exc:
-        yield "email.dmarc.invalid", "DMARC policy", str(exc)
+        return None, (("email.dmarc.invalid", "DMARC policy", str(exc)),)
+    if not selected:
+        missing = (
+            "email.dmarc.unassessed",
+            "DMARC policy",
+            "DNS evidence for DMARC is incomplete.",
+        )
+        return None, (missing,)
+    _, publisher, tags = selected
+    owner = f"_dmarc.{publisher}" if tags else None
+    return owner, tuple(_policy(domain, txt, exists, publisher, tags))

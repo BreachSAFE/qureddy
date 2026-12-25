@@ -43,7 +43,8 @@ def dns(
 
 
 def results(*records: DNSRecord, target: str = DOMAIN, sts: str | None = None) -> dict[str, str]:
-    return {key: detail for key, _, detail in assess_domain(target, records, sts)}
+    _, checks = assess_domain(target, records, sts)
+    return {key: detail for key, _, detail in checks}
 
 
 def test_saved_lab_policy_and_report_destinations_keep_mailboxes_private() -> None:

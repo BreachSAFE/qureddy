@@ -210,15 +210,14 @@ def _scope(
 ) -> EmailScope:
     if _TLS.issubset({f.category for f in hop}):
         return "delivery" if context.message_sha256 else "transport"
-    if has_receiver_result(context):
-        return "provider"
-    if context.message_sha256 and (
-        not context.transport or signing or context.dkim_examination == "signed"
-    ):
-        return "message"
-    if context.transport:
-        return "transport"
-    return "policy"
+    if context.message_sha256:
+        if signing:
+            return "message"
+        if has_receiver_result(context):
+            return "provider"
+        if not context.transport or context.dkim_examination == "signed":
+            return "message"
+    return "transport" if context.transport else "policy"
 
 
 def _signing_state(context: DeliveryContext, claims: list[DKIMSignature]) -> tuple[str, ...]:
@@ -286,14 +285,14 @@ def delivery_scores(
     return scores
 
 
-def _priority(entry: tuple[str, EmailScore]) -> tuple[bool, bool, bool, bool, int, str]:
-    """Surface adverse outcomes first, then compare hop grades before message grades."""
+def _priority(entry: tuple[str, EmailScore]) -> tuple[bool, int, bool, bool, bool, int, str]:
+    """Prefer measured deliveries, then receiver decisions, then policy observations."""
     ref, grade = entry
-    # Missing measurements have no numerical weight. Keep ungradable adverse
-    # observations visible even when another delivery would earn a letter.
+    # Keep ungraded adverse observations visible. Never compare provider and hop points.
     score = grade.score
     return (
-        grade.scope == "policy",
+        grade.status == "insufficient",
+        {"provider": 1, "policy": 2}.get(grade.scope, 0),
         grade.status != "adverse",
         score is None,
         grade.scope == "message",
