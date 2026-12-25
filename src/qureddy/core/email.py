@@ -17,6 +17,12 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
+from qureddy.core.email_compliance import (  # noqa: TC001 -- Pydantic resolves runtime fields
+    ComplianceRequirement,
+    ComplianceState,
+    PostmasterVerdict,
+    VerdictKind,
+)
 from qureddy.core.email_policy import DeliveryContext, Digest, Label, MailRecord
 
 _ED25519_PUBLIC_BITS = 256
@@ -266,7 +272,8 @@ class PostmasterReport(MailRecord):
     """Absent, empty and paginated responses are different coverage states."""
 
     domain: Label
-    compliance: dict[Label, Literal["COMPLIANT", "NEEDS_WORK", "STATE_UNSPECIFIED"]] | None = None
+    compliance: dict[ComplianceRequirement, ComplianceState] | None = None
+    verdicts: dict[VerdictKind, PostmasterVerdict] = Field(default_factory=dict)
     daily: tuple[DailyRate, ...] | None = None
     partial: StrictBool = False
     query: RateQuery | None = None
@@ -289,6 +296,7 @@ class PostmasterReport(MailRecord):
             for value in (
                 self.daily,
                 self.compliance,
+                self.verdicts or None,
                 self.daily_error,
                 self.compliance_error,
                 self.parent_only,
@@ -310,11 +318,13 @@ class PostmasterReport(MailRecord):
 
     @model_validator(mode="after")
     def _check_compliance(self) -> PostmasterReport:
-        if self.compliance_error and (self.compliance is not None or self.parent_only):
+        for kind, verdict in self.verdicts.items():
+            verdict.check_kind(kind)
+        has_data = self.compliance is not None or bool(self.verdicts)
+        if self.compliance_error and (has_data or self.parent_only):
             raise ValueError("contradictory compliance error")
         if self.parent_only and (
-            self.compliance is not None
-            or not self.domain.lower().endswith("." + self.parent_only.lower())
+            has_data or not self.domain.lower().endswith("." + self.parent_only.lower())
         ):
             raise ValueError("invalid parent-only compliance data")
         return self

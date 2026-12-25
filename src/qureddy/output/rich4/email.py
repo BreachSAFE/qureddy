@@ -174,5 +174,10 @@ def _postmaster_table(data: PostmasterReport) -> Table:
         rows.append(("Requested days", len(data.query.dates)))
         rows.append(("Missing measurements", data.missing))
     rows.extend(sorted((data.compliance or {}).items()))
+    for kind, verdict in sorted(data.verdicts.items()):
+        label = kind.replace("_", " ").capitalize()
+        status = verdict.status or "Status missing"
+        detail = f"{status} · {verdict.reason}" if verdict.reason else status
+        rows.append((f"{label} verdict", detail))
     rows.extend((str(v.day), f"{v.kind} {v.filter}  {v.rate:.2%}") for v in data.daily or ())
     return field_table("Google Postmaster Tools v2 · imported domain data", rows)

@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Translate a saved Google Postmaster v2 query and its pages into scoped rates.
+"""Translate saved Google Postmaster v2 responses into domain evidence.
 
-Only the four DAILY rate families are supported. Discard opaque IDs, pagination
-tokens and parent-domain rows before constructing any exportable observation.
+query and pages → four DAILY rate families without IDs or pagination tokens
+compliance → exact-domain rows and verdicts, or a parent-only marker
 """
 
 from __future__ import annotations
@@ -15,6 +15,13 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
 from pydantic.alias_generators import to_camel
 
 from qureddy.core.email import DailyRate, PostmasterReport, RateDefinition, RateQuery
+from qureddy.core.email_compliance import (
+    ComplianceRequirement,
+    ComplianceState,
+    PostmasterVerdict,
+    VerdictKind,
+    VerdictReason,
+)
 from qureddy.core.email_policy import Label  # noqa: TC001 -- Pydantic runtime schema
 
 _MAX_DAYS = 366
@@ -23,7 +30,9 @@ _MAX_DAYS = 366
 class _Wire(BaseModel):
     """Read the provider's field names directly without exposing raw messages."""
 
-    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True, alias_generator=to_camel)
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", hide_input_in_errors=True, alias_generator=to_camel
+    )
 
 
 class _Date(_Wire):
@@ -111,30 +120,51 @@ class _Page(_Wire):
     next_page_token: str = Field(default="", repr=False, exclude=True, max_length=8192)
 
 
+class _Status(_Wire):
+    status: ComplianceState | None = None
+
+
 class _Row(_Wire):
-    requirement: Label
-    status: dict[Literal["status"], Literal["COMPLIANT", "NEEDS_WORK", "STATE_UNSPECIFIED"]]
+    requirement: ComplianceRequirement
+    status: _Status
+
+
+class _Verdict(_Wire):
+    status: _Status = Field(default_factory=_Status)
+    reason: VerdictReason | None = None
+
+
+class _Deliverability(_Verdict):
+    # Google uses state.status here and status.status in the unsubscribe verdicts.
+    status: _Status = Field(default_factory=_Status, alias="state")
 
 
 class _ComplianceData(_Wire):
     domain_id: Label
     row_data: tuple[_Row, ...] = ()
-    # Only requirement rows enter the normalized report.
-    deliverability_status_verdict: dict[str, object] | None = None
-    one_click_unsubscribe_verdict: dict[str, object] | None = None
-    honor_unsubscribe_verdict: dict[str, object] | None = None
+    deliverability_status_verdict: _Deliverability | None = None
+    one_click_unsubscribe_verdict: _Verdict | None = None
+    honor_unsubscribe_verdict: _Verdict | None = None
 
-    def require_domain(self, domain: str) -> None:
-        if self.domain_id.lower() != domain:
-            raise ValueError("Postmaster subdomain mismatch")
-
-    def statuses(self) -> dict[str, str]:
-        statuses: dict[str, str] = {
-            r.requirement: r.status.get("status", "STATE_UNSPECIFIED") for r in self.row_data
+    def statuses(self) -> dict[ComplianceRequirement, ComplianceState]:
+        statuses: dict[ComplianceRequirement, ComplianceState] = {
+            r.requirement: r.status.status or "STATE_UNSPECIFIED" for r in self.row_data
         }
         if len(statuses) != len(self.row_data):
             raise ValueError("duplicate compliance requirement")
         return statuses
+
+    def verdicts(self) -> dict[VerdictKind, PostmasterVerdict]:
+        values: dict[VerdictKind, _Verdict | None] = {
+            "deliverability_status": self.deliverability_status_verdict,
+            "one_click_unsubscribe": self.one_click_unsubscribe_verdict,
+            "honor_unsubscribe": self.honor_unsubscribe_verdict,
+        }
+        return {
+            kind: PostmasterVerdict(status=value.status.status, reason=value.reason)
+            for kind, value in values.items()
+            if value is not None
+        }
 
 
 class _Compliance(_Wire):
@@ -142,19 +172,20 @@ class _Compliance(_Wire):
     compliance_data: _ComplianceData | None = None
     subdomain_compliance_data: _ComplianceData | None = None
 
-    def exact_rows(self, domain: str) -> tuple[dict[str, str] | None, str | None]:
+    def exact_data(self, domain: str) -> tuple[_ComplianceData | None, str | None]:
         if self.name.lower() != f"domains/{domain}/compliancestatus":
             raise ValueError("Postmaster compliance domain mismatch")
         parent, child = self.compliance_data, self.subdomain_compliance_data
-        if child:
-            child.require_domain(domain)
+        if child and (
+            child.domain_id.lower() != domain or (parent and parent.domain_id.lower() == domain)
+        ):
+            raise ValueError("Postmaster subdomain mismatch")
         if parent and parent.domain_id.lower() != domain:
             if not domain.endswith("." + parent.domain_id.lower()):
                 raise ValueError("unrelated Postmaster parent")
             if child is None:
-                return None, parent.domain_id
-        selected = child or parent
-        return selected.statuses() if selected else {}, None
+                return None, parent.domain_id.lower()
+        return child or parent, None
 
 
 class PostmasterExport(_Wire):
@@ -176,7 +207,12 @@ class PostmasterExport(_Wire):
             "compliance_error": self.compliance_error,
         }
         if self.compliance:
-            data["compliance"], data["parent_only"] = self.compliance.exact_rows(domain)
+            selected, parent = self.compliance.exact_data(domain)
+            if parent:
+                data["parent_only"] = parent
+            else:
+                data["compliance"] = selected.statuses() if selected else {}
+                data["verdicts"] = selected.verdicts() if selected else {}
         if self.pages and not self.request:
             raise ValueError("missing Postmaster request")
         if self.request:
