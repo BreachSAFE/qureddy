@@ -326,7 +326,41 @@ Track that distinction in the [email assessment issue](https://github.com/Breach
 
 ## 6. Focused checks
 
-Run the group for the behavior being changed. These tests use saved data.
+### Live mail DNS trust
+
+The [trust check](../../scripts/check-live-dnssec-trust.sh) reads the running
+`qureddy-mail-test-dns` container on Docker's default bridge. It expects the
+`qureddy.test` mapping on loopback port 15553, an existing matching MailHog
+message on port 8025 and no published SMTP TLSA record. It uses jq, OpenSSL,
+Unbound and the locally cached CoreDNS 1.15.0 image pinned in the script.
+The check never pulls an image or sends mail.
+
+```sh
+uv run --locked bash scripts/check-live-dnssec-trust.sh
+```
+
+The script compares the apex TXT digest from the running service with
+the same answer signed by a temporary [CoreDNS signer](https://coredns.io/plugins/dnssec/).
+It tests the direct key pin independently of an
+[Unbound validator](https://unbound.docs.nlnetlabs.nl/en/latest/manpages/unbound.conf.html)
+that anchors the lab's `test.` zone and serves DNS over TLS. The script removes
+both processes, the private configuration and the disposable keys on exit.
+
+| Check | Expected evidence |
+| --- | --- |
+| Original service | Plain DNS alone leaves trust indeterminate. |
+| Direct pin | The matching key verifies the TXT answer. The unrelated key yields a critical bogus finding. |
+| Trusted validator | Signed negative responses establish missing SMTP TLSA publication. Local chain validation stays `not_run`. |
+| Wrong certificate name | Lookup errors carry no DNSSEC alert. |
+| Wrong DNSSEC anchor | EDE 6 produces one linked alert per question. OCSF keeps the message score off those alerts. |
+
+CoreDNS can express a negative answer as NODATA during online signing.
+The check accepts either NODATA or NXDOMAIN with authenticated denial.
+This lab does not validate the public root chain or a
+positive TLSA association.
+
+### Saved examples
+
 Compare the two report scopes from the repository root.
 
 ```sh
