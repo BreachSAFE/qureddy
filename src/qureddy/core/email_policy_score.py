@@ -211,7 +211,9 @@ def _secure_smtp_tlsa(row: Evidence) -> bool:
     record = row.dns
     if not record or not record.name.startswith("_25._tcp."):
         return False
-    return (record.rrtype, record.status, record.dnssec) == ("TLSA", "answer", "secure")
+    return (record.rrtype, record.status, record.dnssec) == ("TLSA", "answer", "secure") and any(
+        association.smtp_usable for association in record.tlsa
+    )
 
 
 def _dane_anchor(rows: list[Evidence]) -> Evidence | None:
