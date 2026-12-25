@@ -28,6 +28,7 @@ from qureddy.core.email_policy import DeliveryContext, Digest, Label, MailRecord
 OFFLINE_DKIM_SOURCE = "Checked against supplied DKIM key"
 _ED25519_PUBLIC_BITS = 256
 type DKIMVerdict = Literal["pass", "fail", "temporary_error", "unchecked"]
+DKIMPolicy = Literal["prohibited", "below_recommendation", "no_conflict", "unknown"]
 
 
 class SigningKey(MailRecord):
@@ -146,7 +147,7 @@ class DKIMAssessment(MailRecord):
     selector: Label
     spki_sha256: Digest | None
     verdict: DKIMVerdict
-    policy: Literal["prohibited", "below_recommendation", "no_conflict", "unknown"]
+    policy: DKIMPolicy
     reasons: tuple[str, ...]
 
     @property

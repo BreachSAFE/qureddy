@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.email import MailDelivery
-    from qureddy.core.email_policy import MailRoute
+    from qureddy.core.email_policy import MailPolicy, MailRoute
 
 
 def _observations(receipt: EmailReceipt, asset: Asset, *, checked: bool) -> Iterator[Evidence]:
@@ -81,18 +81,23 @@ def _session_evidence(local: MailDelivery, asset: Asset) -> Evidence:
     session = local.transport
     # Keep incomplete parameters on the receipt. Promoting even a lone group
     # to shared crypto evidence would classify it as a negotiated exchange.
-    negotiation = session if session and session.has_negotiation else None
+    if session and session.has_negotiation:
+        protocol, kind, observation = "tls", "tls.negotiation", ObservationType.NEGOTIATED
+        version, cipher, group = session.tls, session.cipher, session.group
+    else:
+        protocol, kind, observation = "email", "email.delivery", ObservationType.OBSERVED
+        version = cipher = group = None
     return Evidence(
         id="mail-delivery",
         asset_id=asset.id,
-        protocol="tls" if negotiation else "email",
-        evidence_type="tls.negotiation" if negotiation else "email.delivery",
-        observation_type=ObservationType.NEGOTIATED if negotiation else ObservationType.OBSERVED,
+        protocol=protocol,
+        evidence_type=kind,
+        observation_type=observation,
         source="Imported SMTP session" if session else "Imported message context",
         email=local.context(),
-        protocol_version=negotiation.tls if negotiation else None,
-        cipher_suite=negotiation.cipher if negotiation else None,
-        negotiated_group=negotiation.group if negotiation else None,
+        protocol_version=version,
+        cipher_suite=cipher,
+        negotiated_group=group,
         notes=(f"Delivery {local.run_id}",),
     )
 
@@ -105,14 +110,18 @@ def _delivery_description(local: MailDelivery, detail: str) -> str:
     elif not local.signatures:
         facts.append("Unsigned message.")
     if (policy := local.policy) and policy.authserv_id:
-        facts.append(
-            f"Receiver {policy.authserv_id} reported SPF {policy.receiver_spf or 'unknown'}, "
-            f"DMARC {policy.receiver_dmarc or 'unknown'} and "
-            f"disposition {policy.receiver_disposition or 'unknown'}."
-        )
+        facts.append(_receiver_description(policy))
     if route := local.route:
         facts.append(_route_description(route))
     return " ".join(facts)
+
+
+def _receiver_description(policy: MailPolicy) -> str:
+    return (
+        f"Receiver {policy.authserv_id} reported SPF {policy.receiver_spf or 'unknown'}, "
+        f"DMARC {policy.receiver_dmarc or 'unknown'} and "
+        f"disposition {policy.receiver_disposition or 'unknown'}."
+    )
 
 
 def _route_description(route: MailRoute) -> str:
@@ -126,23 +135,25 @@ def _route_description(route: MailRoute) -> str:
 def _session_record(local: MailDelivery, asset: Asset, evidence: Evidence) -> Finding:
     """Attribute transport only when this message has a saved session."""
     session = local.transport
-    detail = "No SMTP session supplied. Transport security is unknown."
     if session:
+        rule = "email.smtp.session"
+        # The finding type distinguishes outcomes with no TLS parameters.
+        finding_type = f"{rule}.{session.outcome}"
+        title = f"SMTP session · {asset.display_name} · {session.outcome_label}"
         detail = f"One saved SMTP session. {session.outcome_label}."
         if evidence.evidence_type == "tls.negotiation":
             detail += f" Key exchange group {evidence.negotiated_group or 'unreported'}."
-    rule = "email.smtp.session" if session else "email.delivery"
+    else:
+        rule = finding_type = "email.delivery"
+        title = f"Mail delivery · {asset.display_name}"
+        detail = "No SMTP session supplied. Transport security is unknown."
     return Finding(
         id="mail-context",
         asset_id=asset.id,
         evidence_ids=(evidence.id,),
         rule_id=rule,
-        # Canonical hashes include the finding type and exclude delivery-specific
-        # evidence IDs. Distinguish outcomes even when no TLS parameters are known.
-        finding_type=f"{rule}.{session.outcome}" if session else rule,
-        title=f"SMTP session · {asset.display_name} · {session.outcome_label}"
-        if session
-        else f"Mail delivery · {asset.display_name}",
+        finding_type=finding_type,
+        title=title,
         description=_delivery_description(local, detail),
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
@@ -166,8 +177,8 @@ def _inventory(
             yield signature_record(data, asset, item.id, item.source)
         elif isinstance(data, DeliveryContext) and local is not None:
             yield _session_record(local, asset, item)
-        elif isinstance(data, PostmasterReport) and (
-            data.compliance or data.verdicts or data.daily
+        elif isinstance(data, PostmasterReport) and any(
+            (data.compliance, data.verdicts, data.daily)
         ):
             yield Finding(
                 id="postmaster-report",

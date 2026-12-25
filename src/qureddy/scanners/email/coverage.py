@@ -55,12 +55,13 @@ def _local_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
 def _session_coverage(session: MailSession | None) -> Iterator[CoverageReceipt]:
     """A recorded failure is a known outcome. Coverage describes the import."""
     if session is None:
+        check = None
         yield _receipt("SMTP session", CoverageState.NOT_RUN, "No SMTP session supplied")
     else:
+        check = session.certificate_validation
         incomplete = session.outcome in {"unknown", "encrypted"} and not session.has_negotiation
         state = CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE
         yield _receipt("SMTP session", state, session.outcome_label)
-    check = session.certificate_validation if session else None
     state = CoverageState.COMPLETE if check in {"pass", "fail"} else CoverageState.NOT_RUN
     yield _receipt("SMTP certificate", state, check or "No certificate check supplied")
 
@@ -76,27 +77,26 @@ def _receiver_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
         yield _receipt(f"Receiver {name}", state, result or "No result supplied")
 
 
-def _route_coverage(route: MailRoute | None) -> Iterator[CoverageReceipt]:
+def _route_state(
+    result: str | None, indicator: str | None, *, complete: tuple[str, ...]
+) -> CoverageState:
     """An indicator, stale cache or DNSSEC state alone cannot establish enforcement."""
-    status = CoverageState
+    if result in complete:
+        return CoverageState.COMPLETE
+    if result or indicator:
+        return CoverageState.PARTIAL
+    return CoverageState.NOT_RUN
+
+
+def _route_coverage(route: MailRoute | None) -> Iterator[CoverageReceipt]:
     if route is None:
-        yield _receipt("MTA-STS policy", status.NOT_RUN, "No policy supplied")
-        yield _receipt("DANE association", status.NOT_RUN, "No association result supplied")
+        yield _receipt("MTA-STS policy", CoverageState.NOT_RUN, "No policy supplied")
+        yield _receipt("DANE association", CoverageState.NOT_RUN, "No association result supplied")
         return
-    if route.sts_fetch == "validated":
-        state = status.COMPLETE
-    elif route.sts_fetch or route.sts_id:
-        state = status.PARTIAL
-    else:
-        state = status.NOT_RUN
-    yield _receipt("MTA-STS policy", state, route.sts_fetch or "No policy body supplied")
-    if route.tlsa in {"match", "mismatch"}:
-        state = status.COMPLETE
-    elif route.dnssec or route.tlsa:
-        state = status.PARTIAL
-    else:
-        state = status.NOT_RUN
-    yield _receipt("DANE association", state, route.tlsa or "No association result supplied")
+    sts = _route_state(route.sts_fetch, route.sts_id, complete=("validated",))
+    dane = _route_state(route.tlsa, route.dnssec, complete=("match", "mismatch"))
+    yield _receipt("MTA-STS policy", sts, route.sts_fetch or "No policy body supplied")
+    yield _receipt("DANE association", dane, route.tlsa or "No association result supplied")
 
 
 def _provider(google: PostmasterReport | None, *, daily: bool) -> CoverageReceipt:
@@ -118,18 +118,17 @@ def _compliance_status(google: PostmasterReport) -> tuple[CoverageState, str]:
     """Standalone verdicts cannot fill missing or unspecified requirement rows."""
     if google.parent_only:
         return CoverageState.PARTIAL, "Parent domain only. No matching child data"
-    if google.verdicts and not google.compliance:
-        return CoverageState.PARTIAL, "Verdicts only. No requirement rows returned"
-    if google.compliance:
-        unknown = (
-            "COMPLIANCE_REQUIREMENT_UNSPECIFIED" in google.compliance
-            or "STATE_UNSPECIFIED" in google.compliance.values()
-            or any(v.status in (None, "STATE_UNSPECIFIED") for v in google.verdicts.values())
-        )
-        if unknown:
-            return CoverageState.PARTIAL, "Unspecified requirement or status"
-        return CoverageState.COMPLETE, "Supplied requirements and verdicts only"
-    return _response_status(google.compliance, google.compliance_error)
+    if not google.compliance:
+        if google.verdicts:
+            return CoverageState.PARTIAL, "Verdicts only. No requirement rows returned"
+        return _response_status(google.compliance, google.compliance_error)
+    if (
+        "COMPLIANCE_REQUIREMENT_UNSPECIFIED" in google.compliance
+        or "STATE_UNSPECIFIED" in google.compliance.values()
+        or any(v.status in (None, "STATE_UNSPECIFIED") for v in google.verdicts.values())
+    ):
+        return CoverageState.PARTIAL, "Unspecified requirement or status"
+    return CoverageState.COMPLETE, "Supplied requirements and verdicts only"
 
 
 def _daily_status(google: PostmasterReport) -> tuple[CoverageState, str]:

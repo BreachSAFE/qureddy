@@ -10,7 +10,7 @@ from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMAssessment
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
 
 if TYPE_CHECKING:
-    from qureddy.core.email import DKIMSignature
+    from qureddy.core.email import DKIMPolicy, DKIMSignature, DKIMVerdict, SigningKey
     from qureddy.core.models import Asset
 
 _RSA_MINIMUM = 1024
@@ -23,35 +23,32 @@ _SEVERITY = {
 }
 
 
-def assess_signature(sig: DKIMSignature) -> DKIMAssessment:
-    """Apply RFC 8301 §3 RSA rules after receipt validation of RFC 8463 §3 key sizes."""
-    key = sig.public_key
-    mandatory = []
-    advisory = []
-    if sig.signature_algorithm == "rsa-sha1":
-        mandatory.append("RFC 8301 §3.1 prohibits RSA-SHA1.")
+def _key_policy(key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
+    """RFC 8301 §3.2 sizes apply only to RSA. Ed25519 size is checked at import."""
     if key is None:
-        advisory.append("No observed public key. Key size unknown.")
-    elif key.algorithm == "RSA":
+        return "unknown", ("No observed public key. Key size unknown.",)
+    if key.algorithm == "RSA":
         if key.bits < _RSA_MINIMUM:
-            mandatory.append("RFC 8301 §3.2 prohibits RSA below 1024 bits.")
-        elif key.bits < _RSA_RECOMMENDED:
-            advisory.append("RFC 8301 §3.2 recommends at least 2048 RSA bits.")
+            return "prohibited", ("RFC 8301 §3.2 prohibits RSA below 1024 bits.",)
+        if key.bits < _RSA_RECOMMENDED:
+            return "below_recommendation", ("RFC 8301 §3.2 recommends at least 2048 RSA bits.",)
+    return "no_conflict", ()
+
+
+def assess_signature(sig: DKIMSignature) -> DKIMAssessment:
+    """A prohibited digest takes precedence without discarding key-size evidence."""
+    key = sig.public_key
+    policy, reasons = _key_policy(key)
+    if sig.signature_algorithm == "rsa-sha1":
+        policy = "prohibited"
+        reasons = ("RFC 8301 §3.1 prohibits RSA-SHA1.", *reasons)
     return DKIMAssessment(
         domain=sig.domain.lower(),
         selector=sig.selector.lower(),
         spki_sha256=key.spki_sha256 if key else None,
         verdict=sig.verdict,
-        policy=(
-            "prohibited"
-            if mandatory
-            else "unknown"
-            if key is None
-            else "below_recommendation"
-            if advisory
-            else "no_conflict"
-        ),
-        reasons=tuple(mandatory + advisory),
+        policy=policy,
+        reasons=reasons,
     )
 
 
@@ -64,15 +61,20 @@ def _method_references(sig: DKIMSignature, assessment: DKIMAssessment) -> tuple[
     return ()
 
 
+def _attribution(source: str, verdict: DKIMVerdict) -> tuple[str, str]:
+    """Use the evidence source to distinguish local checks from imported claims."""
+    if source == OFFLINE_DKIM_SOURCE:
+        return "Recorded", f"offline {verdict}"
+    if verdict == "unchecked":
+        return "Declared", "unchecked"
+    return "Saved result for one", f"saved {verdict}"
+
+
 def signature_record(sig: DKIMSignature, asset: Asset, ref: str, source: str) -> Finding:
     """One scoped conclusion retains the producer's claim and every applicable reason."""
     key = sig.public_key
     assessment = assess_signature(sig)
-    unchecked = assessment.verdict == "unchecked"
-    origin = "Declared" if unchecked else "Saved result for one"
-    status = "unchecked" if unchecked else f"saved {assessment.verdict}"
-    if source == OFFLINE_DKIM_SOURCE:
-        origin, status = "Recorded", f"offline {assessment.verdict}"
+    origin, status = _attribution(source, assessment.verdict)
     label = f"{key.algorithm}-{key.bits}" if key else "key unavailable"
     material = f"Key owner {key.owner}. SPKI SHA-256 {key.spki_sha256}." if key else ""
     return Finding(

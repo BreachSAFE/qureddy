@@ -411,6 +411,7 @@ class _Stat
 class _Status
 class _TimeQuery
 class _Verdict
+class _VisibleText
 class _Wire
 AccountFacts *-- "*" HttpExchange
 AlgorithmFacts --> CryptoPrimitive
