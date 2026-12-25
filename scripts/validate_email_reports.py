@@ -17,8 +17,9 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
 
+from scripts.validate_email_projections import Record, check_cbom_evidence, event_link
+from scripts.validate_email_projections import check as _check
 from scripts.validate_output_bundle import validate_bundle, validate_cbom_file
 
 from qureddy.output.email_document import visible_html_text
@@ -43,14 +44,7 @@ _COMPONENTS = {
     "rsa-sha256",
     "RSA-2048 DKIM delivery._domainkey.qureddy.test",
 }
-type Record = dict[str, Any]
 type Links = list[tuple[str, str, tuple[str, ...]]]
-
-
-def _check(condition: bool, path: Path, message: str) -> None:
-    """Keep all checks active under python -O and name the broken projection."""
-    if not condition:
-        raise ValueError(f"{path.name}: {message}")
 
 
 def _read(path: Path) -> list[Record]:
@@ -108,8 +102,14 @@ def _unique_links(path: Path, links: Links) -> Links:
     return sorted(links)
 
 
-def _csv_tags(path: Path, row: Record, finding: Record) -> None:
+def _csv_tags(path: Path, row: Record, finding: Record, summary: Record) -> None:
     """Prisma importers can retain the description while discarding extension columns."""
+    _check(row["summary_target"] == summary["target"], path, "wrong CSV summary target")
+    _check(
+        row["summary_finding_count"] == str(summary["finding_count"]),
+        path,
+        "wrong CSV summary finding count",
+    )
     tags = ["quscore_status:insufficient", f"rule:{finding['rule_id']}"]
     if dkim := finding.get("dkim"):
         tags.extend((f"dkim_policy:{dkim['policy']}", f"dkim_verdict:{dkim['verdict']}"))
@@ -144,7 +144,7 @@ def _csv(path: Path, expected: Links, scan: Record, *, bundled: bool = False) ->
         if bundled:
             _check(row["scan_id"] == scan["scan"]["scan_id"], path, "scan ID mismatch")
         _check(row["finding_hash"] in findings, path, "unrecognized finding hash")
-        _csv_tags(path, row, findings[row["finding_hash"]])
+        _csv_tags(path, row, findings[row["finding_hash"]], scan["summary"])
         links.append((row["finding_hash"], row["finding_id"], (row["evidence_id"],)))
     _check(_unique_links(path, links) == expected, path, "finding ID, hash or evidence mismatch")
 
@@ -157,7 +157,16 @@ def _summary(path: Path, summary: Record, scan: Record) -> None:
     )
     # Native JSONL flattens display into interpretation. Preserve every other field,
     # including the difference between an absent score and an invented one.
-    expected: Record = {"quscore": None, "nist_levels": None, **scan["summary"]}
+    expected: Record = {
+        "quscore": None,
+        "nist_levels": None,
+        **scan["summary"],
+        "status": scan["scan"]["status"],
+        "scanner": scan["scan"]["scanner_name"],
+        "scanner_version": scan["scan"]["scanner_version"],
+        "schema_version": scan["schema_version"],
+        "email_evidence": scan["evidence"],
+    }
     interpretation = dict(expected["interpretation"])
     display = interpretation.pop("display")
     expected["interpretation"] = interpretation | display
@@ -166,33 +175,23 @@ def _summary(path: Path, summary: Record, scan: Record) -> None:
     # JSONL omits null optional fields such as failure_category.
     fields = ("collector", "scope", "state", "reason", "failure_category", "runtime")
     expected_coverage = [tuple(item.get(k) for k in fields) for item in scan["coverage"]]
-    actual_coverage = [tuple(item.get(k) for k in fields) for item in summary["coverage"]]
+    coverage = summary.get("coverage")
+    if not isinstance(coverage, list) or not all(isinstance(row, dict) for row in coverage):
+        raise ValueError(f"{path.name}: expected coverage records")
+    actual_coverage = [tuple(item.get(k) for k in fields) for item in coverage]
     _check(actual_coverage == expected_coverage, path, "coverage mismatch")
 
 
 def _events(path: Path, expected: Links, scan: Record) -> None:
     events = _read(path)
-    nuclei = path.suffix == ".nuclei"
-    if not nuclei:
-        _summary(path, events.pop(), scan)
-    links: Links = []
-    prefix = "qureddy:" if nuclei else ""
-    # A stable ID does not prove the exported verifier outcome or method policy.
-    signatures = {f["finding_hash"]: f.get("dkim") for f in scan["findings"]}
-    for event in events:
-        meta = event["meta"] if nuclei else event["info"]["metadata"]
-        digest = meta[prefix + "finding_hash"]
-        if not nuclei:
-            _check(event["finding_hash"] == digest, path, "inconsistent finding hash")
-        _check(meta[prefix + "readiness"] == "unknown", path, "unexpected readiness")
-        _check(
-            meta.get(prefix + "dkim") == signatures.get(digest),
-            path,
-            "DKIM assessment differs from JSON",
-        )
-        links.append(
-            (digest, meta.get(prefix + "finding_id"), tuple(meta[prefix + "evidence_ids"]))
-        )
+    run = None
+    if path.suffix == ".jsonl":
+        summary = events.pop()
+        _summary(path, summary, scan)
+        # Other formats come from separate invocations. Match this stream's own run.
+        run = summary.get("scan_id")
+    findings = {f["finding_hash"]: f for f in scan["findings"]}
+    links = [event_link(path, event, findings, scan, run) for event in events]
     _check(_unique_links(path, links) == expected, path, "finding ID, hash or evidence mismatch")
 
 
@@ -204,12 +203,7 @@ def _cbom(path: Path, scan: Record) -> list[str]:
     for field, expected in (("target.locator", _LOCATOR), ("scan.readiness", "unknown")):
         values = [p["value"] for p in props if p["name"] == f"qureddy:{field}"]
         _check(values == [expected], path, f"wrong {field}")
-    refs = [
-        p["value"]
-        for p in props
-        if p["name"].startswith("qureddy:email.") and p["name"].endswith(".id")
-    ]
-    _check(sorted(refs) == sorted(e["id"] for e in scan["evidence"]), path, "evidence mismatch")
+    check_cbom_evidence(path, props, scan["evidence"])
     return names
 
 
@@ -233,6 +227,9 @@ def _bundle(directory: Path, expected: Links) -> None:
     _check(links == expected, path, "bundle and standalone findings differ")
     _csv(directory / "scan.csv", links, scan, bundled=True)
     _events(directory / "scan.jsonl", links, scan)
+    # validate_bundle already checked the schema and manifest, but not email evidence.
+    cbom = directory / "scan.cdx.json"
+    check_cbom_evidence(cbom, _read(cbom)[0]["metadata"]["properties"], scan["evidence"])
     _text(directory / "scan.rich.txt")
 
 
