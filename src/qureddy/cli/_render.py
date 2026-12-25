@@ -134,8 +134,15 @@ def _validate_destinations(
         dest = output_dir / name
         if dest.exists() and not dest.is_file():
             _fail(f"expected regular file for bundle output {dest}", EXIT_USAGE)
-        if dest.exists() and any(os.path.samestat(dest.stat(), item) for item in protected_inputs):
-            _fail("bundle output must differ from the email input", EXIT_USAGE)
+        protect_inputs(dest, protected_inputs)
+
+
+def protect_inputs(destination: Path, inputs: tuple[os.stat_result, ...]) -> None:
+    """Check named files, aliases and redirected input before replacing an artifact."""
+    if inputs and destination.exists():
+        output = destination.stat()
+        if any(os.path.samestat(output, item) for item in inputs):
+            _fail("output must differ from the email inputs", EXIT_USAGE)
 
 
 def _render_bundle(

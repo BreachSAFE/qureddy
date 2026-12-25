@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from qureddy.core.email import DKIMSignature, EmailReceipt, PostmasterReport
+from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMSignature, EmailReceipt, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
 from qureddy.core.models import (
@@ -44,9 +44,7 @@ if TYPE_CHECKING:
 def _observations(receipt: EmailReceipt, asset: Asset, *, checked: bool) -> Iterator[Evidence]:
     """Keep delivery and receiver aggregates separately attributable."""
     if local := receipt.local:
-        source = (
-            "Checked against supplied DKIM key" if checked else "Imported DKIM verifier receipt"
-        )
+        source = OFFLINE_DKIM_SOURCE if checked else "Imported DKIM verifier receipt"
         yield from _delivery_observations(local, asset, source)
     google = receipt.postmaster
     if google and google.supplied:
@@ -163,7 +161,7 @@ def _inventory(
     for item in evidence:
         data = item.email
         if isinstance(data, DKIMSignature):
-            yield signature_record(data, asset, item.id)
+            yield signature_record(data, asset, item.id, item.source)
         elif isinstance(data, DeliveryContext) and local is not None:
             yield _session_record(local, asset, item)
         elif isinstance(data, PostmasterReport) and (

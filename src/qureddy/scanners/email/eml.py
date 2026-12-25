@@ -22,6 +22,7 @@ from qureddy.core.errors import TargetParseError
 from qureddy.core.models import HOSTNAME_PATTERN
 
 if TYPE_CHECKING:
+    from email.message import EmailMessage
     from pathlib import Path
 
 _MAX_HEADER_BYTES = 256 * 1024
@@ -38,8 +39,15 @@ def _headers(raw: bytes) -> tuple[str, list[str]]:
     if end > _MAX_HEADER_BYTES or b"\x00" in raw[:end]:
         raise ValueError("invalid message headers")
     message = BytesHeaderParser(policy=policy.default).parsebytes(raw[:end])
-    fields = [(name.lower(), value) for name, value in message.raw_items()]
-    authors = [value for name, value in fields if name == "from"]
+    signatures = [v for k, v in message.raw_items() if k.lower() == "dkim-signature"]
+    if len(signatures) > _MAX_SIGNATURES:
+        raise ValueError("too many DKIM signatures")
+    return _author_domain(message), signatures
+
+
+def _author_domain(message: EmailMessage) -> str:
+    """Require one bounded From field before decoding its structured address."""
+    authors = [v for k, v in message.raw_items() if k.lower() == "from"]
     if message.defects or len(authors) != 1 or len(authors[0]) > _MAX_FROM_BYTES:
         raise ValueError("expected one From header")
     author = message["From"]
@@ -48,10 +56,7 @@ def _headers(raw: bytes) -> tuple[str, list[str]]:
     mailbox = author.addresses[0]
     if not mailbox.username or not HOSTNAME_PATTERN.fullmatch(mailbox.domain):
         raise ValueError("invalid From domain")
-    signatures = [value for name, value in fields if name == "dkim-signature"]
-    if len(signatures) > _MAX_SIGNATURES:
-        raise ValueError("too many DKIM signatures")
-    return mailbox.domain.lower(), signatures
+    return str(mailbox.domain).lower()
 
 
 def _tags(value: str) -> dict[str, str]:

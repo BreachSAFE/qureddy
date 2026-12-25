@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.email import DKIMAssessment
+from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMAssessment
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
 
 if TYPE_CHECKING:
@@ -64,14 +64,14 @@ def _method_references(sig: DKIMSignature, assessment: DKIMAssessment) -> tuple[
     return ()
 
 
-def signature_record(sig: DKIMSignature, asset: Asset, ref: str) -> Finding:
+def signature_record(sig: DKIMSignature, asset: Asset, ref: str, source: str) -> Finding:
     """One scoped conclusion retains the producer's claim and every applicable reason."""
     key = sig.public_key
     assessment = assess_signature(sig)
     unchecked = assessment.verdict == "unchecked"
     origin = "Declared" if unchecked else "Saved result for one"
     status = "unchecked" if unchecked else f"saved {assessment.verdict}"
-    if sig.verifier == "dkimpy-offline" and not unchecked:
+    if source == OFFLINE_DKIM_SOURCE:
         origin, status = "Recorded", f"offline {assessment.verdict}"
     label = f"{key.algorithm}-{key.bits}" if key else "key unavailable"
     material = f"Key owner {key.owner}. SPKI SHA-256 {key.spki_sha256}." if key else ""
@@ -83,7 +83,7 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str) -> Finding:
         finding_type="email.dkim.signature",
         title=(f"DKIM ({status}) · {assessment.domain} · {assessment.selector} · {label}"),
         description=(
-            f"{origin} {sig.signature_algorithm} signature. {sig.result_label}. "
+            f"{origin} {sig.signature_algorithm} signature. {sig.result_label(source)}. "
             f"{assessment.explanation} {material}"
         ).rstrip(),
         severity=_SEVERITY[assessment.policy],

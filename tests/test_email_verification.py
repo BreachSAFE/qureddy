@@ -140,3 +140,17 @@ def test_key_cannot_be_replaced(tmp_path: Path, bundle: bool) -> None:
     run = CliRunner().invoke(app, [*args, *output])
     assert run.exit_code == 4
     assert key.read_bytes() == _KEY.read_bytes()
+
+
+def test_saved_verifier_name_cannot_claim_local_check(tmp_path: Path) -> None:
+    """Only a successful call into the offline verifier owns the local source label."""
+    receipt = json.loads(_RECEIPT.read_bytes())
+    receipt["local"]["dkim"]["verifier"] = "dkimpy-offline"
+    path = tmp_path / "saved.json"
+    path.write_text(json.dumps(receipt))
+    for fmt in ("json", "rich4", "cbom"):
+        run = CliRunner().invoke(app, ["--email", str(path), "--format", fmt])
+        assert run.exit_code == 0, run.stderr
+        assert "Imported DKIM verifier receipt" in run.stdout
+        assert "Supplied key check passed" not in run.stdout
+        assert "Checked against supplied DKIM key" not in run.stdout

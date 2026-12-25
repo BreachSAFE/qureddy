@@ -27,7 +27,7 @@ def _delivery(
     unchecked = sig.verdict == "unchecked"
     key = sig.public_key
     rows: list[tuple[str, object]] = [
-        ("Verification", sig.result_label),
+        ("Verification", sig.result_label(source)),
         ("DKIM policy", assessment.explanation if assessment else "Unknown"),
         ("Declared signer" if unchecked else "Signed by", f"{sig.domain}  /  {sig.selector}"),
         ("From domain", sig.from_domain),
@@ -45,18 +45,21 @@ def _delivery(
         ),
     ]
     if detail:
-        rows.extend(
-            [
-                ("Verifier", sig.verifier),
-                ("Verified at", sig.verified_at),
-                ("Key owner", key.owner if key else None),
-                ("Signed at", sig.signed_at),
-                ("Signature expires", sig.expires_at or "No x= tag"),
-                ("Message SHA-256", sig.message_sha256),
-                ("Signature SHA-256", sig.signature_sha256),
-            ]
-        )
+        rows.extend(_signature_detail(sig))
     yield field_table(source, rows)
+
+
+def _signature_detail(sig: DKIMSignature) -> list[tuple[str, object]]:
+    """Display identity digests only in the verbose view."""
+    return [
+        ("Verifier", sig.verifier),
+        ("Verified at", sig.verified_at),
+        ("Key owner", sig.public_key.owner if sig.public_key else None),
+        ("Signed at", sig.signed_at),
+        ("Signature expires", sig.expires_at or "No x= tag"),
+        ("Message SHA-256", sig.message_sha256),
+        ("Signature SHA-256", sig.signature_sha256),
+    ]
 
 
 def _transport_rows(session: MailSession) -> list[tuple[str, object]]:

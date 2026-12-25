@@ -73,9 +73,14 @@ def _target(receipt: EmailReceipt, domain: str | None) -> EmailDomainTarget:
     if not requested:
         raise TargetParseError("missing author or Postmaster domain")
     host = requested.lower().removesuffix(".")
-    if (google and google.domain.lower() != host) or (author and author.lower() != host):
-        raise TargetParseError("domain mismatch")
+    _check_domains(host, author, google.domain if google else None)
     return EmailDomainTarget(host=host, original_input=requested, locator=f"email://{host}")
+
+
+def _check_domains(host: str, *supplied: str | None) -> None:
+    """Every supplied scope must agree, including a mixed provider and message report."""
+    if any(name is not None and name.lower() != host for name in supplied):
+        raise TargetParseError("domain mismatch")
 
 
 def read_email(

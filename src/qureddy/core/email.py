@@ -25,6 +25,7 @@ from qureddy.core.email_compliance import (  # noqa: TC001 -- Pydantic resolves 
 )
 from qureddy.core.email_policy import DeliveryContext, Digest, Label, MailRecord
 
+OFFLINE_DKIM_SOURCE = "Checked against supplied DKIM key"
 _ED25519_PUBLIC_BITS = 256
 type DKIMVerdict = Literal["pass", "fail", "temporary_error", "unchecked"]
 
@@ -109,13 +110,16 @@ class DKIMSignature(MailRecord):
             return "pass" if self.verified else "fail"
         return "unchecked" if self.reason == "unchecked" else "temporary_error"
 
-    @property
-    def result_label(self) -> str:
-        """Compare x= only to the saved verifier time, never the import clock."""
+    def result_label(self, source: str) -> str:
+        """A name in an imported receipt cannot establish a local verification."""
         if self.verdict == "unchecked":
             return "unchecked (verification not performed)"
-        if self.verifier == "dkimpy-offline" and self.verified is not None:
+        if source == OFFLINE_DKIM_SOURCE:
             return "Supplied key check passed" if self.verified else "Supplied key check failed"
+        return self._saved_result()
+
+    def _saved_result(self) -> str:
+        """Compare x= only to the saved verifier time, never the import clock."""
         if self.verified:
             label = "reported success"
         else:

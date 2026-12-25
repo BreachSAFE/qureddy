@@ -24,7 +24,13 @@ from qureddy.cli._options import (  # noqa: TC001 -- Typer resolves these option
     OutputOpt,
     VerboseOpt,
 )
-from qureddy.cli._render import _commit_output, _render, default_report_path, prepare_output
+from qureddy.cli._render import (
+    _commit_output,
+    _render,
+    default_report_path,
+    prepare_output,
+    protect_inputs,
+)
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
@@ -122,12 +128,8 @@ def _import_input(
         identities: tuple[os.stat_result, ...] = (message,) if message else ()
         if key is not None:
             identities += (key.stat(),)
-        if (
-            destination
-            and destination.exists()
-            and any(os.path.samestat(destination.stat(), item) for item in identities)
-        ):
-            _fail("output must differ from the email inputs", EXIT_USAGE)
+        if destination:
+            protect_inputs(destination, identities)
         return import_email(domain, path or sys.stdin.buffer, key_file=key), identities
     except TargetParseError as exc:
         _fail(str(exc), EXIT_USAGE)
