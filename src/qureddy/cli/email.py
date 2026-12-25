@@ -53,7 +53,8 @@ _InboxOpt = Annotated[
 _OfflineOpt = Annotated[
     bool,
     typer.Option(
-        "--offline", help="Disable DNS and configured profiles. Use explicit inputs only."
+        "--offline",
+        help="Disable DNS, logo retrieval and configured profiles. Use explicit inputs only.",
     ),
 ]
 _KeyOpt = Annotated[
@@ -108,10 +109,14 @@ credentials in URLs. QuReddy reads one recent message matching the author
 domain and uses DNS to obtain DKIM and ARC keys. No message is sent.
 Inbox TLS does not establish SMTP transport. Files and pipes stay local.
 
-A bare domain checks published SPF, DMARC, MTA-STS and TLS-RPT TXT records
-through your system resolver. DMARC can inherit policy from an ancestor.
-A submission host is checked as written. No SMTP server connection, private
-provider API or HTTPS policy fetch occurs. DNS alone cannot grade a delivery.
+A bare domain checks SPF, DMARC, MTA-STS, TLS-RPT and default BIMI TXT records.
+DMARC can inherit policy from an ancestor. A submission host is checked as
+written. No SMTP connection, private provider API or MTA-STS policy fetch
+occurs. DNS alone cannot grade a delivery.
+
+Live domain and inbox checks may retrieve one advertised BIMI logo over
+public HTTPS for static SVG Tiny PS checks. Branding earns no QuScore points.
+Use --offline with a saved receipt or message to disable network access.
 
 Read one .eml message or saved JSON file up to 4 MiB. Use - for a piped message.
 Piped messages take precedence over configured domain files. With no pipe,

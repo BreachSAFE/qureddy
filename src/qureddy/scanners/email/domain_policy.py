@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
+from qureddy.scanners.email.bimi import publication
 from qureddy.scanners.email.dmarc import assess_dmarc
 from qureddy.scanners.email.spf import assess_spf
 from qureddy.scanners.email.transport_policy import assess_dane, assess_mta_sts, assess_tls_rpt
@@ -47,3 +48,6 @@ def assess_domain(
     yield f"email.dane.{status}", "SMTP DANE publication", detail
     status, detail = assess_tls_rpt(txt.get(f"_smtp._tls.{name}"))
     yield f"email.tls_rpt.{status}", "SMTP TLS reporting", detail
+    if brand := publication(name, records):
+        status, detail, _ = brand
+        yield f"email.bimi.{status}", "BIMI brand indicator", detail

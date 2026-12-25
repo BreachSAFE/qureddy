@@ -403,8 +403,10 @@ class _Export
 class _Identified
 class _IkeProbeFields
 class _Inbox
+class _InvalidSVGError
 class _KexClassification
 class _LocalOpenSSLProblem
+class _LogoConnection
 class _Metric
 class _NativeEndpointCollector
 class _Offer
@@ -419,8 +421,10 @@ class _Row
 class _ScoreAccumulator
 class _Server
 class _Stat
+class _StaticProfile
 class _Status
 class _TimeQuery
+class _UnsupportedSVGError
 class _Verdict
 class _VisibleText
 class _Wire

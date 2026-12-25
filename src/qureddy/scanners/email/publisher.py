@@ -49,4 +49,7 @@ def policy_records(host: str) -> tuple[DNSRecord, ...]:
         if record.status == "error" or policy_search_complete(owner, host, record.values):
             break
     rows.extend(resolve_txt(f"{prefix}.{host}") for prefix in ("_mta-sts", "_smtp._tls"))
+    owner = f"default._bimi.{host}"
+    if len(owner) <= _MAX_OWNER:
+        rows.append(resolve_txt(owner))
     return tuple(rows)

@@ -319,4 +319,10 @@ class EmailReceipt(MailRecord):
     @staticmethod
     def _publisher_record(name: str, host: str) -> bool:
         """Anchor every snapshot to an actual observation for the requested publisher."""
-        return name in {host, f"_dmarc.{host}", f"_mta-sts.{host}", f"_smtp._tls.{host}"}
+        return name in {
+            host,
+            f"_dmarc.{host}",
+            f"_mta-sts.{host}",
+            f"_smtp._tls.{host}",
+            f"default._bimi.{host}",
+        }

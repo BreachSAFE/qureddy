@@ -21,6 +21,7 @@ _ANSWERS = {
     _DOMAIN: ['"v=spf1 " "-all"', '"private-verification-token"'],
     "_dmarc.example.org": ['"v=DMARC1; p=reject; sp=quarantine; psd=n"'],
     "_mta-sts.example.org": ['"v=STSv1; id=one"'],
+    "default._bimi.example.org": ['"v=BIMI1; l=; a=;"'],
     "_smtp._tls.example.org": ['"v=TLSRPTv1; rua=mailto:private@example.org"'],
 }
 
@@ -52,7 +53,7 @@ def test_domain_to_policy_without_files(route: list[str], published: list[str]) 
     assert run.exit_code == 0, run.output
     payload = json.loads(run.stdout)
     assert set(published) == set(_ANSWERS)
-    assert len(published) == 4
+    assert len(published) == 5
     assert payload["target"]["host"] == _DOMAIN
     assert "private" not in run.stdout
     assert "fallback -all" in run.stdout
@@ -62,10 +63,10 @@ def test_domain_to_policy_without_files(route: list[str], published: list[str]) 
 def test_dns_provenance_and_score(published: list[str]) -> None:
     result = CliRunner().invoke(app, ["scan", _DOMAIN, "--format", "json"])
     payload = json.loads(result.stdout)
-    assert len(published) == 4
+    assert len(published) == 5
     assert payload["summary"]["quscore"]["scope"] == "policy"
     assert payload["summary"]["quscore"]["score"] == 625
-    assert payload["scan"]["total_attempts"] == 4
+    assert payload["scan"]["total_attempts"] == 5
     assert all(item["dns"]["ttl"] == 60 for item in payload["evidence"])
     assert any(row["collector"] == "DNS" for row in payload["coverage"])
 
@@ -192,3 +193,17 @@ def test_empty_response_is_not_an_omitted_measurement() -> None:
     with patch.object(dns.resolver, "resolve") as lookup:
         lookup.return_value.rrset = None
         assert resolve_txt(_DOMAIN).status == "nodata"
+
+
+def test_optional_branding_cannot_mask_an_outage(published: list[str]) -> None:
+    def unavailable(name: str, *_args: object, **_kwargs: object) -> object:
+        if name == "default._bimi.example.org.":
+            raise dns.resolver.NoAnswer
+        raise dns.resolver.NoNameservers
+
+    with patch.object(dns.resolver, "resolve", side_effect=unavailable):
+        run = CliRunner().invoke(app, ["scan", _DOMAIN, "--format", "json"])
+    assert run.exit_code == 2
+    report = json.loads(run.stdout)
+    assert report["summary"]["quscore"]["score"] is None
+    assert any(f["finding_type"] == "email.bimi.not_published" for f in report["findings"])

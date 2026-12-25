@@ -5,19 +5,41 @@ published mail policy. No profile is necessary. With no input files, pipe
 or configured inbox or directory, QuReddy uses the system DNS resolver by default. It checks
 [SPF](https://www.rfc-editor.org/rfc/rfc7208.html#section-3.3),
 [DMARC](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10),
-[MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1) and
-[TLS reporting](https://www.rfc-editor.org/rfc/rfc8460.html#section-3)
+[MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1),
+[TLS reporting](https://www.rfc-editor.org/rfc/rfc8460.html#section-3) and
+[BIMI](https://datatracker.ietf.org/doc/html/draft-brand-indicators-for-message-identification-15#section-4.3)
 TXT records. The CLI queries the exact name supplied, including an SMTP
 hostname. DMARC can inherit a parent policy. A shared submission hostname
 cannot identify an individual tenant.
 
-In policy-only mode the resolver receives policy names only. The report excludes raw TXT data.
-A DNS error leaves the affected policy unassessed. If every lookup fails,
-QuReddy still writes a report and exits with code 2. These checks do not
-establish DNSSEC trust, evaluate a sending IP, fetch the HTTPS policy or
+The report excludes raw TXT data.
+A DNS error leaves the affected policy unassessed. If every mail policy lookup fails,
+QuReddy still writes a report and exits with code 2, even if the optional
+BIMI record was available. These checks do not
+establish DNSSEC trust, evaluate a sending IP, fetch the MTA-STS policy or
 contact a mail server. The [policy QuScore](../quscore.md#12-email) grades the
 published controls. A combined inbox scan keeps this grade separate from
 the message QuScore.
+
+Live domain and inbox checks query `default._bimi.<domain>`. If a logo is
+advertised, QuReddy can resolve its hostname and request one public HTTPS
+image on port 443. The logo host can see this request. Redirects, private
+addresses and transfers over 64 KiB are excluded. QuReddy checks up to
+32 KiB of expanded SVG or SVGZ without rendering the image. Reports include
+the downloaded image digest and omit the URL and image bytes.
+
+The [SVG Tiny PS draft](https://datatracker.ietf.org/doc/html/draft-svg-tiny-ps-abrotman-13#section-2)
+defines the profile. An observed result covers supported static checks on
+shapes and groups. Full grammar, rendered colors, authority documents and
+mailbox display remain unverified. Missing branding carries no penalty.
+BIMI cannot earn authentication points. Saved DNS receipts record publication
+only and never trigger an image request.
+
+DMARC monitoring (`p=none`) and test mode raise a medium warning. Aggregate
+(`rua`) and failure (`ruf`) report destinations have separate authorization
+findings when supplied. DKIM findings distinguish prohibited RSA-SHA1 and
+RSA below 1024 bits from a 1024–2047-bit key below the
+[RFC 8301 recommendation](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.2).
 
 A profile selects saved evidence by domain and disables automatic DNS.
 Keep the profile directory under administrator control. A saved receipt can

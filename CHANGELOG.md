@@ -76,6 +76,12 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   published mail policy via DNS when no message or profile is supplied.
   [Issue #1658](https://github.com/BreachSAFE/qureddy/issues/1658) tracks
   live policy support. File input and `--offline` remain local.
+- Domain and inbox checks now look up the [default BIMI assertion](docs/reference/email-profiles.md)
+  and can retrieve one public HTTPS logo for static SVG Tiny PS checks.
+  Branding does not affect QuScore.
+- DKIM findings identify prohibited RSA-SHA1 and short RSA keys separately.
+  DMARC monitoring and testing raise a medium warning. Reports distinguish
+  aggregate and failure destinations.
 - `qureddy scan email example.org --inbox imaps://mail.example.org:993`
   collects one matching original from a dedicated inbox, retrieves DKIM
   and ARC keys through DNS and reports the message alongside the domain

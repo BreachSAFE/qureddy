@@ -61,6 +61,7 @@ def test_policy_and_key_use_the_same_explicit_test_zone(monkeypatch: pytest.Monk
         "lab.test.",
         "_dmarc.lab.test.",
         "_mta-sts.lab.test.",
+        "default._bimi.lab.test.",
         "_smtp._tls.lab.test.",
     }
     assert "loopback-resolver" in run.stdout

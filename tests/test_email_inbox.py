@@ -78,6 +78,7 @@ def test_live_inbox_verification_and_domain_policy(
     assert {
         "qureddy.test",
         "_dmarc.qureddy.test",
+        "default._bimi.qureddy.test",
         "_smtp._tls.qureddy.test",
         "_mta-sts.qureddy.test",
     } <= set(requests)

@@ -35,6 +35,7 @@ from qureddy.core.models import (
 )
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
+from qureddy.scanners.email.bimi import LogoCheck, collect_logo
 from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.domain_report import domain_evidence, domain_findings
@@ -56,9 +57,11 @@ if TYPE_CHECKING:
     from qureddy.scanners.email.profile import EmailProfile
 
 
-def _domain_observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
+def _domain_observations(
+    receipt: EmailReceipt, asset: Asset, logo: LogoCheck | None
+) -> Iterator[Evidence]:
     """Keep provider and DNS data on the domain, regardless of delivery count."""
-    yield from domain_evidence(receipt, asset)
+    yield from domain_evidence(receipt, asset, logo)
     google = receipt.postmaster
     if google and google.supplied:
         yield Evidence(
@@ -254,6 +257,7 @@ def _collect(
     coverage: tuple[CoverageReceipt, ...],
     *,
     source: str,
+    logo: LogoCheck | None,
 ) -> tuple[tuple[Asset, ...], tuple[Evidence, ...], tuple[Finding, ...]]:
     """Group before canonicalization to avoid crossing message or receiver boundaries."""
     root = _asset(target)
@@ -272,10 +276,10 @@ def _collect(
             )
         evidence.extend(items)
         findings.extend(_inventory(child, items, ()))
-    shared = tuple(_domain_observations(receipt, root))
+    shared = tuple(_domain_observations(receipt, root, logo))
     evidence.extend(shared)
     findings.extend(_inventory(root, shared, coverage))
-    findings.extend(domain_findings(receipt, root, shared))
+    findings.extend(domain_findings(receipt, root, shared, logo))
     return tuple(assets), tuple(evidence), tuple(findings)
 
 
@@ -325,10 +329,15 @@ def _build_report(
     failed = (
         resolved
         and not receipt.messages
-        and all(record.status == "error" for record in receipt.dns)
+        and not any(
+            row.status != "error" and row.dnssec != "bogus"
+            for row in receipt.dns
+            if row.name != f"default._bimi.{target.host}"
+        )
     )
     failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
-    assets, evidence, findings = _collect(target, receipt, coverage, source=source)
+    logo = collect_logo(target.host, receipt.dns) if resolved else None
+    assets, evidence, findings = _collect(target, receipt, coverage, source=source, logo=logo)
     result = ScanResult(
         target=target,
         assets=assets,
@@ -341,7 +350,7 @@ def _build_report(
             started_at=started,
             scanner_name="email",
             status=failure.value if failure else "completed",
-            total_attempts=len(receipt.dns) if resolved else 0,
+            total_attempts=len(receipt.dns) + int(logo is not None) if resolved else 0,
         ),
         summary=ScanSummary(
             target=target.locator,
