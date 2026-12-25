@@ -68,6 +68,10 @@ endpoints including BadSSL variants, GitHub, GitLab, Bitbucket, Google and Cloud
 research servers. Findings carry CWE identifiers such as CWE-327 (weak cipher) and CWE-757
 (deprecated protocol). Counts vary with parser version, minimum severity and deduplication.
 
+For an offline comparison, try the [email security masterclass](scan/masterclass/email-security.md).
+The saved delivery produces two findings in Nuclei JSONL. Native JSONL adds
+a third line with the scan summary and email evidence.
+
 ## 3. Create files for import
 
 To create import files, use the
@@ -124,7 +128,7 @@ the graph or send findings directly to DefectDojo.
 
 ## 5. Compare certificate and TLS results
 
-The [BadSSL visualization](../../README.md#52-cbom-visualization) shows
+The [BadSSL visualization](../../README.md#53-cbom-visualization) shows
 how a database can connect evidence from one CycloneDX CBOM. The comparison
 below uses two reports.
 

@@ -52,7 +52,7 @@ planned milestone, open issue, or accepted design as a delivered artifact.
 | COL-023 | P1 | Shipped | Bundled OpenSSL 1.0.2u for weak cipher detection | `_vendor/openssl-legacy/1.0.2u/` |
 | COL-024 | P1 | Shipped | Legacy probe with parallel sweep + merge | `legacy_probe.py`, resolver.py |
 | PKG-001 | P1 | Shipped | Installable wheel and source distribution | TestPyPI `v0.9.37` |
-| PKG-002 | P1 | Shipped | GHCR container image with Docker Hub mirror | GHCR canonical, Docker Hub mirror |
+| PKG-002 | P1 | Shipped | Container distribution | [Docker Hub tags](https://hub.docker.com/r/breachsafe/qureddy/tags) |
 
 ## 4. Planned milestones
 
@@ -64,8 +64,9 @@ planned milestone, open issue, or accepted design as a delivered artifact.
 | COL-013 | P2 | Planned | Multi-tool TLS adapter: testssl.sh | `vulnerability`, `enhancement` |
 | COL-015 | P2 | Planned | Reconciliation module (multi-tool union) | `accuracy`, `multi-tool` |
 
-**Current state**: QuReddy ships bundled OpenSSL 1.0.2u binaries for macOS
-(arm64 + x86_64) and builds them at container image time for Docker. The
+QuReddy bundles OpenSSL 1.0.2u for macOS (ARM64 and x86_64). The
+[Dockerfile](../../Dockerfile) copies both Linux OpenSSL versions from
+a separate runtime image pinned by digest. The
 `legacy_probe.py` module runs parallel sweeps with modern OpenSSL 3.5 and
 legacy 1.0.2u, merging findings from both runtimes. This closes the primary
 weak-cipher detection gap on supported platforms.
@@ -117,11 +118,16 @@ OPA. Rules become data, not code.
 
 ## 5. Current release program
 
-The initial release sequence (issues #30 through #36) is complete. QuReddy
-ships current releases to TestPyPI, publishes the canonical container image to
-GHCR, and mirrors the release image to Docker Hub.
+The initial release sequence (issues #30 through #36) is complete.
+Check the [Docker Hub tags](https://hub.docker.com/r/breachsafe/qureddy/tags)
+for the version and architectures available for each image. The source,
+Python package and container can have different release dates.
 
-Active work is tracked in GitHub milestones:
+The [email security masterclass](../how-to/scan/masterclass/email-security.md)
+uses the signed message and delivery record from the 0.11.7 source.
+
+Track active work on GitHub.
+
 - [Milestones list](https://github.com/breachsafe/qureddy/milestones)
 - [Issue tracker](https://github.com/breachsafe/qureddy/issues)
 

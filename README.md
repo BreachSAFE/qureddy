@@ -21,7 +21,7 @@ QuReddy provides a comprehensive assessment of cryptographic algorithms,
 protocols, cipher suites, certificates and key exchanges across your
 infrastructure, identifying exposure to conventional and emerging quantum threats.
 
-**Supported Protocols, Assets and Scan Types**
+## Supported protocols, assets and scan types
 
 - **TLS** — Check **179 candidate cipher suites** across TLS 1.0–1.3 in Docker.
   Compare the negotiated key exchange with the alternatives the server accepts.
