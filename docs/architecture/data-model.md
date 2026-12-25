@@ -238,6 +238,7 @@ class AlgorithmUse
 class Asset
 class AxisStatus { <<enum>> }
 class Builder
+class CAADetail
 class CWEInfo
 class Capability { <<enum>> }
 class CapabilityFormat { <<enum>> }
@@ -273,8 +274,11 @@ class CryptoPrimitive { <<enum>> }
 class DKIMAssessment
 class DKIMSignature
 class DNSDomainTarget
+class DNSKEYDetail
 class DNSObservation
 class DNSRecord
+class DNSResponse
+class DSDetail
 class DailyRate
 class DecodedAddress
 class DeliveryContext
@@ -361,6 +365,7 @@ class PublicKeyAsset
 class QuRating { <<enum>> }
 class QuScoreResult
 class QureddyError
+class RRSIGDetail
 class RateDefinition
 class RateQuery
 class Rating
@@ -400,6 +405,7 @@ class SourceKind { <<enum>> }
 class SourceRecord
 class SourceRef
 class StartTLSMode { <<enum>> }
+class TLSADetail
 class TLSScanner
 class TargetParseError
 class Tls12KeyExchangePolicy
@@ -412,6 +418,7 @@ class _Compliance
 class _ComplianceData
 class _Date
 class _Deliverability
+class _Detail
 class _Export
 class _Identified
 class _IkeProbeFields
@@ -474,6 +481,7 @@ CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
 DKIMSignature *-- SigningKey
+DNSObservation *-- "*" _Detail
 DeliveryContext *-- ARCObservation
 DeliveryContext *-- MailPolicy
 DeliveryContext *-- MailRoute

@@ -65,11 +65,18 @@ def _assessment_fields(result: ScanResult) -> dict[str, Any]:
     return fields
 
 
+def _dns_evidence(result: ScanResult) -> list[dict[str, Any]]:
+    """Keep redacted observations even when a DNS snapshot has no finding records."""
+    return [item.model_dump(mode="json") for item in result.evidence if item.dns is not None]
+
+
 def _scope_fields(result: ScanResult) -> dict[str, Any]:
     """Preserve measured bounds and protocol evidence only when supplied."""
     record: dict[str, Any] = result.target.transport_fields()
     if result.target.scheme == "email":
         record["email_evidence"] = [item.model_dump(mode="json") for item in result.evidence]
+    elif result.target.scheme == "dns":
+        record["dns_evidence"] = _dns_evidence(result)
     if result.summary.nist_levels is not None:
         record["nist_levels"] = result.summary.nist_levels.model_dump(mode="json")
     chain = _certificate_chain(result)
