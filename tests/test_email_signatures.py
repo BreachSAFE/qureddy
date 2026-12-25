@@ -120,6 +120,55 @@ def test_no_key_observed(tmp_path: Path, reason: str, verified: bool | None, ver
     assert all("DKIM" not in c["name"] for c in _bom(path)["components"])
 
 
+@pytest.mark.parametrize(
+    ("verified_at", "comparison"),
+    [
+        ("2020-01-01T00:59:59Z", "at or before expiration"),
+        ("2020-01-01T02:00:00+01:00", "at or before expiration"),
+        ("2020-01-01T01:00:01Z", "past expiration"),
+        (None, "verification time unknown"),
+    ],
+)
+def test_verification_time_is_evidence(
+    tmp_path: Path, verified_at: str | None, comparison: str
+) -> None:
+    """A saved success survives later import and the verifier's optional expiry policy."""
+    raw = json.loads(_SAMPLE.read_bytes())
+    raw["local"]["dkim"].update(
+        signed_at="2020-01-01T00:00:00Z", expires_at="2020-01-01T01:00:00Z", verified_at=verified_at
+    )
+    path = tmp_path / "historical.json"
+    path.write_text(json.dumps(raw))
+    historical = import_email("qureddy.test", path)
+    original = import_email("qureddy.test", _SAMPLE)
+    assert historical.evidence[0].id != original.evidence[0].id
+    finding = historical.findings[0]
+    assert finding.finding_hash == original.findings[0].finding_hash
+    assert "reported success" in finding.description
+    assert comparison in finding.description
+
+
+def test_expiration_can_precede_key_lookup(tmp_path: Path) -> None:
+    """RFC 6376 §6.1.1 permits a verifier to stop before retrieving the public key."""
+    raw = json.loads(_SAMPLE.read_bytes())
+    raw["local"]["dkim"].update(
+        verified=False,
+        reason="expired",
+        public_key=None,
+        expires_at="2026-12-24T22:00:00Z",
+        verified_at="2026-12-24T22:01:00Z",
+    )
+    path = tmp_path / "expired.json"
+    path.write_text(json.dumps(raw))
+    finding = import_email("qureddy.test", path).findings[0]
+    assert finding.dkim
+    assert finding.dkim.spki_sha256 is None
+    assert finding.dkim.verdict == "fail"
+    assert finding.dkim.policy == "unknown"
+    assert "failed verification (expired)" in finding.description
+    assert "past expiration" in finding.description
+
+
 def test_unsigned_delivery_without_session(tmp_path: Path) -> None:
     raw = json.loads(_SAMPLE.read_bytes())
     raw["local"].update(
