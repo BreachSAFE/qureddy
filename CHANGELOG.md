@@ -112,6 +112,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   provisional subtotal when unresolved checks could change the grade.
   [OCSF assessments](https://github.com/BreachSAFE/qureddy/issues/1651)
   retain the direction and bounds of a provisional QuScore.
+  Include class 2004 in OCSF filters for mail and DNS observations without
+  a mapped CWE. Hostnames, IP addresses and ports use observable IDs 1, 2 and 11.
 - Live DKIM and ARC findings now cite their signing-key lookups and retain
   the message QuScore. OCSF events carry the ordered evidence IDs.
 - DNS and email reports now export `dns.rrset_sha256` for positive answers,

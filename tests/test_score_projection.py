@@ -12,6 +12,7 @@ from uuid import UUID
 import pytest
 
 from qureddy.core.ids import canonicalize_scan_result
+from qureddy.output._finding_common import SEVERITY_TO_OCSF
 from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.nuclei_jsonl import NucleiEvent, render_nuclei_jsonl
@@ -81,7 +82,13 @@ def _check_ocsf(scan: ScanResult, events: list[dict[str, Any]]) -> None:
     findings = {f.id: f for f in scan.findings}
     for event in events:
         finding = findings[event["finding_info"]["uid"]]
-        assert event["vulnerabilities"][0]["severity"] == finding.severity.value
+        if scan.target.port is None and not finding.cwe_ids:
+            assert (event["class_uid"], event["type_uid"]) == (2004, 200401)
+            assert "vulnerabilities" not in event
+        else:
+            assert (event["class_uid"], event["type_uid"]) == (2002, 200201)
+            assert event["vulnerabilities"][0]["severity"] == finding.severity.value
+        assert event["severity_id"] == SEVERITY_TO_OCSF[finding.severity]
         assert event["metadata"]["version"] == "1.6.0"
         assert event["time"] == event["metadata"]["logged_time"]
         assert event["time"] == int(scan.scan.completed_at.timestamp() * 1000)

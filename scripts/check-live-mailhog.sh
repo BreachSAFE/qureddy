@@ -35,11 +35,17 @@ check_event_links() {
             ($grades[0].data | measured and
                 (if $policy then .quscore_scope == "policy" and .quscore_method == "email-policy-v3"
                  else .quscore_scope == "message" and .quscore_method == "email-v2" end));
+        def mail_event:
+            .category_uid == 2 and .activity_id == 1 and
+            .type_uid == (.class_uid * 100 + .activity_id) and
+            (.resources[0].type == "Domain") and
+            any(.observables[]; .type_id == 1 and .type == "Hostname" and ("email://" + .value) == $subject) and
+            (if .class_uid == 2004 then (has("vulnerabilities") | not)
+             else .class_uid == 2002 and (.vulnerabilities[0].cwe.uid | type) == "string" end);
         def no_risk_mapping:
-            all(.. | objects; (has("risk_score") or has("risk_rating") or
-                (.type | IN("risk_score", "risk_rating"))) | not);
+            all(.. | objects; (has("risk_score") or has("risk_rating") or (.type | IN("risk_score", "risk_rating"))) | not);
         if length > 0 and ([.[].finding_info.uid] | unique | length) == length
-           and all(.[]; .metadata.version == "1.6.0" and linked and assessed and no_risk_mapping)
+           and all(.[]; .metadata.version == "1.6.0" and mail_event and linked and assessed and no_risk_mapping)
         then "OCSF findings linked    \(length)"
         else error("OCSF event identity, evidence links or QuScore metadata are inconsistent") end'
 }

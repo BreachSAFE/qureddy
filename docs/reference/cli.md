@@ -270,7 +270,14 @@ scores, linked signing lookups, OCSF finding counts and CBOM DNS counts.
 It checks that only positive answers carry an RRset digest. It never sends
 mail, changes messages or reads an example file.
 
-In each OCSF event, the `qureddy_assessment` enrichment identifies the
+If your OCSF import filters by class, include
+[Detection Finding 2004](https://schema.ocsf.io/1.6.0/classes/detection_finding)
+for email and DNS observations without a mapped CWE. These events use
+`severity_id` and omit `vulnerabilities`. Findings with a mapped CWE use
+[Vulnerability Finding 2002](https://schema.ocsf.io/1.6.0/classes/vulnerability_finding).
+Use `finding_info.uid` to correlate a finding with its evidence.
+
+When a score is available, the `qureddy_assessment` enrichment identifies the
 assessed resource. For numeric QuScores, its `data` includes method, scope,
 status, direction (`higher_is_better`) and bounds (300–850). A provisional
 policy subtotal omits `quscore_rating`. The finding retains its own severity
