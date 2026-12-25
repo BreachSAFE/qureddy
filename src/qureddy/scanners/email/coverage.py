@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.coverage import CoverageReceipt, CoverageState
+from qureddy.scanners.common.dns_evidence import dns_coverage
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -25,8 +26,13 @@ _PROVIDER = "Postmaster v2"
 
 def email_coverage(receipt: EmailReceipt, *, resolved: bool = False) -> Iterator[CoverageReceipt]:
     """Receiver, route and provider results have independent availability."""
-    yield from _snapshot_coverage(receipt, resolved=resolved)
     messages = receipt.messages
+    if receipt.dns:
+        yield dns_coverage(
+            receipt.dns,
+            collector="DNS" if resolved else "import",
+            scope=_dns_scope(resolved=resolved, inbox=bool(messages)),
+        )
     if not messages:
         yield _receipt("Delivery", CoverageState.NOT_RUN, "No saved delivery")
     for local in messages:
@@ -54,21 +60,6 @@ def _dns_scope(*, resolved: bool, inbox: bool) -> str:
     if resolved:
         return "Policy and signing TXT" if inbox else "Email policy TXT"
     return "DNS snapshot"
-
-
-def _snapshot_coverage(receipt: EmailReceipt, *, resolved: bool) -> Iterator[CoverageReceipt]:
-    if receipt.dns:
-        incomplete = sum(r.status == "error" or r.dnssec == "bogus" for r in receipt.dns)
-        count = len(receipt.dns)
-        state = CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE
-        if incomplete == count:
-            state = CoverageState.FAILED
-        yield CoverageReceipt(
-            collector="DNS" if resolved else "import",
-            scope=_dns_scope(resolved=resolved, inbox=bool(receipt.messages)),
-            state=state,
-            reason=f"{count} questions, {incomplete} unusable",
-        )
 
 
 def _receipt(scope: str, state: CoverageState, reason: str) -> CoverageReceipt:

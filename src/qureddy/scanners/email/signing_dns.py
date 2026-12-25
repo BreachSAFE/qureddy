@@ -36,7 +36,7 @@ def _valid_owner(owner: str) -> bool:
 
 def _key(record: DNSRecord) -> SavedKey | KeyFailure:
     """RFC 6376 §§3.6.2.2 and 6.1.2. Never choose between ambiguous TXT records."""
-    if record.status == "error" or record.dnssec == "bogus":
+    if not record.usable_response:
         return "temporary_error"
     if len(record.values) != 1:
         return "no_key"

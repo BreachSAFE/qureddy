@@ -207,7 +207,7 @@ def _routes(mx: DNSRecord | None) -> set[str] | None:
 
     Only confirmed NODATA permits an implicit MX (RFC 7672 §2.2.3).
     """
-    if mx is None or mx.dnssec == "bogus" or mx.status in {"error", "nxdomain"}:
+    if mx is None or not mx.usable_response or mx.status == "nxdomain":
         return None
     return {mx.name} if mx.status == "nodata" else _mx_hosts(mx.values)
 
