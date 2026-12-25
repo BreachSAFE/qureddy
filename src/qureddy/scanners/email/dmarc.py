@@ -4,7 +4,7 @@
 
 Author record -> p
 Completed parent walk -> sp or np when author existence is known
-Report URI -> saved authorization -> aggregate counts, no addresses
+Report URI -> saved authorization -> separate aggregate and failure counts, no addresses
 """
 
 from __future__ import annotations
@@ -120,25 +120,49 @@ def _inherited_tag(tags: _Tags, exists: bool | None) -> str | None:
     return "np" if exists is False else parent
 
 
-def _requested_action(key: str, tags: _Tags) -> tuple[str, str]:
-    """Test mode requests handling one level below the published preference."""
-    policy = tags.get(key, "none")
+def _monitoring(tag: str, detail: str) -> _Finding:
+    """Monitoring expresses no requested disposition. Receivers still set local policy."""
+    title = f"DMARC policy · {tag} (monitoring only)"
+    return "review", title, f"{detail} No quarantine or rejection requested."
+
+
+def _requested_action(key: str, tags: _Tags) -> _Finding:
+    """RFC 9989 §4.7. Test mode has no effect on a policy of none."""
+    if key not in tags:
+        return _monitoring("implicit p=none", "The omitted p tag defaults to p=none.")
+    policy = tags[key]
     summary = f"Published {key}={policy}."
-    if tags.get("t") == "y" and policy != "none":
+    if policy == "none":
+        if tags.get("t") == "y":
+            summary += " Test mode t=y has no effect."
+        return _monitoring(f"{key}=none", summary)
+    if tags.get("t") == "y":
         expected = _DISPOSITIONS[_DISPOSITIONS.index(policy) - 1]
-        return "review", f"{summary} Test mode t=y requests {expected}."
-    return ("review" if policy == "none" else "observed"), summary
+        title = f"DMARC policy · {key}={policy} in test mode t=y"
+        return "review", title, f"{summary} Test mode t=y requests {expected}."
+    return "observed", "DMARC policy", summary
 
 
-def _assessment(tags: _Tags, inherited: bool, exists: bool | None) -> tuple[str, str]:
+def _assessment(tags: _Tags, inherited: bool, exists: bool | None) -> _Finding:
     """RFC 9989 §4.10.1. Invalid policy plus a valid aggregate reporting URI implies none."""
     if _invalid_policy(tags):
         if any(_reports(tags, "rua")):
-            return "review", "DMARC has an invalid policy and a reporting URI. Treat as p=none."
-        return "invalid", "DMARC has an invalid policy and no supported aggregate reporting URI."
+            return _monitoring(
+                "effective p=none",
+                "DMARC has an invalid policy and a reporting URI. Treat as p=none.",
+            )
+        return (
+            "invalid",
+            "DMARC policy",
+            "DMARC has an invalid policy and no supported aggregate reporting URI.",
+        )
     key = _inherited_tag(tags, exists) if inherited else "p"
     if key is None:
-        return "unassessed", "Author existence unknown. Cannot choose np or existing-domain policy."
+        return (
+            "unassessed",
+            "DMARC policy",
+            "Author existence unknown. Cannot choose np or existing-domain policy.",
+        )
     return _requested_action(key, tags)
 
 
@@ -208,9 +232,10 @@ def _report_finding(tag: str, tags: _Tags, publisher: str, txt: _TXT) -> _Findin
     if status == "unsupported":
         status = "review"
     detail = ", ".join(f"{count} {kind}" for kind, count in sorted(counts.items()))
+    label = "aggregate reporting" if tag == "rua" else "failure (forensic) reporting"
     return (
         f"email.dmarc.{tag}.{status}",
-        f"DMARC {tag} authorization",
+        f"DMARC {tag} {label} authorization",
         f"Report destinations include {detail}.",
     )
 
@@ -234,12 +259,12 @@ def _policy(domain: str, txt: _TXT, exists: bool | None) -> Iterator[_Finding]:
     if not tags:
         yield "email.dmarc.missing", "DMARC policy", "No usable DMARC policy in the DNS tree."
         return
-    status, detail = _assessment(tags, publisher != domain, exists)
+    status, title, detail = _assessment(tags, publisher != domain, exists)
     adkim = "s" if tags.get("adkim") == "s" else "r"
     aspf = "s" if tags.get("aspf") == "s" else "r"
     yield (
         f"email.dmarc.{status}",
-        "DMARC policy",
+        title,
         f"{publisher}. {detail} adkim={adkim}, aspf={aspf}.",
     )
     if status != "invalid":

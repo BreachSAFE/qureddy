@@ -10,13 +10,16 @@ from __future__ import annotations
 
 import json
 from email import policy
+from email.errors import MessageError
 from email.parser import HeaderParser
 from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 import pytest
 
+from qureddy.core.email_score import EmailScore
 from qureddy.scanners.email.content import assess_content
 from qureddy.scanners.email.eml import parse_message
 from qureddy.scanners.email.report import import_email
@@ -176,8 +179,21 @@ def test_legacy_sha1_is_scored_without_asserting_verification(protocol: str, dig
     ).encode()
     scan = import_email(None, BytesIO(raw))
     score = scan.summary.quscore
-    assert score is not None
+    assert isinstance(score, EmailScore)
     assert score.score == 300
     assert score.signature_points is None
     assert any("SHA-1" in part.factor and "unverified" in part.factor for part in score.factors)
     assert any("deprecated SHA-1" in finding.title for finding in scan.findings)
+
+
+@pytest.mark.parametrize(
+    "error", [MessageError, IndexError, RecursionError, ValueError, OverflowError]
+)
+def test_optional_mime_failure_preserves_the_author(error: type[Exception]) -> None:
+    raw = b"From: sender@qureddy.test\r\nContent-Type: application/pkcs7-mime\r\n\r\n"
+    with patch("qureddy.scanners.email.content._cms", side_effect=error) as inspect:
+        delivery = parse_message(raw).messages[0]
+    inspect.assert_called_once()
+    assert delivery.author_domain == "qureddy.test"
+    assert delivery.content_protection is None
+    assert delivery.declared_mime_digest is None

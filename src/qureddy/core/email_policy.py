@@ -53,7 +53,7 @@ class SigningKey(MailRecord):
     spki_sha256: Digest
 
 
-def _key_policy(key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
+def key_policy(key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
     """RFC 8301 §3.2 sizes apply only to RSA. Ed25519 size is checked at import."""
     if key is None:
         return "unknown", ("No observed public key. Key size unknown.",)
@@ -67,7 +67,7 @@ def _key_policy(key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
 
 def signing_policy(method: str, key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
     """Explain the method independently of the signature verification result."""
-    policy, reasons = _key_policy(key)
+    policy, reasons = key_policy(key)
     if method == "rsa-sha1":
         policy = "prohibited"
         reasons = ("RFC 8301 §3.1 prohibits RSA-SHA1.", *reasons)

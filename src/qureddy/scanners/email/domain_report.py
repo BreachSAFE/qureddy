@@ -47,12 +47,29 @@ def domain_evidence(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
         )
 
 
-def _severity(status: str) -> Severity:
-    if status in {"unauthorized", "mismatch"}:
+_DMARC_REFERENCES = {
+    "email.dmarc": (
+        "https://www.rfc-editor.org/rfc/rfc9989.html#section-4.7",
+        "https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10.1",
+    ),
+    "email.dmarc.rua": ("https://www.rfc-editor.org/rfc/rfc9990.html#section-4",),
+    "email.dmarc.ruf": (
+        "https://www.rfc-editor.org/rfc/rfc9991.html#section-5",
+        "https://www.rfc-editor.org/rfc/rfc9990.html#section-4",
+    ),
+}
+
+
+def _severity(rule: str, status: str) -> Severity:
+    # DMARC monitoring or testing warrants review independently of report delivery.
+    if (rule, status) == ("email.dmarc", "review"):
         return Severity.MEDIUM
-    if status in {"missing", "invalid"}:
-        return Severity.LOW
-    return Severity.INFO
+    return {
+        "unauthorized": Severity.MEDIUM,
+        "mismatch": Severity.MEDIUM,
+        "missing": Severity.LOW,
+        "invalid": Severity.LOW,
+    }.get(status, Severity.INFO)
 
 
 def _applies(row: Evidence, rule: str, domain: str) -> bool:
@@ -115,7 +132,8 @@ def domain_findings(
             finding_type=kind,
             title=f"{title} · {status.replace('_', ' ')}",
             description=detail,
-            severity=_severity(status),
+            severity=_severity(rule, status),
+            references=_DMARC_REFERENCES.get(rule, ()),
             readiness=Readiness.NOT_APPLICABLE if status == "not_applicable" else Readiness.UNKNOWN,
             confidence=Confidence.MEDIUM,
             protocol="email",
