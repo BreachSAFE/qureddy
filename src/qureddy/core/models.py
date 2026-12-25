@@ -27,9 +27,9 @@ from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.email import (  # noqa: TC001 -- Pydantic runtime fields
     DKIMAssessment,
     DKIMSignature,
-    DeliveryContext,
     PostmasterReport,
 )
+from qureddy.core.email_policy import DeliveryContext  # noqa: TC001
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001

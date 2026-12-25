@@ -14,33 +14,12 @@ from __future__ import annotations
 import re
 from datetime import date
 from typing import Annotated, Literal
-from urllib.parse import urlsplit
+from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
-from pydantic import (
-    AfterValidator,
-    AwareDatetime,
-    BaseModel,
-    ConfigDict,
-    Field,
-    HttpUrl,
-    IPvAnyAddress,
-    StrictBool,
-    field_validator,
-    model_validator,
-)
-
-Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-Label = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._-]{1,253}$")]
-ReportAddress = Annotated[str, Field(pattern=r"^(mailto:)?[\w.+-]+@[\w.-]+$", max_length=320)]
+from qureddy.core.email_policy import DeliveryContext, Digest, Label, MailRecord
 
 
-class _Record(BaseModel):
-    """Reject unknown fields at every nesting level of a receipt."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
-
-
-class SigningKey(_Record):
+class SigningKey(MailRecord):
     """Identify the actual key even when a selector is reused."""
 
     owner: Label
@@ -49,7 +28,7 @@ class SigningKey(_Record):
     spki_sha256: Digest
 
 
-class DKIMSignature(_Record):
+class DKIMSignature(MailRecord):
     """One verifier result bound to its signing key and message digest."""
 
     verified: StrictBool | None
@@ -115,7 +94,7 @@ class DKIMSignature(_Record):
         return f"{label} ({self.reason})" if self.reason else label
 
 
-class DKIMAssessment(_Record):
+class DKIMAssessment(MailRecord):
     """A rule conclusion for a signing identity. The verifier owns the original result."""
 
     domain: Label
@@ -130,77 +109,16 @@ class DKIMAssessment(_Record):
         return " ".join(self.reasons) or "No conflict observed in the supplied method and size."
 
 
-class MailSession(_Record):
-    """A saved SMTP session, with no domain-wide negotiation claim."""
-
-    utc: AwareDatetime
-    client_ip: IPvAnyAddress
-    receiver_ip: IPvAnyAddress
-    public_sending_ip: None
-    tls: Label
-    cipher: Label
-    group: Label | None
-
-
-class MailPolicy(_Record):
-    """Published controls carry no receiver pass rate."""
-
-    dmarc: Literal["none", "quarantine", "reject"]
-    adkim: Literal["s", "r"]
-    aspf: Literal["s", "r"]
-    spf: str = Field(pattern=r"^v=spf1[ -~]*$", max_length=2048)
-    receiver_dmarc: None
-    receiver_spf: None
-
-
-def _tls_report_origin(value: str) -> str:
-    """RFC 8460 §3. Keep only the HTTPS origin, even in machine-readable evidence."""
-    if any(ch.isspace() or ord(ch) < 32 or ch == "\\" for ch in value):
-        raise ValueError("invalid TLS reporting URI")
-    parts = urlsplit(value)
-    if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc:
-        raise ValueError("expected an HTTPS report destination without credentials")
-    # Drop paths, queries and fragments before a URL can reach evidence or diagnostics.
-    origin = HttpUrl(f"https://{parts.netloc}")
-    return str(origin).removesuffix("/")
-
-
-_ReportOrigin = Annotated[str, Field(max_length=2048), AfterValidator(_tls_report_origin)]
-
-
-class ReportDestinations(_Record):
-    """Published destinations do not establish administrator identity."""
-
-    administrator: None
-    dmarc_reports: tuple[ReportAddress, ...]
-    tls_reports: tuple[ReportAddress | _ReportOrigin, ...]
-
-    @field_validator("tls_reports")
-    @classmethod
-    def _unique_destinations(cls, values: tuple[str, ...]) -> tuple[str, ...]:
-        """Multiple report paths may reduce to the same public origin."""
-        return tuple(dict.fromkeys(values))
-
-
-class DeliveryContext(_Record):
-    """Store the message context once, independently of the number of signatures."""
-
-    run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
-    author_domain: Label | None = None
-    message_sha256: Digest | None = None
-    transport: MailSession | None = None
-    policy: MailPolicy | None = None
-    contacts: ReportDestinations | None = None
-
-
 class MailDelivery(DeliveryContext):
     """A single object or bounded array of signatures on one message."""
 
-    dkim: DKIMSignature | Annotated[tuple[DKIMSignature, ...], Field(max_length=32)]
+    dkim: DKIMSignature | Annotated[tuple[DKIMSignature, ...], Field(max_length=32)] | None = None
 
     @property
     def signatures(self) -> tuple[DKIMSignature, ...]:
         """Order by signature digest so input order has no effect on evidence refs."""
+        if self.dkim is None:
+            return ()
         if isinstance(self.dkim, DKIMSignature):
             return (self.dkim,)
         return tuple(sorted(self.dkim, key=lambda sig: sig.signature_sha256))
@@ -214,8 +132,11 @@ class MailDelivery(DeliveryContext):
             domains.add(self.author_domain.lower())
         if self.message_sha256:
             messages.add(self.message_sha256)
-        if len(domains) != 1 or len(messages) != 1:
+        if len(domains) != 1 or (self.dkim is not None and len(messages) != 1):
             raise ValueError("delivery requires one author domain and one message")
+        if self.dkim is None and not any((self.transport, self.policy, self.route, self.contacts)):
+            raise ValueError("no saved mail observations")
+        self._bind_policy(next(iter(domains)), bool(messages))
         if len({sig.signature_sha256 for sig in signatures}) != len(signatures):
             raise ValueError("duplicate signature digest")
         keys: dict[str, tuple[str, int]] = {}
@@ -225,6 +146,19 @@ class MailDelivery(DeliveryContext):
                 if keys.setdefault(key.spki_sha256, material) != material:
                     raise ValueError("inconsistent metadata for the same public key")
         return self
+
+    def _bind_policy(self, domain: str, has_message: bool) -> None:
+        if self.policy:
+            for name in (self.policy.policy_domain, self.policy.organizational_domain):
+                if name and domain != name.lower() and not domain.endswith("." + name.lower()):
+                    raise ValueError("unrelated sender policy domain")
+            if self.policy.authserv_id and not has_message:
+                raise ValueError("receiver results require a message")
+        if self.route and self.transport and self.transport.receiver_host:
+            if self.route.mx.lower() != self.transport.receiver_host.lower():
+                raise ValueError("session and MX disagree")
+        if self.route and self.route.recipient_domain.lower() != domain and not has_message:
+            raise ValueError("unrelated mail route")
 
     def context(self) -> DeliveryContext:
         """Bind the assessed domain to From, even when all signers are delegated."""
@@ -236,6 +170,7 @@ class MailDelivery(DeliveryContext):
             transport=self.transport,
             policy=self.policy,
             contacts=self.contacts,
+            route=self.route,
         )
 
 
@@ -258,7 +193,7 @@ _DELIVERY_FILTER = re.compile(
 )
 
 
-class RateDefinition(_Record):
+class RateDefinition(MailRecord):
     """Google v2 rate family and the dimensions that define one time series."""
 
     kind: Literal["AUTH_SUCCESS_RATE", "TLS_ENCRYPTION_RATE", "DELIVERY_ERROR_RATE", "SPAM_RATE"]
@@ -291,7 +226,7 @@ class DailyRate(RateDefinition):
     rate: float = Field(strict=True, ge=0, le=1)
 
 
-class RateQuery(_Record):
+class RateQuery(MailRecord):
     """Keep requested dates and metric names, without any account or pagination token."""
 
     dates: tuple[date, ...] = Field(min_length=1, max_length=366)
@@ -306,7 +241,7 @@ class RateQuery(_Record):
             raise ValueError("measurement outside requested scope")
 
 
-class PostmasterReport(_Record):
+class PostmasterReport(MailRecord):
     """Absent, empty and paginated responses are different coverage states."""
 
     domain: Label
@@ -358,7 +293,7 @@ class PostmasterReport(_Record):
         return self
 
 
-class EmailReceipt(_Record):
+class EmailReceipt(MailRecord):
     """The offline import boundary. Both scopes must describe the requested domain."""
 
     local: MailDelivery | None = None

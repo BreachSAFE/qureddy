@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from qureddy.cli import app
-from qureddy.core.email import ReportDestinations
+from qureddy.core.email_policy import ReportDestinations
 
 _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
 

@@ -13,7 +13,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
 
-from qureddy.core.email import DailyRate, Label, PostmasterReport, RateDefinition, RateQuery
+from qureddy.core.email import DailyRate, PostmasterReport, RateDefinition, RateQuery
+from qureddy.core.email_policy import Label
 
 _MAX_DAYS = 366
 

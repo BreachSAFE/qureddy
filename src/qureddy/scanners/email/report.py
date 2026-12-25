@@ -12,7 +12,6 @@ import json
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from qureddy.core.coverage import CoverageReceipt, CoverageState
 from qureddy.core.email import EmailReceipt
 from qureddy.core.errors import TargetParseError
 from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
@@ -31,6 +30,7 @@ from qureddy.core.models import (
 from qureddy.core.nist_levels import nist_levels
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels
+from qureddy.scanners.email.coverage import email_coverage
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.postmaster import PostmasterExport
 
@@ -83,54 +83,6 @@ def _read_receipt(path: Path, domain: str) -> EmailReceipt:
     return receipt
 
 
-def _coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
-    """Separate availability of verifier results, daily metrics and compliance."""
-    status = CoverageState
-    local = receipt.local
-    if local is None:
-        yield CoverageReceipt(
-            collector="import", scope="Delivery", state=status.NOT_RUN, reason="No saved delivery"
-        )
-    else:
-        signatures = local.signatures
-        incomplete = any(sig.verified is None for sig in signatures)
-        yield CoverageReceipt(
-            collector="import",
-            scope="Saved delivery",
-            state=status.PARTIAL if incomplete else status.COMPLETE,
-            reason=f"{len(signatures)} saved signatures" if signatures else "Unsigned message",
-        )
-        if local.transport is None:
-            yield CoverageReceipt(
-                collector="import",
-                scope="SMTP session",
-                state=status.NOT_RUN,
-                reason="No SMTP session supplied",
-            )
-    google = receipt.postmaster
-    for scope, rows in (
-        ("Compliance", google.compliance if google else None),
-        ("Daily rates", google.daily if google else None),
-    ):
-        daily = scope == "Daily rates"
-        error = (google.daily_error if daily else google.compliance_error) if google else None
-        if error:
-            state, reason = (status.PARTIAL if rows else status.FAILED), f"Provider HTTP {error}"
-        elif google and not daily and google.parent_only:
-            state, reason = status.PARTIAL, "Parent domain only. No matching child data"
-        elif rows is None:
-            state, reason = status.NOT_RUN, "No response supplied"
-        elif daily and google and google.partial:
-            state, reason = status.PARTIAL, "Additional pages available"
-        elif daily and google and google.missing:
-            state, reason = status.PARTIAL, f"{google.missing} requested measurements unavailable"
-        elif not rows:
-            state, reason = status.PARTIAL, "No measurements returned"
-        else:
-            state, reason = status.COMPLETE, "Supplied rows only"
-        yield CoverageReceipt(collector="Postmaster v2", scope=scope, state=state, reason=reason)
-
-
 def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
     """Keep delivery and receiver aggregates separately attributable."""
     if local := receipt.local:
@@ -179,6 +131,28 @@ def _delivery_observations(local: MailDelivery, asset: Asset) -> Iterator[Eviden
     )
 
 
+def _delivery_description(local: MailDelivery, detail: str) -> str:
+    """Include explicit receiver claims in flat projections without inferring any pass."""
+    facts = [detail]
+    if local.dkim is None:
+        facts.append("No signature examination supplied.")
+    elif not local.signatures:
+        facts.append("Unsigned message.")
+    if (policy := local.policy) and policy.authserv_id:
+        facts.append(
+            f"Receiver {policy.authserv_id} reported SPF {policy.receiver_spf or 'unknown'}, "
+            f"DMARC {policy.receiver_dmarc or 'unknown'} and "
+            f"disposition {policy.receiver_disposition or 'unknown'}."
+        )
+    if route := local.route:
+        facts.append(
+            f"Recorded MX {route.mx} for {route.recipient_domain}. "
+            f"MTA-STS retrieval {route.sts_fetch or 'unknown'}, "
+            f"DNSSEC {route.dnssec or 'unknown'}, TLSA {route.tlsa or 'unknown'}."
+        )
+    return " ".join(facts)
+
+
 def _session_record(local: MailDelivery, asset: Asset) -> Finding:
     """Attribute transport only when this message has a saved session."""
     session = local.transport
@@ -198,7 +172,7 @@ def _session_record(local: MailDelivery, asset: Asset) -> Finding:
         title=f"SMTP delivery · {asset.display_name} · {session.tls}"
         if session
         else f"Mail delivery · {asset.display_name}",
-        description=detail if local.signatures else f"Unsigned message. {detail}",
+        description=_delivery_description(local, detail),
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.MEDIUM,
@@ -254,7 +228,7 @@ def import_email(domain: str, path: Path) -> ScanResult:
         dependencies=(),
         findings=findings,
         evidence=tuple(_observations(receipt, asset)),
-        coverage=tuple(_coverage(receipt)),
+        coverage=tuple(email_coverage(receipt)),
         scan=build_scan_metadata(
             scan_id=scan_id(target, scanner_name="email"),
             started_at=started,

@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from cyclonedx.model import Property
 
 from qureddy.core.email import DKIMSignature, PostmasterReport
+from qureddy.core.email_policy import DeliveryContext
 from qureddy.output.cbom_assets import add_algorithm_component, algorithm_ref
 from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.cbom_findings import _stable_evidence_keys
@@ -34,6 +35,10 @@ def add_email_components(
         prefix = f"qureddy:email.{refs[item.id]}"
         bom.metadata.properties.add(Property(name=f"{prefix}.id", value=item.id))
         data = item.email
+        if isinstance(data, DeliveryContext):
+            # Keep receiver claims distinct from crypto components and omit contact addresses.
+            context = data.model_dump_json(exclude={"contacts"}, exclude_none=True)
+            bom.metadata.properties.add(Property(name=f"{prefix}.context", value=context))
         if isinstance(data, PostmasterReport):
             bom.metadata.properties.add(
                 Property(name="qureddy:email.postmaster", value=data.model_dump_json())

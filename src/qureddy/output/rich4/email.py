@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.email import DKIMSignature, DeliveryContext, PostmasterReport
+from qureddy.core.email import DKIMSignature, PostmasterReport
+from qureddy.core.email_policy import DeliveryContext
 from qureddy.output.rich4.tables import field_table
 
 if TYPE_CHECKING:
@@ -70,14 +71,52 @@ def _session(item: DeliveryContext, *, detail: bool) -> Table:
                 ("Client IP", session.client_ip),
                 ("Receiver IP", session.receiver_ip),
                 ("Public sender IP", "Unknown"),
+                ("SMTP role", session.role),
+                ("TLS mode", session.mode),
+                ("Receiver host", session.receiver_host),
+                ("Certificate check", session.certificate_validation),
+                ("REQUIRETLS offered", session.requiretls_advertised),
+                ("REQUIRETLS requested", session.requiretls_requested),
             )
         )
     if policy := item.policy:
+        tags = {
+            "p": policy.dmarc,
+            "adkim": policy.adkim,
+            "aspf": policy.aspf,
+            "sp": policy.sp,
+            "np": policy.np,
+            "psd": policy.psd,
+            "t": policy.t,
+        }
         rows.extend(
             (
                 ("SPF policy", policy.spf),
-                ("DMARC policy", f"p={policy.dmarc}  adkim={policy.adkim}  aspf={policy.aspf}"),
-                ("Receiver verdicts", "No independent SPF or DMARC results"),
+                ("DMARC policy", "  ".join(f"{k}={v}" for k, v in tags.items() if v) or None),
+                ("Policy domain", policy.policy_domain),
+                ("Organizational domain", policy.organizational_domain),
+                ("Receiver source", policy.authserv_id),
+                ("Receiver observation", policy.observed_at),
+                ("Receiver SPF", policy.receiver_spf),
+                ("SPF identity", policy.spf_identity),
+                ("SPF domain", policy.spf_domain),
+                ("Receiver DMARC", policy.receiver_dmarc),
+                ("Receiver disposition", policy.receiver_disposition),
+            )
+        )
+    if route := item.route:
+        rows.extend(
+            (
+                ("Route observed", route.observed_at),
+                ("Recipient domain", route.recipient_domain),
+                ("MX", route.mx),
+                ("MTA-STS ID", route.sts_id),
+                ("Policy retrieval", route.sts_fetch),
+                ("MTA-STS mode", route.sts_mode),
+                ("Max age (s)", route.sts_max_age),
+                ("MX matches policy", route.sts_mx_match),
+                ("DNSSEC", route.dnssec),
+                ("TLSA association", route.tlsa),
             )
         )
     if contacts := item.contacts:
@@ -88,7 +127,9 @@ def _session(item: DeliveryContext, *, detail: bool) -> Table:
                 ("Administrator", "Unknown"),
             )
         )
-    return field_table("Saved delivery and published policy", rows)
+    return field_table(
+        "Saved delivery and published policy", ((k, v) for k, v in rows if v is not None)
+    )
 
 
 def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
