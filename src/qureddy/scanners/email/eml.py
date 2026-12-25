@@ -14,8 +14,10 @@ import re
 from datetime import UTC, datetime
 from email import policy
 from email.errors import MessageError
-from email.parser import BytesHeaderParser
+from email.parser import HeaderParser
 from typing import TYPE_CHECKING
+
+import idna
 
 from qureddy.core.email import DKIMSignature, EmailReceipt, MailDelivery
 from qureddy.core.errors import TargetParseError
@@ -32,6 +34,15 @@ _TAG = re.compile(r"[a-zA-Z][a-zA-Z0-9_]*")
 _REQUIRED = frozenset(("v", "a", "b", "bh", "d", "s", "h"))
 
 
+def dns_name(value: str | bytes) -> str:
+    """RFC 8616 §§3, 5. Use A-labels for DNS and comparison, preserving the signed bytes."""
+    name = value.decode("utf-8") if isinstance(value, bytes) else value
+    ascii_name = idna.encode(name, strict=True).decode("ascii").lower()
+    if not HOSTNAME_PATTERN.fullmatch(ascii_name):
+        raise ValueError("invalid mail domain")
+    return ascii_name
+
+
 def _header_values(message: EmailMessage, name: str) -> list[str]:
     """Keep repeated fields in wire order without decoding their structured contents."""
     return [value for key, value in message.raw_items() if key.lower() == name]
@@ -43,7 +54,10 @@ def _headers(raw: bytes) -> tuple[str, list[str]]:
     end = boundary.end() if boundary else len(raw)
     if end > _MAX_HEADER_BYTES or b"\x00" in raw[:end]:
         raise ValueError("invalid message headers")
-    message = BytesHeaderParser(policy=policy.default).parsebytes(raw[:end])
+    # BytesHeaderParser treats UTF-8 octets as defects even with SMTPUTF8.
+    # Decode only the bounded header view. Verification hashes the original message.
+    headers = raw[:end].decode("utf-8", errors="surrogateescape")
+    message = HeaderParser(policy=policy.SMTPUTF8).parsestr(headers)
     signatures = _header_values(message, "dkim-signature")
     if len(signatures) > _MAX_SIGNATURES:
         raise ValueError("too many DKIM signatures")
@@ -53,15 +67,19 @@ def _headers(raw: bytes) -> tuple[str, list[str]]:
 def _author_domain(message: EmailMessage) -> str:
     """Require one bounded From field before decoding its structured address."""
     authors = _header_values(message, "from")
-    if message.defects or len(authors) != 1 or len(authors[0]) > _MAX_FROM_BYTES:
+    if (
+        message.defects
+        or len(authors) != 1
+        or len(authors[0].encode("utf-8", errors="surrogateescape")) > _MAX_FROM_BYTES
+    ):
         raise ValueError("expected one From header")
     author = message["From"]
     if author.defects or len(author.addresses) != 1:
         raise ValueError("expected one From mailbox")
     mailbox = author.addresses[0]
-    if not mailbox.username or not HOSTNAME_PATTERN.fullmatch(mailbox.domain):
+    if not mailbox.username or not mailbox.domain:
         raise ValueError("invalid From domain")
-    return str(mailbox.domain).lower()
+    return dns_name(mailbox.domain)
 
 
 def _tags(value: str) -> dict[str, str]:
@@ -109,9 +127,9 @@ def _signature_digest(tags: dict[str, str]) -> str:
 def _signature(value: str, author: str, digest: str) -> DKIMSignature:
     """Represent a declared method without inferring a public key from signature size."""
     tags = _tags(value)
-    signer = tags["d"].lower()
+    signer = dns_name(tags["d"])
     signed_headers = [field.strip(" \t").lower() for field in tags["h"].split(":")]
-    if not HOSTNAME_PATTERN.fullmatch(signer) or "from" not in signed_headers:
+    if "from" not in signed_headers:
         raise ValueError("expected a signing domain and From in h=")
     signature_digest = _signature_digest(tags)
     canonicalization = tags.get("c", "simple")
@@ -123,7 +141,7 @@ def _signature(value: str, author: str, digest: str) -> DKIMSignature:
             "reason": "unchecked",
             "public_key": None,
             "domain": signer,
-            "selector": tags["s"],
+            "selector": dns_name(tags["s"]),
             "from_domain": author,
             "from_domain_match": author == signer,
             "signature_algorithm": tags["a"],

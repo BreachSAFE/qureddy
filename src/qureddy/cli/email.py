@@ -41,7 +41,8 @@ _EvidenceOpt = Annotated[
     Path | None, typer.Option("--evidence", help="Supply the input file or - instead of FILE.")
 ]
 _KeyOpt = Annotated[
-    Path | None, typer.Option("--dkim-key", help="Saved RSA DKIM TXT response (.txt or .wire).")
+    Path | None,
+    typer.Option("--dkim-key", help="Saved RSA or Ed25519 DKIM TXT response (.txt or .wire)."),
 ]
 
 _EMAIL_EPILOG = _colorize_help_text(f"""\
@@ -77,8 +78,9 @@ Read one .eml message or saved JSON file up to 4 MiB. Use - for a piped message.
 Bare domains and mailboxes bind stdin even if a file has that name. Use ./NAME
 to read a file with the same name. A mailbox checks only the domain.
 For a Postmaster-only report the expected domain checks the provider domain.
-Message headers declare DKIM metadata. Use --dkim-key to check RSA-SHA256
-against a saved public key. This check establishes neither DNS trust nor TLS.
+Message headers declare DKIM metadata. Use --dkim-key to check a saved key
+against RSA-SHA256 or Ed25519-SHA256 (OpenSSL 3.5) signatures.
+This check establishes neither DNS trust nor TLS.
 A JSON receipt can include a delivery, Google Postmaster data or both.
 Use local.dkim for one signature or a list of up to 32, including delegated
 signers. For unsigned mail use [] with local.author_domain and local.message_sha256.

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved DNS response → matching TXT record → supplied RSA key and selector.
+"""Saved DNS response → matching TXT record → supplied public key and selector.
 
 The verifier can retrieve only this record. No resolver is involved.
 """
@@ -26,6 +26,7 @@ from dns.rdtypes.ANY.TXT import TXT
 
 from qureddy.core.email_policy import SigningKey
 from qureddy.core.errors import TargetParseError
+from qureddy.scanners.email.ed25519 import public_spki
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -42,6 +43,7 @@ class SavedKey:
     key: SigningKey
     record: bytes
     strict_identity: bool
+    spki: bytes
 
     def lookup(self, name: bytes, *, timeout: int) -> bytes:
         """Accept dkimpy's timeout argument without starting any network operation."""
@@ -110,12 +112,20 @@ def _rsa_spki(value: bytes) -> bytes:
     return der
 
 
-def _rsa_key(owner: str, text: bytes) -> SavedKey:
+def _saved_key(owner: str, text: bytes) -> SavedKey:
     """Fingerprint the supplied DER bytes and take the key size from dkimpy."""
     tags = dkim.parse_tag_value(text)
+    if b"v" in tags and (next(iter(tags)) != b"v" or tags[b"v"] != b"DKIM1"):
+        raise ValueError("invalid DKIM key version")
+    strict_identity = _key_restrictions(tags)
+    if tags.get(b"k") == b"ed25519":
+        der = public_spki(base64.b64decode(b"".join(tags[b"p"].split()), validate=True))
+        key = SigningKey(
+            owner=owner, algorithm="Ed25519", bits=256, spki_sha256=hashlib.sha256(der).hexdigest()
+        )
+        return SavedKey(key, text, strict_identity, der)
     if tags.get(b"k", b"rsa") != b"rsa":
         raise ValueError("unsupported key algorithm")
-    strict_identity = _key_restrictions(tags)
     der = _rsa_spki(tags[b"p"])
     # dkimpy 1.1.8 expects a single service. After checking the complete list,
     # project just email to its callback. The signed message remains byte exact.
@@ -126,7 +136,7 @@ def _rsa_key(owner: str, text: bytes) -> SavedKey:
     key = SigningKey(
         owner=owner, algorithm="RSA", bits=bits, spki_sha256=hashlib.sha256(der).hexdigest()
     )
-    return SavedKey(key, text, strict_identity)
+    return SavedKey(key, text, strict_identity, der)
 
 
 def read_key(path: Path) -> SavedKey:
@@ -144,7 +154,7 @@ def read_key(path: Path) -> SavedKey:
             else dns.message.from_text(raw.decode("ascii"))
         )
         owner, text = _answer(response)
-        return _rsa_key(owner, text)
+        return _saved_key(owner, text)
     except (
         ASN1FormatError,
         AssertionError,  # dkimpy validates ASN.1 NULL length with an assertion.
@@ -156,4 +166,4 @@ def read_key(path: Path) -> SavedKey:
         ValueError,
         OverflowError,
     ) as exc:
-        raise TargetParseError("invalid or unsupported saved DKIM RSA response") from exc
+        raise TargetParseError("invalid or unsupported saved DKIM response") from exc
