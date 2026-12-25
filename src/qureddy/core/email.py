@@ -42,14 +42,17 @@ class DKIMSignature(MailRecord):
     verifier: Label | None = None
     verified_at: AwareDatetime | None = None
     reason: (
-        Literal["bad_signature", "revoked", "no_key", "temporary_error", "expired", "unchecked"]
+        Literal[
+            "bad_signature", "revoked", "no_key", "temporary_error",
+            "expired", "unchecked", "unknown_algorithm"
+        ]
         | None
     ) = None
     domain: Label
     selector: Label
     from_domain: Label
     from_domain_match: StrictBool
-    signature_algorithm: Literal["rsa-sha256", "ed25519-sha256", "rsa-sha1"]
+    signature_algorithm: Literal["rsa-sha256", "ed25519-sha256", "rsa-sha1"] | str
     signed_headers: tuple[Label, ...] = Field(min_length=1, max_length=256)
     canonicalization: str = Field(pattern=r"^(simple|relaxed)(/(simple|relaxed))?$")
     signed_at: AwareDatetime | None
@@ -76,6 +79,11 @@ class DKIMSignature(MailRecord):
         """Separate incomplete verification from a recorded negative result."""
         if self.verified and self.reason:
             raise ValueError("success and failure reason disagree")
+        # Allow verified=False with unknown_algorithm (can't verify unknown algos)
+        if self.reason == "unknown_algorithm":
+            if self.verified is not False:
+                raise ValueError("unknown algorithm requires verified=False")
+            return  # Skip further validation for unknown algorithms
         if (self.verified is None) != (self.reason in {"unchecked", "temporary_error"}):
             raise ValueError("inconclusive signature requires a matching reason")
         if self.public_key is None:
