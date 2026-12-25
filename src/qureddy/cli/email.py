@@ -51,6 +51,9 @@ INPUT AND COVERAGE:
 Supply a normalized JSON receipt up to 4 MiB with a delivery, Google Postmaster
 rates or compliance data, or both. Use the From or Postmaster domain without a port.
 A delivery may carry multiple DKIM signatures, including delegated signers.
+For Google, supply normalized postmaster data or a saved postmaster_v2 export
+with domain, DAILY request and pages, and optional compliance response.
+Only rate metrics are supported. Exclude credentials and message contents.
 The command trusts saved verifier results. It makes no DNS, SMTP or Google
 requests. A single delivery cannot establish a domain QuScore.
 

@@ -1,0 +1,194 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Translate a saved Google Postmaster v2 query and its pages into scoped rates.
+
+Only the four DAILY rate families are supported. Discard opaque IDs, pagination
+tokens and parent-domain rows before constructing any exportable observation.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt
+
+from qureddy.core.email import DailyRate, Label, PostmasterReport, RateDefinition, RateQuery
+
+_MAX_DAYS = 366
+
+
+class _Wire(BaseModel):
+    """Read the provider's field names directly without exposing raw messages."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+
+class _Date(_Wire):
+    year: StrictInt
+    month: StrictInt
+    day: StrictInt
+
+    def value(self) -> date:
+        return date(self.year, self.month, self.day)
+
+
+class _Range(_Wire):
+    start: _Date
+    end: _Date
+
+
+class _TimeQuery(_Wire):
+    dateList: dict[Literal["dates"], list[_Date]] | None = None
+    dateRanges: dict[Literal["dateRanges"], list[_Range]] | None = None
+
+    def days(self) -> tuple[date, ...]:
+        if (self.dateList is None) == (self.dateRanges is None):
+            raise ValueError("expected either a date list or date ranges")
+        days = [d.value() for d in (self.dateList or {}).get("dates", [])]
+        for period in (self.dateRanges or {}).get("dateRanges", []):
+            start = period.start.value()
+            count = (period.end.value() - start).days + 1
+            if count < 1 or len(days) + count > _MAX_DAYS:
+                raise ValueError("invalid or excessive date range")
+            days.extend(start + timedelta(days=i) for i in range(count))
+        return tuple(sorted(days))
+
+
+class _Metric(_Wire):
+    name: Label
+    baseMetric: dict[Literal["standardMetric"], str]
+    filter: str = ""
+
+
+class _Request(_Wire):
+    parent: str
+    aggregationGranularity: Literal["DAILY", "AGGREGATION_GRANULARITY_UNSPECIFIED"] = "DAILY"
+    metricDefinitions: list[_Metric] = Field(min_length=1, max_length=100)
+    timeQuery: _TimeQuery
+    pageSize: StrictInt | None = Field(default=None, ge=0, le=200)
+
+    def query(self, domain: str) -> RateQuery:
+        if self.parent.lower() != f"domains/{domain}":
+            raise ValueError("Postmaster request domain mismatch")
+        metrics = {
+            m.name: RateDefinition.model_validate(
+                {"kind": m.baseMetric.get("standardMetric"), "filter": m.filter}
+            )
+            for m in self.metricDefinitions
+        }
+        if len(metrics) != len(self.metricDefinitions):
+            raise ValueError("ambiguous metric name")
+        return RateQuery(dates=self.timeQuery.days(), metrics=metrics)
+
+
+class _Stat(_Wire):
+    name: str | None = None
+    metric: Label
+    date: _Date
+    value: Annotated[
+        dict[Literal["doubleValue", "floatValue"], StrictFloat], Field(min_length=1, max_length=1)
+    ]
+
+    def measurement(self, domain: str, query: RateQuery) -> DailyRate:
+        if self.name and not self.name.lower().startswith(f"domains/{domain}/domainstats/"):
+            raise ValueError("Postmaster statistic domain mismatch")
+        definition = query.metrics.get(self.metric)
+        if definition is None:
+            raise ValueError("unrequested metric")
+        return DailyRate(
+            day=self.date.value(),
+            rate=next(iter(self.value.values())),
+            kind=definition.kind,
+            filter=definition.filter,
+        )
+
+
+class _Page(_Wire):
+    domainStats: tuple[_Stat, ...] = Field(default=(), max_length=200)
+    nextPageToken: str = Field(default="", repr=False, exclude=True, max_length=8192)
+
+
+class _Row(_Wire):
+    requirement: Label
+    status: dict[Literal["status"], Literal["COMPLIANT", "NEEDS_WORK", "STATE_UNSPECIFIED"]]
+
+
+class _ComplianceData(_Wire):
+    domainId: Label
+    rowData: tuple[_Row, ...] = ()
+    # Only requirement rows enter the normalized report.
+    deliverabilityStatusVerdict: dict[str, object] | None = None
+    oneClickUnsubscribeVerdict: dict[str, object] | None = None
+    honorUnsubscribeVerdict: dict[str, object] | None = None
+
+
+class _Compliance(_Wire):
+    name: str
+    complianceData: _ComplianceData | None = None
+    subdomainComplianceData: _ComplianceData | None = None
+
+    def exact_rows(self, domain: str) -> tuple[dict[str, str] | None, str | None]:
+        if self.name.lower() != f"domains/{domain}/compliancestatus":
+            raise ValueError("Postmaster compliance domain mismatch")
+        parent, child = self.complianceData, self.subdomainComplianceData
+        if child and child.domainId.lower() != domain:
+            raise ValueError("Postmaster subdomain mismatch")
+        if parent and parent.domainId.lower() != domain:
+            if not domain.endswith("." + parent.domainId.lower()):
+                raise ValueError("unrelated Postmaster parent")
+            if child is None:
+                return None, parent.domainId
+        selected = child or parent
+        rows = selected.rowData if selected else ()
+        statuses = {r.requirement: r.status.get("status", "STATE_UNSPECIFIED") for r in rows}
+        if len(statuses) != len(rows):
+            raise ValueError("duplicate compliance requirement")
+        return statuses, None
+
+
+class PostmasterExport(_Wire):
+    """One sanitized export. No live provider access or credentials."""
+
+    domain: Label
+    request: _Request | None = None
+    pages: tuple[_Page, ...] | None = Field(default=None, min_length=1, max_length=512)
+    compliance: _Compliance | None = None
+    daily_error: StrictInt | None = None
+    compliance_error: StrictInt | None = None
+
+    def normalize(self) -> PostmasterReport:
+        domain = self.domain.lower()
+        data: dict[str, object] = {
+            "domain": domain,
+            "daily_error": self.daily_error,
+            "compliance_error": self.compliance_error,
+        }
+        if self.compliance:
+            data["compliance"], data["parent_only"] = self.compliance.exact_rows(domain)
+        if self.pages and not self.request:
+            raise ValueError("missing Postmaster request")
+        if self.request:
+            query = self.request.query(domain)
+            data["query"] = query
+            if self.pages:
+                data["daily"] = self._measurements(domain, query)
+                data["partial"] = bool(self.pages[-1].nextPageToken or self.daily_error)
+            elif not self.daily_error:
+                raise ValueError("missing response pages")
+        return PostmasterReport.model_validate(data)
+
+    def _measurements(self, domain: str, query: RateQuery) -> list[DailyRate]:
+        """A final continuation token means more data exists outside the export."""
+        seen: set[str] = set()
+        rates = []
+        pages = self.pages or ()
+        for index, page in enumerate(pages):
+            if index and not pages[index - 1].nextPageToken:
+                raise ValueError("unexpected page after the final response")
+            if token := page.nextPageToken:
+                if token in seen:
+                    raise ValueError("repeated Postmaster page")
+                seen.add(token)
+            rates.extend(stat.measurement(domain, query) for stat in page.domainStats)
+        return rates

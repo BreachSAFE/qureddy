@@ -8,6 +8,7 @@ a domain statistic into a claim about all routes, messages or keys.
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -31,6 +32,7 @@ from qureddy.core.nist_levels import nist_levels
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels
 from qureddy.scanners.email.dkim import signature_record
+from qureddy.scanners.email.postmaster import PostmasterExport
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -39,6 +41,26 @@ if TYPE_CHECKING:
     from qureddy.core.email import MailDelivery
 
 _MAX_BYTES = 4 * 1024 * 1024
+
+
+def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """Reject ambiguous JSON before a second domain or measurement replaces the first."""
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate field in email evidence")
+    return result
+
+
+def _parse_receipt(raw: bytes) -> EmailReceipt:
+    try:
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
+    except RecursionError as exc:
+        raise ValueError("excessive receipt nesting") from exc
+    if isinstance(data, dict) and "postmaster_v2" in data:
+        if "postmaster" in data:
+            raise ValueError("provide a single Postmaster source")
+        data["postmaster"] = PostmasterExport.model_validate(data.pop("postmaster_v2")).normalize()
+    return EmailReceipt.model_validate(data)
 
 
 def _read_receipt(path: Path, domain: str) -> EmailReceipt:
@@ -50,15 +72,13 @@ def _read_receipt(path: Path, domain: str) -> EmailReceipt:
         raw = stream.read(_MAX_BYTES + 1)
     if len(raw) > _MAX_BYTES:
         raise TargetParseError("receipt exceeds 4 MiB")
-    receipt = EmailReceipt.model_validate_json(raw)
+    receipt = _parse_receipt(raw)
     if (receipt.postmaster and receipt.postmaster.domain.lower() != domain) or (
         receipt.local and (receipt.local.context().author_domain or "").lower() != domain
     ):
         raise TargetParseError("domain mismatch")
     google = receipt.postmaster
-    if receipt.local is None and (
-        google is None or (google.daily is None and google.compliance is None)
-    ):
+    if receipt.local is None and not (google and google.supplied):
         raise TargetParseError("no email evidence supplied")
     return receipt
 
@@ -92,10 +112,18 @@ def _coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
         ("Compliance", google.compliance if google else None),
         ("Daily rates", google.daily if google else None),
     ):
-        if rows is None:
+        daily = scope == "Daily rates"
+        error = (google.daily_error if daily else google.compliance_error) if google else None
+        if error:
+            state, reason = (status.PARTIAL if rows else status.FAILED), f"Provider HTTP {error}"
+        elif google and not daily and google.parent_only:
+            state, reason = status.PARTIAL, "Parent domain only. No matching child data"
+        elif rows is None:
             state, reason = status.NOT_RUN, "No response supplied"
-        elif scope == "Daily rates" and google and google.partial:
+        elif daily and google and google.partial:
             state, reason = status.PARTIAL, "Additional pages available"
+        elif daily and google and google.missing:
+            state, reason = status.PARTIAL, f"{google.missing} requested measurements unavailable"
         elif not rows:
             state, reason = status.PARTIAL, "No measurements returned"
         else:
@@ -108,7 +136,7 @@ def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
     if local := receipt.local:
         yield from _delivery_observations(local, asset)
     google = receipt.postmaster
-    if google and (google.compliance is not None or google.daily is not None):
+    if google and google.supplied:
         yield Evidence(
             id="mail-domain",
             asset_id=asset.id,

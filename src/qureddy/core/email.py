@@ -258,16 +258,18 @@ _DELIVERY_FILTER = re.compile(
 )
 
 
-class DailyRate(_Record):
-    """A single named rate from the matching Postmaster query and date."""
+class RateDefinition(_Record):
+    """Google v2 rate family and the dimensions that define one time series."""
 
-    day: date
     kind: Literal["AUTH_SUCCESS_RATE", "TLS_ENCRYPTION_RATE", "DELIVERY_ERROR_RATE", "SPAM_RATE"]
     filter: str = Field(max_length=160)
-    rate: float = Field(strict=True, ge=0, le=1)
+
+    @property
+    def series(self) -> tuple[str, str]:
+        return self.kind, self.filter.replace(" ", "")
 
     @model_validator(mode="after")
-    def _match_filter(self) -> DailyRate:
+    def _match_filter(self) -> RateDefinition:
         if self.kind == "AUTH_SUCCESS_RATE":
             valid = bool(re.fullmatch(r'auth_type *= *"(spf|dkim|dmarc)"', self.filter))
         elif self.kind == "TLS_ENCRYPTION_RATE":
@@ -282,6 +284,28 @@ class DailyRate(_Record):
         return self
 
 
+class DailyRate(RateDefinition):
+    """One observed fraction. Missing measurements are never materialized as zero."""
+
+    day: date
+    rate: float = Field(strict=True, ge=0, le=1)
+
+
+class RateQuery(_Record):
+    """Keep requested dates and metric names, without any account or pagination token."""
+
+    dates: tuple[date, ...] = Field(min_length=1, max_length=366)
+    metrics: dict[Label, RateDefinition] = Field(min_length=1, max_length=100)
+
+    def validate_rows(self, rows: tuple[DailyRate, ...]) -> None:
+        days = set(self.dates)
+        series = {metric.series for metric in self.metrics.values()}
+        if len(days) != len(self.dates) or len(series) != len(self.metrics):
+            raise ValueError("duplicate requested metric or date")
+        if any(row.day not in days or row.series not in series for row in rows):
+            raise ValueError("measurement outside requested scope")
+
+
 class PostmasterReport(_Record):
     """Absent, empty and paginated responses are different coverage states."""
 
@@ -289,14 +313,48 @@ class PostmasterReport(_Record):
     compliance: dict[Label, Literal["COMPLIANT", "NEEDS_WORK", "STATE_UNSPECIFIED"]] | None = None
     daily: tuple[DailyRate, ...] | None = None
     partial: StrictBool = False
+    query: RateQuery | None = None
+    parent_only: Label | None = None
+    daily_error: int | None = Field(default=None, strict=True, ge=400, le=599)
+    compliance_error: int | None = Field(default=None, strict=True, ge=400, le=599)
+
+    @property
+    def missing(self) -> int | None:
+        if self.query is None:
+            return None
+        return len(self.query.dates) * len(self.query.metrics) - len(self.daily or ())
+
+    @property
+    def supplied(self) -> bool:
+        return any(
+            value is not None
+            for value in (
+                self.daily,
+                self.compliance,
+                self.daily_error,
+                self.compliance_error,
+                self.parent_only,
+            )
+        )
 
     @model_validator(mode="after")
     def _check_rates(self) -> PostmasterReport:
         if self.partial and self.daily is None:
             raise ValueError("pagination requires a daily response")
         rows = self.daily or ()
-        if len({(r.day, r.kind, r.filter.replace(" ", "")) for r in rows}) != len(rows):
+        if len({(r.day, r.series) for r in rows}) != len(rows):
             raise ValueError("duplicate Postmaster daily metric")
+        if self.query:
+            self.query.validate_rows(rows)
+        if self.daily_error and self.daily is not None and not self.partial:
+            raise ValueError("an interrupted query cannot be complete")
+        if self.compliance_error and (self.compliance is not None or self.parent_only):
+            raise ValueError("contradictory compliance error")
+        if self.parent_only and (
+            self.compliance is not None
+            or not self.domain.lower().endswith("." + self.parent_only.lower())
+        ):
+            raise ValueError("invalid parent-only compliance data")
         return self
 
 

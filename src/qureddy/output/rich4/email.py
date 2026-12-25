@@ -107,6 +107,11 @@ def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
             yield _session(data, detail=detail)
         elif isinstance(data, PostmasterReport):
             rows: list[tuple[str, object]] = [("Domain", data.domain)]
+            if data.parent_only:
+                rows.append(("Parent only", data.parent_only))
+            if data.query:
+                rows.append(("Requested days", len(data.query.dates)))
+                rows.append(("Missing measurements", data.missing))
             rows.extend(sorted((data.compliance or {}).items()))
             rows.extend(
                 (str(v.day), f"{v.kind} {v.filter}  {v.rate:.2%}") for v in data.daily or ()
