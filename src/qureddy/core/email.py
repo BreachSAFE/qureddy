@@ -204,13 +204,34 @@ class MailDelivery(DeliveryContext):
 
     @model_validator(mode="after")
     def _bind_message(self) -> MailDelivery:
+        if self.unbound_message:
+            self._validate_unbound()
+            return self
         signatures = self.signatures
         domain, has_message = self._message_scope(signatures)
-        if self.dkim is None and not any((self.transport, self.policy, self.route, self.contacts)):
+        if self.dkim is None and not any(
+            (self.transport, self.policy, self.route, self.contacts, self.format_issues)
+        ):
             raise ValueError("no saved mail observations")
         self._bind_policy(domain, has_message)
         self._check_keys(signatures)
         return self
+
+    def _validate_unbound(self) -> None:
+        """Only file identity and format observations survive an unreadable author."""
+        claims = (
+            self.author_domain,
+            self.transport,
+            self.policy,
+            self.route,
+            self.contacts,
+            self.arc,
+            self.content_protection,
+            self.received_protocols,
+            self.source,
+        )
+        if not self.message_sha256 or self.dkim is not None or any(claims):
+            raise ValueError("unbound message requires a digest without identity claims")
 
     def _message_scope(self, signatures: tuple[DKIMSignature, ...]) -> tuple[str, bool]:
         """Merge the explicit author and digest with the identities on every signature."""

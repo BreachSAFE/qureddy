@@ -319,6 +319,9 @@ type ContentProtection = Literal[
 ]
 type DeclaredMIMEDigest = Literal["MD5"]
 type ReceivedProtocol = Literal["tls_claim", "unmarked", "other"]
+type MessageFormatIssue = Literal[
+    "binary_body", "long_header", "missing_from", "invalid_from", "nul_header", "malformed_dkim"
+]
 MAX_TRACE_HEADERS = 100
 
 
@@ -337,6 +340,9 @@ class DeliveryContext(MailRecord):
     received_protocols: tuple[ReceivedProtocol, ...] = Field(
         default=(), max_length=MAX_TRACE_HEADERS, exclude_if=lambda values: not values
     )
+    format_issues: tuple[MessageFormatIssue, ...] = Field(
+        default=(), max_length=6, exclude_if=lambda values: not values
+    )
     arc: ARCObservation | None = Field(default=None, exclude_if=lambda value: value is None)
     content_protection: ContentProtection | None = Field(
         default=None, exclude_if=lambda value: value is None
@@ -344,6 +350,16 @@ class DeliveryContext(MailRecord):
     declared_mime_digest: DeclaredMIMEDigest | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+
+    @field_validator("format_issues")
+    @classmethod
+    def _unique_issues(
+        cls, issues: tuple[MessageFormatIssue, ...]
+    ) -> tuple[MessageFormatIssue, ...]:
+        """One finding per condition, even when several headers share it."""
+        if len(issues) != len(set(issues)):
+            raise ValueError("duplicate message format issue")
+        return issues
 
     @model_validator(mode="after")
     def _bind_mime_digest(self) -> DeliveryContext:
@@ -354,6 +370,11 @@ class DeliveryContext(MailRecord):
         }:
             raise ValueError("MIME digest requires a signed declaration")
         return self
+
+    @property
+    def unbound_message(self) -> bool:
+        """Unusable original headers cannot supply an identity or transport claim."""
+        return bool({"missing_from", "invalid_from", "nul_header"}.intersection(self.format_issues))
 
     def _check_requiretls_request(self, has_message: bool) -> None:
         """RFC 8689 §4.2 binds the sender's TLS requirement to a specific message."""

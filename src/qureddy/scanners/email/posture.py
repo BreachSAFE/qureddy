@@ -27,6 +27,7 @@ from qureddy.core.evaluation import (
 )
 from qureddy.core.vocabulary import AxisStatus, HndlExposure, HygieneStatus, PqcSupport, Readiness
 from qureddy.scanners.common.posture import POLICY_ID, POLICY_VERSION
+from qureddy.scanners.email.actions import TRANSPORT_ISSUES, next_action
 from qureddy.scanners.email.posture_facts import observed_email_facts
 
 if TYPE_CHECKING:
@@ -54,29 +55,6 @@ _SESSION_OUTCOMES = {
     "smtp_starttls_unavailable": "STARTTLS was unavailable. Delivery after this attempt is unknown.",
     "smtp_starttls_failed": "STARTTLS failed. Delivery after this attempt is unknown.",
     "smtp_unknown": "Encryption of this SMTP hop is unknown.",
-}
-_TRANSPORT_ISSUES = {
-    "smtp_plaintext": "Require authenticated TLS for this SMTP route before sending sensitive mail.",
-    "smtp_certificate_fail": "Resolve the SMTP peer certificate validation failure on this route.",
-    "smtp_starttls_failed": "Review the failed STARTTLS handshake and record the retry outcome.",
-    "smtp_starttls_unavailable": "Check STARTTLS availability on the recorded SMTP route.",
-    "smtp_exchange_policy": "Replace the deprecated TLS 1.2 exchange on this route.",
-    "deprecated_protocol_observed": "Disable obsolete TLS versions and verify a new SMTP session.",
-    "weak_classical_algorithm_observed": "Replace the weak cipher used on this SMTP hop.",
-}
-_MESSAGE_ISSUES = {
-    "dkim_prohibited": "Replace the prohibited DKIM signing method or key and verify a new message.",
-    "dkim_fail": "Check the failed DKIM signature against the original message and signing key.",
-    "dkim_below_recommendation": "Replace the undersized DKIM key and verify a new message.",
-    "receiver_dkim_fail": "Review the receiver's DKIM failure against the original message.",
-    "receiver_compauth_fail": "Review the receiver's composite authentication reason.",
-    "receiver_spf_fail": "Review the receiver's SPF result for the checked identity.",
-    "receiver_dmarc_fail": "Check sender alignment against the receiver's DMARC result.",
-    "dkim_unsigned": "Check why the examined message was sent without a DKIM signature.",
-}
-_ROUTE_ISSUES = {
-    "tlsa_mismatch": "Check the recorded TLSA mismatch for the recipient MX.",
-    "sts_mx_mismatch": "Check the recipient MX against the saved MTA-STS policy.",
 }
 
 
@@ -130,6 +108,7 @@ def _provider_coverage(report: PostmasterReport) -> Iterator[str]:
 
 def _delivery_reasons(item: Evidence, delivery: DeliveryContext) -> Iterator[str]:
     yield "email_local"
+    yield from delivery.format_issues
     if delivery.message_sha256:
         yield f"dkim_{delivery.dkim_examination}"
     if delivery.transport:
@@ -174,6 +153,8 @@ def _reasons(result: ScanResult) -> set[str]:
                 reasons.update((f"dkim_{claim.verdict}", f"dkim_{claim.policy}"))
         elif item.dns is not None:
             reasons.add("email_dns")
+    if any(f.finding_type == "email.dane.not_applicable" for f in result.findings):
+        reasons.add("null_mx")
     return reasons
 
 
@@ -201,7 +182,7 @@ def _axes(reasons: set[str]) -> PostureAxes:
         downgrade_resistance=AxisStatus.UNKNOWN,
         protocol_hygiene=(
             AxisStatus.ACTION_NEEDED
-            if reasons.intersection(_TRANSPORT_ISSUES)
+            if reasons.intersection(TRANSPORT_ISSUES)
             else AxisStatus.UNKNOWN
         ),
     )
@@ -234,12 +215,21 @@ def _unexamined_summary(reasons: set[str]) -> str:
 
 def _signing_summary(reasons: set[str]) -> str:
     """An identified message has its own outcome even when a session was recorded."""
+    if reasons.intersection({"missing_from", "invalid_from", "nul_header"}):
+        return "The original headers could not establish a message author."
+    if "malformed_dkim" in reasons and "dkim_signed" not in reasons:
+        return "The DKIM header could not be evaluated."
     if "dkim_unsigned" in reasons:
         return "The examined message was unsigned."
     if "dkim_unexamined" in reasons:
         return _unexamined_summary(reasons)
     if "dkim_signed" not in reasons:
         return ""
+    return _signature_outcomes(reasons)
+
+
+def _signature_outcomes(reasons: set[str]) -> str:
+    """Show every verification outcome when several signatures are present."""
     outcomes = (
         ("dkim_pass", "pass"),
         ("dkim_fail", "fail"),
@@ -299,48 +289,18 @@ def _protection(axes: PostureAxes, reasons: set[str]) -> str:
         return f"{hop} {signing}" if hop else f"{signing} SMTP transport is unknown."
     if hop:
         return hop
+    return _policy_summary(reasons)
+
+
+def _policy_summary(reasons: set[str]) -> str:
+    """Explain whether delivery could be assessed from the imported policy."""
     if "email_local" in reasons:
         return "Saved mail records cannot establish protection of a delivery."
+    if "null_mx" in reasons:
+        return "Null MX declares that this domain accepts no incoming mail."
     if "email_dns" in reasons:
         return "DNS policy alone cannot establish protection of a delivery."
     return "Postmaster data cannot establish protection of a delivery."
-
-
-_PROVIDER_ACTIONS = {
-    "postmaster_parent_only": "Supply a Postmaster compliance report for the exact child domain.",
-    "postmaster_requirement_needs_work": "Review the requirements flagged by Postmaster for this domain.",
-    "postmaster_error": "Obtain the unavailable Postmaster response for the requested scope.",
-    "postmaster_partial": "Include the remaining Postmaster pages for the requested dates.",
-    "postmaster_missing_rates": "Supply the missing Postmaster dates and metrics.",
-    "postmaster_no_rates": "Supply a Postmaster report with measurements for the requested dates.",
-}
-_COVERAGE_ACTIONS = {
-    "dkim_unchecked": "Verify this message with an independently trusted DKIM key.",
-    "dkim_temporary_error": "Obtain a conclusive DKIM verifier result for this message.",
-    "classical_kex_negotiated": "Review hybrid key exchange support on this SMTP route.",
-}
-
-
-def _coverage_action(reasons: set[str], exchange: AxisStatus) -> str:
-    actions = _COVERAGE_ACTIONS if "email_local" in reasons else _PROVIDER_ACTIONS
-    for code, action in actions.items():
-        if code in reasons:
-            return action
-    if exchange is AxisStatus.UNKNOWN:
-        return "Supply a saved SMTP session with TLS version, cipher and group."
-    if reasons.intersection({"smtp_certificate_unchecked", "smtp_certificate_unknown"}):
-        return "Collect the SMTP peer certificate check for this hop."
-    if "dkim_unexamined" in reasons:
-        return "Supply a DKIM examination for the delivered message."
-    return "Compare the saved delivery with independent records for other mail routes."
-
-
-def _next_action(reasons: set[str], exchange: AxisStatus) -> tuple[HygieneStatus, str]:
-    """Prefer an observed local issue to gaps in coverage or provider evidence."""
-    for code, action in (_TRANSPORT_ISSUES | _ROUTE_ISSUES | _MESSAGE_ISSUES).items():
-        if code in reasons:
-            return HygieneStatus.ACTION_NEEDED, action
-    return HygieneStatus.UNKNOWN, _coverage_action(reasons, exchange)
 
 
 def _display(
@@ -378,7 +338,7 @@ def assess_email_posture(result: ScanResult) -> ScanInterpretation:
     reasons = _reasons(result)
     axes = _axes(reasons)
     exposure, risk = _exposure(axes, reasons)
-    hygiene, action = _next_action(reasons, axes.key_exchange)
+    hygiene, action = next_action(reasons, axes.key_exchange)
     display = _display(result, _protection(axes, reasons), risk, action, hygiene)
     return ScanInterpretation(
         effective=Readiness.UNKNOWN,

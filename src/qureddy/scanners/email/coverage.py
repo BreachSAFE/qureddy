@@ -60,9 +60,16 @@ def _receipt(scope: str, state: CoverageState, reason: str) -> CoverageReceipt:
 
 def _dkim_coverage(local: MailDelivery) -> CoverageReceipt:
     """Receiving a DKIM verdict does not establish local signature verification."""
+    if "malformed_dkim" in local.format_issues:
+        return _receipt("DKIM", CoverageState.PARTIAL, "Malformed signature header")
     if local.dkim is None:
         scope = "Local DKIM" if local.policy and local.policy.receiver_dkim else "DKIM"
         return _receipt(scope, CoverageState.NOT_RUN, "No signature examination supplied")
+    return _signature_coverage(local)
+
+
+def _signature_coverage(local: MailDelivery) -> CoverageReceipt:
+    """Count signed or explicitly unsigned messages only after a complete parse."""
     signatures = local.signatures
     incomplete = any(sig.verified is None for sig in signatures)
     return _receipt(
@@ -73,6 +80,9 @@ def _dkim_coverage(local: MailDelivery) -> CoverageReceipt:
 
 
 def _local_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
+    if local.unbound_message:
+        yield _receipt("Message format", CoverageState.PARTIAL, "Author could not be established")
+        return
     yield _dkim_coverage(local)
     if local.arc:
         checked = local.arc.verification != "unchecked"

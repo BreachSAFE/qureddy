@@ -17,6 +17,7 @@ from rich.text import Text
 
 from qureddy._branding import HEADER
 from qureddy.core.coverage import CoverageState
+from qureddy.core.target_models import EmailDomainTarget
 from qureddy.output.rich4.assessment import print_outcome
 from qureddy.output.rich4.commands import commands_table
 from qureddy.output.rich4.email import email_tables
@@ -155,6 +156,11 @@ def _print_identity(console: Console, index: RenderIndex) -> None:
     """Print stable run, target, and asset identity."""
     result = index.result
     target = result.target
+    identity = (
+        ()
+        if isinstance(target, EmailDomainTarget) and target.is_message
+        else (("host", target.host),)
+    )
     # A saved SMTP hop is evidence. Its peer is not the mail author domain.
     endpoint = (
         ()
@@ -171,7 +177,7 @@ def _print_identity(console: Console, index: RenderIndex) -> None:
             (
                 ("scan_id", result.scan.scan_id),
                 ("locator", target.locator),
-                ("host", target.host),
+                *identity,
                 *endpoint,
                 ("scheme", target.scheme),
                 *target.transport_fields().items(),

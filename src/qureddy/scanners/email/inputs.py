@@ -14,14 +14,13 @@ from qureddy.core.models import EmailDomainTarget
 from qureddy.scanners.email.detect import INPUT_HINT, is_message
 from qureddy.scanners.email.eml import parse_message
 from qureddy.scanners.email.exchange import normalize_exchange
+from qureddy.scanners.email.message_format import MAX_MESSAGE_BYTES
 from qureddy.scanners.email.postmaster import PostmasterExport
 
 if TYPE_CHECKING:
     from typing import BinaryIO
 
     from qureddy.scanners.email.profile import EmailProfile
-
-_MAX_BYTES = 4 * 1024 * 1024
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -43,8 +42,8 @@ def _parse_receipt(raw: bytes) -> EmailReceipt:
     receipt = EmailReceipt.model_validate(data)
     # A receipt cannot assert header observations that require the original bytes.
     for row in receipt.messages:
-        if any((row.arc, row.content_protection, row.received_protocols)):
-            raise ValueError("ARC, MIME and trace observations require an original message")
+        if any((row.arc, row.content_protection, row.received_protocols, row.format_issues)):
+            raise ValueError("ARC, MIME, trace and format observations require an original message")
     return receipt
 
 
@@ -60,25 +59,32 @@ def _normalize_exports(data: dict[str, object]) -> None:
         data["local"] = normalize_exchange(data.pop("exchange"))
 
 
-def _read_receipt(
-    path: Path | BinaryIO, key_file: Path | None, profile: EmailProfile | None
-) -> EmailReceipt:
-    """Only an explicit receipt file can supply trusted verifier statements."""
+def _bounded_input(path: Path | BinaryIO) -> tuple[Path | None, bytes]:
+    """Apply the same byte bound to regular files and streams."""
     if isinstance(path, Path):
         if not path.is_file():
             raise TargetParseError("expected a regular .eml or JSON file")
         with path.open("rb") as stream:
-            raw = stream.read(_MAX_BYTES + 1)
+            raw = stream.read(MAX_MESSAGE_BYTES + 1)
         source = path
     else:
-        raw = path.read(_MAX_BYTES + 1)
+        raw = path.read(MAX_MESSAGE_BYTES + 1)
         source = None
     if not raw:
         raise TargetParseError(INPUT_HINT)
-    if len(raw) > _MAX_BYTES:
+    if len(raw) > MAX_MESSAGE_BYTES:
         raise TargetParseError("email input exceeds 4 MiB")
+    return source, raw
+
+
+def _read_receipt(
+    path: Path | BinaryIO, key_file: Path | None, profile: EmailProfile | None
+) -> EmailReceipt:
+    """Only an explicit receipt file can supply trusted verifier statements."""
+    source, raw = _bounded_input(path)
     if is_message(source, raw):
-        return parse_message(raw, key_file=key_file, profile=profile)
+        standalone = source is not None and source.suffix.lower() == ".eml"
+        return parse_message(raw, key_file=key_file, profile=profile, report_issues=standalone)
     if key_file is not None:
         raise TargetParseError("--dkim-key requires a message, not a saved receipt")
     return _parse_receipt(raw)
@@ -114,4 +120,8 @@ def read_email(
 ) -> tuple[EmailDomainTarget, EmailReceipt]:
     """Apply one scope check to message, Google and delivery imports."""
     receipt = _read_receipt(path, key_file, profile)
+    if receipt.local and receipt.local.unbound_message:
+        if domain or not receipt.local.message_sha256:
+            raise TargetParseError("cannot confirm the expected domain from these headers")
+        return EmailDomainTarget.for_message(receipt.local.run_id), receipt
     return _target(receipt, domain), receipt

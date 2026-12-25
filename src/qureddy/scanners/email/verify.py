@@ -133,24 +133,24 @@ def _verify_one(raw: bytes, index: int, sig: DKIMSignature, saved: SavedKey) -> 
 
 def verify_message(
     raw: bytes,
-    signatures: tuple[DKIMSignature, ...],
+    signatures: dict[int, DKIMSignature],
     key_file: Path | None,
     profile: EmailProfile | None = None,
 ) -> tuple[DKIMSignature, ...]:
     """Use message order for dkimpy indices, before the inventory sorts by digest."""
-    owners = tuple(f"{sig.selector}._domainkey.{sig.domain}".lower() for sig in signatures)
+    owners = tuple(f"{sig.selector}._domainkey.{sig.domain}".lower() for sig in signatures.values())
     if key_file is not None:
         explicit = read_key(key_file)
         keys = {explicit.key.owner: explicit}
     else:
         keys = profile.keys(owners) if profile else {}
-    results = list(signatures)
+    results = dict(signatures)
     matched = False
-    for index, (sig, owner) in enumerate(zip(signatures, owners, strict=True)):
+    for (index, sig), owner in zip(signatures.items(), owners, strict=True):
         saved = keys.get(owner)
         if saved and sig.signature_algorithm == f"{saved.key.algorithm.lower()}-sha256":
             results[index] = _verify_one(raw, index, sig, saved)
             matched = True
     if key_file is not None and not matched:
         raise TargetParseError("no SHA256 signature matches the supplied DKIM key")
-    return tuple(results)
+    return tuple(results.values())

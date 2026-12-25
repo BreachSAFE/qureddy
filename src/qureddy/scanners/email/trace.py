@@ -47,8 +47,13 @@ def trace_summary(protocols: tuple[ReceivedProtocol, ...]) -> str:
     """An omitted TLS marker alone cannot establish a plaintext hop."""
     count = len(protocols)
     scope = f"First {count}" if count == MAX_TRACE_HEADERS else str(count)
+    caveat = (
+        "An omitted marker does not establish plaintext."
+        if "unmarked" in protocols
+        else "Transport requires independent session evidence."
+    )
     return (
         f"{scope} Received headers. {protocols.count('tls_claim')} declare TLS, "
         f"{protocols.count('unmarked')} omit a TLS marker, {protocols.count('other')} other. "
-        "Unverified trace. An omitted marker does not establish plaintext."
+        f"Unverified trace. {caveat}"
     )

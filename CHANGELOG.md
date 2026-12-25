@@ -78,6 +78,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   live policy support. File input and `--offline` remain local.
 - Saved messages now report deprecated MD5 declarations in signed MIME and
   summarize relay protocol claims separately from measured SMTP transport.
+- Standalone email files report unusable authors, NULs in headers, malformed
+  DKIM signatures, overlong header lines and binary content indicators.
+  An examined unsigned message raises a medium finding. Saved Null MX
+  policies mark inbound delivery controls as inapplicable.
 - [Email profiles](docs/reference/email-profiles.md) select saved evidence
   by domain. Review individual delivery grades, recorded mail policies,
   Microsoft receiver exports and offline ARC verification in

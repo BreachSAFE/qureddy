@@ -200,6 +200,9 @@ def _inventory(
         if isinstance(data, DKIMSignature):
             yield signature_record(data, asset, item.id, item.source)
         elif isinstance(data, DeliveryContext):
+            if data.unbound_message:
+                yield from message_findings(data, item)
+                continue
             if data.message_sha256 and data.dkim_examination != "signed":
                 yield _examination_record(asset, item, data)
             yield _session_record(data, asset, item)
@@ -226,9 +229,10 @@ def _inventory(
 def _asset(target: EmailDomainTarget, delivery: str | None = None) -> Asset:
     """The root remains stable across imports. Child identities bind repeated deliveries."""
     locator = f"{target.locator}/deliveries/{delivery}" if delivery else target.locator
+    kind = "email.message" if target.is_message else "email.domain"
     return Asset(
         id=asset_id(target, scope=locator if delivery else None),
-        asset_type="email.delivery" if delivery else "email.domain",
+        asset_type="email.delivery" if delivery else kind,
         locator=locator,
         display_name=target.host,
         protocol="email",

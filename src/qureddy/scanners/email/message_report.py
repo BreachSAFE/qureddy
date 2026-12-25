@@ -12,7 +12,7 @@ from qureddy.scanners.email.trace import trace_summary
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from qureddy.core.email_policy import DeliveryContext
+    from qureddy.core.email_policy import DeliveryContext, MessageFormatIssue
     from qureddy.core.models import Evidence
 
 
@@ -22,6 +22,40 @@ _CONTENT = {
     "smime_opaque": "S/MIME opaque CMS",
     "openpgp_signed": "OpenPGP signed data",
     "openpgp_encrypted": "OpenPGP encrypted data",
+}
+
+
+_FORMATS: dict[MessageFormatIssue, tuple[str, str, Severity]] = {
+    "missing_from": (
+        "Missing From header",
+        "No author identity. Export the complete original message with its From header.",
+        Severity.MEDIUM,
+    ),
+    "invalid_from": (
+        "Invalid or ambiguous From",
+        "A single author mailbox could not be established. Check the original From fields.",
+        Severity.MEDIUM,
+    ),
+    "nul_header": (
+        "NUL in message headers",
+        "Original bytes retained. Author and DKIM verification withheld. Obtain an intact message.",
+        Severity.MEDIUM,
+    ),
+    "malformed_dkim": (
+        "Malformed DKIM signature",
+        "A DKIM header has missing or unsupported parameters or invalid encoding. Other signatures are assessed independently.",
+        Severity.MEDIUM,
+    ),
+    "binary_body": (
+        "Binary message content",
+        "The outer message declares binary data or carries a binary marker. File content and transfer negotiation unverified.",
+        Severity.INFO,
+    ),
+    "long_header": (
+        "Overlong header line",
+        "A physical header line exceeds 998 octets excluding CRLF. Fold long fields before signing (RFC 6532 §3.4).",
+        Severity.LOW,
+    ),
 }
 
 
@@ -43,6 +77,8 @@ def _finding(row: Evidence, kind: str, title: str, detail: str, severity: Severi
 
 def message_findings(context: DeliveryContext, row: Evidence) -> Iterator[Finding]:
     """An ARC verification result establishes neither signer trust nor author alignment."""
+    for issue in context.format_issues:
+        yield _finding(row, f"email.format.{issue}", *_FORMATS[issue])
     if context.received_protocols:
         yield _finding(
             row,
@@ -61,23 +97,27 @@ def message_findings(context: DeliveryContext, row: Evidence) -> Iterator[Findin
         if arc.reason:
             detail += f" Reason {arc.reason.replace('_', ' ')}."
         yield _finding(row, f"email.arc.{verdict}", f"ARC chain · {verdict}", detail, severity)
-    if kind := context.content_protection:
-        label = _CONTENT[kind]
-        title = f"Declared {label}"
-        detail = f"Outer MIME header declares {label}. Content and algorithms unverified."
-        severity = Severity.INFO
-        if context.declared_mime_digest == "MD5":
-            title += " · deprecated MD5 digest"
-            reference = "RFC 9580 §9.5" if kind == "openpgp_signed" else "RFC 6151 §2"
-            detail = (
-                f"Outer MIME header declares MD5, deprecated for signatures ({reference}). "
-                "Content, signature and actual digest unverified."
-            )
-            severity = Severity.MEDIUM
-        yield _finding(
-            row,
-            f"email.mime.{kind}",
-            title,
-            detail,
-            severity,
+    if context.content_protection:
+        yield _mime_finding(row, context.content_protection, context.declared_mime_digest)
+
+
+def _mime_finding(row: Evidence, kind: str, digest: str | None) -> Finding:
+    label = _CONTENT[kind]
+    title = f"Declared {label}"
+    detail = f"Outer MIME header declares {label}. Content and algorithms unverified."
+    severity = Severity.INFO
+    if digest == "MD5":
+        title += " · deprecated MD5 digest"
+        reference = "RFC 9580 §9.5" if kind == "openpgp_signed" else "RFC 6151 §2"
+        detail = (
+            f"Outer MIME header declares MD5, deprecated for signatures ({reference}). "
+            "Content, signature and actual digest unverified."
         )
+        severity = Severity.MEDIUM
+    return _finding(
+        row,
+        f"email.mime.{kind}",
+        title,
+        detail,
+        severity,
+    )

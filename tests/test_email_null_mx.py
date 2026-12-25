@@ -45,6 +45,7 @@ def test_null_mx_is_a_completed_offline_scan(tmp_path: Path) -> None:
     assert "accepts no mail" in text
     assert "not applicable" in text
     assert "RFC 7505" in text
+    assert "Supply a saved SMTP session" not in text
 
 
 def _by_rule(result: ScanResult) -> dict[str, Finding]:

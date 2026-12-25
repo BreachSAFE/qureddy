@@ -23,6 +23,7 @@ from qureddy.core.email import DKIMSignature, EmailReceipt, MailDelivery
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import HOSTNAME_PATTERN
 from qureddy.scanners.email.content import assess_content
+from qureddy.scanners.email.message_format import MAX_HEADER_BYTES, format_observations
 from qureddy.scanners.email.trace import received_protocols
 
 if TYPE_CHECKING:
@@ -30,9 +31,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from qureddy.core.email_arc import ARCObservation
+    from qureddy.core.email_policy import MessageFormatIssue
     from qureddy.scanners.email.profile import EmailProfile
 
-_MAX_HEADER_BYTES = 256 * 1024
 _MAX_FROM_BYTES = 4096
 _MAX_SIGNATURES = 32
 _TAG = re.compile(r"[a-zA-Z][a-zA-Z0-9_]*")
@@ -53,17 +54,22 @@ def _header_values(message: EmailMessage, name: str) -> list[str]:
     return [value for key, value in message.raw_items() if key.lower() == name]
 
 
-def _headers(raw: bytes) -> tuple[EmailMessage, list[str]]:
+def _header_block(raw: bytes) -> bytes:
     """Bound header parsing separately and reject ambiguous From identities."""
     boundary = re.search(rb"\r?\n\r?\n", raw)
     end = boundary.end() if boundary else len(raw)
-    if end > _MAX_HEADER_BYTES:
+    if end > MAX_HEADER_BYTES:
         raise TargetParseError("invalid or unsupported message headers over 256 KiB")
-    if b"\x00" in raw[:end]:
+    return raw[:end]
+
+
+def _headers(block: bytes) -> tuple[EmailMessage, list[str]]:
+    """Decode only the original header block, never a modified message."""
+    if b"\x00" in block:
         raise TargetParseError("invalid or unsupported message headers containing NUL")
     # BytesHeaderParser treats UTF-8 octets as defects even with SMTPUTF8.
     # Decode only the bounded header view. Verification hashes the original message.
-    headers = raw[:end].decode("utf-8", errors="surrogateescape")
+    headers = block.decode("utf-8", errors="surrogateescape")
     message = HeaderParser(policy=policy.SMTPUTF8).parsestr(headers)
     signatures = _header_values(message, "dkim-signature")
     if len(signatures) > _MAX_SIGNATURES:
@@ -180,33 +186,100 @@ def _arc(raw: bytes, message: EmailMessage, profile: EmailProfile | None) -> ARC
     return verify_arc(raw, observation, keys)
 
 
+def _file_observation(raw: bytes, issue: MessageFormatIssue) -> EmailReceipt:
+    """Bind malformed files to the original bytes, without fabricating an author or signature."""
+    digest = hashlib.sha256(raw).hexdigest()
+    return EmailReceipt(
+        local=MailDelivery(run_id=digest[:32], message_sha256=digest, format_issues=(issue,))
+    )
+
+
+def _declared_signatures(
+    fields: list[str], author: str, digest: str, *, report_issues: bool
+) -> dict[int, DKIMSignature]:
+    """Keep the original DKIM wire index even when one malformed sibling is skipped."""
+    parsed: dict[int, DKIMSignature] = {}
+    for index, field in enumerate(fields):
+        try:
+            parsed[index] = _signature(field, author, digest)
+        except TargetParseError, ValueError, OverflowError, OSError:
+            if not report_issues:
+                raise
+    return parsed
+
+
+def _read_author(message: EmailMessage, raw: bytes, *, recover: bool) -> str | EmailReceipt:
+    try:
+        return _author_domain(message)
+    except TargetParseError, ValueError, MessageError, IndexError, RecursionError:
+        if not recover:
+            raise
+        return _file_observation(raw, "invalid_from" if "From" in message else "missing_from")
+
+
 def parse_message(
-    raw: bytes, *, key_file: Path | None = None, profile: EmailProfile | None = None
+    raw: bytes,
+    *,
+    key_file: Path | None = None,
+    profile: EmailProfile | None = None,
+    report_issues: bool = False,
 ) -> EmailReceipt:
     """Preserve byte identity. Never downgrade an unreadable signature to unsigned."""
     try:
-        message, fields = _headers(raw)
-        author = _author_domain(message)
-        protection, mime_digest = assess_content(message)
+        block = _header_block(raw)
+        recover = report_issues and key_file is None and not raw.lstrip().startswith((b"{", b"["))
+        if recover and b"\x00" in block:
+            return _file_observation(raw, "nul_header")
+        message, fields = _headers(block)
+        author = _read_author(message, raw, recover=recover)
+        if isinstance(author, EmailReceipt):
+            return author
         digest = hashlib.sha256(raw).hexdigest()
-        signatures = tuple(_signature(value, author, digest) for value in fields)
-        if key_file is not None or profile is not None:
-            from qureddy.scanners.email.verify import verify_message  # noqa: PLC0415
-
-            signatures = verify_message(raw, signatures, key_file, profile)
-        return EmailReceipt(
-            local=MailDelivery(
-                run_id=digest[:32],
-                author_domain=author,
-                message_sha256=digest,
-                dkim=signatures,
-                arc=_arc(raw, message, profile),
-                received_protocols=received_protocols(_header_values(message, "received")),
-                content_protection=protection,
-                declared_mime_digest=mime_digest,
-            )
-        )
+        parsed = _declared_signatures(fields, author, digest, report_issues=report_issues)
+        checked = _verify(raw, parsed, key_file, profile)
+        issues = format_observations(raw)
+        if len(parsed) != len(fields):
+            issues += ("malformed_dkim",)
+        return _original(message, digest, author, checked, issues, _arc(raw, message, profile))
     except (MessageError, IndexError, RecursionError, OverflowError, OSError, ValueError) as exc:
         raise TargetParseError(
             "invalid or unsupported email message, From mailbox or DKIM header"
         ) from exc
+
+
+def _verify(
+    raw: bytes,
+    parsed: dict[int, DKIMSignature],
+    key_file: Path | None,
+    profile: EmailProfile | None,
+) -> tuple[DKIMSignature, ...]:
+    """Keep signature verification bound to the original header index."""
+    if key_file is None and profile is None:
+        return tuple(parsed.values())
+    from qureddy.scanners.email.verify import verify_message  # noqa: PLC0415
+
+    return verify_message(raw, parsed, key_file, profile)
+
+
+def _original(
+    message: EmailMessage,
+    digest: str,
+    author: str,
+    signatures: tuple[DKIMSignature, ...],
+    issues: tuple[MessageFormatIssue, ...],
+    arc: ARCObservation | None,
+) -> EmailReceipt:
+    protection, mime_digest = assess_content(message)
+    return EmailReceipt(
+        local=MailDelivery(
+            run_id=digest[:32],
+            author_domain=author,
+            message_sha256=digest,
+            dkim=None if "malformed_dkim" in issues and not signatures else signatures,
+            format_issues=issues,
+            arc=arc,
+            received_protocols=received_protocols(_header_values(message, "received")),
+            content_protection=protection,
+            declared_mime_digest=mime_digest,
+        )
+    )

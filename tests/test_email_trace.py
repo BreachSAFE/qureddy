@@ -102,3 +102,13 @@ def test_two_complete_headers_are_parsed_independently() -> None:
     alternate = header.replace(b"s=delivery", b"s=other").replace(b"b=fH", b"b=ZH")
     result = import_email(None, BytesIO(alternate + b"\r\n" + original))
     assert len(result.dkim_by_evidence()) == 2
+
+
+def test_tls_only_trace_has_no_plaintext_caveat() -> None:
+    trace = b"Received: from sender.test by mx.test with ESMTPS; date\r\n"
+    result = import_email(None, BytesIO(trace + trace + _FROM + _END))
+    item = next(f for f in result.findings if f.rule_id == "email.received")
+    assert "2 declare TLS" in item.description
+    assert "plaintext" not in item.description.lower()
+    assert "Unverified" in item.description
+    assert result.summary.quscore.transport == "unreported"

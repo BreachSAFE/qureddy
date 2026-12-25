@@ -16,6 +16,7 @@ from qureddy.core.coverage import CoverageState
 from qureddy.core.email_score import EmailScore
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
 from qureddy.core.quscore import QUSCORE_MIN
+from qureddy.core.target_models import EmailDomainTarget
 from qureddy.output.rich4.styles import nist_level_style, outcome_style, severity_style, styled
 from qureddy.output.rich4.tables import field_table
 from qureddy.scanners.common.rollup import cwe_severities
@@ -43,13 +44,13 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     summary = result.summary
     interpretation = summary.interpretation
     score = summary.quscore
-    is_policy = isinstance(score, EmailScore) and score.scope == "policy"
+    minimal = _non_delivery(result)
     rows: list[tuple[str, object | None]] = [("QuScore", _quscore_value(summary))]
-    if is_policy:
+    if minimal:
         rows.extend(_delivery_gaps(result))
     if score is not None and summary.quscore_reason:
         rows.append(("Limitation", styled(summary.quscore_reason, "yellow")))
-    if isinstance(score, EmailScore) and not is_policy:
+    if isinstance(score, EmailScore) and not minimal:
         rows.extend(_mail_points(score))
     readiness = _readiness_value(summary.readiness)
     if result.target.scheme == "email" and interpretation is not None:
@@ -57,10 +58,18 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     rows.append(("Readiness", readiness))
     severity = _severity_value(summary.highest_severity, summary.finding_count)
     rows.append(("Highest severity", severity))
-    rows.extend(_inventory_rows(result, omit_empty=is_policy))
+    rows.extend(_inventory_rows(result, omit_empty=minimal))
     if interpretation is not None:
         rows.append(("Recommendation", styled(interpretation.recommended_action, "yellow")))
     console.print(field_table("Assessment", rows))
+
+
+def _non_delivery(result: ScanResult) -> bool:
+    """A policy or a file with no author has no measured delivery to break down."""
+    score = result.summary.quscore
+    if isinstance(result.target, EmailDomainTarget) and result.target.is_message:
+        return True
+    return isinstance(score, EmailScore) and score.scope == "policy"
 
 
 def _delivery_gaps(result: ScanResult) -> list[tuple[str, str]]:

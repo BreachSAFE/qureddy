@@ -64,6 +64,22 @@ Store one lowercase `DOMAIN.json` or `DOMAIN.eml` per domain in
 Piped mail takes precedence. Explicit file paths select that file.
 A missing, ambiguous or mismatched source exits with code 4.
 
+For a standalone `.eml` with missing or ambiguous `From` or a NUL in the
+headers, QuReddy reports the format problem under `email:message:<run_id>`.
+The evidence retains the SHA-256 of the original bytes. The author and DKIM
+result remain unknown. An expected domain, an explicit verification key or
+piped input still requires a usable author.
+
+A malformed DKIM header gets its own finding. Other signatures keep their
+original positions for verification. QuReddy also reports physical header
+lines over 998 octets and binary content indicators. A binary indicator
+alone says nothing about an attachment's safety.
+
+A saved MX answer containing only `0 .` declares that the domain accepts no
+inbound mail under [RFC 7505 §3](https://www.rfc-editor.org/rfc/rfc7505.html#section-3).
+Inbound DANE and MTA-STS checks then show as inapplicable. Sender policy
+remains independent.
+
 Save public DNS responses under `keys/SELECTOR._domainkey.SIGNER.txt` or
 `.wire` inside the configured directory. Use the complete DNS response in
 [the fixture format](../../tests/fixtures/email/delivery-key.txt). A key

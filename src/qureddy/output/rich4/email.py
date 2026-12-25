@@ -192,7 +192,7 @@ def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
         data = evidence.email
         if isinstance(data, DKIMSignature):
             yield _delivery(data, assessments.get(evidence.id), evidence.source, detail=detail)
-        elif isinstance(data, DeliveryContext):
+        elif isinstance(data, DeliveryContext) and not data.unbound_message:
             yield _session(data, detail=detail)
         elif isinstance(data, PostmasterReport):
             yield _postmaster_table(data)
