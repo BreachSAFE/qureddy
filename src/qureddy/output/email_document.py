@@ -17,6 +17,7 @@ from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
 from qureddy.core.email_score import EmailScore
+from qureddy.output.cbom_interpretation import document_action
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -123,7 +124,7 @@ def _remove_assessment(result: ScanResult, header: str) -> str:
         grade = "Ungraded"
     else:
         evaluation = summary.interpretation.display.evaluation
-        action = score.scoped_action(evaluation.recommended_action)
+        action = document_action(summary, evaluation.recommended_action)
         description = f"RECOMMENDED ACTION {action} {evaluation.hardening}"
         grade = f"{score.score} {score.rating.value}"
     for field in (f"QUSCORE™ {grade}", description):

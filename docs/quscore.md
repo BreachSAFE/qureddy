@@ -342,6 +342,13 @@ protection and post-quantum readiness.
 | Enforcing MTA-STS policy with positive lifetime and matching MX records, replacing indicator points | 125 |
 | Reported DNSSEC-secure DANE associations across routes | 125 |
 
+**Live DNS ceiling.** A domain-only run starts at 300 and can add at most
+325 points (150 + 100 + 50 + 25). Its maximum is **625 (C)**. The other
+225 potential points require evidence beyond the TXT records. A published
+MTA-STS indicator earns 25 even when the separately hosted policy enforces
+TLS, since this collector does not fetch that file. A low grade alone cannot
+tell you whether a provider protects message contents or a particular route.
+
 A saved route can earn the corresponding MTA-STS and TLSA match points.
 Policy-only results use `summary.quscore`. A message and its DNS policy retain
 separate grades in `summary.quscore` and `summary.policy_score`. The policy

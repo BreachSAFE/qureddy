@@ -219,8 +219,22 @@ uv run --locked qureddy scan email "$mail/delivery.json" --offline --output-dir 
 ```
 
 Omit `--dkim-key` to inspect headers alone. The JSON example imports recorded outcomes.
-See the [email export commands](docs/reference/cli.md#saved-email-evidence)
-and [Docker example](docs/how-to/docker.md#10-read-a-saved-email-receipt).
+Open the [PDF](tests/artifacts/reports/delivery.pdf) or download the
+[HTML](tests/artifacts/reports/delivery.html). Trace the same 725 (B) delivery through
+[JSON](tests/artifacts/reports/delivery.json), [CSV](tests/artifacts/reports/delivery.csv),
+[CBOM](tests/artifacts/reports/delivery.cdx.json) and
+[Nuclei JSONL](tests/artifacts/reports/delivery.nuclei.jsonl).
+The [offline guide](tests/artifacts/README.md#2-compare-the-reports) also covers
+SARIF, OCSF, JSONL, ARC and [saving complete runs](tests/artifacts/README.md#4-save-a-complete-run).
+
+**Try a certificate chain** from the same checkout with OpenSSL 3.5 on your PATH.
+
+```sh
+uv run --locked qureddy scan cert tests/fixtures/certs/two_cert_chain.pem --openssl "$(command -v openssl)" --output-dir ./cert-run
+```
+
+For the packaged inputs, see the [Docker instructions](docs/how-to/docker.md#10-read-a-saved-email-receipt)
+and [copy the examples](tests/artifacts/README.md#3-copy-the-examples).
 
 ### 3.1 TLS coverage
 
@@ -358,8 +372,9 @@ Use the **CBOM** to trace a finding back to the affected assets.
 | `--format html` | Standalone HTML report (requires `breachsafe-pdf` binary) |
 
 - **TLS, SSH, IKE, certificate, wallet and email scans** support the formats above.
-  Email HTML and PDF show the primary grade when available. Use JSON or Rich
-  to see the message and policy grades together.
+  Email HTML and PDF preview up to three findings and label any separate
+  DNS policy grade alongside the primary assessment. Use JSON for all
+  findings, score factors and evidence.
   Email PDF also requires Poppler’s `pdftotext` to check the first page.
 - **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
   to inventory files and produce a **CycloneDX CBOM**. Source code analysis

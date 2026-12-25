@@ -377,7 +377,11 @@ class ScanResult(BaseModel):
         score = self.quscore_for(finding)
         if score is self.summary.quscore:
             return self.summary.quscore_metadata()
-        reason = score.limitation if isinstance(score, EmailScore) else None
+        reason = (
+            score.limitation_for(self.summary.policy_score)
+            if isinstance(score, EmailScore)
+            else None
+        )
         scoped = self.summary.model_copy(update={"quscore": score, "quscore_reason": reason})
         return scoped.quscore_metadata()
 

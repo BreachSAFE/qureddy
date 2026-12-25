@@ -1,0 +1,538 @@
+{
+  "schema_version": "qureddy.scan.v1",
+  "scan": {
+    "scan_id": "qr-scan-email-qureddy-test-20261225T172132Z-2354288a5a4869c831f0",
+    "started_at": "2026-12-25T17:21:32.577602Z",
+    "completed_at": "2026-12-25T17:21:32.578334Z",
+    "scanner_name": "email",
+    "scanner_version": "0.12.0",
+    "status": "completed",
+    "total_attempts": 0,
+    "provenance": {
+      "distribution": "container",
+      "source_revision": "6b941583c5b9269f569255b9ed1c225127a45523",
+      "source_dirty": false,
+      "container_digest": null
+    }
+  },
+  "target": {
+    "host": "qureddy.test",
+    "original_input": "qureddy.test",
+    "locator": "email://qureddy.test",
+    "scheme": "email",
+    "port": null,
+    "sni": null,
+    "subject": null,
+    "starttls_mode": null
+  },
+  "dependencies": [],
+  "coverage": [
+    {
+      "collector": "import",
+      "runtime": null,
+      "scope": "Saved delivery",
+      "state": "complete",
+      "reason": "1 saved signature",
+      "failure_category": null
+    },
+    {
+      "collector": "import",
+      "runtime": null,
+      "scope": "SMTP session",
+      "state": "complete",
+      "reason": "TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384",
+      "failure_category": null
+    },
+    {
+      "collector": "import",
+      "runtime": null,
+      "scope": "SMTP certificate",
+      "state": "not_run",
+      "reason": "No certificate check supplied",
+      "failure_category": null
+    },
+    {
+      "collector": "import",
+      "runtime": null,
+      "scope": "MTA-STS policy",
+      "state": "not_run",
+      "reason": "No policy supplied",
+      "failure_category": null
+    },
+    {
+      "collector": "import",
+      "runtime": null,
+      "scope": "DANE association",
+      "state": "not_run",
+      "reason": "No association result supplied",
+      "failure_category": null
+    },
+    {
+      "collector": "import",
+      "runtime": null,
+      "scope": "Receiver SPF",
+      "state": "not_run",
+      "reason": "No result supplied",
+      "failure_category": null
+    },
+    {
+      "collector": "import",
+      "runtime": null,
+      "scope": "Receiver DMARC",
+      "state": "not_run",
+      "reason": "No result supplied",
+      "failure_category": null
+    },
+    {
+      "collector": "Postmaster v2",
+      "runtime": null,
+      "scope": "Compliance",
+      "state": "not_run",
+      "reason": "No response supplied",
+      "failure_category": null
+    },
+    {
+      "collector": "Postmaster v2",
+      "runtime": null,
+      "scope": "Daily rates",
+      "state": "not_run",
+      "reason": "No response supplied",
+      "failure_category": null
+    }
+  ],
+  "assets": [
+    {
+      "id": "qr-asset-email-qureddy-test-3c221e0fc8f3124f12a0",
+      "identity_hash": "3c221e0fc8f3124f12a0426bc26a92a40a54c148b65b16d628b0efa23d96642b",
+      "asset_type": "email.domain",
+      "locator": "email://qureddy.test",
+      "display_name": "qureddy.test",
+      "protocol": "email",
+      "protocol_version": null,
+      "algorithm": null,
+      "primitive": null,
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": null,
+      "nist_quantum_security_level": null
+    }
+  ],
+  "evidence": [
+    {
+      "id": "qr-ev-3c221e0fc8f3124f12a0-email-dkim-signature-observed-rsa-sha256-dc18be36135c278c043d",
+      "identity_hash": "dc18be36135c278c043d7bfca4da4eec691fcb03fee751fe919d29fbcda274d1",
+      "asset_id": "qr-asset-email-qureddy-test-3c221e0fc8f3124f12a0",
+      "evidence_type": "email.dkim.signature",
+      "observation_type": "observed",
+      "source": "Imported DKIM verifier receipt",
+      "runtime": null,
+      "protocol": "email",
+      "protocol_version": null,
+      "cipher_suite": null,
+      "algorithm": "rsa-sha256",
+      "primitive": "signature",
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": 0,
+      "classical_security_level": 112,
+      "classification_status": "classified",
+      "negotiated_group": null,
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": 2048,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [],
+      "email": {
+        "verified": true,
+        "verifier": null,
+        "verified_at": null,
+        "reason": null,
+        "domain": "qureddy.test",
+        "selector": "delivery",
+        "from_domain": "qureddy.test",
+        "from_domain_match": true,
+        "signature_algorithm": "rsa-sha256",
+        "signed_headers": [
+          "from",
+          "to",
+          "date",
+          "subject",
+          "message-id"
+        ],
+        "canonicalization": "relaxed/simple",
+        "signed_at": "2026-12-24T21:53:53Z",
+        "expires_at": null,
+        "body_length_limit": null,
+        "signature_sha256": "48bfeae773454d52520e630c19d8452ac22b8371b884c4a73493686743868fdb",
+        "message_sha256": "18ec565bfaafc2addd3a84a92ae222f5e2ccb0f79391db5a8a76f345f5bafde2",
+        "public_key": {
+          "owner": "delivery._domainkey.qureddy.test",
+          "algorithm": "RSA",
+          "bits": 2048,
+          "spki_sha256": "4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788"
+        }
+      }
+    },
+    {
+      "id": "qr-ev-3c221e0fc8f3124f12a0-tls-negotiation-negotiated-tls-aes-256-gcm-sha38-ba516fdfeb03fb9b90a6",
+      "identity_hash": "ba516fdfeb03fb9b90a64a8a32724c3fa4b2c8aef5b923c06f3d726b3aa228bd",
+      "asset_id": "qr-asset-email-qureddy-test-3c221e0fc8f3124f12a0",
+      "evidence_type": "tls.negotiation",
+      "observation_type": "negotiated",
+      "source": "Imported SMTP session",
+      "runtime": null,
+      "protocol": "tls",
+      "protocol_version": "TLSv1.3",
+      "cipher_suite": "TLS_AES_256_GCM_SHA384",
+      "algorithm": null,
+      "primitive": null,
+      "oid": null,
+      "parameter_set_identifier": null,
+      "nist_quantum_security_level": 3,
+      "classical_security_level": 128,
+      "classification_status": "not_applicable_composite",
+      "negotiated_group": "X25519MLKEM768",
+      "handshake_signature": null,
+      "handshake_hash": null,
+      "key_bits": null,
+      "public_key": null,
+      "public_key_format": null,
+      "server_software": null,
+      "server_version": null,
+      "probe_role": null,
+      "expected_group": null,
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "0x13,0x02",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLS_AES_256_GCM_SHA384",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLSv1.3",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana",
+          "value": "x25519mlkem768",
+          "case_sensitive": true
+        }
+      ],
+      "probe_result": null,
+      "failure_category": null,
+      "confidence": "high",
+      "notes": [
+        "Delivery a4eb6805030c4ad3b9308209ffd5c067"
+      ],
+      "email": {
+        "run_id": "a4eb6805030c4ad3b9308209ffd5c067",
+        "source": null,
+        "author_domain": "qureddy.test",
+        "message_sha256": "18ec565bfaafc2addd3a84a92ae222f5e2ccb0f79391db5a8a76f345f5bafde2",
+        "transport": {
+          "utc": "2026-12-24T21:53:53.878452Z",
+          "client_ip": "127.0.0.1",
+          "receiver_ip": "127.0.0.1",
+          "public_sending_ip": null,
+          "direction": null,
+          "client_port": null,
+          "receiver_port": null,
+          "tls": "TLSv1.3",
+          "cipher": "TLS_AES_256_GCM_SHA384",
+          "group": "X25519MLKEM768",
+          "outcome": "encrypted",
+          "role": null,
+          "mode": null,
+          "receiver_host": null,
+          "certificate_validation": null,
+          "certificate_validator": null,
+          "certificate_validated_at": null,
+          "starttls_advertised": null,
+          "requiretls_advertised": null,
+          "requiretls_phase": null,
+          "requiretls_requested": null
+        },
+        "policy": {
+          "dmarc": "reject",
+          "adkim": "s",
+          "aspf": "s",
+          "spf": "v=spf1 ip4:127.0.0.1 -all",
+          "observed_at": null,
+          "policy_domain": null,
+          "organizational_domain": null,
+          "sp": null,
+          "np": null,
+          "psd": null,
+          "t": null,
+          "authserv_id": null,
+          "receiver_dmarc": null,
+          "receiver_dkim": null,
+          "receiver_signer": null,
+          "receiver_compauth": null,
+          "receiver_compauth_reason": null,
+          "receiver_action": null,
+          "receiver_spf": null,
+          "spf_domain": null,
+          "spf_identity": null,
+          "receiver_disposition": null
+        },
+        "contacts": {
+          "administrator": null,
+          "dmarc_reports": [
+            "dmarc@qureddy.test"
+          ],
+          "tls_reports": [
+            "mailto:tls@qureddy.test"
+          ]
+        },
+        "route": null,
+        "dkim_examination": "signed"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "qr-finding-3c221e0fc8f3124f12a0-email-email-dkim-signature-rsa-sha256-544e2350eb94d12c5e22",
+      "finding_hash": "544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c",
+      "dkim": {
+        "domain": "qureddy.test",
+        "selector": "delivery",
+        "spki_sha256": "4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788",
+        "verdict": "pass",
+        "policy": "no_conflict",
+        "reasons": [
+          "The RSA key meets the RFC 8301 \u00a73.2 recommendation of at least 2048 bits."
+        ]
+      },
+      "asset_id": "qr-asset-email-qureddy-test-3c221e0fc8f3124f12a0",
+      "evidence_ids": [
+        "qr-ev-3c221e0fc8f3124f12a0-email-dkim-signature-observed-rsa-sha256-dc18be36135c278c043d"
+      ],
+      "rule_id": "email.dkim.signature",
+      "finding_type": "email.dkim.signature",
+      "title": "DKIM (saved pass) \u00b7 qureddy.test \u00b7 delivery \u00b7 RSA-2048",
+      "description": "Saved result for one rsa-sha256 signature. reported success. DKIM policy no_conflict. The RSA key meets the RFC 8301 \u00a73.2 recommendation of at least 2048 bits. Key owner delivery._domainkey.qureddy.test. SPKI SHA-256 4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788.",
+      "severity": "info",
+      "readiness": "unknown",
+      "confidence": "medium",
+      "runtime": null,
+      "algorithm": "rsa-sha256",
+      "primitive": "signature",
+      "parameter_set_identifier": null,
+      "key_size": 2048,
+      "protocol": "email",
+      "protocol_version": null,
+      "negotiated_group": null,
+      "bom_ref": null,
+      "oid": null,
+      "nist_quantum_security_level": 0,
+      "classical_security_level": 112,
+      "classification_status": "classified",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8301.html#section-3.1",
+        "https://www.rfc-editor.org/rfc/rfc8301.html#section-3.2"
+      ],
+      "cvss_score": null,
+      "cvss_metrics": null
+    },
+    {
+      "id": "qr-finding-3c221e0fc8f3124f12a0-tls-email-smtp-session-x25519mlkem768-8aad6910dee1046a2abb",
+      "finding_hash": "8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce",
+      "asset_id": "qr-asset-email-qureddy-test-3c221e0fc8f3124f12a0",
+      "evidence_ids": [
+        "qr-ev-3c221e0fc8f3124f12a0-tls-negotiation-negotiated-tls-aes-256-gcm-sha38-ba516fdfeb03fb9b90a6"
+      ],
+      "rule_id": "email.smtp.session",
+      "finding_type": "email.smtp.session.encrypted",
+      "title": "SMTP session \u00b7 qureddy.test \u00b7 TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384",
+      "description": "One saved SMTP session. TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384. Key exchange group X25519MLKEM768.",
+      "severity": "info",
+      "readiness": "unknown",
+      "confidence": "medium",
+      "runtime": null,
+      "algorithm": null,
+      "primitive": null,
+      "parameter_set_identifier": null,
+      "key_size": null,
+      "protocol": "tls",
+      "protocol_version": "TLSv1.3",
+      "negotiated_group": "X25519MLKEM768",
+      "bom_ref": null,
+      "oid": null,
+      "nist_quantum_security_level": 3,
+      "classical_security_level": 128,
+      "classification_status": "not_applicable_composite",
+      "protocol_identifiers": [
+        {
+          "namespace": "iana",
+          "value": "0x13,0x02",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLS_AES_256_GCM_SHA384",
+          "case_sensitive": true
+        },
+        {
+          "namespace": "iana",
+          "value": "TLSv1.3",
+          "case_sensitive": false
+        },
+        {
+          "namespace": "iana",
+          "value": "x25519mlkem768",
+          "case_sensitive": true
+        }
+      ],
+      "cvss_score": null,
+      "cvss_metrics": null
+    }
+  ],
+  "summary": {
+    "target": "email://qureddy.test",
+    "finding_count": 2,
+    "highest_severity": "info",
+    "readiness": "unknown",
+    "nist_quantum_security_levels": [
+      0,
+      3
+    ],
+    "nist_quantum_security_level_max": 3,
+    "failure_category": null,
+    "interpretation": {
+      "effective": "unknown",
+      "headline": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown.",
+      "recommended_action": "Collect the SMTP peer certificate check for this hop.",
+      "display": {
+        "overall_status": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown.",
+        "quantum_protection": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass).",
+        "future_quantum_risk": "This exchange reduces future decryption risk on this hop.",
+        "current_hygiene": "Overall hygiene is unknown.",
+        "evaluation": {
+          "summary": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown.",
+          "hndl_risk": "This exchange reduces future decryption risk on this hop.",
+          "protection": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass).",
+          "hardening": "Overall hygiene is unknown.",
+          "recommended_action": "Collect the SMTP peer certificate check for this hop.",
+          "observed_facts": [
+            "Classical DKIM rsa-sha256, d=qureddy.test, s=delivery, RSA-2048. Imported DKIM verifier receipt \u2014 reported success. Method and key policy no_conflict. Full canonicalized body covered (no l= limit). From domain qureddy.test, exact match yes. Signer authorization is unknown.",
+            "SMTP negotiated TLSv1.3 with cipher TLS_AES_256_GCM_SHA384.",
+            "Negotiated group X25519MLKEM768 (NIST level 3).",
+            "Hybrid components X25519 (classical) and ML-KEM-768 (post-quantum).",
+            "SMTP peer certificate validation unknown. Session recorded at 2026-12-24 21:53:53.878452+00:00.",
+            "Published DMARC p=reject (domain unspecified).",
+            "An SPF record was supplied.",
+            "Receiver authentication and disposition are unknown.",
+            "End-to-end message encryption, downgrade resistance and other routes are unknown."
+          ]
+        }
+      },
+      "hndl_exposure": "protected",
+      "hygiene_status": "unknown",
+      "axes": {
+        "pqc_support": "hybrid_observed",
+        "key_exchange": "hybrid",
+        "downgrade_resistance": "unknown",
+        "authentication": "classical",
+        "protocol_hygiene": "unknown"
+      },
+      "reason_codes": [
+        "classical_dkim_method",
+        "dkim_no_conflict",
+        "dkim_pass",
+        "dkim_signed",
+        "email_local",
+        "email_policy",
+        "hybrid_pqc_observed",
+        "smtp_certificate_unknown",
+        "smtp_encrypted"
+      ],
+      "evidence_refs": [
+        "qr-ev-3c221e0fc8f3124f12a0-email-dkim-signature-observed-rsa-sha256-dc18be36135c278c043d",
+        "qr-ev-3c221e0fc8f3124f12a0-tls-negotiation-negotiated-tls-aes-256-gcm-sha38-ba516fdfeb03fb9b90a6"
+      ],
+      "policy_id": "qureddy-readiness",
+      "policy_version": "1"
+    },
+    "quscore": {
+      "method": "email-v2",
+      "scope": "delivery",
+      "factors": [
+        {
+          "category": "pq_kex",
+          "factor": "X25519MLKEM768",
+          "points": 125,
+          "source": "qr-ev-3c221e0fc8f3124f12a0-tls-negotiation-negotiated-tls-aes-256-gcm-sha38-ba516fdfeb03fb9b90a6"
+        },
+        {
+          "category": "protocol",
+          "factor": "TLSv1.3",
+          "points": 140,
+          "source": "qr-ev-3c221e0fc8f3124f12a0-tls-negotiation-negotiated-tls-aes-256-gcm-sha38-ba516fdfeb03fb9b90a6"
+        },
+        {
+          "category": "cipher",
+          "factor": "AES-256-GCM",
+          "points": 110,
+          "source": "qr-ev-3c221e0fc8f3124f12a0-tls-negotiation-negotiated-tls-aes-256-gcm-sha38-ba516fdfeb03fb9b90a6"
+        },
+        {
+          "category": "signature",
+          "factor": "Saved DKIM pass \u00b7 rsa-sha256 \u00b7 RSA-2048",
+          "points": 20,
+          "source": "qr-ev-3c221e0fc8f3124f12a0-email-dkim-signature-observed-rsa-sha256-dc18be36135c278c043d"
+        },
+        {
+          "category": "dkim",
+          "factor": "Signed From domain matches the signer exactly",
+          "points": 20,
+          "source": "qr-ev-3c221e0fc8f3124f12a0-email-dkim-signature-observed-rsa-sha256-dc18be36135c278c043d"
+        },
+        {
+          "category": "dkim",
+          "factor": "Full canonicalized body covered (no l= limit)",
+          "points": 10,
+          "source": "qr-ev-3c221e0fc8f3124f12a0-email-dkim-signature-observed-rsa-sha256-dc18be36135c278c043d"
+        }
+      ],
+      "transport": "encrypted",
+      "transport_issues": [],
+      "peer_validation": "unknown",
+      "dkim": [
+        "pass"
+      ],
+      "signature_methods": [
+        "rsa-sha256"
+      ],
+      "signature_policies": [
+        "no_conflict"
+      ],
+      "certificate_signature": "unreported",
+      "handshake_signature": "unreported",
+      "smtp_tls_points": 375,
+      "signature_points": 20,
+      "dkim_points": 30,
+      "peer_points": null,
+      "raw_score": 725,
+      "score": 725,
+      "rating": "B",
+      "status": "limited"
+    },
+    "quscore_reason": "Saved evidence. No domain grade."
+  }
+}

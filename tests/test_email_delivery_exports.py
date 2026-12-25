@@ -65,7 +65,7 @@ def test_prisma_scores_and_tags_bind_to_each_delivery(mixed_capture: ScanResult)
     }
     for row in rows:
         score = expected[row["finding_id"]]
-        scope = "Published controls only." if score == 400 else "No domain grade."
+        scope = "Published controls only." if score == 400 else "DNS policy assessed separately."
         assert scope in row["quscore_reason"]
         assert f"QuScore:{score}/{row['quscore_rating']}" in row["Description"]
 

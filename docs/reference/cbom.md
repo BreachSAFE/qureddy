@@ -93,6 +93,13 @@ Three optional metadata properties record measured key exchange categories.
 `qureddy:scan.nist.floor` use the [JSON summary definitions](json-schema.md#10-summary).
 Unknown values are omitted. Category zero is retained.
 
+When an email scan has a separate DNS assessment, `qureddy:scan.quscore`
+keeps the primary grade. Parse the JSON string in `qureddy:email.policy_score`
+for the DNS grade, factors and their sources. Match each factor’s `source`
+to a `qureddy:email.evidence/NNNN.id` in the same document. The corresponding
+`.dns` property contains the recorded observation. DNS points do not add to
+a delivery grade.
+
 TLS protocol components record `qureddy:transport_mode` as `direct` or the
 upgrade mode. Only upgraded connections include `qureddy:starttls_mode`.
 IKE transform references stay within their observed IKE version. Only

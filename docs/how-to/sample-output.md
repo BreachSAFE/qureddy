@@ -123,8 +123,9 @@ The [saved BadSSL report](../images/badssl-crypt.png) retained QuScore 453
 The asset table expands these into 29 entries. The downloaded document
 matched the input after parsing.
 
-For a worked email example, [follow the six-component CBOM into CRYPT
-and KRYPTONITE](scan/masterclass/email-security.md#8-follow-the-cbom-into-crypt-and-kryptonite).
+For a worked email example, [compare nine exports of one delivery](../../tests/artifacts/README.md#2-compare-the-reports).
+Match the two CSV finding hashes to the CBOM annotation references. Then
+[follow the six-component CBOM into CRYPT and KRYPTONITE](scan/masterclass/email-security.md#8-follow-the-cbom-into-crypt-and-kryptonite).
 
 Your CRYSP deployment and permissions determine whether you can explore
 the graph or send findings directly to DefectDojo.
