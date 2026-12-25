@@ -1,0 +1,12 @@
+ARC-Seal: i=2; a=rsa-sha256; d=qureddy.test; s=arc; cv=pass; b=K+DQmuc0DSxoaUgo1uZHSe9SArGaN8gTPvkRh8aRHXoSaEzxdpI50mNoR7MpU8FJchYxgfMjsg0JuNM6SuGydkezNGR2CRHaJ/6ma5rHYnSUV12PAjFMrUjCyiLNX/BawUJ6oF9njrGtMOZwNB8rQFwmw55k4sjaMayOMitB/lFl7fTo4c8Ps2K/KOEdHoqq8wXDkpvu2Q7yNthbUvHpmcIxW7Ba+SHAcU8iBdR8HRqRcQuqlC3k+OEQ9/+zOhT3wz3W3QEclYtRytuVC4fNxwv4e9tb9GEFqAeKE/8ntPu0u4wn0M/S6P5NxPyg133vGVVRE++rz/NcsVrU3m376A==
+ARC-Message-Signature: i=2; a=rsa-sha256; d=qureddy.test; s=arc; c=relaxed/relaxed; h=from:to:subject:date; bh=RxSllaZ2MGR3vkTWfXaYHIIuFyr+UHrG4mwyegGI0Go=; b=kbZLJ9Ma7sG5Ag7PT59a2+0Qun80d71YgoX3Vtb3kBNFlP5B8MCH/dh7cK0azunulan1DQsrnCuGiictVxQoGh2+iWH4mk+JesVdyFFJI4pmL9METsM6rm10ORUcMtRDUylHZqKWLD33OBEruRWyQ3hibtqXeWaIx1bl6TIA9qJBdKroTk3NV32z51eFjXNx7tzpt8EocD9yysGcq3z3S95OfVdRJpeRvfVtstZejQJSLucJ/gxYaEr/riqfAwngIDJKdZ7QthvuAfYdpwc+iJxzylThAkcWyge+9noTh3VpWGbSKmI5HLb4+P9h80lYgrrcm95DPne0ikiYZe36RA==
+ARC-Authentication-Results: i=2; relay.qureddy.test; dkim=pass header.d=qureddy.test
+ARC-Seal: i=1; a=rsa-sha256; d=qureddy.test; s=arc; cv=none; b=R4Wi6t6LHvKUe1YH3r6wNUvzqzmXAXvjki62zeq1qd0kfKJy1yAPA5xveE1yMo5QDdLkwkMCx5PbcXDjoWChbEspd/6WTfGiy4q6svGQBrUht4VV3M3SQB/8wyrB78+U7lJdhbAGKGDHetbyALfYoiFcNS0AAJoJrT5hWX/w+iKYZbVwdaKNAkrYFxdCgt1Cw/Ajrpqd/qGKD3QedLjztRiAp1r4UNrWba7jhBNdNYlSclsnKxoUCwt+mEwxx1V4Oh1RXbMGaM9WJyifh5BxTrfq3lblYRwoh08RDLX9551tE73e7FE5Q9ztXKw50SzwUYoc/ZjnRXR58U7xjaDqhg==
+ARC-Message-Signature: i=1; a=rsa-sha256; d=qureddy.test; s=arc; c=relaxed/relaxed; h=from:to:subject:date; bh=RxSllaZ2MGR3vkTWfXaYHIIuFyr+UHrG4mwyegGI0Go=; b=HYCc23FSE1GY2iqBAXyTK/uNc3WPJmDciMyGotSKVFO4x3PkA/Ve4w9a1z9acTnfX/ezXPbRVcE1KeWzgaLLpC3ZjDEDFbL2NKg9ixVh/WXI7KecpdLjbD1JM9wTmpwWDTt5yoalAlTgCjvzcXCUoR5cSzKOu5LDHaVSU1576kH31Fk1cMyI1EcJ4EeQyRe/PIJM72TOV+xICW0QBo3z1s1e6ChKk8GKnM3d2AZTO2hItQZ3XT/3UHKs7aFGsUN15iEu8QkEfTNeW6s3jsvAVFJttAkMVrsk9imtazl8y+sg0XcCPWwXpO8hR/8neGAea142ozNE8gYonWnLc57oRw==
+ARC-Authentication-Results: i=1; relay.qureddy.test; dkim=pass header.d=qureddy.test
+From: sender@qureddy.test
+To: receiver@qureddy.test
+Subject: Forwarded message
+Date: Thu, 24 Dec 2026 21:53:53 +0000
+
+Forwarded mail interoperability test.

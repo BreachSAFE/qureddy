@@ -14,8 +14,9 @@ from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from qureddy.cli import app
-from qureddy.core.models import EmailDomainTarget, ScanTarget
+from qureddy.core.models import EmailDomainTarget, ScanResult, ScanTarget
 from qureddy.output.nuclei_jsonl import NucleiEvent
+from tests._email_score import assert_email_score
 from tests.conformance.harness import official_errors, semantic_errors
 
 _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
@@ -235,7 +236,8 @@ def test_inventory_categories_are_separate_from_exchange_and_grade() -> None:
     payload = json.loads(_export("json"))
     assert payload["summary"]["nist_quantum_security_levels"] == [0, 3]
     assert payload["summary"]["nist_quantum_security_level_max"] == 3
-    assert payload["summary"].get("quscore") is None
+    scan = ScanResult.model_validate(payload)
+    assert_email_score(scan, "delivery", "graded")
     bom = json.loads(_export("cbom"))
     props = bom["metadata"]["properties"]
     categories = [
@@ -252,8 +254,14 @@ def test_inventory_categories_are_separate_from_exchange_and_grade() -> None:
     summary = json.loads(_export("jsonl").splitlines()[-1])
     assert summary.get("nist_levels") is None
     assert summary["nist_quantum_security_levels"] == [0, 3]
-    assert "qureddy:scan.quscore" not in values
-    assert values["qureddy:scan.quscore_reason"]
+    assert summary["quscore"] == payload["summary"]["quscore"]
+    assert summary["quscore_reason"] == scan.summary.quscore_reason
+    score = summary["quscore"]
+    assert values["qureddy:scan.quscore"] == str(score["score"])
+    assert values["qureddy:scan.quscore_rating"] == score["rating"]
+    assert values["qureddy:scan.quscore_method"] == score["method"]
+    assert values["qureddy:scan.quscore_scope"] == score["scope"]
+    assert values["qureddy:scan.quscore_reason"] == scan.summary.quscore_reason
     rich = _export("rich4")
     assert "NIST inventory" in rich
     assert "NIST best offered" not in rich

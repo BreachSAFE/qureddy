@@ -1,0 +1,66 @@
+{
+  "domain": "qureddy.test",
+  "dns": [
+    {
+      "name": "qureddy.test",
+      "rrtype": "TXT",
+      "values": [
+        "v=spf1 ip4:127.0.0.1 -all"
+      ],
+      "observed_at": "2026-12-24T21:53:53.878452Z",
+      "source": "fixture",
+      "dnssec": "secure"
+    },
+    {
+      "name": "_dmarc.qureddy.test",
+      "rrtype": "TXT",
+      "values": [
+        "v=DMARC1; p=reject; adkim=s; aspf=s; rua=mailto:dmarc@qureddy.test"
+      ],
+      "observed_at": "2026-12-24T21:53:53.878452Z",
+      "source": "fixture",
+      "dnssec": "secure"
+    },
+    {
+      "name": "_smtp._tls.qureddy.test",
+      "rrtype": "TXT",
+      "values": [
+        "v=TLSRPTv1; rua=https://reports.qureddy.test/tls"
+      ],
+      "observed_at": "2026-12-24T21:53:53.878452Z",
+      "source": "fixture",
+      "dnssec": "secure"
+    },
+    {
+      "name": "_mta-sts.qureddy.test",
+      "rrtype": "TXT",
+      "values": [
+        "v=STSv1; id=one;"
+      ],
+      "observed_at": "2026-12-24T21:53:53.878452Z",
+      "source": "fixture",
+      "dnssec": "secure"
+    },
+    {
+      "name": "qureddy.test",
+      "rrtype": "MX",
+      "values": [
+        "10 mx.qureddy.test."
+      ],
+      "observed_at": "2026-12-24T21:53:53.878452Z",
+      "source": "fixture",
+      "dnssec": "secure"
+    },
+    {
+      "name": "_25._tcp.mx.qureddy.test",
+      "rrtype": "TLSA",
+      "values": [
+        "3 1 1 abababababababababababababababababababababababababababababababab"
+      ],
+      "observed_at": "2026-12-24T21:53:53.878452Z",
+      "source": "fixture",
+      "dnssec": "secure"
+    }
+  ],
+  "sts_policy": "version: STSv1\nmode: enforce\nmx: *.qureddy.test\nmax_age: 604800\n"
+}

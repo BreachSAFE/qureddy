@@ -3,7 +3,7 @@
 """Guard the email converter contract before a report reaches the caller (#1590).
 
     HTML → visible card text ┐
-    PDF  → first page text  ┴→ exact identity and ungraded status → write or reject
+    PDF  → first page text  ┴→ exact identity, grade and scope → write or reject
 
 A domain in the findings cannot repair an empty target. Inventory levels cannot
 supply a domain verdict, even when a signature or session received a rating.
@@ -15,6 +15,8 @@ import re
 import subprocess
 from html.parser import HTMLParser
 from typing import TYPE_CHECKING
+
+from qureddy.core.email_score import EmailScore
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -57,7 +59,6 @@ _CONTRADICTORY = re.compile(
 # the words in the explanatory line, but never use that line as the verdict.
 _AUXILIARY = re.compile(
     r"(?<!\S)(?:BREACHSAFE|\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC|qr-scan-email-\S+"
-    r"|Evidence ?import ?only\. ?No ?domain ?grade\."
     r")(?!\S)"
 )
 
@@ -111,16 +112,37 @@ def report_header(text: str) -> str:
     return header
 
 
-def _validate_header(result: ScanResult, text: str) -> None:
+def _remove_assessment(result: ScanResult, header: str) -> str:
+    """Match exact card contents. Poppler may concatenate the words in a PDF line."""
+    summary = result.summary
+    score = summary.quscore
+    if not isinstance(score, EmailScore) or not summary.interpretation:
+        raise RuntimeError("missing email report header assessment")
+    if score.rating is None:
+        description = summary.quscore_reason or ""
+        grade = "Ungraded"
+    else:
+        evaluation = summary.interpretation.display.evaluation
+        action = score.scoped_action(evaluation.recommended_action)
+        description = f"RECOMMENDED ACTION {action} {evaluation.hardening}"
+        grade = f"{score.score} {score.rating.value}"
+    for field in (f"QUSCORE™ {grade}", description):
+        pattern = r" *".join(map(re.escape, field.split()))
+        header, occurrences = re.subn(rf"(?<!\S){pattern}(?!\S)", " ", header)
+        if not pattern or occurrences != 1:
+            raise RuntimeError("missing or ambiguous email report header assessment")
+    return header
+
+
+def validate_report_header(result: ScanResult, text: str) -> None:
     """Accept each exact field once, in either column order, without additional grades."""
-    header = report_header(text)
+    header = _remove_assessment(result, report_header(text))
     levels = sorted(result.summary.nist_quantum_security_levels or ())
     inventory = ", ".join(map(str, levels)) or "Unreported"
     fields = (
         f"NIST INVENTORY {inventory}",
         f"QuReddy Report v{result.scan.scanner_version}",
         f"TARGET {result.target.locator}",
-        "QUSCORE™ Ungraded",
         "READINESS unknown",
     )
     for field in fields:
@@ -142,7 +164,7 @@ def visible_html_text(html: str) -> str:
 
 def validate_email_html(result: ScanResult, html: str) -> None:
     """Validate the converted document before writing any text to its destination."""
-    _validate_header(result, visible_html_text(html))
+    validate_report_header(result, visible_html_text(html))
 
 
 def validate_email_pdf(result: ScanResult, pdf: bytes) -> None:
@@ -161,4 +183,4 @@ def validate_email_pdf(result: ScanResult, pdf: bytes) -> None:
         text = extracted.stdout.decode("utf-8")
     except OSError, subprocess.SubprocessError, UnicodeError:
         raise RuntimeError("could not validate email PDF with pdftotext") from None
-    _validate_header(result, text)
+    validate_report_header(result, text)

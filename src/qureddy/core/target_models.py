@@ -35,7 +35,8 @@ SUPPORTED_SCHEMES = frozenset({"tls", "ssh", "ike", "btc", "eth", "ltc", "cert"}
 SUBJECT_SCHEMES = frozenset({"btc", "eth", "ltc"})
 
 
-def _is_ip_literal(value: str) -> bool:
+def is_ip_literal(value: str) -> bool:
+    """Recognize IPv4 and IPv6 without DNS. Each target decides whether an IP is valid."""
     try:
         ipaddress.ip_address(value)
     except ValueError:
@@ -94,7 +95,7 @@ class ScanTarget(BaseModel):
             # downstream in a different module.
             msg = f"host must not contain brackets, store IPv6 unbracketed: {value!r}"
             raise ValueError(msg)
-        if not _is_ip_literal(value) and not HOSTNAME_PATTERN.fullmatch(value):
+        if not is_ip_literal(value) and not HOSTNAME_PATTERN.fullmatch(value):
             msg = f"host is not a valid hostname or IP: {value!r}"
             raise ValueError(msg)
         return value
@@ -150,7 +151,7 @@ class ScanTarget(BaseModel):
 
 
 class EmailDomainTarget(BaseModel):
-    """Email domain → portless inventory asset, never a connectable endpoint."""
+    """Portless email inventory subject. An unbound file is identified by its digest."""
 
     model_config = FROZEN
 
@@ -163,11 +164,28 @@ class EmailDomainTarget(BaseModel):
     subject: None = None
     starttls_mode: None = None
 
+    @classmethod
+    def for_message(cls, run_id: str) -> EmailDomainTarget:
+        """Keep the actual file path and any untrusted author out of the target."""
+        identity = f"message:{run_id}"
+        return cls(host=identity, original_input=identity, locator=f"email:{identity}")
+
+    @property
+    def is_message(self) -> bool:
+        """A digest-scoped message has no domain to query or grade."""
+        return self.locator.startswith("email:message:")
+
     @model_validator(mode="after")
     def _validate_domain(self) -> EmailDomainTarget:
+        if self.is_message:
+            if not re.fullmatch(r"message:[a-f0-9]{32}", self.host):
+                raise ValueError("invalid message run ID")
+            if self.original_input != self.host or self.locator != f"email:{self.host}":
+                raise ValueError("inconsistent message identity")
+            return self
         if (
             not HOSTNAME_PATTERN.fullmatch(self.host)
-            or _is_ip_literal(self.host)
+            or is_ip_literal(self.host)
             or self.host != self.original_input.lower().removesuffix(".")
             or self.locator != f"email://{self.host}"
         ):

@@ -116,10 +116,28 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `ssh` | Scan an SSH or SFTP endpoint |
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
 | `cert` | Inspect a PEM or DER certificate file or a directory of certificates offline |
-| `email` | Read a message or receipt and optionally verify RSA-SHA256 offline |
+| `email` | Check published policy, collect an original from an inbox or inspect saved mail |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with bundled `cbomkit-theia` |
 | `image` | Scan a container image with bundled `cbomkit-theia` |
+
+Run `qureddy scan email --help` for the complete input and output guide.
+Both `qureddy scan email DOMAIN` and `qureddy scan DOMAIN` check published
+SPF, DMARC, MTA-STS, TLS-RPT and BIMI records when no local or inbox source
+is selected. QuReddy may retrieve one advertised logo over HTTPS. A policy
+check cannot verify a message signature or establish a negotiated SMTP session.
+
+A pipe selects the message on stdin. Otherwise a configured directory takes
+precedence over a configured inbox. Use `--offline` with an explicit source
+to bypass both. An explicit `--inbox` requires a domain without a file,
+pipe, `--dkim-key` or `--offline`. See [email profiles](email-profiles.md)
+for dedicated inbox setup, saved keys and the limits of each check.
+
+```sh
+qureddy scan email example.org --format rich4 --vvv
+qureddy scan email qureddy.test --inbox http://127.0.0.1:8025
+qureddy scan email tests/fixtures/email/delivery.eml --offline
+```
 
 ### Saved email evidence
 
@@ -137,26 +155,22 @@ qureddy scan email - < "$mail/delivery.eml"
 sh scripts/check-email.sh --message
 ```
 
-Supply one file or pipe one message. An optional domain or mailbox checks the
-domain only. Bare domains and mailboxes bind stdin even if a file has that name.
-Use `./qureddy.test` to read a domain-shaped filename. Plain `.eml` and `.json`
-filenames select files. There are no DNS queries or SMTP connections.
-Use `--evidence FILE` instead of the second positional argument if preferred.
-The CLI reads `.eml` and stdin as messages, `.json` as a trusted receipt and
-detects other local files by content. The limit is 4 MiB per input, 256 KiB
-of headers, one From mailbox with an ASCII domain, and 32 signatures.
+Use `DOMAIN FILE` or `DOMAIN --evidence FILE` to check the author or receipt
+domain. A mailbox checks only its domain. Use `./NAME` to select a filename
+that resembles a domain or mailbox. Stdin and `.eml` carry original messages.
+A `.json` file supplies trusted observations. Local inputs stay offline.
+The limits are 4 MiB per input, 256 KiB for headers and 32 DKIM signatures.
 
-Headers are unchecked unless you supply a matching public key. The command
-ignores Authentication-Results and Received. It records fingerprints and
-signing metadata while excluding the raw signature, sender address and body.
-Malformed or unsupported signatures stop import with exit 4.
+An original message requires one usable From mailbox for domain attribution.
+Internationalized domains use their ASCII form for comparison. A standalone
+`.eml` can produce a format finding without a usable author. A pipe needs a
+usable author. A valid signature keeps its original position even when a
+sibling header is malformed. Relay declarations alone cannot establish TLS.
 
 `--dkim-key` accepts one saved dnspython TXT response in text or `.wire` form.
-It checks matching RSA-SHA256 signatures against that key. A passing result
-does not authenticate the DNS source. Other selectors and Ed25519 declarations
-stay unchecked. A failed check appears in the report. Exit 0 means the report
-was written. Use a trusted JSON receipt for externally verified signatures,
-SMTP observations, policy or Postmaster data.
+It checks matching RSA-SHA256 or Ed25519-SHA256 signatures. An explicit key
+with no matching supported signature exits 4. A failed verification is a
+finding. Exit 0 means the report was written.
 
 ```sh
 receipt=tests/fixtures/email/delivery.json
@@ -172,8 +186,8 @@ qureddy scan email "$receipt" --format pdf -o email.pdf
 The saved delivery contains a DKIM verifier result, signing key fingerprint, SMTP
 session, published policy and report destinations. Saved Postmaster data is optional.
 No raw message, server connection or Google authorization is required for import.
-An absent report has coverage `not_run`. A signed message alone cannot establish
-a domain QuScore. Each signature keeps its saved verdict separately from the
+An absent report has coverage `not_run`. A message grade is independent of
+the domain policy grade. Each signature keeps its saved verdict separately from the
 method and key policy. A repeated key can have both passing and failing signatures.
 
 Use `local.transport.outcome` to distinguish `encrypted`, `plaintext`,
@@ -189,9 +203,9 @@ or empty Nuclei export can accompany a failed, incomplete or empty response.
 Check `coverage` in JSON or the final JSONL summary for the reason.
 
 Use `rich4` (default), `rich`, `json`, `jsonl`, `cbom`, `nuclei`, `markdown`, `csv`,
-`html` or `pdf`. The 140-column CSV leaves the domain port empty. The standard
+`sarif`, `ocsf`, `html` or `pdf`. The 140-column CSV leaves the domain port empty. The standard
 bundle contains JSON, JSONL, CBOM, CSV, Rich, two Markdown views and a manifest.
-Generate Nuclei, PDF and HTML separately. The latter two require the external
+Generate Nuclei, SARIF, OCSF, PDF and HTML separately. The latter two require the external
 `breachsafe-pdf` converter and default to `report.pdf` and `report.html`.
 
 For saved key metadata use `RSA` with `rsa-sha256` or `Ed25519` with a 256-bit
@@ -209,13 +223,10 @@ test engagement. Correlate exports by evidence IDs and finding hashes because
 independent command invocations have different scan IDs.
 
 With the locked development environment and the optional converter installed,
-run `sh scripts/check-email.sh` to exercise all ten formats without a build.
-It keeps the reports in a new temporary directory and exits nonzero if an
-export fails, the converter is unavailable, or a converted document assigns
-a domain verdict to this ungraded fixture. Install `pdftotext` to check the PDF.
-Email HTML and PDF require a converter that shows the recorded domain, scanner
-version, unknown readiness and ungraded score. The CLI checks the header before
-writing a document. PDF validation requires Poppler’s `pdftotext` on PATH.
+run `sh scripts/check-email.sh` to exercise all twelve format values without a build.
+It retains the reports in a temporary directory. Email HTML and PDF show
+the primary grade when available. JSON and Rich can also show a separate
+policy grade. PDF validation requires Poppler’s `pdftotext` on PATH.
 An incompatible converter fails with exit 70 and leaves an existing file intact.
 The full script checks both inventory orders for [#1590](https://github.com/BreachSAFE/qureddy/issues/1590).
 
@@ -233,7 +244,7 @@ qureddy scan ssh [OPTIONS] TARGET
 | --- | --- | --- | --- |
 | `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
 | `--output`, `-o` | path | standard output | Write the rendered document to a file instead of standard output; standard output stays empty; a path that cannot be opened exits `4` |
-| `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`, `scan.md`, `cbom.md`); cannot be combined with `--output` |
+| `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.csv`, `scan.rich.txt`, `scan.md`, `cbom.md`); cannot be combined with `--output` |
 | `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; JSONL is always one object per line |
 | `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `8` | Socket timeout in seconds |
@@ -495,11 +506,13 @@ rejected before the external tool runs.
 | Value | Contract |
 | --- | --- |
 | `rich` | Canonical human terminal projection with stable identity, coverage, evidence, findings, and traceability tables |
-| `rich4` | Compatibility alias for `rich` |
+| `rich4` | Default email terminal report. Email accepts `rich` as an alias. |
 | `json` | QuReddy scan document with schema version `qureddy.scan.v1` |
 | `cbom` | CycloneDX 1.7 CBOM containing positively observed cryptographic assets for endpoints, certificates and wallets. Final-byte conformance is pinned to 1.7.2 assets |
 | `jsonl` | QuReddy JSONL: one finding record per line plus a trailing canonical scan summary |
 | `nuclei` | Strict Nuclei `ResultEvent` JSONL for DefectDojo and Nuclei-compatible parsers |
+| `sarif` | SARIF report with rules and finding results |
+| `ocsf` | One OCSF event per finding in JSON Lines |
 | `markdown` | Native Markdown projection of the complete `ScanResult` |
 | `pdf` | Executive PDF report rendered via `breachsafe-pdf`; writes `report.pdf` when no `--output` is given |
 | `html` | Standalone HTML report rendered via `breachsafe-pdf`; writes `report.html` when no `--output` is given |
@@ -528,11 +541,11 @@ The CSV contains 140 columns covering Prisma CSPM core fields, finding metadata,
 evidence details, certificate properties, IKE/wallet fields, target info, scan
 metadata, and summary statistics including NIST quantum security levels and QuScore.
 
-For TLS, SSH, IKE, certificate and wallet scans, `--compact` minifies JSON
+For TLS, SSH, IKE, certificate, wallet and email scans, `--compact` minifies JSON
 or CBOM. The `--min-severity` filter affects only the Rich findings table.
 Directory and image scans return the CBOM produced by CBOMkit Theia.
 
-`--output-dir` writes `scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`,
+`--output-dir` writes `scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.csv`, `scan.rich.txt`,
 `scan.md`, `cbom.md` and `manifest.json` from a single result. The manifest
 records file hashes. Use `--format nuclei` separately for a DefectDojo
 **Nuclei Scan** import. The native `scan.jsonl` includes a summary that the
@@ -563,12 +576,17 @@ are diagnostics and must remain on a separate stream.
 | `4` | yes | yes | yes | yes | Usage or configuration error |
 | `70` | yes | process fallback | process fallback | process fallback | Internal QuReddy error |
 
+Email exits 2 when inbox collection fails or mail policy DNS is unavailable.
+An individual failed signature can appear in a completed report with exit 0.
 See the [exit code reference](exit-codes.md) for branching examples.
 
 ## 13. Environment variables
 
 | Variable | Scope | Meaning |
 | --- | --- | --- |
+| `QUREDDY_EMAIL_DIR` | Email | Directory containing domain profiles and optional public keys |
+| `QUREDDY_EMAIL_INBOX` | Email | MailHog or IMAPS URL for a dedicated inbox |
+| `QUREDDY_EMAIL_USER` | Email | IMAPS login. Enter the app password at the terminal prompt. |
 | `QUREDDY_OPENSSL` | TLS | OpenSSL path used when `--openssl` is absent |
 | `QUREDDY_LEGACY_OPENSSL` | TLS | Optional override for the isolated OpenSSL 1.0.2u runtime used by the default legacy-cipher and legacy-protocol lane; macOS auto-discovery checks `/opt/homebrew/opt/openssl@1.0/bin/openssl` first |
 | `QUREDDY_THEIA` | Directory and image artifact scans | `cbomkit-theia` path used instead of the executable on `PATH` |

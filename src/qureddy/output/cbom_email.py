@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Project individual signature uses while sharing algorithm and key material assets."""
+"""Email evidence → attributed observations and scores → shared cryptographic assets.
+
+A repeated algorithm can belong to deliveries with different grades. Preserve
+each score with its original context and its linked evidence IDs.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +23,7 @@ from qureddy.output.cbom_public_key import add_public_key_material
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
-    from qureddy.core.models import ScanResult
+    from qureddy.core.models import Evidence, ScanResult
 
 
 def add_email_components(
@@ -33,12 +37,8 @@ def add_email_components(
     keys: dict[str, DKIMSignature] = {}
     for item in result.evidence:
         prefix = f"qureddy:email.{refs[item.id]}"
-        bom.metadata.properties.add(Property(name=f"{prefix}.id", value=item.id))
+        _add_evidence_metadata(bom, result, prefix, item)
         data = item.email
-        if isinstance(data, DeliveryContext):
-            # Keep receiver claims distinct from crypto components and omit contact addresses.
-            context = data.model_dump_json(exclude={"contacts"}, exclude_none=True)
-            bom.metadata.properties.add(Property(name=f"{prefix}.context", value=context))
         if isinstance(data, PostmasterReport):
             bom.metadata.properties.add(
                 Property(name="qureddy:email.postmaster", value=data.model_dump_json())
@@ -54,6 +54,22 @@ def add_email_components(
     _add_methods(bom, strengths, provides_edges)
     for sig in keys.values():
         _add_key(bom, sig, provides_edges)
+
+
+def _add_evidence_metadata(bom: Bom, result: ScanResult, prefix: str, item: Evidence) -> None:
+    """Keep the score on its delivery and limit DNS exports to redacted observations."""
+    fields = {"id": item.id}
+    # Single-domain receipts have one unambiguous parent. Batches require a join key.
+    if len(result.assets) > 1:
+        fields["asset_id"] = item.asset_id
+    if item.dns:
+        fields["dns"] = item.dns.model_dump_json(exclude_none=True)
+    if isinstance(item.email, DeliveryContext):
+        fields["context"] = item.email.model_dump_json(exclude={"contacts"}, exclude_none=True)
+        if score := result.summary.delivery_scores.get(item.id):
+            fields["delivery_score"] = score.model_dump_json()
+    for key, value in fields.items():
+        bom.metadata.properties.add(Property(name=f"{prefix}.{key}", value=value))
 
 
 def _add_methods(

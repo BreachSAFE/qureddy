@@ -12,7 +12,9 @@ from typer.testing import CliRunner
 
 from qureddy.cli import app
 from qureddy.core.models import ScanResult
+from qureddy.output.nuclei_jsonl import NucleiEvent
 from qureddy.scanners.email.report import import_email
+from tests._email_score import assert_email_score
 
 _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
 
@@ -41,9 +43,13 @@ def test_rsa_policy(tmp_path: Path, bits: int, policy: str, severity: str, verif
     finding = next(f for f in scan.findings if f.dkim)
     assert finding.dkim
     assert finding.dkim.policy == policy
-    assert finding.severity.value == severity
+    assert "RFC 8301 §3.2" in finding.description
+    assert "RFC 8463" not in finding.description
+    # A failed verifier check must remain visible even with an acceptable RSA key.
+    expected = "medium" if not verified and severity == "info" else severity
+    assert finding.severity.value == expected
     assert scan.summary.highest_severity == finding.severity
-    assert scan.summary.quscore is None
+    assert_email_score(scan, "delivery", "graded")
     assert ("reported success" in finding.description) == verified
 
 
@@ -81,15 +87,17 @@ def test_dkim_finding_scope(tmp_path: Path, change: str) -> None:
     path = tmp_path / "next.json"
     path.write_text(json.dumps(raw))
     before, after = (_dkim_event(p) for p in (_RECEIPT, path))
-    assert before["meta"]["qureddy:asset_id"] == after["meta"]["qureddy:asset_id"]
-    assert before["meta"]["qureddy:evidence_ids"] != after["meta"]["qureddy:evidence_ids"]
-    assert (before["template-id"] == after["template-id"]) == (change == "delivery")
-    assert before["template-id"].endswith(before["meta"]["qureddy:finding_hash"])
+    assert before.meta is not None
+    assert after.meta is not None
+    assert before.meta["qureddy:asset_id"] == after.meta["qureddy:asset_id"]
+    assert before.meta["qureddy:evidence_ids"] != after.meta["qureddy:evidence_ids"]
+    assert (before.template_id == after.template_id) == (change == "delivery")
+    assert before.template_id.endswith(before.meta["qureddy:finding_hash"])
 
 
-def _dkim_event(path: Path) -> dict:
+def _dkim_event(path: Path) -> NucleiEvent:
     args = ["scan", "email", "qureddy.test", "--evidence", str(path), "--format", "nuclei"]
     result = CliRunner().invoke(app, args)
     assert result.exit_code == 0, result.output
-    events = [json.loads(line) for line in result.stdout.splitlines()]
-    return next(e for e in events if "qureddy:dkim" in e["meta"])
+    events = (NucleiEvent.model_validate_json(line) for line in result.stdout.splitlines())
+    return next(e for e in events if e.meta and "qureddy:dkim" in e.meta)

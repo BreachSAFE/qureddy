@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 from qureddy.cli import app
 from qureddy.core.models import ScanResult
 from qureddy.scanners.email.report import import_email
+from tests._email_score import assert_email_score
 
 _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
 _DOMAIN = "qureddy.test"
@@ -27,7 +28,7 @@ def test_offline_projection() -> None:
     scan = ScanResult.model_validate_json(result.stdout)
     assert scan.target.locator == "email://qureddy.test"
     assert scan.target.port is None
-    assert scan.summary.quscore is None
+    assert_email_score(scan, "delivery", "graded")
     assert scan.summary.readiness.value == "unknown"
     assert len(scan.assets) == 1
     assert len(scan.evidence) == len(scan.findings) == scan.summary.finding_count == 2
@@ -54,6 +55,43 @@ def test_offline_projection() -> None:
         "Daily rates": "not_run",
     }
     assert "sender@" not in result.stdout
+
+
+@pytest.mark.parametrize("source", ["delivery.json", "delivery.eml", "provider.json"])
+@pytest.mark.parametrize("options", [[], ["-vvv"]])
+def test_mail_identity_has_no_endpoint_placeholders(
+    tmp_path: Path, source: str, options: list[str]
+) -> None:
+    """An offline email domain cannot identify a port, SNI or wallet subject (#1647)."""
+    path = _RECEIPT.with_name(source)
+    if source == "provider.json":
+        path = tmp_path / source
+        report = {"domain": _DOMAIN, "compliance": {"ENCRYPTION": "COMPLIANT"}}
+        path.write_text(json.dumps({"postmaster": report}), encoding="utf-8")
+    args = ["scan", "email", str(path), "--format", "rich4", *options]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 0, result.stderr
+    identity, marker, _ = result.stdout.partition("Assessment")
+    assert marker
+    assert "email://qureddy.test" in identity
+    fields = {row.split()[0] for row in identity.splitlines() if row.strip()}
+    assert {"scan_id", "locator", "host", "scheme", "asset_ids"} <= fields
+    assert fields.isdisjoint({"port", "sni", "subject"})
+
+
+def test_saved_session_posture_uses_only_declared_scope() -> None:
+    """A classified SMTP hop has a real interpretation without inferred offers (#1645)."""
+    scan = import_email(_DOMAIN, _RECEIPT)
+    replay = ScanResult.model_validate_json(scan.model_dump_json())
+    assessment = replay.summary.interpretation
+    assert assessment is not None
+    assert set(assessment.evidence_refs) == {item.id for item in scan.evidence}
+    assert assessment.axes.key_exchange.value == "hybrid"
+    assert assessment.axes.authentication.value == "classical"
+    assert assessment.axes.downgrade_resistance.value == "unknown"
+    assert assessment.recommended_action
+    assert replay.summary.nist_levels is None
+    assert assessment.effective == replay.summary.readiness
 
 
 def test_rich_detail() -> None:

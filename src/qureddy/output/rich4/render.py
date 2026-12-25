@@ -1,11 +1,13 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Terminal composition for Rich4."""
+"""ScanResult → identity and assessment → scoped observations → traceability."""
 
 from __future__ import annotations
 
 import os
+import re
 import sys
+from collections import Counter
 from typing import IO, TYPE_CHECKING
 
 from rich.console import Console
@@ -14,6 +16,8 @@ from rich.table import Table
 from rich.text import Text
 
 from qureddy._branding import HEADER
+from qureddy.core.coverage import CoverageState
+from qureddy.core.target_models import EmailDomainTarget
 from qureddy.output.rich4.assessment import print_outcome
 from qureddy.output.rich4.commands import commands_table
 from qureddy.output.rich4.email import email_tables
@@ -52,7 +56,7 @@ def render_rich4(
     console.print(Text(HEADER, style="bold cyan"))
     console.print(Rule(Text(f"QuReddy Rich4: {result.target.locator}")))
     _print_identity(console, index)
-    print_outcome(console, result)
+    print_outcome(console, result, verbosity=verbosity)
     _print_observations(console, index, verbosity)
     shown_findings = _filter_by_min_severity(result.findings, min_severity)
     console.print(
@@ -61,8 +65,9 @@ def render_rich4(
             style="bold cyan",
         )
     )
-    console.print(finding_table(index, findings=shown_findings))
-    _print_run_details(console, index, verbosity)
+    detail = verbosity >= _FULL_DETAIL_VERBOSITY
+    console.print(finding_table(index, findings=shown_findings, detail=detail))
+    _print_run_details(console, index, verbosity, shown_findings)
 
 
 _FULL_DETAIL_VERBOSITY = 3
@@ -71,8 +76,9 @@ _FULL_DETAIL_VERBOSITY = 3
 def _print_observations(console: Console, index: RenderIndex, verbosity: int) -> None:
     """Use the same coverage and observations for the summary and detailed views."""
     result = index.result
-    _print_optional_table(console, coverage_table(result))
-    for table in email_tables(result, detail=verbosity >= _FULL_DETAIL_VERBOSITY):
+    detail = verbosity >= _FULL_DETAIL_VERBOSITY
+    _print_coverage(console, result, detail=detail)
+    for table in email_tables(result, detail=detail):
         console.print(table)
     _print_optional_table(console, wallet_summary_table(result))
     console.print(observation_table(index, verbosity=verbosity))
@@ -82,7 +88,40 @@ def _print_observations(console: Console, index: RenderIndex, verbosity: int) ->
         console.print(certificate)
 
 
-def _print_run_details(console: Console, index: RenderIndex, verbosity: int) -> None:
+def _print_coverage(console: Console, result: ScanResult, *, detail: bool) -> None:
+    """Keep absent import scopes visible without repeating the same empty columns."""
+    if detail or result.target.scheme != "email":
+        _print_optional_table(console, coverage_table(result.coverage))
+        return
+
+    # Keep failures and other collectors visible even when their state is NOT_RUN.
+    shown, absent = [], []
+    for row in result.coverage:
+        if (
+            row.state == CoverageState.NOT_RUN
+            and row.failure_category is None
+            and row.collector in {"import", "Postmaster v2"}
+        ):
+            absent.append(row.scope)
+        else:
+            shown.append(row)
+    _print_optional_table(console, coverage_table(tuple(shown)))
+    if absent:
+        if not shown:
+            console.print(Text("Collectors", style="bold cyan"))
+        console.print(_missing_scopes(absent))
+
+
+def _missing_scopes(absent: list[str]) -> Text:
+    """Summarize repeated scopes in a batch. Keep per-run IDs in the full ledger."""
+    counts = Counter(re.sub(r" \([a-f0-9]{32}\)$", "", scope) for scope in absent)
+    names = [f"{scope} ({n})" if n > 1 else scope for scope, n in counts.items()]
+    return Text(f"{len(absent)} not run · {', '.join(names)}. Use -vvv for details.")
+
+
+def _print_run_details(
+    console: Console, index: RenderIndex, verbosity: int, shown_findings: tuple[Finding, ...]
+) -> None:
     """Keep traceability between the assessment explanation and the raw evidence."""
     detail = verbosity >= _FULL_DETAIL_VERBOSITY
     if detail:
@@ -90,7 +129,7 @@ def _print_run_details(console: Console, index: RenderIndex, verbosity: int) -> 
     _print_traceability(console, index, verbosity)
     if detail:
         console.print(evidence_details(index))
-        console.print(finding_details(index))
+        console.print(finding_details(shown_findings))
         _print_optional_table(console, commands_table(index.result))
     _print_optional_table(console, errors_table(index.result))
     console.print(_run_table(index, verbosity))
@@ -116,18 +155,32 @@ def _filter_by_min_severity(
 def _print_identity(console: Console, index: RenderIndex) -> None:
     """Print stable run, target, and asset identity."""
     result = index.result
+    target = result.target
+    identity = (
+        ()
+        if isinstance(target, EmailDomainTarget) and target.is_message
+        else (("host", target.host),)
+    )
+    # A saved SMTP hop is evidence. Its peer is not the mail author domain.
+    endpoint = (
+        ()
+        if target.scheme == "email"
+        else (
+            ("port", target.port),
+            ("sni", target.sni),
+            ("subject", target.subject),
+        )
+    )
     console.print(
         field_table(
             "Scan identity",
             (
                 ("scan_id", result.scan.scan_id),
-                ("locator", result.target.locator),
-                ("host", result.target.host),
-                ("port", result.target.port),
-                ("sni", result.target.sni),
-                ("subject", result.target.subject),
-                ("scheme", result.target.scheme),
-                *result.target.transport_fields().items(),
+                ("locator", target.locator),
+                *identity,
+                *endpoint,
+                ("scheme", target.scheme),
+                *target.transport_fields().items(),
                 ("asset_ids", " | ".join(index.assets)),
             ),
         )

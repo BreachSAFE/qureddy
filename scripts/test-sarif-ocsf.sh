@@ -205,8 +205,11 @@ esac
 
 # Time
 echo "--- Time ---"
-TIME=$(echo "$EVENT" | jq -r '.time')
-[ -n "$TIME" ] && [[ "$TIME" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T ]] && pass "time = $TIME (ISO8601)" || fail "time expected ISO8601 format, got $TIME"
+if echo "$EVENT" | jq -e '.time | type == "number" and . == floor and . >= 1000000000000' >/dev/null; then
+    pass "time is in epoch milliseconds"
+else
+    fail "time expected an integer timestamp in epoch milliseconds"
+fi
 
 # Metadata
 echo "--- Metadata ---"
@@ -293,8 +296,8 @@ ENR_TYPES=$(echo "$EVENT" | jq -r '.enrichments[].type' | sort -u)
 for etype in $ENR_TYPES; do
   case "$etype" in
     quantum_assessment) pass "enrichment type 'quantum_assessment'" ;;
-    risk_score) pass "enrichment type 'risk_score'" ;;
-    risk_rating) pass "enrichment type 'risk_rating'" ;;
+    qureddy_assessment) pass "enrichment type 'qureddy_assessment'" ;;
+    risk_score|risk_rating) fail "QuScore must not be labeled as risk" ;;
     crypto_primitive) pass "enrichment type 'crypto_primitive'" ;;
     protocol_detail) pass "enrichment type 'protocol_detail'" ;;
     metadata) pass "enrichment type 'metadata'" ;;

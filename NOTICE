@@ -30,6 +30,11 @@ Individual modules also credit Red Hat, Inc. and Coresec Systems AB.
 See LICENSES/ISC.txt for the ISC license and the Nominum notice.
 https://pypi.org/project/dnspython/2.9.2/
 
+idna 3.22
+Copyright (c) 2013-2026, Kim Davies and contributors.
+See LICENSES/BSD-3-Clause.txt.
+https://pypi.org/project/idna/3.22/
+
 The Docker image includes the following separately licensed programs.
 
 CBOMkit Theia 1.1.2

@@ -61,7 +61,7 @@ grep -q 'qureddy.test' "$out/detail.rich4" || {
 }
 
 printf '\nFile exports\n'
-for fmt in rich4 rich json jsonl cbom markdown csv nuclei html pdf; do
+for fmt in rich4 rich json jsonl cbom markdown csv nuclei sarif ocsf html pdf; do
   case "$fmt" in
     html|pdf)
       if ! command -v breachsafe-pdf >/dev/null 2>&1; then

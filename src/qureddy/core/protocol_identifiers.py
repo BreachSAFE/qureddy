@@ -101,8 +101,13 @@ def _tls_cipher_identifiers(cipher_suite: str | None) -> list[RegistryIdentifier
     return values
 
 
+def tls_group_name(value: str) -> str | None:
+    """Resolve only complete names and aliases from the TLS supported groups registry."""
+    return _TLS_GROUPS.get(value.casefold())
+
+
 def _tls_group_identifier(value: str) -> RegistryIdentifier:
-    canonical = _TLS_GROUPS.get(value.casefold())
+    canonical = tls_group_name(value)
     return _known("iana", canonical) if canonical is not None else _unknown(value)
 
 

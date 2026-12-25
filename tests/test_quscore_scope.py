@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from qureddy.core.models import Evidence, ObservationType
+from qureddy.core.models import Evidence, ObservationType, ScanTarget
+from qureddy.core.quscore import QuScoreResult
 from qureddy.output.cbom import render_cbom
 from qureddy.output.rich4 import render_rich4
 from qureddy.scanners.cert.scanner import scan_certificates
@@ -55,15 +56,19 @@ def test_offline_certificate_preserves_signature_without_tls_grade(
     )
     data = result.model_dump(mode="json")
     assert data["evidence"][0]["certificate"]["signature_algorithm"] in signatures
-    assert "quscore" not in data["summary"]
+    assert data["summary"]["quscore"]["scope"] == "certificate"
+    score = result.summary.quscore
+    assert score is not None
+    assert result.summary.quscore_metadata()["quscore_scope"] == "certificate"
     rich = io.StringIO()
     render_rich4(result, stream=rich)
     line = next(line for line in rich.getvalue().splitlines() if "QuScore" in line)
-    assert line.split() == ["QuScore", "\N{EM DASH}"]
+    assert f"{score.score} ({score.rating.value})" in line
     cbom = io.StringIO()
     render_cbom(result, stream=cbom)
     properties = json.loads(cbom.getvalue())["metadata"]["properties"]
-    assert all(not item["name"].startswith("qureddy:scan.quscore") for item in properties)
+    props = {item["name"]: item["value"] for item in properties}
+    assert props["qureddy:scan.quscore"] == str(score.score)
 
 
 @pytest.mark.parametrize(
@@ -89,7 +94,9 @@ def test_unsupported_or_unavailable_observations_keep_score_absent(
         source="test",
         algorithm="mlkem768x25519-sha256" if protocol == "ssh" else None,
     )
-    summary = build_scan_summary(_build_result().target, [], [row], None, protocol=protocol)
+    target = _build_result().target
+    assert isinstance(target, ScanTarget)
+    summary = build_scan_summary(target, [], [row], None, protocol=protocol)
     assert summary.quscore is None
     assert "quscore" not in summary.model_dump(mode="json")
 
@@ -97,6 +104,9 @@ def test_unsupported_or_unavailable_observations_keep_score_absent(
 def test_observed_tls_connection_remains_scored() -> None:
     """The existing negotiated TLS fixture still earns an endpoint score."""
     result = _build_result()
+    assert isinstance(result.target, ScanTarget)
     summary = build_scan_summary(result.target, [], list(result.evidence), None, protocol="tls")
-    assert summary.quscore is not None
+    assert isinstance(summary.quscore, QuScoreResult)
+    assert summary.quscore_metadata()["quscore_scope"] == "endpoint"
+    assert "scope" not in summary.quscore.model_dump()
     assert summary.quscore.clean_legacy_bonus == 30

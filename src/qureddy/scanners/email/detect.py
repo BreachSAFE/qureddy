@@ -46,15 +46,18 @@ def _domain(target: str) -> str:
 def _standalone_target(target: str) -> tuple[str | None, Path | None]:
     """Distinguish a path from an expected identity when no source was specified."""
     file = Path(target)
-    # Compare the original spelling because Path normalizes away a leading ./.
-    if file.name != target or ("@" not in target and file.suffix.lower() in {".eml", ".json"}):
+    # A slash is legal in a mailbox local part (RFC 5322 §3.2.3). Only an
+    # explicit path overrides a valid mailbox. Path normalizes away a leading ./.
+    if file.anchor or target.startswith(("./", "../")):
+        return None, file
+    if "@" not in target and (file.name != target or file.suffix.lower() in {".eml", ".json"}):
         return None, file
     # A local receipt must never replace a domain-bound message on stdin (#1619).
     # Only unambiguous filenames such as "saved mail" need an existence check.
     try:
         return _domain(target), None
     except TargetParseError:
-        if file.is_file():
+        if file.name != target or file.is_file():
             return None, file
         raise
 

@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Saved record set → normalized, timestamped answers → privacy-safe observation.
+
+The producer reports DNSSEC status. Importing a record never validates a chain.
+Only the owner, provenance and digest leave the policy evaluation boundary.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from datetime import UTC, datetime
+from typing import Annotated, Literal
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+
+_MAX_NAME = 253
+_LABEL = re.compile(r"[A-Za-z0-9_-]{1,63}")
+_RecordValue = Annotated[str, Field(max_length=65535, pattern=r"^[^\x00-\x08\x0a-\x1f\x7f]*$")]
+
+
+class DNSObservation(BaseModel):
+    """Provider-reported state of a single question, without raw TXT or key data."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+    name: str
+    rrtype: Literal["TXT", "MX", "TLSA"]
+    status: Literal["answer", "nodata", "nxdomain", "error"] = "answer"
+    dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] = "indeterminate"
+    observed_at: AwareDatetime
+    source: str = Field(pattern=r"^[A-Za-z0-9._-]{1,128}$")
+    ttl: int | None = Field(default=None, strict=True, ge=0, le=2147483647)
+
+    @field_validator("name")
+    @classmethod
+    def _owner(cls, value: str) -> str:
+        """Allow service labels while enforcing the wire name and label bounds."""
+        name = value.removesuffix(".")
+        if len(name) > _MAX_NAME or any(not _LABEL.fullmatch(label) for label in name.split(".")):
+            raise ValueError("invalid DNS owner")
+        return name.lower()
+
+    @field_validator("observed_at")
+    @classmethod
+    def _utc(cls, value: datetime) -> datetime:
+        return value.astimezone(UTC)
+
+
+class DNSRecord(DNSObservation):
+    """DNS RRset input. Distinguish no data, no name and a failed observation."""
+
+    values: tuple[_RecordValue, ...] = Field(default=(), max_length=256, repr=False)
+
+    @field_validator("values")
+    @classmethod
+    def _canonical(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(sorted(set(values)))
+
+    @model_validator(mode="after")
+    def _consistent(self) -> DNSRecord:
+        if bool(self.values) != (self.status == "answer"):
+            raise ValueError("DNS response state contradicts saved records")
+        return self
+
+    @property
+    def digest(self) -> str:
+        """Stable record content identity independent of wire order."""
+        payload = json.dumps(self.values, separators=(",", ":"))
+        return hashlib.sha256(payload.encode()).hexdigest()
+
+    def observation(self) -> DNSObservation:
+        """Discard addresses, URI paths, key bytes and unrelated TXT before export."""
+        return DNSObservation.model_validate(self.model_dump(exclude={"values"}))

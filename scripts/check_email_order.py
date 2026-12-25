@@ -8,6 +8,7 @@ import json
 import sys
 from pathlib import Path
 
+from scripts.validate_email_projections import checked_delivery
 from scripts.validate_email_reports import _documents
 
 from qureddy.output.document import convert_cbom
@@ -31,6 +32,8 @@ def check_orders(root: Path) -> None:
     """The main script already checked the default reports. Replay identical CBOM bytes."""
     raw = (root / "report.cbom").read_bytes()
     scan = json.loads((root / "report.json").read_bytes())
+    result = checked_delivery(root / "report.json", scan)
+    score = result.summary.quscore_metadata()
     for label, data in (("original", raw), ("reversed", reverse_levels(raw))):
         folder = root / label
         folder.mkdir(exist_ok=True)
@@ -40,8 +43,12 @@ def check_orders(root: Path) -> None:
         pdf = convert_cbom(data, html=False)
         (folder / "report.html").write_bytes(html)
         (folder / "report.pdf").write_bytes(pdf)
-        _documents(folder, scan, save_pdf_text=True)
-        print(f"PASS  {label} property order in HTML and PDF. Unknown, ungraded, inventory 0, 3.")
+        _documents(folder, result, save_pdf_text=True)
+        print(
+            f"PASS  {label} property order in HTML and PDF. "
+            f"Saved {score['quscore_scope']} {score['quscore']} ({score['quscore_rating']}). "
+            "Domain readiness unknown. No domain grade. Inventory 0, 3."
+        )
 
 
 if __name__ == "__main__":

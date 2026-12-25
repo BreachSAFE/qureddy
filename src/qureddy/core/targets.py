@@ -11,7 +11,13 @@ from urllib.parse import ParseResult, urlparse
 from pydantic import ValidationError
 
 from qureddy.core.errors import TargetParseError
-from qureddy.core.models import HOSTNAME_PATTERN, ScanTarget
+from qureddy.core.target_models import (
+    HOSTNAME_PATTERN,
+    MAX_PORT,
+    MIN_PORT,
+    ScanTarget,
+    is_ip_literal,
+)
 
 
 def _build_scan_target(
@@ -46,9 +52,6 @@ def _build_scan_target(
 
 
 DEFAULT_PORT = 443
-# HOSTNAME_PATTERN is imported from core.models (its canonical home; #315).
-MIN_PORT = 1
-MAX_PORT = 65535
 
 # Issue #255: HOSTNAME_PATTERN's dotted-label grammar happens to also
 # accept legacy/noncanonical numeric IPv4 forms (decimal "2130706433",
@@ -121,7 +124,7 @@ def _validate_and_classify_host(host: str, *, invalid_prefix: str) -> tuple[str,
     sharing this validation.
     """
     host = _strip_fqdn_root_dot(host)
-    is_ip = _is_ip_literal(host)
+    is_ip = is_ip_literal(host)
     if not is_ip and _NUMERIC_HOST.fullmatch(host):
         msg = (
             f"noncanonical numeric IP target {host!r}; "
@@ -224,10 +227,10 @@ def _reject_ambiguous_unbracketed_ipv6(cleaned: str) -> None:
     has two colons but is unambiguous, because its rpartition prefix (``:``)
     is not itself a valid IP. Only reject when *both* readings are valid.
     """
-    if not _is_ip_literal(cleaned):
+    if not is_ip_literal(cleaned):
         return
     prefix, _, suffix = cleaned.rpartition(":")
-    if prefix and suffix.isdigit() and _is_ip_literal(prefix):
+    if prefix and suffix.isdigit() and is_ip_literal(prefix):
         msg = (
             f"ambiguous IPv6 target {cleaned!r} -- bracket it: "
             f"use [{prefix}]:{suffix} if you meant host {prefix!r} port {suffix}, "
@@ -259,14 +262,6 @@ def _strip_fqdn_root_dot(host: str) -> str:
     if host.endswith(".") and not host.endswith(".."):
         return host[:-1]
     return host
-
-
-def _is_ip_literal(host: str) -> bool:
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        return False
-    return True
 
 
 # Hostnames that resolve to the cloud instance-metadata service on major providers.

@@ -5,35 +5,80 @@
 version + cipher → scoped TLS negotiation
 other outcomes   → saved context only
 route + contacts → independent policy and reporting evidence
+outer MIME header → declared protection and optional deprecated digest
 """
 
 from __future__ import annotations
 
 from typing import Annotated, Literal
-from urllib.parse import urlsplit
 
 from pydantic import (
     AfterValidator,
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
-    HttpUrl,
     IPvAnyAddress,
     StrictBool,
     field_validator,
     model_validator,
 )
 
+from qureddy.core.email_arc import ARCObservation  # noqa: TC001 -- Pydantic field
+from qureddy.core.email_destinations import report_address, tls_report_origin, tls_report_uri
+from qureddy.core.target_models import MAX_PORT, MIN_PORT
+
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Label = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._-]{1,253}$")]
-ReportAddress = Annotated[str, Field(pattern=r"^(mailto:)?[\w.+-]+@[\w.-]+$", max_length=320)]
 
 
 class MailRecord(BaseModel):
     """Reject unknown fields at every nesting level of a receipt."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+
+_RSA_MINIMUM = 1024
+_RSA_RECOMMENDED = 2048
+DKIMPolicy = Literal["prohibited", "below_recommendation", "no_conflict", "unknown"]
+
+
+class SigningKey(MailRecord):
+    """Identify the actual key even when a selector is reused."""
+
+    owner: Label
+    algorithm: Literal["RSA", "Ed25519"]
+    bits: int = Field(strict=True, gt=0)
+    spki_sha256: Digest
+
+
+def key_policy(key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
+    """RFC 8301 §3.2 sizes apply only to RSA. Ed25519 size is checked at import."""
+    if key is None:
+        return "unknown", ("No observed public key. Key size unknown.",)
+    if key.algorithm == "RSA":
+        if key.bits < _RSA_MINIMUM:
+            return "prohibited", ("RFC 8301 §3.2 prohibits RSA below 1024 bits.",)
+        if key.bits < _RSA_RECOMMENDED:
+            return "below_recommendation", ("RFC 8301 §3.2 recommends at least 2048 RSA bits.",)
+    return "no_conflict", ()
+
+
+def signing_policy(method: str, key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
+    """Explain the method independently of the signature verification result."""
+    policy, reasons = key_policy(key)
+    if method == "rsa-sha1":
+        policy = "prohibited"
+        reasons = ("RFC 8301 §3.1 prohibits RSA-SHA1.", *reasons)
+    elif method == "ed25519-sha256":
+        if key is None:
+            reasons = ("RFC 8463 §3 defines Ed25519-SHA256.", *reasons)
+        else:
+            reasons = ("The 256-bit Ed25519 public key matches RFC 8463 §4.2.",)
+    elif policy == "no_conflict":
+        reasons = ("The RSA key meets the RFC 8301 §3.2 recommendation of at least 2048 bits.",)
+    return policy, reasons
 
 
 class MailSession(MailRecord):
@@ -43,6 +88,9 @@ class MailSession(MailRecord):
     client_ip: IPvAnyAddress
     receiver_ip: IPvAnyAddress
     public_sending_ip: None = None
+    direction: Literal["send", "receive"] | None = None
+    client_port: int | None = Field(default=None, strict=True, ge=MIN_PORT, le=MAX_PORT)
+    receiver_port: int | None = Field(default=None, strict=True, ge=MIN_PORT, le=MAX_PORT)
     tls: Label | None = None
     cipher: Label | None = None
     group: Label | None = None
@@ -143,7 +191,27 @@ class MailPolicy(MailRecord):
     psd: Literal["y", "n", "u"] | None = None
     t: Literal["y", "n"] | None = None
     authserv_id: Label | None = None
-    receiver_dmarc: Literal["none", "pass", "fail", "temperror", "permerror"] | None = None
+    receiver_dmarc: (
+        Literal["none", "pass", "fail", "temperror", "permerror", "bestguesspass"] | None
+    ) = None
+    # Receiver assertions are distinct from verifier evidence and local delivery actions.
+    receiver_dkim: Literal["none", "pass", "fail", "temperror", "permerror"] | None = None
+    receiver_signer: Label | None = None
+    receiver_compauth: Literal["pass", "fail", "none", "softpass"] | None = None
+    receiver_compauth_reason: str | None = Field(default=None, pattern=r"^[0-9]{3}$")
+    receiver_action: (
+        Literal[
+            "none",
+            "reject",
+            "quarantine",
+            "oreject",
+            "pct.quarantine",
+            "pct.reject",
+            "temperror",
+            "permerror",
+        ]
+        | None
+    ) = None
     receiver_spf: (
         Literal["none", "neutral", "pass", "fail", "softfail", "temperror", "permerror"] | None
     ) = None
@@ -163,14 +231,29 @@ class MailPolicy(MailRecord):
     @model_validator(mode="after")
     def _bind_receiver(self) -> MailPolicy:
         """RFC 9989 §5.3. Retain the provider and identity behind each recorded result."""
-        if not any((self.dmarc, self.spf, self.receiver_spf, self.receiver_dmarc)):
+        has_result = any(
+            (self.receiver_spf, self.receiver_dmarc, self.receiver_dkim, self.receiver_compauth)
+        )
+        if not any((has_result, self.dmarc, self.spf)):
             raise ValueError("empty policy evidence")
-        has_result = any((self.receiver_spf, self.receiver_dmarc, self.receiver_disposition))
-        if has_result and not all((self.authserv_id, self.observed_at)):
+        if (has_result or self.receiver_disposition) and not all(
+            (self.authserv_id, self.observed_at)
+        ):
             raise ValueError("receiver evidence requires source and time")
         if self.receiver_spf and not all((self.spf_domain, self.spf_identity)):
             raise ValueError("receiver SPF requires its checked domain and identity")
+        self._check_result_details()
         return self
+
+    def _check_result_details(self) -> None:
+        """A provider-specific detail must refer to its own method's verdict."""
+        for detail, result, method in (
+            (self.receiver_signer, self.receiver_dkim, "DKIM"),
+            (self.receiver_action, self.receiver_dmarc, "DMARC"),
+            (self.receiver_compauth_reason, self.receiver_compauth, "composite authentication"),
+        ):
+            if detail and not result:
+                raise ValueError(f"receiver detail requires a {method} result")
 
 
 class MailRoute(MailRecord):
@@ -209,19 +292,9 @@ class MailRoute(MailRecord):
         return self
 
 
-def _tls_report_origin(value: str) -> str:
-    """RFC 8460 §3. Keep only the HTTPS origin, even in machine-readable evidence."""
-    if any(ch.isspace() or not ch.isprintable() or ch == "\\" for ch in value):
-        raise ValueError("invalid TLS reporting URI")
-    parts = urlsplit(value)
-    if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc:
-        raise ValueError("expected an HTTPS report destination without credentials")
-    # Drop paths, queries and fragments before a URL can reach evidence or diagnostics.
-    origin = HttpUrl(f"https://{parts.netloc}")
-    return str(origin).removesuffix("/")
-
-
-_ReportOrigin = Annotated[str, Field(max_length=2048), AfterValidator(_tls_report_origin)]
+ReportAddress = Annotated[str, Field(max_length=320), AfterValidator(report_address)]
+_ReportOrigin = Annotated[str, Field(max_length=2048), AfterValidator(tls_report_origin)]
+_TLSReportURI = Annotated[ReportAddress | _ReportOrigin, BeforeValidator(tls_report_uri)]
 
 
 class ReportDestinations(MailRecord):
@@ -229,7 +302,7 @@ class ReportDestinations(MailRecord):
 
     administrator: None
     dmarc_reports: tuple[ReportAddress, ...]
-    tls_reports: tuple[ReportAddress | _ReportOrigin, ...]
+    tls_reports: tuple[_TLSReportURI, ...]
 
     @field_validator("tls_reports")
     @classmethod
@@ -238,13 +311,81 @@ class ReportDestinations(MailRecord):
         return tuple(dict.fromkeys(values))
 
 
+type DKIMExamination = Literal["unexamined", "unsigned", "signed"]
+
+
+type ContentProtection = Literal[
+    "smime_signed", "smime_encrypted", "smime_opaque", "openpgp_signed", "openpgp_encrypted"
+]
+type DeclaredMIMEDigest = Literal["MD5", "SHA-1"]
+type ReceivedProtocol = Literal["tls_claim", "unmarked", "other"]
+type MessageFormatIssue = Literal[
+    "binary_body", "long_header", "missing_from", "invalid_from", "nul_header", "malformed_dkim"
+]
+MAX_TRACE_HEADERS = 100
+
+
 class DeliveryContext(MailRecord):
-    """Store the message context once, independently of the number of signatures."""
+    """Keep examination distinct from a signature verdict, even on a shared SMTP hop."""
 
     run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    source: Literal["microsoft365", "exchange-online", "exchange-server"] | None = None
     author_domain: Label | None = None
     message_sha256: Digest | None = None
     transport: MailSession | None = None
     policy: MailPolicy | None = None
     contacts: ReportDestinations | None = None
     route: MailRoute | None = None
+    dkim_examination: DKIMExamination
+    received_protocols: tuple[ReceivedProtocol, ...] = Field(
+        default=(), max_length=MAX_TRACE_HEADERS, exclude_if=lambda values: not values
+    )
+    format_issues: tuple[MessageFormatIssue, ...] = Field(
+        default=(), max_length=6, exclude_if=lambda values: not values
+    )
+    arc: ARCObservation | None = Field(default=None, exclude_if=lambda value: value is None)
+    content_protection: ContentProtection | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    declared_mime_digest: DeclaredMIMEDigest | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @field_validator("format_issues")
+    @classmethod
+    def _unique_issues(
+        cls, issues: tuple[MessageFormatIssue, ...]
+    ) -> tuple[MessageFormatIssue, ...]:
+        """One finding per condition, even when several headers share it."""
+        if len(issues) != len(set(issues)):
+            raise ValueError("duplicate message format issue")
+        return issues
+
+    @model_validator(mode="after")
+    def _bind_mime_digest(self) -> DeliveryContext:
+        """Keep the digest under the same original-message restriction as its protocol."""
+        if self.declared_mime_digest and self.content_protection not in {
+            "smime_signed",
+            "openpgp_signed",
+        }:
+            raise ValueError("MIME digest requires a signed declaration")
+        return self
+
+    @property
+    def unbound_message(self) -> bool:
+        """Unusable original headers cannot supply an identity or transport claim."""
+        return bool({"missing_from", "invalid_from", "nul_header"}.intersection(self.format_issues))
+
+    def _check_requiretls_request(self, has_message: bool) -> None:
+        """RFC 8689 §4.2 binds the sender's TLS requirement to a specific message."""
+        if self.transport and self.transport.requiretls_requested is not None and not has_message:
+            raise ValueError("REQUIRETLS request status requires a message")
+
+    def _bind_policy(self, domain: str, has_message: bool) -> None:
+        """A saved policy and a recipient route must apply to this delivery."""
+        self._check_requiretls_request(has_message)
+        if self.policy:
+            self.policy.check_scope(domain, has_message)
+        if self.route:
+            receiver = self.transport.receiver_host if self.transport else None
+            self.route.check_scope(domain, receiver, has_message)

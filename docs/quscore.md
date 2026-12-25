@@ -1,4 +1,4 @@
-# QuScore™ for TLS endpoints and SSH offers
+# QuScore™ for TLS endpoints, SSH offers and email
 
 ## Contents
 
@@ -13,12 +13,13 @@
 9. [Rich output](#9-rich-output)
 10. [Integration](#10-integration)
 11. [SSH offers](#11-ssh-offers)
+12. [Email](#12-email)
 
 ## 1. Overview
 
 TLS and SSH share the 300–850 scale and letter grades. TLS requires a measured
 protocol version and a negotiated or accepted cipher suite. [SSH](#11-ssh-offers)
-grades the algorithms a server advertises. The following sections describe TLS.
+grades the algorithms a server advertises. See [email](#12-email) for message and delivery scopes. Sections 2–9 describe TLS.
 
 ## 2. NIST categories and QuScore
 
@@ -247,8 +248,9 @@ The assessment displays the published score and rating together, such as
 
 `build_scan_summary` calls `scan_quscore` in
 [`scanners/common/rollup.py`](../src/qureddy/scanners/common/rollup.py).
-The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py)
-or [SSH offer scoring](../src/qureddy/core/ssh_score.py). Renderers read
+The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py),
+[SSH offer scoring](../src/qureddy/core/ssh_score.py) or
+[saved email scoring](../src/qureddy/core/email_score.py). Renderers read
 `ScanSummary.quscore`.
 
 The TLS scorer reads the negotiated group, protocol version, cipher suite and
@@ -284,3 +286,79 @@ JSON and JSONL expose `method` (`ssh-offers-v1`), `scope` (`offered`) and
 the factors with evidence references. The CBOM records the score, rating,
 method and scope. When a required role is missing, the summary reports
 `quscore_reason` and omits the grade.
+
+## 12. Email
+
+The BreachSAFE policy `email-v2` grades the evidence available for each scope.
+The RFCs define protocol behavior. BreachSAFE assigns the weights and caps.
+A domain locator identifies the report. Domain readiness remains unknown.
+
+| Component | Available points | Required evidence |
+| --- | ---: | --- |
+| SMTP exchange, version and cipher | 180 + 140 + 110 | One negotiation with all three recognized factors |
+| Peer check | 30 | A recorded certificate validation pass on that hop |
+| Signing method and key | 60 | One eligible verified signature earns 20. The other 40 are reserved for future standardized PQ signatures. |
+| DKIM coverage | 30 | The same signature earns 20 for an exact signed From domain match and 10 for a complete canonicalized body without `l=`. |
+
+Start a delivery or transport grade at 300. Add the measured factors, including
+negative TLS penalties. A failed peer check caps that grade at 599. Saved
+evidence cannot earn A+. Neither the TLS handshake signature nor the issuer
+signature follows from a peer check. The [SMTP hop](https://www.rfc-editor.org/rfc/rfc3207.html#section-6)
+can protect just one connection.
+
+Without a complete exchange, an eligible message earns
+`300 + round(550 × message points / 90)`. Compare grades within one scope.
+A supplied key establishes a local check. Its publication and the sender's
+authorization remain unknown. Keep each [DKIM result](https://www.rfc-editor.org/rfc/rfc6376.html#section-4.2)
+and use only the strongest eligible signature. A failed signature receives
+no credit. A known problem elsewhere still appears as `adverse`.
+
+A recognized, unchecked RSA-SHA256 or Ed25519-SHA256 declaration earns
+10 provisional points out of 90, giving **361**. It earns no verification
+or signed coverage credit. An examined unsigned message, failed verification
+or [prohibited RSA-SHA1](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.1)
+earns zero signing points. A declared MD5 or SHA-1 MIME digest earns no
+credit and remains unverified. Zero observed points yields **300**.
+An unexamined message with no usable evidence stays insufficient.
+
+A partial SMTP record earns only the recognized parameter weights. Plaintext,
+a failed upgrade or an unavailable upgrade earns zero transport points.
+Advertising STARTTLS alone cannot establish a negotiated session.
+
+**Domain policy.** Begin at 300. Add the points below once per control.
+The live TXT collector can establish at most 325 additional points.
+Missing, invalid and review findings earn no points. An unavailable lookup
+does not establish absence. If no control can be assessed, the score remains
+insufficient. Compare like scopes and check collector coverage before comparing
+scores. Policy points measure demonstrated controls, independent of delivery
+protection and post-quantum readiness.
+
+| Published evidence | Points |
+| --- | ---: |
+| DMARC requests quarantine or reject outside test mode | 150 |
+| SPF has a hard-fail fallback | 100 |
+| Valid TLS reporting destination | 50 |
+| MTA-STS indicator alone | 25 |
+| Enforcing MTA-STS policy with positive lifetime and matching MX records, replacing indicator points | 125 |
+| Reported DNSSEC-secure DANE associations across routes | 125 |
+
+A saved route can earn the corresponding MTA-STS and TLSA match points.
+Policy-only results use `summary.quscore`. A message and its DNS policy retain
+separate grades in `summary.quscore` and `summary.policy_score`. The policy
+grade cannot raise the message score. Each factor points to its evidence ID.
+
+**Provider reports.** Add the lowest reported daily TLS encryption fraction
+times 550, rounded down. Without a measured rate, an explicit encryption
+compliance pass earns 100 and needs-work earns zero. An attributed Microsoft
+receiver DKIM pass earns 100, while fail or none earns zero. These decisions
+supply no local signature or key strength credit. No email scope can exceed
+799. A measured delivery takes precedence over a provider or policy grade.
+
+```sh
+sh scripts/repro-email-quscore.sh
+qureddy scan email tests/fixtures/email/delivery.json --format json | jq '.summary.quscore'
+```
+
+The saved fixture earns **725 (B)** from `300 + 125 + 140 + 110 + 20 + 20 + 10`.
+Changing only the negotiated group to X25519 yields **640 (C)**.
+The verified message alone earns **606 (C)** from 50 of 90 message points.

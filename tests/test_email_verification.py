@@ -18,6 +18,7 @@ from qureddy.core.errors import TargetParseError
 from qureddy.core.models import ScanResult
 from qureddy.scanners.email.report import import_email
 from qureddy.scanners.email.saved_key import read_key
+from tests._email_score import assert_email_score
 from tests.conformance.harness import official_errors, semantic_errors
 
 _DIR = Path(__file__).parent / "fixtures/email"
@@ -33,7 +34,7 @@ def test_original_delivery_matches_receipt() -> None:
         run = CliRunner().invoke(app, args)
     assert run.exit_code == 0, run.stderr
     scan = ScanResult.model_validate_json(run.stdout)
-    assert scan.summary.quscore is None
+    assert_email_score(scan, "message", "graded")
     assert scan.target.host == "qureddy.test"
     assert scan.target.port is None
     sig = next(e for e in scan.evidence if isinstance(e.email, DKIMSignature))
@@ -154,3 +155,21 @@ def test_saved_verifier_name_cannot_claim_local_check(tmp_path: Path) -> None:
         assert "Imported DKIM verifier receipt" in run.stdout
         assert "Supplied key check passed" not in run.stdout
         assert "Checked against supplied DKIM key" not in run.stdout
+
+
+@pytest.mark.usefixtures("redirected_stdin")
+def test_sarif_redirect_requires_message(tmp_path: Path) -> None:
+    """Empty redirected input must not silently produce a domain policy report."""
+    report = tmp_path / "email.sarif"
+    args = ["scan", "email", "qureddy.test", "--format", "sarif", "-o", str(report)]
+    runner = CliRunner()
+    with patch("socket.socket", side_effect=AssertionError("network access")):
+        empty = runner.invoke(app, args, input=b"")
+        assert empty.exit_code == 4
+        assert not report.exists()
+        run = runner.invoke(app, [*args, "--dkim-key", str(_KEY)], input=_MESSAGE.read_bytes())
+    assert run.exit_code == 0, run.stderr
+    assert not run.stdout
+    (entry,) = json.loads(report.read_bytes())["runs"]
+    assert entry["properties"]["qureddy:assessment"]["quscore_scope"] == "message"
+    assert any(item["ruleId"] == "email.dkim.signature" for item in entry["results"])

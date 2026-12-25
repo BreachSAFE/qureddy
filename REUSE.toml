@@ -152,3 +152,8 @@ SPDX-FileCopyrightText = [
     "2021 Sophie Brun",
 ]
 SPDX-License-Identifier = "GPL-3.0-or-later AND GPL-2.0-only"
+
+[[annotations]]
+path = "third_party/email/idna-3.22-py3-none-any.whl"
+SPDX-FileCopyrightText = "2013-2026 Kim Davies and contributors"
+SPDX-License-Identifier = "BSD-3-Clause"
