@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from rich.table import Table
 
     from qureddy.core.email import DKIMAssessment
-    from qureddy.core.email_policy import MailPolicy
+    from qureddy.core.email_policy import MailPolicy, MailSession
     from qureddy.core.models import ScanResult
 
 
@@ -58,28 +58,36 @@ def _delivery(
     yield field_table("DKIM · imported verifier result", rows)
 
 
+def _transport_rows(session: MailSession) -> list[tuple[str, object]]:
+    """Label partial inputs as producer records, without asserting a negotiated group."""
+    return [
+        ("Observed", session.utc),
+        ("Transport", session.outcome_label),
+        ("Recorded version", None if session.has_negotiation else session.tls),
+        ("Recorded cipher", None if session.has_negotiation else session.cipher),
+        ("Key exchange" if session.has_negotiation else "Recorded group", session.group),
+        ("Client IP", session.client_ip),
+        ("Receiver IP", session.receiver_ip),
+        ("Public sender IP", "Unknown"),
+        ("SMTP role", session.role),
+        ("TLS mode", session.mode),
+        ("Receiver host", session.receiver_host),
+        ("Certificate check", session.certificate_validation),
+        ("Certificate validator", session.certificate_validator),
+        ("Certificate checked at", session.certificate_validated_at),
+        ("STARTTLS offered", session.starttls_advertised),
+        ("REQUIRETLS offered", session.requiretls_advertised),
+        ("REQUIRETLS requested", session.requiretls_requested),
+    ]
+
+
 def _session(item: DeliveryContext, *, detail: bool) -> Table:
     """Keep the delivery, policy and contact fields independent."""
     rows: list[tuple[str, object]] = [("Author domain", item.author_domain)]
     if detail:
         rows.append(("Source run", item.run_id))
     if session := item.transport:
-        rows.extend(
-            (
-                ("Observed", session.utc),
-                ("Transport", f"{session.tls} · {session.cipher}"),
-                ("Key exchange", session.group),
-                ("Client IP", session.client_ip),
-                ("Receiver IP", session.receiver_ip),
-                ("Public sender IP", "Unknown"),
-                ("SMTP role", session.role),
-                ("TLS mode", session.mode),
-                ("Receiver host", session.receiver_host),
-                ("Certificate check", session.certificate_validation),
-                ("REQUIRETLS offered", session.requiretls_advertised),
-                ("REQUIRETLS requested", session.requiretls_requested),
-            )
-        )
+        rows.extend(_transport_rows(session))
     if policy := item.policy:
         rows.extend(_policy_rows(policy))
     if route := item.route:

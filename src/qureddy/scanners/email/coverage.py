@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Scope every coverage statement to the observations the producer supplied."""
+"""Scope each coverage statement to observations the producer supplied.
+
+local → signatures, session, certificate, route and receiver
+provider → compliance and daily rates
+"""
 
 from __future__ import annotations
 
@@ -12,7 +16,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from qureddy.core.email import EmailReceipt, MailDelivery, PostmasterReport
-    from qureddy.core.email_policy import MailRoute
+    from qureddy.core.email_policy import MailRoute, MailSession
 
 
 def email_coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
@@ -40,13 +44,22 @@ def _local_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
             CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE,
             f"{len(signatures)} saved signatures" if signatures else "Unsigned message",
         )
-    if local.transport is None:
-        yield _receipt("SMTP session", CoverageState.NOT_RUN, "No SMTP session supplied")
-    elif local.dkim is None or local.route:
-        yield _receipt("SMTP session", CoverageState.COMPLETE, "One saved connection")
-    if local.route:
-        yield from _route_coverage(local.route)
+    yield from _session_coverage(local.transport)
+    yield from _route_coverage(local.route)
     yield from _receiver_coverage(local)
+
+
+def _session_coverage(session: MailSession | None) -> Iterator[CoverageReceipt]:
+    """A recorded failure is a known outcome. Coverage describes the import."""
+    if session is None:
+        yield _receipt("SMTP session", CoverageState.NOT_RUN, "No SMTP session supplied")
+    else:
+        incomplete = session.outcome in {"unknown", "encrypted"} and not session.has_negotiation
+        state = CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE
+        yield _receipt("SMTP session", state, session.outcome_label)
+    check = session.certificate_validation if session else None
+    state = CoverageState.COMPLETE if check in {"pass", "fail"} else CoverageState.NOT_RUN
+    yield _receipt("SMTP certificate", state, check or "No certificate check supplied")
 
 
 def _receiver_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
@@ -59,9 +72,13 @@ def _receiver_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
             yield _receipt(f"Receiver {name}", state, result or "No result supplied")
 
 
-def _route_coverage(route: MailRoute) -> Iterator[CoverageReceipt]:
+def _route_coverage(route: MailRoute | None) -> Iterator[CoverageReceipt]:
     """An indicator, stale cache or DNSSEC state alone cannot establish enforcement."""
     status = CoverageState
+    if route is None:
+        yield _receipt("MTA-STS policy", status.NOT_RUN, "No policy supplied")
+        yield _receipt("DANE association", status.NOT_RUN, "No association result supplied")
+        return
     if route.sts_fetch == "validated":
         state = status.COMPLETE
     elif route.sts_fetch or route.sts_id:

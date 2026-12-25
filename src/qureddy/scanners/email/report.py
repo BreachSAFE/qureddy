@@ -120,17 +120,20 @@ def _delivery_observations(local: MailDelivery, asset: Asset) -> Iterator[Eviden
             key_bits=sig.public_key.bits if sig.public_key else None,
         )
     session = local.transport
+    # Keep incomplete parameters on the receipt. Promoting even a lone group
+    # to shared crypto evidence would classify it as a negotiated exchange.
+    negotiation = session if session and session.has_negotiation else None
     yield Evidence(
         id="mail-delivery",
         asset_id=asset.id,
-        protocol="tls" if session else "email",
-        evidence_type="tls.negotiation" if session else "email.delivery",
-        observation_type=ObservationType.NEGOTIATED if session else ObservationType.OBSERVED,
+        protocol="tls" if negotiation else "email",
+        evidence_type="tls.negotiation" if negotiation else "email.delivery",
+        observation_type=ObservationType.NEGOTIATED if negotiation else ObservationType.OBSERVED,
         source="Imported SMTP session" if session else "Imported message context",
         email=local.context(),
-        protocol_version=session.tls if session else None,
-        cipher_suite=session.cipher if session else None,
-        negotiated_group=session.group if session else None,
+        protocol_version=negotiation.tls if negotiation else None,
+        cipher_suite=negotiation.cipher if negotiation else None,
+        negotiated_group=negotiation.group if negotiation else None,
         notes=(f"Delivery {local.run_id}",),
     )
 
@@ -164,12 +167,12 @@ def _route_description(route: MailRoute) -> str:
 def _session_record(local: MailDelivery, asset: Asset) -> Finding:
     """Attribute transport only when this message has a saved session."""
     session = local.transport
-    detail = (
-        f"One saved SMTP session used {session.tls} with {session.cipher}. "
-        f"Key exchange group {session.group or 'unreported'}. This receipt covers one connection."
-        if session
-        else "No SMTP session supplied. Transport security is unknown."
-    )
+    negotiation = session if session and session.has_negotiation else None
+    detail = "No SMTP session supplied. Transport security is unknown."
+    if session:
+        detail = f"One saved SMTP session. {session.outcome_label}."
+        if negotiation:
+            detail += f" Key exchange group {negotiation.group or 'unreported'}."
     rule = "email.smtp.session" if session else "email.delivery"
     return Finding(
         id="mail-context",
@@ -177,16 +180,16 @@ def _session_record(local: MailDelivery, asset: Asset) -> Finding:
         evidence_ids=("mail-delivery",),
         rule_id=rule,
         finding_type=rule,
-        title=f"SMTP delivery · {asset.display_name} · {session.tls}"
+        title=f"SMTP session · {asset.display_name} · {session.outcome_label}"
         if session
         else f"Mail delivery · {asset.display_name}",
         description=_delivery_description(local, detail),
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.MEDIUM,
-        protocol="tls" if session else "email",
-        protocol_version=session.tls if session else None,
-        negotiated_group=session.group if session else None,
+        protocol="tls" if negotiation else "email",
+        protocol_version=negotiation.tls if negotiation else None,
+        negotiated_group=negotiation.group if negotiation else None,
     )
 
 
