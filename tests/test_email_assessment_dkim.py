@@ -30,13 +30,13 @@ def _signature(**changes: object) -> DKIMSignature:
     return DKIMSignature.model_validate({**fields, **changes})
 
 
-def _eligibility(scan: ScanResult) -> dkim.SignatureEligibility:
+def _eligible(scan: ScanResult) -> bool:
     """Join by evidence ID so a different signature cannot supply its coverage."""
     (finding,) = [f for f in scan.findings if f.dkim]
     assert finding.dkim
     (item,) = [e for e in scan.evidence if e.id in finding.evidence_ids]
     assert isinstance(item.email, DKIMSignature)
-    return dkim.signature_eligibility(item.email, finding.dkim)
+    return finding.dkim.eligible_for(item.email)
 
 
 @pytest.mark.parametrize("failure", ["body", "key"])
@@ -57,7 +57,7 @@ def test_failed_check_remains_visible_at_medium(tmp_path: Path, failure: str) ->
     assert finding.dkim.policy == "no_conflict"
     assert "Supplied key check failed" in finding.description
     assert scan.summary.highest_severity == finding.severity == Severity.MEDIUM
-    assert not _eligibility(scan).eligible
+    assert not _eligible(scan)
     text, lines = StringIO(), StringIO()
     render_rich4(scan, text, min_severity=Severity.MEDIUM)
     assert "Findings (showing 1 of 2)" in text.getvalue()
@@ -76,13 +76,14 @@ def test_signature_origin_and_file_stdin_equivalence() -> None:
     assert header.evidence[0].source == "DKIM signature header"
     assert checked.evidence[0].source == stdin.evidence[0].source == OFFLINE_DKIM_SOURCE
     assert saved.evidence[0].source == "Imported DKIM verifier receipt"
-    assert not _eligibility(header).eligible
-    result = _eligibility(checked)
-    assert result == _eligibility(stdin) == _eligibility(saved)
-    assert result.eligible
-    assert result.aligned
-    assert result.full_body
-    assert result.expiry == "not_set"
+    assert not _eligible(header)
+    for scan in (checked, stdin, saved):
+        assert _eligible(scan)
+        sig = scan.evidence[0].email
+        assert isinstance(sig, DKIMSignature)
+        assert sig.expiry == "not_set"
+        assert sig.from_domain_match
+        assert sig.body_length_limit is None
 
 
 @pytest.mark.parametrize(
@@ -101,10 +102,9 @@ def test_expiry_does_not_rewrite_a_saved_pass(
         signed_at="2020-01-01T00:00:00Z", expires_at="2020-01-01T01:00:00Z", verified_at=verified_at
     )
     assessment = dkim.assess_signature(sig)
-    result = dkim.signature_eligibility(sig, assessment)
     assert assessment.verdict == "pass"
-    assert result.expiry == expiry
-    assert result.eligible == result.aligned == result.full_body == eligible
+    assert sig.expiry == expiry
+    assert assessment.eligible_for(sig) is eligible
 
 
 @pytest.mark.parametrize(
@@ -118,30 +118,45 @@ def test_expiry_does_not_rewrite_a_saved_pass(
 )
 def test_unusable_signature_cannot_establish_alignment_or_body(changes: dict[str, object]) -> None:
     sig = _signature(**changes)
-    status = dkim.signature_eligibility(sig, dkim.assess_signature(sig))
-    assert not any((status.eligible, status.aligned, status.full_body))
+    assert not dkim.assess_signature(sig).eligible_for(sig)
 
 
 @pytest.mark.parametrize("limit", [0, 128])
 def test_body_length_limit_preserves_only_covered_claims(limit: int) -> None:
     sig = _signature(body_length_limit=limit, canonicalization="simple/relaxed")
-    result = dkim.signature_eligibility(sig, dkim.assess_signature(sig))
-    assert result.eligible
-    assert result.aligned
-    assert not result.full_body
+    assert dkim.assess_signature(sig).eligible_for(sig)
+    assert sig.from_domain_match
+    assert sig.body_length_limit == limit
 
 
-def test_examination_is_derived_and_cannot_be_injected() -> None:
+@pytest.mark.parametrize("claim", [None, "unexamined", "unsigned", "signed"])
+def test_examination_cannot_be_injected(claim: str | None) -> None:
+    """Reject a supplied state even if it agrees with the signature list."""
     raw = json.loads(_RECEIPT.read_bytes())
-    raw["local"]["dkim_examination"] = "unsigned"
+    raw["local"]["dkim_examination"] = claim
     with pytest.raises(ValidationError):
         EmailReceipt.model_validate(raw)
-    context = next(
-        e.email
-        for e in import_email(None, _MESSAGE).evidence
-        if isinstance(e.email, DeliveryContext)
-    )
-    assert context.dkim_examination == "signed"
+
+
+@pytest.mark.parametrize("state", ["unexamined", "unsigned", "signed"])
+def test_only_evidence_serializes_the_derived_examination(state: str) -> None:
+    raw = json.loads(_RECEIPT.read_bytes())
+    local = raw["local"]
+    if state != "signed":
+        sig = local.pop("dkim")
+        local.update(author_domain=sig["from_domain"], message_sha256=sig["message_sha256"])
+        if state == "unsigned":
+            local["dkim"] = []
+    receipt = EmailReceipt.model_validate(raw)
+    assert receipt.local
+    assert "dkim_examination" not in receipt.local.model_json_schema()["properties"]
+    assert "dkim_examination" not in receipt.local.model_dump()
+    assert EmailReceipt.model_validate_json(receipt.model_dump_json()) == receipt
+    context = receipt.local.context()
+    assert context.dkim_examination == state
+    assert DeliveryContext.model_validate_json(context.model_dump_json()) == context
+    with pytest.raises(ValidationError):
+        DeliveryContext.model_validate(context.model_dump(exclude={"dkim_examination"}))
 
 
 @pytest.mark.parametrize("reverse", [False, True])
@@ -165,18 +180,19 @@ def test_delegated_pass_cannot_borrow_alignment_from_failed_signer(
     scan = import_email(None, path)
     assert scan.summary.highest_severity == Severity.MEDIUM
     sources = {e.id: e.email for e in scan.evidence}
-    by_domain = {}
+    eligible = []
     for finding in scan.findings:
         if finding.dkim is None:
             continue
         sig = sources[finding.evidence_ids[0]]
         assert isinstance(sig, DKIMSignature)
-        by_domain[sig.domain] = dkim.signature_eligibility(sig, finding.dkim)
+        if finding.dkim.eligible_for(sig):
+            eligible.append(sig)
         assert finding.severity == (Severity.INFO if sig.verified else Severity.MEDIUM)
-    assert by_domain["delegate.test"].eligible
-    assert by_domain["delegate.test"].full_body
-    assert not by_domain["qureddy.test"].eligible
-    assert not any(s.aligned for s in by_domain.values())
+    (only,) = eligible
+    assert only.domain == "delegate.test"
+    assert only.body_length_limit is None
+    assert not only.from_domain_match
 
 
 def test_mismatched_key_cannot_supply_another_key_policy() -> None:
@@ -186,5 +202,4 @@ def test_mismatched_key_cannot_supply_another_key_policy() -> None:
     weak = _signature(
         public_key={**current.public_key.model_dump(), "bits": 512, "spki_sha256": "b" * 64}
     )
-    result = dkim.signature_eligibility(weak, dkim.assess_signature(current))
-    assert not result.eligible
+    assert not dkim.assess_signature(current).eligible_for(weak)

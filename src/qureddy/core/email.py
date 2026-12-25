@@ -16,20 +16,13 @@ from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, StrictBool, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from qureddy.core.email_compliance import PostmasterAssessment
-from qureddy.core.email_policy import (
-    DeliveryContext,
-    DeliveryFields,
-    Digest,
-    DKIMExamination,
-    Label,
-    MailRecord,
-)
+from qureddy.core.email_policy import DeliveryContext, Digest, DKIMExamination, Label, MailRecord
 
 OFFLINE_DKIM_SOURCE = "Checked against supplied DKIM key"
 _ED25519_PUBLIC_BITS = 256
-type DKIMExpiry = Literal["not_set", "unknown", "expired", "valid"]
 type DKIMVerdict = Literal["pass", "fail", "temporary_error", "unchecked"]
 DKIMPolicy = Literal["prohibited", "below_recommendation", "no_conflict", "unknown"]
 
@@ -118,7 +111,7 @@ class DKIMSignature(MailRecord):
         return "unchecked" if self.reason == "unchecked" else "temporary_error"
 
     @property
-    def expiry(self) -> DKIMExpiry:
+    def expiry(self) -> Literal["not_set", "unknown", "expired", "valid"]:
         """RFC 6376 §3.5. Compare x= to the verification instant, never the import clock."""
         if self.expires_at is None:
             return "not_set"
@@ -161,16 +154,42 @@ class DKIMAssessment(MailRecord):
     policy: DKIMPolicy
     reasons: tuple[str, ...]
 
+    def eligible_for(self, sig: DKIMSignature) -> bool:
+        """Only this signature's pass may support its alignment and body coverage."""
+        return (
+            sig.verified is True
+            and self.verdict == "pass"
+            and self.policy == "no_conflict"
+            and sig.public_key is not None
+            and sig.public_key.spki_sha256 == self.spki_sha256
+            and sig.domain.lower() == self.domain
+            and sig.selector.lower() == self.selector
+            and sig.expiry in {"not_set", "valid"}
+        )
+
     @property
     def explanation(self) -> str:
         """Avoid implying that acceptable parameters prove signature validity."""
         return " ".join(self.reasons) or "No conflict observed in the supplied method and size."
 
 
-class MailDelivery(DeliveryFields):
+class MailDelivery(DeliveryContext):
     """A single object or bounded array of signatures on one message."""
 
     dkim: DKIMSignature | Annotated[tuple[DKIMSignature, ...], Field(max_length=32)] | None = None
+    dkim_examination: SkipJsonSchema[DKIMExamination] = Field(init=False, exclude=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _derive_examination(cls, raw: object) -> object:
+        """The importer derives examination from dkim. A receipt cannot assert both."""
+        if not isinstance(raw, dict) or "dkim_examination" in raw:
+            raise ValueError("expected a delivery without a derived examination state")
+        signatures = raw.get("dkim")
+        state = "unexamined"
+        if signatures is not None:
+            state = "signed" if signatures else "unsigned"
+        return {**raw, "dkim_examination": state}
 
     @property
     def signatures(self) -> tuple[DKIMSignature, ...]:
@@ -215,33 +234,14 @@ class MailDelivery(DeliveryFields):
                 if keys.setdefault(key.spki_sha256, material) != material:
                     raise ValueError("inconsistent metadata for the same public key")
 
-    def _bind_policy(self, domain: str, has_message: bool) -> None:
-        # RFC 8689 §4.2. The sender can require TLS even when delivery fails.
-        # The requirement belongs to a message, independent of any EHLO offer.
-        if self.transport and self.transport.requiretls_requested is not None and not has_message:
-            raise ValueError("REQUIRETLS request status requires a message")
-        if self.policy:
-            self.policy.check_scope(domain, has_message)
-        if self.route:
-            receiver = self.transport.receiver_host if self.transport else None
-            self.route.check_scope(domain, receiver, has_message)
-
     def context(self) -> DeliveryContext:
         """Bind the assessed domain to From, even when all signers are delegated."""
-        first = next(iter(self.signatures), None)
-        examination: DKIMExamination = "unexamined"
-        if self.dkim is not None:
-            examination = "signed" if first else "unsigned"
-        return DeliveryContext(
-            dkim_examination=examination,
-            run_id=self.run_id,
-            author_domain=first.from_domain.lower() if first else self.author_domain,
-            message_sha256=first.message_sha256 if first else self.message_sha256,
-            transport=self.transport,
-            policy=self.policy,
-            contacts=self.contacts,
-            route=self.route,
-        )
+        fields = {name: getattr(self, name) for name in DeliveryContext.model_fields}
+        if first := next(iter(self.signatures), None):
+            fields.update(
+                author_domain=first.from_domain.lower(), message_sha256=first.message_sha256
+            )
+        return DeliveryContext.model_validate(fields)
 
 
 # Google Postmaster v2 MetricDefinition. Each error type has its own reasons.

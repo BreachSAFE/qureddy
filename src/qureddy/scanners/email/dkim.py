@@ -4,14 +4,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMAssessment
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
 
 if TYPE_CHECKING:
-    from qureddy.core.email import DKIMExpiry, DKIMPolicy, DKIMSignature, DKIMVerdict, SigningKey
+    from qureddy.core.email import DKIMPolicy, DKIMSignature, DKIMVerdict, SigningKey
     from qureddy.core.models import Asset
 
 _RSA_MINIMUM = 1024
@@ -22,41 +21,6 @@ _SEVERITY = {
     "no_conflict": Severity.INFO,
     "unknown": Severity.INFO,
 }
-
-
-@dataclass(frozen=True)
-class SignatureEligibility:
-    """Claims supported by one signature. Its evidence source retains the attribution."""
-
-    eligible: bool
-    aligned: bool
-    full_body: bool
-    expiry: DKIMExpiry
-
-
-def signature_eligibility(sig: DKIMSignature, assessment: DKIMAssessment) -> SignatureEligibility:
-    """Evaluate one finding against its linked evidence without combining signers.
-
-    A validated pass covers From. Exact domain equality does not establish delegated
-    authority. An l= limit, including zero, leaves full canonicalized coverage unknown.
-    """
-    expiry = sig.expiry
-    eligible = (
-        sig.verified is True
-        and assessment.verdict == "pass"
-        and assessment.policy == "no_conflict"
-        and sig.public_key is not None
-        and sig.public_key.spki_sha256 == assessment.spki_sha256
-        and sig.domain.lower() == assessment.domain
-        and sig.selector.lower() == assessment.selector
-        and expiry in {"not_set", "valid"}
-    )
-    return SignatureEligibility(
-        eligible=eligible,
-        aligned=eligible and sig.from_domain_match,
-        full_body=eligible and sig.body_length_limit is None,
-        expiry=expiry,
-    )
 
 
 def _signature_severity(assessment: DKIMAssessment) -> Severity:

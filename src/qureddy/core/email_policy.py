@@ -238,8 +238,11 @@ class ReportDestinations(MailRecord):
         return tuple(dict.fromkeys(values))
 
 
-class DeliveryFields(MailRecord):
-    """Fields shared by the import and the derived delivery evidence."""
+type DKIMExamination = Literal["unexamined", "unsigned", "signed"]
+
+
+class DeliveryContext(MailRecord):
+    """Keep examination distinct from a signature verdict, even on a shared SMTP hop."""
 
     run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
     author_domain: Label | None = None
@@ -248,12 +251,18 @@ class DeliveryFields(MailRecord):
     policy: MailPolicy | None = None
     contacts: ReportDestinations | None = None
     route: MailRoute | None = None
-
-
-type DKIMExamination = Literal["unexamined", "unsigned", "signed"]
-
-
-class DeliveryContext(DeliveryFields):
-    """Keep examination distinct from a signature verdict, even on a shared SMTP hop."""
-
     dkim_examination: DKIMExamination
+
+    def _check_requiretls_request(self, has_message: bool) -> None:
+        """RFC 8689 §4.2 binds the sender's TLS requirement to a specific message."""
+        if self.transport and self.transport.requiretls_requested is not None and not has_message:
+            raise ValueError("REQUIRETLS request status requires a message")
+
+    def _bind_policy(self, domain: str, has_message: bool) -> None:
+        """A saved policy and a recipient route must apply to this delivery."""
+        self._check_requiretls_request(has_message)
+        if self.policy:
+            self.policy.check_scope(domain, has_message)
+        if self.route:
+            receiver = self.transport.receiver_host if self.transport else None
+            self.route.check_scope(domain, receiver, has_message)
