@@ -139,9 +139,10 @@ def _verify_signature(
     return "secure"
 
 
-def _verify(rows: dns.rrset.RRset, signatures: Iterator[RRSIG], pin: dns.rrset.RRset) -> _Status:
+def _verify(
+    rows: dns.rrset.RRset, signatures: Iterator[RRSIG], pin: dns.rrset.RRset, now: datetime
+) -> _Status:
     """A valid direct signature suffices even if another key also signed the RRset."""
-    now = datetime.now(UTC)
     outcome: _Status = "bogus"
     for signature in signatures:
         state = _verify_signature(rows, signature, pin, now)
@@ -152,8 +153,11 @@ def _verify(rows: dns.rrset.RRset, signatures: Iterator[RRSIG], pin: dns.rrset.R
     return outcome
 
 
-def verify_local_answer(answer: dns.resolver.Answer, *, zone: str, dnskey: str) -> _Status:
-    """Verify only a direct positive RRset under the operator's pinned signing key."""
+def verify_local_answer(
+    answer: dns.resolver.Answer, *, zone: str, dnskey: str, observed_at: datetime | None = None
+) -> _Status:
+    """Use one capture instant for RFC 4035 §5.3.1 and the public observation."""
+    now = observed_at or datetime.now(UTC)
     try:
         apex = dns.name.from_text(zone)
         rows = _direct_answer(answer, apex)
@@ -162,7 +166,7 @@ def verify_local_answer(answer: dns.resolver.Answer, *, zone: str, dnskey: str) 
         from cryptography.exceptions import UnsupportedAlgorithm  # noqa: PLC0415
 
         try:
-            return _verify(rows, _signatures(answer, apex), _load_pin(apex, dnskey))
+            return _verify(rows, _signatures(answer, apex), _load_pin(apex, dnskey), now)
         except UnsupportedAlgorithm:
             return "indeterminate"
     except ImportError, ValueError, dns.exception.DNSException:

@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_policy_score import pending_policy
 from qureddy.core.email_scope import has_bound_negotiation, has_null_mx, scoped_observations
 from qureddy.core.email_transport import transport_alerts
 from qureddy.core.evaluation import (
@@ -140,6 +141,8 @@ def _method_reasons(item: Evidence) -> Iterator[str]:
 def _policy_reasons(result: ScanResult) -> set[str]:
     """Keep the published SPF finding distinct from a receiver's SPF result."""
     reasons = {item.finding_type for item in result.findings if item.rule_id == "email.spf"}
+    # Use the same attempted questions as the policy subtotal, before scoring.
+    reasons.update(pending_policy(result.evidence, result.findings))
     if has_null_mx(result.findings):
         reasons.add("null_mx")
     return reasons

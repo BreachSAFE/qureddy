@@ -5,6 +5,7 @@
 local → signatures, session, certificate, route and receiver
 provider → compliance and daily rates
 DNS records → response availability and local DNSSEC validation coverage
+Domain findings → publication coverage, distinct from recorded peer checks
 """
 
 from __future__ import annotations
@@ -19,9 +20,46 @@ if TYPE_CHECKING:
 
     from qureddy.core.email import EmailReceipt, MailDelivery, PostmasterReport
     from qureddy.core.email_policy import MailRoute, MailSession
+    from qureddy.core.models import Finding
 
 
 _PROVIDER = "Postmaster v2"
+
+
+def dane_coverage(findings: tuple[Finding, ...]) -> CoverageReceipt:
+    """A response can complete collection without establishing SMTP TLSA publication."""
+    finding = next((row for row in findings if row.rule_id == "email.dane"), None)
+    if finding is None:
+        state, reason = CoverageState.NOT_RUN, "No recipient MX observation"
+    elif finding.finding_type == "email.dane.not_applicable":
+        state, reason = CoverageState.NOT_RUN, "Null MX excludes inbound SMTP"
+    elif finding.finding_type == "email.dane.observed":
+        state, reason = CoverageState.COMPLETE, "Secure TLSA reported on all routes"
+    elif finding.finding_type == "email.dane.missing":
+        state, reason = CoverageState.COMPLETE, "TLSA absence reported on a route"
+    else:
+        state = CoverageState.PARTIAL
+        reason = {
+            "email.dane.invalid": "Invalid MX or TLSA evidence",
+            "email.dane.review": "Insecure or unsupported route",
+        }.get(finding.finding_type, "Route or DNSSEC evidence incomplete")
+    return CoverageReceipt(
+        collector="DANE", scope="SMTP DANE publication", state=state, reason=reason
+    )
+
+
+def add_publication_coverage(
+    coverage: tuple[CoverageReceipt, ...],
+    findings: tuple[Finding, ...],
+    sts: CoverageReceipt | None = None,
+) -> tuple[CoverageReceipt, ...]:
+    """Keep publisher assessments next to DNS, ahead of delivery and provider coverage."""
+    last = max((i for i, row in enumerate(coverage) if row.collector == "DNSSEC"), default=-1)
+    position = last + 1
+    publication: tuple[CoverageReceipt, ...] = (dane_coverage(findings),)
+    if sts is not None:
+        publication += (sts,)
+    return (*coverage[:position], *publication, *coverage[position:])
 
 
 def email_coverage(receipt: EmailReceipt, *, resolved: bool = False) -> Iterator[CoverageReceipt]:

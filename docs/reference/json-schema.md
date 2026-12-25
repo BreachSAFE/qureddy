@@ -157,8 +157,8 @@ It is not a favorable or unfavorable result.
 | `id` | string | Per-run evidence identifier |
 | `asset_id` | string | Reference to `assets[].id` |
 | `evidence_type` | string | Producer-defined evidence class |
-| `email` | optional object | DKIM signature, delivery context or saved Postmaster report |
-| `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Raw record values are excluded. |
+| `email` | optional object | DKIM signature, delivery context, MTA-STS retrieval or saved Postmaster report |
+| `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Raw record values are excluded. |
 | `observation_type` | enum | How the fact was obtained |
 | `source` | string | Producer or observation source |
 | `protocol` | string | Observed protocol. DNS evidence uses `dns` even on an email asset. |
@@ -318,9 +318,21 @@ also remains null instead of receiving a fabricated classification.
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
 
-For email, `nist_quantum_security_levels` describes the supplied inventory.
-One saved session cannot establish the domain's best offer or floor. Email
-reports omit `quscore` and explain the missing domain grade in `quscore_reason`.
+For email, `nist_quantum_security_levels` describes the observed inventory.
+One saved session cannot establish the domain's best offer or floor.
+
+| Email summary field | How to read it |
+| --- | --- |
+| `quscore` | Primary assessment. Use `scope`, `method` and `status` to interpret `score` and `rating`. |
+| `policy_score` | Separate assessment of published controls when the primary assessment covers other evidence. |
+| `delivery_scores` | Individual assessments keyed by delivery context evidence ID in a multi-message report. |
+| `quscore_reason` | Explanation when the report cannot assign a grade or needs to qualify it. |
+
+An unresolved policy check appears in `policy_gaps` on the corresponding
+[assessment](../quscore.md#12-email). If the missing evidence could change
+the letter grade, the numeric subtotal remains, `rating` is `null` and
+`status` is `provisional`. Look up the gap in `findings[].finding_type`
+and follow `evidence_ids` to the affected observations.
 
 The additive `qureddy.scan.v1` field `summary.nist_levels` separates three
 measurements. The JSONL summary carries the same object.

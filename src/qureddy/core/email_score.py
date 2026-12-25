@@ -211,8 +211,6 @@ class EmailScore(BaseModel):
             "quscore_peer_validation": self.peer_validation,
             "quscore_dkim": ",".join(self.dkim),
         }
-        if self.score is not None and self.rating is None:
-            fields["quscore"] = self.score
         for key in ("smtp_tls_points", "peer_points", "signature_points", "dkim_points"):
             if (points := getattr(self, key)) is not None:
                 fields[f"quscore_{key}"] = points
@@ -311,7 +309,7 @@ def publisher_score(evidence: Sequence[Evidence], findings: Sequence[Finding]) -
     if not any(row.dns for row in evidence):
         return None
     score = _standalone("policy", policy_factors(evidence, findings))
-    return score.model_copy(update={"policy_gaps": pending_policy(findings)})
+    return score.model_copy(update={"policy_gaps": pending_policy(evidence, findings)})
 
 
 def score_email(

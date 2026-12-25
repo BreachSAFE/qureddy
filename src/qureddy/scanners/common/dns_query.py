@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 
 import dns.exception
+import dns.name
 import dns.rdatatype
 import dns.resolver
 from dns.rdtypes.ANY.TXT import TXT
@@ -39,16 +40,22 @@ def _positive(
     """Retain the original question and verify positive answers before using their values."""
     if not answer.rrset:
         raise dns.resolver.NoAnswer
+    observed_at = datetime.now(UTC)
     verdict: Literal["secure", "bogus", "indeterminate"] = "indeterminate"
     if local and local.dnskey:
         from qureddy.scanners.common.dns_verify import verify_local_answer  # noqa: PLC0415
 
-        verdict = verify_local_answer(answer, zone=local.zone, dnskey=local.dnskey)
+        expected = dns.name.from_text(name), dns.rdatatype.from_text(kind)
+        if (answer.qname, answer.rdtype) != expected:
+            raise ValueError("DNS answer does not match the requested question")
+        verdict = verify_local_answer(
+            answer, zone=local.zone, dnskey=local.dnskey, observed_at=observed_at
+        )
     return DNSRecord(
         name=name,
         rrtype=kind,
         source=source,
-        observed_at=datetime.now(UTC),
+        observed_at=observed_at,
         ttl=answer.rrset.ttl,
         dnssec=verdict,
         values=_values(answer.rrset, kind),

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""OCSF v1.6.0 Vulnerability Finding output format renderer.
+"""OCSF v1.6.0 Detection and Vulnerability Finding events.
 
 Finding → event severity
 Email finding → ordered evidence references on the finding UID
@@ -14,6 +14,7 @@ import sys
 from typing import IO, TYPE_CHECKING, Any
 
 from qureddy.core.finding_identity import finding_hash
+from qureddy.core.target_models import EmailDomainTarget, is_ip_literal
 from qureddy.output._finding_common import (
     CONFIDENCE_TO_OCSF,
     SEVERITY_TO_OCSF,
@@ -24,11 +25,11 @@ if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
 
 # OCSF constants
-CLASS_UID = 2002  # Vulnerability Finding
+_VULNERABILITY = 2002
+_DETECTION = 2004
 CATEGORY_UID = 2  # Findings
 ACTIVITY_ID = 1  # Create
-TYPE_UID = 200201  # Vulnerability Finding: Create
-STATUS_ID = 1  # Success
+STATUS_ID = 1  # New
 OCSF_VERSION = "1.6.0"
 TOOL_URL = "https://breachsafe.io/qureddy"
 
@@ -95,12 +96,15 @@ def _ocsf_observables(result: ScanResult, finding: Finding) -> list[dict[str, An
     target = result.target
     observables: list[dict[str, Any]] = []
 
-    # Hostname
-    observables.append({"type_id": 2, "type": "Hostname", "value": target.host})
-
-    # Port
+    # OCSF 1.6 Observable.type_id distinguishes DNS names from IP literals and resource IDs.
+    if isinstance(target, EmailDomainTarget) and target.is_message:
+        observables.append({"type_id": 10, "type": "Resource UID", "value": target.locator})
+    elif is_ip_literal(target.host):
+        observables.append({"type_id": 2, "type": "IP Address", "value": target.host})
+    else:
+        observables.append({"type_id": 1, "type": "Hostname", "value": target.host})
     if target.port is not None:
-        observables.append({"type_id": 10, "type": "Port", "value": str(target.port)})
+        observables.append({"type_id": 11, "type": "Port", "value": str(target.port)})
 
     # Protocol
     observables.append(
@@ -119,8 +123,13 @@ def _ocsf_observables(result: ScanResult, finding: Finding) -> list[dict[str, An
 def _ocsf_resources(result: ScanResult) -> list[dict[str, Any]]:
     """Build OCSF resources."""
     target = result.target
-    endpoint = target.host if target.port is None else f"{target.host}:{target.port}"
-    return [{"type": "Network Endpoint", "name": endpoint, "uid": target.locator}]
+    if isinstance(target, EmailDomainTarget) and target.is_message:
+        return [{"type": "Email Message", "uid": target.locator}]
+    if target.port is None:
+        return [{"type": "Domain", "name": target.host, "uid": target.locator}]
+    return [
+        {"type": "Network Endpoint", "name": f"{target.host}:{target.port}", "uid": target.locator}
+    ]
 
 
 _ENRICHMENT_TYPES = {
@@ -162,32 +171,35 @@ def _ocsf_enrichments(result: ScanResult, finding: Finding) -> list[dict[str, An
                 "data": assessment,
             }
         )
-    if result.target.scheme == "email":
-        # A policy can cite several DNS answers. Keep their IDs on the finding, not its grade.
-        enrichments.append(
-            {
-                "name": "finding_info.uid",
-                "value": metadata["finding_id"],
-                "type": "metadata",
-                "data": {"evidence_ids": metadata["evidence_ids"]},
-            }
-        )
+    if result.target.port is None:
+        enrichments.append(_finding_links(finding))
     return enrichments
 
 
+def _finding_links(finding: Finding) -> dict[str, Any]:
+    """Keep references and evidence on a domain or message finding, independent of its grade."""
+    links = {"evidence_ids": list(finding.evidence_ids)}
+    if finding.references:
+        links["references"] = list(finding.references)
+    return {"name": "finding_info.uid", "value": finding.id, "type": "metadata", "data": links}
+
+
 def _ocsf_event(result: ScanResult, finding: Finding) -> dict[str, Any]:
-    """Build complete OCSF Vulnerability Finding event."""
+    """Derive the type UID from the class and activity before attaching scoped evidence."""
     metadata = _ocsf_metadata(result)
-    return {
+    # In OCSF 1.6, a vulnerability requires one of advisory, CVE or CWE.
+    # A domain or message observation alone cannot supply that identity.
+    inventory = result.target.port is None and not finding.cwe_ids
+    class_uid = _DETECTION if inventory else _VULNERABILITY
+    event: dict[str, Any] = {
         "activity_id": ACTIVITY_ID,
         "category_uid": CATEGORY_UID,
-        "class_uid": CLASS_UID,
-        "type_uid": TYPE_UID,
+        "class_uid": class_uid,
+        "type_uid": class_uid * 100 + ACTIVITY_ID,
         "severity_id": SEVERITY_TO_OCSF[finding.severity],
         "time": metadata["logged_time"],
         "metadata": metadata,
         "finding_info": _ocsf_finding_info(finding),
-        "vulnerabilities": [_ocsf_vulnerability(finding)],
         "observables": _ocsf_observables(result, finding),
         "resources": _ocsf_resources(result),
         "enrichments": _ocsf_enrichments(result, finding),
@@ -195,6 +207,11 @@ def _ocsf_event(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "status_id": STATUS_ID,
         "message": finding.description,
     }
+    if not inventory:
+        event["vulnerabilities"] = [_ocsf_vulnerability(finding)]
+    elif finding.remediation:
+        event["remediation"] = {"desc": finding.remediation}
+    return event
 
 
 def render_ocsf(result: ScanResult, stream: IO[str] | None = None) -> None:

@@ -382,6 +382,7 @@ class SSHProbeError
 class SSHScanner
 class SSHScore
 class SSHServerIdentity
+class STSObservation
 class SavedKey
 class ScanCollector
 class ScanInterpretation
@@ -428,6 +429,7 @@ class _NativeEndpointCollector
 class _Offer
 class _OptionalAxisContext
 class _Page
+class _PolicyConnection
 class _PortlessTarget
 class _Range
 class _Receiver

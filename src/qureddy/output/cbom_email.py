@@ -15,6 +15,7 @@ from cyclonedx.model import Property
 
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_sts import STSObservation
 from qureddy.output.cbom_assets import add_algorithm_component, algorithm_ref
 from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.cbom_findings import _stable_evidence_keys
@@ -68,6 +69,8 @@ def _add_evidence_metadata(bom: Bom, result: ScanResult, prefix: str, item: Evid
         fields["asset_id"] = item.asset_id
     if item.dns:
         fields["dns"] = item.dns.model_dump_json(exclude_none=True)
+    if isinstance(item.email, STSObservation):
+        fields["mta_sts"] = item.email.model_dump_json(exclude_none=True)
     if isinstance(item.email, DeliveryContext):
         fields["context"] = item.email.model_dump_json(exclude={"contacts"}, exclude_none=True)
         if score := result.summary.delivery_scores.get(item.id):

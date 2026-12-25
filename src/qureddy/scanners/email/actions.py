@@ -47,6 +47,12 @@ _NON_DELIVERY_ACTIONS = {
     "email.spf.missing": "Confirm the sending domain has an SPF policy in DNS.",
     "email.spf.invalid": "Check the SPF record for conflicting or invalid entries.",
     "email.spf.delegated": "Check the SPF redirect target before grading the fallback policy.",
+    "email.dmarc.unassessed": "Confirm the applicable DMARC policy and its DNS response.",
+    "email.mta_sts.unassessed": "Check the MTA-STS indicator in DNS.",
+    "email.mta_sts.fetch_failed": "Check HTTPS policy access and the MTA-STS certificate.",
+    "email.mta_sts.mx_unknown": "Compare the MTA-STS policy with the recipient MX names.",
+    "email.tls_rpt.unassessed": "Check the TLS-RPT publication in DNS.",
+    "email.dane.unassessed": "Check the recipient MX and DNSSEC proof for its SMTP TLSA records.",
     "email_dns": "To assess delivery encryption, include a recorded SMTP session.",
 }
 _COVERAGE_ACTIONS = {

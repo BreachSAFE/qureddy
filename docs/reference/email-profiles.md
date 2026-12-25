@@ -15,7 +15,7 @@ cannot identify an individual tenant.
 The report excludes raw TXT data.
 A DNS error leaves the affected policy unassessed. If every mail policy lookup fails,
 QuReddy still writes a report and exits with code 2, even if the optional
-BIMI record was available. These checks do not
+BIMI record was available. Public domain checks do not
 establish DNSSEC trust, evaluate a sending IP, fetch the MTA-STS policy or
 contact a mail server. The [policy QuScore](../quscore.md#12-email) grades the
 published controls. A combined inbox scan keeps this grade separate from
@@ -105,6 +105,23 @@ Only direct positive answers signed by that key can earn `secure`.
 Check [coverage](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
 separately for delegation, negative answers and peer validation.
 
+To check a running local HTTPS policy service, add the optional `sts_port`
+to the same object. For example, a DNS server on port 15553 and a policy
+server on port 8443 use this mapping.
+
+```json
+{"qureddy.test": {"port": 15553, "sts_port": 8443}}
+```
+
+For an applicable route and a valid indicator, the email collector connects
+to `127.0.0.1` on the configured port. The server must present a certificate
+trusted by the local runtime for the DNS name `mta-sts.qureddy.test`.
+It must serve the policy at `/.well-known/mta-sts.txt` with HTTP 200.
+QuReddy rejects redirects and bodies over 64 KiB
+([RFC 8461 §3.3](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.3)).
+This check records the policy at retrieval time. It keeps no persistent cache.
+Omit `sts_port` when only DNS or MailHog is available.
+
 A local timeout is a DNS error and never falls back to the system resolver.
 To check policy alone, run `qureddy scan email qureddy.test --vvv` without
 an inbox or profile configured.
@@ -147,8 +164,10 @@ unset QUREDDY_EMAIL_DIR
 | [sender.test](../../tests/fixtures/email/profiles/sender.test.json) | A Microsoft receiver reports DKIM pass and DMARC fail. Its composite authentication result is independent of both. |
 | [exchange.test](../../tests/fixtures/email/profiles/exchange.test.json) | A sanitized Exchange Server 15.x session advertises STARTTLS. The log has no negotiated cipher. |
 
-The saved policy profile scores 799 (A). The receiver profile scores 400 (F)
-for its reported DKIM pass alone. The STARTTLS advertisement supplies no
+In the saved policy profile, the matching MTA-STS document earns only the
+25 indicator points because the HTTPS origin is unknown. The receiver profile
+scores 400 (F) for its reported DKIM pass alone.
+The STARTTLS advertisement supplies no
 measured cryptography. To verify a signed message with a saved key, run
 `bash scripts/test-email-profiles.sh`. The script requires Bash, uv and jq.
 
@@ -213,8 +232,9 @@ evidence ID in `summary.delivery_scores`. The headline prioritizes adverse
 results. A delivery grade never establishes a domain-wide grade.
 
 - Use `domain` and `dns` for a timestamped snapshot of TXT, MX or TLSA data.
-  Supply `sts_policy` for a saved MTA-STS policy. Record retrieval errors
-  separately from negative answers.
+  Use `sts_policy` for a saved MTA-STS document. It can show a mismatch
+  but cannot prove the document's HTTPS origin or freshness.
+  Record retrieval errors separately from negative answers.
 - Use `postmaster` or `postmaster_v2` for saved Google Postmaster data.
   A Gmail address cannot grant access to [Postmaster reports](https://support.google.com/mail/answer/9981691?hl=en).
 - Use `exchange` in place of `local` or `deliveries` for one sanitized record.
