@@ -89,56 +89,7 @@ if [ "$rc" -ne 4 ] || [ -s "$out/invalid.stdout" ] || [ "$(cat "$out/existing")"
 fi
 printf 'PASS  Invalid receipt rejected with exit 4. Previous file preserved and diagnostics redacted.\n'
 
-.venv/bin/python - "$out" <<'PY'
-import csv
-import hashlib
-import json
-import sys
-from pathlib import Path
-
-root = Path(sys.argv[1])
-scan = json.loads((root / "report.json").read_bytes())
-assert scan["target"]["locator"] == "email://qureddy.test", "Unexpected email target"
-assert scan["target"]["port"] is None, "Email target contains a port"
-assert scan["summary"].get("quscore") is None, "A single receipt cannot grade a domain"
-assert scan["summary"]["readiness"] == "unknown", "Expected unknown domain readiness"
-findings = sorted(item["finding_hash"] for item in scan["findings"])
-assert len(findings) == len(set(findings)) == 2, "Expected two distinct JSON findings"
-with (root / "report.csv").open(encoding="utf-8", newline="") as stream:
-    reader = csv.DictReader(stream)
-    assert len(reader.fieldnames) == 140, "Expected 140 CSV columns"
-    rows = list(reader)
-assert sorted(row["finding_hash"] for row in rows) == findings, "CSV findings differ from JSON"
-assert all(row["target_port"] == "" for row in rows), "Expected empty CSV target ports"
-events = [json.loads(line) for line in (root / "report.nuclei").read_bytes().splitlines()]
-assert sorted(e["meta"]["qureddy:finding_hash"] for e in events) == findings, "Nuclei findings differ from JSON"
-components = json.loads((root / "report.cbom").read_bytes())["components"]
-assert len(components) == 6, f"Expected six CBOM components, got {len(components)}"
-lines = [json.loads(line) for line in (root / "report.jsonl").read_bytes().splitlines()]
-assert lines[-1]["type"] == "scan_summary", "Missing JSONL scan summary"
-assert sorted(row["finding_hash"] for row in lines[:-1]) == findings, "JSONL findings differ from JSON"
-bundle = root / "bundle"
-manifest = json.loads((bundle / "manifest.json").read_bytes())
-assert manifest["status"] == "complete" and len(manifest["artifacts"]) == 7, "Expected a complete seven-file bundle"
-for row in manifest["artifacts"]:
-    content = (bundle / row["name"]).read_bytes()
-    assert hashlib.sha256(content).hexdigest() == row["sha256"], f"Checksum mismatch for {row['name']}"
-print(f"PASS  {len(reader.fieldnames)} CSV columns. {len(findings)} findings match JSON, JSONL, CSV and Nuclei.")
-print("PASS  Bundle checksums verified for", ", ".join(row["name"] for row in manifest["artifacts"]))
-print(f"\nCBOM inventory ({len(components)} components)")
-for component in components:
-    print(f"  {component['name']}")
-print("\nCoverage")
-for item in scan["coverage"]:
-    print(f"  {item['collector']:<15} {item['scope']:<17} {item['state']:<10} {item['reason']}")
-print("QuScore  ", scan["summary"]["quscore_reason"])
-if (root / "report.html").exists():
-    html = (root / "report.html").read_text(encoding="utf-8")
-    assert "<html" in html.lower() and "qureddy.test" in html, "Missing HTML markup or domain"
-if (root / "report.pdf").exists():
-    pdf = (root / "report.pdf").read_bytes()
-    assert pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF"), "Invalid PDF header or trailer"
-PY
+.venv/bin/python -m scripts.validate_email_reports "$out"
 if command -v pdftotext >/dev/null 2>&1 && [ -s "$out/report.pdf" ]; then
   pdftotext "$out/report.pdf" "$out/pdf.txt"
   grep -qi 'qureddy.test' "$out/pdf.txt" || {
