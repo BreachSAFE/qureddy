@@ -81,7 +81,19 @@ def _check_csv(scan: ScanResult, score: dict[str, str]) -> None:
     assert len(rows) == len(scan.findings)
     assert rows == _rows(scan)
     for row, finding in zip(rows, scan.findings, strict=True):
-        _check_score_columns(row, score)
+        if finding.rule_id == "email.postmaster":
+            # A receiver aggregate cannot inherit an observed delivery's grade.
+            _check_score_columns(
+                row,
+                {
+                    "quscore_method": "email-v1",
+                    "quscore_scope": "provider",
+                    "quscore_status": "insufficient",
+                    "quscore_reason": "Insufficient measurements for a numeric grade. No domain grade.",
+                },
+            )
+        else:
+            _check_score_columns(row, score)
         assert row["Policy Severity"] == finding.severity.value
         assert row["cvss_score"] == (
             str(finding.cvss_score) if finding.cvss_score is not None else ""
@@ -199,6 +211,11 @@ def test_mixed_delivery_does_not_derive_a_verdict_from_inventory(tmp_path: Path)
     reversed_summary = scan.summary.model_copy(update={"nist_quantum_security_levels": (3, 0)})
     reversed_scan = scan.model_copy(update={"summary": reversed_summary})
     assert _mail_score(scan) == _mail_score(reversed_scan)
+    assert {row["rule_id"]: row["quscore_score"] for row in _rows(scan)} == {
+        "email.postmaster": "",
+        "email.dkim.signature": "725",
+        "email.smtp.session": "725",
+    }
     for result in (scan, reversed_scan):
         assert _values(result, "nist_quantum_security_level") == ["0", "3"]
         assert _values(result, "readiness") == ["unknown"]

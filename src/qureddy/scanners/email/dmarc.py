@@ -26,16 +26,20 @@ _DISPOSITIONS = ("none", "quarantine", "reject")
 _VERSION = re.compile(r"[vV][ \t]*=[ \t]*DMARC1[ \t]*(?:;|$)")
 _ADDRESS = TypeAdapter(ReportAddress)
 _MAX_NAME = 253
+_TAG = re.compile(r"([A-Za-z]+)[ \t]*=[ \t]*([ -~]+)")
+_REGISTERED = frozenset({"v", "p", "sp", "np", "psd", "adkim", "aspf", "t", "rua", "ruf", "fo"})
 
 
 def _tags(value: str) -> _Tags:
     tags: _Tags = {}
     for field in value.strip(" \t").removesuffix(";").split(";"):
-        name, equal, content = field.strip(" \t").partition("=")
-        name = name.rstrip(" \t").lower()
-        content = content.lstrip(" \t")
-        if not equal or not re.fullmatch("[a-z]+", name) or not re.fullmatch("[ -~]+", content):
+        item = _TAG.fullmatch(field.strip(" \t"))
+        if item is None:
             raise ValueError("DMARC tag syntax is invalid.")
+        name, content = item[1].lower(), item[2]
+        # RFC 9989 §4.8. Unknown extensions cannot affect a recognized policy.
+        if name not in _REGISTERED:
+            continue
         if name in tags:
             raise ValueError("DMARC record has a duplicate tag.")
         tags[name] = content if name in {"rua", "ruf"} else content.lower()
@@ -93,27 +97,36 @@ def _invalid_policy(tags: _Tags) -> bool:
     return any(tags.get(key, "none") not in _DISPOSITIONS for key in ("p", "sp", "np"))
 
 
-def _assessment(tags: _Tags, inherited: bool, exists: bool | None) -> tuple[str, str]:
-    """RFC 9989 §§4.7, 4.10.1. A policy test request lowers the expected handling level."""
-    if _invalid_policy(tags):
-        if any(_reports(tags, "rua")):
-            return "review", "DMARC has an invalid policy and a reporting URI. Treat as p=none."
-        return "invalid", "DMARC has an invalid policy and no supported aggregate reporting URI."
-    key = "sp" if inherited and "sp" in tags else "p"
-    if inherited and "np" in tags:
-        if exists is None and tags["np"] != tags.get(key, "none"):
-            return (
-                "unassessed",
-                "Author existence unknown. Cannot choose np or existing-domain policy.",
-            )
-        if exists is False:
-            key = "np"
+def _inherited_tag(tags: _Tags, exists: bool | None) -> str | None:
+    """RFC 9989 §4.7. A missing np inherits sp, then p."""
+    parent = "sp" if "sp" in tags else "p"
+    if "np" not in tags:
+        return parent
+    if exists is None and tags["np"] != tags.get(parent, "none"):
+        return None
+    return "np" if exists is False else parent
+
+
+def _requested_action(key: str, tags: _Tags) -> tuple[str, str]:
+    """Test mode requests handling one level below the published preference."""
     policy = tags.get(key, "none")
     summary = f"Published {key}={policy}."
     if tags.get("t") == "y" and policy != "none":
         expected = _DISPOSITIONS[_DISPOSITIONS.index(policy) - 1]
         return "review", f"{summary} Test mode t=y requests {expected}."
     return ("review" if policy == "none" else "observed"), summary
+
+
+def _assessment(tags: _Tags, inherited: bool, exists: bool | None) -> tuple[str, str]:
+    """RFC 9989 §4.10.1. Invalid policy plus a valid aggregate reporting URI implies none."""
+    if _invalid_policy(tags):
+        if any(_reports(tags, "rua")):
+            return "review", "DMARC has an invalid policy and a reporting URI. Treat as p=none."
+        return "invalid", "DMARC has an invalid policy and no supported aggregate reporting URI."
+    key = _inherited_tag(tags, exists) if inherited else "p"
+    if key is None:
+        return "unassessed", "Author existence unknown. Cannot choose np or existing-domain policy."
+    return _requested_action(key, tags)
 
 
 def _approval(records: tuple[str, ...], host: str, tag: str) -> str:
@@ -133,34 +146,49 @@ def _approval(records: tuple[str, ...], host: str, tag: str) -> str:
     return "authorized" if valid else "unauthorized"
 
 
-def _destination(host: str | None, publisher: str, tag: str, txt: _TXT) -> str:
+def _organization(domain: str, txt: _TXT) -> str | None:
+    """A malformed reporting host policy cannot invalidate the publisher's DMARC."""
+    try:
+        result = _walk(domain, txt)
+    except ValueError:
+        return None
+    return result[0] if result else None
+
+
+def _internal(host: str, publisher: str, origin: str | None, txt: _TXT) -> bool | None:
+    """A shared suffix alone cannot establish a reporting relationship."""
+    if host == publisher:
+        return True
+    if publisher.rpartition(".")[2] != host.rpartition(".")[2]:
+        return False
+    destination = _organization(host, txt)
+    if origin is None or destination is None:
+        return None
+    return origin == destination
+
+
+def _destination(host: str | None, publisher: str, tag: str, txt: _TXT, origin: str | None) -> str:
     if not host:
         return "unsupported"
-    if host == publisher:
-        return "internal"
-    try:
-        origin, destination = _walk(publisher, txt), _walk(host, txt)
-    except ValueError:
-        # A malformed reporting host policy cannot invalidate the publisher's DMARC.
-        origin, destination = None, None
-    if origin and destination and origin[0] == destination[0]:
+    internal = _internal(host, publisher, origin, txt)
+    if internal:
         return "internal"
     owner = f"{publisher}._report._dmarc.{host}"
     if len(owner) > _MAX_NAME:
         return "unauthorized"
-    result = _approval(txt[owner], host, tag) if owner in txt else "unassessed"
-    # Shared suffixes alone cannot establish a shared organizational domain.
-    if (
-        result == "unauthorized"
-        and not (origin and destination)
-        and publisher.rpartition(".")[2] == host.rpartition(".")[2]
-    ):
+    if owner not in txt:
+        return "unassessed"
+    result = _approval(txt[owner], host, tag)
+    if result == "unauthorized" and internal is None:
         return "unassessed"
     return result
 
 
 def _report_finding(tag: str, tags: _Tags, publisher: str, txt: _TXT) -> _Finding:
-    counts = Counter(_destination(host, publisher, tag, txt) for host in _reports(tags, tag))
+    origin = _organization(publisher, txt)
+    counts = Counter(
+        _destination(host, publisher, tag, txt, origin) for host in _reports(tags, tag)
+    )
     status = next(
         (s for s in ("unauthorized", "unassessed", "unsupported") if counts[s]), "observed"
     )
@@ -174,9 +202,14 @@ def _report_finding(tag: str, tags: _Tags, publisher: str, txt: _TXT) -> _Findin
     )
 
 
-def _policy(domain: str, txt: _TXT, exists: bool | None) -> Iterator[_Finding]:
+def _policy_source(domain: str, txt: _TXT) -> tuple[str, str, _Tags] | None:
+    """An author record takes precedence even when the parent capture is incomplete."""
     direct = _at(domain, txt)
-    selected = (domain, domain, direct) if direct else _walk(domain, txt)
+    return (domain, domain, direct) if direct else _walk(domain, txt)
+
+
+def _policy(domain: str, txt: _TXT, exists: bool | None) -> Iterator[_Finding]:
+    selected = _policy_source(domain, txt)
     if not selected:
         yield (
             "email.dmarc.unassessed",

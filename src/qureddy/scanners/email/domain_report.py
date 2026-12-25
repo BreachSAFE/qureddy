@@ -63,18 +63,22 @@ def _applies(row: Evidence, rule: str, domain: str) -> bool:
         return rule in {"email.mta_sts", "email.dane", "email.dmarc"} and record.name == domain
     if record.rrtype == "TLSA":
         return rule == "email.dane"
-    if rule.startswith("email.dmarc"):
-        return (
-            record.name.startswith("_dmarc.")
-            or "._report._dmarc." in record.name
-            or record.name == domain
-        )
+    return _txt_applies(record.name, rule, domain)
+
+
+def _txt_applies(name: str, rule: str, domain: str) -> bool:
+    """Reporting authorization also depends on the external publisher's DMARC records."""
+    if rule.startswith("email.dmarc."):
+        return name.startswith("_dmarc.") or "._report._dmarc." in name
+    if rule == "email.dmarc":
+        owner = name.removeprefix("_dmarc.")
+        return name == domain or (owner != name and f".{domain}".endswith(f".{owner}"))
     owners = {
         "email.spf": domain,
         "email.mta_sts": f"_mta-sts.{domain}",
         "email.tls_rpt": f"_smtp._tls.{domain}",
     }
-    return owners.get(rule) == record.name
+    return owners.get(rule) == name
 
 
 def domain_findings(

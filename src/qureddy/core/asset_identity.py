@@ -14,6 +14,13 @@ if TYPE_CHECKING:
 WALLET_SCHEMES = frozenset({"btc", "eth", "ltc"})
 
 
+def _identity_host(target: ReportTarget, *, wallet: bool) -> str | None:
+    """Wallet identity follows the account, not the configured indexer."""
+    if target.scheme == "cert":
+        return target.original_input
+    return None if wallet else target.host.lower()
+
+
 def canonical_asset_identity(
     target: ReportTarget, *, protocol: str | None = None, scope: str | None = None
 ) -> str:
@@ -22,15 +29,7 @@ def canonical_asset_identity(
     wallet_asset = logical_protocol in WALLET_SCHEMES
     fields = {
         "scheme": target.scheme,
-        # A wallet subject is the logical asset. The indexer/RPC endpoint is
-        # collector provenance and must not split the same account into assets.
-        "host": (
-            target.original_input
-            if target.scheme == "cert"
-            else None
-            if wallet_asset
-            else target.host.lower()
-        ),
+        "host": _identity_host(target, wallet=wallet_asset),
         "port": None if wallet_asset or target.scheme == "cert" else target.port,
         "sni": None if wallet_asset else target.sni.lower() if target.sni is not None else None,
         "subject": target.subject,

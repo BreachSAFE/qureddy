@@ -274,10 +274,24 @@ class EmailReceipt(MailRecord):
             raise ValueError("provide local or deliveries")
         if len({row.run_id for row in self.deliveries}) != len(self.deliveries):
             raise ValueError("duplicate delivery identifier")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_snapshot(self) -> EmailReceipt:
         if len({(row.name, row.rrtype) for row in self.dns}) != len(self.dns):
             raise ValueError("duplicate DNS question")
-        if self.dns and not self.domain:
+        if not self.dns:
+            if self.sts_policy is not None:
+                raise ValueError("policy requires a DNS snapshot")
+            return self
+        if not self.domain:
             raise ValueError("DNS observations require a domain")
-        if self.sts_policy is not None and not self.dns:
-            raise ValueError("policy requires a DNS snapshot")
+        host = self.domain.lower().removesuffix(".")
+        if not any(self._publisher_record(row.name, host) for row in self.dns):
+            raise ValueError("no DNS observations bound to the requested domain")
         return self
+
+    @staticmethod
+    def _publisher_record(name: str, host: str) -> bool:
+        """Anchor every snapshot to an actual observation for the requested publisher."""
+        return name in {host, f"_dmarc.{host}", f"_mta-sts.{host}", f"_smtp._tls.{host}"}

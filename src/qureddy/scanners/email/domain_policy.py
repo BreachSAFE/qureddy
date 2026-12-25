@@ -25,14 +25,19 @@ def _exists(records: tuple[DNSRecord, ...], domain: str) -> bool | None:
     return next(iter(states)) if len(states) == 1 else None
 
 
+def _usable(records: tuple[DNSRecord, ...]) -> tuple[DNSRecord, ...]:
+    """A bogus DNSSEC response is unusable even when its status says answer."""
+    return tuple(row for row in records if row.status != "error" and row.dnssec != "bogus")
+
+
 def assess_domain(
     domain: str, records: tuple[DNSRecord, ...], sts_policy: str | None = None
 ) -> Iterator[tuple[str, str, str]]:
     """Interpret one saved capture. Return stable finding type, title and sanitized explanation."""
     name = domain.lower().removesuffix(".")
-    usable = tuple(row for row in records if row.status != "error" and row.dnssec != "bogus")
+    usable = _usable(records)
     txt = {row.name: row.values for row in usable if row.rrtype == "TXT"}
-    mx = next((row for row in records if row.name == name and row.rrtype == "MX"), None)
+    mx = next((row for row in records if (row.name, row.rrtype) == (name, "MX")), None)
     status, detail = assess_spf(txt.get(name))
     yield f"email.spf.{status}", "SPF sender policy", detail
     yield from assess_dmarc(name, txt, _exists(usable, name))

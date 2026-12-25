@@ -277,6 +277,18 @@ def score_email(
     )
 
 
+def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:
+    """Resolve an asset against the delivery ID index, without borrowing another grade."""
+    if scores := result.summary.delivery_scores:
+        for row in result.evidence:
+            if row.asset_id == asset_id and row.id in scores:
+                return scores[row.id]
+        return score_email((), {})
+    if isinstance(result.summary.quscore, EmailScore):
+        return result.summary.quscore
+    return score_email((), {})
+
+
 def finding_score(result: ScanResult, finding: Finding) -> EmailScore:
     """Resolve only the linked scope, including policy or provider rows in mixed reports."""
     refs = set(finding.evidence_ids)
@@ -287,11 +299,4 @@ def finding_score(result: ScanResult, finding: Finding) -> EmailScore:
         return score_email((), {})
     if any(row.dns or isinstance(row.email, PostmasterReport) for row in linked):
         return score_email(linked, {})
-    if scores := result.summary.delivery_scores:
-        for row in result.evidence:
-            if row.asset_id == finding.asset_id and row.id in scores:
-                return scores[row.id]
-        return score_email((), {})
-    if isinstance(result.summary.quscore, EmailScore):
-        return result.summary.quscore
-    return score_email((), {})
+    return _delivery_for_asset(result, finding.asset_id)

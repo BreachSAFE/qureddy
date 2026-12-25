@@ -11,47 +11,73 @@ from __future__ import annotations
 import ipaddress
 import re
 
-# RFC 7208 §5.3. The /v4 and //v6 prefixes constrain different address families.
 _MAX_V4 = 32
 _MAX_V6 = 128
+
+
+def _prefix(value: str | None, maximum: int) -> bool:
+    """RFC 7208 §5.6 allows a single zero but no decimal leading zeros or netmasks."""
+    if value is None:
+        return True
+    return bool(re.fullmatch("0|[1-9][0-9]{0,2}", value)) and int(value) <= maximum
+
+
+def _ip(term: str) -> bool:
+    literal, slash, prefix = term[4:].partition("/")
+    if "%" in literal:
+        return False
+    try:
+        address = ipaddress.ip_address(literal)
+    except ValueError:
+        return False
+    return term[2] == str(address.version) and _prefix(
+        prefix if slash else None, address.max_prefixlen
+    )
 
 
 def _mechanism(term: str) -> bool:
     """Check mechanism form and IP literals without attempting macro expansion."""
     if term.startswith(("ip4:", "ip6:")):
-        if "%" in term:
-            return False
-        try:
-            network = ipaddress.ip_network(term[4:], strict=False)
-        except ValueError:
-            return False
-        _, slash, prefix = term.partition("/")
-        return term[2] == str(network.version) and (not slash or prefix.isdigit())
+        return _ip(term)
     if re.fullmatch(r"all|(?:include|exists):.+|ptr(?::.+)?", term):
         return True
-    dual = re.fullmatch(r"(?:a|mx)(?::[^/]+)?(?:/([0-9]{1,2}))?(?://([0-9]{1,3}))?", term)
-    if dual is None:
-        return False
-    return int(dual[1] or 0) <= _MAX_V4 and int(dual[2] or 0) <= _MAX_V6
+    dual = re.fullmatch(r"(?:a|mx)(?::[^/]+)?(?:/([0-9]+))?(?://([0-9]+))?", term)
+    return dual is not None and _prefix(dual[1], _MAX_V4) and _prefix(dual[2], _MAX_V6)
 
 
-def _fallback(terms: list[str]) -> tuple[str, str]:
+def _modifier(term: str, seen: set[str]) -> None:
+    name, _, value = term.partition("=")
+    if name in {"redirect", "exp"} and (not value or name in seen):
+        raise ValueError("SPF has a duplicate or empty redirect or exp modifier.")
+    seen.add(name)
+
+
+def _directive(term: str) -> tuple[str, str]:
+    qualifier = term[0] if term[0] in "+-~?" else ""
+    mechanism = term[len(qualifier) :]
+    if not _mechanism(mechanism):
+        raise ValueError("SPF has an invalid mechanism. Review the published record.")
+    return qualifier or "+", mechanism
+
+
+def _terms(terms: list[str]) -> tuple[str, bool]:
+    """RFC 7208 §5.1. The first all ends evaluation. Check syntax even after it."""
     modifiers: set[str] = set()
     fallback = ""
     for term in terms:
         if re.match(r"^[a-z][a-z0-9_.-]*=", term):
-            modifier, _, value = term.partition("=")
-            if modifier in {"redirect", "exp"} and (not value or modifier in modifiers):
-                return "invalid", "SPF has a duplicate or empty redirect or exp modifier."
-            modifiers.add(modifier)
+            _modifier(term, modifiers)
             continue
-        qualifier = term[0] if term[0] in "+-~?" else ""
-        mechanism = term[len(qualifier) :]
-        if not _mechanism(mechanism):
-            return "invalid", "SPF has an invalid mechanism. Review the published record."
-        # RFC 7208 §5.1. The first all ends evaluation. Check syntax even after it.
+        qualifier, mechanism = _directive(term)
         if mechanism == "all" and not fallback:
-            fallback = (qualifier or "+") + "all"
+            fallback = qualifier + "all"
+    return fallback, "redirect" in modifiers
+
+
+def _fallback(policy: str) -> tuple[str, str]:
+    if not policy.isascii() or not policy.isprintable():
+        return "invalid", "SPF requires printable US-ASCII."
+    fallback, redirect = _terms(policy.lower().split()[1:])
     if fallback:
         meaning = {"-": "fail", "+": "pass", "~": "softfail", "?": "neutral"}[fallback[0]]
         status = "observed" if fallback == "-all" else "review"
@@ -59,7 +85,7 @@ def _fallback(terms: list[str]) -> tuple[str, str]:
             status,
             f"Published SPF fallback {fallback} ({meaning}). Sender evaluation unavailable.",
         )
-    if "redirect" in modifiers:
+    if redirect:
         return "review", "SPF delegates fallback by redirect. The target policy was not evaluated."
     return "review", "No SPF all mechanism or redirect. Unmatched senders default to neutral."
 
@@ -73,6 +99,7 @@ def assess_spf(values: tuple[str, ...] | None) -> tuple[str, str]:
         return "missing", "No SPF version 1 record in the saved TXT response."
     if len(records) != 1:
         return "invalid", "Multiple SPF version 1 records cause a permanent SPF error."
-    if not records[0].isascii() or not records[0].isprintable():
-        return "invalid", "SPF requires printable US-ASCII."
-    return _fallback(records[0].lower().split()[1:])
+    try:
+        return _fallback(records[0])
+    except ValueError as exc:
+        return "invalid", str(exc)

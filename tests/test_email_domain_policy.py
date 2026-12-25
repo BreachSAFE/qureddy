@@ -313,3 +313,30 @@ def test_dane_only_uses_implicit_mx_on_confirmed_nodata() -> None:
     assert "email.dane.missing" in results(
         negative, dns(f"_25._tcp.{DOMAIN}", rrtype="TLSA", status="nodata", dnssec="secure")
     )
+
+
+@pytest.mark.parametrize("prefix", ["a/01", "mx//012", "ip4:127.0.0.1/08", "ip6:::1/064"])
+def test_spf_cidr_prefixes_follow_rfc7208_decimal_grammar(prefix: str) -> None:
+    assert "email.spf.invalid" in results(dns(DOMAIN, f"v=spf1 {prefix} -all"))
+
+
+def test_spf_dual_cidr_and_single_zero_prefix_remain_legal() -> None:
+    assert "email.spf.observed" in results(dns(DOMAIN, "v=spf1 a/0//128 mx/32//0 -all"))
+
+
+@pytest.mark.parametrize("record", ["v=spf1 exp=one.test exp=two.test", "v=spf1 redirect="])
+def test_spf_reserved_modifiers_require_a_single_nonempty_value(record: str) -> None:
+    assert "email.spf.invalid" in results(dns(DOMAIN, record))
+
+
+def test_dmarc_inapplicable_extension_tags_do_not_affect_policy() -> None:
+    saved = dns(DMARC, "v=DMARC1; p=reject; example=1; example=2")
+    assert "email.dmarc.observed" in results(saved)
+
+
+def test_dane_summary_distinguishes_mx_and_tlsa_dnssec() -> None:
+    rows = results(
+        dns(DOMAIN, "10 mx.qureddy.test.", rrtype="MX", dnssec="insecure"),
+        dns("_25._tcp.mx.qureddy.test", "3 1 1 " + "ab" * 32, rrtype="TLSA", dnssec="secure"),
+    )
+    assert "MX DNSSEC insecure" in rows["email.dane.review"]
