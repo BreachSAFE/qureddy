@@ -4,7 +4,7 @@
 
 local → signatures, session, certificate, route and receiver
 provider → compliance and daily rates
-DNS snapshot → recorded answer availability
+DNS snapshot → response availability and local DNSSEC validation coverage
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.coverage import CoverageReceipt, CoverageState
-from qureddy.scanners.common.dns_evidence import dns_coverage
+from qureddy.scanners.common.dns_evidence import dns_snapshot_coverage
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -27,12 +27,11 @@ _PROVIDER = "Postmaster v2"
 def email_coverage(receipt: EmailReceipt, *, resolved: bool = False) -> Iterator[CoverageReceipt]:
     """Receiver, route and provider results have independent availability."""
     messages = receipt.messages
-    if receipt.dns:
-        yield dns_coverage(
-            receipt.dns,
-            collector="DNS" if resolved else "import",
-            scope=_dns_scope(resolved=resolved, inbox=bool(messages)),
-        )
+    yield from dns_snapshot_coverage(
+        receipt.dns,
+        collector="DNS" if resolved else "import",
+        scope=_dns_scope(resolved=resolved, inbox=bool(messages)),
+    )
     if not messages:
         yield _receipt("Delivery", CoverageState.NOT_RUN, "No saved delivery")
     for local in messages:

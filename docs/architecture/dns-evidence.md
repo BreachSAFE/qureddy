@@ -40,7 +40,7 @@ flowchart TD
     A["Saved receipt or existing email collector"] -->|untrusted values| B["EmailReceipt and DNSRecord validation"]
     subgraph P["Inside the assessment"]
         B -->|raw records| C["Email policy evaluation"]
-        B -->|response states| D["dns_coverage"]
+        B -->|response states| D["dns_snapshot_coverage"]
         B -->|remove values| E["dns_evidence"]
         T["ReportTarget"] --> F["build_domain_asset"]
         F -->|asset.id| E
@@ -87,8 +87,15 @@ A digest can correlate repeated values and cannot guarantee confidentiality.
 | Some unusable | `partial` | At least one error or reported `bogus` result. |
 | All unusable | `failed` | No usable response. |
 
+The shared `dns_snapshot_coverage` function emits two receipts per nonempty
+snapshot. The first measures response availability. The second uses collector
+`DNSSEC` and scope `Local chain validation`. It reports `not_run` because this
+path consumes observations without validating the chain. An empty snapshot
+adds neither receipt.
+
 Keep `status` and `dnssec` independent. A negative answer differs from a lookup
-error. A provider's `secure` label records its claim. Reliance on a resolver's
+error. An omitted DNSSEC status defaults to `indeterminate`. A provider's
+`secure` label records its claim. Reliance on a resolver's
 AD bit requires a trusted validating resolver and secure channel
 ([RFC 4035 §4.9.3](https://www.rfc-editor.org/rfc/rfc4035.html#section-4.9.3)).
 
@@ -156,14 +163,16 @@ Track that distinction in the [email assessment issue](https://github.com/Breach
 
 ## 6. Focused checks
 
-Run the group for the behavior being changed. Both use saved data.
+Run the group for the behavior being changed. These tests use saved data.
 
 ```sh
 uv run --locked pytest -q --reruns=0 tests/test_dns_evidence.py
 uv run --locked pytest -q --reruns=0 tests/test_dns_report_target.py -k conflicting_identities
+uv run --locked pytest -q --reruns=0 tests/test_dnssec_coverage.py
 ```
 
 The first checks redaction, order, response states and coverage. The second
 checks rejection of conflicting domain and connection identities on replay.
+The third separates reported status from local validation coverage.
 The [report example](../../tests/test_dns_report_target.py) also exercises
 JSON round-trip, canonical asset links and a single Rich DNS table.
