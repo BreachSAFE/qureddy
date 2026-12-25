@@ -172,11 +172,8 @@ def _session_record(local: DeliveryContext, asset: Asset, evidence: Evidence) ->
 def _examination_record(asset: Asset, evidence: Evidence, data: DeliveryContext) -> Finding:
     """Distinguish an examined message with no signature from a missing examination."""
     rule = f"email.dkim.{data.dkim_examination}"
-    outcome = (
-        "Unsigned message"
-        if data.dkim_examination == "unsigned"
-        else "No DKIM examination supplied"
-    )
+    unsigned = data.dkim_examination == "unsigned"
+    outcome = "Unsigned message" if unsigned else "No DKIM examination supplied"
     return Finding(
         id="mail-examination",
         asset_id=asset.id,
@@ -185,7 +182,7 @@ def _examination_record(asset: Asset, evidence: Evidence, data: DeliveryContext)
         finding_type=rule,
         title=f"{outcome} · {asset.display_name}",
         description=f"{outcome}. No DKIM verification result is available for this message.",
-        severity=Severity.INFO,
+        severity=Severity.MEDIUM if unsigned else Severity.INFO,
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.MEDIUM,
         protocol="email",

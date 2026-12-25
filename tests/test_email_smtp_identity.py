@@ -172,6 +172,9 @@ def test_unsigned_observation_has_its_own_identity(tmp_path: Path) -> None:
     assert unsigned.evidence == replay.evidence
     (absence,) = [f for f in unsigned.findings if f.rule_id == "email.dkim.unsigned"]
     assert absence.evidence_ids == (unsigned.evidence[0].id,)
+    assert absence.severity.value == "medium"
+    unknown = next(f for f in unexamined.findings if f.rule_id == "email.dkim.unexamined")
+    assert unknown.severity.value == "info"
     assert absence.finding_hash not in {f.finding_hash for f in unexamined.findings}
     assert unsigned.findings == replay.findings
     assert unexamined.findings == original.findings
