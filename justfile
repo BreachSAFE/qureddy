@@ -115,6 +115,16 @@ docs:
     uv run --locked python scripts/check_docs.py
     npm exec --yes --package markdownlint-cli2@0.23.2 -- markdownlint-cli2
 
+# Prepare the Docker Hub overview from README.md without publishing.
+dockerhub-readme:
+    mkdir -p dist/dockerhub
+    uv run --locked python -m scripts.dockerhub_readme > dist/dockerhub/README.md
+
+# Explicit manual release step. Publish only the overview and verify its public bytes.
+publish-dockerhub-readme: dockerhub-readme
+    docker-pushrm --file dist/dockerhub/README.md breachsafe/qureddy
+    curl -fsSL --retry 2 https://hub.docker.com/v2/repositories/breachsafe/qureddy/ | jq -ej .full_description | cmp - dist/dockerhub/README.md
+
 # Check external documentation links manually. Install Lychee first, for example
 # with `brew install lychee` on macOS; external sites are not a PR-time gate.
 docs-links:
