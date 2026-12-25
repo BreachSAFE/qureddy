@@ -183,3 +183,32 @@ def test_other_scanners_do_not_require_an_email_header_or_pdftotext() -> None:
         render_pdf(scan, pdf)
     assert html.getvalue() == "<html>other</html>"
     assert pdf.getvalue() == _PDF
+
+
+@pytest.mark.parametrize("preexisting", [False, True])
+def test_old_converter_cannot_write_beside_the_caller(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, preexisting: bool
+) -> None:
+    """An incompatible converter can consume -html as a literal destination (#1622)."""
+    monkeypatch.chdir(tmp_path)
+    stray = tmp_path / "-html"
+    if preexisting:
+        stray.write_bytes(b"keep")
+
+    def old_converter(
+        args: list[str], *, cwd: str, **kwargs: object
+    ) -> subprocess.CompletedProcess:
+        assert args[1:] == ["-", "-html"]
+        (Path(cwd) / args[-1]).write_bytes(b"<html>old</html>")
+        return _output(b"")
+
+    with (
+        patch("qureddy.cli._render.shutil.which", return_value="breachsafe-pdf"),
+        patch("subprocess.run", side_effect=old_converter),
+    ):
+        run = CliRunner().invoke(app, ["--email", str(_RECEIPT), "--format", "html"])
+    assert run.exit_code == 70
+    assert not (tmp_path / "report.html").exists()
+    assert stray.exists() is preexisting
+    if preexisting:
+        assert stray.read_bytes() == b"keep"

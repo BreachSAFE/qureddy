@@ -5,7 +5,10 @@
 from __future__ import annotations
 
 import io
+import shutil
 import subprocess
+import tempfile
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from qureddy.output.cbom import render_cbom
@@ -18,14 +21,20 @@ def convert_document(result: ScanResult, *, html: bool) -> bytes:
     """Send canonical CBOM bytes and keep converter diagnostics off report streams."""
     buffer = io.StringIO()
     render_cbom(result, buffer, reproducible=False, compact=True)
+    # Some older binaries treat -html as a filename. Never let them replace
+    # the caller's files, even when the converter ultimately returns no output.
+    binary = shutil.which("breachsafe-pdf")
+    executable = str(Path(binary).absolute()) if binary else "breachsafe-pdf"
     try:
-        proc = subprocess.run(  # noqa: S603 -- two fixed argument lists, no shell
-            ["breachsafe-pdf", "-", "-html" if html else "-"],  # noqa: S607 -- PATH lookup intended
-            input=buffer.getvalue().encode("utf-8"),
-            capture_output=True,
-            timeout=45,
-            check=True,
-        )
+        with tempfile.TemporaryDirectory(prefix="qureddy-converter-") as directory:
+            proc = subprocess.run(  # noqa: S603 -- fixed converter arguments, no shell
+                [executable, "-", "-html" if html else "-"],
+                cwd=directory,
+                input=buffer.getvalue().encode("utf-8"),
+                capture_output=True,
+                timeout=45,
+                check=True,
+            )
     except FileNotFoundError:
         raise RuntimeError("breachsafe-pdf not found on PATH") from None
     except subprocess.TimeoutExpired:
