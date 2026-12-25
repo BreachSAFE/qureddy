@@ -53,3 +53,24 @@ def dns_coverage(
         state=state,
         reason=f"{count} questions, {incomplete} unusable",
     )
+
+
+def dns_snapshot_coverage(
+    records: Sequence[DNSObservation], *, collector: str, scope: str
+) -> Iterator[CoverageReceipt]:
+    """Keep source-reported DNSSEC states distinct from local chain validation.
+
+    Neither an imported label nor a resolver response proves that QuReddy performed
+    validation (RFC 4035 §4.9.3). Only a future local validator can attest to that.
+    """
+    if not records:
+        return
+    yield dns_coverage(records, collector=collector, scope=scope)
+    yield CoverageReceipt(
+        collector="DNSSEC",
+        scope="Local chain validation",
+        state=CoverageState.NOT_RUN,
+        reason=(
+            "No local validation was performed. Any supplied DNSSEC status is source-reported."
+        ),
+    )

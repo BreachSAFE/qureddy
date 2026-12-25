@@ -16,7 +16,7 @@ from qureddy.core.models import Readiness, ScanMetadata, ScanResult, ScanSummary
 from qureddy.core.target_models import DNSDomainTarget, EmailDomainTarget, ReportTarget, ScanTarget
 from qureddy.output.rich4.render import render_rich4
 from qureddy.scanners.common.assets import build_domain_asset
-from qureddy.scanners.common.dns_evidence import dns_coverage, dns_evidence
+from qureddy.scanners.common.dns_evidence import dns_evidence, dns_snapshot_coverage
 
 
 def test_domain_identity_separates_dns_email_and_endpoint() -> None:
@@ -84,7 +84,7 @@ def _report() -> ScanResult:
         ),
         target=target,
         dependencies=(),
-        coverage=(dns_coverage(rows, collector="import", scope="DNS snapshot"),),
+        coverage=tuple(dns_snapshot_coverage(rows, collector="import", scope="DNS snapshot")),
         assets=(asset,),
         evidence=tuple(dns_evidence(rows, asset)),
         findings=(),
@@ -106,5 +106,8 @@ def test_dns_round_trip_and_rich_identity() -> None:
     text = output.getvalue()
     assert text.count("DNS observations") == 1
     assert "nodata" in text
+    assert "DNSSEC" in text
+    assert "not_run" in text
+    assert replay.coverage[1].scope == "Local chain validation"
     identity = text.split("Assessment")[0].lower().split()
     assert not {"port", "sni", "subject"}.intersection(identity)
