@@ -276,10 +276,9 @@ def _nist_rows(result: ScanResult) -> list[tuple[str, Text]]:
     """Keep signature-only summaries distinct from the three exchange measurements."""
     levels = result.summary.nist_levels
     if levels is None and result.target.scheme != "tls":
-        return [("NIST levels", _nist_levels(result.summary.nist_quantum_security_levels))]
+        label = "NIST inventory" if result.target.scheme == "email" else "NIST levels"
+        return [(label, _nist_levels(result.summary.nist_quantum_security_levels))]
     rows = []
-    if result.target.scheme == "email":
-        rows.append(("NIST inventory", _nist_levels(result.summary.nist_quantum_security_levels)))
     for basis in ("negotiated", "best_offered", "floor"):
         level = getattr(levels, basis) if levels is not None else None
         rows.append((f"NIST {basis.replace('_', ' ')}", styled(level, nist_level_style(level))))
@@ -434,4 +433,3 @@ def _dependency_label(
 if TYPE_CHECKING:
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.models import Finding, RuntimeDependency, ScanResult, Severity
-    from qureddy.core.quscore import QuScoreResult

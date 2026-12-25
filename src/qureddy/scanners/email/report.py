@@ -27,7 +27,6 @@ from qureddy.core.models import (
     ScanSummary,
     Severity,
 )
-from qureddy.core.nist_levels import nist_levels
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels
 from qureddy.scanners.email.coverage import email_coverage
@@ -257,7 +256,7 @@ def import_email(domain: str, path: Path) -> ScanResult:
 
 
 def _summarize(result: ScanResult) -> ScanResult:
-    """Use the classified inventory for min/max, and only the SMTP session for KEX."""
+    """A saved session contributes inventory, never a range of offered exchanges."""
     measured = [
         item
         for item in result.evidence
@@ -268,7 +267,6 @@ def _summarize(result: ScanResult) -> ScanResult:
         update={
             "nist_quantum_security_levels": categories,
             "nist_quantum_security_level_max": max(categories) if categories else None,
-            "nist_levels": nist_levels(measured),
         }
     )
     return result.model_copy(update={"summary": summary})
