@@ -135,8 +135,13 @@ def negotiated_factors(evidence: Evidence) -> tuple[ScoreFactor, ...]:
     version, suite = parameters
     source = evidence.id
     factors = []
-    group = group_name(evidence.negotiated_group)
-    if group and classify_key_exchange(group) and (exchange := exchange_factor(group, source)):
+    # Check the reported spelling before removing delimiters for the weight lookup.
+    group = evidence.negotiated_group
+    if (
+        group
+        and (group.upper() in GROUP_EXACT or classify_key_exchange(group))
+        and (exchange := exchange_factor(group_name(group), source))
+    ):
         factors.append(exchange)
     points, penalty = protocol_weights(version)
     for label, weight in ((version, points), ("Legacy protocol penalty", penalty)):

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from qureddy.core.models import Evidence, FailureCategory, ObservationType
+from qureddy.core.models import AxisStatus, Evidence, FailureCategory, ObservationType, ScanResult
 from qureddy.core.quscore import ScoreCategory, ScoreFactor, calculate_quscore
 from qureddy.core.quscore_factors import negotiated_factors
 from qureddy.scanners.email.report import import_email
@@ -18,15 +18,23 @@ from tests.test_quscore_bugs import _leaf, _tls_scan
 _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
 
 
-def _session(tmp_path: Path, **changes: str | None) -> Evidence:
+def _receipt(tmp_path: Path, **changes: str | None) -> ScanResult:
     """Pass changed observations through the real saved receipt and classification path."""
     data = json.loads(_RECEIPT.read_bytes())
     data["local"]["transport"].update(changes)
     path = tmp_path / "delivery.json"
     path.write_text(json.dumps(data), encoding="utf-8")
-    scan = import_email("qureddy.test", path)
+    return import_email("qureddy.test", path)
+
+
+def _session(tmp_path: Path, **changes: str | None) -> Evidence:
+    scan = _receipt(tmp_path, **changes)
     (session,) = [item for item in scan.evidence if item.evidence_type != "email.dkim.signature"]
     return session
+
+
+def _exchange_factors(row: Evidence) -> list[ScoreFactor]:
+    return [f for f in negotiated_factors(row) if f.category == ScoreCategory.PQ_KEX]
 
 
 def test_saved_session_has_no_endpoint_bonus_or_certificate_credit() -> None:
@@ -59,6 +67,55 @@ def test_classical_group_differs_from_missing(
     factors = negotiated_factors(session.model_copy(update={"expected_group": "MLKEM1024"}))
     assert [f.points for f in factors if f.category == ScoreCategory.PQ_KEX] == points
     assert [f.points for f in factors if f.category != ScoreCategory.PQ_KEX] == [140, 110]
+
+
+@pytest.mark.parametrize(
+    ("group", "canonical", "strength", "points"),
+    [
+        ("P-256", "secp256r1", 128, [35]),
+        ("prime256v1", "secp256r1", 128, [35]),
+        ("P-384", "secp384r1", 192, [40]),
+        ("P-521", "secp521r1", 256, []),
+        ("ffdhe2048", "ffdhe2048", 112, [25]),
+        ("ffdhe3072", "ffdhe3072", 128, [30]),
+        ("ffdhe4096", "ffdhe4096", None, []),
+    ],
+)
+def test_registered_session_group_keeps_its_classification_and_weight(
+    tmp_path: Path, group: str, canonical: str, strength: int | None, points: list[int]
+) -> None:
+    """An exact TLS name can be classified even if no score weight was assigned."""
+    scan = _receipt(tmp_path, group=group)
+    (row,) = [e for e in scan.evidence if e.evidence_type == "tls.negotiation"]
+    assert row.negotiated_group == group
+    assert ("iana", canonical) in {(i.namespace, i.value) for i in row.protocol_identifiers}
+    assert [(f.factor, f.points, f.source) for f in _exchange_factors(row)] == [
+        (canonical, value, row.id) for value in points
+    ]
+    assert scan.summary.interpretation
+    assert scan.summary.interpretation.axes.key_exchange is AxisStatus.CLASSICAL
+    assert (row.nist_quantum_security_level, row.classical_security_level) == (0, strength)
+
+
+@pytest.mark.parametrize(
+    "group",
+    ["ffdhe", "ffdhe3072x", "ffdhe9999", "ffdhe-2048", "ff_dhe3072", "prime256", "P-256-custom"],
+)
+def test_unregistered_group_cannot_inherit_a_classical_measurement(
+    tmp_path: Path, group: str
+) -> None:
+    """Partial and invented labels have no registered group or score."""
+    row = _session(tmp_path, group=group)
+    assert row.nist_quantum_security_level is row.classical_security_level is None
+    assert not _exchange_factors(row)
+
+
+@pytest.mark.parametrize(
+    ("alias", "points"), [("P256", 35), ("P384", 40), ("curve25519", 40), ("ML-KEM-768", 130)]
+)
+def test_explicit_score_aliases_keep_their_weights(tmp_path: Path, alias: str, points: int) -> None:
+    row = _session(tmp_path, group=alias)
+    assert [f.points for f in _exchange_factors(row)] == [points]
 
 
 @pytest.mark.parametrize(
