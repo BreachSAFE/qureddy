@@ -53,7 +53,9 @@ def test_raw_stdin(args: list[str]) -> None:
 
 
 @pytest.mark.parametrize("command", [["--email"], ["scan", "email"]])
-@pytest.mark.parametrize("target", ["author.test", "private+tag@author.test", "a@author.json"])
+@pytest.mark.parametrize(
+    "target", ["author.test", "private+tag@author.test", "a@author.json", "ops/team@author.test"]
+)
 @pytest.mark.parametrize("same_name", [False, True])
 def test_bare_identity_binds_piped_message(
     tmp_path: Path,
@@ -65,6 +67,7 @@ def test_bare_identity_binds_piped_message(
     """An unrelated receipt in the working directory must never replace piped mail."""
     monkeypatch.chdir(tmp_path)
     if same_name:
+        Path(target).parent.mkdir(exist_ok=True)
         Path(target).write_bytes(_RECEIPT.read_bytes())
     domain = target.rpartition("@")[-1]
     mail = _MAIL.replace(b"qureddy.test", domain.encode("ascii"))
@@ -79,7 +82,9 @@ def test_bare_identity_binds_piped_message(
 
 
 @pytest.mark.parametrize("command", [["--email"], ["scan", "email"]])
-@pytest.mark.parametrize("target", ["qureddy.test", "private+tag@qureddy.test"])
+@pytest.mark.parametrize(
+    "target", ["qureddy.test", "private+tag@qureddy.test", "ops/team@qureddy.test"]
+)
 @pytest.mark.parametrize("same_name", [False, True])
 @pytest.mark.parametrize(
     "mail", [_MAIL.replace(b"qureddy.test", b"unrelated.test"), b""], ids=["mismatch", "empty"]
@@ -95,6 +100,7 @@ def test_bad_or_missing_pipe_preserves_output(
     """A same-named receipt would otherwise turn an input error into a successful write."""
     monkeypatch.chdir(tmp_path)
     if same_name:
+        Path(target).parent.mkdir(exist_ok=True)
         Path(target).write_bytes(_RECEIPT.read_bytes())
     report = tmp_path / "report.json"
     report.write_bytes(b"previous")
@@ -113,6 +119,7 @@ def test_bad_or_missing_pipe_preserves_output(
     [
         ["./qureddy.test"],
         ["./private+tag@qureddy.test"],
+        ["./ops/team@author.test"],
         ["mail.json"],
         ["mail.eml"],
         ["saved mail"],
@@ -127,6 +134,8 @@ def test_explicit_selection_wins(
 ) -> None:
     """The explicit path selects the file even when its name resembles an identity."""
     monkeypatch.chdir(tmp_path)
+    Path("ops").mkdir()
+    Path("ops/team@author.test").write_bytes(_RECEIPT.read_bytes())
     for filename in ("qureddy.test", "private+tag@qureddy.test", "mail.json", "saved mail"):
         Path(filename).write_bytes(_RECEIPT.read_bytes())
     Path("mail.eml").write_bytes(_MAIL)

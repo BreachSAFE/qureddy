@@ -101,6 +101,11 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
 
+### Fixed
+
+- Keep piped messages bound to mailboxes containing a slash, even when a file
+  has the same name. Use `./` to select that file explicitly (#1619).
+
 ## [0.11.7] - 2026-12-24
 
 ### Added
