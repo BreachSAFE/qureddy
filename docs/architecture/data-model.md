@@ -31,6 +31,12 @@ One rule holds the design together: **evidence is the trail, findings are decisi
 evidence, the summary is the rollup.** A renderer never infers a finding, and raw probe output
 never lands in a renderer.
 
+The offline email importer uses a separate input path. It validates a saved
+receipt and produces one evidence record per DKIM signature, one shared
+delivery context when present, and an optional Postmaster report. Each
+finding refers to its evidence. Coverage also records missing or partial
+inputs that produce no finding. A single delivery has no domain score.
+
 ## 2. The result tree
 
 `ScanResult` is the root. Everything the CLI emits hangs off it.
@@ -180,7 +186,7 @@ The generated table shows both Python member names and serialized values.
 | `LaunchStatus` | `scanners.tls.openssl_probe.executor` | `OK = "ok"`, `MISSING = "missing"`, `UNLAUNCHABLE = "unlaunchable"` |
 | `MatchStatus` | `core.crypto_catalog.models` | `EXACT = "exact"`, `FAMILY_ONLY = "family_only"`, `UNKNOWN = "unknown"` |
 | `ObservationType` | `core.vocabulary` | `NEGOTIATED = "negotiated"`, `OFFERED = "offered"`, `OBSERVED = "observed"`, `INFERRED = "inferred"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `NO_RESPONSE = "no_response"` |
-| `OutputFormat` | `core.vocabulary` | `RICH = "rich"`, `RICH4 = "rich4"`, `JSON = "json"`, `CBOM = "cbom"`, `JSONL = "jsonl"`, `NUCLEI = "nuclei"`, `MARKDOWN = "markdown"`, `PDF = "pdf"`, `HTML = "html"` |
+| `OutputFormat` | `core.vocabulary` | `RICH = "rich"`, `RICH4 = "rich4"`, `JSON = "json"`, `CBOM = "cbom"`, `JSONL = "jsonl"`, `NUCLEI = "nuclei"`, `MARKDOWN = "markdown"`, `PDF = "pdf"`, `HTML = "html"`, `CSV = "csv"` |
 | `PqcSupport` | `core.vocabulary` | `HYBRID_OBSERVED = "hybrid_observed"`, `PURE_PQ_OBSERVED = "pure_pq_observed"`, `CLASSICAL_ONLY_OBSERVED = "classical_only_observed"`, `UNKNOWN = "unknown"`, `NOT_TESTABLE = "not_testable"` |
 | `ProbeBackend` | `core.probe_plan` | `OPENSSL = "openssl"`, `NATIVE_SERVERHELLO_SELECTOR = "native-serverhello-selector"` |
 | `ProbeOutcome` | `core.probe_plan` | `OFFERED = "offered"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `AMBIGUOUS = "ambiguous"`, `NOT_ATTEMPTED = "not_attempted"` |
@@ -251,9 +257,11 @@ class CryptoCatalogSnapshot
 class CryptoClassificationStatus { <<enum>> }
 class CryptoMetadata
 class CryptoPrimitive { <<enum>> }
+class DKIMAssessment
 class DKIMSignature
 class DailyRate
 class DecodedAddress
+class DeliveryContext
 class DigestScope { <<enum>> }
 class EligibilityGap { <<enum>> }
 class EmailDomainTarget
@@ -288,6 +296,8 @@ class LocalOpenSSLVersionMismatch
 class LocalOpenSSLVersionUnreadable
 class MailDelivery
 class MailPolicy
+class MailRecord
+class MailRoute
 class MailSession
 class MatchStatus { <<enum>> }
 class NativeSSHCollector
@@ -306,7 +316,9 @@ class OutputFormat { <<enum>> }
 class ParsedIKEResponse
 class ParsedNegotiation
 class PolicyRule
+class PostmasterExport
 class PostmasterReport
+class PostmasterVerdict
 class PostureAxes
 class PostureEvaluation
 class PostureFacts
@@ -330,6 +342,8 @@ class PublicKeyAsset
 class QuRating { <<enum>> }
 class QuScoreResult
 class QureddyError
+class RateDefinition
+class RateQuery
 class Rating
 class RatingAxis { <<enum>> }
 class RatingVerdict { <<enum>> }
@@ -373,16 +387,30 @@ class ToolPolicy { <<enum>> }
 class WalletScanner
 class _AlgorithmFields
 class _BoundedCapture
+class _Compliance
+class _ComplianceData
+class _Date
+class _Deliverability
 class _Identified
 class _IkeProbeFields
 class _KexClassification
 class _LocalOpenSSLProblem
+class _Metric
 class _NativeEndpointCollector
 class _Offer
 class _OptionalAxisContext
-class _Record
+class _Page
+class _Range
+class _ReportBuffer
+class _Request
 class _RootGroup
+class _Row
 class _ScoreAccumulator
+class _Stat
+class _Status
+class _TimeQuery
+class _Verdict
+class _Wire
 AccountFacts *-- "*" HttpExchange
 AlgorithmFacts --> CryptoPrimitive
 AlgorithmSpec *-- AlgorithmFacts
@@ -415,11 +443,13 @@ CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
 DKIMSignature *-- SigningKey
+DeliveryContext *-- MailPolicy
+DeliveryContext *-- MailRoute
+DeliveryContext *-- MailSession
+DeliveryContext *-- ReportDestinations
 EmailReceipt *-- MailDelivery
 EmailReceipt *-- PostmasterReport
 Evidence *-- CertificateObservation
-Evidence *-- MailDelivery
-Evidence *-- PostmasterReport
 Evidence *-- ProbeResult
 Evidence *-- "*" RegistryIdentifier
 Evidence --> Confidence
@@ -431,6 +461,7 @@ Evidence --> IkeTransport
 Evidence --> ObservationType
 Evidence --> ProbeRole
 ExternalToolDependency --> FailureCategory
+Finding *-- DKIMAssessment
 Finding *-- "*" RegistryIdentifier
 Finding --> Confidence
 Finding --> CryptoClassificationStatus
@@ -443,10 +474,7 @@ Finding --> Severity
 IkeProbeResult *-- CollectionFailure
 IkeProbeResult *-- "*" Evidence
 InterpretationDisplay *-- PostureEvaluation
-MailDelivery *-- DKIMSignature
-MailDelivery *-- MailPolicy
-MailDelivery *-- MailSession
-MailDelivery *-- ReportDestinations
+MailDelivery *-- "*" DKIMSignature
 NucleiEvent *-- NucleiInfo
 NucleiInfo *-- NucleiClassification
 OpenSSLDependency --> FailureCategory
@@ -458,7 +486,12 @@ PolicyRule *-- "*" RuleCondition
 PolicyRule --> Confidence
 PolicyRule --> Readiness
 PolicyRule --> Severity
+PostmasterExport *-- _Compliance
+PostmasterExport *-- "*" _Page
+PostmasterExport *-- _Request
 PostmasterReport *-- "*" DailyRate
+PostmasterReport *-- PostmasterVerdict
+PostmasterReport *-- RateQuery
 PostureAxes --> AxisStatus
 PostureAxes --> PqcSupport
 PostureFacts --> HndlExposure
@@ -483,6 +516,7 @@ ProtocolEntry *-- "*" Rating
 ProtocolEntry --> EntryKind
 ProtocolEntry --> Protocol
 QuScoreResult *-- "*" ScoreFactor
+RateQuery *-- RateDefinition
 Rating *-- "*" SourceRef
 Rating --> RatingAxis
 Rating --> RatingVerdict
@@ -521,13 +555,27 @@ ScanSummary --> Severity
 ScanTarget --> StartTLSMode
 ScoreFactor --> ScoreCategory
 ToolAdapter --> "*" Capability
+_Compliance *-- _ComplianceData
+_ComplianceData *-- _Deliverability
+_ComplianceData *-- "*" _Row
+_ComplianceData *-- _Verdict
+_Deliverability *-- _Status
 _IkeProbeFields --> IkeExchangeMode
 _IkeProbeFields --> IkeProbeState
 _IkeProbeFields --> IkeTransport
 _OptionalAxisContext *-- Asset
 _OptionalAxisContext *-- ScanTarget
 _OptionalAxisContext *-- TLSScanner
+_Page *-- "*" _Stat
+_Range *-- _Date
+_Request *-- "*" _Metric
+_Request *-- _TimeQuery
+_Row *-- _Status
 _ScoreAccumulator *-- ScoreFactor
+_Stat *-- _Date
+_TimeQuery *-- "*" _Date
+_TimeQuery *-- "*" _Range
+_Verdict *-- _Status
 ```
 <!-- END GENERATED: class-graph -->
 
