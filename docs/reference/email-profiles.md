@@ -98,6 +98,7 @@ an inbox or profile configured.
 
 IMAPS checks the latest 20 inbox entries. MailHog checks one page of up
 to 20 sender matches and requires the envelope sender domain to match too.
+The entire MailHog API response must fit within 8 MiB.
 The scanner takes the newest usable original up to 4 MiB with the exact
 author domain. No matching message or an unavailable inbox exits with
 code 2 and leaves the previous output intact.
@@ -156,8 +157,9 @@ The evidence retains the SHA-256 of the original bytes. The author and DKIM
 result remain unknown. An expected domain, an explicit verification key or
 piped input still requires a usable author.
 
-A malformed DKIM header gets its own finding. Other signatures keep their
-original positions for verification. QuReddy also reports physical header
+A standalone `.eml` reports malformed DKIM headers. When valid and malformed
+signatures appear together, both files and pipes preserve the valid signatures
+at their original positions. A pipe with only malformed signatures exits 4. QuReddy also reports physical header
 lines over 998 octets and binary content indicators. A binary indicator
 alone says nothing about an attachment's safety.
 
@@ -177,8 +179,9 @@ uv run --locked qureddy scan email tests/fixtures/email/delivery.eml \
 ```
 
 `--offline` ignores the configured directory. An explicit DKIM key takes
-precedence over automatic DKIM selection. Without a matching key the signature
-remains unchecked. An ARC chain requires keys for its latest message signature
+precedence over automatic DKIM selection. If no supported signature matches the
+explicit key, QuReddy exits 4. With no explicit key, a missing saved key
+leaves the corresponding signature unchecked. An ARC chain requires keys for its latest message signature
 and every seal. ARC verification supports RSA-SHA256. A successful check
 does not establish trust in a forwarder.
 
