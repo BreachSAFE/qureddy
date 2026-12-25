@@ -371,6 +371,9 @@ class ScanResult(BaseModel):
     def quscore_for(self, finding: Finding) -> EmailScore | QuScoreResult | SSHScore | None:
         """Use the relevant delivery for each finding, independent of report order."""
         if isinstance(self.summary.quscore, EmailScore):
+            # A resolver failure is independent of policy controls using the same question.
+            if finding.protocol == "dns":
+                return None
             return finding_score(self, finding)
         return self.summary.quscore
 

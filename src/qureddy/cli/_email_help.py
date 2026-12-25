@@ -119,7 +119,8 @@ S/MIME    Identify signed or encrypted MIME declarations and legacy digests.
 OpenPGP   Identify signed or encrypted MIME declarations and legacy digests.
 SMTP      Review saved TLS, peer checks and relay claims separately.
 DANE      Check MX and SMTP TLSA from a configured .test zone or saved records.
-          An operator DNSKEY pin verifies direct positive answers only.
+DNSSEC    Use a DNSKEY pin for direct answers or validator_name for a trusted
+          loopback DNS-over-TLS resolver. Check coverage for the trust source.
 Providers Import saved Google Postmaster v2 and Exchange observations.
 
 For public domains, a policy or inbox check may fetch one advertised BIMI

@@ -105,6 +105,26 @@ Only direct positive answers signed by that key can earn `secure`.
 Check [coverage](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
 separately for delegation, negative answers and peer validation.
 
+For delegated validation, use `validator_name` with the TLS port of a
+**trusted validating resolver** on loopback. For example, a resolver on
+port 853 might use the following certificate identity.
+
+```json
+{"qureddy.test": {"port": 853, "validator_name": "resolver.qureddy.test"}}
+```
+
+The name must match a DNS subject alternative name on a certificate trusted
+by the runtime. The connection always goes to `127.0.0.1`. Configure exactly
+one of `validator_name` or `dnskey` when enabling verification. An ordinary
+plaintext DNS service on port 15553 cannot serve this TLS configuration.
+
+Look for **Validating resolver** in coverage. A validated resolver assertion
+can establish `secure` for a direct answer or an authenticated denial.
+A missing AD flag leaves the verdict `indeterminate`. Failed TLS, redirects
+and incomplete replies produce lookup errors. No plaintext retry occurs.
+**Local chain validation** stays `not_run` because the resolver made the
+trust decision.
+
 To check a running local HTTPS policy service, add the optional `sts_port`
 to the same object. For example, a DNS server on port 15553 and a policy
 server on port 8443 use this mapping.

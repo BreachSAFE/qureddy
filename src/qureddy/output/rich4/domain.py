@@ -10,6 +10,8 @@ from rich import box
 from rich.table import Table
 from rich.text import Text
 
+from qureddy.output.rich4.styles import severity_style
+
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
 
@@ -32,9 +34,18 @@ def dns_observations(result: ScanResult, *, detail: bool) -> Table:
     table.add_column("Type")
     table.add_column("Response")
     table.add_column("Reported DNSSEC")
+    # A resolver diagnostic can accompany an indeterminate verdict. Keep both visible.
+    alerts = {
+        ref: item.severity
+        for item in result.findings
+        if item.protocol == "dns"
+        for ref in item.evidence_ids
+    }
     for evidence in result.evidence:
         if row := evidence.dns:
             name = Text(row.name)
+            if severity := alerts.get(evidence.id):
+                name.append(f"\n{severity.value.title()} finding", style=severity_style(severity))
             if detail:
                 name.append(f"\n{row.source} · {row.observed_at.isoformat()}", style="dim")
             table.add_row(name, row.rrtype, row.status, row.dnssec)

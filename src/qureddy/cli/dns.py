@@ -32,7 +32,9 @@ qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --format json -o dns-report.js
 INPUT:
 
 A bare .test domain must match an internal mail domain configured for the
-loopback DNS service. No public resolver is used.
+loopback DNS service. No public resolver is used. In test-dns.json, use
+dnskey for direct signature checks or validator_name for a trusted local
+DNS-over-TLS resolver. A failed TLS connection leaves the lookup unavailable.
 
 A JSON snapshot contains a domain and a dns array of TXT, MX, TLSA or RRSIG
 observations. Files always stay offline. Use ./NAME for an explicit path or

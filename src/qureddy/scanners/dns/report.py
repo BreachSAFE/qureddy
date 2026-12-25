@@ -18,9 +18,11 @@ from qureddy.core.models import FailureCategory, Readiness, ScanResult, ScanSumm
 from qureddy.core.target_models import DNSDomainTarget
 from qureddy.scanners.common.assets import build_domain_asset
 from qureddy.scanners.common.dns_evidence import dns_collection_coverage, dns_evidence
+from qureddy.scanners.common.dns_findings import dns_findings
 from qureddy.scanners.common.dns_local import local_mail_records
 from qureddy.scanners.common.metadata import build_inventory_metadata
 from qureddy.scanners.common.receipts import decode_receipt
+from qureddy.scanners.common.rollup import highest_severity
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -111,19 +113,22 @@ def _report(
     failed = local and not any(row.usable_response for row in records)
     failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
     source = "Local" if local else "Saved"
+    evidence = tuple(dns_evidence(records, asset))
+    findings = tuple(dns_findings(evidence, resolved=local))
     result = ScanResult(
         target=target,
         assets=(asset,),
         dependencies=(),
         coverage=tuple(dns_collection_coverage(records, collector=collector, scope=scope)),
-        evidence=tuple(dns_evidence(records, asset)),
-        findings=(),
+        evidence=evidence,
+        findings=findings,
         scan=build_inventory_metadata(
             target, started, failure, attempts=len(records) if local else 0
         ),
         summary=ScanSummary(
             target=target.locator,
-            finding_count=0,
+            finding_count=len(findings),
+            highest_severity=highest_severity(list(findings)),
             readiness=Readiness.UNKNOWN,
             failure_category=failure,
             quscore_reason=(

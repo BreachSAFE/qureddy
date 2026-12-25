@@ -29,7 +29,7 @@ from qureddy.core.evaluation import (
 from qureddy.core.vocabulary import AxisStatus, HndlExposure, HygieneStatus, PqcSupport, Readiness
 from qureddy.scanners.common.posture import POLICY_ID, POLICY_VERSION
 from qureddy.scanners.email.actions import TRANSPORT_ISSUES, next_action
-from qureddy.scanners.email.posture_facts import dns_only, observed_email_facts
+from qureddy.scanners.email.posture_facts import SMTP_NOT_ASSESSED, observed_email_facts
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -275,6 +275,8 @@ def _hop_summary(axes: PostureAxes, reasons: set[str]) -> str:
 
 def _route_summary(axes: PostureAxes, reasons: set[str]) -> str:
     """Report the route limiting protection without merging distinct message verdicts."""
+    if "email_dns" in reasons and not _hop_summary(axes, reasons):
+        return _policy_summary(reasons)
     if "smtp_plaintext" in reasons:
         return "At least one recorded SMTP delivery used plaintext."
     if axes.key_exchange is AxisStatus.CLASSICAL:
@@ -300,28 +302,35 @@ def _protection(axes: PostureAxes, reasons: set[str]) -> str:
         return _delivery_summary(axes, reasons)
     hop = _hop_summary(axes, reasons)
     signing = _signing_summary(reasons)
-    if signing:
-        return f"{hop} {signing}" if hop else f"{signing} SMTP transport is unknown."
+    if not signing:
+        return hop or _policy_summary(reasons)
     if hop:
-        return hop
-    return _policy_summary(reasons)
+        return f"{hop} {signing}"
+    return f"{signing} {_unmeasured_transport(reasons)}"
+
+
+def _unmeasured_transport(reasons: set[str]) -> str:
+    """Distinguish measured publication from a message supplied on its own."""
+    if "email_dns" in reasons:
+        return _policy_summary(reasons)
+    return "SMTP transport is unknown."
 
 
 def _policy_summary(reasons: set[str]) -> str:
     """Explain whether delivery could be assessed from the imported policy."""
-    if "email_local" in reasons:
-        return "Saved mail records cannot establish protection of a delivery."
     if "null_mx" in reasons:
         return "Null MX declares that this domain accepts no incoming mail."
-    if "email_dns" in reasons:
-        return "Delivery security is outside the scope of a policy check."
+    if reasons.intersection({"email_dns", "email_local"}):
+        return f"{SMTP_NOT_ASSESSED}."
     return "Postmaster data cannot establish protection of a delivery."
 
 
 def _display(
     result: ScanResult, protection: str, risk: str, action: str, hygiene: HygieneStatus
 ) -> InterpretationDisplay:
-    summary = protection if dns_only(result) else f"{protection} Domain readiness is unknown."
+    published = any(item.dns is not None for item in result.evidence)
+    boundary = "No combined domain grade." if published else "Domain readiness is unknown."
+    summary = f"{protection} {boundary}"
     hardening = (
         "A recorded issue needs review."
         if hygiene is HygieneStatus.ACTION_NEEDED

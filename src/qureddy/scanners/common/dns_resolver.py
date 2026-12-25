@@ -15,7 +15,7 @@ from pathlib import Path
 import dns.flags
 import dns.resolver
 
-from qureddy.core.target_models import MAX_PORT, MIN_PORT
+from qureddy.core.target_models import HOSTNAME_PATTERN, MAX_PORT, MIN_PORT, is_ip_literal
 
 _MAX_CONFIG = 16384
 
@@ -55,26 +55,45 @@ def _pin(config: dict[str, object]) -> str:
     return key.strip()
 
 
+def _validator_name(value: object) -> str:
+    """The operator supplies the certificate identity, never a destination address."""
+    if not isinstance(value, str) or not HOSTNAME_PATTERN.fullmatch(value) or is_ip_literal(value):
+        raise ValueError("expected a validating resolver DNS name")
+    return value.lower()
+
+
+def _options(config: dict[str, object]) -> set[str]:
+    """Choose one trust model for each question. No downgrade after a failed check."""
+    options = set(config) - {"port"}
+    if "port" not in config or not options or options - {"dnskey", "sts_port", "validator_name"}:
+        raise ValueError("invalid loopback service configuration")
+    if {"validator_name", "dnskey"} <= options:
+        raise ValueError("choose either resolver validation or a DNSKEY pin")
+    return options
+
+
 class LabResolver(dns.resolver.Resolver):
     """Bind an operator-configured zone to loopback, optionally with a pinned zone key."""
 
     def __init__(self, zone: str, config: object) -> None:
-        """Use DNSSEC OK only to request signatures. The AD flag never grants trust."""
+        """Only direct verification or an authenticated validator can supply a trust verdict."""
         super().__init__(configure=False)
         self.zone = zone
+        self.validator_name: str | None = None
         self.dnskey: str | None = None
         self.sts_port: int | None = None
         if isinstance(config, dict):
-            options = set(config) - {"port"}
-            if "port" not in config or not options or not options <= {"dnskey", "sts_port"}:
-                raise ValueError("invalid loopback service configuration")
+            options = _options(config)
+            if "validator_name" in options:
+                self.validator_name = _validator_name(config["validator_name"])
             if "dnskey" in options:
                 self.dnskey = _pin(config)
                 self.use_edns(edns=0, ednsflags=dns.flags.DO, payload=1232)
             if "sts_port" in options:
                 self.sts_port = _port(config["sts_port"])
             config = config["port"]
-        self.nameservers = ["127.0.0.1"]
+        # The authenticated path owns its TLS connection. Never install a plaintext backup.
+        self.nameservers = [] if self.validator_name else ["127.0.0.1"]
         self.port = _port(config)
 
     def contains(self, name: str) -> bool:

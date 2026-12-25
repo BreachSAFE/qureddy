@@ -18,6 +18,7 @@ def email_outcome_hash(finding: Finding) -> str | None:
         finding.dkim
         or finding.dmarc_request
         or finding.postmaster
+        or finding.protocol == "dns"
         or finding.rule_id in {"email.smtp.session", "email.mta_sts"}
     ):
         return require_finding_hash(finding)

@@ -263,7 +263,17 @@ uses `sts_port` for MTA-STS. A failed retrieval appears in coverage and
 leaves the DNS indicator visible. A provisional score keeps its subtotal
 and lists unresolved controls in `policy_gaps`.
 
+Policy and message QuScores have separate scopes. **SMTP transport · Not
+assessed** means no SMTP session was measured. A recorded session describes
+only its own route. The report provides no combined domain grade.
+
 From a checkout with the CLI and jq on PATH, run
+`bash scripts/check-live-dnssec.sh qureddy.test` to verify the live resolver
+and its evidence links. On the standard plaintext lab port 15553 the script
+also requires TLS for two calls using a temporary configuration. Both must
+exit 2 with failed coverage. It leaves your configuration untouched.
+
+To include a live message, run
 `bash scripts/check-live-mailhog.sh qureddy.test`. Each check contacts the
 running services. The script prints DNS response states, message and policy
 scores, linked signing lookups, OCSF finding counts and CBOM DNS counts.
@@ -307,6 +317,7 @@ normalized owner and type pair must be unique.
 | `status` | `answer` by default, or `nodata`, `nxdomain` or `error` |
 | `values` | A nonempty array of record strings for an answer. Omit or use an empty array for other states. |
 | `dnssec` | Source-reported `secure`, `insecure`, `bogus` or `indeterminate`. Defaults to `indeterminate`. A lookup error cannot establish `secure` or `insecure`. |
+| `ede_codes` | Optional array of up to 32 numeric extended DNS error codes (0–65535) on failed questions only. Omit resolver text. |
 | `ttl` | Optional lifetime in seconds |
 
 Rich4 is the default. `--format rich` selects the same view. `--format json`
