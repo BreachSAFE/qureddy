@@ -35,7 +35,8 @@ SUPPORTED_SCHEMES = frozenset({"tls", "ssh", "ike", "btc", "eth", "ltc", "cert"}
 SUBJECT_SCHEMES = frozenset({"btc", "eth", "ltc"})
 
 
-def _is_ip_literal(value: str) -> bool:
+def is_ip_literal(value: str) -> bool:
+    """Recognize IPv4 and IPv6 without DNS. Each target decides whether an IP is valid."""
     try:
         ipaddress.ip_address(value)
     except ValueError:
@@ -94,7 +95,7 @@ class ScanTarget(BaseModel):
             # downstream in a different module.
             msg = f"host must not contain brackets, store IPv6 unbracketed: {value!r}"
             raise ValueError(msg)
-        if not _is_ip_literal(value) and not HOSTNAME_PATTERN.fullmatch(value):
+        if not is_ip_literal(value) and not HOSTNAME_PATTERN.fullmatch(value):
             msg = f"host is not a valid hostname or IP: {value!r}"
             raise ValueError(msg)
         return value
@@ -167,7 +168,7 @@ class EmailDomainTarget(BaseModel):
     def _validate_domain(self) -> EmailDomainTarget:
         if (
             not HOSTNAME_PATTERN.fullmatch(self.host)
-            or _is_ip_literal(self.host)
+            or is_ip_literal(self.host)
             or self.host != self.original_input.lower().removesuffix(".")
             or self.locator != f"email://{self.host}"
         ):
