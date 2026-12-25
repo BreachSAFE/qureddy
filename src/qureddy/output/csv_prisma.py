@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Prisma CSPM CSV adapter for ArcherySec and CSV-based tools.
 
-Emits findings in Prisma Cloud Security Posture Management format,
-compatible with ArcherySec's cloud scanner import.
+    ScanResult → finding and primary evidence → Prisma row for ArcherySec
 
 Schema derived from ArcherySec's prisma_cloud_csv.py parser:
 https://github.com/archerysec/archerysec/blob/master/scanners/scanner_parser/cloud_scanner/prisma_cloud_csv.py
@@ -18,6 +17,8 @@ import csv
 import sys
 from enum import Enum
 from typing import IO, TYPE_CHECKING
+
+from qureddy.core.ids import require_finding_hash
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
@@ -230,7 +231,11 @@ def _finding_to_row(result: ScanResult, finding: Finding) -> dict[str, str]:
 
     row: dict[str, str] = {
         # --- Prisma CSPM core (13 columns) ---
-        "Policy Name": finding.title,
+        # Prisma matches on Policy Name and ignores the extended finding_hash.
+        # Keep same-size key rotations distinct on a single domain (#1575).
+        "Policy Name": f"{finding.title} [{require_finding_hash(finding)}]"
+        if finding.dkim
+        else finding.title,
         "Policy Type": "Email" if result.target.scheme == "email" else "Network",
         "Policy Severity": finding.severity.value,
         "Resource Name": result.target.host,

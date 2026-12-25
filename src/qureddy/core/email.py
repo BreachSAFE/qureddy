@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Sanitized evidence supplied by the mail lab.
 
-    signed message → signature and key identity
+    saved verifier → signature evidence → key, verdict and method assessment
     mail logs      → one transport receipt
     Google export  → domain rates and compliance, never a per-message result
 
@@ -20,6 +20,7 @@ from pydantic import AwareDatetime, Field, StrictBool, model_validator
 from qureddy.core.email_policy import DeliveryContext, Digest, Label, MailRecord
 
 _ED25519_PUBLIC_BITS = 256
+type DKIMVerdict = Literal["pass", "fail", "temporary_error", "unchecked"]
 
 
 class SigningKey(MailRecord):
@@ -93,6 +94,13 @@ class DKIMSignature(MailRecord):
             raise ValueError("DKIM key owner does not match signature")
 
     @property
+    def verdict(self) -> DKIMVerdict:
+        """Group the saved outcome independently of per-signature failure detail."""
+        if self.verified is not None:
+            return "pass" if self.verified else "fail"
+        return "unchecked" if self.reason == "unchecked" else "temporary_error"
+
+    @property
     def result_label(self) -> str:
         """Preserve an explicit failure and distinguish unavailable verification."""
         if self.verified:
@@ -102,11 +110,12 @@ class DKIMSignature(MailRecord):
 
 
 class DKIMAssessment(MailRecord):
-    """A rule conclusion for a signing identity. The verifier owns the original result."""
+    """Keep the saved verifier verdict separate from the method and size policy."""
 
     domain: Label
     selector: Label
     spki_sha256: Digest | None
+    verdict: DKIMVerdict
     policy: Literal["prohibited", "below_recommendation", "no_conflict", "unknown"]
     reasons: tuple[str, ...]
 

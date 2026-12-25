@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Apply current DKIM method constraints without changing a saved verifier result."""
+"""Saved signature → verifier verdict + method policy → one attributed finding."""
 
 from __future__ import annotations
 
@@ -41,6 +41,7 @@ def assess_signature(sig: DKIMSignature) -> DKIMAssessment:
         domain=sig.domain.lower(),
         selector=sig.selector.lower(),
         spki_sha256=key.spki_sha256 if key else None,
+        verdict=sig.verdict,
         policy=(
             "prohibited"
             if mandatory
@@ -66,7 +67,10 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str) -> Finding:
         evidence_ids=(ref,),
         rule_id="email.dkim.signature",
         finding_type="email.dkim.signature",
-        title=f"DKIM signature · {sig.domain} · {sig.selector} · {label}",
+        title=(
+            f"DKIM (saved {assessment.verdict}) · {assessment.domain} · "
+            f"{assessment.selector} · {label}"
+        ),
         description=(
             f"Saved result for one {sig.signature_algorithm} signature — {sig.result_label}. "
             f"{assessment.explanation} {material}"
