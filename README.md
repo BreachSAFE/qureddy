@@ -119,6 +119,13 @@ Prioritize services that carry long-lived data and take the longest to upgrade.
 For internal business use, [build the current source](docs/how-to/docker.md#8-build-locally).
 [Check the license for your build](#72-license).
 
+**Inspect a certificate offline.** Run this command from any directory.
+The image includes ISRG Root X1.
+
+```bash
+docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
+```
+
 **Get a QuScore with Docker.** These commands start a temporary
 [Caddy HTTPS server](https://caddyserver.com/docs/command-line#caddy-file-server),
 run QuReddy and stop the server. Docker downloads both images. The demo
@@ -170,13 +177,8 @@ public address to an indexer.
 
 ### 2.2 Offline certificate
 
-**ISRG Root X1** ships in the image’s trust store. Run this from any
-directory to inspect its issuer and **4096-bit RSA public key**.
-
-```bash
-docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
-```
-
+The first command inspects the issuer and **4096-bit RSA public key**
+of ISRG Root X1 in the image’s trust store.
 A certificate file describes a key and its issuer. QuScore requires a
 measured connection, so the certificate report shows `—`.
 
