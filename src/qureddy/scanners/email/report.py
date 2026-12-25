@@ -26,7 +26,12 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.scanners.common.metadata import build_scan_metadata
-from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels, scan_quscore
+from qureddy.scanners.common.rollup import (
+    highest_severity,
+    scan_nist_quantum_security_levels,
+    scan_quscore,
+    scan_readiness,
+)
 from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.inputs import read_email
@@ -249,12 +254,14 @@ def _summarize(result: ScanResult) -> ScanResult:
     ]
     categories = scan_nist_quantum_security_levels(measured)
     quscore, quscore_reason = scan_quscore("email", list(result.evidence), list(result.findings))
+    readiness = scan_readiness(list(result.findings), list(result.evidence))
     summary = result.summary.model_copy(
         update={
             "nist_quantum_security_levels": categories,
             "nist_quantum_security_level_max": max(categories) if categories else None,
             "quscore": quscore,
             "quscore_reason": quscore_reason,
+            "readiness": readiness,
         }
     )
     return result.model_copy(update={"summary": summary})
