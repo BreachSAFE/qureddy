@@ -31,7 +31,7 @@ from qureddy.core.protocol_identifiers import (
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Asset, ReportTarget, ScanResult
+    from qureddy.core.models import Asset, ReportTarget, ScanResult, ScanSummary
 
 _ASSET_DIGEST_HEX_LEN = 20
 _LEGACY_ID_HEX_LEN = 12
@@ -101,35 +101,42 @@ def _digest(payload: dict[str, object]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _shared_identity_fields(record: Evidence | Finding) -> dict[str, object]:
+    """Keep the same protocol and algorithm fields, including nulls, in both v1 hashes."""
+    return {
+        "asset_id": record.asset_id,
+        "runtime": record.runtime,
+        "protocol": record.protocol,
+        "protocol_version": record.protocol_version,
+        "algorithm": record.algorithm,
+        "primitive": record.primitive,
+        "oid": record.oid,
+        "parameter_set_identifier": record.parameter_set_identifier,
+        "nist_quantum_security_level": record.nist_quantum_security_level,
+        "classical_security_level": record.classical_security_level,
+        "classification_status": _value(record.classification_status),
+        "negotiated_group": record.negotiated_group,
+        "ike_exchange_mode": _value(record.ike_exchange_mode),
+        "transport": _value(record.transport),
+        "probe_state": _value(record.probe_state),
+        "probe_identity": record.probe_identity,
+        "protocol_identifiers": tuple(
+            identifier.model_dump(mode="json") for identifier in record.protocol_identifiers
+        ),
+    }
+
+
 def evidence_identity_hash(evidence: Evidence) -> str:
     """Return the full hash for one canonical evidence fact."""
     payload = {
         "version": "qureddy.evidence.v1",
-        "asset_id": evidence.asset_id,
+        **_shared_identity_fields(evidence),
         "source": evidence.source,
         "evidence_type": evidence.evidence_type,
         "observation_type": _value(evidence.observation_type),
-        "runtime": evidence.runtime,
-        "protocol": evidence.protocol,
-        "protocol_version": evidence.protocol_version,
         "cipher_suite": evidence.cipher_suite,
-        "algorithm": evidence.algorithm,
-        "primitive": evidence.primitive,
-        "oid": evidence.oid,
-        "parameter_set_identifier": evidence.parameter_set_identifier,
-        "nist_quantum_security_level": evidence.nist_quantum_security_level,
-        "classical_security_level": evidence.classical_security_level,
-        "classification_status": _value(evidence.classification_status),
-        "negotiated_group": evidence.negotiated_group,
-        "ike_exchange_mode": _value(evidence.ike_exchange_mode),
-        "transport": _value(evidence.transport),
-        "probe_state": _value(evidence.probe_state),
         "attempt_number": evidence.attempt_number,
         "return_code": evidence.return_code,
-        "probe_identity": evidence.probe_identity,
-        "protocol_identifiers": tuple(
-            identifier.model_dump(mode="json") for identifier in evidence.protocol_identifiers
-        ),
         "handshake_signature": evidence.handshake_signature,
         "handshake_hash": evidence.handshake_hash,
         "key_bits": evidence.key_bits,
@@ -151,29 +158,11 @@ def finding_identity_hash(finding: Finding) -> str:
     """Return the full hash for one policy conclusion, excluding evidence links."""
     payload = {
         "version": "qureddy.finding.v1",
-        "asset_id": finding.asset_id,
+        **_shared_identity_fields(finding),
         "rule_id": finding.rule_id,
         "finding_type": finding.finding_type,
-        "runtime": finding.runtime,
-        "protocol": finding.protocol,
-        "protocol_version": finding.protocol_version,
-        "algorithm": finding.algorithm,
-        "primitive": finding.primitive,
-        "parameter_set_identifier": finding.parameter_set_identifier,
         "key_size": finding.key_size,
-        "negotiated_group": finding.negotiated_group,
-        "oid": finding.oid,
-        "nist_quantum_security_level": finding.nist_quantum_security_level,
-        "classical_security_level": finding.classical_security_level,
-        "classification_status": _value(finding.classification_status),
-        "ike_exchange_mode": _value(finding.ike_exchange_mode),
         "ike_exchange_modes": tuple(_value(value) for value in finding.ike_exchange_modes),
-        "transport": _value(finding.transport),
-        "probe_state": _value(finding.probe_state),
-        "probe_identity": finding.probe_identity,
-        "protocol_identifiers": tuple(
-            identifier.model_dump(mode="json") for identifier in finding.protocol_identifiers
-        ),
         "severity": _value(finding.severity),
         "readiness": _value(finding.readiness),
         "confidence": _value(finding.confidence),
@@ -219,30 +208,35 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
     ]
     transport = result.target.transport_fields()
     summary = result.summary.model_copy(update=transport)
-    if (interpretation := summary.interpretation) is not None:
-        refs = _resolve_evidence_refs("summary", interpretation.evidence_refs, evidence_updates)
-        summary = summary.model_copy(
-            update={"interpretation": interpretation.model_copy(update={"evidence_refs": refs})}
-        )
-    if (score := summary.quscore) is not None:
-        factors = [
-            factor.model_copy(update={"source": evidence_updates[factor.source]})
-            if factor.source in evidence_updates
-            else factor
-            for factor in score.factors
-        ]
-        summary = summary.model_copy(
-            update={"quscore": score.model_copy(update={"factors": factors})}
-        )
     return result.model_copy(
         update={
             "scan": result.scan.model_copy(update=transport),
             "assets": assets,
             "evidence": tuple(evidence),
             "findings": tuple(findings),
-            "summary": summary,
+            "summary": _resolve_summary_refs(summary, evidence_updates),
         }
     )
+
+
+def _resolve_summary_refs(summary: ScanSummary, updates: dict[str, str]) -> ScanSummary:
+    """Resolve interpretation references while preserving non-evidence score sources."""
+    if (interpretation := summary.interpretation) is not None:
+        refs = _resolve_evidence_refs("summary", interpretation.evidence_refs, updates)
+        summary = summary.model_copy(
+            update={"interpretation": interpretation.model_copy(update={"evidence_refs": refs})}
+        )
+    if (score := summary.quscore) is not None:
+        factors = [
+            factor.model_copy(update={"source": updates[factor.source]})
+            if factor.source in updates
+            else factor
+            for factor in score.factors
+        ]
+        summary = summary.model_copy(
+            update={"quscore": score.model_copy(update={"factors": factors})}
+        )
+    return summary
 
 
 def _resolve_evidence_refs(
