@@ -200,6 +200,18 @@ def _take_finding(path: Path, remaining: dict[str, Record], uid: Any) -> Record:
     return remaining.pop(uid)
 
 
+def _check_sarif_subject(path: Path, row: Record, target: Record) -> None:
+    """The delivery has one portless subject, independent of any saved SMTP peer."""
+    locations = _records(path, row.get("locations"))
+    check(len(locations) == 1, path, "expected one SARIF location")
+    location = locations[0]
+    physical = {"artifactLocation": {"uri": target["locator"]}}
+    check(location.get("physicalLocation") == physical, path, "wrong SARIF physical location")
+    host = target["host"]
+    logical = {"name": host, "kind": "endpoint", "fullyQualifiedName": host}
+    check(location.get("logicalLocations") == [logical], path, "wrong SARIF logical location")
+
+
 def check_sarif(path: Path, document: Record, scan: Record, metadata: Record) -> None:
     """Check the run grade independently from the grade on each SARIF result."""
     runs = _records(path, document.get("runs"))
@@ -212,6 +224,7 @@ def check_sarif(path: Path, document: Record, scan: Record, metadata: Record) ->
         if not isinstance(fields, dict):
             raise ValueError(f"{path.name}: missing SARIF properties")
         finding = _take_finding(path, remaining, fields.get("finding_id"))
+        _check_sarif_subject(path, row, scan["target"])
         _check_grade(path, fields, metadata)
         check(row.get("ruleId") == finding["rule_id"], path, "wrong rule")
         check(

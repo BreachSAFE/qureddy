@@ -30,7 +30,7 @@ from qureddy.output.cbom_assets import (
 from qureddy.output.cbom_components import certificate_component_ref
 from qureddy.output.cbom_findings import _stable_evidence_keys
 from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
-from qureddy.output.cbom_interpretation import add_interpretation_properties, document_reason
+from qureddy.output.cbom_interpretation import add_interpretation_properties
 from qureddy.output.cbom_provenance import encode_provenance_context
 from qureddy.output.cbom_public_key import classify_public_key
 
@@ -171,8 +171,6 @@ def _add_rollup_properties(bom: Bom, summary: ScanSummary) -> None:
         "readiness": summary.readiness.value,
         "finding_count": summary.finding_count,
     }
-    if summary.quscore_reason:
-        fields["quscore_reason"] = document_reason(summary)
     if summary.highest_severity is not None:
         fields["highest_severity"] = summary.highest_severity.value
     if summary.failure_category is not None:

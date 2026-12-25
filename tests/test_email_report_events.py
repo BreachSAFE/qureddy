@@ -59,3 +59,23 @@ def test_ocsf_assessment(reports: Path, change: str) -> None:
         items.remove(grade)
     path.write_text("".join(json.dumps(row) + "\n" for row in rows))
     _check_rejection(reports, path)
+
+
+@pytest.mark.parametrize(
+    "change", ["uri", "name", "fullyQualifiedName", "kind", "missing", "extra"]
+)
+def test_sarif_subject(reports: Path, change: str) -> None:
+    """A matching grade and fingerprint cannot repair an altered second result's location."""
+    path = reports / "report.sarif"
+    document = json.loads(path.read_bytes())
+    locations = document["runs"][0]["results"][1]["locations"]
+    if change == "missing":
+        locations.clear()
+    elif change == "extra":
+        locations.append(locations[0])
+    elif change == "uri":
+        locations[0]["physicalLocation"]["artifactLocation"]["uri"] = "email://other.test"
+    else:
+        locations[0]["logicalLocations"][0][change] = "other.test"
+    path.write_text(json.dumps(document))
+    _check_rejection(reports, path)
