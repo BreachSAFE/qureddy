@@ -231,11 +231,29 @@ Docker supplies OpenSSL on all supported hosts.
 
 ## 9. Publish a release image
 
-Maintainers published [0.12.0](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.0)
+Maintainers published [0.12.1](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.1)
 manually with GitHub Actions disabled. Docker Hub and GHCR both serve the same
 signed image index for Linux AMD64 and ARM64. The release includes an SBOM and
 build provenance for each platform. Follow the [public key verification
 steps](install.md#verify-a-signed-source-archive) for this version.
+
+The [repository README](../../README.md) is the source for the Docker Hub
+overview. After a README change, run `just dockerhub-readme` to preview
+`dist/dockerhub/README.md`. The renderer resolves relative links and images
+for Docker Hub and preserves command examples. To fit Docker Hub’s 25,000-byte
+limit, it links longer background sections back to GitHub. If the overview
+grows beyond the limit, the command stops before publication.
+
+To publish from the updated main checkout, use Docker Hub write access,
+`docker login` and [docker-pushrm](https://github.com/christian-korneck/docker-pushrm).
+With Go installed, run the following from the repository root. The final step
+compares the published overview with the local rendering. It does not build
+an image or move tags.
+
+```sh
+go install github.com/christian-korneck/docker-pushrm@v1.9.0
+PATH="$(go env GOPATH)/bin:$PATH" just publish-dockerhub-readme
+```
 
 When enabled, the workflow at `.github/workflows/container.yml` publishes when a
 GitHub Release is published, and on demand through a manual dispatch with
@@ -264,16 +282,16 @@ and [exit codes](../reference/exit-codes.md) for the surrounding contracts.
 
 ## 10. Read a saved email receipt
 
-The 0.12.0 image includes the original message, the captured public key
+The 0.12.1 image includes the original message, the captured public key
 and a delivery receipt. The image pull needs network access. All three
 commands below run with container networking disabled.
 
 ```sh
-image=docker.io/breachsafe/qureddy:0.12.0
+image=docker.io/breachsafe/qureddy:0.12.1
 docker run --rm --network none "$image" scan email --help
-docker run --rm --network none --read-only "$image" scan email /examples/email/delivery.eml \
-  --offline --dkim-key /examples/email/delivery-key.txt --format rich4 --vvv
-docker run --rm --network none --read-only "$image" scan email /examples/email/delivery.json \
+docker run --rm --network none --read-only "$image" scan email /tests/artifacts/email/delivery.eml \
+  --offline --dkim-key /tests/artifacts/email/delivery-key.txt --format rich4 --vvv
+docker run --rm --network none --read-only "$image" scan email /tests/artifacts/email/delivery.json \
   --offline --format rich4 --vvv
 ```
 
@@ -301,7 +319,7 @@ inbox URL identifies where to read it. No SMTP session is opened.
 ```sh
 docker run --rm --network host -e XDG_CONFIG_HOME=/config \
   -v "$HOME/.config/qureddy/test-dns.json:/config/qureddy/test-dns.json:ro" \
-  docker.io/breachsafe/qureddy:0.12.0 scan email qureddy.test \
+  docker.io/breachsafe/qureddy:0.12.1 scan email qureddy.test \
   --inbox http://127.0.0.1:8025 --format rich4 --vvv
 ```
 

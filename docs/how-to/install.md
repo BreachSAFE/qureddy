@@ -48,21 +48,21 @@ py -3.15 --version
 ### Verify a signed source archive
 
 Start in an empty directory with GitHub CLI, Cosign and `shasum`.
-[QuReddy 0.12.0](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.0)
+[QuReddy 0.12.1](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.1)
 was signed manually. Verify the public key against the fingerprint in
-the annotated tag (`git tag -n10 -l v0.12.0` in a clone with tags)
+the annotated tag (`git tag -n10 -l v0.12.1` in a clone with tags)
 before trusting the signatures. Use Bash or Zsh for these checks.
 
 ```bash
 (
   set -eu
-  gh release download v0.12.0 --repo BreachSAFE/qureddy \
-    --pattern 'breachsafe_qureddy-0.12.0*' --pattern 'qureddy-0.12.0-cosign.pub' \
-    --pattern 'qureddy-0.12.0-image-digest.txt' --pattern 'SHA256SUMS*'
-  pubfile=qureddy-0.12.0-cosign.pub
-  echo "e85fb90cc92171356fbfbc02e2bffa6787fdb6103cddc62173a742dccd3324ac  $pubfile" | shasum -a 256 -c -
+  gh release download v0.12.1 --repo BreachSAFE/qureddy \
+    --pattern 'breachsafe_qureddy-0.12.1*' --pattern 'qureddy-0.12.1-cosign.pub' \
+    --pattern 'qureddy-0.12.1-image-digest.txt' --pattern 'SHA256SUMS*'
+  pubfile=qureddy-0.12.1-cosign.pub
+  echo "0a65a9c2088364bd9f4a7a792092327cae48831e873c70288ba00dbe37acf555  $pubfile" | shasum -a 256 -c -
   cosign verify-blob --key "$pubfile" --bundle SHA256SUMS.sigstore SHA256SUMS
-  for artifact in breachsafe_qureddy-0.12.0.tar.gz breachsafe_qureddy-0.12.0-py3-none-any.whl
+  for artifact in breachsafe_qureddy-0.12.1.tar.gz breachsafe_qureddy-0.12.1-py3-none-any.whl
   do
     cosign verify-blob --key "$pubfile" --bundle "$artifact.sigstore" "$artifact"
   done
@@ -74,14 +74,14 @@ any check fails. To verify the image as well, check its digest file against
 the signed manifest, then use Cosign on the immutable image reference.
 
 ```bash
-digest_file=qureddy-0.12.0-image-digest.txt
-grep '  qureddy-0\.12\.0-image-digest\.txt$' SHA256SUMS | shasum -a 256 -c - &&
-  cosign verify --key qureddy-0.12.0-cosign.pub "docker.io/breachsafe/qureddy@$(cat "$digest_file")"
+digest_file=qureddy-0.12.1-image-digest.txt
+grep '  qureddy-0\.12\.1-image-digest\.txt$' SHA256SUMS | shasum -a 256 -c - &&
+  cosign verify --key qureddy-0.12.1-cosign.pub "docker.io/breachsafe/qureddy@$(cat "$digest_file")"
 ```
 
 ## 2. Install with pipx
 
-Use the verified wheel from the previous section. The 0.12.0 wheel ships
+Use the verified wheel from the previous section. The 0.12.1 wheel ships
 on GitHub Releases. TestPyPI can offer older builds. The installer still
 needs access to a Python package index for runtime dependencies.
 
@@ -90,7 +90,7 @@ and run the following commands from the directory containing the wheel.
 
 ```bash
 pipx ensurepath
-pipx install --python python3.15 ./breachsafe_qureddy-0.12.0-py3-none-any.whl
+pipx install --python python3.15 ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 qureddy --version
 ```
 
@@ -119,7 +119,7 @@ ike-scan --version
 From the directory containing the [verified wheel](#verify-a-signed-source-archive), run the install command.
 
 ```bash
-pipx install --python "$(brew --prefix python@3.15)/bin/python3.15" ./breachsafe_qureddy-0.12.0-py3-none-any.whl
+pipx install --python "$(brew --prefix python@3.15)/bin/python3.15" ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 ```
 
 Do not select `/usr/bin/openssl`; current macOS systems expose LibreSSL at that
@@ -155,7 +155,7 @@ Run these commands from the [verified wheel](#verify-a-signed-source-archive) di
 
 ```bash
 pipx ensurepath
-pipx install --python python3.15 ./breachsafe_qureddy-0.12.0-py3-none-any.whl
+pipx install --python python3.15 ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 ```
 
 Distribution OpenSSL versions vary. Check the installed binary:
@@ -181,7 +181,7 @@ Install Python 3.15, then open PowerShell in the [verified wheel](#verify-a-sign
 ```powershell
 py -3.15 -m pip install --user pipx
 py -3.15 -m pipx ensurepath
-py -3.15 -m pipx install --python 3.15 .\breachsafe_qureddy-0.12.0-py3-none-any.whl
+py -3.15 -m pipx install --python 3.15 .\breachsafe_qureddy-0.12.1-py3-none-any.whl
 qureddy --version
 ```
 
@@ -203,7 +203,7 @@ Start in the directory containing the [verified wheel](#verify-a-signed-source-a
 ```bash
 python3.15 -m venv .venv
 . .venv/bin/activate
-python -m pip install ./breachsafe_qureddy-0.12.0-py3-none-any.whl
+python -m pip install ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 qureddy --version
 ```
 
@@ -212,7 +212,7 @@ On Windows PowerShell, activate with:
 ```powershell
 py -3.15 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install .\breachsafe_qureddy-0.12.0-py3-none-any.whl
+python -m pip install .\breachsafe_qureddy-0.12.1-py3-none-any.whl
 qureddy --version
 ```
 
@@ -281,7 +281,7 @@ To replace a pipx installation, run `pipx uninstall breachsafe-qureddy` and
 For an existing virtual environment, install the wheel from its directory.
 
 ```bash
-python -m pip install --upgrade ./breachsafe_qureddy-0.12.0-py3-none-any.whl
+python -m pip install --upgrade ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 ```
 
 To remove it, run `python -m pip uninstall breachsafe-qureddy`.
@@ -301,7 +301,7 @@ pipx list
 Select Python 3.15 explicitly when installing with `pipx`.
 
 ```bash
-pipx install --python python3.15 ./breachsafe_qureddy-0.12.0-py3-none-any.whl
+pipx install --python python3.15 ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 ```
 
 ### TLS scan exits 3
