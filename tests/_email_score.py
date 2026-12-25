@@ -31,7 +31,8 @@ def assert_email_score(
     summary = scan.summary
     score = summary.quscore
     assert isinstance(score, EmailScore)
-    assert (score.method, score.scope) == ("email-v2", scope)
+    method = "email-policy-v3" if scope == "policy" else "email-v2"
+    assert (score.method, score.scope) == (method, scope)
     assert summary.quscore_reason
     if scope == "policy" and state == "graded":
         assert "Published controls only" in summary.quscore_reason

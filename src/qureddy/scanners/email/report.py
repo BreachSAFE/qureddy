@@ -33,6 +33,7 @@ from qureddy.core.models import (
     ScanSummary,
     Severity,
 )
+from qureddy.scanners.common.assets import build_domain_asset
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.email.bimi import LogoCheck, collect_logo
@@ -241,11 +242,12 @@ def _inventory(
 
 def _asset(target: EmailDomainTarget, delivery: str | None = None) -> Asset:
     """The root remains stable across imports. Child identities bind repeated deliveries."""
+    if not delivery and not target.is_message:
+        return build_domain_asset(target)
     locator = f"{target.locator}/deliveries/{delivery}" if delivery else target.locator
-    kind = "email.message" if target.is_message else "email.domain"
     return Asset(
         id=asset_id(target, scope=locator if delivery else None),
-        asset_type="email.delivery" if delivery else kind,
+        asset_type="email.delivery" if delivery else "email.message",
         locator=locator,
         display_name=target.host,
         protocol="email",

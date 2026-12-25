@@ -1,6 +1,6 @@
 # Offline examples
 
-Try QuReddy with public certificates, signed mail and recorded deliveries.
+Try QuReddy with public certificates, DNS snapshots, signed mail and recorded deliveries.
 The image packages selected [certificate](https://github.com/BreachSAFE/qureddy/tree/main/tests/fixtures/certs/) and
 [email](https://github.com/BreachSAFE/qureddy/tree/main/tests/fixtures/email/) fixtures. All keys here are public.
 Use `email/delivery.json` as the input receipt. The similarly named
@@ -30,6 +30,13 @@ The verified message earns **606 (C)**. The saved delivery earns **725 (B)**
 because it also records the SMTP negotiation. The
 [email masterclass](https://github.com/BreachSAFE/qureddy/blob/main/docs/how-to/scan/masterclass/email-security.md)
 explains how to interpret each grade.
+
+The example DNS snapshot contains three saved responses. The DNSSEC labels
+come from the file. Check that the report shows local validation as `not_run`.
+
+```sh
+docker run --rm --network none qureddy:local scan dns /tests/artifacts/dns/snapshot.json -vvv
+```
 
 To check two forwarding seals, let QuReddy use the packaged ARC public key.
 Docker blocks network access. Adding `--offline` would also disable the local
@@ -118,6 +125,13 @@ docker run --rm --network none -v "$PWD/runs/email:/out" qureddy:local \
 docker run --rm --network none -v "$PWD/runs/certificates:/out" qureddy:local \
   scan cert /tests/artifacts/certs/two_cert_chain.pem --output-dir /out
 ```
+
+To include a document, add `--format pdf` or `--format html` to the email
+command. The converter reads the exact bytes of `scan.cdx.json`. The manifest
+lists the resulting `report.pdf` or `report.html`. A failed conversion leaves
+the prior bundle intact. Reusing a directory retires a previous unselected
+report only if it still matches the manifest. Move an edited or unrelated
+report to a separate location before reusing that directory.
 
 Export other formats individually. Separate invocations create new scan IDs.
 Compare finding hashes across runs. The installed CLI needs `breachsafe-pdf`

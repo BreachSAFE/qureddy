@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""The single local CBOM-to-document process boundary for HTML and PDF."""
+"""Standalone or bundled CBOM → isolated breachsafe-pdf process → stdout bytes."""
 
 from __future__ import annotations
 
@@ -17,8 +17,10 @@ if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
 
 
-def convert_document(result: ScanResult, *, html: bool) -> bytes:
-    """Send canonical CBOM bytes and keep converter diagnostics off report streams."""
+def convert_document(result: ScanResult, *, html: bool, cbom: bytes | None = None) -> bytes:
+    """Reuse the bundle's CBOM verbatim, including its serial number and timestamps."""
+    if cbom is not None:
+        return convert_cbom(cbom, html=html)
     buffer = io.StringIO()
     render_cbom(result, buffer, reproducible=False, compact=True)
     return convert_cbom(buffer.getvalue().encode("utf-8"), html=html)

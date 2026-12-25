@@ -120,6 +120,7 @@ def _remove_assessment(result: ScanResult, header: str) -> str:
     if not isinstance(score, EmailScore) or not summary.interpretation:
         raise RuntimeError("missing email report header assessment")
     if score.rating is None:
+        # Ungraded cards display the native reason. Advice has its own property.
         description = summary.quscore_reason or ""
         grade = "Ungraded"
     else:

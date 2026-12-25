@@ -48,7 +48,7 @@ def test_email_help_explains_current_grades_and_collection() -> None:
 
 @pytest.mark.parametrize(
     ("name", "scope", "points"),
-    [("qureddy.test", "policy", 799), ("sender.test", "provider", 400)],
+    [("qureddy.test", "policy", 750), ("sender.test", "provider", 400)],
 )
 def test_documented_sample_profiles(
     name: str, scope: str, points: int, monkeypatch: pytest.MonkeyPatch

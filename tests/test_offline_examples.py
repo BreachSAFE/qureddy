@@ -28,6 +28,7 @@ _RECEIPT = _ROOT / "tests/fixtures/email/delivery.json"
         (["scan", "cert"], "certs/two_cert_chain.pem"),
         (["scan", "dir"], "certs"),
         (["scan", "email"], "email"),
+        (["scan", "dns"], "dns/snapshot.json"),
     ],
 )
 @pytest.mark.parametrize("in_image", [False, True])

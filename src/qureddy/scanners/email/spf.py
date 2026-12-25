@@ -86,7 +86,11 @@ def _fallback(policy: str) -> tuple[str, str]:
             f"Published SPF fallback {fallback} ({meaning}). Sender evaluation unavailable.",
         )
     if redirect:
-        return "review", "SPF delegates fallback by redirect. The target policy was not evaluated."
+        # RFC 7208 §6.1 requires the target policy to resolve this fallback.
+        return (
+            "delegated",
+            "SPF delegates fallback by redirect. The target policy was not evaluated.",
+        )
     return "review", "No SPF all mechanism or redirect. Unmatched senders default to neutral."
 
 

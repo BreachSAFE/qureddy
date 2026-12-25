@@ -256,5 +256,5 @@ def render_prisma_csv(result: ScanResult, stream: IO[str] | None = None) -> None
     )
     evidence = {item.id: item for item in result.evidence}
     for finding in result.findings:
-        primary = evidence.get(finding.evidence_ids[0]) if finding.evidence_ids else None
+        primary = finding.primary_evidence(evidence)
         writer.writerow(common | _finding_to_row(result, finding, primary))

@@ -32,6 +32,8 @@ def test_zones(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 
 
 def _answer(name: str, kind: str, **_options: object) -> SimpleNamespace:
+    if kind != "TXT":
+        raise dns.resolver.NoAnswer
     values = {
         "_mta-sts": "v=STSv1; id=abc1",
         "_dmarc": "v=DMARC1; p=reject",
@@ -60,6 +62,7 @@ def test_policy_and_key_use_the_same_explicit_test_zone(monkeypatch: pytest.Monk
     assert set(owners) == {
         "lab.test.",
         "_dmarc.lab.test.",
+        "_25._tcp.lab.test.",
         "_mta-sts.lab.test.",
         "default._bimi.lab.test.",
         "_smtp._tls.lab.test.",

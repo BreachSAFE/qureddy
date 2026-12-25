@@ -24,7 +24,8 @@ from scripts.validate_email_projections import (
     check_cbom_evidence,
     check_cbom_grade,
     check_csv_assessment,
-    check_nuclei_grade,
+    check_ocsf,
+    check_sarif,
     check_text_grade,
     checked_delivery,
     document_grade_errors,
@@ -64,7 +65,7 @@ type Links = list[tuple[str, str, tuple[str, ...]]]
 def _read(path: Path) -> list[Record]:
     """Read a single JSON document or a stream of JSON lines."""
     text = path.read_text(encoding="utf-8")
-    lines = text.splitlines() if path.suffix in {".jsonl", ".nuclei"} else [text]
+    lines = text.splitlines() if path.suffix in {".jsonl", ".nuclei", ".ocsf"} else [text]
     try:
         rows = [json.loads(line) for line in lines]
     except json.JSONDecodeError as exc:
@@ -182,10 +183,8 @@ def _events(path: Path, expected: Links, scan: Record, metadata: Record) -> None
         _summary(path, summary, scan)
         # Other formats come from separate invocations. Match this stream's own run.
         run = summary.get("scan_id")
-    else:
-        check_nuclei_grade(path, events, metadata)
     findings = {f["finding_hash"]: f for f in scan["findings"]}
-    links = [event_link(path, event, findings, scan, run) for event in events]
+    links = [event_link(path, event, findings, scan, run, metadata) for event in events]
     _check(_unique_links(path, links) == expected, path, "finding ID, hash or evidence mismatch")
 
 
@@ -346,12 +345,16 @@ def validate_reports(root: Path, *, save_pdf_text: bool = False) -> None:
     _csv(root / "report.csv", expected, scan, metadata)
     _events(root / "report.nuclei", expected, scan, metadata)
     _events(root / "report.jsonl", expected, scan, metadata)
+    sarif, ocsf = root / "report.sarif", root / "report.ocsf"
+    check_sarif(sarif, _read(sarif)[0], scan, metadata)
+    check_ocsf(ocsf, _read(ocsf), scan, metadata)
     names = _cbom(root / "report.cbom", scan, metadata)
     for report in ("report.rich4", "report.rich", "detail.rich4", "report.markdown"):
         _text(root / report, metadata)
     _bundle(root / "bundle", expected, metadata)
     _documents(root, result, save_pdf_text=save_pdf_text)
     print(f"PASS  140 CSV columns. {len(expected)} findings match JSON, JSONL, CSV and Nuclei.")
+    print("PASS  SARIF and OCSF findings and scoped QuScore match JSON.")
     print(
         "PASS  Bundle files, sizes, checksums and correlations verified for",
         ", ".join(sorted(_BUNDLE)),

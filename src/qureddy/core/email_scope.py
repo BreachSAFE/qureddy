@@ -13,12 +13,20 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.email import DKIMSignature
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.quscore import QUSCORE_MAX
 from qureddy.core.vocabulary import ObservationType
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
-    from qureddy.core.models import Evidence
+    from qureddy.core.email import DKIMAssessment
+    from qureddy.core.email_score import EmailScore
+    from qureddy.core.models import Evidence, Finding
+
+
+def has_null_mx(findings: Sequence[Finding]) -> bool:
+    """Only the recipient's explicit Null MX excludes inbound transport (RFC 7505 §3)."""
+    return any(item.finding_type == "email.dane.not_applicable" for item in findings)
 
 
 def _message_key(item: Evidence) -> tuple[str, str, str] | None:
@@ -53,6 +61,51 @@ def delivery_groups(
         if isinstance(row.email, DeliveryContext):
             key = _message_key(row)
             yield row, row.email, tuple(signatures.get(key, ())) if key else ()
+
+
+def delivery_priority(
+    entry: tuple[str, EmailScore],
+) -> tuple[bool, int, bool, bool, bool, int, str]:
+    """Prefer measured deliveries, then receiver decisions, then policy observations."""
+    ref, grade = entry
+    # Keep ungraded adverse observations visible. Never compare provider and hop points.
+    score = grade.score
+    return (
+        grade.status == "insufficient",
+        {"provider": 1, "policy": 2}.get(grade.scope, 0),
+        grade.status != "adverse",
+        score is None,
+        grade.scope == "message",
+        score if score is not None else QUSCORE_MAX,
+        ref,
+    )
+
+
+def signing_state(context: DeliveryContext, claims: list[DKIMSignature]) -> tuple[str, ...]:
+    """Keep an unexamined message distinct from an unreported delivery."""
+    if claims:
+        return tuple(sorted({sig.verdict for sig in claims}))
+    if context.message_sha256:
+        return (context.dkim_examination,)
+    return ("unreported",)
+
+
+def signature_body_scope(sig: DKIMSignature, assessment: DKIMAssessment | None) -> str:
+    """Qualify the declared body length using only this signature's linked assessment."""
+    limit = sig.body_length_limit
+    if assessment and assessment.eligible_for(sig):
+        return _verified_body_scope(limit)
+    declared = "no l= limit" if limit is None else f"l={limit}"
+    return f"Body coverage unverified ({declared})."
+
+
+def _verified_body_scope(limit: int | None) -> str:
+    """An omitted length covers the canonicalized body, while zero covers no bytes."""
+    if limit is None:
+        return "Full canonicalized body covered (no l= limit)."
+    if limit == 0:
+        return "No body bytes covered (l=0)."
+    return f"Body coverage limited to {limit} canonicalized bytes (l={limit})."
 
 
 def has_bound_negotiation(row: Evidence) -> bool:

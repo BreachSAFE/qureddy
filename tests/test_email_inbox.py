@@ -52,6 +52,7 @@ def _setup(monkeypatch: pytest.MonkeyPatch, raw: bytes, key: DNSRecord) -> list[
 
     monkeypatch.delenv("QUREDDY_EMAIL_DIR", raising=False)
     monkeypatch.delenv("QUREDDY_EMAIL_INBOX", raising=False)
+    monkeypatch.setattr("qureddy.scanners.email.inbox.mail_resolver", lambda _host: None)
     monkeypatch.setattr(_MAILHOG, lambda endpoint, domain: raw)
     monkeypatch.setattr("qureddy.scanners.email.publisher.resolve_txt", resolve)
     monkeypatch.setattr("qureddy.scanners.email.signing_dns.resolve_txt", resolve)
@@ -63,7 +64,9 @@ def _report(*args: str) -> dict[str, Any]:
     assert run.exit_code == 0, run.output
     assert "sender@" not in run.stdout
     assert "X-QuReddy" not in run.stdout
-    return json.loads(run.stdout)
+    result = json.loads(run.stdout)
+    assert isinstance(result, dict)
+    return result
 
 
 @pytest.mark.parametrize("changed", [False, True])

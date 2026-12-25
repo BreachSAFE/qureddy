@@ -8,14 +8,16 @@ measurements retain their own domain, dates and filters even in a mixed report.
 
 from __future__ import annotations
 
-from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from qureddy.core.algorithm_profile import classify_key_exchange
+from qureddy.core.dns import response_for
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
-from qureddy.core.email_scope import has_bound_negotiation
+from qureddy.core.email_policy_score import policy_coverage
+from qureddy.core.email_scope import has_bound_negotiation, has_null_mx, signature_body_scope
 from qureddy.core.email_transport import transport_alerts
+from qureddy.scanners.common.dns_evidence import dnssec_coverage_fact
 from qureddy.scanners.email.coverage import postmaster_description
 
 if TYPE_CHECKING:
@@ -52,14 +54,14 @@ def receiver_authentication_facts(policy: MailPolicy) -> Iterator[str]:
         yield f"Reported action {policy.receiver_action}."
 
 
-def _policy_facts(policy: MailPolicy) -> Iterator[str]:
+def _policy_facts(policy: MailPolicy | None) -> Iterator[str]:
     """Publication, authentication and handling are independent claims."""
-    if policy.dmarc:
+    if policy and policy.dmarc:
         scope = policy.policy_domain or "domain unspecified"
         yield f"Published DMARC p={policy.dmarc} ({scope})."
-    if policy.spf:
+    if policy and policy.spf:
         yield "An SPF record was supplied."
-    if policy.authserv_id and policy.observed_at:
+    if policy and policy.authserv_id and policy.observed_at:
         yield (
             f"Receiver {policy.authserv_id} at {policy.observed_at} reported "
             f"DMARC {_status(policy.receiver_dmarc)}, "
@@ -160,7 +162,8 @@ def _delivery_facts(item: Evidence, delivery: DeliveryContext) -> Iterator[str]:
         yield from _session_facts(item, delivery.transport)
     else:
         yield "No SMTP session supplied."
-    if delivery.policy:
+    # A message with no policy block still has an unknown receiver verdict (#1645).
+    if delivery.policy or delivery.message_sha256:
         yield from _policy_facts(delivery.policy)
     if delivery.route:
         yield from _route_facts(delivery.route)
@@ -179,31 +182,13 @@ def _provider_facts(
     )
 
 
-def _rate_percent(rate: float) -> str:
-    """Keep observed fractions distinct from zero and 100% in both mail views."""
-    return f"{(Decimal(str(rate)) * 100).normalize():f}%"
-
-
 def _rate_facts(rows: tuple[DailyRate, ...]) -> Iterator[str]:
     rates = sorted(rows, key=lambda row: (row.day, row.series))
     for row in rates[:_RATE_PREVIEW]:
         metric = f"{row.kind} {row.filter}".rstrip()
-        yield f"Postmaster {row.day} {metric} measured {_rate_percent(row.rate)}."
+        yield f"Postmaster {row.day} {metric} measured {row.percent}."
     if len(rates) > _RATE_PREVIEW:
         yield f"See Postmaster evidence for all {len(rates)} daily rates."
-
-
-def signature_body_scope(sig: DKIMSignature, assessment: DKIMAssessment | None) -> str:
-    """Qualify the declared body length using only this signature's linked assessment."""
-    limit = sig.body_length_limit
-    declared = "no l= limit" if limit is None else f"l={limit}"
-    if not assessment or not assessment.eligible_for(sig):
-        return f"Body coverage unverified ({declared})."
-    if limit is None:
-        return "Full canonicalized body covered (no l= limit)."
-    if limit == 0:
-        return "No body bytes covered (l=0)."
-    return f"Body coverage limited to {limit} canonicalized bytes ({declared})."
 
 
 def _signature_fact(item: Evidence, sig: DKIMSignature, assessment: DKIMAssessment | None) -> str:
@@ -220,10 +205,55 @@ def _signature_fact(item: Evidence, sig: DKIMSignature, assessment: DKIMAssessme
     )
 
 
+def _hop_coverage(row: Evidence, session: MailSession) -> str:
+    """Keep the peer result independent of the protocol recorded for the session."""
+    if has_bound_negotiation(row):
+        detail = f"{row.protocol_version} recorded"
+    else:
+        detail = "Negotiation unconfirmed" if session.has_negotiation else session.outcome_label
+    return f"{detail} · peer check failed" if session.certificate_validation == "fail" else detail
+
+
+def _smtp_coverage(result: ScanResult) -> str:
+    """A mail policy never supplies a negotiated session, even for a secure MX answer."""
+    sessions = [
+        (row, row.email.transport)
+        for row in result.evidence
+        if isinstance(row.email, DeliveryContext) and row.email.transport
+    ]
+    if not sessions:
+        return "Not applicable (Null MX)" if has_null_mx(result.findings) else "Not assessed"
+    if len(sessions) == 1:
+        return _hop_coverage(*sessions[0])
+    failures = sum(session.certificate_validation == "fail" for _, session in sessions)
+    suffix = f" · failed peer checks {failures}" if failures else ""
+    return f"{len(sessions)} recorded sessions{suffix}"
+
+
+def _domain_facts(result: ScanResult) -> Iterator[str]:
+    """Keep coverage on the shared evaluation for all consumers of the same ScanResult."""
+    records = [item.dns for item in result.evidence if item.dns is not None]
+    if records:
+        yield policy_coverage(result.findings)
+        yield dnssec_coverage_fact(records, result.coverage)
+        yield f"SMTP transport · {_smtp_coverage(result)}"
+        # With no recipient MX observation there is no applicable evidence
+        # for a DANE finding. Explain this gap without fabricating a lookup.
+        if response_for(records, result.target.host, "MX") is None:
+            yield "DANE publication · Not assessed (no recipient MX observation)"
+
+
+def dns_only(result: ScanResult) -> bool:
+    """Policy-only results have neither a message, a saved session nor provider facts."""
+    return any(item.dns for item in result.evidence) and not any(
+        item.email for item in result.evidence
+    )
+
+
 def observed_email_facts(result: ScanResult) -> tuple[str, ...]:
     """Preserve the source and scope of each fact, including coverage without findings."""
     assessments = result.dkim_by_evidence()
-    facts: list[str] = []
+    facts = list(_domain_facts(result))
     for item in result.evidence:
         data = item.email
         if isinstance(data, DeliveryContext):
@@ -232,4 +262,8 @@ def observed_email_facts(result: ScanResult) -> tuple[str, ...]:
             facts.append(_signature_fact(item, data, assessments.get(item.id)))
         elif isinstance(data, PostmasterReport):
             facts.extend(_provider_facts(data, result.coverage))
+    if not dns_only(result):
+        facts.append(
+            "End-to-end message encryption, downgrade resistance and other routes are unknown."
+        )
     return tuple(facts)

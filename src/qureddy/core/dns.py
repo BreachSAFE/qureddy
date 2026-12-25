@@ -3,43 +3,57 @@
 """Saved record set → normalized, timestamped answers → privacy-safe observation.
 
 The producer reports DNSSEC status. Importing a record never validates a chain.
-Only the owner, provenance and digest leave the policy evaluation boundary.
+Only approved metadata and a record set digest leave the import boundary.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import operator
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
-_MAX_NAME = 253
+from qureddy.core.dnssec import RRSIGDetail, dnssec_metadata
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+# RFC 1035 §§2.3.4, 3.1. A 255-octet wire name allows 253 ASCII characters without the root dot.
+MAX_DNS_NAME = 253
 _LABEL = re.compile(r"[A-Za-z0-9_-]{1,63}")
 _RecordValue = Annotated[str, Field(max_length=65535, pattern=r"^[^\x00-\x08\x0a-\x1f\x7f]*$")]
 
 
-class DNSObservation(BaseModel):
+class DNSResponse(BaseModel):
     """Provider-reported state of a single question, without raw TXT or key data."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
     name: str
-    rrtype: Literal["TXT", "MX", "TLSA"]
+    rrtype: Literal["TXT", "MX", "TLSA", "RRSIG"]
     status: Literal["answer", "nodata", "nxdomain", "error"] = "answer"
     dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] = "indeterminate"
     observed_at: AwareDatetime
     source: str = Field(pattern=r"^[A-Za-z0-9._-]{1,128}$")
     ttl: int | None = Field(default=None, strict=True, ge=0, le=2147483647)
 
+    @property
+    def usable_response(self) -> bool:
+        """Negative answers count as responses. Availability alone conveys no DNSSEC trust."""
+        return self.status != "error" and self.dnssec != "bogus"
+
     @field_validator("name")
     @classmethod
     def _owner(cls, value: str) -> str:
         """Allow service labels while enforcing the wire name and label bounds."""
         name = value.removesuffix(".")
-        if len(name) > _MAX_NAME or any(not _LABEL.fullmatch(label) for label in name.split(".")):
+        if len(name) > MAX_DNS_NAME or any(
+            not _LABEL.fullmatch(label) for label in name.split(".")
+        ):
             raise ValueError("invalid DNS owner")
         return name.lower()
 
@@ -49,7 +63,27 @@ class DNSObservation(BaseModel):
         return value.astimezone(UTC)
 
 
-class DNSRecord(DNSObservation):
+def response_for[Row: DNSResponse](records: Iterable[Row], owner: str, rrtype: str) -> Row | None:
+    """Select the same exact question before and after redacting an RRset."""
+    question = owner.lower().removesuffix("."), rrtype
+    return next((row for row in records if (row.name, row.rrtype) == question), None)
+
+
+class DNSObservation(DNSResponse):
+    """Keep record values out of public evidence. Bind RRSIG times to their capture."""
+
+    details: tuple[RRSIGDetail, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
+
+    @model_validator(mode="after")
+    def _matching_details(self) -> DNSObservation:
+        if bool(self.details) != (self.rrtype == "RRSIG" and self.status == "answer"):
+            raise ValueError("expected signature details only for RRSIG answers")
+        for detail in self.details:
+            detail.check_capture(self.observed_at)
+        return self
+
+
+class DNSRecord(DNSResponse):
     """DNS RRset input. Distinguish no data, no name and a failed observation."""
 
     values: tuple[_RecordValue, ...] = Field(default=(), max_length=256, repr=False)
@@ -73,4 +107,6 @@ class DNSRecord(DNSObservation):
 
     def observation(self) -> DNSObservation:
         """Discard addresses, URI paths, key bytes and unrelated TXT before export."""
-        return DNSObservation.model_validate(self.model_dump(exclude={"values"}))
+        return DNSObservation.model_validate(
+            self.model_dump(exclude={"values"}) | {"details": dnssec_metadata(self)}
+        )

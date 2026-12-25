@@ -45,10 +45,10 @@ code to distinguish completion from failure.
 | --- | --- | --- |
 | `schema_version` | string | Always `qureddy.scan.v1` |
 | `scan` | object | Run identity, timing, producer, and status |
-| `target` | object | Normalized endpoint |
+| `target` | object | Report subject, including endpoints, domains and saved messages |
 | `dependencies` | array | Local collector dependencies; empty for SSH |
 | `coverage` | array | Per-collector/runtime/scope coverage receipts; states are `complete`, `partial`, `failed`, or `not_run` |
-| `assets` | array | Endpoint assets represented in QuReddy's scan model |
+| `assets` | array | Assets that own observations and findings |
 | `evidence` | array | Observations and failed observation attempts |
 | `findings` | array | Rule interpretations linked to evidence |
 | `summary` | object | Rolled-up readiness and failure state |
@@ -60,7 +60,7 @@ code to distinguish completion from failure.
 | `scan_id` | string | Per-run identifier |
 | `started_at` | RFC 3339 date-time string | UTC start time |
 | `completed_at` | RFC 3339 date-time string | UTC completion time |
-| `scanner_name` | string | Scanner name, including `tls`, `ssh`, `ike` and `email` |
+| `scanner_name` | string | Scanner name, including `tls`, `ssh`, `ike`, `dns` and `email` |
 | `scanner_version` | string | Installed QuReddy version |
 | `status` | string | `completed` or the top-level failure category |
 | `transport_mode` | optional string | TLS only. Either `direct` or the selected upgrade mode, such as `smtp` |
@@ -71,11 +71,14 @@ Identifiers and timestamps are intentionally different across runs.
 
 ## 4. Target
 
-For `email`, the target is the normalized domain. Both `original_input` and
-`host` exclude the mailbox name and input path. The locator is
-`email://qureddy.test` for the example domain. The port is null. A saved SMTP
-session belongs to evidence. The endpoint defaults below still apply to
-connection targets.
+A mail domain uses `email://qureddy.test`. An unbound message uses
+`email:message:<run-id>`. Both exclude mailbox names and input paths.
+A saved SMTP session belongs to evidence.
+
+The [DNS report model](../architecture/dns-evidence.md) accepts
+`qureddy:dns:qureddy.test` for a domain snapshot. This is an internal report
+identifier used by [`scan dns FILE`](cli.md#saved-dns-snapshots). Portless subjects carry no connection
+settings. The endpoint defaults below apply to connection targets.
 
 | Field | Type | TLS | SSH | IKE |
 | --- | --- | --- | --- | --- |
@@ -129,7 +132,7 @@ carry OpenSSL capability fields.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `id` | string | Per-run asset identifier |
-| `asset_type` | string | Examples include `tls.endpoint`, `ssh.endpoint`, `ike.endpoint` and `email.domain` |
+| `asset_type` | string | Examples include `tls.endpoint`, `ssh.endpoint`, `ike.endpoint`, `dns.domain` and `email.domain` |
 | `locator` | string | Canonical target locator |
 | `display_name` | string | Endpoint display name |
 | `protocol` | string | Protocol, including `tls`, `ssh`, `ike` and `email` |
@@ -155,9 +158,10 @@ It is not a favorable or unfavorable result.
 | `asset_id` | string | Reference to `assets[].id` |
 | `evidence_type` | string | Producer-defined evidence class |
 | `email` | optional object | DKIM signature, delivery context or saved Postmaster report |
+| `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Raw record values are excluded. |
 | `observation_type` | enum | How the fact was obtained |
-| `source` | string | QuReddy producer module |
-| `protocol` | string | Protocol, including `tls`, `ssh`, `ike` and `email` |
+| `source` | string | Producer or observation source |
+| `protocol` | string | Observed protocol. DNS evidence uses `dns` even on an email asset. |
 | `protocol_version` | string or null | Observed protocol version |
 | `protocol_identifiers` | array of objects | Namespaced protocol, suite, group, or transform identifiers; unknown values use namespace `unknown` |
 | `cipher_suite` | string or null | Observed cipher suite |

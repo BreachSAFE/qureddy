@@ -28,7 +28,8 @@ def original(tmp_path_factory: pytest.TempPathFactory) -> Path:
     root = tmp_path_factory.mktemp("email-check")
     args = ["scan", "email", "qureddy.test", "--evidence", str(_RECEIPT)]
     runner = CliRunner()
-    for fmt in ("json", "csv", "jsonl", "nuclei", "cbom", "markdown", "rich", "rich4"):
+    formats = ("json", "csv", "jsonl", "nuclei", "cbom", "markdown", "rich", "rich4")
+    for fmt in (*formats, "sarif", "ocsf"):
         result = runner.invoke(app, [*args, "--format", fmt, "-o", str(root / f"report.{fmt}")])
         assert result.exit_code == 0, result.output
     detail = runner.invoke(app, [*args, "--format", "rich4", "-vvv"])

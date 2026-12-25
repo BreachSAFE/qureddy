@@ -37,6 +37,10 @@ delivery context when present, and an optional Postmaster report. Each
 finding refers to its evidence. Coverage also records missing or partial
 inputs that produce no finding. A single delivery has no domain score.
 
+The [DNS evidence flow](dns-evidence.md) shows how records contribute to
+the same report without giving the domain a resolver port. DNS response
+coverage, reported DNSSEC state and a mail policy finding are separate facts.
+
 ## 2. The result tree
 
 `ScanResult` is the root. Everything the CLI emits hangs off it.
@@ -44,11 +48,18 @@ inputs that produce no finding. A single delivery has no domain score.
 ```mermaid
 flowchart TD
     ScanResult --> ScanMetadata --> ScanProvenance
-    ScanResult --> ScanTarget
+    ScanResult --> ReportTarget
+    ReportTarget --> ScanTarget
+    ReportTarget --> EmailDomainTarget
+    ReportTarget --> DNSDomainTarget
+    ScanResult --> CoverageReceipt
     ScanResult --> Asset
     ScanResult --> Evidence
     Evidence --> ProbeResult --> ProbeCommand
     Evidence --> CertificateObservation
+    Evidence --> DNSObservation
+    Evidence -. asset_id .-> Asset
+    Finding -. evidence_ids .-> Evidence
     ScanResult --> Finding
     ScanResult --> ScanSummary --> ScanInterpretation
     ScanInterpretation --> InterpretationDisplay --> PostureEvaluation
@@ -61,8 +72,9 @@ flowchart TD
   re-labeling raw strings in individual renderers. Unknown values retain their raw text under
   namespace `unknown`.
 - `Finding` is a decision over evidence: a rule matched, with severity and readiness.
-- `ScanInterpretation` is the verdict layer. It is the only place the axes and readiness live,
-  which is why any score or grade attaches here, not to raw findings.
+- `ScanInterpretation` explains the posture axes and readiness.
+- `ScanSummary` holds the rolled-up readiness and any applicable QuScore.
+  Email can also carry a separate policy assessment and delivery scores.
 
 ## 3. How a verdict is built
 
@@ -107,7 +119,7 @@ flowchart LR
 
 | Projection | Source structures | Consumer shape | Classification boundary |
 |---|---|---|---|
-| JSON | `ScanResult`, including `ScanMetadata`, `ScanTarget`, `Asset`, `Evidence`, `Finding`, `ScanSummary` | Complete `qureddy.scan.v1` document | Pydantic serialization plus canonical finding hashes |
+| JSON | `ScanResult`, including `ScanMetadata`, `ReportTarget`, `Asset`, `Evidence`, `Finding`, `ScanSummary` | Complete `qureddy.scan.v1` document | Pydantic serialization plus canonical finding hashes |
 | JSONL | `Finding` plus target/asset/evidence references and optional summary | One compact record per finding; summary is opt-in | Reuses `Finding.cwe_ids`, severity, remediation, references, and identity |
 | Nuclei JSONL | `Finding`, `ScanResult`, target metadata | One strict Nuclei `ResultEvent` per finding | Adapts CWE, CVSS, references, remediation, and QuReddy IDs into Nuclei fields/meta |
 | CBOM | Positive `Evidence`, `Asset`, certificate observations, findings, dependencies | CycloneDX 1.7.2 components, properties, services, dependencies, and annotations | Emits observed cryptographic material; unavailable or not-offered evidence is not an observed component |
@@ -260,8 +272,10 @@ class CryptoMetadata
 class CryptoPrimitive { <<enum>> }
 class DKIMAssessment
 class DKIMSignature
+class DNSDomainTarget
 class DNSObservation
 class DNSRecord
+class DNSResponse
 class DailyRate
 class DecodedAddress
 class DeliveryContext
@@ -348,6 +362,7 @@ class PublicKeyAsset
 class QuRating { <<enum>> }
 class QuScoreResult
 class QureddyError
+class RRSIGDetail
 class RateDefinition
 class RateQuery
 class Rating
@@ -412,6 +427,7 @@ class _NativeEndpointCollector
 class _Offer
 class _OptionalAxisContext
 class _Page
+class _PortlessTarget
 class _Range
 class _Receiver
 class _ReportBuffer
@@ -460,6 +476,7 @@ CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
 DKIMSignature *-- SigningKey
+DNSObservation *-- "*" RRSIGDetail
 DeliveryContext *-- ARCObservation
 DeliveryContext *-- MailPolicy
 DeliveryContext *-- MailRoute

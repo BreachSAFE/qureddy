@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 
+import dns.flags
 import dns.resolver
 
 from qureddy.core.target_models import MAX_PORT, MIN_PORT
@@ -39,28 +40,46 @@ def _zones() -> dict[str, object]:
     return zones
 
 
-def _lab_port(name: str) -> int | None:
-    """Choose the longest configured suffix at a label boundary."""
-    zones = _zones()
-    while name.endswith(".test"):
-        if name in zones:
-            port = zones[name]
-            if type(port) is not int or not MIN_PORT <= port <= MAX_PORT:
-                raise ValueError("invalid loopback DNS port")
-            return port
-        name = name.partition(".")[2]
-    return None
+def _pin(config: dict[str, object]) -> str:
+    """Reject incomplete pins instead of silently reverting to an unverified service."""
+    if config.keys() != {"port", "dnskey"}:
+        raise ValueError("expected a loopback port and DNSKEY")
+    key = config["dnskey"]
+    if not isinstance(key, str) or not key.strip():
+        raise ValueError("expected a DNSKEY")
+    return key.strip()
 
 
-def lab_resolver(name: str) -> dns.resolver.Resolver | None:
-    """Keep the resolver scoped to this question. Never change process defaults."""
+class LabResolver(dns.resolver.Resolver):
+    """Bind an operator-configured zone to loopback, optionally with a pinned zone key."""
+
+    def __init__(self, zone: str, config: object) -> None:
+        """Use DNSSEC OK only to request signatures. The AD flag never grants trust."""
+        super().__init__(configure=False)
+        self.zone = zone
+        self.dnskey: str | None = None
+        if isinstance(config, dict):
+            self.dnskey = _pin(config)
+            self.use_edns(edns=0, ednsflags=dns.flags.DO, payload=1232)
+            config = config["port"]
+        if type(config) is not int or not MIN_PORT <= config <= MAX_PORT:
+            raise ValueError("invalid loopback DNS port")
+        self.nameservers = ["127.0.0.1"]
+        self.port = config
+
+    def contains(self, name: str) -> bool:
+        """Compare complete labels, never string suffixes of an unrelated zone."""
+        return name == self.zone or name.endswith(f".{self.zone}")
+
+
+def lab_resolver(name: str) -> LabResolver | None:
+    """Choose the longest configured suffix at a label boundary without changing defaults."""
     owner = name.removesuffix(".").lower()
     if not owner.endswith(".test"):
         return None
-    port = _lab_port(owner)
-    if port is None:
-        return None
-    resolver = dns.resolver.Resolver(configure=False)
-    resolver.nameservers = ["127.0.0.1"]
-    resolver.port = port
-    return resolver
+    zones = _zones()
+    while owner.endswith(".test"):
+        if owner in zones:
+            return LabResolver(owner, zones[owner])
+        owner = owner.partition(".")[2]
+    return None

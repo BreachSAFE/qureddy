@@ -4,7 +4,7 @@
 
 local → signatures, session, certificate, route and receiver
 provider → compliance and daily rates
-DNS snapshot → recorded answer availability
+DNS records → response availability and local DNSSEC validation coverage
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.coverage import CoverageReceipt, CoverageState
+from qureddy.scanners.common.dns_evidence import dns_collection_coverage
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -25,8 +26,12 @@ _PROVIDER = "Postmaster v2"
 
 def email_coverage(receipt: EmailReceipt, *, resolved: bool = False) -> Iterator[CoverageReceipt]:
     """Receiver, route and provider results have independent availability."""
-    yield from _snapshot_coverage(receipt, resolved=resolved)
     messages = receipt.messages
+    yield from dns_collection_coverage(
+        receipt.dns,
+        collector="DNS" if resolved else "import",
+        scope=_dns_scope(receipt, resolved=resolved),
+    )
     if not messages:
         yield _receipt("Delivery", CoverageState.NOT_RUN, "No saved delivery")
     for local in messages:
@@ -50,25 +55,13 @@ def _inbox_coverage(item: CoverageReceipt) -> CoverageReceipt:
     return item.model_copy(update={"collector": "Inbox", "scope": scope, "reason": reason})
 
 
-def _dns_scope(*, resolved: bool, inbox: bool) -> str:
-    if resolved:
-        return "Policy and signing TXT" if inbox else "Email policy TXT"
-    return "DNS snapshot"
-
-
-def _snapshot_coverage(receipt: EmailReceipt, *, resolved: bool) -> Iterator[CoverageReceipt]:
-    if receipt.dns:
-        incomplete = sum(r.status == "error" or r.dnssec == "bogus" for r in receipt.dns)
-        count = len(receipt.dns)
-        state = CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE
-        if incomplete == count:
-            state = CoverageState.FAILED
-        yield CoverageReceipt(
-            collector="DNS" if resolved else "import",
-            scope=_dns_scope(resolved=resolved, inbox=bool(receipt.messages)),
-            state=state,
-            reason=f"{count} questions, {incomplete} unusable",
-        )
+def _dns_scope(receipt: EmailReceipt, *, resolved: bool) -> str:
+    """Name only the question types actually sent during a live scan."""
+    if not resolved:
+        return "DNS snapshot"
+    scope = "Policy and signing TXT" if receipt.messages else "Email policy TXT"
+    routes = (kind for kind in ("MX", "TLSA") if any(r.rrtype == kind for r in receipt.dns))
+    return ", ".join((scope, *routes))
 
 
 def _receipt(scope: str, state: CoverageState, reason: str) -> CoverageReceipt:

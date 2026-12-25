@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Email command guide. Keep copyable examples intact with Click's no-wrap marker."""
+"""Email examples and options → Click no-wrap text → scan email help."""
 
 from __future__ import annotations
 
@@ -117,10 +117,11 @@ ARC       Check structure, the latest message signature and all seals
 S/MIME    Identify signed or encrypted MIME declarations and legacy digests.
 OpenPGP   Identify signed or encrypted MIME declarations and legacy digests.
 SMTP      Review saved TLS, peer checks and relay claims separately.
-DANE      Inspect saved MX, DNSSEC and TLSA evidence.
+DANE      Check MX and SMTP TLSA from a configured .test zone or saved records.
+          An operator DNSKEY pin verifies direct positive answers only.
 Providers Import saved Google Postmaster v2 and Exchange observations.
 
-A live policy or inbox check may fetch one advertised BIMI logo over public
+A public policy or inbox check may fetch one advertised BIMI logo over
 HTTPS. It does not fetch the MTA-STS policy or connect to SMTP. MIME metadata
 cannot establish inner signature validity or prove successful decryption.
 For SMTP transport testing see qureddy scan tls --help.
@@ -190,10 +191,12 @@ markdown       Portable report for reviews and tickets.
 html / pdf     Documents from breachsafe-pdf. PDF also needs pdftotext.
 
 Use -o for one file. Without -o, HTML and PDF write report.html or
-report.pdf. Use --output-dir instead of -o to write the fixed bundle of
+report.pdf in the current directory. Use --output-dir instead of -o for
 JSON, CBOM, JSONL, CSV, Rich, two Markdown views and manifest.json.
---format does not change the bundle. Export Nuclei, SARIF, OCSF, HTML and PDF
-separately. HTML and PDF show up to three findings and label a separate
+Add --format html or --format pdf to include that report in the bundle.
+Without either option no converter is needed. A failed conversion leaves
+the previous bundle intact. Export Nuclei, SARIF and OCSF separately.
+HTML and PDF show up to three findings and label a separate
 DNS policy grade when available. Use JSON for all findings and factors.
 
 EXIT CODES:

@@ -29,6 +29,9 @@ from qureddy.core.email_arc import ARCObservation  # noqa: TC001 -- Pydantic fie
 from qureddy.core.email_destinations import report_address, tls_report_origin, tls_report_uri
 from qureddy.core.target_models import MAX_PORT, MIN_PORT
 
+# RFC 8461 §3.2 applies the same limit to policy text and recorded routes.
+MAX_STS_AGE_SECONDS = 31_557_600
+
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Label = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._-]{1,253}$")]
 
@@ -264,7 +267,7 @@ class MailRoute(MailRecord):
     mx: Label
     sts_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9]{1,32}$")
     sts_mode: Literal["enforce", "testing", "none"] | None = None
-    sts_max_age: int | None = Field(default=None, strict=True, ge=0, le=31557600)
+    sts_max_age: int | None = Field(default=None, strict=True, ge=0, le=MAX_STS_AGE_SECONDS)
     sts_mx_match: StrictBool | None = None
     sts_fetch: Literal["validated", "failed", "expired", "unavailable"] | None = None
     dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] | None = None
