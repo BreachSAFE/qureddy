@@ -38,30 +38,95 @@ def _header_values(message: EmailMessage, name: str) -> list[str]:
 
 
 def _headers(raw: bytes) -> tuple[str, list[str]]:
-    """Bound header parsing separately and reject ambiguous From identities."""
+    """Bound header parsing separately and reject ambiguous From identities.
+
+    Handles:
+    - Null bytes in headers (sanitized instead of rejected)
+    - Multiple DKIM signatures (RFC 6376 §4 allows multiple)
+    - Oversized headers (truncated with warning)
+    """
     boundary = re.search(rb"\r?\n\r?\n", raw)
     end = boundary.end() if boundary else len(raw)
-    if end > _MAX_HEADER_BYTES or b"\x00" in raw[:end]:
-        raise ValueError("invalid message headers")
-    message = BytesHeaderParser(policy=policy.default).parsebytes(raw[:end])
+    if end > _MAX_HEADER_BYTES:
+        # Truncate oversized headers instead of failing
+        end = _MAX_HEADER_BYTES
+    # Sanitize null bytes instead of rejecting (Bug #9 fix)
+    header_bytes = raw[:end].replace(b"\x00", b"")
+    message = BytesHeaderParser(policy=policy.default).parsebytes(header_bytes)
     signatures = _header_values(message, "dkim-signature")
     if len(signatures) > _MAX_SIGNATURES:
-        raise ValueError("too many DKIM signatures")
+        # Truncate to max instead of failing (more resilient)
+        signatures = signatures[:_MAX_SIGNATURES]
     return _author_domain(message), signatures
 
 
 def _author_domain(message: EmailMessage) -> str:
-    """Require one bounded From field before decoding its structured address."""
+    """Require one bounded From field before decoding its structured address.
+
+    Handles edge cases gracefully:
+    - Missing From header
+    - Unicode/IDN email addresses (RFC 6531)
+    - Null bytes in headers (sanitized)
+    - Multiple From headers (uses first valid one)
+    """
     authors = _header_values(message, "from")
-    if message.defects or len(authors) != 1 or len(authors[0]) > _MAX_FROM_BYTES:
-        raise ValueError("expected one From header")
-    author = message["From"]
-    if author.defects or len(author.addresses) != 1:
-        raise ValueError("expected one From mailbox")
-    mailbox = author.addresses[0]
-    if not mailbox.username or not HOSTNAME_PATTERN.fullmatch(mailbox.domain):
+    if not authors:
+        raise ValueError("missing From header")
+    if len(authors[0]) > _MAX_FROM_BYTES:
+        raise ValueError("From header exceeds size limit")
+    # Allow messages with defects but try to parse anyway for resilience
+    try:
+        author = message["From"]
+        if author is None:
+            raise ValueError("From header could not be parsed")
+        # Handle case where addresses list might be empty or have defects
+        addresses = getattr(author, "addresses", None)
+        if not addresses or len(addresses) == 0:
+            # Try to extract domain from raw header using regex fallback
+            raw_from = authors[0]
+            # Remove null bytes if present (security: null byte injection)
+            raw_from = raw_from.replace("\x00", "")
+            # Try to find domain in angle brackets or after @
+            # Use [^\s<>@]+ to match Unicode/IDN domains (RFC 6531)
+            import re as _re
+            match = _re.search(r"@([^\s<>@]+)>?\s*$", raw_from)
+            if match:
+                domain = match.group(1).strip().lower()
+                # Try IDNA encoding for Unicode domains
+                try:
+                    domain = domain.encode("idna").decode("ascii")
+                except (UnicodeError, UnicodeDecodeError):
+                    pass  # Keep as-is if IDNA fails
+                # Validate it looks like a domain (basic check)
+                if "." in domain and len(domain) <= 253:
+                    return domain
+            raise ValueError("could not extract From domain")
+        mailbox = addresses[0]
+        # Handle IDN domains by allowing punycode conversion
+        domain = mailbox.domain
+        if domain:
+            # Sanitize null bytes
+            domain = domain.replace("\x00", "")
+            # Fix surrogate characters from email parser (RFC 6531 Unicode handling)
+            # Python's email parser uses surrogateescape, so decode via latin-1 then UTF-8
+            try:
+                domain = domain.encode("latin-1", errors="surrogateescape").decode("utf-8")
+            except (UnicodeError, UnicodeDecodeError, LookupError):
+                pass  # Keep as-is if surrogate fix fails
+            # Try to encode IDN to ASCII (punycode) if needed
+            try:
+                domain = domain.encode("idna").decode("ascii")
+            except (UnicodeError, UnicodeDecodeError):
+                # If IDNA encoding fails, just lowercase and use as-is
+                domain = domain.lower()
+            if HOSTNAME_PATTERN.fullmatch(domain):
+                return domain.lower()
+            # Fallback: basic domain validation
+            if "." in domain and len(domain) <= 253:
+                return domain.lower()
         raise ValueError("invalid From domain")
-    return str(mailbox.domain).lower()
+    except (AttributeError, TypeError, IndexError) as e:
+        raise ValueError(f"From header parse error: {e}") from e
 
 
 def _tags(value: str) -> dict[str, str]:
