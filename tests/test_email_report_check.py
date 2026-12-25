@@ -330,13 +330,27 @@ def test_duplicate_finding_id_preserves_hashes_but_fails_validation(
 
 
 @pytest.mark.parametrize("artifact", ["report.csv", "bundle/scan.csv"])
-@pytest.mark.parametrize(("field", "value"), [("readiness", "ready"), ("quscore_rating", "A")])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("readiness", "ready"),
+        ("quscore_rating", "A"),
+        ("dkim_verdict:pass", "dkim_verdict:fail"),
+        ("dkim_policy:no_conflict", "dkim_policy:prohibited"),
+        ("rule:email.dkim.signature", "rule:email.smtp.session"),
+    ],
+)
 def test_wrong_csv_assessment(reports: Path, artifact: str, field: str, value: str) -> None:
     """The correct summary and IDs cannot excuse a conflicting row."""
     path = reports / artifact
     with path.open(newline="") as stream:
         rows = list(csv.reader(stream))
-    rows[1][rows[0].index(field)] = value
+    if ":" in field:
+        column = rows[0].index("Description")
+        row = next(row for row in rows[1:] if field in row[column])
+        row[column] = row[column].replace(field, value)
+    else:
+        rows[1][rows[0].index(field)] = value
     with path.open("w", newline="") as stream:
         csv.writer(stream).writerows(rows)
     _check_rejection(reports, path)
@@ -363,10 +377,14 @@ def test_wrong_dkim_event(reports: Path, artifact: str, field: str) -> None:
 
 
 @pytest.mark.parametrize("artifact", ["report.jsonl", "bundle/scan.jsonl"])
-def test_invented_summary_grade(reports: Path, artifact: str) -> None:
-    """A final summary must preserve the precise score state carried by scan.json."""
+@pytest.mark.parametrize("field", ["quscore", "effective", "axes"])
+def test_wrong_summary_assessment(reports: Path, artifact: str, field: str) -> None:
+    """Only the layout of interpretation fields can change in a JSONL summary."""
     path = reports / artifact
     rows = [json.loads(line) for line in path.read_bytes().splitlines()]
-    rows[-1]["quscore"] = {"score": 799}
+    if field == "quscore":
+        rows[-1][field] = {"score": 799}
+    else:
+        rows[-1]["interpretation"][field] = "ready" if field == "effective" else {}
     path.write_text("".join(json.dumps(row) + "\n" for row in rows))
     _check_rejection(reports, path)

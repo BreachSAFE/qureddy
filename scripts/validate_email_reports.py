@@ -108,7 +108,17 @@ def _unique_links(path: Path, links: Links) -> Links:
     return sorted(links)
 
 
-def _csv(path: Path, expected: Links, scan_id: str | None = None) -> None:
+def _csv_tags(path: Path, row: Record, finding: Record) -> None:
+    """Prisma importers can retain the description while discarding extension columns."""
+    tags = ["quscore_status:insufficient", f"rule:{finding['rule_id']}"]
+    if dkim := finding.get("dkim"):
+        tags.extend((f"dkim_policy:{dkim['policy']}", f"dkim_verdict:{dkim['verdict']}"))
+    tags.append(f"readiness:{finding['readiness']}")
+    _, separator, suffix = row["Description"].rpartition(" [")
+    _check(bool(separator) and suffix == " | ".join(tags) + "]", path, "wrong assessment tags")
+
+
+def _csv(path: Path, expected: Links, scan: Record, *, bundled: bool = False) -> None:
     # The header is pinned separately from the writer. A shared constant would
     # let a writer regression silently redefine the expected schema.
     headers = next(csv.reader([_HEADERS.read_text(encoding="utf-8").strip()]))
@@ -117,6 +127,7 @@ def _csv(path: Path, expected: Links, scan_id: str | None = None) -> None:
         _check(reader.fieldnames == headers, path, "Prisma column names or order changed")
         rows = list(reader)
     links: Links = []
+    findings = {f["finding_hash"]: f for f in scan["findings"]}
     for row in rows:
         _check(None not in row and None not in row.values(), path, "invalid CSV row width")
         _check(
@@ -130,8 +141,10 @@ def _csv(path: Path, expected: Links, scan_id: str | None = None) -> None:
             path,
             "unexpected CSV readiness or grade",
         )
-        if scan_id is not None:
-            _check(row["scan_id"] == scan_id, path, "scan ID differs from scan.json")
+        if bundled:
+            _check(row["scan_id"] == scan["scan"]["scan_id"], path, "scan ID mismatch")
+        _check(row["finding_hash"] in findings, path, "unrecognized finding hash")
+        _csv_tags(path, row, findings[row["finding_hash"]])
         links.append((row["finding_hash"], row["finding_id"], (row["evidence_id"],)))
     _check(_unique_links(path, links) == expected, path, "finding ID, hash or evidence mismatch")
 
@@ -142,17 +155,14 @@ def _summary(path: Path, summary: Record, scan: Record) -> None:
         path,
         "missing or wrong summary",
     )
-    for key in (
-        "readiness",
-        "finding_count",
-        "highest_severity",
-        "nist_quantum_security_levels",
-        "nist_quantum_security_level_max",
-        "nist_levels",
-        "quscore",
-        "quscore_reason",
-    ):
-        _check(summary.get(key) == scan["summary"].get(key), path, f"summary mismatch for {key}")
+    # Native JSONL flattens display into interpretation. Preserve every other field,
+    # including the difference between an absent score and an invented one.
+    expected: Record = {"quscore": None, "nist_levels": None, **scan["summary"]}
+    interpretation = dict(expected["interpretation"])
+    display = interpretation.pop("display")
+    expected["interpretation"] = interpretation | display
+    for key, value in expected.items():
+        _check(summary.get(key) == value, path, f"summary mismatch for {key}")
     # JSONL omits null optional fields such as failure_category.
     fields = ("collector", "scope", "state", "reason", "failure_category", "runtime")
     expected_coverage = [tuple(item.get(k) for k in fields) for item in scan["coverage"]]
@@ -221,7 +231,7 @@ def _bundle(directory: Path, expected: Links) -> None:
     path = directory / "scan.json"
     scan, links = _canonical(path)
     _check(links == expected, path, "bundle and standalone findings differ")
-    _csv(directory / "scan.csv", links, scan["scan"]["scan_id"])
+    _csv(directory / "scan.csv", links, scan, bundled=True)
     _events(directory / "scan.jsonl", links, scan)
     _text(directory / "scan.rich.txt")
 
@@ -330,7 +340,7 @@ def _documents(root: Path, scan: Record, *, save_pdf_text: bool = False) -> None
 def validate_reports(root: Path, *, save_pdf_text: bool = False) -> None:
     """Check all delivery projections before announcing success."""
     scan, expected = _canonical(root / "report.json")
-    _csv(root / "report.csv", expected)
+    _csv(root / "report.csv", expected, scan)
     _events(root / "report.nuclei", expected, scan)
     _events(root / "report.jsonl", expected, scan)
     names = _cbom(root / "report.cbom", scan)
