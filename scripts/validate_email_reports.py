@@ -207,10 +207,14 @@ def _document_errors(text: str, version: str) -> list[str]:
         errors.append("missing target domain in header")
     if not re.search(rf"(?<![.0-9]){re.escape(version)}(?![.0-9])", header):
         errors.append(f"expected scanner version {version}")
-    if "pqc ready" in header or "not protected" in header:
+    if any(label in header for label in ("pqc ready", "limited pqc", "not protected")):
         errors.append("converter assigned a verdict to an ungraded delivery")
-    elif not any(label in header for label in ("unknown", "ungraded", "no domain grade")):
+    if not re.search(r"\bquscore(?:™|tm)?\s+ungraded\b", header):
         errors.append("missing ungraded status")
+    if not re.search(r"\breadiness\s+unknown\b", header):
+        errors.append("missing unknown readiness")
+    if not re.search(r"\bnist inventory\s+0,\s*3\b", header):
+        errors.append("missing inventory levels")
     return errors
 
 

@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from scripts.check_email_order import reverse_levels
 from scripts.validate_email_reports import validate_reports
 from typer.testing import CliRunner
 
@@ -144,11 +145,14 @@ def test_optimized_python_checks_digests(reports: Path) -> None:
     assert b"PASS" not in result.stdout
 
 
-@pytest.mark.parametrize("verdict", ["PQC Ready", "Not Protected", "Unknown"])
+@pytest.mark.parametrize("verdict", ["PQC Ready", "Limited PQC", "Not Protected", "Unknown"])
 def test_document_header(reports: Path, verdict: str) -> None:
     """Changing the inventory order cannot justify either verdict on this receipt."""
     version = json.loads((reports / "report.json").read_bytes())["scan"]["scanner_version"]
-    header = f"QuReddy Report v{version} TARGET qureddy.test QUSCORE {verdict}"
+    header = (
+        f"QuReddy Report v{version} TARGET qureddy.test QUSCORE™ Ungraded "
+        f"READINESS {verdict} NIST INVENTORY 0, 3"
+    )
     body = f"{header} FINDINGS DKIM qureddy.test"
     (reports / "report.html").write_text(
         f"<html><head><style>.findings-section {{ color: red }}</style></head>"
@@ -171,3 +175,19 @@ def test_domain_in_findings_cannot_mask_blank_target(reports: Path) -> None:
     )
     with pytest.raises(ValueError, match=r"missing target domain.*expected scanner version"):
         validate_reports(reports)
+
+
+def test_swap_inventory_only(reports: Path) -> None:
+    """Replay the same scan, changing only the order of its two NIST inventory entries."""
+    raw = (reports / "report.cbom").read_bytes()
+    original = json.loads(raw)
+    alternate = json.loads(reverse_levels(raw))
+    assert original != alternate
+    props = original["metadata"]["properties"]
+    name = "qureddy:scan.nist_quantum_security_level"
+    first, second = (i for i, p in enumerate(props) if p["name"] == name)
+    props[first], props[second] = props[second], props[first]
+    assert original == alternate
+    del props[first]
+    with pytest.raises(ValueError, match="inventory levels"):
+        reverse_levels(json.dumps(original).encode())

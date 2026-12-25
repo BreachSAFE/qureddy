@@ -99,11 +99,14 @@ printf 'PASS  Invalid receipt rejected with exit 4. Previous file preserved and 
 
 if [ -s "$out/report.pdf" ]; then
   if command -v pdftotext >/dev/null 2>&1; then
-    pdftotext "$out/report.pdf" "$out/pdf.txt"
+    pdftotext -raw "$out/report.pdf" "$out/pdf.txt"
   else
     printf 'NOT RUN PDF assessment requires pdftotext on PATH.\n' >&2
     failed=1
   fi
 fi
 .venv/bin/python -m scripts.validate_email_reports "$out"
+if [ "$failed" -eq 0 ]; then
+  .venv/bin/python -m scripts.check_email_order "$out"
+fi
 exit "$failed"
