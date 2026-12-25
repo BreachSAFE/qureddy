@@ -11,6 +11,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
+from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.scanners.email.coverage import postmaster_description
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from qureddy.core.coverage import CoverageReceipt
-    from qureddy.core.email import DailyRate
+    from qureddy.core.email import DailyRate, DKIMAssessment
     from qureddy.core.email_policy import MailPolicy, MailRoute, MailSession
     from qureddy.core.models import Evidence, ScanResult
 
@@ -43,7 +44,7 @@ def _policy_facts(policy: MailPolicy) -> Iterator[str]:
         yield f"Published DMARC p={policy.dmarc} ({scope})."
     if policy.spf:
         yield "An SPF record was supplied."
-    if policy.authserv_id:
+    if policy.authserv_id and policy.observed_at:
         yield (
             f"Receiver {policy.authserv_id} at {policy.observed_at} reported "
             f"DMARC {_status(policy.receiver_dmarc)}, "
@@ -68,15 +69,53 @@ def _route_facts(route: MailRoute) -> Iterator[str]:
     yield f"DNSSEC {_status(route.dnssec)}, TLSA {_status(route.tlsa)}."
 
 
+def _hybrid_components(item: Evidence, group: str) -> str | None:
+    """Decompose only an exact registered group with two independently classified parts."""
+    registered = any(
+        identifier.namespace == "iana" and identifier.value == group.casefold()
+        for identifier in item.protocol_identifiers
+    )
+    if not registered:
+        return None
+    profile = classify_key_exchange(group)
+    if not profile or not profile.is_hybrid or not profile.parameter_set_identifier:
+        return None
+    parameter = profile.parameter_set_identifier
+    suffix = parameter.replace("-", "").casefold()
+    classical = group.casefold().removesuffix(suffix)
+    curve = classify_key_exchange(classical)
+    if not curve or not curve.curve:
+        return None
+    return (
+        f"Hybrid components {group[: len(classical)]} (classical) and {parameter} (post-quantum)."
+    )
+
+
+def _negotiation_facts(item: Evidence) -> Iterator[str]:
+    yield f"SMTP negotiated {item.protocol_version} with cipher {item.cipher_suite}."
+    if not (group := item.negotiated_group):
+        yield "The negotiated key exchange group is unreported."
+        return
+    level = item.nist_quantum_security_level
+    label = f"NIST level {level}" if level is not None else "unclassified"
+    yield f"Negotiated group {group} ({label})."
+    if components := _hybrid_components(item, group):
+        yield components
+
+
 def _session_facts(item: Evidence, session: MailSession) -> Iterator[str]:
     """Only the canonical negotiation can identify an exchange."""
-    yield f"Saved SMTP session at {session.utc}. {session.outcome_label}."
-    if session.has_negotiation and item.negotiated_group:
-        level = item.nist_quantum_security_level
-        label = f"NIST level {level}" if level is not None else "unclassified"
-        yield f"Negotiated group {item.negotiated_group} ({label})."
+    if session.has_negotiation:
+        yield from _negotiation_facts(item)
+    else:
+        yield f"SMTP session outcome. {session.outcome_label}."
+        if session.tls:
+            yield f"Reported version {session.tls} without a complete negotiation."
+        if session.cipher:
+            yield f"Reported cipher {session.cipher} without a complete negotiation."
+
     check = _status(session.certificate_validation)
-    yield f"SMTP peer certificate validation {check}."
+    yield f"SMTP peer certificate validation {check}. Session recorded at {session.utc}."
     yield from _extension_facts(session)
 
 
@@ -129,12 +168,30 @@ def _rate_facts(rows: tuple[DailyRate, ...]) -> Iterator[str]:
         yield f"See Postmaster evidence for all {len(rates)} daily rates."
 
 
-def _signature_fact(item: Evidence, data: DKIMSignature, policy: str) -> str:
+def signature_body_scope(sig: DKIMSignature, assessment: DKIMAssessment | None) -> str:
+    """Qualify the declared body length using only this signature's linked assessment."""
+    limit = sig.body_length_limit
+    declared = "no l= limit" if limit is None else f"l={limit}"
+    if not assessment or not assessment.eligible_for(sig):
+        return f"Body coverage unverified ({declared})."
+    if limit is None:
+        return "Full canonicalized body covered (no l= limit)."
+    if limit == 0:
+        return "No body bytes covered (l=0)."
+    return f"Body coverage limited to {limit} canonicalized bytes ({declared})."
+
+
+def _signature_fact(item: Evidence, sig: DKIMSignature, assessment: DKIMAssessment | None) -> str:
     method = "Classical DKIM" if item.nist_quantum_security_level == 0 else "DKIM"
+    key = sig.public_key
+    size = f"{key.algorithm}-{key.bits}" if key else "key size unknown"
+    policy = assessment.policy if assessment else "unknown"
     return (
-        f"{method} {data.signature_algorithm} for {data.domain} ({data.selector}). "
-        f"{item.source} — {data.result_label(item.source)}. "
-        f"Method and key policy {policy}."
+        f"{method} {sig.signature_algorithm}, d={sig.domain}, s={sig.selector}, {size}. "
+        f"{item.source} — {sig.result_label(item.source)}. "
+        f"Method and key policy {policy}. {signature_body_scope(sig, assessment)} "
+        f"From domain {sig.from_domain}, exact match {_observed(sig.from_domain_match)}. "
+        "Signer authorization is unknown."
     )
 
 
@@ -147,9 +204,7 @@ def observed_email_facts(result: ScanResult) -> tuple[str, ...]:
         if isinstance(data, DeliveryContext):
             facts.extend(_delivery_facts(item, data))
         elif isinstance(data, DKIMSignature):
-            assessment = assessments.get(item.id)
-            policy = assessment.policy if assessment else "unknown"
-            facts.append(_signature_fact(item, data, policy))
+            facts.append(_signature_fact(item, data, assessments.get(item.id)))
         elif isinstance(data, PostmasterReport):
             facts.extend(_provider_facts(data, result.coverage))
     return tuple(facts)
