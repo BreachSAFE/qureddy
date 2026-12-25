@@ -168,14 +168,14 @@ def test_tls_rpt_redacts_paths_and_mailboxes(values: tuple[str, ...], status: st
 @pytest.mark.parametrize(
     ("policy", "mx", "status", "text"),
     [
-        (STS, "mail.qureddy.test", "observed", "enforce"),
-        (STS.replace("\n", "\r\n"), "MAIL.qureddy.test", "observed", "enforce"),
-        (STS + "mode: testing\n", "mail.qureddy.test", "observed", "enforce"),
-        (STS.replace("enforce", "testing"), "mail.qureddy.test", "review", "testing"),
+        (STS, "mail.qureddy.test", "unverified", "enforce"),
+        (STS.replace("\n", "\r\n"), "MAIL.qureddy.test", "unverified", "enforce"),
+        (STS + "mode: testing\n", "mail.qureddy.test", "unverified", "enforce"),
+        (STS.replace("enforce", "testing"), "mail.qureddy.test", "testing", "testing"),
         (STS.replace("604800", "31557601"), "mail.qureddy.test", "invalid", "max_age"),
         (STS, "a.b.qureddy.test", "mismatch", "0/1"),
         (STS, "qureddy.test", "mismatch", "0/1"),
-        (None, "qureddy.test", "unassessed", "policy"),
+        (None, "qureddy.test", "indicator", "policy"),
     ],
 )
 def test_saved_mta_sts_syntax_and_single_label_mx_matching(

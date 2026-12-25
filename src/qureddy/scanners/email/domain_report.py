@@ -57,6 +57,12 @@ def _logo_evidence(asset: Asset, digest: str) -> Evidence:
 
 
 _REFERENCES = {
+    "email.mta_sts": (
+        "https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1",
+        "https://www.rfc-editor.org/rfc/rfc8461.html#section-3.2",
+        "https://www.rfc-editor.org/rfc/rfc8461.html#section-3.3",
+        "https://www.rfc-editor.org/rfc/rfc8461.html#section-4.1",
+    ),
     "email.bimi": (
         "https://datatracker.ietf.org/doc/html/draft-brand-indicators-for-message-identification-15#section-4.3",
     ),
@@ -97,7 +103,7 @@ def _applies(row: Evidence, rule: str, domain: str, owners: frozenset[str]) -> b
         return rule in {"email.mta_sts", "email.dane", "email.dmarc"} and record.name == domain
     if record.rrtype == "TLSA":
         return rule == "email.dane" and record.name in owners
-    return _txt_applies(record.name, rule, domain)
+    return record.rrtype == "TXT" and _txt_applies(record.name, rule, domain)
 
 
 def _txt_applies(name: str, rule: str, domain: str) -> bool:

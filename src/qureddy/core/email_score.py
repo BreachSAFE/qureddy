@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Saved mail → attributable points → one explicitly scoped assessment.
 
-Project policy email-v2 (#1581). Score one measured exchange and one eligible
+Email-v2 delivery and email-policy-v3 publication (#1581, #1670). Score one measured exchange and one eligible
 signature per context. A summary selects one complete assessment, preserving
 all attribution. Policy and provider factors never add delivery credit.
 """
@@ -58,7 +58,7 @@ class EmailScore(BaseModel):
     """One saved subject. Missing measurements cannot assign a failing letter grade."""
 
     model_config = ConfigDict(frozen=True)
-    method: Literal["email-v2"]
+    method: Literal["email-v2", "email-policy-v3"]
     scope: EmailScope
     factors: list[ScoreFactor]
     policy_gaps: tuple[PolicyGap, ...] = Field(default=(), exclude_if=operator.not_)
@@ -267,7 +267,7 @@ def _score_delivery(
     claims = [ev.email for ev in signatures if isinstance(ev.email, DKIMSignature)]
     policies = {assessments[ev.id].policy for ev in signatures if ev.id in assessments}
     return EmailScore(
-        method="email-v2",
+        method="email-policy-v3" if scope == "policy" else "email-v2",
         scope=scope,
         factors=factors,
         transport=session.outcome if session else "unreported",
@@ -294,7 +294,7 @@ def delivery_scores(
 def _standalone(scope: EmailScope, factors: list[ScoreFactor]) -> EmailScore:
     """Publication and provider measurements cannot earn delivery points."""
     return EmailScore(
-        method="email-v2",
+        method="email-policy-v3" if scope == "policy" else "email-v2",
         scope=scope,
         factors=factors,
         transport="unreported",

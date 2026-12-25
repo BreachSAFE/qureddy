@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import ValidationError
 
@@ -23,7 +23,10 @@ if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
 
 _MX = re.compile(r"([0-9]{1,5})[ \t]+(\S+)")
-_NULL_MX = "not_applicable", "Null MX (RFC 7505 §3). The domain declares it accepts no mail."
+_NULL_MX: tuple[Literal["not_applicable"], str] = (
+    "not_applicable",
+    "Null MX (RFC 7505 §3). The domain declares it accepts no mail.",
+)
 _MAX_PREFERENCE = 65535
 _OCTET_MAX = 255
 _TLSA = re.compile(
@@ -171,21 +174,46 @@ def _matches(host: str, patterns: set[str]) -> bool:
     return host in patterns or f"*.{host.partition('.')[2]}" in patterns
 
 
-def _applicability(text: str, hosts: set[str] | None) -> tuple[str, str]:
+type _STSState = Literal[
+    "not_applicable",
+    "unassessed",
+    "missing",
+    "invalid",
+    "indicator",
+    "none",
+    "testing",
+    "zero_lifetime",
+    "mx_unknown",
+    "mismatch",
+    "unverified",
+]
+_STS_LIMITS = "HTTPS provenance and freshness unverified. Delivery unassessed."
+
+
+def _applicability(text: str, hosts: set[str] | None) -> tuple[_STSState, str]:
+    """RFC 8461 §§3.2, 3.3, 4.1. Matching a saved document cannot prove an HTTPS fetch."""
     mode, lifetime, patterns = _policy(text)
-    summary = f"Saved mode={mode}, max_age={lifetime}s. HTTPS provenance and freshness unverified."
-    if mode == "none" or not hosts:
-        return "review", f"{summary} MX applicability unassessed."
-    matches = sum(_matches(host, patterns) for host in hosts)
-    status = "observed" if mode == "enforce" and lifetime else "review"
-    if matches != len(hosts):
-        status = "mismatch"
-    return status, f"{summary} {matches}/{len(hosts)} saved MX names match."
+    summary = f"MTA-STS indicator present. Saved mode={mode}, max_age={lifetime}s. {_STS_LIMITS}"
+    if mode == "none":
+        return "none", f"{summary} No MX restrictions."
+    detail = f"{summary} MX applicability unassessed."
+    if hosts:
+        matches = sum(_matches(host, patterns) for host in hosts)
+        detail = f"{summary} {matches}/{len(hosts)} saved MX names match."
+        if matches != len(hosts):
+            return "mismatch", detail
+    if mode == "testing":
+        return "testing", detail
+    if not lifetime:
+        return "zero_lifetime", detail
+    if not hosts:
+        return "mx_unknown", detail
+    return "unverified", detail
 
 
 def assess_mta_sts(
     values: tuple[str, ...] | None, policy: str | None, mx: DNSRecord | None
-) -> tuple[str, str]:
+) -> tuple[_STSState, str]:
     """Separate the DNS indicator from saved policy content and SMTP enforcement."""
     try:
         hosts = _routes(mx)
@@ -196,7 +224,7 @@ def assess_mta_sts(
         if not _indicator(values):
             return "missing", "No MTA-STS indicator in the TXT response."
         if policy is None:
-            return "unassessed", "MTA-STS indicator present. No saved policy content."
+            return "indicator", f"MTA-STS indicator present. No saved policy content. {_STS_LIMITS}"
         return _applicability(policy, hosts)
     except ValueError as exc:
         return "invalid", str(exc)

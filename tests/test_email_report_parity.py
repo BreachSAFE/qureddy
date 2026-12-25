@@ -42,7 +42,7 @@ def test_cbom_preserves_secondary_assessment_and_display(tmp_path: Path) -> None
     assert props["qureddy:scan.quscore"] == "725"
     assert json.loads(props["qureddy:email.policy_score"]) == policy.model_dump(mode="json")
     action = props["qureddy:scan.display.evaluation.recommended_action"]
-    assert "DNS policy 799 (A)" in action
+    assert "DNS policy 750 (A)" in action
     assert "No domain grade" not in action
 
 
@@ -87,6 +87,6 @@ def test_combined_document_cards_include_both_scores(tmp_path: Path) -> None:
         # Poppler's raw mode joins words in the large grade and wrapped labels.
         compact = "".join(header.split())
         assert "725B" in compact
-        assert "DNSpolicy799(A)" in compact
+        assert "DNSpolicy750(A)" in compact
         with pytest.raises(RuntimeError):
-            validate_report_header(scan, header.replace("799", "700"))
+            validate_report_header(scan, header.replace("750", "700"))

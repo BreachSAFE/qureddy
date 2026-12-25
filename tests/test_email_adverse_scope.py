@@ -55,7 +55,7 @@ def test_failed_peer_without_tls_grade_stays_primary(tmp_path: Path, provider: b
     assert grade.score is grade.rating is grade.smtp_tls_points is None
     policy = result.summary.policy_score
     assert policy is not None
-    assert (policy.scope, policy.score) == ("policy", 799)
+    assert (policy.scope, policy.score) == ("policy", 750)
     findings = {finding.rule_id: finding for finding in result.findings}
     assert result.quscore_for(findings["email.smtp.session"]) == grade
     assert result.quscore_for(findings["email.dmarc"]) == policy
@@ -66,7 +66,7 @@ def test_failed_peer_without_tls_grade_stays_primary(tmp_path: Path, provider: b
     assert "QuScore Adverse · SMTP transport" in text
     assert "TLS peer check fail" in text
     assert "Resolve the SMTP peer certificate validation failure" in text
-    assert "Policy QuScore 799 (A) · Email policy" in text
+    assert "Policy QuScore 750 (A) · Email policy" in text
 
 
 @pytest.mark.parametrize(
@@ -79,7 +79,7 @@ def test_absent_or_unknown_transport_preserves_policy_fallback(
     result = _report(tmp_path, session)
     grade = result.summary.quscore
     assert isinstance(grade, EmailScore)
-    assert (grade.scope, grade.score, grade.status) == ("policy", 799, "limited")
+    assert (grade.scope, grade.score, grade.status) == ("policy", 750, "limited")
     assert result.summary.policy_score is None
 
 
@@ -107,4 +107,4 @@ def test_numeric_adverse_grade_stays_independent(
     assert isinstance(grade, EmailScore)
     assert (grade.scope, grade.score, grade.status) == ("transport", expected, "adverse")
     assert result.summary.policy_score is not None
-    assert result.summary.policy_score.score == 799
+    assert result.summary.policy_score.score == 750

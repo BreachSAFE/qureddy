@@ -36,8 +36,8 @@ def _assert_policy_score(result: ScanResult, text: str) -> None:
     score = result.summary.quscore
     assert isinstance(score, EmailScore)
     assert score.scope == "policy"
-    assert score.score == 799
-    assert "QuScore 799 (A) · Email policy" in text
+    assert score.score == 750
+    assert "QuScore 750 (A) · Email policy" in text
     assert result.summary.quscore_reason
     assert result.summary.quscore_reason in text
 

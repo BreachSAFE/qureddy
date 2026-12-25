@@ -289,7 +289,8 @@ method and scope. When a required role is missing, the summary reports
 
 ## 12. Email
 
-The BreachSAFE policy `email-v2` grades the evidence available for each scope.
+BreachSAFE uses `email-policy-v3` for publication assessments. Delivery,
+transport, message and provider assessments retain their `email-v2` weights.
 The RFCs define protocol behavior. BreachSAFE assigns the weights and caps.
 A domain locator identifies the report. Domain readiness remains unknown.
 
@@ -338,8 +339,8 @@ protection and post-quantum readiness.
 | DMARC requests quarantine or reject outside test mode | 150 |
 | SPF has a hard-fail fallback | 100 |
 | Valid TLS reporting destination | 50 |
-| MTA-STS indicator alone | 25 |
-| Enforcing MTA-STS policy with positive lifetime and matching MX records, replacing indicator points | 125 |
+| MTA-STS indicator, including a matching saved policy with unverified origin | 25 |
+| Recorded route with validated MTA-STS retrieval, positive lifetime and matching MX, replacing indicator points | 125 |
 | Reported DNSSEC-secure DANE associations across routes | 125 |
 
 **Unresolved SPF.** A failed lookup or an unevaluated
@@ -356,7 +357,11 @@ MTA-STS indicator earns 25 even when the separately hosted policy enforces
 TLS, since this collector does not fetch that file. A low grade alone cannot
 tell you whether a provider protects message contents or a particular route.
 
-A saved route can earn the corresponding MTA-STS and TLSA match points.
+A saved MTA-STS file by itself cannot establish HTTPS origin or freshness.
+The included domain profile therefore earns 750 (A) with its reported DANE
+publication and the indicator. Testing mode, disabled mode, a zero lifetime or
+an MX mismatch earn zero. A saved route can earn the corresponding
+MTA-STS and TLSA match points.
 Policy-only results use `summary.quscore`. A message and its DNS policy retain
 separate grades in `summary.quscore` and `summary.policy_score`. The policy
 grade cannot raise the message score. Each factor points to its evidence ID.

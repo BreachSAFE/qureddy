@@ -63,7 +63,7 @@ def _rows(result: ScanResult) -> tuple[str, ...]:
 def test_one_set_of_coverage_facts_reaches_all_four_projections(tmp_path: Path) -> None:
     result = _report(tmp_path, "policy")
     rows = _rows(result)
-    assert "5 of 5 controls assessed" in rows[0]
+    assert "4 of 5 controls assessed" in rows[0]
     assert "6 secure" in rows[1]
     assert "reported" in rows[1]
     assert "local check not run" in rows[1]
@@ -106,7 +106,7 @@ def test_a_recorded_hop_keeps_its_own_outcome(tmp_path: Path, variant: str, deta
     result = _report(tmp_path, variant)
     assert detail in _rows(result)[2]
     assert result.summary.policy_score
-    assert result.summary.policy_score.score == 799
+    assert result.summary.policy_score.score == 750
 
 
 def test_delivery_without_dns_gets_no_inferred_policy() -> None:
