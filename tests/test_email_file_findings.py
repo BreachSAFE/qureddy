@@ -26,7 +26,9 @@ def _scan(tmp_path: Path, data: bytes) -> dict[str, Any]:
     assert cli.exit_code == 0, cli.output
     assert path.read_bytes() == data
     assert "Private" not in cli.output
-    return json.loads(cli.stdout)
+    report = json.loads(cli.stdout)
+    assert isinstance(report, dict)
+    return report
 
 
 @pytest.mark.parametrize(
@@ -84,19 +86,34 @@ def test_missing_author_cannot_satisfy_domain_binding(tmp_path: Path) -> None:
     assert not run.stdout
 
 
-def test_malformed_first_header_preserves_second_verification_index(tmp_path: Path) -> None:
+@pytest.mark.parametrize("source", ["original.eml", "original", "-"])
+def test_malformed_first_header_preserves_second_verification_index(
+    tmp_path: Path, source: str
+) -> None:
     fixtures = Path(__file__).parent / "fixtures/email"
     original = _BROKEN + (fixtures / "delivery.eml").read_bytes()
-    path = tmp_path / "original.eml"
-    path.write_bytes(original)
     key = fixtures / "delivery-key.txt"
-    args = ["scan", "email", str(path), "--offline", "--dkim-key", str(key), "--format", "json"]
-    run = CliRunner().invoke(app, args)
+    options = ["--offline", "--dkim-key", str(key), "--format", "json"]
+    if source == "-":
+        run = CliRunner().invoke(app, ["scan", "email", "-", *options], input=original)
+    else:
+        path = tmp_path / source
+        path.write_bytes(original)
+        run = CliRunner().invoke(app, ["scan", "email", str(path), *options])
+        assert path.read_bytes() == original
     assert run.exit_code == 0, run.output
-    assert path.read_bytes() == original
     report = json.loads(run.stdout)
     assert report["summary"]["quscore"]["dkim"] == ["pass"]
     assert "email.format.malformed_dkim" in {r["finding_type"] for r in report["findings"]}
+
+
+@pytest.mark.parametrize(
+    "raw", [_BROKEN + _END, _FROM * 2 + _END, _FROM + b"Subject: x\x00" + _END]
+)
+def test_reporting_signature_issues_still_requires_a_usable_author_on_stdin(raw: bytes) -> None:
+    run = CliRunner().invoke(app, ["scan", "email", "-", "--offline"], input=raw)
+    assert run.exit_code == 4
+    assert not run.stdout
 
 
 def test_receipt_cannot_invent_original_header_observations(tmp_path: Path) -> None:

@@ -43,7 +43,7 @@ def read_inbox(
     if not raw or len(raw) > MAX_MESSAGE_BYTES or message_author_domain(raw) != target.host:
         raise OSError("inbox returned no matching original")
     keys = SigningDNS()
-    receipt = parse_message(raw, profile=keys, report_issues=True)
+    receipt = parse_message(raw, profile=keys, recovery="report")
     if not receipt.local or receipt.local.author_domain != target.host:
         raise TargetParseError("inconsistent message author")
     dns = policy_records(target.host) + keys.records

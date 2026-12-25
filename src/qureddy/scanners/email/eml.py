@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from email import policy
 from email.errors import MessageError
 from email.parser import HeaderParser
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import idna
 
@@ -34,6 +34,8 @@ if TYPE_CHECKING:
     from qureddy.core.email_policy import MessageFormatIssue
     from qureddy.scanners.email.profile import EmailProfile
     from qureddy.scanners.email.signing_dns import SigningDNS
+
+type _Recovery = Literal["strict", "siblings", "report"]
 
 _MAX_FROM_BYTES = 4096
 _MAX_SIGNATURES = 32
@@ -207,7 +209,7 @@ def _file_observation(raw: bytes, issue: MessageFormatIssue) -> EmailReceipt:
 
 
 def _declared_signatures(
-    fields: list[str], author: str, digest: str, *, report_issues: bool
+    fields: list[str], author: str, digest: str, *, recovery: _Recovery
 ) -> dict[int, DKIMSignature]:
     """Keep the original DKIM wire index even when one malformed sibling is skipped."""
     parsed: dict[int, DKIMSignature] = {}
@@ -215,7 +217,11 @@ def _declared_signatures(
         try:
             parsed[index] = _signature(field, author, digest)
         except TargetParseError, ValueError, OverflowError, OSError:
-            if not report_issues:
+            # A pipe must still reject a fully malformed signature set with the original
+            # diagnostic. Mixed sets keep the valid signatures at their wire indices.
+            if recovery == "strict" or (
+                recovery == "siblings" and not parsed and index == len(fields) - 1
+            ):
                 raise
     return parsed
 
@@ -234,12 +240,14 @@ def parse_message(
     *,
     key_file: Path | None = None,
     profile: EmailProfile | SigningDNS | None = None,
-    report_issues: bool = False,
+    recovery: _Recovery = "strict",
 ) -> EmailReceipt:
     """Preserve byte identity. Never downgrade an unreadable signature to unsigned."""
     try:
         block = _header_block(raw)
-        recover = report_issues and key_file is None and not raw.lstrip().startswith((b"{", b"["))
+        recover = (
+            recovery == "report" and key_file is None and not raw.lstrip().startswith((b"{", b"["))
+        )
         if recover and b"\x00" in block:
             return _file_observation(raw, "nul_header")
         message, fields = _headers(block)
@@ -247,7 +255,7 @@ def parse_message(
         if isinstance(author, EmailReceipt):
             return author
         digest = hashlib.sha256(raw).hexdigest()
-        parsed = _declared_signatures(fields, author, digest, report_issues=report_issues)
+        parsed = _declared_signatures(fields, author, digest, recovery=recovery)
         checked = _verify(raw, parsed, key_file, profile)
         issues = format_observations(raw)
         if len(parsed) != len(fields):

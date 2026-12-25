@@ -16,7 +16,7 @@ import pytest
 
 from qureddy.core.errors import TargetParseError
 from qureddy.scanners.email.imap_inbox import collect_imaps
-from qureddy.scanners.email.message_format import MAX_MESSAGE_BYTES
+from qureddy.scanners.email.message_format import MAX_HEADER_BYTES, MAX_MESSAGE_BYTES
 
 _ENDPOINT = "imaps://mail.example.org"
 _DOMAIN = "example.org"
@@ -250,6 +250,20 @@ def test_largest_permitted_message_is_preserved(server: _Server) -> None:
     assert server.collect() == raw
 
 
+def test_unusable_full_headers_do_not_hide_an_older_original(server: _Server) -> None:
+    """A matching From section can fit even when the full header block cannot."""
+    raw = _FROM[:-2] + b"Subject: " + b"x" * MAX_HEADER_BYTES + b"\r\n\r\n"
+    server.responses[2:] = [
+        b"* SEARCH 1 2\r\n$ OK done",
+        _literal(2, _FROM, header=True, size=len(raw)),
+        _literal(2, raw, size=len(raw)),
+        _literal(1, _FROM, header=True),
+        _literal(1, _RAW),
+    ]
+    assert server.collect() == _RAW
+    assert not server.responses
+
+
 @pytest.mark.parametrize("size", [0, MAX_MESSAGE_BYTES + 1])
 def test_size_checked_before_requesting_original(server: _Server, size: int) -> None:
     server.responses[3] = _literal(32, _FROM, header=True, size=size)
@@ -274,9 +288,13 @@ def test_size_checked_before_requesting_original(server: _Server, size: int) -> 
     ],
 )
 def test_rechecks_identity_section_and_completeness(server: _Server, bad: bytes) -> None:
+    """An inconsistent FETCH must stop the search even if another message is available."""
+    server.responses[2] = b"* SEARCH 31 32\r\n$ OK done"
     server.responses[4] = bad
+    server.responses.extend([_literal(31, _FROM, header=True), _literal(31, _RAW)])
     with pytest.raises(OSError, match="IMAPS"):
         server.collect()
+    assert not any(command.startswith(b"UID FETCH 31 ") for command in server.commands)
     server.wire.close.assert_called_once_with()
 
 

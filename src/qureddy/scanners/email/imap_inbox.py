@@ -171,25 +171,28 @@ def _peek(client: _Inbox, uid: int, section: str, limit: int) -> tuple[bytes, in
     return data, _metadata(match[1], trailer, uid)
 
 
-def _matches(data: bytes, domain: str) -> bool:
+def _author(data: bytes) -> str | None:
+    """Distinguish unusable headers from a different author on the same UID."""
     try:
-        return message_author_domain(data) == domain
+        return message_author_domain(data)
     except TargetParseError:
-        return False
+        return None
 
 
 def _original(client: _Inbox, domain: str) -> bytes:
     """SEARCH matches substrings. Check From before downloading, then recheck the original."""
     for uid in _recent_uids(client, domain):
         header, size = _peek(client, uid, _FROM_SECTION, _MAX_FROM_SECTION)
-        if (
-            size > MAX_MESSAGE_BYTES
-            or len(header) > _MAX_FROM_SECTION
-            or not _matches(header, domain)
-        ):
+        if size > MAX_MESSAGE_BYTES or len(header) > _MAX_FROM_SECTION or _author(header) != domain:
             continue
         raw, reported = _peek(client, uid, "", size)
-        if reported != size or len(raw) != size or not _matches(raw, domain):
+        if reported != size or len(raw) != size:
+            raise ValueError("inconsistent IMAP message")
+        # The From section alone cannot establish that the full headers are usable.
+        author = _author(raw)
+        if author is None:
+            continue
+        if author != domain:
             raise ValueError("inconsistent IMAP message")
         return raw
     raise OSError("no matching original")

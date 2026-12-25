@@ -77,14 +77,23 @@ def _bounded_input(path: Path | BinaryIO) -> tuple[Path | None, bytes]:
     return source, raw
 
 
+def _read_message(
+    source: Path | None, raw: bytes, key_file: Path | None, profile: EmailProfile | None
+) -> EmailReceipt:
+    """Allow unbound format findings for named .eml files only."""
+    standalone = source is not None and source.suffix.lower() == ".eml"
+    return parse_message(
+        raw, key_file=key_file, profile=profile, recovery="report" if standalone else "siblings"
+    )
+
+
 def _read_receipt(
     path: Path | BinaryIO, key_file: Path | None, profile: EmailProfile | None
 ) -> EmailReceipt:
     """Only an explicit receipt file can supply trusted verifier statements."""
     source, raw = _bounded_input(path)
     if is_message(source, raw):
-        standalone = source is not None and source.suffix.lower() == ".eml"
-        return parse_message(raw, key_file=key_file, profile=profile, report_issues=standalone)
+        return _read_message(source, raw, key_file, profile)
     if key_file is not None:
         raise TargetParseError("--dkim-key requires a message, not a saved receipt")
     return _parse_receipt(raw)
