@@ -6,7 +6,7 @@
     mail logs      → one transport receipt
     Google export  → domain rates and compliance, never a per-message result
 
-Only saved receipts can supply verifier statements. These records exclude raw mail.
+Raw mail stays out of these records. Local checks require an explicit saved key.
 """
 
 from __future__ import annotations
@@ -114,6 +114,8 @@ class DKIMSignature(MailRecord):
         """Compare x= only to the saved verifier time, never the import clock."""
         if self.verdict == "unchecked":
             return "unchecked (verification not performed)"
+        if self.verifier == "dkimpy-offline" and self.verified is not None:
+            return "Supplied key check passed" if self.verified else "Supplied key check failed"
         if self.verified:
             label = "reported success"
         else:

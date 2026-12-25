@@ -21,13 +21,13 @@ if TYPE_CHECKING:
 
 
 def _delivery(
-    sig: DKIMSignature, assessment: DKIMAssessment | None, *, detail: bool
+    sig: DKIMSignature, assessment: DKIMAssessment | None, source: str, *, detail: bool
 ) -> Iterator[Table]:
     """Distinguish a declaration in a header from a producer verdict."""
     unchecked = sig.verdict == "unchecked"
     key = sig.public_key
     rows: list[tuple[str, object]] = [
-        ("Verification" if unchecked else "Saved verifier", sig.result_label),
+        ("Verification", sig.result_label),
         ("DKIM policy", assessment.explanation if assessment else "Unknown"),
         ("Declared signer" if unchecked else "Signed by", f"{sig.domain}  /  {sig.selector}"),
         ("From domain", sig.from_domain),
@@ -56,9 +56,7 @@ def _delivery(
                 ("Signature SHA-256", sig.signature_sha256),
             ]
         )
-    yield field_table(
-        "DKIM · signature header" if unchecked else "DKIM · imported verifier result", rows
-    )
+    yield field_table(source, rows)
 
 
 def _transport_rows(session: MailSession) -> list[tuple[str, object]]:
@@ -168,7 +166,7 @@ def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
     for evidence in result.evidence:
         data = evidence.email
         if isinstance(data, DKIMSignature):
-            yield from _delivery(data, assessments.get(evidence.id), detail=detail)
+            yield from _delivery(data, assessments.get(evidence.id), evidence.source, detail=detail)
         elif isinstance(data, DeliveryContext):
             yield _session(data, detail=detail)
         elif isinstance(data, PostmasterReport):

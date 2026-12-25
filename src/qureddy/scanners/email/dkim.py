@@ -71,6 +71,8 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str) -> Finding:
     unchecked = assessment.verdict == "unchecked"
     origin = "Declared" if unchecked else "Saved result for one"
     status = "unchecked" if unchecked else f"saved {assessment.verdict}"
+    if sig.verifier == "dkimpy-offline" and not unchecked:
+        origin, status = "Recorded", f"offline {assessment.verdict}"
     label = f"{key.algorithm}-{key.bits}" if key else "key unavailable"
     material = f"Key owner {key.owner}. SPKI SHA-256 {key.spki_sha256}." if key else ""
     return Finding(
