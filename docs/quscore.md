@@ -358,9 +358,12 @@ crosses a grade boundary, so QuReddy shows a provisional subtotal without a
 letter. A definitive response with no SPF record earns zero SPF points.
 If SPF is the only check and remains unresolved, there is no numeric grade.
 
-**Live DNS ceiling.** TXT records can add 325 points (150 + 100 + 50 + 25),
+**TXT-only ceiling.** TXT records can add 325 points (150 + 100 + 50 + 25),
 for a maximum of **625 (C)**. The domain collector reads the MTA-STS indicator.
-It does not fetch the HTTPS policy or establish [DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage).
+It does not fetch the HTTPS policy. For a configured loopback mail zone,
+[DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage)
+can add up to 125 points if the MX set and every applicable TLSA association
+are authenticated. A lookup alone earns no points for DANE or SMTP.
 
 **Saved evidence.** The example profile earns 750 (A) with DANE publication.
 Saved policy text alone cannot prove origin or freshness. Testing, disabled

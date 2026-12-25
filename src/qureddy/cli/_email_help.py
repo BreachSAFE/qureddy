@@ -117,10 +117,11 @@ ARC       Check structure, the latest message signature and all seals
 S/MIME    Identify signed or encrypted MIME declarations and legacy digests.
 OpenPGP   Identify signed or encrypted MIME declarations and legacy digests.
 SMTP      Review saved TLS, peer checks and relay claims separately.
-DANE      Inspect saved MX, DNSSEC and TLSA evidence.
+DANE      Check MX and SMTP TLSA from a configured .test zone or saved records.
+          An operator DNSKEY pin verifies direct positive answers only.
 Providers Import saved Google Postmaster v2 and Exchange observations.
 
-A live policy or inbox check may fetch one advertised BIMI logo over public
+A public policy or inbox check may fetch one advertised BIMI logo over
 HTTPS. It does not fetch the MTA-STS policy or connect to SMTP. MIME metadata
 cannot establish inner signature validity or prove successful decryption.
 For SMTP transport testing see qureddy scan tls --help.

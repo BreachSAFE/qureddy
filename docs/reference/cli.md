@@ -37,7 +37,7 @@ qureddy [OPTIONS] COMMAND [ARGS]...
 | Command | Meaning |
 | --- | --- |
 | `help` | Print root help and exit |
-| `scan` | Select TLS, SSH, IKE, certificate, DNS snapshot, email, wallet, directory or image scanning |
+| `scan` | Select TLS, SSH, IKE, certificate, DNS, email, wallet, directory or image scanning |
 | `capabilities` | Report target-free local QuReddy and OpenSSL capabilities |
 
 The version line is:
@@ -116,7 +116,7 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `ssh` | Scan an SSH or SFTP endpoint |
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
 | `cert` | Inspect a PEM or DER certificate file or a directory of certificates offline |
-| `dns` | [Inspect a saved DNS snapshot offline](#saved-dns-snapshots) |
+| `dns` | [Check local mail DNS](#local-mail-dns) or [inspect a saved snapshot](#saved-dns-snapshots) |
 | `email` | Check published policy, collect an original from an inbox or inspect saved mail |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with bundled `cbomkit-theia` |
@@ -239,6 +239,28 @@ evidence and score factors. PDF validation requires Poppler’s `pdftotext` on P
 An incompatible converter fails with exit 70 and leaves an existing file intact.
 The full script checks both inventory orders for [#1590](https://github.com/BreachSAFE/qureddy/issues/1590).
 
+### Local mail DNS
+
+Use a native installation with the [loopback DNS mapping](email-profiles.md)
+and an existing message in MailHog. Run from a directory without a file
+named after the domain.
+
+```sh
+qureddy scan dns qureddy.test --format rich4 -vvv
+qureddy scan email qureddy.test --format rich4 -vvv
+qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 -vvv
+```
+
+The first command reads apex TXT, MX and applicable SMTP TLSA records. It
+returns 2 if all responses are unusable. The second evaluates mail policy.
+The third adds the latest matching original and checks its available signing
+keys. Reading an inbox does not measure SMTP. Use the MailHog HTTP port here.
+
+From a checkout with the CLI and jq on PATH, run
+`bash scripts/check-live-mailhog.sh qureddy.test`. Each check contacts the
+running services. The script prints response states and scores without
+sending mail, changing messages or reading an example file.
+
 ### Saved DNS snapshots
 
 ```sh
@@ -247,7 +269,8 @@ qureddy scan dns tests/fixtures/dns/snapshot.json --format json --compact -o dns
 ```
 
 `scan dns FILE` imports a local [snapshot](../../tests/fixtures/dns/snapshot.json).
-A bare hostname is interpreted as a file path. This command performs no lookups.
+Existing files and explicit paths stay offline. Use `--offline` to require a file.
+Only a bare, configured `.test` zone can select the loopback service.
 Use `scan email` for email policy interpretation.
 
 The input is a UTF-8 JSON object containing exactly `domain` and `dns`, up to
@@ -276,7 +299,7 @@ are omitted from the report.
 
 A successful import returns 0 even when the original lookup failed. Check
 `coverage` for availability and `evidence[].dns.status` for each response.
-Invalid input or an output that aliases the input exits 4. Local validation
+Invalid input or an output that aliases the input exits 4. Chain validation
 is `not_run`. The [DNS report](../architecture/dns-evidence.md) explains
 why a saved snapshot alone has no numeric QuScore.
 
@@ -553,7 +576,7 @@ rejected before the external tool runs.
 
 ## 10. Output formats
 
-Supported formats vary by command. The offline DNS command accepts
+Supported formats vary by command. The DNS command accepts
 `rich4`, `rich` and `json`.
 
 | Value | Contract |

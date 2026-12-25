@@ -209,7 +209,7 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 | `scan ssh` | Key exchange, host key and encryption algorithms | SSH service |
 | `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
-| [`scan dns`](docs/reference/cli.md#saved-dns-snapshots) | DNS response states, reported DNSSEC and observation times | Local JSON snapshot |
+| [`scan dns`](docs/reference/cli.md#saved-dns-snapshots) | DNS response states, reported DNSSEC and observation times | Configured loopback mail domain or local JSON snapshot |
 | [`scan email`](docs/reference/email-profiles.md) | DNS policy, DKIM, ARC, saved SMTP and provider evidence | Domain, dedicated inbox, local message, stdin or saved receipt |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
 | `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
@@ -222,6 +222,12 @@ To inspect a [saved DNS snapshot](tests/fixtures/dns/snapshot.json) from this
 checkout, run `uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
 The report separates supplied DNSSEC status from local validation. This
 offline command supports Rich and JSON.
+
+For [local mail DNS](docs/reference/cli.md#local-mail-dns), use
+`qureddy scan dns qureddy.test -vvv`. To check the newest matching message
+and see its score alongside the domain policy grade, run
+`qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 -vvv`.
+Both examples require your running [local services](docs/reference/email-profiles.md).
 
 Run `qureddy scan email example.org` to inspect published policy. A live
 check can also fetch the advertised BIMI logo over HTTPS. To verify a

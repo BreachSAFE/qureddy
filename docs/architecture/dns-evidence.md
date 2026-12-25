@@ -2,10 +2,11 @@
 
 # DNS evidence and domain reports
 
-[`scan dns FILE`](../reference/cli.md#saved-dns-snapshots) and `scan email` use
-the same projection for DNS observations. The DNS command imports saved data
-offline. It produces a domain inventory in Rich or JSON. It neither validates
-a DNSSEC chain nor assigns a numeric DNS QuScore.
+[`scan dns`](../reference/cli.md#saved-dns-snapshots) and `scan email` use
+the same projection for DNS observations. The DNS command reads a configured
+[loopback mail zone](../reference/cli.md#local-mail-dns) or a saved file.
+The Rich and JSON inventories separate signature verification from chain
+validation. Numeric grades belong to the applicable email assessment.
 
 ## Contents
 
@@ -39,11 +40,14 @@ to that domain. A resolver measurement would need its own endpoint identity.
 ```mermaid
 flowchart TD
     A["Email receipt or collector"] -->|validate| M["EmailReceipt"]
+    Q["Configured loopback zone"] -->|TXT, MX, SMTP TLSA| V["Optional pinned signature check"]
+    V -->|scan dns| B
+    V -->|scan email| M
     S["DNS snapshot file"] -->|validate and bind domain| B["DNSRecord"]
     M -->|shared observations| B
     subgraph P["Inside the assessment"]
         M -->|email only| C["Email policy evaluation"]
-        B -->|response states| D["dns_snapshot_coverage"]
+        B -->|response states| D["dns_collection_coverage"]
         B -->|remove values| E["dns_evidence"]
         T["ReportTarget"] --> F["build_domain_asset"]
         F -->|asset.id| E
@@ -104,11 +108,13 @@ A digest can correlate repeated values and cannot guarantee confidentiality.
 | Some unusable | `partial` | At least one error or reported `bogus` result. |
 | All unusable | `failed` | No usable response. |
 
-The shared `dns_snapshot_coverage` function emits two receipts per nonempty
-snapshot. The first measures response availability. The second uses collector
-`DNSSEC` and scope `Local chain validation`. It reports `not_run` because this
-path consumes observations without validating the chain. An empty snapshot
-adds neither receipt.
+The shared `dns_collection_coverage` function reports response availability
+and `Local chain validation` for each nonempty input. The chain remains
+`not_run`. A live run with an operator pin adds `Pinned RRset signatures`.
+That receipt counts conclusive checks, including bogus answers. It cannot
+be created by copying a source label into an import. Only direct positive
+answers are eligible. Aliases, wildcards and unproven negative answers
+remain indeterminate ([RFC 4035 §5](https://www.rfc-editor.org/rfc/rfc4035.html#section-5)).
 
 Keep `status` and `dnssec` independent. A negative answer differs from a lookup
 error. An omitted DNSSEC status defaults to `indeterminate`. A provider's
@@ -118,11 +124,14 @@ AD bit requires a trusted validating resolver and secure channel
 
 ### Reading SMTP DANE coverage
 
-The domain collector requests TXT records. A TXT-only run reports
+The system resolver path requests policy TXT records. An explicitly
+configured local zone also supplies MX and up to eight in-zone SMTP TLSA
+questions. Both collectors use the same MX interpretation as the evaluator.
+A TXT-only run reports
 `DANE publication · Not assessed` because it has no recipient MX observation.
 A sender's TXT policy cannot establish which host received a message.
 
-For saved routes, `response_for` selects the same question by owner and type
+For live and saved routes, `response_for` selects the same question by owner and type
 before and after redaction. A TLSA answer can exist even when its DNSSEC state
 is inconclusive. Read the response count and trust decision separately.
 
@@ -141,13 +150,14 @@ and the [saved-route regressions](../../tests/test_email_dane_coverage.py).
 
 ```text
 src/qureddy/
-├── cli/dns.py                    File argument, output protection and rendering
+├── cli/dns.py                    Local zone or file, output protection and rendering
 ├── core/
 │   ├── models.py                  ScanResult, Evidence, Finding, ScanSummary
 │   ├── target_models.py           ReportTarget and locator validation
 │   ├── dns.py                     DNSRecord → DNSObservation, usability
 │   ├── dnssec.py                  RRSIG capture time and replay checks
 │   ├── dns_budget.py              Shared weights and standalone budget
+│   ├── email_routes.py            MX selection and SMTP TLSA owners
 │   ├── email_dmarc.py             Select the request from DNS tags or saved policy
 │   ├── email_policy_score.py      Select the evidence source and score each control
 │   └── ids.py                     Canonical IDs and reference reconciliation
@@ -155,8 +165,11 @@ src/qureddy/
 │   ├── common/
 │   │   ├── assets.py              Domain and endpoint asset builders
 │   │   ├── receipts.py            Shared JSON decoding and duplicate field rejection
+│   │   ├── dns_local.py           Bound queries to configured mail zones
+│   │   ├── dns_query.py           Preserve status and resolver provenance
+│   │   ├── dns_verify.py          Check a direct RRset with a pinned DNSKEY
 │   │   └── dns_evidence.py        Shared evidence and coverage projection
-│   ├── dns/report.py              Validate the snapshot and assemble ScanResult
+│   ├── dns/report.py              Build ScanResult for local and saved inputs
 │   └── email/
 │       ├── report.py              Assemble one report per input
 │       ├── coverage.py            Choose scope and collector provenance
