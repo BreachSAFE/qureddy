@@ -338,7 +338,7 @@ protection or post-quantum readiness.
 | SPF has a hard-fail fallback | 100 |
 | Valid TLS reporting destination | 50 |
 | MTA-STS indicator, including a matching saved policy with unverified origin | 25 |
-| Recorded MTA-STS indicator with validated enforce policy, positive lifetime and matching MX, replacing indicator points | 125 |
+| MTA-STS indicator with an authenticated `enforce` policy, positive lifetime and matching MX coverage | 125 total, replacing the 25 |
 | Reported DNSSEC-secure DANE associations across routes | 125 |
 
 **DMARC.** Saved receipts and DNS records use the same rule to select `p`, `sp`
@@ -351,27 +351,45 @@ For example, `p=reject; t=y` earns the same 100 points as `p=quarantine`.
 The effective publisher request is stored in `findings[].dmarc_request`.
 A receiver's actual decision remains separate.
 
-**Unresolved SPF.** A failed lookup or an unevaluated
+**When a policy score is provisional.** QuReddy checks whether resolving
+the gaps in `policy_gaps` could change the grade. It counts each applicable
+control once, using only its remaining points. Omitted checks and controls
+marked inapplicable add no uncertainty. A confirmed absence earns zero.
+For example, a failed SPF lookup or an unevaluated
 [redirect](https://www.rfc-editor.org/rfc/rfc7208.html#section-6.1) leaves
-100 points open. For example, 525 confirmed points could become 625. That
-crosses a grade boundary, so QuReddy shows a provisional subtotal without a
-letter. A definitive response with no SPF record earns zero SPF points.
-If SPF is the only check and remains unresolved, there is no numeric grade.
+100 points open. A definitive answer without an SPF record closes that gap.
 
-**TXT-only ceiling.** TXT records can add 325 points (150 + 100 + 50 + 25),
-for a maximum of **625 (C)**. The domain collector reads the MTA-STS indicator.
-It does not fetch the HTTPS policy. For a configured loopback mail zone,
+| Example subtotal | Unresolved points | Report |
+| --- | ---: | --- |
+| 325 | 100 for SPF | 325 (F). Even 425 stays in F. |
+| 625 | 125 for DANE | 625 provisional. The upper bound of 750 reaches A. |
+| No measured control | 100 for SPF | Insufficient evidence for a score or letter. |
+
+The upper bound uses the email cap of 799. A provisional policy assessment
+keeps `score`, sets `rating` to `null` and sets `status` to `provisional`.
+The [local example](how-to/scan/masterclass/email-security.md#4-check-published-policy)
+shows how to trace the unresolved DANE finding.
+
+**Collection scope.** The four scored TXT controls can add 325 points
+(150 + 100 + 50 + 25) to the base of 300. Live MTA-STS HTTPS retrieval
+requires an explicit `sts_port` for a loopback lab domain in `test-dns.json`.
+A failed fetch or an authenticated `enforce` policy with unknown MX coverage
+leaves 100 points open after the 25 indicator points. An indicator alone,
+with no retrieval attempt, earns 25 without opening that gap.
+
 [DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage)
-can add up to 125 points if the MX set and every applicable TLSA association
-are authenticated. A lookup alone earns no points for DANE or SMTP.
+requires a DNSSEC-secure MX selection and secure, supported TLSA associations
+for every applicable SMTP route. Publication cannot establish a peer
+certificate match.
 
-**Saved evidence.** The example profile earns 750 (A) with DANE publication.
+**Saved evidence.** A saved policy with reported secure DANE publication
+can earn up to 750 (A) without an authenticated MTA-STS retrieval.
 Saved policy text alone cannot prove origin or freshness. Testing, disabled
 mode, zero lifetime and known MX mismatch earn zero. An unresolved match
 retains only indicator credit. A separately recorded TLSA match concerns that route.
 
 `summary.quscore` carries the primary assessment. A distinct publisher assessment
-uses `summary.policy_score`, even if both scopes say policy. An unresolved SPF
+uses `summary.policy_score`, even if both scopes say policy. A publisher
 finding cannot inherit a receipt grade. An unknown SMTP session cannot inherit
 a Postmaster score. Follow each factor's evidence ID to see what earned points.
 

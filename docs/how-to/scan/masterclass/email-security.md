@@ -4,9 +4,10 @@
 The sender signed the message with RSA. The recorded SMTP hop used hybrid
 key exchange. Change one line of the message and see which guarantee breaks.
 
-Use QuReddy 0.12.0 to repeat the experiment. The [offline lab](#2-verify-a-message-and-change-one-line)
+The [offline lab](#2-verify-a-message-and-change-one-line) uses QuReddy 0.12.0 and
 needs no mail server, account or DNS setup. The [inbox exercise](#5-collect-an-original-from-an-inbox)
-shows how to collect evidence automatically.
+shows how to collect evidence automatically. Use the current checkout for
+the [local policy example](#4-check-published-policy).
 
 [Documentation index](../../../README.md) · [Email inputs](../../../reference/email-profiles.md) · [Scoring rules](../../../quscore.md#12-email)
 
@@ -169,7 +170,8 @@ show how another hop protected the same message.
 
 Run a domain check in a fresh terminal with no pipe, saved profile or
 configured inbox. QuReddy checks SPF, DMARC, MTA-STS, TLS-RPT and
-BIMI TXT records. These lookups do not enumerate MX hosts. Use the domain
+BIMI TXT records. For a public domain, these checks cover published TXT
+policy and skip MX route collection. Use the domain
 after the `@` in the address.
 
 ```sh
@@ -185,15 +187,16 @@ whether the delivery used hybrid TLS. DNS answers can change.
 
 ![Gmail policy check showing 375 and the limits of a DNS-only assessment](../../../images/email-gmail-policy.png)
 
-Compare it with the [local test zone](../../../reference/email-profiles.md#collect-an-original-from-a-test-inbox).
-Substitute a domain you administer if you have no local zone.
+Compare it with a [local test zone](../../../reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+This example requires a running DNS service and an explicit loopback mapping
+for `qureddy.test`. A domain policy check needs no inbox.
 
 ```sh
 qureddy scan email qureddy.test --format rich4 --vvv
 ```
 
-**625 (C) · Email policy** in the test zone. Add these four contributions
-to the same 300 base points.
+The local run on 25 December 2026 returned **625 provisional**. These four
+published controls added 325 points to the same 300 base points.
 
 | Published control | Points | Question left open |
 | --- | ---: | --- |
@@ -202,9 +205,23 @@ to the same 300 base points.
 | TLS-RPT destination | 50 | Are reports arriving and being reviewed? |
 | MTA-STS indicator | 25 | Does the HTTPS policy enforce delivery to matching MX hosts? |
 
-The domain check can also retrieve one advertised BIMI logo over HTTPS.
-Branding earns no points. This check does not open an SMTP session, fetch
-the MTA-STS policy file or prove a DANE TLSA match. See
+**Why is the letter missing?** The local resolver returned `NODATA` for
+MX. QuReddy therefore used the domain itself as the implicit mail exchanger
+and queried `_25._tcp.qureddy.test` for TLSA. The answer was `NXDOMAIN`.
+Both responses had indeterminate DNSSEC status. The result left DANE
+publication unassessed, with 125 points unresolved. The subtotal could
+reach 750, so the policy report withheld the letter.
+
+In JSON, look for `email.dane.unassessed` in `summary.quscore.policy_gaps`
+and follow the matching finding’s `evidence_ids` to those two DNS responses.
+The report keeps `score` at 625 and sets `rating` to `null`. The
+[scoring rules](../../../quscore.md#12-email) explain when a letter remains.
+
+This run observed only the MTA-STS indicator. Live HTTPS policy retrieval
+requires an explicit `sts_port` for a loopback lab domain. Public domain
+checks can retrieve an advertised BIMI logo over HTTPS. Branding earns no
+points. A domain policy check neither opens an SMTP session nor verifies
+a peer certificate against TLSA. See
 [MTA-STS discovery](https://www.rfc-editor.org/rfc/rfc8461.html#section-3),
 [TLS reporting](https://www.rfc-editor.org/rfc/rfc8460.html#section-3)
 and [SMTP DANE](https://www.rfc-editor.org/rfc/rfc7672.html).
@@ -228,8 +245,10 @@ for prerequisites or a read-only IMAPS session.
 qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 --vvv
 ```
 
-The lab run shows **QuScore 606 (C) · Email message** and **Policy QuScore
-625 (C) · Email policy**. QuReddy selects one matching original and uses
+The earlier lab screenshot shows **606 (C)** for the message and **625 (C)**
+for published policy. In the current checkout, unresolved policy checks can
+withhold the policy letter independently of the message grade.
+QuReddy selects one matching original and uses
 the signature’s selector and signing domain to look up its public key.
 The inbox connection tells you nothing about the sender’s earlier SMTP
 negotiation.
@@ -250,6 +269,7 @@ A domain lookup cannot access private provider data.
 | DKIM reports RSA-SHA1 or a short RSA key | Replace SHA-1 signing. Use [RFC 8301 §3.2](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.2) to distinguish the 1024-bit minimum from the 2048-bit recommendation. |
 | DMARC monitoring only | Inventory legitimate senders and check alignment in aggregate reports before changing enforcement. |
 | Hybrid TLS with a classical signature | Track transport and signing migrations separately. Record the certificate and peer check on each route. |
+| Provisional policy subtotal | Read `policy_gaps` and check the linked observations. For DANE, review MX and TLSA coverage and the DNSSEC status of each response. |
 | No numerical score | Inspect collector coverage and failure reasons. An unavailable lookup cannot prove a control is missing. |
 
 **Insufficient** means the available evidence cannot support a score. QuScore weights are BreachSAFE
@@ -268,7 +288,7 @@ jq '.findings[] | select(.dkim) | {rule_id, verdict: .dkim.verdict}' "$lab/repor
 
 Expect `delivery`, **725**, **B**, `limited`, and components **375**, **20** and
 **30**. The DKIM verdict is `pass`. For a combined inbox report, read the
-second grade from `.summary.policy_score`. Use `.coverage` to explain missing
+separate policy assessment from `.summary.policy_score`. Use `.coverage` to explain missing
 results such as `Receiver DMARC` with state `not_run`.
 
 The bundle contains seven reports and a hash manifest. Read `scan.md` for

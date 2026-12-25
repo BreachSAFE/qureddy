@@ -106,6 +106,12 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- [#1903](https://github.com/BreachSAFE/qureddy/pull/1903) separates
+  [DNSSEC evidence](https://github.com/BreachSAFE/qureddy/issues/1859),
+  SMTP DANE publication and local MTA-STS retrieval. Email reports keep a
+  provisional subtotal when unresolved checks could change the grade.
+  [OCSF assessments](https://github.com/BreachSAFE/qureddy/issues/1651)
+  retain the direction and bounds of a provisional QuScore.
 - Live DKIM and ARC findings now cite their signing-key lookups and retain
   the message QuScore. OCSF events carry the ordered evidence IDs.
 - DNS and email reports now export `dns.rrset_sha256` for positive answers,
