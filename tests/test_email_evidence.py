@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 from qureddy.cli import app
 from qureddy.core.models import ScanResult
 from qureddy.scanners.email.report import import_email
+from tests._email_score import assert_email_score
 
 _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
 _DOMAIN = "qureddy.test"
@@ -27,7 +28,7 @@ def test_offline_projection() -> None:
     scan = ScanResult.model_validate_json(result.stdout)
     assert scan.target.locator == "email://qureddy.test"
     assert scan.target.port is None
-    assert scan.summary.quscore is None
+    assert_email_score(scan, "delivery", "graded")
     assert scan.summary.readiness.value == "unknown"
     assert len(scan.assets) == 1
     assert len(scan.evidence) == len(scan.findings) == scan.summary.finding_count == 2

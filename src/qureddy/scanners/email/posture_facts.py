@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_transport import transport_alerts
 from qureddy.scanners.email.coverage import postmaster_description
 
 if TYPE_CHECKING:
@@ -116,6 +117,7 @@ def _session_facts(item: Evidence, session: MailSession) -> Iterator[str]:
 
     check = _status(session.certificate_validation)
     yield f"SMTP peer certificate validation {check}. Session recorded at {session.utc}."
+    yield from transport_alerts(session).values()
     yield from _extension_facts(session)
 
 

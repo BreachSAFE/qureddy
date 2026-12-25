@@ -1,4 +1,4 @@
-# QuScore™ for TLS endpoints and SSH offers
+# QuScore™ for TLS endpoints, SSH offers and saved email
 
 ## Contents
 
@@ -13,12 +13,13 @@
 9. [Rich output](#9-rich-output)
 10. [Integration](#10-integration)
 11. [SSH offers](#11-ssh-offers)
+12. [Saved email](#12-saved-email)
 
 ## 1. Overview
 
 TLS and SSH share the 300–850 scale and letter grades. TLS requires a measured
 protocol version and a negotiated or accepted cipher suite. [SSH](#11-ssh-offers)
-grades the algorithms a server advertises. The following sections describe TLS.
+grades the algorithms a server advertises. See [saved email](#12-saved-email) for message and delivery scopes. Sections 2–9 describe TLS.
 
 ## 2. NIST categories and QuScore
 
@@ -247,8 +248,9 @@ The assessment displays the published score and rating together, such as
 
 `build_scan_summary` calls `scan_quscore` in
 [`scanners/common/rollup.py`](../src/qureddy/scanners/common/rollup.py).
-The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py)
-or [SSH offer scoring](../src/qureddy/core/ssh_score.py). Renderers read
+The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py),
+[SSH offer scoring](../src/qureddy/core/ssh_score.py) or
+[saved email scoring](../src/qureddy/core/email_score.py). Renderers read
 `ScanSummary.quscore`.
 
 The TLS scorer reads the negotiated group, protocol version, cipher suite and
@@ -284,3 +286,42 @@ JSON and JSONL expose `method` (`ssh-offers-v1`), `scope` (`offered`) and
 the factors with evidence references. The CBOM records the score, rating,
 method and scope. When a required role is missing, the summary reports
 `quscore_reason` and omits the grade.
+
+## 12. Saved email
+
+The draft BreachSAFE policy `email-v1` evaluates one saved observation.
+The RFCs define protocol behavior. BreachSAFE assigns the weights and caps.
+A domain locator identifies the report. Domain readiness remains unknown.
+
+| Component | Available points | Required evidence |
+| --- | ---: | --- |
+| SMTP exchange, version and cipher | 180 + 140 + 110 | One negotiation with all three recognized factors |
+| Peer check | 30 | A recorded certificate validation pass on that hop |
+| Signing method and key | 60 | One eligible verified signature earns 20. The other 40 are reserved for future standardized PQ signatures. |
+| DKIM coverage | 30 | The same signature earns 20 for an exact signed From domain match and 10 for a complete canonicalized body without `l=`. |
+
+Start a delivery or transport grade at 300. Add the measured factors, including
+negative TLS penalties. A failed peer check caps that grade at 599. Saved
+evidence cannot earn A+. Neither the TLS handshake signature nor the issuer
+signature follows from a peer check. The [SMTP hop](https://www.rfc-editor.org/rfc/rfc3207.html#section-6)
+can protect just one connection.
+
+Without a complete exchange, an eligible message earns
+`300 + round(550 × message points / 90)`. Compare grades within one scope.
+A supplied key establishes a local check. Its publication and the sender's
+authorization remain unknown. Keep each [DKIM result](https://www.rfc-editor.org/rfc/rfc6376.html#section-4.2)
+and use only the strongest eligible signature. A failed signature receives
+no credit. A known problem elsewhere still appears as `adverse`.
+
+A provider report, policy, unchecked header or inconclusive check alone has
+no numeric grade. Inspect `summary.quscore.status`, `summary.quscore_reason`
+and the linked findings. The assessment distinguishes unknowns from failures.
+
+```sh
+sh scripts/repro-email-quscore.sh
+qureddy scan email tests/fixtures/email/delivery.json --format json | jq '.summary.quscore'
+```
+
+The saved fixture earns **725 (B)** from `300 + 125 + 140 + 110 + 20 + 20 + 10`.
+Changing only the negotiated group to X25519 yields **640 (C)**.
+The verified message alone earns **606 (C)** from 50 of 90 message points.

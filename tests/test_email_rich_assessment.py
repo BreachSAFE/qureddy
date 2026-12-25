@@ -52,8 +52,10 @@ def _check_decision(result: ScanResult) -> str:
         assert fact in decision
     if summary.quscore_reason:
         assert summary.quscore_reason in decision
-    if summary.quscore is None:
+    if summary.quscore is None or summary.quscore.rating is None:
         assert "base points" not in decision
+        assert summary.quscore is not None
+        assert summary.quscore.scope in decision.lower()
     else:
         _check_scoped_factors(result, decision)
     return decision
@@ -63,6 +65,7 @@ def _check_scoped_factors(result: ScanResult, decision: str) -> None:
     """The assigned points and their evidence must survive the 80-column wrap."""
     score = result.summary.quscore
     assert score
+    assert score.rating
     assert decision.index("Key observations") < decision.index("base points")
     grade = f"QuScore {score.score} ({score.rating.value})"
     assert grade in decision

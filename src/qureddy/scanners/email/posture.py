@@ -14,9 +14,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.algorithm_profile import classify_key_exchange
-from qureddy.core.ciphers import weak_cipher_family
 from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_transport import transport_alerts
 from qureddy.core.evaluation import (
     InterpretationDisplay,
     PostureAxes,
@@ -61,6 +61,8 @@ _TRANSPORT_ISSUES = {
     "smtp_certificate_fail": "Resolve the SMTP peer certificate validation failure on this route.",
     "smtp_starttls_failed": "Review the failed STARTTLS handshake and record the retry outcome.",
     "smtp_starttls_unavailable": "Check STARTTLS availability on the recorded SMTP route.",
+    "smtp_exchange_policy": "Replace the deprecated TLS 1.2 exchange on this route.",
+    "deprecated_protocol_observed": "Disable obsolete TLS versions and verify a new SMTP session.",
     "weak_classical_algorithm_observed": "Replace the weak cipher used on this SMTP hop.",
 }
 _MESSAGE_ISSUES = {
@@ -87,11 +89,13 @@ def _exchange(item: Evidence) -> AxisStatus:
     return AxisStatus.HYBRID if profile.is_hybrid else AxisStatus.PURE_PQ
 
 
-def _transport_reasons(item: Evidence, session: MailSession) -> Iterator[str]:
+def _transport_reasons(session: MailSession) -> Iterator[str]:
     yield f"smtp_{session.outcome}"
     yield f"smtp_certificate_{session.certificate_validation or 'unknown'}"
-    if session.has_negotiation and weak_cipher_family(item.cipher_suite or ""):
-        yield "weak_classical_algorithm_observed"
+    for code in transport_alerts(session):
+        yield code
+        if code.startswith("tls12."):
+            yield "smtp_exchange_policy"
 
 
 def _route_reasons(route: MailRoute) -> Iterator[str]:
@@ -122,12 +126,12 @@ def _provider_coverage(report: PostmasterReport) -> Iterator[str]:
         yield "postmaster_no_rates"
 
 
-def _delivery_reasons(item: Evidence, delivery: DeliveryContext) -> Iterator[str]:
+def _delivery_reasons(delivery: DeliveryContext) -> Iterator[str]:
     yield "email_local"
     if delivery.message_sha256:
         yield f"dkim_{delivery.dkim_examination}"
     if delivery.transport:
-        yield from _transport_reasons(item, delivery.transport)
+        yield from _transport_reasons(delivery.transport)
     if policy := delivery.policy:
         yield "email_policy"
         if policy.receiver_spf:
@@ -160,7 +164,7 @@ def _reasons(result: ScanResult, exchange: AxisStatus) -> set[str]:
     for item in result.evidence:
         data = item.email
         if isinstance(data, DeliveryContext):
-            reasons.update(_delivery_reasons(item, data))
+            reasons.update(_delivery_reasons(data))
         elif isinstance(data, PostmasterReport):
             reasons.update(_provider_reasons(data))
         elif isinstance(data, DKIMSignature):

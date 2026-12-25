@@ -18,6 +18,7 @@ from qureddy.core.errors import TargetParseError
 from qureddy.core.models import ScanResult
 from qureddy.scanners.email.report import import_email
 from qureddy.scanners.email.saved_key import read_key
+from tests._email_score import assert_email_score
 from tests.conformance.harness import official_errors, semantic_errors
 
 _DIR = Path(__file__).parent / "fixtures/email"
@@ -33,7 +34,7 @@ def test_original_delivery_matches_receipt() -> None:
         run = CliRunner().invoke(app, args)
     assert run.exit_code == 0, run.stderr
     scan = ScanResult.model_validate_json(run.stdout)
-    assert scan.summary.quscore is None
+    assert_email_score(scan, "message", "graded")
     assert scan.target.host == "qureddy.test"
     assert scan.target.port is None
     sig = next(e for e in scan.evidence if isinstance(e.email, DKIMSignature))

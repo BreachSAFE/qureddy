@@ -14,6 +14,7 @@ from qureddy.cli import app
 from qureddy.core.models import ScanResult
 from qureddy.output.nuclei_jsonl import NucleiEvent
 from qureddy.scanners.email.report import import_email
+from tests._email_score import assert_email_score
 
 _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
 
@@ -46,7 +47,7 @@ def test_rsa_policy(tmp_path: Path, bits: int, policy: str, severity: str, verif
     expected = "medium" if not verified and severity == "info" else severity
     assert finding.severity.value == expected
     assert scan.summary.highest_severity == finding.severity
-    assert scan.summary.quscore is None
+    assert_email_score(scan, "delivery", "graded")
     assert ("reported success" in finding.description) == verified
 
 

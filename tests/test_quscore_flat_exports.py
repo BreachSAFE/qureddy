@@ -131,28 +131,33 @@ def _mail_score(scan: ScanResult) -> dict[str, str]:
     score = _score_properties(scan)
     expected = {key: str(value) for key, value in scan.summary.quscore_metadata().items()}
     assert score == expected
+    assert score["quscore_method"] == "email-v1"
+    assert "No domain grade" in score["quscore_reason"]
     assert score["quscore_status"]
-    if "quscore" in score:
-        assert score.keys() >= set(_SCORE_TAGS)
+    assert score.keys() >= set(_SCORE_TAGS)
     _check_csv(scan, score)
     return score
 
 
 @pytest.mark.parametrize(
-    ("fixture", "key_file"),
+    ("fixture", "key_file", "scope", "graded"),
     [
-        ("delivery.json", None),
-        ("delivery.eml", None),
-        ("delivery.eml", _FIXTURES / "delivery-key.txt"),
+        ("delivery.json", None, "delivery", True),
+        ("delivery.eml", None, "message", False),
+        ("delivery.eml", _FIXTURES / "delivery-key.txt", "message", True),
     ],
 )
-def test_mail_export_preserves_each_finding_identity(fixture: str, key_file: Path | None) -> None:
+def test_mail_export_preserves_each_finding_identity(
+    fixture: str, key_file: Path | None, scope: str, *, graded: bool
+) -> None:
     path = _FIXTURES / fixture
     original = path.read_bytes()
     scan = import_email(None, path, key_file=key_file)
     score = _mail_score(scan)
     assert scan.findings
-    assert score.get("quscore_scope") != "domain"
+    assert score["quscore_scope"] == scope
+    assert ("quscore" in score) is graded
+    assert ("quscore_rating" in score) is graded
     repeated = import_email(None, path, key_file=key_file)
     assert _mail_score(repeated) == score
     assert [row["Policy Name"] for row in _rows(scan)] == [
@@ -167,6 +172,7 @@ def test_provider_only_limit_survives_with_no_csv_findings(tmp_path: Path) -> No
     scan = import_email(None, path)
     score = _mail_score(scan)
     assert not _rows(scan)
+    assert score["quscore_scope"] == "provider"
     assert score["quscore_status"] == "insufficient"
     assert score["quscore_reason"]
     assert {"quscore", "quscore_rating"}.isdisjoint(score)

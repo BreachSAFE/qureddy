@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from qureddy.core.email_policy import MailRoute
 from qureddy.scanners.email.report import import_email
+from tests._email_score import assert_email_score
 
 _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
 _TIME = "2026-12-24T14:00:00Z"
@@ -37,7 +38,7 @@ def test_advertised_policy_without_a_message(tmp_path: Path) -> None:
     coverage = {r.scope: r.state.value for r in scan.coverage}
     assert coverage["DKIM"] == coverage["SMTP session"] == "not_run"
     assert coverage["MTA-STS policy"] == coverage["DANE association"] == "partial"
-    assert scan.summary.quscore is None
+    assert_email_score(scan, "policy", "ungraded")
     assert scan.summary.nist_levels is None
     assert "unsigned" not in scan.findings[0].description.lower()
 

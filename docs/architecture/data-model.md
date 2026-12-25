@@ -197,7 +197,7 @@ The generated table shows both Python member names and serialized values.
 | `RatingVerdict` | `core.crypto_catalog.models` | `CLASSICALLY_WEAK = "classically_weak"`, `QUANTUM_VULNERABLE = "quantum_vulnerable"`, `QUANTUM_SAFE = "quantum_safe"`, `DISCOURAGED = "discouraged"`, `PROHIBITED = "prohibited"`, `UNKNOWN = "unknown"` |
 | `Readiness` | `core.vocabulary` | `QUANTUM_VULNERABLE = "quantum_vulnerable"`, `CLASSICALLY_WEAK = "classically_weak"`, `TRANSITIONAL_HYBRID = "transitional_hybrid"`, `QUANTUM_SAFE = "quantum_safe"`, `UNKNOWN = "unknown"`, `NOT_APPLICABLE = "not_applicable"` |
 | `RuleField` | `core.policy` | `NEGOTIATED_GROUP = "negotiated_group"`, `OBSERVATION_TYPE = "observation_type"`, `FAILURE_CATEGORY = "failure_category"`, `PROBE_ROLE = "probe_role"`, `TLS13_NEGOTIATION = "tls13_negotiation"` |
-| `ScoreCategory` | `core.quscore_factors` | `PQ_KEX = "pq_kex"`, `PROTOCOL = "protocol"`, `CIPHER = "cipher"`, `HOST_KEY = "host_key"`, `MAC = "mac"`, `CERTIFICATE = "certificate"`, `LEGACY_CLEAN = "legacy_clean"` |
+| `ScoreCategory` | `core.quscore_factors` | `PQ_KEX = "pq_kex"`, `PROTOCOL = "protocol"`, `CIPHER = "cipher"`, `SIGNATURE = "signature"`, `DKIM = "dkim"`, `PEER = "peer"`, `HOST_KEY = "host_key"`, `MAC = "mac"`, `CERTIFICATE = "certificate"`, `LEGACY_CLEAN = "legacy_clean"` |
 | `SemanticSignal` | `core.signals` | `HYBRID_PQC = "kex.hybrid_pqc"`, `PURE_PQC = "kex.pure_pqc"`, `CLASSICAL_KEX = "kex.classical"`, `HYBRID_PROBE_FAILED = "kex.hybrid_probe_failed"`, `DOWNGRADE_ACTION_NEEDED = "downgrade.action_needed"`, `AUTHENTICATION_CLASSICAL = "authentication.classical"`, `AUTHENTICATION_PQ = "authentication.pq"`, `CLASSICAL_CERTIFICATE = "certificate.signature.classical"`, `LEGACY_PROTOCOL = "protocol.legacy"`, `WEAK_ALGORITHM = "algorithm.weak"`, `PROTOCOL_ACTION_NEEDED = "protocol.action_needed"`, `HYGIENE_WEAK = "hygiene.weak"` |
 | `Severity` | `core.vocabulary` | `CRITICAL = "critical"`, `HIGH = "high"`, `MEDIUM = "medium"`, `LOW = "low"`, `INFO = "info"` |
 | `SourceKind` | `core.contracts` | `ENDPOINT = "endpoint"`, `SSH_PUBLIC_KEY = "ssh_public_key"`, `SSH_CONFIG = "ssh_config"`, `CERTIFICATE = "certificate"`, `STATIC_INVENTORY = "static_inventory"`, `CONTAINER_IMAGE = "container_image"`, `FILESYSTEM_DIRECTORY = "filesystem_directory"` |
@@ -266,6 +266,7 @@ class DigestScope { <<enum>> }
 class EligibilityGap { <<enum>> }
 class EmailDomainTarget
 class EmailReceipt
+class EmailScore
 class EntryKind { <<enum>> }
 class Evidence
 class ExternalToolDependency
@@ -452,6 +453,7 @@ DeliveryContext *-- MailSession
 DeliveryContext *-- ReportDestinations
 EmailReceipt *-- MailDelivery
 EmailReceipt *-- PostmasterReport
+EmailScore *-- "*" ScoreFactor
 Evidence *-- CertificateObservation
 Evidence *-- ProbeResult
 Evidence *-- "*" RegistryIdentifier
@@ -550,6 +552,7 @@ ScanResult *-- "*" Finding
 ScanResult *-- ScanMetadata
 ScanResult *-- ScanSummary
 ScanSource --> SourceKind
+ScanSummary *-- EmailScore
 ScanSummary *-- NistLevels
 ScanSummary *-- QuScoreResult
 ScanSummary *-- SSHScore

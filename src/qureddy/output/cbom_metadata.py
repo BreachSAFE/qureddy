@@ -106,8 +106,7 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
         bom.metadata.properties.add(
             Property(name="qureddy:scan.protocol_identifiers", value=identifier_context)
         )
-    if result.summary.interpretation is not None:
-        add_interpretation_properties(bom, result.summary.interpretation)
+    add_interpretation_properties(bom, result.summary)
     _add_provenance_properties(bom, result)
     _add_rollup_properties(bom, result.summary)
     _add_coverage_properties(bom, result)

@@ -24,6 +24,7 @@ from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
+from qureddy.core.email_score import EmailScore, score_email
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
@@ -296,7 +297,7 @@ class ScanSummary(BaseModel):
     nist_quantum_security_level_max: int | None = Field(default=None, ge=0, le=5)
     failure_category: FailureCategory | None = None
     interpretation: ScanInterpretation | None = _optional_metadata_field()
-    quscore: SSHScore | QuScoreResult | None = _optional_metadata_field()
+    quscore: SSHScore | QuScoreResult | EmailScore | None = _optional_metadata_field()
     quscore_reason: str | None = _optional_metadata_field()
 
     def quscore_metadata(self) -> dict[str, str | int]:
@@ -304,13 +305,18 @@ class ScanSummary(BaseModel):
         fields: dict[str, str | int] = {}
         if self.quscore_reason:
             fields.update(quscore_reason=self.quscore_reason, quscore_status="insufficient")
-        if score := self.quscore:
+        score = self.quscore
+        if isinstance(score, EmailScore):
+            fields.update(score.metadata())
+        if score is not None and score.score is not None and score.rating is not None:
             fields.update(
                 quscore=score.score,
                 quscore_rating=score.rating.value,
                 quscore_method=score.method,
                 quscore_scope=score.scope,
-                quscore_status="limited" if self.quscore_reason else "assessed",
+                quscore_status=score.status
+                if isinstance(score, EmailScore)
+                else ("limited" if self.quscore_reason else "assessed"),
                 quscore_direction="higher_is_better",
                 quscore_min=QUSCORE_MIN,
                 quscore_max=QUSCORE_MAX,
@@ -333,11 +339,25 @@ class ScanResult(BaseModel):
     findings: tuple[Finding, ...]
     summary: ScanSummary
 
+    @model_validator(mode="after")
+    def _validate_email_score(self) -> ScanResult:
+        """Reject replayed grades that moved, duplicated or changed a contribution."""
+        if isinstance(self.summary.quscore, EmailScore):
+            measured = score_email(self.evidence, self.dkim_by_evidence())
+            if self.summary.quscore != measured:
+                raise ValueError("email score differs from its linked evidence")
+        return self
+
     def dkim_by_evidence(self) -> dict[str, DKIMAssessment]:
         """Index each assessment by its canonical signature evidence reference."""
-        return {
-            ref: finding.dkim
-            for finding in self.findings
-            if finding.dkim is not None
-            for ref in finding.evidence_ids
-        }
+        return dkim_by_evidence(self.findings)
+
+
+def dkim_by_evidence(findings: list[Finding] | tuple[Finding, ...]) -> dict[str, DKIMAssessment]:
+    """Resolve the same signature references in the scorer and output projections."""
+    return {
+        ref: finding.dkim
+        for finding in findings
+        if finding.dkim is not None
+        for ref in finding.evidence_ids
+    }

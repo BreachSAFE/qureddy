@@ -91,7 +91,9 @@ with domain, DAILY request and pages, and optional compliance response.
 Only rate metrics are supported. Use JSON for coverage when CSV or Nuclei
 has no findings. Exclude credentials and message contents.
 The command trusts saved verifier results. It makes no DNS, SMTP or Google
-requests. A single delivery cannot establish a domain QuScore.
+requests. QuScore grades only the saved delivery, SMTP hop or verified message.
+Policy, provider and inconclusive evidence include status and limitations.
+A single delivery cannot establish a domain QuScore.
 
 PDF and HTML require a compatible breachsafe-pdf. Email PDF also requires
 Poppler pdftotext to validate the header. Without -o they write report.pdf

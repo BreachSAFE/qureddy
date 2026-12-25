@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from rich.text import Text
 
+from qureddy.core.email_score import EmailScore
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
 from qureddy.core.quscore import QUSCORE_MIN
 from qureddy.output.rich4.styles import nist_level_style, outcome_style, severity_style, styled
@@ -39,6 +40,8 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     rows: list[tuple[str, object | None]] = [("QuScore", _quscore_value(summary))]
     if summary.quscore is not None and summary.quscore_reason:
         rows.append(("Limitation", styled(summary.quscore_reason, "yellow")))
+    if isinstance(summary.quscore, EmailScore):
+        rows.extend(_mail_points(summary.quscore))
     readiness = _readiness_value(summary.readiness)
     if result.target.scheme == "email" and interpretation is not None:
         readiness = styled(interpretation.headline, outcome_style(summary.readiness))
@@ -55,10 +58,27 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     console.print(field_table("Assessment", rows))
 
 
+def _mail_points(score: EmailScore) -> list[tuple[str, object | None]]:
+    """Display independent components without deriving new claims from an inventory."""
+    return [
+        ("Assessment status", score.status),
+        ("SMTP TLS points", score.smtp_tls_points),
+        ("Peer check points", score.peer_points),
+        ("TLS peer check", score.peer_validation),
+        (
+            "TLS signatures",
+            f"Certificate {score.certificate_signature}, handshake {score.handshake_signature}",
+        ),
+        ("Signature points", score.signature_points),
+        ("DKIM coverage points", score.dkim_points),
+        ("DKIM verdict", ", ".join(score.dkim)),
+    ]
+
+
 def _print_factors(console: Console, summary: ScanSummary, *, show_sources: bool = False) -> None:
     """Keep evidence attribution on its factor, including penalties and zero points."""
     score = summary.quscore
-    if score is None:
+    if score is None or not score.factors:
         return
     rows = []
     for factor in score.factors:
@@ -69,7 +89,8 @@ def _print_factors(console: Console, summary: ScanSummary, *, show_sources: bool
             detail.append(f"\n{factor.source}", style="dim")
         rows.append((styled(f"{points:+d}", style), detail))
     label = _SCOPE_LABELS[score.scope]
-    console.print(field_table(f"{label} · {QUSCORE_MIN} base points", rows))
+    basis = f"{QUSCORE_MIN} base points" if score.score is not None else "partial evidence"
+    console.print(field_table(f"{label} · {basis}", rows))
 
 
 def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -> None:
@@ -241,6 +262,9 @@ def _quscore_value(summary: ScanSummary) -> Text:
     if score is None:
         reason = summary.quscore_reason
         return styled(f"— {reason}" if reason else "—", "dim")
+    if score.rating is None:
+        state = score.status.title() if isinstance(score, EmailScore) else "Unrated"
+        return styled(f"{state} · {_SCOPE_LABELS[score.scope]}", "yellow")
     rating = score.rating.value
     style = _QUSCORE_RATING_STYLES.get(rating, "dim")
     label = "" if score.scope in {"endpoint", "certificate"} else f" · {_SCOPE_LABELS[score.scope]}"
