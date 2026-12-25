@@ -49,16 +49,21 @@ def _dkim_rows(path: Path) -> list[dict[str, str]]:
 
 @pytest.mark.parametrize("reverse", [False, True])
 def test_dkim_csv_keeps_both_verdicts(mixed_verdicts: Path, reverse: bool) -> None:
-    """Exercise the Prisma duplicate fields in both row orders, including replay."""
+    """Replay an independent export in the opposite order with a fresh scan ID."""
     rows = _dkim_rows(mixed_verdicts)
-    assert len(rows) == 2
+    replay = _dkim_rows(mixed_verdicts)
+    assert len(rows) == len(replay) == 2
+    assert rows[0]["scan_id"] != replay[0]["scan_id"]
     if reverse:
         rows.reverse()
-    assert len({row["Resource ID"] for row in rows}) == 1
+    else:
+        replay.reverse()
+    imports = rows + replay
+    assert len({row["Resource ID"] for row in imports}) == 1
     # archerysec/archerysec@f5d2de7 prisma_cloud_csv.py uses these four columns.
     fields = ("Policy Name", "Policy Severity", "Cloud Account Id", "Resource ID")
     first: dict[tuple[str, ...], str] = {}
-    for row in rows * 2:
+    for row in imports:
         first.setdefault(tuple(row[field] for field in fields), row["Description"])
     assert len(first) == 2
     assert any("bad_signature" in text for text in first.values())
@@ -123,6 +128,7 @@ def test_dkim_csv_replay_and_rotation(tmp_path: Path) -> None:
     assert replay["evidence_id"] != original["evidence_id"]
     assert replay["finding_hash"] == original["finding_hash"]
     assert replay["Policy Name"] == original["Policy Name"]
+    assert replay["Cloud Account Id"] == replay["asset_id"] == original["Cloud Account Id"]
     sig["public_key"]["spki_sha256"] = "d" * 64
     path.write_text(json.dumps(raw))
     (rotated,) = _dkim_rows(path)

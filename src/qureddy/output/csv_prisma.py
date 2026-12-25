@@ -208,15 +208,17 @@ def _finding_to_row(
     result: ScanResult, finding: Finding, primary: Evidence | None
 ) -> dict[str, str]:
     """Bind the Prisma fields and extended finding columns to the same observation."""
+    is_email = result.target.scheme == "email"
     return {
         "Policy Name": _policy_name(finding),
-        "Policy Type": "Email" if result.target.scheme == "email" else "Network",
+        "Policy Type": "Email" if is_email else "Network",
         "Policy Severity": finding.severity.value,
         "Resource Name": result.target.host,
         "Resource ID": result.target.locator,
         "Cloud Type": "external",
         "Cloud Account Name": "QuReddy Scan",
-        "Cloud Account Id": result.scan.scan_id,
+        # ArcherySec includes this field in its duplicate key. Keep the run ID in scan_id.
+        "Cloud Account Id": finding.asset_id if is_email else result.scan.scan_id,
         "Region": "global",
         "Description": _build_description(result, finding),
         "Recommendation": finding.remediation or "",
