@@ -229,7 +229,11 @@ def _association(value: str) -> str:
 
 
 def _tlsa_state(record: DNSRecord | None) -> str:
-    if not record or record.status == "error":
+    if not record:
+        return "unavailable"
+    if record.dnssec == "bogus":
+        return "bogus"
+    if record.status == "error":
         return "unavailable"
     if record.dnssec != "secure":
         return record.dnssec
@@ -277,16 +281,19 @@ def _counts(states: Counter[str]) -> str:
 
 
 def _dane_report(
-    owners: frozenset[str], records: tuple[DNSRecord, ...], mx_dnssec: str
+    owners: frozenset[str], records: tuple[DNSRecord, ...], mx: DNSRecord
 ) -> tuple[str, str]:
+    """Only an MX NODATA response selects the recipient domain as the implicit route."""
     tlsa = {row.name: row for row in records if row.rrtype == "TLSA"}
     routes = [tlsa.get(owner) for owner in owners]
     responses = Counter(_response_label(record) for record in routes)
     counts = Counter(_tlsa_state(record) for record in routes)
+    selection = "MX NODATA, implicit MX" if mx.status == "nodata" else "Explicit MX"
     return (
-        _summary(set(counts) | {mx_dnssec}),
+        _summary(set(counts) | {mx.dnssec}),
+        f"{selection}. "
         f"{counts['published']}/{len(owners)} routes with reported secure SMTP TLSA digests. "
-        f"MX DNSSEC {mx_dnssec}. TLSA responses: {_counts(responses)}. "
+        f"MX DNSSEC {mx.dnssec}. TLSA responses: {_counts(responses)}. "
         f"Association assessment: {_counts(counts)}. Peer certificate match unverified.",
     )
 
@@ -304,8 +311,9 @@ def assess_dane(
     except ValueError as exc:
         return "invalid", str(exc), frozenset()
     if hosts is None:
-        return "unassessed", "No applicable SMTP route for DANE.", frozenset()
+        reason = "MX NXDOMAIN" if mx.status == "nxdomain" else "MX lookup error"
+        return "unassessed", f"{reason}. No SMTP route established for DANE.", frozenset()
     if not hosts:
         return *_NULL_MX, frozenset()
     owners = smtp_owners(hosts)
-    return *_dane_report(owners, records, mx.dnssec), owners
+    return *_dane_report(owners, records, mx), owners

@@ -37,7 +37,11 @@ from qureddy.scanners.common.assets import build_domain_asset
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.email.bimi import LogoCheck, collect_logo
-from qureddy.scanners.email.coverage import email_coverage, postmaster_description
+from qureddy.scanners.email.coverage import (
+    add_publication_coverage,
+    email_coverage,
+    postmaster_description,
+)
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.domain_policy import has_policy_answer
 from qureddy.scanners.email.domain_report import domain_evidence, domain_findings
@@ -338,6 +342,8 @@ def _build_report(
     failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
     logo = collect_logo(target.host, receipt.dns) if resolved else None
     assets, evidence, findings = _collect(target, receipt, coverage, source=source, logo=logo)
+    if receipt.dns:
+        coverage = add_publication_coverage(coverage, findings)
     result = ScanResult(
         target=target,
         assets=assets,

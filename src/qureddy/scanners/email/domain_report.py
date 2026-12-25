@@ -57,6 +57,10 @@ def _logo_evidence(asset: Asset, digest: str) -> Evidence:
 
 
 _REFERENCES = {
+    "email.dane": (
+        "https://www.rfc-editor.org/rfc/rfc7672.html#section-2.2.2",
+        "https://www.rfc-editor.org/rfc/rfc7672.html#section-2.2.3",
+    ),
     "email.mta_sts": (
         "https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1",
         "https://www.rfc-editor.org/rfc/rfc8461.html#section-3.2",
