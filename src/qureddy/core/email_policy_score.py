@@ -15,6 +15,7 @@ from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from qureddy.core.dns import DNSObservation
     from qureddy.core.email_policy import DeliveryContext, MailRoute
     from qureddy.core.models import Evidence, Finding
 
@@ -42,15 +43,40 @@ def _usable(row: Evidence, rule: str, kind: str) -> bool:
     return rule != "email.dmarc" or record.name.startswith("_dmarc.")
 
 
-def _anchor(finding: Finding, sources: dict[str, Evidence], kind: str) -> Evidence | None:
-    """Attribute DMARC to a policy owner rather than the sender's SPF record."""
-    candidates = []
+def _secure_mx(record: DNSObservation) -> bool:
+    """A reported secure NODATA permits implicit MX. NXDOMAIN does not (RFC 7672 §2.2.3)."""
+    return record.dnssec == "secure" and record.status in {"answer", "nodata"}
+
+
+def _secure_smtp_tlsa(row: Evidence) -> bool:
+    """Require an affirmative association with reported secure DNSSEC for publication credit."""
+    record = row.dns
+    if not record or not record.name.startswith("_25._tcp."):
+        return False
+    return (record.rrtype, record.status, record.dnssec) == ("TLSA", "answer", "secure")
+
+
+def _dane_anchor(rows: list[Evidence]) -> Evidence | None:
+    """Recheck both reported DNSSEC states on replay. This does not authenticate a peer."""
+    mx = [row.dns for row in rows if row.dns and row.dns.rrtype == "MX"]
+    if len(mx) != 1 or not _secure_mx(mx[0]):
+        return None
+    return min(filter(_secure_smtp_tlsa, rows), key=_preference, default=None)
+
+
+def _anchor(
+    finding: Finding, sources: dict[str, Evidence], kind: str, state: str
+) -> Evidence | None:
+    """Check every reference belongs to the same asset before selecting the score source."""
+    rows = []
     for ref in finding.evidence_ids:
         row = sources.get(ref)
         if not row or row.asset_id != finding.asset_id:
             return None
-        if _usable(row, finding.rule_id, kind):
-            candidates.append(row)
+        rows.append(row)
+    if finding.rule_id == "email.dane" and state == "observed":
+        return _dane_anchor(rows)
+    candidates = (row for row in rows if _usable(row, finding.rule_id, kind))
     return min(candidates, key=_preference, default=None)
 
 
@@ -63,7 +89,7 @@ def _contribution(finding: Finding, sources: dict[str, Evidence]) -> ScoreFactor
     rule = finding.rule_id
     label, kind, success, weight = _CONTROLS[rule]
     state = finding.finding_type.removeprefix(rule + ".")
-    row = _anchor(finding, sources, kind)
+    row = _anchor(finding, sources, kind, state)
     if row is None or not row.dns:
         return None
     if state == "observed" and row.dns.status == "answer":
