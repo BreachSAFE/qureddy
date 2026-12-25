@@ -73,3 +73,35 @@ def test_tlsa_presence_is_distinct_from_trust(
     assert result.summary.quscore
     assert result.summary.quscore.score == (750 if variant == "secure" else 625)
     assert next(row for row in result.coverage if row.collector == "DNSSEC").state == "not_run"
+
+
+@pytest.mark.parametrize("gap", ["mx", "omitted", "error", "untrusted"])
+def test_partial_routes_cannot_prove_missing_dane(tmp_path: Path, gap: str) -> None:
+    """An authenticated negative for one host cannot settle an unresolved MX set."""
+    profile = json.loads(_PROFILE.read_bytes())
+    records = profile["dns"]
+    mx = next(row for row in records if row["rrtype"] == "MX")
+    tlsa = next(row for row in records if row["rrtype"] == "TLSA")
+    tlsa.update(status="nodata", values=[])
+    if gap == "mx":
+        mx["dnssec"] = "indeterminate"
+    else:
+        mx["values"].append("20 second.qureddy.test.")
+        if gap != "omitted":
+            status = "error" if gap == "error" else "nodata"
+            records.append(
+                {
+                    **tlsa,
+                    "name": "_25._tcp.second.qureddy.test",
+                    "dnssec": "indeterminate",
+                    "status": status,
+                }
+            )
+    path = tmp_path / "partial.json"
+    path.write_text(json.dumps(profile), encoding="utf-8")
+    report = import_email(None, path)
+    (dane,) = [row for row in report.findings if row.rule_id == "email.dane"]
+    assert dane.finding_type == "email.dane.unassessed"
+    assert "1 missing" in dane.description
+    assert report.summary.quscore
+    assert not any(part.source in dane.evidence_ids for part in report.summary.quscore.factors)

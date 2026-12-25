@@ -276,17 +276,22 @@ def _secure_associations(values: tuple[str, ...]) -> str:
     return "malformed" if "malformed" in states else "unsupported"
 
 
+# Preserve definite adverse observations on any route. A negative TLSA
+# response is conclusive for that owner only while another route is unresolved.
+_DANE_PRIORITY = (
+    ({"bogus", "malformed"}, "invalid"),
+    ({"insecure", "unsupported"}, "review"),
+    ({"indeterminate", "unavailable"}, "unassessed"),
+    ({"missing"}, "missing"),
+)
+
+
 def _summary(states: set[str]) -> str:
-    """Explicitly prioritize unusable saved records over missing or partial evidence."""
-    if states & {"bogus", "malformed"}:
-        return "invalid"
-    if states & {"insecure", "unsupported"}:
-        return "review"
-    if "missing" in states:
-        return "missing"
-    if states & {"indeterminate", "unavailable"}:
-        return "unassessed"
-    return "observed"
+    """Require an authenticated MX set and affirmative associations for publication."""
+    for conditions, result in _DANE_PRIORITY:
+        if states & conditions:
+            return result
+    return "observed" if states == {"secure", "published"} else "unassessed"
 
 
 def _smtp_owners(hosts: set[str]) -> frozenset[str]:
