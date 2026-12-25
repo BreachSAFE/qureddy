@@ -5,11 +5,13 @@
 from __future__ import annotations
 
 import json
+from io import StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
+from qureddy.output.rich4 import render_rich4
 from qureddy.scanners.email.posture_facts import observed_email_facts
 from qureddy.scanners.email.report import import_email
 
@@ -129,3 +131,28 @@ def test_missing_link_cannot_grant_a_coverage_claim() -> None:
     facts = " ".join(observed_email_facts(unlinked))
     assert "Method and key policy unknown" in facts
     assert "Body coverage unverified" in facts
+
+
+@pytest.mark.parametrize(
+    ("rate", "expected"),
+    [
+        (0.0, "0%"),
+        (0.000003, "0.0003%"),
+        (0.12345, "12.345%"),
+        (0.9999999, "99.99999%"),
+        (1.0, "100%"),
+    ],
+)
+def test_daily_rate_matches_in_assessment_and_provider_table(
+    tmp_path: Path, rate: float, expected: str
+) -> None:
+    """Rates near the endpoints must stay distinct from exact 0% and 100% measurements."""
+    row = {"day": "2026-12-20", "kind": "SPAM_RATE", "filter": "", "rate": rate}
+    path = tmp_path / "postmaster.json"
+    path.write_text(json.dumps({"postmaster": {"domain": "qureddy.test", "daily": [row]}}))
+    scan = import_email(None, path)
+    assert f"SPAM_RATE measured {expected}." in _facts(scan)
+    output = StringIO()
+    render_rich4(scan, stream=output)
+    rates = [line.split()[-1] for line in output.getvalue().splitlines() if "SPAM_RATE" in line]
+    assert rates == [f"{expected}.", expected]

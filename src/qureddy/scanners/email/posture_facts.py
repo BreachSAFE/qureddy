@@ -157,13 +157,16 @@ def _provider_facts(
     )
 
 
+def _rate_percent(rate: float) -> str:
+    """Keep observed fractions distinct from zero and 100% in both mail views."""
+    return f"{(Decimal(str(rate)) * 100).normalize():f}%"
+
+
 def _rate_facts(rows: tuple[DailyRate, ...]) -> Iterator[str]:
-    """Use exact fractions for display so a small nonzero rate cannot round to zero."""
     rates = sorted(rows, key=lambda row: (row.day, row.series))
     for row in rates[:_RATE_PREVIEW]:
-        percent = format((Decimal(str(row.rate)) * 100).normalize(), "f")
         metric = f"{row.kind} {row.filter}".rstrip()
-        yield f"Postmaster {row.day} {metric} measured {percent}%."
+        yield f"Postmaster {row.day} {metric} measured {_rate_percent(row.rate)}."
     if len(rates) > _RATE_PREVIEW:
         yield f"See Postmaster evidence for all {len(rates)} daily rates."
 

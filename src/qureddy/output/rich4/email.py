@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.output.rich4.tables import field_table
-from qureddy.scanners.email.posture_facts import signature_body_scope
+from qureddy.scanners.email.posture_facts import _rate_percent, signature_body_scope
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -196,9 +196,12 @@ def _postmaster_table(data: PostmasterReport) -> Table:
     if data.parent_only:
         rows.append(("Parent only", data.parent_only))
     if data.query:
-        rows.append(("Requested days", len(data.query.dates)))
-        rows.append(("Missing measurements", data.missing))
+        rows.extend(
+            (("Requested days", len(data.query.dates)), ("Missing measurements", data.missing))
+        )
     rows.extend(sorted((data.compliance or {}).items()))
     rows.extend(_verdict_rows(data))
-    rows.extend((str(v.day), f"{v.kind} {v.filter}  {v.rate:.2%}") for v in data.daily or ())
+    rows.extend(
+        (str(v.day), f"{v.kind} {v.filter}  {_rate_percent(v.rate)}") for v in data.daily or ()
+    )
     return field_table("Google Postmaster Tools v2 · imported domain data", rows)
