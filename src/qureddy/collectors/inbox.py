@@ -8,14 +8,15 @@ Fetches messages from inbox sources for email security analysis.
 from __future__ import annotations
 
 import imaplib
+import json
 import ssl
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from email import message_from_bytes
 from email.message import Message
 from typing import TYPE_CHECKING
 from urllib.parse import ParseResult, urlparse
-
-import httpx
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -53,10 +54,9 @@ def _fetch_mailhog(parsed: ParseResult, *, timeout: float = 30.0) -> Iterator[In
     api_url = f"{base}/api/v2/messages"
 
     try:
-        with httpx.Client(timeout=timeout) as client:
-            response = client.get(api_url)
-            response.raise_for_status()
-            data = response.json()
+        req = urllib.request.Request(api_url)
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            data = json.loads(response.read().decode("utf-8"))
 
             for item in data.get("items", []):
                 raw_content = item.get("Raw", {})
@@ -75,8 +75,10 @@ def _fetch_mailhog(parsed: ParseResult, *, timeout: float = 30.0) -> Iterator[In
                     source=f"mailhog:{parsed.hostname}",
                     message_id=message_id,
                 )
-    except httpx.HTTPError as exc:
+    except urllib.error.URLError as exc:
         raise InboxError(f"MailHog API error: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise InboxError(f"MailHog API returned invalid JSON: {exc}") from exc
 
 
 def _fetch_imaps(parsed: ParseResult, *, timeout: float = 30.0) -> Iterator[InboxMessage]:
