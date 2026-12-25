@@ -287,6 +287,13 @@ def test_replay_preserves_caller_files(reports: Path, monkeypatch: pytest.Monkey
     assert stray.read_bytes() == b"keep"
 
 
+def _check_rejection(reports: Path, path: Path) -> None:
+    if path.parent.name == "bundle":
+        _refresh_entry(path)
+    with pytest.raises(ValueError, match=path.name):
+        validate_reports(reports)
+
+
 def _refresh_entry(path: Path) -> None:
     """Recompute the digest so bundle tests reach the identity check."""
     manifest = path.parent / "manifest.json"
@@ -319,7 +326,47 @@ def test_duplicate_finding_id_preserves_hashes_but_fails_validation(
     assert first["id"] != second["id"]
     assert second["id"].encode() in raw
     path.write_bytes(raw.replace(second["id"].encode(), first["id"].encode()))
-    if path.parent.name == "bundle":
-        _refresh_entry(path)
-    with pytest.raises(ValueError, match=path.name):
-        validate_reports(reports)
+    _check_rejection(reports, path)
+
+
+@pytest.mark.parametrize("artifact", ["report.csv", "bundle/scan.csv"])
+@pytest.mark.parametrize(("field", "value"), [("readiness", "ready"), ("quscore_rating", "A")])
+def test_wrong_csv_assessment(reports: Path, artifact: str, field: str, value: str) -> None:
+    """The correct summary and IDs cannot excuse a conflicting row."""
+    path = reports / artifact
+    with path.open(newline="") as stream:
+        rows = list(csv.reader(stream))
+    rows[1][rows[0].index(field)] = value
+    with path.open("w", newline="") as stream:
+        csv.writer(stream).writerows(rows)
+    _check_rejection(reports, path)
+
+
+@pytest.mark.parametrize("artifact", ["report.jsonl", "report.nuclei", "bundle/scan.jsonl"])
+@pytest.mark.parametrize("field", ["verdict", "policy"])
+def test_wrong_dkim_event(reports: Path, artifact: str, field: str) -> None:
+    """A changed policy or verifier outcome must fail even with a correct finding hash."""
+    path = reports / artifact
+    rows = [json.loads(line) for line in path.read_bytes().splitlines()]
+    for row in rows:
+        if path.suffix == ".nuclei":
+            dkim = row["meta"].get("qureddy:dkim")
+        else:
+            dkim = row["info"]["metadata"].get("dkim")
+        if dkim:
+            dkim[field] = "fail" if field == "verdict" else "prohibited"
+            break
+    else:
+        pytest.fail("missing DKIM event")
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    _check_rejection(reports, path)
+
+
+@pytest.mark.parametrize("artifact", ["report.jsonl", "bundle/scan.jsonl"])
+def test_invented_summary_grade(reports: Path, artifact: str) -> None:
+    """A final summary must preserve the precise score state carried by scan.json."""
+    path = reports / artifact
+    rows = [json.loads(line) for line in path.read_bytes().splitlines()]
+    rows[-1]["quscore"] = {"score": 799}
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    _check_rejection(reports, path)

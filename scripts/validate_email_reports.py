@@ -124,9 +124,11 @@ def _csv(path: Path, expected: Links, scan_id: str | None = None) -> None:
         )
         _check(row["evidence_id"] == row["evidence_ids"], path, "primary evidence mismatch")
         _check(
-            row["summary_readiness"] == "unknown" and not row["quscore_score"],
+            row["readiness"] == row["summary_readiness"] == "unknown"
+            and not row["quscore_score"]
+            and not row["quscore_rating"],
             path,
-            "unexpected grade",
+            "unexpected CSV readiness or grade",
         )
         if scan_id is not None:
             _check(row["scan_id"] == scan_id, path, "scan ID differs from scan.json")
@@ -140,7 +142,16 @@ def _summary(path: Path, summary: Record, scan: Record) -> None:
         path,
         "missing or wrong summary",
     )
-    for key in ("readiness", "finding_count", "nist_quantum_security_levels", "nist_levels"):
+    for key in (
+        "readiness",
+        "finding_count",
+        "highest_severity",
+        "nist_quantum_security_levels",
+        "nist_quantum_security_level_max",
+        "nist_levels",
+        "quscore",
+        "quscore_reason",
+    ):
         _check(summary.get(key) == scan["summary"].get(key), path, f"summary mismatch for {key}")
     # JSONL omits null optional fields such as failure_category.
     fields = ("collector", "scope", "state", "reason", "failure_category", "runtime")
@@ -156,12 +167,19 @@ def _events(path: Path, expected: Links, scan: Record) -> None:
         _summary(path, events.pop(), scan)
     links: Links = []
     prefix = "qureddy:" if nuclei else ""
+    # A stable ID does not prove the exported verifier outcome or method policy.
+    signatures = {f["finding_hash"]: f.get("dkim") for f in scan["findings"]}
     for event in events:
         meta = event["meta"] if nuclei else event["info"]["metadata"]
         digest = meta[prefix + "finding_hash"]
         if not nuclei:
             _check(event["finding_hash"] == digest, path, "inconsistent finding hash")
         _check(meta[prefix + "readiness"] == "unknown", path, "unexpected readiness")
+        _check(
+            meta.get(prefix + "dkim") == signatures.get(digest),
+            path,
+            "DKIM assessment differs from JSON",
+        )
         links.append(
             (digest, meta.get(prefix + "finding_id"), tuple(meta[prefix + "evidence_ids"]))
         )
