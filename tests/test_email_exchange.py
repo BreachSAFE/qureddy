@@ -214,3 +214,39 @@ def test_mixed_or_repeated_session_events_are_rejected(
     data["protocol_log"] = text + text.splitlines()[-1].replace(before, after)
     with pytest.raises(ValueError, match=r"Exchange|validation error"):
         import_email(None, _receipt(tmp_path, data))
+
+
+@pytest.mark.parametrize("verdict", ["pass", "fail", "none"])
+def test_receiver_evidence_is_distinct_from_local_verification(
+    tmp_path: Path, verdict: str
+) -> None:
+    """A receiver's DKIM statement is evidence about authentication, never key strength."""
+    record = _receiver()
+    record["authentication_results"] = (
+        f"dkim={verdict} header.d=sender.test; dmarc=bestguesspass action=none "
+        "header.from=sender.test; compauth=pass reason=103"
+    )
+    result = import_email(None, _receipt(tmp_path, record))
+    coverage = {item.scope: item for item in result.coverage}
+    assert coverage["Receiver DKIM"].reason == verdict
+    assert coverage["Receiver DKIM"].state.value == "complete"
+    assert coverage["Local DKIM"].state.value == "not_run"
+    assert coverage["Composite authentication"].reason == "pass"
+    posture = result.summary.interpretation
+    assert posture
+    assert f"Receiver DKIM {verdict}" in posture.headline
+    assert "Local DKIM" in posture.headline
+    facts = " ".join(posture.display.evaluation.observed_facts)
+    assert "signer sender.test" in facts
+    assert "Composite authentication pass" in facts
+    assert "reason 103" in facts
+    assert "Reported action none." in facts
+    assert "No DKIM examination supplied" not in facts
+    assert f"receiver_dkim_{verdict}" in posture.reason_codes
+    assert f"dkim_{verdict}" not in posture.reason_codes
+    assert "receiver_compauth_pass" in posture.reason_codes
+    assert result.summary.quscore
+    assert result.summary.quscore.score is None
+    if verdict == "fail":
+        assert "receiver" in posture.recommended_action
+        assert "DKIM" in posture.recommended_action

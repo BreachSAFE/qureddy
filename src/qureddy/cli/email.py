@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import io
 import os
+import stat
 import sys
 from pathlib import Path
 from typing import Annotated
@@ -35,10 +36,17 @@ from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
 from qureddy.scanners.email.detect import INPUT_HINT, resolve_input
+from qureddy.scanners.email.profile import EmailProfile
 from qureddy.scanners.email.report import import_email
 
 _EvidenceOpt = Annotated[
     Path | None, typer.Option("--evidence", help="Supply the input file or - instead of FILE.")
+]
+_OfflineOpt = Annotated[
+    bool,
+    typer.Option(
+        "--offline", help="Use only explicit inputs. Ignore configured domain files and keys."
+    ),
 ]
 _KeyOpt = Annotated[
     Path | None,
@@ -47,6 +55,11 @@ _KeyOpt = Annotated[
 
 _EMAIL_EPILOG = _colorize_help_text(f"""\
 EXAMPLES:
+
+\b
+# Use the bound domain in QUREDDY_EMAIL_DIR or inspect a single file.
+qureddy scan email example.org
+qureddy scan email message.eml --offline
 
 \b
 # Infer the author from the message or the domain from a receipt.
@@ -75,13 +88,21 @@ qureddy scan email example.org --evidence mail.json --output-dir ./reports
 INPUT AND COVERAGE:
 
 Read one .eml message or saved JSON file up to 4 MiB. Use - for a piped message.
-Bare domains and mailboxes bind stdin even if a file has that name. Use ./NAME
+Piped messages take precedence over configured domain files. With no pipe,
+QUREDDY_EMAIL_DIR selects one DOMAIN.json or DOMAIN.eml and optional saved
+keys/SELECTOR._domainkey.SIGNER.txt or .wire public responses. The domain
+must match the author or report. --offline uses explicit inputs only. Use ./NAME
 to read a file with the same name. A mailbox checks only the domain.
 For a Postmaster-only report the expected domain checks the provider domain.
 Message headers declare DKIM metadata. Use --dkim-key to check a saved key
 against RSA-SHA256 or Ed25519-SHA256 (OpenSSL 3.5) signatures.
 This check establishes neither DNS trust nor TLS.
-A JSON receipt can include a delivery, Google Postmaster data or both.
+ARC checks the latest message signature and all seals with matching saved
+RSA-SHA256 keys. S/MIME and OpenPGP results describe only MIME declarations.
+For the documented samples see docs/reference/email-profiles.md.
+JSON may include local or deliveries, DNS records, a saved MTA-STS policy,
+a trusted Exchange export, and Google Postmaster data. A delivery batch
+reports each score and highlights the highest-priority observed outcome.
 Use local.dkim for one signature or a list of up to 32, including delegated
 signers. For unsigned mail use [] with local.author_domain and local.message_sha256.
 Omit local.dkim when signature examination is unknown.
@@ -140,16 +161,52 @@ def _destination(fmt: OutputFormat, output: Path | None, directory: Path | None)
     return output or default_report_path(fmt)
 
 
+def _has_redirected_input() -> bool:
+    """Pipes and files are authoritative even on EOF. A terminal has no message."""
+    if sys.stdin.isatty():
+        return False
+    try:
+        mode = os.fstat(sys.stdin.fileno()).st_mode
+    except io.UnsupportedOperation:
+        # Embedded callers can pass an in-memory stream without a file descriptor.
+        stream = sys.stdin.buffer
+        return not isinstance(stream, io.BytesIO) or bool(stream.getbuffer().nbytes)
+    return not stat.S_ISCHR(mode)
+
+
+def _select_source(
+    target: str, source: Path | None, profile: EmailProfile | None
+) -> tuple[str | None, Path | None]:
+    domain, path = resolve_input(target, source)
+    if domain and path is None and source is None and not _has_redirected_input():
+        if profile is None:
+            _fail(f"no profile selected in QUREDDY_EMAIL_DIR, {INPUT_HINT}", EXIT_USAGE)
+        path = profile.domain_file(domain)
+    return domain, path
+
+
+def _configured_profile(*, offline: bool) -> EmailProfile | None:
+    """Explicit-only mode must not inspect the environment or configured directory."""
+    if offline:
+        return None
+    location = os.environ.get("QUREDDY_EMAIL_DIR")
+    return EmailProfile(Path(location)) if location else None
+
+
 def _import_input(
-    target: str, source: Path | None, destination: Path | None, key: Path | None
+    target: str, source: Path | None, destination: Path | None, key: Path | None, *, offline: bool
 ) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
     """Keep untrusted mail and local parts out of every failure diagnostic."""
     try:
-        domain, path = resolve_input(target, source)
+        profile = _configured_profile(offline=offline)
+        domain, path = _select_source(target, source, profile)
         identities = _input_identities(path, key)
+        result = import_email(domain, path or sys.stdin.buffer, key_file=key, profile=profile)
+        if profile:
+            identities += tuple(file.stat() for file in profile.used_keys)
         if destination:
             protect_inputs(destination, identities)
-        return import_email(domain, path or sys.stdin.buffer, key_file=key), identities
+        return result, identities
     except TargetParseError as exc:
         _fail(str(exc), EXIT_USAGE)
     except OSError:
@@ -164,6 +221,7 @@ def scan_email_cmd(
     file: Annotated[Path | None, typer.Argument(help="Optional .eml or JSON input.")] = None,
     evidence: _EvidenceOpt = None,
     dkim_key: _KeyOpt = None,
+    offline: _OfflineOpt = False,
     fmt: FormatOpt = OutputFormat.RICH4,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
@@ -172,11 +230,11 @@ def scan_email_cmd(
     min_severity: MinSeverityOpt = None,
     verbose: VerboseOpt = 0,
 ) -> None:
-    """Inspect a message or saved DKIM, SMTP and Postmaster evidence offline."""
+    """Inspect a domain profile, a message or saved email evidence offline."""
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
     destination = _destination(fmt, output, output_dir)
-    result, inputs = _import_input(target, file or evidence, destination, dkim_key)
+    result, inputs = _import_input(target, file or evidence, destination, dkim_key, offline=offline)
     stream = prepare_output(output_dir, output)
     try:
         _render(

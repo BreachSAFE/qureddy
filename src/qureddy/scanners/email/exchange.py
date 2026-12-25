@@ -75,8 +75,8 @@ def _claims(clause: str, author: str) -> dict[str, str]:
     method = next(iter(terms))
     verdict = terms.pop(method)
     claims = {f"receiver_{method}": verdict}
-    if method == "spf" and set(terms) == {"smtp.mailfrom"}:
-        claims.update(spf_identity="mailfrom", spf_domain=_domain(terms.pop("smtp.mailfrom")))
+    if method == "spf":
+        claims.update(spf_identity="mailfrom", spf_domain=_domain(terms.pop("smtp.mailfrom", "")))
     elif method == "dkim":
         if "header.d" in terms:
             claims["receiver_signer"] = _domain(terms.pop("header.d"))

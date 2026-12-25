@@ -32,7 +32,9 @@ from qureddy.scanners.email.coverage import email_coverage, postmaster_descripti
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.domain_report import domain_evidence, domain_findings
 from qureddy.scanners.email.inputs import read_email
+from qureddy.scanners.email.message_report import message_findings
 from qureddy.scanners.email.posture import assess_email_posture
+from qureddy.scanners.email.posture_facts import receiver_authentication_facts
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -43,6 +45,7 @@ if TYPE_CHECKING:
     from qureddy.core.email import MailDelivery
     from qureddy.core.email_policy import MailPolicy, MailRoute
     from qureddy.core.models import EmailDomainTarget
+    from qureddy.scanners.email.profile import EmailProfile
 
 
 def _domain_observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
@@ -121,18 +124,7 @@ def _receiver_description(policy: MailPolicy) -> str:
         f"disposition {policy.receiver_disposition or 'unknown'}."
     )
 
-    if policy.receiver_dkim:
-        detail += (
-            f" Receiver DKIM {policy.receiver_dkim}, signer {policy.receiver_signer or 'unknown'}."
-        )
-    if policy.receiver_compauth:
-        detail += (
-            f" Composite authentication {policy.receiver_compauth}, "
-            f"reason {policy.receiver_compauth_reason or 'unknown'}."
-        )
-    if policy.receiver_action:
-        detail += f" Reported action {policy.receiver_action}."
-    return detail
+    return " ".join((detail, *receiver_authentication_facts(policy)))
 
 
 def _route_description(route: MailRoute) -> str:
@@ -212,6 +204,7 @@ def _inventory(
             if data.message_sha256 and data.dkim_examination != "signed":
                 yield _examination_record(asset, item, data)
             yield _session_record(data, asset, item)
+            yield from message_findings(data, item)
         elif isinstance(data, PostmasterReport) and any(
             (data.compliance, data.verdicts, data.daily)
         ):
@@ -244,7 +237,11 @@ def _asset(target: EmailDomainTarget, delivery: str | None = None) -> Asset:
 
 
 def _collect(
-    target: EmailDomainTarget, receipt: EmailReceipt, *, checked: bool
+    target: EmailDomainTarget,
+    receipt: EmailReceipt,
+    coverage: tuple[CoverageReceipt, ...],
+    *,
+    checked: bool,
 ) -> tuple[tuple[Asset, ...], tuple[Evidence, ...], tuple[Finding, ...]]:
     """Group before canonicalization to avoid crossing message or receiver boundaries."""
     root = _asset(target)
@@ -266,25 +263,31 @@ def _collect(
         findings.extend(_inventory(child, items, ()))
     shared = tuple(_domain_observations(receipt, root))
     evidence.extend(shared)
-    findings.extend(_inventory(root, shared, tuple(email_coverage(receipt))))
+    findings.extend(_inventory(root, shared, coverage))
     findings.extend(domain_findings(receipt, root, shared))
     return tuple(assets), tuple(evidence), tuple(findings)
 
 
 def import_email(
-    domain: str | None, path: Path | BinaryIO, *, key_file: Path | None = None
+    domain: str | None,
+    path: Path | BinaryIO,
+    *,
+    key_file: Path | None = None,
+    profile: EmailProfile | None = None,
 ) -> ScanResult:
     """Import domain observations or a bounded message batch into one canonical result."""
     started = datetime.now(UTC)
-    target, receipt = read_email(domain, path, key_file)
-    assets, evidence, findings = _collect(target, receipt, checked=key_file is not None)
+    target, receipt = read_email(domain, path, key_file, profile)
+    checked = key_file is not None or bool(profile and profile.used_keys)
+    coverage = tuple(email_coverage(receipt))
+    assets, evidence, findings = _collect(target, receipt, coverage, checked=checked)
     result = ScanResult(
         target=target,
         assets=assets,
         dependencies=(),
         findings=findings,
         evidence=evidence,
-        coverage=tuple(email_coverage(receipt)),
+        coverage=coverage,
         scan=build_scan_metadata(
             scan_id=scan_id(target, scanner_name="email"),
             started_at=started,

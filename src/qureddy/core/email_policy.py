@@ -24,6 +24,7 @@ from pydantic import (
     model_validator,
 )
 
+from qureddy.core.email_arc import ARCObservation  # noqa: TC001 -- Pydantic field
 from qureddy.core.email_destinations import report_address, tls_report_origin, tls_report_uri
 from qureddy.core.target_models import MAX_PORT, MIN_PORT
 
@@ -232,7 +233,7 @@ class MailPolicy(MailRecord):
         has_result = any(
             (self.receiver_spf, self.receiver_dmarc, self.receiver_dkim, self.receiver_compauth)
         )
-        if not (has_result or self.dmarc or self.spf):
+        if not any((has_result, self.dmarc, self.spf)):
             raise ValueError("empty policy evidence")
         if (has_result or self.receiver_disposition) and not all(
             (self.authserv_id, self.observed_at)
@@ -240,13 +241,18 @@ class MailPolicy(MailRecord):
             raise ValueError("receiver evidence requires source and time")
         if self.receiver_spf and not all((self.spf_domain, self.spf_identity)):
             raise ValueError("receiver SPF requires its checked domain and identity")
-        if self.receiver_signer and not self.receiver_dkim:
-            raise ValueError("receiver signer requires a DKIM result")
-        if self.receiver_action and not self.receiver_dmarc:
-            raise ValueError("receiver action requires a DMARC result")
-        if self.receiver_compauth_reason and not self.receiver_compauth:
-            raise ValueError("composite reason requires a result")
+        self._check_result_details()
         return self
+
+    def _check_result_details(self) -> None:
+        """A provider-specific detail must refer to its own method's verdict."""
+        for detail, result, method in (
+            (self.receiver_signer, self.receiver_dkim, "DKIM"),
+            (self.receiver_action, self.receiver_dmarc, "DMARC"),
+            (self.receiver_compauth_reason, self.receiver_compauth, "composite authentication"),
+        ):
+            if detail and not result:
+                raise ValueError(f"receiver detail requires a {method} result")
 
 
 class MailRoute(MailRecord):
@@ -307,6 +313,11 @@ class ReportDestinations(MailRecord):
 type DKIMExamination = Literal["unexamined", "unsigned", "signed"]
 
 
+type ContentProtection = Literal[
+    "smime_signed", "smime_encrypted", "smime_opaque", "openpgp_signed", "openpgp_encrypted"
+]
+
+
 class DeliveryContext(MailRecord):
     """Keep examination distinct from a signature verdict, even on a shared SMTP hop."""
 
@@ -319,6 +330,10 @@ class DeliveryContext(MailRecord):
     contacts: ReportDestinations | None = None
     route: MailRoute | None = None
     dkim_examination: DKIMExamination
+    arc: ARCObservation | None = Field(default=None, exclude_if=lambda value: value is None)
+    content_protection: ContentProtection | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     def _check_requiretls_request(self, has_message: bool) -> None:
         """RFC 8689 §4.2 binds the sender's TLS requirement to a specific message."""

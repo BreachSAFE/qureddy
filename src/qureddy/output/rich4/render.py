@@ -5,7 +5,9 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
+from collections import Counter
 from typing import IO, TYPE_CHECKING
 
 from rich.console import Console
@@ -62,8 +64,9 @@ def render_rich4(
             style="bold cyan",
         )
     )
-    console.print(finding_table(index, findings=shown_findings))
-    _print_run_details(console, index, verbosity)
+    detail = verbosity >= _FULL_DETAIL_VERBOSITY
+    console.print(finding_table(index, findings=shown_findings, detail=detail))
+    _print_run_details(console, index, verbosity, shown_findings)
 
 
 _FULL_DETAIL_VERBOSITY = 3
@@ -105,10 +108,19 @@ def _print_coverage(console: Console, result: ScanResult, *, detail: bool) -> No
     if absent:
         if not shown:
             console.print(Text("Collectors", style="bold cyan"))
-        console.print(Text(f"{len(absent)} not run · {', '.join(absent)}. Use -vvv for details."))
+        console.print(_missing_scopes(absent))
 
 
-def _print_run_details(console: Console, index: RenderIndex, verbosity: int) -> None:
+def _missing_scopes(absent: list[str]) -> Text:
+    """Summarize repeated scopes in a batch. Keep per-run IDs in the full ledger."""
+    counts = Counter(re.sub(r" \([a-f0-9]{32}\)$", "", scope) for scope in absent)
+    names = [f"{scope} ({n})" if n > 1 else scope for scope, n in counts.items()]
+    return Text(f"{len(absent)} not run · {', '.join(names)}. Use -vvv for details.")
+
+
+def _print_run_details(
+    console: Console, index: RenderIndex, verbosity: int, shown_findings: tuple[Finding, ...]
+) -> None:
     """Keep traceability between the assessment explanation and the raw evidence."""
     detail = verbosity >= _FULL_DETAIL_VERBOSITY
     if detail:
@@ -116,7 +128,7 @@ def _print_run_details(console: Console, index: RenderIndex, verbosity: int) -> 
     _print_traceability(console, index, verbosity)
     if detail:
         console.print(evidence_details(index))
-        console.print(finding_details(index))
+        console.print(finding_details(shown_findings))
         _print_optional_table(console, commands_table(index.result))
     _print_optional_table(console, errors_table(index.result))
     console.print(_run_table(index, verbosity))

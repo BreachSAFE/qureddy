@@ -197,3 +197,36 @@ def test_ambiguous_delivery_identity_fails_closed(tmp_path: Path) -> None:
     conflict = altered.model_copy(update={"evidence": (sig, duplicate)})
     with pytest.raises(ValueError, match="duplicate delivery"):
         _grade(_combine(original, conflict))
+
+
+def test_unrecorded_transport_cannot_borrow_hybrid_protection(tmp_path: Path) -> None:
+    """A message with no SMTP receipt has no evidence of transport protection."""
+    message = import_email(None, _DELIVERY.with_suffix(".eml"))
+    hybrid = _second(tmp_path)
+    assessment = assess_email_posture(_combine(message, hybrid))
+    assert assessment == assess_email_posture(_combine(hybrid, message))
+    assert assessment.hndl_exposure is HndlExposure.UNKNOWN
+    assert assessment.axes.key_exchange is AxisStatus.UNKNOWN
+    assert assessment.axes.pqc_support is PqcSupport.HYBRID_OBSERVED
+
+
+def test_unchecked_certificate_still_needs_review_after_a_pass(tmp_path: Path) -> None:
+    """The presence of one peer check cannot establish every route was checked."""
+    passed = _second(tmp_path, certificate_validation="pass")
+    data = json.loads(_DELIVERY.read_bytes())
+    data["local"]["transport"]["certificate_validation"] = "unchecked"
+    path = tmp_path / "unchecked.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    unchecked = import_email(None, path)
+    posture = assess_email_posture(_combine(passed, unchecked))
+    assert "certificate" in posture.recommended_action
+
+
+def test_failed_checks_remain_visible_in_the_batch_headline(tmp_path: Path) -> None:
+    """A hybrid exchange alone cannot establish certificate or signature validity."""
+    passed = import_email(None, _DELIVERY)
+    failed = _second(tmp_path, verified=False, certificate_validation="fail")
+    posture = assess_email_posture(_combine(passed, failed))
+    assert "DKIM" in posture.headline
+    assert "certificate" in posture.headline
+    assert "failed" in posture.headline

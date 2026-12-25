@@ -19,6 +19,8 @@ from qureddy.scanners.email.postmaster import PostmasterExport
 if TYPE_CHECKING:
     from typing import BinaryIO
 
+    from qureddy.scanners.email.profile import EmailProfile
+
 _MAX_BYTES = 4 * 1024 * 1024
 
 
@@ -35,18 +37,31 @@ def _parse_receipt(raw: bytes) -> EmailReceipt:
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
     except RecursionError as exc:
         raise ValueError("excessive receipt nesting") from exc
-    if isinstance(data, dict) and "postmaster_v2" in data:
+    if not isinstance(data, dict):
+        raise ValueError("expected a JSON object")
+    _normalize_exports(data)
+    receipt = EmailReceipt.model_validate(data)
+    # These claims require the original headers, not a supplied assertion in JSON.
+    if any(row.arc or row.content_protection for row in receipt.messages):
+        raise ValueError("ARC and MIME observations require an original message")
+    return receipt
+
+
+def _normalize_exports(data: dict[str, object]) -> None:
+    """Reject competing sources before translating a single provider response."""
+    if "postmaster_v2" in data:
         if "postmaster" in data:
             raise ValueError("provide a single Postmaster source")
         data["postmaster"] = PostmasterExport.model_validate(data.pop("postmaster_v2")).normalize()
-    if isinstance(data, dict) and "exchange" in data:
+    if "exchange" in data:
         if "local" in data or "deliveries" in data:
             raise ValueError("provide only one delivery source")
         data["local"] = normalize_exchange(data.pop("exchange"))
-    return EmailReceipt.model_validate(data)
 
 
-def _read_receipt(path: Path | BinaryIO, key_file: Path | None) -> EmailReceipt:
+def _read_receipt(
+    path: Path | BinaryIO, key_file: Path | None, profile: EmailProfile | None
+) -> EmailReceipt:
     """Only an explicit receipt file can supply trusted verifier statements."""
     if isinstance(path, Path):
         if not path.is_file():
@@ -62,7 +77,7 @@ def _read_receipt(path: Path | BinaryIO, key_file: Path | None) -> EmailReceipt:
     if len(raw) > _MAX_BYTES:
         raise TargetParseError("email input exceeds 4 MiB")
     if is_message(source, raw):
-        return parse_message(raw, key_file=key_file)
+        return parse_message(raw, key_file=key_file, profile=profile)
     if key_file is not None:
         raise TargetParseError("--dkim-key requires a message, not a saved receipt")
     return _parse_receipt(raw)
@@ -72,14 +87,15 @@ def _target(receipt: EmailReceipt, domain: str | None) -> EmailDomainTarget:
     """Bind all sources to the author or provider, never to a delegated DKIM signer."""
     authors = tuple(row.context().author_domain for row in receipt.messages)
     google = receipt.postmaster
-    if not (authors or receipt.dns or (google and google.supplied)):
+    provider = google.domain if google and google.supplied else None
+    if not any((authors, receipt.dns, provider)):
         raise TargetParseError("no email evidence supplied")
-    provider = google.domain if google else None
-    requested = domain or receipt.domain or next(iter(authors), None) or provider
+    sources = (domain, receipt.domain, *authors, provider)
+    requested = next((value for value in sources if value), None)
     if not requested:
         raise TargetParseError("missing author or Postmaster domain")
     host = requested.lower().removesuffix(".")
-    _check_domains(host, *authors, provider, receipt.domain)
+    _check_domains(host, *authors, google.domain if google else None, receipt.domain)
     return EmailDomainTarget(host=host, original_input=requested, locator=f"email://{host}")
 
 
@@ -90,8 +106,11 @@ def _check_domains(host: str, *supplied: str | None) -> None:
 
 
 def read_email(
-    domain: str | None, path: Path | BinaryIO, key_file: Path | None
+    domain: str | None,
+    path: Path | BinaryIO,
+    key_file: Path | None,
+    profile: EmailProfile | None = None,
 ) -> tuple[EmailDomainTarget, EmailReceipt]:
     """Apply one scope check to message, Google and delivery imports."""
-    receipt = _read_receipt(path, key_file)
+    receipt = _read_receipt(path, key_file, profile)
     return _target(receipt, domain), receipt

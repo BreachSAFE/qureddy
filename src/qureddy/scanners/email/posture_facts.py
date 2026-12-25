@@ -39,6 +39,19 @@ def _observed(value: bool | None) -> str:
     return {True: "yes", False: "no", None: "unknown"}[value]
 
 
+def receiver_authentication_facts(policy: MailPolicy) -> Iterator[str]:
+    """Attribute additional receiver outcomes independently of DMARC disposition."""
+    if policy.receiver_dkim:
+        yield f"Receiver DKIM {policy.receiver_dkim}, signer {_status(policy.receiver_signer)}."
+    if policy.receiver_compauth:
+        yield (
+            f"Composite authentication {policy.receiver_compauth}, "
+            f"reason {_status(policy.receiver_compauth_reason)}."
+        )
+    if policy.receiver_action:
+        yield f"Reported action {policy.receiver_action}."
+
+
 def _policy_facts(policy: MailPolicy) -> Iterator[str]:
     """Publication, authentication and handling are independent claims."""
     if policy.dmarc:
@@ -53,6 +66,7 @@ def _policy_facts(policy: MailPolicy) -> Iterator[str]:
             f"SPF {_status(policy.receiver_spf)} and "
             f"disposition {_status(policy.receiver_disposition)}."
         )
+        yield from receiver_authentication_facts(policy)
         if policy.receiver_spf:
             yield f"Receiver SPF checked {policy.spf_identity} for {policy.spf_domain}."
     else:
@@ -136,7 +150,10 @@ def _extension_facts(session: MailSession) -> Iterator[str]:
 
 def _delivery_facts(item: Evidence, delivery: DeliveryContext) -> Iterator[str]:
     if delivery.dkim_examination == "unexamined":
-        yield "No DKIM examination supplied."
+        if delivery.policy and delivery.policy.receiver_dkim:
+            yield "Local DKIM verification was not performed."
+        else:
+            yield "No DKIM examination supplied."
     elif delivery.dkim_examination == "unsigned":
         yield "The examined message was unsigned."
     if delivery.transport:

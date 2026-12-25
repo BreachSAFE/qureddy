@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Original-message observations → explicit chain and MIME findings without score credit."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from qureddy.core.models import Confidence, Finding, Readiness, Severity
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from qureddy.core.email_policy import DeliveryContext
+    from qureddy.core.models import Evidence
+
+
+_CONTENT = {
+    "smime_signed": "S/MIME signed data",
+    "smime_encrypted": "S/MIME encrypted data",
+    "smime_opaque": "S/MIME opaque CMS",
+    "openpgp_signed": "OpenPGP signed data",
+    "openpgp_encrypted": "OpenPGP encrypted data",
+}
+
+
+def _finding(row: Evidence, kind: str, title: str, detail: str, severity: Severity) -> Finding:
+    return Finding(
+        id=kind,
+        asset_id=row.asset_id,
+        evidence_ids=(row.id,),
+        rule_id=kind.rpartition(".")[0],
+        finding_type=kind,
+        title=title,
+        description=detail,
+        severity=severity,
+        confidence=Confidence.MEDIUM,
+        readiness=Readiness.UNKNOWN,
+        protocol="email",
+    )
+
+
+def message_findings(context: DeliveryContext, row: Evidence) -> Iterator[Finding]:
+    """An ARC verification result establishes neither signer trust nor author alignment."""
+    if arc := context.arc:
+        verdict = "invalid" if arc.structure == "invalid" else arc.verification
+        severity = Severity.MEDIUM if verdict in {"invalid", "fail"} else Severity.INFO
+        detail = (
+            f"{arc.sets} ARC sets. Structure {arc.structure}. "
+            f"Saved-key verification {arc.verification}. Sealer trust unassessed."
+        )
+        if arc.reason:
+            detail += f" Reason {arc.reason.replace('_', ' ')}."
+        yield _finding(row, f"email.arc.{verdict}", f"ARC chain · {verdict}", detail, severity)
+    if kind := context.content_protection:
+        label = _CONTENT[kind]
+        yield _finding(
+            row,
+            f"email.mime.{kind}",
+            f"Declared {label}",
+            f"Outer MIME header declares {label}. Content and algorithms unverified.",
+            Severity.INFO,
+        )

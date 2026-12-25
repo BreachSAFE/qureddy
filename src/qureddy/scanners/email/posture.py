@@ -25,13 +25,7 @@ from qureddy.core.evaluation import (
     PostureEvaluation,
     ScanInterpretation,
 )
-from qureddy.core.vocabulary import (
-    AxisStatus,
-    HndlExposure,
-    HygieneStatus,
-    PqcSupport,
-    Readiness,
-)
+from qureddy.core.vocabulary import AxisStatus, HndlExposure, HygieneStatus, PqcSupport, Readiness
 from qureddy.scanners.common.posture import POLICY_ID, POLICY_VERSION
 from qureddy.scanners.email.posture_facts import observed_email_facts
 
@@ -74,6 +68,8 @@ _MESSAGE_ISSUES = {
     "dkim_prohibited": "Replace the prohibited DKIM signing method or key and verify a new message.",
     "dkim_fail": "Check the failed DKIM signature against the original message and signing key.",
     "dkim_below_recommendation": "Replace the undersized DKIM key and verify a new message.",
+    "receiver_dkim_fail": "Review the receiver's DKIM failure against the original message.",
+    "receiver_compauth_fail": "Review the receiver's composite authentication reason.",
     "receiver_spf_fail": "Review the receiver's SPF result for the checked identity.",
     "receiver_dmarc_fail": "Check sender alignment against the receiver's DMARC result.",
     "dkim_unsigned": "Check why the examined message was sent without a DKIM signature.",
@@ -123,28 +119,32 @@ def _provider_reasons(report: PostmasterReport) -> Iterator[str]:
 
 
 def _provider_coverage(report: PostmasterReport) -> Iterator[str]:
-    if report.daily_error or report.compliance_error:
-        yield "postmaster_error"
-    if report.partial:
-        yield "postmaster_partial"
-    if report.missing:
-        yield "postmaster_missing_rates"
-    if report.daily == ():
-        yield "postmaster_no_rates"
+    observations = {
+        "postmaster_error": report.daily_error or report.compliance_error,
+        "postmaster_partial": report.partial,
+        "postmaster_missing_rates": report.missing,
+        "postmaster_no_rates": report.daily == (),
+    }
+    yield from (code for code, observed in observations.items() if observed)
 
 
-def _delivery_reasons(delivery: DeliveryContext) -> Iterator[str]:
+def _delivery_reasons(item: Evidence, delivery: DeliveryContext) -> Iterator[str]:
     yield "email_local"
     if delivery.message_sha256:
         yield f"dkim_{delivery.dkim_examination}"
     if delivery.transport:
         yield from _transport_reasons(delivery.transport)
+    if delivery.transport or delivery.message_sha256:
+        yield _EXCHANGE_REASON[_exchange(item)]
     if policy := delivery.policy:
         yield "email_policy"
-        if policy.receiver_spf:
-            yield f"receiver_spf_{policy.receiver_spf}"
-        if policy.receiver_dmarc:
-            yield f"receiver_dmarc_{policy.receiver_dmarc}"
+        verdicts = {
+            "dkim": policy.receiver_dkim,
+            "compauth": policy.receiver_compauth,
+            "spf": policy.receiver_spf,
+            "dmarc": policy.receiver_dmarc,
+        }
+        yield from (f"receiver_{name}_{value}" for name, value in verdicts.items() if value)
     if delivery.route:
         yield from _route_reasons(delivery.route)
 
@@ -165,9 +165,7 @@ def _reasons(result: ScanResult) -> set[str]:
         if isinstance(data, DeliveryContext):
             if "email_local" in reasons:
                 reasons.add("multiple_deliveries")
-            reasons.update(_delivery_reasons(data))
-            if data.transport:
-                reasons.add(_EXCHANGE_REASON[_exchange(item)])
+            reasons.update(_delivery_reasons(item, data))
         elif isinstance(data, PostmasterReport):
             reasons.update(_provider_reasons(data))
         elif isinstance(data, DKIMSignature):
@@ -179,12 +177,18 @@ def _reasons(result: ScanResult) -> set[str]:
     return reasons
 
 
-def _axes(reasons: set[str]) -> PostureAxes:
+def _exchange_axes(reasons: set[str]) -> tuple[AxisStatus, PqcSupport]:
+    """Report the least protected exchange and the strongest demonstrated capability."""
     observed = tuple(axis for axis, code in _EXCHANGE_REASON.items() if code in reasons)
     exchange = observed[0] if observed else AxisStatus.UNKNOWN
     support = next(
         (value for axis, value in _SUPPORT.items() if axis in observed), PqcSupport.UNKNOWN
     )
+    return exchange, support
+
+
+def _axes(reasons: set[str]) -> PostureAxes:
+    exchange, support = _exchange_axes(reasons)
     authentication = AxisStatus.UNKNOWN
     if "classical_dkim_method" in reasons:
         authentication = AxisStatus.CLASSICAL
@@ -206,9 +210,9 @@ def _axes(reasons: set[str]) -> PostureAxes:
 def _exposure(axes: PostureAxes, reasons: set[str]) -> tuple[HndlExposure, str]:
     """Avoid a protected verdict when any recorded hop is exposed or unresolved."""
     if "smtp_plaintext" in reasons:
-        return HndlExposure.AT_RISK, "This hop exposed plaintext at delivery."
+        return HndlExposure.AT_RISK, "A recorded SMTP hop exposed plaintext at delivery."
     if axes.key_exchange is AxisStatus.CLASSICAL:
-        return HndlExposure.AT_RISK, "Recorded traffic on this classical hop is at risk."
+        return HndlExposure.AT_RISK, "Traffic on a recorded classical hop is at risk."
     if (
         axes.key_exchange in {AxisStatus.HYBRID, AxisStatus.PURE_PQ}
         and "weak_classical_algorithm_observed" not in reasons
@@ -219,12 +223,21 @@ def _exposure(axes: PostureAxes, reasons: set[str]) -> tuple[HndlExposure, str]:
     return HndlExposure.UNKNOWN, "Future decryption risk is unknown."
 
 
+def _unexamined_summary(reasons: set[str]) -> str:
+    """Keep a receiver verdict distinct from a local signature check."""
+    for code in sorted(reasons):
+        if code.startswith("receiver_dkim_"):
+            verdict = code.removeprefix("receiver_dkim_")
+            return f"Receiver DKIM {verdict}. Local DKIM verification was not performed."
+    return "DKIM was unexamined for this message."
+
+
 def _signing_summary(reasons: set[str]) -> str:
     """An identified message has its own outcome even when a session was recorded."""
     if "dkim_unsigned" in reasons:
         return "The examined message was unsigned."
     if "dkim_unexamined" in reasons:
-        return "DKIM was unexamined for this message."
+        return _unexamined_summary(reasons)
     if "dkim_signed" not in reasons:
         return ""
     outcomes = (
@@ -255,7 +268,7 @@ def _hop_summary(axes: PostureAxes, reasons: set[str]) -> str:
     return ""
 
 
-def _delivery_summary(axes: PostureAxes, reasons: set[str]) -> str:
+def _route_summary(axes: PostureAxes, reasons: set[str]) -> str:
     """Report the route limiting protection without merging distinct message verdicts."""
     if "smtp_plaintext" in reasons:
         return "At least one recorded SMTP delivery used plaintext."
@@ -264,6 +277,16 @@ def _delivery_summary(axes: PostureAxes, reasons: set[str]) -> str:
     if axes.key_exchange is AxisStatus.UNKNOWN:
         return "Key exchange is unknown for one or more saved deliveries."
     return "Recorded exchanges used hybrid or post-quantum key agreement."
+
+
+def _delivery_summary(axes: PostureAxes, reasons: set[str]) -> str:
+    """A successful exchange never hides independent failures across messages."""
+    failures = {
+        "smtp_certificate_fail": "At least one peer certificate check failed.",
+        "dkim_fail": "At least one DKIM signature failed verification.",
+    }
+    details = (text for code, text in failures.items() if code in reasons)
+    return " ".join((_route_summary(axes, reasons), *details))
 
 
 def _protection(axes: PostureAxes, reasons: set[str]) -> str:
@@ -305,7 +328,7 @@ def _coverage_action(reasons: set[str], exchange: AxisStatus) -> str:
             return action
     if exchange is AxisStatus.UNKNOWN:
         return "Supply a saved SMTP session with TLS version, cipher and group."
-    if "smtp_certificate_pass" not in reasons or "smtp_certificate_unknown" in reasons:
+    if reasons.intersection({"smtp_certificate_unchecked", "smtp_certificate_unknown"}):
         return "Collect the SMTP peer certificate check for this hop."
     if "dkim_unexamined" in reasons:
         return "Supply a DKIM examination for the delivered message."

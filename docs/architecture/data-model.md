@@ -215,6 +215,7 @@ inheritance, import, and runtime dependency edges are outside this graph's scope
 ```mermaid
 classDiagram
 direction LR
+class ARCObservation
 class AccountDecoded
 class AccountFacts
 class AddressProfile
@@ -259,12 +260,15 @@ class CryptoMetadata
 class CryptoPrimitive { <<enum>> }
 class DKIMAssessment
 class DKIMSignature
+class DNSObservation
+class DNSRecord
 class DailyRate
 class DecodedAddress
 class DeliveryContext
 class DigestScope { <<enum>> }
 class EligibilityGap { <<enum>> }
 class EmailDomainTarget
+class EmailProfile
 class EmailReceipt
 class EmailScore
 class EntryKind { <<enum>> }
@@ -394,6 +398,7 @@ class _Compliance
 class _ComplianceData
 class _Date
 class _Deliverability
+class _Export
 class _Identified
 class _IkeProbeFields
 class _KexClassification
@@ -404,11 +409,13 @@ class _Offer
 class _OptionalAxisContext
 class _Page
 class _Range
+class _Receiver
 class _ReportBuffer
 class _Request
 class _RootGroup
 class _Row
 class _ScoreAccumulator
+class _Server
 class _Stat
 class _Status
 class _TimeQuery
@@ -447,14 +454,18 @@ CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
 DKIMSignature *-- SigningKey
+DeliveryContext *-- ARCObservation
 DeliveryContext *-- MailPolicy
 DeliveryContext *-- MailRoute
 DeliveryContext *-- MailSession
 DeliveryContext *-- ReportDestinations
+EmailReceipt *-- "*" DNSRecord
 EmailReceipt *-- MailDelivery
+EmailReceipt *-- "*" MailDelivery
 EmailReceipt *-- PostmasterReport
 EmailScore *-- "*" ScoreFactor
 Evidence *-- CertificateObservation
+Evidence *-- DNSObservation
 Evidence *-- ProbeResult
 Evidence *-- "*" RegistryIdentifier
 Evidence --> Confidence

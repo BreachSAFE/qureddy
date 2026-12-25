@@ -1,0 +1,10 @@
+id 1022
+opcode QUERY
+rcode NOERROR
+flags QR AA
+;QUESTION
+arc._domainkey.qureddy.test. IN TXT
+;ANSWER
+arc._domainkey.qureddy.test. 60 IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy/yj8Nj2cfanqVnJBCCeiz4hkjD7+O8dDeU8LB/yP3F2EOHZIzjFZF2HPGGGbg9Yei/hAg+DlmRn1udp3X4nzmy9gqFXDybHpWIOAdDh9Vld5aINUcZf37e8haEcQnQm7a3gTPZiaAqqeF2jo/pBJsFBF3EyPK" "zEKh4gHwWKo8Kvi+P9TP4t38F5wX7xlKkBqhB+8UtCFtODfY3S/RYeGaL+Npd5miOjefhiP7Fjnn+IIA/86rC8RasoPP7owKBAzCusfaH4tSqZctiRYnRCdEuuFjDyrr7rw5CTc+wI9zLg1ZcIpUiL/KjKGKC+CQTFZRT9CiYW+qT/tFZebPN7vwIDAQAB"
+;AUTHORITY
+;ADDITIONAL

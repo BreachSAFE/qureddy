@@ -21,43 +21,54 @@ if TYPE_CHECKING:
     from qureddy.core.models import Evidence
 
 
+def _message_key(item: Evidence) -> tuple[str, str, str] | None:
+    """Bind examined signatures to their asset, message and exact author domain."""
+    data = item.email
+    if isinstance(data, DKIMSignature) and item.evidence_type == "email.dkim.signature":
+        return item.asset_id, data.message_sha256, data.from_domain.lower()
+    if (
+        isinstance(data, DeliveryContext)
+        and data.dkim_examination == "signed"
+        and data.message_sha256
+        and data.author_domain
+    ):
+        return item.asset_id, data.message_sha256, data.author_domain.lower()
+    return None
+
+
+def _signature_index(evidence: Sequence[Evidence]) -> dict[tuple[str, str, str], list[Evidence]]:
+    signatures: dict[tuple[str, str, str], list[Evidence]] = defaultdict(list)
+    for item in evidence:
+        if isinstance(item.email, DKIMSignature) and (key := _message_key(item)):
+            signatures[key].append(item)
+    return signatures
+
+
 def delivery_groups(
     evidence: Sequence[Evidence],
 ) -> Iterator[tuple[Evidence, DeliveryContext, tuple[Evidence, ...]]]:
-    """Join only examined signatures on the asset, digest and exact author domain."""
-    signatures: dict[tuple[str, str, str], list[Evidence]] = defaultdict(list)
-    for item in evidence:
-        sig = item.email
-        if isinstance(sig, DKIMSignature) and item.evidence_type == "email.dkim.signature":
-            key = item.asset_id, sig.message_sha256, sig.from_domain.lower()
-            signatures[key].append(item)
+    """Retain every delivery, including messages without a bound signature."""
+    signatures = _signature_index(evidence)
     for row in evidence:
-        context = row.email
-        if not isinstance(context, DeliveryContext):
-            continue
-        claims: tuple[Evidence, ...] = ()
-        if (
-            context.dkim_examination == "signed"
-            and context.message_sha256
-            and context.author_domain
-        ):
-            key = row.asset_id, context.message_sha256, context.author_domain.lower()
-            claims = tuple(signatures.get(key, ()))
-        yield row, context, claims
+        if isinstance(row.email, DeliveryContext):
+            key = _message_key(row)
+            yield row, row.email, tuple(signatures.get(key, ())) if key else ()
 
 
 def has_bound_negotiation(row: Evidence) -> bool:
     """Conflicting, offered or incomplete parameters cannot establish SMTP protection."""
     if not isinstance(row.email, DeliveryContext) or not (session := row.email.transport):
         return False
-    return (
-        session.has_negotiation
-        and row.evidence_type == "tls.negotiation"
-        and row.protocol == "tls"
-        and row.observation_type is ObservationType.NEGOTIATED
-        and row.failure_category is None
-        and (row.protocol_version, row.cipher_suite, row.negotiated_group)
-        == (session.tls, session.cipher, session.group)
+    projection = row.protocol_version, row.cipher_suite, row.negotiated_group
+    return all(
+        (
+            session.has_negotiation,
+            row.evidence_type == "tls.negotiation",
+            row.protocol == "tls",
+            row.observation_type is ObservationType.NEGOTIATED,
+            row.failure_category is None,
+            projection == (session.tls, session.cipher, session.group),
+        )
     )
 
 

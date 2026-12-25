@@ -61,7 +61,7 @@ def _report_authority(value: str) -> str:
     parts = urlsplit(value)
     if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc:
         raise ValueError("expected an HTTPS report destination without credentials")
-    if any(ch in "[]" for ch in parts.path + parts.query + parts.fragment):
+    if not {"[", "]"}.isdisjoint(parts.path + parts.query + parts.fragment):
         raise ValueError("unescaped bracket in TLS reporting URI")
     return parts.netloc
 

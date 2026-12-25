@@ -22,10 +22,14 @@ import idna
 from qureddy.core.email import DKIMSignature, EmailReceipt, MailDelivery
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import HOSTNAME_PATTERN
+from qureddy.scanners.email.content import assess_content
 
 if TYPE_CHECKING:
     from email.message import EmailMessage
     from pathlib import Path
+
+    from qureddy.core.email_arc import ARCObservation
+    from qureddy.scanners.email.profile import EmailProfile
 
 _MAX_HEADER_BYTES = 256 * 1024
 _MAX_FROM_BYTES = 4096
@@ -48,7 +52,7 @@ def _header_values(message: EmailMessage, name: str) -> list[str]:
     return [value for key, value in message.raw_items() if key.lower() == name]
 
 
-def _headers(raw: bytes) -> tuple[str, list[str]]:
+def _headers(raw: bytes) -> tuple[EmailMessage, list[str]]:
     """Bound header parsing separately and reject ambiguous From identities."""
     boundary = re.search(rb"\r?\n\r?\n", raw)
     end = boundary.end() if boundary else len(raw)
@@ -61,7 +65,7 @@ def _headers(raw: bytes) -> tuple[str, list[str]]:
     signatures = _header_values(message, "dkim-signature")
     if len(signatures) > _MAX_SIGNATURES:
         raise ValueError("too many DKIM signatures")
-    return _author_domain(message), signatures
+    return message, signatures
 
 
 def _author_domain(message: EmailMessage) -> str:
@@ -156,22 +160,41 @@ def _signature(value: str, author: str, digest: str) -> DKIMSignature:
     )
 
 
-def parse_message(raw: bytes, *, key_file: Path | None = None) -> EmailReceipt:
+def _arc(raw: bytes, message: EmailMessage, profile: EmailProfile | None) -> ARCObservation | None:
+    """Only inspect a chain when present. Its sealer cannot set the local verdict."""
+    if not any(name.lower().startswith("arc-") for name in message):
+        return None
+    # The ARC adapter reuses this module's internationalized signing-name rules.
+    from qureddy.scanners.email.arc import assess_arc, verify_arc  # noqa: PLC0415
+
+    observation = assess_arc(message.raw_items())
+    if observation is None:
+        return None
+    keys = profile.keys(observation.owners) if profile else {}
+    return verify_arc(raw, observation, keys)
+
+
+def parse_message(
+    raw: bytes, *, key_file: Path | None = None, profile: EmailProfile | None = None
+) -> EmailReceipt:
     """Preserve byte identity. Never downgrade an unreadable signature to unsigned."""
     try:
-        author, fields = _headers(raw)
+        message, fields = _headers(raw)
+        author = _author_domain(message)
         digest = hashlib.sha256(raw).hexdigest()
         signatures = tuple(_signature(value, author, digest) for value in fields)
-        if key_file is not None:
+        if key_file is not None or profile is not None:
             from qureddy.scanners.email.verify import verify_message  # noqa: PLC0415
 
-            signatures = verify_message(raw, signatures, key_file)
+            signatures = verify_message(raw, signatures, key_file, profile)
         return EmailReceipt(
             local=MailDelivery(
                 run_id=digest[:32],
                 author_domain=author,
                 message_sha256=digest,
                 dkim=signatures,
+                arc=_arc(raw, message, profile),
+                content_protection=assess_content(message),
             )
         )
     except (MessageError, IndexError, RecursionError, OverflowError, OSError, ValueError) as exc:

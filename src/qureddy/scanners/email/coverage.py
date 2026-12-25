@@ -25,18 +25,13 @@ _PROVIDER = "Postmaster v2"
 
 def email_coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
     """Receiver, route and provider results have independent availability."""
-    if receipt.dns:
-        incomplete = sum(r.status == "error" or r.dnssec == "bogus" for r in receipt.dns)
-        yield _receipt(
-            "DNS snapshot",
-            CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE,
-            f"{len(receipt.dns)} recorded questions, {incomplete} unusable",
-        )
-    if not receipt.messages:
+    yield from _snapshot_coverage(receipt)
+    messages = receipt.messages
+    if not messages:
         yield _receipt("Delivery", CoverageState.NOT_RUN, "No saved delivery")
-    for local in receipt.messages:
+    for local in messages:
         for item in _local_coverage(local):
-            if len(receipt.messages) > 1:
+            if len(messages) > 1:
                 yield item.model_copy(update={"scope": f"{item.scope} ({local.run_id})"})
             else:
                 yield item
@@ -44,21 +39,40 @@ def email_coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
     yield _provider(receipt.postmaster, daily=True)
 
 
+def _snapshot_coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
+    if receipt.dns:
+        incomplete = sum(r.status == "error" or r.dnssec == "bogus" for r in receipt.dns)
+        yield _receipt(
+            "DNS snapshot",
+            CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE,
+            f"{len(receipt.dns)} recorded questions, {incomplete} unusable",
+        )
+
+
 def _receipt(scope: str, state: CoverageState, reason: str) -> CoverageReceipt:
     return CoverageReceipt(collector="import", scope=scope, state=state, reason=reason)
 
 
-def _local_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
+def _dkim_coverage(local: MailDelivery) -> CoverageReceipt:
+    """Receiving a DKIM verdict does not establish local signature verification."""
     if local.dkim is None:
-        yield _receipt("DKIM", CoverageState.NOT_RUN, "No signature examination supplied")
-    else:
-        signatures = local.signatures
-        incomplete = any(sig.verified is None for sig in signatures)
-        yield _receipt(
-            "Saved delivery",
-            CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE,
-            _count(len(signatures), "saved signature") if signatures else "Unsigned message",
-        )
+        scope = "Local DKIM" if local.policy and local.policy.receiver_dkim else "DKIM"
+        return _receipt(scope, CoverageState.NOT_RUN, "No signature examination supplied")
+    signatures = local.signatures
+    incomplete = any(sig.verified is None for sig in signatures)
+    return _receipt(
+        "Saved delivery",
+        CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE,
+        _count(len(signatures), "saved signature") if signatures else "Unsigned message",
+    )
+
+
+def _local_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
+    yield _dkim_coverage(local)
+    if local.arc:
+        checked = local.arc.verification != "unchecked"
+        state = CoverageState.COMPLETE if checked else CoverageState.PARTIAL
+        yield _receipt("ARC chain", state, local.arc.reason or local.arc.verification)
     yield from _session_coverage(local.transport)
     yield from _route_coverage(local.route)
     yield from _receiver_coverage(local)
@@ -81,12 +95,21 @@ def _session_coverage(session: MailSession | None) -> Iterator[CoverageReceipt]:
 def _receiver_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
     """Published sender policy cannot supply a missing receiver observation."""
     policy = local.policy
-    for name, result in (
-        ("SPF", policy.receiver_spf if policy else None),
-        ("DMARC", policy.receiver_dmarc if policy else None),
-    ):
-        state = CoverageState.COMPLETE if result else CoverageState.NOT_RUN
-        yield _receipt(f"Receiver {name}", state, result or "No result supplied")
+    if policy:
+        if policy.receiver_dkim:
+            yield _receipt("Receiver DKIM", CoverageState.COMPLETE, policy.receiver_dkim)
+        if policy.receiver_compauth:
+            yield _receipt(
+                "Composite authentication", CoverageState.COMPLETE, policy.receiver_compauth
+            )
+    yield _receiver_result("SPF", policy.receiver_spf if policy else None)
+    yield _receiver_result("DMARC", policy.receiver_dmarc if policy else None)
+
+
+def _receiver_result(method: str, result: str | None) -> CoverageReceipt:
+    """Coverage measures availability. A recorded failure is still a known result."""
+    state = CoverageState.COMPLETE if result else CoverageState.NOT_RUN
+    return _receipt(f"Receiver {method}", state, result or "No result supplied")
 
 
 def _route_state(
@@ -177,11 +200,7 @@ def postmaster_description(google: PostmasterReport, coverage: tuple[CoverageRec
     verdicts = _count(len(google.verdicts), "verdict")
     rates = _count(len(google.daily or ()), "daily rate")
     details = [f"Domain aggregates only. Imported {rows}, {verdicts} and {rates}."]
-    for receipt in coverage:
-        if receipt.collector != _PROVIDER:
-            continue
-        state = receipt.state.value.replace("_", " ")
-        details.append(f"{receipt.scope} coverage {state} ({receipt.reason}).")
+    details.extend(_provider_coverage_details(coverage))
     # Coverage describes availability. A requirement and a similarly named
     # standalone verdict can disagree, so finding-only exports need both (#1620).
     for requirement, status in sorted(requirements.items()):
@@ -191,3 +210,11 @@ def postmaster_description(google: PostmasterReport, coverage: tuple[CoverageRec
         reason = f" ({verdict.reason})" if verdict.reason else ""
         details.append(f"{label} verdict {verdict.status or 'missing status'}{reason}.")
     return " ".join(details)
+
+
+def _provider_coverage_details(coverage: tuple[CoverageReceipt, ...]) -> Iterator[str]:
+    """Only the provider's own collectors qualify the imported domain aggregates."""
+    for receipt in coverage:
+        if receipt.collector == _PROVIDER:
+            state = receipt.state.value.replace("_", " ")
+            yield f"{receipt.scope} coverage {state} ({receipt.reason})."

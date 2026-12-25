@@ -60,6 +60,8 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
 
 def _mail_points(score: EmailScore) -> list[tuple[str, object | None]]:
     """Display independent components without deriving new claims from an inventory."""
+    if score.scope == "policy":
+        return [("Assessment status", score.status)]
     return [
         ("Assessment status", score.status),
         ("SMTP TLS points", score.smtp_tls_points),

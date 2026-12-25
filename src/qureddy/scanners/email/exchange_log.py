@@ -32,8 +32,8 @@ _MAX_EVENTS = 4096
 _COLUMNS = len(_FIELDS.split(","))
 
 
-def _layout(lines: list[str]) -> str:
-    """Only explicit Send/Receive log metadata defines endpoint direction."""
+def _headers(lines: list[str]) -> dict[str, str]:
+    """Consume only the protocol-log preamble, rejecting ambiguous metadata."""
     headers: dict[str, str] = {}
     while lines and lines[-1].startswith("#"):
         name, separator, value = lines.pop()[1:].partition(":")
@@ -41,27 +41,37 @@ def _layout(lines: list[str]) -> str:
         if not separator or key in headers:
             raise ValueError("invalid Exchange log header")
         headers[key] = value.strip()
-    direction = _DIRECTIONS.get(headers.get("log-type", ""))
+    return headers
+
+
+def _layout(lines: list[str]) -> str:
+    """Only explicit Send/Receive log metadata defines endpoint direction."""
+    headers = _headers(lines)
+    if not lines or headers.get("log-type") not in _DIRECTIONS:
+        raise ValueError("expected a non-empty Exchange SMTP protocol log")
     if (
-        not direction
-        or headers.get("software") != "Microsoft Exchange Server"
+        headers.get("software") != "Microsoft Exchange Server"
         or not re.fullmatch(r"15\.[012](?:\.[0-9]+){2}", headers.get("version", ""))
         or headers.get("fields") != _FIELDS
-        or not lines
     ):
         raise ValueError("expected a sanitized Exchange 15.x SMTP protocol log")
-    return direction
+    return _DIRECTIONS[headers["log-type"]]
+
+
+def _port(port: str) -> int:
+    """Reject non-decimal ports before applying the shared TCP port bounds."""
+    if not re.fullmatch(r"[0-9]{1,5}", port) or not MIN_PORT <= int(port) <= MAX_PORT:
+        raise ValueError("invalid Exchange endpoint port")
+    return int(port)
 
 
 def _endpoint(value: str) -> tuple[str, int]:
     """Accept bracketed IPv6 or IPv4 paired with an explicit decimal TCP port."""
     host, sep, port = value.rpartition(":")
-    if not sep or not re.fullmatch(r"[0-9]{1,5}", port) or not MIN_PORT <= int(port) <= MAX_PORT:
-        raise ValueError("invalid Exchange endpoint port")
-    if "%" in host:
-        raise ValueError("unexpected scoped address in Exchange log")
+    if not sep or "%" in host:
+        raise ValueError("invalid Exchange endpoint")
     address = ip_address(host[1:-1] if host.startswith("[") and host.endswith("]") else host)
-    return str(address), int(port)
+    return str(address), _port(port)
 
 
 def _event(line: str) -> list[str]:
@@ -72,28 +82,43 @@ def _event(line: str) -> list[str]:
         raise ValueError("invalid Exchange CSV") from exc
     if len(row) != _COLUMNS or row[6] not in {"+", "-", ">", "<", "*"} or "@" in line:
         raise ValueError("expected a sanitized Exchange SMTP event")
-    if not row[2] or not _TIMESTAMP.fullmatch(row[0]) or not re.fullmatch(r"[0-9]{1,10}", row[3]):
+    if not all((row[2], _TIMESTAMP.fullmatch(row[0]), re.fullmatch(r"[0-9]{1,10}", row[3]))):
         raise ValueError("invalid Exchange event identity or time")
     return row
 
 
 def _tls_signal(row: list[str], direction: str, fields: dict[str, object]) -> None:
+    """An Exchange information event is distinct from a peer's SMTP reply."""
     server = ">" if direction == "receive" else "<"
     event, data, context = row[6:]
     if event == server and re.match(r"250[ -]", data) and "STARTTLS" in data[4:].upper().split():
         fields["starttls_advertised"] = True
-    if event != "*":
-        return
-    for value in (data, context):
-        match = _TLS.fullmatch(value)
-        if not match:
-            continue
-        expected = "SERVER" if direction == "receive" else "CLIENT"
-        if match[2].upper() != expected or "tls" in fields:
-            raise ValueError("contradictory Exchange TLS observations")
-        # A bulk algorithm alone cannot identify a TLS ciphersuite or group.
-        fields["tls"] = "TLSv1." + (match[1] or "0")
-        fields["outcome"] = "encrypted"
+    if event == "*":
+        for value in (data, context):
+            if match := _TLS.fullmatch(value):
+                _record_negotiation(match, direction, fields)
+
+
+def _record_negotiation(match: re.Match[str], direction: str, fields: dict[str, object]) -> None:
+    """A bulk algorithm alone cannot identify a TLS ciphersuite or group."""
+    expected = "SERVER" if direction == "receive" else "CLIENT"
+    if match[2].upper() != expected or "tls" in fields:
+        raise ValueError("contradictory Exchange TLS observations")
+    fields["tls"] = "TLSv1." + (match[1] or "0")
+    fields["outcome"] = "encrypted"
+
+
+def _endpoints(first: list[str], direction: str) -> dict[str, object]:
+    """A send connector is the SMTP client. A receive connector is the SMTP server."""
+    local, remote = _endpoint(first[4]), _endpoint(first[5])
+    client, server = (remote, local) if direction == "receive" else (local, remote)
+    return {
+        "client_ip": client[0],
+        "client_port": client[1],
+        "direction": direction,
+        "receiver_ip": server[0],
+        "receiver_port": server[1],
+    }
 
 
 def exchange_session(log: str) -> MailSession:
@@ -102,22 +127,15 @@ def exchange_session(log: str) -> MailSession:
     direction = _layout(lines)
     if len(lines) > _MAX_EVENTS:
         raise ValueError("too many Exchange events")
-    first = _event(lines[-1])
-    local, remote = _endpoint(first[4]), _endpoint(first[5])
-    client, server = (remote, local) if direction == "receive" else (local, remote)
-    fields: dict[str, object] = {
-        "client_ip": client[0],
-        "client_port": client[1],
-        "direction": direction,
-        "receiver_ip": server[0],
-        "receiver_port": server[1],
-    }
+    first = _event(lines.pop())
+    fields = _endpoints(first, direction)
+    _tls_signal(first, direction, fields)
     observed = datetime.fromisoformat(first[0])
-    sequences: set[int] = set()
+    sequences = {int(first[3])}
     for line in reversed(lines):
         row = _event(line)
         sequence = int(row[3])
-        if row[1:3] != first[1:3] or row[4:6] != first[4:6] or sequence in sequences:
+        if (row[1:3], row[4:6]) != (first[1:3], first[4:6]) or sequence in sequences:
             raise ValueError("mixed or duplicate Exchange events")
         observed = min(observed, datetime.fromisoformat(row[0]))
         sequences.add(sequence)
