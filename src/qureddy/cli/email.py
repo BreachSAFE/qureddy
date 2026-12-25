@@ -34,7 +34,7 @@ from qureddy.cli._render import (
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
-from qureddy.scanners.email.detect import resolve_input
+from qureddy.scanners.email.detect import INPUT_HINT, resolve_input
 from qureddy.scanners.email.report import import_email
 
 _EvidenceOpt = Annotated[
@@ -74,8 +74,9 @@ qureddy scan email example.org --evidence mail.json --output-dir ./reports
 INPUT AND COVERAGE:
 
 Read one .eml message or saved JSON file up to 4 MiB. Use - for a piped message.
-A domain or mailbox checks only the From domain. For a Postmaster-only report
-it checks the provider domain. Supply a file or redirect a message to stdin.
+Bare domains and mailboxes bind stdin even if a file has that name. Use ./NAME
+to read a file with the same name. A mailbox checks only the domain.
+For a Postmaster-only report the expected domain checks the provider domain.
 Message headers declare DKIM metadata. Use --dkim-key to check RSA-SHA256
 against a saved public key. This check establishes neither DNS trust nor TLS.
 A JSON receipt can include a delivery, Google Postmaster data or both.
@@ -92,7 +93,8 @@ has no findings. Exclude credentials and message contents.
 The command trusts saved verifier results. It makes no DNS, SMTP or Google
 requests. A single delivery cannot establish a domain QuScore.
 
-PDF and HTML require breachsafe-pdf on PATH. Without -o they write report.pdf
+PDF and HTML require a compatible breachsafe-pdf. Email PDF also requires
+Poppler pdftotext to validate the header. Without -o they write report.pdf
 or report.html in the current directory. Export Nuclei and PDF/HTML separately
 from the standard bundle.
 
@@ -111,7 +113,7 @@ Project: {PROJECT_URL}
 def _stdin_identity() -> os.stat_result | None:
     """Protect a redirected regular file as well as a named input. Pipes need no path."""
     if sys.stdin.isatty():
-        _fail("supply a .eml or JSON file, or pipe a message to stdin", EXIT_USAGE)
+        _fail(INPUT_HINT, EXIT_USAGE)
     try:
         return os.fstat(sys.stdin.fileno())
     except io.UnsupportedOperation:

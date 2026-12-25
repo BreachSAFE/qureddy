@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.email import EmailReceipt
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import EmailDomainTarget
-from qureddy.scanners.email.detect import is_message
+from qureddy.scanners.email.detect import INPUT_HINT, is_message
 from qureddy.scanners.email.eml import parse_message
 from qureddy.scanners.email.postmaster import PostmasterExport
 
@@ -53,7 +53,7 @@ def _read_receipt(path: Path | BinaryIO, key_file: Path | None) -> EmailReceipt:
         raw = path.read(_MAX_BYTES + 1)
         source = None
     if not raw:
-        raise TargetParseError("supply a .eml or JSON file, or pipe a message to stdin")
+        raise TargetParseError(INPUT_HINT)
     if len(raw) > _MAX_BYTES:
         raise TargetParseError("email input exceeds 4 MiB")
     if is_message(source, raw):

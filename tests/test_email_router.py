@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Exercise both command spellings through the shared, offline import boundary."""
+"""Both CLI spellings → input selection → domain check before any report is replaced."""
 
 from __future__ import annotations
 
@@ -50,6 +50,93 @@ def test_raw_stdin(args: list[str]) -> None:
     assert "private" not in result.output
     assert "confidential" not in result.output
     assert json.loads(result.stdout)["target"]["host"] == "qureddy.test"
+
+
+@pytest.mark.parametrize("command", [["--email"], ["scan", "email"]])
+@pytest.mark.parametrize("target", ["author.test", "private+tag@author.test", "a@author.json"])
+@pytest.mark.parametrize("same_name", [False, True])
+def test_bare_identity_binds_piped_message(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    command: list[str],
+    target: str,
+    same_name: bool,
+) -> None:
+    """An unrelated receipt in the working directory must never replace piped mail."""
+    monkeypatch.chdir(tmp_path)
+    if same_name:
+        Path(target).write_bytes(_RECEIPT.read_bytes())
+    domain = target.rpartition("@")[-1]
+    mail = _MAIL.replace(b"qureddy.test", domain.encode("ascii"))
+    result = CliRunner().invoke(app, [*command, target, "--format", "json"], input=mail)
+    assert result.exit_code == 0, result.stderr
+    scan = json.loads(result.stdout)
+    assert scan["target"]["host"] == domain
+    assert scan["target"]["original_input"] == domain
+    assert "Unsigned message" in result.stdout
+    assert "tls.negotiation" not in result.stdout
+    assert "private" not in result.output
+
+
+@pytest.mark.parametrize("command", [["--email"], ["scan", "email"]])
+@pytest.mark.parametrize("target", ["qureddy.test", "private+tag@qureddy.test"])
+@pytest.mark.parametrize("same_name", [False, True])
+@pytest.mark.parametrize(
+    "mail", [_MAIL.replace(b"qureddy.test", b"unrelated.test"), b""], ids=["mismatch", "empty"]
+)
+def test_bad_or_missing_pipe_preserves_output(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    command: list[str],
+    target: str,
+    same_name: bool,
+    mail: bytes,
+) -> None:
+    """A same-named receipt would otherwise turn an input error into a successful write."""
+    monkeypatch.chdir(tmp_path)
+    if same_name:
+        Path(target).write_bytes(_RECEIPT.read_bytes())
+    report = tmp_path / "report.json"
+    report.write_bytes(b"previous")
+    args = [*command, target, "--format", "json", "-o", str(report)]
+    result = CliRunner().invoke(app, args, input=mail)
+    assert result.exit_code == 4
+    assert not result.stdout
+    assert "private" not in result.stderr
+    assert "confidential" not in result.stderr
+    assert report.read_bytes() == b"previous"
+
+
+@pytest.mark.parametrize("command", [["--email"], ["scan", "email"]])
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["./qureddy.test"],
+        ["./private+tag@qureddy.test"],
+        ["mail.json"],
+        ["mail.eml"],
+        ["saved mail"],
+        ["-"],
+        ["qureddy.test", "-"],
+        ["qureddy.test", "--evidence", "-"],
+        ["qureddy.test", "--evidence", "mail.eml"],
+    ],
+)
+def test_explicit_selection_wins(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: list[str], args: list[str]
+) -> None:
+    """The explicit path selects the file even when its name resembles an identity."""
+    monkeypatch.chdir(tmp_path)
+    for filename in ("qureddy.test", "private+tag@qureddy.test", "mail.json", "saved mail"):
+        Path(filename).write_bytes(_RECEIPT.read_bytes())
+    Path("mail.eml").write_bytes(_MAIL)
+    piped = _MAIL if args[-1] == "-" else _MAIL.replace(b"qureddy.test", b"unrelated.test")
+    result = CliRunner().invoke(app, [*command, *args, "--format", "json"], input=piped)
+    assert result.exit_code == 0, result.stderr
+    assert json.loads(result.stdout)["target"]["host"] == "qureddy.test"
+    selected_receipt = args[-1] not in {"-", "mail.eml"}
+    assert ("tls.negotiation" in result.stdout) is selected_receipt
+    assert ("Unsigned message" in result.stdout) is not selected_receipt
 
 
 @pytest.mark.parametrize("option", [[], ["--evidence"]])

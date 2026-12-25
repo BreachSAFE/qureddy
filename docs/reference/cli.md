@@ -138,7 +138,9 @@ sh scripts/check-email.sh --message
 ```
 
 Supply one file or pipe one message. An optional domain or mailbox checks the
-domain only. A bare domain needs input. There are no DNS queries or SMTP connections.
+domain only. Bare domains and mailboxes bind stdin even if a file has that name.
+Use `./qureddy.test` to read a domain-shaped filename. Plain `.eml` and `.json`
+filenames select files. There are no DNS queries or SMTP connections.
 Use `--evidence FILE` instead of the second positional argument if preferred.
 The CLI reads `.eml` and stdin as messages, `.json` as a trusted receipt and
 detects other local files by content. The limit is 4 MiB per input, 256 KiB
@@ -211,8 +213,11 @@ run `sh scripts/check-email.sh` to exercise all ten formats without a build.
 It keeps the reports in a new temporary directory and exits nonzero if an
 export fails, the converter is unavailable, or a converted document assigns
 a domain verdict to this ungraded fixture. Install `pdftotext` to check the PDF.
-The converter tracked in [#1590](https://github.com/BreachSAFE/qureddy/issues/1590)
-can misstate readiness. Use JSON for decisions while that issue remains open.
+Email HTML and PDF require a converter that shows the recorded domain, scanner
+version, unknown readiness and ungraded score. The CLI checks the header before
+writing a document. PDF validation requires Poppler’s `pdftotext` on PATH.
+An incompatible converter fails with exit 70 and leaves an existing file intact.
+The full script checks both inventory orders for [#1590](https://github.com/BreachSAFE/qureddy/issues/1590).
 
 ## 3. `qureddy scan ssh`
 
