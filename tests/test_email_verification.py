@@ -155,3 +155,20 @@ def test_saved_verifier_name_cannot_claim_local_check(tmp_path: Path) -> None:
         assert "Imported DKIM verifier receipt" in run.stdout
         assert "Supplied key check passed" not in run.stdout
         assert "Checked against supplied DKIM key" not in run.stdout
+
+
+def test_sarif_domain_requires_piped_message(tmp_path: Path) -> None:
+    """An identity alone cannot produce a report. Bind the grade to the supplied message."""
+    report = tmp_path / "email.sarif"
+    args = ["scan", "email", "qureddy.test", "--format", "sarif", "-o", str(report)]
+    runner = CliRunner()
+    with patch("socket.socket", side_effect=AssertionError("network access")):
+        empty = runner.invoke(app, args, input=b"")
+        assert empty.exit_code == 4
+        assert not report.exists()
+        run = runner.invoke(app, [*args, "--dkim-key", str(_KEY)], input=_MESSAGE.read_bytes())
+    assert run.exit_code == 0, run.stderr
+    assert not run.stdout
+    (entry,) = json.loads(report.read_bytes())["runs"]
+    assert entry["properties"]["qureddy:assessment"]["quscore_scope"] == "message"
+    assert any(item["ruleId"] == "email.dkim.signature" for item in entry["results"])

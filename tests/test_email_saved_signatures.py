@@ -5,13 +5,17 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from base64 import b64encode
 from typing import TYPE_CHECKING
 
 import pytest
+from typer.testing import CliRunner
 
+from qureddy.cli import app
 from qureddy.core.errors import TargetParseError
 from qureddy.scanners.email.eml import parse_message
+from tests.conformance.harness import official_errors, semantic_errors
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -139,3 +143,21 @@ def test_verifier_dependency_failure_is_not_a_dkim_verdict(
     monkeypatch.setenv("QUREDDY_OPENSSL", str(tmp_path / "absent"))
     with pytest.raises(TargetParseError, match="requires OpenSSL"):
         parse_message(_message("ed25519", "", _ED25519_0), key_file=_key(tmp_path, "ed25519"))
+
+
+def test_verified_ed25519_cbom(tmp_path: Path) -> None:
+    """The 1.7 export must retain the verified use and the distinct public key asset."""
+    key = _key(tmp_path, "ed25519")
+    args = ["scan", "email", "-", "--dkim-key", str(key), "--format", "cbom"]
+    result = CliRunner().invoke(app, args, input=_message("ed25519", "", _ED25519_0))
+    assert result.exit_code == 0, result.stderr
+    bom = json.loads(result.stdout)
+    assert bom["specVersion"] == "1.7"
+    assert not official_errors(bom)
+    assert not semantic_errors(bom)
+    components = {c["cryptoProperties"]["assetType"]: c for c in bom["components"]}
+    assert components["related-crypto-material"]["name"].startswith("Ed25519-256 ")
+    algorithm = components["algorithm"]
+    assert algorithm["name"] == "ed25519-sha256"
+    verdicts = [p["value"] for p in algorithm["properties"] if p["name"].endswith(".dkim.verdict")]
+    assert verdicts == ["pass"]
