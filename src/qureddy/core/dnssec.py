@@ -78,7 +78,7 @@ class RRSIGDetail(BaseModel):
 
     def check_capture(self, observed_at: datetime) -> None:
         """Re-resolve serial times at the saved observation, never at replay time."""
-        expected = _times(observed_at, _seconds(self.inception), _seconds(self.expiration))
+        expected = signature_times(observed_at, _seconds(self.inception), _seconds(self.expiration))
         if (self.inception, self.expiration, self.time_state) != expected:
             raise ValueError("RRSIG time state contradicts the observation")
 
@@ -88,7 +88,7 @@ def _seconds(instant: datetime) -> int:
     return (instant - _EPOCH) // timedelta(seconds=1)
 
 
-def _times(
+def signature_times(
     observed_at: datetime, inception: int, expiration: int
 ) -> tuple[datetime, datetime, _Window]:
     """RFC 4034 §3.1.5. Resolve 32-bit times relative to the capture, including wrap."""
@@ -121,7 +121,7 @@ def _signature(text: str, observed_at: datetime) -> RRSIGDetail:
     size = _SIGNATURE_BYTES.get(row.algorithm)
     if not row.signature or (size and len(row.signature) != size):
         raise ValueError("invalid RRSIG length")
-    first, last, state = _times(observed_at, row.inception, row.expiration)
+    first, last, state = signature_times(observed_at, row.inception, row.expiration)
     return RRSIGDetail(
         algorithm=int(row.algorithm),
         algorithm_name=_ALGORITHMS.get(row.algorithm, "unknown"),
