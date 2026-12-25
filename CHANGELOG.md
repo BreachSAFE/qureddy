@@ -108,6 +108,15 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - Validate reporting mailboxes and the full TLS reporting URI before reducing
   HTTPS destinations to their public origins. Invalid destinations leave
   existing reports untouched (#1580).
+- Keep a saved message’s DKIM results visible alongside the SMTP hop, including
+  mixed outcomes, unsigned mail and unexamined messages (#1641, #1642).
+- Check the signing method and key together when determining DKIM body
+  coverage, including when two signatures share a key (#1640).
+- Recognize registered FFDHE groups and supported elliptic curve names
+  consistently in saved SMTP session evidence (#1611).
+- Reject mismatched evidence, importer identities and summary fields in the
+  offline email report checks. Name the damaged report when JSONL metadata
+  or coverage is malformed (#1593).
 
 ## [0.11.7] - 2026-12-24
 
