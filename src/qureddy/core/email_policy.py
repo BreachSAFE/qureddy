@@ -80,9 +80,9 @@ class MailPolicy(MailRecord):
         """RFC 9989 §5.3. Retain the provider and identity behind each recorded result."""
         if not any((self.dmarc, self.spf, self.receiver_spf, self.receiver_dmarc)):
             raise ValueError("empty policy evidence")
-        if any((self.receiver_spf, self.receiver_dmarc, self.receiver_disposition)):
-            if not self.authserv_id or not self.observed_at:
-                raise ValueError("receiver evidence requires source and time")
+        has_result = any((self.receiver_spf, self.receiver_dmarc, self.receiver_disposition))
+        if has_result and not (self.authserv_id and self.observed_at):
+            raise ValueError("receiver evidence requires source and time")
         if self.receiver_spf and not (self.spf_domain and self.spf_identity):
             raise ValueError("receiver SPF requires its checked domain and identity")
         return self
@@ -105,12 +105,12 @@ class MailRoute(MailRecord):
     @model_validator(mode="after")
     def _validate_route(self) -> MailRoute:
         """Keep an MTA-STS indicator separate from authenticated content and DNSSEC."""
-        if self.sts_mode or self.sts_max_age is not None or self.sts_mx_match is not None:
-            if self.sts_fetch not in {"validated", "expired"}:
-                raise ValueError("MTA-STS content requires a recorded policy validation")
-        if self.sts_fetch in {"validated", "expired"}:
-            if self.sts_mode is None or self.sts_max_age is None:
-                raise ValueError("MTA-STS policy requires mode and lifetime")
+        validated = self.sts_fetch in {"validated", "expired"}
+        supplied = (self.sts_mode, self.sts_max_age, self.sts_mx_match)
+        if not validated and any(value is not None for value in supplied):
+            raise ValueError("MTA-STS content requires a recorded policy validation")
+        if validated and (self.sts_mode is None or self.sts_max_age is None):
+            raise ValueError("MTA-STS policy requires mode and lifetime")
         if self.tlsa in {"match", "mismatch"} and self.dnssec != "secure":
             raise ValueError("DANE validation requires secure DNSSEC evidence")
         return self
@@ -118,7 +118,7 @@ class MailRoute(MailRecord):
 
 def _tls_report_origin(value: str) -> str:
     """RFC 8460 §3. Keep only the HTTPS origin, even in machine-readable evidence."""
-    if any(ch.isspace() or ord(ch) < 32 or ch == "\\" for ch in value):
+    if any(ch.isspace() or not ch.isprintable() or ch == "\\" for ch in value):
         raise ValueError("invalid TLS reporting URI")
     parts = urlsplit(value)
     if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc:

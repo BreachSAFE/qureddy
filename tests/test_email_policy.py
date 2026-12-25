@@ -37,7 +37,8 @@ def test_advertised_policy_without_a_message(tmp_path: Path) -> None:
     coverage = {r.scope: r.state.value for r in scan.coverage}
     assert coverage["DKIM"] == coverage["SMTP session"] == "not_run"
     assert coverage["MTA-STS policy"] == coverage["DANE association"] == "partial"
-    assert scan.summary.quscore is None and scan.summary.nist_levels is None
+    assert scan.summary.quscore is None
+    assert scan.summary.nist_levels is None
     assert "unsigned" not in scan.findings[0].description.lower()
 
 
@@ -56,7 +57,9 @@ def test_receiver_and_requested_policy_are_independent(tmp_path: Path) -> None:
     path.write_text(json.dumps(data))
     scan = import_email("qureddy.test", path)
     text = scan.findings[-1].description
-    assert "SPF pass" in text and "DMARC fail" in text and "disposition none" in text
+    assert "SPF pass" in text
+    assert "DMARC fail" in text
+    assert "disposition none" in text
 
 
 @pytest.mark.parametrize("bad", ["authserv_id", "observed_at", "spf_domain", "spf_identity"])

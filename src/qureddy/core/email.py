@@ -14,9 +14,12 @@ from __future__ import annotations
 import re
 from datetime import date
 from typing import Annotated, Literal
+
 from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
 from qureddy.core.email_policy import DeliveryContext, Digest, Label, MailRecord
+
+_ED25519_PUBLIC_BITS = 256
 
 
 class SigningKey(MailRecord):
@@ -79,7 +82,7 @@ class DKIMSignature(MailRecord):
         # RFC 8463 section 3 defines a 32-octet Ed25519 public key.
         if self.signature_algorithm.split("-")[0] != key.algorithm.lower():
             raise ValueError("DKIM signature and key algorithms disagree")
-        if key.algorithm == "Ed25519" and key.bits != 256:
+        if key.algorithm == "Ed25519" and key.bits != _ED25519_PUBLIC_BITS:
             raise ValueError("invalid Ed25519 public key size")
         owner = f"{self.selector}._domainkey.{self.domain}"
         if owner.lower() != key.owner.lower():
@@ -154,10 +157,12 @@ class MailDelivery(DeliveryContext):
                     raise ValueError("unrelated sender policy domain")
             if self.policy.authserv_id and not has_message:
                 raise ValueError("receiver results require a message")
-        if self.route and self.transport and self.transport.receiver_host:
-            if self.route.mx.lower() != self.transport.receiver_host.lower():
-                raise ValueError("session and MX disagree")
-        if self.route and self.route.recipient_domain.lower() != domain and not has_message:
+        if not self.route:
+            return
+        receiver = self.transport.receiver_host if self.transport else None
+        if receiver and self.route.mx.lower() != receiver.lower():
+            raise ValueError("session and MX disagree")
+        if self.route.recipient_domain.lower() != domain and not has_message:
             raise ValueError("unrelated mail route")
 
     def context(self) -> DeliveryContext:
@@ -201,6 +206,7 @@ class RateDefinition(MailRecord):
 
     @property
     def series(self) -> tuple[str, str]:
+        """Ignore insignificant spaces when deduplicating metrics."""
         return self.kind, self.filter.replace(" ", "")
 
     @model_validator(mode="after")
@@ -233,6 +239,7 @@ class RateQuery(MailRecord):
     metrics: dict[Label, RateDefinition] = Field(min_length=1, max_length=100)
 
     def validate_rows(self, rows: tuple[DailyRate, ...]) -> None:
+        """Reject rows outside the request before counting omissions."""
         days = set(self.dates)
         series = {metric.series for metric in self.metrics.values()}
         if len(days) != len(self.dates) or len(series) != len(self.metrics):
@@ -255,12 +262,14 @@ class PostmasterReport(MailRecord):
 
     @property
     def missing(self) -> int | None:
+        """Count omitted date and metric pairs only when a request is available."""
         if self.query is None:
             return None
         return len(self.query.dates) * len(self.query.metrics) - len(self.daily or ())
 
     @property
     def supplied(self) -> bool:
+        """Even an empty response or recorded provider error carries coverage."""
         return any(
             value is not None
             for value in (

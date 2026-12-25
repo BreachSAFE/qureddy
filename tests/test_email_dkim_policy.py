@@ -39,7 +39,8 @@ def test_rsa_policy(tmp_path: Path, bits: int, policy: str, severity: str, verif
     result = import_email("qureddy.test", path)
     scan = ScanResult.model_validate_json(result.model_dump_json())
     finding = next(f for f in scan.findings if f.dkim)
-    assert finding.dkim and finding.dkim.policy == policy
+    assert finding.dkim
+    assert finding.dkim.policy == policy
     assert finding.severity.value == severity
     assert scan.summary.highest_severity == finding.severity
     assert scan.summary.quscore is None

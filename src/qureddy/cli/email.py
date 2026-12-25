@@ -12,7 +12,7 @@ import typer
 from qureddy._branding import PROJECT_URL
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_USAGE, _fail
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _OUTPUT_HELP_SECTION, _colorize_help_text
-from qureddy.cli._options import (
+from qureddy.cli._options import (  # noqa: TC001 -- Typer resolves these options at runtime
     CompactOpt,
     DeterministicOpt,
     FormatOpt,

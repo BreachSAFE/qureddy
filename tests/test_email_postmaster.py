@@ -63,8 +63,11 @@ def test_exact_scope_and_zero(tmp_path: Path) -> None:
     result = import_email(_DOMAIN, _path(tmp_path, _export()))
     google = result.evidence[0].email
     assert isinstance(google, PostmasterReport)
-    assert google.parent_only == "example.test" and google.compliance is None
-    assert google.missing == 1 and google.daily and google.daily[0].rate == 0.0
+    assert google.parent_only == "example.test"
+    assert google.compliance is None
+    assert google.missing == 1
+    assert google.daily
+    assert google.daily[0].rate == 0.0
     assert [r.state.value for r in result.coverage] == ["not_run", "partial", "partial"]
     assert "opaque-id" not in result.model_dump_json()
 
@@ -89,7 +92,8 @@ def test_complete_pages_and_subdomain(tmp_path: Path) -> None:
     scan = import_email(_DOMAIN, _path(tmp_path, data))
     google = scan.evidence[0].email
     assert isinstance(google, PostmasterReport)
-    assert google.compliance == {"DKIM": "NEEDS_WORK"} and google.missing == 0
+    assert google.compliance == {"DKIM": "NEEDS_WORK"}
+    assert google.missing == 0
     assert [r.state.value for r in scan.coverage] == ["not_run", "complete", "complete"]
     assert "private-marker" not in scan.model_dump_json()
 
@@ -129,5 +133,6 @@ def test_boundaries(tmp_path: Path, case: str) -> None:
     result = CliRunner().invoke(
         app, ["scan", "email", _DOMAIN, "--evidence", str(_path(tmp_path, data))]
     )
-    assert result.exit_code == 4 and not result.stdout
+    assert result.exit_code == 4
+    assert not result.stdout
     assert "private-marker" not in result.stderr

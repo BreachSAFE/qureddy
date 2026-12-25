@@ -30,7 +30,12 @@ class _ReportBuffer(io.StringIO):
     def __init__(self, path: Path) -> None:
         super().__init__()
         self.path = path
-        self.buffer = io.BytesIO()
+        self._binary = io.BytesIO()
+
+    @property
+    def buffer(self) -> io.BytesIO:
+        """Expose the byte stream through the read-only text stream interface."""
+        return self._binary
 
     def close(self) -> None:
         self.buffer.close()
