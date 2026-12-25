@@ -57,7 +57,7 @@ def _certificate_chain(result: ScanResult) -> list[dict[str, Any]]:
 
 def _assessment_fields(result: ScanResult) -> dict[str, Any]:
     """A scoped score can carry a limitation alongside the attributed factors."""
-    fields: dict[str, Any] = {}
+    fields = result.summary.model_dump(mode="json", include={"delivery_scores"})
     if result.summary.quscore is not None:
         fields["quscore"] = result.summary.quscore.model_dump(mode="json")
     if result.summary.quscore_reason is not None:

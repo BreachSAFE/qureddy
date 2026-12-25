@@ -22,6 +22,7 @@ from qureddy.output.csv_fields import (
     evidence_fields,
     finding_fields,
     scan_fields,
+    score_fields,
     summary_fields,
     target_fields,
 )
@@ -182,7 +183,7 @@ PRISMA_COLUMNS = (
 
 
 def _quscore_tags(metadata: dict[str, str | int]) -> list[str]:
-    """Keep the report's score scope visible in Prisma's Description column.
+    """Keep the finding's score scope visible in Prisma's Description column.
 
     The final bracketed suffix uses pipe-separated key:value tags. The numeric
     result, rating and any limitation also have dedicated columns.
@@ -217,9 +218,10 @@ def _policy_name(finding: Finding) -> str:
 
 
 def _finding_to_row(
-    result: ScanResult, finding: Finding, primary: Evidence | None, score_tags: list[str]
+    result: ScanResult, finding: Finding, primary: Evidence | None
 ) -> dict[str, str]:
     """Bind the Prisma fields and extended finding columns to the same observation."""
+    metadata = result.quscore_metadata_for(finding)
     is_email = result.target.scheme == "email"
     return {
         "Policy Name": _policy_name(finding),
@@ -232,12 +234,13 @@ def _finding_to_row(
         # ArcherySec includes this field in its duplicate key. Keep the run ID in scan_id.
         "Cloud Account Id": finding.asset_id if is_email else result.scan.scan_id,
         "Region": "global",
-        "Description": _build_description(finding, score_tags),
+        "Description": _build_description(finding, _quscore_tags(metadata)),
         "Recommendation": finding.remediation or "",
         "Alert Status": "Open",
         "Alert Time": result.scan.completed_at.isoformat(),
         **finding_fields(finding),
         **evidence_fields(primary),
+        **score_fields(metadata),
     }
 
 
@@ -246,14 +249,10 @@ def render_prisma_csv(result: ScanResult, stream: IO[str] | None = None) -> None
     target = stream if stream is not None else sys.stdout
     writer = csv.DictWriter(target, fieldnames=PRISMA_COLUMNS)
     writer.writeheader()
-    metadata = result.summary.quscore_metadata()
-    score_tags = _quscore_tags(metadata)
     common = (
-        target_fields(result.target)
-        | scan_fields(result.scan)
-        | summary_fields(result.summary, metadata)
+        target_fields(result.target) | scan_fields(result.scan) | summary_fields(result.summary)
     )
     evidence = {item.id: item for item in result.evidence}
     for finding in result.findings:
         primary = evidence.get(finding.evidence_ids[0]) if finding.evidence_ids else None
-        writer.writerow(common | _finding_to_row(result, finding, primary, score_tags))
+        writer.writerow(common | _finding_to_row(result, finding, primary))

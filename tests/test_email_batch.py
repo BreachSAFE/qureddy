@@ -43,3 +43,27 @@ def test_duplicate_delivery_scope_rejected(tmp_path: Path) -> None:
     path.write_text(json.dumps({"deliveries": [local, local]}))
     with pytest.raises(ValueError, match="duplicate delivery"):
         import_email(None, path)
+
+
+def test_dns_must_never_inherit_delivery_grade(tmp_path: Path) -> None:
+    receipt = json.loads(_FIXTURE.read_bytes())
+    receipt["domain"] = "qureddy.test"
+    receipt["dns"] = [
+        {
+            "name": "qureddy.test",
+            "rrtype": "TXT",
+            "values": ["v=spf1 -all"],
+            "source": "fixture",
+            "observed_at": "2026-12-24T23:00:00Z",
+        }
+    ]
+    path = tmp_path / "mixed.json"
+    path.write_text(json.dumps(receipt))
+    scan = import_email(None, path)
+    for finding in scan.findings:
+        metadata = scan.quscore_metadata_for(finding)
+        if finding.rule_id in {"email.dkim.signature", "email.smtp.session"}:
+            assert metadata["quscore"] == 725
+        else:
+            assert metadata["quscore_scope"] == "policy"
+            assert "quscore" not in metadata

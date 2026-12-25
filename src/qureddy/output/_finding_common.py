@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Shared Finding extraction helpers for SARIF, OCSF, and Nuclei output formats.
 
-Finding identity + canonical report assessment → shared output metadata
+Finding identity + canonical scoped assessment → shared output metadata
 """
 
 from __future__ import annotations
@@ -101,6 +101,6 @@ def finding_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
     if result.target.subject:
         meta["target_subject"] = result.target.subject
 
-    meta.update(result.summary.quscore_metadata())
+    meta.update(result.quscore_metadata_for(finding))
 
     return {k: v for k, v in meta.items() if v is not None}

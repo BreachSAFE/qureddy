@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Project the extended Prisma columns from typed, public report fields.
 
-    Finding + first linked evidence → row-specific fields and optional certificate
+    Finding + linked evidence + scoped score → row fields and optional certificate
     Target + scan + summary         → fields shared by every row
 
 The CSV writer supplies empty cells for absent groups. Explicit field selection
@@ -166,8 +166,8 @@ def scan_fields(scan: ScanMetadata) -> dict[str, str]:
     }
 
 
-def summary_fields(summary: ScanSummary, quscore: dict[str, str | int]) -> dict[str, str]:
-    """Project reported levels and score without inventing values for an ungraded scan."""
+def summary_fields(summary: ScanSummary) -> dict[str, str]:
+    """Project the fields shared by all findings in this scan."""
     levels = summary.nist_levels
     return {
         "summary_target": summary.target,
@@ -182,6 +182,12 @@ def summary_fields(summary: ScanSummary, quscore: dict[str, str | int]) -> dict[
         "nist_quantum_security_levels": _serialize(summary.nist_quantum_security_levels),
         "nist_quantum_security_level_max": _serialize(summary.nist_quantum_security_level_max),
         "summary_failure_category": _serialize(summary.failure_category),
+    }
+
+
+def score_fields(quscore: dict[str, str | int]) -> dict[str, str]:
+    """Keep unassessed policy rows distinct from a numeric SMTP delivery grade."""
+    return {
         "quscore_score": _serialize(quscore.get("quscore")),
         "quscore_rating": _serialize(quscore.get("quscore_rating")),
         "quscore_reason": _serialize(quscore.get("quscore_reason")),

@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 
     from qureddy.core.email import DKIMAssessment
     from qureddy.core.email_policy import DeliveryContext
-    from qureddy.core.models import Evidence
+    from qureddy.core.models import Evidence, Finding, ScanResult
 
 type EmailScope = Literal["message", "transport", "delivery", "provider", "policy"]
 _TLS = {ScoreCategory.PQ_KEX, ScoreCategory.PROTOCOL, ScoreCategory.CIPHER}
@@ -275,3 +275,23 @@ def score_email(
         signature_methods=(),
         signature_policies=(),
     )
+
+
+def finding_score(result: ScanResult, finding: Finding) -> EmailScore:
+    """Resolve only the linked scope, including policy or provider rows in mixed reports."""
+    refs = set(finding.evidence_ids)
+    linked = tuple(
+        row for row in result.evidence if row.id in refs and row.asset_id == finding.asset_id
+    )
+    if not linked or len(linked) != len(refs):
+        return score_email((), {})
+    if any(row.dns or isinstance(row.email, PostmasterReport) for row in linked):
+        return score_email(linked, {})
+    if scores := result.summary.delivery_scores:
+        for row in result.evidence:
+            if row.asset_id == finding.asset_id and row.id in scores:
+                return scores[row.id]
+        return score_email((), {})
+    if isinstance(result.summary.quscore, EmailScore):
+        return result.summary.quscore
+    return score_email((), {})

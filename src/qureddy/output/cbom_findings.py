@@ -41,7 +41,7 @@ def finding_annotations(
         prefix = f"qureddy:finding.{finding_key}."
         subject_properties.extend(
             {"name": f"{prefix}{name}", "value": value}
-            for name, value in _finding_properties(finding)
+            for name, value in _finding_properties(result, finding)
         )
         subject_properties.extend(
             {"name": f"{prefix}evidence_id", "value": evidence_keys.get(evidence_id, evidence_id)}
@@ -54,7 +54,7 @@ def finding_annotations(
     return annotations, verdicts
 
 
-def _finding_properties(finding: Finding) -> tuple[tuple[str, str], ...]:
+def _finding_properties(result: ScanResult, finding: Finding) -> tuple[tuple[str, str], ...]:
     fields: tuple[tuple[str, str], ...] = (
         ("readiness", finding.readiness.value),
         ("severity", finding.severity.value),
@@ -65,6 +65,12 @@ def _finding_properties(finding: Finding) -> tuple[tuple[str, str], ...]:
     )
     if finding.dkim is not None:
         fields += (("dkim.policy", finding.dkim.policy), ("dkim.verdict", finding.dkim.verdict))
+    if result.target.scheme == "email":
+        # A shared signature algorithm is never the subject of a delivery's grade.
+        fields += (("asset_id", finding.asset_id),)
+        fields += tuple(
+            (name, str(value)) for name, value in result.quscore_metadata_for(finding).items()
+        )
     return fields
 
 

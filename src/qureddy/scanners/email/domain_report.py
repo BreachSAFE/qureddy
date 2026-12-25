@@ -54,6 +54,29 @@ def _severity(status: str) -> Severity:
     return Severity.INFO
 
 
+def _applies(row: Evidence, rule: str, domain: str) -> bool:
+    """Do not attach unrelated records or provider observations to policy findings."""
+    record = row.dns
+    if record is None:
+        return rule == "email.mta_sts" and row.evidence_type == "email.mta_sts.policy"
+    if record.rrtype == "MX":
+        return rule in {"email.mta_sts", "email.dane", "email.dmarc"} and record.name == domain
+    if record.rrtype == "TLSA":
+        return rule == "email.dane"
+    if rule.startswith("email.dmarc"):
+        return (
+            record.name.startswith("_dmarc.")
+            or "._report._dmarc." in record.name
+            or record.name == domain
+        )
+    owners = {
+        "email.spf": domain,
+        "email.mta_sts": f"_mta-sts.{domain}",
+        "email.tls_rpt": f"_smtp._tls.{domain}",
+    }
+    return owners.get(rule) == record.name
+
+
 def domain_findings(
     receipt: EmailReceipt, asset: Asset, evidence: tuple[Evidence, ...]
 ) -> Iterator[Finding]:
@@ -63,14 +86,13 @@ def domain_findings(
     checks = assess_domain(asset.display_name, receipt.dns, receipt.sts_policy)
     for kind, title, detail in checks:
         rule, _, status = kind.rpartition(".")
+        refs = tuple(row.id for row in evidence if _applies(row, rule, asset.display_name))
+        if not refs:
+            continue
         yield Finding(
             id=kind,
             asset_id=asset.id,
-            evidence_ids=tuple(
-                row.id
-                for row in evidence
-                if row.dns is not None or (rule == "email.mta_sts" and row.id == "sts-policy")
-            ),
+            evidence_ids=refs,
             rule_id=rule,
             finding_type=kind,
             title=f"{title} · {status}",

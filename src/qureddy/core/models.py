@@ -25,7 +25,7 @@ from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
-from qureddy.core.email_score import EmailScore, delivery_scores, score_email
+from qureddy.core.email_score import EmailScore, delivery_scores, finding_score, score_email
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
@@ -354,6 +354,21 @@ class ScanResult(BaseModel):
             if self.summary.quscore != measured:
                 raise ValueError("email score differs from its linked evidence")
         return self
+
+    def quscore_for(self, finding: Finding) -> EmailScore | QuScoreResult | SSHScore | None:
+        """Use the relevant delivery for each finding, independent of report order."""
+        if isinstance(self.summary.quscore, EmailScore):
+            return finding_score(self, finding)
+        return self.summary.quscore
+
+    def quscore_metadata_for(self, finding: Finding) -> dict[str, str | int]:
+        """Keep flat export fields consistent with the canonical score for this subject."""
+        score = self.quscore_for(finding)
+        if score is self.summary.quscore:
+            return self.summary.quscore_metadata()
+        reason = score.limitation if isinstance(score, EmailScore) else None
+        scoped = self.summary.model_copy(update={"quscore": score, "quscore_reason": reason})
+        return scoped.quscore_metadata()
 
     def dkim_by_evidence(self) -> dict[str, DKIMAssessment]:
         """Index each assessment by its canonical signature evidence reference."""
