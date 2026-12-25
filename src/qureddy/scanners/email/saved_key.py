@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved DNS response → matching TXT record → supplied public key and selector.
+"""Saved DNS response or resolver TXT → shared key parser → exact-owner callback.
 
-The verifier can retrieve only this record. No resolver is involved.
+The parser performs no resolution. The verifier can retrieve only this record.
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 _MAX_RESPONSE = 65535
 # RFC 6376 §2.10 uses hyphenated-word for extension algorithms, services and flags.
 _WORD = re.compile(rb"[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?")
+_TAG = re.compile(rb"[A-Za-z][A-Za-z0-9_]*")
 
 
 @dataclass(frozen=True)
@@ -97,7 +98,7 @@ def _key_restrictions(tags: dict[bytes, bytes]) -> bool:
     hashes = _tokens(tags.get(b"h", b"sha256"))
     services = _tokens(tags.get(b"s", b"*"), service=True)
     flags = _tokens(tags[b"t"]) if b"t" in tags else set()
-    # Unknown flags grant no privilege. Testing keys remain outside this offline profile.
+    # Unknown flags grant no privilege. Never issue a production result for a testing key.
     if b"sha256" not in hashes or services.isdisjoint({b"email", b"*"}) or b"y" in flags:
         raise ValueError("unsupported key restrictions")
     return b"s" in flags
@@ -112,20 +113,30 @@ def _rsa_spki(value: bytes) -> bytes:
     return der
 
 
-def _saved_key(owner: str, text: bytes) -> SavedKey:
-    """Fingerprint the supplied DER bytes and take the key size from dkimpy."""
-    tags = dkim.parse_tag_value(text)
+def _key_tags(text: bytes) -> dict[bytes, bytes]:
+    """RFC 6376 §§3.2, 3.6.1. Validate tags before interpreting an empty p=."""
+    tags: dict[bytes, bytes] = dkim.parse_tag_value(text)
+    if not all(_TAG.fullmatch(name) for name in tags):
+        raise ValueError("invalid DKIM tag name")
     if b"v" in tags and (next(iter(tags)) != b"v" or tags[b"v"] != b"DKIM1"):
         raise ValueError("invalid DKIM key version")
+    if tags.get(b"k", b"rsa") not in {b"rsa", b"ed25519"}:
+        raise ValueError("unsupported key algorithm")
+    return tags
+
+
+def _saved_key(owner: str, text: bytes) -> SavedKey | None:
+    """Fingerprint the supplied DER bytes and take the key size from dkimpy."""
+    tags = _key_tags(text)
     strict_identity = _key_restrictions(tags)
+    if not tags[b"p"]:
+        return None
     if tags.get(b"k") == b"ed25519":
         der = public_spki(base64.b64decode(b"".join(tags[b"p"].split()), validate=True))
         key = SigningKey(
             owner=owner, algorithm="Ed25519", bits=256, spki_sha256=hashlib.sha256(der).hexdigest()
         )
         return SavedKey(key, text, strict_identity, der)
-    if tags.get(b"k", b"rsa") != b"rsa":
-        raise ValueError("unsupported key algorithm")
     der = _rsa_spki(tags[b"p"])
     # dkimpy 1.1.8 expects a single service. After checking the complete list,
     # project just email to its callback. The signed message remains byte exact.
@@ -137,6 +148,23 @@ def _saved_key(owner: str, text: bytes) -> SavedKey:
         owner=owner, algorithm="RSA", bits=bits, spki_sha256=hashlib.sha256(der).hexdigest()
     )
     return SavedKey(key, text, strict_identity, der)
+
+
+def key_from_txt(owner: str, text: bytes) -> SavedKey | None:
+    """Parse one TXT record. None denotes revocation, malformed data raises ValueError."""
+    try:
+        return _saved_key(owner, text)
+    except (
+        ASN1FormatError,
+        AssertionError,  # dkimpy validates ASN.1 NULL length with an assertion.
+        dkim.DKIMException,
+        dkim.InvalidTagValueList,
+        LookupError,
+        TypeError,
+        ValueError,
+        OverflowError,
+    ) as exc:
+        raise ValueError("invalid or unsupported DKIM key") from exc
 
 
 def read_key(path: Path) -> SavedKey:
@@ -154,16 +182,9 @@ def read_key(path: Path) -> SavedKey:
             else dns.message.from_text(raw.decode("ascii"))
         )
         owner, text = _answer(response)
-        return _saved_key(owner, text)
-    except (
-        ASN1FormatError,
-        AssertionError,  # dkimpy validates ASN.1 NULL length with an assertion.
-        dkim.DKIMException,
-        dkim.InvalidTagValueList,
-        dns.exception.DNSException,
-        LookupError,
-        TypeError,
-        ValueError,
-        OverflowError,
-    ) as exc:
+        saved = key_from_txt(owner, text)
+        if saved is None:
+            raise ValueError("revoked DKIM key")
+        return saved
+    except (dns.exception.DNSException, LookupError, TypeError, ValueError, OverflowError) as exc:
         raise TargetParseError("invalid or unsupported saved DKIM response") from exc
