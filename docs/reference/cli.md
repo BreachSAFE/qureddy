@@ -257,7 +257,7 @@ normalized owner and type pair must be unique.
 
 | Field | Accepted input |
 | --- | --- |
-| `name`, `rrtype` | Owner name and `TXT`, `MX` or `TLSA` |
+| `name`, `rrtype` | Owner name and `TXT`, `MX`, `TLSA` or `RRSIG` |
 | `source`, `observed_at` | Source label and timestamp with a UTC offset |
 | `status` | `answer` by default, or `nodata`, `nxdomain` or `error` |
 | `values` | A nonempty array of record strings for an answer. Omit or use an empty array for other states. |
@@ -268,6 +268,11 @@ Rich4 is the default. `--format rich` selects the same view. `--format json`
 emits the [canonical report](json-schema.md). Use `--compact` to minify JSON
 and `-o FILE` to save it. Owners, source labels and record digests remain
 visible. The report excludes record values and the input filename.
+
+For RRSIG answers, inspect `evidence[].dns.details[].time_state` in JSON.
+The time window uses the recorded observation time. An in-window signature
+still needs cryptographic verification. The signer name and signature bytes
+are omitted from the report.
 
 A successful import returns 0 even when the original lookup failed. Check
 `coverage` for availability and `evidence[].dns.status` for each response.

@@ -27,15 +27,16 @@ qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --format json -o dns-report.js
 
 INPUT:
 
-Supply a local JSON file with a domain and a dns array of TXT, MX or TLSA
+Supply a local JSON file with a domain and a dns array of TXT, MX, TLSA or RRSIG
 observations. The command reads saved data only and makes no DNS queries.
 Use scan email for mail policy interpretation.
 
 OUTPUT:
 
 Rich shows response status and reported DNSSEC separately. JSON includes
-redacted observations and record digests. The importer does not validate
-a DNSSEC chain or assign a numeric score.
+redacted observations, digests and RRSIG time status at capture. A time
+window alone cannot verify a signature. Local DNSSEC chain validation and
+numeric grading are outside this inventory.
 """)
 
 _DNSFormat = Annotated[

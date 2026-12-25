@@ -116,6 +116,8 @@ src/qureddy/
 │   ├── models.py                  ScanResult, Evidence, Finding, ScanSummary
 │   ├── target_models.py           ReportTarget and locator validation
 │   ├── dns.py                     DNSRecord → DNSObservation, usability
+│   ├── dnssec.py                  RRSIG capture time and replay checks
+│   ├── dns_budget.py              Shared weights and standalone budget
 │   └── ids.py                     Canonical IDs and reference reconciliation
 ├── scanners/
 │   ├── common/
@@ -153,6 +155,16 @@ identifies temporary references today. Two resolvers or different capture times
 for the same question would collide. Define and test a source-scoped reference
 before combining such snapshots. Never silently overwrite a response.
 
+### Signature replay
+
+`DNSRecord.observation()` derives public RRSIG details from the supplied
+record. Both import and replay resolve the 32-bit signature times against
+`observed_at` using the same function. At exactly half the counter range
+the order is undefined. The result remains `indeterminate`. A caller cannot
+replace a time verdict while retaining contradictory dates. See
+[RFC 4034 §3.1.5](https://www.rfc-editor.org/rfc/rfc4034.html#section-3.1.5)
+and [RFC 1982 §3.2](https://www.rfc-editor.org/rfc/rfc1982.html#section-3.2).
+
 ### Standalone DNS scoring budget
 
 The [`dns-policy-v1` calculation](../../src/qureddy/core/dns_budget.py) applies
@@ -179,7 +191,7 @@ handshake has its own endpoint and cannot supply missing DNS policy evidence.
 ## 5. Future protocols
 
 These are design constraints for [milestone 130](https://github.com/BreachSAFE/qureddy/milestone/130).
-The current record types are `TXT`, `MX` and `TLSA`. Add another typed field
+The DNS importer accepts `TXT`, `MX`, `TLSA` and `RRSIG`. Add another typed field
 only when it expresses a fact that the existing evidence cannot preserve.
 
 | Work | Evidence boundary | Standard |

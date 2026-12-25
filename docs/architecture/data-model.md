@@ -275,6 +275,7 @@ class DKIMSignature
 class DNSDomainTarget
 class DNSObservation
 class DNSRecord
+class DNSResponse
 class DailyRate
 class DecodedAddress
 class DeliveryContext
@@ -361,6 +362,7 @@ class PublicKeyAsset
 class QuRating { <<enum>> }
 class QuScoreResult
 class QureddyError
+class RRSIGDetail
 class RateDefinition
 class RateQuery
 class Rating
@@ -474,6 +476,7 @@ CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
 DKIMSignature *-- SigningKey
+DNSObservation *-- "*" RRSIGDetail
 DeliveryContext *-- ARCObservation
 DeliveryContext *-- MailPolicy
 DeliveryContext *-- MailRoute

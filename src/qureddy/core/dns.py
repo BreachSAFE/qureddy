@@ -3,31 +3,34 @@
 """Saved record set → normalized, timestamped answers → privacy-safe observation.
 
 The producer reports DNSSEC status. Importing a record never validates a chain.
-Only the owner, provenance and digest leave the policy evaluation boundary.
+Only approved metadata and a record set digest leave the import boundary.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import operator
 import re
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from qureddy.core.dnssec import RRSIGDetail, dnssec_metadata
+
 _MAX_NAME = 253
 _LABEL = re.compile(r"[A-Za-z0-9_-]{1,63}")
 _RecordValue = Annotated[str, Field(max_length=65535, pattern=r"^[^\x00-\x08\x0a-\x1f\x7f]*$")]
 
 
-class DNSObservation(BaseModel):
+class DNSResponse(BaseModel):
     """Provider-reported state of a single question, without raw TXT or key data."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
     name: str
-    rrtype: Literal["TXT", "MX", "TLSA"]
+    rrtype: Literal["TXT", "MX", "TLSA", "RRSIG"]
     status: Literal["answer", "nodata", "nxdomain", "error"] = "answer"
     dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] = "indeterminate"
     observed_at: AwareDatetime
@@ -54,7 +57,21 @@ class DNSObservation(BaseModel):
         return value.astimezone(UTC)
 
 
-class DNSRecord(DNSObservation):
+class DNSObservation(DNSResponse):
+    """Keep record values out of public evidence. Bind RRSIG times to their capture."""
+
+    details: tuple[RRSIGDetail, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
+
+    @model_validator(mode="after")
+    def _matching_details(self) -> DNSObservation:
+        if bool(self.details) != (self.rrtype == "RRSIG" and self.status == "answer"):
+            raise ValueError("expected signature details only for RRSIG answers")
+        for detail in self.details:
+            detail.check_capture(self.observed_at)
+        return self
+
+
+class DNSRecord(DNSResponse):
     """DNS RRset input. Distinguish no data, no name and a failed observation."""
 
     values: tuple[_RecordValue, ...] = Field(default=(), max_length=256, repr=False)
@@ -78,4 +95,6 @@ class DNSRecord(DNSObservation):
 
     def observation(self) -> DNSObservation:
         """Discard addresses, URI paths, key bytes and unrelated TXT before export."""
-        return DNSObservation.model_validate(self.model_dump(exclude={"values"}))
+        return DNSObservation.model_validate(
+            self.model_dump(exclude={"values"}) | {"details": dnssec_metadata(self)}
+        )
