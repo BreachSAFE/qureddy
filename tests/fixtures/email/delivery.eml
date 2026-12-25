@@ -1,0 +1,20 @@
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/simple; d=qureddy.test;
+ i=@qureddy.test; q=dns/txt; s=delivery; t=1798149233; h=from : to :
+ date : subject : message-id;
+ bh=fAygqh/0eqwk3kU4PlKC9UbnMlwnsq+qLShaSVIaGUs=;
+ b=fHHTVKEqny1wRvcCNwsj2JX/GqYN8bKjpwHKnsb01UeIxse4Buu0WlyeoE4rqWNR5tAdL
+ Ch7aGhfGWXK0mIMuisuylzjf7bqb62x3gCfe3fZ+7QLLI2Tu67HqUwoqPahvhfMV7czk/2n
+ njCO8+ZFIXaKnK2+Xk7xJ+fxZfTqCielwO2zzLDVfzwmrEyASrfIx9jMZxYTqJ6Q9S5kAH9
+ oRvTqGZYvnvZf1Ll9+AD2zvcSyZ3bDgW4PkLwKPKzHZWzfwNtxQp2p6/7Eh3E0+PxVHdLAz
+ pm3/mtgGBHdjf+cSGtqKc1XhB0bBeq5BqUELlcjVZTbRT7MAzF/ElFOFgy4w==
+From: sender@qureddy.test
+To: inbox@qureddy.test
+Subject: QuReddy local delivery a4eb6805030c4ad3b9308209ffd5c067
+Date: Thu, 24 Dec 2026 21:53:53 +0000
+Message-ID: <179814923384.84508.2150852399462191416@qureddy.test>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+One local delivery for the QuReddy mail interoperability test.
+Run a4eb6805030c4ad3b9308209ffd5c067

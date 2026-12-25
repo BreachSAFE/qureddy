@@ -42,7 +42,17 @@ def test_offline_projection() -> None:
     assert item.evidence_type == "email.dkim.signature"
     assert item.classical_security_level == 112
     assert item.nist_quantum_security_level == 0
-    assert [v.state.value for v in scan.coverage] == ["complete", "not_run", "not_run"]
+    assert {r.scope: r.state.value for r in scan.coverage} == {
+        "Saved delivery": "complete",
+        "SMTP session": "complete",
+        "SMTP certificate": "not_run",
+        "MTA-STS policy": "not_run",
+        "DANE association": "not_run",
+        "Receiver SPF": "not_run",
+        "Receiver DMARC": "not_run",
+        "Compliance": "not_run",
+        "Daily rates": "not_run",
+    }
     assert "sender@" not in result.stdout
 
 
@@ -66,7 +76,8 @@ def test_rich_detail() -> None:
         "unrelated.test",
         "qureddy.test:25",
         "127.0.0.1",
-        "sender@qureddy.test",
+        "sender@unrelated.test",
+        "sender@@qureddy.test",
         "https://qureddy.test",
     ],
 )

@@ -1,0 +1,331 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Check the saved delivery in check-email.sh against independent output contracts.
+
+HTML nodes and PDF bytes → independently checked report fields → optional text copy.
+
+Standalone files come from different runs. Compare stable evidence and finding
+identities across them, and require a common run ID only inside the bundle.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+from scripts.validate_output_bundle import validate_bundle, validate_cbom_file
+
+from qureddy.output.email_document import visible_html_text
+
+_DOMAIN = "qureddy.test"
+_LOCATOR = f"email://{_DOMAIN}"
+_HEADERS = Path(__file__).resolve().parents[1] / "tests/fixtures/email/prisma-headers.csv"
+_BUNDLE = {
+    "scan.json",
+    "scan.csv",
+    "scan.cdx.json",
+    "scan.jsonl",
+    "scan.rich.txt",
+    "scan.md",
+    "cbom.md",
+}
+_COMPONENTS = {
+    "AES-256-GCM",
+    "SHA-384",
+    "TLSv1.3",
+    "X25519MLKEM768",
+    "rsa-sha256",
+    "RSA-2048 DKIM delivery._domainkey.qureddy.test",
+}
+type Record = dict[str, Any]
+type Links = list[tuple[str, tuple[str, ...]]]
+
+
+def _check(condition: bool, path: Path, message: str) -> None:
+    """Keep all checks active under python -O and name the broken projection."""
+    if not condition:
+        raise ValueError(f"{path.name}: {message}")
+
+
+def _read(path: Path) -> list[Record]:
+    """Read a single JSON document or a stream of JSON lines."""
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines() if path.suffix in {".jsonl", ".nuclei"} else [text]
+    try:
+        rows = [json.loads(line) for line in lines]
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path.name}: invalid JSON") from exc
+    _check(bool(rows) and all(isinstance(row, dict) for row in rows), path, "expected JSON objects")
+    return rows
+
+
+def _canonical(path: Path) -> tuple[Record, Links]:
+    scan = _read(path)[0]
+    target, summary = scan["target"], scan["summary"]
+    _check(
+        target["locator"] == _LOCATOR and target.get("port") is None, path, "wrong domain or port"
+    )
+    _check(
+        summary["readiness"] == "unknown" and summary.get("quscore") is None,
+        path,
+        "unexpected grade",
+    )
+    _check(summary["nist_quantum_security_levels"] == [0, 3], path, "mixed inventory missing")
+    findings = scan["findings"]
+    links = sorted((item["finding_hash"], tuple(item["evidence_ids"])) for item in findings)
+    expected = {"email.dkim.signature", "email.smtp.session"}
+    _check({f["rule_id"] for f in findings} == expected, path, "missing DKIM or SMTP finding")
+    _check(
+        len(links) == len({key for key, _ in links}) == len(expected), path, "duplicate findings"
+    )
+    _check(
+        sorted(ref for _, refs in links for ref in refs)
+        == sorted(e["id"] for e in scan["evidence"]),
+        path,
+        "evidence links do not match",
+    )
+    return scan, links
+
+
+def _csv(path: Path, expected: Links, scan_id: str | None = None) -> None:
+    # The header is pinned separately from the writer. A shared constant would
+    # let a writer regression silently redefine the expected schema.
+    headers = next(csv.reader([_HEADERS.read_text(encoding="utf-8").strip()]))
+    with path.open(encoding="utf-8", newline="") as stream:
+        reader = csv.DictReader(stream, strict=True)
+        _check(reader.fieldnames == headers, path, "Prisma column names or order changed")
+        rows = list(reader)
+    links = []
+    for row in rows:
+        _check(None not in row and None not in row.values(), path, "invalid CSV row width")
+        _check(
+            row["target_port"] == "" and row["target_locator"] == _LOCATOR, path, "target mismatch"
+        )
+        _check(row["evidence_id"] == row["evidence_ids"], path, "primary evidence mismatch")
+        _check(
+            row["summary_readiness"] == "unknown" and not row["quscore_score"],
+            path,
+            "unexpected grade",
+        )
+        if scan_id is not None:
+            _check(row["scan_id"] == scan_id, path, "scan ID differs from scan.json")
+        links.append((row["finding_hash"], (row["evidence_id"],)))
+    _check(sorted(links) == expected, path, "finding count, hash or evidence mismatch")
+
+
+def _summary(path: Path, summary: Record, scan: Record) -> None:
+    _check(
+        summary.get("type") == "scan_summary" and summary["target"] == _LOCATOR,
+        path,
+        "missing or wrong summary",
+    )
+    for key in ("readiness", "finding_count", "nist_quantum_security_levels", "nist_levels"):
+        _check(summary.get(key) == scan["summary"].get(key), path, f"summary mismatch for {key}")
+    # JSONL omits null optional fields such as failure_category.
+    fields = ("collector", "scope", "state", "reason", "failure_category", "runtime")
+    expected_coverage = [tuple(item.get(k) for k in fields) for item in scan["coverage"]]
+    actual_coverage = [tuple(item.get(k) for k in fields) for item in summary["coverage"]]
+    _check(actual_coverage == expected_coverage, path, "coverage mismatch")
+
+
+def _events(path: Path, expected: Links, scan: Record) -> None:
+    events = _read(path)
+    nuclei = path.suffix == ".nuclei"
+    if not nuclei:
+        _summary(path, events.pop(), scan)
+    links = []
+    prefix = "qureddy:" if nuclei else ""
+    for event in events:
+        meta = event["meta"] if nuclei else event["info"]["metadata"]
+        digest = meta[prefix + "finding_hash"]
+        if not nuclei:
+            _check(event["finding_hash"] == digest, path, "inconsistent finding hash")
+        _check(meta[prefix + "readiness"] == "unknown", path, "unexpected readiness")
+        links.append((digest, tuple(meta[prefix + "evidence_ids"])))
+    _check(sorted(links) == expected, path, "finding count, hash or evidence mismatch")
+
+
+def _cbom(path: Path, scan: Record) -> list[str]:
+    bom = validate_cbom_file(path)
+    names = sorted(c["name"] for c in bom["components"])
+    _check(names == sorted(_COMPONENTS), path, "unexpected cryptographic inventory")
+    props = bom["metadata"]["properties"]
+    for field, expected in (("target.locator", _LOCATOR), ("scan.readiness", "unknown")):
+        values = [p["value"] for p in props if p["name"] == f"qureddy:{field}"]
+        _check(values == [expected], path, f"wrong {field}")
+    refs = [
+        p["value"]
+        for p in props
+        if p["name"].startswith("qureddy:email.") and p["name"].endswith(".id")
+    ]
+    _check(sorted(refs) == sorted(e["id"] for e in scan["evidence"]), path, "evidence mismatch")
+    return names
+
+
+def _text(path: Path) -> None:
+    content = " ".join(path.read_text(encoding="utf-8").split())
+    for fact in (_LOCATOR, "rsa-sha256", "TLSv1.3", "X25519MLKEM768", "No domain grade"):
+        _check(fact in content, path, f"missing {fact}")
+
+
+def _bundle(directory: Path, expected: Links) -> None:
+    actual = {p.name for p in directory.iterdir() if p.is_file()}
+    difference = actual ^ (_BUNDLE | {"manifest.json"})
+    _check(
+        not difference,
+        directory,
+        f"unexpected or missing files {sorted(difference)}",
+    )
+    validate_bundle(directory, "email", _DOMAIN)
+    path = directory / "scan.json"
+    scan, links = _canonical(path)
+    _check(links == expected, path, "bundle and standalone findings differ")
+    _csv(directory / "scan.csv", links, scan["scan"]["scan_id"])
+    _events(directory / "scan.jsonl", links, scan)
+    _text(directory / "scan.rich.txt")
+
+
+_CARD_LABEL = re.compile(r"(?<!\S)(QuReddy Report|TARGET|QUSCORE™|READINESS|NIST INVENTORY)(?!\S)")
+_CARD_END = re.compile(r"(?<!\S)(?:CWE EXPOSURE|HIGHEST SEVERITY|FINDINGS)\b", re.IGNORECASE)
+
+
+def _card_fields(header: str) -> dict[str, list[str]]:
+    """Read whole field values in either PDF column order, retaining duplicate labels."""
+    # The time and run ID are specific to this export. Poppler may also join
+    # words in the converter's explanation. Neither is part of a labeled value.
+    header = re.sub(r"(?<!\S)\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC(?!\S)", "", header)
+    header = re.sub(r"(?<!\S)qr-scan-email-\S+", "", header)
+    header = re.sub(r"(?<!\S)Evidence ?import ?only\. ?No ?domain ?grade\.(?!\S)", "", header)
+    prefix, *columns = _CARD_LABEL.split(header)
+    fields: dict[str, list[str]] = {"brand": [prefix.strip()]}
+    for label, value in zip(columns[::2], columns[1::2], strict=True):
+        fields.setdefault(label, []).append(value.strip())
+    return fields
+
+
+def _document_errors(text: str, version: str) -> list[str]:
+    """Check the delivery fixture independently of the production renderer (#1590)."""
+    visible = " ".join(text.partition("\f")[0].split())
+    header = _CARD_END.split(visible, maxsplit=1)[0]
+    fields = _card_fields(header)
+    expected = (
+        ("TARGET", _LOCATOR, "missing target domain in header or incorrect locator"),
+        ("QuReddy Report", f"v{version}", f"expected scanner version {version}"),
+        ("QUSCORE™", "Ungraded", "missing or contradictory ungraded status"),
+        ("READINESS", "unknown", "missing or contradictory unknown readiness"),
+        ("NIST INVENTORY", "0, 3", "expected inventory levels 0, 3"),
+    )
+    errors = [message for label, value, message in expected if fields.get(label) != [value]]
+    if fields["brand"] not in ([""], ["BREACHSAFE"]):
+        errors.append("unexpected report heading")
+    before_findings = visible.partition(" FINDINGS")[0]
+    if re.search(r"(?i)\b(?:pqc\s*ready|limited\s*pqc|not\s*protected)\b", before_findings):
+        errors.append("converter assigned a verdict to an ungraded delivery")
+    if _CARD_LABEL.search(before_findings[len(header) :]):
+        errors.append("unexpected repeated report field")
+    return errors
+
+
+def _html_text(path: Path) -> str:
+    """Share DOM visibility rules only. The fixture owns its own field checks."""
+    html = path.read_text(encoding="utf-8")
+    if "<html" not in html.lower():
+        raise ValueError("missing HTML document")
+    return visible_html_text(html)
+
+
+def _pdf_text(path: Path) -> str:
+    """Extract the actual PDF, never trusting a text copy as proof of its contents."""
+    pdf = path.read_bytes()
+    if not pdf.startswith(b"%PDF-") or not pdf.rstrip().endswith(b"%%EOF"):
+        raise ValueError("invalid PDF")
+    try:
+        process = subprocess.run(
+            ["pdftotext", "-raw", "-", "-"],  # noqa: S607 -- installed Poppler
+            input=pdf,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=45,
+            check=True,
+        )
+        return process.stdout.decode("utf-8")
+    except OSError, subprocess.SubprocessError, UnicodeError:
+        raise ValueError("could not extract report text with pdftotext") from None
+
+
+def _pdf_copy_errors(path: Path, text: str, *, save: bool) -> list[str]:
+    """Leave standalone verification read-only and never overwrite an existing text copy."""
+    if path.exists():
+        if path.read_text(encoding="utf-8").split() != text.split():
+            return ["pdf.txt differs from the PDF"]
+    elif save:
+        with path.open("x", encoding="utf-8") as stream:
+            stream.write(text)
+    return []
+
+
+def _documents(root: Path, scan: Record, *, save_pdf_text: bool = False) -> None:
+    """Check each present report and collect failures from both before returning."""
+    failures = []
+    for name in ("report.html", "report.pdf"):
+        path = root / name
+        if not path.exists():
+            continue
+        try:
+            text = _html_text(path) if path.suffix == ".html" else _pdf_text(path)
+            errors = _document_errors(text, scan["scan"]["scanner_version"])
+            if path.suffix == ".pdf":
+                errors.extend(_pdf_copy_errors(root / "pdf.txt", text, save=save_pdf_text))
+        except OSError, UnicodeError:
+            errors = ["cannot read or write report files"]
+        except (ValueError, RuntimeError) as exc:
+            errors = [str(exc)]
+        if errors:
+            failures.append(f"{name}: {', '.join(errors)}")
+    if failures:
+        raise ValueError("External converter (#1590)\n" + "\n".join(failures))
+
+
+def validate_reports(root: Path, *, save_pdf_text: bool = False) -> None:
+    """Check all delivery projections before announcing success."""
+    scan, expected = _canonical(root / "report.json")
+    _csv(root / "report.csv", expected)
+    _events(root / "report.nuclei", expected, scan)
+    _events(root / "report.jsonl", expected, scan)
+    names = _cbom(root / "report.cbom", scan)
+    for report in ("report.rich4", "report.rich", "detail.rich4", "report.markdown"):
+        _text(root / report)
+    _bundle(root / "bundle", expected)
+    _documents(root, scan, save_pdf_text=save_pdf_text)
+    print(f"PASS  140 CSV columns. {len(expected)} findings match JSON, JSONL, CSV and Nuclei.")
+    print(
+        "PASS  Bundle files, sizes, checksums and correlations verified for",
+        ", ".join(sorted(_BUNDLE)),
+    )
+    print(f"\nCBOM inventory ({len(names)} components)")
+    for name in names:
+        print(f"  {name}")
+    print("\nCoverage")
+    for item in scan["coverage"]:
+        print(f"  {item['collector']:<15} {item['scope']:<17} {item['state']:<10} {item['reason']}")
+    print("QuScore  ", scan["summary"]["quscore_reason"], flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Validate the offline email delivery reports.")
+    parser.add_argument("root", type=Path)
+    parser.add_argument(
+        "--save-pdf-text", action="store_true", help="Keep a copy of extracted PDF text."
+    )
+    args = parser.parse_args()
+    try:
+        validate_reports(args.root, save_pdf_text=args.save_pdf_text)
+    except (OSError, ValueError, KeyError, TypeError, csv.Error) as error:
+        print(f"FAIL  {error}", file=sys.stderr)
+        sys.exit(1)

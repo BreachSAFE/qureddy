@@ -14,6 +14,22 @@ This product bundles vendored CycloneDX JSON schemas under
 tests/conformance/schemas/, which are Copyright the CycloneDX contributors
 and licensed under the Apache License, Version 2.0.
 
+The Python wheels in third_party/email/ retain their upstream licenses
+and individual source file notices. The following files reproduce the
+LICENSE text from each wheel verbatim.
+
+dkimpy 1.1.8
+Copyright 2008 Greg Hewgill, with contributions from William Grant,
+Google, Inc., Scott Kitterman and Valimail Inc.
+See LICENSES/LicenseRef-dkimpy-1.1.8.txt.
+https://pypi.org/project/dkimpy/1.1.8/
+
+dnspython 2.9.2
+Copyright Dnspython Contributors, Nominum, Inc. and Google Inc.
+Individual modules also credit Red Hat, Inc. and Coresec Systems AB.
+See LICENSES/ISC.txt for the ISC license and the Nominum notice.
+https://pypi.org/project/dnspython/2.9.2/
+
 The Docker image includes the following separately licensed programs.
 
 CBOMkit Theia 1.1.2

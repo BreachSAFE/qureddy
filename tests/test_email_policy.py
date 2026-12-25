@@ -60,6 +60,13 @@ def test_receiver_and_requested_policy_are_independent(tmp_path: Path) -> None:
     assert "SPF pass" in text
     assert "DMARC fail" in text
     assert "disposition none" in text
+    receiver = {
+        r.scope: (r.state.value, r.reason) for r in scan.coverage if r.scope.startswith("Receiver")
+    }
+    assert receiver == {
+        "Receiver SPF": ("complete", "pass"),
+        "Receiver DMARC": ("complete", "fail"),
+    }
 
 
 @pytest.mark.parametrize("bad", ["authserv_id", "observed_at", "spf_domain", "spf_identity"])

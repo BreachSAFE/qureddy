@@ -45,11 +45,21 @@ def add_email_components(
             )
         if isinstance(data, DKIMSignature):
             strengths[data.signature_algorithm].add(item.classical_security_level)
+            bom.metadata.properties.add(Property(name=f"{prefix}.source", value=item.source))
             bom.metadata.properties.add(
                 Property(name=f"{prefix}.dkim", value=data.model_dump_json(exclude_none=True))
             )
             if data.public_key:
                 keys.setdefault(data.public_key.spki_sha256, data)
+    _add_methods(bom, strengths, provides_edges)
+    for sig in keys.values():
+        _add_key(bom, sig, provides_edges)
+
+
+def _add_methods(
+    bom: Bom, strengths: dict[str, set[int | None]], provides_edges: dict[str, list[str]]
+) -> None:
+    """One component per declared method, even when a message has multiple signers."""
     for name, levels in strengths.items():
         # Mixed key sizes cannot supply one strength for the whole algorithm.
         level = next(iter(levels)) if len(levels) == 1 else None
@@ -60,8 +70,6 @@ def add_email_components(
             provides_edges=provides_edges,
             algorithm_properties=signature_algorithm_properties(name, level),
         )
-    for sig in keys.values():
-        _add_key(bom, sig, provides_edges)
 
 
 def _add_key(bom: Bom, sig: DKIMSignature, provides_edges: dict[str, list[str]]) -> None:

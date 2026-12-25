@@ -9,7 +9,7 @@ observations are reconciled.
 
 ## Contents
 
-1. [The problem](#1-the-problem)
+1. [The problem and current solution](#1-the-problem-and-current-solution)
 2. [Tool coverage comparison](#2-tool-coverage-comparison)
 3. [Fusion architecture](#3-fusion-architecture)
 4. [Reconciliation](#4-reconciliation)

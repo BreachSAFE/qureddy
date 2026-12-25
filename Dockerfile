@@ -35,7 +35,7 @@ RUN python -m build --wheel --no-isolation --outdir /tmp/wheel
 
 FROM ${PYTHON_RUNTIME_IMAGE}
 
-ARG QUREDDY_VERSION=0.10.3
+ARG QUREDDY_VERSION=0.11.7
 ARG QUREDDY_SOURCE_REVISION
 ARG IKE_SCAN_VERSION=1.9.5-2
 ARG OPENSSL_VERSION=3.5.8
@@ -125,11 +125,15 @@ RUN addgroup --gid 1000 qureddy \
 # and still scores Pinned-Dependencies 10/10.
 ARG QUREDDY_WHEEL_SHA256=""
 COPY --from=wheel-build /tmp/wheel/*.whl /tmp/wheel/
+COPY third_party/email/ /tmp/email/
 RUN set -eu; \
     wheel="$(ls /tmp/wheel/*.whl)"; \
     if [ -n "${QUREDDY_WHEEL_SHA256}" ]; then \
       echo "${QUREDDY_WHEEL_SHA256}  ${wheel}" | sha256sum --check --strict; \
     fi; \
+    (cd /tmp/email && sha256sum --check --strict SHA256SUMS); \
+    pip install --no-index --no-cache-dir /tmp/email/*.whl; \
+    rm -rf /tmp/email; \
     pip install --no-cache-dir /tmp/wheel/*.whl; \
     rm -rf /tmp/wheel; \
     python -m pip uninstall --yes pip setuptools; \
@@ -143,6 +147,7 @@ RUN set -eu; \
 COPY tests/fixtures/certs/self_signed.pem tests/fixtures/certs/ml_dsa_87.pem /certs/
 # Sanitized loopback receipt for the offline email quickstart.
 COPY --chmod=0444 tests/fixtures/email/delivery.json /examples/email/delivery.json
+COPY --chmod=0444 tests/fixtures/email/delivery.eml tests/fixtures/email/delivery-key.txt /examples/email/
 
 USER qureddy
 WORKDIR /var/lib/qureddy

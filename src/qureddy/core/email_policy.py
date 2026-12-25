@@ -1,6 +1,11 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved message context and protocol-specific reporting destinations."""
+"""Saved SMTP and policy records → one message context.
+
+version + cipher → scoped TLS negotiation
+other outcomes   → saved context only
+route + contacts → independent policy and reporting evidence
+"""
 
 from __future__ import annotations
 
@@ -32,21 +37,92 @@ class MailRecord(BaseModel):
 
 
 class MailSession(MailRecord):
-    """A saved SMTP session, with no domain-wide negotiation claim."""
+    """A saved connection. RFC 3207 §4 leaves delivery after a failed upgrade undecided."""
 
     utc: AwareDatetime
     client_ip: IPvAnyAddress
     receiver_ip: IPvAnyAddress
-    public_sending_ip: None
-    tls: Label
-    cipher: Label
-    group: Label | None
+    public_sending_ip: None = None
+    tls: Label | None = None
+    cipher: Label | None = None
+    group: Label | None = None
+    # Saved negotiations already identify both parameters. Missing either alone
+    # cannot establish encryption or plaintext without a producer's explicit outcome.
+    outcome: Literal[
+        "encrypted", "plaintext", "starttls_unavailable", "starttls_failed", "unknown"
+    ] = Field(
+        default_factory=lambda data: "encrypted" if data["tls"] and data["cipher"] else "unknown"
+    )
     role: Literal["relay", "submission"] | None = None
     mode: Literal["starttls", "implicit"] | None = None
     receiver_host: Label | None = None
     certificate_validation: Literal["pass", "fail", "unchecked"] | None = None
+    certificate_validator: Label | None = None
+    certificate_validated_at: AwareDatetime | None = None
+    # RFC 3207 §4.2 resets SMTP extensions. An unqualified advertisement
+    # cannot establish what the server offered after STARTTLS.
+    starttls_advertised: StrictBool | None = None
     requiretls_advertised: StrictBool | None = None
+    requiretls_phase: Literal["pre_tls", "post_tls"] | None = None
     requiretls_requested: StrictBool | None = None
+
+    @field_validator("tls", "cipher", "group")
+    @classmethod
+    def _check_parameter(cls, value: str | None) -> str | None:
+        """Require absent parameters to be omitted or null instead of synthetic asset names."""
+        if value and value.lower() in {"-", "none", "null", "unknown", "plaintext", "unavailable"}:
+            raise ValueError("expected a reported TLS parameter")
+        return value
+
+    @model_validator(mode="after")
+    def _check_outcome(self) -> MailSession:
+        permits_tls = self.outcome in {"encrypted", "unknown"}
+        if not permits_tls and any((self.tls, self.cipher, self.group)):
+            raise ValueError("TLS parameters contradict SMTP outcome")
+        if self.outcome == "unknown" and all((self.tls, self.cipher)):
+            raise ValueError("negotiated TLS parameters contradict unknown outcome")
+        if self.mode == "implicit" and (not permits_tls or self.starttls_advertised is not None):
+            raise ValueError("implicit TLS cannot describe plaintext or STARTTLS")
+        return self
+
+    @model_validator(mode="after")
+    def _check_certificate(self) -> MailSession:
+        """A failed TLS attempt can still have a recorded certificate result."""
+        checked = self.certificate_validation in {"pass", "fail"}
+        if checked and self.outcome in {"plaintext", "starttls_unavailable"}:
+            raise ValueError("certificate check requires a TLS attempt")
+        if not checked and any((self.certificate_validator, self.certificate_validated_at)):
+            raise ValueError("certificate provenance requires a validation result")
+        return self
+
+    @model_validator(mode="after")
+    def _check_requiretls_phase(self) -> MailSession:
+        """RFC 8689 §§2, 4.2 rely on the subsequent EHLO. Never promote an earlier offer."""
+        if self.requiretls_phase and self.requiretls_advertised is None:
+            raise ValueError("REQUIRETLS phase requires an advertisement observation")
+        if self.requiretls_phase == "pre_tls" and self.mode == "implicit":
+            raise ValueError("implicit TLS has no pre-TLS EHLO")
+        if self.requiretls_phase == "post_tls" and self.outcome not in {"encrypted", "unknown"}:
+            raise ValueError("post-TLS EHLO contradicts SMTP outcome")
+        return self
+
+    @property
+    def has_negotiation(self) -> bool:
+        """Only complete parameters can enter the shared TLS inventory. Group is optional."""
+        return self.outcome == "encrypted" and bool(self.tls and self.cipher)
+
+    @property
+    def outcome_label(self) -> str:
+        """Give findings and Rich the same connection-scoped outcome."""
+        if self.has_negotiation:
+            return f"{self.tls} · {self.cipher}"
+        return {
+            "plaintext": "Plaintext",
+            "starttls_unavailable": "STARTTLS unavailable",
+            "starttls_failed": "STARTTLS failed",
+            "encrypted": "Encrypted (incomplete TLS details)",
+            "unknown": "Unknown transport security",
+        }[self.outcome]
 
 
 Disposition = Literal["none", "quarantine", "reject"]
@@ -75,15 +151,24 @@ class MailPolicy(MailRecord):
     spf_identity: Literal["mailfrom", "helo"] | None = None
     receiver_disposition: Disposition | None = None
 
+    def check_scope(self, domain: str, has_message: bool) -> None:
+        """Require a related sender domain and bind receiver claims to the message."""
+        # A leading dot binds both exact and parent matches to a DNS label boundary.
+        for name in (self.policy_domain, self.organizational_domain):
+            if name and not f".{domain}".endswith(f".{name.lower()}"):
+                raise ValueError("unrelated sender policy domain")
+        if self.authserv_id and not has_message:
+            raise ValueError("receiver results require a message")
+
     @model_validator(mode="after")
     def _bind_receiver(self) -> MailPolicy:
         """RFC 9989 §5.3. Retain the provider and identity behind each recorded result."""
         if not any((self.dmarc, self.spf, self.receiver_spf, self.receiver_dmarc)):
             raise ValueError("empty policy evidence")
         has_result = any((self.receiver_spf, self.receiver_dmarc, self.receiver_disposition))
-        if has_result and not (self.authserv_id and self.observed_at):
+        if has_result and not all((self.authserv_id, self.observed_at)):
             raise ValueError("receiver evidence requires source and time")
-        if self.receiver_spf and not (self.spf_domain and self.spf_identity):
+        if self.receiver_spf and not all((self.spf_domain, self.spf_identity)):
             raise ValueError("receiver SPF requires its checked domain and identity")
         return self
 
@@ -116,7 +201,8 @@ class MailRoute(MailRecord):
         supplied = (self.sts_mode, self.sts_max_age, self.sts_mx_match)
         if not validated and any(value is not None for value in supplied):
             raise ValueError("MTA-STS content requires a recorded policy validation")
-        if validated and (self.sts_mode is None or self.sts_max_age is None):
+        # Zero is a legitimate policy lifetime.
+        if validated and None in (self.sts_mode, self.sts_max_age):
             raise ValueError("MTA-STS policy requires mode and lifetime")
         if self.tlsa in {"match", "mismatch"} and self.dnssec != "secure":
             raise ValueError("DANE validation requires secure DNSSEC evidence")

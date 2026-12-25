@@ -61,7 +61,8 @@ or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
    - [4.1 BreachSAFE CBOM Visualizer](#41-breachsafe-cbom-visualizer)
 5. [**Output formats, DefectDojo and CBOMs**](#5-output-formats-defectdojo-and-cboms)
    - [5.1 DefectDojo integration](#51-defectdojo-integration)
-   - [5.2 CBOM visualization](#52-cbom-visualization)
+   - [5.2 ArcherySec integration](#52-archerysec-integration)
+   - [5.3 CBOM visualization](#53-cbom-visualization)
 6. [**Audit evidence**](#6-audit-evidence)
    - [6.1 Financial sector requirements](#61-financial-sector-requirements)
 7. [**Release verification and licensing**](#7-release-verification-and-licensing)
@@ -119,6 +120,13 @@ Prioritize services that carry long-lived data and take the longest to upgrade.
 For internal business use, [build the current source](docs/how-to/docker.md#8-build-locally).
 [Check the license for your build](#72-license).
 
+**Inspect a certificate offline.** Run this command from any directory.
+The image includes ISRG Root X1.
+
+```bash
+docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
+```
+
 **Get a QuScore with Docker.** These commands start a temporary
 [Caddy HTTPS server](https://caddyserver.com/docs/command-line#caddy-file-server),
 run QuReddy and stop the server. Docker downloads both images. The demo
@@ -170,13 +178,8 @@ public address to an indexer.
 
 ### 2.2 Offline certificate
 
-**ISRG Root X1** ships in the image’s trust store. Run this from any
-directory to inspect its issuer and **4096-bit RSA public key**.
-
-```bash
-docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
-```
-
+The first command inspects the issuer and **4096-bit RSA public key**
+of ISRG Root X1 in the image’s trust store.
 A certificate file describes a key and its issuer. QuScore requires a
 measured connection, so the certificate report shows `—`.
 
@@ -190,7 +193,7 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 | `scan ssh` | Key exchange, host key and encryption algorithms | SSH service |
 | `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
-| `scan email` | Saved DKIM, SMTP session and optional Postmaster evidence | Local JSON receipt |
+| `scan email` | DKIM headers, optional supplied-key check, saved SMTP and Postmaster evidence | Local message, stdin or JSON receipt |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
 | `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
 | `scan image` | Cryptographic files in container layers | Access to the image and container runtime |
@@ -201,13 +204,13 @@ The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
 **Try the offline email example** from the repository root.
 
 ```sh
-receipt=tests/fixtures/email/delivery.json
-uv run --locked qureddy scan email qureddy.test --evidence "$receipt" --format rich4 --vvv
-uv run --locked qureddy scan email qureddy.test --evidence "$receipt" --output-dir ./mail-run
+mail=tests/fixtures/email
+uv run --locked qureddy --email "$mail/delivery.eml" --dkim-key "$mail/delivery-key.txt" -vvv
+uv run --locked qureddy scan email "$mail/delivery.json" --output-dir ./mail-run
 ```
 
-The example imports one saved delivery. It trusts the recorded verifier result and
-makes no network requests. See the [email export commands](docs/reference/cli.md#saved-email-evidence)
+Omit `--dkim-key` to inspect headers alone. The JSON example imports recorded outcomes.
+See the [email export commands](docs/reference/cli.md#saved-email-evidence)
 and [Docker example](docs/how-to/docker.md#10-read-a-saved-email-receipt).
 
 ### 3.1 TLS coverage
@@ -343,7 +346,9 @@ Use the **CBOM** to trace a finding back to the affected assets.
 | `--format pdf` | Executive PDF report (requires `breachsafe-pdf` binary) |
 | `--format html` | Standalone HTML report (requires `breachsafe-pdf` binary) |
 
-- **TLS, SSH, IKE, certificate and wallet scans** support all nine formats.
+- **TLS, SSH, IKE, certificate, wallet and email scans** support all nine formats.
+  Email HTML and PDF require a converter that preserves an ungraded result.
+  Email PDF also requires Poppler’s `pdftotext` to check the first page.
 - **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
   to inventory files and produce a **CycloneDX CBOM**. Source code analysis
   of cryptographic API calls requires a separate tool.
@@ -366,6 +371,10 @@ The screenshot below shows **180 findings** from **16 public endpoints** includi
 ### 5.2 ArcherySec integration
 
 Export findings with `--format csv` or use `scan.csv` from an output bundle. Filter by QuScore, protocol, algorithm, CWE and readiness. Import findings into **ArcherySec** with the **Prisma CSPM** parser, or map the columns in **DefectDojo Pro**. ArcherySec ignores additional columns, so the description carries the score when available.
+
+For email, `Cloud Account Id` holds the stable domain asset ID. Use `scan_id`
+to distinguish runs. Separate policies preserve different DKIM verdicts and
+SMTP outcomes when you export the same receipt again.
 
 ```bash
 qureddy scan tls example.com --format csv --output scan.csv
