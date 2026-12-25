@@ -120,16 +120,29 @@ def _stdin_identity() -> os.stat_result | None:
         return None  # An in-memory stream has no file to overwrite.
 
 
+def _input_identities(path: Path | None, key: Path | None) -> tuple[os.stat_result, ...]:
+    """Check both file identities before a report can replace either input."""
+    message = path.stat() if path else _stdin_identity()
+    inputs = [message] if message else []
+    if key is not None:
+        inputs.append(key.stat())
+    return tuple(inputs)
+
+
+def _destination(fmt: OutputFormat, output: Path | None, directory: Path | None) -> Path | None:
+    """Bundle members are checked together when their names become available."""
+    if directory is not None:
+        return output
+    return output or default_report_path(fmt)
+
+
 def _import_input(
     target: str, source: Path | None, destination: Path | None, key: Path | None
 ) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
     """Keep untrusted mail and local parts out of every failure diagnostic."""
     try:
         domain, path = resolve_input(target, source)
-        message = path.stat() if path else _stdin_identity()
-        identities: tuple[os.stat_result, ...] = (message,) if message else ()
-        if key is not None:
-            identities += (key.stat(),)
+        identities = _input_identities(path, key)
         if destination:
             protect_inputs(destination, identities)
         return import_email(domain, path or sys.stdin.buffer, key_file=key), identities
@@ -158,7 +171,7 @@ def scan_email_cmd(
     """Inspect a message or saved DKIM, SMTP and Postmaster evidence offline."""
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
-    destination = output or (default_report_path(fmt) if output_dir is None else None)
+    destination = _destination(fmt, output, output_dir)
     result, inputs = _import_input(target, file or evidence, destination, dkim_key)
     stream = prepare_output(output_dir, output)
     try:
