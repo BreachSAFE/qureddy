@@ -26,7 +26,7 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.scanners.common.metadata import build_scan_metadata
-from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels
+from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.inputs import read_email
@@ -251,9 +251,7 @@ def import_email(
         summary=ScanSummary(
             target=target.locator,
             finding_count=len(findings),
-            highest_severity=highest_severity(list(findings)),
             readiness=Readiness.UNKNOWN,
-            quscore_reason="Evidence import only. No domain grade.",
         ),
     )
     return _summarize(canonicalize_scan_result(result))
@@ -261,19 +259,12 @@ def import_email(
 
 def _summarize(result: ScanResult) -> ScanResult:
     """A saved session contributes inventory, never a range of offered exchanges."""
-    measured = [
-        item
-        for item in result.evidence
-        if item.evidence_type != "tls.negotiation" or item.negotiated_group
-    ]
-    categories = scan_nist_quantum_security_levels(measured)
-    interpretation = assess_email_posture(result)
-    summary = result.summary.model_copy(
-        update={
-            "interpretation": interpretation,
-            "readiness": interpretation.effective,
-            "nist_quantum_security_levels": categories,
-            "nist_quantum_security_level_max": max(categories) if categories else None,
-        }
+    summary = build_scan_summary(
+        result.target,
+        list(result.findings),
+        list(result.evidence),
+        result.summary.failure_category,
+        protocol="email",
+        interpretation=assess_email_posture(result),
     )
     return result.model_copy(update={"summary": summary})

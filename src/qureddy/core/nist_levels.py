@@ -41,7 +41,9 @@ _POSITIVE_OBSERVATIONS = frozenset(
 def _is_positive_kex(item: Evidence) -> bool:
     """Exclude failed probes and non-exchange categories before aggregation."""
     return (
-        item.evidence_type in KEX_EVIDENCE_TYPES
+        # A saved SMTP hop has inventory but establishes no endpoint offer range.
+        item.email is None
+        and item.evidence_type in KEX_EVIDENCE_TYPES
         and item.observation_type in _POSITIVE_OBSERVATIONS
         and item.failure_category is None
     )

@@ -80,6 +80,8 @@ def scan_quscore(
 ) -> tuple[SSHScore | QuScoreResult | None, str | None]:
     """Keep offers, certificate signatures and negotiated sessions separate."""
     protocol = protocol.casefold()
+    if protocol == "email":
+        return None, "Evidence import only. No domain grade."
     if protocol == "ssh":
         score = score_ssh_offers(evidence, findings)
         reason = "SSH needs classified exchange and host key offers from one server."
@@ -89,10 +91,17 @@ def scan_quscore(
             return None, "Certificate scan needs at least one parsed X.509 signature."
         score_cert = calculate_quscore([item.model_dump(mode="json") for item in evidence])
         return score_cert.model_copy(update={"scope": "certificate"}), None
+    if protocol == "tls":
+        return _tls_grade(evidence), None
+    return None, None
+
+
+def _tls_grade(evidence: list[Evidence]) -> QuScoreResult | None:
+    """Require a measured suite before using the endpoint scorer."""
     rows = [item for item in evidence if item.protocol == "tls"]
-    if protocol != "tls" or not any(map(_observed_suite, rows)):
-        return None, None
-    return calculate_quscore([item.model_dump(mode="json") for item in rows]), None
+    if not any(map(_observed_suite, rows)):
+        return None
+    return calculate_quscore([item.model_dump(mode="json") for item in rows])
 
 
 def highest_severity(findings: list[Finding]) -> Severity | None:
@@ -195,6 +204,15 @@ def scan_readiness(findings: list[Finding], evidence: list[Evidence] | None = No
     return _first_matching_tier(readinesses, READINESS_PRECEDENCE) or Readiness.UNKNOWN
 
 
+def _inventory_level(record: Evidence) -> int | None:
+    """A recorded version and cipher cannot stand in for a missing exchange group."""
+    if record.failure_category is not None or record.evidence_type not in _NIST_EVIDENCE_TYPES:
+        return None
+    if record.email and record.evidence_type == "tls.negotiation" and not record.negotiated_group:
+        return None
+    return record.nist_quantum_security_level
+
+
 def scan_nist_quantum_security_levels(evidence: list[Evidence]) -> tuple[int, ...] | None:
     """Return every observed NIST category for exchange and signature evidence.
 
@@ -204,11 +222,5 @@ def scan_nist_quantum_security_levels(evidence: list[Evidence]) -> tuple[int, ..
     classical CycloneDX level ``0`` remains distinct from ``None`` (unknown).
     Categories are deduplicated and sorted for deterministic output.
     """
-    levels = [
-        record.nist_quantum_security_level
-        for record in evidence
-        if record.evidence_type in _NIST_EVIDENCE_TYPES
-        and record.failure_category is None
-        and record.nist_quantum_security_level is not None
-    ]
-    return tuple(sorted(set(levels))) if levels else None
+    levels = {level for row in evidence if (level := _inventory_level(row)) is not None}
+    return tuple(sorted(levels)) if levels else None
