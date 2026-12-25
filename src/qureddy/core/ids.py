@@ -172,6 +172,9 @@ def finding_identity_hash(finding: Finding) -> str:
     # stay out of the identity so repeat deliveries do not split a finding.
     if finding.dkim is not None:
         payload["dkim"] = finding.dkim.model_dump(mode="json", exclude={"reasons"})
+    if finding.postmaster is not None:
+        # Hash structured outcomes, never row order, prose, dates or rates (#1624).
+        payload["postmaster"] = finding.postmaster.model_dump(mode="json")
     return _digest(payload)
 
 

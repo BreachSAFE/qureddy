@@ -186,6 +186,7 @@ def _inventory(
                 evidence_ids=(item.id,),
                 rule_id="email.postmaster",
                 finding_type="email.postmaster",
+                postmaster=data.assessment,
                 title=f"Postmaster report · {data.domain}",
                 description=postmaster_description(data, coverage),
                 severity=Severity.INFO,

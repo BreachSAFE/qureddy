@@ -6,10 +6,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.ids import finding_identity_hash
+from qureddy.core.ids import finding_identity_hash, require_finding_hash
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ReportTarget
+
+
+def email_outcome_hash(finding: Finding) -> str | None:
+    """Distinguish conclusions in importers which discard custom metadata."""
+    if finding.dkim or finding.postmaster or finding.rule_id == "email.smtp.session":
+        return require_finding_hash(finding)
+    return None
 
 
 def finding_hash(target: ReportTarget, finding: Finding) -> str:

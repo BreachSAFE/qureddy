@@ -17,12 +17,7 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
-from qureddy.core.email_compliance import (  # noqa: TC001 -- Pydantic resolves runtime fields
-    ComplianceRequirement,
-    ComplianceState,
-    PostmasterVerdict,
-    VerdictKind,
-)
+from qureddy.core.email_compliance import PostmasterAssessment
 from qureddy.core.email_policy import DeliveryContext, Digest, Label, MailRecord
 
 OFFLINE_DKIM_SOURCE = "Checked against supplied DKIM key"
@@ -308,18 +303,23 @@ class RateQuery(MailRecord):
             raise ValueError("measurement outside requested scope")
 
 
-class PostmasterReport(MailRecord):
+class PostmasterReport(PostmasterAssessment):
     """Absent, empty and paginated responses are different coverage states."""
 
     domain: Label
-    compliance: dict[ComplianceRequirement, ComplianceState] | None = None
-    verdicts: dict[VerdictKind, PostmasterVerdict] = Field(default_factory=dict)
     daily: tuple[DailyRate, ...] | None = None
     partial: StrictBool = False
     query: RateQuery | None = None
     parent_only: Label | None = None
     daily_error: int | None = Field(default=None, strict=True, ge=400, le=599)
     compliance_error: int | None = Field(default=None, strict=True, ge=400, le=599)
+
+    @property
+    def assessment(self) -> PostmasterAssessment | None:
+        """Select only the reported conclusions for downstream finding identity."""
+        if not self.compliance and not self.verdicts:
+            return None
+        return PostmasterAssessment(compliance=self.compliance or None, verdicts=self.verdicts)
 
     @property
     def missing(self) -> int | None:
@@ -358,8 +358,6 @@ class PostmasterReport(MailRecord):
 
     @model_validator(mode="after")
     def _check_compliance(self) -> PostmasterReport:
-        for kind, verdict in self.verdicts.items():
-            verdict.check_kind(kind)
         has_data = self.compliance is not None or bool(self.verdicts)
         if self.compliance_error and (has_data or self.parent_only):
             raise ValueError("contradictory compliance error")

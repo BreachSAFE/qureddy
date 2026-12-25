@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from typing import Literal, get_args
 
+from pydantic import Field, model_validator
+
 from qureddy.core.email_policy import MailRecord
 
 ComplianceState = Literal["COMPLIANT", "NEEDS_WORK", "STATE_UNSPECIFIED"]
@@ -80,3 +82,16 @@ def _check_reason_family(kind: VerdictKind, reason: VerdictReason) -> None:
     }
     if reason not in get_args(families[kind]):
         raise ValueError("reason does not match Postmaster verdict")
+
+
+class PostmasterAssessment(MailRecord):
+    """A provider conclusion excludes the measurement window and individual daily rates."""
+
+    compliance: dict[ComplianceRequirement, ComplianceState] | None = None
+    verdicts: dict[VerdictKind, PostmasterVerdict] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _validate_verdicts(self) -> PostmasterAssessment:
+        for kind, verdict in self.verdicts.items():
+            verdict.check_kind(kind)
+        return self

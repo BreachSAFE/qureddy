@@ -80,6 +80,17 @@ session remains `email.delivery`. Times, run IDs, evidence IDs and translated
 titles do not participate in that distinction. Consumers should expect a
 one-time change to existing SMTP hashes when adopting this rule.
 
+For `email.postmaster`, a finding records supplied requirements, states and
+standalone verdicts with their reason codes. A changed conclusion changes
+the finding hash. Reordered requirements, new measurement dates and daily
+rate samples keep the same compliance identity. The full measurements remain
+in evidence. Reports with only daily rates have no compliance assessment.
+
+Prisma CSV and Nuclei use the canonical finding hash in the policy name and
+template ID for DKIM, SMTP and Postmaster conclusions. Email CSV maps the
+domain asset to `Cloud Account Id` and keeps the execution ID in `scan_id`.
+Importers can distinguish a changed outcome from a repeated export.
+
 ## Pressure test
 
 The focused regression suite passed with 143 tests after the change. The same

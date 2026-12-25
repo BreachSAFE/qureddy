@@ -316,6 +316,7 @@ class OutputFormat { <<enum>> }
 class ParsedIKEResponse
 class ParsedNegotiation
 class PolicyRule
+class PostmasterAssessment
 class PostmasterExport
 class PostmasterReport
 class PostmasterVerdict
@@ -464,6 +465,7 @@ Evidence --> ObservationType
 Evidence --> ProbeRole
 ExternalToolDependency --> FailureCategory
 Finding *-- DKIMAssessment
+Finding *-- PostmasterAssessment
 Finding *-- "*" RegistryIdentifier
 Finding --> Confidence
 Finding --> CryptoClassificationStatus
@@ -488,11 +490,11 @@ PolicyRule *-- "*" RuleCondition
 PolicyRule --> Confidence
 PolicyRule --> Readiness
 PolicyRule --> Severity
+PostmasterAssessment *-- PostmasterVerdict
 PostmasterExport *-- _Compliance
 PostmasterExport *-- "*" _Page
 PostmasterExport *-- _Request
 PostmasterReport *-- "*" DailyRate
-PostmasterReport *-- PostmasterVerdict
 PostmasterReport *-- RateQuery
 PostureAxes --> AxisStatus
 PostureAxes --> PqcSupport

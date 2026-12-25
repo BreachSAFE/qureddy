@@ -17,7 +17,7 @@ import csv
 import sys
 from typing import IO, TYPE_CHECKING
 
-from qureddy.core.ids import require_finding_hash
+from qureddy.core.finding_identity import email_outcome_hash
 from qureddy.output.csv_fields import (
     evidence_fields,
     finding_fields,
@@ -199,8 +199,8 @@ def _build_description(result: ScanResult, finding: Finding) -> str:
 
 def _policy_name(finding: Finding) -> str:
     """Prisma matches on Policy Name and ignores the extended finding_hash column."""
-    if finding.dkim or finding.rule_id == "email.smtp.session":
-        return f"{finding.title} [{require_finding_hash(finding)}]"
+    if digest := email_outcome_hash(finding):
+        return f"{finding.title} [{digest}]"
     return finding.title
 
 
