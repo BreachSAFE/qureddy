@@ -58,6 +58,8 @@ def _html(text: str) -> bytes:
         _HEADER + " PQC Ready",
         _HEADER + " Not Protected",
         _HEADER + " CWE EXPOSURE None detected Limited PQC",
+        _HEADER + " CWE EXPOSURE None detected QUSCORE™ 98 A",
+        _HEADER + " HIGHEST SEVERITY Info READINESS quantum_vulnerable",
         _HEADER + " QUSCORE™ 98 A",
         _HEADER + " READINESS quantum_vulnerable",
     ],
@@ -183,6 +185,27 @@ def test_other_scanners_do_not_require_an_email_header_or_pdftotext() -> None:
         render_pdf(scan, pdf)
     assert html.getvalue() == "<html>other</html>"
     assert pdf.getvalue() == _PDF
+
+
+@pytest.mark.parametrize("content", [b"", b"converter diagnostics", b"\xff<html>"])
+def test_invalid_html_output_is_never_written(content: bytes) -> None:
+    stream = io.StringIO()
+    with (
+        patch("subprocess.run", return_value=_output(content)),
+        pytest.raises((RuntimeError, UnicodeError)),
+    ):
+        render_html(_build_result(), stream)
+    assert not stream.getvalue()
+
+
+@pytest.mark.parametrize("mode", ["wb", "wb+", "w"])
+def test_pdf_streams_preserve_binary_content(tmp_path: Path, mode: str) -> None:
+    """Buffered files and text wrappers must preserve the original converter bytes."""
+    path = tmp_path / "report.pdf"
+    raw = b"%PDF-1.7\n%\xff\x80\n%%EOF\n"
+    with patch("subprocess.run", return_value=_output(raw)), path.open(mode) as stream:
+        render_pdf(_build_result(), stream)
+    assert path.read_bytes() == raw
 
 
 @pytest.mark.parametrize("preexisting", [False, True])

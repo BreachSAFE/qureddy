@@ -45,6 +45,11 @@ _HIDDEN_STYLE = re.compile(
     re.IGNORECASE,
 )
 _CARD_END = re.compile(r"(?<!\S)(?:CWE EXPOSURE|HIGHEST SEVERITY|FINDINGS)\b", re.IGNORECASE)
+_FINDINGS = re.compile(r"(?<!\S)FINDINGS\b", re.IGNORECASE)
+_EXTRA_CARD = re.compile(
+    r"(?<!\S)(?:QuReddy Report|TARGET|QUSCORE(?:™|TM)?|READINESS|NIST INVENTORY)(?!\S)",
+    re.IGNORECASE,
+)
 _CONTRADICTORY = re.compile(
     r"(?<!\S)(?:PQC\s*Ready|Limited\s*PQC|Not\s*Protected)\b", re.IGNORECASE
 )
@@ -94,12 +99,21 @@ class _VisibleText(HTMLParser):
             self.parts.append(data)
 
 
+def report_header(text: str) -> str:
+    """Separate the summary from finding prose and reject conflicting cards in the margins."""
+    visible = " ".join(text.partition("\f")[0].split())
+    summary = _FINDINGS.split(visible, maxsplit=1)[0]
+    header = _CARD_END.split(summary, maxsplit=1)[0]
+    if _EXTRA_CARD.search(summary[len(header) :]):
+        raise RuntimeError("unexpected repeated report field")
+    if _CONTRADICTORY.search(summary):
+        raise RuntimeError("unexpected email report verdict")
+    return header
+
+
 def _validate_header(result: ScanResult, text: str) -> None:
     """Accept each exact field once, in either column order, without additional grades."""
-    visible = " ".join(text.split())
-    if _CONTRADICTORY.search(visible.partition(" FINDINGS")[0]):
-        raise RuntimeError("unexpected email report verdict")
-    header = _CARD_END.split(visible, maxsplit=1)[0]
+    header = report_header(text)
     levels = sorted(result.summary.nist_quantum_security_levels or ())
     inventory = ", ".join(map(str, levels)) or "Unreported"
     fields = (
@@ -118,12 +132,17 @@ def _validate_header(result: ScanResult, text: str) -> None:
         raise RuntimeError("unexpected email report header content")
 
 
-def validate_email_html(result: ScanResult, html: str) -> None:
-    """Validate the converted document before writing any text to its destination."""
+def visible_html_text(html: str) -> str:
+    """Extract text from the static converter template without applying report policy."""
     parser = _VisibleText()
     parser.feed(html)
     parser.close()
-    _validate_header(result, " ".join(parser.parts))
+    return " ".join(parser.parts)
+
+
+def validate_email_html(result: ScanResult, html: str) -> None:
+    """Validate the converted document before writing any text to its destination."""
+    _validate_header(result, visible_html_text(html))
 
 
 def validate_email_pdf(result: ScanResult, pdf: bytes) -> None:

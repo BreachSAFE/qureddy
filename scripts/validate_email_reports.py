@@ -21,7 +21,7 @@ from typing import Any
 
 from scripts.validate_output_bundle import validate_bundle, validate_cbom_file
 
-from qureddy.output.email_document import _VisibleText
+from qureddy.output.email_document import visible_html_text
 
 _DOMAIN = "qureddy.test"
 _LOCATOR = f"email://{_DOMAIN}"
@@ -237,10 +237,7 @@ def _html_text(path: Path) -> str:
     html = path.read_text(encoding="utf-8")
     if "<html" not in html.lower():
         raise ValueError("missing HTML document")
-    parser = _VisibleText()
-    parser.feed(html)
-    parser.close()
-    return " ".join(parser.parts)
+    return visible_html_text(html)
 
 
 def _pdf_text(path: Path) -> str:

@@ -36,17 +36,14 @@ def _write_pdf(stream: IO[bytes] | IO[str] | None, pdf_bytes: bytes) -> None:
     """Keep the validated bytes intact for both binary and buffered text streams."""
     if stream is None:
         sys.stdout.buffer.write(pdf_bytes)
-    elif isinstance(stream, io.BytesIO):
-        # BytesIO stream (#1523)
+    elif isinstance(stream, io.BytesIO | io.BufferedWriter | io.RawIOBase):
+        # Memory buffers and binary file streams accept bytes directly (#1523).
         stream.write(pdf_bytes)
     elif hasattr(stream, "buffer"):
         # Text stream with underlying binary buffer (e.g., sys.stdout wrapper)
         stream.buffer.write(pdf_bytes)
-    elif hasattr(stream, "mode") and "b" in getattr(stream, "mode", ""):
+    elif "b" in getattr(stream, "mode", ""):
         # Binary file stream
         stream.write(pdf_bytes)  # type: ignore[arg-type]  # runtime-checked binary mode
-    elif isinstance(stream, io.BufferedWriter | io.RawIOBase):
-        # Direct binary stream
-        stream.write(pdf_bytes)
     else:
         raise RuntimeError(f"unsupported stream type for PDF output: {type(stream).__name__}")

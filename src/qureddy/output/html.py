@@ -19,14 +19,19 @@ def render_html(result: ScanResult, stream: IO[str] | None = None) -> None:
 
     Converts result to CBOM, pipes to breachsafe-pdf with -html flag.
     """
-    html_bytes = convert_document(result, html=True)
-    if not html_bytes:
-        raise RuntimeError("breachsafe-pdf produced empty HTML output")
-    html_text = html_bytes.decode("utf-8")
-    if "<html" not in html_text.lower() and "<!doctype" not in html_text.lower():
-        raise RuntimeError("breachsafe-pdf output is not valid HTML")
-
+    html_text = _decode_html(convert_document(result, html=True))
     if result.target.scheme == "email":
         validate_email_html(result, html_text)
     target = stream if stream is not None else sys.stdout
     target.write(html_text)
+
+
+def _decode_html(html_bytes: bytes) -> str:
+    """Reject empty or unexpected converter output before inspecting report fields."""
+    if not html_bytes:
+        raise RuntimeError("breachsafe-pdf produced empty HTML output")
+    html_text = html_bytes.decode("utf-8")
+    lowered = html_text.lower()
+    if "<html" not in lowered and "<!doctype" not in lowered:
+        raise RuntimeError("breachsafe-pdf output is not valid HTML")
+    return html_text
