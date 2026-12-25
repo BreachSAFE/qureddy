@@ -49,6 +49,15 @@ def dns_name(value: str | bytes) -> str:
     return ascii_name
 
 
+def message_author_domain(raw: bytes) -> str:
+    """Check the actual author before using any selector from a collected message."""
+    try:
+        message, _ = _headers(_header_block(raw))
+        return _author_domain(message)
+    except (MessageError, IndexError, RecursionError, ValueError) as exc:
+        raise TargetParseError("cannot establish a unique message author") from exc
+
+
 def _header_values(message: EmailMessage, name: str) -> list[str]:
     """Keep repeated fields in wire order without decoding their structured contents."""
     return [value for key, value in message.raw_items() if key.lower() == name]
