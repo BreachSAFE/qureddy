@@ -241,7 +241,8 @@ class Finding(BaseModel):
 
     def primary_evidence(self, sources: dict[str, Evidence]) -> Evidence | None:
         """Use the policy source when available, preserving the full ordered reference list."""
-        return policy_anchor(self, sources) or sources.get(self.evidence_ids[0])
+        row = policy_anchor(self, sources) or sources.get(self.evidence_ids[0])
+        return row if row and row.asset_id == self.asset_id else None
 
     @model_validator(mode="before")
     @classmethod

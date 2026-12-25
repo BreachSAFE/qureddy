@@ -348,24 +348,25 @@ def _without_delivery(
 def secondary_policy(
     score: EmailScore, evidence: Sequence[Evidence], findings: Sequence[Finding]
 ) -> EmailScore | None:
-    """A single primary DNS assessment needs no duplicate summary."""
-    return None if score.scope == "policy" else publisher_score(evidence, findings)
+    """A receipt can also have policy scope. Omit only a duplicate DNS assessment."""
+    publisher = publisher_score(evidence, findings)
+    return None if publisher == score else publisher
 
 
 def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:
-    """Resolve an asset against the delivery ID index, without borrowing another grade."""
-    if scores := result.summary.delivery_scores:
-        for row in result.evidence:
-            if row.asset_id == asset_id and row.id in scores:
-                return scores[row.id]
-        return score_email((), {})
-    if isinstance(result.summary.quscore, EmailScore):
-        if result.summary.quscore.scope in {"provider", "policy"}:
-            return score_email(
-                [row for row in result.evidence if row.asset_id == asset_id and row.email],
-                result.dkim_by_evidence(),
-            )
-        return result.summary.quscore
+    """Use the delivery index, never an aggregate that happens to share the asset."""
+    scores = result.summary.delivery_scores
+    if not scores:
+        primary = result.summary.quscore
+        if isinstance(primary, EmailScore) and primary.scope not in {"provider", "policy"}:
+            return primary
+        # Single deliveries share a root with Postmaster and DNS. Only delivery
+        # contexts and their bound signatures qualify for a per-delivery score.
+        rows = [row for row in result.evidence if row.asset_id == asset_id]
+        scores = delivery_scores(rows, result.dkim_by_evidence())
+    for row in result.evidence:
+        if row.asset_id == asset_id and row.id in scores:
+            return scores[row.id]
     return score_email((), {})
 
 
