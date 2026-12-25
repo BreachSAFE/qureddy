@@ -20,7 +20,7 @@ from qureddy.core.email import (
 )
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_score import delivery_scores
-from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
+from qureddy.core.ids import asset_id, canonicalize_scan_result
 from qureddy.core.models import (
     Asset,
     Confidence,
@@ -34,7 +34,7 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.scanners.common.assets import build_domain_asset
-from qureddy.scanners.common.metadata import build_scan_metadata
+from qureddy.scanners.common.metadata import build_inventory_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.email.bimi import LogoCheck, collect_logo
 from qureddy.scanners.email.coverage import (
@@ -358,12 +358,8 @@ def _build_report(
         findings=findings,
         evidence=evidence,
         coverage=coverage,
-        scan=build_scan_metadata(
-            scan_id=scan_id(target, scanner_name="email"),
-            started_at=started,
-            scanner_name="email",
-            status=failure.value if failure else "completed",
-            total_attempts=attempts if resolved else 0,
+        scan=build_inventory_metadata(
+            target, started, failure, attempts=attempts if resolved else 0
         ),
         summary=ScanSummary(
             target=target.locator,

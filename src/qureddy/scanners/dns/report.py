@@ -13,13 +13,13 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.dns import DNSRecord
 from qureddy.core.errors import TargetParseError
-from qureddy.core.ids import canonicalize_scan_result, scan_id
+from qureddy.core.ids import canonicalize_scan_result
 from qureddy.core.models import FailureCategory, Readiness, ScanResult, ScanSummary
 from qureddy.core.target_models import DNSDomainTarget
 from qureddy.scanners.common.assets import build_domain_asset
 from qureddy.scanners.common.dns_evidence import dns_collection_coverage, dns_evidence
 from qureddy.scanners.common.dns_local import local_mail_records
-from qureddy.scanners.common.metadata import build_scan_metadata
+from qureddy.scanners.common.metadata import build_inventory_metadata
 from qureddy.scanners.common.receipts import decode_receipt
 
 if TYPE_CHECKING:
@@ -118,12 +118,8 @@ def _report(
         coverage=tuple(dns_collection_coverage(records, collector=collector, scope=scope)),
         evidence=tuple(dns_evidence(records, asset)),
         findings=(),
-        scan=build_scan_metadata(
-            scan_id=scan_id(target, scanner_name="dns"),
-            started_at=started,
-            scanner_name="dns",
-            status=failure.value if failure else "completed",
-            total_attempts=len(records) if local else 0,
+        scan=build_inventory_metadata(
+            target, started, failure, attempts=len(records) if local else 0
         ),
         summary=ScanSummary(
             target=target.locator,

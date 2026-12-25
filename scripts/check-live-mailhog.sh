@@ -63,6 +63,7 @@ check_dns_rows() {
              else (has("rrset_sha256") | not) end);
         if $format == "cbom" then cbom_dns
         elif .scan.status == "completed" and .scan.total_attempts == (.evidence | length)
+           and .scan.scanner_name == "dns" and (.scan.scan_id | startswith("qr-scan-dns-"))
         then [.evidence[].dns] else error("Incomplete local DNS scan") end |
         if (all(.[]; valid) and any(.[]; .rrtype == "MX") | not)
         then error("Missing or invalid redacted DNS observations")
@@ -102,7 +103,9 @@ check_publication() {
         .target.host as $host |
         [.evidence[] | select(.dns.rrtype == "MX" and .dns.name == $host) | .id] as $mx |
         any(.evidence[].dns; .source == "loopback-pinned-dnskey") as $pinned |
-        if states("DNSSEC"; "Local chain validation") != ["not_run"]
+        if .scan.scanner_name != "email" or (.scan.scan_id | startswith("qr-scan-email-") | not)
+        then error("Email scan identity differs from the report subject")
+        elif states("DNSSEC"; "Local chain validation") != ["not_run"]
            or ((states("DNSSEC"; "Pinned RRset signatures") | length) != (if $pinned then 1 else 0 end))
         then error("DNSSEC chain and direct signature coverage disagree with the resolver")
         elif ($mx | length) != 1 or ($dane | length) != 1
