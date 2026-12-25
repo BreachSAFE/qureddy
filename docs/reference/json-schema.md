@@ -60,7 +60,7 @@ code to distinguish completion from failure.
 | `scan_id` | string | Per-run identifier |
 | `started_at` | RFC 3339 date-time string | UTC start time |
 | `completed_at` | RFC 3339 date-time string | UTC completion time |
-| `scanner_name` | string | Scanner name, including `tls`, `ssh`, `ike` and `email` |
+| `scanner_name` | string | Scanner name, including `tls`, `ssh`, `ike`, `dns` and `email` |
 | `scanner_version` | string | Installed QuReddy version |
 | `status` | string | `completed` or the top-level failure category |
 | `transport_mode` | optional string | TLS only. Either `direct` or the selected upgrade mode, such as `smtp` |
@@ -77,7 +77,7 @@ A saved SMTP session belongs to evidence.
 
 The [DNS report model](../architecture/dns-evidence.md) accepts
 `qureddy:dns:qureddy.test` for a domain snapshot. This is an internal report
-identifier. It adds no CLI command. Portless subjects carry no connection
+identifier used by [`scan dns FILE`](cli.md#saved-dns-snapshots). Portless subjects carry no connection
 settings. The endpoint defaults below apply to connection targets.
 
 | Field | Type | TLS | SSH | IKE |
@@ -132,7 +132,7 @@ carry OpenSSL capability fields.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `id` | string | Per-run asset identifier |
-| `asset_type` | string | Examples include `tls.endpoint`, `ssh.endpoint`, `ike.endpoint` and `email.domain` |
+| `asset_type` | string | Examples include `tls.endpoint`, `ssh.endpoint`, `ike.endpoint`, `dns.domain` and `email.domain` |
 | `locator` | string | Canonical target locator |
 | `display_name` | string | Endpoint display name |
 | `protocol` | string | Protocol, including `tls`, `ssh`, `ike` and `email` |

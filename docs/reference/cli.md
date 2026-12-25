@@ -37,7 +37,7 @@ qureddy [OPTIONS] COMMAND [ARGS]...
 | Command | Meaning |
 | --- | --- |
 | `help` | Print root help and exit |
-| `scan` | Select TLS, SSH, IKE, certificate, wallet, directory or image scanning |
+| `scan` | Select TLS, SSH, IKE, certificate, DNS snapshot, email, wallet, directory or image scanning |
 | `capabilities` | Report target-free local QuReddy and OpenSSL capabilities |
 
 The version line is:
@@ -116,6 +116,7 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `ssh` | Scan an SSH or SFTP endpoint |
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
 | `cert` | Inspect a PEM or DER certificate file or a directory of certificates offline |
+| `dns` | [Inspect a saved DNS snapshot offline](#saved-dns-snapshots) |
 | `email` | Check published policy, collect an original from an inbox or inspect saved mail |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with bundled `cbomkit-theia` |
@@ -237,6 +238,42 @@ the recommendation. They preview up to three findings. Use JSON for full
 evidence and score factors. PDF validation requires Poppler’s `pdftotext` on PATH.
 An incompatible converter fails with exit 70 and leaves an existing file intact.
 The full script checks both inventory orders for [#1590](https://github.com/BreachSAFE/qureddy/issues/1590).
+
+### Saved DNS snapshots
+
+```sh
+qureddy scan dns tests/fixtures/dns/snapshot.json -vvv
+qureddy scan dns tests/fixtures/dns/snapshot.json --format json --compact -o dns-report.json
+```
+
+`scan dns FILE` imports a local [snapshot](../../tests/fixtures/dns/snapshot.json).
+A bare hostname is interpreted as a file path. This command performs no lookups.
+Use `scan email` for email policy interpretation.
+
+The input is a UTF-8 JSON object containing exactly `domain` and `dns`, up to
+4 MiB. Supply an ASCII domain name and an array of 1–256 questions. Each
+owner must equal the domain or be a descendant on a label boundary. Each
+normalized owner and type pair must be unique.
+
+| Field | Accepted input |
+| --- | --- |
+| `name`, `rrtype` | Owner name and `TXT`, `MX` or `TLSA` |
+| `source`, `observed_at` | Source label and timestamp with a UTC offset |
+| `status` | `answer` by default, or `nodata`, `nxdomain` or `error` |
+| `values` | A nonempty array of record strings for an answer. Omit or use an empty array for other states. |
+| `dnssec` | Source-reported `secure`, `insecure`, `bogus` or `indeterminate`. Defaults to `indeterminate`. |
+| `ttl` | Optional lifetime in seconds |
+
+Rich4 is the default. `--format rich` selects the same view. `--format json`
+emits the [canonical report](json-schema.md). Use `--compact` to minify JSON
+and `-o FILE` to save it. Owners, source labels and record digests remain
+visible. The report excludes record values and the input filename.
+
+A successful import returns 0 even when the original lookup failed. Check
+`coverage` for availability and `evidence[].dns.status` for each response.
+Invalid input or an output that aliases the input exits 4. Local validation
+is `not_run`. The [DNS report](../architecture/dns-evidence.md) explains
+why a saved snapshot alone has no numeric QuScore.
 
 ## 3. `qureddy scan ssh`
 
@@ -510,6 +547,9 @@ IKE defaults to UDP/500. Credentials, paths, query strings, fragments, and forei
 rejected before the external tool runs.
 
 ## 10. Output formats
+
+Supported formats vary by command. The offline DNS command accepts
+`rich4`, `rich` and `json`.
 
 | Value | Contract |
 | --- | --- |

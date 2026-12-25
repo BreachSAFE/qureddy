@@ -2,9 +2,10 @@
 
 # DNS evidence and domain reports
 
-Email is the first consumer of the shared DNS projection. A saved DNS snapshot can
-also round-trip through `ScanResult` under its own domain identity in the model tests.
-This branch adds no `scan dns` command, live resolver transport or DNS QuScore.
+[`scan dns FILE`](../reference/cli.md#saved-dns-snapshots) and `scan email` use
+the same projection for DNS observations. The DNS command imports saved data
+offline. It produces a domain inventory in Rich or JSON. It neither validates
+a DNSSEC chain nor assigns a numeric DNS QuScore.
 
 ## Contents
 
@@ -37,14 +38,16 @@ to that domain. A resolver measurement would need its own endpoint identity.
 
 ```mermaid
 flowchart TD
-    A["Saved receipt or existing email collector"] -->|untrusted values| B["EmailReceipt and DNSRecord validation"]
+    A["Email receipt or collector"] -->|validate| M["EmailReceipt"]
+    S["DNS snapshot file"] -->|validate and bind domain| B["DNSRecord"]
+    M -->|shared observations| B
     subgraph P["Inside the assessment"]
-        B -->|raw records| C["Email policy evaluation"]
+        M -->|email only| C["Email policy evaluation"]
         B -->|response states| D["dns_snapshot_coverage"]
         B -->|remove values| E["dns_evidence"]
         T["ReportTarget"] --> F["build_domain_asset"]
         F -->|asset.id| E
-        E -->|temporary evidence IDs| C
+        E -. email references .-> C
     end
     subgraph R["Report boundary"]
         C -->|linked findings| G["ScanResult"]
@@ -57,6 +60,11 @@ flowchart TD
     I --> J["JSON"]
     I --> K["Rich DNS table"]
 ```
+
+The [DNS importer](../../src/qureddy/scanners/dns/report.py) validates the
+file and binds every owner to its domain. It delegates to the same coverage
+and observation functions as email. Import success is separate from how
+many original lookups succeeded.
 
 The email assembler calls `domain_findings` with both the original receipt and
 the redacted evidence. For example, the DMARC rule links the selected publisher
@@ -103,6 +111,7 @@ AD bit requires a trusted validating resolver and secure channel
 
 ```text
 src/qureddy/
+├── cli/dns.py                    File argument, output protection and rendering
 ├── core/
 │   ├── models.py                  ScanResult, Evidence, Finding, ScanSummary
 │   ├── target_models.py           ReportTarget and locator validation
@@ -111,7 +120,9 @@ src/qureddy/
 ├── scanners/
 │   ├── common/
 │   │   ├── assets.py              Domain and endpoint asset builders
+│   │   ├── receipts.py            Shared JSON decoding and duplicate field rejection
 │   │   └── dns_evidence.py        Shared evidence and coverage projection
+│   ├── dns/report.py              Validate the snapshot and assemble ScanResult
 │   └── email/
 │       ├── report.py              Assemble one report per input
 │       ├── coverage.py            Choose scope and collector provenance
@@ -157,6 +168,10 @@ only when it expresses a fact that the existing evidence cannot preserve.
 | [DoQ](https://github.com/BreachSAFE/qureddy/issues/1673) | Attribute negotiated `doq` and peer authentication to the QUIC connection. | [RFC 9250 §§4.1 and 5.1](https://www.rfc-editor.org/rfc/rfc9250.html#section-4.1) |
 | [CAA](https://github.com/BreachSAFE/qureddy/issues/1674) | Keep the relevant owner and issuance policy distinct from possession of a certificate. | [RFC 8659 §3](https://www.rfc-editor.org/rfc/rfc8659.html#section-3) |
 
+For [TLS integration](https://github.com/BreachSAFE/qureddy/issues/1684), keep
+the endpoint and DNS domain as separate assets. An attached assessment must
+preserve the primary TLS score and identify its own supporting evidence.
+
 ARC chain assessment belongs with message authentication ([RFC 8617 §5.2](https://www.rfc-editor.org/rfc/rfc8617.html#section-5.2)).
 An email policy score and a measured transport score answer different questions.
 Track that distinction in the [email assessment issue](https://github.com/BreachSAFE/qureddy/issues/1670).
@@ -164,6 +179,8 @@ Track that distinction in the [email assessment issue](https://github.com/Breach
 ## 6. Focused checks
 
 Run the group for the behavior being changed. These tests use saved data.
+To see the example from the repository root, run
+`uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
 
 ```sh
 uv run --locked pytest -q --reruns=0 tests/test_dns_evidence.py
