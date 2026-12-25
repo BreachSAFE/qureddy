@@ -19,6 +19,7 @@ from pydantic import (
     AfterValidator,
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     HttpUrl,
@@ -222,7 +223,8 @@ def _mailbox_text(value: str) -> str:
     """A mailto destination carries one address. Never retain mail header parameters."""
     if not value.lower().startswith("mailto:"):
         return value
-    if _INVALID_REPORT_URI.search(value) or "?" in value or "#" in value:
+    # RFC 6068 §2 requires escaping these characters inside the address.
+    if _INVALID_REPORT_URI.search(value) or any(ch in value for ch in "/?#[]&="):
         raise ValueError("expected one reporting mailbox")
     return unquote(value[7:], errors="strict")
 
@@ -262,8 +264,23 @@ def _tls_report_origin(value: str) -> str:
     return str(origin).removesuffix("/")
 
 
+def _tls_report_uri(value: object) -> str:
+    """RFC 8460 §3 permits spaces and tabs around separators and requires a URI."""
+    if not isinstance(value, str):
+        raise ValueError("expected a TLS reporting URI")
+    uri = value.strip(" \t")
+    if uri.lower().startswith("https://"):
+        return uri
+    if not uri.lower().startswith("mailto:") or "@" not in uri:
+        raise ValueError("expected a mailto or HTTPS reporting URI")
+    # RFC 3986 §§6.2.2.1, 6.2.3. Preserve local-part case when merging duplicates.
+    local, domain = uri[7:].rsplit("@", 1)
+    return f"mailto:{local}@{domain.lower()}"
+
+
 ReportAddress = Annotated[str, Field(max_length=320), AfterValidator(_report_address)]
 _ReportOrigin = Annotated[str, Field(max_length=2048), AfterValidator(_tls_report_origin)]
+_TLSReportURI = Annotated[ReportAddress | _ReportOrigin, BeforeValidator(_tls_report_uri)]
 
 
 class ReportDestinations(MailRecord):
@@ -271,7 +288,7 @@ class ReportDestinations(MailRecord):
 
     administrator: None
     dmarc_reports: tuple[ReportAddress, ...]
-    tls_reports: tuple[ReportAddress | _ReportOrigin, ...]
+    tls_reports: tuple[_TLSReportURI, ...]
 
     @field_validator("tls_reports")
     @classmethod

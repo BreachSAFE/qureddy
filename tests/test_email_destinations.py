@@ -53,6 +53,27 @@ def test_dmarc_requires_a_mailbox(destination: str) -> None:
         ReportDestinations(administrator=None, dmarc_reports=(destination,), tls_reports=())
 
 
+def test_tls_list_whitespace_and_duplicate_uris() -> None:
+    """RFC 8460 §3 permits spaces and tabs around URI separators in the source list."""
+    contacts = ReportDestinations(
+        administrator=None,
+        dmarc_reports=("dmarc@qureddy.test",),
+        tls_reports=(
+            "MAILTO:tls@QUREDDY.test ",
+            "\thttps://reports.example/one ",
+            " mailto:tls@qureddy.test",
+            "https://REPORTS.example/two",
+            "mailto:TLS@qureddy.test",
+        ),
+    )
+    assert contacts.tls_reports == (
+        "mailto:tls@qureddy.test",
+        "https://reports.example",
+        "mailto:TLS@qureddy.test",
+    )
+    assert contacts.dmarc_reports == ("dmarc@qureddy.test",)
+
+
 def test_valid_encoded_tls_destinations() -> None:
     """RFC 8460 §3 delimiters may be encoded within a single destination."""
     contacts = ReportDestinations(
@@ -61,6 +82,7 @@ def test_valid_encoded_tls_destinations() -> None:
         tls_reports=(
             "mailto:tls'reports@qureddy.test",
             "mailto:ops%21alerts@qureddy.test",
+            "mailto:ops%2Fteam%26tls%3Ddaily@qureddy.test",
             "https://reports.example/a%2Cb?name=a%3Bb#%21",
             "https://[2001:db8::1]:8443/ingest",
             "https://reports.example./ingest",
@@ -69,6 +91,7 @@ def test_valid_encoded_tls_destinations() -> None:
     assert contacts.tls_reports == (
         "mailto:tls'reports@qureddy.test",
         "mailto:ops%21alerts@qureddy.test",
+        "mailto:ops%2Fteam%26tls%3Ddaily@qureddy.test",
         "https://reports.example",
         "https://[2001:db8::1]:8443",
         "https://reports.example.",
@@ -96,6 +119,12 @@ def test_https_only_or_empty(urls: tuple[str, ...]) -> None:
         "https://reports.test/private-marker[second]",
         "https://reports.test/private-marker#first#second",
         "https://reports..test/private-marker",
+        "https://reports.test/private-marker\n",
+        "private-marker@qureddy.test",
+        "mailto:private-marker/tls@qureddy.test",
+        "mailto:private-marker&tls@qureddy.test",
+        "mailto:private-marker=tls@qureddy.test",
+        "mailto:private-marker%40qureddy.test",
         "mailto:private-marker..daily@qureddy.test",
         "mailto:private-marker%2E.daily@qureddy.test",
         "mailto:private-marker@qureddy..test",
