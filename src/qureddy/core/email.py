@@ -188,6 +188,10 @@ class MailDelivery(DeliveryContext):
                     raise ValueError("inconsistent metadata for the same public key")
 
     def _bind_policy(self, domain: str, has_message: bool) -> None:
+        # RFC 8689 §4.2. The sender can require TLS even when delivery fails.
+        # The requirement belongs to a message, independent of any EHLO offer.
+        if self.transport and self.transport.requiretls_requested is not None and not has_message:
+            raise ValueError("REQUIRETLS request status requires a message")
         if self.policy:
             for name in (self.policy.policy_domain, self.policy.organizational_domain):
                 if name and domain != name.lower() and not domain.endswith("." + name.lower()):

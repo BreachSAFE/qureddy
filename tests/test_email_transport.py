@@ -237,3 +237,71 @@ def test_policy_without_transport_has_no_session_claim(tmp_path: Path) -> None:
     assert "No SMTP session supplied" in scan.findings[0].description
     assert scan.findings[0].rule_id == "email.delivery"
     assert not json.loads(_export(path, "cbom")).get("components")
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"requiretls_requested": True},
+        {"requiretls_requested": False},
+        {"requiretls_phase": "pre_tls"},
+        {"mode": "implicit", "requiretls_advertised": True, "requiretls_phase": "pre_tls"},
+        {"outcome": "plaintext", "requiretls_advertised": True, "requiretls_phase": "post_tls"},
+        {
+            "outcome": "starttls_failed",
+            "requiretls_advertised": False,
+            "requiretls_phase": "post_tls",
+        },
+        {
+            "outcome": "starttls_unavailable",
+            "requiretls_advertised": True,
+            "requiretls_phase": "post_tls",
+        },
+    ],
+)
+def test_requiretls_claim_needs_its_scope(tmp_path: Path, fields: dict[str, object]) -> None:
+    """Requests describe a particular message. An EHLO observation needs a possible phase."""
+    with pytest.raises(ValidationError):
+        import_email(_DOMAIN, _receipt(tmp_path, fields))
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected_phase"),
+    [
+        ({"outcome": "plaintext"}, None),
+        ({"outcome": "starttls_failed", "requiretls_phase": "pre_tls"}, "pre_tls"),
+        ({"outcome": "encrypted", "mode": "starttls", "requiretls_phase": "post_tls"}, "post_tls"),
+    ],
+)
+def test_requiretls_advertisement_preserves_phase(
+    tmp_path: Path, fields: dict[str, object], expected_phase: str | None
+) -> None:
+    """A saved advertisement has no message requirement and does not imply enforcement."""
+    path = _receipt(tmp_path, {**fields, "requiretls_advertised": True})
+    scan = import_email(_DOMAIN, path)
+    context = scan.evidence[0].email
+    assert isinstance(context, DeliveryContext)
+    assert context.transport
+    assert context.transport.requiretls_advertised is True
+    assert context.transport.requiretls_phase == expected_phase
+    assert context.transport.requiretls_requested is None
+    rich = _export(path, "rich4")
+    assert (expected_phase or "Unspecified") in rich
+    assert "REQUIRETLS requested" not in rich
+
+
+def test_required_message_can_lack_an_offer(tmp_path: Path) -> None:
+    """The request survives a failed connection even if support was never advertised."""
+    fields = {
+        "outcome": "starttls_unavailable",
+        "requiretls_phase": "pre_tls",
+        "requiretls_advertised": False,
+        "requiretls_requested": True,
+    }
+    scan = import_email(_DOMAIN, _receipt(tmp_path, fields, signed=True))
+    context = scan.evidence[-1].email
+    assert isinstance(context, DeliveryContext)
+    assert context.message_sha256
+    assert context.transport
+    assert context.transport.requiretls_requested is True
+    assert context.transport.requiretls_advertised is False
