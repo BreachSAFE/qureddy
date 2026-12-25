@@ -173,19 +173,9 @@ def _policy_rows(policy: MailPolicy) -> list[tuple[str, object]]:
     ]
 
 
-def _assessments(result: ScanResult) -> dict[str, DKIMAssessment]:
-    """Join each displayed signature to its policy using canonical evidence IDs."""
-    return {
-        ref: finding.dkim
-        for finding in result.findings
-        if finding.dkim is not None
-        for ref in finding.evidence_ids
-    }
-
-
 def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
     """Keep aggregate rates out of the message verification panel."""
-    assessments = _assessments(result)
+    assessments = result.dkim_by_evidence()
     for evidence in result.evidence:
         data = evidence.email
         if isinstance(data, DKIMSignature):

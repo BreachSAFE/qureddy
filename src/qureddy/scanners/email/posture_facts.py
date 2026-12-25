@@ -138,25 +138,18 @@ def _signature_fact(item: Evidence, data: DKIMSignature, policy: str) -> str:
     )
 
 
-def _signature_policies(result: ScanResult) -> dict[str, str]:
-    return {
-        ref: finding.dkim.policy
-        for finding in result.findings
-        if finding.dkim
-        for ref in finding.evidence_ids
-    }
-
-
 def observed_email_facts(result: ScanResult) -> tuple[str, ...]:
     """Preserve the source and scope of each fact, including coverage without findings."""
-    policies = _signature_policies(result)
+    assessments = result.dkim_by_evidence()
     facts: list[str] = []
     for item in result.evidence:
         data = item.email
         if isinstance(data, DeliveryContext):
             facts.extend(_delivery_facts(item, data))
         elif isinstance(data, DKIMSignature):
-            facts.append(_signature_fact(item, data, policies.get(item.id, "unknown")))
+            assessment = assessments.get(item.id)
+            policy = assessment.policy if assessment else "unknown"
+            facts.append(_signature_fact(item, data, policy))
         elif isinstance(data, PostmasterReport):
             facts.extend(_provider_facts(data, result.coverage))
     return tuple(facts)

@@ -332,3 +332,12 @@ class ScanResult(BaseModel):
     evidence: tuple[Evidence, ...]
     findings: tuple[Finding, ...]
     summary: ScanSummary
+
+    def dkim_by_evidence(self) -> dict[str, DKIMAssessment]:
+        """Index each assessment by its canonical signature evidence reference."""
+        return {
+            ref: finding.dkim
+            for finding in self.findings
+            if finding.dkim is not None
+            for ref in finding.evidence_ids
+        }
