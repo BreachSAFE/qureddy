@@ -34,6 +34,7 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.scanners.common.assets import build_domain_asset
+from qureddy.scanners.common.dns_findings import dns_findings
 from qureddy.scanners.common.metadata import build_inventory_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.email.bimi import LogoCheck, collect_logo
@@ -350,6 +351,7 @@ def _build_report(
     )
     if receipt.dns:
         coverage = add_publication_coverage(coverage, findings, sts_coverage(sts, findings))
+        findings += tuple(dns_findings(evidence, resolved=resolved))
     attempts = len(receipt.dns) + int(logo is not None) + int(sts is not None)
     result = ScanResult(
         target=target,

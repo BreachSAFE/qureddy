@@ -13,6 +13,7 @@ from unittest.mock import patch
 import pytest
 
 from qureddy.core.dns import DNSRecord
+from qureddy.core.models import Severity
 from qureddy.scanners.email.bimi import collect_logo
 from qureddy.scanners.email.report import check_publisher, import_email
 
@@ -56,7 +57,7 @@ def _record(*values: str, status: str = "answer", dnssec: str = "secure") -> DNS
         (_record("v=BIMI1; l=; a=http://ca.example.org/a.pem"), "invalid"),
         (_record(status="nodata"), "not_published"),
         (_record(status="nxdomain"), "not_published"),
-        (_record(status="error"), "unassessed"),
+        (_record(status="error", dnssec="indeterminate"), "unassessed"),
         (_record(_RECORD, dnssec="bogus"), "unassessed"),
     ],
 )
@@ -68,8 +69,15 @@ def test_offline_publication(tmp_path: Path, record: DNSRecord, expected: str) -
         result = import_email(None, path)
     connect.assert_not_called()
     resolve.assert_not_called()
-    assert [f.finding_type for f in result.findings] == [f"email.bimi.{expected}"]
-    assert result.findings[0].evidence_ids == (result.evidence[0].id,)
+    expected_types = {f"email.bimi.{expected}"}
+    if record.dnssec == "bogus":
+        expected_types.add("dns.dnssec.bogus.reported")
+        (signal,) = [row for row in result.findings if row.rule_id == "dns.dnssec.bogus"]
+        assert result.quscore_for(signal) is None
+        assert result.summary.highest_severity == Severity.CRITICAL
+    assert len(result.findings) == len(expected_types)
+    assert {f.finding_type for f in result.findings} == expected_types
+    assert all(f.evidence_ids == (result.evidence[0].id,) for f in result.findings)
     assert "private" not in result.model_dump_json().lower()
     assert result.summary.quscore is not None
     assert result.summary.quscore.score is None
@@ -119,7 +127,7 @@ def test_live_logo_evidence(payload: bytes | None, expected: str) -> None:
         (_record(_RECORD, dnssec="bogus"),),
         (_record("v=BIMI1; l=; a=;"),),
         (_record(_RECORD).model_copy(update={"name": "default._bimi.other.org"}),),
-        (_record(status="error"),),
+        (_record(status="error", dnssec="indeterminate"),),
     ],
 )
 def test_unusable_or_unrelated_assertions_never_fetch(records: tuple[DNSRecord, ...]) -> None:

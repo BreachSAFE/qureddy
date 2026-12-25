@@ -30,11 +30,13 @@ check_event_links() {
             [.enrichments[] | select(.type == "qureddy_assessment")] as $grades |
             (.finding_info.types[0] | split(".")[1] |
                 IN("dane", "spf", "tls_rpt", "bimi", "dmarc", "mta_sts")) as $policy |
-            .resources[0].uid == $subject and ($grades | length) == 1 and
+            .resources[0].uid == $subject and
+            (if .finding_info.types[0] == "dns.dnssec.bogus" then ($grades | length) == 0
+             else ($grades | length) == 1 and
             $grades[0].name == "resources[0].uid" and $grades[0].value == $subject and
             ($grades[0].data | measured and
                 (if $policy then .quscore_scope == "policy" and .quscore_method == "email-policy-v3"
-                 else .quscore_scope == "message" and .quscore_method == "email-v2" end));
+                 else .quscore_scope == "message" and .quscore_method == "email-v2" end)) end);
         def mail_event:
             .category_uid == 2 and .activity_id == 1 and
             .type_uid == (.class_uid * 100 + .activity_id) and
