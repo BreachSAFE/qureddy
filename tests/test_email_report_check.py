@@ -150,7 +150,10 @@ def test_document_header(reports: Path, verdict: str) -> None:
     version = json.loads((reports / "report.json").read_bytes())["scan"]["scanner_version"]
     header = f"QuReddy Report v{version} TARGET qureddy.test QUSCORE {verdict}"
     body = f"{header} FINDINGS DKIM qureddy.test"
-    (reports / "report.html").write_text(f"<html><p>{body}</p></html>")
+    (reports / "report.html").write_text(
+        f"<html><head><style>.findings-section {{ color: red }}</style></head>"
+        f"<body><p>{body}</p></body></html>"
+    )
     (reports / "report.pdf").write_bytes(b"%PDF-1.7\n%%EOF")
     (reports / "pdf.txt").write_text(body)
     if verdict == "Unknown":
