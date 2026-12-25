@@ -329,6 +329,9 @@ def score_email(
     """Prefer a delivery, then measured provider facts, then published policy."""
     scores = delivery_scores(evidence, assessments)
     primary = min(scores.items(), key=_priority)[1] if scores else None
+    # A failed peer check remains conclusive even without enough TLS data for a grade.
+    if primary and primary.peer_validation == "fail":
+        return primary
     if primary and primary.scope != "policy" and primary.score is not None:
         return primary
     return _without_delivery(primary, evidence, findings)
