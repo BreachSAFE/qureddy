@@ -89,3 +89,15 @@ def test_replay_cannot_move_reject_credit_to_quarantine(tmp_path: Path) -> None:
     row["dmarc_request"] = "quarantine"
     with pytest.raises(ValueError, match="email score"):
         ScanResult.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    ("author", "points"),
+    [(_DOMAIN, 150), (_DOMAIN.upper(), 150), (_CHILD.upper(), 0)],
+)
+def test_receipt_policy_matches_dns_case_insensitively(
+    tmp_path: Path, author: str, points: int
+) -> None:
+    policy = {"policy_domain": _DOMAIN.upper(), "dmarc": "reject", "sp": "none"}
+    local = {"run_id": "b" * 32, "author_domain": author, "policy": policy}
+    _check(_report(tmp_path, local=local), points)

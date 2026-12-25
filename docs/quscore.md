@@ -328,11 +328,12 @@ Advertising STARTTLS alone cannot establish a negotiated session.
 
 **Domain policy.** Begin at 300. Add the points below once per control.
 The live TXT collector can establish at most 325 additional points.
-Missing, invalid and review findings earn no points. An unavailable lookup
-does not establish absence. If no control can be assessed, the score remains
-insufficient. Compare like scopes and check collector coverage before comparing
-scores. Policy points measure demonstrated controls, independent of delivery
-protection and post-quantum readiness.
+Confirmed missing or invalid controls earn zero. A DMARC test policy can
+earn points for its effective request even when flagged for review. An
+unavailable lookup does not establish absence. If no control can be assessed,
+the score remains insufficient. Compare like scopes and check collector
+coverage before comparing scores. Policy points measure demonstrated controls,
+independent of delivery protection and post-quantum readiness.
 
 | Published evidence | Points |
 | --- | ---: |
@@ -343,7 +344,10 @@ protection and post-quantum readiness.
 | Recorded route with validated MTA-STS retrieval, positive lifetime and matching MX, replacing indicator points | 125 |
 | Reported DNSSEC-secure DANE associations across routes | 125 |
 
-**DMARC.** QuReddy uses the applicable `p`, `sp` or `np` request. Under
+**DMARC.** Saved receipts and DNS records use the same rule to select `p`, `sp`
+or `np`. Domain names compare [without regard to ASCII case](https://www.rfc-editor.org/rfc/rfc4343.html#section-3).
+If the subdomain’s existence is unknown and `np` changes the request, the
+control stays unresolved. Under
 [RFC 9989 §4.7](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.7),
 `t=y` lowers reject to quarantine and quarantine to none. None stays none.
 For example, `p=reject; t=y` earns the same 100 points as `p=quarantine`.

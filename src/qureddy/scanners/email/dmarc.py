@@ -17,7 +17,7 @@ from urllib.parse import unquote
 
 from pydantic import TypeAdapter, ValidationError
 
-from qureddy.core.email_dmarc import effective_request
+from qureddy.core.email_dmarc import effective_request, inherited_policy, policy_tag
 from qureddy.core.email_policy import Disposition, ReportAddress
 
 type _TXT = Mapping[str, tuple[str, ...]]
@@ -113,16 +113,6 @@ def _invalid_policy(tags: _Tags) -> bool:
     return any(tags.get(key, "none") not in _DISPOSITIONS for key in ("p", "sp", "np"))
 
 
-def _inherited_tag(tags: _Tags, exists: bool | None) -> str | None:
-    """RFC 9989 §4.7. A missing np inherits sp, then p."""
-    parent = "sp" if "sp" in tags else "p"
-    if "np" not in tags:
-        return parent
-    if exists is None and tags["np"] != tags.get(parent, "none"):
-        return None
-    return "np" if exists is False else parent
-
-
 def _monitoring(tag: str, detail: str) -> _Decision:
     """Monitoring expresses no requested disposition. Receivers still set local policy."""
     title = f"DMARC policy · {tag} (monitoring only)"
@@ -159,7 +149,7 @@ def _assessment(tags: _Tags, inherited: bool, exists: bool | None) -> _Decision:
             "DMARC policy",
             "DMARC has an invalid policy and no supported aggregate reporting URI.",
         )
-    key = _inherited_tag(tags, exists) if inherited else "p"
+    key = policy_tag(tags, inherited=inherited, exists=exists)
     if key is None:
         return None, (
             "unassessed",
@@ -256,7 +246,9 @@ def _policy(
         return None, (
             ("email.dmarc.missing", "DMARC policy", "No usable DMARC policy in the DNS tree."),
         )
-    request, (status, title, detail) = _assessment(tags, publisher != domain, exists)
+    request, (status, title, detail) = _assessment(
+        tags, inherited_policy(domain, publisher), exists
+    )
     adkim = "s" if tags.get("adkim") == "s" else "r"
     aspf = "s" if tags.get("aspf") == "s" else "r"
     primary = (
