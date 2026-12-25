@@ -161,7 +161,8 @@ def _count(count: int, name: str) -> str:
 
 def postmaster_description(google: PostmasterReport, coverage: tuple[CoverageReceipt, ...]) -> str:
     """Use the canonical scope and reason in exports that omit coverage receipts."""
-    rows = _count(len(google.compliance or {}), "compliance row")
+    requirements = google.compliance or {}
+    rows = _count(len(requirements), "compliance row")
     verdicts = _count(len(google.verdicts), "verdict")
     rates = _count(len(google.daily or ()), "daily rate")
     details = [f"Domain aggregates only. Imported {rows}, {verdicts} and {rates}."]
@@ -170,8 +171,10 @@ def postmaster_description(google: PostmasterReport, coverage: tuple[CoverageRec
             continue
         state = receipt.state.value.replace("_", " ")
         details.append(f"{receipt.scope} coverage {state} ({receipt.reason}).")
-    # A complete import may include adverse verdicts. Keep them visible to
-    # finding-only consumers even when every supplied requirement was compliant.
+    # Coverage describes availability. A requirement and a similarly named
+    # standalone verdict can disagree, so finding-only exports need both (#1620).
+    for requirement, status in sorted(requirements.items()):
+        details.append(f"Requirement {requirement} {status}.")
     for kind, verdict in sorted(google.verdicts.items()):
         label = kind.replace("_", " ").capitalize()
         reason = f" ({verdict.reason})" if verdict.reason else ""
