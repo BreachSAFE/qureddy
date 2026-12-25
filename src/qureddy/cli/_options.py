@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Canonical CLI option declarations, one `Annotated` alias per option.
+"""Shared option declarations → Typer scan commands → CLI help and typed values.
 
 Module-level Annotated aliases compress the Typer option surface so
 each command body stays under the 50-line ceiling. Each `OptT` is the
@@ -213,7 +213,8 @@ OutputDirOpt = Annotated[
     Path | None,
     typer.Option(
         "--output-dir",
-        help="Write the standard bundle (JSON, CBOM, JSONL, CSV, Rich and Markdown).",
+        help="Write JSON, CBOM, JSONL, CSV, Rich, Markdown and a manifest. "
+        "Add --format pdf or --format html to include that report (requires breachsafe-pdf).",
     ),
 ]
 CompactOpt = Annotated[

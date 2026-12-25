@@ -289,7 +289,7 @@ qureddy scan ssh [OPTIONS] TARGET
 | --- | --- | --- | --- |
 | `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
 | `--output`, `-o` | path | standard output | Write the rendered document to a file instead of standard output; standard output stays empty; a path that cannot be opened exits `4` |
-| `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.csv`, `scan.rich.txt`, `scan.md`, `cbom.md`); cannot be combined with `--output` |
+| `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.csv`, `scan.rich.txt`, `scan.md`, `cbom.md`). Selecting `--format pdf` or `--format html` also saves `report.pdf` or `report.html` from the same CBOM. Use a separate directory for each run. Incompatible with `--output` |
 | `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; JSONL is always one object per line |
 | `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `8` | Socket timeout in seconds |

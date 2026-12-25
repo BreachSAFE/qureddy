@@ -240,6 +240,10 @@ uv run --locked qureddy scan email "$mail/delivery.eml" --offline --dkim-key "$m
 uv run --locked qureddy scan email "$mail/delivery.json" --offline --output-dir ./mail-run
 ```
 
+To include a PDF from the same scan, add `--format pdf` to the second command.
+The manifest includes `report.pdf` and its SHA-256 digest. Use `--format html`
+for `report.html`. Both require the [report tools](tests/artifacts/README.md#4-save-a-complete-run).
+
 Omit `--dkim-key` to inspect headers alone. The JSON example imports recorded outcomes.
 Open the [PDF](tests/artifacts/reports/delivery.pdf) or download the
 [HTML](tests/artifacts/reports/delivery.html). Trace the same 725 (B) delivery through

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""ScanResult → CBOM → breachsafe-pdf → checked HTML → output stream."""
+"""ScanResult → standalone or bundled CBOM → breachsafe-pdf → checked HTML → output stream."""
 
 from __future__ import annotations
 
@@ -14,12 +14,14 @@ if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
 
 
-def render_html(result: ScanResult, stream: IO[str] | None = None) -> None:
+def render_html(
+    result: ScanResult, stream: IO[str] | None = None, *, cbom: bytes | None = None
+) -> None:
     """Render a ScanResult as HTML via breachsafe-pdf binary.
 
-    Converts result to CBOM, pipes to breachsafe-pdf with -html flag.
+    Use the supplied CBOM from this scan when writing a bundle.
     """
-    html_text = _decode_html(convert_document(result, html=True))
+    html_text = _decode_html(convert_document(result, html=True, cbom=cbom))
     if result.target.scheme == "email":
         validate_email_html(result, html_text)
     target = stream if stream is not None else sys.stdout

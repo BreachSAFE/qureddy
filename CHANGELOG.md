@@ -103,6 +103,13 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
 
+### Fixed
+
+- Output bundles now include the selected PDF or HTML and its digest. Failed
+  conversions preserve the previous bundle (#1522).
+- The email report checker compares SARIF, OCSF and JSONL assessments with the
+  canonical saved delivery (#1654).
+
 ## [0.12.1] - 2026-12-25
 
 ### Added

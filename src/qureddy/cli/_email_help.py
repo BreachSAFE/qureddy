@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Email command guide. Keep copyable examples intact with Click's no-wrap marker."""
+"""Email examples and options → Click no-wrap text → scan email help."""
 
 from __future__ import annotations
 
@@ -190,10 +190,12 @@ markdown       Portable report for reviews and tickets.
 html / pdf     Documents from breachsafe-pdf. PDF also needs pdftotext.
 
 Use -o for one file. Without -o, HTML and PDF write report.html or
-report.pdf. Use --output-dir instead of -o to write the fixed bundle of
+report.pdf in the current directory. Use --output-dir instead of -o for
 JSON, CBOM, JSONL, CSV, Rich, two Markdown views and manifest.json.
---format does not change the bundle. Export Nuclei, SARIF, OCSF, HTML and PDF
-separately. HTML and PDF show up to three findings and label a separate
+Add --format html or --format pdf to include that report in the bundle.
+Without either option no converter is needed. A failed conversion leaves
+the previous bundle intact. Export Nuclei, SARIF and OCSF separately.
+HTML and PDF show up to three findings and label a separate
 DNS policy grade when available. Use JSON for all findings and factors.
 
 EXIT CODES:

@@ -126,6 +126,13 @@ docker run --rm --network none -v "$PWD/runs/certificates:/out" qureddy:local \
   scan cert /tests/artifacts/certs/two_cert_chain.pem --output-dir /out
 ```
 
+To include a document, add `--format pdf` or `--format html` to the email
+command. The converter reads the exact bytes of `scan.cdx.json`. The manifest
+lists the resulting `report.pdf` or `report.html`. A failed conversion leaves
+the prior bundle intact. Reusing a directory retires a previous unselected
+report only if it still matches the manifest. Move an edited or unrelated
+report to a separate location before reusing that directory.
+
 Export other formats individually. Separate invocations create new scan IDs.
 Compare finding hashes across runs. The installed CLI needs `breachsafe-pdf`
 for HTML and PDF, plus Poppler's `pdftotext` for email PDF validation. The
