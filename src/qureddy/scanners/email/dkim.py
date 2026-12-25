@@ -31,7 +31,7 @@ def assess_signature(sig: DKIMSignature) -> DKIMAssessment:
     if sig.signature_algorithm == "rsa-sha1":
         mandatory.append("RFC 8301 §3.1 prohibits RSA-SHA1.")
     if key is None:
-        advisory.append("Key size unknown because the verifier supplied no key.")
+        advisory.append("No observed public key. Key size unknown.")
     elif key.algorithm == "RSA":
         if key.bits < _RSA_MINIMUM:
             mandatory.append("RFC 8301 §3.2 prohibits RSA below 1024 bits.")
@@ -68,6 +68,9 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str) -> Finding:
     """One scoped conclusion retains the producer's claim and every applicable reason."""
     key = sig.public_key
     assessment = assess_signature(sig)
+    unchecked = assessment.verdict == "unchecked"
+    origin = "Declared" if unchecked else "Saved result for one"
+    status = "unchecked" if unchecked else f"saved {assessment.verdict}"
     label = f"{key.algorithm}-{key.bits}" if key else "key unavailable"
     material = f"Key owner {key.owner}. SPKI SHA-256 {key.spki_sha256}." if key else ""
     return Finding(
@@ -76,12 +79,9 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str) -> Finding:
         evidence_ids=(ref,),
         rule_id="email.dkim.signature",
         finding_type="email.dkim.signature",
-        title=(
-            f"DKIM (saved {assessment.verdict}) · {assessment.domain} · "
-            f"{assessment.selector} · {label}"
-        ),
+        title=(f"DKIM ({status}) · {assessment.domain} · {assessment.selector} · {label}"),
         description=(
-            f"Saved result for one {sig.signature_algorithm} signature — {sig.result_label}. "
+            f"{origin} {sig.signature_algorithm} signature. {sig.result_label}. "
             f"{assessment.explanation} {material}"
         ).rstrip(),
         severity=_SEVERITY[assessment.policy],

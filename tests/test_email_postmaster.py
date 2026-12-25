@@ -60,7 +60,11 @@ def _path(root: Path, data: dict[str, Any]) -> Path:
 
 
 def test_exact_scope_and_zero(tmp_path: Path) -> None:
-    result = import_email(_DOMAIN, _path(tmp_path, _export()))
+    path = _path(tmp_path, _export())
+    result = import_email(_DOMAIN, path)
+    inferred = import_email(None, path)
+    assert inferred.target == result.target
+    assert inferred.evidence == result.evidence
     google = result.evidence[0].email
     assert isinstance(google, PostmasterReport)
     assert google.parent_only == "example.test"

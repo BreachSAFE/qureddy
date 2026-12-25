@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved verifier receipt → domain-bound observations → canonical ScanResult.
+"""Saved message or receipt → domain-bound observations → canonical ScanResult.
 
-Verification ran in the producer. Import never promotes one local session or
+Only a saved verifier receipt can report a result. Import never promotes a session or
 a domain statistic into a claim about all routes, messages or keys.
 """
 
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from qureddy.core.email import DKIMSignature, EmailReceipt, PostmasterReport
@@ -32,11 +33,12 @@ from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels
 from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
+from qureddy.scanners.email.eml import parse_message
 from qureddy.scanners.email.postmaster import PostmasterExport
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from pathlib import Path
+    from typing import BinaryIO
 
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.email import MailDelivery
@@ -65,28 +67,37 @@ def _parse_receipt(raw: bytes) -> EmailReceipt:
     return EmailReceipt.model_validate(data)
 
 
-def _read_receipt(path: Path, domain: str) -> EmailReceipt:
-    """Fail closed on mismatched domains, especially for delegated DKIM signers."""
-    source = path.resolve(strict=True)
-    if not source.is_file():
-        raise TargetParseError("expected a regular receipt file")
-    with source.open("rb") as stream:
-        raw = stream.read(_MAX_BYTES + 1)
+def _read_receipt(path: Path | BinaryIO) -> EmailReceipt:
+    """Only an explicit receipt file can supply trusted verifier statements."""
+    if isinstance(path, Path):
+        if not path.is_file():
+            raise TargetParseError("expected a regular .eml or JSON file")
+        with path.open("rb") as stream:
+            raw = stream.read(_MAX_BYTES + 1)
+        message = path.suffix.lower() == ".eml"
+    else:
+        raw = path.read(_MAX_BYTES + 1)
+        message = True
+    if not raw:
+        raise TargetParseError("supply a .eml or JSON file, or pipe a message to stdin")
     if len(raw) > _MAX_BYTES:
-        raise TargetParseError("receipt exceeds 4 MiB")
-    receipt = _parse_receipt(raw)
-    _check_scope(receipt, domain)
-    return receipt
+        raise TargetParseError("email input exceeds 4 MiB")
+    return parse_message(raw) if message else _parse_receipt(raw)
 
 
-def _check_scope(receipt: EmailReceipt, domain: str) -> None:
-    if (receipt.postmaster and receipt.postmaster.domain.lower() != domain) or (
-        receipt.local and (receipt.local.context().author_domain or "").lower() != domain
-    ):
-        raise TargetParseError("domain mismatch")
+def _target(receipt: EmailReceipt, domain: str | None) -> EmailDomainTarget:
+    """Bind all sources to the author or provider, never to a delegated DKIM signer."""
+    author = receipt.local.context().author_domain if receipt.local else None
     google = receipt.postmaster
     if receipt.local is None and not (google and google.supplied):
         raise TargetParseError("no email evidence supplied")
+    requested = domain or author or (google.domain if google else None)
+    if not requested:
+        raise TargetParseError("missing author or Postmaster domain")
+    host = requested.lower().removesuffix(".")
+    if (google and google.domain.lower() != host) or (author and author.lower() != host):
+        raise TargetParseError("domain mismatch")
+    return EmailDomainTarget(host=host, original_input=requested, locator=f"email://{host}")
 
 
 def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
@@ -115,7 +126,9 @@ def _delivery_observations(local: MailDelivery, asset: Asset) -> Iterator[Eviden
             protocol="email",
             evidence_type="email.dkim.signature",
             observation_type=ObservationType.OBSERVED,
-            source="Imported DKIM verifier receipt",
+            source="DKIM signature header"
+            if sig.verdict == "unchecked"
+            else "Imported DKIM verifier receipt",
             email=sig,
             algorithm=sig.signature_algorithm,
             primitive="signature",
@@ -229,17 +242,16 @@ def _inventory(
             )
 
 
-def import_email(domain: str, path: Path) -> ScanResult:
-    """Read a single bounded JSON receipt without DNS, SMTP or Google access."""
+def import_email(domain: str | None, path: Path | BinaryIO) -> ScanResult:
+    """Import one bounded message or saved report through the same evidence pipeline."""
     started = datetime.now(UTC)
-    host = domain.lower().removesuffix(".")
-    target = EmailDomainTarget(host=host, original_input=domain, locator=f"email://{host}")
-    receipt = _read_receipt(path, host)
+    receipt = _read_receipt(path)
+    target = _target(receipt, domain)
     asset = Asset(
         id=asset_id(target),
         asset_type="email.domain",
         locator=target.locator,
-        display_name=host,
+        display_name=target.host,
         protocol="email",
     )
     evidence = tuple(_observations(receipt, asset))
