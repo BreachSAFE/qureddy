@@ -24,6 +24,7 @@ from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
 from qureddy.core.email_policy import Disposition  # noqa: TC001
 from qureddy.core.email_policy_score import policy_anchor
+from qureddy.core.email_scope import dkim_by_evidence
 from qureddy.core.email_score import (
     EmailScore,
     delivery_scores,
@@ -386,14 +387,4 @@ class ScanResult(BaseModel):
 
     def dkim_by_evidence(self) -> dict[str, DKIMAssessment]:
         """Index each assessment by its canonical signature evidence reference."""
-        return dkim_by_evidence(self.findings)
-
-
-def dkim_by_evidence(findings: list[Finding] | tuple[Finding, ...]) -> dict[str, DKIMAssessment]:
-    """Resolve the same signature references in the scorer and output projections."""
-    return {
-        ref: finding.dkim
-        for finding in findings
-        if finding.dkim is not None
-        for ref in finding.evidence_ids
-    }
+        return dkim_by_evidence(self.findings, self.evidence)

@@ -87,7 +87,9 @@ def _attribution(source: str, verdict: DKIMVerdict) -> tuple[str, str]:
     return "Saved result for one", f"saved {verdict}"
 
 
-def signature_record(sig: DKIMSignature, asset: Asset, ref: str, source: str) -> Finding:
+def signature_record(
+    sig: DKIMSignature, asset: Asset, ref: str, source: str, key_ref: str | None
+) -> Finding:
     """One scoped conclusion retains the producer's claim and every applicable reason."""
     key = sig.public_key
     assessment = assess_signature(sig)
@@ -96,7 +98,7 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str, source: str) ->
     return Finding(
         id=ref,
         asset_id=asset.id,
-        evidence_ids=(ref,),
+        evidence_ids=(ref, key_ref) if key_ref else (ref,),
         rule_id="email.dkim.signature",
         finding_type="email.dkim.signature",
         title=_title(sig, assessment, status),

@@ -11,7 +11,7 @@ settings=${XDG_CONFIG_HOME:-"$HOME/.config"}/qureddy/test-dns.json
 cli=${QUREDDY_BIN:-qureddy}
 
 check_event_links() {
-    "$cli" scan email "$1" --format ocsf </dev/null | jq -ser '
+    "$cli" scan email "$1" --inbox "$box" --format ocsf </dev/null | jq -ser '
         def linked:
             .finding_info.uid as $id |
             [.enrichments[] | select(.data.evidence_ids)] as $links |
@@ -19,9 +19,15 @@ check_event_links() {
             $links[0].value == $id and
             ($links[0].data.evidence_ids | type == "array" and length > 0 and
                 all(.[]; startswith("qr-ev-")));
-        if length > 0 and all(.[]; linked)
+        def correct_scope:
+            .finding_info.types[0] as $rule |
+            [.enrichments[].data.quscore_scope | select(.)] as $scopes |
+            if $rule == "email.dkim.signature" or $rule == "email.arc" then $scopes == ["message"]
+            elif $rule == "email.spf" then $scopes == ["policy"]
+            else true end;
+        if length > 0 and all(.[]; linked and correct_scope)
         then "OCSF findings linked    \(length)"
-        else error("Expected evidence IDs bound to each OCSF finding") end'
+        else error("Missing evidence IDs or incorrect score scope on an OCSF finding") end'
 }
 
 check_domain() {
@@ -47,16 +53,35 @@ check_domain() {
            or (any(.evidence[].dns; .rrtype == "MX") | not)
         then error("Missing policy assessment or MX response")
         else "Policy QuScore    \($q.score) (\($q.rating))" end'
+    check_inbox "$domain"
     check_event_links "$domain"
-    "$cli" scan email "$domain" --inbox "$box" --format json </dev/null | jq -er '
+}
+
+check_inbox() {
+    "$cli" scan email "$1" --inbox "$box" --format json </dev/null | jq -er '
+        def signing_owners:
+            if .selector then [(.selector + "._domainkey." + .domain | ascii_downcase)]
+            else (.arc.owners // []) end;
         .summary.quscore as $q |
+        INDEX(.evidence[]; .id) as $by_id |
+        INDEX(.evidence[] | select(.dns.rrtype == "TXT" and (.dns.name | contains("._domainkey.")));
+            .dns.name) as $keys |
+        [.findings[] | select(.rule_id == "email.dkim.signature" or .rule_id == "email.arc")] as $signing |
+        [$signing[].evidence_ids[1:][]] as $linked |
+        if any($signing[];
+            .evidence_ids as $ids |
+            ([$by_id[$ids[0]].email | signing_owners[] | $keys[.].id // empty] != $ids[1:]))
+            or ([$keys[].id] - $linked | length) > 0
+        then error("Signing result does not reference the matching DNS key lookup")
+        else . end |
         if $q.scope != "message" or ($q.score | type) != "number"
            or .summary.policy_score.scope != "policy"
            or (any(.coverage[]; .collector == "Inbox" and .scope == "Collected message") | not)
            or (any(.evidence[].dns; .rrtype == "MX") | not)
            or any(.evidence[].dns | select(.); .source | startswith("loopback-") | not)
         then error("Expected a live message and local DNS observations")
-        else "Message QuScore   \($q.score) (\($q.rating))   DKIM=\($q.dkim | join(","))   SMTP=\($q.transport)",
+        else "Signing TXT linked    \($keys | length)",
+             "Message QuScore   \($q.score) (\($q.rating))   DKIM=\($q.dkim | join(","))   SMTP=\($q.transport)",
              (.findings[] | .finding_type | select(startswith("email.arc.") or startswith("email.dane."))) end'
 }
 

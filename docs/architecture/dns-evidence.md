@@ -52,9 +52,11 @@ flowchart TD
         T["ReportTarget"] --> F["build_domain_asset"]
         F -->|asset.id| E
         E -. email references .-> C
+        E -->|exact TXT owner| X["Live DKIM and ARC signing evidence"]
     end
     subgraph R["Report boundary"]
         C -->|linked findings| G["ScanResult"]
+        X -->|message first, key lookups next| G
         E -->|redacted observations| G
         D -->|coverage receipts| G
         F -->|assets| G
@@ -81,6 +83,16 @@ record and applicable domain-existence evidence. Canonicalization rewrites these
 references together. Aggregate (`rua`) and failure (`ruf`) report findings
 share the policy lookup. Each retains only the authorization and organization
 lookups consulted for its own destinations. Rendering performs no DNS lookups.
+
+A live inbox finding cites its DKIM signature or ARC delivery first, then the
+TXT responses for the exact signing owners. The same references survive in
+CSV and event exports. OCSF attaches the ordered IDs to `finding_info.uid`.
+CBOM maps them to evidence aliases and includes the redacted DNS observation.
+A saved key never implies that a DNS lookup took place.
+
+`Finding.primary_evidence()` selects the source for the finding's score scope
+and expanded CSV columns. Supporting key lookups earn no policy points.
+`ScanResult.dkim_by_evidence()` indexes only signatures on the same asset.
 
 ## 3. Data structures
 

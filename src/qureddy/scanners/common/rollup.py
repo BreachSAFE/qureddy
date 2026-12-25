@@ -13,6 +13,7 @@ up to UNKNOWN, and used a bare ``max`` that raised on an empty finding set.
 from __future__ import annotations
 
 from qureddy.core.asset_verdicts import AssetVerdict, ssh_host_key_verdict
+from qureddy.core.email_scope import dkim_by_evidence
 from qureddy.core.email_score import EmailScore, score_email
 from qureddy.core.models import (
     Evidence,
@@ -21,7 +22,6 @@ from qureddy.core.models import (
     Readiness,
     ScanResult,
     Severity,
-    dkim_by_evidence,
 )
 from qureddy.core.nist_levels import KEX_EVIDENCE_TYPES
 from qureddy.core.quscore import QuScoreResult, calculate_quscore
@@ -90,7 +90,7 @@ def scan_quscore(
     """Keep offers, certificate signatures and negotiated sessions separate."""
     protocol = protocol.casefold()
     if protocol == "email":
-        mail = score_email(evidence, dkim_by_evidence(findings), findings)
+        mail = score_email(evidence, dkim_by_evidence(findings, evidence), findings)
         return mail, mail.limitation
     if protocol == "ssh":
         score = score_ssh_offers(evidence, findings)
