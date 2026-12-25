@@ -66,17 +66,70 @@ def _answer(response: dns.message.Message) -> tuple[str, bytes]:
     return answer.name.to_text(omit_final_dot=True).lower(), b"".join(txt.strings)
 
 
-def _rsa_key(owner: str, text: bytes) -> SigningKey:
-    """Fingerprint only the supplied DER SubjectPublicKeyInfo, never a bare PKCS#1 blob."""
+_ED25519_PUBLIC_BITS = 256
+
+
+def _parse_key(owner: str, text: bytes) -> SigningKey:
+    """Parse RSA or Ed25519 DKIM public key from DNS TXT record.
+
+    RFC 8463 section 3 defines Ed25519 key format with k=ed25519.
+    RFC 6376 section 3.6.1 defines RSA key format with k=rsa (default).
+    """
     tags = dkim.parse_tag_value(text)
-    if (
-        tags.get(b"k", b"rsa") != b"rsa"
-        or b"sha256" not in tags.get(b"h", b"sha256").split(b":")
-        or not {b"email", b"*"}.intersection(tags.get(b"s", b"*").split(b":"))
-        or tags.get(b"t")
-    ):
-        raise ValueError("unsupported key restrictions")
-    der = base64.b64decode(b"".join(tags[b"p"].split()), validate=True)
+    key_type = tags.get(b"k", b"rsa")
+
+    # Validate common restrictions
+    if not {b"email", b"*"}.intersection(tags.get(b"s", b"*").split(b":")):
+        raise ValueError("key service type does not include email")
+    if tags.get(b"t"):
+        raise ValueError("unsupported key flags")
+
+    if key_type == b"ed25519":
+        return _ed25519_key(owner, tags)
+    elif key_type == b"rsa":
+        return _rsa_key(owner, tags, text)
+    else:
+        raise ValueError(f"unsupported key type: {key_type.decode('ascii', errors='replace')}")
+
+
+def _ed25519_key(owner: str, tags: dict[bytes, bytes]) -> SigningKey:
+    """Parse Ed25519 public key per RFC 8463 section 3."""
+    # Ed25519 requires sha256 hash
+    if b"sha256" not in tags.get(b"h", b"sha256").split(b":"):
+        raise ValueError("Ed25519 requires sha256 hash algorithm")
+
+    # Ed25519 public key is 32 bytes raw, base64-encoded
+    pubkey_b64 = tags.get(b"p", b"")
+    if not pubkey_b64:
+        raise ValueError("empty public key")
+
+    pubkey_raw = base64.b64decode(b"".join(pubkey_b64.split()), validate=True)
+    if len(pubkey_raw) != 32:
+        raise ValueError(f"Ed25519 public key must be 32 bytes, got {len(pubkey_raw)}")
+
+    # Create a synthetic SPKI-like hash for fingerprinting
+    # Ed25519 OID is 1.3.101.112 = 06 03 2b 65 70
+    ed25519_oid = bytes.fromhex("06032b6570")
+    # Construct a minimal DER representation for hashing
+    spki_der = ed25519_oid + pubkey_raw
+    spki_sha256 = hashlib.sha256(spki_der).hexdigest()
+
+    return SigningKey(
+        owner=owner,
+        algorithm="Ed25519",
+        bits=_ED25519_PUBLIC_BITS,
+        spki_sha256=spki_sha256,
+    )
+
+
+def _rsa_key(owner: str, tags: dict[bytes, bytes], text: bytes) -> SigningKey:
+    """Fingerprint only the supplied DER SubjectPublicKeyInfo, never a bare PKCS#1 blob."""
+    # RSA supports both sha1 and sha256, but sha256 is required for modern use
+    hash_algos = tags.get(b"h", b"sha256").split(b":")
+    if b"sha256" not in hash_algos and b"sha1" not in hash_algos:
+        raise ValueError("RSA key hash algorithm not supported")
+
+    der = base64.b64decode(b"".join(tags.get(b"p", b"").split()), validate=True)
     ((algorithm, key_data),) = asn1_parse(ASN1_Object, der)
     if algorithm[0] != bytes.fromhex("2a864886f70d010101") or key_data[0] != 0:
         raise ValueError("expected RSA SubjectPublicKeyInfo")
@@ -101,7 +154,7 @@ def read_key(path: Path) -> SavedKey:
             else dns.message.from_text(raw.decode("ascii"))
         )
         owner, text = _answer(response)
-        return SavedKey(_rsa_key(owner, text), text)
+        return SavedKey(_parse_key(owner, text), text)
     except (
         ASN1FormatError,
         AssertionError,  # dkimpy validates ASN.1 NULL length with an assertion.
@@ -113,4 +166,4 @@ def read_key(path: Path) -> SavedKey:
         ValueError,
         OverflowError,
     ) as exc:
-        raise TargetParseError("invalid or unsupported saved DKIM RSA response") from exc
+        raise TargetParseError("invalid or unsupported saved DKIM response") from exc
