@@ -48,6 +48,8 @@ def test_offline_projection() -> None:
         "SMTP certificate": "not_run",
         "MTA-STS policy": "not_run",
         "DANE association": "not_run",
+        "Receiver SPF": "not_run",
+        "Receiver DMARC": "not_run",
         "Compliance": "not_run",
         "Daily rates": "not_run",
     }
