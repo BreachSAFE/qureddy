@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from rich.table import Table
 
     from qureddy.core.email import DKIMAssessment
+    from qureddy.core.email_policy import MailPolicy
     from qureddy.core.models import ScanResult
 
 
@@ -80,30 +81,7 @@ def _session(item: DeliveryContext, *, detail: bool) -> Table:
             )
         )
     if policy := item.policy:
-        tags = {
-            "p": policy.dmarc,
-            "adkim": policy.adkim,
-            "aspf": policy.aspf,
-            "sp": policy.sp,
-            "np": policy.np,
-            "psd": policy.psd,
-            "t": policy.t,
-        }
-        rows.extend(
-            (
-                ("SPF policy", policy.spf),
-                ("DMARC policy", "  ".join(f"{k}={v}" for k, v in tags.items() if v) or None),
-                ("Policy domain", policy.policy_domain),
-                ("Organizational domain", policy.organizational_domain),
-                ("Receiver source", policy.authserv_id),
-                ("Receiver observation", policy.observed_at),
-                ("Receiver SPF", policy.receiver_spf),
-                ("SPF identity", policy.spf_identity),
-                ("SPF domain", policy.spf_domain),
-                ("Receiver DMARC", policy.receiver_dmarc),
-                ("Receiver disposition", policy.receiver_disposition),
-            )
-        )
+        rows.extend(_policy_rows(policy))
     if route := item.route:
         rows.extend(
             (
@@ -132,6 +110,36 @@ def _session(item: DeliveryContext, *, detail: bool) -> Table:
     )
 
 
+def _policy_rows(policy: MailPolicy) -> list[tuple[str, object]]:
+    """Keep the receiver-reported action independent of the published p tag."""
+    rows: list[tuple[str, object]] = []
+    tags = {
+        "p": policy.dmarc,
+        "adkim": policy.adkim,
+        "aspf": policy.aspf,
+        "sp": policy.sp,
+        "np": policy.np,
+        "psd": policy.psd,
+        "t": policy.t,
+    }
+    rows.extend(
+        (
+            ("SPF policy", policy.spf),
+            ("DMARC policy", "  ".join(f"{k}={v}" for k, v in tags.items() if v) or None),
+            ("Policy domain", policy.policy_domain),
+            ("Organizational domain", policy.organizational_domain),
+            ("Receiver source", policy.authserv_id),
+            ("Receiver observation", policy.observed_at),
+            ("Receiver SPF", policy.receiver_spf or "Unknown"),
+            ("SPF identity", policy.spf_identity),
+            ("SPF domain", policy.spf_domain),
+            ("Receiver DMARC", policy.receiver_dmarc or "Unknown"),
+            ("Receiver disposition", policy.receiver_disposition),
+        )
+    )
+    return rows
+
+
 def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
     """Keep aggregate rates out of the message verification panel."""
     assessments = {
@@ -147,14 +155,16 @@ def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
         elif isinstance(data, DeliveryContext):
             yield _session(data, detail=detail)
         elif isinstance(data, PostmasterReport):
-            rows: list[tuple[str, object]] = [("Domain", data.domain)]
-            if data.parent_only:
-                rows.append(("Parent only", data.parent_only))
-            if data.query:
-                rows.append(("Requested days", len(data.query.dates)))
-                rows.append(("Missing measurements", data.missing))
-            rows.extend(sorted((data.compliance or {}).items()))
-            rows.extend(
-                (str(v.day), f"{v.kind} {v.filter}  {v.rate:.2%}") for v in data.daily or ()
-            )
-            yield field_table("Google Postmaster Tools v2 · imported domain data", rows)
+            yield _postmaster_table(data)
+
+
+def _postmaster_table(data: PostmasterReport) -> Table:
+    rows: list[tuple[str, object]] = [("Domain", data.domain)]
+    if data.parent_only:
+        rows.append(("Parent only", data.parent_only))
+    if data.query:
+        rows.append(("Requested days", len(data.query.dates)))
+        rows.append(("Missing measurements", data.missing))
+    rows.extend(sorted((data.compliance or {}).items()))
+    rows.extend((str(v.day), f"{v.kind} {v.filter}  {v.rate:.2%}") for v in data.daily or ())
+    return field_table("Google Postmaster Tools v2 · imported domain data", rows)

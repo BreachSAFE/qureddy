@@ -46,6 +46,10 @@ def _local_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
         yield _receipt("SMTP session", CoverageState.COMPLETE, "One saved connection")
     if local.route:
         yield from _route_coverage(local.route)
+    yield from _receiver_coverage(local)
+
+
+def _receiver_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
     if local.policy and local.policy.authserv_id:
         for name, result in (
             ("SPF", local.policy.receiver_spf),
@@ -75,26 +79,37 @@ def _route_coverage(route: MailRoute) -> Iterator[CoverageReceipt]:
 
 
 def _provider(google: PostmasterReport | None, *, daily: bool) -> CoverageReceipt:
-    status = CoverageState
-    rows = (google.daily if daily else google.compliance) if google else None
-    error = (google.daily_error if daily else google.compliance_error) if google else None
-    if error:
-        state, reason = (status.PARTIAL if rows else status.FAILED), f"Provider HTTP {error}"
-    elif google and not daily and google.parent_only:
-        state, reason = status.PARTIAL, "Parent domain only. No matching child data"
-    elif rows is None:
-        state, reason = status.NOT_RUN, "No response supplied"
-    elif daily and google and google.partial:
-        state, reason = status.PARTIAL, "Additional pages available"
-    elif daily and google and google.missing:
-        state, reason = status.PARTIAL, f"{google.missing} requested measurements unavailable"
-    elif not rows:
-        state, reason = status.PARTIAL, "No measurements returned"
+    if google is None:
+        state, reason = CoverageState.NOT_RUN, "No response supplied"
+    elif daily:
+        state, reason = _daily_status(google)
+    elif google.parent_only:
+        state, reason = CoverageState.PARTIAL, "Parent domain only. No matching child data"
     else:
-        state, reason = status.COMPLETE, "Supplied rows only"
+        state, reason = _response_status(google.compliance, google.compliance_error)
     return CoverageReceipt(
         collector="Postmaster v2",
         scope="Daily rates" if daily else "Compliance",
         state=state,
         reason=reason,
     )
+
+
+def _daily_status(google: PostmasterReport) -> tuple[CoverageState, str]:
+    if not google.daily_error:
+        if google.partial:
+            return CoverageState.PARTIAL, "Additional pages available"
+        if google.missing and google.daily is not None:
+            return CoverageState.PARTIAL, f"{google.missing} requested measurements unavailable"
+    return _response_status(google.daily, google.daily_error)
+
+
+def _response_status(rows: object, error: int | None) -> tuple[CoverageState, str]:
+    if error:
+        state = CoverageState.PARTIAL if rows else CoverageState.FAILED
+        return state, f"Provider HTTP {error}"
+    if rows is None:
+        return CoverageState.NOT_RUN, "No response supplied"
+    if not rows:
+        return CoverageState.PARTIAL, "No measurements returned"
+    return CoverageState.COMPLETE, "Supplied rows only"

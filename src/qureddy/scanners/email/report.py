@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from qureddy.core.email import MailDelivery
+    from qureddy.core.email_policy import MailRoute
 
 _MAX_BYTES = 4 * 1024 * 1024
 
@@ -73,6 +74,11 @@ def _read_receipt(path: Path, domain: str) -> EmailReceipt:
     if len(raw) > _MAX_BYTES:
         raise TargetParseError("receipt exceeds 4 MiB")
     receipt = _parse_receipt(raw)
+    _check_scope(receipt, domain)
+    return receipt
+
+
+def _check_scope(receipt: EmailReceipt, domain: str) -> None:
     if (receipt.postmaster and receipt.postmaster.domain.lower() != domain) or (
         receipt.local and (receipt.local.context().author_domain or "").lower() != domain
     ):
@@ -80,7 +86,6 @@ def _read_receipt(path: Path, domain: str) -> EmailReceipt:
     google = receipt.postmaster
     if receipt.local is None and not (google and google.supplied):
         raise TargetParseError("no email evidence supplied")
-    return receipt
 
 
 def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
@@ -145,12 +150,16 @@ def _delivery_description(local: MailDelivery, detail: str) -> str:
             f"disposition {policy.receiver_disposition or 'unknown'}."
         )
     if route := local.route:
-        facts.append(
-            f"Recorded MX {route.mx} for {route.recipient_domain}. "
-            f"MTA-STS retrieval {route.sts_fetch or 'unknown'}, "
-            f"DNSSEC {route.dnssec or 'unknown'}, TLSA {route.tlsa or 'unknown'}."
-        )
+        facts.append(_route_description(route))
     return " ".join(facts)
+
+
+def _route_description(route: MailRoute) -> str:
+    return (
+        f"Recorded MX {route.mx} for {route.recipient_domain}. "
+        f"MTA-STS retrieval {route.sts_fetch or 'unknown'}, "
+        f"DNSSEC {route.dnssec or 'unknown'}, TLSA {route.tlsa or 'unknown'}."
+    )
 
 
 def _session_record(local: MailDelivery, asset: Asset) -> Finding:

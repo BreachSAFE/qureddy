@@ -65,6 +65,11 @@ class DKIMSignature(MailRecord):
             raise ValueError("inconsistent From domain match")
         if self.verified and "from" not in {h.lower() for h in self.signed_headers}:
             raise ValueError("verified signature must cover From")
+        self._validate_result()
+        return self
+
+    def _validate_result(self) -> None:
+        """Separate incomplete verification from a recorded negative result."""
         if self.verified and self.reason:
             raise ValueError("success and failure reason disagree")
         if (self.verified is None) != (self.reason in {"unchecked", "temporary_error"}):
@@ -72,11 +77,10 @@ class DKIMSignature(MailRecord):
         if self.public_key is None:
             if self.reason not in {"unchecked", "temporary_error", "no_key", "revoked"}:
                 raise ValueError("missing signing key without a reason")
-            return self
+            return
         if self.reason in {"no_key", "revoked"}:
             raise ValueError("key material contradicts missing key")
         self._validate_key(self.public_key)
-        return self
 
     def _validate_key(self, key: SigningKey) -> None:
         # RFC 8463 section 3 defines a 32-octet Ed25519 public key.
@@ -140,6 +144,12 @@ class MailDelivery(DeliveryContext):
         if self.dkim is None and not any((self.transport, self.policy, self.route, self.contacts)):
             raise ValueError("no saved mail observations")
         self._bind_policy(next(iter(domains)), bool(messages))
+        self._check_keys(signatures)
+        return self
+
+    @staticmethod
+    def _check_keys(signatures: tuple[DKIMSignature, ...]) -> None:
+        """A shared public key has one type and size across all uses."""
         if len({sig.signature_sha256 for sig in signatures}) != len(signatures):
             raise ValueError("duplicate signature digest")
         keys: dict[str, tuple[str, int]] = {}
@@ -148,7 +158,6 @@ class MailDelivery(DeliveryContext):
                 material = (key.algorithm, key.bits)
                 if keys.setdefault(key.spki_sha256, material) != material:
                     raise ValueError("inconsistent metadata for the same public key")
-        return self
 
     def _bind_policy(self, domain: str, has_message: bool) -> None:
         if self.policy:
@@ -157,13 +166,9 @@ class MailDelivery(DeliveryContext):
                     raise ValueError("unrelated sender policy domain")
             if self.policy.authserv_id and not has_message:
                 raise ValueError("receiver results require a message")
-        if not self.route:
-            return
-        receiver = self.transport.receiver_host if self.transport else None
-        if receiver and self.route.mx.lower() != receiver.lower():
-            raise ValueError("session and MX disagree")
-        if self.route.recipient_domain.lower() != domain and not has_message:
-            raise ValueError("unrelated mail route")
+        if self.route:
+            receiver = self.transport.receiver_host if self.transport else None
+            self.route.check_scope(domain, receiver, has_message)
 
     def context(self) -> DeliveryContext:
         """Bind the assessed domain to From, even when all signers are delegated."""
@@ -292,6 +297,10 @@ class PostmasterReport(MailRecord):
             self.query.validate_rows(rows)
         if self.daily_error and self.daily is not None and not self.partial:
             raise ValueError("an interrupted query cannot be complete")
+        return self
+
+    @model_validator(mode="after")
+    def _check_compliance(self) -> PostmasterReport:
         if self.compliance_error and (self.compliance is not None or self.parent_only):
             raise ValueError("contradictory compliance error")
         if self.parent_only and (
@@ -300,6 +309,10 @@ class PostmasterReport(MailRecord):
         ):
             raise ValueError("invalid parent-only compliance data")
         return self
+
+
+# Renderers receive exactly one scoped payload per observation.
+EmailObservation = DKIMSignature | DeliveryContext | PostmasterReport
 
 
 class EmailReceipt(MailRecord):

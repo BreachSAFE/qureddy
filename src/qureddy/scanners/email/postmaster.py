@@ -27,9 +27,9 @@ class _Wire(BaseModel):
 
 
 class _Date(_Wire):
-    year: StrictInt
-    month: StrictInt
-    day: StrictInt
+    year: StrictInt = Field(ge=1, le=9999)
+    month: StrictInt = Field(ge=1, le=12)
+    day: StrictInt = Field(ge=1, le=31)
 
     def value(self) -> date:
         return date(self.year, self.month, self.day)
@@ -124,6 +124,18 @@ class _ComplianceData(_Wire):
     one_click_unsubscribe_verdict: dict[str, object] | None = None
     honor_unsubscribe_verdict: dict[str, object] | None = None
 
+    def require_domain(self, domain: str) -> None:
+        if self.domain_id.lower() != domain:
+            raise ValueError("Postmaster subdomain mismatch")
+
+    def statuses(self) -> dict[str, str]:
+        statuses: dict[str, str] = {
+            r.requirement: r.status.get("status", "STATE_UNSPECIFIED") for r in self.row_data
+        }
+        if len(statuses) != len(self.row_data):
+            raise ValueError("duplicate compliance requirement")
+        return statuses
+
 
 class _Compliance(_Wire):
     name: str
@@ -134,21 +146,15 @@ class _Compliance(_Wire):
         if self.name.lower() != f"domains/{domain}/compliancestatus":
             raise ValueError("Postmaster compliance domain mismatch")
         parent, child = self.compliance_data, self.subdomain_compliance_data
-        if child and child.domain_id.lower() != domain:
-            raise ValueError("Postmaster subdomain mismatch")
+        if child:
+            child.require_domain(domain)
         if parent and parent.domain_id.lower() != domain:
             if not domain.endswith("." + parent.domain_id.lower()):
                 raise ValueError("unrelated Postmaster parent")
             if child is None:
                 return None, parent.domain_id
         selected = child or parent
-        rows = selected.row_data if selected else ()
-        statuses: dict[str, str] = {
-            r.requirement: r.status.get("status", "STATE_UNSPECIFIED") for r in rows
-        }
-        if len(statuses) != len(rows):
-            raise ValueError("duplicate compliance requirement")
-        return statuses, None
+        return selected.statuses() if selected else {}, None
 
 
 class PostmasterExport(_Wire):

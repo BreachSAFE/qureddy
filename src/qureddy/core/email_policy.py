@@ -102,6 +102,13 @@ class MailRoute(MailRecord):
     dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] | None = None
     tlsa: Literal["match", "mismatch", "missing", "unusable", "unavailable"] | None = None
 
+    def check_scope(self, domain: str, receiver: str | None, has_message: bool) -> None:
+        """Only a delivery can associate a sender with another domain's MX."""
+        if receiver and self.mx.lower() != receiver.lower():
+            raise ValueError("session and MX disagree")
+        if self.recipient_domain.lower() != domain and not has_message:
+            raise ValueError("unrelated mail route")
+
     @model_validator(mode="after")
     def _validate_route(self) -> MailRoute:
         """Keep an MTA-STS indicator separate from authenticated content and DNSSEC."""
