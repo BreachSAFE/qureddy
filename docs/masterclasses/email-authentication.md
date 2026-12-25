@@ -1,8 +1,194 @@
 ---
 
+<div align="center">
+
+```
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                                                                               ║
+║   ███████╗███╗   ███╗ █████╗ ██╗██╗                                          ║
+║   ██╔════╝████╗ ████║██╔══██╗██║██║                                          ║
+║   █████╗  ██╔████╔██║███████║██║██║                                          ║
+║   ██╔══╝  ██║╚██╔╝██║██╔══██║██║██║                                          ║
+║   ███████╗██║ ╚═╝ ██║██║  ██║██║███████╗                                     ║
+║   ╚══════╝╚═╝     ╚═╝╚═╝  ╚═╝╚═╝╚══════╝                                     ║
+║                                                                               ║
+║    █████╗ ██╗   ██╗████████╗██╗  ██╗███████╗███╗   ██╗████████╗██╗ ██████╗   ║
+║   ██╔══██╗██║   ██║╚══██╔══╝██║  ██║██╔════╝████╗  ██║╚══██╔══╝██║██╔════╝   ║
+║   ███████║██║   ██║   ██║   ███████║█████╗  ██╔██╗ ██║   ██║   ██║██║        ║
+║   ██╔══██║██║   ██║   ██║   ██╔══██║██╔══╝  ██║╚██╗██║   ██║   ██║██║        ║
+║   ██║  ██║╚██████╔╝   ██║   ██║  ██║███████╗██║ ╚████║   ██║   ██║╚██████╗   ║
+║   ╚═╝  ╚═╝ ╚═════╝    ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═══╝   ╚═╝   ╚═╝ ╚═════╝   ║
+║                                                                               ║
+║   ███████╗███████╗ ██████╗██╗   ██╗██████╗ ██╗████████╗██╗   ██╗             ║
+║   ██╔════╝██╔════╝██╔════╝██║   ██║██╔══██╗██║╚══██╔══╝╚██╗ ██╔╝             ║
+║   ███████╗█████╗  ██║     ██║   ██║██████╔╝██║   ██║    ╚████╔╝              ║
+║   ╚════██║██╔══╝  ██║     ██║   ██║██╔══██╗██║   ██║     ╚██╔╝               ║
+║   ███████║███████╗╚██████╗╚██████╔╝██║  ██║██║   ██║      ██║                ║
+║   ╚══════╝╚══════╝ ╚═════╝ ╚═════╝ ╚═╝  ╚═╝╚═╝   ╚═╝      ╚═╝                ║
+║                                                                               ║
+║                        M A S T E R C L A S S                                 ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+```
+
+</div>
+
+<div align="center">
+
+**📧 SPF • DKIM • DMARC • ARC • MTA-STS • DANE • TLS-RPT • S/MIME • PGP 📧**
+
+| Protocol | RFC | Purpose | Defense |
+|:--------:|:---:|:-------:|:-------:|
+| 🔵 SPF | 7208 | IP Authorization | Spoofing |
+| 🔐 DKIM | 6376 | Cryptographic Signing | Tampering |
+| 🛡️ DMARC | 7489 | Policy Alignment | Impersonation |
+| ⛓️ ARC | 8617 | Forwarding Chain | Mailing Lists |
+| 🔒 MTA-STS | 8461 | TLS Enforcement | Downgrade |
+| 📜 DANE | 6698 | DNSSEC + TLSA | MITM |
+| 📊 TLS-RPT | 8460 | Failure Reports | Visibility |
+| ✉️ S/MIME | 8551 | End-to-End | Content |
+| 🔑 PGP | 9580 | Web of Trust | Privacy |
+
+---
+
+**🎯 Goal:** Understand email authentication from RFC specification to packet capture
+
+**📖 Scope:** 83 sections covering protocol internals, attacks, defenses, and post-quantum migration
+
+**⏱️ Reading Time:** ~4 hours for complete coverage
+
+</div>
+
+---
+
 # Email Authentication Security Masterclass
 
-**Comprehensive RFC-grounded coverage of email security: SMTP internals, SPF, DKIM, DMARC, ARC, TLS-RPT, MTA-STS, DANE, S/MIME, and post-quantum considerations.**
+**What can email headers reveal about domain trust and cryptographic posture?**
+
+An email crossing the internet carries a forensic trail: envelope addresses, cryptographic signatures, authentication results, and routing traces. Each header exposes the choices made by senders, intermediaries, and receivers. A single email can reveal whether a domain protects against spoofing, whether transport was encrypted, whether signatures are quantum-vulnerable, and whether the sender's infrastructure is properly configured. This masterclass teaches you to read that trail, understand the protocols that create it, and verify your infrastructure with QuReddy.
+
+> 💡 **Key Insight:** Email authentication is a layered defense. No single protocol provides complete protection. SPF authorizes senders, DKIM proves integrity, DMARC enforces policy, and ARC preserves authentication through forwarding. Understanding how they interact is essential for diagnosing failures and hardening your infrastructure.
+
+---
+
+## The Email Trust Problem
+
+Consider this scenario: You receive an email from your CEO asking you to wire $50,000 to a vendor. The From header says `ceo@yourcompany.com`. The email looks legitimate. But is it?
+
+Without email authentication, anyone can send an email claiming to be from any address. The SMTP protocol, designed in 1982, has no built-in sender verification. This design flaw has enabled:
+
+- **Business Email Compromise (BEC)**: $2.7 billion in losses in 2022 (FBI IC3)
+- **Phishing campaigns**: 3.4 billion spam emails sent daily
+- **Brand impersonation**: Attackers forge trusted domains
+- **Supply chain attacks**: Compromised vendor emails
+
+The email authentication stack (SPF, DKIM, DMARC, ARC, MTA-STS, DANE) was built layer by layer over two decades to close these gaps. Each protocol addresses a specific attack vector. Understanding how they work together is essential for any security professional.
+
+---
+
+## The Journey of an Email
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           EMAIL AUTHENTICATION FLOW                          │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│   SENDER DOMAIN                              RECEIVER DOMAIN                 │
+│   ─────────────                              ───────────────                 │
+│                                                                              │
+│   ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐             │
+│   │  User    │───▶│  MUA     │───▶│  MSA     │───▶│  MTA     │             │
+│   │  Alice   │    │ (Client) │    │ (Submit) │    │ (Relay)  │             │
+│   └──────────┘    └──────────┘    └──────────┘    └────┬─────┘             │
+│                                                        │                    │
+│   DNS Records:                                         │ SMTP + TLS         │
+│   ┌─────────────────────────────┐                      │                    │
+│   │ SPF:  v=spf1 ... -all       │                      │                    │
+│   │ DKIM: p=MIIBIjANBgk...      │                      ▼                    │
+│   │ DMARC: v=DMARC1; p=reject   │             ┌──────────────┐              │
+│   │ MTA-STS: id=20241226000000  │             │   INTERNET   │              │
+│   │ TLS-RPT: v=TLSRPTv1; rua=   │             │              │              │
+│   └─────────────────────────────┘             └──────┬───────┘              │
+│                                                      │                      │
+│                                                      ▼                      │
+│                                              ┌──────────────┐               │
+│                                              │  Receiver    │               │
+│                                              │  MX Server   │               │
+│                                              └──────┬───────┘               │
+│                                                     │                       │
+│                        ┌────────────────────────────┼────────────────────┐  │
+│                        │         AUTHENTICATION     │                    │  │
+│                        │                            ▼                    │  │
+│                        │  ┌─────────┐  ┌─────────┐  ┌─────────┐         │  │
+│                        │  │  CHECK  │  │  CHECK  │  │  CHECK  │         │  │
+│                        │  │   SPF   │  │  DKIM   │  │  DMARC  │         │  │
+│                        │  └────┬────┘  └────┬────┘  └────┬────┘         │  │
+│                        │       │            │            │               │  │
+│                        │       └────────────┴────────────┘               │  │
+│                        │                    │                            │  │
+│                        │                    ▼                            │  │
+│                        │  ┌─────────────────────────────────────────┐   │  │
+│                        │  │  Authentication-Results: receiver.com;  │   │  │
+│                        │  │    spf=pass smtp.mailfrom=sender.com;   │   │  │
+│                        │  │    dkim=pass header.d=sender.com;       │   │  │
+│                        │  │    dmarc=pass header.from=sender.com    │   │  │
+│                        │  └─────────────────────────────────────────┘   │  │
+│                        └────────────────────────────────────────────────┘  │
+│                                                                              │
+│                                              ┌──────────┐    ┌──────────┐   │
+│                                              │  MDA     │───▶│  User    │   │
+│                                              │ (Deliver)│    │  Bob     │   │
+│                                              └──────────┘    └──────────┘   │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+```mermaid
+sequenceDiagram
+    participant Alice as Alice (Sender)
+    participant MSA as Submission Server
+    participant DNS as DNS
+    participant MTA as Sender MTA
+    participant MX as Receiver MX
+    participant Bob as Bob (Recipient)
+
+    Alice->>MSA: Submit email
+    MSA->>MSA: Authenticate Alice (SMTP AUTH)
+    MSA->>MSA: Add DKIM signature
+    MSA->>MTA: Queue for delivery
+
+    MTA->>DNS: MX lookup for receiver.com
+    DNS-->>MTA: mx.receiver.com
+
+    MTA->>DNS: _mta-sts.receiver.com TXT
+    DNS-->>MTA: v=STSv1; id=20241226
+    MTA->>MX: Fetch MTA-STS policy
+
+    MTA->>MX: STARTTLS + SMTP
+    Note over MTA,MX: TLS 1.3 encrypted channel
+
+    MX->>DNS: SPF lookup sender.com
+    DNS-->>MX: v=spf1 include:_spf.sender.com -all
+    MX->>MX: SPF evaluation: PASS
+
+    MX->>DNS: DKIM key lookup
+    DNS-->>MX: p=MIIBIjANBgkqhkiG9w0BAQEFAA...
+    MX->>MX: DKIM verification: PASS
+
+    MX->>DNS: _dmarc.sender.com TXT
+    DNS-->>MX: v=DMARC1; p=reject; rua=mailto:...
+    MX->>MX: DMARC alignment: PASS
+
+    MX->>MX: Add Authentication-Results header
+    MX->>Bob: Deliver to mailbox
+
+    Note over MX: Queue aggregate report
+    MX-->>MSA: DMARC aggregate report (daily)
+```
+
+---
+
+## Comprehensive RFC-grounded coverage of email security: SMTP internals, SPF, DKIM, DMARC, ARC, TLS-RPT, MTA-STS, DANE, S/MIME, and post-quantum considerations.
 
 Email authentication spans transport-layer protocols (SMTP, TLS), authentication mechanisms (SPF, DKIM, DMARC, ARC), transport security policies (MTA-STS, DANE, TLS-RPT), and end-to-end encryption (S/MIME, PGP). This masterclass provides deep RFC-level coverage of each protocol, cryptographic internals, attack vectors, and operational guidance.
 
@@ -120,6 +306,449 @@ Email authentication spans transport-layer protocols (SMTP, TLS), authentication
     - 81. [Audit Evidence](#81-audit-evidence)
     - 82. [CI/CD Integration](#82-cicd-integration)
     - 83. [References](#83-references)
+
+---
+
+## A Brief History of Email Security
+
+Email's security story spans four decades, from SMTP's trusting origins to today's layered authentication stack. Understanding this evolution reveals why each protocol exists and what problem it solves.
+
+```mermaid
+timeline
+    title Email Authentication Protocol Timeline
+    1982 : SMTP RFC 821
+         : No authentication
+         : No encryption
+         : Trust by design
+    1995 : S/MIME v1
+         : End-to-end encryption
+         : X.509 certificates
+    1996 : PGP/MIME RFC 2015
+         : Web of trust model
+         : Decentralized keys
+    1999 : STARTTLS RFC 2487
+         : Opportunistic encryption
+         : Downgrade vulnerable
+    2003 : SPF emerges
+         : Sender IP verification
+         : DNS-based policy
+    2007 : DKIM RFC 4871
+         : Cryptographic signing
+         : RSA-SHA256
+    2012 : DMARC announced
+         : Policy alignment
+         : Reporting framework
+    2015 : DMARC RFC 7489
+         : Standardized
+         : p=reject adoption
+    2017 : ARC RFC 8617
+         : Mailing list fix
+         : Chain authentication
+    2018 : MTA-STS RFC 8461
+         : TLS policy enforcement
+         : TOFU model
+         : DANE RFC 6698
+    2018 : DKIM Ed25519 RFC 8463
+         : Elliptic curve DKIM
+         : 256-bit keys
+    2024 : OpenPGP v6 RFC 9580
+         : Modern cryptography
+         : AEAD encryption
+    2025+ : Post-Quantum
+         : Hybrid signatures
+         : ML-DSA exploration
+```
+
+### The SMTP Inheritance (1982)
+
+SMTP was designed in 1982 (RFC 821) for a small, trusted network of academic and military computers. The protocol's design assumptions:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           SMTP TRUST MODEL (1982)                            │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│    ASSUMPTION                           REALITY (2024)                       │
+│    ──────────                           ──────────────                       │
+│                                                                              │
+│    • Networks are trusted        →      Anyone can connect to port 25       │
+│    • Senders are honest          →      3.4 billion spam emails daily       │
+│    • Headers are accurate        →      From: header is trivially forged    │
+│    • Delivery is reliable        →      Spam filters reject 85% of mail     │
+│    • Users are known             →      Anonymous/pseudonymous senders      │
+│                                                                              │
+│    Design consequence: SMTP has no built-in sender verification             │
+│                                                                              │
+│    ┌─────────┐         ┌─────────┐         ┌─────────┐                      │
+│    │ Sender  │ ──────▶ │  SMTP   │ ──────▶ │Receiver │                      │
+│    │ Claims  │  MAIL   │ Accepts │  Trust  │ Believes│                      │
+│    │ ANY     │  FROM   │ Blindly │  Given  │ Claim   │                      │
+│    │ Identity│         │         │         │         │                      │
+│    └─────────┘         └─────────┘         └─────────┘                      │
+│                                                                              │
+│    This is the fundamental vulnerability that SPF, DKIM, and DMARC fix.    │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### The SPF Era (2003-2014)
+
+SPF (Sender Policy Framework) was the first widely deployed authentication mechanism:
+
+```mermaid
+flowchart LR
+    subgraph Sender Domain
+        DNS[(DNS Server)]
+        MTA1[Sending MTA<br/>192.0.2.1]
+    end
+
+    subgraph Receiver
+        MX[Receiving MX]
+        SPF{SPF Check}
+    end
+
+    MTA1 -->|MAIL FROM: user@sender.com| MX
+    MX -->|Query TXT sender.com| DNS
+    DNS -->|v=spf1 ip4:192.0.2.0/24 -all| MX
+    MX --> SPF
+    SPF -->|IP 192.0.2.1 in 192.0.2.0/24?| Pass
+    SPF -->|IP 10.0.0.1 in 192.0.2.0/24?| Fail
+
+    style Pass fill:#90EE90
+    style Fail fill:#FFB6C1
+```
+
+**SPF's limitations:**
+- Checks envelope sender (MAIL FROM), not the visible From header
+- Breaks when email is forwarded
+- DNS lookup limits (10 mechanisms)
+- No cryptographic verification
+
+### The DKIM Revolution (2007)
+
+DKIM (DomainKeys Identified Mail) introduced cryptographic signatures:
+
+```mermaid
+sequenceDiagram
+    participant Sender as Sending MTA
+    participant DNS as DNS
+    participant Receiver as Receiving MTA
+
+    Note over Sender: Private key stored locally
+    Sender->>Sender: Hash message body
+    Sender->>Sender: Hash selected headers
+    Sender->>Sender: Sign with RSA-SHA256
+    Sender->>Sender: Add DKIM-Signature header
+
+    Sender->>Receiver: Transmit message
+
+    Receiver->>DNS: Query selector._domainkey.domain TXT
+    DNS-->>Receiver: v=DKIM1; k=rsa; p=MIIBIjAN...
+
+    Receiver->>Receiver: Extract signature from header
+    Receiver->>Receiver: Recompute body hash
+    Receiver->>Receiver: Recompute header hash
+    Receiver->>Receiver: Verify signature with public key
+
+    alt Signature Valid
+        Receiver->>Receiver: DKIM=pass
+    else Signature Invalid
+        Receiver->>Receiver: DKIM=fail
+    end
+```
+
+**DKIM's advancement:**
+- Cryptographic proof of message integrity
+- Survives forwarding (message content unchanged)
+- Domain reputation building
+
+**DKIM's limitations:**
+- Signs d= domain, not necessarily From: domain
+- Signatures can be replayed
+- Key management complexity
+
+### The DMARC Integration (2012-2015)
+
+DMARC (Domain-based Message Authentication, Reporting, and Conformance) unified SPF and DKIM:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           DMARC ALIGNMENT MODEL                              │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│    THE PROBLEM DMARC SOLVES:                                                │
+│                                                                              │
+│    ┌─────────────────────────────────────────────────────────────────────┐ │
+│    │  MAIL FROM: bounce@mail.attacker.com    ← SPF checks this (PASS)   │ │
+│    │  DKIM-Signature: d=attacker.com         ← DKIM checks this (PASS)  │ │
+│    │  From: ceo@victim.com                   ← User sees THIS           │ │
+│    └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                              │
+│    Both SPF and DKIM pass, but the email is spoofed!                        │
+│                                                                              │
+│    DMARC'S SOLUTION: Alignment                                              │
+│                                                                              │
+│    ┌─────────────────────────────────────────────────────────────────────┐ │
+│    │                       From: user@example.com                        │ │
+│    │                              ↓                                      │ │
+│    │                 ┌───────────────────────────┐                       │ │
+│    │                 │      DMARC Alignment      │                       │ │
+│    │                 └───────────────────────────┘                       │ │
+│    │                    ↙                   ↘                            │ │
+│    │        ┌──────────────────┐    ┌──────────────────┐                │ │
+│    │        │  SPF Alignment   │    │  DKIM Alignment  │                │ │
+│    │        │                  │    │                  │                │ │
+│    │        │ MAIL FROM domain │    │    d= domain     │                │ │
+│    │        │   must match     │    │    must match    │                │ │
+│    │        │   From: domain   │    │   From: domain   │                │ │
+│    │        └──────────────────┘    └──────────────────┘                │ │
+│    │                    ↘                   ↙                            │ │
+│    │                 ┌───────────────────────────┐                       │ │
+│    │                 │  Either alignment passes  │                       │ │
+│    │                 │      = DMARC pass         │                       │ │
+│    │                 └───────────────────────────┘                       │ │
+│    └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                              │
+│    ALIGNMENT MODES:                                                         │
+│    • Strict (s):  Exact domain match required                               │
+│    • Relaxed (r): Organizational domain match (subdomain OK)                │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+```mermaid
+flowchart TD
+    subgraph Input
+        MSG[Incoming Message]
+    end
+
+    subgraph Checks
+        SPF{SPF<br/>Check}
+        DKIM{DKIM<br/>Check}
+        SPFA{SPF<br/>Aligned?}
+        DKIMA{DKIM<br/>Aligned?}
+    end
+
+    subgraph Policy
+        DMARC{DMARC<br/>Policy}
+        PASS[✅ DMARC Pass]
+        FAIL[❌ DMARC Fail]
+    end
+
+    subgraph Actions
+        NONE[None: Deliver]
+        QUAR[Quarantine: Spam]
+        REJ[Reject: Bounce]
+    end
+
+    MSG --> SPF
+    MSG --> DKIM
+
+    SPF -->|pass| SPFA
+    SPF -->|fail| DKIMA
+
+    DKIM -->|pass| DKIMA
+    DKIM -->|fail| SPFA
+
+    SPFA -->|yes| PASS
+    SPFA -->|no| DKIMA
+
+    DKIMA -->|yes| PASS
+    DKIMA -->|no| FAIL
+
+    PASS --> NONE
+    FAIL --> DMARC
+
+    DMARC -->|p=none| NONE
+    DMARC -->|p=quarantine| QUAR
+    DMARC -->|p=reject| REJ
+
+    style PASS fill:#90EE90
+    style FAIL fill:#FFB6C1
+    style REJ fill:#FF6B6B
+    style QUAR fill:#FFE66D
+    style NONE fill:#90EE90
+```
+
+### The ARC Bridge (2017)
+
+ARC (Authenticated Received Chain) solved the mailing list problem:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                      THE MAILING LIST PROBLEM                                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  BEFORE ARC:                                                                │
+│                                                                              │
+│    Alice                 Mailing List              Bob                      │
+│    (sender.com)          (list.example)            (receiver.com)           │
+│         │                     │                         │                   │
+│         │   SPF=pass          │                         │                   │
+│         │   DKIM=pass         │                         │                   │
+│         │   DMARC=pass        │                         │                   │
+│         │ ─────────────────▶  │                         │                   │
+│         │                     │   • Modifies Subject    │                   │
+│         │                     │   • Adds footer         │                   │
+│         │                     │   • Changes envelope    │                   │
+│         │                     │ ─────────────────────▶  │                   │
+│         │                     │                         │   SPF=fail        │
+│         │                     │                         │   (wrong IP)      │
+│         │                     │                         │   DKIM=fail       │
+│         │                     │                         │   (body changed)  │
+│         │                     │                         │   DMARC=fail      │
+│         │                     │                         │   ❌ REJECTED     │
+│                                                                              │
+│  WITH ARC:                                                                  │
+│                                                                              │
+│    Alice                 Mailing List              Bob                      │
+│    (sender.com)          (list.example)            (receiver.com)           │
+│         │                     │                         │                   │
+│         │   SPF=pass          │                         │                   │
+│         │   DKIM=pass         │                         │                   │
+│         │   DMARC=pass        │                         │                   │
+│         │ ─────────────────▶  │                         │                   │
+│         │                     │   • Records results     │                   │
+│         │                     │   • Adds ARC-Seal       │                   │
+│         │                     │   • Signs ARC-Message   │                   │
+│         │                     │   • Modifies message    │                   │
+│         │                     │ ─────────────────────▶  │                   │
+│         │                     │                         │   SPF=fail        │
+│         │                     │                         │   DKIM=fail       │
+│         │                     │                         │   BUT:            │
+│         │                     │                         │   ARC=pass        │
+│         │                     │                         │   (chain valid)   │
+│         │                     │                         │   ✅ DELIVERED    │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### The Transport Security Layer (2015-2018)
+
+MTA-STS and DANE addressed the STARTTLS downgrade problem:
+
+```mermaid
+flowchart TD
+    subgraph Attack["STARTTLS Stripping Attack"]
+        A1[Sender MTA] -->|"EHLO"| M1[MITM Attacker]
+        M1 -->|"250-... (strips STARTTLS)"| A1
+        A1 -->|"Cleartext MAIL FROM"| M1
+        M1 -->|"Reads/modifies email"| R1[Receiver MTA]
+    end
+
+    subgraph Defense["MTA-STS Defense"]
+        A2[Sender MTA] -->|"Query _mta-sts.receiver.com"| DNS2[(DNS)]
+        DNS2 -->|"v=STSv1; id=20241226"| A2
+        A2 -->|"Fetch policy file"| HTTPS[HTTPS Server]
+        HTTPS -->|"mode: enforce"| A2
+        A2 -->|"MUST use TLS"| R2[Receiver MTA]
+        A2 -.->|"Rejects cleartext"| M2[MITM Blocked]
+    end
+
+    style M1 fill:#FF6B6B
+    style M2 fill:#FF6B6B
+    style R2 fill:#90EE90
+```
+
+### The Authentication Stack Today
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    MODERN EMAIL AUTHENTICATION STACK                         │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│    Layer 7: Application                                                      │
+│    ┌─────────────────────────────────────────────────────────────────────┐ │
+│    │  S/MIME                    PGP/MIME                                 │ │
+│    │  End-to-end encryption     End-to-end encryption                    │ │
+│    │  X.509 certificates        Web of trust                             │ │
+│    └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                              │
+│    Layer 6: Domain Authentication                                           │
+│    ┌─────────────────────────────────────────────────────────────────────┐ │
+│    │  DMARC                     ARC                      BIMI            │ │
+│    │  Policy + alignment        Forwarding chain         Brand logos     │ │
+│    │  v=DMARC1; p=reject        ARC-Seal chain           VMC verified    │ │
+│    └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                              │
+│    Layer 5: Message Authentication                                          │
+│    ┌─────────────────────────────────────────────────────────────────────┐ │
+│    │  SPF                       DKIM                                     │ │
+│    │  IP authorization          Cryptographic signature                  │ │
+│    │  v=spf1 ip4:... -all       v=1; a=rsa-sha256; d=...                │ │
+│    └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                              │
+│    Layer 4: Transport Security                                              │
+│    ┌─────────────────────────────────────────────────────────────────────┐ │
+│    │  MTA-STS                   DANE                     TLS-RPT        │ │
+│    │  HTTPS policy              DNSSEC + TLSA            Failure reports │ │
+│    │  mode: enforce             3 1 1 <hash>             rua=mailto:...  │ │
+│    └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                              │
+│    Layer 3: TLS                                                             │
+│    ┌─────────────────────────────────────────────────────────────────────┐ │
+│    │  STARTTLS                  Implicit TLS (port 465)                  │ │
+│    │  TLS 1.3                   Certificate validation                   │ │
+│    │  REQUIRETLS (RFC 8689)     ALPN: smtp                               │ │
+│    └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                              │
+│    Layer 2: SMTP                                                            │
+│    ┌─────────────────────────────────────────────────────────────────────┐ │
+│    │  SMTP AUTH                 SMTP Commands                            │ │
+│    │  SASL mechanisms           MAIL FROM, RCPT TO, DATA                 │ │
+│    │  SCRAM-SHA-256             DSN, ENHANCEDSTATUSCODES                 │ │
+│    └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                              │
+│    Layer 1: DNS                                                             │
+│    ┌─────────────────────────────────────────────────────────────────────┐ │
+│    │  MX Records                TXT Records              DNSSEC          │ │
+│    │  Mail server location      SPF, DKIM, DMARC         Authenticity    │ │
+│    │  Priority ordering         MTA-STS, TLS-RPT, BIMI   DANE TLSA       │ │
+│    └─────────────────────────────────────────────────────────────────────┘ │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### The Post-Quantum Horizon
+
+The cryptographic foundations of email authentication face quantum threats:
+
+| Protocol | Current Crypto | Quantum Risk | Migration Path |
+|----------|---------------|--------------|----------------|
+| DKIM | RSA-2048/4096, Ed25519 | RSA broken, Ed25519 broken | ML-DSA, SLH-DSA signatures |
+| S/MIME | RSA, ECDH | Key exchange broken | ML-KEM hybrid |
+| PGP | RSA, ECDH, Ed25519 | All broken | OpenPGP v6 + PQC |
+| TLS | RSA/ECDHE | Key exchange broken | X25519Kyber768 |
+
+DKIM faces unique challenges:
+- Signature must fit in DNS TXT record (~4KB UDP limit)
+- ML-DSA-65 signatures are ~3,300 bytes (larger than current records)
+- SLH-DSA-128s signatures are ~7,800 bytes
+- Potential solutions: DNS-over-HTTPS, signature hash indirection, hybrid schemes
+
+```mermaid
+gantt
+    title Email PQC Migration Timeline (Projected)
+    dateFormat  YYYY
+    axisFormat  %Y
+
+    section TLS
+    Hybrid key exchange (X25519Kyber768)    :2024, 2026
+    PQC-only TLS production                 :2027, 2030
+
+    section S/MIME
+    ML-KEM hybrid drafts                    :2025, 2027
+    NIST S/MIME PQC profile                 :2027, 2029
+
+    section DKIM
+    DKIM-PQC research                       :2025, 2028
+    Hash-based signature experiments        :2026, 2028
+    Standards track                         :2028, 2032
+
+    section OpenPGP
+    RFC 9580 (v6) adoption                  :2024, 2026
+    PQC algorithm integration               :2026, 2029
+```
 
 ---
 
@@ -599,6 +1228,99 @@ Example flow:
 
 ## Part III: SPF Protocol
 
+```
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                                                                               ║
+║   ███████╗██████╗ ███████╗    ██████╗ ██████╗  ██████╗ ████████╗ ██████╗      ║
+║   ██╔════╝██╔══██╗██╔════╝    ██╔══██╗██╔══██╗██╔═══██╗╚══██╔══╝██╔═══██╗     ║
+║   ███████╗██████╔╝█████╗      ██████╔╝██████╔╝██║   ██║   ██║   ██║   ██║     ║
+║   ╚════██║██╔═══╝ ██╔══╝      ██╔═══╝ ██╔══██╗██║   ██║   ██║   ██║   ██║     ║
+║   ███████║██║     ██║         ██║     ██║  ██║╚██████╔╝   ██║   ╚██████╔╝     ║
+║   ╚══════╝╚═╝     ╚═╝         ╚═╝     ╚═╝  ╚═╝ ╚═════╝    ╚═╝    ╚═════╝      ║
+║                                                                               ║
+║                    Sender Policy Framework (RFC 7208)                         ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+```
+
+> **🔵 SPF in One Sentence:** SPF allows domain owners to specify which IP addresses are authorized to send email on behalf of their domain.
+
+```mermaid
+flowchart TD
+    subgraph Sender["📤 Sending Domain"]
+        DNS1[(DNS Server)]
+        SPF_REC["TXT Record:<br/>v=spf1 ip4:192.0.2.0/24<br/>include:_spf.google.com -all"]
+        DNS1 --> SPF_REC
+    end
+
+    subgraph Sending["📧 Email Transmission"]
+        MTA1[Sending MTA<br/>IP: 192.0.2.10]
+        ENV["MAIL FROM:<br/>user@sender.com"]
+        MTA1 --> ENV
+    end
+
+    subgraph Receiving["📥 Receiving Server"]
+        MX[Receiving MX]
+        QUERY{{"Query:<br/>sender.com TXT?"}}
+        CHECK{{"Is 192.0.2.10 in<br/>192.0.2.0/24?"}}
+        PASS["✅ SPF PASS"]
+        FAIL["❌ SPF FAIL"]
+    end
+
+    ENV -->|SMTP| MX
+    MX --> QUERY
+    QUERY -->|DNS lookup| DNS1
+    DNS1 -->|v=spf1 ip4:192.0.2.0/24 -all| CHECK
+    CHECK -->|Yes| PASS
+    CHECK -->|No| FAIL
+
+    style PASS fill:#90EE90
+    style FAIL fill:#FF6B6B
+    style SPF_REC fill:#87CEEB
+```
+
+**SPF Validation Decision Tree:**
+
+```mermaid
+flowchart TD
+    START([Receive MAIL FROM]) --> Q1{TXT record<br/>exists?}
+    Q1 -->|No| NONE[Result: None]
+    Q1 -->|Yes| Q2{Starts with<br/>v=spf1?}
+    Q2 -->|No| NONE
+    Q2 -->|Yes| Q3{Multiple<br/>records?}
+    Q3 -->|Yes| PERMERR[Result: PermError]
+    Q3 -->|No| EVAL[Evaluate mechanisms<br/>left to right]
+
+    EVAL --> Q4{Mechanism<br/>matches?}
+    Q4 -->|Yes| QUALIFIER{Qualifier?}
+    Q4 -->|No| Q5{More<br/>mechanisms?}
+
+    QUALIFIER -->|+ or none| PASS[Result: Pass ✅]
+    QUALIFIER -->|-| FAIL[Result: Fail ❌]
+    QUALIFIER -->|~| SOFTFAIL[Result: SoftFail ⚠️]
+    QUALIFIER -->|?| NEUTRAL[Result: Neutral]
+
+    Q5 -->|Yes| EVAL
+    Q5 -->|No| NEUTRAL
+
+    subgraph DNS_LIMIT ["DNS Lookup Limit (10)"]
+        EVAL
+        Q4
+        Q5
+    end
+
+    DNS_LIMIT -->|Exceeded| PERMERR
+
+    style PASS fill:#90EE90
+    style FAIL fill:#FF6B6B
+    style SOFTFAIL fill:#FFE66D
+    style PERMERR fill:#FF6B6B
+    style NONE fill:#D3D3D3
+    style NEUTRAL fill:#D3D3D3
+```
+
+---
+
 ### 14. SPF Record Syntax
 
 RFC 7208 record format:
@@ -843,6 +1565,146 @@ Postfix SRS configuration:
 ---
 
 ## Part IV: DKIM Protocol
+
+```
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                                                                               ║
+║   ██████╗ ██╗  ██╗██╗███╗   ███╗    ██████╗ ██████╗  ██████╗ ████████╗ ██████╗ ║
+║   ██╔══██╗██║ ██╔╝██║████╗ ████║    ██╔══██╗██╔══██╗██╔═══██╗╚══██╔══╝██╔═══██╗║
+║   ██║  ██║█████╔╝ ██║██╔████╔██║    ██████╔╝██████╔╝██║   ██║   ██║   ██║   ██║║
+║   ██║  ██║██╔═██╗ ██║██║╚██╔╝██║    ██╔═══╝ ██╔══██╗██║   ██║   ██║   ██║   ██║║
+║   ██████╔╝██║  ██╗██║██║ ╚═╝ ██║    ██║     ██║  ██║╚██████╔╝   ██║   ╚██████╔╝║
+║   ╚═════╝ ╚═╝  ╚═╝╚═╝╚═╝     ╚═╝    ╚═╝     ╚═╝  ╚═╝ ╚═════╝    ╚═╝    ╚═════╝ ║
+║                                                                               ║
+║               DomainKeys Identified Mail (RFC 6376, RFC 8463)                 ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+```
+
+> **🔐 DKIM in One Sentence:** DKIM allows a domain to cryptographically sign email messages, proving the message was authorized and unmodified since signing.
+
+```mermaid
+sequenceDiagram
+    participant Sender as 📤 Sending MTA
+    participant PrivKey as 🔑 Private Key
+    participant DNS as 🌐 DNS
+    participant Receiver as 📥 Receiving MTA
+
+    Note over Sender,PrivKey: SIGNING (Outbound)
+
+    Sender->>Sender: 1. Canonicalize headers & body
+    Sender->>Sender: 2. Hash body → bh=
+    Sender->>Sender: 3. Hash header fields
+    Sender->>PrivKey: 4. Sign hash
+    PrivKey-->>Sender: RSA-SHA256 signature
+    Sender->>Sender: 5. Add DKIM-Signature header
+
+    Sender->>Receiver: 📧 Send email with signature
+
+    Note over Receiver,DNS: VERIFICATION (Inbound)
+
+    Receiver->>Receiver: 6. Extract d= and s= from signature
+    Receiver->>DNS: 7. Query: selector._domainkey.domain TXT
+    DNS-->>Receiver: v=DKIM1; k=rsa; p=MIIBIjAN...
+
+    Receiver->>Receiver: 8. Canonicalize received message
+    Receiver->>Receiver: 9. Recompute body hash
+    Receiver->>Receiver: 10. Verify bh= matches
+
+    alt Body hash matches
+        Receiver->>Receiver: 11. Recompute header hash
+        Receiver->>Receiver: 12. Verify signature with public key
+        alt Signature valid
+            Receiver->>Receiver: ✅ DKIM PASS
+        else Signature invalid
+            Receiver->>Receiver: ❌ DKIM FAIL (signature)
+        end
+    else Body hash mismatch
+        Receiver->>Receiver: ❌ DKIM FAIL (body modified)
+    end
+```
+
+**DKIM Cryptographic Architecture:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        DKIM SIGNATURE GENERATION                             │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│    MESSAGE                     SIGNATURE PROCESS                             │
+│    ───────                     ─────────────────                             │
+│                                                                              │
+│    ┌───────────────────┐                                                    │
+│    │  From: alice@...  │───┐                                                │
+│    │  To: bob@...      │   │   ┌─────────────────┐                         │
+│    │  Subject: Hello   │   │   │  Canonicalize   │                         │
+│    │  Date: ...        │   ├──▶│  (relaxed/      │                         │
+│    │  Message-ID: ...  │   │   │   relaxed)      │                         │
+│    └───────────────────┘   │   └────────┬────────┘                         │
+│           HEADERS          │            │                                    │
+│                            │            ▼                                    │
+│    ┌───────────────────┐   │   ┌─────────────────┐    ┌────────────────┐   │
+│    │  Hello Bob,       │   │   │   SHA-256       │    │  Private Key   │   │
+│    │  Meeting at 3pm   │   │   │   Header Hash   │───▶│  RSA-2048 or   │   │
+│    │  tomorrow?        │   │   └─────────────────┘    │  Ed25519       │   │
+│    └───────────────────┘   │                          └───────┬────────┘   │
+│           BODY             │                                  │             │
+│             │              │                                  ▼             │
+│             │              │                          ┌────────────────┐   │
+│             ▼              │                          │   Signature    │   │
+│    ┌─────────────────┐     │                          │   (base64)     │   │
+│    │   SHA-256       │     │                          │   b=...        │   │
+│    │   Body Hash     │─────┘                          └────────────────┘   │
+│    │   bh=...        │                                        │             │
+│    └─────────────────┘                                        │             │
+│                                                               ▼             │
+│    ┌───────────────────────────────────────────────────────────────────┐   │
+│    │  DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;            │   │
+│    │      d=sender.example; s=selector1;                               │   │
+│    │      h=from:to:subject:date:message-id;                           │   │
+│    │      bh=47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=;             │   │
+│    │      b=dzdVyOfAKCdLXdJOc9G2q8LoXSlEniSbav+yuU4zGeeruD0lK9...     │   │
+│    └───────────────────────────────────────────────────────────────────┘   │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**DKIM Key Algorithms Comparison:**
+
+```mermaid
+flowchart LR
+    subgraph RSA["RSA-SHA256 (RFC 6376)"]
+        R1[Key Size: 2048+ bits]
+        R2[Signature: ~342 bytes]
+        R3[DNS Record: ~400 bytes]
+        R4[Security: 112-bit equivalent]
+        R5[Status: Most common]
+    end
+
+    subgraph ED["Ed25519-SHA256 (RFC 8463)"]
+        E1[Key Size: 256 bits]
+        E2[Signature: 64 bytes]
+        E3[DNS Record: ~88 bytes]
+        E4[Security: 128-bit equivalent]
+        E5[Status: Recommended new]
+    end
+
+    subgraph PQC["Post-Quantum (Future)"]
+        P1[ML-DSA-65: ~3,300 byte sig]
+        P2[SLH-DSA: ~7,800 byte sig]
+        P3[Problem: DNS TXT limit]
+        P4[Research: Active]
+    end
+
+    RSA --> ED
+    ED --> PQC
+
+    style RSA fill:#FFE66D
+    style ED fill:#90EE90
+    style PQC fill:#87CEEB
+```
+
+---
 
 ### 22. DKIM Signature Header
 
@@ -1153,6 +2015,161 @@ Security considerations (RFC 6376 Section 8):
 ---
 
 ## Part V: DMARC Protocol
+
+```
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                                                                               ║
+║   ██████╗ ███╗   ███╗ █████╗ ██████╗  ██████╗                                ║
+║   ██╔══██╗████╗ ████║██╔══██╗██╔══██╗██╔════╝                                ║
+║   ██║  ██║██╔████╔██║███████║██████╔╝██║                                     ║
+║   ██║  ██║██║╚██╔╝██║██╔══██║██╔══██╗██║                                     ║
+║   ██████╔╝██║ ╚═╝ ██║██║  ██║██║  ██║╚██████╗                                ║
+║   ╚═════╝ ╚═╝     ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝                                ║
+║                                                                               ║
+║           Domain-based Message Authentication, Reporting &                    ║
+║                      Conformance (RFC 7489)                                   ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+```
+
+> **🛡️ DMARC in One Sentence:** DMARC allows domain owners to publish policies specifying how receivers should handle unauthenticated email, closing the gap between SPF/DKIM checks and the visible From address.
+
+```mermaid
+flowchart TD
+    subgraph Incoming["📨 Incoming Email"]
+        MSG[Message arrives]
+        FROM["From: ceo@company.com"]
+    end
+
+    subgraph Checks["🔍 Authentication Checks"]
+        SPF{SPF<br/>Check}
+        DKIM{DKIM<br/>Check}
+        SPFA{SPF<br/>Aligned<br/>with From?}
+        DKIMA{DKIM d=<br/>Aligned<br/>with From?}
+    end
+
+    subgraph DMARC_Check["🛡️ DMARC Evaluation"]
+        DMARC_REC["_dmarc.company.com<br/>v=DMARC1; p=reject; rua=..."]
+        PASS_CHECK{Either<br/>aligned<br/>pass?}
+    end
+
+    subgraph Results["📋 Results"]
+        PASS["✅ DMARC Pass<br/>Deliver normally"]
+        POLICY{"DMARC Policy?"}
+        NONE_A["p=none<br/>📊 Report only"]
+        QUAR["p=quarantine<br/>📁 Move to spam"]
+        REJECT["p=reject<br/>❌ Bounce message"]
+    end
+
+    MSG --> FROM
+    FROM --> SPF
+    FROM --> DKIM
+
+    SPF -->|pass| SPFA
+    SPF -->|fail| DKIMA
+    DKIM -->|pass| DKIMA
+    DKIM -->|fail| SPFA
+
+    SPFA -->|yes| PASS_CHECK
+    SPFA -->|no| DKIMA
+    DKIMA -->|yes| PASS_CHECK
+    DKIMA -->|no| POLICY
+
+    PASS_CHECK -->|yes| PASS
+    PASS_CHECK -->|no| POLICY
+
+    POLICY --> NONE_A
+    POLICY --> QUAR
+    POLICY --> REJECT
+
+    DMARC_REC -.->|lookup| PASS_CHECK
+
+    style PASS fill:#90EE90
+    style REJECT fill:#FF6B6B
+    style QUAR fill:#FFE66D
+    style NONE_A fill:#87CEEB
+```
+
+**DMARC Record Anatomy:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           DMARC RECORD STRUCTURE                             │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│    _dmarc.example.com  TXT  "v=DMARC1; p=reject; sp=quarantine;             │
+│                              adkim=s; aspf=r; pct=100;                       │
+│                              rua=mailto:dmarc-rua@example.com;               │
+│                              ruf=mailto:dmarc-ruf@example.com;               │
+│                              fo=1; ri=86400"                                 │
+│                                                                              │
+│    ┌─────────────────────────────────────────────────────────────────────┐  │
+│    │  TAG     │  VALUE        │  MEANING                                │  │
+│    ├─────────────────────────────────────────────────────────────────────┤  │
+│    │  v=      │  DMARC1       │  Version (required)                     │  │
+│    │  p=      │  reject       │  Domain policy (required)               │  │
+│    │  sp=     │  quarantine   │  Subdomain policy                       │  │
+│    │  adkim=  │  s            │  DKIM alignment (s=strict, r=relaxed)   │  │
+│    │  aspf=   │  r            │  SPF alignment (s=strict, r=relaxed)    │  │
+│    │  pct=    │  100          │  Percentage of messages to filter       │  │
+│    │  rua=    │  mailto:...   │  Aggregate report destination           │  │
+│    │  ruf=    │  mailto:...   │  Forensic report destination            │  │
+│    │  fo=     │  1            │  Failure reporting options              │  │
+│    │  ri=     │  86400        │  Report interval (seconds)              │  │
+│    └─────────────────────────────────────────────────────────────────────┘  │
+│                                                                              │
+│    POLICY PROGRESSION (recommended rollout):                                 │
+│                                                                              │
+│    ┌───────────┐    ┌───────────┐    ┌───────────┐    ┌───────────┐        │
+│    │  p=none   │───▶│p=quarantine───▶│p=quarantine───▶│  p=reject │        │
+│    │  pct=100  │    │  pct=10   │    │  pct=100  │    │  pct=100  │        │
+│    │           │    │           │    │           │    │           │        │
+│    │ Monitor   │    │  Test     │    │  Expand   │    │  Enforce  │        │
+│    │ reports   │    │  subset   │    │  filter   │    │  block    │        │
+│    └───────────┘    └───────────┘    └───────────┘    └───────────┘        │
+│         │                │                 │                │               │
+│         ▼                ▼                 ▼                ▼               │
+│      Weeks 1-4        Weeks 5-8         Weeks 9-12       Week 13+          │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**DMARC Reporting Flow:**
+
+```mermaid
+sequenceDiagram
+    participant Sender as 📤 Sender Domain
+    participant Receiver as 📥 Receiving MTA
+    participant DNS as 🌐 DNS
+    participant RUA as 📊 Report Aggregator
+
+    Note over Sender,Receiver: Message Processing
+
+    Sender->>Receiver: 📧 Email from sender.com
+    Receiver->>DNS: Query _dmarc.sender.com TXT
+    DNS-->>Receiver: v=DMARC1; p=reject; rua=mailto:dmarc@sender.com
+
+    Receiver->>Receiver: Perform SPF check
+    Receiver->>Receiver: Perform DKIM check
+    Receiver->>Receiver: Evaluate alignment
+    Receiver->>Receiver: Apply DMARC policy
+
+    Note over Receiver,RUA: Report Generation (Daily)
+
+    Receiver->>Receiver: Aggregate 24h of results
+    Receiver->>RUA: 📊 Send XML report via email/HTTPS
+
+    Note over RUA: Report contains:
+    Note over RUA: - Source IPs
+    Note over RUA: - SPF/DKIM/DMARC results
+    Note over RUA: - Message counts
+    Note over RUA: - Policy applied
+
+    RUA->>RUA: Parse and analyze
+    RUA-->>Sender: 📈 Dashboard/alerts
+```
+
+---
 
 ### 31. DMARC Identifier Alignment
 
@@ -2447,6 +3464,111 @@ Both:
 
 ## Part X: Attacks and Defenses
 
+```
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                                                                               ║
+║    █████╗ ████████╗████████╗ █████╗  ██████╗██╗  ██╗███████╗                 ║
+║   ██╔══██╗╚══██╔══╝╚══██╔══╝██╔══██╗██╔════╝██║ ██╔╝██╔════╝                 ║
+║   ███████║   ██║      ██║   ███████║██║     █████╔╝ ███████╗                 ║
+║   ██╔══██║   ██║      ██║   ██╔══██║██║     ██╔═██╗ ╚════██║                 ║
+║   ██║  ██║   ██║      ██║   ██║  ██║╚██████╗██║  ██╗███████║                 ║
+║   ╚═╝  ╚═╝   ╚═╝      ╚═╝   ╚═╝  ╚═╝ ╚═════╝╚═╝  ╚═╝╚══════╝                 ║
+║                                                                               ║
+║               Email Attack Encyclopedia & Defense Playbook                    ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+```
+
+> ⚔️ **Understanding the attack is prerequisite to building the defense.**
+
+**Attack Landscape Overview:**
+
+```mermaid
+mindmap
+  root((Email Attacks))
+    Identity Attacks
+      Direct Spoofing
+      Subdomain Spoofing
+      Cousin Domain
+      Display Name Spoofing
+      Reply-To Hijacking
+    Cryptographic Attacks
+      DKIM Replay
+      DKIM Key Extraction
+      Weak Key Exploitation
+      Hash Collision
+    Protocol Attacks
+      Header Injection
+      SMTP Smuggling
+      STARTTLS Stripping
+      DNS Spoofing/Cache Poisoning
+    Social Engineering
+      Business Email Compromise
+      Spear Phishing
+      Credential Harvesting
+      Invoice Fraud
+```
+
+**Real-World Incident Timeline:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                    EMAIL SECURITY INCIDENT TIMELINE                          │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  2012  │ ▓▓▓ Gmail DKIM Key Weakness                                        │
+│        │     Weak 512-bit RSA DKIM keys cracked                             │
+│        │     Allowed forging of gmail.com signatures                        │
+│        │     Fixed: Upgrade to 2048-bit minimum                             │
+│                                                                              │
+│  2017  │ ▓▓▓ DKIM Canonicalization Bypass                                   │
+│        │     CVE-2017-11461: OpenDKIM vulnerability                         │
+│        │     Allowed signature bypass via specific headers                  │
+│        │     Fixed: OpenDKIM 2.10.3                                         │
+│                                                                              │
+│  2020  │ ▓▓▓ Mailsploit (Multi-vendor)                                      │
+│        │     Email spoofing via encoding tricks                             │
+│        │     From header parsing inconsistencies                            │
+│        │     Affected: Apple Mail, Mozilla, Samsung, etc.                   │
+│                                                                              │
+│  2021  │ ▓▓▓ STARTTLS Command Injection                                     │
+│        │     CVE-2021-25329: Sendmail vulnerability                         │
+│        │     SMTP response injection before TLS                             │
+│        │     Allowed MITM despite STARTTLS                                  │
+│                                                                              │
+│  2023  │ ▓▓▓ SMTP Smuggling                                                 │
+│        │     Line ending parsing differences                                │
+│        │     Cisco, Microsoft, GMX, Postfix affected                        │
+│        │     Bypassed SPF/DKIM/DMARC on some configs                        │
+│                                                                              │
+│  2024  │ ▓▓▓ BEC Losses Reach $2.9 Billion (FBI IC3)                        │
+│        │     55,000+ reported incidents                                     │
+│        │     Average loss: $125,000 per incident                            │
+│        │     #1 cybercrime by financial impact                              │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Attack/Defense Matrix:**
+
+| Attack Category | Specific Attack | Primary Defense | Secondary Defense | Detection |
+|-----------------|-----------------|-----------------|-------------------|-----------|
+| 🎭 Identity | Direct Spoofing | DMARC p=reject | Strict alignment | A-R header |
+| 🎭 Identity | Subdomain Spoofing | DMARC sp=reject | Wildcard SPF/MX | A-R header |
+| 🎭 Identity | Cousin Domain | External monitoring | BIMI/VMC | User training |
+| 🎭 Identity | Display Name | User awareness | Mail client config | - |
+| 🔐 Crypto | DKIM Replay | Signature expiry (x=) | Rate limiting | Same body hash |
+| 🔐 Crypto | Weak DKIM Key | RSA-2048+ minimum | Ed25519 | Key audit |
+| 🔐 Crypto | Key Extraction | Selector rotation | HSM storage | Key monitoring |
+| 📡 Protocol | Header Injection | Oversign headers | MTA validation | Multiple From |
+| 📡 Protocol | SMTP Smuggling | Update MTA | Strict parsing | Malformed logs |
+| 📡 Protocol | STARTTLS Stripping | MTA-STS enforce | DANE TLSA | TLS-RPT |
+| 📡 Protocol | DNS Spoofing | DNSSEC | DoH/DoT | DNS monitoring |
+| 💼 Social | BEC | p=reject + training | Executive protection | Anomaly detection |
+| 💼 Social | Credential Phishing | URL scanning | 2FA/FIDO2 | Login monitoring |
+
+---
+
 ### 55. Direct Spoofing Attack
 
 Attack and defense:
@@ -2876,6 +3998,128 @@ Detection signals:
 ---
 
 ## Part XII: End-to-End Encryption
+
+```
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                                                                               ║
+║   ███████╗███╗   ██╗██████╗       ████████╗ ██████╗       ███████╗███╗   ██╗ ║
+║   ██╔════╝████╗  ██║██╔══██╗      ╚══██╔══╝██╔═══██╗      ██╔════╝████╗  ██║ ║
+║   █████╗  ██╔██╗ ██║██║  ██║         ██║   ██║   ██║      █████╗  ██╔██╗ ██║ ║
+║   ██╔══╝  ██║╚██╗██║██║  ██║         ██║   ██║   ██║      ██╔══╝  ██║╚██╗██║ ║
+║   ███████╗██║ ╚████║██████╔╝         ██║   ╚██████╔╝      ███████╗██║ ╚████║ ║
+║   ╚══════╝╚═╝  ╚═══╝╚═════╝          ╚═╝    ╚═════╝       ╚══════╝╚═╝  ╚═══╝ ║
+║                                                                               ║
+║   ███████╗███╗   ██╗ ██████╗██████╗ ██╗   ██╗██████╗ ████████╗██╗ ██████╗███╗ ║
+║   ██╔════╝████╗  ██║██╔════╝██╔══██╗╚██╗ ██╔╝██╔══██╗╚══██╔══╝██║██╔═══██╗██║ ║
+║   █████╗  ██╔██╗ ██║██║     ██████╔╝ ╚████╔╝ ██████╔╝   ██║   ██║██║   ██║██║ ║
+║   ██╔══╝  ██║╚██╗██║██║     ██╔══██╗  ╚██╔╝  ██╔═══╝    ██║   ██║██║   ██║██║ ║
+║   ███████╗██║ ╚████║╚██████╗██║  ██║   ██║   ██║        ██║   ██║╚██████╔╝██║ ║
+║   ╚══════╝╚═╝  ╚═══╝ ╚═════╝╚═╝  ╚═╝   ╚═╝   ╚═╝        ╚═╝   ╚═╝ ╚═════╝╚═╝ ║
+║                                                                               ║
+║                   S/MIME (RFC 8551) & OpenPGP (RFC 9580)                      ║
+║                                                                               ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+```
+
+> ✉️ **End-to-End Encryption:** While SPF/DKIM/DMARC protect the envelope and authenticate the sender, they cannot see into encrypted content. S/MIME and OpenPGP provide message-level encryption and signatures that survive transit.
+
+**Transport vs End-to-End Encryption:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                   TRANSPORT vs END-TO-END ENCRYPTION                         │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  TRANSPORT ENCRYPTION (TLS/STARTTLS):                                       │
+│                                                                              │
+│    Alice ═══════╗         ╔═══════════╗         ╔═══════ Bob                │
+│      🔓         ║ Encrypt ║           ║ Encrypt ║         🔓                │
+│    Plaintext    ╠═════════╣  🔒 MTA   ╠═════════╣    Plaintext              │
+│    at sender    ║         ║ Plaintext ║         ║    at receiver            │
+│                 ╚═════════╝           ╚═════════╝                            │
+│                                                                              │
+│    ⚠️  MTAs see plaintext content                                           │
+│    ⚠️  Attackers with MTA access can read messages                          │
+│    ✅ Protects against passive network interception                         │
+│                                                                              │
+│  END-TO-END ENCRYPTION (S/MIME, PGP):                                       │
+│                                                                              │
+│    Alice ═══════════════════════════════════════════════ Bob                │
+│      🔒                     🔒                            🔒                │
+│    Encrypt at           Encrypted                   Decrypt at              │
+│    sender              through MTAs                 receiver                 │
+│                                                                              │
+│    ✅ Only endpoints see plaintext                                          │
+│    ✅ Survives storage, forwarding, archiving                               │
+│    ⚠️  Key management complexity                                            │
+│    ⚠️  Cannot be scanned for malware by MTAs                                │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**S/MIME vs OpenPGP Comparison:**
+
+```mermaid
+flowchart LR
+    subgraph SMIME["✉️ S/MIME"]
+        S1[Trust Model: PKI]
+        S2[Certificate: X.509]
+        S3[Authority: CA hierarchy]
+        S4[Key Discovery: Directory/LDAP]
+        S5[Integration: Enterprise native]
+        S6[Revocation: CRL/OCSP]
+    end
+
+    subgraph PGP["🔑 OpenPGP"]
+        P1[Trust Model: Web of Trust]
+        P2[Certificate: PGP keyring]
+        P3[Authority: Decentralized]
+        P4[Key Discovery: Keyservers/WKD]
+        P5[Integration: Requires setup]
+        P6[Revocation: Revocation cert]
+    end
+
+    subgraph Compare["⚖️ Comparison"]
+        C1{Use Case?}
+        C1 -->|Enterprise| SMIME
+        C1 -->|Personal/Activist| PGP
+        C1 -->|Both| HYBRID[Dual signatures]
+    end
+
+    style SMIME fill:#87CEEB
+    style PGP fill:#90EE90
+```
+
+**Encryption Flow:**
+
+```mermaid
+sequenceDiagram
+    participant Alice as 👩 Alice
+    participant AClient as 📧 Alice's Client
+    participant MTA as 📮 Mail Servers
+    participant BClient as 📧 Bob's Client
+    participant Bob as 👨 Bob
+
+    Note over Alice,Bob: S/MIME Encryption Flow
+
+    Alice->>AClient: Compose message
+    AClient->>AClient: 1. Generate random AES-256-GCM key
+    AClient->>AClient: 2. Encrypt message with AES key
+    AClient->>AClient: 3. Encrypt AES key with Bob's public key (ECDH)
+    AClient->>AClient: 4. Sign with Alice's private key (ECDSA)
+    AClient->>AClient: 5. Create PKCS#7 envelope
+
+    AClient->>MTA: 📧 application/pkcs7-mime
+    Note over MTA: Cannot read encrypted content
+    MTA->>BClient: 📧 Forward encrypted blob
+
+    BClient->>BClient: 1. Verify Alice's signature
+    BClient->>BClient: 2. Decrypt AES key with Bob's private key
+    BClient->>BClient: 3. Decrypt message with AES key
+    BClient->>Bob: Display plaintext
+```
+
+---
 
 ### 74. S/MIME (RFC 8551)
 
