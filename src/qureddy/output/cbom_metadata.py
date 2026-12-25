@@ -21,7 +21,6 @@ from typing import TYPE_CHECKING
 from cyclonedx.model import Property
 
 from qureddy.core.registry_identifiers import RegistryIdentifier, format_registry_identifiers
-from qureddy.core.ssh_score import SSHScore
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
     algorithm_ref,
@@ -94,26 +93,12 @@ def _local_executable_name(path: str) -> str:
 
 
 def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bool = False) -> None:
-    """Mirror scan.status/readiness/failure_category onto bom.metadata.properties.
+    """Keep scan status, domain readiness and a scoped grade independent.
 
-    `bom.metadata.properties` is the standard CycloneDX extension point.
-    Without this, a CBOM from a hard-failed scan (e.g. tls_handshake_failed)
-    is structurally indistinguishable from a successful-but-sparse one —
-    both can contain a real, valid certificate component (the certificate
-    probe in cli.py runs independently of the main scan's forced-group
-    probes and can succeed even when they fail), and there was previously
-    no field anywhere in the CBOM itself recording that the scan failed.
-    A consumer that stores/forwards only the CBOM JSON (no external exit
-    code) had no way to tell these apart (issue #195).
-
-    The readiness verdict is qureddy's headline conclusion and is carried in
-    `--format json`; emitting it here keeps the CBOM self-describing so a
-    consumer sees what qureddy concluded without re-deriving it (issue #132).
+    Even a failed scan can return certificate evidence (#195). A consumer
+    must read the verdict directly, never from the first inventory item.
     """
     bom.metadata.properties.add(Property(name="qureddy:scan.status", value=result.scan.status))
-    bom.metadata.properties.add(
-        Property(name="qureddy:scan.readiness", value=result.summary.readiness.value)
-    )
     for property_ in _nist_category_properties(result.summary):
         bom.metadata.properties.add(property_)
     identifier_context = _scan_identifier_context(result)
@@ -121,17 +106,10 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
         bom.metadata.properties.add(
             Property(name="qureddy:scan.protocol_identifiers", value=identifier_context)
         )
-    if result.summary.nist_quantum_security_level_max is not None:
-        bom.metadata.properties.add(
-            Property(
-                name="qureddy:scan.nist_quantum_security_level_max",
-                value=str(result.summary.nist_quantum_security_level_max),
-            )
-        )
     if result.summary.interpretation is not None:
         add_interpretation_properties(bom, result.summary.interpretation)
     _add_provenance_properties(bom, result)
-    _add_rollup_properties(bom, result)
+    _add_rollup_properties(bom, result.summary)
     _add_coverage_properties(bom, result)
     add_ike_probe_properties(bom, result, reproducible=reproducible)
 
@@ -188,43 +166,20 @@ def _add_provenance_properties(bom: Bom, result: ScanResult) -> None:
             bom.metadata.properties.add(Property(name=name, value=value))
 
 
-def _add_rollup_properties(bom: Bom, result: ScanResult) -> None:
-    """Add compatibility rollup fields consumed by existing CBOM clients."""
-    # #309: the JSON summary rollup (finding_count + highest_severity) belongs in the CBOM too,
-    # so a consumer that keys on the CBOM alone (breachsafe-ux) never falls back to native JSON.
-    bom.metadata.properties.add(
-        Property(name="qureddy:scan.finding_count", value=str(result.summary.finding_count))
-    )
-    if result.summary.highest_severity is not None:
-        bom.metadata.properties.add(
-            Property(
-                name="qureddy:scan.highest_severity",
-                value=result.summary.highest_severity.value,
-            )
-        )
-    if result.summary.failure_category is not None:
-        bom.metadata.properties.add(
-            Property(
-                name="qureddy:scan.failure_category",
-                value=result.summary.failure_category.value,
-            )
-        )
-    # QuScore: 300-850 PQC readiness score with rating breakdown
-    if result.summary.quscore is not None:
-        quscore = result.summary.quscore
-        bom.metadata.properties.add(Property(name="qureddy:scan.quscore", value=str(quscore.score)))
-        bom.metadata.properties.add(
-            Property(name="qureddy:scan.quscore_rating", value=quscore.rating.value)
-        )
-        if isinstance(quscore, SSHScore):
-            for key, value in (("scope", quscore.scope), ("method", quscore.method)):
-                bom.metadata.properties.add(
-                    Property(name=f"qureddy:scan.quscore_{key}", value=value)
-                )
-    elif result.summary.quscore_reason:
-        bom.metadata.properties.add(
-            Property(name="qureddy:scan.quscore_reason", value=result.summary.quscore_reason)
-        )
+def _add_rollup_properties(bom: Bom, summary: ScanSummary) -> None:
+    """Emit each summary value once, including the method and scope of limited assessments."""
+    fields = summary.quscore_metadata() | {
+        "readiness": summary.readiness.value,
+        "finding_count": summary.finding_count,
+    }
+    if summary.highest_severity is not None:
+        fields["highest_severity"] = summary.highest_severity.value
+    if summary.failure_category is not None:
+        fields["failure_category"] = summary.failure_category.value
+    if summary.nist_quantum_security_level_max is not None:
+        fields["nist_quantum_security_level_max"] = summary.nist_quantum_security_level_max
+    for name, value in fields.items():
+        bom.metadata.properties.add(Property(name=f"qureddy:scan.{name}", value=str(value)))
 
 
 def _add_coverage_properties(bom: Bom, result: ScanResult) -> None:
@@ -287,47 +242,23 @@ def add_scan_target_metadata(bom: Bom, result: ScanResult, *, reproducible: bool
 def evidence_occurrences(
     result: ScanResult, *, reproducible: bool
 ) -> dict[str, list[dict[str, str]]]:
-    """Map each crypto asset's bom-ref to its CycloneDX evidence occurrences (#287).
+    """Link each observation to its component, or to the endpoint for bare failures (#326).
 
-    Replaces the flat ``qureddy:evidence.NN.*`` metadata block: each observation is
-    attached to the component it is about (``component.evidence.occurrences``), restoring
-    the evidence->asset linkage the flat form dropped. Probe provenance (observation,
-    role, expected group, return code, command digest) rides in ``additionalContext`` as a
-    strict ``key=value`` grammar (#307) — see docs/reference/cbom-occurrence-provenance.md;
-    the per-run duration is omitted in reproducible mode (#162). Evidence with no
-    algorithm/protocol subject (e.g. a bare failure record) attaches to the endpoint.
-    Each occurrence location names the scanned target; scanner provenance remains
-    available as the ``source`` additional-context field.
+    Occurrence additionalContext preserves source evidence and probe provenance.
+    Reproducible mode omits per-run duration (#162).
     """
     occurrences: dict[str, list[dict[str, str]]] = {}
     evidence_keys = _stable_evidence_keys(result)
     for evidence in result.evidence:
-        name = evidence.negotiated_group or evidence.cipher_suite
-        if evidence.evidence_type == "email.dkim.signature":
-            name = evidence.algorithm
-        elif result.target.scheme == "email" and evidence.evidence_type == "tls.negotiation":
-            # A suite is decomposed into multiple primitives. Without a group,
-            # attach the occurrence to the protocol instead of a missing suite ref.
-            name = evidence.negotiated_group
-        elif evidence.protocol == "ike" and evidence.algorithm:
-            # IKE transform evidence uses ``algorithm`` rather than the
-            # TLS/SSH negotiated-group fields.  Keep it attached to the
-            # emitted transform component for protocol-to-algorithm evidence
-            # consumers (#1054).
-            name = evidence.algorithm
+        name = _occurrence_name(result, evidence)
         if name:
             ref = _occurrence_subject_ref(evidence, name)
         elif evidence.protocol_version:
             ref = protocol_ref(evidence.protocol, evidence.protocol_version)
         else:
-            # #326: evidence with no crypto subject (a bare failure/probe record) attaches to
-            # the endpoint so every evidence item maps to an occurrence — no silent drop.
             ref = ENDPOINT_REF
         fields = _provenance_fields(
-            evidence,
-            name,
-            evidence_key=evidence_keys[evidence.id],
-            reproducible=reproducible,
+            evidence, name, evidence_key=evidence_keys[evidence.id], reproducible=reproducible
         )
         occurrence = {
             "location": result.target.locator,
@@ -338,6 +269,19 @@ def evidence_occurrences(
             if occurrence not in entries:
                 entries.append(occurrence)
     return occurrences
+
+
+def _occurrence_name(result: ScanResult, evidence: Evidence) -> str | None:
+    """Choose an emitted component for the observation, independent of its score."""
+    if evidence.evidence_type == "email.dkim.signature":
+        return evidence.algorithm
+    if result.target.scheme == "email" and evidence.evidence_type == "tls.negotiation":
+        # Without a group the occurrence belongs on the protocol, since a suite
+        # decomposes into multiple primitives with no single component.
+        return evidence.negotiated_group
+    if evidence.protocol == "ike" and evidence.algorithm:
+        return evidence.algorithm
+    return evidence.negotiated_group or evidence.cipher_suite
 
 
 def _occurrence_subject_ref(evidence: Evidence, name: str) -> str:
@@ -368,13 +312,7 @@ def _provenance_fields(
     evidence_key: str,
     reproducible: bool,
 ) -> list[tuple[str, str]]:
-    """Render one evidence item's probe provenance as the strict ``key=value`` field list (#307).
-
-    Strict "key=value" pairs (joined by "; " by the caller) so a consumer reads each provenance
-    field without scraping prose — the fragility the flat layer had, in miniature. Keys are
-    lower_snake_case; no value contains "; " or "=", so split-then-partition is a total parse.
-    Grammar contract: docs/reference/cbom-occurrence-provenance.md.
-    """
+    """Render the key/value pairs specified in docs/reference/cbom-occurrence-provenance.md."""
     fields: list[tuple[str, str]] = [
         ("evidence_id", evidence_key),
         ("observation", evidence.observation_type.value),
@@ -384,7 +322,6 @@ def _provenance_fields(
     ]
     if evidence.runtime:
         fields.append(("runtime", evidence.runtime))
-    # #326: co-observed cipher suite as a field (when it isn't already the occurrence subject).
     if evidence.cipher_suite and evidence.cipher_suite != name:
         fields.append(("cipher_suite", evidence.cipher_suite))
     fields.extend(_probe_context_fields(evidence))
@@ -397,8 +334,7 @@ def _provenance_fields(
             else probe.command.executable
         )
         command = " ".join([executable, *probe.command.args])
-        # Full digest (not truncated) so it keeps the reproducibility guarantee: the
-        # command is attributed by basename, not host path, and bytes stay stable (#207).
+        # Hash the basename in reproducible mode to exclude host paths (#207).
         fields.extend(
             (
                 ("return_code", str(probe.return_code)),

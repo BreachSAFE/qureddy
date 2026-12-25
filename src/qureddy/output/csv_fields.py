@@ -61,8 +61,7 @@ def _shared_fields(item: Evidence | Finding) -> dict[str, str]:
 
 def finding_fields(finding: Finding) -> dict[str, str]:
     """Preserve all evidence references even though only one observation is expanded."""
-    return {
-        **_shared_fields(finding),
+    return _shared_fields(finding) | {
         "finding_id": finding.id,
         "finding_hash": _serialize(finding.finding_hash),
         "evidence_ids": _serialize(finding.evidence_ids),
@@ -167,10 +166,9 @@ def scan_fields(scan: ScanMetadata) -> dict[str, str]:
     }
 
 
-def summary_fields(summary: ScanSummary) -> dict[str, str]:
+def summary_fields(summary: ScanSummary, quscore: dict[str, str | int]) -> dict[str, str]:
     """Project reported levels and score without inventing values for an ungraded scan."""
     levels = summary.nist_levels
-    quscore = summary.quscore
     return {
         "summary_target": summary.target,
         "summary_finding_count": str(summary.finding_count),
@@ -184,7 +182,7 @@ def summary_fields(summary: ScanSummary) -> dict[str, str]:
         "nist_quantum_security_levels": _serialize(summary.nist_quantum_security_levels),
         "nist_quantum_security_level_max": _serialize(summary.nist_quantum_security_level_max),
         "summary_failure_category": _serialize(summary.failure_category),
-        "quscore_score": _serialize(quscore.score) if quscore else "",
-        "quscore_rating": _serialize(quscore.rating) if quscore else "",
-        "quscore_reason": _serialize(summary.quscore_reason),
+        "quscore_score": _serialize(quscore.get("quscore")),
+        "quscore_rating": _serialize(quscore.get("quscore_rating")),
+        "quscore_reason": _serialize(quscore.get("quscore_reason")),
     }

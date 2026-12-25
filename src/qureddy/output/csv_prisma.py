@@ -181,16 +181,28 @@ PRISMA_COLUMNS = (
 )
 
 
-def _build_description(result: ScanResult, finding: Finding) -> str:
-    """Keep typed DKIM conclusions visible to importers that retain only Prisma fields."""
+def _quscore_tags(metadata: dict[str, str | int]) -> list[str]:
+    """Keep the report's score scope visible in Prisma's Description column.
+
+    The final bracketed suffix uses pipe-separated key:value tags. The numeric
+    result, rating and any limitation also have dedicated columns.
+    """
     tags = []
-    if quscore := result.summary.quscore:
-        tags.append(f"QuScore:{quscore.score}/{quscore.rating}")
+    if "quscore" in metadata and "quscore_rating" in metadata:
+        tags.append(f"QuScore:{metadata['quscore']}/{metadata['quscore_rating']}")
+    for key in ("quscore_method", "quscore_scope", "quscore_status"):
+        if key in metadata:
+            tags.append(f"{key}:{metadata[key]}")
+    return tags
+
+
+def _build_description(finding: Finding, score_tags: list[str]) -> str:
+    """Keep typed DKIM conclusions visible to importers that retain only Prisma fields."""
+    tags = score_tags.copy()
     if finding.rule_id:
         tags.append(f"rule:{finding.rule_id}")
     if finding.dkim:
-        tags.append(f"dkim_policy:{finding.dkim.policy}")
-        tags.append(f"dkim_verdict:{finding.dkim.verdict}")
+        tags.extend((f"dkim_policy:{finding.dkim.policy}", f"dkim_verdict:{finding.dkim.verdict}"))
     if finding.cwe_ids:
         tags.append(" ".join(finding.cwe_ids))
     tags.append(f"readiness:{finding.readiness.value}")
@@ -205,7 +217,7 @@ def _policy_name(finding: Finding) -> str:
 
 
 def _finding_to_row(
-    result: ScanResult, finding: Finding, primary: Evidence | None
+    result: ScanResult, finding: Finding, primary: Evidence | None, score_tags: list[str]
 ) -> dict[str, str]:
     """Bind the Prisma fields and extended finding columns to the same observation."""
     is_email = result.target.scheme == "email"
@@ -220,7 +232,7 @@ def _finding_to_row(
         # ArcherySec includes this field in its duplicate key. Keep the run ID in scan_id.
         "Cloud Account Id": finding.asset_id if is_email else result.scan.scan_id,
         "Region": "global",
-        "Description": _build_description(result, finding),
+        "Description": _build_description(finding, score_tags),
         "Recommendation": finding.remediation or "",
         "Alert Status": "Open",
         "Alert Time": result.scan.completed_at.isoformat(),
@@ -234,10 +246,14 @@ def render_prisma_csv(result: ScanResult, stream: IO[str] | None = None) -> None
     target = stream if stream is not None else sys.stdout
     writer = csv.DictWriter(target, fieldnames=PRISMA_COLUMNS)
     writer.writeheader()
+    metadata = result.summary.quscore_metadata()
+    score_tags = _quscore_tags(metadata)
     common = (
-        target_fields(result.target) | scan_fields(result.scan) | summary_fields(result.summary)
+        target_fields(result.target)
+        | scan_fields(result.scan)
+        | summary_fields(result.summary, metadata)
     )
     evidence = {item.id: item for item in result.evidence}
     for finding in result.findings:
         primary = evidence.get(finding.evidence_ids[0]) if finding.evidence_ids else None
-        writer.writerow(common | _finding_to_row(result, finding, primary))
+        writer.writerow(common | _finding_to_row(result, finding, primary, score_tags))
