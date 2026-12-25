@@ -59,14 +59,19 @@ def delivery_groups(
 def signature_body_scope(sig: DKIMSignature, assessment: DKIMAssessment | None) -> str:
     """Qualify the declared body length using only this signature's linked assessment."""
     limit = sig.body_length_limit
+    if assessment and assessment.eligible_for(sig):
+        return _verified_body_scope(limit)
     declared = "no l= limit" if limit is None else f"l={limit}"
-    if not assessment or not assessment.eligible_for(sig):
-        return f"Body coverage unverified ({declared})."
+    return f"Body coverage unverified ({declared})."
+
+
+def _verified_body_scope(limit: int | None) -> str:
+    """An omitted length covers the canonicalized body, while zero covers no bytes."""
     if limit is None:
         return "Full canonicalized body covered (no l= limit)."
     if limit == 0:
         return "No body bytes covered (l=0)."
-    return f"Body coverage limited to {limit} canonicalized bytes ({declared})."
+    return f"Body coverage limited to {limit} canonicalized bytes (l={limit})."
 
 
 def has_bound_negotiation(row: Evidence) -> bool:
