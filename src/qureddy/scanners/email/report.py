@@ -107,8 +107,6 @@ def _delivery_description(local: MailDelivery, detail: str) -> str:
     facts = [detail]
     if local.dkim is None:
         facts.append("No signature examination supplied.")
-    elif not local.signatures:
-        facts.append("Unsigned message.")
     if (policy := local.policy) and policy.authserv_id:
         facts.append(_receiver_description(policy))
     if route := local.route:
@@ -164,6 +162,23 @@ def _session_record(local: MailDelivery, asset: Asset, evidence: Evidence) -> Fi
     )
 
 
+def _unsigned_record(asset: Asset, evidence: Evidence) -> Finding:
+    """An explicit unsigned result belongs to the message, independently of SMTP."""
+    return Finding(
+        id="mail-unsigned",
+        asset_id=asset.id,
+        evidence_ids=(evidence.id,),
+        rule_id="email.dkim.unsigned",
+        finding_type="email.dkim.unsigned",
+        title=f"Unsigned message · {asset.display_name}",
+        description="Unsigned message. No DKIM signature was found in the examined message.",
+        severity=Severity.INFO,
+        readiness=Readiness.UNKNOWN,
+        confidence=Confidence.MEDIUM,
+        protocol="email",
+    )
+
+
 def _inventory(
     asset: Asset,
     local: MailDelivery | None,
@@ -176,6 +191,8 @@ def _inventory(
         if isinstance(data, DKIMSignature):
             yield signature_record(data, asset, item.id, item.source)
         elif isinstance(data, DeliveryContext) and local is not None:
+            if data.dkim_examination == "unsigned":
+                yield _unsigned_record(asset, item)
             yield _session_record(local, asset, item)
         elif isinstance(data, PostmasterReport) and any(
             (data.compliance, data.verdicts, data.daily)

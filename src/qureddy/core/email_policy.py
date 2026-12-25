@@ -238,8 +238,8 @@ class ReportDestinations(MailRecord):
         return tuple(dict.fromkeys(values))
 
 
-class DeliveryContext(MailRecord):
-    """Store the message context once, independently of the number of signatures."""
+class DeliveryFields(MailRecord):
+    """Fields shared by the import and the derived delivery evidence."""
 
     run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
     author_domain: Label | None = None
@@ -248,3 +248,12 @@ class DeliveryContext(MailRecord):
     policy: MailPolicy | None = None
     contacts: ReportDestinations | None = None
     route: MailRoute | None = None
+
+
+type DKIMExamination = Literal["unexamined", "unsigned", "signed"]
+
+
+class DeliveryContext(DeliveryFields):
+    """Keep examination distinct from a signature verdict, even on a shared SMTP hop."""
+
+    dkim_examination: DKIMExamination

@@ -18,7 +18,14 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
 from qureddy.core.email_compliance import PostmasterAssessment
-from qureddy.core.email_policy import DeliveryContext, Digest, Label, MailRecord
+from qureddy.core.email_policy import (
+    DeliveryContext,
+    DeliveryFields,
+    Digest,
+    DKIMExamination,
+    Label,
+    MailRecord,
+)
 
 OFFLINE_DKIM_SOURCE = "Checked against supplied DKIM key"
 _ED25519_PUBLIC_BITS = 256
@@ -151,7 +158,7 @@ class DKIMAssessment(MailRecord):
         return " ".join(self.reasons) or "No conflict observed in the supplied method and size."
 
 
-class MailDelivery(DeliveryContext):
+class MailDelivery(DeliveryFields):
     """A single object or bounded array of signatures on one message."""
 
     dkim: DKIMSignature | Annotated[tuple[DKIMSignature, ...], Field(max_length=32)] | None = None
@@ -213,7 +220,11 @@ class MailDelivery(DeliveryContext):
     def context(self) -> DeliveryContext:
         """Bind the assessed domain to From, even when all signers are delegated."""
         first = next(iter(self.signatures), None)
+        examination: DKIMExamination = "unexamined"
+        if self.dkim is not None:
+            examination = "signed" if first else "unsigned"
         return DeliveryContext(
+            dkim_examination=examination,
             run_id=self.run_id,
             author_domain=first.from_domain.lower() if first else self.author_domain,
             message_sha256=first.message_sha256 if first else self.message_sha256,
