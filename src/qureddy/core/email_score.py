@@ -211,8 +211,6 @@ class EmailScore(BaseModel):
             "quscore_peer_validation": self.peer_validation,
             "quscore_dkim": ",".join(self.dkim),
         }
-        if self.score is not None and self.rating is None:
-            fields["quscore"] = self.score
         for key in ("smtp_tls_points", "peer_points", "signature_points", "dkim_points"):
             if (points := getattr(self, key)) is not None:
                 fields[f"quscore_{key}"] = points
