@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.email import MailDelivery, PostmasterReport
+from qureddy.core.email import DKIMSignature, DeliveryContext, PostmasterReport
 from qureddy.output.rich4.tables import field_table
 
 if TYPE_CHECKING:
@@ -19,20 +19,19 @@ if TYPE_CHECKING:
 
 
 def _delivery(
-    item: MailDelivery, assessment: DKIMAssessment | None, *, detail: bool
+    sig: DKIMSignature, assessment: DKIMAssessment | None, *, detail: bool
 ) -> Iterator[Table]:
-    """The producer verified the message. This CLI has only its receipt."""
-    sig = item.dkim
+    """The producer supplies a result for this signature."""
     key = sig.public_key
     rows: list[tuple[str, object]] = [
-        ("Saved verifier", "Reported success" if sig.verified else "Reported failure"),
+        ("Saved verifier", sig.result_label),
         ("DKIM policy", assessment.explanation if assessment else "Unknown"),
         ("Signed by", f"{sig.domain}  /  {sig.selector}"),
         ("From domain", sig.from_domain),
         ("Exact match", sig.from_domain_match),
         ("Signature", sig.signature_algorithm),
-        ("Public key", f"{key.algorithm}-{key.bits}"),
-        ("Key SHA-256", key.spki_sha256),
+        ("Public key", f"{key.algorithm}-{key.bits}" if key else "Unavailable"),
+        ("Key SHA-256", key.spki_sha256 if key else None),
         ("Signed headers", ", ".join(sig.signed_headers)),
         ("Canonicalization", sig.canonicalization),
         (
@@ -45,8 +44,9 @@ def _delivery(
     if detail:
         rows.extend(
             [
-                ("Source run", item.run_id),
-                ("Key owner", key.owner),
+                ("Verifier", sig.verifier),
+                ("Verified at", sig.verified_at),
+                ("Key owner", key.owner if key else None),
                 ("Signed at", sig.signed_at),
                 ("Signature expires", sig.expires_at or "No x= tag"),
                 ("Message SHA-256", sig.message_sha256),
@@ -54,30 +54,41 @@ def _delivery(
             ]
         )
     yield field_table("DKIM · imported verifier result", rows)
-    yield _session(item)
 
 
-def _session(item: MailDelivery) -> Table:
-    """Scope the key exchange to the recorded SMTP session."""
-    session = item.transport
-    policy = item.policy
-    return field_table(
-        "SMTP session and published policy",
-        (
-            ("Observed", session.utc),
-            ("Transport", f"{session.tls} · {session.cipher}"),
-            ("Key exchange", session.group),
-            ("Client IP", session.client_ip),
-            ("Receiver IP", session.receiver_ip),
-            ("Public sender IP", "Unknown"),
-            ("SPF policy", policy.spf),
-            ("DMARC policy", f"p={policy.dmarc}  adkim={policy.adkim}  aspf={policy.aspf}"),
-            ("DMARC reports", ", ".join(item.contacts.dmarc_reports) or None),
-            ("TLS reports", ", ".join(item.contacts.tls_reports) or None),
-            ("Administrator", "Unknown"),
-            ("Receiver verdicts", "No independent SPF or DMARC results"),
-        ),
-    )
+def _session(item: DeliveryContext, *, detail: bool) -> Table:
+    """Keep the delivery, policy and contact fields independent."""
+    rows: list[tuple[str, object]] = [("Author domain", item.author_domain)]
+    if detail:
+        rows.append(("Source run", item.run_id))
+    if session := item.transport:
+        rows.extend(
+            (
+                ("Observed", session.utc),
+                ("Transport", f"{session.tls} · {session.cipher}"),
+                ("Key exchange", session.group),
+                ("Client IP", session.client_ip),
+                ("Receiver IP", session.receiver_ip),
+                ("Public sender IP", "Unknown"),
+            )
+        )
+    if policy := item.policy:
+        rows.extend(
+            (
+                ("SPF policy", policy.spf),
+                ("DMARC policy", f"p={policy.dmarc}  adkim={policy.adkim}  aspf={policy.aspf}"),
+                ("Receiver verdicts", "No independent SPF or DMARC results"),
+            )
+        )
+    if contacts := item.contacts:
+        rows.extend(
+            (
+                ("DMARC reports", ", ".join(contacts.dmarc_reports) or None),
+                ("TLS reports", ", ".join(contacts.tls_reports) or None),
+                ("Administrator", "Unknown"),
+            )
+        )
+    return field_table("Saved delivery and published policy", rows)
 
 
 def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
@@ -90,8 +101,10 @@ def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
     }
     for evidence in result.evidence:
         data = evidence.email
-        if isinstance(data, MailDelivery):
+        if isinstance(data, DKIMSignature):
             yield from _delivery(data, assessments.get(evidence.id), detail=detail)
+        elif isinstance(data, DeliveryContext):
+            yield _session(data, detail=detail)
         elif isinstance(data, PostmasterReport):
             rows: list[tuple[str, object]] = [("Domain", data.domain)]
             rows.extend(sorted((data.compliance or {}).items()))

@@ -49,7 +49,8 @@ qureddy scan email example.org --evidence mail.json --output-dir ./reports
 INPUT AND COVERAGE:
 
 Supply a normalized JSON receipt up to 4 MiB with a delivery, Google Postmaster
-rates or compliance data, or both. Use the signing domain without a port.
+rates or compliance data, or both. Use the From or Postmaster domain without a port.
+A delivery may carry multiple DKIM signatures, including delegated signers.
 The command trusts saved verifier results. It makes no DNS, SMTP or Google
 requests. A single delivery cannot establish a domain QuScore.
 
@@ -89,7 +90,7 @@ def _import_receipt(domain: str, evidence: Path, destination: Path | None) -> Sc
 
 @scan_app.command("email", epilog=_EMAIL_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_email_cmd(
-    domain: Annotated[str, typer.Argument(help="Signing or Postmaster domain in the receipt.")],
+    domain: Annotated[str, typer.Argument(help="Author or Postmaster domain in the receipt.")],
     evidence: Annotated[
         Path, typer.Option("--evidence", help="Saved email receipt in QuReddy JSON format.")
     ],

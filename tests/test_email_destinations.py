@@ -31,8 +31,11 @@ def test_sanitize_report_origin(tmp_path: Path, fmt: str) -> None:
     assert result.exit_code == 0, result.output
     assert "private-marker" not in result.output
     if fmt == "json":
-        observed = json.loads(result.stdout)["evidence"][0]["email"]["contacts"]
-        assert observed["tls_reports"] == ["mailto:tls@qureddy.test", "https://reports.example:8443"]
+        observed = json.loads(result.stdout)["evidence"][1]["email"]["contacts"]
+        assert observed["tls_reports"] == [
+            "mailto:tls@qureddy.test",
+            "https://reports.example:8443",
+        ]
 
 
 @pytest.mark.parametrize(
@@ -46,4 +49,6 @@ def test_invalid_tls_report(value: str) -> None:
 
 def test_https_is_specific_to_tls_reports() -> None:
     with pytest.raises(ValidationError):
-        ReportDestinations(administrator=None, dmarc_reports=("https://example.test",), tls_reports=())
+        ReportDestinations(
+            administrator=None, dmarc_reports=("https://example.test",), tls_reports=()
+        )

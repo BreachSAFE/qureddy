@@ -30,7 +30,9 @@ def assess_signature(sig: DKIMSignature) -> DKIMAssessment:
     advisory = []
     if sig.signature_algorithm == "rsa-sha1":
         mandatory.append("RFC 8301 §3.1 prohibits RSA-SHA1.")
-    if key.algorithm == "RSA":
+    if key is None:
+        advisory.append("Key size unknown because the verifier supplied no key.")
+    elif key.algorithm == "RSA":
         if key.bits < _RSA_MINIMUM:
             mandatory.append("RFC 8301 §3.2 prohibits RSA below 1024 bits.")
         elif key.bits < _RSA_RECOMMENDED:
@@ -38,8 +40,16 @@ def assess_signature(sig: DKIMSignature) -> DKIMAssessment:
     return DKIMAssessment(
         domain=sig.domain.lower(),
         selector=sig.selector.lower(),
-        spki_sha256=key.spki_sha256,
-        policy="prohibited" if mandatory else "below_recommendation" if advisory else "no_conflict",
+        spki_sha256=key.spki_sha256 if key else None,
+        policy=(
+            "prohibited"
+            if mandatory
+            else "unknown"
+            if key is None
+            else "below_recommendation"
+            if advisory
+            else "no_conflict"
+        ),
         reasons=tuple(mandatory + advisory),
     )
 
@@ -48,26 +58,28 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str) -> Finding:
     """One scoped conclusion retains the producer's claim and every applicable reason."""
     key = sig.public_key
     assessment = assess_signature(sig)
-    verdict = "success" if sig.verified else "failure"
+    label = f"{key.algorithm}-{key.bits}" if key else "key unavailable"
+    material = f"Key owner {key.owner}. SPKI SHA-256 {key.spki_sha256}." if key else ""
     return Finding(
         id=ref,
         asset_id=asset.id,
         evidence_ids=(ref,),
         rule_id="email.dkim.signature",
         finding_type="email.dkim.signature",
-        title=f"DKIM signature · {sig.domain} · {sig.selector} · {key.algorithm}-{key.bits}",
+        title=f"DKIM signature · {sig.domain} · {sig.selector} · {label}",
         description=(
-            f"Saved verifier reported {verdict} for one {sig.signature_algorithm} signature. "
-            f"{assessment.explanation} Key owner {key.owner}. SPKI SHA-256 {key.spki_sha256}."
-        ),
+            f"Saved result for one {sig.signature_algorithm} signature — {sig.result_label}. "
+            f"{assessment.explanation} {material}"
+        ).rstrip(),
         severity=_SEVERITY[assessment.policy],
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.MEDIUM,
         protocol="email",
         algorithm=sig.signature_algorithm,
         primitive="signature",
-        key_size=key.bits,
+        key_size=key.bits if key else None,
         dkim=assessment,
         references=("https://www.rfc-editor.org/rfc/rfc8301.html#section-3",)
-        if assessment.reasons else (),
+        if assessment.reasons
+        else (),
     )

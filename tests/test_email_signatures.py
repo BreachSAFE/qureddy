@@ -1,0 +1,123 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""One message can carry multiple independent signing identities."""
+
+from __future__ import annotations
+
+import json
+from copy import deepcopy
+from pathlib import Path
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+from typer.testing import CliRunner
+
+from qureddy.cli import app
+from qureddy.core.email import DKIMSignature, EmailReceipt
+from qureddy.scanners.email.report import import_email
+from tests.conformance.harness import official_errors, semantic_errors
+
+_SAMPLE = Path(__file__).parent / "fixtures/email/delivery.json"
+
+
+def _two_signatures() -> dict[str, Any]:
+    raw = json.loads(_SAMPLE.read_bytes())
+    first = raw["local"]["dkim"]
+    second = deepcopy(first)
+    second.update(selector="other", signature_sha256="b" * 64)
+    second["public_key"]["owner"] = "other._domainkey.qureddy.test"
+    raw["local"]["dkim"] = [first, second]
+    return raw
+
+
+def _bom(path: Path) -> dict[str, Any]:
+    result = CliRunner().invoke(
+        app, ["scan", "email", "qureddy.test", "--evidence", str(path), "--format", "cbom"]
+    )
+    assert result.exit_code == 0, result.output
+    bom = json.loads(result.stdout)
+    assert not official_errors(bom)
+    assert not semantic_errors(bom)
+    return bom
+
+
+def test_shared_key_preserves_both_selectors(tmp_path: Path) -> None:
+    raw = _two_signatures()
+    path = tmp_path / "receipt.json"
+    path.write_text(json.dumps(raw))
+    original = import_email("qureddy.test", path)
+    raw["local"]["dkim"].reverse()
+    path.write_text(json.dumps(raw))
+    reordered = import_email("qureddy.test", path)
+    assert original.evidence == reordered.evidence
+    assert original.findings == reordered.findings
+    assert len({f.finding_hash for f in original.findings}) == 3
+    bom = _bom(path)
+    assert sum("DKIM" in c["name"] for c in bom["components"]) == 1
+    props = bom["metadata"]["properties"]
+    assert {json.loads(p["value"])["selector"] for p in props if p["name"].endswith(".dkim")} == {
+        "other",
+        "delivery",
+    }
+
+
+def test_delegated_signer_and_different_methods(tmp_path: Path) -> None:
+    raw = _two_signatures()
+    first, other = raw["local"]["dkim"]
+    first.update(verified=False, reason="bad_signature")
+    other.update(
+        domain="provider.test", from_domain_match=False, signature_algorithm="ed25519-sha256"
+    )
+    other["public_key"].update(
+        algorithm="Ed25519", bits=256, owner="other._domainkey.provider.test", spki_sha256="d" * 64
+    )
+    path = tmp_path / "receipt.json"
+    path.write_text(json.dumps(raw))
+    scan = import_email("qureddy.test", path)
+    claims = [e.email for e in scan.evidence if isinstance(e.email, DKIMSignature)]
+    assert {s.domain: s.verified for s in claims} == {"provider.test": True, "qureddy.test": False}
+    assert scan.summary.quscore is None
+    names = {c["name"] for c in _bom(path)["components"]}
+    assert {"ed25519-sha256", "rsa-sha256"} <= names
+
+
+@pytest.mark.parametrize("invalid", ["different_message", "different_author", "duplicate", "key"])
+def test_conflicting_delivery(invalid: str) -> None:
+    raw = _two_signatures()
+    first, other = raw["local"]["dkim"]
+    if invalid == "different_message":
+        other["message_sha256"] = "e" * 64
+    elif invalid == "different_author":
+        other.update(from_domain="other.test", from_domain_match=False)
+    elif invalid == "duplicate":
+        other["signature_sha256"] = first["signature_sha256"]
+    else:
+        other["public_key"]["bits"] = 1024
+    with pytest.raises(ValidationError):
+        EmailReceipt.model_validate(raw)
+
+
+@pytest.mark.parametrize(("reason", "verified"), [("revoked", False), ("temporary_error", None)])
+def test_no_key_observed(tmp_path: Path, reason: str, verified: bool | None) -> None:
+    raw = json.loads(_SAMPLE.read_bytes())
+    raw["local"]["dkim"].update(verified=verified, public_key=None, reason=reason)
+    path = tmp_path / "receipt.json"
+    path.write_text(json.dumps(raw))
+    scan = import_email("qureddy.test", path)
+    assert scan.evidence[0].key_bits is None
+    assert reason in scan.findings[0].description
+    assert all("DKIM" not in c["name"] for c in _bom(path)["components"])
+
+
+def test_unsigned_delivery_without_session(tmp_path: Path) -> None:
+    raw = json.loads(_SAMPLE.read_bytes())
+    raw["local"].update(
+        dkim=[], author_domain="qureddy.test", message_sha256="e" * 64, transport=None
+    )
+    path = tmp_path / "receipt.json"
+    path.write_text(json.dumps(raw))
+    result = import_email("qureddy.test", path)
+    assert [e.evidence_type for e in result.evidence] == ["email.delivery"]
+    assert "Unsigned message" in result.findings[0].description
+    assert result.summary.nist_levels is None

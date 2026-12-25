@@ -51,8 +51,8 @@ def _read_receipt(path: Path, domain: str) -> EmailReceipt:
     if len(raw) > _MAX_BYTES:
         raise TargetParseError("receipt exceeds 4 MiB")
     receipt = EmailReceipt.model_validate_json(raw)
-    if (receipt.postmaster and receipt.postmaster.domain != domain) or (
-        receipt.local and receipt.local.dkim.domain != domain
+    if (receipt.postmaster and receipt.postmaster.domain.lower() != domain) or (
+        receipt.local and (receipt.local.context().author_domain or "").lower() != domain
     ):
         raise TargetParseError("domain mismatch")
     google = receipt.postmaster
@@ -66,12 +66,27 @@ def _read_receipt(path: Path, domain: str) -> EmailReceipt:
 def _coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
     """Separate availability of verifier results, daily metrics and compliance."""
     status = CoverageState
-    yield CoverageReceipt(
-        collector="import",
-        scope="Signed message and SMTP session",
-        state=status.COMPLETE if receipt.local else status.NOT_RUN,
-        reason="One saved delivery" if receipt.local else "No saved delivery",
-    )
+    local = receipt.local
+    if local is None:
+        yield CoverageReceipt(
+            collector="import", scope="Delivery", state=status.NOT_RUN, reason="No saved delivery"
+        )
+    else:
+        signatures = local.signatures
+        incomplete = any(sig.verified is None for sig in signatures)
+        yield CoverageReceipt(
+            collector="import",
+            scope="Saved delivery",
+            state=status.PARTIAL if incomplete else status.COMPLETE,
+            reason=f"{len(signatures)} saved signatures" if signatures else "Unsigned message",
+        )
+        if local.transport is None:
+            yield CoverageReceipt(
+                collector="import",
+                scope="SMTP session",
+                state=status.NOT_RUN,
+                reason="No SMTP session supplied",
+            )
     google = receipt.postmaster
     for scope, rows in (
         ("Compliance", google.compliance if google else None),
@@ -91,33 +106,7 @@ def _coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
 def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
     """Keep delivery and receiver aggregates separately attributable."""
     if local := receipt.local:
-        sig = local.dkim
-        yield Evidence(
-            id="mail-delivery",
-            asset_id=asset.id,
-            protocol="email",
-            evidence_type="email.dkim.signature",
-            observation_type=ObservationType.OBSERVED,
-            source="Imported DKIM verifier receipt",
-            email=local,
-            algorithm=sig.signature_algorithm,
-            primitive="signature",
-            key_bits=sig.public_key.bits,
-        )
-        # Feed the existing TLS projectors only the session actually observed.
-        session = local.transport
-        yield Evidence(
-            id="mail-session",
-            asset_id=asset.id,
-            protocol="tls",
-            evidence_type="tls.negotiation",
-            observation_type=ObservationType.NEGOTIATED,
-            source="Imported SMTP session",
-            protocol_version=session.tls,
-            cipher_suite=session.cipher,
-            negotiated_group=session.group,
-            notes=(f"Delivery {local.run_id}",),
-        )
+        yield from _delivery_observations(local, asset)
     google = receipt.postmaster
     if google and (google.compliance is not None or google.daily is not None):
         yield Evidence(
@@ -131,34 +120,71 @@ def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
         )
 
 
-def _session_record(local: MailDelivery, asset: Asset) -> Finding:
-    """Attribute a recorded TLS negotiation to one delivery."""
+def _delivery_observations(local: MailDelivery, asset: Asset) -> Iterator[Evidence]:
+    """One signature per observation, plus one copy of the shared delivery context."""
+    for sig in local.signatures:
+        yield Evidence(
+            id=sig.signature_sha256,
+            asset_id=asset.id,
+            protocol="email",
+            evidence_type="email.dkim.signature",
+            observation_type=ObservationType.OBSERVED,
+            source="Imported DKIM verifier receipt",
+            email=sig,
+            algorithm=sig.signature_algorithm,
+            primitive="signature",
+            key_bits=sig.public_key.bits if sig.public_key else None,
+        )
     session = local.transport
-    return Finding(
-        id="smtp-session",
+    yield Evidence(
+        id="mail-delivery",
         asset_id=asset.id,
-        evidence_ids=("mail-session",),
-        rule_id="email.smtp.session",
-        finding_type="email.smtp.session",
-        title=f"SMTP delivery · {local.dkim.domain} · {session.tls}",
-        description=(
-            f"One saved SMTP session used {session.tls} with {session.cipher}. "
-            f"Key exchange group {session.group or 'unreported'}. "
-            "This receipt covers one connection."
-        ),
+        protocol="tls" if session else "email",
+        evidence_type="tls.negotiation" if session else "email.delivery",
+        observation_type=ObservationType.NEGOTIATED if session else ObservationType.OBSERVED,
+        source="Imported SMTP session" if session else "Imported message context",
+        email=local.context(),
+        protocol_version=session.tls if session else None,
+        cipher_suite=session.cipher if session else None,
+        negotiated_group=session.group if session else None,
+        notes=(f"Delivery {local.run_id}",),
+    )
+
+
+def _session_record(local: MailDelivery, asset: Asset) -> Finding:
+    """Attribute transport only when this message has a saved session."""
+    session = local.transport
+    detail = (
+        f"One saved SMTP session used {session.tls} with {session.cipher}. "
+        f"Key exchange group {session.group or 'unreported'}. This receipt covers one connection."
+        if session
+        else "No SMTP session supplied. Transport security is unknown."
+    )
+    rule = "email.smtp.session" if session else "email.delivery"
+    return Finding(
+        id="mail-context",
+        asset_id=asset.id,
+        evidence_ids=("mail-delivery",),
+        rule_id=rule,
+        finding_type=rule,
+        title=f"SMTP delivery · {asset.display_name} · {session.tls}"
+        if session
+        else f"Mail delivery · {asset.display_name}",
+        description=detail if local.signatures else f"Unsigned message. {detail}",
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.MEDIUM,
-        protocol="tls",
-        protocol_version=session.tls,
-        negotiated_group=session.group,
+        protocol="tls" if session else "email",
+        protocol_version=session.tls if session else None,
+        negotiated_group=session.group if session else None,
     )
 
 
 def _inventory(receipt: EmailReceipt, asset: Asset) -> Iterator[Finding]:
     """Report positive inventory facts for finding consumers, without rating the domain."""
     if local := receipt.local:
-        yield signature_record(local.dkim, asset, "mail-delivery")
+        for sig in local.signatures:
+            yield signature_record(sig, asset, sig.signature_sha256)
         yield _session_record(local, asset)
     google = receipt.postmaster
     if google and (google.compliance or google.daily):

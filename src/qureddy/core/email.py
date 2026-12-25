@@ -52,7 +52,13 @@ class SigningKey(_Record):
 class DKIMSignature(_Record):
     """One verifier result bound to its signing key and message digest."""
 
-    verified: StrictBool
+    verified: StrictBool | None
+    verifier: Label | None = None
+    verified_at: AwareDatetime | None = None
+    reason: (
+        Literal["bad_signature", "revoked", "no_key", "temporary_error", "expired", "unchecked"]
+        | None
+    ) = None
     domain: Label
     selector: Label
     from_domain: Label
@@ -65,7 +71,7 @@ class DKIMSignature(_Record):
     body_length_limit: int | None = Field(ge=0)
     signature_sha256: Digest
     message_sha256: Digest
-    public_key: SigningKey
+    public_key: SigningKey | None
 
     @model_validator(mode="after")
     def _bind_key(self) -> DKIMSignature:
@@ -73,19 +79,40 @@ class DKIMSignature(_Record):
         # evidence after expiration, so never compare either value with today's clock.
         if self.signed_at and self.expires_at and self.expires_at <= self.signed_at:
             raise ValueError("DKIM expiration must follow signing time")
-        # RFC 8463 section 3 defines a 32-octet Ed25519 public key.
-        if self.signature_algorithm.split("-")[0] != self.public_key.algorithm.lower():
-            raise ValueError("DKIM signature and key algorithms disagree")
-        if self.public_key.algorithm == "Ed25519" and self.public_key.bits != 256:
-            raise ValueError("invalid Ed25519 public key size")
-        owner = f"{self.selector}._domainkey.{self.domain}"
-        if owner.lower() != self.public_key.owner.lower():
-            raise ValueError("DKIM key owner does not match signature")
         if self.from_domain_match != (self.from_domain.lower() == self.domain.lower()):
             raise ValueError("inconsistent From domain match")
         if self.verified and "from" not in {h.lower() for h in self.signed_headers}:
             raise ValueError("verified signature must cover From")
+        if self.verified and self.reason:
+            raise ValueError("success and failure reason disagree")
+        if (self.verified is None) != (self.reason in {"unchecked", "temporary_error"}):
+            raise ValueError("inconclusive signature requires a matching reason")
+        if self.public_key is None:
+            if self.reason not in {"unchecked", "temporary_error", "no_key", "revoked"}:
+                raise ValueError("missing signing key without a reason")
+            return self
+        if self.reason in {"no_key", "revoked"}:
+            raise ValueError("key material contradicts missing key")
+        self._validate_key(self.public_key)
         return self
+
+    def _validate_key(self, key: SigningKey) -> None:
+        # RFC 8463 section 3 defines a 32-octet Ed25519 public key.
+        if self.signature_algorithm.split("-")[0] != key.algorithm.lower():
+            raise ValueError("DKIM signature and key algorithms disagree")
+        if key.algorithm == "Ed25519" and key.bits != 256:
+            raise ValueError("invalid Ed25519 public key size")
+        owner = f"{self.selector}._domainkey.{self.domain}"
+        if owner.lower() != key.owner.lower():
+            raise ValueError("DKIM key owner does not match signature")
+
+    @property
+    def result_label(self) -> str:
+        """Preserve an explicit failure and distinguish unavailable verification."""
+        if self.verified:
+            return "reported success"
+        label = "failed verification" if self.verified is False else "inconclusive"
+        return f"{label} ({self.reason})" if self.reason else label
 
 
 class DKIMAssessment(_Record):
@@ -155,14 +182,61 @@ class ReportDestinations(_Record):
         return tuple(dict.fromkeys(values))
 
 
-class MailDelivery(_Record):
-    """A sanitized delivery binds the signature, policy and session to one run."""
+class DeliveryContext(_Record):
+    """Store the message context once, independently of the number of signatures."""
 
     run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
-    dkim: DKIMSignature
-    transport: MailSession
-    policy: MailPolicy
-    contacts: ReportDestinations
+    author_domain: Label | None = None
+    message_sha256: Digest | None = None
+    transport: MailSession | None = None
+    policy: MailPolicy | None = None
+    contacts: ReportDestinations | None = None
+
+
+class MailDelivery(DeliveryContext):
+    """A single object or bounded array of signatures on one message."""
+
+    dkim: DKIMSignature | Annotated[tuple[DKIMSignature, ...], Field(max_length=32)]
+
+    @property
+    def signatures(self) -> tuple[DKIMSignature, ...]:
+        """Order by signature digest so input order has no effect on evidence refs."""
+        if isinstance(self.dkim, DKIMSignature):
+            return (self.dkim,)
+        return tuple(sorted(self.dkim, key=lambda sig: sig.signature_sha256))
+
+    @model_validator(mode="after")
+    def _bind_message(self) -> MailDelivery:
+        signatures = self.signatures
+        domains = {sig.from_domain.lower() for sig in signatures}
+        messages = {sig.message_sha256 for sig in signatures}
+        if self.author_domain:
+            domains.add(self.author_domain.lower())
+        if self.message_sha256:
+            messages.add(self.message_sha256)
+        if len(domains) != 1 or len(messages) != 1:
+            raise ValueError("delivery requires one author domain and one message")
+        if len({sig.signature_sha256 for sig in signatures}) != len(signatures):
+            raise ValueError("duplicate signature digest")
+        keys: dict[str, tuple[str, int]] = {}
+        for sig in signatures:
+            if key := sig.public_key:
+                material = (key.algorithm, key.bits)
+                if keys.setdefault(key.spki_sha256, material) != material:
+                    raise ValueError("inconsistent metadata for the same public key")
+        return self
+
+    def context(self) -> DeliveryContext:
+        """Bind the assessed domain to From, even when all signers are delegated."""
+        first = next(iter(self.signatures), None)
+        return DeliveryContext(
+            run_id=self.run_id,
+            author_domain=first.from_domain.lower() if first else self.author_domain,
+            message_sha256=first.message_sha256 if first else self.message_sha256,
+            transport=self.transport,
+            policy=self.policy,
+            contacts=self.contacts,
+        )
 
 
 # Google Postmaster v2 MetricDefinition. Each error type has its own reasons.

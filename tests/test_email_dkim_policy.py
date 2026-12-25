@@ -29,9 +29,7 @@ _RECEIPT = Path(__file__).parent / "fixtures/email/delivery.json"
     ],
 )
 @pytest.mark.parametrize("verified", [True, False])
-def test_rsa_policy(
-    tmp_path: Path, bits: int, policy: str, severity: str, verified: bool
-) -> None:
+def test_rsa_policy(tmp_path: Path, bits: int, policy: str, severity: str, verified: bool) -> None:
     raw = json.loads(_RECEIPT.read_bytes())
     sig = raw["local"]["dkim"]
     sig["verified"] = verified
