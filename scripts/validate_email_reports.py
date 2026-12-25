@@ -194,7 +194,8 @@ class _VisibleText(HTMLParser):
         self.parts: list[str] = []
 
     def handle_data(self, data: str) -> None:
-        self.parts.append(data)
+        if self.lasttag not in {"script", "style", "title"}:
+            self.parts.append(data)
 
 
 def _document_errors(text: str, version: str) -> list[str]:
