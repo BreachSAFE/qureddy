@@ -179,7 +179,8 @@ def finding_identity_hash(finding: Finding) -> str:
         "confidence": _value(finding.confidence),
         "cwe_ids": finding.cwe_ids,
     }
-    # One signer/key/rule across deliveries. The message and times belong to evidence.
+    # Separate saved verdicts on one key (#1591). Message, times and reason text
+    # stay out of the identity so repeat deliveries do not split a finding.
     if finding.dkim is not None:
         payload["dkim"] = finding.dkim.model_dump(mode="json", exclude={"reasons"})
     return _digest(payload)

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""One message can carry multiple independent signing identities."""
+"""One message → independent signature results → shared key material where applicable."""
 
 from __future__ import annotations
 
@@ -98,14 +98,24 @@ def test_conflicting_delivery(invalid: str) -> None:
         EmailReceipt.model_validate(raw)
 
 
-@pytest.mark.parametrize(("reason", "verified"), [("revoked", False), ("temporary_error", None)])
-def test_no_key_observed(tmp_path: Path, reason: str, verified: bool | None) -> None:
+@pytest.mark.parametrize(
+    ("reason", "verified", "verdict"),
+    [
+        ("revoked", False, "fail"),
+        ("no_key", False, "fail"),
+        ("temporary_error", None, "temporary_error"),
+        ("unchecked", None, "unchecked"),
+    ],
+)
+def test_no_key_observed(tmp_path: Path, reason: str, verified: bool | None, verdict: str) -> None:
     raw = json.loads(_SAMPLE.read_bytes())
     raw["local"]["dkim"].update(verified=verified, public_key=None, reason=reason)
     path = tmp_path / "receipt.json"
     path.write_text(json.dumps(raw))
     scan = import_email("qureddy.test", path)
     assert scan.evidence[0].key_bits is None
+    assert scan.findings[0].dkim
+    assert scan.findings[0].dkim.verdict == verdict
     assert reason in scan.findings[0].description
     assert all("DKIM" not in c["name"] for c in _bom(path)["components"])
 

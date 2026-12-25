@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""CycloneDX annotation and subject-scoped finding projection."""
+"""Canonical findings → CycloneDX annotations and subject-scoped evidence links."""
 
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ def _finding_properties(finding: Finding) -> tuple[tuple[str, str], ...]:
         ("runtime", finding.runtime or "unknown"),
     )
     if finding.dkim is not None:
-        fields += (("dkim.policy", finding.dkim.policy),)
+        fields += (("dkim.policy", finding.dkim.policy), ("dkim.verdict", finding.dkim.verdict))
     return fields
 
 
