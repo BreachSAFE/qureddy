@@ -17,7 +17,7 @@ from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
 from qureddy.core.email_score import EmailScore
-from qureddy.output.cbom_interpretation import document_action
+from qureddy.output.cbom_interpretation import document_action, document_reason
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -120,7 +120,7 @@ def _remove_assessment(result: ScanResult, header: str) -> str:
     if not isinstance(score, EmailScore) or not summary.interpretation:
         raise RuntimeError("missing email report header assessment")
     if score.rating is None:
-        description = summary.quscore_reason or ""
+        description = document_reason(summary)
         grade = "Ungraded"
     else:
         evaluation = summary.interpretation.display.evaluation

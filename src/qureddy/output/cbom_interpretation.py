@@ -25,6 +25,19 @@ def add_interpretation_properties(bom: Bom, summary: ScanSummary) -> None:
     _project_fields(bom, interpretation, document_action(summary, action))
 
 
+def document_reason(summary: ScanSummary) -> str:
+    """Ungraded converter cards show only the reason. Preserve the action and any DNS subtotal."""
+    reason = summary.quscore_reason or ""
+    score, policy = summary.quscore, summary.policy_score
+    if not isinstance(score, EmailScore) or score.rating or not summary.interpretation:
+        return reason
+    if policy and policy.policy_gaps:
+        reason = f"{reason} {policy.limitation}"
+    elif not score.policy_gaps:
+        return reason
+    return f"{reason} {summary.interpretation.recommended_action}"
+
+
 def document_action(summary: ScanSummary, action: str) -> str:
     """Keep a companion DNS assessment distinct from the main document grade."""
     score = summary.quscore
@@ -32,6 +45,8 @@ def document_action(summary: ScanSummary, action: str) -> str:
         return action
     if policy := summary.policy_score:
         grade = f"{policy.score} ({policy.rating.value})" if policy.rating else "ungraded"
+        if policy.provisional:
+            grade = f"{policy.score} (provisional)"
         subject = f"Provisional {score.scope}" if score.provisional else score.scope.capitalize()
         return f"{subject} grade. DNS policy {grade} assessed separately. {action}"
     if score.scope in {"policy", "provider"} or score.provisional:

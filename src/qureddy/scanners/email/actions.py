@@ -35,13 +35,16 @@ _ROUTE_ISSUES = {
 }
 
 
-_PROVIDER_ACTIONS = {
+_NON_DELIVERY_ACTIONS = {
     "postmaster_parent_only": "Supply a Postmaster compliance report for the exact child domain.",
     "postmaster_requirement_needs_work": "Review the requirements flagged by Postmaster for this domain.",
     "postmaster_error": "Obtain the unavailable Postmaster response for the requested scope.",
     "postmaster_partial": "Include the remaining Postmaster pages for the requested dates.",
     "postmaster_missing_rates": "Supply the missing Postmaster dates and metrics.",
     "postmaster_no_rates": "Supply a Postmaster report with measurements for the requested dates.",
+    "null_mx": "Confirm the domain is intended to accept no incoming mail.",
+    "email.spf.unassessed": "Retry the SPF TXT lookup to confirm the policy.",
+    "email.spf.delegated": "Check the SPF redirect target before grading the fallback policy.",
 }
 _COVERAGE_ACTIONS = {
     "dkim_unchecked": "Verify this message with an independently trusted DKIM key.",
@@ -51,12 +54,10 @@ _COVERAGE_ACTIONS = {
 
 
 def _coverage_action(reasons: set[str], exchange: AxisStatus) -> str:
-    actions = _COVERAGE_ACTIONS if "email_local" in reasons else _PROVIDER_ACTIONS
+    actions = _COVERAGE_ACTIONS if "email_local" in reasons else _NON_DELIVERY_ACTIONS
     for code, action in actions.items():
         if code in reasons:
             return action
-    if "null_mx" in reasons and "email_local" not in reasons:
-        return "Confirm the domain is intended to accept no incoming mail."
     return _session_action(reasons, exchange)
 
 

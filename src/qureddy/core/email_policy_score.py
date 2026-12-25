@@ -8,8 +8,9 @@ a TXT answer is a valid policy, or score raw DNS records unrelated to a rule.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
+from qureddy.core.quscore import RATING_A_PLUS_MIN, QuRating, rating_from_score
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
 if TYPE_CHECKING:
@@ -27,6 +28,48 @@ _CONTROLS = {
     "email.tls_rpt": ("TLS-RPT", "TXT", "reporting destination published", 50),
     "email.dane": ("DANE", "TLSA", "secure SMTP associations reported", 125),
 }
+
+
+type PolicyGap = Literal["email.spf.unassessed", "email.spf.delegated"]
+
+
+def pending_policy(findings: Sequence[Finding]) -> tuple[PolicyGap, ...]:
+    """Only explicit unresolved checks qualify. Omitted controls carry no implied result."""
+    gaps: set[PolicyGap] = set()
+    for finding in findings:
+        if finding.rule_id != "email.spf":
+            continue
+        if finding.finding_type == "email.spf.unassessed":
+            gaps.add("email.spf.unassessed")
+        elif finding.finding_type == "email.spf.delegated":
+            gaps.add("email.spf.delegated")
+    return tuple(sorted(gaps))
+
+
+def policy_rating(score: int, gaps: tuple[PolicyGap, ...]) -> QuRating | None:
+    """Withhold a letter only if the missing evidence could change its band."""
+    if not gaps:
+        return rating_from_score(score)
+    rules = {gap.rpartition(".")[0] for gap in gaps}
+    pending = sum(_CONTROLS[rule][3] for rule in rules)
+    upper = min(score + pending, RATING_A_PLUS_MIN - 1)
+    rating = rating_from_score(score)
+    return rating if rating == rating_from_score(upper) else None
+
+
+def policy_limitation(gaps: tuple[PolicyGap, ...], score: int | None) -> str:
+    """Keep the subtotal visible even in reports that omit the grade without a letter."""
+    if not gaps:
+        if score is None:
+            return "Insufficient measurements for a numeric grade. No domain grade."
+        return "Published controls only. No delivery, TLS or quantum readiness inferred."
+    reason = "redirect unevaluated" if "email.spf.delegated" in gaps else "lookup unavailable"
+    detail = f"SPF {reason}. {_CONTROLS['email.spf'][3]} points unresolved."
+    if score is None:
+        return f"No policy grade. {detail}"
+    if policy_rating(score, gaps) is None:
+        return f"Provisional subtotal {score}. {detail}"
+    return f"Published controls only. {detail}"
 
 
 def _factor(source: str, label: str, points: int) -> ScoreFactor:

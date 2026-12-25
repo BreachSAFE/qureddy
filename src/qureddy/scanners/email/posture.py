@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_policy_score import pending_policy
 from qureddy.core.email_scope import has_bound_negotiation, scoped_observations
 from qureddy.core.email_transport import transport_alerts
 from qureddy.core.evaluation import (
@@ -155,6 +156,7 @@ def _reasons(result: ScanResult) -> set[str]:
                 reasons.update((f"dkim_{claim.verdict}", f"dkim_{claim.policy}"))
         elif item.dns is not None:
             reasons.add("email_dns")
+    reasons.update(pending_policy(result.findings))
     if any(f.finding_type == "email.dane.not_applicable" for f in result.findings):
         reasons.add("null_mx")
     return reasons

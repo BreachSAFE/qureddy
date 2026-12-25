@@ -13,12 +13,14 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.email import DKIMSignature
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.quscore import QUSCORE_MAX
 from qureddy.core.vocabulary import ObservationType
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
     from qureddy.core.email import DKIMAssessment
+    from qureddy.core.email_score import EmailScore
     from qureddy.core.models import Evidence
 
 
@@ -54,6 +56,33 @@ def delivery_groups(
         if isinstance(row.email, DeliveryContext):
             key = _message_key(row)
             yield row, row.email, tuple(signatures.get(key, ())) if key else ()
+
+
+def delivery_priority(
+    entry: tuple[str, EmailScore],
+) -> tuple[bool, int, bool, bool, bool, int, str]:
+    """Prefer measured deliveries, then receiver decisions, then policy observations."""
+    ref, grade = entry
+    # Keep ungraded adverse observations visible. Never compare provider and hop points.
+    score = grade.score
+    return (
+        grade.status == "insufficient",
+        {"provider": 1, "policy": 2}.get(grade.scope, 0),
+        grade.status != "adverse",
+        score is None,
+        grade.scope == "message",
+        score if score is not None else QUSCORE_MAX,
+        ref,
+    )
+
+
+def signing_state(context: DeliveryContext, claims: list[DKIMSignature]) -> tuple[str, ...]:
+    """Keep an unexamined message distinct from an unreported delivery."""
+    if claims:
+        return tuple(sorted({sig.verdict for sig in claims}))
+    if context.message_sha256:
+        return (context.dkim_examination,)
+    return ("unreported",)
 
 
 def signature_body_scope(sig: DKIMSignature, assessment: DKIMAssessment | None) -> str:

@@ -342,6 +342,13 @@ protection and post-quantum readiness.
 | Enforcing MTA-STS policy with positive lifetime and matching MX records, replacing indicator points | 125 |
 | Reported DNSSEC-secure DANE associations across routes | 125 |
 
+**Unresolved SPF.** A failed lookup or an unevaluated
+[redirect](https://www.rfc-editor.org/rfc/rfc7208.html#section-6.1) leaves
+100 points open. For example, 525 confirmed points could become 625. That
+crosses a grade boundary, so QuReddy shows a provisional subtotal without a
+letter. A definitive response with no SPF record earns zero SPF points.
+If SPF is the only check and remains unresolved, there is no numeric grade.
+
 **Live DNS ceiling.** A domain-only run starts at 300 and can add at most
 325 points (150 + 100 + 50 + 25). Its maximum is **625 (C)**. The other
 225 potential points require evidence beyond the TXT records. A published

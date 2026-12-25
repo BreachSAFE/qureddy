@@ -81,7 +81,7 @@ def test_absent_saved_answers_and_resolution_failures_differ(status: str) -> Non
         (("v=spf1 ~all",), "review", "~all"),
         (("v=spf1 ?all",), "review", "?all"),
         (("v=spf1 -all +all",), "observed", "-all"),
-        (("v=spf1 redirect=other.test",), "review", "redirect"),
+        (("v=spf1 redirect=other.test",), "delegated", "redirect"),
         (("v=spf1",), "review", "neutral"),
         (("v=spf1 unknown:foo -all",), "invalid", "mechanism"),
         (("v=spf1 ip4:wrong -all",), "invalid", "mechanism"),
