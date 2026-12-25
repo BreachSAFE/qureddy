@@ -307,7 +307,7 @@ def test_dane_reports_unobserved_secondary_mx_and_does_not_count_other_ports() -
 def test_dane_only_uses_implicit_mx_on_confirmed_nodata() -> None:
     record = dns(f"_25._tcp.{DOMAIN}", "3 1 1 " + "de" * 32, rrtype="TLSA", dnssec="secure")
     assert "email.dane.unassessed" in results(record)
-    assert "email.dane.unassessed" in results(dns(DOMAIN, "0 .", rrtype="MX"), record)
+    assert "email.dane.not_applicable" in results(dns(DOMAIN, "0 .", rrtype="MX"), record)
     negative = dns(DOMAIN, rrtype="MX", status="nodata", dnssec="secure")
     assert "email.dane.observed" in results(negative, record)
     assert "email.dane.missing" in results(

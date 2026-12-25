@@ -5,6 +5,7 @@
 TLS-RPT TXT -> shared URI validation -> counts without private addresses
 MTA-STS TXT + policy text + MX names -> syntax and name coverage only
 MX names + reported DNSSEC and TLSA records -> DANE publication only
+Null MX -> no inbound route for MTA-STS or SMTP DANE
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
 
 _MX = re.compile(r"([0-9]{1,5})[ \t]+(\S+)")
+_NULL_MX = "not_applicable", "Null MX (RFC 7505 §3). The domain declares it accepts no mail."
 _MAX_PREFERENCE = 65535
 _OCTET_MAX = 255
 _TLSA = re.compile(
@@ -147,7 +149,9 @@ def _mx_host(value: str) -> str | None:
     match = _MX.fullmatch(value.strip(" \t"))
     if not match or int(match[1]) > _MAX_PREFERENCE:
         raise ValueError("Malformed saved MX record.")
-    if match[2] == "." and int(match[1]) == 0:
+    if match[2] == ".":
+        if int(match[1]) != 0:
+            raise ValueError("RFC 7505 §3 requires preference zero for Null MX.")
         return None
     host = match[2].lower().removesuffix(".")
     if not HOSTNAME_PATTERN.fullmatch(host):
@@ -158,7 +162,7 @@ def _mx_host(value: str) -> str | None:
 def _mx_hosts(values: tuple[str, ...]) -> set[str]:
     hosts = {_mx_host(value) for value in values}
     if None in hosts and len(hosts) != 1:
-        raise ValueError("RFC 7505 prohibits combining a null MX with other mail exchangers.")
+        raise ValueError("RFC 7505 §3 prohibits combining a Null MX with other mail exchangers.")
     return {host for host in hosts if host is not None}
 
 
@@ -167,7 +171,7 @@ def _matches(host: str, patterns: set[str]) -> bool:
     return host in patterns or f"*.{host.partition('.')[2]}" in patterns
 
 
-def _applicability(text: str, hosts: set[str]) -> tuple[str, str]:
+def _applicability(text: str, hosts: set[str] | None) -> tuple[str, str]:
     mode, lifetime, patterns = _policy(text)
     summary = f"Saved mode={mode}, max_age={lifetime}s. HTTPS provenance and freshness unverified."
     if mode == "none" or not hosts:
@@ -183,22 +187,28 @@ def assess_mta_sts(
     values: tuple[str, ...] | None, policy: str | None, mx: DNSRecord | None
 ) -> tuple[str, str]:
     """Separate the DNS indicator from saved policy content and SMTP enforcement."""
-    if values is None:
-        return "unassessed", "No usable TXT response for MTA-STS."
     try:
+        hosts = _routes(mx)
+        if hosts is not None and not hosts:
+            return _NULL_MX
+        if values is None:
+            return "unassessed", "No usable TXT response for MTA-STS."
         if not _indicator(values):
             return "missing", "No MTA-STS indicator in the TXT response."
         if policy is None:
             return "unassessed", "MTA-STS indicator present. No saved policy content."
-        return _applicability(policy, _routes(mx))
+        return _applicability(policy, hosts)
     except ValueError as exc:
         return "invalid", str(exc)
 
 
-def _routes(mx: DNSRecord | None) -> set[str]:
-    """RFC 7672 §2.2.3. Implicit MX requires a positive observation of no MX data."""
+def _routes(mx: DNSRecord | None) -> set[str] | None:
+    """Reserve an empty set for explicit Null MX (RFC 7505 §3). None means unknown.
+
+    Only confirmed NODATA permits an implicit MX (RFC 7672 §2.2.3).
+    """
     if mx is None or mx.dnssec == "bogus" or mx.status in {"error", "nxdomain"}:
-        return set()
+        return None
     return {mx.name} if mx.status == "nodata" else _mx_hosts(mx.values)
 
 
@@ -274,6 +284,8 @@ def assess_dane(mx: DNSRecord | None, records: tuple[DNSRecord, ...]) -> tuple[s
         hosts = _routes(mx)
     except ValueError as exc:
         return "invalid", str(exc)
-    if not hosts:
+    if hosts is None:
         return "unassessed", "No applicable saved SMTP route for DANE."
+    if not hosts:
+        return _NULL_MX
     return _dane_report(hosts, records, mx.dnssec)

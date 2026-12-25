@@ -3,6 +3,7 @@
 """Publisher snapshot → redacted evidence and independent control findings.
 
 DNS and policy sources never create a synthetic SMTP session or DKIM verdict.
+Null MX → only the recipient domain's MX record establishes non-applicability.
 """
 
 from __future__ import annotations
@@ -81,6 +82,19 @@ def _txt_applies(name: str, rule: str, domain: str) -> bool:
     return owners.get(rule) == name
 
 
+def _policy_refs(
+    evidence: tuple[Evidence, ...], rule: str, domain: str, status: str
+) -> tuple[str, ...]:
+    """A Null MX determines route applicability independently of TLSA or STS data."""
+    if status == "not_applicable":
+        return tuple(
+            row.id
+            for row in evidence
+            if row.dns and (row.dns.name, row.dns.rrtype) == (domain, "MX")
+        )
+    return tuple(row.id for row in evidence if _applies(row, rule, domain))
+
+
 def domain_findings(
     receipt: EmailReceipt, asset: Asset, evidence: tuple[Evidence, ...]
 ) -> Iterator[Finding]:
@@ -90,7 +104,7 @@ def domain_findings(
     checks = assess_domain(asset.display_name, receipt.dns, receipt.sts_policy)
     for kind, title, detail in checks:
         rule, _, status = kind.rpartition(".")
-        refs = tuple(row.id for row in evidence if _applies(row, rule, asset.display_name))
+        refs = _policy_refs(evidence, rule, asset.display_name, status)
         if not refs:
             continue
         yield Finding(
@@ -99,10 +113,10 @@ def domain_findings(
             evidence_ids=refs,
             rule_id=rule,
             finding_type=kind,
-            title=f"{title} · {status}",
+            title=f"{title} · {status.replace('_', ' ')}",
             description=detail,
             severity=_severity(status),
-            readiness=Readiness.UNKNOWN,
+            readiness=Readiness.NOT_APPLICABLE if status == "not_applicable" else Readiness.UNKNOWN,
             confidence=Confidence.MEDIUM,
             protocol="email",
         )
