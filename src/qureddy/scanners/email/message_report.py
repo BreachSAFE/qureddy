@@ -54,10 +54,21 @@ def message_findings(context: DeliveryContext, row: Evidence) -> Iterator[Findin
         yield _finding(row, f"email.arc.{verdict}", f"ARC chain · {verdict}", detail, severity)
     if kind := context.content_protection:
         label = _CONTENT[kind]
+        title = f"Declared {label}"
+        detail = f"Outer MIME header declares {label}. Content and algorithms unverified."
+        severity = Severity.INFO
+        if context.declared_mime_digest == "MD5":
+            title += " · deprecated MD5 digest"
+            reference = "RFC 9580 §9.5" if kind == "openpgp_signed" else "RFC 6151 §2"
+            detail = (
+                f"Outer MIME header declares MD5, deprecated for signatures ({reference}). "
+                "Content, signature and actual digest unverified."
+            )
+            severity = Severity.MEDIUM
         yield _finding(
             row,
             f"email.mime.{kind}",
-            f"Declared {label}",
-            f"Outer MIME header declares {label}. Content and algorithms unverified.",
-            Severity.INFO,
+            title,
+            detail,
+            severity,
         )

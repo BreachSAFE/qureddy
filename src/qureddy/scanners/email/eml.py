@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """One saved message → declared DKIM metadata with optional offline verification.
 
-Only the From domain and outer DKIM fields enter the receipt. A message cannot
+Only the From domain and sanitized outer header observations enter the receipt. A message cannot
 vouch for its own Authentication-Results or Received fields (RFC 8601 §1.2).
 """
 
@@ -181,6 +181,7 @@ def parse_message(
     try:
         message, fields = _headers(raw)
         author = _author_domain(message)
+        protection, mime_digest = assess_content(message)
         digest = hashlib.sha256(raw).hexdigest()
         signatures = tuple(_signature(value, author, digest) for value in fields)
         if key_file is not None or profile is not None:
@@ -194,7 +195,8 @@ def parse_message(
                 message_sha256=digest,
                 dkim=signatures,
                 arc=_arc(raw, message, profile),
-                content_protection=assess_content(message),
+                content_protection=protection,
+                declared_mime_digest=mime_digest,
             )
         )
     except (MessageError, IndexError, RecursionError, OverflowError, OSError, ValueError) as exc:

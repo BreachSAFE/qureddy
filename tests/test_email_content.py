@@ -8,20 +8,30 @@ omit body contents to enforce the outer-header-only interpretation boundary.
 
 from __future__ import annotations
 
+import json
 from email import policy
 from email.parser import HeaderParser
+from io import BytesIO
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from qureddy.scanners.email.content import assess_content
+from qureddy.scanners.email.eml import parse_message
+from qureddy.scanners.email.report import import_email
+
+if TYPE_CHECKING:
+    from qureddy.core.models import ScanResult
 
 PGP = 'multipart/signed; protocol="application/pgp-signature"'
+SMIME = 'multipart/signed; protocol="application/pkcs7-signature"'
 CMS = "application/pkcs7-mime"
 
 
 def declaration(header: str) -> str | None:
     message = HeaderParser(policy=policy.SMTPUTF8).parsestr(f"Content-Type: {header}\r\n\r\n")
-    return assess_content(message)
+    return assess_content(message)[0]
 
 
 @pytest.mark.parametrize(
@@ -77,4 +87,81 @@ def test_body_cannot_supply_its_own_content_type() -> None:
     message = HeaderParser(policy=policy.SMTPUTF8).parsestr(
         f"From: sender@qureddy.test\r\n\r\nContent-Type: {CMS}; smime-type=signed-data"
     )
-    assert assess_content(message) is None
+    assert assess_content(message) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("protocol", "digest", "kind"),
+    [
+        (SMIME, "md5", "smime_signed"),
+        (SMIME, '"sha-256, MD5, private-token"', "smime_signed"),
+        (PGP, "pgp-md5", "openpgp_signed"),
+    ],
+)
+def test_deprecated_mime_digest_is_a_declaration_only(
+    protocol: str, digest: str, kind: str
+) -> None:
+    """Preserve the normalized declaration through evidence without credit or private data."""
+    raw = (
+        f"From: private-sender@qureddy.test\r\nContent-Type: {protocol};\r\n"
+        f" boundary=private-boundary; micalg={digest}\r\n\r\nprivate-body"
+    ).encode()
+    report = import_email(None, BytesIO(raw))
+    payload = report.model_dump_json()
+    assert "private-" not in payload
+    assert "pgp-md5" not in payload
+    data = json.loads(payload)
+    row = data["evidence"][0]
+    assert row["email"]["content_protection"] == kind
+    assert row["email"]["declared_mime_digest"] == "MD5"
+    _assert_declaration_finding(report, row["id"])
+    assert data["summary"]["quscore"]["signature_methods"] == []
+    assert data["summary"]["quscore"]["score"] is None
+
+
+def _assert_declaration_finding(report: ScanResult, evidence_id: str) -> None:
+    """The warning identifies an unverified digest, without a signature algorithm asset."""
+    (finding,) = [f for f in report.findings if f.rule_id == "email.mime"]
+    assert finding.evidence_ids == (evidence_id,)
+    assert finding.readiness.value == "unknown"
+    assert finding.severity.value == "medium"
+    assert finding.algorithm is None
+    assert "deprecated MD5" in finding.title
+    assert "unverified" in finding.description
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        f"{CMS}; smime-type=signed-data; micalg=md5",
+        f"{PGP}; boundary=a; micalg=md5",
+        f'{PGP}; boundary=a; micalg="pgp-md5,pgp-sha256"',
+        f"{SMIME}; boundary=a; micalg=pgp-md5",
+        f"{SMIME}; boundary=a; micalg=md5-extra",
+        f'{SMIME}; boundary=a; micalg="md5,,sha-256"',
+        f"{SMIME}; boundary=a; micalg=md5; micalg=sha-256",
+        f"{SMIME}; boundary=a; micalg=sha-256",
+        f"{SMIME}; micalg=md5; boundary=" + "x" * 8192,
+    ],
+)
+def test_digest_requires_an_unambiguous_protocol_specific_token(header: str) -> None:
+    """Ignore unsupported, ambiguous, and oversized declarations."""
+    raw = f"From: sender@qureddy.test\r\nContent-Type: {header}\r\n\r\n".encode()
+    assert "declared_mime_digest" not in parse_message(raw).messages[0].model_dump()
+
+
+@pytest.mark.parametrize("kind", [None, "smime_encrypted", "smime_signed"])
+def test_receipt_cannot_supply_mime_digest(tmp_path: Path, kind: str | None) -> None:
+    """Only an original message can support a MIME declaration."""
+    row: dict[str, object] = {
+        "run_id": "a" * 32,
+        "author_domain": "qureddy.test",
+        "message_sha256": "b" * 64,
+        "dkim": [],
+        "content_protection": kind,
+        "declared_mime_digest": "MD5",
+    }
+    path = tmp_path / "receipt.json"
+    path.write_text(json.dumps({"local": row}), encoding="utf-8")
+    with pytest.raises(ValueError, match=r"(?i)mime"):
+        import_email(None, path)

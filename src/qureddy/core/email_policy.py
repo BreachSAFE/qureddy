@@ -5,6 +5,7 @@
 version + cipher → scoped TLS negotiation
 other outcomes   → saved context only
 route + contacts → independent policy and reporting evidence
+outer MIME header → declared protection and optional deprecated digest
 """
 
 from __future__ import annotations
@@ -316,6 +317,7 @@ type DKIMExamination = Literal["unexamined", "unsigned", "signed"]
 type ContentProtection = Literal[
     "smime_signed", "smime_encrypted", "smime_opaque", "openpgp_signed", "openpgp_encrypted"
 ]
+type DeclaredMIMEDigest = Literal["MD5"]
 
 
 class DeliveryContext(MailRecord):
@@ -334,6 +336,19 @@ class DeliveryContext(MailRecord):
     content_protection: ContentProtection | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    declared_mime_digest: DeclaredMIMEDigest | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="after")
+    def _bind_mime_digest(self) -> DeliveryContext:
+        """Keep the digest under the same original-message restriction as its protocol."""
+        if self.declared_mime_digest and self.content_protection not in {
+            "smime_signed",
+            "openpgp_signed",
+        }:
+            raise ValueError("MIME digest requires a signed declaration")
+        return self
 
     def _check_requiretls_request(self, has_message: bool) -> None:
         """RFC 8689 §4.2 binds the sender's TLS requirement to a specific message."""
