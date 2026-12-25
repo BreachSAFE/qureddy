@@ -252,16 +252,28 @@ class MailRoute(MailRecord):
 # RFC 3986 §2 requires two hex digits per escape. In a TLS-RPT URI,
 # RFC 8460 §3 additionally requires escaping comma, semicolon and '!'.
 _INVALID_REPORT_URI = re.compile(r"[^A-Za-z0-9._~:/?#\[\]@$&'()*+=%-]|%(?![0-9A-Fa-f]{2})")
+# RFC 6068 §6.2 includes a quoted-pair for a space. Address.addr_spec
+# removes redundant quotes and escapes, so it cannot verify that spelling.
+_QUOTED_LOCAL = re.compile(r'"(?:[\x21\x23-\x5b\x5d-\x7e]|\\[\x20-\x7e])+"')
 
 
 def _mailbox_text(value: str) -> str:
     """A mailto destination carries one address. Never retain mail header parameters."""
     if not value.lower().startswith("mailto:"):
         return value
-    # RFC 6068 §2 requires escaping these characters inside the address.
-    if _INVALID_REPORT_URI.search(value) or any(ch in value for ch in "/?#[]&="):
+    # RFC 6068 §2, verified erratum 7919. & and = are data in the address.
+    # The query delimiter remains excluded from this one-mailbox profile.
+    if _INVALID_REPORT_URI.search(value) or any(ch in value for ch in "/?#[]"):
         raise ValueError("expected one reporting mailbox")
     return unquote(value[7:], errors="strict")
+
+
+def _mailbox_spelling(value: str, address: str, mailbox: Address) -> bool:
+    """Require a complete address without comments or trailing text."""
+    if value.lower().startswith("mailto:") and address.startswith('"'):
+        local, _, host = address.rpartition("@")
+        return host == mailbox.domain and _QUOTED_LOCAL.fullmatch(local) is not None
+    return mailbox.addr_spec == address
 
 
 def _report_address(value: str) -> str:
@@ -273,7 +285,7 @@ def _report_address(value: str) -> str:
         raise ValueError("invalid reporting mailbox") from exc
     if not mailbox.username or not HOSTNAME_PATTERN.fullmatch(mailbox.domain):
         raise ValueError("expected a mailbox with a reporting domain")
-    if mailbox.addr_spec != address:
+    if not _mailbox_spelling(value, address, mailbox):
         raise ValueError("unexpected text in reporting mailbox")
     return value
 
@@ -299,6 +311,20 @@ def _tls_report_origin(value: str) -> str:
     return str(origin).removesuffix("/")
 
 
+def _mailto_domain(raw: str) -> str:
+    """RFC 6068 §2(4). Convert only escaped non-ASCII hosts to IDNA."""
+    if not re.fullmatch(r"(?:[A-Za-z0-9.-]|%[a-fA-F0-9]{2})+", raw):
+        raise ValueError("invalid reporting domain")
+    # URL parsers rewrite numeric hosts as IPv4. Preserve ASCII mailbox domains.
+    if re.search(r"%[89a-fA-F]", raw):
+        domain = HttpUrl(f"https://{raw}").host or ""
+    else:
+        domain = unquote(raw).lower()
+    if not HOSTNAME_PATTERN.fullmatch(domain):
+        raise ValueError("invalid reporting domain")
+    return domain
+
+
 def _tls_report_uri(value: object) -> str:
     """RFC 8460 §3 permits spaces and tabs around separators and requires a URI."""
     if not isinstance(value, str):
@@ -310,7 +336,7 @@ def _tls_report_uri(value: object) -> str:
         raise ValueError("expected a mailto or HTTPS reporting URI")
     # RFC 3986 §§6.2.2.1, 6.2.3. Preserve local-part case when merging duplicates.
     local, domain = uri[7:].rsplit("@", 1)
-    return f"mailto:{local}@{domain.lower()}"
+    return f"mailto:{local}@{_mailto_domain(domain)}"
 
 
 ReportAddress = Annotated[str, Field(max_length=320), AfterValidator(_report_address)]

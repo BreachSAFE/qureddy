@@ -20,13 +20,26 @@ if TYPE_CHECKING:
     from qureddy.scanners.email.saved_key import SavedKey
 
 
+def _exact_identity(fields: dict[bytes, bytes]) -> bool:
+    """RFC 6376 §§3.5, 3.6.1. An omitted i= takes the domain from d=."""
+    if b"i" not in fields:
+        return True
+    _, separator, domain = fields[b"i"].rpartition(b"@")
+    return bool(separator) and domain.lower() == fields[b"d"].lower()
+
+
 def _verify_one(raw: bytes, index: int, sig: DKIMSignature, saved: SavedKey) -> DKIMSignature:
     """Keep library logging private. A saved key does not authenticate its publisher."""
     logger = logging.Logger("email.saved_key")
     logger.disabled = True
     now = datetime.now(UTC)
     try:
-        passed = dkim.DKIM(raw, logger=logger).verify(idx=index, dnsfunc=saved.lookup)
+        verifier = dkim.DKIM(raw, logger=logger)
+        passed = verifier.verify(idx=index, dnsfunc=saved.lookup)
+        # dkimpy accepts subdomain AUIDs by default. Bind t=s to this signature's
+        # own parsed fields, independently of the message's From address.
+        if passed and saved.strict_identity:
+            passed = _exact_identity(verifier.signature_fields)
     except dkim.ValidationError:
         # Includes body mismatch and signature validity checks. Never guess which failed.
         passed = False

@@ -98,6 +98,54 @@ def test_valid_encoded_tls_destinations() -> None:
     )
 
 
+def test_published_tls_report_destinations() -> None:
+    """RFC 8460 §3.1. A saved list can contain both example destinations."""
+    contacts = ReportDestinations(
+        administrator=None,
+        dmarc_reports=(),
+        tls_reports=("mailto:reports@example.com", "https://reporting.example.com/v1/tlsrpt"),
+    )
+    assert contacts.tls_reports == ("mailto:reports@example.com", "https://reporting.example.com")
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "mailto:gorby%25kremvax@example.com",
+        "mailto:Mike%26family@example.org",
+        "mailto:%22not%40me%22@example.org",
+        "mailto:%22oh%5C%5Cno%22@example.org",
+        "mailto:%22%5C%5C%5C%22it's%5C%20ugly%5C%5C%5C%22%22@example.org",
+        "mailto:%22ops%22@example.org",
+        "mailto:Mike&family@example.org",
+        "mailto:ops=team@example.org",
+    ],
+)
+def test_mailto_address_spelling(address: str) -> None:
+    """RFC 6068 §§6.1-6.2 and verified erratum 7919. Preserve the URI's local part."""
+    contacts = ReportDestinations(administrator=None, dmarc_reports=(), tls_reports=(address,))
+    assert contacts.tls_reports == (address,)
+
+
+def test_mailto_domain_normalization() -> None:
+    """RFC 6068 §6.3's UTF-8 domain and its A-label identify the same reporting mailbox."""
+    contacts = ReportDestinations(
+        administrator=None,
+        dmarc_reports=(),
+        tls_reports=(
+            "mailto:user@%E7%B4%8D%E8%B1%86.example.org",
+            "mailto:user@xn--99zt52a.example.org",
+            "mailto:foo@%65xample.org",
+            "mailto:foo@%31.2.3",
+        ),
+    )
+    assert contacts.tls_reports == (
+        "mailto:user@xn--99zt52a.example.org",
+        "mailto:foo@example.org",
+        "mailto:foo@1.2.3",
+    )
+
+
 @pytest.mark.parametrize("urls", [(), ("https://reports.example/a", "https://REPORTS.example/b")])
 def test_https_only_or_empty(urls: tuple[str, ...]) -> None:
     """Different private paths may normalize to the same TLS-RPT destination."""
@@ -122,8 +170,19 @@ def test_https_only_or_empty(urls: tuple[str, ...]) -> None:
         "https://reports.test/private-marker\n",
         "private-marker@qureddy.test",
         "mailto:private-marker/tls@qureddy.test",
-        "mailto:private-marker&tls@qureddy.test",
-        "mailto:private-marker=tls@qureddy.test",
+        "mailto:private-marker&tls@qureddy.test?subject=test",
+        "mailto:private-marker=tls@qureddy.test?cc=ops@example.org&body=test",
+        "mailto:private-marker@%FF.example.org",
+        "mailto:private-marker@\u212a.example.org",
+        "mailto:private-marker@%2565xample.org",
+        "mailto:private-marker@%65xample.org?subject=test",
+        "mailto:private-marker@bad%2Fhost.example.org",
+        "mailto:private-marker@%65xample.org#fragment",
+        "mailto:%22private-marker%22(comment)@qureddy.test",
+        "mailto:%22private-marker%22@qureddy.test(comment)",
+        "mailto:%22private-marker%09team%22@example.org",
+        "mailto:%22private-marker%20team%22@example.org",
+        "mailto:private-marker%20team@example.org",
         "mailto:private-marker%40qureddy.test",
         "mailto:private-marker..daily@qureddy.test",
         "mailto:private-marker%2E.daily@qureddy.test",

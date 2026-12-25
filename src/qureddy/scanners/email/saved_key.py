@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -30,6 +31,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 _MAX_RESPONSE = 65535
+# RFC 6376 §2.10 uses hyphenated-word for extension algorithms, services and flags.
+_WORD = re.compile(rb"[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?")
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,7 @@ class SavedKey:
 
     key: SigningKey
     record: bytes
+    strict_identity: bool
 
     def lookup(self, name: bytes, *, timeout: int) -> bytes:
         """Accept dkimpy's timeout argument without starting any network operation."""
@@ -74,30 +78,55 @@ def _answer(response: dns.message.Message) -> tuple[str, bytes]:
     return answer.name.to_text(omit_final_dot=True).lower(), b"".join(txt.strings)
 
 
-def _rsa_spki(text: bytes) -> bytes:
-    """Accept only a permitted RSA SubjectPublicKeyInfo, never a bare PKCS#1 blob."""
-    tags = dkim.parse_tag_value(text)
-    if (
-        tags.get(b"k", b"rsa") != b"rsa"
-        or b"sha256" not in tags.get(b"h", b"sha256").split(b":")
-        or not {b"email", b"*"}.intersection(tags.get(b"s", b"*").split(b":"))
-        or tags.get(b"t")
-    ):
+def _tokens(value: bytes, *, service: bool = False) -> set[bytes]:
+    """RFC 6376 §3.6.1 permits folding around the separator, never inside a token."""
+    unfolded = re.sub(rb"\r\n(?=[ \t])", b"", value)
+    tokens = {part.strip(b" \t") for part in unfolded.split(b":")}
+    for token in tokens:
+        if service and token == b"*":
+            continue
+        if not _WORD.fullmatch(token):
+            raise ValueError("invalid DKIM key list")
+    return tokens
+
+
+def _key_restrictions(tags: dict[bytes, bytes]) -> bool:
+    """Check email and hash eligibility before passing the strict AUID flag to verification."""
+    hashes = _tokens(tags.get(b"h", b"sha256"))
+    services = _tokens(tags.get(b"s", b"*"), service=True)
+    flags = _tokens(tags[b"t"]) if b"t" in tags else set()
+    # Unknown flags grant no privilege. Testing keys remain outside this offline profile.
+    if b"sha256" not in hashes or services.isdisjoint({b"email", b"*"}) or b"y" in flags:
         raise ValueError("unsupported key restrictions")
-    der = base64.b64decode(b"".join(tags[b"p"].split()), validate=True)
+    return b"s" in flags
+
+
+def _rsa_spki(value: bytes) -> bytes:
+    """Accept only a permitted RSA SubjectPublicKeyInfo, never a bare PKCS#1 blob."""
+    der = base64.b64decode(b"".join(value.split()), validate=True)
     ((algorithm, key_data),) = asn1_parse(ASN1_Object, der)
     if algorithm[0] != bytes.fromhex("2a864886f70d010101") or key_data[0] != 0:
         raise ValueError("expected RSA SubjectPublicKeyInfo")
     return der
 
 
-def _rsa_key(owner: str, text: bytes) -> SigningKey:
+def _rsa_key(owner: str, text: bytes) -> SavedKey:
     """Fingerprint the supplied DER bytes and take the key size from dkimpy."""
-    der = _rsa_spki(text)
+    tags = dkim.parse_tag_value(text)
+    if tags.get(b"k", b"rsa") != b"rsa":
+        raise ValueError("unsupported key algorithm")
+    strict_identity = _key_restrictions(tags)
+    der = _rsa_spki(tags[b"p"])
+    # dkimpy 1.1.8 expects a single service. After checking the complete list,
+    # project just email to its callback. The signed message remains byte exact.
+    if b":" in tags.get(b"s", b""):
+        tags[b"s"] = b"email"
+        text = b"; ".join(name + b"=" + value for name, value in tags.items())
     _, bits, _, _ = dkim.evaluate_pk(owner.encode("ascii"), text)
-    return SigningKey(
+    key = SigningKey(
         owner=owner, algorithm="RSA", bits=bits, spki_sha256=hashlib.sha256(der).hexdigest()
     )
+    return SavedKey(key, text, strict_identity)
 
 
 def read_key(path: Path) -> SavedKey:
@@ -115,7 +144,7 @@ def read_key(path: Path) -> SavedKey:
             else dns.message.from_text(raw.decode("ascii"))
         )
         owner, text = _answer(response)
-        return SavedKey(_rsa_key(owner, text), text)
+        return _rsa_key(owner, text)
     except (
         ASN1FormatError,
         AssertionError,  # dkimpy validates ASN.1 NULL length with an assertion.
