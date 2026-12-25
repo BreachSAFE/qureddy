@@ -51,38 +51,43 @@ def _owns_report(path: Path) -> bool:
     )
 
 
+def _check_retired_reports(output_dir: Path, files: dict[str, bytes]) -> None:
+    """Only remove unselected documents belonging to the preceding bundle."""
+    for name in _REPORTS:
+        path = output_dir / name
+        if name not in files and path.exists() and not _owns_report(path):
+            _fail(
+                f"move unrelated or edited report before reusing --output-dir: {path}",
+                EXIT_USAGE,
+            )
+
+
 def publish_bundle(output_dir: Path, files: dict[str, bytes]) -> None:
-    """Keep unrelated or user-edited reports intact when reusing a directory."""
+    """Publish the manifest last. Keep the backup if restoring the prior run fails."""
     stage: Path | None = None
     backup: Path | None = None
-    preserve_backup = False
     installed: list[Path] = []
     try:
-        for name in _REPORTS:
-            path = output_dir / name
-            if name not in files and path.exists() and not _owns_report(path):
-                _fail(
-                    f"move unrelated or edited report before reusing --output-dir: {path}",
-                    EXIT_USAGE,
-                )
+        _check_retired_reports(output_dir, files)
         stage = _stage_bundle(output_dir, files)
         backup = Path(tempfile.mkdtemp(prefix=".qureddy-backup-", dir=output_dir))
         _install_staged_bundle(output_dir, stage, files, backup, installed)
     except OSError as exc:
-        preserve_backup, rollback_error = _rollback_bundle(output_dir, backup, installed)
-        if rollback_error is not None:
-            _fail(rollback_error, EXIT_INTERNAL_ERROR)
-        if not preserve_backup:
-            backup = None
-        _fail(
-            f"cannot publish scan bundle in {output_dir}: {exc.strerror or exc}",
-            EXIT_INTERNAL_ERROR,
-        )
+        failure = f"cannot publish scan bundle in {output_dir}"
+        if backup is not None:
+            try:
+                _rollback_bundle(output_dir, backup, installed)
+            except OSError as rollback_error:
+                saved, backup = backup, None  # A failed restore needs manual recovery.
+                _fail(
+                    f"{failure}. rollback failed ({rollback_error}) - originals kept in {saved}",
+                    EXIT_INTERNAL_ERROR,
+                )
+        _fail(f"{failure}: {exc.strerror or exc}", EXIT_INTERNAL_ERROR)
     finally:
-        if stage is not None:
-            shutil.rmtree(stage, ignore_errors=True)
-        if backup is not None and not preserve_backup:
-            shutil.rmtree(backup, ignore_errors=True)
+        for folder in (stage, backup):
+            if folder is not None:
+                shutil.rmtree(folder, ignore_errors=True)
 
 
 def _stage_bundle(output_dir: Path, files: dict[str, bytes]) -> Path:
@@ -124,23 +129,9 @@ def _install_staged_bundle(
     (stage / _MANIFEST).replace(output_dir / _MANIFEST)
 
 
-def _rollback_bundle(
-    output_dir: Path, backup: Path | None, installed: list[Path]
-) -> tuple[bool, str | None]:
-    """Restore a prior bundle and report whether a failed restore needs preserving."""
-    try:
-        for destination in installed:
-            destination.unlink(missing_ok=True)
-        if backup is not None:
-            for saved in sorted(backup.iterdir(), key=lambda path: path.name == _MANIFEST):
-                saved.replace(output_dir / saved.name)
-    except OSError as rollback_exc:
-        backup_location = backup if backup is not None else output_dir
-        return (
-            True,
-            f"cannot publish scan bundle in {output_dir}; rollback failed "
-            f"({rollback_exc}) - originals kept in {backup_location}",
-        )
-    if backup is not None:
-        shutil.rmtree(backup, ignore_errors=True)
-    return False, None
+def _rollback_bundle(output_dir: Path, backup: Path, installed: list[Path]) -> None:
+    """Restore the completion marker only after every previous file is back in place."""
+    for destination in installed:
+        destination.unlink(missing_ok=True)
+    for saved in sorted(backup.iterdir(), key=lambda path: path.name == _MANIFEST):
+        saved.replace(output_dir / saved.name)
