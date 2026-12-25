@@ -143,10 +143,21 @@ def _lookup_tls_rpt(domain: str) -> tuple[str, ...]:
     return _extract_tls_reports(record)
 
 
-def _lookup_mx(domain: str) -> Sequence[str]:
-    """Look up MX records, return exchange hostnames."""
+def _lookup_mx(domain: str) -> tuple[Sequence[str], bool]:
+    """Look up MX records, return exchange hostnames and null MX flag.
+
+    RFC 7505: A null MX record (priority 0, exchange ".") indicates
+    the domain explicitly does not accept email.
+
+    Returns:
+        (hostnames, is_null_mx): List of MX hostnames and whether null MX was found
+    """
     records = query_mx(domain)
-    return tuple(r.exchange for r in records)
+    # Check for null MX (RFC 7505): preference 0 with exchange "." or ""
+    for r in records:
+        if r.preference == 0 and r.exchange in (".", ""):
+            return ((), True)  # Null MX - domain rejects email
+    return (tuple(r.exchange for r in records), False)
 
 
 def scan_domain_live(domain: str) -> EmailReceipt:
@@ -158,6 +169,7 @@ def scan_domain_live(domain: str) -> EmailReceipt:
     - MTA-STS policy ID (_mta-sts.domain)
     - TLS-RPT endpoints (_smtp._tls.domain)
     - MX records (domain MX)
+    - NULL MX detection (RFC 7505)
     """
     run_id = secrets.token_hex(16)
     now = datetime.now(timezone.utc)
@@ -167,7 +179,7 @@ def scan_domain_live(domain: str) -> EmailReceipt:
     spf = _lookup_spf(domain)
     sts_id = _lookup_mta_sts(domain)
     tls_reports = _lookup_tls_rpt(domain)
-    mx_hosts = _lookup_mx(domain)
+    mx_hosts, is_null_mx = _lookup_mx(domain)
 
     # Build MailPolicy
     policy: MailPolicy | None = None
@@ -190,8 +202,9 @@ def scan_domain_live(domain: str) -> EmailReceipt:
         )
 
     # Build MailRoute for first MX
+    # RFC 7505: Null MX means domain explicitly rejects email - no route possible
     route: MailRoute | None = None
-    if mx_hosts:
+    if mx_hosts and not is_null_mx:
         route = MailRoute(
             observed_at=now,
             recipient_domain=domain,
@@ -200,12 +213,12 @@ def scan_domain_live(domain: str) -> EmailReceipt:
         )
 
     # Build MailDelivery context - need at least one of policy/contacts/route
+    # For null MX domains, we create a minimal policy to indicate the rejection
     if not any((policy, contacts, route)):
-        # No DNS records found - create minimal policy to indicate we checked
-        policy = MailPolicy(dmarc=None, spf=None)  # Will fail validation
+        # No DNS records found or null MX - create minimal policy to indicate we checked
+        policy = MailPolicy(dmarc=None, spf=None)
 
     # Can't create MailDelivery without at least one observation
-    # Return None for local if nothing was found
     if not any((policy, contacts, route)):
         return EmailReceipt(local=None, postmaster=None)
 
