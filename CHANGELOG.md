@@ -105,6 +105,13 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- [PR #1757](https://github.com/BreachSAFE/qureddy/pull/1757) keeps incomplete
+  SMTP route evidence unassessed, separates provider and delivery scores,
+  and links DMARC reports to their own authorizations. Domain collection
+  remains TXT-only ([#1865](https://github.com/BreachSAFE/qureddy/issues/1865)).
+- Cancelling bundle publication restores the previous run. QuReddy checks the
+  previous manifest before retiring an unselected certificate or report
+  ([#1522](https://github.com/BreachSAFE/qureddy/issues/1522)).
 - Output bundles now include the selected PDF or HTML and its digest. Failed
   conversions preserve the previous bundle (#1522).
 - The email report checker compares SARIF, OCSF and JSONL assessments with the

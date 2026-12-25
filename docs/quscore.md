@@ -326,14 +326,11 @@ A partial SMTP record earns only the recognized parameter weights. Plaintext,
 a failed upgrade or an unavailable upgrade earns zero transport points.
 Advertising STARTTLS alone cannot establish a negotiated session.
 
-**Domain policy.** Begin at 300. Add the points below once per control.
-The live TXT collector can establish at most 325 additional points.
-Confirmed missing or invalid controls earn zero. A DMARC test policy can
-earn points for its effective request even when flagged for review. An
-unavailable lookup does not establish absence. If no control can be assessed,
-the score remains insufficient. Compare like scopes and check collector
-coverage before comparing scores. Policy points measure demonstrated controls,
-independent of delivery protection and post-quantum readiness.
+**Domain policy.** Begin at 300 when at least one control can be assessed.
+Add each control once. Confirmed missing or invalid controls earn zero.
+An unavailable lookup leaves the control unresolved. Compare reports with
+the same scope and coverage. Policy points alone cannot establish delivery
+protection or post-quantum readiness.
 
 | Published evidence | Points |
 | --- | ---: |
@@ -341,7 +338,7 @@ independent of delivery protection and post-quantum readiness.
 | SPF has a hard-fail fallback | 100 |
 | Valid TLS reporting destination | 50 |
 | MTA-STS indicator, including a matching saved policy with unverified origin | 25 |
-| Recorded route with validated MTA-STS retrieval, positive lifetime and matching MX, replacing indicator points | 125 |
+| Recorded MTA-STS indicator with validated enforce policy, positive lifetime and matching MX, replacing indicator points | 125 |
 | Reported DNSSEC-secure DANE associations across routes | 125 |
 
 **DMARC.** Saved receipts and DNS records use the same rule to select `p`, `sp`
@@ -361,25 +358,22 @@ crosses a grade boundary, so QuReddy shows a provisional subtotal without a
 letter. A definitive response with no SPF record earns zero SPF points.
 If SPF is the only check and remains unresolved, there is no numeric grade.
 
-**Live DNS ceiling.** A domain-only run starts at 300 and can add at most
-325 points (150 + 100 + 50 + 25). Its maximum is **625 (C)**. The other
-225 potential points require evidence beyond the TXT records. A published
-MTA-STS indicator earns 25 even when the separately hosted policy enforces
-TLS, since this collector does not fetch that file. A low grade alone cannot
-tell you whether a provider protects message contents or a particular route.
+**Live DNS ceiling.** TXT records can add 325 points (150 + 100 + 50 + 25),
+for a maximum of **625 (C)**. The domain collector reads the MTA-STS indicator.
+It does not fetch the HTTPS policy or establish [DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage).
 
-A saved MTA-STS file by itself cannot establish HTTPS origin or freshness.
-The included domain profile therefore earns 750 (A) with its reported DANE
-publication and the indicator. Testing mode, disabled mode, a zero lifetime or
-an MX mismatch earn zero. A saved route can earn the corresponding
-MTA-STS and TLSA match points.
-Policy-only results use `summary.quscore`. A message and its DNS policy retain
-separate grades in `summary.quscore` and `summary.policy_score`. The policy
-grade cannot raise the message score. Each factor points to its evidence ID.
+**Saved evidence.** The example profile earns 750 (A) with DANE publication.
+Saved policy text alone cannot prove origin or freshness. Testing, disabled
+mode, zero lifetime and known MX mismatch earn zero. An unresolved match
+retains only indicator credit. A separately recorded TLSA match concerns that route.
 
-**Reading coverage.** For reports with DNS evidence, the first three
-entries in `summary.interpretation.display.evaluation.observed_facts` explain
-what the assessment covers. Rich, JSON, JSONL and CBOM share these entries.
+`summary.quscore` carries the primary assessment. A distinct publisher assessment
+uses `summary.policy_score`, even if both scopes say policy. An unresolved SPF
+finding cannot inherit a receipt grade. An unknown SMTP session cannot inherit
+a Postmaster score. Follow each factor's evidence ID to see what earned points.
+
+**Reading coverage.** Rich, JSON, JSONL and CBOM share the first three DNS
+coverage facts in `summary.interpretation.display.evaluation.observed_facts`.
 
 | Scope | How to read it |
 | --- | --- |

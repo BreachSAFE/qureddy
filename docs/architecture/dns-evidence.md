@@ -74,7 +74,9 @@ many original lookups succeeded.
 The email assembler calls `domain_findings` with both the original receipt and
 the redacted evidence. For example, the DMARC rule links the selected publisher
 record and applicable domain-existence evidence. Canonicalization rewrites these
-references together. Rendering performs no DNS lookups.
+references together. Aggregate (`rua`) and failure (`ruf`) report findings
+share the policy lookup. Each retains only the authorization and organization
+lookups consulted for its own destinations. Rendering performs no DNS lookups.
 
 ## 3. Data structures
 
@@ -113,6 +115,27 @@ error. An omitted DNSSEC status defaults to `indeterminate`. A provider's
 `secure` label records its claim. Reliance on a resolver's
 AD bit requires a trusted validating resolver and secure channel
 ([RFC 4035 §4.9.3](https://www.rfc-editor.org/rfc/rfc4035.html#section-4.9.3)).
+
+### Reading SMTP DANE coverage
+
+The domain collector requests TXT records. A TXT-only run reports
+`DANE publication · Not assessed` because it has no recipient MX observation.
+A sender's TXT policy cannot establish which host received a message.
+
+For saved routes, `response_for` selects the same question by owner and type
+before and after redaction. A TLSA answer can exist even when its DNSSEC state
+is inconclusive. Read the response count and trust decision separately.
+
+| Evidence for the selected SMTP route | Interpretation |
+| --- | --- |
+| No TLSA observation or a lookup error | The route remains unassessed. The report distinguishes these two cases. |
+| TLSA answer with indeterminate DNSSEC | The answer was recorded. It earns no publication credit. |
+| Secure negative response for one MX, another MX unresolved | The first host has no recorded association. The domain stays unassessed. |
+| Secure MX set and a supported digest reported secure on every route | Publication earns credit. A peer match still needs a delivery observation. |
+
+Here, secure means the source reported that state. See the
+[SMTP DANE route rules](https://www.rfc-editor.org/rfc/rfc7672.html#section-2.2)
+and the [saved-route regressions](../../tests/test_email_dane_coverage.py).
 
 ## 4. Code ownership
 
