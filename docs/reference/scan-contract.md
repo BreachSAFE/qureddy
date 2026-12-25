@@ -111,7 +111,13 @@ sequenceDiagram
 ```
 
 The lifecycle has one canonical result. `--output-dir` invokes the projections
-against that result; it does not repeat the network scan.
+against that result without repeating collection.
+
+Email builds the same `ScanResult` from a receipt through its own assembler.
+[Shared DNS evidence](../architecture/dns-evidence.md) attaches observations
+to the caller's asset before identity reconciliation. Reuse this projection
+for another consumer. Keep its policy and assessment with that consumer.
+Adding a report target does not register a collector or CLI command.
 
 ## 5. Extension checklist
 

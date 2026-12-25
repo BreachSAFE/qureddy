@@ -90,6 +90,7 @@ Conceptual discussion. Why we made the choices we did.
 - [Threat model and scope](explanation/threat-model.md) — what QuReddy assumes, what it doesn't try to defend against
 - [Markdown output projection](explanation/markdown-output-architecture.md) — designed architecture for retrieval-oriented Markdown output
 - [Collector architecture](explanation/collector-architecture.md) — scope boundaries, layered design, adapter pattern, enterprise integration
+- [DNS evidence and domain reports](architecture/dns-evidence.md) — report subjects, response coverage and protocol ownership
 - [Multi-tool fusion](explanation/multi-tool-fusion.md) — why multiple tools, reconciliation, confidence scoring
 
 ## 3. Contributor documentation
