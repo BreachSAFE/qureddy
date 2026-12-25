@@ -29,7 +29,7 @@ from qureddy.core.models import (
 )
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels
-from qureddy.scanners.email.coverage import email_coverage
+from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.postmaster import PostmasterExport
 
@@ -200,7 +200,7 @@ def _inventory(receipt: EmailReceipt, asset: Asset) -> Iterator[Finding]:
             yield signature_record(sig, asset, sig.signature_sha256)
         yield _session_record(local, asset)
     google = receipt.postmaster
-    if google and (google.compliance or google.daily):
+    if google and (google.compliance or google.verdicts or google.daily):
         yield Finding(
             id="postmaster-report",
             asset_id=asset.id,
@@ -208,10 +208,7 @@ def _inventory(receipt: EmailReceipt, asset: Asset) -> Iterator[Finding]:
             rule_id="email.postmaster",
             finding_type="email.postmaster",
             title=f"Postmaster report · {google.domain}",
-            description=(
-                f"Imported {len(google.compliance or {})} compliance states and "
-                f"{len(google.daily or ())} daily rates. Domain aggregates only."
-            ),
+            description=postmaster_description(google),
             severity=Severity.INFO,
             readiness=Readiness.UNKNOWN,
             confidence=Confidence.MEDIUM,

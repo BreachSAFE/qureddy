@@ -100,10 +100,8 @@ def _provider(google: PostmasterReport | None, *, daily: bool) -> CoverageReceip
         state, reason = CoverageState.NOT_RUN, "No response supplied"
     elif daily:
         state, reason = _daily_status(google)
-    elif google.parent_only:
-        state, reason = CoverageState.PARTIAL, "Parent domain only. No matching child data"
     else:
-        state, reason = _response_status(google.compliance, google.compliance_error)
+        state, reason = _compliance_status(google)
     return CoverageReceipt(
         collector="Postmaster v2",
         scope="Daily rates" if daily else "Compliance",
@@ -112,12 +110,32 @@ def _provider(google: PostmasterReport | None, *, daily: bool) -> CoverageReceip
     )
 
 
+def _compliance_status(google: PostmasterReport) -> tuple[CoverageState, str]:
+    """Standalone verdicts cannot fill missing or unspecified requirement rows."""
+    if google.parent_only:
+        return CoverageState.PARTIAL, "Parent domain only. No matching child data"
+    if google.verdicts and not google.compliance:
+        return CoverageState.PARTIAL, "Verdicts only. No requirement rows returned"
+    if google.compliance:
+        unknown = (
+            "COMPLIANCE_REQUIREMENT_UNSPECIFIED" in google.compliance
+            or "STATE_UNSPECIFIED" in google.compliance.values()
+            or any(v.status in (None, "STATE_UNSPECIFIED") for v in google.verdicts.values())
+        )
+        if unknown:
+            return CoverageState.PARTIAL, "Unspecified requirement or status"
+        return CoverageState.COMPLETE, "Supplied requirements and verdicts only"
+    return _response_status(google.compliance, google.compliance_error)
+
+
 def _daily_status(google: PostmasterReport) -> tuple[CoverageState, str]:
     if not google.daily_error:
         if google.partial:
             return CoverageState.PARTIAL, "Additional pages available"
         if google.missing and google.daily is not None:
             return CoverageState.PARTIAL, f"{google.missing} requested measurements unavailable"
+        if google.query and google.daily:
+            return CoverageState.COMPLETE, "Requested dates and metrics only"
     return _response_status(google.daily, google.daily_error)
 
 
@@ -130,3 +148,16 @@ def _response_status(rows: object, error: int | None) -> tuple[CoverageState, st
     if not rows:
         return CoverageState.PARTIAL, "No measurements returned"
     return CoverageState.COMPLETE, "Supplied rows only"
+
+
+def postmaster_description(google: PostmasterReport) -> str:
+    """Use the canonical scope and reason in exports that omit coverage receipts."""
+    details = [
+        f"Domain aggregates only. Imported {len(google.compliance or {})} compliance rows, "
+        f"{len(google.verdicts)} verdicts and {len(google.daily or ())} daily rates."
+    ]
+    for daily in (False, True):
+        receipt = _provider(google, daily=daily)
+        state = receipt.state.value.replace("_", " ")
+        details.append(f"{receipt.scope} {state} ({receipt.reason}).")
+    return " ".join(details)
