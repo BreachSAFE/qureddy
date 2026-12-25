@@ -23,7 +23,7 @@ from dkim.asn1 import ASN1FormatError, asn1_parse  # type: ignore[import-untyped
 from dkim.crypto import ASN1_Object  # type: ignore[import-untyped]
 from dns.rdtypes.ANY.TXT import TXT
 
-from qureddy.core.email import SigningKey
+from qureddy.core.email_policy import SigningKey
 from qureddy.core.errors import TargetParseError
 
 if TYPE_CHECKING:

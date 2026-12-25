@@ -41,6 +41,41 @@ class MailRecord(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
 
+_RSA_MINIMUM = 1024
+_RSA_RECOMMENDED = 2048
+DKIMPolicy = Literal["prohibited", "below_recommendation", "no_conflict", "unknown"]
+
+
+class SigningKey(MailRecord):
+    """Identify the actual key even when a selector is reused."""
+
+    owner: Label
+    algorithm: Literal["RSA", "Ed25519"]
+    bits: int = Field(strict=True, gt=0)
+    spki_sha256: Digest
+
+
+def _key_policy(key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
+    """RFC 8301 §3.2 sizes apply only to RSA. Ed25519 size is checked at import."""
+    if key is None:
+        return "unknown", ("No observed public key. Key size unknown.",)
+    if key.algorithm == "RSA":
+        if key.bits < _RSA_MINIMUM:
+            return "prohibited", ("RFC 8301 §3.2 prohibits RSA below 1024 bits.",)
+        if key.bits < _RSA_RECOMMENDED:
+            return "below_recommendation", ("RFC 8301 §3.2 recommends at least 2048 RSA bits.",)
+    return "no_conflict", ()
+
+
+def signing_policy(method: str, key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
+    """Use the same RFC 8301 checks for reported findings and eligibility."""
+    policy, reasons = _key_policy(key)
+    if method == "rsa-sha1":
+        policy = "prohibited"
+        reasons = ("RFC 8301 §3.1 prohibits RSA-SHA1.", *reasons)
+    return policy, reasons
+
+
 class MailSession(MailRecord):
     """A saved connection. RFC 3207 §4 leaves delivery after a failed upgrade undecided."""
 

@@ -253,3 +253,13 @@ def test_only_identified_messages_get_dkim_conclusions(tmp_path: Path, state: st
     assert "hybrid key exchange" in decision.headline
     assert ("unsigned" in decision.headline) == (state == "unsigned")
     assert ("unexamined" in decision.headline) == (state == "unexamined")
+
+
+@pytest.mark.parametrize("method", ["rsa-sha1", "rsa-sha256"])
+def test_same_key_does_not_transfer_method_eligibility(method: str) -> None:
+    """A method policy belongs to the assessed signature even when a key is reused."""
+    current = _signature()
+    other = _signature(signature_algorithm=method)
+    assessment = dkim.assess_signature(current)
+    assert assessment.eligible_for(other) is (method == "rsa-sha256")
+    assert assessment.eligible_for(other) == dkim.assess_signature(other).eligible_for(other)

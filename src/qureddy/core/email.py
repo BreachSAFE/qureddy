@@ -19,21 +19,20 @@ from pydantic import AwareDatetime, Field, StrictBool, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
 from qureddy.core.email_compliance import PostmasterAssessment
-from qureddy.core.email_policy import DeliveryContext, Digest, DKIMExamination, Label, MailRecord
+from qureddy.core.email_policy import (
+    DeliveryContext,
+    Digest,
+    DKIMExamination,
+    DKIMPolicy,
+    Label,
+    MailRecord,
+    SigningKey,
+    signing_policy,
+)
 
 OFFLINE_DKIM_SOURCE = "Checked against supplied DKIM key"
 _ED25519_PUBLIC_BITS = 256
 type DKIMVerdict = Literal["pass", "fail", "temporary_error", "unchecked"]
-DKIMPolicy = Literal["prohibited", "below_recommendation", "no_conflict", "unknown"]
-
-
-class SigningKey(MailRecord):
-    """Identify the actual key even when a selector is reused."""
-
-    owner: Label
-    algorithm: Literal["RSA", "Ed25519"]
-    bits: int = Field(strict=True, gt=0)
-    spki_sha256: Digest
 
 
 class DKIMSignature(MailRecord):
@@ -155,11 +154,12 @@ class DKIMAssessment(MailRecord):
     reasons: tuple[str, ...]
 
     def eligible_for(self, sig: DKIMSignature) -> bool:
-        """Only this signature's pass may support its alignment and body coverage."""
+        """Only an eligible pass on this method and key supports coverage (RFC 8301 §3)."""
+        actual_policy, _ = signing_policy(sig.signature_algorithm, sig.public_key)
         return (
             sig.verified is True
             and self.verdict == "pass"
-            and self.policy == "no_conflict"
+            and self.policy == actual_policy == "no_conflict"
             and sig.public_key is not None
             and sig.public_key.spki_sha256 == self.spki_sha256
             and sig.domain.lower() == self.domain

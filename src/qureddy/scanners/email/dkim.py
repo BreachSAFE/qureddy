@@ -7,14 +7,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMAssessment
+from qureddy.core.email_policy import signing_policy
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
 
 if TYPE_CHECKING:
-    from qureddy.core.email import DKIMPolicy, DKIMSignature, DKIMVerdict, SigningKey
+    from qureddy.core.email import DKIMSignature, DKIMVerdict
     from qureddy.core.models import Asset
 
-_RSA_MINIMUM = 1024
-_RSA_RECOMMENDED = 2048
 _SEVERITY = {
     "prohibited": Severity.HIGH,
     "below_recommendation": Severity.MEDIUM,
@@ -31,25 +30,10 @@ def _signature_severity(assessment: DKIMAssessment) -> Severity:
     return severity
 
 
-def _key_policy(key: SigningKey | None) -> tuple[DKIMPolicy, tuple[str, ...]]:
-    """RFC 8301 §3.2 sizes apply only to RSA. Ed25519 size is checked at import."""
-    if key is None:
-        return "unknown", ("No observed public key. Key size unknown.",)
-    if key.algorithm == "RSA":
-        if key.bits < _RSA_MINIMUM:
-            return "prohibited", ("RFC 8301 §3.2 prohibits RSA below 1024 bits.",)
-        if key.bits < _RSA_RECOMMENDED:
-            return "below_recommendation", ("RFC 8301 §3.2 recommends at least 2048 RSA bits.",)
-    return "no_conflict", ()
-
-
 def assess_signature(sig: DKIMSignature) -> DKIMAssessment:
     """A prohibited digest takes precedence without discarding key-size evidence."""
     key = sig.public_key
-    policy, reasons = _key_policy(key)
-    if sig.signature_algorithm == "rsa-sha1":
-        policy = "prohibited"
-        reasons = ("RFC 8301 §3.1 prohibits RSA-SHA1.", *reasons)
+    policy, reasons = signing_policy(sig.signature_algorithm, key)
     return DKIMAssessment(
         domain=sig.domain.lower(),
         selector=sig.selector.lower(),
