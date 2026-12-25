@@ -77,9 +77,7 @@ def build_failure_result(
     """
     started = started_at or datetime.now(UTC)
     completed = completed_at or datetime.now(UTC)
-    asset = build_endpoint_asset(
-        target, asset_type=f"{protocol}.endpoint", protocol=protocol
-    )
+    asset = build_endpoint_asset(target, asset_type=f"{protocol}.endpoint", protocol=protocol)
     evidence = Evidence(
         id=new_id("ev"),
         asset_id=asset.id,
@@ -105,12 +103,6 @@ def build_failure_result(
             assets=(asset,),
             evidence=(evidence,),
             findings=(),
-            summary=build_scan_summary(
-                target,
-                [],
-                [evidence],
-                failure_category,
-                protocol=protocol,
-            ),
+            summary=build_scan_summary(target, [], [evidence], failure_category, protocol=protocol),
         )
     )
