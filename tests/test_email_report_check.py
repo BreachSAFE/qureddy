@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Mutate real offline reports, keeping an intact control for every case."""
+"""Saved delivery → offline reports → controlled mutations and independent checks."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from scripts.check_email_order import check_orders, reverse_levels
@@ -145,28 +146,102 @@ def test_optimized_python_checks_digests(reports: Path) -> None:
     assert b"PASS" not in result.stdout
 
 
-@pytest.mark.parametrize("verdict", ["PQC Ready", "Limited PQC", "Not Protected", "Unknown"])
-def test_document_header(reports: Path, verdict: str) -> None:
-    """Changing the inventory order cannot justify either verdict on this receipt."""
+def _header(reports: Path) -> str:
     version = json.loads((reports / "report.json").read_bytes())["scan"]["scanner_version"]
-    header = (
-        f"QuReddy Report v{version} TARGET qureddy.test QUSCORE™ Ungraded "
-        f"READINESS {verdict} NIST INVENTORY 0, 3"
+    return (
+        f"QuReddy Report v{version} TARGET email://qureddy.test QUSCORE™ Ungraded "
+        "READINESS unknown NIST INVENTORY 0, 3"
     )
+
+
+def _documents(reports: Path, header: str) -> subprocess.CompletedProcess[bytes]:
+    """Only the Poppler subprocess is simulated. The optional binary is absent on some hosts."""
     body = f"{header} FINDINGS DKIM qureddy.test"
     (reports / "report.html").write_text(
         f"<html><head><style>.findings-section {{ color: red }}</style></head>"
-        f"<body><p>{body}</p></body></html>"
+        f"<body><p>{body}</p></body></html>",
+        encoding="utf-8",
     )
     (reports / "report.pdf").write_bytes(b"%PDF-1.7\n%%EOF")
-    (reports / "pdf.txt").write_text(body)
-    if verdict == "Unknown":
+    return subprocess.CompletedProcess(["pdftotext"], 0, stdout=body.encode())
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "diagnostic"),
+    [
+        ("email://qureddy.test", "email://qureddy.test.invalid", "target domain"),
+        ("email://qureddy.test", "qureddy.test", "target domain"),
+        (" TARGET", "0 TARGET", "scanner version"),
+        (" TARGET", "-rc1 TARGET", "scanner version"),
+        ("READINESS unknown", "READINESS PQC Ready", "verdict"),
+        ("READINESS unknown", "READINESS Limited PQC", "verdict"),
+        ("READINESS unknown", "READINESS Not Protected", "verdict"),
+        ("Ungraded", "Ungraded QUSCORE™ 98 A", "ungraded status"),
+        ("unknown", "unknown READINESS quantum_vulnerable", "readiness"),
+        ("0, 3", "0, 3, 5", "inventory levels"),
+        ("0, 3", "0, 3 NIST INVENTORY 0, 3", "inventory levels"),
+        ("0, 3", "0, 3 QUSCORE™ 98 A", "ungraded status"),
+        ("0, 3", "0, 3 READINESS quantum_vulnerable", "readiness"),
+    ],
+)
+def test_invalid_document_fields(
+    reports: Path, before: str, after: str, diagnostic: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A correct prefix or a second field cannot mask a contradictory value in either report."""
+    extracted = _documents(reports, _header(reports).replace(before, after))
+    expected = rf"(?s)report\.html: .*{diagnostic}.*report\.pdf: .*{diagnostic}"
+    with (
+        patch("subprocess.run", return_value=extracted),
+        pytest.raises(ValueError, match=expected),
+    ):
         validate_reports(reports)
-    else:
-        with pytest.raises(
-            ValueError, match=r"(?s)report\.html: .*verdict.*report\.pdf: .*verdict"
-        ):
-            validate_reports(reports)
+    assert "PASS" not in capsys.readouterr().out
+
+
+def test_pdf_copy_is_optional_and_created_only_on_request(reports: Path) -> None:
+    """Read the actual PDF once, independent of its optional human-readable copy."""
+    extracted = _documents(reports, _header(reports))
+    copy = reports / "pdf.txt"
+    with patch("subprocess.run", return_value=extracted) as run:
+        validate_reports(reports)
+        assert not copy.exists()
+        run.assert_called_once()
+        assert run.call_args.args[0] == ["pdftotext", "-raw", "-", "-"]
+        assert run.call_args.kwargs["input"] == (reports / "report.pdf").read_bytes()
+        validate_reports(reports, save_pdf_text=True)
+    assert copy.read_bytes() == extracted.stdout
+
+
+def test_stale_pdf_copy_cannot_hide_a_wrong_pdf_target(reports: Path) -> None:
+    """The final bytes are authoritative, even if an earlier pdf.txt still looks correct."""
+    header = _header(reports)
+    extracted = _documents(reports, header)
+    old_copy = reports / "pdf.txt"
+    old_copy.write_bytes(extracted.stdout)
+    extracted.stdout = extracted.stdout.replace(b"qureddy.test", b"qureddy.test.invalid")
+    with (
+        patch("subprocess.run", return_value=extracted),
+        pytest.raises(ValueError, match=r"report\.pdf: .*target domain.*pdf\.txt differs"),
+    ):
+        validate_reports(reports, save_pdf_text=True)
+    assert old_copy.read_text(encoding="utf-8").startswith(header)
+
+
+def test_document_failures_are_independent_and_private(reports: Path) -> None:
+    """An invisible HTML target and a failed extractor must both be diagnosed."""
+    header = _header(reports).replace(
+        "email://qureddy.test", "<span hidden>email://qureddy.test</span>"
+    )
+    _documents(reports, header)
+    error = subprocess.CalledProcessError(1, "pdftotext", stderr=b"private-marker")
+    with (
+        patch("subprocess.run", side_effect=error),
+        pytest.raises(
+            ValueError, match=r"(?s)report\.html: .*target.*report\.pdf: .*pdftotext"
+        ) as exc,
+    ):
+        validate_reports(reports)
+    assert "private-marker" not in str(exc.value)
 
 
 def test_domain_in_findings_cannot_mask_blank_target(reports: Path) -> None:

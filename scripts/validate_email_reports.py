@@ -2,21 +2,26 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Check the saved delivery in check-email.sh against independent output contracts.
 
+HTML nodes and PDF bytes → independently checked report fields → optional text copy.
+
 Standalone files come from different runs. Compare stable evidence and finding
 identities across them, and require a common run ID only inside the bundle.
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import re
+import subprocess
 import sys
-from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
 from scripts.validate_output_bundle import validate_bundle, validate_cbom_file
+
+from qureddy.output.email_document import _VisibleText
 
 _DOMAIN = "qureddy.test"
 _LOCATOR = f"email://{_DOMAIN}"
@@ -186,63 +191,111 @@ def _bundle(directory: Path, expected: Links) -> None:
     _text(directory / "scan.rich.txt")
 
 
-class _VisibleText(HTMLParser):
-    """Read report text without relying on CSS classes or element nesting."""
+_CARD_LABEL = re.compile(r"(?<!\S)(QuReddy Report|TARGET|QUSCORE™|READINESS|NIST INVENTORY)(?!\S)")
+_CARD_END = re.compile(r"(?<!\S)(?:CWE EXPOSURE|HIGHEST SEVERITY|FINDINGS)\b", re.IGNORECASE)
 
-    def __init__(self) -> None:
-        super().__init__()
-        self.parts: list[str] = []
 
-    def handle_data(self, data: str) -> None:
-        if self.lasttag not in {"script", "style", "title"}:
-            self.parts.append(data)
+def _card_fields(header: str) -> dict[str, list[str]]:
+    """Read whole field values in either PDF column order, retaining duplicate labels."""
+    # The time and run ID are specific to this export. Poppler may also join
+    # words in the converter's explanation. Neither is part of a labeled value.
+    header = re.sub(r"(?<!\S)\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC(?!\S)", "", header)
+    header = re.sub(r"(?<!\S)qr-scan-email-\S+", "", header)
+    header = re.sub(r"(?<!\S)Evidence ?import ?only\. ?No ?domain ?grade\.(?!\S)", "", header)
+    prefix, *columns = _CARD_LABEL.split(header)
+    fields: dict[str, list[str]] = {"brand": [prefix.strip()]}
+    for label, value in zip(columns[::2], columns[1::2], strict=True):
+        fields.setdefault(label, []).append(value.strip())
+    return fields
 
 
 def _document_errors(text: str, version: str) -> list[str]:
-    """The fixture is ungraded. Seeing the domain among findings cannot fill a blank card."""
-    visible = " ".join(text.casefold().split())
-    header = visible.partition("findings")[0]
-    errors = []
-    if not re.search(r"\btarget\s*:?\s*(?:email://)?qureddy\.test\b", header):
-        errors.append("missing target domain in header")
-    if not re.search(rf"(?<![.0-9]){re.escape(version)}(?![.0-9])", header):
-        errors.append(f"expected scanner version {version}")
-    if any(label in header for label in ("pqc ready", "limited pqc", "not protected")):
+    """Check the delivery fixture independently of the production renderer (#1590)."""
+    visible = " ".join(text.partition("\f")[0].split())
+    header = _CARD_END.split(visible, maxsplit=1)[0]
+    fields = _card_fields(header)
+    expected = (
+        ("TARGET", _LOCATOR, "missing target domain in header or incorrect locator"),
+        ("QuReddy Report", f"v{version}", f"expected scanner version {version}"),
+        ("QUSCORE™", "Ungraded", "missing or contradictory ungraded status"),
+        ("READINESS", "unknown", "missing or contradictory unknown readiness"),
+        ("NIST INVENTORY", "0, 3", "expected inventory levels 0, 3"),
+    )
+    errors = [message for label, value, message in expected if fields.get(label) != [value]]
+    if fields["brand"] not in ([""], ["BREACHSAFE"]):
+        errors.append("unexpected report heading")
+    before_findings = visible.partition(" FINDINGS")[0]
+    if re.search(r"(?i)\b(?:pqc\s*ready|limited\s*pqc|not\s*protected)\b", before_findings):
         errors.append("converter assigned a verdict to an ungraded delivery")
-    if not re.search(r"\bquscore(?:™|tm)?\s+ungraded\b", header):
-        errors.append("missing ungraded status")
-    if not re.search(r"\breadiness\s+unknown\b", header):
-        errors.append("missing unknown readiness")
-    if not re.search(r"\bnist inventory\s+0,\s*3\b", header):
-        errors.append("missing inventory levels")
+    if _CARD_LABEL.search(before_findings[len(header) :]):
+        errors.append("unexpected repeated report field")
     return errors
 
 
-def _documents(root: Path, scan: Record) -> None:
-    """Check both final reports before accepting either converter verdict (#1590)."""
-    documents = {}
-    if (path := root / "report.html").exists():
-        html = path.read_text(encoding="utf-8")
-        _check("<html" in html.lower(), path, "missing HTML document")
-        parser = _VisibleText()
-        parser.feed(html)
-        parser.close()
-        documents[path.name] = " ".join(parser.parts)
-    if (path := root / "report.pdf").exists():
-        pdf = path.read_bytes()
-        _check(pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF"), path, "invalid PDF")
-        _check((root / "pdf.txt").is_file(), path, "missing extracted PDF text")
-        documents[path.name] = (root / "pdf.txt").read_text(encoding="utf-8")
+def _html_text(path: Path) -> str:
+    """Share DOM visibility rules only. The fixture owns its own field checks."""
+    html = path.read_text(encoding="utf-8")
+    if "<html" not in html.lower():
+        raise ValueError("missing HTML document")
+    parser = _VisibleText()
+    parser.feed(html)
+    parser.close()
+    return " ".join(parser.parts)
+
+
+def _pdf_text(path: Path) -> str:
+    """Extract the actual PDF, never trusting a text copy as proof of its contents."""
+    pdf = path.read_bytes()
+    if not pdf.startswith(b"%PDF-") or not pdf.rstrip().endswith(b"%%EOF"):
+        raise ValueError("invalid PDF")
+    try:
+        process = subprocess.run(
+            ["pdftotext", "-raw", "-", "-"],  # noqa: S607 -- installed Poppler
+            input=pdf,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=45,
+            check=True,
+        )
+        return process.stdout.decode("utf-8")
+    except OSError, subprocess.SubprocessError, UnicodeError:
+        raise ValueError("could not extract report text with pdftotext") from None
+
+
+def _pdf_copy_errors(path: Path, text: str, *, save: bool) -> list[str]:
+    """Leave standalone verification read-only and never overwrite an existing text copy."""
+    if path.exists():
+        if path.read_text(encoding="utf-8").split() != text.split():
+            return ["pdf.txt differs from the PDF"]
+    elif save:
+        with path.open("x", encoding="utf-8") as stream:
+            stream.write(text)
+    return []
+
+
+def _documents(root: Path, scan: Record, *, save_pdf_text: bool = False) -> None:
+    """Check each present report and collect failures from both before returning."""
     failures = []
-    for name, text in documents.items():
-        errors = _document_errors(text, scan["scan"]["scanner_version"])
+    for name in ("report.html", "report.pdf"):
+        path = root / name
+        if not path.exists():
+            continue
+        try:
+            text = _html_text(path) if path.suffix == ".html" else _pdf_text(path)
+            errors = _document_errors(text, scan["scan"]["scanner_version"])
+            if path.suffix == ".pdf":
+                errors.extend(_pdf_copy_errors(root / "pdf.txt", text, save=save_pdf_text))
+        except OSError, UnicodeError:
+            errors = ["cannot read or write report files"]
+        except (ValueError, RuntimeError) as exc:
+            errors = [str(exc)]
         if errors:
             failures.append(f"{name}: {', '.join(errors)}")
     if failures:
         raise ValueError("External converter (#1590)\n" + "\n".join(failures))
 
 
-def validate_reports(root: Path) -> None:
+def validate_reports(root: Path, *, save_pdf_text: bool = False) -> None:
     """Check all delivery projections before announcing success."""
     scan, expected = _canonical(root / "report.json")
     _csv(root / "report.csv", expected)
@@ -252,6 +305,7 @@ def validate_reports(root: Path) -> None:
     for report in ("report.rich4", "report.rich", "detail.rich4", "report.markdown"):
         _text(root / report)
     _bundle(root / "bundle", expected)
+    _documents(root, scan, save_pdf_text=save_pdf_text)
     print(f"PASS  140 CSV columns. {len(expected)} findings match JSON, JSONL, CSV and Nuclei.")
     print(
         "PASS  Bundle files, sizes, checksums and correlations verified for",
@@ -264,12 +318,17 @@ def validate_reports(root: Path) -> None:
     for item in scan["coverage"]:
         print(f"  {item['collector']:<15} {item['scope']:<17} {item['state']:<10} {item['reason']}")
     print("QuScore  ", scan["summary"]["quscore_reason"], flush=True)
-    _documents(root, scan)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Validate the offline email delivery reports.")
+    parser.add_argument("root", type=Path)
+    parser.add_argument(
+        "--save-pdf-text", action="store_true", help="Keep a copy of extracted PDF text."
+    )
+    args = parser.parse_args()
     try:
-        validate_reports(Path(sys.argv[1]))
+        validate_reports(args.root, save_pdf_text=args.save_pdf_text)
     except (OSError, ValueError, KeyError, TypeError, csv.Error) as error:
         print(f"FAIL  {error}", file=sys.stderr)
         sys.exit(1)
