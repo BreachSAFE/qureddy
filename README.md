@@ -27,6 +27,8 @@ infrastructure, identifying exposure to conventional and emerging quantum threat
   Compare the negotiated key exchange with the alternatives the server accepts.
 - **STARTTLS** — Assess TLS upgrades in [**14 modes**](#32-all-14-starttls-modes),
   including SMTP, IMAP, PostgreSQL, MySQL and LDAP.
+- **Email** — Review [domain policy](docs/quscore.md#12-email), verify a signed
+  message or inspect a recorded SMTP delivery. Each grade identifies its scope.
 - **SSH** — Get a [QuScore for the server’s advertised algorithms](docs/quscore.md#11-ssh-offers).
   Review key exchange, host keys, ciphers and message authentication codes (MACs).
 - **IKE** — Identify the IKE versions and cryptographic transforms a VPN gateway supports.
@@ -127,6 +129,19 @@ The image includes ISRG Root X1.
 docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
 ```
 
+**Read a saved email delivery offline.** The example is inside the image.
+
+```sh
+docker run --rm --network none docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/delivery.json --offline --format rich4 --vvv
+```
+
+Expect **725 (B)** for this recorded delivery. A domain-only grade covers
+published policy. The live TXT checks can earn at most **625 (C)** and
+cannot establish which TLS session protected a message.
+[Compare the nine reports](tests/artifacts/README.md#2-compare-the-reports)
+or [download the examples and two complete runs](https://github.com/BreachSAFE/qureddy/releases/download/v0.12.1/qureddy-examples-0.12.1.tar.gz).
+
 **Get a QuScore with Docker.** These commands start a temporary
 [Caddy HTTPS server](https://caddyserver.com/docs/command-line#caddy-file-server),
 run QuReddy and stop the server. Docker downloads both images. The demo
@@ -180,8 +195,9 @@ public address to an indexer.
 
 The first command inspects the issuer and **4096-bit RSA public key**
 of ISRG Root X1 in the image’s trust store.
-A certificate file describes a key and its issuer. QuScore requires a
-measured connection, so the certificate report shows `—`.
+QuReddy 0.12.1 reports **300 (F)** for this certificate. A file assessment
+covers the certificate’s cryptography. It cannot show which key exchange
+a server negotiates or establish the security of a connection.
 
 ## 3. Scan coverage and STARTTLS modes
 
@@ -489,7 +505,7 @@ Record the exact build that produced the evidence. The Docker tag
 
 ### 7.1 Verify a signed release
 
-For [v0.12.0](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.0),
+For [v0.12.1](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.1),
 follow the [manual signature checks](docs/how-to/install.md#verify-a-signed-source-archive)
 for the Python wheel, source archive and container image. The release uses a
 version-specific Cosign public key. GitHub Actions was disabled for this build.
