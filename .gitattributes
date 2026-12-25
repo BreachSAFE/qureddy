@@ -37,3 +37,6 @@ LICENSE text eol=lf
 # Treat as text by default but allow per-file override if a binary
 # fixture is added later.
 tests/fixtures/openssl/* text eol=lf
+
+# Preserve the signed lab message byte for byte, including CRLF.
+tests/fixtures/email/*.eml binary
