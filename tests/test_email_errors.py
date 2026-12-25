@@ -44,7 +44,9 @@ def test_only_delivery(tmp_path: Path) -> None:
     assert result.exit_code == 0
     assert not result.output
     scan = json.loads(out.read_bytes())
-    assert [c["state"] for c in scan["coverage"]] == ["complete", "not_run", "not_run"]
+    states = {c["scope"]: c["state"] for c in scan["coverage"]}
+    assert states["Saved delivery"] == states["SMTP session"] == "complete"
+    assert states["Compliance"] == states["Daily rates"] == "not_run"
     assert any("failed verification" in f["description"] for f in scan["findings"])
 
 

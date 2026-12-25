@@ -1,6 +1,11 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved message context and protocol-specific reporting destinations."""
+"""Saved SMTP and policy records → one message context.
+
+version + cipher → scoped TLS negotiation
+other outcomes   → saved context only
+route + contacts → independent policy and reporting evidence
+"""
 
 from __future__ import annotations
 
@@ -32,21 +37,82 @@ class MailRecord(BaseModel):
 
 
 class MailSession(MailRecord):
-    """A saved SMTP session, with no domain-wide negotiation claim."""
+    """A saved connection. RFC 3207 §4 leaves delivery after a failed upgrade undecided."""
 
     utc: AwareDatetime
     client_ip: IPvAnyAddress
     receiver_ip: IPvAnyAddress
-    public_sending_ip: None
-    tls: Label
-    cipher: Label
-    group: Label | None
+    public_sending_ip: None = None
+    tls: Label | None = None
+    cipher: Label | None = None
+    group: Label | None = None
+    # Saved negotiations already identify both parameters. Missing either alone
+    # cannot establish encryption or plaintext without a producer's explicit outcome.
+    outcome: Literal[
+        "encrypted", "plaintext", "starttls_unavailable", "starttls_failed", "unknown"
+    ] = Field(
+        default_factory=lambda data: "encrypted" if data["tls"] and data["cipher"] else "unknown"
+    )
     role: Literal["relay", "submission"] | None = None
     mode: Literal["starttls", "implicit"] | None = None
     receiver_host: Label | None = None
     certificate_validation: Literal["pass", "fail", "unchecked"] | None = None
+    certificate_validator: Label | None = None
+    certificate_validated_at: AwareDatetime | None = None
+    # RFC 3207 §4.2 resets SMTP extensions. Keep the pre-upgrade announcement
+    # separate from the subsequent REQUIRETLS offer and the message's requirement.
+    starttls_advertised: StrictBool | None = None
     requiretls_advertised: StrictBool | None = None
     requiretls_requested: StrictBool | None = None
+
+    @field_validator("tls", "cipher", "group")
+    @classmethod
+    def _check_parameter(cls, value: str | None) -> str | None:
+        """Require absent parameters to be omitted or null instead of synthetic asset names."""
+        if value and value.lower() in {"-", "none", "null", "unknown", "plaintext", "unavailable"}:
+            raise ValueError("expected a reported TLS parameter")
+        return value
+
+    @model_validator(mode="after")
+    def _check_outcome(self) -> MailSession:
+        if self.outcome not in {"encrypted", "unknown"} and any(
+            (self.tls, self.cipher, self.group)
+        ):
+            raise ValueError("TLS parameters contradict SMTP outcome")
+        if self.outcome == "unknown" and self.tls and self.cipher:
+            raise ValueError("negotiated TLS parameters contradict unknown outcome")
+        if self.mode == "implicit" and (
+            self.outcome not in {"encrypted", "unknown"} or self.starttls_advertised is not None
+        ):
+            raise ValueError("implicit TLS cannot describe plaintext or STARTTLS")
+        if self.certificate_validation in {"pass", "fail"} and self.outcome in {
+            "plaintext",
+            "starttls_unavailable",
+        }:
+            raise ValueError("certificate check requires a TLS attempt")
+        if (
+            self.certificate_validator or self.certificate_validated_at
+        ) and self.certificate_validation not in {"pass", "fail"}:
+            raise ValueError("certificate provenance requires a validation result")
+        return self
+
+    @property
+    def has_negotiation(self) -> bool:
+        """Only complete parameters can enter the shared TLS inventory. Group is optional."""
+        return self.outcome == "encrypted" and bool(self.tls and self.cipher)
+
+    @property
+    def outcome_label(self) -> str:
+        """Give findings and Rich the same connection-scoped outcome."""
+        if self.has_negotiation:
+            return f"{self.tls} · {self.cipher}"
+        return {
+            "plaintext": "Plaintext",
+            "starttls_unavailable": "STARTTLS unavailable",
+            "starttls_failed": "STARTTLS failed",
+            "encrypted": "Encrypted (incomplete TLS details)",
+            "unknown": "Unknown transport security",
+        }[self.outcome]
 
 
 Disposition = Literal["none", "quarantine", "reject"]
