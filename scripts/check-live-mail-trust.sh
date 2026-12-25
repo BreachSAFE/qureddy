@@ -173,14 +173,22 @@ check_policy() {
         .summary.quscore as $score |
         def links($rule; $id): any(.findings[]; .rule_id==$rule and (.evidence_ids|index($id)!=null));
         def points($label): [$score.factors[]|select(.factor|startswith($label))|.points];
-        if ($policy|length)==1 and $policy[0].email.result==$outcome and
+        # The live lab spans two grades. The indicator can lose 25 points or gain 100.
+        def grade:
+            if $outcome!="validated" then
+                $score.score==750 and $score.rating==null and $score.status=="provisional" and
+                $score.policy_gaps==["email.mta_sts.fetch_failed"] and
+                (.summary.quscore_reason|contains("725 to 799"))
+            elif $pts==0 then $score.score==725 and $score.rating=="B"
+            else $score.score==799 and $score.rating=="A" end;
+        if grade and ($policy|length)==1 and $policy[0].email.result==$outcome and
             links("email.mta_sts"; $policy[0].id) and links("email.dane"; $tlsa[0].id) and
             points("DANE")==[125] and points("MTA-STS")==[$pts] and
             ($score.scope=="policy" and $score.transport=="unreported") and
             any(.coverage[]; .collector=="MTA-STS" and
                 .state==(if $outcome=="validated" then "complete" else "failed" end))
         then "MTA-STS \($outcome) · \($pts) points · policy \($score.score) (\($score.rating // $score.status))"
-        else error("Incorrect MTA-STS outcome, evidence or score") end' "$lab/report"
+        else error("Incorrect MTA-STS outcome, evidence or score for \($outcome): \($score.score) \($score.rating // $score.status)") end' "$lab/report"
     if [[ $outcome != validated ]]; then
         jq -er '.findings[]|select(.rule_id=="email.mta_sts")|.finding_hash' "$lab/report" >> "$lab/failures"
     fi

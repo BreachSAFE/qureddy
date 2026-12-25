@@ -14,7 +14,7 @@ from qureddy.core.dns import response_for
 from qureddy.core.dns_budget import MAX_POINTS
 from qureddy.core.email_dmarc import receipt_request
 from qureddy.core.email_sts import STSObservation
-from qureddy.core.quscore import RATING_A_PLUS_MIN, QuRating, rating_from_score
+from qureddy.core.quscore import QUSCORE_MIN, RATING_A_PLUS_MIN, QuRating, rating_from_score
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
 if TYPE_CHECKING:
@@ -123,12 +123,20 @@ def _unresolved_points(gaps: tuple[PolicyGap, ...]) -> int:
     return sum(points.values())
 
 
+def _policy_range(score: int, gaps: tuple[PolicyGap, ...]) -> tuple[int, int]:
+    """A failed fetch or pending MX match can resolve to an inactive or mismatched policy."""
+    at_risk = MAX_POINTS["mta_sts"] if _PARTIAL_STS.intersection(gaps) else 0
+    lower = max(score - at_risk, QUSCORE_MIN)
+    upper = min(score + _unresolved_points(gaps), RATING_A_PLUS_MIN - 1)
+    return lower, upper
+
+
 def policy_rating(score: int, gaps: tuple[PolicyGap, ...]) -> QuRating | None:
-    """Withhold a letter only if the missing evidence could change its band."""
+    """Withhold a letter when either end of the possible range changes its band."""
     if not gaps:
         return rating_from_score(score)
-    upper = min(score + _unresolved_points(gaps), RATING_A_PLUS_MIN - 1)
-    rating = rating_from_score(score)
+    lower, upper = _policy_range(score, gaps)
+    rating = rating_from_score(lower)
     return rating if rating == rating_from_score(upper) else None
 
 
@@ -142,6 +150,9 @@ def policy_limitation(gaps: tuple[PolicyGap, ...], score: int | None) -> str:
     detail = f"{reason} {_unresolved_points(gaps)} points unresolved."
     if score is None:
         return f"No policy grade. {detail}"
+    if _PARTIAL_STS.intersection(gaps):
+        lower, upper = _policy_range(score, gaps)
+        detail = f"{reason} Possible policy score {lower} to {upper}."
     if policy_rating(score, gaps) is None:
         return f"Provisional subtotal {score} for published controls only. {detail}"
     return f"Published controls only. {detail}"
@@ -181,7 +192,7 @@ def _live_sts(indicator: DNSObservation, rows: list[Evidence]) -> STSObservation
 
 
 def _pending_sts(indicator: DNSObservation, rows: list[Evidence], kind: str) -> bool:
-    """A failed fetch or an authenticated enforce policy awaiting MX coverage can improve."""
+    """A pending fetch or MX match can change the indicator contribution in either direction."""
     policy = _live_sts(indicator, rows)
     if policy is None:
         return False
