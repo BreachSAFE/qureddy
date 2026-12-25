@@ -55,7 +55,7 @@ class DKIMSignature(MailRecord):
     canonicalization: str = Field(pattern=r"^(simple|relaxed)(/(simple|relaxed))?$")
     signed_at: AwareDatetime | None
     expires_at: AwareDatetime | None
-    body_length_limit: int | None = Field(ge=0)
+    body_length_limit: int | None = Field(strict=True, ge=0)
     signature_sha256: Digest
     message_sha256: Digest
     public_key: SigningKey | None
