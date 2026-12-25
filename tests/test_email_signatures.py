@@ -62,7 +62,9 @@ def test_shared_key_preserves_both_selectors(tmp_path: Path) -> None:
     }
 
 
-def test_delegated_signer_and_different_methods(tmp_path: Path) -> None:
+@pytest.fixture
+def dual_signed_receipt(tmp_path: Path) -> Path:
+    """Vary saved declarations for RFC 8463 §6 without signing or verifying mail."""
     raw = _two_signatures()
     first, other = raw["local"]["dkim"]
     first.update(verified=False, reason="bad_signature")
@@ -74,12 +76,47 @@ def test_delegated_signer_and_different_methods(tmp_path: Path) -> None:
     )
     path = tmp_path / "receipt.json"
     path.write_text(json.dumps(raw))
-    scan = import_email("qureddy.test", path)
+    return path
+
+
+def test_delegated_signer_and_different_methods(dual_signed_receipt: Path) -> None:
+    scan = import_email("qureddy.test", dual_signed_receipt)
     claims = [e.email for e in scan.evidence if isinstance(e.email, DKIMSignature)]
     assert {s.domain: s.verified for s in claims} == {"provider.test": True, "qureddy.test": False}
     assert scan.summary.quscore is None
-    names = {c["name"] for c in _bom(path)["components"]}
+    names = {c["name"] for c in _bom(dual_signed_receipt)["components"]}
     assert {"ed25519-sha256", "rsa-sha256"} <= names
+
+
+@pytest.mark.parametrize("verified", [True, False])
+def test_ed25519_method_policy(dual_signed_receipt: Path, verified: bool) -> None:
+    """The 256-bit Ed25519 key has no RSA size policy, even on a failed signature."""
+    raw = json.loads(dual_signed_receipt.read_bytes())
+    raw["local"]["dkim"][1]["verified"] = verified
+    dual_signed_receipt.write_text(json.dumps(raw))
+    scan = import_email("qureddy.test", dual_signed_receipt)
+    finding = next(f for f in scan.findings if f.algorithm == "ed25519-sha256")
+    assert finding.references == ("https://www.rfc-editor.org/rfc/rfc8463.html#section-3",)
+    assert finding.key_size == 256
+    assert finding.dkim
+    assert finding.dkim.policy == "no_conflict"
+    assert not finding.dkim.reasons
+    assert finding.dkim.verdict == ("pass" if verified else "fail")
+    assert scan.summary.quscore is None
+
+
+def test_ed25519_without_key(dual_signed_receipt: Path) -> None:
+    """A missing Ed25519 key must not trigger a reference to the RSA size rules."""
+    raw = json.loads(dual_signed_receipt.read_bytes())
+    raw["local"]["dkim"][1].update(verified=None, reason="temporary_error", public_key=None)
+    dual_signed_receipt.write_text(json.dumps(raw))
+    scan = import_email("qureddy.test", dual_signed_receipt)
+    finding = next(f for f in scan.findings if f.algorithm == "ed25519-sha256")
+    assert finding.references == ("https://www.rfc-editor.org/rfc/rfc8463.html#section-3",)
+    assert finding.key_size is None
+    assert finding.dkim
+    assert finding.dkim.policy == "unknown"
+    assert finding.dkim.verdict == "temporary_error"
 
 
 @pytest.mark.parametrize("invalid", ["different_message", "different_author", "duplicate", "key"])

@@ -24,7 +24,7 @@ _SEVERITY = {
 
 
 def assess_signature(sig: DKIMSignature) -> DKIMAssessment:
-    """RFC 8301 §3 separates permanent failures from signer recommendations."""
+    """Apply RFC 8301 §3 RSA rules after receipt validation of RFC 8463 §3 key sizes."""
     key = sig.public_key
     mandatory = []
     advisory = []
@@ -55,6 +55,15 @@ def assess_signature(sig: DKIMSignature) -> DKIMAssessment:
     )
 
 
+def _method_references(sig: DKIMSignature, assessment: DKIMAssessment) -> tuple[str, ...]:
+    """The saved signature identifies the method even when no key was retrieved."""
+    if sig.signature_algorithm == "ed25519-sha256":
+        return ("https://www.rfc-editor.org/rfc/rfc8463.html#section-3",)
+    if assessment.reasons:
+        return ("https://www.rfc-editor.org/rfc/rfc8301.html#section-3",)
+    return ()
+
+
 def signature_record(sig: DKIMSignature, asset: Asset, ref: str) -> Finding:
     """One scoped conclusion retains the producer's claim and every applicable reason."""
     key = sig.public_key
@@ -83,7 +92,5 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str) -> Finding:
         primitive="signature",
         key_size=key.bits if key else None,
         dkim=assessment,
-        references=("https://www.rfc-editor.org/rfc/rfc8301.html#section-3",)
-        if assessment.reasons
-        else (),
+        references=_method_references(sig, assessment),
     )
