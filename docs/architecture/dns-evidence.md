@@ -153,6 +153,29 @@ identifies temporary references today. Two resolvers or different capture times
 for the same question would collide. Define and test a source-scoped reference
 before combining such snapshots. Never silently overwrite a response.
 
+### Standalone DNS scoring budget
+
+The [`dns-policy-v1` calculation](../../src/qureddy/core/dns_budget.py) applies
+to a complete mail-domain policy assessment. The offline inventory command
+does not produce the required decisions and therefore has no numeric grade.
+
+| SPF | DMARC | MTA-STS indicator | TLS-RPT | DANE publication | CAA | DNSSEC | Total units |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 150 | 25 | 50 | 125 | 50 | 100 | 600 |
+
+Optional BIMI and inventory-only MX, NS and SOA carry no units. Reject excess
+points. Normalize once with `300 + round_half_up(550 × earned / 600)`.
+Zero measured units yield 300. All controls at maximum yield 850. Removing
+the 50 CAA units from a complete assessment yields 804. Each change remains
+visible without clamping. An omitted, unresolved or inapplicable required
+control leaves the profile ungraded. Preserve its individual observations.
+A confirmed negative answer can establish zero for a particular control.
+
+Keep the email grade on its own scale. Only the publication weights are shared.
+Source labels cannot establish local DNSSEC validation. An authenticated
+TLSA publication alone cannot establish an SMTP certificate match. A TLS
+handshake has its own endpoint and cannot supply missing DNS policy evidence.
+
 ## 5. Future protocols
 
 These are design constraints for [milestone 130](https://github.com/BreachSAFE/qureddy/milestone/130).

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal
 
+from qureddy.core.dns_budget import MAX_POINTS
 from qureddy.core.quscore import RATING_A_PLUS_MIN, QuRating, rating_from_score
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
@@ -22,11 +23,16 @@ if TYPE_CHECKING:
 
 # BreachSAFE weights, independent of the RFCs defining the underlying checks.
 _CONTROLS = {
-    "email.dmarc": ("DMARC", "TXT", "quarantine or reject requested", 150),
-    "email.spf": ("SPF", "TXT", "hard-fail fallback", 100),
-    "email.mta_sts": ("MTA-STS", "TXT", "indicator only, enforcement unassessed", 25),
-    "email.tls_rpt": ("TLS-RPT", "TXT", "reporting destination published", 50),
-    "email.dane": ("DANE", "TLSA", "secure SMTP associations reported", 125),
+    "email.dmarc": ("DMARC", "TXT", "quarantine or reject requested", MAX_POINTS["dmarc"]),
+    "email.spf": ("SPF", "TXT", "hard-fail fallback", MAX_POINTS["spf"]),
+    "email.mta_sts": (
+        "MTA-STS",
+        "TXT",
+        "indicator only, enforcement unassessed",
+        MAX_POINTS["mta_sts"],
+    ),
+    "email.tls_rpt": ("TLS-RPT", "TXT", "reporting destination published", MAX_POINTS["tls_rpt"]),
+    "email.dane": ("DANE", "TLSA", "secure SMTP associations reported", MAX_POINTS["dane"]),
 }
 
 
