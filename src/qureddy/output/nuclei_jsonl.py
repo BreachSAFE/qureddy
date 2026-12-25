@@ -27,6 +27,7 @@ from typing import IO, TYPE_CHECKING, Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from qureddy.core.finding_identity import email_outcome_hash, finding_hash
+from qureddy.output._finding_common import ike_metadata
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
 if TYPE_CHECKING:
@@ -145,7 +146,9 @@ def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
         # matcher-status describes the event. The verifier verdict and method
         # policy belong to the signature and can disagree even on a successful match.
         meta["qureddy:dkim"] = finding.dkim.model_dump(mode="json", exclude_none=True)
-    meta.update(_ike_metadata(finding))
+    # Use shared IKE metadata helper with qureddy: prefix
+    for key, value in ike_metadata(finding).items():
+        meta[f"qureddy:{key}"] = value
     if finding.algorithm:
         meta["qureddy:algorithm"] = finding.algorithm
     if result.target.subject:
@@ -178,28 +181,6 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
         info=_nuclei_info(result, finding),
         meta=_nuclei_meta(result, finding),
     )
-
-
-def _ike_metadata(finding: Finding) -> dict[str, Any]:
-    """Return present typed IKE fields for strict Nuclei metadata."""
-    metadata: dict[str, Any] = {}
-    if finding.ike_exchange_mode is not None:
-        metadata["qureddy:ike_exchange_mode"] = finding.ike_exchange_mode.value
-    if finding.ike_exchange_modes:
-        metadata["qureddy:ike_exchange_modes"] = [mode.value for mode in finding.ike_exchange_modes]
-    if finding.transport is not None:
-        metadata["qureddy:transport"] = finding.transport.value
-    if finding.probe_state is not None:
-        metadata["qureddy:probe_state"] = finding.probe_state.value
-    if finding.attempt_number is not None:
-        metadata["qureddy:attempt_number"] = finding.attempt_number
-    if finding.return_code is not None:
-        metadata["qureddy:return_code"] = finding.return_code
-    if finding.duration_ms is not None:
-        metadata["qureddy:duration_ms"] = finding.duration_ms
-    if finding.probe_identity is not None:
-        metadata["qureddy:probe_identity"] = finding.probe_identity
-    return metadata
 
 
 def render_nuclei_jsonl(result: ScanResult, stream: IO[str] | None = None) -> None:

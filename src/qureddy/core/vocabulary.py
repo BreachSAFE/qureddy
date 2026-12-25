@@ -218,6 +218,8 @@ class OutputFormat(str, Enum):
     PDF = "pdf"
     HTML = "html"
     CSV = "csv"
+    SARIF = "sarif"
+    OCSF = "ocsf"
 
 
 #: Evidence type the wallet scanner records for an account's signing algorithm.
