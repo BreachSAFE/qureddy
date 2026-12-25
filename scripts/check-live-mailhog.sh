@@ -30,6 +30,32 @@ check_event_links() {
         else error("Missing evidence IDs or incorrect score scope on an OCSF finding") end'
 }
 
+check_dns_rows() {
+    jq -er --arg format "$1" '
+        def cbom_dns:
+            [.annotations[].text | split("\n")[] | select(startswith("Evidence IDs: ")) |
+                ltrimstr("Evidence IDs: ") | split(", ")[]] as $refs |
+            [.metadata.properties[] |
+                select((.name | startswith("qureddy:email.evidence/")) and (.name | endswith(".dns"))) |
+                (.name | ltrimstr("qureddy:email.") | rtrimstr(".dns")) as $alias |
+                (.value | fromjson) |
+                if (.name | contains("._domainkey.")) and ($refs | index($alias) == null)
+                then error("Unlinked CBOM signing lookup") else . end];
+        def valid:
+            (.source | startswith("loopback-")) and .status != "error" and
+            (.dnssec | IN("secure", "insecure", "bogus", "indeterminate")) and
+            (has("values") | not) and
+            (if .status == "answer" then ((.rrset_sha256 // "") | test("^[0-9a-f]{64}$"))
+             else (has("rrset_sha256") | not) end);
+        if $format == "cbom" then cbom_dns
+        elif .scan.status == "completed" and .scan.total_attempts == (.evidence | length)
+        then [.evidence[].dns] else error("Incomplete local DNS scan") end |
+        if (all(.[]; valid) and any(.[]; .rrtype == "MX") | not)
+        then error("Missing or invalid redacted DNS observations")
+        elif $format == "cbom" then "CBOM DNS observations   \(length)"
+        else .[] | [.name, .rrtype, .status, .dnssec] | @tsv end'
+}
+
 check_domain() {
     local domain=$1
     if [[ ! $domain =~ ^[a-z0-9][a-z0-9.-]*\.test$ || -e $domain || -L $domain ]]; then
@@ -37,16 +63,7 @@ check_domain() {
         return 1
     fi
     jq -e --arg domain "$domain" 'has($domain)' "$settings" >/dev/null
-    "$cli" scan dns "$domain" --format json </dev/null | jq -er '
-        [.evidence[].dns] as $rows |
-        if .scan.status != "completed" or .scan.total_attempts != ($rows | length)
-           or any($rows[]; (.source | startswith("loopback-") | not) or .status == "error")
-           or any($rows[]; has("values") or
-                (if .status == "answer" then ((.rrset_sha256 // "") | test("^[0-9a-f]{64}$") | not)
-                 else has("rrset_sha256") end))
-           or (any($rows[]; .rrtype == "MX") | not)
-        then error("Expected live local DNS observations")
-        else $rows[] | [.name, .rrtype, .status, .dnssec] | @tsv end'
+    "$cli" scan dns "$domain" --format json </dev/null | check_dns_rows json
     "$cli" scan email "$domain" --format json </dev/null | jq -er '
         .summary.quscore as $q |
         if $q.scope != "policy" or ($q.score | type) != "number"
@@ -55,6 +72,7 @@ check_domain() {
         else "Policy QuScore    \($q.score) (\($q.rating))" end'
     check_inbox "$domain"
     check_event_links "$domain"
+    "$cli" scan email "$domain" --inbox "$box" --format cbom </dev/null | check_dns_rows cbom
 }
 
 check_inbox() {
