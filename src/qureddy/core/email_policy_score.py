@@ -224,10 +224,12 @@ def policy_factors(evidence: Sequence[Evidence], findings: Sequence[Finding]) ->
 
 
 def _sts_points(route: MailRoute) -> int:
-    """A failed fetch or a mismatch cannot substantiate enforcement."""
-    covered = route.sts_fetch == "validated" and route.sts_mx_match
-    active = route.sts_mode == "enforce" and route.sts_max_age
-    return 125 if covered and active else 25
+    """Keep indicator credit for unknown coverage, never for a known inactive route."""
+    if route.sts_fetch != "validated":
+        return MAX_POINTS["mta_sts"]
+    if route.sts_mode != "enforce" or not route.sts_max_age or route.sts_mx_match is False:
+        return 0
+    return 125 if route.sts_mx_match else MAX_POINTS["mta_sts"]
 
 
 def _route_factors(source: str, route: MailRoute) -> list[ScoreFactor]:

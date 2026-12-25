@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved MTA-STS policy → publication-only credit and distinct finding identities."""
+"""Saved policy or route → distinct MTA-STS publication and enforcement credit."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from pydantic import ValidationError
 
 from qureddy.core.ids import finding_identity_hash
 from qureddy.core.models import ScanResult
@@ -121,3 +122,63 @@ def test_state_hashes_survive_reorder_and_flat_exports(tmp_path: Path) -> None:
         _assert_exports(result, finding, digest)
         hashes.add(digest)
     assert len(hashes) == len(_CASES)
+
+
+def _route(
+    tmp_path: Path, fetch: str | None, mode: str | None, age: int | None, match: bool | None
+) -> ScanResult:
+    """Saved recipient route → traceable policy factor independent of the domain profile."""
+    route = {
+        "recipient_domain": "qureddy.test",
+        "mx": "mx.qureddy.test",
+        "observed_at": "2026-12-24T00:00:00Z",
+        "sts_id": "one",
+        "sts_fetch": fetch,
+        "sts_mode": mode,
+        "sts_max_age": age,
+        "sts_mx_match": match,
+    }
+    local = {"author_domain": "qureddy.test", "run_id": "a" * 32, "route": route}
+    source = tmp_path / "route.json"
+    source.write_text(json.dumps({"local": local}), encoding="utf-8")
+    return import_email(None, source)
+
+
+@pytest.mark.parametrize(
+    ("fetch", "mode", "age", "match", "points"),
+    [
+        ("validated", "testing", 3600, True, 0),
+        ("validated", "none", 3600, True, 0),
+        ("validated", "enforce", 0, True, 0),
+        ("validated", "enforce", 3600, False, 0),
+        ("validated", "enforce", 3600, True, 125),
+        ("validated", "enforce", 3600, None, 25),
+        ("expired", "enforce", 3600, True, 25),
+        ("failed", None, None, None, 25),
+        (None, None, None, None, 25),
+    ],
+)
+def test_route_credit_requires_active_matching_policy(
+    tmp_path: Path,
+    fetch: str | None,
+    mode: str | None,
+    age: int | None,
+    match: bool | None,
+    points: int,
+) -> None:
+    result = _route(tmp_path, fetch, mode, age, match)
+    score = result.summary.quscore
+    assert score
+    (factor,) = score.factors
+    assert factor.source in {row.id for row in result.evidence}
+    assert (factor.points, score.score) == (points, 300 + points)
+    assert ScanResult.model_validate_json(result.model_dump_json()) == result
+
+
+def test_replay_rejects_indicator_credit_when_known_route_mismatches(tmp_path: Path) -> None:
+    result = _route(tmp_path, "validated", "enforce", 3600, None)
+    data = result.model_dump(mode="json")
+    (row,) = [item for item in data["evidence"] if item.get("email", {}).get("route")]
+    row["email"]["route"]["sts_mx_match"] = False
+    with pytest.raises(ValidationError, match=r"scores? differs? from .*linked evidence"):
+        ScanResult.model_validate(data)
