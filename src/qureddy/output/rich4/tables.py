@@ -26,6 +26,7 @@ from qureddy.output.tls13_suites import tls13_suite_rows
 
 if TYPE_CHECKING:
     from qureddy.core.certificate import CertificateDetails
+    from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.models import Evidence, Finding, ScanResult
 
 from qureddy.scanners.common.rollup import SEVERITY_ORDER
@@ -89,15 +90,13 @@ def _wallet_finding(result: ScanResult, *finding_types: str) -> object:
     return "—"
 
 
-def coverage_table(result: ScanResult) -> Table | None:
-    """Render all canonical collector coverage receipts."""
-    if not result.coverage:
+def coverage_table(receipts: tuple[CoverageReceipt, ...]) -> Table | None:
+    """Selected canonical coverage receipts → one collector row per observation."""
+    if not receipts:
         return None
-    table = _record_table(
-        "Collectors",
-        ("Collector", "Runtime", "Scope", "State", "Failure", "Reason"),
-    )
-    for receipt in result.coverage:
+    columns = ("Collector", "Runtime", "Scope", "State", "Failure", "Reason")
+    table = _record_table("Collectors", columns)
+    for receipt in receipts:
         table.add_row(
             receipt.collector,
             value(receipt.runtime),

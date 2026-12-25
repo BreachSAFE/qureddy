@@ -13,6 +13,7 @@ from qureddy.core.errors import TargetParseError
 from qureddy.core.models import EmailDomainTarget
 from qureddy.scanners.email.detect import INPUT_HINT, is_message
 from qureddy.scanners.email.eml import parse_message
+from qureddy.scanners.email.exchange import normalize_exchange
 from qureddy.scanners.email.postmaster import PostmasterExport
 
 if TYPE_CHECKING:
@@ -38,6 +39,10 @@ def _parse_receipt(raw: bytes) -> EmailReceipt:
         if "postmaster" in data:
             raise ValueError("provide a single Postmaster source")
         data["postmaster"] = PostmasterExport.model_validate(data.pop("postmaster_v2")).normalize()
+    if isinstance(data, dict) and "exchange" in data:
+        if "local" in data or "deliveries" in data:
+            raise ValueError("provide only one delivery source")
+        data["local"] = normalize_exchange(data.pop("exchange"))
     return EmailReceipt.model_validate(data)
 
 

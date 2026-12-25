@@ -14,6 +14,7 @@ from rich.table import Table
 from rich.text import Text
 
 from qureddy._branding import HEADER
+from qureddy.core.coverage import CoverageState
 from qureddy.output.rich4.assessment import print_outcome
 from qureddy.output.rich4.commands import commands_table
 from qureddy.output.rich4.email import email_tables
@@ -71,8 +72,9 @@ _FULL_DETAIL_VERBOSITY = 3
 def _print_observations(console: Console, index: RenderIndex, verbosity: int) -> None:
     """Use the same coverage and observations for the summary and detailed views."""
     result = index.result
-    _print_optional_table(console, coverage_table(result))
-    for table in email_tables(result, detail=verbosity >= _FULL_DETAIL_VERBOSITY):
+    detail = verbosity >= _FULL_DETAIL_VERBOSITY
+    _print_coverage(console, result, detail=detail)
+    for table in email_tables(result, detail=detail):
         console.print(table)
     _print_optional_table(console, wallet_summary_table(result))
     console.print(observation_table(index, verbosity=verbosity))
@@ -80,6 +82,30 @@ def _print_observations(console: Console, index: RenderIndex, verbosity: int) ->
     certificate = certificate_panel(result)
     if certificate is not None:
         console.print(certificate)
+
+
+def _print_coverage(console: Console, result: ScanResult, *, detail: bool) -> None:
+    """Keep absent import scopes visible without repeating the same empty columns."""
+    if detail or result.target.scheme != "email":
+        _print_optional_table(console, coverage_table(result.coverage))
+        return
+
+    # Keep failures and other collectors visible even when their state is NOT_RUN.
+    shown, absent = [], []
+    for row in result.coverage:
+        if (
+            row.state == CoverageState.NOT_RUN
+            and row.failure_category is None
+            and row.collector in {"import", "Postmaster v2"}
+        ):
+            absent.append(row.scope)
+        else:
+            shown.append(row)
+    _print_optional_table(console, coverage_table(tuple(shown)))
+    if absent:
+        if not shown:
+            console.print(Text("Collectors", style="bold cyan"))
+        console.print(Text(f"{len(absent)} not run · {', '.join(absent)}. Use -vvv for details."))
 
 
 def _print_run_details(console: Console, index: RenderIndex, verbosity: int) -> None:

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.output.rich4.index import short_identifier
 from qureddy.output.rich4.tables import field_table
 from qureddy.scanners.email.posture_facts import _rate_percent, signature_body_scope
 
@@ -75,7 +76,10 @@ def _transport_rows(session: MailSession) -> list[tuple[str, object]]:
         ("Recorded cipher", cipher),
         (group_label, session.group),
         ("Client IP", session.client_ip),
+        ("Client port", session.client_port),
         ("Receiver IP", session.receiver_ip),
+        ("Receiver port", session.receiver_port),
+        ("Connector direction", session.direction),
         ("Public sender IP", "Unknown"),
         ("SMTP role", session.role),
         ("TLS mode", session.mode),
@@ -98,6 +102,8 @@ def _transport_rows(session: MailSession) -> list[tuple[str, object]]:
 def _session(item: DeliveryContext, *, detail: bool) -> Table:
     """Keep the delivery, policy and contact fields independent."""
     rows: list[tuple[str, object]] = [("Author domain", item.author_domain)]
+    if item.source:
+        rows.append(("Receipt source", item.source))
     if detail:
         rows.append(("Source run", item.run_id))
     if session := item.transport:
@@ -164,13 +170,20 @@ def _policy_rows(policy: MailPolicy) -> list[tuple[str, object]]:
         ("Receiver SPF", policy.receiver_spf or "Unknown"),
         ("SPF identity", policy.spf_identity),
         ("SPF domain", policy.spf_domain),
+        ("Receiver DKIM", policy.receiver_dkim),
+        ("Reported signer", policy.receiver_signer),
         ("Receiver DMARC", policy.receiver_dmarc or "Unknown"),
+        ("Receiver action", policy.receiver_action),
+        ("Composite authentication", policy.receiver_compauth),
+        ("Composite reason", policy.receiver_compauth_reason),
         ("Receiver disposition", policy.receiver_disposition),
     ]
 
 
 def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
     """Keep aggregate rates out of the message verification panel."""
+    if result.summary.delivery_scores:
+        yield _delivery_scores(result)
     assessments = result.dkim_by_evidence()
     for evidence in result.evidence:
         data = evidence.email
@@ -180,6 +193,15 @@ def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
             yield _session(data, detail=detail)
         elif isinstance(data, PostmasterReport):
             yield _postmaster_table(data)
+
+
+def _delivery_scores(result: ScanResult) -> Table:
+    """Display each upstream decision with its evidence ID, including ungraded scopes."""
+    rows = []
+    for identifier, score in sorted(result.summary.delivery_scores.items()):
+        grade = f"{score.score} ({score.rating.value})" if score.rating else "No numeric grade"
+        rows.append((short_identifier(identifier), f"{grade} · {score.scope} · {score.status}"))
+    return field_table("Delivery QuScores", rows)
 
 
 def _verdict_rows(data: PostmasterReport) -> Iterator[tuple[str, object]]:

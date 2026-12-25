@@ -9,11 +9,7 @@ route + contacts → independent policy and reporting evidence
 
 from __future__ import annotations
 
-import re
-from email.errors import MessageError
-from email.headerregistry import Address
 from typing import Annotated, Literal
-from urllib.parse import unquote, urlsplit
 
 from pydantic import (
     AfterValidator,
@@ -22,14 +18,14 @@ from pydantic import (
     BeforeValidator,
     ConfigDict,
     Field,
-    HttpUrl,
     IPvAnyAddress,
     StrictBool,
     field_validator,
     model_validator,
 )
 
-from qureddy.core.target_models import HOSTNAME_PATTERN
+from qureddy.core.email_destinations import report_address, tls_report_origin, tls_report_uri
+from qureddy.core.target_models import MAX_PORT, MIN_PORT
 
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 Label = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._-]{1,253}$")]
@@ -90,6 +86,9 @@ class MailSession(MailRecord):
     client_ip: IPvAnyAddress
     receiver_ip: IPvAnyAddress
     public_sending_ip: None = None
+    direction: Literal["send", "receive"] | None = None
+    client_port: int | None = Field(default=None, strict=True, ge=MIN_PORT, le=MAX_PORT)
+    receiver_port: int | None = Field(default=None, strict=True, ge=MIN_PORT, le=MAX_PORT)
     tls: Label | None = None
     cipher: Label | None = None
     group: Label | None = None
@@ -190,7 +189,27 @@ class MailPolicy(MailRecord):
     psd: Literal["y", "n", "u"] | None = None
     t: Literal["y", "n"] | None = None
     authserv_id: Label | None = None
-    receiver_dmarc: Literal["none", "pass", "fail", "temperror", "permerror"] | None = None
+    receiver_dmarc: (
+        Literal["none", "pass", "fail", "temperror", "permerror", "bestguesspass"] | None
+    ) = None
+    # Receiver assertions are distinct from verifier evidence and local delivery actions.
+    receiver_dkim: Literal["none", "pass", "fail", "temperror", "permerror"] | None = None
+    receiver_signer: Label | None = None
+    receiver_compauth: Literal["pass", "fail", "none", "softpass"] | None = None
+    receiver_compauth_reason: str | None = Field(default=None, pattern=r"^[0-9]{3}$")
+    receiver_action: (
+        Literal[
+            "none",
+            "reject",
+            "quarantine",
+            "oreject",
+            "pct.quarantine",
+            "pct.reject",
+            "temperror",
+            "permerror",
+        ]
+        | None
+    ) = None
     receiver_spf: (
         Literal["none", "neutral", "pass", "fail", "softfail", "temperror", "permerror"] | None
     ) = None
@@ -210,13 +229,23 @@ class MailPolicy(MailRecord):
     @model_validator(mode="after")
     def _bind_receiver(self) -> MailPolicy:
         """RFC 9989 §5.3. Retain the provider and identity behind each recorded result."""
-        if not any((self.dmarc, self.spf, self.receiver_spf, self.receiver_dmarc)):
+        has_result = any(
+            (self.receiver_spf, self.receiver_dmarc, self.receiver_dkim, self.receiver_compauth)
+        )
+        if not (has_result or self.dmarc or self.spf):
             raise ValueError("empty policy evidence")
-        has_result = any((self.receiver_spf, self.receiver_dmarc, self.receiver_disposition))
-        if has_result and not all((self.authserv_id, self.observed_at)):
+        if (has_result or self.receiver_disposition) and not all(
+            (self.authserv_id, self.observed_at)
+        ):
             raise ValueError("receiver evidence requires source and time")
         if self.receiver_spf and not all((self.spf_domain, self.spf_identity)):
             raise ValueError("receiver SPF requires its checked domain and identity")
+        if self.receiver_signer and not self.receiver_dkim:
+            raise ValueError("receiver signer requires a DKIM result")
+        if self.receiver_action and not self.receiver_dmarc:
+            raise ValueError("receiver action requires a DMARC result")
+        if self.receiver_compauth_reason and not self.receiver_compauth:
+            raise ValueError("composite reason requires a result")
         return self
 
 
@@ -256,99 +285,9 @@ class MailRoute(MailRecord):
         return self
 
 
-# RFC 3986 §2 requires two hex digits per escape. In a TLS-RPT URI,
-# RFC 8460 §3 additionally requires escaping comma, semicolon and '!'.
-_INVALID_REPORT_URI = re.compile(r"[^A-Za-z0-9._~:/?#\[\]@$&'()*+=%-]|%(?![0-9A-Fa-f]{2})")
-# RFC 6068 §6.2 includes a quoted-pair for a space. Address.addr_spec
-# removes redundant quotes and escapes, so it cannot verify that spelling.
-_QUOTED_LOCAL = re.compile(r'"(?:[\x21\x23-\x5b\x5d-\x7e]|\\[\x20-\x7e])+"')
-
-
-def _mailbox_text(value: str) -> str:
-    """A mailto destination carries one address. Never retain mail header parameters."""
-    if not value.lower().startswith("mailto:"):
-        return value
-    # RFC 6068 §2, verified erratum 7919. & and = are data in the address.
-    # The query delimiter remains excluded from this one-mailbox profile.
-    if _INVALID_REPORT_URI.search(value) or any(ch in value for ch in "/?#[]"):
-        raise ValueError("expected one reporting mailbox")
-    return unquote(value[7:], errors="strict")
-
-
-def _mailbox_spelling(value: str, address: str, mailbox: Address) -> bool:
-    """Require a complete address without comments or trailing text."""
-    if value.lower().startswith("mailto:") and address.startswith('"'):
-        local, _, host = address.rpartition("@")
-        return host == mailbox.domain and _QUOTED_LOCAL.fullmatch(local) is not None
-    return mailbox.addr_spec == address
-
-
-def _report_address(value: str) -> str:
-    """Check the decoded address, keeping the supplied URI encoded for export."""
-    address = _mailbox_text(value)
-    try:
-        mailbox = Address(addr_spec=address)
-    except (MessageError, ValueError, IndexError, RecursionError) as exc:
-        raise ValueError("invalid reporting mailbox") from exc
-    if not mailbox.username or not HOSTNAME_PATTERN.fullmatch(mailbox.domain):
-        raise ValueError("expected a mailbox with a reporting domain")
-    if not _mailbox_spelling(value, address, mailbox):
-        raise ValueError("unexpected text in reporting mailbox")
-    return value
-
-
-def _report_authority(value: str) -> str:
-    """Check the full URI before removing private paths, queries and fragments."""
-    if _INVALID_REPORT_URI.search(value) or value.count("#") > 1:
-        raise ValueError("invalid TLS reporting URI")
-    parts = urlsplit(value)
-    if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc:
-        raise ValueError("expected an HTTPS report destination without credentials")
-    if any(ch in "[]" for ch in parts.path + parts.query + parts.fragment):
-        raise ValueError("unescaped bracket in TLS reporting URI")
-    return parts.netloc
-
-
-def _tls_report_origin(value: str) -> str:
-    """Keep only an HTTPS origin. HttpUrl already validates bracketed IPv6 literals."""
-    origin = HttpUrl(f"https://{_report_authority(value)}")
-    host = (origin.host or "").removesuffix(".")
-    if not host.startswith("[") and not HOSTNAME_PATTERN.fullmatch(host):
-        raise ValueError("invalid TLS reporting host")
-    return str(origin).removesuffix("/")
-
-
-def _mailto_domain(raw: str) -> str:
-    """RFC 6068 §2(4). Convert only escaped non-ASCII hosts to IDNA."""
-    if not re.fullmatch(r"(?:[A-Za-z0-9.-]|%[a-fA-F0-9]{2})+", raw):
-        raise ValueError("invalid reporting domain")
-    # URL parsers rewrite numeric hosts as IPv4. Preserve ASCII mailbox domains.
-    if re.search(r"%[89a-fA-F]", raw):
-        domain = HttpUrl(f"https://{raw}").host or ""
-    else:
-        domain = unquote(raw).lower()
-    if not HOSTNAME_PATTERN.fullmatch(domain):
-        raise ValueError("invalid reporting domain")
-    return domain
-
-
-def _tls_report_uri(value: object) -> str:
-    """RFC 8460 §3 permits spaces and tabs around separators and requires a URI."""
-    if not isinstance(value, str):
-        raise ValueError("expected a TLS reporting URI")
-    uri = value.strip(" \t")
-    if uri.lower().startswith("https://"):
-        return uri
-    if not uri.lower().startswith("mailto:") or "@" not in uri:
-        raise ValueError("expected a mailto or HTTPS reporting URI")
-    # RFC 3986 §§6.2.2.1, 6.2.3. Preserve local-part case when merging duplicates.
-    local, domain = uri[7:].rsplit("@", 1)
-    return f"mailto:{local}@{_mailto_domain(domain)}"
-
-
-ReportAddress = Annotated[str, Field(max_length=320), AfterValidator(_report_address)]
-_ReportOrigin = Annotated[str, Field(max_length=2048), AfterValidator(_tls_report_origin)]
-_TLSReportURI = Annotated[ReportAddress | _ReportOrigin, BeforeValidator(_tls_report_uri)]
+ReportAddress = Annotated[str, Field(max_length=320), AfterValidator(report_address)]
+_ReportOrigin = Annotated[str, Field(max_length=2048), AfterValidator(tls_report_origin)]
+_TLSReportURI = Annotated[ReportAddress | _ReportOrigin, BeforeValidator(tls_report_uri)]
 
 
 class ReportDestinations(MailRecord):
@@ -372,6 +311,7 @@ class DeliveryContext(MailRecord):
     """Keep examination distinct from a signature verdict, even on a shared SMTP hop."""
 
     run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    source: Literal["microsoft365", "exchange-online", "exchange-server"] | None = None
     author_domain: Label | None = None
     message_sha256: Digest | None = None
     transport: MailSession | None = None

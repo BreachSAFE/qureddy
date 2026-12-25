@@ -95,7 +95,7 @@ def _session_evidence(local: MailDelivery, asset: Asset) -> Evidence:
         protocol=protocol,
         evidence_type=kind,
         observation_type=observation,
-        source="Imported SMTP session" if session else "Imported message context",
+        source=local.source or ("Imported SMTP session" if session else "Imported message context"),
         email=local.context(),
         protocol_version=version,
         cipher_suite=cipher,
@@ -115,11 +115,24 @@ def _delivery_description(local: DeliveryContext, detail: str) -> str:
 
 
 def _receiver_description(policy: MailPolicy) -> str:
-    return (
+    detail = (
         f"Receiver {policy.authserv_id} reported SPF {policy.receiver_spf or 'unknown'}, "
         f"DMARC {policy.receiver_dmarc or 'unknown'} and "
         f"disposition {policy.receiver_disposition or 'unknown'}."
     )
+
+    if policy.receiver_dkim:
+        detail += (
+            f" Receiver DKIM {policy.receiver_dkim}, signer {policy.receiver_signer or 'unknown'}."
+        )
+    if policy.receiver_compauth:
+        detail += (
+            f" Composite authentication {policy.receiver_compauth}, "
+            f"reason {policy.receiver_compauth_reason or 'unknown'}."
+        )
+    if policy.receiver_action:
+        detail += f" Reported action {policy.receiver_action}."
+    return detail
 
 
 def _route_description(route: MailRoute) -> str:
