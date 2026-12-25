@@ -72,6 +72,12 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- `qureddy scan email example.org` and `qureddy scan example.org` now check
+  published mail policy via DNS when no message or profile is supplied.
+  [Issue #1658](https://github.com/BreachSAFE/qureddy/issues/1658) tracks
+  live policy support. File input and `--offline` remain local.
+- Saved messages now report deprecated MD5 declarations in signed MIME and
+  summarize relay protocol claims separately from measured SMTP transport.
 - [Email profiles](docs/reference/email-profiles.md) select saved evidence
   by domain. Review individual delivery grades, recorded mail policies,
   Microsoft receiver exports and offline ARC verification in

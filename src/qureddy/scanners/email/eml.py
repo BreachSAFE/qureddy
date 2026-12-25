@@ -23,6 +23,7 @@ from qureddy.core.email import DKIMSignature, EmailReceipt, MailDelivery
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import HOSTNAME_PATTERN
 from qureddy.scanners.email.content import assess_content
+from qureddy.scanners.email.trace import received_protocols
 
 if TYPE_CHECKING:
     from email.message import EmailMessage
@@ -56,8 +57,10 @@ def _headers(raw: bytes) -> tuple[EmailMessage, list[str]]:
     """Bound header parsing separately and reject ambiguous From identities."""
     boundary = re.search(rb"\r?\n\r?\n", raw)
     end = boundary.end() if boundary else len(raw)
-    if end > _MAX_HEADER_BYTES or b"\x00" in raw[:end]:
-        raise ValueError("invalid message headers")
+    if end > _MAX_HEADER_BYTES:
+        raise TargetParseError("invalid or unsupported message headers over 256 KiB")
+    if b"\x00" in raw[:end]:
+        raise TargetParseError("invalid or unsupported message headers containing NUL")
     # BytesHeaderParser treats UTF-8 octets as defects even with SMTPUTF8.
     # Decode only the bounded header view. Verification hashes the original message.
     headers = raw[:end].decode("utf-8", errors="surrogateescape")
@@ -76,7 +79,7 @@ def _author_domain(message: EmailMessage) -> str:
         or len(authors) != 1
         or len(authors[0].encode("utf-8", errors="surrogateescape")) > _MAX_FROM_BYTES
     ):
-        raise ValueError("expected one From header")
+        raise TargetParseError("invalid or unsupported message, expected one valid From header")
     author = message["From"]
     if author.defects or len(author.addresses) != 1:
         raise ValueError("expected one From mailbox")
@@ -96,7 +99,10 @@ def _tags(value: str) -> dict[str, str]:
         if not sep or not _TAG.fullmatch(name) or name in tags:
             raise ValueError("invalid DKIM tag list")
         tags[name] = data.strip(" \t")
-    if not _REQUIRED.issubset(tags) or tags["v"] != "1":
+    if missing := sorted(_REQUIRED.difference(tags)):
+        required = ", ".join(f"{key}=" for key in missing)
+        raise TargetParseError(f"invalid or unsupported DKIM header, missing {required}")
+    if tags["v"] != "1":
         raise ValueError("incomplete DKIM signature")
     return tags
 
@@ -195,6 +201,7 @@ def parse_message(
                 message_sha256=digest,
                 dkim=signatures,
                 arc=_arc(raw, message, profile),
+                received_protocols=received_protocols(_header_values(message, "received")),
                 content_protection=protection,
                 declared_mime_digest=mime_digest,
             )

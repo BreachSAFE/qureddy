@@ -41,9 +41,10 @@ def _parse_receipt(raw: bytes) -> EmailReceipt:
         raise ValueError("expected a JSON object")
     _normalize_exports(data)
     receipt = EmailReceipt.model_validate(data)
-    # These claims require the original headers, not a supplied assertion in JSON.
-    if any(row.arc or row.content_protection for row in receipt.messages):
-        raise ValueError("ARC and MIME observations require an original message")
+    # A receipt cannot assert header observations that require the original bytes.
+    for row in receipt.messages:
+        if any((row.arc, row.content_protection, row.received_protocols)):
+            raise ValueError("ARC, MIME and trace observations require an original message")
     return receipt
 
 

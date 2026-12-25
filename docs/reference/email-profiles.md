@@ -78,8 +78,14 @@ uv run --locked qureddy scan email tests/fixtures/email/delivery.eml \
 precedence over automatic DKIM selection. Without a matching key the signature
 remains unchecked. An ARC chain requires keys for its latest message signature
 and every seal. ARC verification supports RSA-SHA256. A successful check
-does not establish trust in a forwarder. S/MIME and OpenPGP results describe
-the outer MIME declaration only.
+does not establish trust in a forwarder.
+
+For S/MIME and OpenPGP, QuReddy flags a declared MD5 digest on a signed
+message. This describes the outer MIME declaration. It does not prove that
+the inner signature used MD5. QuReddy also summarizes the first 100
+`Received` fields. A [registered TLS marker](https://www.rfc-editor.org/rfc/rfc3848.html#section-3)
+is an unverified claim. An omitted marker cannot establish plaintext delivery.
+Neither declaration earns SMTP or signature points.
 
 ## Interpret combined receipts
 

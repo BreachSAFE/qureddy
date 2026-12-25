@@ -318,6 +318,8 @@ type ContentProtection = Literal[
     "smime_signed", "smime_encrypted", "smime_opaque", "openpgp_signed", "openpgp_encrypted"
 ]
 type DeclaredMIMEDigest = Literal["MD5"]
+type ReceivedProtocol = Literal["tls_claim", "unmarked", "other"]
+MAX_TRACE_HEADERS = 100
 
 
 class DeliveryContext(MailRecord):
@@ -332,6 +334,9 @@ class DeliveryContext(MailRecord):
     contacts: ReportDestinations | None = None
     route: MailRoute | None = None
     dkim_examination: DKIMExamination
+    received_protocols: tuple[ReceivedProtocol, ...] = Field(
+        default=(), max_length=MAX_TRACE_HEADERS, exclude_if=lambda values: not values
+    )
     arc: ARCObservation | None = Field(default=None, exclude_if=lambda value: value is None)
     content_protection: ContentProtection | None = Field(
         default=None, exclude_if=lambda value: value is None

@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
+from qureddy.scanners.email.trace import trace_summary
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -42,6 +43,14 @@ def _finding(row: Evidence, kind: str, title: str, detail: str, severity: Severi
 
 def message_findings(context: DeliveryContext, row: Evidence) -> Iterator[Finding]:
     """An ARC verification result establishes neither signer trust nor author alignment."""
+    if context.received_protocols:
+        yield _finding(
+            row,
+            "email.received.declared",
+            "Reported relay protocols",
+            trace_summary(context.received_protocols),
+            Severity.INFO,
+        )
     if arc := context.arc:
         verdict = "invalid" if arc.structure == "invalid" else arc.verification
         severity = Severity.MEDIUM if verdict in {"invalid", "fail"} else Severity.INFO
