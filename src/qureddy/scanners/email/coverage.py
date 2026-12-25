@@ -133,7 +133,8 @@ def _daily_status(google: PostmasterReport) -> tuple[CoverageState, str]:
         if google.partial:
             return CoverageState.PARTIAL, "Additional pages available"
         if google.missing and google.daily is not None:
-            return CoverageState.PARTIAL, f"{google.missing} requested measurements unavailable"
+            missing = _count(google.missing, "requested measurement")
+            return CoverageState.PARTIAL, f"{missing} unavailable"
         if google.query and google.daily:
             return CoverageState.COMPLETE, "Requested dates and metrics only"
     return _response_status(google.daily, google.daily_error)
@@ -150,14 +151,24 @@ def _response_status(rows: object, error: int | None) -> tuple[CoverageState, st
     return CoverageState.COMPLETE, "Supplied rows only"
 
 
+def _count(count: int, name: str) -> str:
+    return f"{count} {name}" if count == 1 else f"{count} {name}s"
+
+
 def postmaster_description(google: PostmasterReport) -> str:
     """Use the canonical scope and reason in exports that omit coverage receipts."""
-    details = [
-        f"Domain aggregates only. Imported {len(google.compliance or {})} compliance rows, "
-        f"{len(google.verdicts)} verdicts and {len(google.daily or ())} daily rates."
-    ]
+    rows = _count(len(google.compliance or {}), "compliance row")
+    verdicts = _count(len(google.verdicts), "verdict")
+    rates = _count(len(google.daily or ()), "daily rate")
+    details = [f"Domain aggregates only. Imported {rows}, {verdicts} and {rates}."]
     for daily in (False, True):
         receipt = _provider(google, daily=daily)
         state = receipt.state.value.replace("_", " ")
-        details.append(f"{receipt.scope} {state} ({receipt.reason}).")
+        details.append(f"{receipt.scope} coverage {state} ({receipt.reason}).")
+    # A complete import may include adverse verdicts. Keep them visible to
+    # finding-only consumers even when every supplied requirement was compliant.
+    for kind, verdict in sorted(google.verdicts.items()):
+        label = kind.replace("_", " ").capitalize()
+        reason = f" ({verdict.reason})" if verdict.reason else ""
+        details.append(f"{label} verdict {verdict.status or 'missing status'}{reason}.")
     return " ".join(details)
