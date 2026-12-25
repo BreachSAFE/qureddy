@@ -21,6 +21,9 @@ check_domain() {
         [.evidence[].dns] as $rows |
         if .scan.status != "completed" or .scan.total_attempts != ($rows | length)
            or any($rows[]; (.source | startswith("loopback-") | not) or .status == "error")
+           or any($rows[]; has("values") or
+                (if .status == "answer" then ((.rrset_sha256 // "") | test("^[0-9a-f]{64}$") | not)
+                 else has("rrset_sha256") end))
            or (any($rows[]; .rrtype == "MX") | not)
         then error("Expected live local DNS observations")
         else $rows[] | [.name, .rrtype, .status, .dnssec] | @tsv end'

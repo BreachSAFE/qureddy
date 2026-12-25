@@ -91,7 +91,8 @@ lookups consulted for its own destinations. Rendering performs no DNS lookups.
 | `coverage[]` | `CoverageReceipt` reports availability for the questions supplied to that collector. |
 | `evidence[].asset_id` | Points to the subject asset. A DNS observation can belong to an email domain. |
 | `evidence[].dns` | `DNSObservation` carries `name`, `rrtype`, `status`, `dnssec`, `source`, `observed_at` and optional `ttl`. |
-| `evidence[].notes` | SHA-256 of the sorted, unique record values. This fingerprint is for correlation. |
+| `evidence[].dns.rrset_sha256` | SHA-256 of the compact JSON array of sorted, unique record values. Only answers have this field. |
+| `evidence[].notes` | Positive answers repeat the fingerprint for text projections. Negative responses and errors have no RRset to hash. |
 | `evidence[].dns.details` | RRSIG answers carry capture-time metadata. The raw signature stays private. |
 | `findings[].dmarc_request` | Email carries the effective publisher request separately from receiver action. |
 | `findings[].evidence_ids` | Policy owns the conclusion and selects the relevant evidence. |
