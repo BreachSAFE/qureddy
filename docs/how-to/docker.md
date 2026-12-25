@@ -38,6 +38,7 @@ QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#21-ss
 | --- | --- | --- |
 | QuReddy | Builds and installs the Python wheel from the release source | CLI, scan processing and reports |
 | OpenSSL 3.5.x and 1.0.2u | Copies the pinned OpenSSL runtime and isolated legacy helper | TLS and certificate processing, including legacy TLS coverage |
+| dkimpy, dnspython and idna | Installs pinned wheels from [third_party/email](../../third_party/email/) | DKIM verification, DNS lookups and internationalized domain names |
 | `ike-scan` | Installs the Debian package in the final image at `/usr/bin/ike-scan` | IKE evidence |
 | CBOMkit Theia 1.1.2 | Builds the helper from a checksum-verified archive and copies it into the image | Directory and container image inventories |
 
@@ -199,12 +200,18 @@ certificate ships in the build.
 
 The local build includes both files under `/certs`. A host mount there
 hides them. To try the same certificate with the published image, follow
-the [offline PQC example](../../README.md#81-offline-ml-dsa-87-example).
+the [offline PQC example](../../README.md#34-offline-ml-dsa-87-example).
 Docker supplies OpenSSL on all supported hosts.
 
 ## 9. Publish a release image
 
-The repository workflow at `.github/workflows/container.yml` publishes when a
+Maintainers published [0.12.0](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.0)
+manually with GitHub Actions disabled. Docker Hub and GHCR both serve the same
+signed image index for Linux AMD64 and ARM64. The release includes an SBOM and
+build provenance for each platform. Follow the [public key verification
+steps](install.md#verify-a-signed-source-archive) for this version.
+
+When enabled, the workflow at `.github/workflows/container.yml` publishes when a
 GitHub Release is published, and on demand through a manual dispatch with
 `publish=true`. It authenticates to GHCR with the repository token, builds
 `linux/amd64` and `linux/arm64` on native runners, signs and verifies the GHCR
@@ -231,19 +238,24 @@ and [exit codes](../reference/exit-codes.md) for the surrounding contracts.
 
 ## 10. Read a saved email receipt
 
-From the repository root, build a local image. The image includes the signed lab
-message, its captured public key and a saved receipt. These runs need no network or account.
+The 0.12.0 image includes the original message, the captured public key
+and a delivery receipt. The image pull needs network access. All three
+commands below run with container networking disabled.
 
 ```sh
-docker build -t qureddy:email .
-docker run --rm --network none qureddy:email scan email --help
-docker run --rm --network none --read-only qureddy:email --email /examples/email/delivery.eml \
-  --dkim-key /examples/email/delivery-key.txt -vvv
-docker run --rm --network none --read-only qureddy:email scan email /examples/email/delivery.json \
-  --format csv > email.csv
+image=docker.io/breachsafe/qureddy:0.12.0
+docker run --rm --network none "$image" scan email --help
+docker run --rm --network none --read-only "$image" scan email /examples/email/delivery.eml \
+  --offline --dkim-key /examples/email/delivery-key.txt --format rich4 --vvv
+docker run --rm --network none --read-only "$image" scan email /examples/email/delivery.json \
+  --offline --format rich4 --vvv
 ```
 
-Mount your receipt read-only and use its From domain or Postmaster domain.
+Expect **606 (C)** for the verified message and **725 (B)** for the delivery.
+The [email security masterclass](scan/masterclass/email-security.md) explains
+the points and shows how to export the inventory.
+
+To export a bundle, save your receipt as `mail.json` and mount it read-only.
 Use a directory writable by the image user for `--output-dir`.
 
 ```sh
@@ -251,9 +263,8 @@ mkdir -p mail-run
 docker run --rm --network none --read-only \
   --mount "type=bind,src=$PWD/mail.json,dst=/mail.json,readonly" \
   --mount "type=bind,src=$PWD/mail-run,dst=/reports" \
-  qureddy:email scan email example.org --evidence /mail.json --output-dir /reports
+  "$image" scan email /mail.json --offline --output-dir /reports
 ```
 
-The two mail libraries install from pinned wheels in `third_party/email/`.
-The image excludes the mail lab,
-a Google sign-in client or the optional `breachsafe-pdf` converter.
+The image excludes the mail lab, a Google sign-in client and the optional
+`breachsafe-pdf` converter.

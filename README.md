@@ -21,7 +21,7 @@ QuReddy provides a comprehensive assessment of cryptographic algorithms,
 protocols, cipher suites, certificates and key exchanges across your
 infrastructure, identifying exposure to conventional and emerging quantum threats.
 
-**Supported Protocols, Assets and Scan Types**
+## Supported protocols, assets and scan types
 
 - **TLS** — Check **179 candidate cipher suites** across TLS 1.0–1.3 in Docker.
   Compare the negotiated key exchange with the alternatives the server accepts.
@@ -206,14 +206,16 @@ check can also fetch the advertised BIMI logo over HTTPS. To verify a
 signature, use an original message and key or a dedicated inbox.
 [Email setup](docs/reference/email-profiles.md) explains input selection and
 [QuScore](docs/quscore.md#12-email) explains why signing and policy grades differ.
-Run `qureddy scan email --help` for examples.
+In the [email security masterclass](docs/how-to/scan/masterclass/email-security.md),
+verify a signature, change one line and trace the delivery into a CBOM.
+Run `qureddy scan email --help` for more examples.
 
 **Try the offline email example** from the repository root.
 
 ```sh
 mail=tests/fixtures/email
-uv run --locked qureddy --email "$mail/delivery.eml" --dkim-key "$mail/delivery-key.txt" -vvv
-uv run --locked qureddy scan email "$mail/delivery.json" --output-dir ./mail-run
+uv run --locked qureddy scan email "$mail/delivery.eml" --offline --dkim-key "$mail/delivery-key.txt" -vvv
+uv run --locked qureddy scan email "$mail/delivery.json" --offline --output-dir ./mail-run
 ```
 
 Omit `--dkim-key` to inspect headers alone. The JSON example imports recorded outcomes.
@@ -472,24 +474,14 @@ Record the exact build that produced the evidence. The Docker tag
 
 ### 7.1 Verify a signed release
 
-Use `gh`, `jq`, Docker Buildx and `cosign` to verify the
-[latest Python release](https://github.com/BreachSAFE/qureddy/releases/latest)
-and [Docker image](https://hub.docker.com/r/breachsafe/qureddy/tags).
-Sign in with `gh` and run these commands from the repository root.
+For [v0.12.0](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.0),
+follow the [manual signature checks](docs/how-to/install.md#verify-a-signed-source-archive)
+for the Python wheel, source archive and container image. The release uses a
+version-specific Cosign public key. GitHub Actions was disabled for this build.
 
-```bash
-tag=$(gh release view --repo BreachSAFE/qureddy --json tagName --jq .tagName) &&
-  bash scripts/verify_release_signed.sh "$tag" BreachSAFE/qureddy
-
-image=docker.io/breachsafe/qureddy
-digest=$(docker buildx imagetools inspect "$image:latest" --format '{{.Manifest.Digest}}') &&
-  bash scripts/verify_container_signature.sh "$image@$digest"
-```
-
-Keep the release tag, wheel verification message, image digest and
-successful `cosign` output with the change ticket. The release script
-checks for both Python signature bundles and verifies the wheel.
-[Verify the source archive separately](docs/how-to/install.md#verify-a-signed-source-archive).
+Keep the tag, public key fingerprint, image digest and successful verification
+output with the change ticket. The verification scripts for workflow-signed
+builds require a GitHub Actions identity and will reject this release.
 
 ### 7.2 License
 
