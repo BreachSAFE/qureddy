@@ -135,7 +135,8 @@ def resolve_record(name: str, kind: Question, local: LabResolver | None) -> DNSR
         status = "nxdomain"
     except dns.resolver.NoAnswer:
         status = "nodata"
-    except dns.exception.DNSException, OSError, ValueError:
+    except dns.exception.DNSException, EOFError, OSError, ValueError:
+        # dnspython raises EOFError if the stream ends within a DNS frame.
         status = "error"
     return DNSRecord(
         name=name, rrtype=kind, source=source, observed_at=datetime.now(UTC), status=status
