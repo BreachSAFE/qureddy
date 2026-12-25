@@ -78,20 +78,19 @@ def _has_cert_signature(evidence: list[Evidence]) -> bool:
 def scan_quscore(
     protocol: str, evidence: list[Evidence], findings: list[Finding]
 ) -> tuple[SSHScore | QuScoreResult | None, str | None]:
-    """Grade SSH offers separately from measured TLS sessions."""
-    if protocol.casefold() == "ssh":
+    """Keep offers, certificate signatures and negotiated sessions separate."""
+    protocol = protocol.casefold()
+    if protocol == "ssh":
         score = score_ssh_offers(evidence, findings)
-        if score is None:
-            return None, "SSH needs classified exchange and host key offers from one server."
-        return score, None
-    if protocol.casefold() == "cert":
+        reason = "SSH needs classified exchange and host key offers from one server."
+        return score, None if score else reason
+    if protocol == "cert":
         if not _has_cert_signature(evidence):
             return None, "Certificate scan needs at least one parsed X.509 signature."
-        return calculate_quscore([item.model_dump(mode="json") for item in evidence]), None
-    if protocol.casefold() != "tls":
-        return None, None
+        score_cert = calculate_quscore([item.model_dump(mode="json") for item in evidence])
+        return score_cert.model_copy(update={"scope": "certificate"}), None
     rows = [item for item in evidence if item.protocol == "tls"]
-    if not any(map(_observed_suite, rows)):
+    if protocol != "tls" or not any(map(_observed_suite, rows)):
         return None, None
     return calculate_quscore([item.model_dump(mode="json") for item in rows]), None
 

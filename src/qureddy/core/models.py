@@ -33,7 +33,7 @@ from qureddy.core.probe_models import OpenSSLDependency as OpenSSLDependency  # 
 from qureddy.core.probe_models import ProbeCommand as ProbeCommand  # noqa: PLC0414
 from qureddy.core.probe_models import ProbeResult as ProbeResult  # noqa: TC001, PLC0414
 from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # noqa: TC001, PLC0414
-from qureddy.core.quscore import QuScoreResult  # noqa: TC001
+from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.ssh_score import SSHScore  # noqa: TC001
 from qureddy.core.target_models import (
@@ -298,6 +298,24 @@ class ScanSummary(BaseModel):
     interpretation: ScanInterpretation | None = _optional_metadata_field()
     quscore: SSHScore | QuScoreResult | None = _optional_metadata_field()
     quscore_reason: str | None = _optional_metadata_field()
+
+    def quscore_metadata(self) -> dict[str, str | int]:
+        """Project one assessment for flat exports without inferring scope from the target."""
+        fields: dict[str, str | int] = {}
+        if self.quscore_reason:
+            fields.update(quscore_reason=self.quscore_reason, quscore_status="insufficient")
+        if score := self.quscore:
+            fields.update(
+                quscore=score.score,
+                quscore_rating=score.rating.value,
+                quscore_method=score.method,
+                quscore_scope=score.scope,
+                quscore_status="limited" if self.quscore_reason else "assessed",
+                quscore_direction="higher_is_better",
+                quscore_min=QUSCORE_MIN,
+                quscore_max=QUSCORE_MAX,
+            )
+        return fields
 
 
 class ScanResult(BaseModel):
