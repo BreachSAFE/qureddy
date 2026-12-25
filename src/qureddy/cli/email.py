@@ -1,9 +1,12 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Email CLI → offline receipt import → shared output adapters."""
+"""Email CLI → local messages and receipts → shared output adapters."""
 
 from __future__ import annotations
 
+import io
+import os
+import sys
 from pathlib import Path
 from typing import Annotated
 
@@ -25,14 +28,22 @@ from qureddy.cli._render import _commit_output, _render, default_report_path, pr
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
+from qureddy.scanners.email.detect import resolve_input
 from qureddy.scanners.email.report import import_email
 
 _EMAIL_EPILOG = _colorize_help_text(f"""\
 EXAMPLES:
 
 \b
-# Inspect one recorded delivery from the repository root.
-qureddy scan email qureddy.test --evidence tests/fixtures/email/delivery.json -vvv
+# Infer the author from the message or the domain from a receipt.
+qureddy --email message.eml
+qureddy scan email tests/fixtures/email/delivery.json -vvv
+
+\b
+# Check an expected From domain or read the message from stdin.
+qureddy scan email example.org message.eml
+qureddy --email sender@example.org < message.eml
+qureddy scan email - < message.eml
 
 \b
 # Export a saved receipt to Prisma CSV, CycloneDX or DefectDojo.
@@ -48,8 +59,11 @@ qureddy scan email example.org --evidence mail.json --output-dir ./reports
 
 INPUT AND COVERAGE:
 
-Supply a normalized JSON receipt up to 4 MiB with a delivery, Google Postmaster
-rates or compliance data, or both. Use the From or Postmaster domain without a port.
+Read one .eml message or saved JSON file up to 4 MiB. Use - for a piped message.
+A domain or mailbox checks only the From domain. For a Postmaster-only report
+it checks the provider domain. Supply a file or redirect a message to stdin.
+Message headers declare DKIM metadata. They cannot prove verification or TLS.
+A JSON receipt can include a delivery, Google Postmaster data or both.
 Use local.dkim for one signature or a list of up to 32, including delegated
 signers. For unsigned mail use [] with local.author_domain and local.message_sha256.
 Omit local.dkim when signature examination is unknown.
@@ -72,37 +86,53 @@ EXIT CODES:
 \b
 0   Report written
 3   Required report converter unavailable
-4   Invalid domain, receipt, options or output path
+4   Invalid domain, input, options or output path
 70  Rendering or output commit failed
 
 Project: {PROJECT_URL}
 """)
 
 
-def _import_receipt(domain: str, evidence: Path, destination: Path | None) -> ScanResult:
-    """Report input failures without echoing untrusted receipt fields."""
+def _stdin_identity() -> os.stat_result | None:
+    """Protect a redirected regular file as well as a named input. Pipes need no path."""
+    if sys.stdin.isatty():
+        _fail("supply a .eml or JSON file, or pipe a message to stdin", EXIT_USAGE)
     try:
-        if destination and (
-            destination.resolve() == evidence.resolve()
-            or (destination.exists() and destination.samefile(evidence))
+        return os.fstat(sys.stdin.fileno())
+    except io.UnsupportedOperation:
+        return None  # An in-memory stream has no file to overwrite.
+
+
+def _import_input(
+    target: str, source: Path | None, destination: Path | None
+) -> tuple[ScanResult, os.stat_result | None]:
+    """Keep untrusted mail and local parts out of every failure diagnostic."""
+    try:
+        domain, path = resolve_input(target, source)
+        identity = path.stat() if path else _stdin_identity()
+        if (
+            identity
+            and destination
+            and destination.exists()
+            and os.path.samestat(destination.stat(), identity)
         ):
-            _fail("output must differ from the input receipt", EXIT_USAGE)
-        return import_email(domain, evidence)
+            _fail("output must differ from the email input", EXIT_USAGE)
+        return import_email(domain, path or sys.stdin.buffer), identity
     except TargetParseError as exc:
         _fail(str(exc), EXIT_USAGE)
     except OSError:
-        _fail("cannot read email receipt or resolve output path", EXIT_USAGE)
+        _fail("cannot read email input or resolve output path", EXIT_USAGE)
     except ValueError:
-        # Includes Pydantic ValidationError. Its context may contain raw mail.
         _fail("invalid mail domain or email receipt", EXIT_USAGE)
 
 
 @scan_app.command("email", epilog=_EMAIL_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_email_cmd(
-    domain: Annotated[str, typer.Argument(help="Author or Postmaster domain in the receipt.")],
+    target: Annotated[str, typer.Argument(help="Message, receipt, -, domain or mailbox.")],
+    file: Annotated[Path | None, typer.Argument(help="Optional .eml or JSON input.")] = None,
     evidence: Annotated[
-        Path, typer.Option("--evidence", help="Saved email receipt in QuReddy JSON format.")
-    ],
+        Path | None, typer.Option("--evidence", help="Supply the input file or - instead of FILE.")
+    ] = None,
     fmt: FormatOpt = OutputFormat.RICH4,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
@@ -111,9 +141,11 @@ def scan_email_cmd(
     min_severity: MinSeverityOpt = None,
     verbose: VerboseOpt = 0,
 ) -> None:
-    """Inspect saved DKIM, SMTP and Google Postmaster evidence offline."""
+    """Inspect a message or saved DKIM, SMTP and Postmaster evidence offline."""
+    if file and evidence:
+        _fail("supply only one input file", EXIT_USAGE)
     destination = output or (default_report_path(fmt) if output_dir is None else None)
-    result = _import_receipt(domain, evidence, destination)
+    result, identity = _import_input(target, file or evidence, destination)
     stream = prepare_output(output_dir, output)
     try:
         _render(
@@ -123,7 +155,7 @@ def scan_email_cmd(
             compact=compact,
             stream=stream,
             output_dir=output_dir,
-            protected_input=evidence,
+            protected_input=identity,
             min_severity=min_severity,
             reproducible=deterministic,
         )

@@ -126,32 +126,29 @@ def prepare_output(output_dir: Path | None, output: Path | None) -> IO[str] | No
     return _open_output_file(output)
 
 
+def _validate_destinations(
+    output_dir: Path, files: dict[str, str], protected_input: os.stat_result | None
+) -> None:
+    """Check all replacements and stale files, including aliases of redirected stdin."""
+    for name in (*files, "manifest.json", "certificate.pem"):
+        dest = output_dir / name
+        if dest.exists() and not dest.is_file():
+            _fail(f"expected regular file for bundle output {dest}", EXIT_USAGE)
+        if protected_input and dest.exists() and os.path.samestat(dest.stat(), protected_input):
+            _fail("bundle output must differ from the email input", EXIT_USAGE)
+
+
 def _render_bundle(
     result: ScanResult,
     output_dir: Path,
     *,
     reproducible: bool,
     compact: bool,
-    protected_input: Path | None = None,
+    protected_input: os.stat_result | None = None,
 ) -> None:
-    """Publish every projection as one complete, rollback-safe bundle.
-
-    The destination is prepared before scanning, so it already exists when
-    this function is called.  Rendered files are written to a private staging
-    directory first.  Commit replaces the public files only after every write
-    succeeds; a failure restores the previous bundle and never leaves a new
-    partial bundle visible.  ``manifest.json`` is the completion marker and
-    records hashes for the published artifacts.
-    """
+    """Validate paths before staging. Publish the manifest last and roll back on failure."""
     files = _render_projection_files(result, reproducible=reproducible, compact=compact)
-    # Validate the actual artifact names, including files removed as stale.
-    # Never move an existing directory into the disposable backup.
-    for name in (*files, "manifest.json", "certificate.pem"):
-        dest = output_dir / name
-        if dest.exists() and not dest.is_file():
-            _fail(f"expected regular file for bundle output {dest}", EXIT_USAGE)
-        if protected_input and dest.exists() and dest.samefile(protected_input):
-            _fail("bundle output must differ from the input receipt", EXIT_USAGE)
+    _validate_destinations(output_dir, files, protected_input)
     stage: Path | None = None
     backup: Path | None = None
     preserve_backup = False
@@ -320,16 +317,9 @@ def _render(
     min_severity: Severity | None = None,
     stream: IO[str] | None = None,
     output_dir: Path | None = None,
-    protected_input: Path | None = None,
+    protected_input: os.stat_result | None = None,
 ) -> None:
-    """Dispatch a canonical report to its selected renderer or the bundle writer.
-
-    ``stream`` defaults to the current ``sys.stdout``; ``--output`` supplies a
-    file stream instead, which keeps stdout empty (and byte-clean) for the
-    machine formats. ``compact`` minifies the JSON/CBOM document; ``min_severity``
-    trims the human findings table only — the machine document stays complete
-    (issue #30 machine-purity contract).
-    """
+    """Route one canonical report. Severity filtering applies only to terminal views."""
     if output_dir is not None:
         _render_bundle(
             result,
@@ -343,6 +333,23 @@ def _render(
         _render_document(result, output_format, stream)
         return
     target = stream if stream is not None else sys.stdout
+    if output_format in (OutputFormat.RICH, OutputFormat.RICH4):
+        if output_format is OutputFormat.RICH:
+            print("warning: --format rich is an alias for --format rich4", file=sys.stderr)
+        render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
+    else:
+        _render_data(result, output_format, target, reproducible=reproducible, compact=compact)
+
+
+def _render_data(
+    result: ScanResult,
+    output_format: OutputFormat,
+    target: IO[str],
+    *,
+    reproducible: bool,
+    compact: bool,
+) -> None:
+    """Machine reports always preserve the complete evidence set."""
     if output_format is OutputFormat.JSON:
         render_json(result, target, compact=compact)
     elif output_format is OutputFormat.CBOM:
@@ -357,10 +364,6 @@ def _render(
         from qureddy.output.csv_prisma import render_prisma_csv  # noqa: PLC0415
 
         render_prisma_csv(result, target)
-    elif output_format in (OutputFormat.RICH, OutputFormat.RICH4):
-        if output_format is OutputFormat.RICH:
-            print("warning: --format rich is an alias for --format rich4", file=sys.stderr)
-        render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
 
 
 def _render_document(result: ScanResult, fmt: OutputFormat, stream: IO[str] | None) -> None:

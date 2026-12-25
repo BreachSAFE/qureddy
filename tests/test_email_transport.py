@@ -90,6 +90,11 @@ def test_no_negotiation_claim(
     assert "None" not in rich
     if label != "Plaintext":
         assert "plaintext" not in rich.lower()
+    _assert_no_tls_components(path, item.email.transport.model_dump(mode="json", exclude_none=True))
+
+
+def _assert_no_tls_components(path: Path, transport: dict[str, object]) -> None:
+    """A partial transport remains context even when the CBOM has no crypto components."""
     bom = json.loads(_export(path, "cbom"))
     assert not official_errors(bom)
     assert not semantic_errors(bom)
@@ -97,9 +102,7 @@ def test_no_negotiation_claim(
     (context,) = [
         p["value"] for p in bom["metadata"]["properties"] if p["name"].endswith(".context")
     ]
-    assert json.loads(context)["transport"] == item.email.transport.model_dump(
-        mode="json", exclude_none=True
-    )
+    assert json.loads(context)["transport"] == transport
 
 
 @pytest.mark.parametrize(

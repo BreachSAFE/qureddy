@@ -8,19 +8,15 @@ a domain statistic into a claim about all routes, messages or keys.
 
 from __future__ import annotations
 
-import json
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from qureddy.core.email import DKIMSignature, EmailReceipt, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
-from qureddy.core.errors import TargetParseError
 from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
 from qureddy.core.models import (
     Asset,
     Confidence,
-    EmailDomainTarget,
     Evidence,
     Finding,
     ObservationType,
@@ -33,71 +29,16 @@ from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels
 from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
-from qureddy.scanners.email.eml import parse_message
-from qureddy.scanners.email.postmaster import PostmasterExport
+from qureddy.scanners.email.inputs import read_email
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+    from pathlib import Path
     from typing import BinaryIO
 
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.email import MailDelivery
     from qureddy.core.email_policy import MailRoute
-
-_MAX_BYTES = 4 * 1024 * 1024
-
-
-def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    """Reject ambiguous JSON before a second domain or measurement replaces the first."""
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError("duplicate field in email evidence")
-    return result
-
-
-def _parse_receipt(raw: bytes) -> EmailReceipt:
-    try:
-        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
-    except RecursionError as exc:
-        raise ValueError("excessive receipt nesting") from exc
-    if isinstance(data, dict) and "postmaster_v2" in data:
-        if "postmaster" in data:
-            raise ValueError("provide a single Postmaster source")
-        data["postmaster"] = PostmasterExport.model_validate(data.pop("postmaster_v2")).normalize()
-    return EmailReceipt.model_validate(data)
-
-
-def _read_receipt(path: Path | BinaryIO) -> EmailReceipt:
-    """Only an explicit receipt file can supply trusted verifier statements."""
-    if isinstance(path, Path):
-        if not path.is_file():
-            raise TargetParseError("expected a regular .eml or JSON file")
-        with path.open("rb") as stream:
-            raw = stream.read(_MAX_BYTES + 1)
-        message = path.suffix.lower() == ".eml"
-    else:
-        raw = path.read(_MAX_BYTES + 1)
-        message = True
-    if not raw:
-        raise TargetParseError("supply a .eml or JSON file, or pipe a message to stdin")
-    if len(raw) > _MAX_BYTES:
-        raise TargetParseError("email input exceeds 4 MiB")
-    return parse_message(raw) if message else _parse_receipt(raw)
-
-
-def _target(receipt: EmailReceipt, domain: str | None) -> EmailDomainTarget:
-    """Bind all sources to the author or provider, never to a delegated DKIM signer."""
-    author = receipt.local.context().author_domain if receipt.local else None
-    google = receipt.postmaster
-    if receipt.local is None and not (google and google.supplied):
-        raise TargetParseError("no email evidence supplied")
-    requested = domain or author or (google.domain if google else None)
-    if not requested:
-        raise TargetParseError("missing author or Postmaster domain")
-    host = requested.lower().removesuffix(".")
-    if (google and google.domain.lower() != host) or (author and author.lower() != host):
-        raise TargetParseError("domain mismatch")
-    return EmailDomainTarget(host=host, original_input=requested, locator=f"email://{host}")
 
 
 def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
@@ -245,8 +186,7 @@ def _inventory(
 def import_email(domain: str | None, path: Path | BinaryIO) -> ScanResult:
     """Import one bounded message or saved report through the same evidence pipeline."""
     started = datetime.now(UTC)
-    receipt = _read_receipt(path)
-    target = _target(receipt, domain)
+    target, receipt = read_email(domain, path)
     asset = Asset(
         id=asset_id(target),
         asset_type="email.domain",
