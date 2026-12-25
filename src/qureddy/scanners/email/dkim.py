@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMAssessment
+from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMAssessment
 from qureddy.core.email_policy import signing_policy
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
 
@@ -55,6 +55,8 @@ def _method_references(sig: DKIMSignature, assessment: DKIMAssessment) -> tuple[
 
 def _attribution(source: str, verdict: DKIMVerdict) -> tuple[str, str]:
     """Use the evidence source to distinguish local checks from imported claims."""
+    if source == DNS_DKIM_SOURCE:
+        return "Observed", f"DNS {verdict}"
     if source == OFFLINE_DKIM_SOURCE:
         return "Recorded", f"offline {verdict}"
     if verdict == "unchecked":

@@ -2,7 +2,7 @@
 
 Run `qureddy scan email example.org` or `qureddy scan example.org` to read
 published mail policy. No profile is necessary. With no input files, pipe
-or configured directory, QuReddy uses the system DNS resolver. It checks
+or configured inbox or directory, QuReddy uses the system DNS resolver. It checks
 [SPF](https://www.rfc-editor.org/rfc/rfc7208.html#section-3.3),
 [DMARC](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10),
 [MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1) and
@@ -11,7 +11,7 @@ TXT records. The CLI queries the exact name supplied, including an SMTP
 hostname. DMARC can inherit a parent policy. A shared submission hostname
 cannot identify an individual tenant.
 
-The resolver receives policy names only. The report excludes raw TXT data.
+In policy-only mode the resolver receives policy names only. The report excludes raw TXT data.
 A DNS error leaves the affected policy unassessed. If every lookup fails,
 QuReddy still writes a report and exits with code 2. These checks do not
 establish DNSSEC trust, evaluate a sending IP, fetch the HTTPS policy or
@@ -24,10 +24,56 @@ assert a delivery outcome. Files and piped messages always stay offline.
 
 ## Contents
 
-1. [Try the sample profiles](#try-the-sample-profiles)
-2. [Select a domain or message](#select-a-domain-or-message)
-3. [Interpret combined receipts](#interpret-combined-receipts)
-4. [Review an Exchange export](#review-an-exchange-export)
+1. [Collect an original from a test inbox](#collect-an-original-from-a-test-inbox)
+2. [Try the sample profiles](#try-the-sample-profiles)
+3. [Select a domain or message](#select-a-domain-or-message)
+4. [Interpret combined receipts](#interpret-combined-receipts)
+5. [Review an Exchange export](#review-an-exchange-export)
+
+## Collect an original from a test inbox
+
+Use a dedicated receiving inbox that gets mail from the domain you want to
+check. A message must already have passed through the sending system. Use
+the address in its `From` field to choose the domain. For mail from
+`alerts@example.org` delivered to a test account at `receiver.example`, run
+
+```sh
+export QUREDDY_EMAIL_USER=audit@receiver.example
+export QUREDDY_EMAIL_INBOX=imaps://imap.receiver.example:993
+qureddy scan email example.org --format rich4 --vvv
+```
+
+QuReddy verifies the IMAPS server certificate before prompting for the
+dedicated account's app password. It uses [read-only access](https://www.rfc-editor.org/rfc/rfc9051.html#section-6.3.3)
+and [BODY.PEEK](https://www.rfc-editor.org/rfc/rfc9051.html#section-6.4.5).
+The server must advertise IMAP4rev1 and permit LOGIN over verified TLS.
+OAuth-only mailboxes require a different integration. Do not put credentials
+in the URL or command line.
+
+For a local MailHog inbox that already contains mail from `qureddy.test`,
+use its HTTP API port. No SMTP connection or manual export is needed.
+
+```sh
+qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 --vvv
+```
+
+IMAPS checks the latest 20 inbox entries. MailHog checks one page of up
+to 20 sender matches and requires the envelope sender domain to match too.
+The scanner takes the newest usable original up to 4 MiB with the exact
+author domain. No matching message or an unavailable inbox exits with
+code 2 and leaves the previous output intact.
+
+The report combines policy TXT records with the original message. QuReddy
+uses the system resolver for up to eight distinct DKIM and ARC signing
+owners from that message. See [RFC 6376 §6.1](https://www.rfc-editor.org/rfc/rfc6376.html#section-6.1).
+The report excludes the body, app password, raw records and public key
+bytes. A missing key, a revoked key and a temporary DNS error are separate
+outcomes. The message QuScore cannot establish SMTP transport or grade
+the whole domain. S/MIME and OpenPGP observations describe outer declarations.
+
+An explicit `--inbox` overrides the configured profile. Without that option,
+a profile takes precedence over `QUREDDY_EMAIL_INBOX`. Files, piped input
+and `--offline` disable automatic collection.
 
 ## Try the sample profiles
 

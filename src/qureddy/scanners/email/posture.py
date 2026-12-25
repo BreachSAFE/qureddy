@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.algorithm_profile import classify_key_exchange
-from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMSignature, PostmasterReport
+from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_scope import has_bound_negotiation, scoped_observations
 from qureddy.core.email_transport import transport_alerts
@@ -129,7 +129,9 @@ def _delivery_reasons(item: Evidence, delivery: DeliveryContext) -> Iterator[str
 
 
 def _method_reasons(item: Evidence) -> Iterator[str]:
-    if item.source == OFFLINE_DKIM_SOURCE:
+    if item.source == DNS_DKIM_SOURCE:
+        yield "dkim_dns_key"
+    elif item.source == OFFLINE_DKIM_SOURCE:
         yield "dkim_supplied_key"
     if item.nist_quantum_security_level == 0:
         yield "classical_dkim_method"
@@ -241,6 +243,8 @@ def _signature_outcomes(reasons: set[str]) -> str:
     if labels == ["unchecked"]:
         return "DKIM signature headers are unchecked."
     source = "Supplied-key" if "dkim_supplied_key" in reasons else "Saved"
+    if "dkim_dns_key" in reasons:
+        source = "DNS"
     return f"{source} DKIM result ({result})."
 
 

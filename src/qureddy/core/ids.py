@@ -26,7 +26,7 @@ from qureddy.core.asset_identity import (
     canonical_asset_identity as canonical_asset_identity,  # noqa: PLC0414 -- public identity API
 )
 from qureddy.core.crypto_metadata import resolve_crypto_metadata
-from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMSignature
+from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
 from qureddy.core.models import Evidence, Finding, ObservationType
 from qureddy.core.protocol_identifiers import (
     asset_protocol_identifiers,
@@ -124,7 +124,9 @@ def evidence_identity_hash(evidence: Evidence) -> str:
     if evidence.email is not None:
         mail = evidence.email.model_dump(mode="json")
         # Local replay time is provenance. Preserve any change to expiry at verification.
-        if evidence.source == OFFLINE_DKIM_SOURCE and isinstance(evidence.email, DKIMSignature):
+        if evidence.source in {OFFLINE_DKIM_SOURCE, DNS_DKIM_SOURCE} and isinstance(
+            evidence.email, DKIMSignature
+        ):
             mail.pop("verified_at", None)
             mail["expiry"] = evidence.email.expiry
         payload["email"] = mail

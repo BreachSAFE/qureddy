@@ -11,7 +11,13 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMSignature, EmailReceipt, PostmasterReport
+from qureddy.core.email import (
+    DNS_DKIM_SOURCE,
+    OFFLINE_DKIM_SOURCE,
+    DKIMSignature,
+    EmailReceipt,
+    PostmasterReport,
+)
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_score import delivery_scores
 from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
@@ -39,7 +45,7 @@ from qureddy.scanners.email.posture_facts import receiver_authentication_facts
 from qureddy.scanners.email.publisher import published_policy
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
     from typing import BinaryIO
 
@@ -81,7 +87,10 @@ def _delivery_observations(local: MailDelivery, asset: Asset, source: str) -> It
             primitive="signature",
             key_bits=sig.public_key.bits if sig.public_key else None,
         )
-    yield _session_evidence(local, asset)
+    context = _session_evidence(local, asset)
+    if source == DNS_DKIM_SOURCE:
+        context = context.model_copy(update={"source": "Collected inbox message"})
+    yield context
 
 
 def _session_evidence(local: MailDelivery, asset: Asset) -> Evidence:
@@ -244,7 +253,7 @@ def _collect(
     receipt: EmailReceipt,
     coverage: tuple[CoverageReceipt, ...],
     *,
-    checked: bool,
+    source: str,
 ) -> tuple[tuple[Asset, ...], tuple[Evidence, ...], tuple[Finding, ...]]:
     """Group before canonicalization to avoid crossing message or receiver boundaries."""
     root = _asset(target)
@@ -256,7 +265,6 @@ def _collect(
         child = _asset(target, message.run_id) if len(messages) > 1 else root
         if child is not root:
             assets.append(child)
-        source = OFFLINE_DKIM_SOURCE if checked else "Imported DKIM verifier receipt"
         items = tuple(_delivery_observations(message, child, source))
         if child is not root:
             items = tuple(
@@ -282,7 +290,8 @@ def import_email(
     started = datetime.now(UTC)
     target, receipt = read_email(domain, path, key_file, profile)
     checked = key_file is not None or bool(profile and profile.used_keys)
-    return _build_report(target, receipt, started, checked=checked)
+    source = OFFLINE_DKIM_SOURCE if checked else "Imported DKIM verifier receipt"
+    return _build_report(target, receipt, started, source=source)
 
 
 def check_publisher(domain: str) -> ScanResult:
@@ -292,19 +301,34 @@ def check_publisher(domain: str) -> ScanResult:
     return _build_report(target, receipt, started, resolved=True)
 
 
+def check_inbox(
+    domain: str, endpoint: str, *, user: str, password: Callable[[], str]
+) -> ScanResult:
+    """One original message and its author policy share the same report and scoring path."""
+    from qureddy.scanners.email.inbox import read_inbox  # noqa: PLC0415
+
+    started = datetime.now(UTC)
+    target, receipt = read_inbox(domain, endpoint, user=user, password=password)
+    return _build_report(target, receipt, started, source=DNS_DKIM_SOURCE, resolved=True)
+
+
 def _build_report(
     target: EmailDomainTarget,
     receipt: EmailReceipt,
     started: datetime,
     *,
-    checked: bool = False,
+    source: str = "Imported DKIM verifier receipt",
     resolved: bool = False,
 ) -> ScanResult:
     """Preserve one canonical assembly path for local imports and resolver answers."""
     coverage = tuple(email_coverage(receipt, resolved=resolved))
-    failed = resolved and all(record.status == "error" for record in receipt.dns)
+    failed = (
+        resolved
+        and not receipt.messages
+        and all(record.status == "error" for record in receipt.dns)
+    )
     failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
-    assets, evidence, findings = _collect(target, receipt, coverage, checked=checked)
+    assets, evidence, findings = _collect(target, receipt, coverage, source=source)
     result = ScanResult(
         target=target,
         assets=assets,

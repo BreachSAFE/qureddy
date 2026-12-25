@@ -4,12 +4,16 @@
 
 from __future__ import annotations
 
+import getpass
 import io
 import os
 import stat
 import sys
+import warnings
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import IO, Annotated
 
 import typer
 
@@ -37,10 +41,14 @@ from qureddy.core.errors import CbomError, TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
 from qureddy.scanners.email.detect import INPUT_HINT, resolve_input
 from qureddy.scanners.email.profile import EmailProfile
-from qureddy.scanners.email.report import check_publisher, import_email
+from qureddy.scanners.email.report import check_inbox, check_publisher, import_email
 
 _EvidenceOpt = Annotated[
     Path | None, typer.Option("--evidence", help="Supply the input file or - instead of FILE.")
+]
+_InboxOpt = Annotated[
+    str | None,
+    typer.Option("--inbox", help="Collect an original from a dedicated IMAPS or MailHog inbox."),
 ]
 _OfflineOpt = Annotated[
     bool,
@@ -61,6 +69,11 @@ EXAMPLES:
 qureddy scan email example.org
 qureddy scan example.org
 qureddy scan email message.eml --offline
+
+\b
+# Collect the latest matching original, verify signatures and check policy.
+QUREDDY_EMAIL_USER=audit@example.org qureddy scan email example.org --inbox imaps://mail.example.org:993 --vvv
+qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --vvv
 
 \b
 # Infer the author from the message or the domain from a receipt.
@@ -87,6 +100,13 @@ qureddy scan email example.org --evidence mail.json --output-dir ./reports
 {_OUTPUT_HELP_SECTION}
 
 INPUT AND COVERAGE:
+
+Use --inbox or set QUREDDY_EMAIL_INBOX for a dedicated IMAPS or MailHog
+inbox. IMAPS prompts for the dedicated account's app password over a terminal
+after TLS validation. Set QUREDDY_EMAIL_USER to the inbox login. Do not put
+credentials in URLs. QuReddy reads one recent message matching the author
+domain and uses DNS to obtain DKIM and ARC keys. No message is sent.
+Inbox TLS does not establish SMTP transport. Files and pipes stay local.
 
 A bare domain checks published SPF, DMARC, MTA-STS and TLS-RPT TXT records
 through your system resolver. DMARC can inherit policy from an ancestor.
@@ -133,7 +153,7 @@ EXIT CODES:
 
 \b
 0   Report written
-2   No email policy DNS results available due to resolver errors
+2   Inbox collection failed or policy DNS results unavailable
 3   Required report converter unavailable
 4   Invalid domain, input, options or output path
 70  Rendering or output commit failed
@@ -205,19 +225,68 @@ def _local_input(
     return result, identities
 
 
+def _app_password() -> str:
+    """Refuse an echoed password or an implicit read from piped message bytes."""
+    if not sys.stdin.isatty():
+        raise TargetParseError("IMAPS requires a terminal for the inbox app password")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        try:
+            value = getpass.getpass("Dedicated IMAP inbox app password: ")
+        except getpass.GetPassWarning, EOFError, OSError:
+            raise TargetParseError("cannot prompt for IMAP app password") from None
+    if not value or any(char in value for char in "\r\n\x00"):
+        raise TargetParseError("expected an IMAP app password")
+    return value
+
+
+def _live_input(domain: str, endpoint: str) -> ScanResult:
+    """The inbox URL and account never appear in the scan target or diagnostics."""
+    try:
+        return check_inbox(
+            domain, endpoint, user=os.environ.get("QUREDDY_EMAIL_USER", ""), password=_app_password
+        )
+    except OSError:
+        _fail("cannot collect a matching original from the configured inbox", EXIT_TARGET_FAILED)
+
+
+def _explicit_inbox(
+    inbox: str, domain: str | None, key: Path | None, *, offline: bool
+) -> ScanResult:
+    """An explicit live source must be unambiguous before contacting a service."""
+    if not domain or offline or key or not inbox:
+        _fail("--inbox requires a domain without files, pipes, --dkim-key or --offline", EXIT_USAGE)
+    return _live_input(domain, inbox)
+
+
+def _domain_result(domain: str, key: Path | None, *, offline: bool) -> ScanResult:
+    """A configured inbox applies only to an explicit domain without local inputs."""
+    if offline or key:
+        _fail(INPUT_HINT, EXIT_USAGE)
+    inbox = os.environ.get("QUREDDY_EMAIL_INBOX")
+    return _live_input(domain, inbox) if inbox else check_publisher(domain)
+
+
 def _import_input(
-    target: str, source: Path | None, destination: Path | None, key: Path | None, *, offline: bool
+    target: str,
+    source: Path | None,
+    destination: Path | None,
+    key: Path | None,
+    *,
+    offline: bool,
+    inbox: str | None = None,
 ) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
     """Keep untrusted mail and local parts out of every failure diagnostic."""
     try:
-        profile = _configured_profile(offline=offline)
         domain, path = resolve_input(target, source)
-        if domain and _bare_domain(path, source):
+        bare = domain if _bare_domain(path, source) else None
+        if inbox is not None:
+            return _explicit_inbox(inbox, bare, key, offline=offline), ()
+        profile = _configured_profile(offline=offline)
+        if bare:
             if profile is None:
-                if offline or key:
-                    _fail(INPUT_HINT, EXIT_USAGE)
-                return check_publisher(domain), ()
-            path = profile.domain_file(domain)
+                return _domain_result(bare, key, offline=offline), ()
+            path = profile.domain_file(bare)
         result, identities = _local_input(domain, path, key, profile)
         if destination:
             protect_inputs(destination, identities)
@@ -230,6 +299,20 @@ def _import_input(
         _fail("invalid mail domain or email receipt", EXIT_USAGE)
 
 
+@contextmanager
+def _report_output(output_dir: Path | None, output: Path | None) -> Iterator[IO[str] | None]:
+    """Commit only a completely rendered report, including a failed collection report."""
+    stream = prepare_output(output_dir, output)
+    try:
+        yield stream
+        _commit_output(stream)
+    except CbomError as exc:
+        _fail(f"internal error rendering output: {exc}", EXIT_INTERNAL_ERROR)
+    finally:
+        if stream is not None:
+            stream.close()
+
+
 @scan_app.command("email", epilog=_EMAIL_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_email_cmd(
     target: Annotated[str, typer.Argument(help="Message, receipt, -, domain or mailbox.")],
@@ -237,6 +320,7 @@ def scan_email_cmd(
     evidence: _EvidenceOpt = None,
     dkim_key: _KeyOpt = None,
     offline: _OfflineOpt = False,
+    inbox: _InboxOpt = None,
     fmt: FormatOpt = OutputFormat.RICH4,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
@@ -245,13 +329,14 @@ def scan_email_cmd(
     min_severity: MinSeverityOpt = None,
     verbose: VerboseOpt = 0,
 ) -> None:
-    """Check email domain policy or inspect a saved message or receipt offline."""
+    """Check email domain policy, collect from a test inbox or inspect saved mail offline."""
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
     destination = _destination(fmt, output, output_dir)
-    result, inputs = _import_input(target, file or evidence, destination, dkim_key, offline=offline)
-    stream = prepare_output(output_dir, output)
-    try:
+    result, inputs = _import_input(
+        target, file or evidence, destination, dkim_key, offline=offline, inbox=inbox
+    )
+    with _report_output(output_dir, output) as stream:
         _render(
             result,
             fmt,
@@ -263,11 +348,5 @@ def scan_email_cmd(
             min_severity=min_severity,
             reproducible=deterministic,
         )
-        _commit_output(stream)
-        if result.summary.failure_category:
-            raise typer.Exit(EXIT_TARGET_FAILED)
-    except CbomError as exc:
-        _fail(f"internal error rendering output: {exc}", EXIT_INTERNAL_ERROR)
-    finally:
-        if stream is not None:
-            stream.close()
+    if result.summary.failure_category:
+        raise typer.Exit(EXIT_TARGET_FAILED)

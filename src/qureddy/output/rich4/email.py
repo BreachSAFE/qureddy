@@ -115,9 +115,7 @@ def _session(item: DeliveryContext, *, detail: bool) -> Table:
         rows.extend(_route_rows(route))
     if contacts := item.contacts:
         rows.extend(_contact_rows(contacts))
-    return field_table(
-        "Saved delivery and published policy", ((k, v) for k, v in rows if v is not None)
-    )
+    return field_table("Message and delivery context", ((k, v) for k, v in rows if v is not None))
 
 
 def _route_rows(route: MailRoute) -> list[tuple[str, object]]:

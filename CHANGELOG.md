@@ -76,6 +76,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   published mail policy via DNS when no message or profile is supplied.
   [Issue #1658](https://github.com/BreachSAFE/qureddy/issues/1658) tracks
   live policy support. File input and `--offline` remain local.
+- `qureddy scan email example.org --inbox imaps://mail.example.org:993`
+  collects one matching original from a dedicated inbox, retrieves DKIM
+  and ARC keys through DNS and reports the message alongside the domain
+  policy. [MailHog and IMAPS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
 - Saved messages now report deprecated MD5 declarations in signed MIME and
   summarize relay protocol claims separately from measured SMTP transport.
 - Standalone email files report unusable authors, NULs in headers, malformed

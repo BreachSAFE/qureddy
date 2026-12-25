@@ -381,6 +381,7 @@ class ScoreFactor
 class SemanticSignal { <<enum>> }
 class Severity { <<enum>> }
 class Signature
+class SigningDNS
 class SigningKey
 class SourceKind { <<enum>> }
 class SourceRecord
@@ -401,6 +402,7 @@ class _Deliverability
 class _Export
 class _Identified
 class _IkeProbeFields
+class _Inbox
 class _KexClassification
 class _LocalOpenSSLProblem
 class _Metric

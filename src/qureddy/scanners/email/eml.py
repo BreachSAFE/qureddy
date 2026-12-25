@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""One saved message → declared DKIM metadata with optional offline verification.
+"""Original message bytes → declared DKIM metadata and optional key verification.
 
 Only the From domain and sanitized outer header observations enter the receipt. A message cannot
 vouch for its own Authentication-Results or Received fields (RFC 8601 §1.2).
@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from qureddy.core.email_arc import ARCObservation
     from qureddy.core.email_policy import MessageFormatIssue
     from qureddy.scanners.email.profile import EmailProfile
+    from qureddy.scanners.email.signing_dns import SigningDNS
 
 _MAX_FROM_BYTES = 4096
 _MAX_SIGNATURES = 32
@@ -181,7 +182,9 @@ def _signature(value: str, author: str, digest: str) -> DKIMSignature:
     )
 
 
-def _arc(raw: bytes, message: EmailMessage, profile: EmailProfile | None) -> ARCObservation | None:
+def _arc(
+    raw: bytes, message: EmailMessage, profile: EmailProfile | SigningDNS | None
+) -> ARCObservation | None:
     """Only inspect a chain when present. Its sealer cannot set the local verdict."""
     if not any(name.lower().startswith("arc-") for name in message):
         return None
@@ -230,7 +233,7 @@ def parse_message(
     raw: bytes,
     *,
     key_file: Path | None = None,
-    profile: EmailProfile | None = None,
+    profile: EmailProfile | SigningDNS | None = None,
     report_issues: bool = False,
 ) -> EmailReceipt:
     """Preserve byte identity. Never downgrade an unreadable signature to unsigned."""
@@ -260,7 +263,7 @@ def _verify(
     raw: bytes,
     parsed: dict[int, DKIMSignature],
     key_file: Path | None,
-    profile: EmailProfile | None,
+    profile: EmailProfile | SigningDNS | None,
 ) -> tuple[DKIMSignature, ...]:
     """Keep signature verification bound to the original header index."""
     if key_file is None and profile is None:

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMSignature
+from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
@@ -62,7 +62,7 @@ def _limitation(sig: DKIMSignature, assessment: DKIMAssessment) -> str | None:
 
 def _method_factor(item: Evidence, sig: DKIMSignature, limitation: str | None) -> ScoreFactor:
     """Distinguish a saved verdict from a supplied-key result, even at zero points."""
-    origin = "Supplied key" if item.source == OFFLINE_DKIM_SOURCE else "Saved"
+    origin = {OFFLINE_DKIM_SOURCE: "Supplied key", DNS_DKIM_SOURCE: "DNS"}.get(item.source, "Saved")
     label = f"{origin} DKIM {sig.verdict} · {sig.signature_algorithm}"
     if key := sig.public_key:
         label += f" · {key.algorithm}-{key.bits}"

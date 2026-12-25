@@ -6,7 +6,7 @@
     mail logs      → one transport receipt
     Google export  → domain rates and compliance, never a per-message result
 
-Raw mail stays out of these records. Local checks require an explicit saved key.
+Raw mail stays out of these records. Local checks distinguish supplied keys from live DNS answers.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ from qureddy.core.email_provider import PostmasterReport as PostmasterReport  # 
 from qureddy.core.email_provider import RateDefinition as RateDefinition  # noqa: PLC0414
 from qureddy.core.email_provider import RateQuery as RateQuery  # noqa: PLC0414
 
+DNS_DKIM_SOURCE = "DKIM verification using DNS"
 OFFLINE_DKIM_SOURCE = "Checked against supplied DKIM key"
 _ED25519_PUBLIC_BITS = 256
 type DKIMVerdict = Literal["pass", "fail", "temporary_error", "unchecked"]
@@ -124,6 +125,9 @@ class DKIMSignature(MailRecord):
         """A name in an imported receipt cannot establish a local verification."""
         if self.verdict == "unchecked":
             return "unchecked (verification not performed)"
+        if source == DNS_DKIM_SOURCE:
+            reason = f" ({self.reason.replace('_', ' ')})" if self.reason else ""
+            return f"DNS key check {self.verdict}{reason}"
         if source == OFFLINE_DKIM_SOURCE:
             return "Supplied key check passed" if self.verified else "Supplied key check failed"
         return self._saved_result()

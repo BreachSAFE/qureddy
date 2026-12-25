@@ -92,7 +92,7 @@ def message_findings(context: DeliveryContext, row: Evidence) -> Iterator[Findin
         severity = Severity.MEDIUM if verdict in {"invalid", "fail"} else Severity.INFO
         detail = (
             f"{arc.sets} ARC sets. Structure {arc.structure}. "
-            f"Saved-key verification {arc.verification}. Sealer trust unassessed."
+            f"Key verification {arc.verification}. Sealer trust unassessed."
         )
         if arc.reason:
             detail += f" Reason {arc.reason.replace('_', ' ')}."

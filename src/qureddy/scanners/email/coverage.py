@@ -31,12 +31,29 @@ def email_coverage(receipt: EmailReceipt, *, resolved: bool = False) -> Iterator
         yield _receipt("Delivery", CoverageState.NOT_RUN, "No saved delivery")
     for local in messages:
         for item in _local_coverage(local):
-            if len(messages) > 1:
+            if resolved:
+                yield _inbox_coverage(item)
+            elif len(messages) > 1:
                 yield item.model_copy(update={"scope": f"{item.scope} ({local.run_id})"})
             else:
                 yield item
     yield _provider(receipt.postmaster, daily=False)
     yield _provider(receipt.postmaster, daily=True)
+
+
+def _inbox_coverage(item: CoverageReceipt) -> CoverageReceipt:
+    """Label observations made during this run separately from uploaded receipts."""
+    if item.state is CoverageState.NOT_RUN:
+        return item
+    scope = "Collected message" if item.scope == "Saved delivery" else item.scope
+    reason = item.reason.replace("saved signature", "signature") if item.reason else None
+    return item.model_copy(update={"collector": "Inbox", "scope": scope, "reason": reason})
+
+
+def _dns_scope(*, resolved: bool, inbox: bool) -> str:
+    if resolved:
+        return "Policy and signing TXT" if inbox else "Email policy TXT"
+    return "DNS snapshot"
 
 
 def _snapshot_coverage(receipt: EmailReceipt, *, resolved: bool) -> Iterator[CoverageReceipt]:
@@ -48,7 +65,7 @@ def _snapshot_coverage(receipt: EmailReceipt, *, resolved: bool) -> Iterator[Cov
             state = CoverageState.FAILED
         yield CoverageReceipt(
             collector="DNS" if resolved else "import",
-            scope="Email policy TXT" if resolved else "DNS snapshot",
+            scope=_dns_scope(resolved=resolved, inbox=bool(receipt.messages)),
             state=state,
             reason=f"{count} questions, {incomplete} unusable",
         )

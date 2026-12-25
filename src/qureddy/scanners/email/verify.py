@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Verify original bytes against an explicitly supplied public key, never the network."""
+"""Verify original message bytes using one selected key provider per invocation."""
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from qureddy.core.errors import TargetParseError
 from qureddy.scanners.email.ed25519 import verify_ed25519
 from qureddy.scanners.email.eml import dns_name
 from qureddy.scanners.email.saved_key import read_key
+from qureddy.scanners.email.signing_dns import SigningDNS
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -131,26 +132,53 @@ def _verify_one(raw: bytes, index: int, sig: DKIMSignature, saved: SavedKey) -> 
     )
 
 
+def _dns_verdict(sig: DKIMSignature, failure: str | None) -> DKIMSignature:
+    """RFC 6376 §6.1.2 distinguishes unavailable DNS from a permanent key failure."""
+    if failure == "unchecked":
+        return sig
+    verifier = "dkimpy-openssl-dns" if sig.signature_algorithm == "ed25519-sha256" else "dkimpy-dns"
+    fields = sig.model_dump()
+    fields["verifier"] = verifier
+    if failure:
+        fields.update(
+            verified=False if failure != "temporary_error" else None,
+            verified_at=datetime.now(UTC),
+            reason=failure,
+        )
+    return DKIMSignature.model_validate(fields)
+
+
+def _keys(
+    key_file: Path | None, profile: EmailProfile | SigningDNS | None, owners: tuple[str, ...]
+) -> dict[str, SavedKey]:
+    """Resolve only one source for all signatures and keep repeated owners cached."""
+    if key_file is not None:
+        explicit = read_key(key_file)
+        return {explicit.key.owner: explicit}
+    return profile.keys(owners) if profile else {}
+
+
 def verify_message(
     raw: bytes,
     signatures: dict[int, DKIMSignature],
     key_file: Path | None,
-    profile: EmailProfile | None = None,
+    profile: EmailProfile | SigningDNS | None = None,
 ) -> tuple[DKIMSignature, ...]:
     """Use message order for dkimpy indices, before the inventory sorts by digest."""
     owners = tuple(f"{sig.selector}._domainkey.{sig.domain}".lower() for sig in signatures.values())
-    if key_file is not None:
-        explicit = read_key(key_file)
-        keys = {explicit.key.owner: explicit}
-    else:
-        keys = profile.keys(owners) if profile else {}
+    keys = _keys(key_file, profile, owners)
     results = dict(signatures)
+    failures = profile.failures if isinstance(profile, SigningDNS) else {}
     matched = False
     for (index, sig), owner in zip(signatures.items(), owners, strict=True):
         saved = keys.get(owner)
         if saved and sig.signature_algorithm == f"{saved.key.algorithm.lower()}-sha256":
             results[index] = _verify_one(raw, index, sig, saved)
             matched = True
+            if isinstance(profile, SigningDNS):
+                results[index] = _dns_verdict(results[index], None)
+        elif owner in failures:
+            results[index] = _dns_verdict(sig, failures[owner])
     if key_file is not None and not matched:
         raise TargetParseError("no SHA256 signature matches the supplied DKIM key")
     return tuple(results.values())
