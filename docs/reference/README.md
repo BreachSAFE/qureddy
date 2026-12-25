@@ -21,3 +21,4 @@ descriptions of what QuReddy produces and how it behaves. Return to
 9. [Project milestone reference](milestones.md)
 10. [TLS service profiles](starttls-profiles.md)
 11. [NIST categories and QuScore](../quscore.md#2-nist-categories-and-quscore)
+12. [Email inputs and evidence profiles](email-profiles.md)
