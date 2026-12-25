@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from qureddy.core.dns import response_for
 from qureddy.core.email import bimi_owner
 from qureddy.scanners.email.bimi import publication
 from qureddy.scanners.email.dmarc import assess_dmarc
@@ -46,7 +47,7 @@ def assess_domain(
     name = domain.lower().removesuffix(".")
     usable = _usable(records)
     txt = {row.name: row.values for row in usable if row.rrtype == "TXT"}
-    mx = next((row for row in records if (row.name, row.rrtype) == (name, "MX")), None)
+    mx = response_for(records, name, "MX")
     owners, dmarc, request = assess_dmarc(name, txt, _exists(usable, name))
     status, detail = assess_spf(txt.get(name))
     checks = [(f"email.spf.{status}", "SPF sender policy", detail), *dmarc]

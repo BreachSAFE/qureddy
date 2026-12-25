@@ -26,13 +26,17 @@ def dnssec_coverage_fact(
 ) -> str:
     """Summarize per-question source labels separately from local validation coverage."""
     counts = Counter(record.dnssec for record in records)
-    reported = ", ".join(f"{n} {state}" for state, n in sorted(counts.items()))
+    report = ", ".join(f"{n} {state}" for state, n in sorted(counts.items()))
+    if counts.keys() == {"indeterminate"}:
+        report = f"no conclusive source verdict ({report})"
+    else:
+        report = f"source reported {report}"
     local = next(
         (item for item in coverage if item.collector == "DNSSEC" and item.scope == _LOCAL_CHAIN),
         None,
     )
     status = local.state.value.replace("_", " ") if local else "unreported"
-    return f"DNSSEC · source reported {reported} · local check {status}"
+    return f"DNSSEC · {report} · local check {status}"
 
 
 def dns_evidence(records: Sequence[DNSRecord], asset: Asset) -> Iterator[Evidence]:

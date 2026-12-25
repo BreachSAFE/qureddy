@@ -13,11 +13,14 @@ import json
 import operator
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from qureddy.core.dnssec import RRSIGDetail, dnssec_metadata
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 _MAX_NAME = 253
 _LABEL = re.compile(r"[A-Za-z0-9_-]{1,63}")
@@ -55,6 +58,12 @@ class DNSResponse(BaseModel):
     @classmethod
     def _utc(cls, value: datetime) -> datetime:
         return value.astimezone(UTC)
+
+
+def response_for[Row: DNSResponse](records: Iterable[Row], owner: str, rrtype: str) -> Row | None:
+    """Select the same exact question before and after redacting an RRset."""
+    question = owner.lower().removesuffix("."), rrtype
+    return next((row for row in records if (row.name, row.rrtype) == question), None)
 
 
 class DNSObservation(DNSResponse):

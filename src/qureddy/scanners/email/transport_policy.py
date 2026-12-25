@@ -294,16 +294,30 @@ def _smtp_owners(hosts: set[str]) -> frozenset[str]:
     return frozenset(f"_25._tcp.{host}" for host in hosts)
 
 
+def _response_label(record: DNSRecord | None) -> str:
+    """An unavailable question, failed lookup and negative answer are distinct."""
+    if record is None:
+        return "not supplied"
+    return "lookup error" if record.status == "error" else record.status
+
+
+def _counts(states: Counter[str]) -> str:
+    """Count once per SMTP route, in stable order across captures."""
+    return ", ".join(f"{count} {state}" for state, count in sorted(states.items()))
+
+
 def _dane_report(
     owners: frozenset[str], records: tuple[DNSRecord, ...], mx_dnssec: str
 ) -> tuple[str, str]:
     tlsa = {row.name: row for row in records if row.rrtype == "TLSA"}
-    counts = Counter(_tlsa_state(tlsa.get(owner)) for owner in owners)
-    states = ", ".join(f"{n} {k}" for k, n in sorted(counts.items()))
+    routes = [tlsa.get(owner) for owner in owners]
+    responses = Counter(_response_label(record) for record in routes)
+    counts = Counter(_tlsa_state(record) for record in routes)
     return (
         _summary(set(counts) | {mx_dnssec}),
         f"{counts['published']}/{len(owners)} routes with reported secure SMTP TLSA digests. "
-        f"MX DNSSEC {mx_dnssec}. TLSA observations include {states}. Peer certificate match unverified.",
+        f"MX DNSSEC {mx_dnssec}. TLSA responses: {_counts(responses)}. "
+        f"Association assessment: {_counts(counts)}. Peer certificate match unverified.",
     )
 
 

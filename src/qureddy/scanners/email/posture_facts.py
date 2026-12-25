@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.algorithm_profile import classify_key_exchange
+from qureddy.core.dns import response_for
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_policy_score import policy_coverage
@@ -236,6 +237,10 @@ def _domain_facts(result: ScanResult) -> Iterator[str]:
         yield policy_coverage(result.findings)
         yield dnssec_coverage_fact(records, result.coverage)
         yield f"SMTP transport · {_smtp_coverage(result)}"
+        # With no recipient MX observation there is no applicable evidence
+        # for a DANE finding. Explain this gap without fabricating a lookup.
+        if response_for(records, result.target.host, "MX") is None:
+            yield "DANE publication · Not assessed (no recipient MX observation)"
 
 
 def dns_only(result: ScanResult) -> bool:
