@@ -103,13 +103,13 @@ def _applies(row: Evidence, rule: str, domain: str, owners: frozenset[str]) -> b
         return rule in {"email.mta_sts", "email.dane", "email.dmarc"} and record.name == domain
     if record.rrtype == "TLSA":
         return rule == "email.dane" and record.name in owners
+    if rule in {"email.dmarc.rua", "email.dmarc.ruf"}:
+        return record.rrtype == "TXT" and record.name in owners
     return record.rrtype == "TXT" and _txt_applies(record.name, rule, domain)
 
 
 def _txt_applies(name: str, rule: str, domain: str) -> bool:
-    """Reporting authorization also depends on the external publisher's DMARC records."""
-    if rule.startswith("email.dmarc."):
-        return name.startswith("_dmarc.") or "._report._dmarc." in name
+    """Match single-owner controls and the primary DMARC policy tree."""
     if rule == "email.dmarc":
         owner = name.removeprefix("_dmarc.")
         return name == domain or (owner != name and f".{domain}".endswith(f".{owner}"))

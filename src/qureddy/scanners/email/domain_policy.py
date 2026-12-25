@@ -47,7 +47,7 @@ def assess_domain(
     usable = _usable(records)
     txt = {row.name: row.values for row in usable if row.rrtype == "TXT"}
     mx = next((row for row in records if (row.name, row.rrtype) == (name, "MX")), None)
-    owner, dmarc, request = assess_dmarc(name, txt, _exists(usable, name))
+    owners, dmarc, request = assess_dmarc(name, txt, _exists(usable, name))
     status, detail = assess_spf(txt.get(name))
     checks = [(f"email.spf.{status}", "SPF sender policy", detail), *dmarc]
     status, detail = assess_mta_sts(txt.get(f"_mta-sts.{name}"), sts_policy, mx)
@@ -59,7 +59,5 @@ def assess_domain(
     if brand := publication(name, records):
         status, detail, _ = brand
         checks.append((f"email.bimi.{status}", "BIMI brand indicator", detail))
-    owners = {"email.dane": tlsa_owners}
-    if owner:
-        owners["email.dmarc"] = frozenset({owner, name})
+    owners["email.dane"] = tlsa_owners
     return owners, checks, request
