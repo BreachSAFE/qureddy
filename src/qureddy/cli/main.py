@@ -124,6 +124,7 @@ qureddy scan ike --help    # IKE options, trust boundary, exit codes
 qureddy scan wallet --help # wallet options, formats, trust boundary, exit codes
 qureddy scan dir --help    # artifact directory CBOM options
 qureddy scan image --help  # container image CBOM options
+qureddy scan email --help  # policy, messages, inboxes and QuScore
 qureddy --version          # show version
 
 Project: {PROJECT_URL}
@@ -143,8 +144,9 @@ qureddy scan wallet <address>       # public Bitcoin, Litecoin, or Ethereum acco
 qureddy scan dir <path>              # artifact files in a directory (Theia CBOM)
 qureddy scan image <name:tag>        # container-image artifacts (Theia CBOM)
 qureddy scan cert <path>             # offline PEM/DER certificate evidence
+qureddy scan email <domain>         # public policy or configured inbox/profile
 qureddy scan email <file>           # .eml message or JSON receipt
-qureddy scan <domain>               # published email policies through DNS
+qureddy scan <domain>               # shortcut for scan email <domain>
 qureddy scan tls --help              # full options, examples, exit codes
 qureddy scan ssh --help              # SSH options and examples
 qureddy scan ike --help              # IKE options and trust boundary

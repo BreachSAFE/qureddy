@@ -17,9 +17,9 @@ from typing import IO, Annotated
 
 import typer
 
-from qureddy._branding import PROJECT_URL
+from qureddy.cli._email_help import EMAIL_EPILOG
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_TARGET_FAILED, EXIT_USAGE, _fail
-from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _OUTPUT_HELP_SECTION, _colorize_help_text
+from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS
 from qureddy.cli._options import (  # noqa: TC001 -- Typer resolves these options at runtime
     CompactOpt,
     DeterministicOpt,
@@ -61,110 +61,6 @@ _KeyOpt = Annotated[
     Path | None,
     typer.Option("--dkim-key", help="Saved RSA or Ed25519 DKIM TXT response (.txt or .wire)."),
 ]
-
-_EMAIL_EPILOG = _colorize_help_text(f"""\
-EXAMPLES:
-
-\b
-# Read public email policy with no input files. A saved profile takes precedence.
-qureddy scan email example.org
-qureddy scan example.org
-qureddy scan email message.eml --offline
-
-\b
-# Collect the latest matching original, verify signatures and check policy.
-QUREDDY_EMAIL_USER=audit@example.org qureddy scan email example.org --inbox imaps://mail.example.org:993 --vvv
-qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --vvv
-
-\b
-# Infer the author from the message or the domain from a receipt.
-qureddy --email message.eml
-qureddy --email tests/fixtures/email/delivery.eml --dkim-key tests/fixtures/email/delivery-key.txt
-qureddy scan email tests/fixtures/email/delivery.json -vvv
-
-\b
-# Check an expected From domain or read the message from stdin.
-qureddy scan email example.org message.eml
-qureddy --email sender@example.org < message.eml
-qureddy scan email - < message.eml
-
-\b
-# Export a saved receipt to Prisma CSV, CycloneDX or DefectDojo.
-qureddy scan email example.org --evidence mail.json --format csv -o mail.csv
-qureddy scan email example.org --evidence mail.json --format cbom -o mail.cdx.json
-qureddy scan email example.org --evidence mail.json --format nuclei -o mail.jsonl
-
-\b
-# Keep the same scan ID across the standard bundle.
-qureddy scan email example.org --evidence mail.json --output-dir ./reports
-
-{_OUTPUT_HELP_SECTION}
-
-INPUT AND COVERAGE:
-
-Use --inbox or set QUREDDY_EMAIL_INBOX for a dedicated IMAPS or MailHog
-inbox. IMAPS prompts for the dedicated account's app password over a terminal
-after TLS validation. Set QUREDDY_EMAIL_USER to the inbox login. Do not put
-credentials in URLs. QuReddy reads one recent message matching the author
-domain and uses DNS to obtain DKIM and ARC keys. No message is sent.
-Inbox TLS does not establish SMTP transport. Files and pipes stay local.
-
-A bare domain checks SPF, DMARC, MTA-STS, TLS-RPT and default BIMI TXT records.
-DMARC can inherit policy from an ancestor. A submission host is checked as
-written. No SMTP connection, private provider API or MTA-STS policy fetch
-occurs. DNS alone cannot grade a delivery.
-
-Live domain and inbox checks may retrieve one advertised BIMI logo over
-public HTTPS for static SVG Tiny PS checks. Branding earns no QuScore points.
-Use --offline with a saved receipt or message to disable network access.
-
-Read one .eml message or saved JSON file up to 4 MiB. Use - for a piped message.
-Piped messages take precedence over configured domain files. With no pipe,
-QUREDDY_EMAIL_DIR selects one DOMAIN.json or DOMAIN.eml and optional saved
-keys/SELECTOR._domainkey.SIGNER.txt or .wire public responses. The domain
-must match the author or report. --offline uses explicit inputs only. Use ./NAME
-to read a file with the same name. A mailbox checks only the domain.
-For a Postmaster-only report the expected domain checks the provider domain.
-Message headers declare DKIM metadata. Use --dkim-key to check a saved key
-against RSA-SHA256 or Ed25519-SHA256 (OpenSSL 3.5) signatures.
-This check establishes neither DNS trust nor TLS.
-ARC checks the latest message signature and all seals with matching saved
-RSA-SHA256 keys. S/MIME and OpenPGP results describe only MIME declarations.
-For the documented samples see docs/reference/email-profiles.md.
-JSON may include local or deliveries, DNS records, a saved MTA-STS policy,
-a trusted Exchange export, and Google Postmaster data. A delivery batch
-reports each score and highlights the highest-priority observed outcome.
-Use local.dkim for one signature or a list of up to 32, including delegated
-signers. For unsigned mail use [] with local.author_domain and local.message_sha256.
-Omit local.dkim when signature examination is unknown.
-For local.transport.outcome use encrypted, plaintext, starttls_unavailable,
-starttls_failed or unknown. Only a recorded TLS version and cipher together
-can establish the session negotiation. An absent session has no result.
-For Google, supply normalized postmaster data or a saved postmaster_v2 export
-with domain, DAILY request and pages, and optional compliance response.
-Only rate metrics are supported. Use JSON for coverage when CSV or Nuclei
-has no findings. Exclude credentials and message contents.
-Saved messages and receipts never trigger DNS. Imported verifier results are
-trusted. QuScore grades only the saved delivery, SMTP hop or verified message.
-Policy, provider and inconclusive evidence include status and limitations.
-A single delivery cannot establish a domain QuScore.
-
-PDF and HTML require a compatible breachsafe-pdf. Email PDF also requires
-Poppler pdftotext to validate the header. Without -o they write report.pdf
-or report.html in the current directory. Export Nuclei and PDF/HTML separately
-from the standard bundle.
-
-EXIT CODES:
-
-\b
-0   Report written
-2   Inbox collection failed or policy DNS results unavailable
-3   Required report converter unavailable
-4   Invalid domain, input, options or output path
-70  Rendering or output commit failed
-
-Project: {PROJECT_URL}
-""")
 
 
 def _stdin_identity() -> os.stat_result | None:
@@ -318,7 +214,7 @@ def _report_output(output_dir: Path | None, output: Path | None) -> Iterator[IO[
             stream.close()
 
 
-@scan_app.command("email", epilog=_EMAIL_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
+@scan_app.command("email", epilog=EMAIL_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_email_cmd(
     target: Annotated[str, typer.Argument(help="Message, receipt, -, domain or mailbox.")],
     file: Annotated[Path | None, typer.Argument(help="Optional .eml or JSON input.")] = None,
@@ -338,10 +234,10 @@ def scan_email_cmd(
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
     destination = _destination(fmt, output, output_dir)
-    result, inputs = _import_input(
-        target, file or evidence, destination, dkim_key, offline=offline, inbox=inbox
-    )
     with _report_output(output_dir, output) as stream:
+        result, inputs = _import_input(
+            target, file or evidence, destination, dkim_key, offline=offline, inbox=inbox
+        )
         _render(
             result,
             fmt,
