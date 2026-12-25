@@ -151,11 +151,13 @@ wheels = [
 
 [[package]]
 name = "breachsafe-qureddy"
-version = "0.11.6"
+version = "0.11.7"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
     { name = "cyclonedx-python-lib" },
+    { name = "dkimpy" },
+    { name = "dnspython" },
     { name = "packaging" },
     { name = "pydantic" },
     { name = "rich" },
@@ -209,6 +211,8 @@ requires-dist = [
     { name = "defusedxml", marker = "extra == 'dev'", specifier = ">=0.7" },
     { name = "deptry", marker = "extra == 'dev'", specifier = ">=0.20" },
     { name = "diff-cover", marker = "extra == 'dev'", specifier = ">=9.0" },
+    { name = "dkimpy", path = "third_party/email/dkimpy-1.1.8-py3-none-any.whl" },
+    { name = "dnspython", path = "third_party/email/dnspython-2.9.2-py3-none-any.whl" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
     { name = "hypothesis", marker = "extra == 'fuzz'", specifier = ">=6.100" },
     { name = "import-linter", marker = "extra == 'dev'", specifier = ">=2.0" },
@@ -579,6 +583,61 @@ sdist = { url = "https://files.pythonhosted.org/packages/45/30/f92307340139a1313
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1d/d5/c1a09b870fda9602ec8fd697dbf9db64c326221326739df18e40dc3c8e25/distlib-0.4.5-py2.py3-none-any.whl", hash = "sha256:5ecb9de421959c555a9c322614685c4584c5875030047663ae54042ffca80a61", size = 474094, upload-time = "2026-12-10T09:04:46.775Z" },
 ]
+
+[[package]]
+name = "dkimpy"
+version = "1.1.8"
+source = { path = "third_party/email/dkimpy-1.1.8-py3-none-any.whl" }
+dependencies = [
+    { name = "dnspython" },
+]
+wheels = [
+    { filename = "dkimpy-1.1.8-py3-none-any.whl", hash = "sha256:3b2fdfd7b6acf8bd5bae217b346bdec5ffaab3428d434c29dcab661221e6673e" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiodns", marker = "extra == 'asyncio'" },
+    { name = "authres", marker = "extra == 'arc'" },
+    { name = "authres", marker = "extra == 'testing'" },
+    { name = "dnspython", specifier = ">=2.0.0" },
+    { name = "pynacl", marker = "extra == 'ed25519'" },
+    { name = "pynacl", marker = "extra == 'testing'" },
+]
+provides-extras = ["testing", "ed25519", "arc", "asyncio"]
+
+[[package]]
+name = "dnspython"
+version = "2.9.2"
+source = { path = "third_party/email/dnspython-2.9.2-py3-none-any.whl" }
+wheels = [
+    { filename = "dnspython-2.9.2-py3-none-any.whl", hash = "sha256:6563efd3ae4c78c0a749b1c6840105c0a3a7099f1175bffb3b08a393adf045cd" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aioquic", marker = "extra == 'doq'", specifier = ">=1.3.0" },
+    { name = "black", marker = "extra == 'dev'", specifier = ">=26.5" },
+    { name = "coverage", marker = "extra == 'dev'", specifier = ">=7.15" },
+    { name = "cryptography", marker = "extra == 'dnssec'", specifier = ">=50" },
+    { name = "h2", marker = "extra == 'doh'", specifier = ">=4.4" },
+    { name = "httpcore2", marker = "extra == 'doh'", specifier = ">=2.13" },
+    { name = "httpx2", marker = "extra == 'doh'", specifier = ">=2.13" },
+    { name = "hypercorn", marker = "extra == 'dev'", specifier = ">=0.18.0" },
+    { name = "idna", marker = "extra == 'idna'", specifier = ">=3.20" },
+    { name = "pyright", marker = "extra == 'dev'", specifier = ">=1.1.411" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.1" },
+    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=7.1" },
+    { name = "quart-trio", marker = "extra == 'dev'", specifier = ">=0.12.0" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.16.0" },
+    { name = "sphinx", marker = "python_full_version >= '3.12' and extra == 'dev'", specifier = ">=9.1.0" },
+    { name = "sphinx-rtd-theme", marker = "python_full_version >= '3.12' and extra == 'dev'", specifier = ">=3.1.0" },
+    { name = "trio", marker = "extra == 'trio'", specifier = ">=0.34" },
+    { name = "trustme", marker = "extra == 'dev'", specifier = ">=1.2.1" },
+    { name = "ty", marker = "extra == 'dev'", specifier = ">=0.0.85" },
+    { name = "wmi", marker = "sys_platform == 'win32' and extra == 'wmi'", specifier = ">=1.5.1" },
+]
+provides-extras = ["dev", "dnssec", "doh", "doq", "idna", "trio", "wmi"]
 
 [[package]]
 name = "docutils"

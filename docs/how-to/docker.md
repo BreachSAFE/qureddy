@@ -231,14 +231,16 @@ and [exit codes](../reference/exit-codes.md) for the surrounding contracts.
 
 ## 10. Read a saved email receipt
 
-From the repository root, build a local image. The image includes one sanitized
-delivery from the loopback mail lab. These runs need no network or account.
+From the repository root, build a local image. The image includes the signed lab
+message, its captured public key and a saved receipt. These runs need no network or account.
 
 ```sh
 docker build -t qureddy:email .
 docker run --rm --network none qureddy:email scan email --help
-docker run --rm --network none --read-only qureddy:email scan email qureddy.test \
-  --evidence /examples/email/delivery.json --format csv > email.csv
+docker run --rm --network none --read-only qureddy:email --email /examples/email/delivery.eml \
+  --dkim-key /examples/email/delivery-key.txt -vvv
+docker run --rm --network none --read-only qureddy:email scan email /examples/email/delivery.json \
+  --format csv > email.csv
 ```
 
 Mount your receipt read-only and use its From domain or Postmaster domain.
@@ -252,5 +254,6 @@ docker run --rm --network none --read-only \
   qureddy:email scan email example.org --evidence /mail.json --output-dir /reports
 ```
 
-The image imports a saved verifier result. It does not include the mail lab,
+The two mail libraries install from pinned wheels in `third_party/email/`.
+The image excludes the mail lab,
 a Google sign-in client or the optional `breachsafe-pdf` converter.

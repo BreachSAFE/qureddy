@@ -52,3 +52,26 @@ def test_https_is_specific_to_tls_reports() -> None:
         ReportDestinations(
             administrator=None, dmarc_reports=("https://example.test",), tls_reports=()
         )
+
+
+@pytest.mark.parametrize("urls", [(), ("https://reports.example/a", "https://REPORTS.example/b")])
+def test_https_only_or_empty(urls: tuple[str, ...]) -> None:
+    """Different private paths may normalize to the same TLS-RPT destination."""
+    contacts = ReportDestinations(administrator=None, dmarc_reports=(), tls_reports=urls)
+    assert contacts.tls_reports == (("https://reports.example",) if urls else ())
+    assert contacts.administrator is None
+
+
+def test_invalid_destination_preserves_output(tmp_path: Path) -> None:
+    raw = json.loads(_RECEIPT.read_bytes())
+    raw["local"]["contacts"]["tls_reports"] = ["http://reports.test/private-marker"]
+    source = tmp_path / "mail.json"
+    source.write_text(json.dumps(raw))
+    report = tmp_path / "existing report.json"
+    report.write_bytes(b"last good report")
+    args = ["scan", "email", "qureddy.test", "--evidence", str(source), "-o", str(report)]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 4
+    assert not result.stdout
+    assert "private-marker" not in result.stderr
+    assert report.read_bytes() == b"last good report"

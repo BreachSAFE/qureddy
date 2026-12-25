@@ -5,6 +5,8 @@
 Pydantic-typed adapter for Nuclei's ResultEvent contract:
 https://pkg.go.dev/github.com/projectdiscovery/nuclei/v3/pkg/output
 
+Canonical finding → template-id and meta → one Nuclei JSONL event
+
 Critical contract rules:
 - port is a string
 - url is the contacted endpoint (base URL)
@@ -24,8 +26,7 @@ from typing import IO, TYPE_CHECKING, Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from qureddy.core.finding_identity import finding_hash
-from qureddy.core.ids import require_finding_hash
+from qureddy.core.finding_identity import email_outcome_hash, finding_hash
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
 if TYPE_CHECKING:
@@ -86,8 +87,8 @@ def _unique_template_id(finding: Finding) -> str:
     with the same rule_id (e.g., tls.legacy.protocol_offered for TLSv1 and TLSv1.1)
     collapse into one. Append the discriminator to preserve distinct findings.
     """
-    if finding.dkim is not None:
-        return f"{finding.rule_id}:{require_finding_hash(finding)}"
+    if digest := email_outcome_hash(finding):
+        return f"{finding.rule_id}:{digest}"
     discriminator = finding.protocol_version or finding.algorithm or finding.negotiated_group
     if discriminator:
         return f"{finding.rule_id}:{discriminator}"
@@ -141,6 +142,8 @@ def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
     if finding.classification_status is not None:
         meta["qureddy:classification_status"] = finding.classification_status.value
     if finding.dkim is not None:
+        # matcher-status describes the event. The verifier verdict and method
+        # policy belong to the signature and can disagree even on a successful match.
         meta["qureddy:dkim"] = finding.dkim.model_dump(mode="json", exclude_none=True)
     meta.update(_ike_metadata(finding))
     if finding.algorithm:

@@ -5,7 +5,7 @@
 
 [project]
 name = "breachsafe-qureddy"
-version = "0.11.6"
+version = "0.11.7"
 description = "Cryptography inventory and post-quantum readiness with QuScore, Nuclei JSONL for DefectDojo and CycloneDX CBOM export"
 readme = "README.md"
 requires-python = ">=3.15"
@@ -43,6 +43,8 @@ dependencies = [
     "rich>=13.7",
     "pydantic>=2.7",
     "structlog>=24.1",
+    "dkimpy==1.1.8",
+    "dnspython==2.9.2",
     "packaging>=24.0",
     # Final bytes and independent fixtures validate the 11.x serializer
     # contract; a 12.x upgrade must deliberately refresh conformance evidence.
@@ -138,6 +140,11 @@ Changelog = "https://github.com/breachsafe/qureddy/blob/main/CHANGELOG.md"
 [build-system]
 requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
+
+# Keep the two pure-Python mail libraries available from a checkout without an index.
+[tool.uv.sources]
+dkimpy = { path = "third_party/email/dkimpy-1.1.8-py3-none-any.whl" }
+dnspython = { path = "third_party/email/dnspython-2.9.2-py3-none-any.whl" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/qureddy"]

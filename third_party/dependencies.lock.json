@@ -21,6 +21,18 @@
       "architecture_suffixes": ["", "+b2"],
       "packaging": "debian-package"
     },
+    "dkimpy": {
+      "version": "1.1.8",
+      "packaging": "cached local wheel from the email interoperability lab",
+      "checksums": "email/SHA256SUMS",
+      "notice": "dkimpy-1.1.8.dist-info/licenses/LICENSE"
+    },
+    "dnspython": {
+      "version": "2.9.2",
+      "packaging": "wheel repacked by the email lab from verified local cache RECORD entries",
+      "checksums": "email/SHA256SUMS",
+      "notice": "dnspython-2.9.2.dist-info/licenses/LICENSE"
+    },
     "python-runtime": {
       "reference": "docker.io/library/python:3.15.3-slim-trixie",
       "digest": "sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f"

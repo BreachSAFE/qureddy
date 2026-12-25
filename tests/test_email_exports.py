@@ -1,9 +1,11 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Check final email export bytes and correlation across independent imports."""
+"""Saved receipt → independent exports → matching findings and evidence links."""
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 from pathlib import Path
 
@@ -26,6 +28,112 @@ def _export(fmt: str, *args: str, path: Path = _RECEIPT) -> str:
     assert result.exit_code == 0, result.output
     assert not result.stderr
     return result.stdout
+
+
+@pytest.fixture
+def mixed_verdicts(tmp_path: Path) -> Path:
+    """Reproduce #1591 by varying only the signature digest and verifier result."""
+    raw = json.loads(_RECEIPT.read_bytes())
+    passed = raw["local"]["dkim"]
+    failed = dict(passed, signature_sha256="f" * 64, verified=False, reason="bad_signature")
+    raw["local"]["dkim"] = [passed, failed]
+    path = tmp_path / "mixed.json"
+    path.write_text(json.dumps(raw))
+    return path
+
+
+def _dkim_rows(path: Path) -> list[dict[str, str]]:
+    rows = csv.DictReader(io.StringIO(_export("csv", path=path)))
+    return [row for row in rows if row["rule_id"] == "email.dkim.signature"]
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_dkim_csv_keeps_both_verdicts(mixed_verdicts: Path, reverse: bool) -> None:
+    """Replay an independent export in the opposite order with a fresh scan ID."""
+    rows = _dkim_rows(mixed_verdicts)
+    replay = _dkim_rows(mixed_verdicts)
+    assert len(rows) == len(replay) == 2
+    assert rows[0]["scan_id"] != replay[0]["scan_id"]
+    if reverse:
+        rows.reverse()
+    else:
+        replay.reverse()
+    imports = rows + replay
+    assert len({row["Resource ID"] for row in imports}) == 1
+    # archerysec/archerysec@f5d2de7 prisma_cloud_csv.py uses these four columns.
+    fields = ("Policy Name", "Policy Severity", "Cloud Account Id", "Resource ID")
+    first: dict[tuple[str, ...], str] = {}
+    for row in imports:
+        first.setdefault(tuple(row[field] for field in fields), row["Description"])
+    assert len(first) == 2
+    assert any("bad_signature" in text for text in first.values())
+    assert any("reported success" in text for text in first.values())
+
+
+def test_dkim_verdict_links(mixed_verdicts: Path) -> None:
+    """Two outcomes share one key while each finding points to its own signature."""
+    scan = json.loads(_export("json", path=mixed_verdicts))
+    findings = {f["finding_hash"]: f for f in scan["findings"] if f.get("dkim")}
+    assert len(scan["assets"]) == 1
+    assert len(findings) == 2
+    assert {f["dkim"]["verdict"] for f in findings.values()} == {"pass", "fail"}
+    rows = _dkim_rows(mixed_verdicts)
+    assert {row["finding_hash"] for row in rows} == set(findings)
+    for row in rows:
+        finding = findings[row["finding_hash"]]
+        assert row["evidence_id"] == finding["evidence_ids"][0]
+        assert finding["dkim"]["verdict"] in row["Policy Name"]
+    events = [json.loads(line) for line in _export("nuclei", path=mixed_verdicts).splitlines()]
+    signatures = [event for event in events if "qureddy:dkim" in event["meta"]]
+    assert {e["template-id"] for e in signatures} == {f"email.dkim.signature:{h}" for h in findings}
+    for event in signatures:
+        meta = event["meta"]
+        finding = findings[meta["qureddy:finding_hash"]]
+        assert meta["qureddy:dkim"] == finding["dkim"]
+        assert meta["qureddy:evidence_ids"] == finding["evidence_ids"]
+
+
+def test_dkim_cbom_verdict_links(mixed_verdicts: Path) -> None:
+    """A shared algorithm and key must not obscure which signature failed."""
+    bom = json.loads(_export("cbom", path=mixed_verdicts))
+    assert not official_errors(bom)
+    assert not semantic_errors(bom)
+    assert sum("DKIM" in c["name"] for c in bom["components"]) == 1
+    algorithm = next(c for c in bom["components"] if c["name"] == "rsa-sha256")
+    properties = {p["name"]: p["value"] for p in algorithm["properties"]}
+    metadata = {p["name"]: p["value"] for p in bom["metadata"]["properties"]}
+    for row in _dkim_rows(mixed_verdicts):
+        prefix = f"qureddy:finding.{row['finding_hash']}"
+        ref = properties[f"{prefix}.evidence_id"]
+        assert metadata[f"qureddy:email.{ref}.id"] == row["evidence_id"]
+        saved = json.loads(metadata[f"qureddy:email.{ref}.dkim"])
+        assert properties[f"{prefix}.dkim.verdict"] == ("pass" if saved["verified"] else "fail")
+
+
+def test_dkim_csv_replay_and_rotation(tmp_path: Path) -> None:
+    """Per-delivery details and DNS case stay out of the policy name. Rotation changes it."""
+    (original,) = _dkim_rows(_RECEIPT)
+    raw = json.loads(_RECEIPT.read_bytes())
+    sig = raw["local"]["dkim"]
+    sig.update(
+        domain="QUREDDY.test",
+        selector="Delivery",
+        signature_sha256="e" * 64,
+        message_sha256="a" * 64,
+        verified_at="2026-12-24T22:00:00Z",
+    )
+    path = tmp_path / "delivery.json"
+    path.write_text(json.dumps(raw))
+    (replay,) = _dkim_rows(path)
+    assert replay["evidence_id"] != original["evidence_id"]
+    assert replay["finding_hash"] == original["finding_hash"]
+    assert replay["Policy Name"] == original["Policy Name"]
+    assert replay["Cloud Account Id"] == replay["asset_id"] == original["Cloud Account Id"]
+    sig["public_key"]["spki_sha256"] = "d" * 64
+    path.write_text(json.dumps(raw))
+    (rotated,) = _dkim_rows(path)
+    assert rotated["Resource ID"] == replay["Resource ID"]
+    assert rotated["Policy Name"] != replay["Policy Name"]
 
 
 def test_cbom_inventory() -> None:
@@ -136,10 +244,20 @@ def test_inventory_categories_are_separate_from_exchange_and_grade() -> None:
     assert sorted(categories) == ["0", "3"]
     values = {p["name"]: p["value"] for p in props}
     assert values["qureddy:scan.nist_quantum_security_level_max"] == "3"
-    assert values["qureddy:scan.nist.floor"] == "3"
+    assert not any(name.startswith("qureddy:scan.nist.") for name in values)
+    assert payload["summary"].get("nist_levels") is None
+    session = next(e for e in payload["evidence"] if e["evidence_type"] == "tls.negotiation")
+    assert session["negotiated_group"] == "X25519MLKEM768"
+    assert session["nist_quantum_security_level"] == 3
+    summary = json.loads(_export("jsonl").splitlines()[-1])
+    assert summary.get("nist_levels") is None
+    assert summary["nist_quantum_security_levels"] == [0, 3]
     assert "qureddy:scan.quscore" not in values
     assert values["qureddy:scan.quscore_reason"]
-    assert "NIST inventory" in _export("rich4")
+    rich = _export("rich4")
+    assert "NIST inventory" in rich
+    assert "NIST best offered" not in rich
+    assert "NIST floor" not in rich
 
 
 @pytest.mark.parametrize("port", [None, 0, 65536])

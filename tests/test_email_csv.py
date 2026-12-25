@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Saved delivery → Prisma CSV → separate DKIM verdict, policy and SMTP identity."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+
+from qureddy.core.certificate import ChainPosition
+from qureddy.core.nist_levels import NistLevels
+from qureddy.core.quscore import QuScoreResult
+from qureddy.output.csv_prisma import render_prisma_csv
+from qureddy.scanners.email.report import import_email
+from tests.output_fixture import _build_result
+from tests.test_cert_findings import _certificate
+
+if TYPE_CHECKING:
+    from qureddy.core.models import ScanResult
+
+_FIXTURES = Path(__file__).parent / "fixtures/email"
+_DELIVERY = _FIXTURES / "delivery.json"
+
+
+def _rows(result: ScanResult) -> list[dict[str, str]]:
+    output = io.StringIO()
+    render_prisma_csv(result, output)
+    output.seek(0)
+    reader = csv.DictReader(output)
+    assert reader.fieldnames == (_FIXTURES / "prisma-headers.csv").read_text().strip().split(",")
+    return list(reader)
+
+
+@pytest.mark.parametrize(
+    ("bits", "verified", "reason", "policy", "verdict"),
+    [
+        (2048, False, "bad_signature", "no_conflict", "fail"),
+        (1024, True, None, "below_recommendation", "pass"),
+        (512, True, None, "prohibited", "pass"),
+        (None, None, "unchecked", "unknown", "unchecked"),
+        (None, None, "temporary_error", "unknown", "temporary_error"),
+    ],
+)
+def test_dkim_csv_description(
+    tmp_path: Path,
+    bits: int | None,
+    verified: bool | None,
+    reason: str | None,
+    policy: str,
+    verdict: str,
+) -> None:
+    """The Prisma description carries both fields even when the outcomes disagree."""
+    raw = json.loads(_DELIVERY.read_bytes())
+    sig = raw["local"]["dkim"]
+    sig.update(verified=verified, reason=reason)
+    if bits is None:
+        sig["public_key"] = None
+    else:
+        sig["public_key"]["bits"] = bits
+    path = tmp_path / "receipt.json"
+    path.write_text(json.dumps(raw))
+    rows = _rows(import_email("qureddy.test", path))
+    signature = next(row for row in rows if row["rule_id"] == "email.dkim.signature")
+    assert signature["Description"].count(f"DKIM policy {policy}.") == 1
+    tags = signature["Description"].rsplit(" [", 1)[1].removesuffix("]").split(" | ")
+    assert f"dkim_policy:{policy}" in tags
+    assert f"dkim_verdict:{verdict}" in tags
+    assert signature["key_bits"] == signature["key_size"] == (str(bits) if bits else "")
+
+
+def test_smtp_policy_name_includes_finding_identity() -> None:
+    """SMTP uses its own finding hash and never inherits the signature's policy."""
+    rows = _rows(import_email("qureddy.test", _DELIVERY))
+    session = next(row for row in rows if row["rule_id"] == "email.smtp.session")
+    assert session["Policy Name"] == f"{session['title']} [{session['finding_hash']}]"
+    assert "dkim_" not in session["Description"]
+    assert session["evidence_type"] == "tls.negotiation"
+    assert session["key_bits"] == ""
+
+
+def test_non_mail_csv_keeps_primary_evidence_scope() -> None:
+    """For other protocols keep the title and leave missing primary evidence blank."""
+    scan = _build_result()
+    first, second = scan.findings
+    missing = first.model_copy(update={"evidence_ids": ("absent", *first.evidence_ids)})
+    rows = _rows(scan.model_copy(update={"findings": (missing, second)}))
+    assert [row["Policy Name"] for row in rows] == [first.title, second.title]
+    assert rows[0]["evidence_ids"] == "absent ev-hybrid"
+    assert rows[0]["evidence_id"] == rows[0]["cipher_suite"] == ""
+    assert rows[1]["evidence_id"] == second.evidence_ids[0]
+    assert rows[1]["evidence_negotiated_group"] == second.negotiated_group
+    assert all("dkim_" not in row["Description"] for row in rows)
+
+
+def test_csv_keeps_zero_and_false_values_on_scored_tls_scan() -> None:
+    """Scan fields repeat on every row while certificate data stays with its evidence."""
+    scan = _build_result()
+    chain = ChainPosition(wire_index=0, display_index=0, root_status="not_observed")
+    first, second = scan.evidence
+    first = first.model_copy(update={"certificate_record": _certificate(chain=chain)})
+    score = QuScoreResult(method="quscore-v1")
+    summary = scan.summary.model_copy(update={"quscore": score, "nist_levels": NistLevels(floor=0)})
+    rows = _rows(scan.model_copy(update={"evidence": (first, second), "summary": summary}))
+    assert [row["certificate_chain_wire_index"] for row in rows] == ["0", ""]
+    assert [row["certificate_is_self_signed"] for row in rows] == ["false", ""]
+    assert all(row["nist_levels_floor"] == "0" for row in rows)
+    assert all(row["quscore_score"] == str(score.score) for row in rows)
+    assert all(f"QuScore:{score.score}/{score.rating}" in row["Description"] for row in rows)

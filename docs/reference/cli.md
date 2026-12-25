@@ -116,33 +116,77 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `ssh` | Scan an SSH or SFTP endpoint |
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
 | `cert` | Inspect a PEM or DER certificate file or a directory of certificates offline |
-| `email` | Read a domain-bound JSON receipt offline |
+| `email` | Read a message or receipt and optionally verify RSA-SHA256 offline |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with bundled `cbomkit-theia` |
 | `image` | Scan a container image with bundled `cbomkit-theia` |
 
 ### Saved email evidence
 
-Run from the repository root. Use the saved From domain as the positional
-argument, even when a third party signed the message. A Postmaster export
-must match that domain. For a provider-only report use its Postmaster domain.
+Run from the repository root. `qureddy --email` and `qureddy scan email` share one
+command. It infers the author from From, even when a third party signed the mail.
+For provider-only exports, it uses the Postmaster domain.
+
+```sh
+mail=tests/fixtures/email
+qureddy --email "$mail/delivery.eml" --dkim-key "$mail/delivery-key.txt" -vvv
+qureddy scan email "$mail/delivery.eml"
+qureddy --email qureddy.test "$mail/delivery.eml"
+qureddy --email sender@qureddy.test < "$mail/delivery.eml"
+qureddy scan email - < "$mail/delivery.eml"
+sh scripts/check-email.sh --message
+```
+
+Supply one file or pipe one message. An optional domain or mailbox checks the
+domain only. Bare domains and mailboxes bind stdin even if a file has that name.
+Use `./qureddy.test` to read a domain-shaped filename. Plain `.eml` and `.json`
+filenames select files. There are no DNS queries or SMTP connections.
+Use `--evidence FILE` instead of the second positional argument if preferred.
+The CLI reads `.eml` and stdin as messages, `.json` as a trusted receipt and
+detects other local files by content. The limit is 4 MiB per input, 256 KiB
+of headers, one From mailbox with an ASCII domain, and 32 signatures.
+
+Headers are unchecked unless you supply a matching public key. The command
+ignores Authentication-Results and Received. It records fingerprints and
+signing metadata while excluding the raw signature, sender address and body.
+Malformed or unsupported signatures stop import with exit 4.
+
+`--dkim-key` accepts one saved dnspython TXT response in text or `.wire` form.
+It checks matching RSA-SHA256 signatures against that key. A passing result
+does not authenticate the DNS source. Other selectors and Ed25519 declarations
+stay unchecked. A failed check appears in the report. Exit 0 means the report
+was written. Use a trusted JSON receipt for externally verified signatures,
+SMTP observations, policy or Postmaster data.
 
 ```sh
 receipt=tests/fixtures/email/delivery.json
-qureddy scan email qureddy.test --evidence "$receipt" --format cbom -o email.cdx.json
-qureddy scan email qureddy.test --evidence "$receipt" --format nuclei -o email.nuclei.jsonl
-qureddy scan email qureddy.test --evidence "$receipt" --format csv -o email.csv
-qureddy scan email qureddy.test --evidence "$receipt" --output-dir ./mail-run
+qureddy scan email "$receipt" --format cbom -o email.cdx.json
+qureddy scan email "$receipt" --format nuclei -o email.nuclei.jsonl
+qureddy scan email "$receipt" --format csv -o email.csv
+qureddy scan email "$receipt" --output-dir ./mail-run
 # With breachsafe-pdf on PATH
-qureddy scan email qureddy.test --evidence "$receipt" --format html -o email.html
-qureddy scan email qureddy.test --evidence "$receipt" --format pdf -o email.pdf
+qureddy scan email "$receipt" --format html -o email.html
+qureddy scan email "$receipt" --format pdf -o email.pdf
 ```
 
 The saved delivery contains a DKIM verifier result, signing key fingerprint, SMTP
 session, published policy and report destinations. Saved Postmaster data is optional.
 No raw message, server connection or Google authorization is required for import.
 An absent report has coverage `not_run`. A signed message alone cannot establish
-a domain QuScore.
+a domain QuScore. Each signature keeps its saved verdict separately from the
+method and key policy. A repeated key can have both passing and failing signatures.
+
+Use `local.transport.outcome` to distinguish `encrypted`, `plaintext`,
+`starttls_unavailable`, `starttls_failed` and `unknown`. Preserve partial fields
+when known. Only a TLS version and cipher together establish a negotiation.
+The NIST inventory includes a classified recorded group. A single receipt
+cannot establish the range of exchanges a service offers.
+
+For saved Google v2 data, provide `postmaster_v2.domain` and either `compliance`
+or a DAILY `request` with `pages`, or both. Exact-domain deliverability and
+unsubscribe verdicts are independent from requirement rows. A zero-row CSV
+or empty Nuclei export can accompany a failed, incomplete or empty response.
+Check `coverage` in JSON or the final JSONL summary for the reason.
 
 Use `rich4` (default), `rich`, `json`, `jsonl`, `cbom`, `nuclei`, `markdown`, `csv`,
 `html` or `pdf`. The 140-column CSV leaves the domain port empty. The standard
@@ -150,11 +194,11 @@ bundle contains JSON, JSONL, CBOM, CSV, Rich, two Markdown views and a manifest.
 Generate Nuclei, PDF and HTML separately. The latter two require the external
 `breachsafe-pdf` converter and default to `report.pdf` and `report.html`.
 
-The receipt limit is 4 MiB. Use `RSA` with `rsa-sha256` or `Ed25519` with a 256-bit
+For saved key metadata use `RSA` with `rsa-sha256` or `Ed25519` with a 256-bit
 key and `ed25519-sha256` ([RFC 8463 §3](https://www.rfc-editor.org/rfc/rfc8463.html#section-3)).
 The importer preserves historical `rsa-sha1` reports and labels the prohibition
 in [RFC 8301 §3.1](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.1).
-It never signs or verifies mail. In normalized Postmaster reports, use the
+In normalized Postmaster reports, use the
 [Google v2 metric filters](https://developers.google.com/workspace/gmail/postmaster/reference/rest/v2/MetricDefinition)
 for authentication, TLS direction and delivery errors. Supply an empty filter for
 spam rates. A domain, day and metric may have only one value per filter.
@@ -167,7 +211,13 @@ independent command invocations have different scan IDs.
 With the locked development environment and the optional converter installed,
 run `sh scripts/check-email.sh` to exercise all ten formats without a build.
 It keeps the reports in a new temporary directory and exits nonzero if an
-export fails or the converter is unavailable.
+export fails, the converter is unavailable, or a converted document assigns
+a domain verdict to this ungraded fixture. Install `pdftotext` to check the PDF.
+Email HTML and PDF require a converter that shows the recorded domain, scanner
+version, unknown readiness and ungraded score. The CLI checks the header before
+writing a document. PDF validation requires Poppler’s `pdftotext` on PATH.
+An incompatible converter fails with exit 70 and leaves an existing file intact.
+The full script checks both inventory orders for [#1590](https://github.com/BreachSAFE/qureddy/issues/1590).
 
 ## 3. `qureddy scan ssh`
 
