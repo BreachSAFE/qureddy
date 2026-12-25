@@ -19,16 +19,21 @@ from qureddy.core.models import HOSTNAME_PATTERN
 INPUT_HINT = "pipe a message to stdin or supply a file path such as ./NAME, mail.eml or mail.json"
 
 
-def _domain(target: str) -> str:
+def _mailbox_domain(target: str) -> str:
     """Drop the local part before the target can reach a report or diagnostic."""
+    try:
+        mailbox = Address(addr_spec=target)
+    except (MessageError, ValueError, IndexError, RecursionError) as exc:
+        raise TargetParseError("invalid author mailbox") from exc
+    if not mailbox.username:
+        raise TargetParseError("missing mailbox name")
+    return mailbox.domain
+
+
+def _domain(target: str) -> str:
+    """Validate both bare and mailbox domains with the same hostname rules."""
     if "@" in target:
-        try:
-            mailbox = Address(addr_spec=target)
-        except (MessageError, ValueError, IndexError, RecursionError) as exc:
-            raise TargetParseError("invalid author mailbox") from exc
-        if not mailbox.username:
-            raise TargetParseError("missing mailbox name")
-        target = mailbox.domain
+        target = _mailbox_domain(target)
     if ":" in target:
         raise TargetParseError(
             "offline email input requires a saved message or receipt, not a port"
@@ -38,12 +43,8 @@ def _domain(target: str) -> str:
     return target
 
 
-def resolve_input(target: str, source: Path | None) -> tuple[str | None, Path | None]:
-    """None means inferred domain or message stdin. Never reinterpret a missing path."""
-    if source is not None:
-        return _domain(target), None if source == Path("-") else source
-    if target == "-":
-        return None, None
+def _standalone_target(target: str) -> tuple[str | None, Path | None]:
+    """Distinguish a path from an expected identity when no source was specified."""
     file = Path(target)
     # Compare the original spelling because Path normalizes away a leading ./.
     if file.name != target or ("@" not in target and file.suffix.lower() in {".eml", ".json"}):
@@ -56,6 +57,15 @@ def resolve_input(target: str, source: Path | None) -> tuple[str | None, Path | 
         if file.is_file():
             return None, file
         raise
+
+
+def resolve_input(target: str, source: Path | None) -> tuple[str | None, Path | None]:
+    """None means inferred domain or message stdin. Never reinterpret a missing path."""
+    if source is not None:
+        return _domain(target), None if source == Path("-") else source
+    if target == "-":
+        return None, None
+    return _standalone_target(target)
 
 
 def is_message(path: Path | None, raw: bytes) -> bool:

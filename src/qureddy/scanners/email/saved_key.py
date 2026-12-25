@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""A supplied DNS response binds one public key to one DKIM selector offline."""
+"""Saved DNS response → matching TXT record → supplied RSA key and selector.
+
+The verifier can retrieve only this record. No resolver is involved.
+"""
 
 from __future__ import annotations
 
@@ -44,14 +47,19 @@ class SavedKey:
         return self.record
 
 
-def _answer(response: dns.message.Message) -> tuple[str, bytes]:
-    """Reject ambiguous, truncated and indirect responses before parsing the key."""
+def _require_complete_response(response: dns.message.Message) -> None:
+    """Reject queries, truncated answers and DNS errors before inspecting any records."""
     if (
         not response.flags & dns.flags.QR
         or response.flags & dns.flags.TC
         or response.rcode() != dns.rcode.NOERROR
     ):
         raise ValueError("expected a complete DNS response")
+
+
+def _answer(response: dns.message.Message) -> tuple[str, bytes]:
+    """Require a single TXT record at the exact owner named by the question."""
+    _require_complete_response(response)
     (question,) = response.question
     (answer,) = response.answer
     (txt,) = answer
@@ -66,8 +74,8 @@ def _answer(response: dns.message.Message) -> tuple[str, bytes]:
     return answer.name.to_text(omit_final_dot=True).lower(), b"".join(txt.strings)
 
 
-def _rsa_key(owner: str, text: bytes) -> SigningKey:
-    """Fingerprint only the supplied DER SubjectPublicKeyInfo, never a bare PKCS#1 blob."""
+def _rsa_spki(text: bytes) -> bytes:
+    """Accept only a permitted RSA SubjectPublicKeyInfo, never a bare PKCS#1 blob."""
     tags = dkim.parse_tag_value(text)
     if (
         tags.get(b"k", b"rsa") != b"rsa"
@@ -80,6 +88,12 @@ def _rsa_key(owner: str, text: bytes) -> SigningKey:
     ((algorithm, key_data),) = asn1_parse(ASN1_Object, der)
     if algorithm[0] != bytes.fromhex("2a864886f70d010101") or key_data[0] != 0:
         raise ValueError("expected RSA SubjectPublicKeyInfo")
+    return der
+
+
+def _rsa_key(owner: str, text: bytes) -> SigningKey:
+    """Fingerprint the supplied DER bytes and take the key size from dkimpy."""
+    der = _rsa_spki(text)
     _, bits, _, _ = dkim.evaluate_pk(owner.encode("ascii"), text)
     return SigningKey(
         owner=owner, algorithm="RSA", bits=bits, spki_sha256=hashlib.sha256(der).hexdigest()

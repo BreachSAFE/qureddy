@@ -32,6 +32,11 @@ _TAG = re.compile(r"[a-zA-Z][a-zA-Z0-9_]*")
 _REQUIRED = frozenset(("v", "a", "b", "bh", "d", "s", "h"))
 
 
+def _header_values(message: EmailMessage, name: str) -> list[str]:
+    """Keep repeated fields in wire order without decoding their structured contents."""
+    return [value for key, value in message.raw_items() if key.lower() == name]
+
+
 def _headers(raw: bytes) -> tuple[str, list[str]]:
     """Bound header parsing separately and reject ambiguous From identities."""
     boundary = re.search(rb"\r?\n\r?\n", raw)
@@ -39,7 +44,7 @@ def _headers(raw: bytes) -> tuple[str, list[str]]:
     if end > _MAX_HEADER_BYTES or b"\x00" in raw[:end]:
         raise ValueError("invalid message headers")
     message = BytesHeaderParser(policy=policy.default).parsebytes(raw[:end])
-    signatures = [v for k, v in message.raw_items() if k.lower() == "dkim-signature"]
+    signatures = _header_values(message, "dkim-signature")
     if len(signatures) > _MAX_SIGNATURES:
         raise ValueError("too many DKIM signatures")
     return _author_domain(message), signatures
@@ -47,7 +52,7 @@ def _headers(raw: bytes) -> tuple[str, list[str]]:
 
 def _author_domain(message: EmailMessage) -> str:
     """Require one bounded From field before decoding its structured address."""
-    authors = [v for k, v in message.raw_items() if k.lower() == "from"]
+    authors = _header_values(message, "from")
     if message.defects or len(authors) != 1 or len(authors[0]) > _MAX_FROM_BYTES:
         raise ValueError("expected one From header")
     author = message["From"]
@@ -92,18 +97,23 @@ def _decoded(value: str) -> bytes:
     return base64.b64decode(value.replace(" ", "").replace("\t", ""), validate=True)
 
 
+def _signature_digest(tags: dict[str, str]) -> str:
+    """Check the encoded fields before reducing the signature to its receipt fingerprint."""
+    signature = _decoded(tags["b"])
+    hash_size = 20 if tags["a"] == "rsa-sha1" else 32
+    if not signature or len(_decoded(tags["bh"])) != hash_size:
+        raise ValueError("invalid DKIM signature or digest encoding")
+    return hashlib.sha256(signature).hexdigest()
+
+
 def _signature(value: str, author: str, digest: str) -> DKIMSignature:
     """Represent a declared method without inferring a public key from signature size."""
     tags = _tags(value)
-    algorithm = tags["a"]
     signer = tags["d"].lower()
     signed_headers = [field.strip(" \t").lower() for field in tags["h"].split(":")]
     if not HOSTNAME_PATTERN.fullmatch(signer) or "from" not in signed_headers:
         raise ValueError("expected a signing domain and From in h=")
-    signature = _decoded(tags["b"])
-    hash_size = 20 if algorithm == "rsa-sha1" else 32
-    if not signature or len(_decoded(tags["bh"])) != hash_size:
-        raise ValueError("invalid DKIM signature or digest encoding")
+    signature_digest = _signature_digest(tags)
     canonicalization = tags.get("c", "simple")
     if "/" not in canonicalization:
         canonicalization += "/simple"
@@ -116,13 +126,13 @@ def _signature(value: str, author: str, digest: str) -> DKIMSignature:
             "selector": tags["s"],
             "from_domain": author,
             "from_domain_match": author == signer,
-            "signature_algorithm": algorithm,
+            "signature_algorithm": tags["a"],
             "signed_headers": signed_headers,
             "canonicalization": canonicalization,
             "signed_at": _timestamp(tags.get("t")),
             "expires_at": _timestamp(tags.get("x")),
             "body_length_limit": _decimal(tags.get("l"), 76),
-            "signature_sha256": hashlib.sha256(signature).hexdigest(),
+            "signature_sha256": signature_digest,
             "message_sha256": digest,
         }
     )
