@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMAssessment
+from qureddy.core.asset_verdicts import public_key_verdict
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
 
 if TYPE_CHECKING:
@@ -85,6 +86,16 @@ def _attribution(source: str, verdict: DKIMVerdict) -> tuple[str, str]:
     return "Saved result for one", f"saved {verdict}"
 
 
+def _dkim_readiness(key: SigningKey | None, algorithm: str) -> Readiness:
+    """Derive readiness from DKIM key algorithm (#1640)."""
+    if key is None:
+        return Readiness.UNKNOWN
+    # Ed25519 is currently not post-quantum but is a strong classical algorithm
+    # RSA keys use public_key_verdict for readiness
+    is_pq = False  # Neither RSA nor Ed25519 is post-quantum
+    return public_key_verdict(key.algorithm, key.bits, post_quantum=is_pq)[0]
+
+
 def signature_record(sig: DKIMSignature, asset: Asset, ref: str, source: str) -> Finding:
     """One scoped conclusion retains the producer's claim and every applicable reason."""
     key = sig.public_key
@@ -104,7 +115,7 @@ def signature_record(sig: DKIMSignature, asset: Asset, ref: str, source: str) ->
             f"DKIM policy {assessment.policy}. {assessment.explanation} {material}"
         ).rstrip(),
         severity=_combined_severity(assessment.policy, assessment.verdict),
-        readiness=Readiness.UNKNOWN,
+        readiness=_dkim_readiness(key, sig.signature_algorithm),
         confidence=Confidence.MEDIUM,
         protocol="email",
         algorithm=sig.signature_algorithm,
