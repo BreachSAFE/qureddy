@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Terminal composition for Rich4."""
+"""ScanResult → identity and assessment → scoped observations → traceability."""
 
 from __future__ import annotations
 
@@ -116,18 +116,27 @@ def _filter_by_min_severity(
 def _print_identity(console: Console, index: RenderIndex) -> None:
     """Print stable run, target, and asset identity."""
     result = index.result
+    target = result.target
+    # A saved SMTP hop is evidence. Its peer is not the mail author domain.
+    endpoint = (
+        ()
+        if target.scheme == "email"
+        else (
+            ("port", target.port),
+            ("sni", target.sni),
+            ("subject", target.subject),
+        )
+    )
     console.print(
         field_table(
             "Scan identity",
             (
                 ("scan_id", result.scan.scan_id),
-                ("locator", result.target.locator),
-                ("host", result.target.host),
-                ("port", result.target.port),
-                ("sni", result.target.sni),
-                ("subject", result.target.subject),
-                ("scheme", result.target.scheme),
-                *result.target.transport_fields().items(),
+                ("locator", target.locator),
+                ("host", target.host),
+                *endpoint,
+                ("scheme", target.scheme),
+                *target.transport_fields().items(),
                 ("asset_ids", " | ".join(index.assets)),
             ),
         )

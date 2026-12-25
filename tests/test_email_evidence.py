@@ -56,6 +56,28 @@ def test_offline_projection() -> None:
     assert "sender@" not in result.stdout
 
 
+@pytest.mark.parametrize("source", ["delivery.json", "delivery.eml", "provider.json"])
+@pytest.mark.parametrize("options", [[], ["-vvv"]])
+def test_mail_identity_has_no_endpoint_placeholders(
+    tmp_path: Path, source: str, options: list[str]
+) -> None:
+    """An offline email domain cannot identify a port, SNI or wallet subject (#1647)."""
+    path = _RECEIPT.with_name(source)
+    if source == "provider.json":
+        path = tmp_path / source
+        report = {"domain": _DOMAIN, "compliance": {"ENCRYPTION": "COMPLIANT"}}
+        path.write_text(json.dumps({"postmaster": report}), encoding="utf-8")
+    args = ["scan", "email", str(path), "--format", "rich4", *options]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 0, result.stderr
+    identity, marker, _ = result.stdout.partition("Assessment")
+    assert marker
+    assert "email://qureddy.test" in identity
+    fields = {row.split()[0] for row in identity.splitlines() if row.strip()}
+    assert {"scan_id", "locator", "host", "scheme", "asset_ids"} <= fields
+    assert fields.isdisjoint({"port", "sni", "subject"})
+
+
 def test_rich_detail() -> None:
     """Only the verbose view shows signature and message digests."""
     standard = CliRunner().invoke(app, _ARGS)
