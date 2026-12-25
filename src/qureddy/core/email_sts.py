@@ -10,6 +10,8 @@ from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
 from qureddy.core.email_policy import MAX_STS_AGE_SECONDS, Digest, Label, MailRecord
 
+type STSResult = Literal["validated", "unavailable", "certificate", "redirect", "http", "invalid"]
+
 
 class STSObservation(MailRecord):
     """Retain verified policy facts and sanitized failures without publishing the document."""
@@ -17,7 +19,7 @@ class STSObservation(MailRecord):
     domain: Label
     observed_at: AwareDatetime
     policy_id: str = Field(pattern=r"^[a-zA-Z0-9]{1,32}$")
-    result: Literal["validated", "unavailable", "certificate", "redirect", "http", "invalid"]
+    result: STSResult
     sha256: Digest | None = None
     mode: Literal["enforce", "testing", "none"] | None = None
     max_age: int | None = Field(default=None, strict=True, ge=0, le=MAX_STS_AGE_SECONDS)
@@ -36,10 +38,9 @@ class STSObservation(MailRecord):
 
     def applies_to(self, domain: str) -> bool:
         """Scope the result to publication at retrieval time, never a delivered message."""
-        return (
-            self.domain == domain
-            and self.result == "validated"
-            and self.mode == "enforce"
-            and bool(self.max_age)
-            and self.mx_match is True
-        )
+        return (self.domain, self.result, self.mode, self.mx_match) == (
+            domain,
+            "validated",
+            "enforce",
+            True,
+        ) and bool(self.max_age)

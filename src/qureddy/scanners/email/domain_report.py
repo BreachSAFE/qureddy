@@ -12,6 +12,7 @@ import hashlib
 from typing import TYPE_CHECKING
 
 from qureddy.core.email import bimi_owner
+from qureddy.core.email_sts import STSObservation
 from qureddy.core.models import Confidence, Evidence, Finding, ObservationType, Readiness, Severity
 from qureddy.scanners.common.dns_evidence import dns_evidence
 from qureddy.scanners.email.domain_policy import assess_domain
@@ -25,23 +26,36 @@ if TYPE_CHECKING:
 
 
 def domain_evidence(
-    receipt: EmailReceipt, asset: Asset, logo: LogoCheck | None = None
+    receipt: EmailReceipt,
+    asset: Asset,
+    logo: LogoCheck | None = None,
+    sts: STSObservation | None = None,
 ) -> Iterator[Evidence]:
     """Keep stable record identity without publishing a full customer DNS export."""
     yield from dns_evidence(receipt.dns, asset)
     if logo and logo[2]:
         yield _logo_evidence(asset, logo[2])
-    if receipt.sts_policy is not None:
-        digest = hashlib.sha256(receipt.sts_policy.encode()).hexdigest()
-        yield Evidence(
-            id="sts-policy",
-            asset_id=asset.id,
-            protocol="email",
-            evidence_type="email.mta_sts.policy",
-            observation_type=ObservationType.OBSERVED,
-            source="Saved MTA-STS policy",
-            notes=(f"Policy SHA-256 {digest}",),
-        )
+    policy = sts if sts is not None else receipt.sts_policy
+    if policy is not None:
+        yield _sts_evidence(asset, policy)
+
+
+def _sts_evidence(asset: Asset, policy: STSObservation | str) -> Evidence:
+    """A saved digest has no HTTPS provenance, even when the body matches a live one."""
+    if isinstance(policy, STSObservation):
+        digest, sts = policy.sha256, policy
+    else:
+        digest, sts = hashlib.sha256(policy.encode()).hexdigest(), None
+    return Evidence(
+        id="sts-policy",
+        asset_id=asset.id,
+        protocol="email",
+        evidence_type="email.mta_sts.policy",
+        observation_type=ObservationType.OBSERVED,
+        source="MTA-STS HTTPS" if sts else "Saved MTA-STS policy",
+        email=sts,
+        notes=(f"Policy SHA-256 {digest}",) if digest else (),
+    )
 
 
 def _logo_evidence(asset: Asset, digest: str) -> Evidence:
@@ -158,11 +172,14 @@ def domain_findings(
     asset: Asset,
     evidence: tuple[Evidence, ...],
     logo: LogoCheck | None = None,
+    sts: STSObservation | None = None,
 ) -> Iterator[Finding]:
     """Attribute each control to its saved capture, including negative answers."""
     if not receipt.dns:
         return
-    owners, checks, request = assess_domain(asset.display_name, receipt.dns, receipt.sts_policy)
+    owners, checks, request = assess_domain(
+        asset.display_name, receipt.dns, sts or receipt.sts_policy
+    )
     if logo:
         checks.append((f"email.bimi.logo.{logo[0]}", "BIMI SVG Tiny PS", logo[1]))
     for kind, title, detail in checks:

@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from qureddy.core.email_policy import MAX_STS_AGE_SECONDS, ReportDestinations
 from qureddy.core.email_routes import mx_routes, smtp_owners
+from qureddy.core.email_sts import STSObservation
 from qureddy.core.target_models import HOSTNAME_PATTERN
 
 if TYPE_CHECKING:
@@ -92,16 +93,17 @@ def assess_tls_rpt(values: tuple[str, ...] | None) -> tuple[str, str]:
     )
 
 
-def _indicator(values: tuple[str, ...]) -> bool:
+def sts_id(values: tuple[str, ...]) -> str | None:
+    """Use the same RFC 8461 §3.1 indicator for discovery and reporting."""
     fields = _fields(values, "v=STSv1")
     if not fields:
-        return False
+        return None
     if any(not _EXTENSION.fullmatch(field) for field in fields):
         raise ValueError("Invalid MTA-STS TXT field.")
     first_id = next((field for field in fields if field.startswith("id=")), "")
     if not re.fullmatch(r"id=[a-zA-Z0-9]{1,32}", first_id):
         raise ValueError("Missing or invalid MTA-STS policy identifier.")
-    return True
+    return first_id.removeprefix("id=")
 
 
 def _policy_line(line: str) -> tuple[str, str]:
@@ -134,19 +136,22 @@ def _max_age(value: str) -> int:
     return int(value)
 
 
-def _policy(text: str) -> tuple[str, int, set[str]]:
+def sts_policy_fields(text: str) -> tuple[Literal["none", "testing", "enforce"], int, set[str]]:
+    """Parse one policy body with identical bounds for supplied and retrieved bytes."""
     fields, patterns = _policy_fields(text)
     if fields.get("version") != "STSv1":
         raise ValueError("Missing or invalid MTA-STS policy version.")
     mode = fields.get("mode", "")
-    if mode not in {"enforce", "testing", "none"}:
-        raise ValueError("Missing or invalid MTA-STS policy mode.")
-    if not patterns and mode != "none":
-        raise ValueError("MTA-STS policy requires at least one MX pattern.")
-    return mode, _max_age(fields.get("max_age", "")), patterns
+    match mode:
+        case "enforce" | "testing" | "none":
+            if not patterns and mode != "none":
+                raise ValueError("MTA-STS policy requires at least one MX pattern.")
+            return mode, _max_age(fields.get("max_age", "")), patterns
+        case _:
+            raise ValueError("Missing or invalid MTA-STS policy mode.")
 
 
-def _matches(host: str, patterns: set[str]) -> bool:
+def matches_sts_mx(host: str, patterns: set[str]) -> bool:
     """RFC 8461 §4.1. A wildcard replaces exactly one complete leftmost label."""
     return host in patterns or f"*.{host.partition('.')[2]}" in patterns
 
@@ -163,36 +168,75 @@ type _STSState = Literal[
     "mx_unknown",
     "mismatch",
     "unverified",
+    "fetch_failed",
+    "observed",
 ]
 _STS_LIMITS = "HTTPS provenance and freshness unverified. Delivery unassessed."
 
 
-def _applicability(text: str, hosts: set[str] | None) -> tuple[_STSState, str]:
-    """RFC 8461 §§3.2, 3.3, 4.1. Matching a saved document cannot prove an HTTPS fetch."""
-    mode, lifetime, patterns = _policy(text)
-    summary = f"MTA-STS indicator present. Saved mode={mode}, max_age={lifetime}s. {_STS_LIMITS}"
+def _policy_state(mode: str, lifetime: int, match: bool | None, *, verified: bool) -> _STSState:
+    """Apply the same restrictions to saved content and authenticated retrieval."""
     if mode == "none":
-        return "none", f"{summary} No MX restrictions."
-    detail = f"{summary} MX applicability unassessed."
-    if hosts:
-        matches = sum(_matches(host, patterns) for host in hosts)
-        detail = f"{summary} {matches}/{len(hosts)} saved MX names match."
-        if matches != len(hosts):
-            return "mismatch", detail
-    return _saved_state(mode, lifetime, has_mx=bool(hosts)), detail
-
-
-def _saved_state(mode: str, lifetime: int, *, has_mx: bool) -> _STSState:
-    """Describe the remaining saved modes after excluding none and mismatched routes."""
+        return "none"
+    if match is False:
+        return "mismatch"
     if mode == "testing":
         return "testing"
     if not lifetime:
         return "zero_lifetime"
-    return "unverified" if has_mx else "mx_unknown"
+    if match is None:
+        return "mx_unknown"
+    return "observed" if verified else "unverified"
+
+
+def _applicability(text: str, hosts: set[str] | None) -> tuple[_STSState, str]:
+    """Matching a saved document cannot prove an HTTPS fetch."""
+    mode, lifetime, patterns = sts_policy_fields(text)
+    summary = f"MTA-STS indicator present. Saved mode={mode}, max_age={lifetime}s. {_STS_LIMITS}"
+    match = None
+    detail = "MX applicability unassessed."
+    if mode == "none":
+        detail = "No MX restrictions."
+    elif hosts:
+        matches = sum(matches_sts_mx(host, patterns) for host in hosts)
+        detail = f"{matches}/{len(hosts)} saved MX names match."
+        match = matches == len(hosts)
+    return _policy_state(mode, lifetime, match, verified=False), f"{summary} {detail}"
+
+
+def _retrieved(policy: STSObservation, identifier: str) -> tuple[_STSState, str]:
+    """An authenticated document describes publication, never a particular delivery."""
+    if policy.policy_id != identifier:
+        return "unassessed", "MTA-STS policy identifier changed."
+    if policy.mode is None or policy.max_age is None:
+        return (
+            "fetch_failed",
+            f"MTA-STS indicator present. HTTPS policy check failed ({policy.result}).",
+        )
+    state = _policy_state(policy.mode, policy.max_age, policy.mx_match, verified=True)
+    applicability = {True: "All MX names match.", False: "MX mismatch.", None: "MX unassessed."}
+    detail = "No MX restrictions." if policy.mode == "none" else applicability[policy.mx_match]
+    return state, (
+        f"Verified MTA-STS HTTPS policy at capture. Mode={policy.mode}, "
+        f"max_age={policy.max_age}s. {detail} Delivery unassessed."
+    )
+
+
+def _published_sts(
+    values: tuple[str, ...], policy: str | STSObservation | None, hosts: set[str] | None
+) -> tuple[_STSState, str]:
+    identifier = sts_id(values)
+    if not identifier:
+        return "missing", "No MTA-STS indicator in the TXT response."
+    if policy is None:
+        return "indicator", f"MTA-STS indicator present. No policy content. {_STS_LIMITS}"
+    if isinstance(policy, STSObservation):
+        return _retrieved(policy, identifier)
+    return _applicability(policy, hosts)
 
 
 def assess_mta_sts(
-    values: tuple[str, ...] | None, policy: str | None, mx: DNSRecord | None
+    values: tuple[str, ...] | None, policy: str | STSObservation | None, mx: DNSRecord | None
 ) -> tuple[_STSState, str]:
     """Separate the DNS indicator from saved policy content and SMTP enforcement."""
     try:
@@ -201,11 +245,7 @@ def assess_mta_sts(
             return _NULL_MX
         if values is None:
             return "unassessed", "No usable TXT response for MTA-STS."
-        if not _indicator(values):
-            return "missing", "No MTA-STS indicator in the TXT response."
-        if policy is None:
-            return "indicator", f"MTA-STS indicator present. No saved policy content. {_STS_LIMITS}"
-        return _applicability(policy, hosts)
+        return _published_sts(values, policy, hosts)
     except ValueError as exc:
         return "invalid", str(exc)
 

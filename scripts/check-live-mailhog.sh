@@ -71,8 +71,25 @@ check_dns_rows() {
 }
 
 # Use the same checks for the standalone policy and the inbox's secondary assessment.
-check_publication() {
+check_sts() {
     jq -ce '
+        if (
+            [.findings[] | select(.rule_id == "email.mta_sts")] as $sts |
+            [.evidence[] | select(.evidence_type == "email.mta_sts.policy")] as $policy |
+            [.coverage[] | select(.collector == "MTA-STS" and .scope == "MTA-STS policy retrieval") | .state] as $state |
+            if ($sts | length) != 1 then false
+            elif ($policy | length) == 0 then
+                $state == ["not_run"] and ($sts[0].finding_type | IN("email.mta_sts.fetch_failed", "email.mta_sts.observed") | not)
+            else
+                ($policy | length) == 1 and ($sts[0].evidence_ids | index($policy[0].id)) != null and
+                (if $policy[0].email.result == "validated" then $state == ["complete"]
+                 else $state == ["failed"] and $sts[0].finding_type == "email.mta_sts.fetch_failed" end)
+            end
+        ) then . else error("MTA-STS retrieval coverage or evidence differs from the finding") end'
+}
+
+check_publication() {
+    check_sts | jq -ce '
         def states($collector; $scope):
             [.coverage[] | select(.collector == $collector and .scope == $scope) | .state];
         def publication_state:
@@ -144,7 +161,7 @@ check_inbox() {
         then error("Expected a live message and local DNS observations")
         else "Signing TXT linked    \($keys | length)",
              "Message QuScore   \($q.score) (\($q.rating))   DKIM=\($q.dkim | join(","))   SMTP=\($q.transport)",
-             (.coverage[] | select(.collector == "DNSSEC" or .collector == "DANE") |
+             (.coverage[] | select(.collector | IN("DNSSEC", "DANE", "MTA-STS")) |
                 "\(.scope)    \(.state)"),
              (.findings[] | .finding_type | select(startswith("email.arc.") or startswith("email.dane."))) end'
 }
