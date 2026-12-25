@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""ScanResult → CBOM → breachsafe-pdf → checked PDF → output stream."""
+"""ScanResult → standalone or bundled CBOM → breachsafe-pdf → checked PDF → output stream."""
 
 from __future__ import annotations
 
@@ -15,13 +15,15 @@ if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
 
 
-def render_pdf(result: ScanResult, stream: IO[bytes] | IO[str] | None = None) -> None:
+def render_pdf(
+    result: ScanResult, stream: IO[bytes] | IO[str] | None = None, *, cbom: bytes | None = None
+) -> None:
     """Render a ScanResult as PDF via breachsafe-pdf binary.
 
-    Converts result to CBOM, pipes to breachsafe-pdf, writes PDF bytes.
+    Use the supplied CBOM from this scan when writing a bundle.
     Accepts binary or text streams; uses buffer attribute when available.
     """
-    pdf_bytes = convert_document(result, html=False)
+    pdf_bytes = convert_document(result, html=False, cbom=cbom)
     if not pdf_bytes:
         raise RuntimeError("breachsafe-pdf produced empty output")
     if not pdf_bytes.startswith(b"%PDF"):

@@ -1,0 +1,32 @@
+{
+  "domain": "qureddy.test",
+  "dns": [
+    {
+      "name": "qureddy.test",
+      "rrtype": "TXT",
+      "status": "answer",
+      "dnssec": "secure",
+      "observed_at": "2026-12-24T12:00:00Z",
+      "source": "fixture",
+      "ttl": 300,
+      "values": ["private-contact@qureddy.test"]
+    },
+    {
+      "name": "qureddy.test",
+      "rrtype": "MX",
+      "status": "answer",
+      "dnssec": "indeterminate",
+      "observed_at": "2026-12-24T12:00:00Z",
+      "source": "fixture",
+      "values": ["10 mx.qureddy.test."]
+    },
+    {
+      "name": "_25._tcp.mx.qureddy.test",
+      "rrtype": "TLSA",
+      "status": "nodata",
+      "dnssec": "insecure",
+      "observed_at": "2026-12-24T12:00:00Z",
+      "source": "fixture"
+    }
+  ]
+}

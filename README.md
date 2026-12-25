@@ -209,6 +209,7 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 | `scan ssh` | Key exchange, host key and encryption algorithms | SSH service |
 | `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
+| [`scan dns`](docs/reference/cli.md#saved-dns-snapshots) | DNS response states, reported DNSSEC and observation times | Configured loopback mail domain or local JSON snapshot |
 | [`scan email`](docs/reference/email-profiles.md) | DNS policy, DKIM, ARC, saved SMTP and provider evidence | Domain, dedicated inbox, local message, stdin or saved receipt |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
 | `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
@@ -216,6 +217,17 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 
 Assess only authorized systems. Use public wallet identifiers only.
 The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
+
+To inspect a [saved DNS snapshot](tests/fixtures/dns/snapshot.json) from this
+checkout, run `uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
+The report separates supplied DNSSEC status from local validation. This
+offline command supports Rich and JSON.
+
+For [local mail DNS](docs/reference/cli.md#local-mail-dns), use
+`qureddy scan dns qureddy.test -vvv`. To check the newest matching message
+and see its score alongside the domain policy grade, run
+`qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 -vvv`.
+Both examples require your running [local services](docs/reference/email-profiles.md).
 
 Run `qureddy scan email example.org` to inspect published policy. A live
 check can also fetch the advertised BIMI logo over HTTPS. To verify a
@@ -233,6 +245,10 @@ mail=tests/fixtures/email
 uv run --locked qureddy scan email "$mail/delivery.eml" --offline --dkim-key "$mail/delivery-key.txt" -vvv
 uv run --locked qureddy scan email "$mail/delivery.json" --offline --output-dir ./mail-run
 ```
+
+To include a PDF from the same scan, add `--format pdf` to the second command.
+The manifest includes `report.pdf` and its SHA-256 digest. Use `--format html`
+for `report.html`. Both require the [report tools](tests/artifacts/README.md#4-save-a-complete-run).
 
 Omit `--dkim-key` to inspect headers alone. The JSON example imports recorded outcomes.
 Open the [PDF](tests/artifacts/reports/delivery.pdf) or download the

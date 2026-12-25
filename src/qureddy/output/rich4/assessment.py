@@ -328,6 +328,8 @@ def _quscore_value(score: _Score | None, reason: str | None = None) -> Text:
     if score is None:
         return styled(f"— {reason}" if reason else "—", "dim")
     if score.rating is None:
+        if score.score is not None and isinstance(score, EmailScore):
+            return styled(f"{score.score} (provisional) · {_SCOPE_LABELS[score.scope]}", "yellow")
         state = score.status.title() if isinstance(score, EmailScore) else "Unrated"
         if score.scope == "policy":
             return styled(

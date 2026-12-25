@@ -35,10 +35,16 @@ def _event_metadata(path: Path, event: Record) -> tuple[Record, str]:
 
 
 def event_link(
-    path: Path, event: Record, findings: dict[str, Record], scan: Record, run: str | None
+    path: Path,
+    event: Record,
+    findings: dict[str, Record],
+    scan: Record,
+    run: str | None,
+    metadata: Record,
 ) -> tuple[str, str, tuple[str, ...]]:
     """Stable hashes must agree with the importer's visible rule and target as well."""
     meta, prefix = _event_metadata(path, event)
+    _check_grade(path, meta, metadata, prefix)
     digest = meta.get(prefix + "finding_hash")
     if not isinstance(digest, str) or digest not in findings:
         raise ValueError(f"{path.name}: unrecognized finding hash")
@@ -175,13 +181,88 @@ def check_csv_assessment(
     check(bool(separator) and suffix == " | ".join(tags) + "]", path, "wrong assessment tags")
 
 
-def check_nuclei_grade(path: Path, events: list[Record], metadata: Record) -> None:
-    """Each Nuclei event must carry the same scoped grade and limitation."""
-    expected = {f"qureddy:{key}": value for key, value in metadata.items()}
+def _check_grade(path: Path, fields: Record, metadata: Record, prefix: str = "") -> None:
+    """The saved delivery has a single subject, shared by both findings."""
+    expected = {prefix + key: value for key, value in metadata.items()}
+    actual = {k: v for k, v in fields.items() if k.startswith(prefix + "quscore")}
+    check(actual == expected, path, "wrong event QuScore metadata")
+
+
+def _records(path: Path, values: Any) -> list[Record]:
+    if not isinstance(values, list) or not all(isinstance(item, dict) for item in values):
+        raise ValueError(f"{path.name}: expected a list of objects")
+    return values
+
+
+def _take_finding(path: Path, remaining: dict[str, Record], uid: Any) -> Record:
+    if not isinstance(uid, str) or uid not in remaining:
+        raise ValueError(f"{path.name}: unknown or duplicate finding ID")
+    return remaining.pop(uid)
+
+
+def _check_sarif_subject(path: Path, row: Record, target: Record) -> None:
+    """The delivery has one portless subject, independent of any saved SMTP peer."""
+    locations = _records(path, row.get("locations"))
+    check(len(locations) == 1, path, "expected one SARIF location")
+    location = locations[0]
+    physical = {"artifactLocation": {"uri": target["locator"]}}
+    check(location.get("physicalLocation") == physical, path, "wrong SARIF physical location")
+    host = target["host"]
+    logical = {"name": host, "kind": "endpoint", "fullyQualifiedName": host}
+    check(location.get("logicalLocations") == [logical], path, "wrong SARIF logical location")
+
+
+def check_sarif(path: Path, document: Record, scan: Record, metadata: Record) -> None:
+    """Check the run grade independently from the grade on each SARIF result."""
+    runs = _records(path, document.get("runs"))
+    check(len(runs) == 1, path, "expected one SARIF run")
+    run = runs[0]
+    check(run.get("properties") == {"qureddy:assessment": metadata}, path, "wrong run grade")
+    remaining = {f["id"]: f for f in scan["findings"]}
+    for row in _records(path, run.get("results")):
+        fields = row.get("properties")
+        if not isinstance(fields, dict):
+            raise ValueError(f"{path.name}: missing SARIF properties")
+        finding = _take_finding(path, remaining, fields.get("finding_id"))
+        _check_sarif_subject(path, row, scan["target"])
+        _check_grade(path, fields, metadata)
+        check(row.get("ruleId") == finding["rule_id"], path, "wrong rule")
+        check(
+            row.get("fingerprints") == {"finding_hash": finding["finding_hash"]},
+            path,
+            "wrong SARIF fingerprint",
+        )
+        for key in ("finding_hash", "evidence_ids", "readiness"):
+            check(fields.get(key) == finding[key], path, f"wrong SARIF {key}")
+    check(not remaining, path, "missing SARIF findings")
+
+
+def check_ocsf(path: Path, events: list[Record], scan: Record, metadata: Record) -> None:
+    """OCSF carries the assessment on the resource, once per finding."""
+    locator = scan["target"]["locator"]
+    remaining = {f["id"]: f for f in scan["findings"]}
+    expected = {
+        "name": "resources[0].uid",
+        "type": "qureddy_assessment",
+        "value": locator,
+        "data": metadata,
+    }
     for event in events:
-        fields, _ = _event_metadata(path, event)
-        actual = {k: v for k, v in fields.items() if k.startswith("qureddy:quscore")}
-        check(actual == expected, path, "wrong Nuclei QuScore metadata")
+        info = event.get("finding_info")
+        if not isinstance(info, dict):
+            raise ValueError(f"{path.name}: missing OCSF finding info")
+        finding = _take_finding(path, remaining, info.get("uid"))
+        check(info.get("types") == [finding["rule_id"]], path, "wrong OCSF rule")
+        resources = _records(path, event.get("resources"))
+        check([r.get("uid") for r in resources] == [locator], path, "wrong OCSF resource")
+        items = _records(path, event.get("enrichments"))
+        grades = [item for item in items if item.get("type") == "qureddy_assessment"]
+        check(grades == [expected], path, "wrong OCSF assessment")
+        states = [item for item in items if item.get("name") == "readiness"]
+        check(len(states) == 1, path, "expected one readiness enrichment")
+        check(states[0].get("value") == finding["readiness"], path, "wrong OCSF readiness")
+        check(states[0].get("data") == {"readiness": finding["readiness"]}, path, "wrong data")
+    check(not remaining, path, "missing OCSF findings")
 
 
 def check_cbom_grade(path: Path, properties: list[Record], metadata: Record) -> None:

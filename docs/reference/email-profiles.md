@@ -91,7 +91,20 @@ when that variable is set.
 ```
 
 Only named `.test` zones and their subdomains use the local port. The most
-specific zone wins. Policy and signing queries use the same routing rules.
+specific zone wins. A live inbox check keeps the DMARC walk and signing
+queries inside the selected zone and skips external logo downloads.
+At the zone apex, both email modes and `scan dns` ask for MX records and
+up to eight in-zone SMTP TLSA owners. Null MX stops route collection.
+A successful empty MX reply selects the domain itself as the implicit MX.
+
+A numeric port selects the loopback resolver without a trust anchor.
+For a signed zone, replace that number with an object containing `port`
+and `dnskey`. Set `dnskey` to the public signing key's DNSKEY record data
+(flags, protocol, algorithm and base64 key) from the zone administrator.
+Only direct positive answers signed by that key can earn `secure`.
+Check [coverage](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
+separately for delegation, negative answers and peer validation.
+
 A local timeout is a DNS error and never falls back to the system resolver.
 To check policy alone, run `qureddy scan email qureddy.test --vvv` without
 an inbox or profile configured.

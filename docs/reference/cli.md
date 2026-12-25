@@ -37,7 +37,7 @@ qureddy [OPTIONS] COMMAND [ARGS]...
 | Command | Meaning |
 | --- | --- |
 | `help` | Print root help and exit |
-| `scan` | Select TLS, SSH, IKE, certificate, wallet, directory or image scanning |
+| `scan` | Select TLS, SSH, IKE, certificate, DNS, email, wallet, directory or image scanning |
 | `capabilities` | Report target-free local QuReddy and OpenSSL capabilities |
 
 The version line is:
@@ -116,6 +116,7 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `ssh` | Scan an SSH or SFTP endpoint |
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
 | `cert` | Inspect a PEM or DER certificate file or a directory of certificates offline |
+| `dns` | [Check local mail DNS](#local-mail-dns) or [inspect a saved snapshot](#saved-dns-snapshots) |
 | `email` | Check published policy, collect an original from an inbox or inspect saved mail |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with bundled `cbomkit-theia` |
@@ -238,6 +239,70 @@ evidence and score factors. PDF validation requires Poppler’s `pdftotext` on P
 An incompatible converter fails with exit 70 and leaves an existing file intact.
 The full script checks both inventory orders for [#1590](https://github.com/BreachSAFE/qureddy/issues/1590).
 
+### Local mail DNS
+
+Use a native installation with the [loopback DNS mapping](email-profiles.md)
+and an existing message in MailHog. Run from a directory without a file
+named after the domain.
+
+```sh
+qureddy scan dns qureddy.test --format rich4 -vvv
+qureddy scan email qureddy.test --format rich4 -vvv
+qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 -vvv
+```
+
+The first command reads apex TXT, MX and applicable SMTP TLSA records. It
+returns 2 if all responses are unusable. The second evaluates mail policy.
+The third adds the latest matching original and checks its available signing
+keys. Reading an inbox does not measure SMTP. Use the MailHog HTTP port here.
+
+From a checkout with the CLI and jq on PATH, run
+`bash scripts/check-live-mailhog.sh qureddy.test`. Each check contacts the
+running services. The script prints response states and scores without
+sending mail, changing messages or reading an example file.
+
+### Saved DNS snapshots
+
+```sh
+qureddy scan dns tests/fixtures/dns/snapshot.json -vvv
+qureddy scan dns tests/fixtures/dns/snapshot.json --format json --compact -o dns-report.json
+```
+
+`scan dns FILE` imports a local [snapshot](../../tests/fixtures/dns/snapshot.json).
+Existing files and explicit paths stay offline. Use `--offline` to require a file.
+Only a bare, configured `.test` zone can select the loopback service.
+Use `scan email` for email policy interpretation.
+
+The input is a UTF-8 JSON object containing exactly `domain` and `dns`, up to
+4 MiB. Supply an ASCII domain name and an array of 1–256 questions. Each
+owner must equal the domain or be a descendant on a label boundary. Each
+normalized owner and type pair must be unique.
+
+| Field | Accepted input |
+| --- | --- |
+| `name`, `rrtype` | Owner name and `TXT`, `MX`, `TLSA` or `RRSIG` |
+| `source`, `observed_at` | Source label and timestamp with a UTC offset |
+| `status` | `answer` by default, or `nodata`, `nxdomain` or `error` |
+| `values` | A nonempty array of record strings for an answer. Omit or use an empty array for other states. |
+| `dnssec` | Source-reported `secure`, `insecure`, `bogus` or `indeterminate`. Defaults to `indeterminate`. |
+| `ttl` | Optional lifetime in seconds |
+
+Rich4 is the default. `--format rich` selects the same view. `--format json`
+emits the [canonical report](json-schema.md). Use `--compact` to minify JSON
+and `-o FILE` to save it. Owners, source labels and record digests remain
+visible. The report excludes record values and the input filename.
+
+For RRSIG answers, inspect `evidence[].dns.details[].time_state` in JSON.
+The time window uses the recorded observation time. An in-window signature
+still needs cryptographic verification. The signer name and signature bytes
+are omitted from the report.
+
+A successful import returns 0 even when the original lookup failed. Check
+`coverage` for availability and `evidence[].dns.status` for each response.
+Invalid input or an output that aliases the input exits 4. Chain validation
+is `not_run`. The [DNS report](../architecture/dns-evidence.md) explains
+why a saved snapshot alone has no numeric QuScore.
+
 ## 3. `qureddy scan ssh`
 
 ```text
@@ -252,7 +317,7 @@ qureddy scan ssh [OPTIONS] TARGET
 | --- | --- | --- | --- |
 | `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
 | `--output`, `-o` | path | standard output | Write the rendered document to a file instead of standard output; standard output stays empty; a path that cannot be opened exits `4` |
-| `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.csv`, `scan.rich.txt`, `scan.md`, `cbom.md`); cannot be combined with `--output` |
+| `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.csv`, `scan.rich.txt`, `scan.md`, `cbom.md`). Selecting `--format pdf` or `--format html` also saves `report.pdf` or `report.html` from the same CBOM. Use a separate directory for each run. Incompatible with `--output` |
 | `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; JSONL is always one object per line |
 | `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `8` | Socket timeout in seconds |
@@ -510,6 +575,9 @@ IKE defaults to UDP/500. Credentials, paths, query strings, fragments, and forei
 rejected before the external tool runs.
 
 ## 10. Output formats
+
+Supported formats vary by command. The DNS command accepts
+`rich4`, `rich` and `json`.
 
 | Value | Contract |
 | --- | --- |

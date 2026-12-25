@@ -1,0 +1,303 @@
+<!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
+
+# DNS evidence and domain reports
+
+[`scan dns`](../reference/cli.md#saved-dns-snapshots) and `scan email` use
+the same projection for DNS observations. The DNS command reads a configured
+[loopback mail zone](../reference/cli.md#local-mail-dns) or a saved file.
+The Rich and JSON inventories separate signature verification from chain
+validation. Numeric grades belong to the applicable email assessment.
+
+## Contents
+
+1. [Report subjects](#1-report-subjects)
+2. [Data flow](#2-data-flow)
+3. [Data structures](#3-data-structures)
+4. [Code ownership](#4-code-ownership)
+5. [Future protocols](#5-future-protocols)
+6. [Focused checks](#6-focused-checks)
+
+## 1. Report subjects
+
+Start at `ScanResult.target`. It answers “What does this report describe?”
+An observation can come from another system. Keep that source on the evidence.
+
+| Subject | Example locator | Target model | Connection fields |
+| --- | --- | --- | --- |
+| Measured TLS endpoint | `tls://mx.qureddy.test:25` | `ScanTarget` | Port 25, SMTP upgrade mode when observed |
+| Mail domain | `email://qureddy.test` | `EmailDomainTarget` | None |
+| Unbound message | `email:message:<run-id>` | `EmailDomainTarget` | None |
+| DNS domain | `qureddy:dns:qureddy.test` | `DNSDomainTarget` | None |
+
+`qureddy:dns:` is an internal identifier for a report spanning multiple questions.
+A standard `dns:` URI identifies a record set and its optional authority identifies
+the DNS server ([RFC 4501 §3](https://www.rfc-editor.org/rfc/rfc4501.html#section-3)).
+Giving the domain a default port would incorrectly attribute the resolver connection
+to that domain. A resolver measurement would need its own endpoint identity.
+
+## 2. Data flow
+
+```mermaid
+flowchart TD
+    A["Email receipt or collector"] -->|validate| M["EmailReceipt"]
+    Q["Configured loopback zone"] -->|TXT, MX, SMTP TLSA| V["Optional pinned signature check"]
+    V -->|scan dns| B
+    V -->|scan email| M
+    S["DNS snapshot file"] -->|validate and bind domain| B["DNSRecord"]
+    M -->|shared observations| B
+    subgraph P["Inside the assessment"]
+        M -->|email only| C["Email policy evaluation"]
+        B -->|response states| D["dns_collection_coverage"]
+        B -->|remove values| E["dns_evidence"]
+        T["ReportTarget"] --> F["build_domain_asset"]
+        F -->|asset.id| E
+        E -. email references .-> C
+    end
+    subgraph R["Report boundary"]
+        C -->|linked findings| G["ScanResult"]
+        E -->|redacted observations| G
+        D -->|coverage receipts| G
+        F -->|assets| G
+        G --> H["canonicalize_scan_result"]
+        H --> I["ScanSummary with applicable assessment"]
+    end
+    I --> J["JSON"]
+    I --> K["Rich DNS table"]
+    H -->|email findings| L["Finding.primary_evidence"]
+    L -->|one reference plus all linked IDs| N["Email CSV"]
+    M -->|recorded policy| O["Shared DMARC selection"]
+    C -->|parsed tags| O
+    O -->|effective request| I
+```
+
+The [DNS importer](../../src/qureddy/scanners/dns/report.py) validates the
+file and binds every owner to its domain. It delegates to the same coverage
+and observation functions as email. Import success is separate from how
+many original lookups succeeded.
+
+The email assembler calls `domain_findings` with both the original receipt and
+the redacted evidence. For example, the DMARC rule links the selected publisher
+record and applicable domain-existence evidence. Canonicalization rewrites these
+references together. Aggregate (`rua`) and failure (`ruf`) report findings
+share the policy lookup. Each retains only the authorization and organization
+lookups consulted for its own destinations. Rendering performs no DNS lookups.
+
+## 3. Data structures
+
+| Field | Owner and invariant |
+| --- | --- |
+| `ScanResult.target` | `ReportTarget` accepts an endpoint, email subject or DNS domain. Each validates its own locator. |
+| `assets[].id` | One root per subject. The same hostname has distinct `email.domain` and `dns.domain` IDs. |
+| `coverage[]` | `CoverageReceipt` reports availability for the questions supplied to that collector. |
+| `evidence[].asset_id` | Points to the subject asset. A DNS observation can belong to an email domain. |
+| `evidence[].dns` | `DNSObservation` carries `name`, `rrtype`, `status`, `dnssec`, `source`, `observed_at` and optional `ttl`. |
+| `evidence[].notes` | SHA-256 of the sorted, unique record values. This fingerprint is for correlation. |
+| `evidence[].dns.details` | RRSIG answers carry capture-time metadata. The raw signature stays private. |
+| `findings[].dmarc_request` | Email carries the effective publisher request separately from receiver action. |
+| `findings[].evidence_ids` | Policy owns the conclusion and selects the relevant evidence. |
+| `summary` | `ScanSummary` owns the rollup and scoped scores. DNS availability alone earns no cryptographic grade. |
+
+`DNSRecord.values` stays inside evaluation. The shared projection emits no raw TXT
+content, keys or reporting URIs. Owners and source labels remain visible.
+A digest can correlate repeated values and cannot guarantee confidentiality.
+
+| Supplied observations | Coverage | Meaning |
+| --- | --- | --- |
+| None passed to `dns_coverage` | `not_run` | No questions supplied. Email omits this receipt when there is no snapshot. |
+| All usable | `complete` | Includes negative responses such as `nodata` and `nxdomain`. |
+| Some unusable | `partial` | At least one error or reported `bogus` result. |
+| All unusable | `failed` | No usable response. |
+
+The shared `dns_collection_coverage` function reports response availability
+and `Local chain validation` for each nonempty input. The chain remains
+`not_run`. A live run with an operator pin adds `Pinned RRset signatures`.
+That receipt counts conclusive checks, including bogus answers. It cannot
+be created by copying a source label into an import. Only direct positive
+answers are eligible. Aliases, wildcards and unproven negative answers
+remain indeterminate ([RFC 4035 §5](https://www.rfc-editor.org/rfc/rfc4035.html#section-5)).
+
+Keep `status` and `dnssec` independent. A negative answer differs from a lookup
+error. An omitted DNSSEC status defaults to `indeterminate`. A provider's
+`secure` label records its claim. Reliance on a resolver's
+AD bit requires a trusted validating resolver and secure channel
+([RFC 4035 §4.9.3](https://www.rfc-editor.org/rfc/rfc4035.html#section-4.9.3)).
+
+### Reading SMTP DANE coverage
+
+The system resolver path requests policy TXT records. An explicitly
+configured local zone also supplies MX and up to eight in-zone SMTP TLSA
+questions. Both collectors use the same MX interpretation as the evaluator.
+A TXT-only run reports
+`DANE publication · Not assessed` because it has no recipient MX observation.
+A sender's TXT policy cannot establish which host received a message.
+
+For live and saved routes, `response_for` selects the same question by owner and type
+before and after redaction. A TLSA answer can exist even when its DNSSEC state
+is inconclusive. Read the response count and trust decision separately.
+
+| Evidence for the selected SMTP route | Interpretation |
+| --- | --- |
+| No TLSA observation or a lookup error | The route remains unassessed. The report distinguishes these two cases. |
+| TLSA answer with indeterminate DNSSEC | The answer was recorded. It earns no publication credit. |
+| Secure negative response for one MX, another MX unresolved | The first host has no recorded association. The domain stays unassessed. |
+| Secure MX set and a supported digest reported secure on every route | Publication earns credit. A peer match still needs a delivery observation. |
+
+Here, secure means the source reported that state. See the
+[SMTP DANE route rules](https://www.rfc-editor.org/rfc/rfc7672.html#section-2.2)
+and the [saved-route regressions](../../tests/test_email_dane_coverage.py).
+
+## 4. Code ownership
+
+```text
+src/qureddy/
+├── cli/dns.py                    Local zone or file, output protection and rendering
+├── core/
+│   ├── models.py                  ScanResult, Evidence, Finding, ScanSummary
+│   ├── target_models.py           ReportTarget and locator validation
+│   ├── dns.py                     DNSRecord → DNSObservation, usability
+│   ├── dnssec.py                  RRSIG capture time and replay checks
+│   ├── dns_budget.py              Shared weights and standalone budget
+│   ├── email_routes.py            MX selection and SMTP TLSA owners
+│   ├── email_dmarc.py             Select the request from DNS tags or saved policy
+│   ├── email_policy_score.py      Select the evidence source and score each control
+│   └── ids.py                     Canonical IDs and reference reconciliation
+├── scanners/
+│   ├── common/
+│   │   ├── assets.py              Domain and endpoint asset builders
+│   │   ├── receipts.py            Shared JSON decoding and duplicate field rejection
+│   │   ├── dns_local.py           Bound queries to configured mail zones
+│   │   ├── dns_query.py           Preserve status and resolver provenance
+│   │   ├── dns_verify.py          Check a direct RRset with a pinned DNSKEY
+│   │   └── dns_evidence.py        Shared evidence and coverage projection
+│   ├── dns/report.py              Build ScanResult for local and saved inputs
+│   └── email/
+│       ├── report.py              Assemble one report per input
+│       ├── coverage.py            Choose scope and collector provenance
+│       ├── domain_policy.py       Interpret mail policy
+│       └── domain_report.py       Link policy findings to observations
+└── output/rich4/
+    ├── render.py                  Select tables by available evidence
+    ├── domain.py                  Shared DNS table
+    └── email_domain.py            Email policy table
+```
+
+The [shared projection](../../src/qureddy/scanners/common/dns_evidence.py)
+accepts a sequence of records and the caller's asset. Email supplies both.
+
+```python
+yield from dns_evidence(receipt.dns, asset)
+```
+
+The [renderer](../../src/qureddy/output/rich4/render.py) selects the table once.
+
+```python
+if any(item.dns is not None for item in result.evidence):
+    console.print(dns_observations(result, detail=detail))
+```
+
+Keep one observation per normalized owner and type in a snapshot. That pair
+identifies temporary references today. Two resolvers or different capture times
+for the same question would collide. Define and test a source-scoped reference
+before combining such snapshots. Never silently overwrite a response.
+
+### One policy decision across inputs and outputs
+
+The [DMARC selector](../../src/qureddy/core/email_dmarc.py) compares the author
+and policy domains case-insensitively, selects the applicable tag and applies
+test mode once. For example, a saved `p=reject; t=y` policy and a TXT record
+requesting quarantine each earn 100 points. See the [email score rules](../quscore.md#12-email).
+
+The [policy scorer](../../src/qureddy/core/email_policy_score.py) and
+[`Finding.primary_evidence`](../../src/qureddy/core/models.py) use the same
+`policy_anchor` function. For a DANE publication covering two mail exchangers,
+the score and CSV cite the same TLSA observation. The finding keeps both
+associations and their MX evidence in `evidence_ids`. An unrelated observation
+stays in inventory. The CSV writer only needs the shared selection.
+
+```python
+primary = finding.primary_evidence(evidence)
+```
+
+### Signature replay
+
+`DNSRecord.observation()` derives public RRSIG details from the supplied
+record. Both import and replay resolve the 32-bit signature times against
+`observed_at` using the same function. At exactly half the counter range
+the order is undefined. The result remains `indeterminate`. A caller cannot
+replace a time verdict while retaining contradictory dates. See
+[RFC 4034 §3.1.5](https://www.rfc-editor.org/rfc/rfc4034.html#section-3.1.5)
+and [RFC 1982 §3.2](https://www.rfc-editor.org/rfc/rfc1982.html#section-3.2).
+
+### Standalone DNS scoring budget
+
+The [`dns-policy-v1` calculation](../../src/qureddy/core/dns_budget.py) applies
+to a complete mail-domain policy assessment. The offline inventory command
+does not produce the required decisions and therefore has no numeric grade.
+
+| SPF | DMARC | MTA-STS indicator | TLS-RPT | DANE publication | CAA | DNSSEC | Total units |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 150 | 25 | 50 | 125 | 50 | 100 | 600 |
+
+Optional BIMI and inventory-only MX, NS and SOA carry no units. Reject excess
+points. Normalize once with `300 + round_half_up(550 × earned / 600)`.
+Zero measured units yield 300. All controls at maximum yield 850. Removing
+the 50 CAA units from a complete assessment yields 804. Each change remains
+visible without clamping. An omitted, unresolved or inapplicable required
+control leaves the profile ungraded. Preserve its individual observations.
+A confirmed negative answer can establish zero for a particular control.
+
+Keep the email grade on its own scale. Only the publication weights are shared.
+Source labels cannot establish local DNSSEC validation. An authenticated
+TLSA publication alone cannot establish an SMTP certificate match. A TLS
+handshake has its own endpoint and cannot supply missing DNS policy evidence.
+
+## 5. Future protocols
+
+These are design constraints for [milestone 130](https://github.com/BreachSAFE/qureddy/milestone/130).
+The DNS importer accepts `TXT`, `MX`, `TLSA` and `RRSIG`. Add another typed field
+only when it expresses a fact that the existing evidence cannot preserve.
+
+| Work | Evidence boundary | Standard |
+| --- | --- | --- |
+| [DNSSEC](https://github.com/BreachSAFE/qureddy/issues/1669) | Identify the validator and basis for trust independently of the response and channel. | [RFC 4033 §3](https://www.rfc-editor.org/rfc/rfc4033.html#section-3), [4034 §2](https://www.rfc-editor.org/rfc/rfc4034.html#section-2), [4035 §5](https://www.rfc-editor.org/rfc/rfc4035.html#section-5) |
+| [SMTP DANE](https://github.com/BreachSAFE/qureddy/issues/1667) | Bind the MX route, DNSSEC status, TLSA association and actual peer to one delivery. | [RFC 6698 §2](https://www.rfc-editor.org/rfc/rfc6698.html#section-2), [7671 §2](https://www.rfc-editor.org/rfc/rfc7671.html#section-2), [7672 §2](https://www.rfc-editor.org/rfc/rfc7672.html#section-2) |
+| [DoH](https://github.com/BreachSAFE/qureddy/issues/1671) | Preserve HTTP status and DNS response separately. HTTP success can carry a DNS error. | [RFC 8484 §4.2.1](https://www.rfc-editor.org/rfc/rfc8484.html#section-4.2.1) |
+| [DoT](https://github.com/BreachSAFE/qureddy/issues/1672) | Record TLS negotiation and resolver authentication separately. | [RFC 7858 §3.2](https://www.rfc-editor.org/rfc/rfc7858.html#section-3.2), [8310 §6.6](https://www.rfc-editor.org/rfc/rfc8310.html#section-6.6) |
+| [DoQ](https://github.com/BreachSAFE/qureddy/issues/1673) | Attribute negotiated `doq` and peer authentication to the QUIC connection. | [RFC 9250 §§4.1 and 5.1](https://www.rfc-editor.org/rfc/rfc9250.html#section-4.1) |
+| [CAA](https://github.com/BreachSAFE/qureddy/issues/1674) | Keep the relevant owner and issuance policy distinct from possession of a certificate. | [RFC 8659 §3](https://www.rfc-editor.org/rfc/rfc8659.html#section-3) |
+
+For [TLS integration](https://github.com/BreachSAFE/qureddy/issues/1684), keep
+the endpoint and DNS domain as separate assets. An attached assessment must
+preserve the primary TLS score and identify its own supporting evidence.
+
+ARC chain assessment belongs with message authentication ([RFC 8617 §5.2](https://www.rfc-editor.org/rfc/rfc8617.html#section-5.2)).
+An email policy score and a measured transport score answer different questions.
+Track that distinction in the [email assessment issue](https://github.com/BreachSAFE/qureddy/issues/1670).
+
+## 6. Focused checks
+
+Run the group for the behavior being changed. These tests use saved data.
+Compare the two report scopes from the repository root.
+
+```sh
+uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv
+uv run --locked qureddy scan email tests/fixtures/email/profiles/qureddy.test.json --offline --format rich4 -vvv
+```
+
+The DNS inventory has three observations and no numeric grade. The separate
+saved email profile earns 750 (A) for published policy. Both show local
+DNSSEC validation as `not_run`.
+
+Run the relevant tests independently.
+
+```sh
+uv run --locked pytest -q --reruns=0 tests/test_dns_evidence.py
+uv run --locked pytest -q --reruns=0 tests/test_dns_report_target.py -k conflicting_identities
+uv run --locked pytest -q --reruns=0 tests/test_dnssec_coverage.py
+```
+
+The first checks redaction, order, response states and coverage. The second
+checks rejection of conflicting domain and connection identities on replay.
+The third separates reported status from local validation coverage.
+The [report example](../../tests/test_dns_report_target.py) also exercises
+JSON round-trip, canonical asset links and a single Rich DNS table.

@@ -20,6 +20,7 @@ from qureddy.core.coverage import CoverageState
 from qureddy.core.target_models import EmailDomainTarget
 from qureddy.output.rich4.assessment import print_outcome
 from qureddy.output.rich4.commands import commands_table
+from qureddy.output.rich4.domain import dns_observations
 from qureddy.output.rich4.email import email_tables
 from qureddy.output.rich4.errors import errors_table
 from qureddy.output.rich4.index import RenderIndex, build_index
@@ -59,14 +60,14 @@ def render_rich4(
     print_outcome(console, result, verbosity=verbosity)
     _print_observations(console, index, verbosity)
     shown_findings = _filter_by_min_severity(result.findings, min_severity)
-    console.print(
-        Text(
-            f"Findings (showing {len(shown_findings)} of {len(result.findings)})",
-            style="bold cyan",
-        )
-    )
-    detail = verbosity >= _FULL_DETAIL_VERBOSITY
-    console.print(finding_table(index, findings=shown_findings, detail=detail))
+    # A DNS inventory can have observations alone. Preserve the count when a filter hides rows.
+    show_empty = result.target.scheme != "dns"
+    if result.findings or show_empty:
+        count = f"Findings (showing {len(shown_findings)} of {len(result.findings)})"
+        console.print(Text(count, style="bold cyan"))
+    if shown_findings or show_empty:
+        detail = verbosity >= _FULL_DETAIL_VERBOSITY
+        console.print(finding_table(index, findings=shown_findings, detail=detail))
     _print_run_details(console, index, verbosity, shown_findings)
 
 
@@ -78,6 +79,8 @@ def _print_observations(console: Console, index: RenderIndex, verbosity: int) ->
     result = index.result
     detail = verbosity >= _FULL_DETAIL_VERBOSITY
     _print_coverage(console, result, detail=detail)
+    if any(item.dns is not None for item in result.evidence):
+        console.print(dns_observations(result, detail=detail))
     for table in email_tables(result, detail=detail):
         console.print(table)
     _print_optional_table(console, wallet_summary_table(result))
@@ -161,10 +164,10 @@ def _print_identity(console: Console, index: RenderIndex) -> None:
         if isinstance(target, EmailDomainTarget) and target.is_message
         else (("host", target.host),)
     )
-    # A saved SMTP hop is evidence. Its peer is not the mail author domain.
+    # A connection reported in evidence cannot give a portless subject an endpoint.
     endpoint = (
         ()
-        if target.scheme == "email"
+        if target.port is None
         else (
             ("port", target.port),
             ("sni", target.sni),

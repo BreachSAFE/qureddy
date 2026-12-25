@@ -12,26 +12,27 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import ValidationError
 
-from qureddy.core.email_policy import ReportDestinations
+from qureddy.core.email_policy import MAX_STS_AGE_SECONDS, ReportDestinations
+from qureddy.core.email_routes import mx_routes, smtp_owners
 from qureddy.core.target_models import HOSTNAME_PATTERN
 
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
 
-_MX = re.compile(r"([0-9]{1,5})[ \t]+(\S+)")
-_NULL_MX = "not_applicable", "Null MX (RFC 7505 §3). The domain declares it accepts no mail."
-_MAX_PREFERENCE = 65535
-_OCTET_MAX = 255
+_NULL_MX: tuple[Literal["not_applicable"], str] = (
+    "not_applicable",
+    "Null MX (RFC 7505 §3). The domain declares it accepts no mail.",
+)
+_OCTET_MAX = 255  # RFC 6698 §2.1, each TLSA field preceding the association is one octet.
 _TLSA = re.compile(
     r"([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([A-Fa-f0-9][A-Fa-f0-9 \t]*)"
 )
 _EXTENSION_NAME = r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,31}"
 _EXTENSION = re.compile(_EXTENSION_NAME + r"=[\x21-\x3a\x3c\x3e-\x7e]+")
-_MAX_AGE = 31_557_600
 
 
 def _fields(values: tuple[str, ...], version: str) -> tuple[str, ...]:
@@ -128,7 +129,7 @@ def _policy_fields(text: str) -> tuple[dict[str, str], set[str]]:
 
 def _max_age(value: str) -> int:
     """RFC 8461 §3.2 permits a zero cache lifetime."""
-    if not re.fullmatch(r"[0-9]{1,10}", value) or int(value) > _MAX_AGE:
+    if not re.fullmatch(r"[0-9]{1,10}", value) or int(value) > MAX_STS_AGE_SECONDS:
         raise ValueError("Missing or invalid MTA-STS max_age.")
     return int(value)
 
@@ -145,50 +146,57 @@ def _policy(text: str) -> tuple[str, int, set[str]]:
     return mode, _max_age(fields.get("max_age", "")), patterns
 
 
-def _mx_host(value: str) -> str | None:
-    match = _MX.fullmatch(value.strip(" \t"))
-    if not match or int(match[1]) > _MAX_PREFERENCE:
-        raise ValueError("Malformed saved MX record.")
-    if match[2] == ".":
-        if int(match[1]) != 0:
-            raise ValueError("RFC 7505 §3 requires preference zero for Null MX.")
-        return None
-    host = match[2].lower().removesuffix(".")
-    if not HOSTNAME_PATTERN.fullmatch(host):
-        raise ValueError("Malformed saved MX host.")
-    return host
-
-
-def _mx_hosts(values: tuple[str, ...]) -> set[str]:
-    hosts = {_mx_host(value) for value in values}
-    if None in hosts and len(hosts) != 1:
-        raise ValueError("RFC 7505 §3 prohibits combining a Null MX with other mail exchangers.")
-    return {host for host in hosts if host is not None}
-
-
 def _matches(host: str, patterns: set[str]) -> bool:
     """RFC 8461 §4.1. A wildcard replaces exactly one complete leftmost label."""
     return host in patterns or f"*.{host.partition('.')[2]}" in patterns
 
 
-def _applicability(text: str, hosts: set[str] | None) -> tuple[str, str]:
+type _STSState = Literal[
+    "not_applicable",
+    "unassessed",
+    "missing",
+    "invalid",
+    "indicator",
+    "none",
+    "testing",
+    "zero_lifetime",
+    "mx_unknown",
+    "mismatch",
+    "unverified",
+]
+_STS_LIMITS = "HTTPS provenance and freshness unverified. Delivery unassessed."
+
+
+def _applicability(text: str, hosts: set[str] | None) -> tuple[_STSState, str]:
+    """RFC 8461 §§3.2, 3.3, 4.1. Matching a saved document cannot prove an HTTPS fetch."""
     mode, lifetime, patterns = _policy(text)
-    summary = f"Saved mode={mode}, max_age={lifetime}s. HTTPS provenance and freshness unverified."
-    if mode == "none" or not hosts:
-        return "review", f"{summary} MX applicability unassessed."
-    matches = sum(_matches(host, patterns) for host in hosts)
-    status = "observed" if mode == "enforce" and lifetime else "review"
-    if matches != len(hosts):
-        status = "mismatch"
-    return status, f"{summary} {matches}/{len(hosts)} saved MX names match."
+    summary = f"MTA-STS indicator present. Saved mode={mode}, max_age={lifetime}s. {_STS_LIMITS}"
+    if mode == "none":
+        return "none", f"{summary} No MX restrictions."
+    detail = f"{summary} MX applicability unassessed."
+    if hosts:
+        matches = sum(_matches(host, patterns) for host in hosts)
+        detail = f"{summary} {matches}/{len(hosts)} saved MX names match."
+        if matches != len(hosts):
+            return "mismatch", detail
+    return _saved_state(mode, lifetime, has_mx=bool(hosts)), detail
+
+
+def _saved_state(mode: str, lifetime: int, *, has_mx: bool) -> _STSState:
+    """Describe the remaining saved modes after excluding none and mismatched routes."""
+    if mode == "testing":
+        return "testing"
+    if not lifetime:
+        return "zero_lifetime"
+    return "unverified" if has_mx else "mx_unknown"
 
 
 def assess_mta_sts(
     values: tuple[str, ...] | None, policy: str | None, mx: DNSRecord | None
-) -> tuple[str, str]:
+) -> tuple[_STSState, str]:
     """Separate the DNS indicator from saved policy content and SMTP enforcement."""
     try:
-        hosts = _routes(mx)
+        hosts = mx_routes(mx)
         if hosts is not None and not hosts:
             return _NULL_MX
         if values is None:
@@ -196,20 +204,10 @@ def assess_mta_sts(
         if not _indicator(values):
             return "missing", "No MTA-STS indicator in the TXT response."
         if policy is None:
-            return "unassessed", "MTA-STS indicator present. No saved policy content."
+            return "indicator", f"MTA-STS indicator present. No saved policy content. {_STS_LIMITS}"
         return _applicability(policy, hosts)
     except ValueError as exc:
         return "invalid", str(exc)
-
-
-def _routes(mx: DNSRecord | None) -> set[str] | None:
-    """Reserve an empty set for explicit Null MX (RFC 7505 §3). None means unknown.
-
-    Only confirmed NODATA permits an implicit MX (RFC 7672 §2.2.3).
-    """
-    if mx is None or mx.dnssec == "bogus" or mx.status in {"error", "nxdomain"}:
-        return None
-    return {mx.name} if mx.status == "nodata" else _mx_hosts(mx.values)
 
 
 def _association(value: str) -> str:
@@ -248,44 +246,66 @@ def _secure_associations(values: tuple[str, ...]) -> str:
     return "malformed" if "malformed" in states else "unsupported"
 
 
+# Preserve definite adverse observations on any route. A negative TLSA
+# response is conclusive for that owner only while another route is unresolved.
+_DANE_PRIORITY = (
+    ({"bogus", "malformed"}, "invalid"),
+    ({"insecure", "unsupported"}, "review"),
+    ({"indeterminate", "unavailable"}, "unassessed"),
+    ({"missing"}, "missing"),
+)
+
+
 def _summary(states: set[str]) -> str:
-    """Explicitly prioritize unusable saved records over missing or partial evidence."""
-    if states & {"bogus", "malformed"}:
-        return "invalid"
-    if states & {"insecure", "unsupported"}:
-        return "review"
-    if "missing" in states:
-        return "missing"
-    if states & {"indeterminate", "unavailable"}:
-        return "unassessed"
-    return "observed"
+    """Require an authenticated MX set and affirmative associations for publication."""
+    for conditions, result in _DANE_PRIORITY:
+        if states & conditions:
+            return result
+    return "observed" if states == {"secure", "published"} else "unassessed"
+
+
+def _response_label(record: DNSRecord | None) -> str:
+    """An unavailable question, failed lookup and negative answer are distinct."""
+    if record is None:
+        return "not supplied"
+    return "lookup error" if record.status == "error" else record.status
+
+
+def _counts(states: Counter[str]) -> str:
+    """Count once per SMTP route, in stable order across captures."""
+    return ", ".join(f"{count} {state}" for state, count in sorted(states.items()))
 
 
 def _dane_report(
-    hosts: set[str], records: tuple[DNSRecord, ...], mx_dnssec: str
+    owners: frozenset[str], records: tuple[DNSRecord, ...], mx_dnssec: str
 ) -> tuple[str, str]:
     tlsa = {row.name: row for row in records if row.rrtype == "TLSA"}
-    counts = Counter(_tlsa_state(tlsa.get(f"_25._tcp.{host}")) for host in hosts)
-    states = ", ".join(f"{n} {k}" for k, n in sorted(counts.items()))
+    routes = [tlsa.get(owner) for owner in owners]
+    responses = Counter(_response_label(record) for record in routes)
+    counts = Counter(_tlsa_state(record) for record in routes)
     return (
         _summary(set(counts) | {mx_dnssec}),
-        f"{counts['published']}/{len(hosts)} routes with reported secure SMTP TLSA digests. "
-        f"MX DNSSEC {mx_dnssec}. TLSA observations include {states}. Peer certificate match unverified.",
+        f"{counts['published']}/{len(owners)} routes with reported secure SMTP TLSA digests. "
+        f"MX DNSSEC {mx_dnssec}. TLSA responses: {_counts(responses)}. "
+        f"Association assessment: {_counts(counts)}. Peer certificate match unverified.",
     )
 
 
-def assess_dane(mx: DNSRecord | None, records: tuple[DNSRecord, ...]) -> tuple[str, str]:
-    """RFC 7672 §2.2. Count saved publication states for the supplied mail routes only."""
+def assess_dane(
+    mx: DNSRecord | None, records: tuple[DNSRecord, ...]
+) -> tuple[str, str, frozenset[str]]:
+    """RFC 7672 §2.2. Return the same SMTP owners for evaluation and finding references."""
     if mx is None:
-        return "unassessed", "No saved MX observation for DANE."
+        return "unassessed", "No MX observation for DANE.", frozenset()
     if mx.dnssec == "bogus":
-        return "invalid", "MX DNSSEC reported bogus. DANE applicability unknown."
+        return "invalid", "MX DNSSEC reported bogus. DANE applicability unknown.", frozenset()
     try:
-        hosts = _routes(mx)
+        hosts = mx_routes(mx)
     except ValueError as exc:
-        return "invalid", str(exc)
+        return "invalid", str(exc), frozenset()
     if hosts is None:
-        return "unassessed", "No applicable saved SMTP route for DANE."
+        return "unassessed", "No applicable SMTP route for DANE.", frozenset()
     if not hosts:
-        return _NULL_MX
-    return _dane_report(hosts, records, mx.dnssec)
+        return *_NULL_MX, frozenset()
+    owners = smtp_owners(hosts)
+    return *_dane_report(owners, records, mx.dnssec), owners

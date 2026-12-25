@@ -271,7 +271,7 @@ def test_inventory_categories_are_separate_from_exchange_and_grade() -> None:
 @pytest.mark.parametrize("port", [None, 0, 65536])
 def test_transport_target_still_requires_a_real_port(port: int | None) -> None:
     """Email must not loosen endpoint validation, even on model deserialization."""
-    data = {
+    data: dict[str, str | int | None] = {
         "host": "qureddy.test",
         "original_input": "qureddy.test",
         "sni": None,

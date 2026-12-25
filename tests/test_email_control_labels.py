@@ -200,3 +200,63 @@ def test_failure_reports_use_their_own_saved_external_authorization(
     assert f"{_RFC}9990.html#section-4" in aggregate.references
     assert f"{_RFC}9991.html#section-5" in failure.references
     assert "@" not in result.model_dump_json()
+    owners = {row.id: row.dns.name for row in result.evidence if row.dns}
+    assert {owners[ref] for ref in aggregate.evidence_ids} == {f"_dmarc.{_DOMAIN}"}
+    assert {owners[ref] for ref in failure.evidence_ids} == set(owners.values())
+
+
+@pytest.mark.parametrize(
+    ("rua", "ruf"),
+    [
+        ("a.example", "b.example"),
+        ("a.example", "a.example"),
+        ("a.example", _DOMAIN),
+        ("a.example,b.example", "b.example"),
+    ],
+)
+def test_report_findings_cite_only_their_own_destinations(
+    tmp_path: Path, rua: str, ruf: str
+) -> None:
+    """A saved approval can support both tags only if both name that destination."""
+    policy = f"_dmarc.{_DOMAIN}"
+    prefix = f"{_DOMAIN}._report._dmarc."
+    reports = ",".join(f"mailto:reports@{host}" for host in rua.split(","))
+    record = f"v=DMARC1; p=reject; psd=n; rua={reports}; ruf=mailto:private@{ruf}"
+    rows = [
+        _dns(policy, record),
+        _dns(f"{prefix}b.example", "v=DMARC1"),
+        _dns(f"{prefix}a.example", "v=DMARC1"),
+        _dns("_dmarc.unrelated.example", "v=DMARC1; p=none"),
+    ]
+    result = _scan(tmp_path, {"domain": _DOMAIN, "dns": rows})
+    owners = {row.id: row.dns.name for row in result.evidence if row.dns}
+    for tag, hosts in (("rua", rua), ("ruf", ruf)):
+        finding = _one(result, f"email.dmarc.{tag}")
+        approvals = {prefix + h for h in hosts.split(",") if h != _DOMAIN}
+        assert {owners[ref] for ref in finding.evidence_ids} == {policy} | approvals
+        assert finding.finding_type == f"email.dmarc.{tag}.observed"
+
+
+@pytest.mark.parametrize("author", [_DOMAIN, _SUB])
+def test_reports_keep_only_relevant_tree_walks(tmp_path: Path, author: str) -> None:
+    """The publisher lookup is shared. The external organization's walk belongs to ruf."""
+    policy = f"_dmarc.{_DOMAIN}"
+    host = "_dmarc.partner.test"
+    approval = f"{_DOMAIN}._report._dmarc.partner.test"
+    record = "v=DMARC1; p=reject; rua=mailto:d@qureddy.test; ruf=mailto:r@partner.test"
+    rows = [
+        _dns(policy, record),
+        _dns("_dmarc.test", "v=DMARC1; psd=y"),
+        _dns(host, "v=DMARC1; psd=n"),
+        _dns(approval, "v=DMARC1"),
+    ]
+    shared = {policy}
+    if author == _SUB:
+        rows.append(_dns(f"_dmarc.{_SUB}"))
+        shared.update({f"_dmarc.{_SUB}", "_dmarc.test"})
+    result = _scan(tmp_path, {"domain": author, "dns": rows})
+    owners = {row.id: row.dns.name for row in result.evidence if row.dns}
+    aggregate = _one(result, "email.dmarc.rua")
+    failure = _one(result, "email.dmarc.ruf")
+    assert {owners[ref] for ref in aggregate.evidence_ids} == shared
+    assert {owners[ref] for ref in failure.evidence_ids} == shared | {"_dmarc.test", host, approval}

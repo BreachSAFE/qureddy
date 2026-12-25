@@ -4,13 +4,13 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from qureddy.core.email import EmailReceipt
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import EmailDomainTarget
+from qureddy.scanners.common.receipts import decode_receipt
 from qureddy.scanners.email.detect import INPUT_HINT, is_message
 from qureddy.scanners.email.eml import parse_message
 from qureddy.scanners.email.exchange import normalize_exchange
@@ -23,21 +23,8 @@ if TYPE_CHECKING:
     from qureddy.scanners.email.profile import EmailProfile
 
 
-def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    """Reject ambiguous JSON before a second domain or measurement replaces the first."""
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError("duplicate field in email evidence")
-    return result
-
-
 def _parse_receipt(raw: bytes) -> EmailReceipt:
-    try:
-        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object)
-    except RecursionError as exc:
-        raise ValueError("excessive receipt nesting") from exc
-    if not isinstance(data, dict):
-        raise ValueError("expected a JSON object")
+    data = decode_receipt(raw)
     _normalize_exports(data)
     receipt = EmailReceipt.model_validate(data)
     # A receipt cannot assert header observations that require the original bytes.

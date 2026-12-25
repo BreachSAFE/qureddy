@@ -53,7 +53,7 @@ def publication(host: str, records: tuple[DNSRecord, ...]) -> tuple[str, str, st
     """Omission in a saved snapshot is different from a negative DNS answer."""
     for row in records:
         if (row.name, row.rrtype) == (bimi_owner(host), "TXT"):
-            if row.status == "error" or row.dnssec == "bogus":
+            if not row.usable_response:
                 return "unassessed", "No usable DNS response for the default BIMI selector.", None
             return _assertion(row.values)
     return None
@@ -94,6 +94,9 @@ def _inspect(raw: bytes) -> tuple[str, str]:
 
 def collect_logo(host: str, records: tuple[DNSRecord, ...]) -> LogoCheck | None:
     """Live route only. Never resolve a URI supplied in a message or saved snapshot."""
+    # A private test zone must not cause an outbound logo download.
+    if host.endswith(".test"):
+        return None
     assertion = publication(host, records)
     if not assertion or not assertion[2]:
         return None

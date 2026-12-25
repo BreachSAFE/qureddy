@@ -1,12 +1,13 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Output-format dispatch and output-file handling for the scan commands."""
+"""ScanResult → text projections and optional checked report → single file or bundle.
+
+Bundle reports consume the exact CBOM bytes staged alongside them (#1522).
+"""
 
 from __future__ import annotations
 
-import hashlib
 import io
-import json
 import os
 import shutil
 import sys
@@ -15,6 +16,7 @@ from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import IO
 
+from qureddy.cli._bundle import managed_names, publish_bundle
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_LOCAL_DEPENDENCY, EXIT_USAGE, _fail
 from qureddy.core.models import OutputFormat, ScanResult, Severity
 from qureddy.output.cbom import build_cbom_payload, render_cbom, render_cbom_payload
@@ -39,6 +41,10 @@ class _ReportBuffer(io.StringIO):
     def buffer(self) -> io.BytesIO:
         """Expose the byte stream through the read-only text stream interface."""
         return self._binary
+
+    def content(self) -> bytes:
+        """Preserve binary PDFs and the CSV writer's CRLF even on Windows."""
+        return self.buffer.getvalue() or self.getvalue().encode("utf-8")
 
     def close(self) -> None:
         self.buffer.close()
@@ -82,9 +88,6 @@ def _commit_output(stream: IO[str] | None) -> None:
     if not isinstance(stream, _ReportBuffer):
         return
     output = stream.path
-    # PDF bytes must never pass through a text codec. Binary writes also preserve
-    # the CSV writer's CRLF pairs on Windows.
-    content = stream.buffer.getvalue() or stream.getvalue().encode("utf-8")
     temp_fd = None
     temp_path: Path | None = None
     try:
@@ -92,7 +95,7 @@ def _commit_output(stream: IO[str] | None) -> None:
         temp_path = Path(temp_name)
         with os.fdopen(temp_fd, "wb") as f:
             temp_fd = None  # Ownership transferred to context manager
-            f.write(content)
+            f.write(stream.content())
         temp_path.replace(output)
         temp_path = None  # Successfully replaced
     except OSError as exc:
@@ -138,12 +141,12 @@ def managed_output(
 
 
 def _validate_destinations(
-    output_dir: Path, files: dict[str, str], protected_inputs: tuple[os.stat_result, ...]
+    output_dir: Path, files: dict[str, bytes], protected_inputs: tuple[os.stat_result, ...]
 ) -> None:
     """Check all replacements and stale files, including aliases of redirected stdin."""
-    for name in (*files, "manifest.json", "certificate.pem"):
+    for name in managed_names(files):
         dest = output_dir / name
-        if dest.exists() and not dest.is_file():
+        if dest.is_symlink() or (dest.exists() and not dest.is_file()):
             _fail(f"expected regular file for bundle output {dest}", EXIT_USAGE)
         protect_inputs(dest, protected_inputs)
 
@@ -153,7 +156,7 @@ def protect_inputs(destination: Path, inputs: tuple[os.stat_result, ...]) -> Non
     if inputs and destination.exists():
         output = destination.stat()
         if any(os.path.samestat(output, item) for item in inputs):
-            _fail("output must differ from the email inputs", EXIT_USAGE)
+            _fail("output must differ from the input files", EXIT_USAGE)
 
 
 def _render_bundle(
@@ -162,34 +165,18 @@ def _render_bundle(
     *,
     reproducible: bool,
     compact: bool,
+    output_format: OutputFormat = OutputFormat.RICH4,
     protected_inputs: tuple[os.stat_result, ...] = (),
 ) -> None:
     """Validate paths before staging. Publish the manifest last and roll back on failure."""
-    files = _render_projection_files(result, reproducible=reproducible, compact=compact)
+    projections = _render_projection_files(result, reproducible=reproducible, compact=compact)
+    files = {name: text.encode("utf-8") for name, text in projections.items()}
     _validate_destinations(output_dir, files, protected_inputs)
-    stage: Path | None = None
-    backup: Path | None = None
-    preserve_backup = False
-    installed: list[Path] = []
-    try:
-        stage = _stage_bundle(output_dir, files)
-        backup = Path(tempfile.mkdtemp(prefix=".qureddy-backup-", dir=output_dir))
-        _install_staged_bundle(output_dir, stage, files, backup, installed)
-    except OSError as exc:
-        preserve_backup, rollback_error = _rollback_bundle(output_dir, backup, installed)
-        if rollback_error is not None:
-            _fail(rollback_error, EXIT_INTERNAL_ERROR)
-        if not preserve_backup:
-            backup = None
-        _fail(
-            f"cannot publish scan bundle in {output_dir}: {exc.strerror or exc}",
-            EXIT_INTERNAL_ERROR,
-        )
-    finally:
-        if stage is not None:
-            shutil.rmtree(stage, ignore_errors=True)
-        if backup is not None and not preserve_backup:
-            shutil.rmtree(backup, ignore_errors=True)
+    if report := default_report_path(output_format):
+        with _ReportBuffer(output_dir / report) as stream:
+            _render_document(result, output_format, stream, cbom=files["scan.cdx.json"])
+            files[report.name] = stream.content()
+    publish_bundle(output_dir, files)
 
 
 def _render_projection_files(
@@ -230,64 +217,6 @@ def _render_projection_files(
     return files
 
 
-def _stage_bundle(output_dir: Path, files: dict[str, str]) -> Path:
-    """Write all projections and their manifest into a private stage."""
-    stage = Path(tempfile.mkdtemp(prefix=".qureddy-bundle-", dir=output_dir))
-    try:
-        for name, content in files.items():
-            (stage / name).write_text(content, encoding="utf-8")
-        manifest = _bundle_manifest(stage, files)
-        (stage / "manifest.json").write_text(
-            json.dumps(manifest, indent=2, ensure_ascii=True) + "\n", encoding="utf-8"
-        )
-    except OSError:
-        shutil.rmtree(stage, ignore_errors=True)
-        raise
-    return stage
-
-
-def _install_staged_bundle(
-    output_dir: Path,
-    stage: Path,
-    files: dict[str, str],
-    backup: Path,
-    installed: list[Path],
-) -> None:
-    """Replace managed files while exposing partial progress to rollback."""
-    # ``certificate.pem`` is managed even when this scan has no certificate;
-    # moving it into the rollback directory removes stale evidence safely.
-    managed_names = dict.fromkeys((*files, "manifest.json", "certificate.pem"))
-    for name in managed_names:
-        destination = output_dir / name
-        if destination.exists():
-            destination.replace(backup / name)
-        if name in files or name == "manifest.json":
-            (stage / name).replace(destination)
-            installed.append(destination)
-
-
-def _rollback_bundle(
-    output_dir: Path, backup: Path | None, installed: list[Path]
-) -> tuple[bool, str | None]:
-    """Restore a prior bundle and report whether a failed restore needs preserving."""
-    try:
-        for destination in installed:
-            destination.unlink(missing_ok=True)
-        if backup is not None:
-            for saved in backup.iterdir():
-                saved.replace(output_dir / saved.name)
-    except OSError as rollback_exc:
-        backup_location = backup if backup is not None else output_dir
-        return (
-            True,
-            f"cannot publish scan bundle in {output_dir}; rollback failed "
-            f"({rollback_exc}) - originals kept in {backup_location}",
-        )
-    if backup is not None:
-        shutil.rmtree(backup, ignore_errors=True)
-    return False, None
-
-
 def _certificate_text(result: ScanResult) -> str | None:
     """Keep every observed certificate in its source order."""
     pems = [item.certificate_pem for item in result.evidence if item.certificate_pem]
@@ -297,25 +226,6 @@ def _certificate_text(result: ScanResult) -> str | None:
 def _join_pems(pems: list[str]) -> str | None:
     """Separate presented certificate blocks with exactly one newline."""
     return "\n".join(pems) + "\n" if pems else None
-
-
-def _bundle_manifest(stage: Path, files: dict[str, str]) -> dict[str, object]:
-    """Build the completion manifest from bytes already written to staging."""
-    artifacts = []
-    for name in files:
-        data = (stage / name).read_bytes()
-        artifacts.append(
-            {
-                "name": name,
-                "size": len(data),
-                "sha256": hashlib.sha256(data).hexdigest(),
-            }
-        )
-    return {
-        "schema_version": "qureddy.output_bundle.v1",
-        "status": "complete",
-        "artifacts": artifacts,
-    }
 
 
 def default_report_path(fmt: OutputFormat) -> Path | None:
@@ -344,6 +254,7 @@ def _render(
             output_dir,
             reproducible=reproducible,
             compact=compact,
+            output_format=output_format,
             protected_inputs=protected_inputs,
         )
         return
@@ -388,7 +299,9 @@ def _render_data(
         render_ocsf(result, target)
 
 
-def _render_document(result: ScanResult, fmt: OutputFormat, stream: IO[str] | None) -> None:
+def _render_document(
+    result: ScanResult, fmt: OutputFormat, stream: IO[str] | None, *, cbom: bytes | None = None
+) -> None:
     """Use the same atomic output path for both explicit and implicit destinations."""
     from qureddy.output.html import render_html  # noqa: PLC0415
     from qureddy.output.pdf import render_pdf  # noqa: PLC0415
@@ -399,9 +312,9 @@ def _render_document(result: ScanResult, fmt: OutputFormat, stream: IO[str] | No
     target = implicit if implicit is not None else stream
     try:
         if fmt is OutputFormat.PDF:
-            render_pdf(result, target)
+            render_pdf(result, target, cbom=cbom)
         else:
-            render_html(result, target)
+            render_html(result, target, cbom=cbom)
         if implicit is not None:
             _commit_output(implicit)
             print(f"Writing {implicit.path}", file=sys.stderr)

@@ -289,7 +289,8 @@ method and scope. When a required role is missing, the summary reports
 
 ## 12. Email
 
-The BreachSAFE policy `email-v2` grades the evidence available for each scope.
+BreachSAFE uses `email-policy-v3` for publication assessments. Delivery,
+transport, message and provider assessments retain their `email-v2` weights.
 The RFCs define protocol behavior. BreachSAFE assigns the weights and caps.
 A domain locator identifies the report. Domain readiness remains unknown.
 
@@ -325,34 +326,63 @@ A partial SMTP record earns only the recognized parameter weights. Plaintext,
 a failed upgrade or an unavailable upgrade earns zero transport points.
 Advertising STARTTLS alone cannot establish a negotiated session.
 
-**Domain policy.** Begin at 300. Add the points below once per control.
-The live TXT collector can establish at most 325 additional points.
-Missing, invalid and review findings earn no points. An unavailable lookup
-does not establish absence. If no control can be assessed, the score remains
-insufficient. Compare like scopes and check collector coverage before comparing
-scores. Policy points measure demonstrated controls, independent of delivery
-protection and post-quantum readiness.
+**Domain policy.** Begin at 300 when at least one control can be assessed.
+Add each control once. Confirmed missing or invalid controls earn zero.
+An unavailable lookup leaves the control unresolved. Compare reports with
+the same scope and coverage. Policy points alone cannot establish delivery
+protection or post-quantum readiness.
 
 | Published evidence | Points |
 | --- | ---: |
-| DMARC requests quarantine or reject outside test mode | 150 |
+| Effective DMARC request of reject, quarantine or none | 150, 100 or 0 |
 | SPF has a hard-fail fallback | 100 |
 | Valid TLS reporting destination | 50 |
-| MTA-STS indicator alone | 25 |
-| Enforcing MTA-STS policy with positive lifetime and matching MX records, replacing indicator points | 125 |
+| MTA-STS indicator, including a matching saved policy with unverified origin | 25 |
+| Recorded MTA-STS indicator with validated enforce policy, positive lifetime and matching MX, replacing indicator points | 125 |
 | Reported DNSSEC-secure DANE associations across routes | 125 |
 
-**Live DNS ceiling.** A domain-only run starts at 300 and can add at most
-325 points (150 + 100 + 50 + 25). Its maximum is **625 (C)**. The other
-225 potential points require evidence beyond the TXT records. A published
-MTA-STS indicator earns 25 even when the separately hosted policy enforces
-TLS, since this collector does not fetch that file. A low grade alone cannot
-tell you whether a provider protects message contents or a particular route.
+**DMARC.** Saved receipts and DNS records use the same rule to select `p`, `sp`
+or `np`. Domain names compare [without regard to ASCII case](https://www.rfc-editor.org/rfc/rfc4343.html#section-3).
+If the subdomain’s existence is unknown and `np` changes the request, the
+control stays unresolved. Under
+[RFC 9989 §4.7](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.7),
+`t=y` lowers reject to quarantine and quarantine to none. None stays none.
+For example, `p=reject; t=y` earns the same 100 points as `p=quarantine`.
+The effective publisher request is stored in `findings[].dmarc_request`.
+A receiver's actual decision remains separate.
 
-A saved route can earn the corresponding MTA-STS and TLSA match points.
-Policy-only results use `summary.quscore`. A message and its DNS policy retain
-separate grades in `summary.quscore` and `summary.policy_score`. The policy
-grade cannot raise the message score. Each factor points to its evidence ID.
+**Unresolved SPF.** A failed lookup or an unevaluated
+[redirect](https://www.rfc-editor.org/rfc/rfc7208.html#section-6.1) leaves
+100 points open. For example, 525 confirmed points could become 625. That
+crosses a grade boundary, so QuReddy shows a provisional subtotal without a
+letter. A definitive response with no SPF record earns zero SPF points.
+If SPF is the only check and remains unresolved, there is no numeric grade.
+
+**TXT-only ceiling.** TXT records can add 325 points (150 + 100 + 50 + 25),
+for a maximum of **625 (C)**. The domain collector reads the MTA-STS indicator.
+It does not fetch the HTTPS policy. For a configured loopback mail zone,
+[DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage)
+can add up to 125 points if the MX set and every applicable TLSA association
+are authenticated. A lookup alone earns no points for DANE or SMTP.
+
+**Saved evidence.** The example profile earns 750 (A) with DANE publication.
+Saved policy text alone cannot prove origin or freshness. Testing, disabled
+mode, zero lifetime and known MX mismatch earn zero. An unresolved match
+retains only indicator credit. A separately recorded TLSA match concerns that route.
+
+`summary.quscore` carries the primary assessment. A distinct publisher assessment
+uses `summary.policy_score`, even if both scopes say policy. An unresolved SPF
+finding cannot inherit a receipt grade. An unknown SMTP session cannot inherit
+a Postmaster score. Follow each factor's evidence ID to see what earned points.
+
+**Reading coverage.** Rich, JSON, JSONL and CBOM share the first three DNS
+coverage facts in `summary.interpretation.display.evaluation.observed_facts`.
+
+| Scope | How to read it |
+| --- | --- |
+| DNS policy | The count includes confirmed missing controls. An unresolved SPF redirect or MTA-STS indicator alone leaves that control incomplete. Null MX excludes both inbound controls. |
+| DNSSEC | The counts describe source labels for individual DNS questions. Local chain validation has its own coverage status. |
+| SMTP transport | A recorded exchange describes that session. Without one, transport stays unassessed. A declared Null MX makes inbound transport inapplicable. |
 
 **Provider reports.** Add the lowest reported daily TLS encryption fraction
 times 550, rounded down. Without a measured rate, an explicit encryption

@@ -2,25 +2,33 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Saved mail → attributable points → one explicitly scoped assessment.
 
-Project policy email-v2 (#1581). Score one measured exchange and one eligible
+Email-v2 delivery and email-policy-v3 publication (#1581, #1670). Score one measured exchange and one eligible
 signature per context. A summary selects one complete assessment, preserving
 all attribution. Policy and provider factors never add delivery credit.
 """
 
 from __future__ import annotations
 
+import operator
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from qureddy.core.email import DKIMSignature, PostmasterReport
-from qureddy.core.email_policy_score import context_policy, policy_factors
+from qureddy.core.email_policy_score import (
+    PolicyGap,
+    context_policy,
+    pending_policy,
+    policy_factors,
+    policy_limitation,
+    policy_rating,
+)
 from qureddy.core.email_provider_score import (
     has_receiver_result,
     provider_factors,
     receiver_factors,
 )
-from qureddy.core.email_scope import delivery_groups
+from qureddy.core.email_scope import delivery_groups, delivery_priority, signing_state
 from qureddy.core.email_signing_score import declared_factors, mime_factors, signature_factors
 from qureddy.core.email_transport import transport_alerts, transport_factors
 from qureddy.core.quscore import (
@@ -29,7 +37,6 @@ from qureddy.core.quscore import (
     RATING_A_PLUS_MIN,
     RATING_C_MIN,
     QuRating,
-    rating_from_score,
 )
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
@@ -51,9 +58,10 @@ class EmailScore(BaseModel):
     """One saved subject. Missing measurements cannot assign a failing letter grade."""
 
     model_config = ConfigDict(frozen=True)
-    method: Literal["email-v2"]
+    method: Literal["email-v2", "email-policy-v3"]
     scope: EmailScope
     factors: list[ScoreFactor]
+    policy_gaps: tuple[PolicyGap, ...] = Field(default=(), exclude_if=operator.not_)
     transport: str
     transport_issues: tuple[str, ...]
     peer_validation: str
@@ -127,15 +135,19 @@ class EmailScore(BaseModel):
     @property
     def rating(self) -> QuRating | None:
         """Map only numeric grades through the shared rating bands."""
-        return None if self.score is None else rating_from_score(self.score)
+        if self.score is None:
+            return None
+        return policy_rating(self.score, self.policy_gaps)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
-    def status(self) -> Literal["limited", "adverse", "insufficient"]:
+    def status(self) -> Literal["limited", "adverse", "insufficient", "provisional"]:
         """Retain negative observations even if a different component earned credit."""
+        if self.policy_gaps and self.provisional:
+            return "provisional"
         if self.peer_validation == "fail" or self.transport in _ADVERSE_HOPS:
             return "adverse"
-        if self.transport_issues or self._adverse_factor():
+        if self._adverse_factor():
             return "adverse"
         if {"prohibited", "below_recommendation"}.intersection(self.signature_policies):
             return "adverse"
@@ -144,7 +156,9 @@ class EmailScore(BaseModel):
         return "insufficient" if self.score is None else "limited"
 
     def _adverse_factor(self) -> bool:
-        """Count a weak declaration even when a separate signature passed."""
+        """Count unresolved transport failures and independent weak declarations."""
+        if self.transport_issues:
+            return True
         return any(
             f.category == ScoreCategory.DECLARATION and f.points == 0 for f in self.factors
         ) or (self.scope in {"policy", "provider"} and self.raw_score == QUSCORE_MIN)
@@ -156,12 +170,10 @@ class EmailScore(BaseModel):
 
     def limitation_for(self, policy: EmailScore | None) -> str:
         """Qualify a grade without denying a separate DNS assessment."""
+        if self.scope == "policy":
+            return self._limited(policy_limitation(self.policy_gaps, self.score))
         if self.score is None:
             detail = "Insufficient measurements for a numeric grade."
-        elif self.scope == "policy":
-            return self._limited(
-                "Published controls only. No delivery, TLS or quantum readiness inferred."
-            )
         elif self.scope == "provider":
             return self._limited("Provider evidence only. No negotiated cryptography inferred.")
         elif self.scope == "message":
@@ -184,7 +196,9 @@ class EmailScore(BaseModel):
 
     @property
     def provisional(self) -> bool:
-        """An unverified declaration contributed to the score."""
+        """Distinguish incomplete DNS grades and unverified signature declarations."""
+        if self.policy_gaps:
+            return self.score is not None and self.rating is None
         return self._points({ScoreCategory.DECLARATION}) is not None
 
     def metadata(self) -> dict[str, str | int]:
@@ -197,6 +211,8 @@ class EmailScore(BaseModel):
             "quscore_peer_validation": self.peer_validation,
             "quscore_dkim": ",".join(self.dkim),
         }
+        if self.score is not None and self.rating is None:
+            fields["quscore"] = self.score
         for key in ("smtp_tls_points", "peer_points", "signature_points", "dkim_points"):
             if (points := getattr(self, key)) is not None:
                 fields[f"quscore_{key}"] = points
@@ -216,14 +232,6 @@ def _scope(
         if not context.transport or context.dkim_examination == "signed":
             return "message"
     return "transport" if context.transport else "policy"
-
-
-def _signing_state(context: DeliveryContext, claims: list[DKIMSignature]) -> tuple[str, ...]:
-    if claims:
-        return tuple(sorted({sig.verdict for sig in claims}))
-    if context.message_sha256:
-        return (context.dkim_examination,)
-    return ("unreported",)
 
 
 def _components(
@@ -259,13 +267,13 @@ def _score_delivery(
     claims = [ev.email for ev in signatures if isinstance(ev.email, DKIMSignature)]
     policies = {assessments[ev.id].policy for ev in signatures if ev.id in assessments}
     return EmailScore(
-        method="email-v2",
+        method="email-policy-v3" if scope == "policy" else "email-v2",
         scope=scope,
         factors=factors,
         transport=session.outcome if session else "unreported",
         transport_issues=tuple(transport_alerts(session)),
         peer_validation=(session.certificate_validation or "unknown") if session else "unreported",
-        dkim=_signing_state(context, claims),
+        dkim=signing_state(context, claims),
         signature_methods=tuple(sorted({sig.signature_algorithm for sig in claims})),
         signature_policies=tuple(sorted(policies)),
     )
@@ -283,26 +291,10 @@ def delivery_scores(
     return scores
 
 
-def _priority(entry: tuple[str, EmailScore]) -> tuple[bool, int, bool, bool, bool, int, str]:
-    """Prefer measured deliveries, then receiver decisions, then policy observations."""
-    ref, grade = entry
-    # Keep ungraded adverse observations visible. Never compare provider and hop points.
-    score = grade.score
-    return (
-        grade.status == "insufficient",
-        {"provider": 1, "policy": 2}.get(grade.scope, 0),
-        grade.status != "adverse",
-        score is None,
-        grade.scope == "message",
-        score if score is not None else QUSCORE_MAX,
-        ref,
-    )
-
-
 def _standalone(scope: EmailScope, factors: list[ScoreFactor]) -> EmailScore:
     """Publication and provider measurements cannot earn delivery points."""
     return EmailScore(
-        method="email-v2",
+        method="email-policy-v3" if scope == "policy" else "email-v2",
         scope=scope,
         factors=factors,
         transport="unreported",
@@ -318,7 +310,8 @@ def publisher_score(evidence: Sequence[Evidence], findings: Sequence[Finding]) -
     """Keep one domain-wide publisher assessment for DNS-only and mixed inputs."""
     if not any(row.dns for row in evidence):
         return None
-    return _standalone("policy", policy_factors(evidence, findings))
+    score = _standalone("policy", policy_factors(evidence, findings))
+    return score.model_copy(update={"policy_gaps": pending_policy(findings)})
 
 
 def score_email(
@@ -328,7 +321,10 @@ def score_email(
 ) -> EmailScore:
     """Prefer a delivery, then measured provider facts, then published policy."""
     scores = delivery_scores(evidence, assessments)
-    primary = min(scores.items(), key=_priority)[1] if scores else None
+    primary = min(scores.items(), key=delivery_priority)[1] if scores else None
+    # A failed peer check remains conclusive even without enough TLS data for a grade.
+    if primary and primary.peer_validation == "fail":
+        return primary
     if primary and primary.scope != "policy" and primary.score is not None:
         return primary
     return _without_delivery(primary, evidence, findings)
@@ -344,31 +340,33 @@ def _without_delivery(
         return dns
     if primary:
         return primary
-    provider = any(isinstance(item.email, PostmasterReport) for item in evidence)
-    return _standalone("provider" if provider else "policy", [])
+    if any(isinstance(item.email, PostmasterReport) for item in evidence):
+        return _standalone("provider", [])
+    return dns or _standalone("policy", [])
 
 
 def secondary_policy(
     score: EmailScore, evidence: Sequence[Evidence], findings: Sequence[Finding]
 ) -> EmailScore | None:
-    """A single primary DNS assessment needs no duplicate summary."""
-    return None if score.scope == "policy" else publisher_score(evidence, findings)
+    """A receipt can also have policy scope. Omit only a duplicate DNS assessment."""
+    publisher = publisher_score(evidence, findings)
+    return None if publisher == score else publisher
 
 
 def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:
-    """Resolve an asset against the delivery ID index, without borrowing another grade."""
-    if scores := result.summary.delivery_scores:
-        for row in result.evidence:
-            if row.asset_id == asset_id and row.id in scores:
-                return scores[row.id]
-        return score_email((), {})
-    if isinstance(result.summary.quscore, EmailScore):
-        if result.summary.quscore.scope in {"provider", "policy"}:
-            return score_email(
-                [row for row in result.evidence if row.asset_id == asset_id and row.email],
-                result.dkim_by_evidence(),
-            )
-        return result.summary.quscore
+    """Use the delivery index, never an aggregate that happens to share the asset."""
+    scores = result.summary.delivery_scores
+    if not scores:
+        primary = result.summary.quscore
+        if isinstance(primary, EmailScore) and primary.scope not in {"provider", "policy"}:
+            return primary
+        # Single deliveries share a root with Postmaster and DNS. Only delivery
+        # contexts and their bound signatures qualify for a per-delivery score.
+        rows = [row for row in result.evidence if row.asset_id == asset_id]
+        scores = delivery_scores(rows, result.dkim_by_evidence())
+    for row in result.evidence:
+        if row.asset_id == asset_id and row.id in scores:
+            return scores[row.id]
     return score_email((), {})
 
 

@@ -43,7 +43,7 @@ def dns(
 
 
 def results(*records: DNSRecord, target: str = DOMAIN, sts: str | None = None) -> dict[str, str]:
-    _, checks = assess_domain(target, records, sts)
+    _, checks, _ = assess_domain(target, records, sts)
     return {key: detail for key, _, detail in checks}
 
 
@@ -81,7 +81,7 @@ def test_absent_saved_answers_and_resolution_failures_differ(status: str) -> Non
         (("v=spf1 ~all",), "review", "~all"),
         (("v=spf1 ?all",), "review", "?all"),
         (("v=spf1 -all +all",), "observed", "-all"),
-        (("v=spf1 redirect=other.test",), "review", "redirect"),
+        (("v=spf1 redirect=other.test",), "delegated", "redirect"),
         (("v=spf1",), "review", "neutral"),
         (("v=spf1 unknown:foo -all",), "invalid", "mechanism"),
         (("v=spf1 ip4:wrong -all",), "invalid", "mechanism"),
@@ -168,14 +168,14 @@ def test_tls_rpt_redacts_paths_and_mailboxes(values: tuple[str, ...], status: st
 @pytest.mark.parametrize(
     ("policy", "mx", "status", "text"),
     [
-        (STS, "mail.qureddy.test", "observed", "enforce"),
-        (STS.replace("\n", "\r\n"), "MAIL.qureddy.test", "observed", "enforce"),
-        (STS + "mode: testing\n", "mail.qureddy.test", "observed", "enforce"),
-        (STS.replace("enforce", "testing"), "mail.qureddy.test", "review", "testing"),
+        (STS, "mail.qureddy.test", "unverified", "enforce"),
+        (STS.replace("\n", "\r\n"), "MAIL.qureddy.test", "unverified", "enforce"),
+        (STS + "mode: testing\n", "mail.qureddy.test", "unverified", "enforce"),
+        (STS.replace("enforce", "testing"), "mail.qureddy.test", "testing", "testing"),
         (STS.replace("604800", "31557601"), "mail.qureddy.test", "invalid", "max_age"),
         (STS, "a.b.qureddy.test", "mismatch", "0/1"),
         (STS, "qureddy.test", "mismatch", "0/1"),
-        (None, "qureddy.test", "unassessed", "policy"),
+        (None, "qureddy.test", "indicator", "policy"),
     ],
 )
 def test_saved_mta_sts_syntax_and_single_label_mx_matching(

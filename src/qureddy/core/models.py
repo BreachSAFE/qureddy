@@ -2,12 +2,9 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Domain models for QuReddy.
 
-The field set is part of the 0.2 JSON compatibility contract; changes require
-an accompanying schema and compatibility review.
-
-    evidence ──▶ Finding ──▶ JSON / JSONL / Rich / CBOM
-                    │
-                    └─▶ cwe_ids derived from the shared rule mapping
+Evidence ──▶ Finding ──▶ JSON / JSONL / Rich / CBOM
+                │
+                └─▶ cwe_ids derived from the shared rule mapping
 """
 
 from __future__ import annotations
@@ -25,6 +22,8 @@ from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
+from qureddy.core.email_policy import Disposition  # noqa: TC001
+from qureddy.core.email_policy_score import policy_anchor
 from qureddy.core.email_score import (
     EmailScore,
     delivery_scores,
@@ -144,9 +143,7 @@ class Evidence(BaseModel):
     handshake_signature: str | None = None
     handshake_hash: str | None = None
     key_bits: int | None = Field(default=None, ge=1)
-    #: A public key this scanner read, hex encoded. Public by definition and, for
-    #: a chain account, already published on a public ledger, so it travels as
-    #: evidence. A private key or any secret never lands here.
+    #: Hex-encoded public key observed by this scanner. Never include private keys.
     public_key: str | None = None
     #: Encoding of `public_key`, e.g. SEC1-compressed, so a reader knows how to
     #: parse the bytes rather than guessing from their length.
@@ -155,9 +152,7 @@ class Evidence(BaseModel):
     server_version: str | None = None
     probe_role: ProbeRole | None = None
     expected_group: str | None = None
-    ike_exchange_mode: IkeExchangeMode | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    ike_exchange_mode: IkeExchangeMode | None = _optional_metadata_field()
     transport: IkeTransport | None = Field(default=None, exclude_if=lambda value: value is None)
     probe_state: IkeProbeState | None = Field(default=None, exclude_if=lambda value: value is None)
     attempt_number: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
@@ -199,8 +194,9 @@ class Finding(BaseModel):
 
     id: str
     finding_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
-    dkim: DKIMAssessment | None = Field(default=None, exclude_if=lambda value: value is None)
+    dkim: DKIMAssessment | None = _optional_metadata_field()
     postmaster: PostmasterAssessment | None = _optional_metadata_field()
+    dmarc_request: Disposition | None = _optional_metadata_field()
     asset_id: str
     evidence_ids: tuple[str, ...] = Field(min_length=1)
     rule_id: str
@@ -223,9 +219,7 @@ class Finding(BaseModel):
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
     classical_security_level: int | None = _optional_metadata_field(ge=0)
     classification_status: CryptoClassificationStatus | None = _optional_metadata_field()
-    ike_exchange_mode: IkeExchangeMode | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    ike_exchange_mode: IkeExchangeMode | None = _optional_metadata_field()
     ike_exchange_modes: tuple[IkeExchangeMode, ...] = Field(
         default_factory=tuple, exclude_if=operator.not_
     )
@@ -244,6 +238,11 @@ class Finding(BaseModel):
     remediation: str | None = Field(default=None, exclude_if=lambda v: v is None)
     cvss_score: float | None = Field(default=None, ge=0.0, le=10.0)
     cvss_metrics: str | None = None
+
+    def primary_evidence(self, sources: dict[str, Evidence]) -> Evidence | None:
+        """Use the policy source when available, preserving the full ordered reference list."""
+        row = policy_anchor(self, sources) or sources.get(self.evidence_ids[0])
+        return row if row and row.asset_id == self.asset_id else None
 
     @model_validator(mode="before")
     @classmethod

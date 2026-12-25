@@ -32,6 +32,8 @@ def document_action(summary: ScanSummary, action: str) -> str:
         return action
     if policy := summary.policy_score:
         grade = f"{policy.score} ({policy.rating.value})" if policy.rating else "ungraded"
+        if policy.provisional:
+            grade = f"{policy.score} (provisional)"
         subject = f"Provisional {score.scope}" if score.provisional else score.scope.capitalize()
         return f"{subject} grade. DNS policy {grade} assessed separately. {action}"
     if score.scope in {"policy", "provider"} or score.provisional:

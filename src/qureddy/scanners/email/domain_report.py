@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.email import bimi_owner
 from qureddy.core.models import Confidence, Evidence, Finding, ObservationType, Readiness, Severity
+from qureddy.scanners.common.dns_evidence import dns_evidence
 from qureddy.scanners.email.domain_policy import assess_domain
 
 if TYPE_CHECKING:
@@ -27,17 +28,7 @@ def domain_evidence(
     receipt: EmailReceipt, asset: Asset, logo: LogoCheck | None = None
 ) -> Iterator[Evidence]:
     """Keep stable record identity without publishing a full customer DNS export."""
-    for record in sorted(receipt.dns, key=lambda row: (row.name, row.rrtype)):
-        yield Evidence(
-            id=f"dns-{record.rrtype}-{record.name}",
-            asset_id=asset.id,
-            protocol="dns",
-            evidence_type=f"dns.{record.rrtype.lower()}",
-            observation_type=ObservationType.OBSERVED,
-            source=record.source,
-            dns=record.observation(),
-            notes=(f"RRset SHA-256 {record.digest}",),
-        )
+    yield from dns_evidence(receipt.dns, asset)
     if logo and logo[2]:
         yield _logo_evidence(asset, logo[2])
     if receipt.sts_policy is not None:
@@ -66,6 +57,12 @@ def _logo_evidence(asset: Asset, digest: str) -> Evidence:
 
 
 _REFERENCES = {
+    "email.mta_sts": (
+        "https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1",
+        "https://www.rfc-editor.org/rfc/rfc8461.html#section-3.2",
+        "https://www.rfc-editor.org/rfc/rfc8461.html#section-3.3",
+        "https://www.rfc-editor.org/rfc/rfc8461.html#section-4.1",
+    ),
     "email.bimi": (
         "https://datatracker.ietf.org/doc/html/draft-brand-indicators-for-message-identification-15#section-4.3",
     ),
@@ -96,7 +93,7 @@ def _severity(rule: str, status: str) -> Severity:
     }.get(status, Severity.INFO)
 
 
-def _applies(row: Evidence, rule: str, domain: str) -> bool:
+def _applies(row: Evidence, rule: str, domain: str, owners: frozenset[str]) -> bool:
     """Do not attach unrelated records or provider observations to policy findings."""
     record = row.dns
     if record is None:
@@ -105,14 +102,14 @@ def _applies(row: Evidence, rule: str, domain: str) -> bool:
     if record.rrtype == "MX":
         return rule in {"email.mta_sts", "email.dane", "email.dmarc"} and record.name == domain
     if record.rrtype == "TLSA":
-        return rule == "email.dane"
-    return _txt_applies(record.name, rule, domain)
+        return rule == "email.dane" and record.name in owners
+    if rule in {"email.dmarc.rua", "email.dmarc.ruf"}:
+        return record.rrtype == "TXT" and record.name in owners
+    return record.rrtype == "TXT" and _txt_applies(record.name, rule, domain)
 
 
 def _txt_applies(name: str, rule: str, domain: str) -> bool:
-    """Reporting authorization also depends on the external publisher's DMARC records."""
-    if rule.startswith("email.dmarc."):
-        return name.startswith("_dmarc.") or "._report._dmarc." in name
+    """Match single-owner controls and the primary DMARC policy tree."""
     if rule == "email.dmarc":
         owner = name.removeprefix("_dmarc.")
         return name == domain or (owner != name and f".{domain}".endswith(f".{owner}"))
@@ -126,28 +123,29 @@ def _txt_applies(name: str, rule: str, domain: str) -> bool:
     return owners.get(rule) == name
 
 
-def _dmarc_refs(rows: list[Evidence], domain: str, owner: str) -> tuple[str, ...]:
+def _dmarc_refs(rows: list[Evidence], owners: frozenset[str]) -> tuple[str, ...]:
     """Only the selected positive policy can earn credit. Keep existence and negative answers."""
     return tuple(
-        row.id
-        for row in rows
-        if row.dns and (row.dns.name in {owner, domain} or row.dns.status != "answer")
+        row.id for row in rows if row.dns and (row.dns.name in owners or row.dns.status != "answer")
+    )
+
+
+def _null_mx_refs(evidence: tuple[Evidence, ...], domain: str) -> tuple[str, ...]:
+    """Only the recipient's MX record can declare that no delivery route exists."""
+    return tuple(
+        row.id for row in evidence if row.dns and (row.dns.name, row.dns.rrtype) == (domain, "MX")
     )
 
 
 def _policy_refs(
-    evidence: tuple[Evidence, ...], rule: str, domain: str, status: str, dmarc_owner: str | None
+    evidence: tuple[Evidence, ...], rule: str, domain: str, status: str, owners: frozenset[str]
 ) -> tuple[str, ...]:
-    """A Null MX determines route applicability independently of TLSA or STS data."""
+    """Bind policy findings to the owners selected during assessment."""
     if status == "not_applicable":
-        return tuple(
-            row.id
-            for row in evidence
-            if row.dns and (row.dns.name, row.dns.rrtype) == (domain, "MX")
-        )
-    rows = [row for row in evidence if _applies(row, rule, domain)]
-    if rule == "email.dmarc" and dmarc_owner:
-        return _dmarc_refs(rows, domain, dmarc_owner)
+        return _null_mx_refs(evidence, domain)
+    rows = [row for row in evidence if _applies(row, rule, domain, owners)]
+    if rule == "email.dmarc" and owners:
+        return _dmarc_refs(rows, owners)
     return tuple(row.id for row in rows)
 
 
@@ -160,12 +158,14 @@ def domain_findings(
     """Attribute each control to its saved capture, including negative answers."""
     if not receipt.dns:
         return
-    owner, checks = assess_domain(asset.display_name, receipt.dns, receipt.sts_policy)
+    owners, checks, request = assess_domain(asset.display_name, receipt.dns, receipt.sts_policy)
     if logo:
         checks.append((f"email.bimi.logo.{logo[0]}", "BIMI SVG Tiny PS", logo[1]))
     for kind, title, detail in checks:
         rule, _, status = kind.rpartition(".")
-        refs = _policy_refs(evidence, rule, asset.display_name, status, owner)
+        refs = _policy_refs(
+            evidence, rule, asset.display_name, status, owners.get(rule, frozenset())
+        )
         if not refs:
             continue
         yield Finding(
@@ -174,6 +174,7 @@ def domain_findings(
             evidence_ids=refs,
             rule_id=rule,
             finding_type=kind,
+            dmarc_request=request if rule == "email.dmarc" else None,
             title=f"{title} · {status.replace('_', ' ')}",
             description=detail,
             severity=_severity(rule, status),

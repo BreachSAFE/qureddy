@@ -19,6 +19,7 @@ from qureddy.output.email_document import validate_report_header, visible_html_t
 from qureddy.output.html import render_html
 from qureddy.output.pdf import render_pdf
 from qureddy.scanners.email.report import import_email
+from tests.test_email_dns_uncertainty import _scan as _policy_scan
 
 _EMAIL = Path(__file__).parent / "fixtures/email"
 
@@ -42,8 +43,29 @@ def test_cbom_preserves_secondary_assessment_and_display(tmp_path: Path) -> None
     assert props["qureddy:scan.quscore"] == "725"
     assert json.loads(props["qureddy:email.policy_score"]) == policy.model_dump(mode="json")
     action = props["qureddy:scan.display.evaluation.recommended_action"]
-    assert "DNS policy 799 (A)" in action
+    assert "DNS policy 750 (A)" in action
     assert "No domain grade" not in action
+
+
+@pytest.mark.parametrize("state", ["error", "redirect"])
+def test_provisional_reason_and_advice_stay_separate(tmp_path: Path, state: str) -> None:
+    """Ungraded documents consume the exact reason carried by the machine report."""
+    scan = _policy_scan(tmp_path, state)
+    output = StringIO()
+    render_cbom(scan, output)
+    props = {p["name"]: p["value"] for p in json.loads(output.getvalue())["metadata"]["properties"]}
+    reason = props["qureddy:scan.quscore_reason"]
+    assert reason == scan.summary.quscore_reason
+    assert scan.summary.interpretation
+    action = scan.summary.interpretation.recommended_action
+    assert props["qureddy:scan.recommended_action"] == action
+    header = (
+        f"QuReddy Report v{scan.scan.scanner_version} TARGET {scan.target.locator} "
+        f"QUSCORE™ Ungraded {reason} READINESS unknown NIST INVENTORY Unreported"
+    )
+    validate_report_header(scan, header)
+    with pytest.raises(RuntimeError):
+        validate_report_header(scan, header.replace(reason, f"{reason} {action}"))
 
 
 def test_csv_preserves_the_breakdown_for_each_subject(tmp_path: Path) -> None:
@@ -87,6 +109,6 @@ def test_combined_document_cards_include_both_scores(tmp_path: Path) -> None:
         # Poppler's raw mode joins words in the large grade and wrapped labels.
         compact = "".join(header.split())
         assert "725B" in compact
-        assert "DNSpolicy799(A)" in compact
+        assert "DNSpolicy750(A)" in compact
         with pytest.raises(RuntimeError):
-            validate_report_header(scan, header.replace("799", "700"))
+            validate_report_header(scan, header.replace("750", "700"))

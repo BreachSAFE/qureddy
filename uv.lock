@@ -151,13 +151,13 @@ wheels = [
 
 [[package]]
 name = "breachsafe-qureddy"
-version = "0.12.1"
+version = "0.13.0"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
     { name = "cyclonedx-python-lib" },
     { name = "dkimpy" },
-    { name = "dnspython" },
+    { name = "dnspython", extra = ["dnssec"] },
     { name = "idna" },
     { name = "packaging" },
     { name = "pydantic" },
@@ -213,7 +213,7 @@ requires-dist = [
     { name = "deptry", marker = "extra == 'dev'", specifier = ">=0.20" },
     { name = "diff-cover", marker = "extra == 'dev'", specifier = ">=9.0" },
     { name = "dkimpy", path = "third_party/email/dkimpy-1.1.8-py3-none-any.whl" },
-    { name = "dnspython", path = "third_party/email/dnspython-2.9.2-py3-none-any.whl" },
+    { name = "dnspython", extras = ["dnssec"], path = "third_party/email/dnspython-2.9.2-py3-none-any.whl" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
     { name = "hypothesis", marker = "extra == 'fuzz'", specifier = ">=6.100" },
     { name = "idna", path = "third_party/email/idna-3.22-py3-none-any.whl" },
@@ -614,6 +614,11 @@ version = "2.9.2"
 source = { path = "third_party/email/dnspython-2.9.2-py3-none-any.whl" }
 wheels = [
     { filename = "dnspython-2.9.2-py3-none-any.whl", hash = "sha256:6563efd3ae4c78c0a749b1c6840105c0a3a7099f1175bffb3b08a393adf045cd" },
+]
+
+[package.optional-dependencies]
+dnssec = [
+    { name = "cryptography" },
 ]
 
 [package.metadata]
