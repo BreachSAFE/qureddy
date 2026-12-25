@@ -44,7 +44,7 @@ def _usable(row: Evidence, rule: str, kind: str) -> bool:
 
 
 def _secure_mx(record: DNSObservation) -> bool:
-    """A reported secure NODATA permits implicit MX. NXDOMAIN does not (RFC 7672 §2.2.3)."""
+    """A reported secure NODATA permits implicit MX. NXDOMAIN does not (RFC 7672 §2.2.2)."""
     return record.dnssec == "secure" and record.status in {"answer", "nodata"}
 
 

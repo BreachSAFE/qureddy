@@ -48,7 +48,7 @@ def test_replay_rejects_stale_dane_credit(kind: str, change: dict[str, str]) -> 
 
 @pytest.mark.parametrize("mode", ["explicit", "implicit", "insecure"])
 def test_legitimate_publication_replays_unchanged(tmp_path: Path, mode: str) -> None:
-    """Only confirmed MX NODATA permits the implicit SMTP route (RFC 7672 §2.2.3)."""
+    """Only confirmed MX NODATA permits the implicit SMTP route (RFC 7672 §2.2.2)."""
     data = json.loads(_PROFILE.read_bytes())
     mx = next(row for row in data["dns"] if row["rrtype"] == "MX")
     tlsa = next(row for row in data["dns"] if row["rrtype"] == "TLSA")
