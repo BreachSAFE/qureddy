@@ -34,6 +34,14 @@ def _counts(counts: Counter[str]) -> str:
     return ", ".join(f"{n} {state}" for state, n in sorted(counts.items()))
 
 
+def _source_verdicts(records: Sequence[DNSObservation]) -> str:
+    """A supplied label is distinct from an independent decision by this collector."""
+    counts: Counter[str] = Counter(row.dnssec for row in records)
+    if counts.keys() == {"indeterminate"}:
+        return f"no conclusive source verdict ({_counts(counts)})"
+    return f"source reported {_counts(counts)}"
+
+
 def dnssec_coverage_fact(
     records: Sequence[DNSObservation], coverage: Sequence[CoverageReceipt]
 ) -> str:
@@ -46,12 +54,7 @@ def dnssec_coverage_fact(
         report = _counts(direct) or "no positive answers"
         pinned = checks[_PINNED].value.replace("_", " ")
         return f"DNSSEC · pinned signatures {pinned} ({report}) · local chain {status}"
-    counts: Counter[str] = Counter(row.dnssec for row in records)
-    if counts.keys() == {"indeterminate"}:
-        report = f"no conclusive source verdict ({_counts(counts)})"
-    else:
-        report = f"source reported {_counts(counts)}"
-    return f"DNSSEC · {report} · local check {status}"
+    return f"DNSSEC · {_source_verdicts(records)} · local check {status}"
 
 
 def dns_evidence(records: Sequence[DNSRecord], asset: Asset) -> Iterator[Evidence]:
@@ -97,21 +100,37 @@ def dns_coverage(records: Sequence[DNSResponse], *, collector: str, scope: str) 
 
 
 def _pinned_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
-    """A bogus result is a completed signature check, not a successful validation."""
+    """Only positive answers can carry a directly checkable signature."""
     counts = _pinned_verdicts(records)
+    positive = counts.total()
     checked = counts["secure"] + counts["bogus"]
-    state = CoverageState.COMPLETE if checked == len(records) else CoverageState.PARTIAL
+    failed = sum(row.status == "error" for row in records)
+    negative = len(records) - positive - failed
+    state = CoverageState.COMPLETE if checked == positive else CoverageState.PARTIAL
     if not checked:
-        state = CoverageState.FAILED if counts else CoverageState.NOT_RUN
+        state = CoverageState.FAILED if positive else CoverageState.NOT_RUN
+    reason = "No positive answers to check."
+    if positive:
+        # A bogus result is a completed check, never a successful validation.
+        reason = (
+            f"Positive answers checked {checked}/{positive}. "
+            f"{counts['secure']} verified, {counts['bogus']} bogus."
+        )
     return CoverageReceipt(
         collector="DNSSEC",
         scope=_PINNED,
         state=state,
-        reason=(
-            f"{checked}/{len(records)} conclusive. {counts['secure']} verified, "
-            f"{counts['bogus']} bogus. Only direct positive answers are eligible."
-        ),
+        reason=f"{reason} Excluded {negative} negative and {failed} failed lookups.",
     )
+
+
+def _denial_limit(records: Sequence[DNSResponse]) -> str:
+    """RFC 4035 §5.4 requires an authenticated proof in addition to a negative answer."""
+    negative = sum(row.status in {"nodata", "nxdomain"} for row in records)
+    if not negative:
+        return ""
+    suffix = "" if negative == 1 else "s"
+    return f" No local proof of denial for {negative} negative response{suffix}."
 
 
 def dns_collection_coverage(
@@ -130,11 +149,7 @@ def dns_collection_coverage(
         if pinned:
             yield _pinned_coverage(pinned)
             reason = "Direct RRset checks do not validate delegations."
-    # RFC 4035 §5.4 requires an authenticated proof in addition to the negative response.
-    negative = sum(row.status in {"nodata", "nxdomain"} for row in records)
-    if negative:
-        suffix = "" if negative == 1 else "s"
-        reason += f" No local proof of denial for {negative} negative response{suffix}."
+    reason += _denial_limit(records)
     yield CoverageReceipt(
         collector="DNSSEC", scope=_LOCAL_CHAIN, state=CoverageState.NOT_RUN, reason=reason
     )
