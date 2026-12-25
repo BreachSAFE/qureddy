@@ -8,20 +8,25 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 
 import dns.exception
+import dns.flags
 import dns.name
+import dns.rcode
 import dns.rdatatype
 import dns.resolver
 from dns.rdtypes.ANY.TXT import TXT
 
-from qureddy.core.dns import DNSRecord
+from qureddy.core.dns import MAX_EDE_CODES, DNSRecord
+from qureddy.scanners.common.dns_validator import direct_response, validator_reply
 
 if TYPE_CHECKING:
+    from dns.message import QueryMessage
     from dns.rrset import RRset
 
     from qureddy.scanners.common.dns_resolver import LabResolver
 
 type Question = Literal["TXT", "MX", "TLSA"]
 PINNED_SOURCE = "loopback-pinned-dnskey"
+VALIDATOR_SOURCE = "loopback-validating-resolver"
 
 
 def _values(rrset: RRset, kind: Question) -> tuple[str, ...]:
@@ -70,7 +75,50 @@ def _source(name: str, kind: Question, local: LabResolver | None) -> str:
         return "system-resolver"
     if not local.contains(name):
         raise ValueError("question outside the configured test zone")
+    if local.validator_name:
+        return VALIDATOR_SOURCE
     return PINNED_SOURCE if local.dnskey else "loopback-resolver"
+
+
+def _diagnostics(response: QueryMessage) -> tuple[int, ...]:
+    """RFC 8914 §6. Retain numeric diagnostics only. EDE cannot change the RCODE."""
+    if response.rcode() != dns.rcode.SERVFAIL:
+        return ()
+    codes = {int(error.code) for error in response.extended_errors()}
+    return tuple(sorted(codes))[:MAX_EDE_CODES]
+
+
+def _answer_status(response: QueryMessage) -> Literal["answer", "nodata", "nxdomain"]:
+    """Only classify replies after validating the owner or negative authority."""
+    if response.answer:
+        return "answer"
+    return "nxdomain" if response.rcode() == dns.rcode.NXDOMAIN else "nodata"
+
+
+def _validator_record(name: str, kind: Question, local: LabResolver) -> DNSRecord:
+    """Use the validator's AD decision only on a complete authenticated response."""
+    response = validator_reply(name, kind, local)
+    observed = datetime.now(UTC)
+    if not direct_response(response):
+        return DNSRecord(
+            name=name,
+            rrtype=kind,
+            source=VALIDATOR_SOURCE,
+            observed_at=observed,
+            status="error",
+            ede_codes=_diagnostics(response),
+        )
+    rows = response.answer[0] if response.answer else None
+    return DNSRecord(
+        name=name,
+        rrtype=kind,
+        source=VALIDATOR_SOURCE,
+        observed_at=observed,
+        status=_answer_status(response),
+        dnssec="secure" if response.flags & dns.flags.AD else "indeterminate",
+        ttl=rows.ttl if rows else None,
+        values=_values(rows, kind) if rows else (),
+    )
 
 
 def resolve_record(name: str, kind: Question, local: LabResolver | None) -> DNSRecord:
@@ -78,6 +126,8 @@ def resolve_record(name: str, kind: Question, local: LabResolver | None) -> DNSR
     source = _source(name, kind, local)
     status: Literal["nxdomain", "nodata", "error"]
     try:
+        if local and local.validator_name:
+            return _validator_record(name, kind, local)
         query = local.resolve if local else dns.resolver.resolve
         result = query(f"{name}.", kind, search=False, lifetime=1.5)
         return _positive(name, kind, result, local, source)
