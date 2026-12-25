@@ -308,6 +308,8 @@ class EmailReceipt(MailRecord):
 
     @model_validator(mode="after")
     def _validate_snapshot(self) -> EmailReceipt:
+        if any(row.rrtype not in {"TXT", "MX", "TLSA"} for row in self.dns):
+            raise ValueError("unsupported email policy record type")
         if len({(row.name, row.rrtype) for row in self.dns}) != len(self.dns):
             raise ValueError("duplicate DNS question")
         if not self.dns:

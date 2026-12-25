@@ -3,31 +3,36 @@
 """Saved record set → normalized, timestamped answers → privacy-safe observation.
 
 The producer reports DNSSEC status. Importing a record never validates a chain.
-Only the owner, provenance and digest leave the policy evaluation boundary.
+Only approved metadata and a record set digest leave the import boundary.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import operator
 import re
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from qureddy.core.dns_policy import DNSPolicyDetail
+from qureddy.core.dnssec import DNSSECDetail
+
+_Detail = DNSSECDetail | DNSPolicyDetail
 _MAX_NAME = 253
 _LABEL = re.compile(r"[A-Za-z0-9_-]{1,63}")
 _RecordValue = Annotated[str, Field(max_length=65535, pattern=r"^[^\x00-\x08\x0a-\x1f\x7f]*$")]
 
 
-class DNSObservation(BaseModel):
+class DNSResponse(BaseModel):
     """Provider-reported state of a single question, without raw TXT or key data."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
     name: str
-    rrtype: Literal["TXT", "MX", "TLSA"]
+    rrtype: Literal["TXT", "MX", "TLSA", "CAA", "DNSKEY", "RRSIG", "DS"]
     status: Literal["answer", "nodata", "nxdomain", "error"] = "answer"
     dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] = "indeterminate"
     observed_at: AwareDatetime
@@ -54,7 +59,23 @@ class DNSObservation(BaseModel):
         return value.astimezone(UTC)
 
 
-class DNSRecord(DNSObservation):
+class DNSObservation(DNSResponse):
+    """Derived public metadata. No record values can appear on this side of the boundary."""
+
+    details: tuple[_Detail, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
+
+    @model_validator(mode="after")
+    def _matching_details(self) -> DNSObservation:
+        if self.details and self.status != "answer":
+            raise ValueError("only DNS answers can have details")
+        if any(item.rrtype != self.rrtype for item in self.details):
+            raise ValueError("inconsistent DNS detail type")
+        if self.rrtype == "CAA" and len(self.details) > 1:
+            raise ValueError("expected a single CAA owner summary")
+        return self
+
+
+class DNSRecord(DNSResponse):
     """DNS RRset input. Distinguish no data, no name and a failed observation."""
 
     values: tuple[_RecordValue, ...] = Field(default=(), max_length=256, repr=False)
@@ -76,6 +97,8 @@ class DNSRecord(DNSObservation):
         payload = json.dumps(self.values, separators=(",", ":"))
         return hashlib.sha256(payload.encode()).hexdigest()
 
-    def observation(self) -> DNSObservation:
+    def observation(self, *, details: tuple[_Detail, ...] = ()) -> DNSObservation:
         """Discard addresses, URI paths, key bytes and unrelated TXT before export."""
-        return DNSObservation.model_validate(self.model_dump(exclude={"values"}))
+        return DNSObservation.model_validate(
+            self.model_dump(exclude={"values"}) | {"details": details}
+        )

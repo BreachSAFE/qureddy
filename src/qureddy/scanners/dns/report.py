@@ -91,7 +91,7 @@ def import_dns(path: Path) -> ScanResult:
         assets=(asset,),
         dependencies=(),
         coverage=tuple(dns_snapshot_coverage(records, collector="import", scope="DNS snapshot")),
-        evidence=tuple(dns_evidence(records, asset)),
+        evidence=tuple(dns_evidence(records, asset, include_details=True)),
         findings=(),
         scan=build_scan_metadata(
             scan_id=scan_id(target, scanner_name="dns"),
