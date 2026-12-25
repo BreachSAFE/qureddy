@@ -44,7 +44,7 @@ _COMPONENTS = {
     "RSA-2048 DKIM delivery._domainkey.qureddy.test",
 }
 type Record = dict[str, Any]
-type Links = list[tuple[str, tuple[str, ...]]]
+type Links = list[tuple[str, str, tuple[str, ...]]]
 
 
 def _check(condition: bool, path: Path, message: str) -> None:
@@ -78,19 +78,34 @@ def _canonical(path: Path) -> tuple[Record, Links]:
     )
     _check(summary["nist_quantum_security_levels"] == [0, 3], path, "mixed inventory missing")
     findings = scan["findings"]
-    links = sorted((item["finding_hash"], tuple(item["evidence_ids"])) for item in findings)
+    links = [
+        (item["finding_hash"], item.get("id"), tuple(item["evidence_ids"])) for item in findings
+    ]
     expected = {"email.dkim.signature", "email.smtp.session"}
     _check({f["rule_id"] for f in findings} == expected, path, "missing DKIM or SMTP finding")
     _check(
-        len(links) == len({key for key, _ in links}) == len(expected), path, "duplicate findings"
+        summary.get("finding_count") == len(links) == len(expected),
+        path,
+        "wrong finding count",
     )
     _check(
-        sorted(ref for _, refs in links for ref in refs)
+        sorted(ref for _, _, refs in links for ref in refs)
         == sorted(e["id"] for e in scan["evidence"]),
         path,
         "evidence links do not match",
     )
-    return scan, links
+    return scan, _unique_links(path, links)
+
+
+def _unique_links(path: Path, links: Links) -> Links:
+    """A repeated finding ID can merge different observations in an importer."""
+    for index, label in enumerate(("hash", "ID")):
+        values = [item[index] for item in links]
+        _check(
+            all(isinstance(v, str) and v.strip() for v in values), path, f"missing finding {label}"
+        )
+        _check(len(set(values)) == len(links), path, f"duplicate finding {label}")
+    return sorted(links)
 
 
 def _csv(path: Path, expected: Links, scan_id: str | None = None) -> None:
@@ -101,7 +116,7 @@ def _csv(path: Path, expected: Links, scan_id: str | None = None) -> None:
         reader = csv.DictReader(stream, strict=True)
         _check(reader.fieldnames == headers, path, "Prisma column names or order changed")
         rows = list(reader)
-    links = []
+    links: Links = []
     for row in rows:
         _check(None not in row and None not in row.values(), path, "invalid CSV row width")
         _check(
@@ -115,8 +130,8 @@ def _csv(path: Path, expected: Links, scan_id: str | None = None) -> None:
         )
         if scan_id is not None:
             _check(row["scan_id"] == scan_id, path, "scan ID differs from scan.json")
-        links.append((row["finding_hash"], (row["evidence_id"],)))
-    _check(sorted(links) == expected, path, "finding count, hash or evidence mismatch")
+        links.append((row["finding_hash"], row["finding_id"], (row["evidence_id"],)))
+    _check(_unique_links(path, links) == expected, path, "finding ID, hash or evidence mismatch")
 
 
 def _summary(path: Path, summary: Record, scan: Record) -> None:
@@ -139,7 +154,7 @@ def _events(path: Path, expected: Links, scan: Record) -> None:
     nuclei = path.suffix == ".nuclei"
     if not nuclei:
         _summary(path, events.pop(), scan)
-    links = []
+    links: Links = []
     prefix = "qureddy:" if nuclei else ""
     for event in events:
         meta = event["meta"] if nuclei else event["info"]["metadata"]
@@ -147,8 +162,10 @@ def _events(path: Path, expected: Links, scan: Record) -> None:
         if not nuclei:
             _check(event["finding_hash"] == digest, path, "inconsistent finding hash")
         _check(meta[prefix + "readiness"] == "unknown", path, "unexpected readiness")
-        links.append((digest, tuple(meta[prefix + "evidence_ids"])))
-    _check(sorted(links) == expected, path, "finding count, hash or evidence mismatch")
+        links.append(
+            (digest, meta.get(prefix + "finding_id"), tuple(meta[prefix + "evidence_ids"]))
+        )
+    _check(_unique_links(path, links) == expected, path, "finding ID, hash or evidence mismatch")
 
 
 def _cbom(path: Path, scan: Record) -> list[str]:

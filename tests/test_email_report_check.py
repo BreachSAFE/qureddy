@@ -285,3 +285,41 @@ def test_replay_preserves_caller_files(reports: Path, monkeypatch: pytest.Monkey
     with pytest.raises(ValueError, match="no HTML"):
         check_orders(reports)
     assert stray.read_bytes() == b"keep"
+
+
+def _refresh_entry(path: Path) -> None:
+    """Recompute the digest so bundle tests reach the identity check."""
+    manifest = path.parent / "manifest.json"
+    data = json.loads(manifest.read_bytes())
+    entry = next(item for item in data["artifacts"] if item["name"] == path.name)
+    raw = path.read_bytes()
+    entry.update(size=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "artifact",
+    [
+        "report.json",
+        "report.csv",
+        "report.jsonl",
+        "report.nuclei",
+        "bundle/scan.json",
+        "bundle/scan.csv",
+        "bundle/scan.jsonl",
+    ],
+)
+def test_duplicate_finding_id_preserves_hashes_but_fails_validation(
+    reports: Path, artifact: str
+) -> None:
+    """Neither a correct hash nor a refreshed manifest proves finding identity."""
+    first, second = json.loads((reports / "report.json").read_bytes())["findings"]
+    path = reports / artifact
+    raw = path.read_bytes()
+    assert first["id"] != second["id"]
+    assert second["id"].encode() in raw
+    path.write_bytes(raw.replace(second["id"].encode(), first["id"].encode()))
+    if path.parent.name == "bundle":
+        _refresh_entry(path)
+    with pytest.raises(ValueError, match=path.name):
+        validate_reports(reports)
