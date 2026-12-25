@@ -142,7 +142,20 @@ The saved delivery contains a DKIM verifier result, signing key fingerprint, SMT
 session, published policy and report destinations. Saved Postmaster data is optional.
 No raw message, server connection or Google authorization is required for import.
 An absent report has coverage `not_run`. A signed message alone cannot establish
-a domain QuScore.
+a domain QuScore. Each signature keeps its saved verdict separately from the
+method and key policy. A repeated key can have both passing and failing signatures.
+
+Use `local.transport.outcome` to distinguish `encrypted`, `plaintext`,
+`starttls_unavailable`, `starttls_failed` and `unknown`. Preserve partial fields
+when known. Only a TLS version and cipher together establish a negotiation.
+The NIST inventory includes a classified recorded group. A single receipt
+cannot establish the range of exchanges a service offers.
+
+For saved Google v2 data, provide `postmaster_v2.domain` and either `compliance`
+or a DAILY `request` with `pages`, or both. Exact-domain deliverability and
+unsubscribe verdicts are independent from requirement rows. A zero-row CSV
+or empty Nuclei export can accompany a failed, incomplete or empty response.
+Check `coverage` in JSON or the final JSONL summary for the reason.
 
 Use `rich4` (default), `rich`, `json`, `jsonl`, `cbom`, `nuclei`, `markdown`, `csv`,
 `html` or `pdf`. The 140-column CSV leaves the domain port empty. The standard
@@ -167,7 +180,10 @@ independent command invocations have different scan IDs.
 With the locked development environment and the optional converter installed,
 run `sh scripts/check-email.sh` to exercise all ten formats without a build.
 It keeps the reports in a new temporary directory and exits nonzero if an
-export fails or the converter is unavailable.
+export fails, the converter is unavailable, or a converted document assigns
+a domain verdict to this ungraded fixture. Install `pdftotext` to check the PDF.
+The converter tracked in [#1590](https://github.com/BreachSAFE/qureddy/issues/1590)
+can misstate readiness. Use JSON for decisions while that issue remains open.
 
 ## 3. `qureddy scan ssh`
 

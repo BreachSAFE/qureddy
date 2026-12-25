@@ -53,9 +53,13 @@ rates or compliance data, or both. Use the From or Postmaster domain without a p
 Use local.dkim for one signature or a list of up to 32, including delegated
 signers. For unsigned mail use [] with local.author_domain and local.message_sha256.
 Omit local.dkim when signature examination is unknown.
+For local.transport.outcome use encrypted, plaintext, starttls_unavailable,
+starttls_failed or unknown. Only a recorded TLS version and cipher together
+can establish the session negotiation. An absent session has no result.
 For Google, supply normalized postmaster data or a saved postmaster_v2 export
 with domain, DAILY request and pages, and optional compliance response.
-Only rate metrics are supported. Exclude credentials and message contents.
+Only rate metrics are supported. Use JSON for coverage when CSV or Nuclei
+has no findings. Exclude credentials and message contents.
 The command trusts saved verifier results. It makes no DNS, SMTP or Google
 requests. A single delivery cannot establish a domain QuScore.
 
