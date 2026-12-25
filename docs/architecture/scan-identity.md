@@ -72,6 +72,14 @@ evidence and `finding_hash` for findings. The visible 20-hex suffix is an
 operator-facing compact form, not the integrity value. JSONL and Nuclei carry
 the canonical finding, asset, evidence, and scan links in their metadata.
 
+For a recorded SMTP session, the rule stays `email.smtp.session`. The typed
+outcome supplies the final part of `finding_type`. Each of `encrypted`,
+`plaintext`, `starttls_unavailable`, `starttls_failed` and `unknown` is a
+different conclusion, even when there is no recorded negotiation. An absent
+session remains `email.delivery`. Times, run IDs, evidence IDs and translated
+titles do not participate in that distinction. Consumers should expect a
+one-time change to existing SMTP hashes when adopting this rule.
+
 ## Pressure test
 
 The focused regression suite passed with 143 tests after the change. The same

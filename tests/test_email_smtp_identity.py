@@ -11,7 +11,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from typer.testing import CliRunner
 
+from qureddy.cli import app
 from qureddy.core.ids import canonicalize_scan_result, finding_identity_hash
 from qureddy.output.csv_prisma import render_prisma_csv
 from qureddy.output.nuclei_jsonl import render_nuclei_jsonl
@@ -113,3 +115,38 @@ def test_smtp_projection_links(tmp_path: Path) -> None:
         assert event["meta"]["qureddy:evidence_ids"] == list(session.evidence_ids)
         policy_names.add(row["Policy Name"])
     assert len(policy_names) == len(_OUTCOMES)
+
+
+def _session_hashes(scan: str, csv_text: str, events: str) -> tuple[str, str, str]:
+    """Match the rule in each format without assuming a particular record order."""
+    (finding,) = [row for row in json.loads(scan)["findings"] if row["rule_id"] == _RULE]
+    (row,) = [item for item in csv.DictReader(StringIO(csv_text)) if item["rule_id"] == _RULE]
+    (event,) = [
+        item for item in map(json.loads, events.splitlines()) if item.get("template-id") == _RULE
+    ]
+    assert event["finding_hash"] == event["info"]["metadata"]["finding_hash"]
+    return finding["finding_hash"], row["finding_hash"], event["finding_hash"]
+
+
+@pytest.mark.parametrize("outcome", _OUTCOMES)
+def test_independent_invocations_and_bundle_agree(tmp_path: Path, outcome: str) -> None:
+    """The same conclusion must keep its hash through JSON, JSONL, CSV and Nuclei."""
+    receipt = tmp_path / "receipt.json"
+    digest = _session(_scan(receipt, outcome)).finding_hash
+    args = ["scan", "email", str(receipt)]
+    runner = CliRunner()
+    direct = []
+    for fmt in ("json", "csv", "jsonl", "nuclei"):
+        result = runner.invoke(app, [*args, "--format", fmt])
+        assert result.exit_code == 0, result.stderr
+        direct.append(result.stdout)
+    assert _session_hashes(*direct[:3]) == (digest,) * 3
+    assert f"{_RULE}:{digest}" in {
+        e["template-id"] for e in map(json.loads, direct[3].splitlines())
+    }
+    _scan(receipt, outcome, replay=True)
+    folder = tmp_path / "bundle"
+    result = runner.invoke(app, [*args, "--output-dir", str(folder)])
+    assert result.exit_code == 0, result.stderr
+    files = [(folder / f"scan.{suffix}").read_text() for suffix in ("json", "csv", "jsonl")]
+    assert _session_hashes(*files) == (digest,) * 3
