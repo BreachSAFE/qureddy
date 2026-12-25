@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
+from qureddy.core.email import bimi_owner
 from qureddy.scanners.email.bimi import publication
 from qureddy.scanners.email.dmarc import assess_dmarc
 from qureddy.scanners.email.spf import assess_spf
@@ -29,6 +30,11 @@ def _exists(records: tuple[DNSRecord, ...], domain: str) -> bool | None:
 def _usable(records: tuple[DNSRecord, ...]) -> tuple[DNSRecord, ...]:
     """A bogus DNSSEC response is unusable even when its status says answer."""
     return tuple(row for row in records if row.status != "error" and row.dnssec != "bogus")
+
+
+def has_policy_answer(domain: str, records: tuple[DNSRecord, ...]) -> bool:
+    """An optional branding answer cannot establish that mail policy was reachable."""
+    return any(row.name != bimi_owner(domain) for row in _usable(records))
 
 
 def assess_domain(

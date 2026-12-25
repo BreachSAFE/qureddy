@@ -38,6 +38,11 @@ _ED25519_PUBLIC_BITS = 256
 type DKIMVerdict = Literal["pass", "fail", "temporary_error", "unchecked"]
 
 
+def bimi_owner(domain: str) -> str:
+    """The default assertion belongs to the exact publisher, never its parent."""
+    return f"default._bimi.{domain}"
+
+
 class DKIMSignature(MailRecord):
     """One signature bound to its message, with an optional verifier result and key."""
 
@@ -324,5 +329,5 @@ class EmailReceipt(MailRecord):
             f"_dmarc.{host}",
             f"_mta-sts.{host}",
             f"_smtp._tls.{host}",
-            f"default._bimi.{host}",
+            bimi_owner(host),
         }

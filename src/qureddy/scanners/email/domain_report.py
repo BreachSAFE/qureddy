@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 from typing import TYPE_CHECKING
 
+from qureddy.core.email import bimi_owner
 from qureddy.core.models import Confidence, Evidence, Finding, ObservationType, Readiness, Severity
 from qureddy.scanners.email.domain_policy import assess_domain
 
@@ -116,8 +117,8 @@ def _txt_applies(name: str, rule: str, domain: str) -> bool:
         owner = name.removeprefix("_dmarc.")
         return name == domain or (owner != name and f".{domain}".endswith(f".{owner}"))
     owners = {
-        "email.bimi": f"default._bimi.{domain}",
-        "email.bimi.logo": f"default._bimi.{domain}",
+        "email.bimi": bimi_owner(domain),
+        "email.bimi.logo": bimi_owner(domain),
         "email.spf": domain,
         "email.mta_sts": f"_mta-sts.{domain}",
         "email.tls_rpt": f"_smtp._tls.{domain}",

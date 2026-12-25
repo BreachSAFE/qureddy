@@ -15,6 +15,7 @@ import zlib
 from io import BytesIO
 from typing import TYPE_CHECKING
 
+from qureddy.core.email import bimi_owner
 from qureddy.scanners.email.bimi_https import fetch_svg, location
 from qureddy.scanners.email.bimi_svg import MAX_SVG_BYTES, check_svg
 
@@ -51,7 +52,7 @@ def _validate(logo: str, authority: str) -> tuple[str, str]:
 def publication(host: str, records: tuple[DNSRecord, ...]) -> tuple[str, str, str | None] | None:
     """Omission in a saved snapshot is different from a negative DNS answer."""
     for row in records:
-        if (row.name, row.rrtype) == (f"default._bimi.{host}", "TXT"):
+        if (row.name, row.rrtype) == (bimi_owner(host), "TXT"):
             if row.status == "error" or row.dnssec == "bogus":
                 return "unassessed", "No usable DNS response for the default BIMI selector.", None
             return _assertion(row.values)

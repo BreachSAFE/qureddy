@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.email import EmailReceipt
+from qureddy.core.email import EmailReceipt, bimi_owner
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import EmailDomainTarget
 from qureddy.scanners.common.dns_txt import resolve_txt
@@ -49,7 +49,7 @@ def policy_records(host: str) -> tuple[DNSRecord, ...]:
         if record.status == "error" or policy_search_complete(owner, host, record.values):
             break
     rows.extend(resolve_txt(f"{prefix}.{host}") for prefix in ("_mta-sts", "_smtp._tls"))
-    owner = f"default._bimi.{host}"
+    owner = bimi_owner(host)
     if len(owner) <= _MAX_OWNER:
         rows.append(resolve_txt(owner))
     return tuple(rows)

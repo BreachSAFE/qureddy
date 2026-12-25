@@ -38,6 +38,7 @@ from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.email.bimi import LogoCheck, collect_logo
 from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
+from qureddy.scanners.email.domain_policy import has_policy_answer
 from qureddy.scanners.email.domain_report import domain_evidence, domain_findings
 from qureddy.scanners.email.inputs import read_email
 from qureddy.scanners.email.message_report import message_findings
@@ -326,15 +327,7 @@ def _build_report(
 ) -> ScanResult:
     """Preserve one canonical assembly path for local imports and resolver answers."""
     coverage = tuple(email_coverage(receipt, resolved=resolved))
-    failed = (
-        resolved
-        and not receipt.messages
-        and not any(
-            row.status != "error" and row.dnssec != "bogus"
-            for row in receipt.dns
-            if row.name != f"default._bimi.{target.host}"
-        )
-    )
+    failed = resolved and not receipt.messages and not has_policy_answer(target.host, receipt.dns)
     failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
     logo = collect_logo(target.host, receipt.dns) if resolved else None
     assets, evidence, findings = _collect(target, receipt, coverage, source=source, logo=logo)
