@@ -15,10 +15,10 @@ from qureddy.core.dns import response_for
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_policy_score import policy_coverage
-from qureddy.core.email_scope import has_bound_negotiation, signature_body_scope
+from qureddy.core.email_scope import has_bound_negotiation, has_null_mx, signature_body_scope
 from qureddy.core.email_transport import transport_alerts
 from qureddy.scanners.common.dns_evidence import dnssec_coverage_fact
-from qureddy.scanners.email.coverage import has_null_mx, postmaster_description
+from qureddy.scanners.email.coverage import postmaster_description
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -222,7 +222,7 @@ def _smtp_coverage(result: ScanResult) -> str:
         if isinstance(row.email, DeliveryContext) and row.email.transport
     ]
     if not sessions:
-        return "Not applicable (Null MX)" if has_null_mx(result) else "Not assessed"
+        return "Not applicable (Null MX)" if has_null_mx(result.findings) else "Not assessed"
     if len(sessions) == 1:
         return _hop_coverage(*sessions[0])
     failures = sum(session.certificate_validation == "fail" for _, session in sessions)

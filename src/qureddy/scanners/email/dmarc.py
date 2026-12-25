@@ -18,6 +18,7 @@ from urllib.parse import unquote
 
 from pydantic import TypeAdapter, ValidationError
 
+from qureddy.core.dns import MAX_DNS_NAME
 from qureddy.core.email_dmarc import effective_request, inherited_policy, policy_tag
 from qureddy.core.email_policy import Disposition, ReportAddress
 
@@ -31,7 +32,6 @@ type _Decision = tuple[Disposition | None, _Finding]
 _DISPOSITIONS = ("none", "quarantine", "reject")
 _VERSION = re.compile(r"[vV][ \t]*=[ \t]*DMARC1[ \t]*(?:;|$)")
 _ADDRESS = TypeAdapter(ReportAddress)
-_MAX_NAME = 253
 _TAG = re.compile(r"([A-Za-z]+)[ \t]*=[ \t]*([ -~]+)")
 _REGISTERED = frozenset({"v", "p", "sp", "np", "psd", "adkim", "aspf", "t", "rua", "ruf", "fo"})
 
@@ -219,7 +219,7 @@ def _destination(
     if internal:
         return "internal"
     owner = f"{publisher}._report._dmarc.{host}"
-    if len(owner) > _MAX_NAME:
+    if len(owner) > MAX_DNS_NAME:
         return "unauthorized"
     records = lookup(owner)
     if records is None:

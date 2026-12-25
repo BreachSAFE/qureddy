@@ -21,7 +21,12 @@ if TYPE_CHECKING:
 
     from qureddy.core.email import DKIMAssessment
     from qureddy.core.email_score import EmailScore
-    from qureddy.core.models import Evidence
+    from qureddy.core.models import Evidence, Finding
+
+
+def has_null_mx(findings: Sequence[Finding]) -> bool:
+    """Only the recipient's explicit Null MX excludes inbound transport (RFC 7505 §3)."""
+    return any(item.finding_type == "email.dane.not_applicable" for item in findings)
 
 
 def _message_key(item: Evidence) -> tuple[str, str, str] | None:

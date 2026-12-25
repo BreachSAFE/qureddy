@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Literal
 
+from qureddy.core.dns import MAX_DNS_NAME
 from qureddy.core.target_models import HOSTNAME_PATTERN
 from qureddy.scanners.common.dns_txt import resolve_txt
 from qureddy.scanners.email.saved_key import SavedKey, key_from_txt
@@ -20,15 +21,15 @@ if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
 
 type KeyFailure = Literal["no_key", "revoked", "temporary_error", "unchecked"]
+# QuReddy per-message budget. DKIM and ARC share it, including failed questions.
 _MAX_OWNERS = 8
-_MAX_NAME = 253
 
 
 def _valid_owner(owner: str) -> bool:
     """The combined RFC 6376 §3.6.2.1 question can exceed either input's length."""
     selector, _, signer = owner.partition("._domainkey.")
     return bool(
-        len(owner) <= _MAX_NAME
+        len(owner) <= MAX_DNS_NAME
         and HOSTNAME_PATTERN.fullmatch(selector)
         and HOSTNAME_PATTERN.fullmatch(signer)
     )

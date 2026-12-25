@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import ValidationError
 
-from qureddy.core.email_policy import ReportDestinations
+from qureddy.core.email_policy import MAX_STS_AGE_SECONDS, ReportDestinations
 from qureddy.core.target_models import HOSTNAME_PATTERN
 
 if TYPE_CHECKING:
@@ -27,14 +27,13 @@ _NULL_MX: tuple[Literal["not_applicable"], str] = (
     "not_applicable",
     "Null MX (RFC 7505 §3). The domain declares it accepts no mail.",
 )
-_MAX_PREFERENCE = 65535
-_OCTET_MAX = 255
+_MAX_PREFERENCE = 65_535  # RFC 1035 §3.3.9, unsigned 16-bit MX preference.
+_OCTET_MAX = 255  # RFC 6698 §2.1, each TLSA field preceding the association is one octet.
 _TLSA = re.compile(
     r"([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([A-Fa-f0-9][A-Fa-f0-9 \t]*)"
 )
 _EXTENSION_NAME = r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,31}"
 _EXTENSION = re.compile(_EXTENSION_NAME + r"=[\x21-\x3a\x3c\x3e-\x7e]+")
-_MAX_AGE = 31_557_600
 
 
 def _fields(values: tuple[str, ...], version: str) -> tuple[str, ...]:
@@ -131,7 +130,7 @@ def _policy_fields(text: str) -> tuple[dict[str, str], set[str]]:
 
 def _max_age(value: str) -> int:
     """RFC 8461 §3.2 permits a zero cache lifetime."""
-    if not re.fullmatch(r"[0-9]{1,10}", value) or int(value) > _MAX_AGE:
+    if not re.fullmatch(r"[0-9]{1,10}", value) or int(value) > MAX_STS_AGE_SECONDS:
         raise ValueError("Missing or invalid MTA-STS max_age.")
     return int(value)
 
@@ -202,13 +201,16 @@ def _applicability(text: str, hosts: set[str] | None) -> tuple[_STSState, str]:
         detail = f"{summary} {matches}/{len(hosts)} saved MX names match."
         if matches != len(hosts):
             return "mismatch", detail
+    return _saved_state(mode, lifetime, has_mx=bool(hosts)), detail
+
+
+def _saved_state(mode: str, lifetime: int, *, has_mx: bool) -> _STSState:
+    """Describe the remaining saved modes after excluding none and mismatched routes."""
     if mode == "testing":
-        return "testing", detail
+        return "testing"
     if not lifetime:
-        return "zero_lifetime", detail
-    if not hosts:
-        return "mx_unknown", detail
-    return "unverified", detail
+        return "zero_lifetime"
+    return "unverified" if has_mx else "mx_unknown"
 
 
 def assess_mta_sts(

@@ -19,15 +19,9 @@ if TYPE_CHECKING:
 
     from qureddy.core.email import EmailReceipt, MailDelivery, PostmasterReport
     from qureddy.core.email_policy import MailRoute, MailSession
-    from qureddy.core.models import ScanResult
 
 
 _PROVIDER = "Postmaster v2"
-
-
-def has_null_mx(result: ScanResult) -> bool:
-    """Only an explicit recipient Null MX finding excludes inbound transport."""
-    return any(item.finding_type == "email.dane.not_applicable" for item in result.findings)
 
 
 def email_coverage(receipt: EmailReceipt, *, resolved: bool = False) -> Iterator[CoverageReceipt]:

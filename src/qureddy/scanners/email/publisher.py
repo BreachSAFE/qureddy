@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from qureddy.core.dns import MAX_DNS_NAME
 from qureddy.core.email import EmailReceipt, bimi_owner
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import EmailDomainTarget
@@ -19,8 +20,6 @@ from qureddy.scanners.email.dmarc import policy_owners, policy_search_complete
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
 
-_MAX_OWNER = 253
-
 
 def policy_target(domain: str) -> EmailDomainTarget:
     """Validate the full question names before any name reaches the resolver."""
@@ -29,7 +28,7 @@ def policy_target(domain: str) -> EmailDomainTarget:
     excluded = (".localhost", ".invalid", ".local")
     if "." not in host or host.endswith(excluded):
         raise TargetParseError("supply a mail domain or a local .eml or JSON file")
-    if len(f"_smtp._tls.{host}") > _MAX_OWNER:
+    if len(f"_smtp._tls.{host}") > MAX_DNS_NAME:
         raise TargetParseError("mail domain too long for policy records")
     return target
 
@@ -50,6 +49,6 @@ def policy_records(host: str) -> tuple[DNSRecord, ...]:
             break
     rows.extend(resolve_txt(f"{prefix}.{host}") for prefix in ("_mta-sts", "_smtp._tls"))
     owner = bimi_owner(host)
-    if len(owner) <= _MAX_OWNER:
+    if len(owner) <= MAX_DNS_NAME:
         rows.append(resolve_txt(owner))
     return tuple(rows)

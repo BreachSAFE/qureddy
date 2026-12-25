@@ -22,7 +22,8 @@ from qureddy.core.dnssec import RRSIGDetail, dnssec_metadata
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-_MAX_NAME = 253
+# RFC 1035 §§2.3.4, 3.1. A 255-octet wire name allows 253 ASCII characters without the root dot.
+MAX_DNS_NAME = 253
 _LABEL = re.compile(r"[A-Za-z0-9_-]{1,63}")
 _RecordValue = Annotated[str, Field(max_length=65535, pattern=r"^[^\x00-\x08\x0a-\x1f\x7f]*$")]
 
@@ -50,7 +51,9 @@ class DNSResponse(BaseModel):
     def _owner(cls, value: str) -> str:
         """Allow service labels while enforcing the wire name and label bounds."""
         name = value.removesuffix(".")
-        if len(name) > _MAX_NAME or any(not _LABEL.fullmatch(label) for label in name.split(".")):
+        if len(name) > MAX_DNS_NAME or any(
+            not _LABEL.fullmatch(label) for label in name.split(".")
+        ):
             raise ValueError("invalid DNS owner")
         return name.lower()
 
