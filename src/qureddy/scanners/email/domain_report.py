@@ -96,7 +96,7 @@ def _severity(rule: str, status: str) -> Severity:
     }.get(status, Severity.INFO)
 
 
-def _applies(row: Evidence, rule: str, domain: str) -> bool:
+def _applies(row: Evidence, rule: str, domain: str, owners: frozenset[str]) -> bool:
     """Do not attach unrelated records or provider observations to policy findings."""
     record = row.dns
     if record is None:
@@ -105,7 +105,7 @@ def _applies(row: Evidence, rule: str, domain: str) -> bool:
     if record.rrtype == "MX":
         return rule in {"email.mta_sts", "email.dane", "email.dmarc"} and record.name == domain
     if record.rrtype == "TLSA":
-        return rule == "email.dane"
+        return rule == "email.dane" and record.name in owners
     return _txt_applies(record.name, rule, domain)
 
 
@@ -126,28 +126,29 @@ def _txt_applies(name: str, rule: str, domain: str) -> bool:
     return owners.get(rule) == name
 
 
-def _dmarc_refs(rows: list[Evidence], domain: str, owner: str) -> tuple[str, ...]:
+def _dmarc_refs(rows: list[Evidence], owners: frozenset[str]) -> tuple[str, ...]:
     """Only the selected positive policy can earn credit. Keep existence and negative answers."""
     return tuple(
-        row.id
-        for row in rows
-        if row.dns and (row.dns.name in {owner, domain} or row.dns.status != "answer")
+        row.id for row in rows if row.dns and (row.dns.name in owners or row.dns.status != "answer")
+    )
+
+
+def _null_mx_refs(evidence: tuple[Evidence, ...], domain: str) -> tuple[str, ...]:
+    """Only the recipient's MX record can declare that no delivery route exists."""
+    return tuple(
+        row.id for row in evidence if row.dns and (row.dns.name, row.dns.rrtype) == (domain, "MX")
     )
 
 
 def _policy_refs(
-    evidence: tuple[Evidence, ...], rule: str, domain: str, status: str, dmarc_owner: str | None
+    evidence: tuple[Evidence, ...], rule: str, domain: str, status: str, owners: frozenset[str]
 ) -> tuple[str, ...]:
-    """A Null MX determines route applicability independently of TLSA or STS data."""
+    """Bind policy findings to the owners selected during assessment."""
     if status == "not_applicable":
-        return tuple(
-            row.id
-            for row in evidence
-            if row.dns and (row.dns.name, row.dns.rrtype) == (domain, "MX")
-        )
-    rows = [row for row in evidence if _applies(row, rule, domain)]
-    if rule == "email.dmarc" and dmarc_owner:
-        return _dmarc_refs(rows, domain, dmarc_owner)
+        return _null_mx_refs(evidence, domain)
+    rows = [row for row in evidence if _applies(row, rule, domain, owners)]
+    if rule == "email.dmarc" and owners:
+        return _dmarc_refs(rows, owners)
     return tuple(row.id for row in rows)
 
 
@@ -160,12 +161,14 @@ def domain_findings(
     """Attribute each control to its saved capture, including negative answers."""
     if not receipt.dns:
         return
-    owner, checks = assess_domain(asset.display_name, receipt.dns, receipt.sts_policy)
+    owners, checks = assess_domain(asset.display_name, receipt.dns, receipt.sts_policy)
     if logo:
         checks.append((f"email.bimi.logo.{logo[0]}", "BIMI SVG Tiny PS", logo[1]))
     for kind, title, detail in checks:
         rule, _, status = kind.rpartition(".")
-        refs = _policy_refs(evidence, rule, asset.display_name, status, owner)
+        refs = _policy_refs(
+            evidence, rule, asset.display_name, status, owners.get(rule, frozenset())
+        )
         if not refs:
             continue
         yield Finding(

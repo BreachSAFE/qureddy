@@ -58,10 +58,19 @@ def _secure_smtp_tlsa(row: Evidence) -> bool:
 
 def _dane_anchor(rows: list[Evidence]) -> Evidence | None:
     """Recheck both reported DNSSEC states on replay. This does not authenticate a peer."""
-    mx = [row.dns for row in rows if row.dns and row.dns.rrtype == "MX"]
+    # One source labels the factor, but every linked route must still qualify.
+    mx = []
+    associations = []
+    for row in rows:
+        if row.dns and row.dns.rrtype == "MX":
+            mx.append(row.dns)
+        elif _secure_smtp_tlsa(row):
+            associations.append(row)
+        else:
+            return None
     if len(mx) != 1 or not _secure_mx(mx[0]):
         return None
-    return min(filter(_secure_smtp_tlsa, rows), key=_preference, default=None)
+    return min(associations, key=_preference, default=None)
 
 
 def _anchor(
