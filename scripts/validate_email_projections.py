@@ -163,6 +163,10 @@ def check_csv_assessment(
     tags = [f"QuScore:{metadata['quscore']}/{metadata['quscore_rating']}"]
     for key in ("quscore_method", "quscore_scope", "quscore_status"):
         tags.append(f"{key}:{metadata[key]}")
+    for name in ("smtp_tls_points", "peer_points", "signature_points", "dkim_points"):
+        key = f"quscore_{name}"
+        if key in metadata:
+            tags.append(f"{key}:{metadata[key]}")
     tags.append(f"rule:{finding['rule_id']}")
     if dkim := finding.get("dkim"):
         tags.extend((f"dkim_policy:{dkim['policy']}", f"dkim_verdict:{dkim['verdict']}"))

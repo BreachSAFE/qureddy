@@ -151,7 +151,11 @@ class EmailScore(BaseModel):
 
     @property
     def limitation(self) -> str:
-        """Qualify the observed scope for every exporter, including an unavailable grade."""
+        """Describe this grade in isolation."""
+        return self.limitation_for(None)
+
+    def limitation_for(self, policy: EmailScore | None) -> str:
+        """Qualify a grade without denying a separate DNS assessment."""
         if self.score is None:
             detail = "Insufficient measurements for a numeric grade."
         elif self.scope == "policy":
@@ -162,7 +166,7 @@ class EmailScore(BaseModel):
             return self._limited("Provider evidence only. No negotiated cryptography inferred.")
         elif self.scope == "message":
             detail = f"Message points {self.message_points}/{MESSAGE_MAX}. SMTP excluded."
-            if self._points({ScoreCategory.DECLARATION}) is not None:
+            if self.provisional:
                 detail += " Provisional, unverified algorithm declaration."
         elif self.smtp_tls_points is None:
             detail = "Partial transport evidence only. No complete TLS grade."
@@ -170,24 +174,18 @@ class EmailScore(BaseModel):
             detail = f"Grade capped at {self.score} for incomplete or failed authentication."
         else:
             detail = "Saved evidence."
+        if policy is not None and policy.score is not None:
+            return f"{detail} DNS policy assessed separately."
         return f"{detail} No domain grade."
 
     def _limited(self, subject: str) -> str:
         """An aggregate or publication alone cannot earn the highest band."""
-        if self.raw_score != self.score:
-            return f"{subject} Capped at {self.score}."
-        return subject
+        return subject if self.raw_score == self.score else f"{subject} Capped at {self.score}."
 
-    def scoped_action(self, action: str) -> str:
-        """Document cards show the action beside the grade, without a separate scope label."""
-        if self.score is None:
-            return action
-        if (
-            self.scope in {"policy", "provider"}
-            or self._points({ScoreCategory.DECLARATION}) is not None
-        ):
-            return f"{self.limitation} {action}"
-        return f"Saved {self.scope} only. No domain grade. {action}"
+    @property
+    def provisional(self) -> bool:
+        """An unverified declaration contributed to the score."""
+        return self._points({ScoreCategory.DECLARATION}) is not None
 
     def metadata(self) -> dict[str, str | int]:
         """Keep flat exports distinguishable when no numeric measurement exists."""

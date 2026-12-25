@@ -78,7 +78,10 @@ def test_smtp_policy_name_includes_finding_identity() -> None:
     rows = _rows(import_email("qureddy.test", _DELIVERY))
     session = next(row for row in rows if row["rule_id"] == "email.smtp.session")
     assert session["Policy Name"] == f"{session['title']} [{session['finding_hash']}]"
-    assert "dkim_" not in session["Description"]
+    # The linked delivery includes shared score points, but DKIM outcomes are per signature.
+    tags = session["Description"].rsplit(" [", 1)[1].removesuffix("]").split(" | ")
+    assert "quscore_dkim_points:30" in tags
+    assert not any(tag.startswith("dkim_") for tag in tags)
     assert session["evidence_type"] == "tls.negotiation"
     assert session["key_bits"] == ""
 
