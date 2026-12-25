@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMSignature, EmailReceipt, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_score import delivery_scores
 from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
 from qureddy.core.models import (
     Asset,
@@ -29,6 +30,7 @@ from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
+from qureddy.scanners.email.domain_report import domain_evidence, domain_findings
 from qureddy.scanners.email.inputs import read_email
 from qureddy.scanners.email.posture import assess_email_posture
 
@@ -40,13 +42,12 @@ if TYPE_CHECKING:
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.email import MailDelivery
     from qureddy.core.email_policy import MailPolicy, MailRoute
+    from qureddy.core.models import EmailDomainTarget
 
 
-def _observations(receipt: EmailReceipt, asset: Asset, *, checked: bool) -> Iterator[Evidence]:
-    """Keep delivery and receiver aggregates separately attributable."""
-    if local := receipt.local:
-        source = OFFLINE_DKIM_SOURCE if checked else "Imported DKIM verifier receipt"
-        yield from _delivery_observations(local, asset, source)
+def _domain_observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
+    """Keep provider and DNS data on the domain, regardless of delivery count."""
+    yield from domain_evidence(receipt, asset)
     google = receipt.postmaster
     if google and google.supplied:
         yield Evidence(
@@ -103,7 +104,7 @@ def _session_evidence(local: MailDelivery, asset: Asset) -> Evidence:
     )
 
 
-def _delivery_description(local: MailDelivery, detail: str) -> str:
+def _delivery_description(local: DeliveryContext, detail: str) -> str:
     """Include explicit receiver claims in flat projections without inferring any pass."""
     facts = [detail]
     if (policy := local.policy) and policy.authserv_id:
@@ -129,7 +130,7 @@ def _route_description(route: MailRoute) -> str:
     )
 
 
-def _session_record(local: MailDelivery, asset: Asset, evidence: Evidence) -> Finding:
+def _session_record(local: DeliveryContext, asset: Asset, evidence: Evidence) -> Finding:
     """Attribute transport only when this message has a saved session."""
     session = local.transport
     if session:
@@ -186,7 +187,6 @@ def _examination_record(asset: Asset, evidence: Evidence, data: DeliveryContext)
 
 def _inventory(
     asset: Asset,
-    local: MailDelivery | None,
     evidence: tuple[Evidence, ...],
     coverage: tuple[CoverageReceipt, ...],
 ) -> Iterator[Finding]:
@@ -195,10 +195,10 @@ def _inventory(
         data = item.email
         if isinstance(data, DKIMSignature):
             yield signature_record(data, asset, item.id, item.source)
-        elif isinstance(data, DeliveryContext) and local is not None:
+        elif isinstance(data, DeliveryContext):
             if data.message_sha256 and data.dkim_examination != "signed":
                 yield _examination_record(asset, item, data)
-            yield _session_record(local, asset, item)
+            yield _session_record(data, asset, item)
         elif isinstance(data, PostmasterReport) and any(
             (data.compliance, data.verdicts, data.daily)
         ):
@@ -218,29 +218,60 @@ def _inventory(
             )
 
 
-def import_email(
-    domain: str | None, path: Path | BinaryIO, *, key_file: Path | None = None
-) -> ScanResult:
-    """Import one bounded message or saved report through the same evidence pipeline."""
-    started = datetime.now(UTC)
-    target, receipt = read_email(domain, path, key_file)
-    asset = Asset(
-        id=asset_id(target),
-        asset_type="email.domain",
-        locator=target.locator,
+def _asset(target: EmailDomainTarget, delivery: str | None = None) -> Asset:
+    """The root remains stable across imports. Child identities bind repeated deliveries."""
+    locator = f"{target.locator}/deliveries/{delivery}" if delivery else target.locator
+    return Asset(
+        id=asset_id(target, scope=locator if delivery else None),
+        asset_type="email.delivery" if delivery else "email.domain",
+        locator=locator,
         display_name=target.host,
         protocol="email",
     )
-    evidence = tuple(_observations(receipt, asset, checked=key_file is not None))
-    coverage = tuple(email_coverage(receipt))
-    findings = tuple(_inventory(asset, receipt.local, evidence, coverage))
+
+
+def _collect(
+    target: EmailDomainTarget, receipt: EmailReceipt, *, checked: bool
+) -> tuple[tuple[Asset, ...], tuple[Evidence, ...], tuple[Finding, ...]]:
+    """Group before canonicalization to avoid crossing message or receiver boundaries."""
+    root = _asset(target)
+    assets = [root]
+    evidence: list[Evidence] = []
+    findings: list[Finding] = []
+    messages = receipt.messages
+    for message in messages:
+        child = _asset(target, message.run_id) if len(messages) > 1 else root
+        if child is not root:
+            assets.append(child)
+        source = OFFLINE_DKIM_SOURCE if checked else "Imported DKIM verifier receipt"
+        items = tuple(_delivery_observations(message, child, source))
+        if child is not root:
+            items = tuple(
+                row.model_copy(update={"id": f"{message.run_id}-{row.id}"}) for row in items
+            )
+        evidence.extend(items)
+        findings.extend(_inventory(child, items, ()))
+    shared = tuple(_domain_observations(receipt, root))
+    evidence.extend(shared)
+    findings.extend(_inventory(root, shared, tuple(email_coverage(receipt))))
+    findings.extend(domain_findings(receipt, root, shared))
+    return tuple(assets), tuple(evidence), tuple(findings)
+
+
+def import_email(
+    domain: str | None, path: Path | BinaryIO, *, key_file: Path | None = None
+) -> ScanResult:
+    """Import domain observations or a bounded message batch into one canonical result."""
+    started = datetime.now(UTC)
+    target, receipt = read_email(domain, path, key_file)
+    assets, evidence, findings = _collect(target, receipt, checked=key_file is not None)
     result = ScanResult(
         target=target,
-        assets=(asset,),
+        assets=assets,
         dependencies=(),
         findings=findings,
         evidence=evidence,
-        coverage=coverage,
+        coverage=tuple(email_coverage(receipt)),
         scan=build_scan_metadata(
             scan_id=scan_id(target, scanner_name="email"),
             started_at=started,
@@ -267,4 +298,7 @@ def _summarize(result: ScanResult) -> ScanResult:
         protocol="email",
         interpretation=assess_email_posture(result),
     )
+    if len(result.assets) > 1:
+        scores = delivery_scores(result.evidence, result.dkim_by_evidence())
+        summary = summary.model_copy(update={"delivery_scores": scores})
     return result.model_copy(update={"summary": summary})

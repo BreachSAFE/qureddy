@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Bounded file and stream adapters → one domain-bound email receipt."""
+"""Bounded file and stream adapters → one domain-bound receipt with related observations."""
 
 from __future__ import annotations
 
@@ -65,21 +65,22 @@ def _read_receipt(path: Path | BinaryIO, key_file: Path | None) -> EmailReceipt:
 
 def _target(receipt: EmailReceipt, domain: str | None) -> EmailDomainTarget:
     """Bind all sources to the author or provider, never to a delegated DKIM signer."""
-    author = receipt.local.context().author_domain if receipt.local else None
+    authors = tuple(row.context().author_domain for row in receipt.messages)
     google = receipt.postmaster
-    if receipt.local is None and not (google and google.supplied):
+    if not (authors or receipt.dns or (google and google.supplied)):
         raise TargetParseError("no email evidence supplied")
-    requested = domain or author or (google.domain if google else None)
+    provider = google.domain if google else None
+    requested = domain or receipt.domain or next(iter(authors), None) or provider
     if not requested:
         raise TargetParseError("missing author or Postmaster domain")
     host = requested.lower().removesuffix(".")
-    _check_domains(host, author, google.domain if google else None)
+    _check_domains(host, *authors, provider, receipt.domain)
     return EmailDomainTarget(host=host, original_input=requested, locator=f"email://{host}")
 
 
 def _check_domains(host: str, *supplied: str | None) -> None:
     """Every supplied scope must agree, including a mixed provider and message report."""
-    if any(name is not None and name.lower() != host for name in supplied):
+    if any(name is not None and name.lower().removesuffix(".") != host for name in supplied):
         raise TargetParseError("domain mismatch")
 
 

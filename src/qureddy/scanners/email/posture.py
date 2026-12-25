@@ -6,7 +6,8 @@
     Message            → signing method and verifier result
     Policy or provider → attributed observations, never a negotiated exchange
 
-One imported delivery cannot establish domain readiness or fallback behavior.
+The least protected recorded route sets exposure. Other observations still
+establish capability, never domain readiness or fallback behavior.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_scope import has_bound_negotiation, scoped_observations
 from qureddy.core.email_transport import transport_alerts
 from qureddy.core.evaluation import (
     InterpretationDisplay,
@@ -45,10 +47,13 @@ _SUPPORT = {
     AxisStatus.PURE_PQ: PqcSupport.PURE_PQ_OBSERVED,
     AxisStatus.CLASSICAL: PqcSupport.CLASSICAL_ONLY_OBSERVED,
 }
+# Exposure prioritizes a known classical route, then an unknown exchange.
+# Capability above records observed PQ support even on a mixed route set.
 _EXCHANGE_REASON = {
+    AxisStatus.CLASSICAL: "classical_kex_negotiated",
+    AxisStatus.UNKNOWN: "smtp_exchange_unknown",
     AxisStatus.HYBRID: "hybrid_pqc_observed",
     AxisStatus.PURE_PQ: "pure_pq_observed",
-    AxisStatus.CLASSICAL: "classical_kex_negotiated",
 }
 _SESSION_OUTCOMES = {
     "smtp_plaintext": "This SMTP hop carried plaintext.",
@@ -81,6 +86,8 @@ _ROUTE_ISSUES = {
 
 def _exchange(item: Evidence) -> AxisStatus:
     """Treat category zero as known classical, never as missing."""
+    if not has_bound_negotiation(item):
+        return AxisStatus.UNKNOWN
     profile = classify_key_exchange(item.negotiated_group or "")
     if not profile or profile.nist_quantum_security_level is None:
         return AxisStatus.UNKNOWN
@@ -142,13 +149,6 @@ def _delivery_reasons(delivery: DeliveryContext) -> Iterator[str]:
         yield from _route_reasons(delivery.route)
 
 
-def _signature_reasons(result: ScanResult) -> Iterator[str]:
-    for finding in result.findings:
-        if claim := finding.dkim:
-            yield f"dkim_{claim.verdict}"
-            yield f"dkim_{claim.policy}"
-
-
 def _method_reasons(item: Evidence) -> Iterator[str]:
     if item.source == OFFLINE_DKIM_SOURCE:
         yield "dkim_supplied_key"
@@ -156,37 +156,42 @@ def _method_reasons(item: Evidence) -> Iterator[str]:
         yield "classical_dkim_method"
 
 
-def _reasons(result: ScanResult, exchange: AxisStatus) -> set[str]:
-    """Use typed claims and canonical findings, independent of their display text."""
-    reasons = set(_signature_reasons(result))
-    if exchange in _EXCHANGE_REASON:
-        reasons.add(_EXCHANGE_REASON[exchange])
+def _reasons(result: ScanResult) -> set[str]:
+    """Associate findings only with the scoped signature rows retained in the assessment."""
+    assessments = result.dkim_by_evidence()
+    reasons: set[str] = set()
     for item in result.evidence:
         data = item.email
         if isinstance(data, DeliveryContext):
+            if "email_local" in reasons:
+                reasons.add("multiple_deliveries")
             reasons.update(_delivery_reasons(data))
+            if data.transport:
+                reasons.add(_EXCHANGE_REASON[_exchange(item)])
         elif isinstance(data, PostmasterReport):
             reasons.update(_provider_reasons(data))
         elif isinstance(data, DKIMSignature):
             reasons.update(_method_reasons(item))
+            if claim := assessments.get(item.id):
+                reasons.update((f"dkim_{claim.verdict}", f"dkim_{claim.policy}"))
+        elif item.dns is not None:
+            reasons.add("email_dns")
     return reasons
 
 
-def _negotiated_exchange(result: ScanResult) -> AxisStatus:
-    for item in result.evidence:
-        if item.evidence_type == "tls.negotiation" and isinstance(item.email, DeliveryContext):
-            return _exchange(item)
-    return AxisStatus.UNKNOWN
-
-
-def _axes(reasons: set[str], exchange: AxisStatus) -> PostureAxes:
+def _axes(reasons: set[str]) -> PostureAxes:
+    observed = tuple(axis for axis, code in _EXCHANGE_REASON.items() if code in reasons)
+    exchange = observed[0] if observed else AxisStatus.UNKNOWN
+    support = next(
+        (value for axis, value in _SUPPORT.items() if axis in observed), PqcSupport.UNKNOWN
+    )
     authentication = AxisStatus.UNKNOWN
     if "classical_dkim_method" in reasons:
         authentication = AxisStatus.CLASSICAL
     if "smtp_certificate_fail" in reasons:
         authentication = AxisStatus.ACTION_NEEDED
     return PostureAxes(
-        pqc_support=_SUPPORT.get(exchange, PqcSupport.UNKNOWN),
+        pqc_support=support,
         key_exchange=exchange,
         authentication=authentication,
         downgrade_resistance=AxisStatus.UNKNOWN,
@@ -199,7 +204,7 @@ def _axes(reasons: set[str], exchange: AxisStatus) -> PostureAxes:
 
 
 def _exposure(axes: PostureAxes, reasons: set[str]) -> tuple[HndlExposure, str]:
-    """Limit harvest-now risk to the one recorded exchange."""
+    """Avoid a protected verdict when any recorded hop is exposed or unresolved."""
     if "smtp_plaintext" in reasons:
         return HndlExposure.AT_RISK, "This hop exposed plaintext at delivery."
     if axes.key_exchange is AxisStatus.CLASSICAL:
@@ -208,6 +213,8 @@ def _exposure(axes: PostureAxes, reasons: set[str]) -> tuple[HndlExposure, str]:
         axes.key_exchange in {AxisStatus.HYBRID, AxisStatus.PURE_PQ}
         and "weak_classical_algorithm_observed" not in reasons
     ):
+        if "multiple_deliveries" in reasons:
+            return HndlExposure.PROTECTED, "Observed exchanges reduce exposure on recorded hops."
         return HndlExposure.PROTECTED, "This exchange reduces future decryption risk on this hop."
     return HndlExposure.UNKNOWN, "Future decryption risk is unknown."
 
@@ -248,18 +255,31 @@ def _hop_summary(axes: PostureAxes, reasons: set[str]) -> str:
     return ""
 
 
+def _delivery_summary(axes: PostureAxes, reasons: set[str]) -> str:
+    """Report the route limiting protection without merging distinct message verdicts."""
+    if "smtp_plaintext" in reasons:
+        return "At least one recorded SMTP delivery used plaintext."
+    if axes.key_exchange is AxisStatus.CLASSICAL:
+        return "At least one recorded SMTP hop used classical key exchange."
+    if axes.key_exchange is AxisStatus.UNKNOWN:
+        return "Key exchange is unknown for one or more saved deliveries."
+    return "Recorded exchanges used hybrid or post-quantum key agreement."
+
+
 def _protection(axes: PostureAxes, reasons: set[str]) -> str:
     """Keep transport and signing independent, including mixed DKIM outcomes (#1641)."""
+    if "multiple_deliveries" in reasons:
+        return _delivery_summary(axes, reasons)
     hop = _hop_summary(axes, reasons)
     signing = _signing_summary(reasons)
-    if signing and hop:
-        return f"{hop} {signing}"
     if signing:
-        return f"{signing} SMTP transport is unknown."
+        return f"{hop} {signing}" if hop else f"{signing} SMTP transport is unknown."
     if hop:
         return hop
     if "email_local" in reasons:
         return "Saved mail records cannot establish protection of a delivery."
+    if "email_dns" in reasons:
+        return "DNS policy alone cannot establish protection of a delivery."
     return "Postmaster data cannot establish protection of a delivery."
 
 
@@ -285,7 +305,7 @@ def _coverage_action(reasons: set[str], exchange: AxisStatus) -> str:
             return action
     if exchange is AxisStatus.UNKNOWN:
         return "Supply a saved SMTP session with TLS version, cipher and group."
-    if "smtp_certificate_pass" not in reasons:
+    if "smtp_certificate_pass" not in reasons or "smtp_certificate_unknown" in reasons:
         return "Collect the SMTP peer certificate check for this hop."
     if "dkim_unexamined" in reasons:
         return "Supply a DKIM examination for the delivered message."
@@ -331,11 +351,11 @@ def _display(
 
 def assess_email_posture(result: ScanResult) -> ScanInterpretation:
     """Interpret saved evidence independently of scores, inventory rollups and decoration."""
-    exchange = _negotiated_exchange(result)
-    reasons = _reasons(result, exchange)
-    axes = _axes(reasons, exchange)
+    result = result.model_copy(update={"evidence": scoped_observations(result.evidence)})
+    reasons = _reasons(result)
+    axes = _axes(reasons)
     exposure, risk = _exposure(axes, reasons)
-    hygiene, action = _next_action(reasons, exchange)
+    hygiene, action = _next_action(reasons, axes.key_exchange)
     display = _display(result, _protection(axes, reasons), risk, action, hygiene)
     return ScanInterpretation(
         effective=Readiness.UNKNOWN,
@@ -346,7 +366,9 @@ def assess_email_posture(result: ScanResult) -> ScanInterpretation:
         hygiene_status=hygiene,
         axes=axes,
         reason_codes=tuple(sorted(reasons)),
-        evidence_refs=tuple(item.id for item in result.evidence if item.email is not None),
+        evidence_refs=tuple(
+            item.id for item in result.evidence if item.email is not None or item.dns is not None
+        ),
         policy_id=POLICY_ID,
         policy_version=POLICY_VERSION,
     )

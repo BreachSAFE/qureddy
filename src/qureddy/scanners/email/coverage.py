@@ -4,6 +4,7 @@
 
 local → signatures, session, certificate, route and receiver
 provider → compliance and daily rates
+DNS snapshot → recorded answer availability
 """
 
 from __future__ import annotations
@@ -24,10 +25,21 @@ _PROVIDER = "Postmaster v2"
 
 def email_coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
     """Receiver, route and provider results have independent availability."""
-    if local := receipt.local:
-        yield from _local_coverage(local)
-    else:
+    if receipt.dns:
+        incomplete = sum(r.status == "error" or r.dnssec == "bogus" for r in receipt.dns)
+        yield _receipt(
+            "DNS snapshot",
+            CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE,
+            f"{len(receipt.dns)} recorded questions, {incomplete} unusable",
+        )
+    if not receipt.messages:
         yield _receipt("Delivery", CoverageState.NOT_RUN, "No saved delivery")
+    for local in receipt.messages:
+        for item in _local_coverage(local):
+            if len(receipt.messages) > 1:
+                yield item.model_copy(update={"scope": f"{item.scope} ({local.run_id})"})
+            else:
+                yield item
     yield _provider(receipt.postmaster, daily=False)
     yield _provider(receipt.postmaster, daily=True)
 

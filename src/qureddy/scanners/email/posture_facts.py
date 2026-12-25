@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_scope import has_bound_negotiation
 from qureddy.core.email_transport import transport_alerts
 from qureddy.scanners.email.coverage import postmaster_description
 
@@ -106,8 +107,10 @@ def _negotiation_facts(item: Evidence) -> Iterator[str]:
 
 def _session_facts(item: Evidence, session: MailSession) -> Iterator[str]:
     """Only the canonical negotiation can identify an exchange."""
-    if session.has_negotiation:
+    if has_bound_negotiation(item):
         yield from _negotiation_facts(item)
+    elif session.has_negotiation:
+        yield "SMTP negotiation differs from the saved session. Exchange unconfirmed."
     else:
         yield f"SMTP session outcome. {session.outcome_label}."
         if session.tls:

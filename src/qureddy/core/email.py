@@ -11,14 +11,12 @@ Raw mail stays out of these records. Local checks require an explicit saved key.
 
 from __future__ import annotations
 
-import re
-from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, StrictBool, model_validator
 from pydantic.json_schema import SkipJsonSchema
 
-from qureddy.core.email_compliance import PostmasterAssessment
+from qureddy.core.dns import DNSRecord  # noqa: TC001 -- receipt field
 from qureddy.core.email_policy import (
     DeliveryContext,
     Digest,
@@ -29,6 +27,10 @@ from qureddy.core.email_policy import (
     SigningKey,
     signing_policy,
 )
+from qureddy.core.email_provider import DailyRate as DailyRate  # noqa: PLC0414
+from qureddy.core.email_provider import PostmasterReport as PostmasterReport  # noqa: PLC0414
+from qureddy.core.email_provider import RateDefinition as RateDefinition  # noqa: PLC0414
+from qureddy.core.email_provider import RateQuery as RateQuery  # noqa: PLC0414
 
 OFFLINE_DKIM_SOURCE = "Checked against supplied DKIM key"
 _ED25519_PUBLIC_BITS = 256
@@ -244,156 +246,38 @@ class MailDelivery(DeliveryContext):
         return DeliveryContext.model_validate(fields)
 
 
-# Google Postmaster v2 MetricDefinition. Each error type has its own reasons.
-_ERROR_REASONS = {
-    "reject": {
-        "bad_attachment",
-        "bad_or_missing_ptr_record",
-        "ip_in_rbls",
-        "low_domain_reputation",
-        "low_ip_reputation",
-        "spammy_content",
-        "stamp_policy_error",
-        "other",
-    },
-    "temp_fail": {"anomalous_traffic_pattern", "other"},
-}
-_DELIVERY_FILTER = re.compile(
-    r'error_type *= *"(reject|temp_fail)"(?: +AND +error_reason *= *"([a-z_]+)")?'
-)
-
-
-def _valid_delivery_filter(expression: str) -> bool:
-    """An unfiltered error rate is valid. A supplied reason must belong to its error type."""
-    if not expression:
-        return True
-    match = _DELIVERY_FILTER.fullmatch(expression)
-    if not match:
-        return False
-    error_type, reason = match.groups()
-    return reason is None or reason in _ERROR_REASONS[error_type]
-
-
-class RateDefinition(MailRecord):
-    """Google v2 rate family and the dimensions that define one time series."""
-
-    kind: Literal["AUTH_SUCCESS_RATE", "TLS_ENCRYPTION_RATE", "DELIVERY_ERROR_RATE", "SPAM_RATE"]
-    filter: str = Field(max_length=160)
-
-    @property
-    def series(self) -> tuple[str, str]:
-        """Ignore insignificant spaces when deduplicating metrics."""
-        return self.kind, self.filter.replace(" ", "")
-
-    @model_validator(mode="after")
-    def _match_filter(self) -> RateDefinition:
-        if self.kind == "AUTH_SUCCESS_RATE":
-            valid = bool(re.fullmatch(r'auth_type *= *"(spf|dkim|dmarc)"', self.filter))
-        elif self.kind == "TLS_ENCRYPTION_RATE":
-            valid = bool(re.fullmatch(r'traffic_direction *= *"(inbound|outbound)"', self.filter))
-        elif self.kind == "DELIVERY_ERROR_RATE":
-            valid = _valid_delivery_filter(self.filter)
-        else:
-            valid = not self.filter
-        if not valid:
-            raise ValueError("metric and filter disagree")
-        return self
-
-
-class DailyRate(RateDefinition):
-    """One observed fraction. Missing measurements are never materialized as zero."""
-
-    day: date
-    rate: float = Field(strict=True, ge=0, le=1)
-
-
-class RateQuery(MailRecord):
-    """Keep requested dates and metric names, without any account or pagination token."""
-
-    dates: tuple[date, ...] = Field(min_length=1, max_length=366)
-    metrics: dict[Label, RateDefinition] = Field(min_length=1, max_length=100)
-
-    def validate_rows(self, rows: tuple[DailyRate, ...]) -> None:
-        """Reject rows outside the request before counting omissions."""
-        days = set(self.dates)
-        series = {metric.series for metric in self.metrics.values()}
-        if len(days) != len(self.dates) or len(series) != len(self.metrics):
-            raise ValueError("duplicate requested metric or date")
-        if any(row.day not in days or row.series not in series for row in rows):
-            raise ValueError("measurement outside requested scope")
-
-
-class PostmasterReport(PostmasterAssessment):
-    """Absent, empty and paginated responses are different coverage states."""
-
-    domain: Label
-    daily: tuple[DailyRate, ...] | None = None
-    partial: StrictBool = False
-    query: RateQuery | None = None
-    parent_only: Label | None = None
-    daily_error: int | None = Field(default=None, strict=True, ge=400, le=599)
-    compliance_error: int | None = Field(default=None, strict=True, ge=400, le=599)
-
-    @property
-    def assessment(self) -> PostmasterAssessment | None:
-        """Select only the reported conclusions for downstream finding identity."""
-        if not self.compliance and not self.verdicts:
-            return None
-        return PostmasterAssessment(compliance=self.compliance or None, verdicts=self.verdicts)
-
-    @property
-    def missing(self) -> int | None:
-        """Count omitted date and metric pairs only when a request is available."""
-        if self.query is None:
-            return None
-        return len(self.query.dates) * len(self.query.metrics) - len(self.daily or ())
-
-    @property
-    def supplied(self) -> bool:
-        """Even an empty response or recorded provider error carries coverage."""
-        return any(
-            value is not None
-            for value in (
-                self.daily,
-                self.compliance,
-                self.verdicts or None,
-                self.daily_error,
-                self.compliance_error,
-                self.parent_only,
-            )
-        )
-
-    @model_validator(mode="after")
-    def _check_rates(self) -> PostmasterReport:
-        if self.partial and self.daily is None:
-            raise ValueError("pagination requires a daily response")
-        rows = self.daily or ()
-        if len({(r.day, r.series) for r in rows}) != len(rows):
-            raise ValueError("duplicate Postmaster daily metric")
-        if self.query:
-            self.query.validate_rows(rows)
-        if self.daily_error and self.daily is not None and not self.partial:
-            raise ValueError("an interrupted query cannot be complete")
-        return self
-
-    @model_validator(mode="after")
-    def _check_compliance(self) -> PostmasterReport:
-        has_data = self.compliance is not None or bool(self.verdicts)
-        if self.compliance_error and (has_data or self.parent_only):
-            raise ValueError("contradictory compliance error")
-        if self.parent_only and (
-            has_data or not self.domain.lower().endswith("." + self.parent_only.lower())
-        ):
-            raise ValueError("invalid parent-only compliance data")
-        return self
-
-
 # Renderers receive exactly one scoped payload per observation.
 EmailObservation = DKIMSignature | DeliveryContext | PostmasterReport
 
 
 class EmailReceipt(MailRecord):
-    """The offline import boundary. Both scopes must describe the requested domain."""
+    """Bind all reports and deliveries to one domain. A batch never replaces local."""
 
     local: MailDelivery | None = None
     postmaster: PostmasterReport | None = None
+
+    deliveries: tuple[MailDelivery, ...] = Field(default=(), max_length=64)
+    domain: Label | None = None
+    dns: tuple[DNSRecord, ...] = Field(default=(), max_length=256)
+    sts_policy: str | None = Field(default=None, max_length=65536)
+
+    @property
+    def messages(self) -> tuple[MailDelivery, ...]:
+        """Canonical order also stabilizes coverage and repeated signature references."""
+        if self.local:
+            return (self.local,)
+        return tuple(sorted(self.deliveries, key=lambda message: message.run_id))
+
+    @model_validator(mode="after")
+    def _validate_sources(self) -> EmailReceipt:
+        if self.local and self.deliveries:
+            raise ValueError("provide local or deliveries")
+        if len({row.run_id for row in self.deliveries}) != len(self.deliveries):
+            raise ValueError("duplicate delivery identifier")
+        if len({(row.name, row.rrtype) for row in self.dns}) != len(self.dns):
+            raise ValueError("duplicate DNS question")
+        if self.dns and not self.domain:
+            raise ValueError("DNS observations require a domain")
+        if self.sts_policy is not None and not self.dns:
+            raise ValueError("policy requires a DNS snapshot")
+        return self

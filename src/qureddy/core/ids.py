@@ -21,6 +21,10 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from qureddy.core.asset_identity import WALLET_SCHEMES, asset_identity_hash
+from qureddy.core.asset_identity import (
+    canonical_asset_identity as canonical_asset_identity,  # noqa: PLC0414 -- public identity API
+)
 from qureddy.core.crypto_metadata import resolve_crypto_metadata
 from qureddy.core.email import OFFLINE_DKIM_SOURCE, DKIMSignature
 from qureddy.core.models import Evidence, Finding, ObservationType
@@ -37,7 +41,6 @@ if TYPE_CHECKING:
 _ASSET_DIGEST_HEX_LEN = 20
 _LEGACY_ID_HEX_LEN = 12
 _SLUG_MAX_LENGTH = 48
-_WALLET_SCHEMES = frozenset({"btc", "eth", "ltc"})
 
 
 def _slug(value: str) -> str:
@@ -46,49 +49,16 @@ def _slug(value: str) -> str:
     return (normalized or "target")[:_SLUG_MAX_LENGTH].rstrip("-")
 
 
-def canonical_asset_identity(target: ReportTarget, *, protocol: str | None = None) -> str:
-    """Serialize the logical target fields used for stable asset identity."""
-    logical_protocol = protocol or target.scheme
-    wallet_asset = logical_protocol in _WALLET_SCHEMES
-    fields = {
-        "scheme": target.scheme,
-        # A wallet subject is the logical asset. The indexer/RPC endpoint is
-        # collector provenance and must not split the same account into assets.
-        "host": (
-            target.original_input
-            if target.scheme == "cert"
-            else None
-            if wallet_asset
-            else target.host.lower()
-        ),
-        "port": None if wallet_asset or target.scheme == "cert" else target.port,
-        "sni": None if wallet_asset else target.sni.lower() if target.sni is not None else None,
-        "subject": target.subject,
-        "starttls_mode": (
-            target.starttls_mode.value if target.starttls_mode and not wallet_asset else None
-        ),
-        "protocol": logical_protocol,
-    }
-    return json.dumps(fields, sort_keys=True, separators=(",", ":"))
-
-
-def asset_id(target: ReportTarget, *, protocol: str | None = None) -> str:
+def asset_id(target: ReportTarget, *, protocol: str | None = None, scope: str | None = None) -> str:
     """Return a stable, readable QuReddy asset ID for a logical target."""
-    identity = canonical_asset_identity(target, protocol=protocol)
-    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:_ASSET_DIGEST_HEX_LEN]
+    digest = asset_identity_hash(target, protocol=protocol, scope=scope)[:_ASSET_DIGEST_HEX_LEN]
     subject_hint = target.subject or target.host
     hint = (
         f"{target.scheme}-{subject_hint}"
-        if target.port is None or (protocol or target.scheme) in _WALLET_SCHEMES
+        if target.port is None or (protocol or target.scheme) in WALLET_SCHEMES
         else f"{target.scheme}-{subject_hint}-{target.port}"
     )
     return f"qr-asset-{_slug(hint)}-{digest}"
-
-
-def asset_identity_hash(target: ReportTarget, *, protocol: str | None = None) -> str:
-    """Return the full SHA-256 identity hash behind an asset ID."""
-    identity = canonical_asset_identity(target, protocol=protocol)
-    return hashlib.sha256(identity.encode("utf-8")).hexdigest()
 
 
 def _value(value: object) -> object:
@@ -149,6 +119,8 @@ def evidence_identity_hash(evidence: Evidence) -> str:
         "public_key_format": evidence.public_key_format,
         "notes": evidence.notes,
     }
+    if evidence.dns is not None:
+        payload["dns"] = evidence.dns.model_dump(mode="json")
     if evidence.email is not None:
         mail = evidence.email.model_dump(mode="json")
         # Local replay time is provenance. Preserve any change to expiry at verification.
@@ -206,6 +178,8 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
     evidence_ids: set[str] = set()
     for item in result.evidence:
         old_id, canonical = _canonical_evidence(item, result.target, asset_by_id, evidence_ids)
+        if old_id in evidence_updates:
+            raise ValueError("duplicate temporary evidence identifier")
         evidence_updates[old_id] = canonical.id
         evidence.append(canonical)
     finding_ids: set[str] = set()
@@ -259,7 +233,9 @@ def _resolve_evidence_refs(
 
 def _canonical_asset(asset: Asset, target: ReportTarget) -> Asset:
     """Validate or assign the full identity hash for one asset."""
-    identity_hash = asset_identity_hash(target, protocol=asset.protocol)
+    # A batch may contain multiple deliveries of the same message on distinct routes.
+    scope = asset.locator if asset.asset_type == "email.delivery" else None
+    identity_hash = asset_identity_hash(target, protocol=asset.protocol, scope=scope)
     if asset.identity_hash and asset.identity_hash != identity_hash:
         raise ValueError(f"asset {asset.id!r} has a conflicting identity_hash")
     return asset.model_copy(

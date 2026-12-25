@@ -22,9 +22,10 @@ from qureddy import __version__ as _version
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
+from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
-from qureddy.core.email_score import EmailScore, score_email
+from qureddy.core.email_score import EmailScore, delivery_scores, score_email
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
@@ -170,6 +171,7 @@ class Evidence(BaseModel):
     failure_category: FailureCategory | None = None
     confidence: Confidence = Confidence.HIGH
     notes: tuple[str, ...] = Field(default_factory=tuple)
+    dns: DNSObservation | None = _optional_metadata_field()
     email: EmailObservation | None = Field(default=None, exclude_if=lambda value: value is None)
     certificate_record: CertificateObservation | None = Field(
         default=None, exclude=True, repr=False
@@ -298,6 +300,7 @@ class ScanSummary(BaseModel):
     failure_category: FailureCategory | None = None
     interpretation: ScanInterpretation | None = _optional_metadata_field()
     quscore: SSHScore | QuScoreResult | EmailScore | None = _optional_metadata_field()
+    delivery_scores: dict[str, EmailScore] = Field(default_factory=dict, exclude_if=operator.not_)
     quscore_reason: str | None = _optional_metadata_field()
 
     def quscore_metadata(self) -> dict[str, str | int]:
@@ -342,6 +345,10 @@ class ScanResult(BaseModel):
     @model_validator(mode="after")
     def _validate_email_score(self) -> ScanResult:
         """Reject replayed grades that moved, duplicated or changed a contribution."""
+        if self.summary.delivery_scores and self.summary.delivery_scores != delivery_scores(
+            self.evidence, self.dkim_by_evidence()
+        ):
+            raise ValueError("delivery scores differ from linked evidence")
         if isinstance(self.summary.quscore, EmailScore):
             measured = score_email(self.evidence, self.dkim_by_evidence())
             if self.summary.quscore != measured:
