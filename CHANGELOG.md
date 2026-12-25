@@ -80,6 +80,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   collects one matching original from a dedicated inbox, retrieves DKIM
   and ARC keys through DNS and reports the message alongside the domain
   policy. [MailHog and IMAPS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+- Email policy and signature checks can use a loopback DNS server for
+  configured `.test` domains. See the [local DNS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
 - Saved messages now report deprecated MD5 declarations in signed MIME and
   summarize relay protocol claims separately from measured SMTP transport.
 - Standalone email files report unusable authors, NULs in headers, malformed

@@ -89,6 +89,7 @@ def test_bare_identity_binds_piped_message(
 @pytest.mark.parametrize(
     "mail", [_MAIL.replace(b"qureddy.test", b"unrelated.test"), b""], ids=["mismatch", "empty"]
 )
+@pytest.mark.usefixtures("redirected_stdin")
 def test_bad_or_missing_pipe_preserves_output(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -174,6 +175,7 @@ def test_domain_binding(tmp_path: Path, option: list[str]) -> None:
         (["missing.eml"], _MAIL),
     ],
 )
+@pytest.mark.usefixtures("redirected_stdin")
 def test_invalid_inputs_stay_private(args: list[str], data: bytes, tmp_path: Path) -> None:
     out = tmp_path / "out.json"
     out.write_bytes(b"previous")

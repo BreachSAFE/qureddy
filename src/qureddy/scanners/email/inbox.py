@@ -38,7 +38,7 @@ def read_inbox(
     domain: str, endpoint: str, *, user: str, password: Callable[[], str]
 ) -> tuple[EmailDomainTarget, EmailReceipt]:
     """Collect an exact-author message. No body, account or endpoint enters the receipt."""
-    target = policy_target(domain, inbox=True)
+    target = policy_target(domain)
     raw = _collect(endpoint, target.host, user, password)
     if not raw or len(raw) > MAX_MESSAGE_BYTES or message_author_domain(raw) != target.host:
         raise OSError("inbox returned no matching original")

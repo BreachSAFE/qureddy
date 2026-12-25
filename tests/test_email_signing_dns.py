@@ -26,6 +26,12 @@ _LOOKUP = "qureddy.scanners.email.signing_dns.resolve_txt"
 _ED_KEY = "v=DKIM1; k=ed25519; p=RVC7xMNU7ThWtIAnA9k5KTXq0QWG4NVezPlYdZlqHY8="
 
 
+@pytest.fixture(autouse=True)
+def _isolate_user_dns(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Mock system answers independently of any locally configured lab resolver."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+
+
 def _answer(owner: str, *values: str) -> DNSRecord:
     return DNSRecord.model_validate(
         {

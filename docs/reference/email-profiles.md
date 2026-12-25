@@ -2,7 +2,7 @@
 
 Run `qureddy scan email example.org` or `qureddy scan example.org` to read
 published mail policy. No profile is necessary. With no input files, pipe
-or configured inbox or directory, QuReddy uses the system DNS resolver. It checks
+or configured inbox or directory, QuReddy uses the system DNS resolver by default. It checks
 [SPF](https://www.rfc-editor.org/rfc/rfc7208.html#section-3.3),
 [DMARC](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10),
 [MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1) and
@@ -57,6 +57,22 @@ use its HTTP API port. No SMTP connection or manual export is needed.
 qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 --vvv
 ```
 
+MailHog stores messages. A DNS server must publish the signing key under
+`<selector>._domainkey.<signing-domain>` for DKIM verification. If your
+lab DNS server listens on `127.0.0.1:15553`, put this mapping in
+`~/.config/qureddy/test-dns.json` or under `$XDG_CONFIG_HOME/qureddy/`
+when that variable is set.
+
+```json
+{"qureddy.test": 15553}
+```
+
+Only named `.test` zones and their subdomains use the local port. The most
+specific zone wins. Policy and signing queries use the same routing rules.
+A local timeout is a DNS error and never falls back to the system resolver.
+To check policy alone, run `qureddy scan email qureddy.test --vvv` without
+an inbox or profile configured.
+
 IMAPS checks the latest 20 inbox entries. MailHog checks one page of up
 to 20 sender matches and requires the envelope sender domain to match too.
 The scanner takes the newest usable original up to 4 MiB with the exact
@@ -64,7 +80,7 @@ author domain. No matching message or an unavailable inbox exits with
 code 2 and leaves the previous output intact.
 
 The report combines policy TXT records with the original message. QuReddy
-uses the system resolver for up to eight distinct DKIM and ARC signing
+looks up public keys for up to eight distinct DKIM and ARC signing
 owners from that message. See [RFC 6376 §6.1](https://www.rfc-editor.org/rfc/rfc6376.html#section-6.1).
 The report excludes the body, app password, raw records and public key
 bytes. A missing key, a revoked key and a temporary DNS error are separate

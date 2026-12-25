@@ -22,12 +22,12 @@ if TYPE_CHECKING:
 _MAX_OWNER = 253
 
 
-def policy_target(domain: str, *, inbox: bool = False) -> EmailDomainTarget:
+def policy_target(domain: str) -> EmailDomainTarget:
     """Validate the full question names before any name reaches the resolver."""
     host = domain.lower().removesuffix(".")
     target = EmailDomainTarget(host=host, original_input=domain, locator=f"email://{host}")
     excluded = (".localhost", ".invalid", ".local")
-    if "." not in host or host.endswith(excluded) or (host.endswith(".test") and not inbox):
+    if "." not in host or host.endswith(excluded):
         raise TargetParseError("supply a mail domain or a local .eml or JSON file")
     if len(f"_smtp._tls.{host}") > _MAX_OWNER:
         raise TargetParseError("mail domain too long for policy records")

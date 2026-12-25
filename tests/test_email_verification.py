@@ -157,8 +157,9 @@ def test_saved_verifier_name_cannot_claim_local_check(tmp_path: Path) -> None:
         assert "Checked against supplied DKIM key" not in run.stdout
 
 
-def test_sarif_domain_requires_piped_message(tmp_path: Path) -> None:
-    """An identity alone cannot produce a report. Bind the grade to the supplied message."""
+@pytest.mark.usefixtures("redirected_stdin")
+def test_sarif_redirect_requires_message(tmp_path: Path) -> None:
+    """Empty redirected input must not silently produce a domain policy report."""
     report = tmp_path / "email.sarif"
     args = ["scan", "email", "qureddy.test", "--format", "sarif", "-o", str(report)]
     runner = CliRunner()
