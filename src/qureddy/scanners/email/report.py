@@ -12,7 +12,8 @@ import json
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from qureddy.core.email import EmailReceipt
+from qureddy.core.email import DKIMSignature, EmailReceipt, PostmasterReport
+from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.errors import TargetParseError
 from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
 from qureddy.core.models import (
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
+    from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.email import MailDelivery
     from qureddy.core.email_policy import MailRoute
 
@@ -119,11 +121,15 @@ def _delivery_observations(local: MailDelivery, asset: Asset) -> Iterator[Eviden
             primitive="signature",
             key_bits=sig.public_key.bits if sig.public_key else None,
         )
+    yield _session_evidence(local, asset)
+
+
+def _session_evidence(local: MailDelivery, asset: Asset) -> Evidence:
     session = local.transport
     # Keep incomplete parameters on the receipt. Promoting even a lone group
     # to shared crypto evidence would classify it as a negotiated exchange.
     negotiation = session if session and session.has_negotiation else None
-    yield Evidence(
+    return Evidence(
         id="mail-delivery",
         asset_id=asset.id,
         protocol="tls" if negotiation else "email",
@@ -164,20 +170,19 @@ def _route_description(route: MailRoute) -> str:
     )
 
 
-def _session_record(local: MailDelivery, asset: Asset) -> Finding:
+def _session_record(local: MailDelivery, asset: Asset, evidence: Evidence) -> Finding:
     """Attribute transport only when this message has a saved session."""
     session = local.transport
-    negotiation = session if session and session.has_negotiation else None
     detail = "No SMTP session supplied. Transport security is unknown."
     if session:
         detail = f"One saved SMTP session. {session.outcome_label}."
-        if negotiation:
-            detail += f" Key exchange group {negotiation.group or 'unreported'}."
+        if evidence.evidence_type == "tls.negotiation":
+            detail += f" Key exchange group {evidence.negotiated_group or 'unreported'}."
     rule = "email.smtp.session" if session else "email.delivery"
     return Finding(
         id="mail-context",
         asset_id=asset.id,
-        evidence_ids=("mail-delivery",),
+        evidence_ids=(evidence.id,),
         rule_id=rule,
         finding_type=rule,
         title=f"SMTP session · {asset.display_name} · {session.outcome_label}"
@@ -187,33 +192,41 @@ def _session_record(local: MailDelivery, asset: Asset) -> Finding:
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.MEDIUM,
-        protocol="tls" if negotiation else "email",
-        protocol_version=negotiation.tls if negotiation else None,
-        negotiated_group=negotiation.group if negotiation else None,
+        protocol=evidence.protocol,
+        protocol_version=evidence.protocol_version,
+        negotiated_group=evidence.negotiated_group,
     )
 
 
-def _inventory(receipt: EmailReceipt, asset: Asset) -> Iterator[Finding]:
-    """Report positive inventory facts for finding consumers, without rating the domain."""
-    if local := receipt.local:
-        for sig in local.signatures:
-            yield signature_record(sig, asset, sig.signature_sha256)
-        yield _session_record(local, asset)
-    google = receipt.postmaster
-    if google and (google.compliance or google.verdicts or google.daily):
-        yield Finding(
-            id="postmaster-report",
-            asset_id=asset.id,
-            evidence_ids=("mail-domain",),
-            rule_id="email.postmaster",
-            finding_type="email.postmaster",
-            title=f"Postmaster report · {google.domain}",
-            description=postmaster_description(google),
-            severity=Severity.INFO,
-            readiness=Readiness.UNKNOWN,
-            confidence=Confidence.MEDIUM,
-            protocol="email",
-        )
+def _inventory(
+    asset: Asset,
+    local: MailDelivery | None,
+    evidence: tuple[Evidence, ...],
+    coverage: tuple[CoverageReceipt, ...],
+) -> Iterator[Finding]:
+    """Project each finding from its observation. Coverage-only responses stay visible."""
+    for item in evidence:
+        data = item.email
+        if isinstance(data, DKIMSignature):
+            yield signature_record(data, asset, item.id)
+        elif isinstance(data, DeliveryContext) and local is not None:
+            yield _session_record(local, asset, item)
+        elif isinstance(data, PostmasterReport) and (
+            data.compliance or data.verdicts or data.daily
+        ):
+            yield Finding(
+                id="postmaster-report",
+                asset_id=asset.id,
+                evidence_ids=(item.id,),
+                rule_id="email.postmaster",
+                finding_type="email.postmaster",
+                title=f"Postmaster report · {data.domain}",
+                description=postmaster_description(data, coverage),
+                severity=Severity.INFO,
+                readiness=Readiness.UNKNOWN,
+                confidence=Confidence.MEDIUM,
+                protocol="email",
+            )
 
 
 def import_email(domain: str, path: Path) -> ScanResult:
@@ -229,14 +242,16 @@ def import_email(domain: str, path: Path) -> ScanResult:
         display_name=host,
         protocol="email",
     )
-    findings = tuple(_inventory(receipt, asset))
+    evidence = tuple(_observations(receipt, asset))
+    coverage = tuple(email_coverage(receipt))
+    findings = tuple(_inventory(asset, receipt.local, evidence, coverage))
     result = ScanResult(
         target=target,
         assets=(asset,),
         dependencies=(),
         findings=findings,
-        evidence=tuple(_observations(receipt, asset)),
-        coverage=tuple(email_coverage(receipt)),
+        evidence=evidence,
+        coverage=coverage,
         scan=build_scan_metadata(
             scan_id=scan_id(target, scanner_name="email"),
             started_at=started,

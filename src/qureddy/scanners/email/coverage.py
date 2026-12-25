@@ -19,6 +19,9 @@ if TYPE_CHECKING:
     from qureddy.core.email_policy import MailRoute, MailSession
 
 
+_PROVIDER = "Postmaster v2"
+
+
 def email_coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
     """Receiver, route and provider results have independent availability."""
     if local := receipt.local:
@@ -42,7 +45,7 @@ def _local_coverage(local: MailDelivery) -> Iterator[CoverageReceipt]:
         yield _receipt(
             "Saved delivery",
             CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE,
-            f"{len(signatures)} saved signatures" if signatures else "Unsigned message",
+            _count(len(signatures), "saved signature") if signatures else "Unsigned message",
         )
     yield from _session_coverage(local.transport)
     yield from _route_coverage(local.route)
@@ -103,7 +106,7 @@ def _provider(google: PostmasterReport | None, *, daily: bool) -> CoverageReceip
     else:
         state, reason = _compliance_status(google)
     return CoverageReceipt(
-        collector="Postmaster v2",
+        collector=_PROVIDER,
         scope="Daily rates" if daily else "Compliance",
         state=state,
         reason=reason,
@@ -155,14 +158,15 @@ def _count(count: int, name: str) -> str:
     return f"{count} {name}" if count == 1 else f"{count} {name}s"
 
 
-def postmaster_description(google: PostmasterReport) -> str:
+def postmaster_description(google: PostmasterReport, coverage: tuple[CoverageReceipt, ...]) -> str:
     """Use the canonical scope and reason in exports that omit coverage receipts."""
     rows = _count(len(google.compliance or {}), "compliance row")
     verdicts = _count(len(google.verdicts), "verdict")
     rates = _count(len(google.daily or ()), "daily rate")
     details = [f"Domain aggregates only. Imported {rows}, {verdicts} and {rates}."]
-    for daily in (False, True):
-        receipt = _provider(google, daily=daily)
+    for receipt in coverage:
+        if receipt.collector != _PROVIDER:
+            continue
         state = receipt.state.value.replace("_", " ")
         details.append(f"{receipt.scope} coverage {state} ({receipt.reason}).")
     # A complete import may include adverse verdicts. Keep them visible to
