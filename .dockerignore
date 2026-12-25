@@ -20,3 +20,10 @@
 !third_party/email/
 !tests/fixtures/email/delivery.eml
 !tests/fixtures/email/delivery-key.txt
+!tests/fixtures/email/profiles/exchange.test.json
+!tests/fixtures/email/profiles/qureddy.test.json
+!tests/fixtures/email/profiles/sender.test.json
+!tests/artifacts/README.md
+!tests/artifacts/reports/delivery.json
+!tests/artifacts/reports/delivery.cdx.json
+!tests/artifacts/reports/delivery.sarif

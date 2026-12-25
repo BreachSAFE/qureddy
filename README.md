@@ -219,6 +219,8 @@ uv run --locked qureddy scan email "$mail/delivery.json" --offline --output-dir 
 ```
 
 Omit `--dkim-key` to inspect headers alone. The JSON example imports recorded outcomes.
+Compare the [sample JSON, CBOM and SARIF reports](tests/artifacts/README.md#2-compare-the-reports)
+or [export the complete example directory](tests/artifacts/README.md#3-copy-the-examples).
 See the [email export commands](docs/reference/cli.md#saved-email-evidence)
 and [Docker example](docs/how-to/docker.md#10-read-a-saved-email-receipt).
 

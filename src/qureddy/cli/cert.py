@@ -12,7 +12,13 @@ import typer
 from qureddy._branding import PROJECT_URL
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_TARGET_FAILED, EXIT_USAGE, _fail
 from qureddy.cli._execute import cleanup_run_context
-from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _OUTPUT_HELP_SECTION, _colorize_help_text
+from qureddy.cli._help import (
+    _NO_WRAP_CONTEXT_SETTINGS,
+    _OUTPUT_HELP_SECTION,
+    _SAMPLE_GUIDE,
+    _SAMPLE_ROOT,
+    _colorize_help_text,
+)
 from qureddy.cli._options import (
     CompactOpt,
     DeprecatedReproducibleOpt,
@@ -42,6 +48,11 @@ EXAMPLES:
 \b
 # Inspect one PEM, CRT, CER, or DER certificate without network access.
 qureddy scan cert /etc/ssl/certs/server.crt
+
+\b
+# {_SAMPLE_GUIDE}
+qureddy scan cert {_SAMPLE_ROOT}/certs/self_signed.pem --format json
+qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem --format cbom
 
 \b
 # Inventory a directory of certificate files and emit CycloneDX 1.7 CBOM.

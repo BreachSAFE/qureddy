@@ -5,7 +5,13 @@
 from __future__ import annotations
 
 from qureddy._branding import PROJECT_URL
-from qureddy.cli._help import _OUTPUT_HELP_SECTION, _colorize_help_text
+from qureddy.cli._help import (
+    _OUTPUT_HELP_SECTION,
+    _SAMPLE_GUIDE,
+    _SAMPLE_REPORTS,
+    _SAMPLE_ROOT,
+    _colorize_help_text,
+)
 
 _INPUTS = """\
 INPUT TYPES:
@@ -31,7 +37,7 @@ configured profile first, then a configured inbox, then public policy.
 A missing configured profile is an error. Use --offline with explicit input
 to ignore both settings and disable all network access."""
 
-_EXAMPLES = """\
+_EXAMPLES = f"""\
 EXAMPLES:
 
 \b
@@ -51,12 +57,19 @@ qureddy scan email - < email.eml
 cat email.eml | qureddy scan email example.org -
 
 \b
-# Reproduce a verified message and a recorded delivery from the checkout.
-mail=tests/fixtures/email
-qureddy scan email "$mail/delivery.eml" --dkim-key "$mail/delivery-key.txt"
+# {_SAMPLE_GUIDE}
+mail={_SAMPLE_ROOT}/email
+qureddy scan email "$mail/delivery.eml" --offline --dkim-key "$mail/delivery-key.txt"
 qureddy scan email "$mail/delivery.json" --offline --format json
 QUREDDY_EMAIL_DIR="$mail/profiles" qureddy scan email qureddy.test
 QUREDDY_EMAIL_DIR="$mail/profiles" qureddy scan email sender.test
+qureddy scan email "$mail/profiles/exchange.test.json" --offline
+
+\b
+# Compare the receipt exports with the sample reports in {_SAMPLE_REPORTS}.
+# Report files are outputs. Use the receipt as the scan input.
+qureddy scan email "$mail/delivery.json" --offline --format cbom
+qureddy scan email "$mail/delivery.json" --offline --format sarif
 
 \b
 # Use a dedicated inbox. Replace the example sender domain with your own.
@@ -110,6 +123,10 @@ QUREDDY_EMAIL_DIR    Local DOMAIN.json or DOMAIN.eml and optional keys/
 QUREDDY_EMAIL_INBOX  Default MailHog or IMAPS endpoint for a bare domain
 QUREDDY_EMAIL_USER   IMAPS login for a dedicated account
 
+For alice@company.test, use company.test as the domain. The inbox is
+where you received the message. It can belong to a different provider.
+Exchange Online requires OAuth, which this IMAPS client does not support.
+
 An explicit --inbox selects a live inbox. Use it with a domain and without
 files, pipes, --offline or --dkim-key. IMAPS prompts in a terminal for an app
 password after TLS validation. Keep credentials out of URLs. MailHog accepts
@@ -138,6 +155,9 @@ provider   Receiver results or saved Postmaster measurements.
 
 Read the scope with the grade. A declaration alone can earn provisional
 points. An insufficient result means no numeric grade could be justified.
+A live DNS-only check can earn at most 625 (300 base plus 325 policy
+points). It cannot verify the MTA-STS policy file or DANE associations.
+The grade does not measure provider security or end-to-end encryption.
 Branding earns no points. A policy grade cannot prove TLS or quantum readiness.
 Use --format json for summary.quscore, a separate summary.policy_score when
 available, per-delivery scores, evidence and collection coverage."""

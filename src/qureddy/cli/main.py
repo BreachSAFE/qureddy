@@ -27,7 +27,12 @@ from qureddy.cli._errors import (
     _is_verbosity_dash_confusion,
     _is_version_misplacement,
 )
-from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _colorize_help_text
+from qureddy.cli._help import (
+    _NO_WRAP_CONTEXT_SETTINGS,
+    _SAMPLE_GUIDE,
+    _SAMPLE_ROOT,
+    _colorize_help_text,
+)
 from qureddy.cli._options import VersionOpt
 from qureddy.core.logging import get_logger
 from qureddy.core.target_models import HOSTNAME_PATTERN
@@ -86,14 +91,14 @@ qureddy scan dir /opt/application
 qureddy scan image ghcr.io/example/application:latest
 
 \b
-# Inspect certificate files without network access.
-qureddy scan cert ./certs --format cbom
+# {_SAMPLE_GUIDE}
+qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem --format cbom
 
 \b
 # Check public email policy, or inspect a saved message or receipt offline.
 qureddy scan email example.org
 qureddy --email message.eml
-qureddy scan email tests/fixtures/email/delivery.json
+qureddy scan email {_SAMPLE_ROOT}/email/delivery.json --offline --format rich4
 
 \b
 # Write JSON, CBOM, JSONL, and Rich projections to one directory.

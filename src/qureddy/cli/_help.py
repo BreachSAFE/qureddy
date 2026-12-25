@@ -18,6 +18,16 @@ import click
 
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_OK
 
+# The container assembles the reviewed subset. Local commands run from a checkout.
+_IN_IMAGE = os.environ.get("QUREDDY_DISTRIBUTION") == "container"
+_SAMPLE_ROOT = "/tests/artifacts" if _IN_IMAGE else "tests/fixtures"
+_SAMPLE_GUIDE = (
+    "Docker examples in /tests/artifacts. Copy the folder with docker cp."
+    if _IN_IMAGE
+    else "Examples from the repository root. See tests/artifacts/README.md."
+)
+_SAMPLE_REPORTS = "/tests/artifacts/reports" if _IN_IMAGE else "tests/artifacts/reports"
+
 # Issue #266: single source of truth for "-h works everywhere, and no help
 # level's multi-line epilog gets mangled by Click's default text-wrapping"
 # (see the `\b` note on _SCAN_TLS_EPILOG in scan.py) — defined once, reused
