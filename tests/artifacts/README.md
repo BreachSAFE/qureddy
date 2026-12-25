@@ -53,10 +53,12 @@ docker run --rm --network none qureddy:local scan email /tests/artifacts/email/d
 ## 3. Copy the examples
 
 From the repository root, export the same directory for the installed CLI.
-This Docker build target needs only the selected local files.
+This Docker build target needs only the selected local files. Run the
+certificate command in Bash or Zsh with OpenSSL 3.5 on your PATH.
+Otherwise, supply the full path to that binary with `--openssl`.
 
 ```sh
 docker build --target examples --output type=local,dest=dist/examples .
-qureddy scan cert dist/examples/certs/self_signed.pem --format json
+qureddy scan cert dist/examples/certs/self_signed.pem --openssl "$(command -v openssl)" --format json
 qureddy scan email dist/examples/email/delivery.json --offline --format rich4
 ```

@@ -16,6 +16,7 @@ from qureddy.cli._help import (
     _NO_WRAP_CONTEXT_SETTINGS,
     _OUTPUT_HELP_SECTION,
     _SAMPLE_GUIDE,
+    _SAMPLE_OPENSSL,
     _SAMPLE_ROOT,
     _colorize_help_text,
 )
@@ -51,8 +52,8 @@ qureddy scan cert /etc/ssl/certs/server.crt
 
 \b
 # {_SAMPLE_GUIDE}
-qureddy scan cert {_SAMPLE_ROOT}/certs/self_signed.pem --format json
-qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem --format cbom
+qureddy scan cert {_SAMPLE_ROOT}/certs/self_signed.pem{_SAMPLE_OPENSSL} --format json
+qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem{_SAMPLE_OPENSSL} --format cbom
 
 \b
 # Inventory a directory of certificate files and emit CycloneDX 1.7 CBOM.

@@ -30,6 +30,7 @@ from qureddy.cli._errors import (
 from qureddy.cli._help import (
     _NO_WRAP_CONTEXT_SETTINGS,
     _SAMPLE_GUIDE,
+    _SAMPLE_OPENSSL,
     _SAMPLE_ROOT,
     _colorize_help_text,
 )
@@ -92,7 +93,7 @@ qureddy scan image ghcr.io/example/application:latest
 
 \b
 # {_SAMPLE_GUIDE}
-qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem --format cbom
+qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem{_SAMPLE_OPENSSL} --format cbom
 
 \b
 # Check public email policy, or inspect a saved message or receipt offline.

@@ -44,6 +44,8 @@ def test_help_uses_paths_available_in_each_distribution(
     )
     root = "/tests/artifacts" if in_image else "tests/fixtures"
     assert f"{root}/{sample}" in run.stdout
+    if sample.startswith("certs/") or not args:
+        assert ('--openssl "$(command -v openssl)"' in run.stdout) is (not in_image)
     if args == ["scan", "email"]:
         assert "tests/artifacts/reports" in run.stdout
         assert "625" in run.stdout
