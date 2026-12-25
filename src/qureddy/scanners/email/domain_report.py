@@ -124,16 +124,19 @@ def _dmarc_refs(rows: list[Evidence], owners: frozenset[str]) -> tuple[str, ...]
     )
 
 
+def _null_mx_refs(evidence: tuple[Evidence, ...], domain: str) -> tuple[str, ...]:
+    """Only the recipient's MX record can declare that no delivery route exists."""
+    return tuple(
+        row.id for row in evidence if row.dns and (row.dns.name, row.dns.rrtype) == (domain, "MX")
+    )
+
+
 def _policy_refs(
     evidence: tuple[Evidence, ...], rule: str, domain: str, status: str, owners: frozenset[str]
 ) -> tuple[str, ...]:
-    """A Null MX determines route applicability independently of TLSA or STS data."""
+    """Bind policy findings to the owners selected during assessment."""
     if status == "not_applicable":
-        return tuple(
-            row.id
-            for row in evidence
-            if row.dns and (row.dns.name, row.dns.rrtype) == (domain, "MX")
-        )
+        return _null_mx_refs(evidence, domain)
     rows = [row for row in evidence if _applies(row, rule, domain, owners)]
     if rule == "email.dmarc" and owners:
         return _dmarc_refs(rows, owners)
