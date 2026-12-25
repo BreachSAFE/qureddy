@@ -21,7 +21,9 @@ from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.markdown import render_cbom_markdown, render_markdown
 from qureddy.output.nuclei_jsonl import render_nuclei_jsonl
+from qureddy.output.ocsf import render_ocsf
 from qureddy.output.rich4 import render_rich4
+from qureddy.output.sarif import render_sarif
 
 
 class _ReportBuffer(io.StringIO):
@@ -364,6 +366,10 @@ def _render_data(
         from qureddy.output.csv_prisma import render_prisma_csv  # noqa: PLC0415
 
         render_prisma_csv(result, target)
+    elif output_format is OutputFormat.SARIF:
+        render_sarif(result, target, compact=compact)
+    elif output_format is OutputFormat.OCSF:
+        render_ocsf(result, target)
 
 
 def _render_document(result: ScanResult, fmt: OutputFormat, stream: IO[str] | None) -> None:
