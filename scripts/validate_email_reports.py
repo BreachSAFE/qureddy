@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -184,6 +186,57 @@ def _bundle(directory: Path, expected: Links) -> None:
     _text(directory / "scan.rich.txt")
 
 
+class _VisibleText(HTMLParser):
+    """Read report text without relying on CSS classes or element nesting."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts: list[str] = []
+
+    def handle_data(self, data: str) -> None:
+        self.parts.append(data)
+
+
+def _document_errors(text: str, version: str) -> list[str]:
+    """The fixture is ungraded. Seeing the domain among findings cannot fill a blank card."""
+    visible = " ".join(text.casefold().split())
+    header = visible.partition("findings")[0]
+    errors = []
+    if not re.search(r"\btarget\s*:?\s*(?:email://)?qureddy\.test\b", header):
+        errors.append("missing target domain in header")
+    if not re.search(rf"(?<![.0-9]){re.escape(version)}(?![.0-9])", header):
+        errors.append(f"expected scanner version {version}")
+    if "pqc ready" in header or "not protected" in header:
+        errors.append("converter assigned a verdict to an ungraded delivery")
+    elif not any(label in header for label in ("unknown", "ungraded", "no domain grade")):
+        errors.append("missing ungraded status")
+    return errors
+
+
+def _documents(root: Path, scan: Record) -> None:
+    """Check both final reports before accepting either converter verdict (#1590)."""
+    documents = {}
+    if (path := root / "report.html").exists():
+        html = path.read_text(encoding="utf-8")
+        _check("<html" in html.lower(), path, "missing HTML document")
+        parser = _VisibleText()
+        parser.feed(html)
+        parser.close()
+        documents[path.name] = " ".join(parser.parts)
+    if (path := root / "report.pdf").exists():
+        pdf = path.read_bytes()
+        _check(pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF"), path, "invalid PDF")
+        _check((root / "pdf.txt").is_file(), path, "missing extracted PDF text")
+        documents[path.name] = (root / "pdf.txt").read_text(encoding="utf-8")
+    failures = []
+    for name, text in documents.items():
+        errors = _document_errors(text, scan["scan"]["scanner_version"])
+        if errors:
+            failures.append(f"{name}: {', '.join(errors)}")
+    if failures:
+        raise ValueError("External converter (#1590)\n" + "\n".join(failures))
+
+
 def validate_reports(root: Path) -> None:
     """Check all delivery projections before announcing success."""
     scan, expected = _canonical(root / "report.json")
@@ -194,16 +247,6 @@ def validate_reports(root: Path) -> None:
     for report in ("report.rich4", "report.rich", "detail.rich4", "report.markdown"):
         _text(root / report)
     _bundle(root / "bundle", expected)
-    if (path := root / "report.html").exists():
-        html = path.read_text(encoding="utf-8")
-        _check("<html" in html.lower() and _DOMAIN in html, path, "missing markup or domain")
-    if (path := root / "report.pdf").exists():
-        pdf = path.read_bytes()
-        _check(
-            pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF"),
-            path,
-            "invalid header or trailer",
-        )
     print(f"PASS  140 CSV columns. {len(expected)} findings match JSON, JSONL, CSV and Nuclei.")
     print(
         "PASS  Bundle files, sizes, checksums and correlations verified for",
@@ -215,7 +258,8 @@ def validate_reports(root: Path) -> None:
     print("\nCoverage")
     for item in scan["coverage"]:
         print(f"  {item['collector']:<15} {item['scope']:<17} {item['state']:<10} {item['reason']}")
-    print("QuScore  ", scan["summary"]["quscore_reason"])
+    print("QuScore  ", scan["summary"]["quscore_reason"], flush=True)
+    _documents(root, scan)
 
 
 if __name__ == "__main__":

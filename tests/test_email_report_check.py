@@ -142,3 +142,29 @@ def test_optimized_python_checks_digests(reports: Path) -> None:
     assert result.returncode == 1
     assert b"digest mismatch" in result.stderr
     assert b"PASS" not in result.stdout
+
+
+@pytest.mark.parametrize("verdict", ["PQC Ready", "Not Protected", "Unknown"])
+def test_document_header(reports: Path, verdict: str) -> None:
+    """Changing the inventory order cannot justify either verdict on this receipt."""
+    version = json.loads((reports / "report.json").read_bytes())["scan"]["scanner_version"]
+    header = f"QuReddy Report v{version} TARGET qureddy.test QUSCORE {verdict}"
+    body = f"{header} FINDINGS DKIM qureddy.test"
+    (reports / "report.html").write_text(f"<html><p>{body}</p></html>")
+    (reports / "report.pdf").write_bytes(b"%PDF-1.7\n%%EOF")
+    (reports / "pdf.txt").write_text(body)
+    if verdict == "Unknown":
+        validate_reports(reports)
+    else:
+        with pytest.raises(
+            ValueError, match=r"(?s)report\.html: .*verdict.*report\.pdf: .*verdict"
+        ):
+            validate_reports(reports)
+
+
+def test_domain_in_findings_cannot_mask_blank_target(reports: Path) -> None:
+    (reports / "report.html").write_text(
+        "<html>QuReddy Report v0.0.0<br>TARGET<br>QUSCORE unknown<br>FINDINGS qureddy.test</html>"
+    )
+    with pytest.raises(ValueError, match=r"missing target domain.*expected scanner version"):
+        validate_reports(reports)
