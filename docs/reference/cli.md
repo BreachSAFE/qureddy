@@ -219,14 +219,22 @@ spam rates. A domain, day and metric may have only one value per filter.
 
 JSONL includes a summary. Nuclei preserves each finding’s severity. Select
 **Nuclei Scan** with minimum severity **Info** in DefectDojo. Use a separate
-test engagement. Correlate exports by evidence IDs and finding hashes because
-independent command invocations have different scan IDs.
+test engagement. Match evidence IDs within one scan and finding hashes
+across runs. Live observations can change evidence IDs between runs.
+
+CSV preserves the score of the subject behind each finding. For example,
+a message row and a DNS row can have different grades. Look for
+`quscore_smtp_tls_points`, `quscore_peer_points`, `quscore_signature_points`
+and `quscore_dkim_points` in `Description`. An absent contribution means
+there was no measurement. A zero means the assessment awarded no points.
+[Compare all nine recorded exports](../../tests/artifacts/README.md#2-compare-the-reports).
 
 With the locked development environment and the optional converter installed,
 run `sh scripts/check-email.sh` to exercise all twelve format values without a build.
-It retains the reports in a temporary directory. Email HTML and PDF show
-the primary grade when available. JSON and Rich can also show a separate
-policy grade. PDF validation requires Poppler’s `pdftotext` on PATH.
+It retains the reports in a temporary directory. Email HTML and PDF display
+the primary grade when available and label any separate DNS assessment in
+the recommendation. They preview up to three findings. Use JSON for full
+evidence and score factors. PDF validation requires Poppler’s `pdftotext` on PATH.
 An incompatible converter fails with exit 70 and leaves an existing file intact.
 The full script checks both inventory orders for [#1590](https://github.com/BreachSAFE/qureddy/issues/1590).
 

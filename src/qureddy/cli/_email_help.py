@@ -5,7 +5,14 @@
 from __future__ import annotations
 
 from qureddy._branding import PROJECT_URL
-from qureddy.cli._help import _OUTPUT_HELP_SECTION, _colorize_help_text
+from qureddy.cli._help import (
+    _IN_IMAGE,
+    _OUTPUT_HELP_SECTION,
+    _SAMPLE_GUIDE,
+    _SAMPLE_REPORTS,
+    _SAMPLE_ROOT,
+    _colorize_help_text,
+)
 
 _INPUTS = """\
 INPUT TYPES:
@@ -31,7 +38,8 @@ configured profile first, then a configured inbox, then public policy.
 A missing configured profile is an error. Use --offline with explicit input
 to ignore both settings and disable all network access."""
 
-_EXAMPLES = """\
+_NATIVE_MAIL = "./qureddy-examples/email" if _IN_IMAGE else f"{_SAMPLE_ROOT}/email"
+_EXAMPLES = f"""\
 EXAMPLES:
 
 \b
@@ -51,12 +59,33 @@ qureddy scan email - < email.eml
 cat email.eml | qureddy scan email example.org -
 
 \b
-# Reproduce a verified message and a recorded delivery from the checkout.
-mail=tests/fixtures/email
-qureddy scan email "$mail/delivery.eml" --dkim-key "$mail/delivery-key.txt"
+# {_SAMPLE_GUIDE}
+mail={_SAMPLE_ROOT}/email
+qureddy scan email "$mail/delivery.eml" --offline --dkim-key "$mail/delivery-key.txt"
 qureddy scan email "$mail/delivery.json" --offline --format json
 QUREDDY_EMAIL_DIR="$mail/profiles" qureddy scan email qureddy.test
 QUREDDY_EMAIL_DIR="$mail/profiles" qureddy scan email sender.test
+qureddy scan email "$mail/profiles/exchange.test.json" --offline
+
+\b
+# Read two forwarding seals offline. No key means verification stays unchecked.
+qureddy scan email "$mail/arc.eml" --offline --format rich4 --vvv
+
+\b
+# Save a run or export one view of the same receipt.
+# Compare with {_SAMPLE_REPORTS}. Reports are outputs, not input receipts.
+qureddy scan email "$mail/delivery.json" --offline --output-dir ./mail-run
+qureddy scan email "$mail/delivery.json" --offline --format cbom -o mail.cdx.json
+qureddy scan email "$mail/delivery.json" --offline --format csv -o mail.csv
+qureddy scan email "$mail/delivery.json" --offline --format nuclei -o mail.nuclei.jsonl
+qureddy scan email "$mail/delivery.json" --offline --format sarif -o mail.sarif
+
+\b
+# Native CLI with breachsafe-pdf on PATH. PDF also needs pdftotext.
+# If using Docker, first copy /tests/artifacts to ./qureddy-examples.
+mail={_NATIVE_MAIL}
+qureddy scan email "$mail/delivery.json" --offline --format html -o mail.html
+qureddy scan email "$mail/delivery.json" --offline --format pdf -o mail.pdf
 
 \b
 # Use a dedicated inbox. Replace the example sender domain with your own.
@@ -70,8 +99,7 @@ qureddy scan email gmail.com --format cbom -o gmail.cdx.json
 qureddy scan email gmail.com --format sarif -o gmail.sarif
 qureddy scan email gmail.com --format csv -o gmail.csv
 qureddy scan email gmail.com --output-dir ./gmail-results
-qureddy scan email ./delivery.json --format nuclei -o findings.jsonl
-qureddy scan email ./delivery.json --format pdf -o report.pdf"""
+qureddy scan email ./delivery.json --format ocsf -o findings.ocsf.jsonl"""
 
 _FEATURES = """\
 FEATURES DETECTED:
@@ -110,6 +138,10 @@ QUREDDY_EMAIL_DIR    Local DOMAIN.json or DOMAIN.eml and optional keys/
 QUREDDY_EMAIL_INBOX  Default MailHog or IMAPS endpoint for a bare domain
 QUREDDY_EMAIL_USER   IMAPS login for a dedicated account
 
+For alice@company.test, use company.test as the domain. The inbox is
+where you received the message. It can belong to a different provider.
+Exchange Online requires OAuth, which this IMAPS client does not support.
+
 An explicit --inbox selects a live inbox. Use it with a domain and without
 files, pipes, --offline or --dkim-key. IMAPS prompts in a terminal for an app
 password after TLS validation. Keep credentials out of URLs. MailHog accepts
@@ -138,6 +170,9 @@ provider   Receiver results or saved Postmaster measurements.
 
 Read the scope with the grade. A declaration alone can earn provisional
 points. An insufficient result means no numeric grade could be justified.
+A live DNS-only check can earn at most 625 (300 base plus 325 policy
+points). It cannot verify the MTA-STS policy file or DANE associations.
+The grade does not measure provider security or end-to-end encryption.
 Branding earns no points. A policy grade cannot prove TLS or quantum readiness.
 Use --format json for summary.quscore, a separate summary.policy_score when
 available, per-delivery scores, evidence and collection coverage."""
@@ -158,7 +193,8 @@ Use -o for one file. Without -o, HTML and PDF write report.html or
 report.pdf. Use --output-dir instead of -o to write the fixed bundle of
 JSON, CBOM, JSONL, CSV, Rich, two Markdown views and manifest.json.
 --format does not change the bundle. Export Nuclei, SARIF, OCSF, HTML and PDF
-separately. Use JSON or Rich for both policy and message grades.
+separately. HTML and PDF show up to three findings and label a separate
+DNS policy grade when available. Use JSON for all findings and factors.
 
 EXIT CODES:
 

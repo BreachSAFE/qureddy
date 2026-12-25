@@ -32,6 +32,10 @@ def add_email_components(
     """Keep per-signature data under its evidence key, never on a shared algorithm."""
     if result.target.scheme != "email":
         return
+    if policy := result.summary.policy_score:
+        bom.metadata.properties.add(
+            Property(name="qureddy:email.policy_score", value=policy.model_dump_json())
+        )
     refs = _stable_evidence_keys(result)
     strengths: dict[str, set[int | None]] = defaultdict(set)
     keys: dict[str, DKIMSignature] = {}

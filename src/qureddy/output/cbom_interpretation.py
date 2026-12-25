@@ -22,9 +22,21 @@ def add_interpretation_properties(bom: Bom, summary: ScanSummary) -> None:
     if interpretation is None:
         return
     action = interpretation.display.evaluation.recommended_action
-    if isinstance(summary.quscore, EmailScore):
-        action = summary.quscore.scoped_action(action)
-    _project_fields(bom, interpretation, action)
+    _project_fields(bom, interpretation, document_action(summary, action))
+
+
+def document_action(summary: ScanSummary, action: str) -> str:
+    """Keep a companion DNS assessment distinct from the main document grade."""
+    score = summary.quscore
+    if not isinstance(score, EmailScore) or score.score is None:
+        return action
+    if policy := summary.policy_score:
+        grade = f"{policy.score} ({policy.rating.value})" if policy.rating else "ungraded"
+        subject = f"Provisional {score.scope}" if score.provisional else score.scope.capitalize()
+        return f"{subject} grade. DNS policy {grade} assessed separately. {action}"
+    if score.scope in {"policy", "provider"} or score.provisional:
+        return f"{score.limitation} {action}"
+    return f"Saved {score.scope} only. No domain grade. {action}"
 
 
 def _project_fields(bom: Bom, interpretation: ScanInterpretation, action: str) -> None:

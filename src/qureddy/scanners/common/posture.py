@@ -376,11 +376,14 @@ def build_scan_summary(
     """Use one scoring and inventory boundary even for pre-interpreted saved evidence."""
     if interpretation is None:
         interpretation = build_interpretation(findings, evidence, failure_category, protocol)
-    # Unresolved probes still inform the interpretation above. They cannot
-    # establish an exchange level, an inventory category or an endpoint grade.
+    # Unresolved probes inform interpretation but cannot establish a grade.
     measured = [] if _is_pqc_unresolved(failure_category) else evidence
     categories = scan_nist_quantum_security_levels(measured)
     score, reason = scan_quscore(protocol, measured, findings)
+    policy = None
+    if isinstance(score, EmailScore):
+        policy = secondary_policy(score, measured, findings)
+        reason = score.limitation_for(policy)
     return ScanSummary(
         target=target.locator,
         finding_count=len(findings),
@@ -392,8 +395,6 @@ def build_scan_summary(
         failure_category=failure_category,
         interpretation=interpretation,
         quscore=score,
-        policy_score=secondary_policy(score, measured, findings)
-        if isinstance(score, EmailScore)
-        else None,
+        policy_score=policy,
         quscore_reason=reason,
     )

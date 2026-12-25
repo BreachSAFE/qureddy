@@ -182,24 +182,50 @@ git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
 cd qureddy
 ```
 
-Build the image and try both public test certificates. The build installs
-them under `/certs` outside the system trust store. In the Docker examples,
-use `qureddy:local` in place of `docker.io/breachsafe/qureddy:latest`
-to run the image you built.
+Build the image and try two public certificates and a PEM chain. The
+[offline examples](../../tests/artifacts/README.md) also include DKIM and
+ARC messages, public keys, mail profiles and a saved delivery receipt.
+Open [nine reports from one scan](../../tests/artifacts/README.md#2-compare-the-reports)
+in `/tests/artifacts/reports`, including PDF and HTML. To repeat the scan,
+pass `/tests/artifacts/email/delivery.json` as the input. Use
+`qureddy:local` to run the image you built.
 
 ```bash
 docker build --tag qureddy:local .
-docker run --rm --network none qureddy:local scan cert /certs/self_signed.pem --format rich
-docker run --rm --network none qureddy:local scan cert /certs/ml_dsa_87.pem --format json
+docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/self_signed.pem --format rich
+docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/ml_dsa_87.pem --format json
+docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/two_cert_chain.pem --format cbom
 ```
 
 The first certificate uses a 2048-bit RSA key. The second is the self-signed
 `pqc.example.invalid` demonstration certificate. It uses ML-DSA-87 for the
 public key and signature and expires on December 24, 2027. Only the public
-certificate ships in the build.
+certificate ships in the build. The third command reads two certificates
+from one file. To save reports and a manifest, follow the
+[complete run instructions](../../tests/artifacts/README.md#4-save-a-complete-run).
 
-The local build includes both files under `/certs`. A host mount there
-hides them. To try the same certificate with the published image, follow
+For certificate scans with a read-only container filesystem, add
+`--tmpfs /tmp:rw,noexec,nosuid,nodev` alongside `--read-only` so certificate
+processing has a writable temporary directory.
+
+To package the examples and two validated runs together, use the local
+image and the locked development environment from the repository root.
+
+```sh
+sh scripts/package-examples.sh qureddy:local
+tar -tzf dist/qureddy-examples.tar.gz
+```
+
+To copy just the examples without running the scanner, use an empty
+destination directory.
+
+```sh
+container=$(docker create qureddy:local) &&
+  docker cp "$container:/tests/artifacts/." ./qureddy-examples
+docker rm "$container"
+```
+
+The image also keeps the published paths under `/certs` and `/examples/email`. To try the same certificate with the published image, follow
 the [offline PQC example](../../README.md#34-offline-ml-dsa-87-example).
 Docker supplies OpenSSL on all supported hosts.
 
@@ -264,6 +290,19 @@ docker run --rm --network none --read-only \
   --mount "type=bind,src=$PWD/mail.json,dst=/mail.json,readonly" \
   --mount "type=bind,src=$PWD/mail-run,dst=/reports" \
   "$image" scan email /mail.json --offline --output-dir /reports
+```
+
+**Local MailHog inbox.** With host networking available, use your existing
+MailHog API and [local DNS mapping](../reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+This example assumes MailHog on port 8025 and a signing key published in
+your `qureddy.test` zone. The sender domain selects the original. The
+inbox URL identifies where to read it. No SMTP session is opened.
+
+```sh
+docker run --rm --network host -e XDG_CONFIG_HOME=/config \
+  -v "$HOME/.config/qureddy/test-dns.json:/config/qureddy/test-dns.json:ro" \
+  docker.io/breachsafe/qureddy:0.12.0 scan email qureddy.test \
+  --inbox http://127.0.0.1:8025 --format rich4 --vvv
 ```
 
 The image excludes the mail lab, a Google sign-in client and the optional

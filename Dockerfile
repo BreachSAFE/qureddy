@@ -33,6 +33,17 @@ COPY src/ ./src/
 COPY openssl-legacy/ ./openssl-legacy/
 RUN python -m build --wheel --no-isolation --outdir /tmp/wheel
 
+# Export this stage independently or install the same public files in the CLI image.
+FROM scratch AS examples
+COPY tests/fixtures/certs/self_signed.pem tests/fixtures/certs/ml_dsa_87.pem tests/fixtures/certs/two_cert_chain.pem /certs/
+COPY tests/fixtures/email/delivery.json tests/fixtures/email/delivery.eml tests/fixtures/email/delivery-key.txt tests/fixtures/email/arc.eml /email/
+COPY tests/fixtures/email/arc-key.txt /email/profiles/keys/arc._domainkey.qureddy.test.txt
+COPY tests/fixtures/email/profiles/exchange.test.json tests/fixtures/email/profiles/qureddy.test.json tests/fixtures/email/profiles/sender.test.json /email/profiles/
+COPY tests/artifacts/reports/delivery.json tests/artifacts/reports/delivery.cdx.json tests/artifacts/reports/delivery.sarif /reports/
+COPY tests/artifacts/reports/delivery.csv tests/artifacts/reports/delivery.html tests/artifacts/reports/delivery.pdf /reports/
+COPY tests/artifacts/reports/delivery.jsonl tests/artifacts/reports/delivery.nuclei.jsonl tests/artifacts/reports/delivery.ocsf.jsonl /reports/
+COPY tests/artifacts/README.md /README.md
+
 FROM ${PYTHON_RUNTIME_IMAGE}
 
 ARG QUREDDY_VERSION=0.12.0
@@ -143,17 +154,17 @@ RUN set -eu; \
            /usr/local/lib/python3.15/site-packages/setuptools-*.dist-info \
            /usr/local/lib/python3.15/site-packages/pkg_resources
 
-# Two public certificates for offline examples. Keep them outside the trust store.
-COPY tests/fixtures/certs/self_signed.pem tests/fixtures/certs/ml_dsa_87.pem /certs/
-# Sanitized loopback receipt for the offline email quickstart.
-COPY --chmod=0444 tests/fixtures/email/delivery.json /examples/email/delivery.json
-COPY --chmod=0444 tests/fixtures/email/delivery.eml tests/fixtures/email/delivery-key.txt /examples/email/
-# COPY can apply 0444 to new parent directories. The runtime user needs traversal.
-RUN chmod 0555 /examples /examples/email
+# Keep the published quickstarts working while exposing one copyable directory.
+COPY --from=examples / /tests/artifacts/
+RUN chmod -R u=rwX,go=rX /tests/artifacts \
+    && mkdir -p /examples \
+    && ln -s /tests/artifacts/certs /certs \
+    && ln -s /tests/artifacts/email /examples/email
 
 USER qureddy
-RUN test -r /examples/email/delivery.json \
-    && test -r /examples/email/delivery.eml \
-    && test -r /examples/email/delivery-key.txt
+RUN --network=none set -eu; \
+    for path in /tests/artifacts/email/* /tests/artifacts/reports/* /certs/*.pem; do test -r "$path"; done; \
+    qureddy scan email /examples/email/delivery.eml --offline \
+        --dkim-key /examples/email/delivery-key.txt --format json > /dev/null
 WORKDIR /var/lib/qureddy
 ENTRYPOINT ["qureddy"]

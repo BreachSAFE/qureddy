@@ -68,6 +68,9 @@ def _check_score_columns(row: dict[str, str], score: dict[str, str]) -> None:
 def _check_score_tags(description: str, score: dict[str, str]) -> None:
     tags = description.rsplit(" [", 1)[1].removesuffix("]").split(" | ")
     expected = [f"{key}:{score[key]}" for key in _SCORE_TAGS if key in score]
+    for name in ("smtp_tls_points", "peer_points", "signature_points", "dkim_points"):
+        if (key := f"quscore_{name}") in score:
+            expected.append(f"{key}:{score[key]}")
     assert [tag for tag in tags if tag.startswith("quscore_")] == expected
     labels = [tag for tag in tags if tag.startswith("QuScore:")]
     assert labels == (

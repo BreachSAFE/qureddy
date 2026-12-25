@@ -12,7 +12,14 @@ import typer
 from qureddy._branding import PROJECT_URL
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_TARGET_FAILED, EXIT_USAGE, _fail
 from qureddy.cli._execute import cleanup_run_context
-from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _OUTPUT_HELP_SECTION, _colorize_help_text
+from qureddy.cli._help import (
+    _NO_WRAP_CONTEXT_SETTINGS,
+    _OUTPUT_HELP_SECTION,
+    _SAMPLE_GUIDE,
+    _SAMPLE_OPENSSL,
+    _SAMPLE_ROOT,
+    _colorize_help_text,
+)
 from qureddy.cli._options import (
     CompactOpt,
     DeprecatedReproducibleOpt,
@@ -44,8 +51,17 @@ EXAMPLES:
 qureddy scan cert /etc/ssl/certs/server.crt
 
 \b
-# Inventory a directory of certificate files and emit CycloneDX 1.7 CBOM.
-qureddy scan cert ./certs --format cbom
+# {_SAMPLE_GUIDE}
+qureddy scan cert {_SAMPLE_ROOT}/certs/self_signed.pem{_SAMPLE_OPENSSL} --format json
+qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem{_SAMPLE_OPENSSL} --format cbom
+
+\b
+# One PEM file can contain several certificates. Keep a complete run.
+qureddy scan cert {_SAMPLE_ROOT}/certs/two_cert_chain.pem{_SAMPLE_OPENSSL} --output-dir ./cert-run
+
+\b
+# Read the entire certificate directory and emit a CycloneDX 1.7 CBOM.
+qureddy scan cert {_SAMPLE_ROOT}/certs{_SAMPLE_OPENSSL} --format cbom
 
 {_OUTPUT_HELP_SECTION}
 

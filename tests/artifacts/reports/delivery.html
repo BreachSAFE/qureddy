@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>BreachSAFE Executive Readiness</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f8f9fa; color: #1a1a1a; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .page { width: 210mm; min-height: 297mm; margin: 0 auto; background: white; position: relative; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+
+    .header-strip { height: 6px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
+
+    header { padding: 1.5rem 3rem; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e5e7eb; }
+
+     
+    .quscore-card {
+      margin: 1.5rem 2rem;
+      padding: 2rem 2.5rem;
+      border-radius: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .quscore-card-a { background: linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 50%, white 100%); border: 1px solid #a7f3d0; }
+    .quscore-card-b { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, white 100%); border: 1px solid #86efac; }
+    .quscore-card-c { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, white 100%); border: 1px solid #fcd34d; }
+    .quscore-card-d { background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 50%, white 100%); border: 1px solid #fecaca; }
+
+    .score-container { display: flex; align-items: baseline; gap: 1rem; }
+    .score-number { font-size: 5rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+    .score-grade { font-size: 3.5rem; font-weight: 600; line-height: 1; }
+
+    .score-d { color: #dc2626; }
+    .score-c { color: #f59e0b; }
+    .score-b { color: #22c55e; }
+    .score-a { color: #009da6; }
+
+    .nist-box { text-align: center; padding: 1.25rem 1.75rem; border-radius: 12px; }
+    .nist-box-good { background: #f0fdfa; border: 1px solid #99f6e4; }
+    .nist-box-bad { background: white; border: 1px solid #fecaca; }
+
+    .info-grid { margin: 0 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .info-card { padding: 1rem 1.25rem; background: #f8f9fa; border-radius: 10px; border: 1px solid #e5e7eb; }
+
+    .findings-section { margin: 1.5rem 2rem; }
+    .finding-card { padding: 1rem 1.25rem; background: white; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 0.75rem; border-left: 4px solid; }
+
+    .finding-critical { border-left-color: #dc2626; background: linear-gradient(90deg, #fef2f2 0%, white 30%); }
+    .finding-high { border-left-color: #ea580c; background: linear-gradient(90deg, #fff7ed 0%, white 30%); }
+    .finding-medium { border-left-color: #f59e0b; background: linear-gradient(90deg, #fffbeb 0%, white 30%); }
+    .finding-low { border-left-color: #22c55e; background: linear-gradient(90deg, #f0fdf4 0%, white 30%); }
+    .finding-info { border-left-color: #22c55e; background: linear-gradient(90deg, #f0fdf4 0%, white 30%); }
+
+    .severity-badge { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.25rem 0.5rem; border-radius: 4px; }
+    .severity-critical { background: #fef2f2; color: #dc2626; }
+    .severity-high { background: #fff7ed; color: #ea580c; }
+    .severity-medium { background: #fffbeb; color: #b45309; }
+    .severity-low { background: #f0fdf4; color: #16a34a; }
+    .severity-info { background: #f0fdf4; color: #16a34a; }
+
+    .cwe-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.5rem; background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%); color: white; font-size: 0.7rem; border-radius: 4px; margin-left: 0.5rem; }
+
+    .status-card { margin: 1.5rem 2rem; padding: 1.5rem 1.75rem; border-radius: 12px; display: flex; align-items: flex-start; gap: 1rem; }
+    .status-card-good { background: linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 100%); border: 1px solid #a7f3d0; }
+    .status-card-mixed { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 1px solid #fcd34d; }
+    .status-card-bad { background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 100%); border: 1px solid #fecaca; }
+
+    .status-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .status-icon-good { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); }
+    .status-icon-mixed { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+    .status-icon-bad { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+    .status-icon svg { width: 20px; height: 20px; }
+
+    footer { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, white 0%, #f8fafb 100%); border-top: 1px solid #e5e7eb; }
+    .footer-inner { padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .footer-links { display: flex; gap: 1.25rem; }
+    .footer-link { display: inline-flex; align-items: center; gap: 0.35rem; color: #6b7280; text-decoration: none; font-size: 0.7rem; transition: color 0.15s; }
+    .footer-link:hover { color: #009da6; }
+    .footer-link svg { flex-shrink: 0; }
+    .footer-strip { height: 3px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
+
+    .label { font-size: 0.7rem; color: #6b7280; letter-spacing: 0.08em; text-transform: uppercase; }
+    .text-muted { color: #6b7280; }
+    .text-teal { color: #009da6; }
+    .text-sm { font-size: 0.875rem; }
+    .text-xs { font-size: 0.75rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .flex { display: flex; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-2 { gap: 0.5rem; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header-strip"></div>
+
+    
+    <header>
+      <div>
+        <h1 class="font-mono" style="font-size: 1.1rem; font-weight: 600; letter-spacing: 0.1em; color: #1e293b;">BREACHSAFE</h1>
+        <p class="font-mono text-xs text-muted mt-1">QuReddy Report v0.12.0</p>
+      </div>
+      <div style="text-align: right;">
+        <p class="font-mono text-xs text-muted">2026-12-25 17:21 UTC</p>
+        <p class="font-mono mt-1" style="font-size: 0.6rem; color: #9ca3af;">qr-scan-email-qureddy-test-20261225T172132Z-2354288a5a4869c831f0</p>
+      </div>
+    </header>
+
+    
+    <div class="quscore-card quscore-card-b">
+      <div>
+        <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em;">TARGET</p>
+        <p class="font-mono mt-1 score-b" style="font-size: 1rem;">email://qureddy.test</p>
+        <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em; margin-top: 1.5rem;">QUSCORE™</p>
+        
+        <div class="score-container" style="margin-top: 0.5rem;">
+          <span class="score-number score-b">725</span>
+          <span class="score-grade score-b">B</span>
+        </div>
+        
+      </div>
+      <div class="nist-box" style="background: #f1f5f9; color: #334155;">
+        <p class="font-mono text-xs">READINESS</p>
+        <p style="font-size: 1.25rem; font-weight: 600;">unknown</p>
+        <p class="font-mono text-xs mt-1">NIST INVENTORY</p>
+        <p class="font-mono">0, 3</p>
+      </div>
+    </div>
+
+    
+    
+    <div class="status-card status-card-good">
+      <div class="status-icon status-icon-good">
+        
+        <svg viewBox="0 0 20 20" fill="white"><path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+        
+      </div>
+      <div>
+        <p class="label font-mono mb-2">RECOMMENDED ACTION</p>
+        <p class="text-sm" style="color: #15803d; font-weight: 500;">Saved delivery only. No domain grade. Collect the SMTP peer certificate check for this hop.</p>
+        <p class="text-muted text-sm mt-1">Overall hygiene is unknown.</p>
+      </div>
+    </div>
+
+    
+    
+    <div class="info-grid">
+      <div class="info-card">
+        <p class="label font-mono">CWE EXPOSURE</p>
+        <div class="flex gap-2 mt-2" style="flex-wrap: wrap;">
+          
+          <span class="font-mono text-xs" style="color: #16a34a;">None detected</span>
+          
+        </div>
+      </div>
+      <div class="info-card">
+        <p class="label font-mono">HIGHEST SEVERITY</p>
+        <p class="mt-2" style="font-size: 0.875rem; font-weight: 500; color: #16a34a;">Info</p>
+      </div>
+    </div>
+
+    
+    <div class="findings-section">
+      <p class="label font-mono mb-3">FINDINGS</p>
+
+      
+      <div class="finding-card finding-info">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="#16a34a"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            
+            <span class="font-mono text-sm" style="color: #15803d; font-weight: 500;">email.dkim.signature</span>
+            
+          </div>
+          <span class="severity-badge severity-info font-mono">Info</span>
+        </div>
+        <p class="text-muted text-sm mt-2">DKIM (saved pass) · qureddy.test · delivery · RSA-2048</p>
+      </div>
+      
+      <div class="finding-card finding-info">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="#16a34a"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            
+            <span class="font-mono text-sm" style="color: #15803d; font-weight: 500;">email.smtp.session</span>
+            
+          </div>
+          <span class="severity-badge severity-info font-mono">Info</span>
+        </div>
+        <p class="text-muted text-sm mt-2">SMTP session · qureddy.test · TLSv1.3 · TLS_AES_256_GCM_SHA384</p>
+      </div>
+      
+
+      
+    </div>
+
+    
+    <footer>
+      <div class="footer-inner">
+        <div class="footer-links">
+          <a href="mailto:secure@breachsafe.io" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
+            secure@breachsafe.io
+          </a>
+          <a href="https://breachsafe.io" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clip-rule="evenodd"/></svg>
+            breachsafe.io
+          </a>
+          <a href="https://github.com/BreachSAFE/qureddy" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+            GitHub
+          </a>
+          <a href="https://hub.docker.com/r/breachsafe/qureddy" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.186m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></svg>
+            Docker
+          </a>
+        </div>
+        <strong class="font-mono">BreachSAFE</strong>
+      </div>
+      <div class="footer-strip"></div>
+    </footer>
+  </div>
+</body>
+</html>

@@ -98,7 +98,7 @@ SPDX-FileCopyrightText = "Generated"
 SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
 
 [[annotations]]
-path = "tests/fixtures/**"
+path = ["tests/fixtures/**", "tests/artifacts/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 BreachSAFE"
 SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
