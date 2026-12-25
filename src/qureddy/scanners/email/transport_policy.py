@@ -17,17 +17,16 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import ValidationError
 
 from qureddy.core.email_policy import MAX_STS_AGE_SECONDS, ReportDestinations
+from qureddy.core.email_routes import mx_routes, smtp_owners
 from qureddy.core.target_models import HOSTNAME_PATTERN
 
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
 
-_MX = re.compile(r"([0-9]{1,5})[ \t]+(\S+)")
 _NULL_MX: tuple[Literal["not_applicable"], str] = (
     "not_applicable",
     "Null MX (RFC 7505 §3). The domain declares it accepts no mail.",
 )
-_MAX_PREFERENCE = 65_535  # RFC 1035 §3.3.9, unsigned 16-bit MX preference.
 _OCTET_MAX = 255  # RFC 6698 §2.1, each TLSA field preceding the association is one octet.
 _TLSA = re.compile(
     r"([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([A-Fa-f0-9][A-Fa-f0-9 \t]*)"
@@ -147,27 +146,6 @@ def _policy(text: str) -> tuple[str, int, set[str]]:
     return mode, _max_age(fields.get("max_age", "")), patterns
 
 
-def _mx_host(value: str) -> str | None:
-    match = _MX.fullmatch(value.strip(" \t"))
-    if not match or int(match[1]) > _MAX_PREFERENCE:
-        raise ValueError("Malformed saved MX record.")
-    if match[2] == ".":
-        if int(match[1]) != 0:
-            raise ValueError("RFC 7505 §3 requires preference zero for Null MX.")
-        return None
-    host = match[2].lower().removesuffix(".")
-    if not HOSTNAME_PATTERN.fullmatch(host):
-        raise ValueError("Malformed saved MX host.")
-    return host
-
-
-def _mx_hosts(values: tuple[str, ...]) -> set[str]:
-    hosts = {_mx_host(value) for value in values}
-    if None in hosts and len(hosts) != 1:
-        raise ValueError("RFC 7505 §3 prohibits combining a Null MX with other mail exchangers.")
-    return {host for host in hosts if host is not None}
-
-
 def _matches(host: str, patterns: set[str]) -> bool:
     """RFC 8461 §4.1. A wildcard replaces exactly one complete leftmost label."""
     return host in patterns or f"*.{host.partition('.')[2]}" in patterns
@@ -218,7 +196,7 @@ def assess_mta_sts(
 ) -> tuple[_STSState, str]:
     """Separate the DNS indicator from saved policy content and SMTP enforcement."""
     try:
-        hosts = _routes(mx)
+        hosts = mx_routes(mx)
         if hosts is not None and not hosts:
             return _NULL_MX
         if values is None:
@@ -230,16 +208,6 @@ def assess_mta_sts(
         return _applicability(policy, hosts)
     except ValueError as exc:
         return "invalid", str(exc)
-
-
-def _routes(mx: DNSRecord | None) -> set[str] | None:
-    """Reserve an empty set for explicit Null MX (RFC 7505 §3). None means unknown.
-
-    Only confirmed NODATA permits an implicit MX (RFC 7672 §2.2.2).
-    """
-    if mx is None or not mx.usable_response or mx.status == "nxdomain":
-        return None
-    return {mx.name} if mx.status == "nodata" else _mx_hosts(mx.values)
 
 
 def _association(value: str) -> str:
@@ -296,11 +264,6 @@ def _summary(states: set[str]) -> str:
     return "observed" if states == {"secure", "published"} else "unassessed"
 
 
-def _smtp_owners(hosts: set[str]) -> frozenset[str]:
-    """Bind only the selected MX hosts to SMTP delivery over TCP port 25 (RFC 7672 §2.2.3)."""
-    return frozenset(f"_25._tcp.{host}" for host in hosts)
-
-
 def _response_label(record: DNSRecord | None) -> str:
     """An unavailable question, failed lookup and negative answer are distinct."""
     if record is None:
@@ -333,16 +296,16 @@ def assess_dane(
 ) -> tuple[str, str, frozenset[str]]:
     """RFC 7672 §2.2. Return the same SMTP owners for evaluation and finding references."""
     if mx is None:
-        return "unassessed", "No saved MX observation for DANE.", frozenset()
+        return "unassessed", "No MX observation for DANE.", frozenset()
     if mx.dnssec == "bogus":
         return "invalid", "MX DNSSEC reported bogus. DANE applicability unknown.", frozenset()
     try:
-        hosts = _routes(mx)
+        hosts = mx_routes(mx)
     except ValueError as exc:
         return "invalid", str(exc), frozenset()
     if hosts is None:
-        return "unassessed", "No applicable saved SMTP route for DANE.", frozenset()
+        return "unassessed", "No applicable SMTP route for DANE.", frozenset()
     if not hosts:
         return *_NULL_MX, frozenset()
-    owners = _smtp_owners(hosts)
+    owners = smtp_owners(hosts)
     return *_dane_report(owners, records, mx.dnssec), owners
