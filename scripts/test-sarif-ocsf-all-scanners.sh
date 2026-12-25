@@ -28,21 +28,22 @@ echo "=== Multi-Scanner SARIF/OCSF Test Suite ==="
 echo "Test directory: $TEST_DIR"
 echo
 
-# Scanner test definitions: scanner target [timeout]
-declare -A SCANNERS=(
-    ["tls"]="badssl.com"
-    ["ssh"]="ssh.github.com"
-    ["cert"]="https://badssl.com"
+# Scanner test definitions: scanner:target pairs
+SCANNER_TESTS=(
+    "tls:badssl.com"
+    "ssh:ssh.github.com"
+    "cert:https://badssl.com"
 )
 
 # Test each scanner with both formats
-for scanner in "${!SCANNERS[@]}"; do
-    target="${SCANNERS[$scanner]}"
+for entry in "${SCANNER_TESTS[@]}"; do
+    scanner="${entry%%:*}"
+    target="${entry#*:}"
     echo "--- Testing $scanner scanner ($target) ---"
 
     # SARIF test
     SARIF_FILE="$TEST_DIR/${scanner}.sarif.json"
-    if timeout 120 uv run qureddy scan "$scanner" "$target" --format sarif -o "$SARIF_FILE" 2>/dev/null; then
+    if timeout 180 uv run qureddy scan "$scanner" "$target" --format sarif -o "$SARIF_FILE" 2>/dev/null; then
         if [ -s "$SARIF_FILE" ]; then
             # Validate SARIF structure
             if jq -e '."$schema" and .version and .runs[0].tool.driver.name' "$SARIF_FILE" >/dev/null 2>&1; then
@@ -61,7 +62,7 @@ for scanner in "${!SCANNERS[@]}"; do
 
     # OCSF test
     OCSF_FILE="$TEST_DIR/${scanner}.ocsf.jsonl"
-    if timeout 120 uv run qureddy scan "$scanner" "$target" --format ocsf -o "$OCSF_FILE" 2>/dev/null; then
+    if timeout 180 uv run qureddy scan "$scanner" "$target" --format ocsf -o "$OCSF_FILE" 2>/dev/null; then
         if [ -s "$OCSF_FILE" ]; then
             # Validate OCSF structure on first line
             FIRST_LINE=$(head -1 "$OCSF_FILE")
