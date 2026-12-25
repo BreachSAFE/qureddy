@@ -106,6 +106,12 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- [Email assessments](https://github.com/BreachSAFE/qureddy/issues/1665)
+  identify unmeasured SMTP transport alongside message and policy scores.
+- [DNS and email](https://github.com/BreachSAFE/qureddy/issues/1669) link
+  reported DNSSEC failures to the affected question. Configured mail zones
+  can delegate validation to a trusted loopback DNS-over-TLS resolver.
+  Failed TLS connections leave the lookup unavailable.
 - [#1903](https://github.com/BreachSAFE/qureddy/pull/1903) separates
   [DNSSEC evidence](https://github.com/BreachSAFE/qureddy/issues/1859),
   SMTP DANE publication and local MTA-STS retrieval. Email reports keep a

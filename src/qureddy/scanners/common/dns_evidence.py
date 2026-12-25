@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.coverage import CoverageReceipt, CoverageState
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import Evidence, ObservationType
-from qureddy.scanners.common.dns_query import PINNED_SOURCE
+from qureddy.scanners.common.dns_query import PINNED_SOURCE, VALIDATOR_SOURCE
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
 _LOCAL_CHAIN = "Local chain validation"
 _PINNED = "Pinned RRset signatures"
+_VALIDATOR = "Validating resolver"
 
 
 def _pinned_verdicts(records: Sequence[DNSResponse]) -> Counter[str]:
@@ -42,6 +43,13 @@ def _source_verdicts(records: Sequence[DNSObservation]) -> str:
     return f"source reported {_counts(counts)}"
 
 
+def _pin_summary(records: Sequence[DNSObservation], state: CoverageState) -> str:
+    """Summarize only answers eligible for direct verification."""
+    report = _counts(_pinned_verdicts(records)) or "no positive answers"
+    pinned = state.value.replace("_", " ")
+    return f"pinned signatures {pinned} ({report})"
+
+
 def dnssec_coverage_fact(
     records: Sequence[DNSObservation], coverage: Sequence[CoverageReceipt]
 ) -> str:
@@ -50,10 +58,10 @@ def dnssec_coverage_fact(
     state = checks.get(_LOCAL_CHAIN)
     status = state.value.replace("_", " ") if state else "unreported"
     if _PINNED in checks and any(item.collector == "DNS" for item in coverage):
-        direct = _pinned_verdicts(records)
-        report = _counts(direct) or "no positive answers"
-        pinned = checks[_PINNED].value.replace("_", " ")
-        return f"DNSSEC · pinned signatures {pinned} ({report}) · local chain {status}"
+        return f"DNSSEC · {_pin_summary(records, checks[_PINNED])} · local chain {status}"
+    if _VALIDATOR in checks:
+        label = checks[_VALIDATOR].value
+        return f"DNSSEC · validator {label} · {_source_verdicts(records)} · local chain {status}"
     return f"DNSSEC · {_source_verdicts(records)} · local check {status}"
 
 
@@ -124,6 +132,24 @@ def _pinned_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
     )
 
 
+def _validator_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
+    """Count the authenticated resolver's assertions separately from local validation."""
+    failed = sum(row.status == "error" for row in records)
+    secure = sum(row.dnssec == "secure" for row in records)
+    state = CoverageState.COMPLETE if secure == len(records) else CoverageState.PARTIAL
+    if failed == len(records):
+        state = CoverageState.FAILED
+    return CoverageReceipt(
+        collector="DNSSEC",
+        scope=_VALIDATOR,
+        state=state,
+        reason=(
+            f"Resolver authenticated data for {secure}/{len(records)} questions. "
+            f"{failed} failed lookups. A missing AD flag leaves trust indeterminate."
+        ),
+    )
+
+
 def _denial_limit(records: Sequence[DNSResponse]) -> str:
     """RFC 4035 §5.4 requires an authenticated proof in addition to a negative answer."""
     negative = sum(row.status in {"nodata", "nxdomain"} for row in records)
@@ -149,6 +175,10 @@ def dns_collection_coverage(
         if pinned:
             yield _pinned_coverage(pinned)
             reason = "Direct RRset checks do not validate delegations."
+        delegated = [record for record in records if record.source == VALIDATOR_SOURCE]
+        if delegated:
+            yield _validator_coverage(delegated)
+            reason = "Validation delegated to the configured resolver. No local chain check."
     reason += _denial_limit(records)
     yield CoverageReceipt(
         collector="DNSSEC", scope=_LOCAL_CHAIN, state=CoverageState.NOT_RUN, reason=reason

@@ -24,6 +24,8 @@ if TYPE_CHECKING:
 
 # RFC 1035 §§2.3.4, 3.1. A 255-octet wire name allows 253 ASCII characters without the root dot.
 MAX_DNS_NAME = 253
+# Limit diagnostic metadata on a single failed question, without retaining free text.
+MAX_EDE_CODES = 32
 _LABEL = re.compile(r"[A-Za-z0-9_-]{1,63}")
 _RecordValue = Annotated[str, Field(max_length=65535, pattern=r"^[^\x00-\x08\x0a-\x1f\x7f]*$")]
 
@@ -37,6 +39,10 @@ class DNSResponse(BaseModel):
     rrtype: Literal["TXT", "MX", "TLSA", "RRSIG"]
     status: Literal["answer", "nodata", "nxdomain", "error"] = "answer"
     dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] = "indeterminate"
+    # RFC 8914 diagnostics never change ordinary DNS response processing.
+    ede_codes: tuple[Annotated[int, Field(strict=True, ge=0, le=65535)], ...] = Field(
+        default=(), max_length=MAX_EDE_CODES, exclude_if=operator.not_
+    )
     observed_at: AwareDatetime
     source: str = Field(pattern=r"^[A-Za-z0-9._-]{1,128}$")
     ttl: int | None = Field(default=None, strict=True, ge=0, le=2147483647)
@@ -44,6 +50,8 @@ class DNSResponse(BaseModel):
     @model_validator(mode="after")
     def _consistent_verdict(self) -> DNSResponse:
         """A resolver can report validation failure without returning an answer."""
+        if self.ede_codes and self.status != "error":
+            raise ValueError("only retain extended error codes for failed DNS lookups")
         if self.status == "error" and self.dnssec in {"secure", "insecure"}:
             raise ValueError("DNS lookup error cannot establish a secure or insecure response")
         return self

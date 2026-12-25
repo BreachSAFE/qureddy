@@ -179,8 +179,12 @@ def _print_email_observations(console: Console, summary: ScanSummary) -> None:
     evaluation = interpretation.display.evaluation
     exposure = styled(evaluation.hndl_risk, outcome_style(interpretation.hndl_exposure))
     rows: list[tuple[str, object]] = [("Harvest-now exposure", exposure)]
-    if evaluation.observed_facts:
-        rows.append(("Evidence", Text("\n".join(evaluation.observed_facts))))
+    # The assessment already displays the headline, including unmeasured SMTP transport.
+    facts = [
+        fact for fact in evaluation.observed_facts if not evaluation.protection.endswith(f"{fact}.")
+    ]
+    if facts:
+        rows.append(("Evidence", Text("\n".join(facts))))
     console.print(field_table("Key observations", rows))
 
 
