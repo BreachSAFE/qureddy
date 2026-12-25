@@ -175,3 +175,24 @@ def test_unsigned_observation_has_its_own_identity(tmp_path: Path) -> None:
     assert absence.finding_hash not in {f.finding_hash for f in unexamined.findings}
     assert unsigned.findings == replay.findings
     assert unexamined.findings == original.findings
+    _assert_examination_projections(scans)
+
+
+def _assert_examination_projections(scans: list[ScanResult]) -> None:
+    """First-seen deduplication must retain both message states and exactly one hop."""
+    expected = {_RULE, "email.dkim.unsigned", "email.dkim.unexamined"}
+    first_by_hash: dict[str, str] = {}
+    for scan in scans:
+        rows, events = StringIO(), StringIO()
+        render_prisma_csv(scan, stream=rows)
+        render_nuclei_jsonl(scan, stream=events)
+        rows.seek(0)
+        exported = {r["finding_hash"]: r["rule_id"] for r in csv.DictReader(rows)}
+        assert exported == {
+            event["meta"]["qureddy:finding_hash"]: event["template-id"].partition(":")[0]
+            for event in map(json.loads, events.getvalue().splitlines())
+        }
+        for key, rule in exported.items():
+            first_by_hash.setdefault(key, rule)
+    assert len(first_by_hash) == len(expected)
+    assert set(first_by_hash.values()) == expected

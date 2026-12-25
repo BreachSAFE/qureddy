@@ -105,8 +105,6 @@ def _session_evidence(local: MailDelivery, asset: Asset) -> Evidence:
 def _delivery_description(local: MailDelivery, detail: str) -> str:
     """Include explicit receiver claims in flat projections without inferring any pass."""
     facts = [detail]
-    if local.dkim is None:
-        facts.append("No signature examination supplied.")
     if (policy := local.policy) and policy.authserv_id:
         facts.append(_receiver_description(policy))
     if route := local.route:
@@ -162,16 +160,22 @@ def _session_record(local: MailDelivery, asset: Asset, evidence: Evidence) -> Fi
     )
 
 
-def _unsigned_record(asset: Asset, evidence: Evidence) -> Finding:
-    """An explicit unsigned result belongs to the message, independently of SMTP."""
+def _examination_record(asset: Asset, evidence: Evidence, data: DeliveryContext) -> Finding:
+    """Distinguish an examined message with no signature from a missing examination."""
+    rule = f"email.dkim.{data.dkim_examination}"
+    outcome = (
+        "Unsigned message"
+        if data.dkim_examination == "unsigned"
+        else "No DKIM examination supplied"
+    )
     return Finding(
-        id="mail-unsigned",
+        id="mail-examination",
         asset_id=asset.id,
         evidence_ids=(evidence.id,),
-        rule_id="email.dkim.unsigned",
-        finding_type="email.dkim.unsigned",
-        title=f"Unsigned message · {asset.display_name}",
-        description="Unsigned message. No DKIM signature was found in the examined message.",
+        rule_id=rule,
+        finding_type=rule,
+        title=f"{outcome} · {asset.display_name}",
+        description=f"{outcome}. No DKIM verification result is available for this message.",
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.MEDIUM,
@@ -191,8 +195,8 @@ def _inventory(
         if isinstance(data, DKIMSignature):
             yield signature_record(data, asset, item.id, item.source)
         elif isinstance(data, DeliveryContext) and local is not None:
-            if data.dkim_examination == "unsigned":
-                yield _unsigned_record(asset, item)
+            if data.message_sha256 and data.dkim_examination != "signed":
+                yield _examination_record(asset, item, data)
             yield _session_record(local, asset, item)
         elif isinstance(data, PostmasterReport) and any(
             (data.compliance, data.verdicts, data.daily)
