@@ -14,15 +14,19 @@ if TYPE_CHECKING:
 
     from rich.table import Table
 
+    from qureddy.core.email import DKIMAssessment
     from qureddy.core.models import ScanResult
 
 
-def _delivery(item: MailDelivery, *, detail: bool) -> Iterator[Table]:
+def _delivery(
+    item: MailDelivery, assessment: DKIMAssessment | None, *, detail: bool
+) -> Iterator[Table]:
     """The producer verified the message. This CLI has only its receipt."""
     sig = item.dkim
     key = sig.public_key
     rows: list[tuple[str, object]] = [
-        ("Verifier result", "Verified" if sig.verified else "Failed"),
+        ("Saved verifier", "Reported success" if sig.verified else "Reported failure"),
+        ("DKIM policy", assessment.explanation if assessment else "Unknown"),
         ("Signed by", f"{sig.domain}  /  {sig.selector}"),
         ("From domain", sig.from_domain),
         ("Exact match", sig.from_domain_match),
@@ -78,10 +82,16 @@ def _session(item: MailDelivery) -> Table:
 
 def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
     """Keep aggregate rates out of the message verification panel."""
+    assessments = {
+        ref: finding.dkim
+        for finding in result.findings
+        if finding.dkim is not None
+        for ref in finding.evidence_ids
+    }
     for evidence in result.evidence:
         data = evidence.email
         if isinstance(data, MailDelivery):
-            yield from _delivery(data, detail=detail)
+            yield from _delivery(data, assessments.get(evidence.id), detail=detail)
         elif isinstance(data, PostmasterReport):
             rows: list[tuple[str, object]] = [("Domain", data.domain)]
             rows.extend(sorted((data.compliance or {}).items()))

@@ -88,6 +88,21 @@ class DKIMSignature(_Record):
         return self
 
 
+class DKIMAssessment(_Record):
+    """A rule conclusion for a signing identity. The verifier owns the original result."""
+
+    domain: Label
+    selector: Label
+    spki_sha256: Digest | None
+    policy: Literal["prohibited", "below_recommendation", "no_conflict", "unknown"]
+    reasons: tuple[str, ...]
+
+    @property
+    def explanation(self) -> str:
+        """Avoid implying that acceptable parameters prove signature validity."""
+        return " ".join(self.reasons) or "No conflict observed in the supplied method and size."
+
+
 class MailSession(_Record):
     """A saved SMTP session, with no domain-wide negotiation claim."""
 

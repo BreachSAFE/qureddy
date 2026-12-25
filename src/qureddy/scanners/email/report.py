@@ -29,13 +29,14 @@ from qureddy.core.models import (
 )
 from qureddy.core.nist_levels import nist_levels
 from qureddy.scanners.common.metadata import build_scan_metadata
-from qureddy.scanners.common.rollup import scan_nist_quantum_security_levels
+from qureddy.scanners.common.rollup import highest_severity, scan_nist_quantum_security_levels
+from qureddy.scanners.email.dkim import signature_record
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from pathlib import Path
 
-    from qureddy.core.email import DKIMSignature, MailDelivery
+    from qureddy.core.email import MailDelivery
 
 _MAX_BYTES = 4 * 1024 * 1024
 
@@ -130,38 +131,6 @@ def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
         )
 
 
-def _signature_record(sig: DKIMSignature, asset: Asset) -> Finding:
-    """Preserve the verifier's result as a scoped informational record."""
-    key = sig.public_key
-    verdict = "verified" if sig.verified else "failed verification"
-    # Preserve the historical verdict independently of current DKIM requirements.
-    policy = (
-        " RFC 8301 section 3.1 prohibits rsa-sha1 for DKIM signing and verification."
-        if sig.signature_algorithm == "rsa-sha1"
-        else ""
-    )
-    return Finding(
-        id="dkim-signature",
-        asset_id=asset.id,
-        evidence_ids=("mail-delivery",),
-        rule_id="email.dkim.signature",
-        finding_type="email.dkim.signature",
-        title=f"DKIM signature · {sig.domain} · {sig.selector} · {key.algorithm}-{key.bits}",
-        description=(
-            f"The imported verifier reported that this {sig.signature_algorithm} signature "
-            f"{verdict}. Key owner {key.owner}. SPKI SHA-256 {key.spki_sha256}. "
-            f"This observation covers one message.{policy}"
-        ),
-        severity=Severity.INFO,
-        readiness=Readiness.UNKNOWN,
-        confidence=Confidence.MEDIUM,
-        protocol="email",
-        algorithm=sig.signature_algorithm,
-        primitive="signature",
-        key_size=key.bits,
-    )
-
-
 def _session_record(local: MailDelivery, asset: Asset) -> Finding:
     """Attribute a recorded TLS negotiation to one delivery."""
     session = local.transport
@@ -189,7 +158,7 @@ def _session_record(local: MailDelivery, asset: Asset) -> Finding:
 def _inventory(receipt: EmailReceipt, asset: Asset) -> Iterator[Finding]:
     """Report positive inventory facts for finding consumers, without rating the domain."""
     if local := receipt.local:
-        yield _signature_record(local.dkim, asset)
+        yield signature_record(local.dkim, asset, "mail-delivery")
         yield _session_record(local, asset)
     google = receipt.postmaster
     if google and (google.compliance or google.daily):
@@ -242,7 +211,7 @@ def import_email(domain: str, path: Path) -> ScanResult:
         summary=ScanSummary(
             target=target.locator,
             finding_count=len(findings),
-            highest_severity=Severity.INFO if findings else None,
+            highest_severity=highest_severity(list(findings)),
             readiness=Readiness.UNKNOWN,
             quscore_reason="Evidence import only. No domain grade.",
         ),
