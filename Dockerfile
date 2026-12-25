@@ -36,6 +36,7 @@ RUN python -m build --wheel --no-isolation --outdir /tmp/wheel
 # Export this stage independently or install the same public files in the CLI image.
 FROM scratch AS examples
 COPY tests/fixtures/certs/self_signed.pem tests/fixtures/certs/ml_dsa_87.pem tests/fixtures/certs/two_cert_chain.pem /certs/
+COPY tests/fixtures/dns/snapshot.json /dns/
 COPY tests/fixtures/email/delivery.json tests/fixtures/email/delivery.eml tests/fixtures/email/delivery-key.txt tests/fixtures/email/arc.eml /email/
 COPY tests/fixtures/email/arc-key.txt /email/profiles/keys/arc._domainkey.qureddy.test.txt
 COPY tests/fixtures/email/profiles/exchange.test.json tests/fixtures/email/profiles/qureddy.test.json tests/fixtures/email/profiles/sender.test.json /email/profiles/
@@ -164,6 +165,7 @@ RUN chmod -R u=rwX,go=rX /tests/artifacts \
 USER qureddy
 RUN --network=none set -eu; \
     for path in /tests/artifacts/email/* /tests/artifacts/reports/* /certs/*.pem; do test -r "$path"; done; \
+    qureddy scan dns /tests/artifacts/dns/snapshot.json --format json > /dev/null; \
     qureddy scan email /examples/email/delivery.eml --offline \
         --dkim-key /examples/email/delivery-key.txt --format json > /dev/null
 WORKDIR /var/lib/qureddy

@@ -16,6 +16,7 @@
 !openssl-legacy/
 !tests/fixtures/certs/self_signed.pem
 !tests/fixtures/certs/ml_dsa_87.pem
+!tests/fixtures/dns/snapshot.json
 !tests/fixtures/email/delivery.json
 !third_party/email/
 !tests/fixtures/email/delivery.eml

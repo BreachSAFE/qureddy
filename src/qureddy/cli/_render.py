@@ -153,7 +153,7 @@ def protect_inputs(destination: Path, inputs: tuple[os.stat_result, ...]) -> Non
     if inputs and destination.exists():
         output = destination.stat()
         if any(os.path.samestat(output, item) for item in inputs):
-            _fail("output must differ from the email inputs", EXIT_USAGE)
+            _fail("output must differ from the input files", EXIT_USAGE)
 
 
 def _render_bundle(
