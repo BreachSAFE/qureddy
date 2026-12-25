@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Email CLI → local messages and receipts → shared output adapters."""
+"""Mail policy, local messages and receipts → one report pipeline."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from typing import Annotated
 import typer
 
 from qureddy._branding import PROJECT_URL
-from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_USAGE, _fail
+from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_TARGET_FAILED, EXIT_USAGE, _fail
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _OUTPUT_HELP_SECTION, _colorize_help_text
 from qureddy.cli._options import (  # noqa: TC001 -- Typer resolves these options at runtime
     CompactOpt,
@@ -37,7 +37,7 @@ from qureddy.core.errors import CbomError, TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
 from qureddy.scanners.email.detect import INPUT_HINT, resolve_input
 from qureddy.scanners.email.profile import EmailProfile
-from qureddy.scanners.email.report import import_email
+from qureddy.scanners.email.report import check_publisher, import_email
 
 _EvidenceOpt = Annotated[
     Path | None, typer.Option("--evidence", help="Supply the input file or - instead of FILE.")
@@ -45,7 +45,7 @@ _EvidenceOpt = Annotated[
 _OfflineOpt = Annotated[
     bool,
     typer.Option(
-        "--offline", help="Use only explicit inputs. Ignore configured domain files and keys."
+        "--offline", help="Disable DNS and configured profiles. Use explicit inputs only."
     ),
 ]
 _KeyOpt = Annotated[
@@ -57,8 +57,9 @@ _EMAIL_EPILOG = _colorize_help_text(f"""\
 EXAMPLES:
 
 \b
-# Use the bound domain in QUREDDY_EMAIL_DIR or inspect a single file.
+# Read public email policy with no input files. A saved profile takes precedence.
 qureddy scan email example.org
+qureddy scan example.org
 qureddy scan email message.eml --offline
 
 \b
@@ -87,6 +88,11 @@ qureddy scan email example.org --evidence mail.json --output-dir ./reports
 
 INPUT AND COVERAGE:
 
+A bare domain checks published SPF, DMARC, MTA-STS and TLS-RPT TXT records
+through your system resolver. DMARC can inherit policy from an ancestor.
+A submission host is checked as written. No SMTP server connection, private
+provider API or HTTPS policy fetch occurs. DNS alone cannot grade a delivery.
+
 Read one .eml message or saved JSON file up to 4 MiB. Use - for a piped message.
 Piped messages take precedence over configured domain files. With no pipe,
 QUREDDY_EMAIL_DIR selects one DOMAIN.json or DOMAIN.eml and optional saved
@@ -113,8 +119,8 @@ For Google, supply normalized postmaster data or a saved postmaster_v2 export
 with domain, DAILY request and pages, and optional compliance response.
 Only rate metrics are supported. Use JSON for coverage when CSV or Nuclei
 has no findings. Exclude credentials and message contents.
-The command trusts saved verifier results. It makes no DNS, SMTP or Google
-requests. QuScore grades only the saved delivery, SMTP hop or verified message.
+Saved messages and receipts never trigger DNS. Imported verifier results are
+trusted. QuScore grades only the saved delivery, SMTP hop or verified message.
 Policy, provider and inconclusive evidence include status and limitations.
 A single delivery cannot establish a domain QuScore.
 
@@ -127,6 +133,7 @@ EXIT CODES:
 
 \b
 0   Report written
+2   No email policy DNS results available due to resolver errors
 3   Required report converter unavailable
 4   Invalid domain, input, options or output path
 70  Rendering or output commit failed
@@ -174,17 +181,6 @@ def _has_redirected_input() -> bool:
     return not stat.S_ISCHR(mode)
 
 
-def _select_source(
-    target: str, source: Path | None, profile: EmailProfile | None
-) -> tuple[str | None, Path | None]:
-    domain, path = resolve_input(target, source)
-    if domain and path is None and source is None and not _has_redirected_input():
-        if profile is None:
-            _fail(f"no profile selected in QUREDDY_EMAIL_DIR, {INPUT_HINT}", EXIT_USAGE)
-        path = profile.domain_file(domain)
-    return domain, path
-
-
 def _configured_profile(*, offline: bool) -> EmailProfile | None:
     """Explicit-only mode must not inspect the environment or configured directory."""
     if offline:
@@ -193,17 +189,36 @@ def _configured_profile(*, offline: bool) -> EmailProfile | None:
     return EmailProfile(Path(location)) if location else None
 
 
+def _bare_domain(path: Path | None, source: Path | None) -> bool:
+    """Never use the network in response to a file, an explicit dash or a pipe."""
+    return path is None and source is None and not _has_redirected_input()
+
+
+def _local_input(
+    domain: str | None, path: Path | None, key: Path | None, profile: EmailProfile | None
+) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
+    """Bind saved signing keys to the same output protections as the message."""
+    identities = _input_identities(path, key)
+    result = import_email(domain, path or sys.stdin.buffer, key_file=key, profile=profile)
+    if profile:
+        identities += tuple(file.stat() for file in profile.used_keys)
+    return result, identities
+
+
 def _import_input(
     target: str, source: Path | None, destination: Path | None, key: Path | None, *, offline: bool
 ) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
     """Keep untrusted mail and local parts out of every failure diagnostic."""
     try:
         profile = _configured_profile(offline=offline)
-        domain, path = _select_source(target, source, profile)
-        identities = _input_identities(path, key)
-        result = import_email(domain, path or sys.stdin.buffer, key_file=key, profile=profile)
-        if profile:
-            identities += tuple(file.stat() for file in profile.used_keys)
+        domain, path = resolve_input(target, source)
+        if domain and _bare_domain(path, source):
+            if profile is None:
+                if offline or key:
+                    _fail(INPUT_HINT, EXIT_USAGE)
+                return check_publisher(domain), ()
+            path = profile.domain_file(domain)
+        result, identities = _local_input(domain, path, key, profile)
         if destination:
             protect_inputs(destination, identities)
         return result, identities
@@ -230,7 +245,7 @@ def scan_email_cmd(
     min_severity: MinSeverityOpt = None,
     verbose: VerboseOpt = 0,
 ) -> None:
-    """Inspect a domain profile, a message or saved email evidence offline."""
+    """Check email domain policy or inspect a saved message or receipt offline."""
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
     destination = _destination(fmt, output, output_dir)
@@ -249,6 +264,8 @@ def scan_email_cmd(
             reproducible=deterministic,
         )
         _commit_output(stream)
+        if result.summary.failure_category:
+            raise typer.Exit(EXIT_TARGET_FAILED)
     except CbomError as exc:
         _fail(f"internal error rendering output: {exc}", EXIT_INTERNAL_ERROR)
     finally:

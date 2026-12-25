@@ -30,6 +30,7 @@ from qureddy.cli._errors import (
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _colorize_help_text
 from qureddy.cli._options import VersionOpt
 from qureddy.core.logging import get_logger
+from qureddy.core.target_models import HOSTNAME_PATTERN
 from qureddy.scanners.common.process import install_signal_handlers, shutdown_signal
 
 _LOG = get_logger(__name__)
@@ -89,7 +90,8 @@ qureddy scan image ghcr.io/example/application:latest
 qureddy scan cert ./certs --format cbom
 
 \b
-# Inspect a saved message or receipt offline.
+# Check public email policy, or inspect a saved message or receipt offline.
+qureddy scan email example.org
 qureddy --email message.eml
 qureddy scan email tests/fixtures/email/delivery.json
 
@@ -142,12 +144,13 @@ qureddy scan dir <path>              # artifact files in a directory (Theia CBOM
 qureddy scan image <name:tag>        # container-image artifacts (Theia CBOM)
 qureddy scan cert <path>             # offline PEM/DER certificate evidence
 qureddy scan email <file>           # .eml message or JSON receipt
+qureddy scan <domain>               # published email policies through DNS
 qureddy scan tls --help              # full options, examples, exit codes
 qureddy scan ssh --help              # SSH options and examples
 qureddy scan ike --help              # IKE options and trust boundary
 qureddy scan wallet --help           # wallet options and trust boundary
 qureddy scan cert --help             # offline certificate options and trust boundary
-qureddy scan email --help            # saved DKIM, SMTP and Postmaster reports
+qureddy scan email --help            # DNS policy, DKIM, SMTP and Postmaster reports
 """)
 
 # Issue #125: Typer's completion (`add_completion=True`) is what powers
@@ -162,12 +165,22 @@ qureddy scan email --help            # saved DKIM, SMTP and Postmaster reports
 _COMPLETION_OPTION_NAMES = frozenset({"install_completion", "show_completion"})
 
 
+def _email_shortcut(value: str) -> bool:
+    """Preserve explicit scanner names, options, ports and slash-delimited paths."""
+    if value.startswith("-"):
+        return False
+    if value.lower().endswith(".eml"):
+        return True
+    return "." in value and bool(HOSTNAME_PATTERN.fullmatch(value.removesuffix(".")))
+
+
 class _RootGroup(TyperGroup):
     """Root command group that keeps completion options out of `--help`."""
 
     def parse_args(self, ctx: _typer_click.Context, args: list[str]) -> list[str]:
-        """Route a leading --email to the existing command, preserving its option parser."""
-        if args[:1] == ["--email"]:
+        """Delegate an explicit shortcut or bare mail domain to the email option parser."""
+        bare_mail = args[:1] == ["scan"] and bool(args[1:]) and _email_shortcut(args[1])
+        if args[:1] == ["--email"] or bare_mail:
             args = ["scan", "email", *args[1:]]
         return super().parse_args(ctx, args)
 
@@ -201,7 +214,7 @@ scan_app = typer.Typer(
     # group, and the only line a user who doesn't read the epilog ever
     # sees on `qureddy --help`'s "Commands:" table. Now self-sufficient
     # without requiring the epilog below to explain what's being scanned.
-    help="Inspect TLS, SSH, IKE, certificates, email receipts, wallets, directories and images.",
+    help="Inspect TLS, SSH, IKE, certificates, email policies and messages, wallets, directories and images.",
     epilog=_SCAN_EPILOG,
     no_args_is_help=True,
     rich_markup_mode=None,

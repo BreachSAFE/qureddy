@@ -93,10 +93,10 @@ def _fallback(policy: str) -> tuple[str, str]:
 def assess_spf(values: tuple[str, ...] | None) -> tuple[str, str]:
     """Identify an unambiguous SPFv1 policy and summarize the first all mechanism."""
     if values is None:
-        return "unassessed", "No usable saved TXT response for SPF."
+        return "unassessed", "No usable TXT response for SPF."
     records = [v for v in values if v.partition(" ")[0].lower() == "v=spf1"]
     if not records:
-        return "missing", "No SPF version 1 record in the saved TXT response."
+        return "missing", "No SPF version 1 record in the TXT response."
     if len(records) != 1:
         return "invalid", "Multiple SPF version 1 records cause a permanent SPF error."
     try:

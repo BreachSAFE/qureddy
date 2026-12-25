@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Explicit domain → mail policy TXT records only → ordinary email receipt.
+
+No lookup is derived from message headers, SPF mechanisms or report destinations.
+An SMTP host remains the exact policy subject. Only DMARC can inherit policy.
+"""
+
+from __future__ import annotations
+
+from qureddy.core.email import EmailReceipt
+from qureddy.core.errors import TargetParseError
+from qureddy.core.models import EmailDomainTarget
+from qureddy.scanners.common.dns_txt import resolve_txt
+from qureddy.scanners.email.dmarc import policy_owners, policy_search_complete
+
+_MAX_OWNER = 253
+
+
+def _target(domain: str) -> EmailDomainTarget:
+    """Validate the full question names before any name reaches the resolver."""
+    host = domain.lower().removesuffix(".")
+    target = EmailDomainTarget(host=host, original_input=domain, locator=f"email://{host}")
+    if "." not in host or host.endswith((".test", ".localhost", ".invalid", ".local")):
+        raise TargetParseError("supply a mail domain or a local .eml or JSON file")
+    if len(f"_smtp._tls.{host}") > _MAX_OWNER:
+        raise TargetParseError("mail domain too long for policy records")
+    return target
+
+
+def published_policy(domain: str) -> tuple[EmailDomainTarget, EmailReceipt]:
+    """Reuse the same owner syntax and policy interpretation as saved DNS snapshots."""
+    target = _target(domain)
+    host = target.host
+    rows = [resolve_txt(host)]
+    for owner in policy_owners(host):
+        record = resolve_txt(f"_dmarc.{owner}")
+        rows.append(record)
+        if record.status == "error" or policy_search_complete(owner, host, record.values):
+            break
+    rows.extend(resolve_txt(f"{prefix}.{host}") for prefix in ("_mta-sts", "_smtp._tls"))
+    return target, EmailReceipt(domain=host, dns=tuple(rows))

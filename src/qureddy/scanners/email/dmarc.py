@@ -55,13 +55,26 @@ def _at(owner: str, txt: _TXT) -> _Tags | None:
     return _tags(matching[0]) if len(matching) == 1 else {}
 
 
+def policy_owners(domain: str) -> tuple[str, ...]:
+    """RFC 9989 §4.10. Retain the author name and at most seven ancestors."""
+    labels = domain.split(".")
+    return (domain, *(".".join(labels[-i:]) for i in range(min(7, len(labels) - 1), 0, -1)))
+
+
+def policy_search_complete(owner: str, author: str, values: tuple[str, ...]) -> bool:
+    """A direct policy or explicit public suffix boundary ends policy lookup."""
+    try:
+        tags = _at(owner, {f"_dmarc.{owner}": values})
+    except ValueError:
+        return True  # The evaluator reports malformed policy without querying past it.
+    return bool(tags and (owner == author or tags.get("psd") in {"n", "y"}))
+
+
 def _walk(domain: str, txt: _TXT) -> tuple[str, str, _Tags] | None:
     """Return organizational domain, policy publisher and tags only for a complete walk."""
     labels = domain.split(".")
-    # RFC 9989 §4.10. Retain the full author name and the last seven ancestors.
-    owners = (domain, *(".".join(labels[-i:]) for i in range(min(7, len(labels) - 1), 0, -1)))
     found: dict[str, _Tags] = {}
-    for owner in owners:
+    for owner in policy_owners(domain):
         tags = _at(owner, txt)
         if tags is None:
             return None
@@ -214,12 +227,12 @@ def _policy(domain: str, txt: _TXT, exists: bool | None) -> Iterator[_Finding]:
         yield (
             "email.dmarc.unassessed",
             "DMARC policy",
-            "Saved DNS evidence for DMARC is incomplete.",
+            "DNS evidence for DMARC is incomplete.",
         )
         return
     _, publisher, tags = selected
     if not tags:
-        yield "email.dmarc.missing", "DMARC policy", "No usable DMARC policy in the saved DNS tree."
+        yield "email.dmarc.missing", "DMARC policy", "No usable DMARC policy in the DNS tree."
         return
     status, detail = _assessment(tags, publisher != domain, exists)
     adkim = "s" if tags.get("adkim") == "s" else "r"

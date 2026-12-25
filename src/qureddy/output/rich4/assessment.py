@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Canonical grades, inventory and policy observations for the Rich4 assessment."""
+"""ScanResult → Rich4 assessment, scoped to the canonical score.
+
+Email policy → delivery coverage and limits
+Other scopes → score components and inventory
+"""
 
 from __future__ import annotations
 
@@ -8,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from rich.text import Text
 
+from qureddy.core.coverage import CoverageState
 from qureddy.core.email_score import EmailScore
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
 from qureddy.core.quscore import QUSCORE_MIN
@@ -37,31 +42,48 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     """Keep the subject and any limitation beside the grade, even at normal verbosity."""
     summary = result.summary
     interpretation = summary.interpretation
+    score = summary.quscore
+    is_policy = isinstance(score, EmailScore) and score.scope == "policy"
     rows: list[tuple[str, object | None]] = [("QuScore", _quscore_value(summary))]
-    if summary.quscore is not None and summary.quscore_reason:
+    if is_policy:
+        rows.extend(_delivery_gaps(result))
+    if score is not None and summary.quscore_reason:
         rows.append(("Limitation", styled(summary.quscore_reason, "yellow")))
-    if isinstance(summary.quscore, EmailScore):
-        rows.extend(_mail_points(summary.quscore))
+    if isinstance(score, EmailScore) and not is_policy:
+        rows.extend(_mail_points(score))
     readiness = _readiness_value(summary.readiness)
     if result.target.scheme == "email" and interpretation is not None:
         readiness = styled(interpretation.headline, outcome_style(summary.readiness))
-    rows.extend(
-        [
-            ("Readiness", readiness),
-            ("Highest severity", _severity_value(summary.highest_severity, summary.finding_count)),
-            ("CWE exposure", _cwe_exposure(result.findings)),
-            *_nist_rows(result),
-        ]
-    )
+    rows.append(("Readiness", readiness))
+    severity = _severity_value(summary.highest_severity, summary.finding_count)
+    rows.append(("Highest severity", severity))
+    rows.extend(_inventory_rows(result, omit_empty=is_policy))
     if interpretation is not None:
         rows.append(("Recommendation", styled(interpretation.recommended_action, "yellow")))
     console.print(field_table("Assessment", rows))
 
 
+def _delivery_gaps(result: ScanResult) -> list[tuple[str, str]]:
+    """Preserve the collector's explanation when no delivery was measured."""
+    return [
+        ("Coverage", item.reason)
+        for item in result.coverage
+        if item.scope == "Delivery" and item.state == CoverageState.NOT_RUN and item.reason
+    ]
+
+
+def _inventory_rows(result: ScanResult, *, omit_empty: bool) -> list[tuple[str, Text]]:
+    """Keep recorded weaknesses and levels even if the assessment has no grade."""
+    rows = []
+    if not omit_empty or any(item.cwe_ids for item in result.findings):
+        rows.append(("CWE exposure", _cwe_exposure(result.findings)))
+    if not omit_empty or result.summary.nist_levels or result.summary.nist_quantum_security_levels:
+        rows.extend(_nist_rows(result))
+    return rows
+
+
 def _mail_points(score: EmailScore) -> list[tuple[str, object | None]]:
     """Display independent components without deriving new claims from an inventory."""
-    if score.scope == "policy":
-        return [("Assessment status", score.status)]
     return [
         ("Assessment status", score.status),
         ("SMTP TLS points", score.smtp_tls_points),
@@ -266,6 +288,10 @@ def _quscore_value(summary: ScanSummary) -> Text:
         return styled(f"— {reason}" if reason else "—", "dim")
     if score.rating is None:
         state = score.status.title() if isinstance(score, EmailScore) else "Unrated"
+        if score.scope == "policy":
+            return styled(
+                f"{_SCOPE_LABELS[score.scope]} · {state} cryptographic evidence", "yellow"
+            )
         return styled(f"{state} · {_SCOPE_LABELS[score.scope]}", "yellow")
     rating = score.rating.value
     style = _QUSCORE_RATING_STYLES.get(rating, "dim")

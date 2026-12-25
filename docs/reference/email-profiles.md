@@ -1,9 +1,26 @@
 # Email evidence profiles
 
-Use a profile to review saved mail evidence by domain. QuReddy reads the
-configured directory on every run. It makes no provider, DNS, HTTPS or
-SMTP requests. Use an administrator-controlled export directory. A profile
-can assert a delivery outcome, so its source matters.
+Run `qureddy scan email example.org` or `qureddy scan example.org` to read
+published mail policy. No profile is necessary. With no input files, pipe
+or configured directory, QuReddy uses the system DNS resolver. It checks
+[SPF](https://www.rfc-editor.org/rfc/rfc7208.html#section-3.3),
+[DMARC](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10),
+[MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1) and
+[TLS reporting](https://www.rfc-editor.org/rfc/rfc8460.html#section-3)
+TXT records. The CLI queries the exact name supplied, including an SMTP
+hostname. DMARC can inherit a parent policy. A shared submission hostname
+cannot identify an individual tenant.
+
+The resolver receives policy names only. The report excludes raw TXT data.
+A DNS error leaves the affected policy unassessed. If every lookup fails,
+QuReddy still writes a report and exits with code 2. These checks do not
+establish DNSSEC trust, evaluate a sending IP, fetch the HTTPS policy or
+contact a mail server. The policy QuScore explains why no numeric delivery
+grade is available.
+
+A profile selects saved evidence by domain and disables automatic DNS.
+Keep the profile directory under administrator control. A saved receipt can
+assert a delivery outcome. Files and piped messages always stay offline.
 
 ## Contents
 
@@ -34,6 +51,11 @@ unset QUREDDY_EMAIL_DIR
 All three profiles lack the evidence needed for a numerical grade. To see a
 graded delivery and verify a signed message with a saved key, run
 `bash scripts/test-email-profiles.sh`. The script requires Bash, uv and jq.
+
+With local MailHog listening on SMTP port 1025 and HTTP port 8025, run
+`sh scripts/test-email-mailhog.sh`. The test stores four tagged messages,
+retrieves only their queue IDs and prints the results. It leaves the messages
+in MailHog. A message alone cannot establish which SMTP transport was used.
 
 ## Select a domain or message
 

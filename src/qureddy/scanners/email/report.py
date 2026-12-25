@@ -19,6 +19,7 @@ from qureddy.core.models import (
     Asset,
     Confidence,
     Evidence,
+    FailureCategory,
     Finding,
     ObservationType,
     Readiness,
@@ -35,6 +36,7 @@ from qureddy.scanners.email.inputs import read_email
 from qureddy.scanners.email.message_report import message_findings
 from qureddy.scanners.email.posture import assess_email_posture
 from qureddy.scanners.email.posture_facts import receiver_authentication_facts
+from qureddy.scanners.email.publisher import published_policy
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -279,7 +281,28 @@ def import_email(
     started = datetime.now(UTC)
     target, receipt = read_email(domain, path, key_file, profile)
     checked = key_file is not None or bool(profile and profile.used_keys)
-    coverage = tuple(email_coverage(receipt))
+    return _build_report(target, receipt, started, checked=checked)
+
+
+def check_publisher(domain: str) -> ScanResult:
+    """Only the CLI's explicit domain route selects the system resolver."""
+    started = datetime.now(UTC)
+    target, receipt = published_policy(domain)
+    return _build_report(target, receipt, started, resolved=True)
+
+
+def _build_report(
+    target: EmailDomainTarget,
+    receipt: EmailReceipt,
+    started: datetime,
+    *,
+    checked: bool = False,
+    resolved: bool = False,
+) -> ScanResult:
+    """Preserve one canonical assembly path for local imports and resolver answers."""
+    coverage = tuple(email_coverage(receipt, resolved=resolved))
+    failed = resolved and all(record.status == "error" for record in receipt.dns)
+    failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
     assets, evidence, findings = _collect(target, receipt, coverage, checked=checked)
     result = ScanResult(
         target=target,
@@ -292,11 +315,12 @@ def import_email(
             scan_id=scan_id(target, scanner_name="email"),
             started_at=started,
             scanner_name="email",
-            status="completed",
-            total_attempts=0,
+            status=failure.value if failure else "completed",
+            total_attempts=len(receipt.dns) if resolved else 0,
         ),
         summary=ScanSummary(
             target=target.locator,
+            failure_category=failure,
             finding_count=len(findings),
             readiness=Readiness.UNKNOWN,
         ),

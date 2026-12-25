@@ -23,9 +23,9 @@ if TYPE_CHECKING:
 _PROVIDER = "Postmaster v2"
 
 
-def email_coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
+def email_coverage(receipt: EmailReceipt, *, resolved: bool = False) -> Iterator[CoverageReceipt]:
     """Receiver, route and provider results have independent availability."""
-    yield from _snapshot_coverage(receipt)
+    yield from _snapshot_coverage(receipt, resolved=resolved)
     messages = receipt.messages
     if not messages:
         yield _receipt("Delivery", CoverageState.NOT_RUN, "No saved delivery")
@@ -39,13 +39,18 @@ def email_coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
     yield _provider(receipt.postmaster, daily=True)
 
 
-def _snapshot_coverage(receipt: EmailReceipt) -> Iterator[CoverageReceipt]:
+def _snapshot_coverage(receipt: EmailReceipt, *, resolved: bool) -> Iterator[CoverageReceipt]:
     if receipt.dns:
         incomplete = sum(r.status == "error" or r.dnssec == "bogus" for r in receipt.dns)
-        yield _receipt(
-            "DNS snapshot",
-            CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE,
-            f"{len(receipt.dns)} recorded questions, {incomplete} unusable",
+        count = len(receipt.dns)
+        state = CoverageState.PARTIAL if incomplete else CoverageState.COMPLETE
+        if incomplete == count:
+            state = CoverageState.FAILED
+        yield CoverageReceipt(
+            collector="DNS" if resolved else "import",
+            scope="Email policy TXT" if resolved else "DNS snapshot",
+            state=state,
+            reason=f"{count} questions, {incomplete} unusable",
         )
 
 

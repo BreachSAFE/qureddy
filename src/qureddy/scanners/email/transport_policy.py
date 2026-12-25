@@ -75,11 +75,11 @@ def _report_counts(fields: tuple[str, ...]) -> tuple[int, int]:
 def assess_tls_rpt(values: tuple[str, ...] | None) -> tuple[str, str]:
     """Interpret supported reporting destinations without implying successful delivery."""
     if values is None:
-        return "unassessed", "No usable saved TXT response for TLS-RPT."
+        return "unassessed", "No usable TXT response for TLS-RPT."
     try:
         fields = _fields(values, "v=TLSRPTv1")
         if not fields:
-            return "missing", "No TLS-RPT record in the saved TXT response."
+            return "missing", "No TLS-RPT record in the TXT response."
         mail, https = _report_counts(fields)
     except ValueError as exc:
         return "invalid", str(exc)
@@ -184,10 +184,10 @@ def assess_mta_sts(
 ) -> tuple[str, str]:
     """Separate the DNS indicator from saved policy content and SMTP enforcement."""
     if values is None:
-        return "unassessed", "No usable saved TXT response for MTA-STS."
+        return "unassessed", "No usable TXT response for MTA-STS."
     try:
         if not _indicator(values):
-            return "missing", "No MTA-STS indicator in the saved TXT response."
+            return "missing", "No MTA-STS indicator in the TXT response."
         if policy is None:
             return "unassessed", "MTA-STS indicator present. No saved policy content."
         return _applicability(policy, _routes(mx))
