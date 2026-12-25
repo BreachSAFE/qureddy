@@ -3,6 +3,7 @@
 """OCSF v1.6.0 Vulnerability Finding output format renderer.
 
 Finding → event severity
+Email finding → ordered evidence references on the finding UID
 Report assessment → resource enrichment with the canonical scale and direction
 """
 
@@ -139,7 +140,8 @@ def _ocsf_enrichments(result: ScanResult, finding: Finding) -> list[dict[str, An
     """OCSF v1.6 enrichment data is JSON. Preserve numeric grades on the assessed resource."""
     enrichments: list[dict[str, Any]] = []
     assessment = {}
-    for key, value in finding_meta(result, finding).items():
+    metadata = finding_meta(result, finding)
+    for key, value in metadata.items():
         if key.startswith("quscore"):
             assessment[key] = value
         elif key not in ("finding_id", "finding_hash", "asset_id", "evidence_ids", "scan_id"):
@@ -158,6 +160,16 @@ def _ocsf_enrichments(result: ScanResult, finding: Finding) -> list[dict[str, An
                 "value": result.target.locator,
                 "type": "qureddy_assessment",
                 "data": assessment,
+            }
+        )
+    if result.target.scheme == "email":
+        # A policy can cite several DNS answers. Keep their IDs on the finding, not its grade.
+        enrichments.append(
+            {
+                "name": "finding_info.uid",
+                "value": metadata["finding_id"],
+                "type": "metadata",
+                "data": {"evidence_ids": metadata["evidence_ids"]},
             }
         )
     return enrichments

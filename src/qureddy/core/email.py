@@ -106,9 +106,13 @@ class DKIMSignature(MailRecord):
             raise ValueError("DKIM signature and key algorithms disagree")
         if key.algorithm == "Ed25519" and key.bits != _ED25519_PUBLIC_BITS:
             raise ValueError("invalid Ed25519 public key size")
-        owner = f"{self.selector}._domainkey.{self.domain}"
-        if owner.lower() != key.owner.lower():
+        if self.key_owner != key.owner.lower():
             raise ValueError("DKIM key owner does not match signature")
+
+    @property
+    def key_owner(self) -> str:
+        """Use the same TXT question for lookup, key binding and report attribution."""
+        return f"{self.selector}._domainkey.{self.domain}".lower()
 
     @property
     def verdict(self) -> DKIMVerdict:

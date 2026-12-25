@@ -44,7 +44,13 @@ def test_dns_evidence_preserves_asset_and_omits_values(protocol: str) -> None:
         assert item.asset_id == asset.id
         assert item.protocol == "dns"
         assert item.id == f"dns-TXT-{record.name}"
-        assert item.notes == (f"RRset SHA-256 {record.digest}",)
+        assert item.dns is not None
+        if record.status == "answer":
+            assert item.dns.rrset_sha256 == record.digest
+            assert item.notes == (f"RRset SHA-256 {record.digest}",)
+        else:
+            assert "rrset_sha256" not in item.dns.model_dump()
+            assert not item.notes
         assert item.source == record.source
         public = item.model_dump_json()
         assert "private@" not in public

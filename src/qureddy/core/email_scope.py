@@ -24,6 +24,20 @@ if TYPE_CHECKING:
     from qureddy.core.models import Evidence, Finding
 
 
+def dkim_by_evidence(
+    findings: Sequence[Finding], evidence: Sequence[Evidence]
+) -> dict[str, DKIMAssessment]:
+    """Bind assessments to signatures only. Supporting DNS responses are not signatures."""
+    signatures = {row.id: row.asset_id for row in evidence if isinstance(row.email, DKIMSignature)}
+    return {
+        ref: finding.dkim
+        for finding in findings
+        if finding.dkim is not None
+        for ref in finding.evidence_ids
+        if signatures.get(ref) == finding.asset_id
+    }
+
+
 def has_null_mx(findings: Sequence[Finding]) -> bool:
     """Only the recipient's explicit Null MX excludes inbound transport (RFC 7505 §3)."""
     return any(item.finding_type == "email.dane.not_applicable" for item in findings)
