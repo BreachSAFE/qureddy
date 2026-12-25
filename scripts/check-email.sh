@@ -14,13 +14,10 @@ if [ ! -x .venv/bin/qureddy ] || [ ! -x .venv/bin/python ]; then
   exit 3
 fi
 out=$(mktemp -d "${TMPDIR:-/tmp}/qureddy-email.XXXXXXXX")
-warnings=0
 finish_email_check() {
   status=$?
   if [ "$status" -ne 0 ]; then
     printf '\nFAIL  Email checks exited with status %s.\n' "$status" >&2
-  elif [ "$warnings" -gt 0 ]; then
-    printf '\nPASS WITH WARNINGS  Offline checks passed. %d converter warnings.\n' "$warnings"
   else
     printf '\nPASS  Offline email checks completed.\n'
   fi
@@ -89,19 +86,13 @@ if [ "$rc" -ne 4 ] || [ -s "$out/invalid.stdout" ] || [ "$(cat "$out/existing")"
 fi
 printf 'PASS  Invalid receipt rejected with exit 4. Previous file preserved and diagnostics redacted.\n'
 
-.venv/bin/python -m scripts.validate_email_reports "$out"
-if command -v pdftotext >/dev/null 2>&1 && [ -s "$out/report.pdf" ]; then
-  pdftotext "$out/report.pdf" "$out/pdf.txt"
-  grep -qi 'qureddy.test' "$out/pdf.txt" || {
-    printf 'FAIL  Extracted PDF text is missing the fixture domain.\n' >&2
-    exit 1
-  }
-  printf 'Verified the domain in extracted PDF text.\n'
-fi
-for report in report.html pdf.txt; do
-  if [ -s "$out/$report" ] && grep -qi 'PQC Ready' "$out/$report"; then
-    printf 'WARN  %s shows "PQC Ready" for an ungraded receipt. Domain readiness is unknown.\n' "$report" >&2
-    warnings=$((warnings + 1))
+if [ -s "$out/report.pdf" ]; then
+  if command -v pdftotext >/dev/null 2>&1; then
+    pdftotext "$out/report.pdf" "$out/pdf.txt"
+  else
+    printf 'NOT RUN PDF assessment requires pdftotext on PATH.\n' >&2
+    failed=1
   fi
-done
+fi
+.venv/bin/python -m scripts.validate_email_reports "$out"
 exit "$failed"
