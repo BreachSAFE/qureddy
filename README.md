@@ -233,6 +233,10 @@ In a local `qureddy scan email qureddy.test` run from this checkout,
 four TXT controls added 325 points to the base of 300. The result was
 **625 provisional**. DNS responses left 125 DANE points unresolved,
 enough to change the grade. QuReddy kept the subtotal and withheld the letter.
+The inbox report scores the message separately. With no recorded delivery
+session, it shows **SMTP transport · Not assessed**. See the
+[local DNS trust options](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox)
+for signed mail zones.
 
 Run `qureddy scan email example.org` to inspect published policy. A live
 check can also fetch the advertised BIMI logo over HTTPS. To verify a

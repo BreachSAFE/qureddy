@@ -158,7 +158,7 @@ It is not a favorable or unfavorable result.
 | `asset_id` | string | Reference to `assets[].id` |
 | `evidence_type` | string | Producer-defined evidence class |
 | `email` | optional object | DKIM signature, delivery context, MTA-STS retrieval or saved Postmaster report |
-| `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Raw record values are excluded. |
+| `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Failed lookups may include numeric `ede_codes`. Raw record values and resolver error text are excluded. |
 | `observation_type` | enum | How the fact was obtained |
 | `source` | string | Producer or observation source |
 | `protocol` | string | Observed protocol. DNS evidence uses `dns` even on an email asset. |

@@ -40,7 +40,7 @@ to that domain. A resolver measurement would need its own endpoint identity.
 ```mermaid
 flowchart TD
     A["Email receipt or collector"] -->|validate| M["EmailReceipt"]
-    Q["Configured loopback zone"] -->|TXT, MX, SMTP TLSA| V["Optional pinned signature check"]
+    Q["Configured loopback zone"] -->|TXT, MX, SMTP TLSA| V["Plain DNS, pinned RRset or trusted validator"]
     V -->|scan dns| B
     V -->|scan email| M
     M -->|eligible local indicator and sts_port| W["MTA-STS HTTPS observation"]
@@ -54,11 +54,13 @@ flowchart TD
         B -->|remove values| E["dns_evidence"]
         T["ReportTarget"] --> F["build_domain_asset"]
         F -->|asset.id| E
+        E -->|bogus verdict or EDE 6| Y["dns_findings"]
         E -. email references .-> C
         E -->|exact TXT owner| X["Live DKIM and ARC signing evidence"]
     end
     subgraph R["Report boundary"]
         C -->|linked findings| G["ScanResult"]
+        Y -->|one critical finding per affected question| G
         X -->|message first, key lookups next| G
         E -->|redacted observations| G
         D -->|coverage receipts| G
@@ -108,6 +110,7 @@ and expanded CSV columns. Supporting key lookups earn no policy points.
 | `evidence[].dns` | `DNSObservation` carries `name`, `rrtype`, `status`, `dnssec`, `source`, `observed_at` and optional `ttl`. |
 | `evidence[].dns.rrset_sha256` | SHA-256 of the compact JSON array of sorted, unique record values. Only answers have this field. |
 | `evidence[].notes` | Positive answers repeat the fingerprint for text projections. Negative responses and errors have no RRset to hash. |
+| `evidence[].dns.ede_codes` | Failed lookups can carry up to 32 numeric diagnostics. The resolver's free text stays private. |
 | `evidence[].dns.details` | RRSIG answers carry capture-time metadata. The raw signature stays private. |
 | `findings[].dmarc_request` | Email carries the effective publisher request separately from receiver action. |
 | `findings[].evidence_ids` | Policy owns the conclusion and selects the relevant evidence. |
@@ -139,6 +142,22 @@ error. An omitted DNSSEC status defaults to `indeterminate`. A provider's
 `secure` label records its claim. Reliance on a resolver's
 AD bit requires a trusted validating resolver and secure channel
 ([RFC 4035 §4.9.3](https://www.rfc-editor.org/rfc/rfc4035.html#section-4.9.3)).
+
+A configured `validator_name` selects the [loopback TLS resolver](../reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+The client requests the AD verdict with checking enabled
+([RFC 6840 §5.7](https://www.rfc-editor.org/rfc/rfc6840.html#section-5.7)).
+It checks the TLS identity, question, completeness and response shape.
+A direct answer or enclosing SOA for a negative answer can carry a trusted
+AD assertion. A clear AD bit by itself cannot distinguish an unsigned zone
+from missing validation. The `Validating resolver` receipt counts authenticated
+answers independently of `Local chain validation`.
+
+Both report paths emit `dns.dnssec.bogus` for an explicit bogus verdict or
+a failed lookup reporting [EDE 6](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.7).
+Each finding links one DNS question and carries no email score. A diagnostic
+alone leaves DNSSEC indeterminate and preserves the lookup error
+([RFC 8914 §6](https://www.rfc-editor.org/rfc/rfc8914.html#section-6)).
+A generic timeout, TLS failure or SERVFAIL alone does not trigger the finding.
 
 ### Reading SMTP DANE coverage
 
@@ -194,6 +213,8 @@ src/qureddy/
 │   │   ├── receipts.py            Shared JSON decoding and duplicate field rejection
 │   │   ├── dns_local.py           Bound queries to configured mail zones
 │   │   ├── dns_query.py           Preserve status and resolver provenance
+│   │   ├── dns_validator.py       Bind delegated decisions to a trusted resolver
+│   │   ├── dns_findings.py        Link DNSSEC failures to the exact question
 │   │   ├── dns_verify.py          Check a direct RRset with a pinned DNSKEY
 │   │   └── dns_evidence.py        Shared evidence and coverage projection
 │   ├── dns/report.py              Build ScanResult for local and saved inputs
