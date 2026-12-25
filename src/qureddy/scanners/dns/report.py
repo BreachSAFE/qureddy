@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved DNS questions → one domain asset → redacted observations and coverage.
+"""Snapshot or local DNS questions → one asset → redacted observations and coverage.
 
-An import reports the producer's response states. It performs no DNS queries,
-local chain validation or email policy assessment.
+Only an explicit internal domain can select the configured loopback service.
+File imports never query DNS. Neither route evaluates mail policy.
 """
 
 from __future__ import annotations
@@ -14,14 +14,16 @@ from typing import TYPE_CHECKING
 from qureddy.core.dns import DNSRecord
 from qureddy.core.errors import TargetParseError
 from qureddy.core.ids import canonicalize_scan_result, scan_id
-from qureddy.core.models import Readiness, ScanResult, ScanSummary
+from qureddy.core.models import FailureCategory, Readiness, ScanResult, ScanSummary
 from qureddy.core.target_models import DNSDomainTarget
 from qureddy.scanners.common.assets import build_domain_asset
-from qureddy.scanners.common.dns_evidence import dns_evidence, dns_snapshot_coverage
+from qureddy.scanners.common.dns_evidence import dns_collection_coverage, dns_evidence
+from qureddy.scanners.common.dns_local import local_mail_records
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.receipts import decode_receipt
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
 _MAX_BYTES = 4 * 1024 * 1024
@@ -51,18 +53,22 @@ def _parse_snapshot(raw: bytes) -> tuple[DNSDomainTarget, tuple[DNSRecord, ...]]
     if data.keys() != {"domain", "dns"}:
         raise TargetParseError("expected only domain and dns fields in the DNS snapshot")
     domain, rows = data["domain"], data["dns"]
-    if not isinstance(domain, str) or not domain.isascii():
-        raise TargetParseError("expected an ASCII DNS domain name")
+    target = _domain(domain)
     if not isinstance(rows, list) or not 1 <= len(rows) <= _MAX_QUESTIONS:
         raise TargetParseError("expected a dns array with 1 to 256 records")
-    try:
-        target = DNSDomainTarget.for_domain(domain)
-    except ValueError:
-        raise TargetParseError("invalid DNS domain name") from None
     return target, _records_for(target.host, rows)
 
 
-def _records_for(domain: str, rows: list[object]) -> tuple[DNSRecord, ...]:
+def _domain(domain: object) -> DNSDomainTarget:
+    if not isinstance(domain, str) or not domain.isascii():
+        raise TargetParseError("expected an ASCII DNS domain name")
+    try:
+        return DNSDomainTarget.for_domain(domain)
+    except ValueError:
+        raise TargetParseError("invalid DNS domain name") from None
+
+
+def _records_for(domain: str, rows: Sequence[object]) -> tuple[DNSRecord, ...]:
     """Bind normalized questions to the domain before deriving temporary evidence IDs."""
     records = []
     seen: set[tuple[str, str]] = set()
@@ -85,26 +91,50 @@ def import_dns(path: Path) -> ScanResult:
     """A valid import completes even when every source lookup failed."""
     started = datetime.now(UTC)
     target, records = _parse_snapshot(_read_snapshot(path))
+    return _report(target, records, started, local=False)
+
+
+def check_local_dns(domain: str) -> ScanResult:
+    """Ask only the configured loopback service for an exact internal mail domain."""
+    started = datetime.now(UTC)
+    target = _domain(domain)
+    records = _records_for(target.host, local_mail_records(target.host))
+    return _report(target, records, started, local=True)
+
+
+def _report(
+    target: DNSDomainTarget, records: tuple[DNSRecord, ...], started: datetime, *, local: bool
+) -> ScanResult:
+    """Preserve failed local questions without treating a valid snapshot as a failed run."""
     asset = build_domain_asset(target)
+    collector, scope = ("DNS", "Local mail records") if local else ("import", "DNS snapshot")
+    failed = local and not any(row.usable_response for row in records)
+    failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
+    source = "Local" if local else "Saved"
     result = ScanResult(
         target=target,
         assets=(asset,),
         dependencies=(),
-        coverage=tuple(dns_snapshot_coverage(records, collector="import", scope="DNS snapshot")),
+        coverage=tuple(dns_collection_coverage(records, collector=collector, scope=scope)),
         evidence=tuple(dns_evidence(records, asset)),
         findings=(),
         scan=build_scan_metadata(
             scan_id=scan_id(target, scanner_name="dns"),
             started_at=started,
             scanner_name="dns",
-            status="completed",
-            total_attempts=0,
+            status=failure.value if failure else "completed",
+            total_attempts=len(records) if local else 0,
         ),
         summary=ScanSummary(
             target=target.locator,
             finding_count=0,
             readiness=Readiness.UNKNOWN,
-            quscore_reason="Saved DNS observations alone cannot establish a DNS grade.",
+            failure_category=failure,
+            quscore_reason=(
+                "No usable responses from the configured local DNS service."
+                if failed
+                else f"{source} DNS observations alone cannot establish a DNS grade."
+            ),
         ),
     )
     return canonicalize_scan_result(result)

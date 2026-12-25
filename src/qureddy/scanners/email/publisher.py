@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Explicit domain → mail policy TXT records only → ordinary email receipt.
+"""Explicit domain → policy TXT and local mail routes → ordinary email receipt.
 
-No lookup is derived from message headers, SPF mechanisms or report destinations.
+Policy questions never follow SPF mechanisms or report destinations.
 An SMTP host remains the exact policy subject. Only DMARC can inherit policy.
 """
 
@@ -14,11 +14,16 @@ from qureddy.core.dns import MAX_DNS_NAME
 from qureddy.core.email import EmailReceipt, bimi_owner
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import EmailDomainTarget
+from qureddy.scanners.common.dns_local import local_routes, mail_resolver
+from qureddy.scanners.common.dns_query import resolve_record
 from qureddy.scanners.common.dns_txt import resolve_txt
 from qureddy.scanners.email.dmarc import policy_owners, policy_search_complete
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from qureddy.core.dns import DNSRecord
+    from qureddy.scanners.common.dns_resolver import LabResolver
 
 
 def policy_target(domain: str) -> EmailDomainTarget:
@@ -36,19 +41,34 @@ def policy_target(domain: str) -> EmailDomainTarget:
 def published_policy(domain: str) -> tuple[EmailDomainTarget, EmailReceipt]:
     """Reuse the same owner syntax and policy interpretation as saved DNS snapshots."""
     target = policy_target(domain)
-    return target, EmailReceipt(domain=target.host, dns=policy_records(target.host))
+    records = policy_records(target.host, mail_resolver(target.host))
+    return target, EmailReceipt(domain=target.host, dns=records)
 
 
-def policy_records(host: str) -> tuple[DNSRecord, ...]:
-    """Use identical questions for the explicit author with and without an inbox."""
-    rows = [resolve_txt(host)]
+def _policy_txt(
+    host: str, lookup: Callable[[str], DNSRecord], *, boundary: str | None = None
+) -> tuple[DNSRecord, ...]:
+    """Stop at an internal zone boundary before trying its parent."""
+    rows = [lookup(host)]
     for owner in policy_owners(host):
-        record = resolve_txt(f"_dmarc.{owner}")
+        record = lookup(f"_dmarc.{owner}")
         rows.append(record)
-        if record.status == "error" or policy_search_complete(owner, host, record.values):
+        if owner == boundary or not record.usable_response:
             break
-    rows.extend(resolve_txt(f"{prefix}.{host}") for prefix in ("_mta-sts", "_smtp._tls"))
+        if policy_search_complete(owner, host, record.values):
+            break
+    rows.extend(lookup(f"{prefix}.{host}") for prefix in ("_mta-sts", "_smtp._tls"))
     owner = bimi_owner(host)
     if len(owner) <= MAX_DNS_NAME:
-        rows.append(resolve_txt(owner))
+        rows.append(lookup(owner))
     return tuple(rows)
+
+
+def policy_records(host: str, local: LabResolver | None) -> tuple[DNSRecord, ...]:
+    """Collect identical policy and route evidence with and without an inbox."""
+    if local is None:
+        return _policy_txt(host, resolve_txt)
+    txt = _policy_txt(host, lambda name: resolve_record(name, "TXT", local), boundary=local.zone)
+    if host != local.zone:
+        return txt
+    return (*txt, *local_routes(host, local))

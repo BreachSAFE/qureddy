@@ -20,7 +20,7 @@ _ARGS = ["scan", "dns", str(_SAMPLE)]
 
 @pytest.fixture(autouse=True)
 def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    """An invalid file or a domain-shaped argument must never trigger a lookup."""
+    """An invalid file or an unconfigured domain must never trigger a lookup."""
 
     def unexpected(*args: object, **kwargs: object) -> None:
         pytest.fail("DNS snapshot import attempted network access")
@@ -79,6 +79,7 @@ def test_bad_dns_source_is_private_and_preserves_output(
     case: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     source = Path("qureddy.test" if case == "bare-domain" else "private-customer.json")
     if case == "malformed":
         source.write_bytes(_SAMPLE.read_bytes()[:-3])

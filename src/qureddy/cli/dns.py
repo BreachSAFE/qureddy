@@ -1,42 +1,49 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Read a saved DNS snapshot through the shared report pipeline."""
+"""Route a snapshot or a configured internal domain through one DNS report."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import TYPE_CHECKING, Annotated, Literal
 
 import typer
 
-from qureddy.cli._errors import EXIT_USAGE, _fail
+from qureddy.cli._errors import EXIT_TARGET_FAILED, EXIT_USAGE, _fail
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _SAMPLE_ROOT, _colorize_help_text
 from qureddy.cli._options import OutputOpt, VerboseOpt  # noqa: TC001 -- Typer resolves options at runtime
 from qureddy.cli._render import _commit_output, _render, managed_output, protect_inputs
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import OutputFormat
-from qureddy.scanners.dns.report import import_dns
+from qureddy.scanners.dns.report import check_local_dns, import_dns
+
+if TYPE_CHECKING:
+    from qureddy.core.models import ScanResult
 
 _DNS_EPILOG = _colorize_help_text(f"""\
 EXAMPLES:
 
 \b
-qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json -vvv
+qureddy scan dns qureddy.test -vvv
+qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --offline -vvv
 qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --format json -o dns-report.json
 
 INPUT:
 
-Supply a local JSON file with a domain and a dns array of TXT, MX, TLSA or RRSIG
-observations. The command reads saved data only and makes no DNS queries.
-Use scan email for mail policy interpretation.
+A bare .test domain must match an internal mail domain configured for the
+loopback DNS service. No public resolver is used.
+
+A JSON snapshot contains a domain and a dns array of TXT, MX, TLSA or RRSIG
+observations. Files always stay offline. Use ./NAME for an explicit path or
+--offline to require a saved file. Use scan email for mail policy interpretation.
 
 OUTPUT:
 
 Rich shows response status and reported DNSSEC separately. JSON includes
 redacted observations, digests and RRSIG time status at capture. A time
-window alone cannot verify a signature. Local DNSSEC chain validation and
-numeric grading are outside this inventory.
+window alone cannot verify a signature. Local chain validation and numeric
+grading are outside this inventory.
 """)
 
 _DNSFormat = Annotated[
@@ -45,24 +52,39 @@ _DNSFormat = Annotated[
 ]
 
 
+def _read_input(source: str, output: Path | None, *, offline: bool) -> ScanResult:
+    """Existing files, dangling links and explicit paths always remain file inputs."""
+    path = Path(source)
+    # Path removes a leading ./, so compare the normalized name to the original argument.
+    if not offline and path.name == source and source.lower().endswith((".test", ".test.")):
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            return check_local_dns(source)
+    if output is not None:
+        protect_inputs(output, (path.stat(),))
+    return import_dns(path)
+
+
 @scan_app.command("dns", epilog=_DNS_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_dns_cmd(
-    snapshot: Annotated[Path, typer.Argument(help="Saved DNS snapshot (.json).")],
+    source: Annotated[str, typer.Argument(help="Saved DNS snapshot or configured .test domain.")],
     fmt: _DNSFormat = "rich4",
     output: OutputOpt = None,
     compact: Annotated[bool, typer.Option("--compact", help="Write JSON on one line.")] = False,
+    offline: Annotated[bool, typer.Option("--offline", help="Read a saved file only.")] = False,
     verbose: VerboseOpt = 0,
 ) -> None:
-    """Inspect a saved DNS snapshot offline and show reported DNSSEC states."""
+    """Inspect saved DNS records or query a configured loopback mail domain."""
     try:
-        if output is not None:
-            protect_inputs(output, (snapshot.stat(),))
-        result = import_dns(snapshot)
+        result = _read_input(source, output, offline=offline)
     except TargetParseError as exc:
         _fail(str(exc), EXIT_USAGE)
     except OSError:
-        _fail("cannot read DNS snapshot or check output path", EXIT_USAGE)
+        _fail("cannot read DNS input or check output path", EXIT_USAGE)
 
     with managed_output(None, output) as stream:
         _render(result, OutputFormat(fmt), verbose, compact=compact, stream=stream)
         _commit_output(stream)
+    if result.summary.failure_category:
+        raise typer.Exit(EXIT_TARGET_FAILED)

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Literal
 
 from qureddy.core.dns import MAX_DNS_NAME
 from qureddy.core.target_models import HOSTNAME_PATTERN
+from qureddy.scanners.common.dns_query import resolve_record
 from qureddy.scanners.common.dns_txt import resolve_txt
 from qureddy.scanners.email.saved_key import SavedKey, key_from_txt
 
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from qureddy.core.dns import DNSRecord
+    from qureddy.scanners.common.dns_resolver import LabResolver
 
 type KeyFailure = Literal["no_key", "revoked", "temporary_error", "unchecked"]
 # QuReddy per-message budget. DKIM and ARC share it, including failed questions.
@@ -51,8 +53,9 @@ def _key(record: DNSRecord) -> SavedKey | KeyFailure:
 class SigningDNS:
     """Share the message's lookup limit across DKIM and ARC without guessing selectors."""
 
-    def __init__(self) -> None:
+    def __init__(self, local: LabResolver | None = None) -> None:
         """Start a fresh lookup budget and provenance list for this message."""
+        self._local = local
         self._cache: dict[str, SavedKey | KeyFailure] = {}
         self._records: list[DNSRecord] = []
 
@@ -70,7 +73,12 @@ class SigningDNS:
         """Charge each distinct owner once, including failures and missing records."""
         if len(self._cache) >= _MAX_OWNERS or not _valid_owner(owner):
             return "unchecked"
-        record = resolve_txt(owner)
+        if self._local is not None:
+            if not self._local.contains(owner):
+                return "unchecked"
+            record = resolve_record(owner, "TXT", self._local)
+        else:
+            record = resolve_txt(owner)
         if (record.name, record.rrtype) != (owner, "TXT"):
             return "no_key"
         self._records.append(record)

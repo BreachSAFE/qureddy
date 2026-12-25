@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Normalized DNS snapshots → public evidence and coverage for the caller's asset."""
+"""Normalized DNS records → public evidence and coverage for the caller's asset."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.coverage import CoverageReceipt, CoverageState
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import Evidence, ObservationType
+from qureddy.scanners.common.dns_query import PINNED_SOURCE
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -19,23 +20,30 @@ if TYPE_CHECKING:
 
 
 _LOCAL_CHAIN = "Local chain validation"
+_PINNED = "Pinned RRset signatures"
+
+
+def _verdict_counts(records: Sequence[DNSObservation]) -> tuple[bool, str]:
+    """Keep question counts separate from what the collector can attest to."""
+    counts = Counter(record.dnssec for record in records)
+    report = ", ".join(f"{n} {state}" for state, n in sorted(counts.items()))
+    return counts.keys() == {"indeterminate"}, report
 
 
 def dnssec_coverage_fact(
     records: Sequence[DNSObservation], coverage: Sequence[CoverageReceipt]
 ) -> str:
     """Summarize per-question source labels separately from local validation coverage."""
-    counts = Counter(record.dnssec for record in records)
-    report = ", ".join(f"{n} {state}" for state, n in sorted(counts.items()))
-    if counts.keys() == {"indeterminate"}:
+    inconclusive, report = _verdict_counts(records)
+    checks = {item.scope: item.state for item in coverage if item.collector == "DNSSEC"}
+    state = checks.get(_LOCAL_CHAIN)
+    status = state.value.replace("_", " ") if state else "unreported"
+    if _PINNED in checks:
+        return f"DNSSEC · pinned signatures ({report}) · local chain {status}"
+    if inconclusive:
         report = f"no conclusive source verdict ({report})"
     else:
         report = f"source reported {report}"
-    local = next(
-        (item for item in coverage if item.collector == "DNSSEC" and item.scope == _LOCAL_CHAIN),
-        None,
-    )
-    status = local.state.value.replace("_", " ") if local else "unreported"
     return f"DNSSEC · {report} · local check {status}"
 
 
@@ -80,22 +88,42 @@ def dns_coverage(records: Sequence[DNSResponse], *, collector: str, scope: str) 
     )
 
 
-def dns_snapshot_coverage(
+def _pinned_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
+    """A bogus result is a completed signature check, not a successful validation."""
+    counts = Counter(row.dnssec for row in records)
+    checked = counts["secure"] + counts["bogus"]
+    state = CoverageState.COMPLETE if checked == len(records) else CoverageState.PARTIAL
+    if not checked:
+        state = (
+            CoverageState.FAILED
+            if any(r.status == "answer" for r in records)
+            else CoverageState.NOT_RUN
+        )
+    return CoverageReceipt(
+        collector="DNSSEC",
+        scope=_PINNED,
+        state=state,
+        reason=(
+            f"{checked}/{len(records)} conclusive, {counts['bogus']} bogus. "
+            "Only direct positive answers can be verified with the pinned zone key."
+        ),
+    )
+
+
+def dns_collection_coverage(
     records: Sequence[DNSResponse], *, collector: str, scope: str
 ) -> Iterator[CoverageReceipt]:
-    """Keep source-reported DNSSEC states distinct from local chain validation.
-
-    Neither an imported label nor a resolver response proves that QuReddy performed
-    validation (RFC 4035 §4.9.3). Only a future local validator can attest to that.
-    """
+    """Imports can copy any source label. Only a live run can attest to a local check."""
     if not records:
         return
     yield dns_coverage(records, collector=collector, scope=scope)
+    reason = "No local validation was performed. Any supplied DNSSEC status is source-reported."
+    if collector == "DNS":
+        reason = "No trust anchor configured. Resolver flags alone cannot prove DNSSEC."
+        pinned = [record for record in records if record.source == PINNED_SOURCE]
+        if pinned:
+            yield _pinned_coverage(pinned)
+            reason = "Direct RRset checks do not validate delegations or authenticated denial."
     yield CoverageReceipt(
-        collector="DNSSEC",
-        scope=_LOCAL_CHAIN,
-        state=CoverageState.NOT_RUN,
-        reason=(
-            "No local validation was performed. Any supplied DNSSEC status is source-reported."
-        ),
+        collector="DNSSEC", scope=_LOCAL_CHAIN, state=CoverageState.NOT_RUN, reason=reason
     )

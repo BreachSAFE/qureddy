@@ -94,6 +94,9 @@ def _inspect(raw: bytes) -> tuple[str, str]:
 
 def collect_logo(host: str, records: tuple[DNSRecord, ...]) -> LogoCheck | None:
     """Live route only. Never resolve a URI supplied in a message or saved snapshot."""
+    # A private test zone must not cause an outbound logo download.
+    if host.endswith(".test"):
+        return None
     assertion = publication(host, records)
     if not assertion or not assertion[2]:
         return None
