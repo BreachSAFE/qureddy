@@ -61,7 +61,8 @@ or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
    - [4.1 BreachSAFE CBOM Visualizer](#41-breachsafe-cbom-visualizer)
 5. [**Output formats, DefectDojo and CBOMs**](#5-output-formats-defectdojo-and-cboms)
    - [5.1 DefectDojo integration](#51-defectdojo-integration)
-   - [5.2 CBOM visualization](#52-cbom-visualization)
+   - [5.2 ArcherySec integration](#52-archerysec-integration)
+   - [5.3 CBOM visualization](#53-cbom-visualization)
 6. [**Audit evidence**](#6-audit-evidence)
    - [6.1 Financial sector requirements](#61-financial-sector-requirements)
 7. [**Release verification and licensing**](#7-release-verification-and-licensing)
@@ -345,7 +346,9 @@ Use the **CBOM** to trace a finding back to the affected assets.
 | `--format pdf` | Executive PDF report (requires `breachsafe-pdf` binary) |
 | `--format html` | Standalone HTML report (requires `breachsafe-pdf` binary) |
 
-- **TLS, SSH, IKE, certificate and wallet scans** support all nine formats.
+- **TLS, SSH, IKE, certificate, wallet and email scans** support all nine formats.
+  Email HTML and PDF require a converter that preserves an ungraded result.
+  Email PDF also requires Poppler’s `pdftotext` to check the first page.
 - **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
   to inventory files and produce a **CycloneDX CBOM**. Source code analysis
   of cryptographic API calls requires a separate tool.
@@ -368,6 +371,10 @@ The screenshot below shows **180 findings** from **16 public endpoints** includi
 ### 5.2 ArcherySec integration
 
 Export findings with `--format csv` or use `scan.csv` from an output bundle. Filter by QuScore, protocol, algorithm, CWE and readiness. Import findings into **ArcherySec** with the **Prisma CSPM** parser, or map the columns in **DefectDojo Pro**. ArcherySec ignores additional columns, so the description carries the score when available.
+
+For email, `Cloud Account Id` holds the stable domain asset ID. Use `scan_id`
+to distinguish runs. Separate policies preserve different DKIM verdicts and
+SMTP outcomes when you export the same receipt again.
 
 ```bash
 qureddy scan tls example.com --format csv --output scan.csv
