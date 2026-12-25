@@ -246,20 +246,6 @@ def _finding_to_row(
     }
 
 
-def _primary_evidence(
-    result: ScanResult, finding: Finding, evidence: dict[str, Evidence]
-) -> Evidence | None:
-    """Use the scored SMTP association without reordering the finding's linked routes."""
-    refs = finding.evidence_ids
-    if finding.rule_id == "email.dane" and (score := result.quscore_for(finding)):
-        for factor in score.factors:
-            if factor.source and factor.source in refs:
-                row = evidence.get(factor.source)
-                if row and row.dns and row.dns.rrtype == "TLSA":
-                    return row
-    return evidence.get(refs[0]) if refs else None
-
-
 def render_prisma_csv(result: ScanResult, stream: IO[str] | None = None) -> None:
     """Write the 140-column header even when there are no findings."""
     target = stream if stream is not None else sys.stdout
@@ -270,5 +256,5 @@ def render_prisma_csv(result: ScanResult, stream: IO[str] | None = None) -> None
     )
     evidence = {item.id: item for item in result.evidence}
     for finding in result.findings:
-        primary = _primary_evidence(result, finding, evidence)
+        primary = finding.primary_evidence(evidence)
         writer.writerow(common | _finding_to_row(result, finding, primary))

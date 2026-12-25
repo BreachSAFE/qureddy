@@ -2,11 +2,9 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Domain models for QuReddy.
 
-Review schema compatibility for changes to the 0.2 JSON contract.
-
-    evidence ──▶ Finding ──▶ JSON / JSONL / Rich / CBOM
-                    │
-                    └─▶ cwe_ids derived from the shared rule mapping
+Evidence ──▶ Finding ──▶ JSON / JSONL / Rich / CBOM
+                │
+                └─▶ cwe_ids derived from the shared rule mapping
 """
 
 from __future__ import annotations
@@ -25,6 +23,7 @@ from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
 from qureddy.core.email_policy import Disposition  # noqa: TC001
+from qureddy.core.email_policy_score import policy_anchor
 from qureddy.core.email_score import (
     EmailScore,
     delivery_scores,
@@ -153,9 +152,7 @@ class Evidence(BaseModel):
     server_version: str | None = None
     probe_role: ProbeRole | None = None
     expected_group: str | None = None
-    ike_exchange_mode: IkeExchangeMode | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    ike_exchange_mode: IkeExchangeMode | None = _optional_metadata_field()
     transport: IkeTransport | None = Field(default=None, exclude_if=lambda value: value is None)
     probe_state: IkeProbeState | None = Field(default=None, exclude_if=lambda value: value is None)
     attempt_number: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
@@ -222,9 +219,7 @@ class Finding(BaseModel):
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
     classical_security_level: int | None = _optional_metadata_field(ge=0)
     classification_status: CryptoClassificationStatus | None = _optional_metadata_field()
-    ike_exchange_mode: IkeExchangeMode | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    ike_exchange_mode: IkeExchangeMode | None = _optional_metadata_field()
     ike_exchange_modes: tuple[IkeExchangeMode, ...] = Field(
         default_factory=tuple, exclude_if=operator.not_
     )
@@ -243,6 +238,10 @@ class Finding(BaseModel):
     remediation: str | None = Field(default=None, exclude_if=lambda v: v is None)
     cvss_score: float | None = Field(default=None, ge=0.0, le=10.0)
     cvss_metrics: str | None = None
+
+    def primary_evidence(self, sources: dict[str, Evidence]) -> Evidence | None:
+        """Use the policy source when available, preserving the full ordered reference list."""
+        return policy_anchor(self, sources) or sources.get(self.evidence_ids[0])
 
     @model_validator(mode="before")
     @classmethod

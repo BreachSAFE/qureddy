@@ -149,10 +149,12 @@ def _dane_anchor(rows: list[Evidence]) -> Evidence | None:
     return min(associations, key=_preference, default=None)
 
 
-def _anchor(
-    finding: Finding, sources: dict[str, Evidence], kind: str, state: str
-) -> Evidence | None:
-    """Check every reference belongs to the same asset before selecting the score source."""
+def policy_anchor(finding: Finding, sources: dict[str, Evidence]) -> Evidence | None:
+    """Share one asset-bound source for the policy score and single-evidence exports."""
+    if finding.rule_id not in _CONTROLS:
+        return None
+    kind = _CONTROLS[finding.rule_id][1]
+    state = _control_state(finding)
     rows = []
     for ref in finding.evidence_ids:
         row = sources.get(ref)
@@ -192,11 +194,11 @@ def _dmarc_publication(row: Evidence, finding: Finding, state: str) -> ScoreFact
 
 def _contribution(finding: Finding, sources: dict[str, Evidence]) -> ScoreFactor | None:
     rule = finding.rule_id
-    label, kind, success, weight = _CONTROLS[rule]
-    state = _control_state(finding)
-    row = _anchor(finding, sources, kind, state)
+    row = policy_anchor(finding, sources)
     if row is None or not row.dns:
         return None
+    label, _, success, weight = _CONTROLS[rule]
+    state = _control_state(finding)
     if rule == "email.dmarc":
         return _dmarc_publication(row, finding, state)
     # A saved policy text cannot establish authenticated retrieval or freshness.
@@ -214,8 +216,6 @@ def policy_factors(evidence: Sequence[Evidence], findings: Sequence[Finding]) ->
     sources = {row.id: row for row in evidence}
     controls: dict[str, ScoreFactor] = {}
     for finding in findings:
-        if finding.rule_id not in _CONTROLS:
-            continue
         if part := _contribution(finding, sources):
             if finding.rule_id in controls:
                 raise ValueError("duplicate publisher policy control")

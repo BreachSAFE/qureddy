@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from qureddy.core.models import ScanResult
 from tests.test_email_exports import _export
 
 _PROFILE = Path(__file__).parent / "fixtures/email/profiles/qureddy.test.json"
@@ -91,6 +92,11 @@ def test_dane_evidence_exports(tmp_path: Path, mode: str, state: str, owners: li
     (row,) = [item for item in rows if item["finding_hash"] == digest]
     assert row["evidence_ids"].split() == refs
     assert row["evidence_id"] in refs
+    result = ScanResult.model_validate(scan)
+    finding = next(item for item in result.findings if item.rule_id == "email.dane")
+    primary = finding.primary_evidence({item.id: item for item in result.evidence})
+    assert primary
+    assert primary.id == row["evidence_id"]
     if state == "observed":
         factors = scan["summary"]["quscore"]["factors"]
         (source,) = [f["source"] for f in factors if f["source"] in refs]
