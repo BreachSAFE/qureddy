@@ -175,17 +175,24 @@ class _Compliance(_Wire):
     def exact_data(self, domain: str) -> tuple[_ComplianceData | None, str | None]:
         if self.name.lower() != f"domains/{domain}/compliancestatus":
             raise ValueError("Postmaster compliance domain mismatch")
-        parent, child = self.compliance_data, self.subdomain_compliance_data
-        if child and (
-            child.domain_id.lower() != domain or (parent and parent.domain_id.lower() == domain)
-        ):
-            raise ValueError("Postmaster subdomain mismatch")
-        if parent and parent.domain_id.lower() != domain:
-            if not domain.endswith("." + parent.domain_id.lower()):
-                raise ValueError("unrelated Postmaster parent")
-            if child is None:
-                return None, parent.domain_id.lower()
-        return child or parent, None
+        parent_id = self._parent_id(domain)
+        child = self.subdomain_compliance_data
+        if child:
+            if child.domain_id.lower() != domain or parent_id == domain:
+                raise ValueError("Postmaster subdomain mismatch")
+            return child, None
+        if parent_id and parent_id != domain:
+            return None, parent_id
+        return self.compliance_data, None
+
+    def _parent_id(self, domain: str) -> str | None:
+        """Even a matching child cannot make an unrelated parent valid."""
+        if self.compliance_data is None:
+            return None
+        parent = self.compliance_data.domain_id.lower()
+        if domain != parent and not domain.endswith("." + parent):
+            raise ValueError("unrelated Postmaster parent")
+        return parent
 
 
 class PostmasterExport(_Wire):
@@ -213,17 +220,25 @@ class PostmasterExport(_Wire):
             else:
                 data["compliance"] = selected.statuses() if selected else {}
                 data["verdicts"] = selected.verdicts() if selected else {}
-        if self.pages and not self.request:
-            raise ValueError("missing Postmaster request")
-        if self.request:
-            query = self.request.query(domain)
-            data["query"] = query
-            if self.pages:
-                data["daily"] = self._measurements(domain, query)
-                data["partial"] = bool(self.pages[-1].next_page_token or self.daily_error)
-            elif not self.daily_error:
-                raise ValueError("missing response pages")
+        data.update(self._daily_fields(domain))
         return PostmasterReport.model_validate(data)
+
+    def _daily_fields(self, domain: str) -> dict[str, object]:
+        """Only a saved query can establish the scope of returned daily rows."""
+        if self.request is None:
+            if self.pages:
+                raise ValueError("missing Postmaster request")
+            return {}
+        query = self.request.query(domain)
+        if self.pages:
+            return {
+                "query": query,
+                "daily": self._measurements(domain, query),
+                "partial": bool(self.pages[-1].next_page_token or self.daily_error),
+            }
+        if not self.daily_error:
+            raise ValueError("missing response pages")
+        return {"query": query}
 
     def _measurements(self, domain: str, query: RateQuery) -> list[DailyRate]:
         """A final continuation token means more data exists outside the export."""

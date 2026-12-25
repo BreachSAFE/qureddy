@@ -112,25 +112,26 @@ def _csv(path: Path, expected: Links, scan_id: str | None = None) -> None:
     _check(sorted(links) == expected, path, "finding count, hash or evidence mismatch")
 
 
+def _summary(path: Path, summary: Record, scan: Record) -> None:
+    _check(
+        summary.get("type") == "scan_summary" and summary["target"] == _LOCATOR,
+        path,
+        "missing or wrong summary",
+    )
+    for key in ("readiness", "finding_count", "nist_quantum_security_levels", "nist_levels"):
+        _check(summary.get(key) == scan["summary"].get(key), path, f"summary mismatch for {key}")
+    # JSONL omits null optional fields such as failure_category.
+    fields = ("collector", "scope", "state", "reason", "failure_category", "runtime")
+    expected_coverage = [tuple(item.get(k) for k in fields) for item in scan["coverage"]]
+    actual_coverage = [tuple(item.get(k) for k in fields) for item in summary["coverage"]]
+    _check(actual_coverage == expected_coverage, path, "coverage mismatch")
+
+
 def _events(path: Path, expected: Links, scan: Record) -> None:
     events = _read(path)
     nuclei = path.suffix == ".nuclei"
     if not nuclei:
-        summary = events.pop()
-        _check(
-            summary.get("type") == "scan_summary" and summary["target"] == _LOCATOR,
-            path,
-            "missing or wrong summary",
-        )
-        for key in ("readiness", "finding_count", "nist_quantum_security_levels", "nist_levels"):
-            _check(
-                summary.get(key) == scan["summary"].get(key), path, f"summary mismatch for {key}"
-            )
-        # JSONL omits null optional fields such as failure_category.
-        fields = ("collector", "scope", "state", "reason", "failure_category", "runtime")
-        expected_coverage = [tuple(item.get(k) for k in fields) for item in scan["coverage"]]
-        actual_coverage = [tuple(item.get(k) for k in fields) for item in summary["coverage"]]
-        _check(actual_coverage == expected_coverage, path, "coverage mismatch")
+        _summary(path, events.pop(), scan)
     links = []
     prefix = "qureddy:" if nuclei else ""
     for event in events:

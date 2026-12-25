@@ -86,6 +86,11 @@ class MailSession(MailRecord):
             self.outcome not in {"encrypted", "unknown"} or self.starttls_advertised is not None
         ):
             raise ValueError("implicit TLS cannot describe plaintext or STARTTLS")
+        return self
+
+    @model_validator(mode="after")
+    def _check_certificate(self) -> MailSession:
+        """A failed TLS attempt can still have a recorded certificate result."""
         if self.certificate_validation in {"pass", "fail"} and self.outcome in {
             "plaintext",
             "starttls_unavailable",
@@ -152,6 +157,14 @@ class MailPolicy(MailRecord):
     spf_domain: Label | None = None
     spf_identity: Literal["mailfrom", "helo"] | None = None
     receiver_disposition: Disposition | None = None
+
+    def check_scope(self, domain: str, has_message: bool) -> None:
+        """Require a related sender domain and bind receiver claims to the message."""
+        for name in (self.policy_domain, self.organizational_domain):
+            if name and domain != name.lower() and not domain.endswith("." + name.lower()):
+                raise ValueError("unrelated sender policy domain")
+        if self.authserv_id and not has_message:
+            raise ValueError("receiver results require a message")
 
     @model_validator(mode="after")
     def _bind_receiver(self) -> MailPolicy:

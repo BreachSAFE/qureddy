@@ -193,11 +193,7 @@ class MailDelivery(DeliveryContext):
         if self.transport and self.transport.requiretls_requested is not None and not has_message:
             raise ValueError("REQUIRETLS request status requires a message")
         if self.policy:
-            for name in (self.policy.policy_domain, self.policy.organizational_domain):
-                if name and domain != name.lower() and not domain.endswith("." + name.lower()):
-                    raise ValueError("unrelated sender policy domain")
-            if self.policy.authserv_id and not has_message:
-                raise ValueError("receiver results require a message")
+            self.policy.check_scope(domain, has_message)
         if self.route:
             receiver = self.transport.receiver_host if self.transport else None
             self.route.check_scope(domain, receiver, has_message)
