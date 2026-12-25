@@ -124,7 +124,8 @@ def _provider_coverage(report: PostmasterReport) -> Iterator[str]:
 
 def _delivery_reasons(item: Evidence, delivery: DeliveryContext) -> Iterator[str]:
     yield "email_local"
-    yield f"dkim_{delivery.dkim_examination}"
+    if delivery.message_sha256:
+        yield f"dkim_{delivery.dkim_examination}"
     if delivery.transport:
         yield from _transport_reasons(item, delivery.transport)
     if policy := delivery.policy:
@@ -208,6 +209,13 @@ def _exposure(axes: PostureAxes, reasons: set[str]) -> tuple[HndlExposure, str]:
 
 
 def _signing_summary(reasons: set[str]) -> str:
+    """An identified message has its own outcome even when a session was recorded."""
+    if "dkim_unsigned" in reasons:
+        return "The examined message was unsigned."
+    if "dkim_unexamined" in reasons:
+        return "DKIM was unexamined for this message."
+    if "dkim_signed" not in reasons:
+        return ""
     outcomes = (
         ("dkim_pass", "pass"),
         ("dkim_fail", "fail"),
@@ -217,12 +225,12 @@ def _signing_summary(reasons: set[str]) -> str:
     labels = [label for code, label in outcomes if code in reasons]
     result = ", ".join(labels) or "unknown"
     if labels == ["unchecked"]:
-        return "DKIM signature headers are unchecked. SMTP transport is unknown."
+        return "DKIM signature headers are unchecked."
     source = "Supplied-key" if "dkim_supplied_key" in reasons else "Saved"
-    return f"{source} DKIM result ({result}). SMTP transport is unknown."
+    return f"{source} DKIM result ({result})."
 
 
-def _protection(axes: PostureAxes, reasons: set[str]) -> str:
+def _hop_summary(axes: PostureAxes, reasons: set[str]) -> str:
     for code, explanation in _SESSION_OUTCOMES.items():
         if code in reasons:
             return explanation
@@ -233,10 +241,19 @@ def _protection(axes: PostureAxes, reasons: set[str]) -> str:
             AxisStatus.CLASSICAL: "One encrypted SMTP hop used classical key exchange.",
             AxisStatus.UNKNOWN: "One encrypted SMTP hop was recorded. Its key exchange is unknown.",
         }[axes.key_exchange]
-    if "dkim_signed" in reasons:
-        return _signing_summary(reasons)
-    if "dkim_unsigned" in reasons:
-        return "The examined message was unsigned. SMTP transport is unknown."
+    return ""
+
+
+def _protection(axes: PostureAxes, reasons: set[str]) -> str:
+    """Keep transport and signing independent, including mixed DKIM outcomes (#1641)."""
+    hop = _hop_summary(axes, reasons)
+    signing = _signing_summary(reasons)
+    if signing and hop:
+        return f"{hop} {signing}"
+    if signing:
+        return f"{signing} SMTP transport is unknown."
+    if hop:
+        return hop
     if "email_local" in reasons:
         return "Saved mail records cannot establish protection of a delivery."
     return "Postmaster data cannot establish protection of a delivery."

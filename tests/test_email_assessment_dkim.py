@@ -179,6 +179,8 @@ def test_delegated_pass_cannot_borrow_alignment_from_failed_signer(
     path.write_text(json.dumps(raw))
     scan = import_email(None, path)
     assert scan.summary.highest_severity == Severity.MEDIUM
+    assert scan.summary.interpretation
+    assert "Saved DKIM result (pass, fail)" in scan.summary.interpretation.headline
     sources = {e.id: e.email for e in scan.evidence}
     eligible = []
     for finding in scan.findings:
@@ -203,3 +205,51 @@ def test_mismatched_key_cannot_supply_another_key_policy() -> None:
         public_key={**current.public_key.model_dump(), "bits": 512, "spki_sha256": "b" * 64}
     )
     assert not dkim.assess_signature(current).eligible_for(weak)
+
+
+@pytest.mark.parametrize(
+    ("verified", "reason", "expected"),
+    [
+        (True, None, "Saved DKIM result (pass)"),
+        (False, "bad_signature", "Saved DKIM result (fail)"),
+        (None, "temporary_error", "temporary error"),
+        (None, "unchecked", "unchecked"),
+    ],
+)
+def test_hybrid_session_keeps_message_result(
+    tmp_path: Path, *, verified: bool | None, reason: str | None, expected: str
+) -> None:
+    """An independent transport action must not suppress a message failure (#1641)."""
+    raw = json.loads(_RECEIPT.read_bytes())
+    raw["local"]["dkim"].update(verified=verified, reason=reason)
+    raw["local"]["transport"]["certificate_validation"] = "fail"
+    path = tmp_path / "delivery.json"
+    path.write_text(json.dumps(raw))
+    scan = import_email(None, path)
+    decision = scan.summary.interpretation
+    assert decision
+    assert expected in decision.headline
+    assert "hybrid key exchange" in decision.headline
+    assert "SMTP transport is unknown" not in decision.headline
+    assert "certificate" in decision.recommended_action
+    assert _eligible(scan) is bool(verified)
+
+
+@pytest.mark.parametrize("state", ["unsigned", "unexamined", "session"])
+def test_only_identified_messages_get_dkim_conclusions(tmp_path: Path, state: str) -> None:
+    """Keep the two examination outcomes separate from a session alone (#1642)."""
+    raw = json.loads(_RECEIPT.read_bytes())
+    local = raw["local"]
+    signature = local.pop("dkim")
+    local["author_domain"] = signature["from_domain"]
+    if state != "session":
+        local["message_sha256"] = signature["message_sha256"]
+    if state == "unsigned":
+        local["dkim"] = []
+    path = tmp_path / "delivery.json"
+    path.write_text(json.dumps(raw))
+    decision = import_email(None, path).summary.interpretation
+    assert decision
+    assert "hybrid key exchange" in decision.headline
+    assert ("unsigned" in decision.headline) == (state == "unsigned")
+    assert ("unexamined" in decision.headline) == (state == "unexamined")
