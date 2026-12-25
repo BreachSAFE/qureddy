@@ -11,48 +11,41 @@ The importer takes verifier statements. It never reads message bytes or secrets.
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import (
-    AwareDatetime,
-    BaseModel,
-    ConfigDict,
-    Field,
-    IPvAnyAddress,
-    StrictBool,
-    model_validator,
-)
+from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
-Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-Label = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._-]{1,253}$")]
-ReportAddress = Annotated[str, Field(pattern=r"^(mailto:)?[\w.+-]+@[\w.-]+$", max_length=320)]
+from qureddy.core.email_policy import DeliveryContext, Digest, Label, MailRecord
+
+_ED25519_PUBLIC_BITS = 256
 
 
-class _Record(BaseModel):
-    """Reject unknown fields at every nesting level of a receipt."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
-
-
-class SigningKey(_Record):
+class SigningKey(MailRecord):
     """Identify the actual key even when a selector is reused."""
 
     owner: Label
-    algorithm: Literal["RSA"]
+    algorithm: Literal["RSA", "Ed25519"]
     bits: int = Field(strict=True, gt=0)
     spki_sha256: Digest
 
 
-class DKIMSignature(_Record):
+class DKIMSignature(MailRecord):
     """One verifier result bound to its signing key and message digest."""
 
-    verified: StrictBool
+    verified: StrictBool | None
+    verifier: Label | None = None
+    verified_at: AwareDatetime | None = None
+    reason: (
+        Literal["bad_signature", "revoked", "no_key", "temporary_error", "expired", "unchecked"]
+        | None
+    ) = None
     domain: Label
     selector: Label
     from_domain: Label
     from_domain_match: StrictBool
-    signature_algorithm: Literal["rsa-sha256"]
+    signature_algorithm: Literal["rsa-sha256", "ed25519-sha256", "rsa-sha1"]
     signed_headers: tuple[Label, ...] = Field(min_length=1, max_length=256)
     canonicalization: str = Field(pattern=r"^(simple|relaxed)(/(simple|relaxed))?$")
     signed_at: AwareDatetime | None
@@ -60,7 +53,7 @@ class DKIMSignature(_Record):
     body_length_limit: int | None = Field(ge=0)
     signature_sha256: Digest
     message_sha256: Digest
-    public_key: SigningKey
+    public_key: SigningKey | None
 
     @model_validator(mode="after")
     def _bind_key(self) -> DKIMSignature:
@@ -68,85 +61,261 @@ class DKIMSignature(_Record):
         # evidence after expiration, so never compare either value with today's clock.
         if self.signed_at and self.expires_at and self.expires_at <= self.signed_at:
             raise ValueError("DKIM expiration must follow signing time")
-        owner = f"{self.selector}._domainkey.{self.domain}"
-        if owner.lower() != self.public_key.owner.lower():
-            raise ValueError("DKIM key owner does not match signature")
         if self.from_domain_match != (self.from_domain.lower() == self.domain.lower()):
             raise ValueError("inconsistent From domain match")
         if self.verified and "from" not in {h.lower() for h in self.signed_headers}:
             raise ValueError("verified signature must cover From")
+        self._validate_result()
         return self
 
+    def _validate_result(self) -> None:
+        """Separate incomplete verification from a recorded negative result."""
+        if self.verified and self.reason:
+            raise ValueError("success and failure reason disagree")
+        if (self.verified is None) != (self.reason in {"unchecked", "temporary_error"}):
+            raise ValueError("inconclusive signature requires a matching reason")
+        if self.public_key is None:
+            if self.reason not in {"unchecked", "temporary_error", "no_key", "revoked"}:
+                raise ValueError("missing signing key without a reason")
+            return
+        if self.reason in {"no_key", "revoked"}:
+            raise ValueError("key material contradicts missing key")
+        self._validate_key(self.public_key)
 
-class MailSession(_Record):
-    """A saved SMTP session, with no domain-wide negotiation claim."""
+    def _validate_key(self, key: SigningKey) -> None:
+        # RFC 8463 section 3 defines a 32-octet Ed25519 public key.
+        if self.signature_algorithm.split("-")[0] != key.algorithm.lower():
+            raise ValueError("DKIM signature and key algorithms disagree")
+        if key.algorithm == "Ed25519" and key.bits != _ED25519_PUBLIC_BITS:
+            raise ValueError("invalid Ed25519 public key size")
+        owner = f"{self.selector}._domainkey.{self.domain}"
+        if owner.lower() != key.owner.lower():
+            raise ValueError("DKIM key owner does not match signature")
 
-    utc: AwareDatetime
-    client_ip: IPvAnyAddress
-    receiver_ip: IPvAnyAddress
-    public_sending_ip: None
-    tls: Label
-    cipher: Label
-    group: Label | None
-
-
-class MailPolicy(_Record):
-    """Published controls carry no receiver pass rate."""
-
-    dmarc: Literal["none", "quarantine", "reject"]
-    adkim: Literal["s", "r"]
-    aspf: Literal["s", "r"]
-    spf: str = Field(pattern=r"^v=spf1[ -~]*$", max_length=2048)
-    receiver_dmarc: None
-    receiver_spf: None
-
-
-class ReportDestinations(_Record):
-    """Published destinations do not establish administrator identity."""
-
-    administrator: None
-    dmarc_reports: tuple[ReportAddress, ...]
-    tls_reports: tuple[ReportAddress, ...]
-
-
-class MailDelivery(_Record):
-    """A sanitized delivery binds the signature, policy and session to one run."""
-
-    run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
-    dkim: DKIMSignature
-    transport: MailSession
-    policy: MailPolicy
-    contacts: ReportDestinations
+    @property
+    def result_label(self) -> str:
+        """Preserve an explicit failure and distinguish unavailable verification."""
+        if self.verified:
+            return "reported success"
+        label = "failed verification" if self.verified is False else "inconclusive"
+        return f"{label} ({self.reason})" if self.reason else label
 
 
-class DailyRate(_Record):
-    """A single named rate from the matching Postmaster query and date."""
+class DKIMAssessment(MailRecord):
+    """A rule conclusion for a signing identity. The verifier owns the original result."""
 
-    day: date
-    kind: Literal["AUTH_SUCCESS_RATE", "TLS_ENCRYPTION_RATE", "DELIVERY_ERROR_RATE", "SPAM_RATE"]
-    filter: str = Field(
-        pattern=r'^(auth_type\s*=\s*"(spf|dkim|dmarc)"|traffic_direction\s*=\s*"(inbound|outbound)"|)$'
-    )
-    rate: float = Field(strict=True, ge=0, le=1)
+    domain: Label
+    selector: Label
+    spki_sha256: Digest | None
+    policy: Literal["prohibited", "below_recommendation", "no_conflict", "unknown"]
+    reasons: tuple[str, ...]
+
+    @property
+    def explanation(self) -> str:
+        """Avoid implying that acceptable parameters prove signature validity."""
+        return " ".join(self.reasons) or "No conflict observed in the supplied method and size."
+
+
+class MailDelivery(DeliveryContext):
+    """A single object or bounded array of signatures on one message."""
+
+    dkim: DKIMSignature | Annotated[tuple[DKIMSignature, ...], Field(max_length=32)] | None = None
+
+    @property
+    def signatures(self) -> tuple[DKIMSignature, ...]:
+        """Order by signature digest so input order has no effect on evidence refs."""
+        if self.dkim is None:
+            return ()
+        if isinstance(self.dkim, DKIMSignature):
+            return (self.dkim,)
+        return tuple(sorted(self.dkim, key=lambda sig: sig.signature_sha256))
 
     @model_validator(mode="after")
-    def _match_filter(self) -> DailyRate:
-        expected = {"AUTH_SUCCESS_RATE": "auth_type", "TLS_ENCRYPTION_RATE": "traffic_direction"}
-        if self.filter.split("=")[0].strip() != expected.get(self.kind, ""):
+    def _bind_message(self) -> MailDelivery:
+        signatures = self.signatures
+        domains = {sig.from_domain.lower() for sig in signatures}
+        messages = {sig.message_sha256 for sig in signatures}
+        if self.author_domain:
+            domains.add(self.author_domain.lower())
+        if self.message_sha256:
+            messages.add(self.message_sha256)
+        if len(domains) != 1 or (self.dkim is not None and len(messages) != 1):
+            raise ValueError("delivery requires one author domain and one message")
+        if self.dkim is None and not any((self.transport, self.policy, self.route, self.contacts)):
+            raise ValueError("no saved mail observations")
+        self._bind_policy(next(iter(domains)), bool(messages))
+        self._check_keys(signatures)
+        return self
+
+    @staticmethod
+    def _check_keys(signatures: tuple[DKIMSignature, ...]) -> None:
+        """A shared public key has one type and size across all uses."""
+        if len({sig.signature_sha256 for sig in signatures}) != len(signatures):
+            raise ValueError("duplicate signature digest")
+        keys: dict[str, tuple[str, int]] = {}
+        for sig in signatures:
+            if key := sig.public_key:
+                material = (key.algorithm, key.bits)
+                if keys.setdefault(key.spki_sha256, material) != material:
+                    raise ValueError("inconsistent metadata for the same public key")
+
+    def _bind_policy(self, domain: str, has_message: bool) -> None:
+        if self.policy:
+            for name in (self.policy.policy_domain, self.policy.organizational_domain):
+                if name and domain != name.lower() and not domain.endswith("." + name.lower()):
+                    raise ValueError("unrelated sender policy domain")
+            if self.policy.authserv_id and not has_message:
+                raise ValueError("receiver results require a message")
+        if self.route:
+            receiver = self.transport.receiver_host if self.transport else None
+            self.route.check_scope(domain, receiver, has_message)
+
+    def context(self) -> DeliveryContext:
+        """Bind the assessed domain to From, even when all signers are delegated."""
+        first = next(iter(self.signatures), None)
+        return DeliveryContext(
+            run_id=self.run_id,
+            author_domain=first.from_domain.lower() if first else self.author_domain,
+            message_sha256=first.message_sha256 if first else self.message_sha256,
+            transport=self.transport,
+            policy=self.policy,
+            contacts=self.contacts,
+            route=self.route,
+        )
+
+
+# Google Postmaster v2 MetricDefinition. Each error type has its own reasons.
+_ERROR_REASONS = {
+    "reject": {
+        "bad_attachment",
+        "bad_or_missing_ptr_record",
+        "ip_in_rbls",
+        "low_domain_reputation",
+        "low_ip_reputation",
+        "spammy_content",
+        "stamp_policy_error",
+        "other",
+    },
+    "temp_fail": {"anomalous_traffic_pattern", "other"},
+}
+_DELIVERY_FILTER = re.compile(
+    r'error_type *= *"(reject|temp_fail)"(?: +AND +error_reason *= *"([a-z_]+)")?'
+)
+
+
+class RateDefinition(MailRecord):
+    """Google v2 rate family and the dimensions that define one time series."""
+
+    kind: Literal["AUTH_SUCCESS_RATE", "TLS_ENCRYPTION_RATE", "DELIVERY_ERROR_RATE", "SPAM_RATE"]
+    filter: str = Field(max_length=160)
+
+    @property
+    def series(self) -> tuple[str, str]:
+        """Ignore insignificant spaces when deduplicating metrics."""
+        return self.kind, self.filter.replace(" ", "")
+
+    @model_validator(mode="after")
+    def _match_filter(self) -> RateDefinition:
+        if self.kind == "AUTH_SUCCESS_RATE":
+            valid = bool(re.fullmatch(r'auth_type *= *"(spf|dkim|dmarc)"', self.filter))
+        elif self.kind == "TLS_ENCRYPTION_RATE":
+            valid = bool(re.fullmatch(r'traffic_direction *= *"(inbound|outbound)"', self.filter))
+        elif self.kind == "DELIVERY_ERROR_RATE" and self.filter:
+            match = _DELIVERY_FILTER.fullmatch(self.filter)
+            valid = bool(match and (not match[2] or match[2] in _ERROR_REASONS[match[1]]))
+        else:
+            valid = not self.filter
+        if not valid:
             raise ValueError("metric and filter disagree")
         return self
 
 
-class PostmasterReport(_Record):
+class DailyRate(RateDefinition):
+    """One observed fraction. Missing measurements are never materialized as zero."""
+
+    day: date
+    rate: float = Field(strict=True, ge=0, le=1)
+
+
+class RateQuery(MailRecord):
+    """Keep requested dates and metric names, without any account or pagination token."""
+
+    dates: tuple[date, ...] = Field(min_length=1, max_length=366)
+    metrics: dict[Label, RateDefinition] = Field(min_length=1, max_length=100)
+
+    def validate_rows(self, rows: tuple[DailyRate, ...]) -> None:
+        """Reject rows outside the request before counting omissions."""
+        days = set(self.dates)
+        series = {metric.series for metric in self.metrics.values()}
+        if len(days) != len(self.dates) or len(series) != len(self.metrics):
+            raise ValueError("duplicate requested metric or date")
+        if any(row.day not in days or row.series not in series for row in rows):
+            raise ValueError("measurement outside requested scope")
+
+
+class PostmasterReport(MailRecord):
     """Absent, empty and paginated responses are different coverage states."""
 
     domain: Label
     compliance: dict[Label, Literal["COMPLIANT", "NEEDS_WORK", "STATE_UNSPECIFIED"]] | None = None
     daily: tuple[DailyRate, ...] | None = None
     partial: StrictBool = False
+    query: RateQuery | None = None
+    parent_only: Label | None = None
+    daily_error: int | None = Field(default=None, strict=True, ge=400, le=599)
+    compliance_error: int | None = Field(default=None, strict=True, ge=400, le=599)
+
+    @property
+    def missing(self) -> int | None:
+        """Count omitted date and metric pairs only when a request is available."""
+        if self.query is None:
+            return None
+        return len(self.query.dates) * len(self.query.metrics) - len(self.daily or ())
+
+    @property
+    def supplied(self) -> bool:
+        """Even an empty response or recorded provider error carries coverage."""
+        return any(
+            value is not None
+            for value in (
+                self.daily,
+                self.compliance,
+                self.daily_error,
+                self.compliance_error,
+                self.parent_only,
+            )
+        )
+
+    @model_validator(mode="after")
+    def _check_rates(self) -> PostmasterReport:
+        if self.partial and self.daily is None:
+            raise ValueError("pagination requires a daily response")
+        rows = self.daily or ()
+        if len({(r.day, r.series) for r in rows}) != len(rows):
+            raise ValueError("duplicate Postmaster daily metric")
+        if self.query:
+            self.query.validate_rows(rows)
+        if self.daily_error and self.daily is not None and not self.partial:
+            raise ValueError("an interrupted query cannot be complete")
+        return self
+
+    @model_validator(mode="after")
+    def _check_compliance(self) -> PostmasterReport:
+        if self.compliance_error and (self.compliance is not None or self.parent_only):
+            raise ValueError("contradictory compliance error")
+        if self.parent_only and (
+            self.compliance is not None
+            or not self.domain.lower().endswith("." + self.parent_only.lower())
+        ):
+            raise ValueError("invalid parent-only compliance data")
+        return self
 
 
-class EmailReceipt(_Record):
+# Renderers receive exactly one scoped payload per observation.
+EmailObservation = DKIMSignature | DeliveryContext | PostmasterReport
+
+
+class EmailReceipt(MailRecord):
     """The offline import boundary. Both scopes must describe the requested domain."""
 
     local: MailDelivery | None = None

@@ -60,7 +60,7 @@ _CLASSICAL_SIGNATURE_FAMILY_RULES = (
         ("rsa-", "rsa_", "rsassa-", "rsassa_", "ssh-rsa"),
         "RSA",
     ),
-    ({"ed25519", "ed448", "ssh-ed25519", "ssh-ed448"}, (), "EdDSA"),
+    ({"ed25519", "ed25519-sha256", "ed448", "ssh-ed25519", "ssh-ed448"}, (), "EdDSA"),
     ({"dsa"}, ("dsa-", "dsa_", "ssh-dss"), "DSA"),
     ({"schnorr"}, ("schnorr-", "schnorr_"), "Schnorr"),
 )

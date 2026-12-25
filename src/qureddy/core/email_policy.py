@@ -1,0 +1,164 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Saved message context and protocol-specific reporting destinations."""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    IPvAnyAddress,
+    StrictBool,
+    field_validator,
+    model_validator,
+)
+
+Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+Label = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._-]{1,253}$")]
+ReportAddress = Annotated[str, Field(pattern=r"^(mailto:)?[\w.+-]+@[\w.-]+$", max_length=320)]
+
+
+class MailRecord(BaseModel):
+    """Reject unknown fields at every nesting level of a receipt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+
+class MailSession(MailRecord):
+    """A saved SMTP session, with no domain-wide negotiation claim."""
+
+    utc: AwareDatetime
+    client_ip: IPvAnyAddress
+    receiver_ip: IPvAnyAddress
+    public_sending_ip: None
+    tls: Label
+    cipher: Label
+    group: Label | None
+    role: Literal["relay", "submission"] | None = None
+    mode: Literal["starttls", "implicit"] | None = None
+    receiver_host: Label | None = None
+    certificate_validation: Literal["pass", "fail", "unchecked"] | None = None
+    requiretls_advertised: StrictBool | None = None
+    requiretls_requested: StrictBool | None = None
+
+
+Disposition = Literal["none", "quarantine", "reject"]
+
+
+class MailPolicy(MailRecord):
+    """Records and explicitly attributed receiver results have separate semantics."""
+
+    dmarc: Disposition | None = None
+    adkim: Literal["s", "r"] | None = None
+    aspf: Literal["s", "r"] | None = None
+    spf: str | None = Field(default=None, pattern=r"^v=spf1( [ -~]*)?$", max_length=2048)
+    observed_at: AwareDatetime | None = None
+    policy_domain: Label | None = None
+    organizational_domain: Label | None = None
+    sp: Disposition | None = None
+    np: Disposition | None = None
+    psd: Literal["y", "n", "u"] | None = None
+    t: Literal["y", "n"] | None = None
+    authserv_id: Label | None = None
+    receiver_dmarc: Literal["none", "pass", "fail", "temperror", "permerror"] | None = None
+    receiver_spf: (
+        Literal["none", "neutral", "pass", "fail", "softfail", "temperror", "permerror"] | None
+    ) = None
+    spf_domain: Label | None = None
+    spf_identity: Literal["mailfrom", "helo"] | None = None
+    receiver_disposition: Disposition | None = None
+
+    @model_validator(mode="after")
+    def _bind_receiver(self) -> MailPolicy:
+        """RFC 9989 §5.3. Retain the provider and identity behind each recorded result."""
+        if not any((self.dmarc, self.spf, self.receiver_spf, self.receiver_dmarc)):
+            raise ValueError("empty policy evidence")
+        has_result = any((self.receiver_spf, self.receiver_dmarc, self.receiver_disposition))
+        if has_result and not (self.authserv_id and self.observed_at):
+            raise ValueError("receiver evidence requires source and time")
+        if self.receiver_spf and not (self.spf_domain and self.spf_identity):
+            raise ValueError("receiver SPF requires its checked domain and identity")
+        return self
+
+
+class MailRoute(MailRecord):
+    """Saved facts for one recipient domain and MX, without inferring enforcement."""
+
+    observed_at: AwareDatetime
+    recipient_domain: Label
+    mx: Label
+    sts_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9]{1,32}$")
+    sts_mode: Literal["enforce", "testing", "none"] | None = None
+    sts_max_age: int | None = Field(default=None, strict=True, ge=0, le=31557600)
+    sts_mx_match: StrictBool | None = None
+    sts_fetch: Literal["validated", "failed", "expired", "unavailable"] | None = None
+    dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] | None = None
+    tlsa: Literal["match", "mismatch", "missing", "unusable", "unavailable"] | None = None
+
+    def check_scope(self, domain: str, receiver: str | None, has_message: bool) -> None:
+        """Only a delivery can associate a sender with another domain's MX."""
+        if receiver and self.mx.lower() != receiver.lower():
+            raise ValueError("session and MX disagree")
+        if self.recipient_domain.lower() != domain and not has_message:
+            raise ValueError("unrelated mail route")
+
+    @model_validator(mode="after")
+    def _validate_route(self) -> MailRoute:
+        """Keep an MTA-STS indicator separate from authenticated content and DNSSEC."""
+        validated = self.sts_fetch in {"validated", "expired"}
+        supplied = (self.sts_mode, self.sts_max_age, self.sts_mx_match)
+        if not validated and any(value is not None for value in supplied):
+            raise ValueError("MTA-STS content requires a recorded policy validation")
+        if validated and (self.sts_mode is None or self.sts_max_age is None):
+            raise ValueError("MTA-STS policy requires mode and lifetime")
+        if self.tlsa in {"match", "mismatch"} and self.dnssec != "secure":
+            raise ValueError("DANE validation requires secure DNSSEC evidence")
+        return self
+
+
+def _tls_report_origin(value: str) -> str:
+    """RFC 8460 §3. Keep only the HTTPS origin, even in machine-readable evidence."""
+    if any(ch.isspace() or not ch.isprintable() or ch == "\\" for ch in value):
+        raise ValueError("invalid TLS reporting URI")
+    parts = urlsplit(value)
+    if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc:
+        raise ValueError("expected an HTTPS report destination without credentials")
+    # Drop paths, queries and fragments before a URL can reach evidence or diagnostics.
+    origin = HttpUrl(f"https://{parts.netloc}")
+    return str(origin).removesuffix("/")
+
+
+_ReportOrigin = Annotated[str, Field(max_length=2048), AfterValidator(_tls_report_origin)]
+
+
+class ReportDestinations(MailRecord):
+    """Published destinations do not establish administrator identity."""
+
+    administrator: None
+    dmarc_reports: tuple[ReportAddress, ...]
+    tls_reports: tuple[ReportAddress | _ReportOrigin, ...]
+
+    @field_validator("tls_reports")
+    @classmethod
+    def _unique_destinations(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        """Multiple report paths may reduce to the same public origin."""
+        return tuple(dict.fromkeys(values))
+
+
+class DeliveryContext(MailRecord):
+    """Store the message context once, independently of the number of signatures."""
+
+    run_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+    author_domain: Label | None = None
+    message_sha256: Digest | None = None
+    transport: MailSession | None = None
+    policy: MailPolicy | None = None
+    contacts: ReportDestinations | None = None
+    route: MailRoute | None = None

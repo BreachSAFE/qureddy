@@ -16,6 +16,7 @@ def finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
     """Project QuReddy-specific finding metadata for the JSONL contract."""
     return {
         "finding_id": finding.id,
+        **({"dkim": finding.dkim.model_dump(mode="json")} if finding.dkim else {}),
         "finding_hash": finding.finding_hash or finding_hash(result.target, finding),
         "asset_id": finding.asset_id,
         "evidence_ids": list(finding.evidence_ids),

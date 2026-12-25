@@ -24,7 +24,7 @@ from qureddy import __version__ as _version
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
-from qureddy.core.email import MailDelivery, PostmasterReport  # noqa: TC001 -- runtime model fields
+from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
@@ -321,9 +321,7 @@ class Evidence(BaseModel):
     failure_category: FailureCategory | None = None
     confidence: Confidence = Confidence.HIGH
     notes: tuple[str, ...] = Field(default_factory=tuple)
-    email: MailDelivery | PostmasterReport | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    email: EmailObservation | None = Field(default=None, exclude_if=lambda value: value is None)
     certificate_record: CertificateObservation | None = Field(
         default=None, exclude=True, repr=False
     )
@@ -344,6 +342,7 @@ class Finding(BaseModel):
 
     id: str
     finding_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    dkim: DKIMAssessment | None = Field(default=None, exclude_if=lambda value: value is None)
     asset_id: str
     evidence_ids: tuple[str, ...] = Field(min_length=1)
     rule_id: str

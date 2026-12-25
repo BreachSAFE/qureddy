@@ -52,7 +52,7 @@ _OBSERVATION_SECTIONS = (
 )
 
 
-def field_table(title: str, rows: Iterable[tuple[str, object | None]]) -> Table:
+def field_table(title: str, rows: Iterable[tuple[str | Text, object | None]]) -> Table:
     """Render a single-object panel with the shared Field/Value grammar."""
     table = Table(title=title, title_style="bold cyan", box=box.SIMPLE_HEAD, pad_edge=False)
     table.add_column("Field", style="bold cyan", no_wrap=True)

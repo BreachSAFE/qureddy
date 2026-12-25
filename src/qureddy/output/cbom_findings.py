@@ -55,7 +55,7 @@ def finding_annotations(
 
 
 def _finding_properties(finding: Finding) -> tuple[tuple[str, str], ...]:
-    return (
+    fields: tuple[tuple[str, str], ...] = (
         ("readiness", finding.readiness.value),
         ("severity", finding.severity.value),
         ("rule_id", finding.rule_id),
@@ -63,6 +63,9 @@ def _finding_properties(finding: Finding) -> tuple[tuple[str, str], ...]:
         ("confidence", finding.confidence.value),
         ("runtime", finding.runtime or "unknown"),
     )
+    if finding.dkim is not None:
+        fields += (("dkim.policy", finding.dkim.policy),)
+    return fields
 
 
 def _finding_annotation(
