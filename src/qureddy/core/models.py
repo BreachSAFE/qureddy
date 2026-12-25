@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Domain models for QuReddy.
 
-The field set is part of the 0.2 JSON compatibility contract; changes require
-an accompanying schema and compatibility review.
+Review schema compatibility for changes to the 0.2 JSON contract.
 
     evidence ──▶ Finding ──▶ JSON / JSONL / Rich / CBOM
                     │
@@ -25,6 +24,7 @@ from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
+from qureddy.core.email_policy import Disposition  # noqa: TC001
 from qureddy.core.email_score import (
     EmailScore,
     delivery_scores,
@@ -144,9 +144,7 @@ class Evidence(BaseModel):
     handshake_signature: str | None = None
     handshake_hash: str | None = None
     key_bits: int | None = Field(default=None, ge=1)
-    #: A public key this scanner read, hex encoded. Public by definition and, for
-    #: a chain account, already published on a public ledger, so it travels as
-    #: evidence. A private key or any secret never lands here.
+    #: Hex-encoded public key observed by this scanner. Never include private keys.
     public_key: str | None = None
     #: Encoding of `public_key`, e.g. SEC1-compressed, so a reader knows how to
     #: parse the bytes rather than guessing from their length.
@@ -199,8 +197,9 @@ class Finding(BaseModel):
 
     id: str
     finding_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
-    dkim: DKIMAssessment | None = Field(default=None, exclude_if=lambda value: value is None)
+    dkim: DKIMAssessment | None = _optional_metadata_field()
     postmaster: PostmasterAssessment | None = _optional_metadata_field()
+    dmarc_request: Disposition | None = _optional_metadata_field()
     asset_id: str
     evidence_ids: tuple[str, ...] = Field(min_length=1)
     rule_id: str

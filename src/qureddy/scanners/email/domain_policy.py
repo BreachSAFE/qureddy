@@ -18,6 +18,7 @@ from qureddy.scanners.email.transport_policy import assess_dane, assess_mta_sts,
 
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
+    from qureddy.core.email_policy import Disposition
 
 type _Check = tuple[str, str, str]
 
@@ -40,13 +41,13 @@ def has_policy_answer(domain: str, records: tuple[DNSRecord, ...]) -> bool:
 
 def assess_domain(
     domain: str, records: tuple[DNSRecord, ...], sts_policy: str | None = None
-) -> tuple[dict[str, frozenset[str]], list[_Check]]:
+) -> tuple[dict[str, frozenset[str]], list[_Check], Disposition | None]:
     """Carry the selected DNS owners forward while the original record values are available."""
     name = domain.lower().removesuffix(".")
     usable = _usable(records)
     txt = {row.name: row.values for row in usable if row.rrtype == "TXT"}
     mx = next((row for row in records if (row.name, row.rrtype) == (name, "MX")), None)
-    owner, dmarc = assess_dmarc(name, txt, _exists(usable, name))
+    owner, dmarc, request = assess_dmarc(name, txt, _exists(usable, name))
     status, detail = assess_spf(txt.get(name))
     checks = [(f"email.spf.{status}", "SPF sender policy", detail), *dmarc]
     status, detail = assess_mta_sts(txt.get(f"_mta-sts.{name}"), sts_policy, mx)
@@ -61,4 +62,4 @@ def assess_domain(
     owners = {"email.dane": tlsa_owners}
     if owner:
         owners["email.dmarc"] = frozenset({owner, name})
-    return owners, checks
+    return owners, checks, request

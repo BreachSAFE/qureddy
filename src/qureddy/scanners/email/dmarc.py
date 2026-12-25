@@ -11,16 +11,19 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
+from typing import cast
 from urllib.parse import unquote
 
 from pydantic import TypeAdapter, ValidationError
 
-from qureddy.core.email_policy import ReportAddress
+from qureddy.core.email_dmarc import effective_request
+from qureddy.core.email_policy import Disposition, ReportAddress
 
 type _TXT = Mapping[str, tuple[str, ...]]
 type _Tags = dict[str, str]
 type _Finding = tuple[str, str, str]
+type _Decision = tuple[Disposition | None, _Finding]
 
 _DISPOSITIONS = ("none", "quarantine", "reject")
 _VERSION = re.compile(r"[vV][ \t]*=[ \t]*DMARC1[ \t]*(?:;|$)")
@@ -120,30 +123,30 @@ def _inherited_tag(tags: _Tags, exists: bool | None) -> str | None:
     return "np" if exists is False else parent
 
 
-def _monitoring(tag: str, detail: str) -> _Finding:
+def _monitoring(tag: str, detail: str) -> _Decision:
     """Monitoring expresses no requested disposition. Receivers still set local policy."""
     title = f"DMARC policy · {tag} (monitoring only)"
-    return "review", title, f"{detail} No quarantine or rejection requested."
+    return "none", ("review", title, f"{detail} No quarantine or rejection requested.")
 
 
-def _requested_action(key: str, tags: _Tags) -> _Finding:
+def _requested_action(key: str, tags: _Tags) -> _Decision:
     """RFC 9989 §4.7. Test mode has no effect on a policy of none."""
     if key not in tags:
         return _monitoring("implicit p=none", "The omitted p tag defaults to p=none.")
-    policy = tags[key]
+    policy = cast("Disposition", tags[key])  # _invalid_policy has checked p, sp and np.
     summary = f"Published {key}={policy}."
     if policy == "none":
         if tags.get("t") == "y":
             summary += " Test mode t=y has no effect."
         return _monitoring(f"{key}=none", summary)
     if tags.get("t") == "y":
-        expected = _DISPOSITIONS[_DISPOSITIONS.index(policy) - 1]
+        expected = effective_request(policy, testing=True)
         title = f"DMARC policy · {key}={policy} in test mode t=y"
-        return "review", title, f"{summary} Test mode t=y requests {expected}."
-    return "observed", "DMARC policy", summary
+        return expected, ("review", title, f"{summary} Test mode t=y requests {expected}.")
+    return policy, ("observed", "DMARC policy", summary)
 
 
-def _assessment(tags: _Tags, inherited: bool, exists: bool | None) -> _Finding:
+def _assessment(tags: _Tags, inherited: bool, exists: bool | None) -> _Decision:
     """RFC 9989 §4.10.1. Invalid policy plus a valid aggregate reporting URI implies none."""
     if _invalid_policy(tags):
         if any(_reports(tags, "rua")):
@@ -151,14 +154,14 @@ def _assessment(tags: _Tags, inherited: bool, exists: bool | None) -> _Finding:
                 "effective p=none",
                 "DMARC has an invalid policy and a reporting URI. Treat as p=none.",
             )
-        return (
+        return None, (
             "invalid",
             "DMARC policy",
             "DMARC has an invalid policy and no supported aggregate reporting URI.",
         )
     key = _inherited_tag(tags, exists) if inherited else "p"
     if key is None:
-        return (
+        return None, (
             "unassessed",
             "DMARC policy",
             "Author existence unknown. Cannot choose np or existing-domain policy.",
@@ -248,39 +251,43 @@ def _policy_source(domain: str, txt: _TXT) -> tuple[str, str, _Tags] | None:
 
 def _policy(
     domain: str, txt: _TXT, exists: bool | None, publisher: str, tags: _Tags
-) -> Iterator[_Finding]:
+) -> tuple[Disposition | None, tuple[_Finding, ...]]:
     if not tags:
-        yield "email.dmarc.missing", "DMARC policy", "No usable DMARC policy in the DNS tree."
-        return
-    status, title, detail = _assessment(tags, publisher != domain, exists)
+        return None, (
+            ("email.dmarc.missing", "DMARC policy", "No usable DMARC policy in the DNS tree."),
+        )
+    request, (status, title, detail) = _assessment(tags, publisher != domain, exists)
     adkim = "s" if tags.get("adkim") == "s" else "r"
     aspf = "s" if tags.get("aspf") == "s" else "r"
-    yield (
+    primary = (
         f"email.dmarc.{status}",
         title,
         f"{publisher}. {detail} adkim={adkim}, aspf={aspf}.",
     )
+    findings = [primary]
     if status != "invalid":
         for tag in ("rua", "ruf"):
             if tag in tags:
-                yield _report_finding(tag, tags, publisher, txt)
+                findings.append(_report_finding(tag, tags, publisher, txt))
+    return request, tuple(findings)
 
 
 def assess_dmarc(
     domain: str, txt: _TXT, exists: bool | None
-) -> tuple[str | None, tuple[_Finding, ...]]:
+) -> tuple[str | None, tuple[_Finding, ...], Disposition | None]:
     """Preserve the selected policy owner before redacting the TXT values."""
     try:
         selected = _policy_source(domain, txt)
     except ValueError as exc:
-        return None, (("email.dmarc.invalid", "DMARC policy", str(exc)),)
+        return None, (("email.dmarc.invalid", "DMARC policy", str(exc)),), None
     if not selected:
         missing = (
             "email.dmarc.unassessed",
             "DMARC policy",
             "DNS evidence for DMARC is incomplete.",
         )
-        return None, (missing,)
+        return None, (missing,), None
     _, publisher, tags = selected
     owner = f"_dmarc.{publisher}" if tags else None
-    return owner, tuple(_policy(domain, txt, exists, publisher, tags))
+    request, findings = _policy(domain, txt, exists, publisher, tags)
+    return owner, findings, request

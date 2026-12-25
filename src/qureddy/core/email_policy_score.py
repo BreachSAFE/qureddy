@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal
 
 from qureddy.core.dns_budget import MAX_POINTS
+from qureddy.core.email_dmarc import receipt_request
 from qureddy.core.quscore import RATING_A_PLUS_MIN, QuRating, rating_from_score
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from qureddy.core.dns import DNSObservation
-    from qureddy.core.email_policy import DeliveryContext, MailRoute
+    from qureddy.core.email_policy import DeliveryContext, Disposition, MailRoute
     from qureddy.core.models import Evidence, Finding
 
 # BreachSAFE weights, independent of the RFCs defining the underlying checks.
@@ -169,6 +170,26 @@ def _preference(row: Evidence) -> tuple[bool, str]:
     return not (row.dns and row.dns.status == "answer"), row.id
 
 
+def _dmarc_factor(source: str, request: Disposition) -> ScoreFactor:
+    """Score the effective request once, whether imported or selected from DNS."""
+    points = {"none": 0, "quarantine": 100, "reject": MAX_POINTS["dmarc"]}
+    return _factor(source, f"DMARC · {request} requested", points[request])
+
+
+def _dmarc_publication(row: Evidence, finding: Finding, state: str) -> ScoreFactor | None:
+    """A review can be test-mode rejection. Require a positive record for any request."""
+    request = finding.dmarc_request
+    if state in {"observed", "review"}:
+        if request is None or not row.dns or row.dns.status != "answer":
+            return None
+        if state == "review" and request == "reject":
+            return None
+        return _dmarc_factor(row.id, request)
+    if state in {"missing", "invalid"}:
+        return _factor(row.id, f"DMARC · {state}, control not established", 0)
+    return None
+
+
 def _contribution(finding: Finding, sources: dict[str, Evidence]) -> ScoreFactor | None:
     rule = finding.rule_id
     label, kind, success, weight = _CONTROLS[rule]
@@ -176,6 +197,8 @@ def _contribution(finding: Finding, sources: dict[str, Evidence]) -> ScoreFactor
     row = _anchor(finding, sources, kind, state)
     if row is None or not row.dns:
         return None
+    if rule == "email.dmarc":
+        return _dmarc_publication(row, finding, state)
     # A saved policy text cannot establish authenticated retrieval or freshness.
     # Only the indicator earns publication credit. Recorded routes have a separate scope.
     eligible = state in _STS_PUBLICATION if rule == "email.mta_sts" else state == "observed"
@@ -220,7 +243,6 @@ def _route_factors(source: str, route: MailRoute) -> list[ScoreFactor]:
 def context_policy(row: Evidence, context: DeliveryContext) -> list[ScoreFactor]:
     """A saved policy or receiver statement does not prove message verification."""
     factors = _route_factors(row.id, context.route) if context.route else []
-    if (policy := context.policy) and policy.dmarc:
-        enforce = policy.dmarc in {"quarantine", "reject"} and policy.t != "y"
-        factors.append(_factor(row.id, f"Reported DMARC · {policy.dmarc}", 150 if enforce else 0))
+    if request := receipt_request(context):
+        factors.append(_dmarc_factor(row.id, request))
     return factors

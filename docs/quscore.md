@@ -336,12 +336,19 @@ protection and post-quantum readiness.
 
 | Published evidence | Points |
 | --- | ---: |
-| DMARC requests quarantine or reject outside test mode | 150 |
+| Effective DMARC request of reject, quarantine or none | 150, 100 or 0 |
 | SPF has a hard-fail fallback | 100 |
 | Valid TLS reporting destination | 50 |
 | MTA-STS indicator, including a matching saved policy with unverified origin | 25 |
 | Recorded route with validated MTA-STS retrieval, positive lifetime and matching MX, replacing indicator points | 125 |
 | Reported DNSSEC-secure DANE associations across routes | 125 |
+
+**DMARC.** QuReddy uses the applicable `p`, `sp` or `np` request. Under
+[RFC 9989 §4.7](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.7),
+`t=y` lowers reject to quarantine and quarantine to none. None stays none.
+For example, `p=reject; t=y` earns the same 100 points as `p=quarantine`.
+The effective publisher request is stored in `findings[].dmarc_request`.
+A receiver's actual decision remains separate.
 
 **Unresolved SPF.** A failed lookup or an unevaluated
 [redirect](https://www.rfc-editor.org/rfc/rfc7208.html#section-6.1) leaves

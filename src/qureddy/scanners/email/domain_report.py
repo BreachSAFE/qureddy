@@ -158,7 +158,7 @@ def domain_findings(
     """Attribute each control to its saved capture, including negative answers."""
     if not receipt.dns:
         return
-    owners, checks = assess_domain(asset.display_name, receipt.dns, receipt.sts_policy)
+    owners, checks, request = assess_domain(asset.display_name, receipt.dns, receipt.sts_policy)
     if logo:
         checks.append((f"email.bimi.logo.{logo[0]}", "BIMI SVG Tiny PS", logo[1]))
     for kind, title, detail in checks:
@@ -174,6 +174,7 @@ def domain_findings(
             evidence_ids=refs,
             rule_id=rule,
             finding_type=kind,
+            dmarc_request=request if rule == "email.dmarc" else None,
             title=f"{title} · {status.replace('_', ' ')}",
             description=detail,
             severity=_severity(rule, status),

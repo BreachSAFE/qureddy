@@ -43,7 +43,7 @@ def dns(
 
 
 def results(*records: DNSRecord, target: str = DOMAIN, sts: str | None = None) -> dict[str, str]:
-    _, checks = assess_domain(target, records, sts)
+    _, checks, _ = assess_domain(target, records, sts)
     return {key: detail for key, _, detail in checks}
 
 

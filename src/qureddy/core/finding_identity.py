@@ -16,6 +16,7 @@ def email_outcome_hash(finding: Finding) -> str | None:
     """Distinguish conclusions in importers which discard custom metadata."""
     if (
         finding.dkim
+        or finding.dmarc_request
         or finding.postmaster
         or finding.rule_id in {"email.smtp.session", "email.mta_sts"}
     ):
