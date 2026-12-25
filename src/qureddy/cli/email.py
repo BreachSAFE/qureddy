@@ -35,13 +35,16 @@ from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
 from qureddy.scanners.email.detect import INPUT_HINT, resolve_input
-from qureddy.scanners.email.report import import_email
+from qureddy.scanners.email.report import import_email, scan_email_live
 
 _EvidenceOpt = Annotated[
     Path | None, typer.Option("--evidence", help="Supply the input file or - instead of FILE.")
 ]
 _KeyOpt = Annotated[
     Path | None, typer.Option("--dkim-key", help="Saved RSA DKIM TXT response (.txt or .wire).")
+]
+_LiveOpt = Annotated[
+    bool, typer.Option("--live", help="Perform live DNS lookups for the domain (no evidence file).")
 ]
 
 _EMAIL_EPILOG = _colorize_help_text(f"""\
@@ -269,10 +272,14 @@ def _destination(fmt: OutputFormat, output: Path | None, directory: Path | None)
 
 
 def _import_input(
-    target: str, source: Path | None, destination: Path | None, key: Path | None
+    target: str, source: Path | None, destination: Path | None, key: Path | None, *, live: bool = False
 ) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
     """Keep untrusted mail and local parts out of every failure diagnostic."""
     try:
+        # Check for explicit live DNS mode via --live flag
+        if live:
+            return scan_email_live(target), ()
+
         domain, path = resolve_input(target, source)
         identities = _input_identities(path, key)
         if destination:
@@ -292,6 +299,7 @@ def scan_email_cmd(
     file: Annotated[Path | None, typer.Argument(help="Optional .eml or JSON input.")] = None,
     evidence: _EvidenceOpt = None,
     dkim_key: _KeyOpt = None,
+    live: _LiveOpt = False,
     fmt: FormatOpt = OutputFormat.RICH4,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
@@ -303,8 +311,12 @@ def scan_email_cmd(
     """Inspect a message or saved DKIM, SMTP and Postmaster evidence offline."""
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
+    if live and (file or evidence):
+        _fail("--live cannot be combined with evidence files", EXIT_USAGE)
+    if live and dkim_key:
+        _fail("--dkim-key requires a message, not a live domain scan", EXIT_USAGE)
     destination = _destination(fmt, output, output_dir)
-    result, inputs = _import_input(target, file or evidence, destination, dkim_key)
+    result, inputs = _import_input(target, file or evidence, destination, dkim_key, live=live)
     stream = prepare_output(output_dir, output)
     try:
         _render(

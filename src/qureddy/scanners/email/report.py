@@ -17,6 +17,7 @@ from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
 from qureddy.core.models import (
     Asset,
     Confidence,
+    EmailDomainTarget,
     Evidence,
     Finding,
     ObservationType,
@@ -35,6 +36,7 @@ from qureddy.scanners.common.rollup import (
 from qureddy.scanners.email.coverage import email_coverage, postmaster_description
 from qureddy.scanners.email.dkim import signature_record
 from qureddy.scanners.email.inputs import read_email
+from qureddy.scanners.email.live import scan_domain_live
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -172,11 +174,208 @@ def _session_record(local: MailDelivery, asset: Asset, evidence: Evidence) -> Fi
     )
 
 
+def _policy_findings(
+    asset: Asset, local: MailDelivery, *, live: bool = False
+) -> Iterator[Finding]:
+    """Generate findings for DMARC, SPF, MTA-STS, TLS-RPT, and MX from policy data."""
+    source = "Live DNS lookup" if live else "Imported policy"
+    policy = local.policy
+    contacts = local.contacts
+    route = local.route
+
+    # DMARC finding
+    if policy and policy.dmarc:
+        dmarc_level = policy.dmarc  # none, quarantine, reject
+        severity = {
+            "reject": Severity.INFO,
+            "quarantine": Severity.LOW,
+            "none": Severity.MEDIUM,
+        }.get(dmarc_level, Severity.MEDIUM)
+        alignment_parts = []
+        if policy.adkim:
+            alignment_parts.append(f"DKIM alignment {'strict' if policy.adkim == 's' else 'relaxed'}")
+        if policy.aspf:
+            alignment_parts.append(f"SPF alignment {'strict' if policy.aspf == 's' else 'relaxed'}")
+        alignment = ". ".join(alignment_parts) + "." if alignment_parts else ""
+        yield Finding(
+            id="dmarc-policy",
+            asset_id=asset.id,
+            evidence_ids=("mail-delivery",),
+            rule_id="email.dmarc.policy",
+            finding_type=f"email.dmarc.policy.{dmarc_level}",
+            title=f"DMARC policy · {asset.display_name} · {dmarc_level}",
+            description=f"{source}. DMARC policy is '{dmarc_level}'. {alignment}",
+            severity=severity,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.HIGH if live else Confidence.MEDIUM,
+            protocol="email",
+            references=("https://www.rfc-editor.org/rfc/rfc7489.html",),
+        )
+    elif policy is not None and policy.dmarc is None:
+        yield Finding(
+            id="dmarc-policy",
+            asset_id=asset.id,
+            evidence_ids=("mail-delivery",),
+            rule_id="email.dmarc.policy",
+            finding_type="email.dmarc.policy.missing",
+            title=f"DMARC policy · {asset.display_name} · missing",
+            description=f"{source}. No DMARC policy found.",
+            severity=Severity.HIGH,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.HIGH if live else Confidence.MEDIUM,
+            protocol="email",
+            references=("https://www.rfc-editor.org/rfc/rfc7489.html",),
+        )
+
+    # SPF finding
+    if policy and policy.spf:
+        spf_record = policy.spf
+        # Analyze SPF strictness
+        if spf_record.endswith("-all"):
+            strictness, severity = "hard fail", Severity.INFO
+        elif spf_record.endswith("~all"):
+            strictness, severity = "soft fail", Severity.LOW
+        elif spf_record.endswith("?all"):
+            strictness, severity = "neutral", Severity.MEDIUM
+        else:
+            strictness, severity = "unknown", Severity.LOW
+        yield Finding(
+            id="spf-record",
+            asset_id=asset.id,
+            evidence_ids=("mail-delivery",),
+            rule_id="email.spf.record",
+            finding_type=f"email.spf.record.{strictness.replace(' ', '_')}",
+            title=f"SPF record · {asset.display_name} · {strictness}",
+            description=f"{source}. SPF record present with {strictness} policy.",
+            severity=severity,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.HIGH if live else Confidence.MEDIUM,
+            protocol="email",
+            references=("https://www.rfc-editor.org/rfc/rfc7208.html",),
+        )
+    elif policy is not None and policy.spf is None:
+        yield Finding(
+            id="spf-record",
+            asset_id=asset.id,
+            evidence_ids=("mail-delivery",),
+            rule_id="email.spf.record",
+            finding_type="email.spf.record.missing",
+            title=f"SPF record · {asset.display_name} · missing",
+            description=f"{source}. No SPF record found.",
+            severity=Severity.MEDIUM,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.HIGH if live else Confidence.MEDIUM,
+            protocol="email",
+            references=("https://www.rfc-editor.org/rfc/rfc7208.html",),
+        )
+
+    # MX finding
+    if route and route.mx:
+        yield Finding(
+            id="mx-record",
+            asset_id=asset.id,
+            evidence_ids=("mail-delivery",),
+            rule_id="email.mx.record",
+            finding_type="email.mx.record.present",
+            title=f"MX record · {asset.display_name} · {route.mx}",
+            description=f"{source}. Primary MX is {route.mx}.",
+            severity=Severity.INFO,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.HIGH if live else Confidence.MEDIUM,
+            protocol="email",
+        )
+
+    # MTA-STS finding
+    if route and route.sts_id:
+        yield Finding(
+            id="mta-sts-policy",
+            asset_id=asset.id,
+            evidence_ids=("mail-delivery",),
+            rule_id="email.mta_sts.policy",
+            finding_type="email.mta_sts.policy.present",
+            title=f"MTA-STS · {asset.display_name} · enabled",
+            description=f"{source}. MTA-STS policy ID: {route.sts_id}.",
+            severity=Severity.INFO,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.HIGH if live else Confidence.MEDIUM,
+            protocol="email",
+            references=("https://www.rfc-editor.org/rfc/rfc8461.html",),
+        )
+    elif route is not None and route.sts_id is None:
+        yield Finding(
+            id="mta-sts-policy",
+            asset_id=asset.id,
+            evidence_ids=("mail-delivery",),
+            rule_id="email.mta_sts.policy",
+            finding_type="email.mta_sts.policy.missing",
+            title=f"MTA-STS · {asset.display_name} · not configured",
+            description=f"{source}. No MTA-STS policy found.",
+            severity=Severity.LOW,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.HIGH if live else Confidence.MEDIUM,
+            protocol="email",
+            references=("https://www.rfc-editor.org/rfc/rfc8461.html",),
+        )
+
+    # TLS-RPT finding
+    if contacts and contacts.tls_reports:
+        endpoints = ", ".join(contacts.tls_reports)
+        yield Finding(
+            id="tls-rpt-record",
+            asset_id=asset.id,
+            evidence_ids=("mail-delivery",),
+            rule_id="email.tls_rpt.record",
+            finding_type="email.tls_rpt.record.present",
+            title=f"TLS-RPT · {asset.display_name} · enabled",
+            description=f"{source}. TLS-RPT reports to: {endpoints}.",
+            severity=Severity.INFO,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.HIGH if live else Confidence.MEDIUM,
+            protocol="email",
+            references=("https://www.rfc-editor.org/rfc/rfc8460.html",),
+        )
+    elif contacts is not None and not contacts.tls_reports:
+        yield Finding(
+            id="tls-rpt-record",
+            asset_id=asset.id,
+            evidence_ids=("mail-delivery",),
+            rule_id="email.tls_rpt.record",
+            finding_type="email.tls_rpt.record.missing",
+            title=f"TLS-RPT · {asset.display_name} · not configured",
+            description=f"{source}. No TLS-RPT record found.",
+            severity=Severity.LOW,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.HIGH if live else Confidence.MEDIUM,
+            protocol="email",
+            references=("https://www.rfc-editor.org/rfc/rfc8460.html",),
+        )
+
+    # DMARC report endpoints
+    if contacts and contacts.dmarc_reports:
+        endpoints = ", ".join(contacts.dmarc_reports)
+        yield Finding(
+            id="dmarc-reports",
+            asset_id=asset.id,
+            evidence_ids=("mail-delivery",),
+            rule_id="email.dmarc.reports",
+            finding_type="email.dmarc.reports.present",
+            title=f"DMARC reports · {asset.display_name} · configured",
+            description=f"{source}. DMARC reports to: {endpoints}.",
+            severity=Severity.INFO,
+            readiness=Readiness.UNKNOWN,
+            confidence=Confidence.HIGH if live else Confidence.MEDIUM,
+            protocol="email",
+            references=("https://www.rfc-editor.org/rfc/rfc7489.html#section-7",),
+        )
+
+
 def _inventory(
     asset: Asset,
     local: MailDelivery | None,
     evidence: tuple[Evidence, ...],
     coverage: tuple[CoverageReceipt, ...],
+    *,
+    live: bool = False,
 ) -> Iterator[Finding]:
     """Project each finding from its observation. Coverage-only responses stay visible."""
     for item in evidence:
@@ -202,6 +401,9 @@ def _inventory(
                 confidence=Confidence.MEDIUM,
                 protocol="email",
             )
+    # Generate policy findings for live DNS scans or when policy data is present
+    if local is not None and (live or local.policy or local.contacts or local.route):
+        yield from _policy_findings(asset, local, live=live)
 
 
 def import_email(
@@ -240,6 +442,53 @@ def import_email(
             highest_severity=highest_severity(list(findings)),
             readiness=Readiness.UNKNOWN,
             quscore_reason="Evidence import only. No domain grade.",
+        ),
+    )
+    return _summarize(canonicalize_scan_result(result))
+
+
+def scan_email_live(domain: str) -> ScanResult:
+    """Scan a domain via live DNS lookups for DMARC, SPF, MTA-STS, TLS-RPT, and MX records."""
+    started = datetime.now(UTC)
+    receipt = scan_domain_live(domain)
+
+    # Build target from domain
+    host = domain.lower().removesuffix(".")
+    target = EmailDomainTarget(host=host, original_input=domain, locator=f"email://{host}")
+
+    asset = Asset(
+        id=asset_id(target),
+        asset_type="email.domain",
+        locator=target.locator,
+        display_name=target.host,
+        protocol="email",
+    )
+
+    # No DKIM key provided for live scans
+    evidence = tuple(_observations(receipt, asset, checked=False))
+    coverage = tuple(email_coverage(receipt))
+    findings = tuple(_inventory(asset, receipt.local, evidence, coverage, live=True))
+
+    result = ScanResult(
+        target=target,
+        assets=(asset,),
+        dependencies=(),
+        findings=findings,
+        evidence=evidence,
+        coverage=coverage,
+        scan=build_scan_metadata(
+            scan_id=scan_id(target, scanner_name="email"),
+            started_at=started,
+            scanner_name="email",
+            status="completed",
+            total_attempts=len(evidence),
+        ),
+        summary=ScanSummary(
+            target=target.locator,
+            finding_count=len(findings),
+            highest_severity=highest_severity(list(findings)),
+            readiness=Readiness.UNKNOWN,
+            quscore_reason="Live DNS scan. Policy grade only.",
         ),
     )
     return _summarize(canonicalize_scan_result(result))
