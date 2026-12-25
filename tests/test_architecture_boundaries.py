@@ -4,29 +4,37 @@
 
 from __future__ import annotations
 
-import re
+import ast
 from pathlib import Path
 
 OUTPUT_ROOT = Path(__file__).parents[1] / "src" / "qureddy" / "output"
-TLS_IMPORT = re.compile(r"(?:from|import)\s+qureddy\.scanners\.tls(?:\.|\s|$)")
-PRIVATE_SCANNER_IMPORT = re.compile(r"(?:from|import)\s+qureddy\.scanners\.(?:tls|ssh)(?:\.|\s|$)")
 
 
-def test_output_does_not_import_tls_scanner_modules() -> None:
-    """Output adapters depend on canonical models, not TLS collector modules."""
-    violations = [
-        str(path.relative_to(OUTPUT_ROOT))
-        for path in OUTPUT_ROOT.rglob("*.py")
-        if TLS_IMPORT.search(path.read_text(encoding="utf-8"))
-    ]
-    assert violations == []
+def _private_scanners(source: str) -> set[str]:
+    """Check both import spellings even when a new protocol has no registered command."""
+    violations = set()
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, (ast.Import, ast.ImportFrom)):
+            continue
+        prefix = f"{node.module}." if isinstance(node, ast.ImportFrom) else ""
+        for alias in node.names:
+            name = prefix + alias.name
+            if name.startswith("qureddy.scanners.") and name.split(".")[2] != "common":
+                violations.add(name)
+    return violations
+
+
+def test_import_rule_covers_existing_and_future_scanners() -> None:
+    assert _private_scanners("from qureddy.scanners.common.rollup import SEVERITY_ORDER") == set()
+    assert _private_scanners("import qureddy.scanners.tls as tls") == {"qureddy.scanners.tls"}
+    assert _private_scanners("from qureddy.scanners import future") == {"qureddy.scanners.future"}
 
 
 def test_output_does_not_import_protocol_private_scanners() -> None:
-    """Output adapters consume core taxonomy, never protocol-private modules."""
+    """Output adapters consume core taxonomy and shared projections only."""
     violations = [
-        str(path.relative_to(OUTPUT_ROOT))
+        (str(path.relative_to(OUTPUT_ROOT)), name)
         for path in OUTPUT_ROOT.rglob("*.py")
-        if PRIVATE_SCANNER_IMPORT.search(path.read_text(encoding="utf-8"))
+        for name in _private_scanners(path.read_text(encoding="utf-8"))
     ]
     assert violations == []

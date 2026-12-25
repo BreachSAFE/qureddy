@@ -8,10 +8,9 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
-from qureddy.output.rich4.email_domain import dns_observations
+from qureddy.core.email_scope import signature_body_scope
 from qureddy.output.rich4.index import short_identifier
 from qureddy.output.rich4.tables import field_table
-from qureddy.scanners.email.posture_facts import _rate_percent, signature_body_scope
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -181,8 +180,6 @@ def _policy_rows(policy: MailPolicy) -> list[tuple[str, object]]:
 
 def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
     """Keep aggregate rates out of the message verification panel."""
-    if result.target.scheme == "email" and any(item.dns for item in result.evidence):
-        yield dns_observations(result, detail=detail)
     if result.summary.delivery_scores:
         yield _delivery_scores(result)
     assessments = result.dkim_by_evidence()
@@ -224,7 +221,5 @@ def _postmaster_table(data: PostmasterReport) -> Table:
         )
     rows.extend(sorted((data.compliance or {}).items()))
     rows.extend(_verdict_rows(data))
-    rows.extend(
-        (str(v.day), f"{v.kind} {v.filter}  {_rate_percent(v.rate)}") for v in data.daily or ()
-    )
+    rows.extend((str(v.day), f"{v.kind} {v.filter}  {v.percent}") for v in data.daily or ())
     return field_table("Google Postmaster Tools v2 · imported domain data", rows)
