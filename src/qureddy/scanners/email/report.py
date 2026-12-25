@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Saved message or receipt → domain-bound observations → canonical ScanResult.
 
-Only a saved verifier receipt can report a result. Import never promotes a session or
-a domain statistic into a claim about all routes, messages or keys.
+A verifier statement can come from a receipt or a check against a supplied key.
+One session or statistic cannot establish a claim about all routes or messages.
 """
 
 from __future__ import annotations
@@ -41,10 +41,13 @@ if TYPE_CHECKING:
     from qureddy.core.email_policy import MailRoute
 
 
-def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
+def _observations(receipt: EmailReceipt, asset: Asset, *, checked: bool) -> Iterator[Evidence]:
     """Keep delivery and receiver aggregates separately attributable."""
     if local := receipt.local:
-        yield from _delivery_observations(local, asset)
+        source = (
+            "Checked against supplied DKIM key" if checked else "Imported DKIM verifier receipt"
+        )
+        yield from _delivery_observations(local, asset, source)
     google = receipt.postmaster
     if google and google.supplied:
         yield Evidence(
@@ -58,7 +61,7 @@ def _observations(receipt: EmailReceipt, asset: Asset) -> Iterator[Evidence]:
         )
 
 
-def _delivery_observations(local: MailDelivery, asset: Asset) -> Iterator[Evidence]:
+def _delivery_observations(local: MailDelivery, asset: Asset, source: str) -> Iterator[Evidence]:
     """One signature per observation, plus one copy of the shared delivery context."""
     for sig in local.signatures:
         yield Evidence(
@@ -67,9 +70,7 @@ def _delivery_observations(local: MailDelivery, asset: Asset) -> Iterator[Eviden
             protocol="email",
             evidence_type="email.dkim.signature",
             observation_type=ObservationType.OBSERVED,
-            source="DKIM signature header"
-            if sig.verdict == "unchecked"
-            else "Imported DKIM verifier receipt",
+            source="DKIM signature header" if sig.verdict == "unchecked" else source,
             email=sig,
             algorithm=sig.signature_algorithm,
             primitive="signature",
@@ -183,10 +184,12 @@ def _inventory(
             )
 
 
-def import_email(domain: str | None, path: Path | BinaryIO) -> ScanResult:
+def import_email(
+    domain: str | None, path: Path | BinaryIO, *, key_file: Path | None = None
+) -> ScanResult:
     """Import one bounded message or saved report through the same evidence pipeline."""
     started = datetime.now(UTC)
-    target, receipt = read_email(domain, path)
+    target, receipt = read_email(domain, path, key_file)
     asset = Asset(
         id=asset_id(target),
         asset_type="email.domain",
@@ -194,7 +197,7 @@ def import_email(domain: str | None, path: Path | BinaryIO) -> ScanResult:
         display_name=target.host,
         protocol="email",
     )
-    evidence = tuple(_observations(receipt, asset))
+    evidence = tuple(_observations(receipt, asset, checked=key_file is not None))
     coverage = tuple(email_coverage(receipt))
     findings = tuple(_inventory(asset, receipt.local, evidence, coverage))
     result = ScanResult(

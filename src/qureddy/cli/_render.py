@@ -127,14 +127,14 @@ def prepare_output(output_dir: Path | None, output: Path | None) -> IO[str] | No
 
 
 def _validate_destinations(
-    output_dir: Path, files: dict[str, str], protected_input: os.stat_result | None
+    output_dir: Path, files: dict[str, str], protected_inputs: tuple[os.stat_result, ...]
 ) -> None:
     """Check all replacements and stale files, including aliases of redirected stdin."""
     for name in (*files, "manifest.json", "certificate.pem"):
         dest = output_dir / name
         if dest.exists() and not dest.is_file():
             _fail(f"expected regular file for bundle output {dest}", EXIT_USAGE)
-        if protected_input and dest.exists() and os.path.samestat(dest.stat(), protected_input):
+        if dest.exists() and any(os.path.samestat(dest.stat(), item) for item in protected_inputs):
             _fail("bundle output must differ from the email input", EXIT_USAGE)
 
 
@@ -144,11 +144,11 @@ def _render_bundle(
     *,
     reproducible: bool,
     compact: bool,
-    protected_input: os.stat_result | None = None,
+    protected_inputs: tuple[os.stat_result, ...] = (),
 ) -> None:
     """Validate paths before staging. Publish the manifest last and roll back on failure."""
     files = _render_projection_files(result, reproducible=reproducible, compact=compact)
-    _validate_destinations(output_dir, files, protected_input)
+    _validate_destinations(output_dir, files, protected_inputs)
     stage: Path | None = None
     backup: Path | None = None
     preserve_backup = False
@@ -317,7 +317,7 @@ def _render(
     min_severity: Severity | None = None,
     stream: IO[str] | None = None,
     output_dir: Path | None = None,
-    protected_input: os.stat_result | None = None,
+    protected_inputs: tuple[os.stat_result, ...] = (),
 ) -> None:
     """Route one canonical report. Severity filtering applies only to terminal views."""
     if output_dir is not None:
@@ -326,7 +326,7 @@ def _render(
             output_dir,
             reproducible=reproducible,
             compact=compact,
-            protected_input=protected_input,
+            protected_inputs=protected_inputs,
         )
         return
     if output_format in (OutputFormat.PDF, OutputFormat.HTML):

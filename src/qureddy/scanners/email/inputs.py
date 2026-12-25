@@ -41,7 +41,7 @@ def _parse_receipt(raw: bytes) -> EmailReceipt:
     return EmailReceipt.model_validate(data)
 
 
-def _read_receipt(path: Path | BinaryIO) -> EmailReceipt:
+def _read_receipt(path: Path | BinaryIO, key_file: Path | None) -> EmailReceipt:
     """Only an explicit receipt file can supply trusted verifier statements."""
     if isinstance(path, Path):
         if not path.is_file():
@@ -56,7 +56,11 @@ def _read_receipt(path: Path | BinaryIO) -> EmailReceipt:
         raise TargetParseError("supply a .eml or JSON file, or pipe a message to stdin")
     if len(raw) > _MAX_BYTES:
         raise TargetParseError("email input exceeds 4 MiB")
-    return parse_message(raw) if is_message(source, raw) else _parse_receipt(raw)
+    if is_message(source, raw):
+        return parse_message(raw, key_file=key_file)
+    if key_file is not None:
+        raise TargetParseError("--dkim-key requires a message, not a saved receipt")
+    return _parse_receipt(raw)
 
 
 def _target(receipt: EmailReceipt, domain: str | None) -> EmailDomainTarget:
@@ -74,7 +78,9 @@ def _target(receipt: EmailReceipt, domain: str | None) -> EmailDomainTarget:
     return EmailDomainTarget(host=host, original_input=requested, locator=f"email://{host}")
 
 
-def read_email(domain: str | None, path: Path | BinaryIO) -> tuple[EmailDomainTarget, EmailReceipt]:
+def read_email(
+    domain: str | None, path: Path | BinaryIO, key_file: Path | None
+) -> tuple[EmailDomainTarget, EmailReceipt]:
     """Apply one scope check to message, Google and delivery imports."""
-    receipt = _read_receipt(path)
+    receipt = _read_receipt(path, key_file)
     return _target(receipt, domain), receipt

@@ -31,12 +31,20 @@ from qureddy.core.models import OutputFormat, ScanResult
 from qureddy.scanners.email.detect import resolve_input
 from qureddy.scanners.email.report import import_email
 
+_EvidenceOpt = Annotated[
+    Path | None, typer.Option("--evidence", help="Supply the input file or - instead of FILE.")
+]
+_KeyOpt = Annotated[
+    Path | None, typer.Option("--dkim-key", help="Saved RSA DKIM TXT response (.txt or .wire).")
+]
+
 _EMAIL_EPILOG = _colorize_help_text(f"""\
 EXAMPLES:
 
 \b
 # Infer the author from the message or the domain from a receipt.
 qureddy --email message.eml
+qureddy --email tests/fixtures/email/delivery.eml --dkim-key tests/fixtures/email/delivery-key.txt
 qureddy scan email tests/fixtures/email/delivery.json -vvv
 
 \b
@@ -62,7 +70,8 @@ INPUT AND COVERAGE:
 Read one .eml message or saved JSON file up to 4 MiB. Use - for a piped message.
 A domain or mailbox checks only the From domain. For a Postmaster-only report
 it checks the provider domain. Supply a file or redirect a message to stdin.
-Message headers declare DKIM metadata. They cannot prove verification or TLS.
+Message headers declare DKIM metadata. Use --dkim-key to check RSA-SHA256
+against a saved public key. This check establishes neither DNS trust nor TLS.
 A JSON receipt can include a delivery, Google Postmaster data or both.
 Use local.dkim for one signature or a list of up to 32, including delegated
 signers. For unsigned mail use [] with local.author_domain and local.message_sha256.
@@ -104,20 +113,22 @@ def _stdin_identity() -> os.stat_result | None:
 
 
 def _import_input(
-    target: str, source: Path | None, destination: Path | None
-) -> tuple[ScanResult, os.stat_result | None]:
+    target: str, source: Path | None, destination: Path | None, key: Path | None
+) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
     """Keep untrusted mail and local parts out of every failure diagnostic."""
     try:
         domain, path = resolve_input(target, source)
-        identity = path.stat() if path else _stdin_identity()
+        message = path.stat() if path else _stdin_identity()
+        identities: tuple[os.stat_result, ...] = (message,) if message else ()
+        if key is not None:
+            identities += (key.stat(),)
         if (
-            identity
-            and destination
+            destination
             and destination.exists()
-            and os.path.samestat(destination.stat(), identity)
+            and any(os.path.samestat(destination.stat(), item) for item in identities)
         ):
-            _fail("output must differ from the email input", EXIT_USAGE)
-        return import_email(domain, path or sys.stdin.buffer), identity
+            _fail("output must differ from the email inputs", EXIT_USAGE)
+        return import_email(domain, path or sys.stdin.buffer, key_file=key), identities
     except TargetParseError as exc:
         _fail(str(exc), EXIT_USAGE)
     except OSError:
@@ -130,9 +141,8 @@ def _import_input(
 def scan_email_cmd(
     target: Annotated[str, typer.Argument(help="Message, receipt, -, domain or mailbox.")],
     file: Annotated[Path | None, typer.Argument(help="Optional .eml or JSON input.")] = None,
-    evidence: Annotated[
-        Path | None, typer.Option("--evidence", help="Supply the input file or - instead of FILE.")
-    ] = None,
+    evidence: _EvidenceOpt = None,
+    dkim_key: _KeyOpt = None,
     fmt: FormatOpt = OutputFormat.RICH4,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
@@ -145,7 +155,7 @@ def scan_email_cmd(
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
     destination = output or (default_report_path(fmt) if output_dir is None else None)
-    result, identity = _import_input(target, file or evidence, destination)
+    result, inputs = _import_input(target, file or evidence, destination, dkim_key)
     stream = prepare_output(output_dir, output)
     try:
         _render(
@@ -155,7 +165,7 @@ def scan_email_cmd(
             compact=compact,
             stream=stream,
             output_dir=output_dir,
-            protected_input=identity,
+            protected_inputs=inputs,
             min_severity=min_severity,
             reproducible=deterministic,
         )

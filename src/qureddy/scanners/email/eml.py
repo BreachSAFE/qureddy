@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""One saved message → declared DKIM metadata, without a verifier or network.
+"""One saved message → declared DKIM metadata with optional offline verification.
 
 Only the From domain and outer DKIM fields enter the receipt. A message cannot
 vouch for its own Authentication-Results or Received fields (RFC 8601 §1.2).
@@ -15,10 +15,14 @@ from datetime import UTC, datetime
 from email import policy
 from email.errors import MessageError
 from email.parser import BytesHeaderParser
+from typing import TYPE_CHECKING
 
 from qureddy.core.email import DKIMSignature, EmailReceipt, MailDelivery
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import HOSTNAME_PATTERN
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 _MAX_HEADER_BYTES = 256 * 1024
 _MAX_FROM_BYTES = 4096
@@ -119,12 +123,16 @@ def _signature(value: str, author: str, digest: str) -> DKIMSignature:
     )
 
 
-def parse_message(raw: bytes) -> EmailReceipt:
+def parse_message(raw: bytes, *, key_file: Path | None = None) -> EmailReceipt:
     """Preserve byte identity. Never downgrade an unreadable signature to unsigned."""
     try:
         author, fields = _headers(raw)
         digest = hashlib.sha256(raw).hexdigest()
         signatures = tuple(_signature(value, author, digest) for value in fields)
+        if key_file is not None:
+            from qureddy.scanners.email.verify import verify_message  # noqa: PLC0415
+
+            signatures = verify_message(raw, signatures, key_file)
         return EmailReceipt(
             local=MailDelivery(
                 run_id=digest[:32],
