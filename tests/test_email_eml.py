@@ -6,11 +6,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
+from io import BytesIO
 
 import pytest
 
 from qureddy.core.errors import TargetParseError
 from qureddy.scanners.email.eml import parse_message
+from qureddy.scanners.email.report import import_email
 
 # Placeholder byte strings only exercise parsing. They are not verifier test vectors.
 _FROM = b'From: "Private Name" <private-sender@QuReddy.test>\r\n'
@@ -101,3 +103,20 @@ def test_unsigned_ignores_embedded_mail() -> None:
 def test_no_silent_downgrade(raw: bytes) -> None:
     with pytest.raises(TargetParseError, match="invalid or unsupported"):
         parse_message(raw + _BODY)
+
+
+def test_unverified_claim_reaches_shared_inventory() -> None:
+    result = import_email(None, BytesIO(_FROM + _HEADER + _BODY))
+    assert result.target.host == "qureddy.test"
+    assert result.target.original_input == "qureddy.test"
+    assert result.summary.quscore is None
+    signature = next(e for e in result.evidence if e.evidence_type == "email.dkim.signature")
+    assert signature.source == "DKIM signature header"
+    assert signature.key_bits is None
+    finding = next(f for f in result.findings if f.dkim)
+    assert finding.dkim
+    assert finding.dkim.verdict == "unchecked"
+    assert finding.dkim.policy == "unknown"
+    assert "verification not performed" in finding.description
+    assert result.coverage[0].state.value == "partial"
+    assert all(c.state.value == "not_run" for c in result.coverage[1:])

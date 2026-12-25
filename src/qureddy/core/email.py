@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Sanitized evidence supplied by the mail lab.
+"""Sanitized observations from a message or a saved receipt.
 
     saved verifier → signature evidence → key, verdict and method assessment
     mail logs      → one transport receipt
     Google export  → domain rates and compliance, never a per-message result
 
-The importer takes verifier statements. It never reads message bytes or secrets.
+Only saved receipts can supply verifier statements. These records exclude raw mail.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ class SigningKey(MailRecord):
 
 
 class DKIMSignature(MailRecord):
-    """One verifier result bound to its signing key and message digest."""
+    """One signature bound to its message, with an optional verifier result and key."""
 
     verified: StrictBool | None
     verifier: Label | None = None
@@ -112,6 +112,8 @@ class DKIMSignature(MailRecord):
     @property
     def result_label(self) -> str:
         """Compare x= only to the saved verifier time, never the import clock."""
+        if self.verdict == "unchecked":
+            return "unchecked (verification not performed)"
         if self.verified:
             label = "reported success"
         else:
@@ -122,7 +124,7 @@ class DKIMSignature(MailRecord):
         # A timestamp comparison cannot override that verifier's decision.
         if self.expires_at is None:
             return label
-        if self.verified_at is None or self.reason == "unchecked":
+        if self.verified_at is None:
             return f"{label}. Expiration at verification time unknown"
         when = "past" if self.verified_at > self.expires_at else "at or before"
         return f"{label}. Recorded verification time was {when} expiration"

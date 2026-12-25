@@ -23,21 +23,22 @@ if TYPE_CHECKING:
 def _delivery(
     sig: DKIMSignature, assessment: DKIMAssessment | None, *, detail: bool
 ) -> Iterator[Table]:
-    """The producer supplies a result for this signature."""
+    """Distinguish a declaration in a header from a producer verdict."""
+    unchecked = sig.verdict == "unchecked"
     key = sig.public_key
     rows: list[tuple[str, object]] = [
-        ("Saved verifier", sig.result_label),
+        ("Verification" if unchecked else "Saved verifier", sig.result_label),
         ("DKIM policy", assessment.explanation if assessment else "Unknown"),
-        ("Signed by", f"{sig.domain}  /  {sig.selector}"),
+        ("Declared signer" if unchecked else "Signed by", f"{sig.domain}  /  {sig.selector}"),
         ("From domain", sig.from_domain),
         ("Exact match", sig.from_domain_match),
         ("Signature", sig.signature_algorithm),
         ("Public key", f"{key.algorithm}-{key.bits}" if key else "Unavailable"),
         ("Key SHA-256", key.spki_sha256 if key else None),
-        ("Signed headers", ", ".join(sig.signed_headers)),
+        ("Declared headers" if unchecked else "Signed headers", ", ".join(sig.signed_headers)),
         ("Canonicalization", sig.canonicalization),
         (
-            "Body coverage",
+            "Declared coverage" if unchecked else "Body coverage",
             "Full canonicalized body"
             if sig.body_length_limit is None
             else f"{sig.body_length_limit} bytes",
@@ -55,7 +56,9 @@ def _delivery(
                 ("Signature SHA-256", sig.signature_sha256),
             ]
         )
-    yield field_table("DKIM · imported verifier result", rows)
+    yield field_table(
+        "DKIM · signature header" if unchecked else "DKIM · imported verifier result", rows
+    )
 
 
 def _transport_rows(session: MailSession) -> list[tuple[str, object]]:
