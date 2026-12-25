@@ -28,6 +28,7 @@ from qureddy.cli._options import (  # noqa: TC001 -- Typer resolves these option
 )
 from qureddy.cli._render import _commit_output, _render, default_report_path, prepare_output
 from qureddy.cli.main import scan_app
+from qureddy.collectors.inbox import InboxError, fetch_inbox
 from qureddy.core.errors import CbomError, TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
 from qureddy.scanners.email.detect import resolve_input
@@ -139,6 +140,35 @@ def _import_input(
         _fail("invalid mail domain or email receipt", EXIT_USAGE)
 
 
+def _import_inbox(
+    inbox_url: str, target: str, key: Path | None
+) -> tuple[list[ScanResult], tuple[os.stat_result, ...]]:
+    """Fetch and process messages from an inbox URL."""
+    try:
+        results = []
+        for msg in fetch_inbox(inbox_url):
+            # Extract domain from message From header or use target as fallback
+            from_header = msg.message.get("From", "")
+            if "@" in from_header:
+                # Extract domain from email address
+                domain = from_header.split("@")[-1].split(">")[0].strip()
+            else:
+                domain = target if target != "-" else "unknown"
+
+            result = import_email(domain, io.BytesIO(msg.raw), key_file=key)
+            results.append(result)
+
+        if not results:
+            _fail("no messages found in inbox", EXIT_USAGE)
+
+        # Return first result for now (batch processing can be added later)
+        return results, ()
+    except InboxError as exc:
+        _fail(str(exc), EXIT_USAGE)
+    except TargetParseError as exc:
+        _fail(str(exc), EXIT_USAGE)
+
+
 @scan_app.command("email", epilog=_EMAIL_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_email_cmd(
     target: Annotated[str, typer.Argument(help="Message, receipt, -, domain or mailbox.")],
@@ -163,6 +193,35 @@ def scan_email_cmd(
     if offline and inbox:
         _fail("--offline mode processes local files only; incompatible with --inbox", EXIT_USAGE)
     destination = output or (default_report_path(fmt) if output_dir is None else None)
+
+    # Handle inbox collection
+    if inbox:
+        results, inputs = _import_inbox(inbox, target, dkim_key)
+        # Process all messages from inbox
+        for i, result in enumerate(results):
+            stream = prepare_output(output_dir, output)
+            try:
+                if verbose and len(results) > 1:
+                    typer.echo(f"\n━━━ Message {i + 1}/{len(results)} ━━━", err=True)
+                _render(
+                    result,
+                    fmt,
+                    verbose,
+                    compact=compact,
+                    stream=stream,
+                    output_dir=output_dir,
+                    protected_inputs=inputs,
+                    min_severity=min_severity,
+                    reproducible=deterministic,
+                )
+                _commit_output(stream)
+            except CbomError as exc:
+                _fail(f"internal error rendering output: {exc}", EXIT_INTERNAL_ERROR)
+            finally:
+                if stream is not None:
+                    stream.close()
+        return
+
     result, inputs = _import_input(target, file or evidence, destination, dkim_key)
     stream = prepare_output(output_dir, output)
     try:
