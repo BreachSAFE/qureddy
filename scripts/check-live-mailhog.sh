@@ -10,6 +10,20 @@ box=http://127.0.0.1:8025
 settings=${XDG_CONFIG_HOME:-"$HOME/.config"}/qureddy/test-dns.json
 cli=${QUREDDY_BIN:-qureddy}
 
+check_event_links() {
+    "$cli" scan email "$1" --format ocsf </dev/null | jq -ser '
+        def linked:
+            .finding_info.uid as $id |
+            [.enrichments[] | select(.data.evidence_ids)] as $links |
+            ($links | length) == 1 and $links[0].name == "finding_info.uid" and
+            $links[0].value == $id and
+            ($links[0].data.evidence_ids | type == "array" and length > 0 and
+                all(.[]; startswith("qr-ev-")));
+        if length > 0 and all(.[]; linked)
+        then "OCSF findings linked    \(length)"
+        else error("Expected evidence IDs bound to each OCSF finding") end'
+}
+
 check_domain() {
     local domain=$1
     if [[ ! $domain =~ ^[a-z0-9][a-z0-9.-]*\.test$ || -e $domain || -L $domain ]]; then
@@ -33,6 +47,7 @@ check_domain() {
            or (any(.evidence[].dns; .rrtype == "MX") | not)
         then error("Missing policy assessment or MX response")
         else "Policy QuScore    \($q.score) (\($q.rating))" end'
+    check_event_links "$domain"
     "$cli" scan email "$domain" --inbox "$box" --format json </dev/null | jq -er '
         .summary.quscore as $q |
         if $q.scope != "message" or ($q.score | type) != "number"
