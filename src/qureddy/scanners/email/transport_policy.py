@@ -205,7 +205,7 @@ def assess_mta_sts(
 def _routes(mx: DNSRecord | None) -> set[str] | None:
     """Reserve an empty set for explicit Null MX (RFC 7505 §3). None means unknown.
 
-    Only confirmed NODATA permits an implicit MX (RFC 7672 §2.2.3).
+    Only confirmed NODATA permits an implicit MX (RFC 7672 §2.2.2).
     """
     if mx is None or not mx.usable_response or mx.status == "nxdomain":
         return None
@@ -261,31 +261,39 @@ def _summary(states: set[str]) -> str:
     return "observed"
 
 
+def _smtp_owners(hosts: set[str]) -> frozenset[str]:
+    """Bind only the selected MX hosts to SMTP delivery over TCP port 25 (RFC 7672 §2.2.3)."""
+    return frozenset(f"_25._tcp.{host}" for host in hosts)
+
+
 def _dane_report(
-    hosts: set[str], records: tuple[DNSRecord, ...], mx_dnssec: str
+    owners: frozenset[str], records: tuple[DNSRecord, ...], mx_dnssec: str
 ) -> tuple[str, str]:
     tlsa = {row.name: row for row in records if row.rrtype == "TLSA"}
-    counts = Counter(_tlsa_state(tlsa.get(f"_25._tcp.{host}")) for host in hosts)
+    counts = Counter(_tlsa_state(tlsa.get(owner)) for owner in owners)
     states = ", ".join(f"{n} {k}" for k, n in sorted(counts.items()))
     return (
         _summary(set(counts) | {mx_dnssec}),
-        f"{counts['published']}/{len(hosts)} routes with reported secure SMTP TLSA digests. "
+        f"{counts['published']}/{len(owners)} routes with reported secure SMTP TLSA digests. "
         f"MX DNSSEC {mx_dnssec}. TLSA observations include {states}. Peer certificate match unverified.",
     )
 
 
-def assess_dane(mx: DNSRecord | None, records: tuple[DNSRecord, ...]) -> tuple[str, str]:
-    """RFC 7672 §2.2. Count saved publication states for the supplied mail routes only."""
+def assess_dane(
+    mx: DNSRecord | None, records: tuple[DNSRecord, ...]
+) -> tuple[str, str, frozenset[str]]:
+    """RFC 7672 §2.2. Return the same SMTP owners for evaluation and finding references."""
     if mx is None:
-        return "unassessed", "No saved MX observation for DANE."
+        return "unassessed", "No saved MX observation for DANE.", frozenset()
     if mx.dnssec == "bogus":
-        return "invalid", "MX DNSSEC reported bogus. DANE applicability unknown."
+        return "invalid", "MX DNSSEC reported bogus. DANE applicability unknown.", frozenset()
     try:
         hosts = _routes(mx)
     except ValueError as exc:
-        return "invalid", str(exc)
+        return "invalid", str(exc), frozenset()
     if hosts is None:
-        return "unassessed", "No applicable saved SMTP route for DANE."
+        return "unassessed", "No applicable saved SMTP route for DANE.", frozenset()
     if not hosts:
-        return _NULL_MX
-    return _dane_report(hosts, records, mx.dnssec)
+        return *_NULL_MX, frozenset()
+    owners = _smtp_owners(hosts)
+    return *_dane_report(owners, records, mx.dnssec), owners
