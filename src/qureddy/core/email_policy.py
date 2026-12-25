@@ -317,7 +317,7 @@ type DKIMExamination = Literal["unexamined", "unsigned", "signed"]
 type ContentProtection = Literal[
     "smime_signed", "smime_encrypted", "smime_opaque", "openpgp_signed", "openpgp_encrypted"
 ]
-type DeclaredMIMEDigest = Literal["MD5"]
+type DeclaredMIMEDigest = Literal["MD5", "SHA-1"]
 type ReceivedProtocol = Literal["tls_claim", "unmarked", "other"]
 type MessageFormatIssue = Literal[
     "binary_body", "long_header", "missing_from", "invalid_from", "nul_header", "malformed_dkim"

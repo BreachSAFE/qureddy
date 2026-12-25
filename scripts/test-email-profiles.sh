@@ -36,7 +36,7 @@ check_email '#1611 domain profile grades the saved delivery' \
 check_email '#1640 configured key verifies the original message' \
     '.summary.quscore | .dkim == ["pass"] and .score == 606' "$fixture/delivery.eml"
 check_email 'Explicit offline mode ignores the configured public key' \
-    '.summary.quscore | .dkim == ["unchecked"] and .score == null' \
+    '.summary.quscore | .dkim == ["unchecked"] and .score == 361 and .signature_points == null' \
     "$fixture/delivery.eml" --offline
 sed 's/One local delivery/Altered delivery/' "$fixture/delivery.eml" > "$profile/changed.eml"
 check_email '#1641 changed message fails DKIM independently of key policy' \
@@ -57,14 +57,14 @@ scan_email qureddy.test --format rich4 </dev/null
 printf '\nSaved DNS and Microsoft examples\n'
 export QUREDDY_EMAIL_DIR="$fixture/profiles"
 check_email 'MX, TLSA and MTA-STS policy alone leave transport ungraded' \
-    '.summary.quscore.scope == "policy" and .summary.quscore.score == null
+    '.summary.quscore.scope == "policy" and .summary.quscore.score == 799
      and any(.evidence[]; .dns.rrtype == "MX")
      and any(.evidence[]; .dns.rrtype == "TLSA")
      and any(.evidence[]; .evidence_type == "email.mta_sts.policy")' qureddy.test </dev/null
 
 check_receiver() {
     check_email "#1605 $1 reports DKIM pass, DMARC fail and composite pass independently" \
-        ".evidence[0].email.source == \"$1\" and .summary.quscore.score == null"' and
+        ".evidence[0].email.source == \"$1\" and .summary.quscore.score == 400"' and
         any(.evidence[].email.policy; .receiver_dkim == "pass" and .receiver_dmarc == "fail"
             and .receiver_compauth == "pass" and .receiver_compauth_reason == "103")' "$2" </dev/null
 }

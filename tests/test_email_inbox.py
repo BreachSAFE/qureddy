@@ -90,7 +90,7 @@ def _assert_message_score(result: dict[str, Any], *, changed: bool) -> None:
     assert q["scope"] == "message"
     assert q["transport"] == "unreported"
     assert q["dkim"] == (["fail"] if changed else ["pass"])
-    assert q["score"] == (None if changed else 606)
+    assert q["score"] == (300 if changed else 606)
     sig = next(row for row in result["evidence"] if row["evidence_type"] == "email.dkim.signature")
     assert "DNS" in sig["source"]
     assert sig["email"]["verifier"] == "dkimpy-dns"
@@ -109,7 +109,10 @@ def test_dns_failure_keeps_message(monkeypatch: pytest.MonkeyPatch, status: str)
     )
     assert sig["reason"] == status
     assert sig["verified"] is (None if status == "temporary_error" else False)
-    assert result["summary"]["quscore"]["score"] is None
+    q = result["summary"]["quscore"]
+    assert q["score"] == (361 if status == "temporary_error" else 300)
+    assert q["scope"] == "message"
+    assert q["dkim_points"] in (None, 0)
 
 
 def test_inbox_mismatch_before_dns(monkeypatch: pytest.MonkeyPatch) -> None:

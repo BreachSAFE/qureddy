@@ -25,7 +25,13 @@ from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
-from qureddy.core.email_score import EmailScore, delivery_scores, finding_score, score_email
+from qureddy.core.email_score import (
+    EmailScore,
+    delivery_scores,
+    finding_score,
+    score_email,
+    secondary_policy,
+)
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
@@ -300,6 +306,7 @@ class ScanSummary(BaseModel):
     failure_category: FailureCategory | None = None
     interpretation: ScanInterpretation | None = _optional_metadata_field()
     quscore: SSHScore | QuScoreResult | EmailScore | None = _optional_metadata_field()
+    policy_score: EmailScore | None = _optional_metadata_field()
     delivery_scores: dict[str, EmailScore] = Field(default_factory=dict, exclude_if=operator.not_)
     quscore_reason: str | None = _optional_metadata_field()
 
@@ -350,7 +357,11 @@ class ScanResult(BaseModel):
         ):
             raise ValueError("delivery scores differ from linked evidence")
         if isinstance(self.summary.quscore, EmailScore):
-            measured = score_email(self.evidence, self.dkim_by_evidence())
+            measured = score_email(self.evidence, self.dkim_by_evidence(), self.findings)
+            if self.summary.policy_score != secondary_policy(
+                measured, self.evidence, self.findings
+            ):
+                raise ValueError("policy score differs from linked DNS observations")
             if self.summary.quscore != measured:
                 raise ValueError("email score differs from its linked evidence")
         return self

@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Saved mail → attributable points → one explicitly scoped assessment.
 
-Project policy email-v1 (#1581). Score one measured exchange and one eligible
+Project policy email-v2 (#1581). Score one measured exchange and one eligible
 signature per context. A summary selects one complete assessment, preserving
-all attribution. No endpoint sweep, DNS trust, domain grade or provider bonus.
+all attribution. Policy and provider factors never add delivery credit.
 """
 
 from __future__ import annotations
@@ -14,9 +14,15 @@ from typing import TYPE_CHECKING, Literal
 from pydantic import BaseModel, ConfigDict, computed_field
 
 from qureddy.core.email import DKIMSignature, PostmasterReport
-from qureddy.core.email_scope import delivery_groups, has_bound_negotiation
-from qureddy.core.email_signing_score import signature_factors
-from qureddy.core.email_transport import transport_alerts
+from qureddy.core.email_policy_score import context_policy, policy_factors
+from qureddy.core.email_provider_score import (
+    has_receiver_result,
+    provider_factors,
+    receiver_factors,
+)
+from qureddy.core.email_scope import delivery_groups
+from qureddy.core.email_signing_score import declared_factors, mime_factors, signature_factors
+from qureddy.core.email_transport import transport_alerts, transport_factors
 from qureddy.core.quscore import (
     QUSCORE_MAX,
     QUSCORE_MIN,
@@ -25,7 +31,7 @@ from qureddy.core.quscore import (
     QuRating,
     rating_from_score,
 )
-from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor, negotiated_factors
+from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -37,7 +43,7 @@ if TYPE_CHECKING:
 type EmailScope = Literal["message", "transport", "delivery", "provider", "policy"]
 _TLS = {ScoreCategory.PQ_KEX, ScoreCategory.PROTOCOL, ScoreCategory.CIPHER}
 _MESSAGE = {ScoreCategory.SIGNATURE, ScoreCategory.DKIM}
-_MESSAGE_MAX = 90  # 60 method + 30 signed coverage. Classical methods can earn 20 of 60.
+MESSAGE_MAX = 90  # 60 method + 30 signed coverage. Classical methods can earn 20 of 60.
 _ADVERSE_HOPS = {"plaintext", "starttls_failed", "starttls_unavailable"}
 
 
@@ -45,7 +51,7 @@ class EmailScore(BaseModel):
     """One saved subject. Missing measurements cannot assign a failing letter grade."""
 
     model_config = ConfigDict(frozen=True)
-    method: Literal["email-v1"]
+    method: Literal["email-v2"]
     scope: EmailScope
     factors: list[ScoreFactor]
     transport: str
@@ -89,16 +95,23 @@ class EmailScore(BaseModel):
         """Positive credit requires a reported certificate check for this SMTP peer."""
         return self._points({ScoreCategory.PEER})
 
+    @property
+    def message_points(self) -> int | None:
+        """An explicit zero differs from a message without usable observations."""
+        return self._points(_MESSAGE | {ScoreCategory.DECLARATION})
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def raw_score(self) -> int | None:
-        """Normalize only a message in isolation. Never count a missing SMTP hop as weak."""
-        signed = self._points(_MESSAGE) or 0
-        if self.smtp_tls_points is not None:
-            return QUSCORE_MIN + self.smtp_tls_points + (self.peer_points or 0) + signed
-        if signed > 0:
-            return QUSCORE_MIN + round((QUSCORE_MAX - QUSCORE_MIN) * signed / _MESSAGE_MAX)
-        return None
+        """Normalize a message alone. Declarations cannot improve a transport grade."""
+        if self.scope == "message":
+            signed = self.message_points
+            if signed is None:
+                return None
+            return QUSCORE_MIN + round((QUSCORE_MAX - QUSCORE_MIN) * signed / MESSAGE_MAX)
+        if not self.factors:
+            return None
+        return QUSCORE_MIN + sum(f.points for f in self.factors)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -106,7 +119,7 @@ class EmailScore(BaseModel):
         """Reserve A+ for complete evidence. A failed peer cannot earn C or better."""
         if self.raw_score is None:
             return None
-        failed = self.peer_validation == "fail" and self.smtp_tls_points is not None
+        failed = self.peer_validation == "fail" and self.scope in {"transport", "delivery"}
         ceiling = RATING_C_MIN if failed else RATING_A_PLUS_MIN
         return max(QUSCORE_MIN, min(ceiling - 1, self.raw_score))
 
@@ -122,7 +135,7 @@ class EmailScore(BaseModel):
         """Retain negative observations even if a different component earned credit."""
         if self.peer_validation == "fail" or self.transport in _ADVERSE_HOPS:
             return "adverse"
-        if self.transport_issues:
+        if self.transport_issues or self._adverse_factor():
             return "adverse"
         if {"prohibited", "below_recommendation"}.intersection(self.signature_policies):
             return "adverse"
@@ -130,23 +143,50 @@ class EmailScore(BaseModel):
             return "adverse"
         return "insufficient" if self.score is None else "limited"
 
+    def _adverse_factor(self) -> bool:
+        """Count a weak declaration even when a separate signature passed."""
+        return any(
+            f.category == ScoreCategory.DECLARATION and f.points == 0 for f in self.factors
+        ) or (self.scope in {"policy", "provider"} and self.raw_score == QUSCORE_MIN)
+
     @property
     def limitation(self) -> str:
         """Qualify the observed scope for every exporter, including an unavailable grade."""
         if self.score is None:
             detail = "Insufficient measurements for a numeric grade."
+        elif self.scope == "policy":
+            return self._limited(
+                "Published controls only. No delivery, TLS or quantum readiness inferred."
+            )
+        elif self.scope == "provider":
+            return self._limited("Provider evidence only. No negotiated cryptography inferred.")
         elif self.scope == "message":
-            detail = "Message points scaled from 90. SMTP excluded."
+            detail = f"Message points {self.message_points}/{MESSAGE_MAX}. SMTP excluded."
+            if self._points({ScoreCategory.DECLARATION}) is not None:
+                detail += " Provisional, unverified algorithm declaration."
+        elif self.smtp_tls_points is None:
+            detail = "Partial transport evidence only. No complete TLS grade."
         elif self.raw_score != self.score:
             detail = f"Grade capped at {self.score} for incomplete or failed authentication."
         else:
             detail = "Saved evidence."
         return f"{detail} No domain grade."
 
+    def _limited(self, subject: str) -> str:
+        """An aggregate or publication alone cannot earn the highest band."""
+        if self.raw_score != self.score:
+            return f"{subject} Capped at {self.score}."
+        return subject
+
     def scoped_action(self, action: str) -> str:
         """Document cards show the action beside the grade, without a separate scope label."""
         if self.score is None:
             return action
+        if (
+            self.scope in {"policy", "provider"}
+            or self._points({ScoreCategory.DECLARATION}) is not None
+        ):
+            return f"{self.limitation} {action}"
         return f"Saved {self.scope} only. No domain grade. {action}"
 
     def metadata(self) -> dict[str, str | int]:
@@ -165,31 +205,16 @@ class EmailScore(BaseModel):
         return fields
 
 
-def _transport_factors(row: Evidence, context: DeliveryContext) -> list[ScoreFactor]:
-    """An actual TLS check can identify the peer without identifying its key algorithm."""
-    if not has_bound_negotiation(row):
-        return []
-    session = context.transport
-    factors = list(negotiated_factors(row))
-    if session and session.certificate_validation in {"pass", "fail"} and factors:
-        result = session.certificate_validation
-        factors.append(
-            ScoreFactor(
-                category=ScoreCategory.PEER,
-                factor=f"SMTP peer certificate validation {result}",
-                points=30 if result == "pass" else 0,
-                source=row.id,
-            )
-        )
-    return factors
-
-
 def _scope(
     context: DeliveryContext, hop: list[ScoreFactor], signing: list[ScoreFactor]
 ) -> EmailScope:
     if _TLS.issubset({f.category for f in hop}):
         return "delivery" if context.message_sha256 else "transport"
-    if context.message_sha256 and (not context.transport or signing):
+    if has_receiver_result(context):
+        return "provider"
+    if context.message_sha256 and (
+        not context.transport or signing or context.dkim_examination == "signed"
+    ):
         return "message"
     if context.transport:
         return "transport"
@@ -204,6 +229,24 @@ def _signing_state(context: DeliveryContext, claims: list[DKIMSignature]) -> tup
     return ("unreported",)
 
 
+def _components(
+    row: Evidence,
+    context: DeliveryContext,
+    scope: EmailScope,
+    hop: list[ScoreFactor],
+    signing: list[ScoreFactor],
+    signatures: tuple[Evidence, ...],
+) -> list[ScoreFactor]:
+    """Only signature verification, never a declaration, can add to a delivery."""
+    if scope == "message":
+        return [*(signing or declared_factors(signatures)), *mime_factors(row, context)]
+    if scope == "provider":
+        return receiver_factors(row, context)
+    if scope == "policy":
+        return context_policy(row, context)
+    return [*hop, *signing]
+
+
 def _score_delivery(
     row: Evidence,
     context: DeliveryContext,
@@ -212,15 +255,16 @@ def _score_delivery(
 ) -> EmailScore:
     """Retain an unsigned zero on this context without borrowing another message's pass."""
     session = context.transport
-    hop = _transport_factors(row, context)
+    hop = transport_factors(row, context)
     signing = signature_factors((row, *signatures), assessments)
     scope = _scope(context, hop, signing)
+    factors = _components(row, context, scope, hop, signing, signatures)
     claims = [ev.email for ev in signatures if isinstance(ev.email, DKIMSignature)]
     policies = {assessments[ev.id].policy for ev in signatures if ev.id in assessments}
     return EmailScore(
-        method="email-v1",
+        method="email-v2",
         scope=scope,
-        factors=signing if scope == "message" else [*hop, *signing],
+        factors=factors,
         transport=session.outcome if session else "unreported",
         transport_issues=tuple(transport_alerts(session)),
         peer_validation=(session.certificate_validation or "unknown") if session else "unreported",
@@ -242,13 +286,14 @@ def delivery_scores(
     return scores
 
 
-def _priority(entry: tuple[str, EmailScore]) -> tuple[bool, bool, bool, int, str]:
+def _priority(entry: tuple[str, EmailScore]) -> tuple[bool, bool, bool, bool, int, str]:
     """Surface adverse outcomes first, then compare hop grades before message grades."""
     ref, grade = entry
     # Missing measurements have no numerical weight. Keep ungradable adverse
     # observations visible even when another delivery would earn a letter.
     score = grade.score
     return (
+        grade.scope == "policy",
         grade.status != "adverse",
         score is None,
         grade.scope == "message",
@@ -257,17 +302,12 @@ def _priority(entry: tuple[str, EmailScore]) -> tuple[bool, bool, bool, int, str
     )
 
 
-def score_email(
-    evidence: Sequence[Evidence], assessments: Mapping[str, DKIMAssessment]
-) -> EmailScore:
-    """Select a single scoped assessment. DNS and provider data cannot earn points."""
-    if scores := delivery_scores(evidence, assessments):
-        return min(scores.items(), key=_priority)[1]
-    provider = any(isinstance(item.email, PostmasterReport) for item in evidence)
+def _standalone(scope: EmailScope, factors: list[ScoreFactor]) -> EmailScore:
+    """Publication and provider measurements cannot earn delivery points."""
     return EmailScore(
-        method="email-v1",
-        scope="provider" if provider else "policy",
-        factors=[],
+        method="email-v2",
+        scope=scope,
+        factors=factors,
         transport="unreported",
         transport_issues=(),
         peer_validation="unreported",
@@ -275,6 +315,47 @@ def score_email(
         signature_methods=(),
         signature_policies=(),
     )
+
+
+def publisher_score(evidence: Sequence[Evidence], findings: Sequence[Finding]) -> EmailScore | None:
+    """Keep one domain-wide publisher assessment for DNS-only and mixed inputs."""
+    if not any(row.dns for row in evidence):
+        return None
+    return _standalone("policy", policy_factors(evidence, findings))
+
+
+def score_email(
+    evidence: Sequence[Evidence],
+    assessments: Mapping[str, DKIMAssessment],
+    findings: Sequence[Finding] = (),
+) -> EmailScore:
+    """Prefer a delivery, then measured provider facts, then published policy."""
+    scores = delivery_scores(evidence, assessments)
+    primary = min(scores.items(), key=_priority)[1] if scores else None
+    if primary and primary.scope != "policy" and primary.score is not None:
+        return primary
+    return _without_delivery(primary, evidence, findings)
+
+
+def _without_delivery(
+    primary: EmailScore | None, evidence: Sequence[Evidence], findings: Sequence[Finding]
+) -> EmailScore:
+    """Prefer an actual measurement to an empty receipt, preserving its own scope."""
+    if rates := provider_factors(evidence):
+        return _standalone("provider", rates)
+    if (dns := publisher_score(evidence, findings)) and dns.score is not None:
+        return dns
+    if primary:
+        return primary
+    provider = any(isinstance(item.email, PostmasterReport) for item in evidence)
+    return _standalone("provider" if provider else "policy", [])
+
+
+def secondary_policy(
+    score: EmailScore, evidence: Sequence[Evidence], findings: Sequence[Finding]
+) -> EmailScore | None:
+    """A single primary DNS assessment needs no duplicate summary."""
+    return None if score.scope == "policy" else publisher_score(evidence, findings)
 
 
 def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:
@@ -285,6 +366,11 @@ def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:
                 return scores[row.id]
         return score_email((), {})
     if isinstance(result.summary.quscore, EmailScore):
+        if result.summary.quscore.scope in {"provider", "policy"}:
+            return score_email(
+                [row for row in result.evidence if row.asset_id == asset_id and row.email],
+                result.dkim_by_evidence(),
+            )
         return result.summary.quscore
     return score_email((), {})
 
@@ -295,8 +381,19 @@ def finding_score(result: ScanResult, finding: Finding) -> EmailScore:
     linked = tuple(
         row for row in result.evidence if row.id in refs and row.asset_id == finding.asset_id
     )
-    if not linked or len(linked) != len(refs):
+    if len(linked) != len(refs):
         return score_email((), {})
-    if any(row.dns or isinstance(row.email, PostmasterReport) for row in linked):
+    if any(row.dns for row in linked):
+        return _published_primary(result)
+    if any(isinstance(row.email, PostmasterReport) for row in linked):
         return score_email(linked, {})
     return _delivery_for_asset(result, finding.asset_id)
+
+
+def _published_primary(result: ScanResult) -> EmailScore:
+    if result.summary.policy_score is not None:
+        return result.summary.policy_score
+    score = result.summary.quscore
+    if isinstance(score, EmailScore) and score.scope == "policy":
+        return score
+    return score_email((), {})

@@ -66,4 +66,4 @@ def test_dns_must_never_inherit_delivery_grade(tmp_path: Path) -> None:
             assert metadata["quscore"] == 725
         else:
             assert metadata["quscore_scope"] == "policy"
-            assert "quscore" not in metadata
+            assert metadata["quscore"] == 400

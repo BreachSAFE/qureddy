@@ -1,4 +1,4 @@
-# QuScore™ for TLS endpoints, SSH offers and saved email
+# QuScore™ for TLS endpoints, SSH offers and email
 
 ## Contents
 
@@ -13,13 +13,13 @@
 9. [Rich output](#9-rich-output)
 10. [Integration](#10-integration)
 11. [SSH offers](#11-ssh-offers)
-12. [Saved email](#12-saved-email)
+12. [Email](#12-email)
 
 ## 1. Overview
 
 TLS and SSH share the 300–850 scale and letter grades. TLS requires a measured
 protocol version and a negotiated or accepted cipher suite. [SSH](#11-ssh-offers)
-grades the algorithms a server advertises. See [saved email](#12-saved-email) for message and delivery scopes. Sections 2–9 describe TLS.
+grades the algorithms a server advertises. See [email](#12-email) for message and delivery scopes. Sections 2–9 describe TLS.
 
 ## 2. NIST categories and QuScore
 
@@ -287,9 +287,9 @@ the factors with evidence references. The CBOM records the score, rating,
 method and scope. When a required role is missing, the summary reports
 `quscore_reason` and omits the grade.
 
-## 12. Saved email
+## 12. Email
 
-The draft BreachSAFE policy `email-v1` evaluates one saved observation.
+The BreachSAFE policy `email-v2` grades the evidence available for each scope.
 The RFCs define protocol behavior. BreachSAFE assigns the weights and caps.
 A domain locator identifies the report. Domain readiness remains unknown.
 
@@ -313,9 +313,46 @@ authorization remain unknown. Keep each [DKIM result](https://www.rfc-editor.org
 and use only the strongest eligible signature. A failed signature receives
 no credit. A known problem elsewhere still appears as `adverse`.
 
-A provider report, policy, unchecked header or inconclusive check alone has
-no numeric grade. Inspect `summary.quscore.status`, `summary.quscore_reason`
-and the linked findings. The assessment distinguishes unknowns from failures.
+A recognized, unchecked RSA-SHA256 or Ed25519-SHA256 declaration earns
+10 provisional points out of 90, giving **361**. It earns no verification
+or signed coverage credit. An examined unsigned message, failed verification
+or [prohibited RSA-SHA1](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.1)
+earns zero signing points. A declared MD5 or SHA-1 MIME digest earns no
+credit and remains unverified. Zero observed points yields **300**.
+An unexamined message with no usable evidence stays insufficient.
+
+A partial SMTP record earns only the recognized parameter weights. Plaintext,
+a failed upgrade or an unavailable upgrade earns zero transport points.
+Advertising STARTTLS alone cannot establish a negotiated session.
+
+**Domain policy.** Begin at 300. Add the points below once per control.
+The live TXT collector can establish at most 325 additional points.
+Missing, invalid and review findings earn no points. An unavailable lookup
+does not establish absence. If no control can be assessed, the score remains
+insufficient. Compare like scopes and check collector coverage before comparing
+scores. Policy points measure demonstrated controls, independent of delivery
+protection and post-quantum readiness.
+
+| Published evidence | Points |
+| --- | ---: |
+| DMARC requests quarantine or reject outside test mode | 150 |
+| SPF has a hard-fail fallback | 100 |
+| Valid TLS reporting destination | 50 |
+| MTA-STS indicator alone | 25 |
+| Enforcing MTA-STS policy with positive lifetime and matching MX records, replacing indicator points | 125 |
+| Reported DNSSEC-secure DANE associations across routes | 125 |
+
+A saved route can earn the corresponding MTA-STS and TLSA match points.
+Policy-only results use `summary.quscore`. A message and its DNS policy retain
+separate grades in `summary.quscore` and `summary.policy_score`. The policy
+grade cannot raise the message score. Each factor points to its evidence ID.
+
+**Provider reports.** Add the lowest reported daily TLS encryption fraction
+times 550, rounded down. Without a measured rate, an explicit encryption
+compliance pass earns 100 and needs-work earns zero. An attributed Microsoft
+receiver DKIM pass earns 100, while fail or none earns zero. These decisions
+supply no local signature or key strength credit. No email scope can exceed
+799. A measured delivery takes precedence over a provider or policy grade.
 
 ```sh
 sh scripts/repro-email-quscore.sh

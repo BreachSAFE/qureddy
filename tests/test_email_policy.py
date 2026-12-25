@@ -38,7 +38,7 @@ def test_advertised_policy_without_a_message(tmp_path: Path) -> None:
     coverage = {r.scope: r.state.value for r in scan.coverage}
     assert coverage["DKIM"] == coverage["SMTP session"] == "not_run"
     assert coverage["MTA-STS policy"] == coverage["DANE association"] == "partial"
-    assert_email_score(scan, "policy", "ungraded")
+    assert assert_email_score(scan, "policy", "graded").score == 475
     assert scan.summary.nist_levels is None
     assert "unsigned" not in scan.findings[0].description.lower()
 

@@ -73,9 +73,9 @@ jq -s -r '
         "#1611 scoped delivery grades distinguish hybrid and classical":
             ((.hybrid | scoped) and (.classical | scoped) and
              .hybrid.scope == .classical.scope and .hybrid.score > .classical.score),
-        "#1640 verified message has its own grade, unchecked header has none":
+        "#1640 verified message has its own grade, unchecked header receives declaration points only":
             ((.verified | scoped) and .verified.scope != .hybrid.scope and
-             .unchecked.score == null and .unchecked.status == "insufficient")
+             .unchecked.score == 361 and .unchecked.status == "limited")
     } | to_entries[] | (if .value then "PASS" else "FAIL" end) + "  " + .key
 ' "$lab/rows.jsonl" > "$lab/checks"
 cat "$lab/checks"

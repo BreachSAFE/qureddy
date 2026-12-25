@@ -45,6 +45,10 @@ class ScoreCategory(StrEnum):
     SIGNATURE = "signature"
     DKIM = "dkim"
     PEER = "peer"
+    PROVIDER = "provider"
+    POLICY = "policy"
+    DECLARATION = "declaration"
+    TRANSPORT = "transport"
     HOST_KEY = "host_key"
     MAC = "mac"
     CERTIFICATE = "certificate"
@@ -135,17 +139,25 @@ def negotiated_factors(evidence: Evidence) -> tuple[ScoreFactor, ...]:
     parameters = _negotiation_parameters(evidence)
     if parameters is None:
         return ()
-    version, suite = parameters
-    source = evidence.id
+    return parameter_factors(evidence.id, *parameters, evidence.negotiated_group)
+
+
+def parameter_factors(
+    source: str,
+    version: str | None,
+    suite: str | None,
+    group: str | None,
+) -> tuple[ScoreFactor, ...]:
+    """One weight table for a bound negotiation and explicitly partial email reports."""
     factors = []
     # Check the reported spelling before removing delimiters for the weight lookup.
-    group = evidence.negotiated_group
     if (
         group
         and (group.upper() in GROUP_EXACT or classify_key_exchange(group))
         and (exchange := exchange_factor(group_name(group), source))
     ):
         factors.append(exchange)
+    version = version or ""
     points, penalty = protocol_weights(version)
     for label, weight in ((version, points), ("Legacy protocol penalty", penalty)):
         if weight:
@@ -154,6 +166,6 @@ def negotiated_factors(evidence: Evidence) -> tuple[ScoreFactor, ...]:
                     category=ScoreCategory.PROTOCOL, factor=label, points=weight, source=source
                 )
             )
-    if cipher := cipher_factor(suite, source, require_identity=True):
+    if suite and (cipher := cipher_factor(suite, source, require_identity=True)):
         factors.append(cipher)
     return tuple(factors)

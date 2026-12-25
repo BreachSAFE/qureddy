@@ -86,7 +86,7 @@ def test_cbom_uses_scoped_finding_properties_for_mixed_sources(tmp_path: Path) -
         expected = scan.quscore_metadata_for(finding)
         assert props[prefix + "quscore_scope"] == expected["quscore_scope"]
         assert props[prefix + "quscore_status"] == expected["quscore_status"]
-        if expected["quscore_scope"] in {"provider", "policy"}:
+        if "quscore" not in expected:
             assert prefix + "quscore" not in props
         else:
             assert props[prefix + "quscore"] == str(expected["quscore"])

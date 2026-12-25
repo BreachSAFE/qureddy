@@ -30,7 +30,7 @@ def _saved(tmp_path: Path, **changes: object) -> ScanResult:
 def _grade(scan: ScanResult) -> dict[str, object]:
     summary = scan.summary
     assert summary.quscore
-    assert summary.quscore.method == "email-v1"
+    assert summary.quscore.method == "email-v2"
     assert summary.readiness.value == "unknown"
     assert all(f.source in {ev.id for ev in scan.evidence} for f in summary.quscore.factors)
     restored = ScanResult.model_validate_json(scan.model_dump_json())
@@ -55,8 +55,9 @@ def test_checked_message_has_no_assumed_transport() -> None:
     unchecked = _grade(import_email(None, _MESSAGE))
     message = _grade(import_email(None, _MESSAGE, key_file=_KEY))
     piped = _grade(import_email(None, BytesIO(_MESSAGE.read_bytes()), key_file=_KEY))
-    assert unchecked["score"] is None
-    assert unchecked["status"] == "insufficient"
+    assert unchecked["score"] == 361
+    assert unchecked["status"] == "limited"
+    assert unchecked["signature_points"] is None
     assert piped == message
     assert message["scope"] == "message"
     assert message["smtp_tls_points"] is None
@@ -114,7 +115,8 @@ def test_failed_signature_cannot_grade_a_failed_starttls_attempt(tmp_path: Path)
     grade = _grade(import_email(None, path))
     assert grade["scope"] == "message"
     assert grade["status"] == "adverse"
-    assert grade["score"] is None
+    assert grade["score"] == 300
+    assert grade["smtp_tls_points"] is None
     assert grade["signature_points"] == 0
 
 

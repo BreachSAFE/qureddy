@@ -106,11 +106,13 @@ def _mime_finding(row: Evidence, kind: str, digest: str | None) -> Finding:
     title = f"Declared {label}"
     detail = f"Outer MIME header declares {label}. Content and algorithms unverified."
     severity = Severity.INFO
-    if digest == "MD5":
-        title += " · deprecated MD5 digest"
-        reference = "RFC 9580 §9.5" if kind == "openpgp_signed" else "RFC 6151 §2"
+    if digest:
+        title += f" · deprecated {digest} digest"
+        reference = "RFC 6151 §2" if digest == "MD5" else "RFC 8551 §2.1"
+        if kind == "openpgp_signed":
+            reference = "RFC 9580 §9.5"
         detail = (
-            f"Outer MIME header declares MD5, deprecated for signatures ({reference}). "
+            f"Outer MIME header declares {digest}, deprecated for signatures ({reference}). "
             "Content, signature and actual digest unverified."
         )
         severity = Severity.MEDIUM

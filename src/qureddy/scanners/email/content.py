@@ -48,23 +48,25 @@ def _multipart(media: str, params: Mapping[str, str]) -> _Declaration:
     return _signed(protocol, params.get("micalg", "").lower())
 
 
-def _smime_digest(digest: str) -> DeclaredMIMEDigest | None:
+def _legacy_digest(digest: str) -> DeclaredMIMEDigest | None:
     """RFC 8551 §3.5.3.2 allows comma-separated digest names, including historical MD5."""
     tokens = tuple(token.strip(" \t") for token in digest.split(","))
-    if "md5" in tokens and all(re.fullmatch("[a-z0-9-]+", token) for token in tokens):
+    if not all(re.fullmatch("[a-z0-9-]+", token) for token in tokens):
+        return None
+    if "md5" in tokens:
         return "MD5"
-    return None
+    return "SHA-1" if "sha-1" in tokens or "sha1" in tokens else None
 
 
 def _signed(protocol: str, digest: str) -> _Declaration:
-    """Retain only normalized MD5 declarations. The actual signature may differ."""
+    """Retain normalized legacy digest declarations. The actual signature may differ."""
     if not digest.strip():
         return _EMPTY
     if protocol == "application/pkcs7-signature":
-        return "smime_signed", _smime_digest(digest)
+        return "smime_signed", _legacy_digest(digest)
     # RFC 3156 §5 requires one pgp-prefixed hash symbol.
     if protocol == "application/pgp-signature" and re.fullmatch("pgp-[a-z0-9-]+", digest):
-        return "openpgp_signed", "MD5" if digest == "pgp-md5" else None
+        return "openpgp_signed", _legacy_digest(digest.removeprefix("pgp-"))
     return _EMPTY
 
 

@@ -32,7 +32,7 @@ check_message() {
             or any(.evidence[]; .email.transport != null)
             then error("\($name) inferred transport from a message")
         elif (if $verdict == "pass" then $q.score != 606
-              else $q.score != null or $q.status != "adverse" end)
+              else $q.score != 300 or $q.status != "adverse" end)
             then error("\($name) unexpected message QuScore")
         elif $name == "arc" and ([$arc[] | [.sets, .verification]] != [[2, "pass"]])
             then error("Expected two verified ARC sets")

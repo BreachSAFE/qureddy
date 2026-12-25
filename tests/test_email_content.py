@@ -116,7 +116,8 @@ def test_deprecated_mime_digest_is_a_declaration_only(
     assert row["email"]["declared_mime_digest"] == "MD5"
     _assert_declaration_finding(report, row["id"])
     assert data["summary"]["quscore"]["signature_methods"] == []
-    assert data["summary"]["quscore"]["score"] is None
+    assert data["summary"]["quscore"]["score"] == 300
+    assert any("MD5" in f["factor"] for f in data["summary"]["quscore"]["factors"])
 
 
 def _assert_declaration_finding(report: ScanResult, evidence_id: str) -> None:
@@ -165,3 +166,18 @@ def test_receipt_cannot_supply_mime_digest(tmp_path: Path, kind: str | None) -> 
     path.write_text(json.dumps({"local": row}), encoding="utf-8")
     with pytest.raises(ValueError, match=r"(?i)mime"):
         import_email(None, path)
+
+
+@pytest.mark.parametrize(("protocol", "digest"), [(SMIME, "sha-1"), (PGP, "pgp-sha1")])
+def test_legacy_sha1_is_scored_without_asserting_verification(protocol: str, digest: str) -> None:
+    raw = (
+        f"From: sender@qureddy.test\r\nContent-Type: {protocol}; boundary=one; "
+        f"micalg={digest}\r\n\r\nBody"
+    ).encode()
+    scan = import_email(None, BytesIO(raw))
+    score = scan.summary.quscore
+    assert score is not None
+    assert score.score == 300
+    assert score.signature_points is None
+    assert any("SHA-1" in part.factor and "unverified" in part.factor for part in score.factors)
+    assert any("deprecated SHA-1" in finding.title for finding in scan.findings)

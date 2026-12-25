@@ -15,8 +15,9 @@ In policy-only mode the resolver receives policy names only. The report excludes
 A DNS error leaves the affected policy unassessed. If every lookup fails,
 QuReddy still writes a report and exits with code 2. These checks do not
 establish DNSSEC trust, evaluate a sending IP, fetch the HTTPS policy or
-contact a mail server. The policy QuScore explains why no numeric delivery
-grade is available.
+contact a mail server. The [policy QuScore](../quscore.md#12-email) grades the
+published controls. A combined inbox scan keeps this grade separate from
+the message QuScore.
 
 A profile selects saved evidence by domain and disables automatic DNS.
 Keep the profile directory under administrator control. A saved receipt can
@@ -110,8 +111,9 @@ unset QUREDDY_EMAIL_DIR
 | [sender.test](../../tests/fixtures/email/profiles/sender.test.json) | A Microsoft receiver reports DKIM pass and DMARC fail. Its composite authentication result is independent of both. |
 | [exchange.test](../../tests/fixtures/email/profiles/exchange.test.json) | A sanitized Exchange Server 15.x session advertises STARTTLS. The log has no negotiated cipher. |
 
-All three profiles lack the evidence needed for a numerical grade. To see a
-graded delivery and verify a signed message with a saved key, run
+The saved policy profile scores 799 (A). The receiver profile scores 400 (F)
+for its reported DKIM pass alone. The STARTTLS advertisement supplies no
+measured cryptography. To verify a signed message with a saved key, run
 `bash scripts/test-email-profiles.sh`. The script requires Bash, uv and jq.
 
 With local MailHog listening on SMTP port 1025 and HTTP port 8025, run

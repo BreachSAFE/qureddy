@@ -64,7 +64,7 @@ def test_dns_provenance_and_score(published: list[str]) -> None:
     payload = json.loads(result.stdout)
     assert len(published) == 4
     assert payload["summary"]["quscore"]["scope"] == "policy"
-    assert payload["summary"]["quscore"]["score"] is None
+    assert payload["summary"]["quscore"]["score"] == 625
     assert payload["scan"]["total_attempts"] == 4
     assert all(item["dns"]["ttl"] == 60 for item in payload["evidence"])
     assert any(row["collector"] == "DNS" for row in payload["coverage"])

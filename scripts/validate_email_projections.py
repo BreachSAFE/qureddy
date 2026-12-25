@@ -120,7 +120,7 @@ def checked_delivery(path: Path, scan: Record) -> ScanResult:
     if score is None:
         raise ValueError(f"{path.name}: missing delivery QuScore")
     metadata = result.summary.quscore_metadata()
-    check(metadata["quscore_method"] == "email-v1", path, "wrong QuScore method")
+    check(metadata["quscore_method"] == "email-v2", path, "wrong QuScore method")
     check(metadata["quscore_scope"] == "delivery", path, "wrong QuScore scope")
     check(metadata["quscore_status"] == "limited", path, "missing delivery limitation")
     check(

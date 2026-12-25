@@ -90,7 +90,7 @@ def scan_quscore(
     """Keep offers, certificate signatures and negotiated sessions separate."""
     protocol = protocol.casefold()
     if protocol == "email":
-        mail = score_email(evidence, dkim_by_evidence(findings))
+        mail = score_email(evidence, dkim_by_evidence(findings), findings)
         return mail, mail.limitation
     if protocol == "ssh":
         score = score_ssh_offers(evidence, findings)

@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
-from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_policy import DeliveryContext, signing_policy
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
 if TYPE_CHECKING:
@@ -117,3 +117,40 @@ def signature_factors(
         parts for item in evidence if (parts := _candidate(item, assessments.get(item.id)))
     )
     return max(candidates, key=_rank, default=[])
+
+
+def declared_factors(signatures: tuple[Evidence, ...]) -> list[ScoreFactor]:
+    """Grade a recognized declaration only when verification supplied no factors."""
+    rows = []
+    for row in signatures:
+        sig = row.email
+        if not isinstance(sig, DKIMSignature):
+            continue
+        if sig.signature_algorithm not in {"rsa-sha1", "rsa-sha256", "ed25519-sha256"}:
+            continue
+        policy, _ = signing_policy(sig.signature_algorithm, sig.public_key)
+        weak = policy in {"prohibited", "below_recommendation"}
+        points = 0 if weak or sig.verdict == "fail" else 10
+        label = f"Declared DKIM {sig.signature_algorithm} · {sig.reason or sig.verdict}"
+        if weak:
+            label += f" · {policy}"
+        rows.append(
+            ScoreFactor(
+                category=ScoreCategory.DECLARATION, factor=label, points=points, source=row.id
+            )
+        )
+    return [min(rows, key=lambda f: (f.points, f.source or ""))] if rows else []
+
+
+def mime_factors(row: Evidence, context: DeliveryContext) -> list[ScoreFactor]:
+    """An outer digest declaration carries its own warning, never verification credit."""
+    if not context.declared_mime_digest:
+        return []
+    return [
+        ScoreFactor(
+            category=ScoreCategory.DECLARATION,
+            factor=f"Declared MIME {context.declared_mime_digest} · unverified",
+            points=0,
+            source=row.id,
+        )
+    ]

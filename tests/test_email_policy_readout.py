@@ -36,14 +36,14 @@ def _assert_policy_score(result: ScanResult, text: str) -> None:
     score = result.summary.quscore
     assert isinstance(score, EmailScore)
     assert score.scope == "policy"
-    assert score.score is None
-    assert f"QuScore Email policy · {score.status.capitalize()} cryptographic evidence" in text
+    assert score.score == 799
+    assert "QuScore 799 (A) · Email policy" in text
     assert result.summary.quscore_reason
     assert result.summary.quscore_reason in text
 
 
 @pytest.mark.parametrize("verbosity", [0, 3])
-def test_policy_explains_the_ungraded_scope_before_collectors(verbosity: int) -> None:
+def test_policy_explains_the_limited_scope_before_collectors(verbosity: int) -> None:
     """A published policy cannot fill in a delivery or an empty inventory."""
     result = import_email(None, _PROFILE)
     original = result.model_dump_json()
@@ -65,7 +65,6 @@ def test_policy_omits_duplicate_status_and_empty_inventory(verbosity: int) -> No
         "Assessment status",
         "CWE exposure",
         "NIST inventory",
-        "points",
         "DKIM",
         "TLS signatures",
     ):

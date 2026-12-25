@@ -31,9 +31,12 @@ def assert_email_score(
     summary = scan.summary
     score = summary.quscore
     assert isinstance(score, EmailScore)
-    assert (score.method, score.scope) == ("email-v1", scope)
+    assert (score.method, score.scope) == ("email-v2", scope)
     assert summary.quscore_reason
-    assert "No domain grade" in summary.quscore_reason
+    if scope == "policy" and state == "graded":
+        assert "Published controls only" in summary.quscore_reason
+    else:
+        assert "No domain grade" in summary.quscore_reason
     assert (summary.readiness.value, summary.nist_levels) == ("unknown", None)
     if state == "graded":
         assert isinstance(score.score, int)

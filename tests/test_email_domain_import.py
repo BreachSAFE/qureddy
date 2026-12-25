@@ -35,7 +35,7 @@ def test_snapshot_has_no_claim_of_message_verification(tmp_path: Path) -> None:
     result = import_email(None, path)
     assert result.target.host == "qureddy.test"
     assert result.summary.quscore.scope == "policy"
-    assert result.summary.quscore.score is None
+    assert result.summary.quscore.score == 550
     assert any(f.rule_id == "email.dmarc" for f in result.findings)
     assert any(f.rule_id == "email.spf" for f in result.findings)
     assert len({ev.identity_hash for ev in result.evidence}) == 2

@@ -86,10 +86,12 @@ def _check_csv(scan: ScanResult, score: dict[str, str]) -> None:
             _check_score_columns(
                 row,
                 {
-                    "quscore_method": "email-v1",
+                    "quscore_method": "email-v2",
                     "quscore_scope": "provider",
-                    "quscore_status": "insufficient",
-                    "quscore_reason": "Insufficient measurements for a numeric grade. No domain grade.",
+                    "quscore_status": "limited",
+                    "quscore_reason": "Provider evidence only. No negotiated cryptography inferred.",
+                    "quscore": "400",
+                    "quscore_rating": "F",
                 },
             )
         else:
@@ -143,7 +145,7 @@ def _mail_score(scan: ScanResult) -> dict[str, str]:
     score = _score_properties(scan)
     expected = {key: str(value) for key, value in scan.summary.quscore_metadata().items()}
     assert score == expected
-    assert score["quscore_method"] == "email-v1"
+    assert score["quscore_method"] == "email-v2"
     assert "No domain grade" in score["quscore_reason"]
     assert score["quscore_status"]
     assert score.keys() >= set(_SCORE_TAGS)
@@ -155,7 +157,7 @@ def _mail_score(scan: ScanResult) -> dict[str, str]:
     ("fixture", "key_file", "scope", "graded"),
     [
         ("delivery.json", None, "delivery", True),
-        ("delivery.eml", None, "message", False),
+        ("delivery.eml", None, "message", True),
         ("delivery.eml", _FIXTURES / "delivery-key.txt", "message", True),
     ],
 )
@@ -212,7 +214,7 @@ def test_mixed_delivery_does_not_derive_a_verdict_from_inventory(tmp_path: Path)
     reversed_scan = scan.model_copy(update={"summary": reversed_summary})
     assert _mail_score(scan) == _mail_score(reversed_scan)
     assert {row["rule_id"]: row["quscore_score"] for row in _rows(scan)} == {
-        "email.postmaster": "",
+        "email.postmaster": "400",
         "email.dkim.signature": "725",
         "email.smtp.session": "725",
     }

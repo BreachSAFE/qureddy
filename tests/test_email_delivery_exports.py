@@ -46,11 +46,11 @@ def mixed_capture(tmp_path: Path) -> ScanResult:
 
 
 def _expected(scan: ScanResult) -> dict[str, int | None]:
-    """Both DKIM and TLS rows belong to the same delivery. DNS receives no numeric grade."""
+    """Both DKIM and TLS rows belong to the same delivery. DNS has its own SPF grade."""
     groups = {"X25519": 640, "X25519MLKEM768": 725}
     scores = {f.asset_id: groups[f.negotiated_group] for f in scan.findings if f.negotiated_group}
     assert sorted(scores.values()) == [640, 725]
-    return {f.id: scores.get(f.asset_id) for f in scan.findings}
+    return {f.id: scores.get(f.asset_id, 400) for f in scan.findings}
 
 
 def test_prisma_scores_and_tags_bind_to_each_delivery(mixed_capture: ScanResult) -> None:
@@ -65,12 +65,9 @@ def test_prisma_scores_and_tags_bind_to_each_delivery(mixed_capture: ScanResult)
     }
     for row in rows:
         score = expected[row["finding_id"]]
-        assert "No domain grade." in row["quscore_reason"]
-        if score is None:
-            assert "QuScore:" not in row["Description"]
-            assert "Insufficient measurements" in row["quscore_reason"]
-        else:
-            assert f"QuScore:{score}/{row['quscore_rating']}" in row["Description"]
+        scope = "Published controls only." if score == 400 else "No domain grade."
+        assert scope in row["quscore_reason"]
+        assert f"QuScore:{score}/{row['quscore_rating']}" in row["Description"]
 
 
 def test_nuclei_scores_bind_to_each_delivery(mixed_capture: ScanResult) -> None:
@@ -108,6 +105,7 @@ def test_jsonl_retains_each_delivery_and_the_aggregate(mixed_capture: ScanResult
     render_jsonl(mixed_capture, out)
     *findings, summary = [json.loads(line) for line in out.getvalue().splitlines()]
     assert summary["quscore"]["score"] == 640
+    assert summary["policy_score"]["score"] == 400
     assert (
         summary["delivery_scores"]
         == mixed_capture.summary.model_dump(mode="json")["delivery_scores"]

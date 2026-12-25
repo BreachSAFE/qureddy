@@ -246,7 +246,9 @@ def test_receiver_evidence_is_distinct_from_local_verification(
     assert f"dkim_{verdict}" not in posture.reason_codes
     assert "receiver_compauth_pass" in posture.reason_codes
     assert result.summary.quscore
-    assert result.summary.quscore.score is None
+    assert result.summary.quscore.scope == "provider"
+    assert result.summary.quscore.score == (400 if verdict == "pass" else 300)
+    assert result.summary.quscore.signature_points is None
     if verdict == "fail":
         assert "receiver" in posture.recommended_action
         assert "DKIM" in posture.recommended_action

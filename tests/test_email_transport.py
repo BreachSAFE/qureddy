@@ -59,15 +59,15 @@ def _export(path: Path, fmt: str) -> str:
             {"outcome": "encrypted", "tls": "TLSv1.3", "group": "X25519MLKEM768"},
             "Encrypted",
             "partial",
-            "insufficient",
+            "limited",
         ),
         (
             {"outcome": "encrypted", "cipher": "TLS_AES_256_GCM_SHA384"},
             "Encrypted",
             "partial",
-            "insufficient",
+            "limited",
         ),
-        ({"tls": "TLSv1.3"}, "Unknown", "partial", "insufficient"),
+        ({"tls": "TLSv1.3"}, "Unknown", "partial", "limited"),
         ({}, "Unknown", "partial", "insufficient"),
     ],
 )
@@ -85,7 +85,10 @@ def test_no_negotiation_claim(
     assert item.protocol_version is item.cipher_suite is item.negotiated_group is None
     assert finding.protocol_version is finding.negotiated_group is None
     assert item.nist_quantum_security_level is finding.nist_quantum_security_level is None
-    score = assert_email_score(scan, "transport", "ungraded")
+    score = assert_email_score(scan, "transport", "graded" if fields else "ungraded")
+    assert score.smtp_tls_points is None
+    if status == "adverse":
+        assert score.score == 300
     assert score.status == status
     assert not scan.summary.nist_quantum_security_levels
     assert finding.evidence_ids == (item.id,)
@@ -238,7 +241,8 @@ def test_submission_without_group_matches_explicit_null(tmp_path: Path) -> None:
     assert item.email.transport.mode == "implicit"
     assert scan.summary.nist_levels is None
     assert not scan.summary.nist_quantum_security_levels
-    score = assert_email_score(scan, "transport", "factors_only")
+    score = assert_email_score(scan, "transport", "graded")
+    assert score.score == 550
     assert {f.category.value for f in score.factors} == {"protocol", "cipher"}
     assert score == explicit_null.summary.quscore
     states = {r.scope: r.state.value for r in scan.coverage}
@@ -264,7 +268,7 @@ def test_policy_without_transport_has_no_session_claim(tmp_path: Path) -> None:
     states = {r.scope: r.state.value for r in scan.coverage}
     assert states["SMTP session"] == states["SMTP certificate"] == "not_run"
     assert states["MTA-STS policy"] == "partial"
-    assert_email_score(scan, "policy", "ungraded")
+    assert assert_email_score(scan, "policy", "graded").score == 325
     assert "No SMTP session supplied" in scan.findings[0].description
     assert scan.findings[0].rule_id == "email.delivery"
     assert not json.loads(_export(path, "cbom")).get("components")

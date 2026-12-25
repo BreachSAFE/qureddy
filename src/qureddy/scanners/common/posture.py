@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from qureddy.core.email_score import EmailScore, secondary_policy
 from qureddy.core.models import (
     LOCAL_CAPABILITY_CATEGORIES,
     AxisStatus,
@@ -391,5 +392,8 @@ def build_scan_summary(
         failure_category=failure_category,
         interpretation=interpretation,
         quscore=score,
+        policy_score=secondary_policy(score, measured, findings)
+        if isinstance(score, EmailScore)
+        else None,
         quscore_reason=reason,
     )
