@@ -14,14 +14,18 @@ from __future__ import annotations
 import re
 from datetime import date
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
+    HttpUrl,
     IPvAnyAddress,
     StrictBool,
+    field_validator,
     model_validator,
 )
 
@@ -107,12 +111,33 @@ class MailPolicy(_Record):
     receiver_spf: None
 
 
+def _tls_report_origin(value: str) -> str:
+    """RFC 8460 §3. Keep only the HTTPS origin, even in machine-readable evidence."""
+    if any(ch.isspace() or ord(ch) < 32 or ch == "\\" for ch in value):
+        raise ValueError("invalid TLS reporting URI")
+    parts = urlsplit(value)
+    if parts.scheme != "https" or not parts.hostname or "@" in parts.netloc:
+        raise ValueError("expected an HTTPS report destination without credentials")
+    # Drop paths, queries and fragments before a URL can reach evidence or diagnostics.
+    origin = HttpUrl(f"https://{parts.netloc}")
+    return str(origin).removesuffix("/")
+
+
+_ReportOrigin = Annotated[str, Field(max_length=2048), AfterValidator(_tls_report_origin)]
+
+
 class ReportDestinations(_Record):
     """Published destinations do not establish administrator identity."""
 
     administrator: None
     dmarc_reports: tuple[ReportAddress, ...]
-    tls_reports: tuple[ReportAddress, ...]
+    tls_reports: tuple[ReportAddress | _ReportOrigin, ...]
+
+    @field_validator("tls_reports")
+    @classmethod
+    def _unique_destinations(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        """Multiple report paths may reduce to the same public origin."""
+        return tuple(dict.fromkeys(values))
 
 
 class MailDelivery(_Record):
