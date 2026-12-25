@@ -38,7 +38,7 @@ from qureddy.cli._options import (
     effective_quiet,
     is_human_output,
 )
-from qureddy.cli._render import _commit_output, _render, prepare_output
+from qureddy.cli._render import _commit_output, _render, managed_output
 from qureddy.cli.main import scan_app
 from qureddy.collectors import NativeSSHCollector
 from qureddy.core.contracts import ScanCollector, ScanSource, SourceKind
@@ -156,8 +156,7 @@ def scan_ssh_cmd(
         log=None,
     )
     scan_target = _parse_ssh_scan_target(target)
-    output_stream = prepare_output(output_dir, output)
-    try:
+    with managed_output(output_dir, output) as output_stream:
         result, exit_code = _run_ssh_probe(
             _select_ssh_scanner(scan_target),
             scan_target,
@@ -185,9 +184,6 @@ def scan_ssh_cmd(
         _commit_output(output_stream)
         if exit_code != EXIT_OK:
             raise typer.Exit(code=exit_code)
-    finally:
-        if output_stream is not None:
-            output_stream.close()
 
 
 def _run_ssh_probe(

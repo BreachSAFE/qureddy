@@ -33,7 +33,7 @@ from qureddy.cli._render import (
     _commit_output,
     _render,
     default_report_path,
-    prepare_output,
+    managed_output,
     protect_inputs,
 )
 from qureddy.cli.main import scan_app
@@ -203,15 +203,12 @@ def _import_input(
 @contextmanager
 def _report_output(output_dir: Path | None, output: Path | None) -> Iterator[IO[str] | None]:
     """Commit only a completely rendered report, including a failed collection report."""
-    stream = prepare_output(output_dir, output)
-    try:
-        yield stream
-        _commit_output(stream)
-    except CbomError as exc:
-        _fail(f"internal error rendering output: {exc}", EXIT_INTERNAL_ERROR)
-    finally:
-        if stream is not None:
-            stream.close()
+    with managed_output(output_dir, output) as stream:
+        try:
+            yield stream
+            _commit_output(stream)
+        except CbomError as exc:
+            _fail(f"internal error rendering output: {exc}", EXIT_INTERNAL_ERROR)
 
 
 @scan_app.command("email", epilog=EMAIL_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)

@@ -5,15 +5,14 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING, Callable, TypeVar
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from qureddy.cli._errors import EXIT_USAGE, _fail
 from qureddy.core.errors import TargetParseError
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanTarget
-
-_T = TypeVar("_T", bound="ScanTarget")
 
 
 def block_internal_targets() -> bool:
@@ -26,7 +25,9 @@ def block_internal_targets() -> bool:
     )
 
 
-def parse_target_or_fail(parser: Callable[..., _T], target: str, **kwargs: object) -> _T:
+def parse_target_or_fail[T: ScanTarget](
+    parser: Callable[..., T], target: str, **kwargs: object
+) -> T:
     """Parse a CLI target with the given parser; exit 4 on parse error.
 
     Wraps the standard pattern of calling a target parser and converting

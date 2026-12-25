@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Literal, NamedTuple
 
 from pydantic import BaseModel, computed_field
 
-from .ssh_algorithms import classify_kex
 from .quscore import (
     QUSCORE_MAX,
     QUSCORE_MIN,
@@ -17,6 +16,7 @@ from .quscore import (
     ScoreFactor,
     rating_from_score,
 )
+from .ssh_algorithms import classify_kex
 from .vocabulary import ObservationType, Readiness
 
 if TYPE_CHECKING:
@@ -60,11 +60,17 @@ class _Offer(NamedTuple):
     source: str
 
 
-def _credit(kind: str, level: int | None) -> int | None:
-    """Use the reported PQ category only for asymmetric roles."""
+def _is_hybrid_kex(kind: str, algorithm: str) -> bool:
+    """Recognize registered hybrids without assigning them a NIST category."""
+    profile = classify_kex(algorithm) if kind == "ssh.kex" else None
+    return profile is not None and profile.is_hybrid
+
+
+def _credit(kind: str, *, level: int | None, hybrid: bool) -> int | None:
+    """Use PQ credit only for asymmetric roles."""
     match kind:
         case "ssh.kex":
-            return 125 if level else 50
+            return 125 if level or hybrid else 50
         case "ssh.hostkey":
             return 150 if level else 75
         case "ssh.cipher":
@@ -87,15 +93,10 @@ def _classified_offer(row: Evidence, weak: set[str]) -> tuple[str, _Offer] | Non
         return None
     level = row.nist_quantum_security_level
     kind = row.evidence_type.removesuffix(".weak")
-    # #1516: for KEX, recognize PQ hybrids even without a NIST level.
-    # #1548: use classify_kex().is_hybrid to reject synthetic names like mlkem9999-test.
-    kex_profile = classify_kex(row.algorithm) if kind == "ssh.kex" else None
-    is_recognized_pq_hybrid = kex_profile is not None and kex_profile.is_hybrid
-    if level is None and row.id not in weak and not is_recognized_pq_hybrid:
+    hybrid = _is_hybrid_kex(kind, row.algorithm)
+    if level is None and row.id not in weak and not hybrid:
         return None
-    # #1516: PQ hybrid KEX gets full PQ credit (125) even without a NIST level.
-    effective_level = level if level else (1 if is_recognized_pq_hybrid else None)
-    points = _credit(kind, effective_level)
+    points = _credit(kind, level=level, hybrid=hybrid)
     if points is None:
         return None
     return kind, _Offer(0 if row.id in weak else points, row.algorithm, row.id)

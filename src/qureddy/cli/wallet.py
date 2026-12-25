@@ -13,7 +13,13 @@ from qureddy._branding import PROJECT_URL
 from qureddy.cli._errors import EXIT_OK, EXIT_USAGE, _fail
 from qureddy.cli._execute import _execute_scan
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _colorize_help_text
-from qureddy.cli._options import FORMAT_CHOICES, FormatOpt, OutputDirOpt, VerboseOpt, is_human_output
+from qureddy.cli._options import (
+    FORMAT_CHOICES,
+    FormatOpt,
+    OutputDirOpt,
+    VerboseOpt,
+    is_human_output,
+)
 from qureddy.cli._render import _prepare_output_dir, _render
 from qureddy.cli.main import scan_app
 from qureddy.core.logging import start_run_logging

@@ -51,7 +51,8 @@ def test_weak_duplicates_and_missing_transport() -> None:
     # The weak finding links to the canonical ssh.kex evidence for the weak algo.
     weak_finding = next(f for f in result.findings if f.finding_type == "ssh.kex.weak")
     weak_kex_evidence = next(
-        row for row in result.evidence
+        row
+        for row in result.evidence
         if row.evidence_type == "ssh.kex" and row.algorithm == "diffie-hellman-group1-sha1"
     )
     assert weak_kex_evidence.id in weak_finding.evidence_ids

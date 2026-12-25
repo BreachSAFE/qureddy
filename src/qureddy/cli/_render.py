@@ -11,6 +11,7 @@ import os
 import shutil
 import sys
 import tempfile
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import IO
 
@@ -126,6 +127,14 @@ def prepare_output(output_dir: Path | None, output: Path | None) -> IO[str] | No
     """
     _prepare_output_dir(output_dir, output)
     return _open_output_file(output)
+
+
+def managed_output(
+    output_dir: Path | None, output: Path | None
+) -> AbstractContextManager[IO[str] | None]:
+    """Close owned buffers on every exit. Callers commit only successful renders."""
+    stream = prepare_output(output_dir, output)
+    return nullcontext() if stream is None else stream
 
 
 def _validate_destinations(
@@ -396,7 +405,7 @@ def _render_document(result: ScanResult, fmt: OutputFormat, stream: IO[str] | No
         if implicit is not None:
             _commit_output(implicit)
             print(f"Writing {implicit.path}", file=sys.stderr)
-    except (RuntimeError, OSError, UnicodeError):
+    except RuntimeError, OSError, UnicodeError:
         # Converter stderr may contain private receipt details.
         _fail(f"could not render {fmt.value} with breachsafe-pdf", EXIT_INTERNAL_ERROR)
     finally:
