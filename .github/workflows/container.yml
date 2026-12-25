@@ -25,7 +25,7 @@ on:
       version:
         description: Image version to publish
         required: true
-        default: 0.12.0
+        default: 0.12.1
       publish:
         description: Push the multi-architecture image to GHCR and Docker Hub
         required: true
