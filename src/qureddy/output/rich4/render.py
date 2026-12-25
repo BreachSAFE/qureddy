@@ -52,7 +52,7 @@ def render_rich4(
     console.print(Text(HEADER, style="bold cyan"))
     console.print(Rule(Text(f"QuReddy Rich4: {result.target.locator}")))
     _print_identity(console, index)
-    print_outcome(console, result)
+    print_outcome(console, result, verbosity=verbosity)
     _print_observations(console, index, verbosity)
     shown_findings = _filter_by_min_severity(result.findings, min_severity)
     console.print(

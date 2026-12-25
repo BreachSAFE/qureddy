@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.output.rich4.tables import field_table
+from qureddy.scanners.email.posture_facts import signature_body_scope
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -24,10 +25,10 @@ def _delivery(
     sig: DKIMSignature, assessment: DKIMAssessment | None, source: str, *, detail: bool
 ) -> Table:
     """Distinguish a declaration in a header from a producer verdict."""
-    signer, headers, coverage = (
-        ("Declared signer", "Declared headers", "Declared coverage")
-        if sig.verdict == "unchecked"
-        else ("Signed by", "Signed headers", "Body coverage")
+    signer, headers = (
+        ("Signed by", "Signed headers")
+        if sig.verdict == "pass"
+        else ("Declared signer", "Declared headers")
     )
     key = sig.public_key
     rows: list[tuple[str, object]] = [
@@ -41,12 +42,7 @@ def _delivery(
         ("Key SHA-256", key.spki_sha256 if key else None),
         (headers, ", ".join(sig.signed_headers)),
         ("Canonicalization", sig.canonicalization),
-        (
-            coverage,
-            "Full canonicalized body"
-            if sig.body_length_limit is None
-            else f"{sig.body_length_limit} bytes",
-        ),
+        ("Message body", signature_body_scope(sig, assessment)),
     ]
     if detail:
         rows.extend(_signature_detail(sig))
