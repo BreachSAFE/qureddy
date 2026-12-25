@@ -1,0 +1,97 @@
+# Email evidence profiles
+
+Use a profile to review saved mail evidence by domain. QuReddy reads the
+configured directory on every run. It makes no provider, DNS, HTTPS or
+SMTP requests. Use an administrator-controlled export directory. A profile
+can assert a delivery outcome, so its source matters.
+
+## Contents
+
+1. [Try the sample profiles](#try-the-sample-profiles)
+2. [Select a domain or message](#select-a-domain-or-message)
+3. [Interpret combined receipts](#interpret-combined-receipts)
+4. [Review an Exchange export](#review-an-exchange-export)
+
+## Try the sample profiles
+
+Run these commands from a development checkout with the locked environment
+installed. The sample domains contain controlled test records.
+
+```sh
+export QUREDDY_EMAIL_DIR="$PWD/tests/fixtures/email/profiles"
+uv run --locked qureddy scan email qureddy.test
+uv run --locked qureddy scan email sender.test --format json
+uv run --locked qureddy scan email exchange.test -vvv
+unset QUREDDY_EMAIL_DIR
+```
+
+| Sample | Evidence and expected interpretation |
+| --- | --- |
+| [qureddy.test](../../tests/fixtures/email/profiles/qureddy.test.json) | Saved DNS and MTA-STS policy. Inspect SPF, DMARC, reporting and the MX summary. DNSSEC is producer-reported. TLSA publication alone cannot prove a certificate match. |
+| [sender.test](../../tests/fixtures/email/profiles/sender.test.json) | A Microsoft receiver reports DKIM pass and DMARC fail. Its composite authentication result is independent of both. |
+| [exchange.test](../../tests/fixtures/email/profiles/exchange.test.json) | A sanitized Exchange Server 15.x session advertises STARTTLS. The log has no negotiated cipher. |
+
+All three profiles lack the evidence needed for a numerical grade. To see a
+graded delivery and verify a signed message with a saved key, run
+`bash scripts/test-email-profiles.sh`. The script requires Bash, uv and jq.
+
+## Select a domain or message
+
+Store one lowercase `DOMAIN.json` or `DOMAIN.eml` per domain in
+`QUREDDY_EMAIL_DIR`. A domain must match the message author or receipt.
+Piped mail takes precedence. Explicit file paths select that file.
+A missing, ambiguous or mismatched source exits with code 4.
+
+Save public DNS responses under `keys/SELECTOR._domainkey.SIGNER.txt` or
+`.wire` inside the configured directory. Use the complete DNS response in
+[the fixture format](../../tests/fixtures/email/delivery-key.txt). A key
+must match its signing owner. Keep private keys out of this directory.
+
+```sh
+uv run --locked qureddy scan email tests/fixtures/email/delivery.eml \
+  --offline --dkim-key tests/fixtures/email/delivery-key.txt
+```
+
+`--offline` ignores the configured directory. An explicit DKIM key takes
+precedence over automatic DKIM selection. Without a matching key the signature
+remains unchecked. An ARC chain requires keys for its latest message signature
+and every seal. ARC verification supports RSA-SHA256. A successful check
+does not establish trust in a forwarder. S/MIME and OpenPGP results describe
+the outer MIME declaration only.
+
+## Interpret combined receipts
+
+Use `local` for one delivery or `deliveries` for up to 64 deliveries with
+distinct run IDs. JSON reports index individual assessments by context
+evidence ID in `summary.delivery_scores`. The headline prioritizes adverse
+results. A delivery grade never establishes a domain-wide grade.
+
+- Use `domain` and `dns` for a timestamped snapshot of TXT, MX or TLSA data.
+  Supply `sts_policy` for a saved MTA-STS policy. Record retrieval errors
+  separately from negative answers.
+- Use `postmaster` or `postmaster_v2` for saved Google Postmaster data.
+  A Gmail address cannot grant access to [Postmaster reports](https://support.google.com/mail/answer/9981691?hl=en).
+- Use `exchange` in place of `local` or `deliveries` for one sanitized record.
+  The `microsoft365` and `exchange-online` kinds accept a [receiver result](https://learn.microsoft.com/en-us/defender-office-365/message-headers-eop-mdo).
+  The `exchange-server` kind accepts a single supported [SMTP protocol log](https://learn.microsoft.com/en-us/exchange/mail-flow/connectors/protocol-logging).
+  Set `trusted` only after establishing the exporting receiver's identity.
+  A header in an arbitrary message cannot supply that assurance.
+
+## Review an Exchange export
+
+For Microsoft 365 or Exchange Online, supply one sanitized
+`Authentication-Results` field value in the JSON envelope. Record the
+receiver, timestamp, author domain and message digest. Check the receiver
+against your [trust boundary](https://www.rfc-editor.org/rfc/rfc8601.html#section-1.2)
+before accepting its claims. In the sample, Microsoft reports a passing
+DKIM signature for `signer.test` and a DMARC failure for `sender.test`.
+The composite pass and reason 103 leave that failure intact. QuReddy has
+no local DKIM verification for this export.
+
+For Exchange Server, select one SMTP Send or Receive session from a
+nine-column 15.0, 15.1 or 15.2 protocol log. Retain the preamble, direction,
+timestamps, endpoint pairs and sequence numbers. Remove addresses identifying
+mailboxes, message content and credentials. The parser rejects older layouts,
+interleaved sessions and duplicate sequence numbers. An advertised STARTTLS
+capability leaves the outcome unknown. A recorded successful negotiation
+can establish a TLS version even if the cipher and key exchange remain unknown.

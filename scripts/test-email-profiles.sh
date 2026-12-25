@@ -53,3 +53,27 @@ check_email 'Each delivery retains its own grade' \
     '([.summary.delivery_scores[].score] | sort) == [640,725]' "$profile/routes.json"
 printf '\nSaved delivery with HTTPS TLS reporting\n'
 scan_email qureddy.test --format rich4 </dev/null
+
+printf '\nSaved DNS and Microsoft examples\n'
+export QUREDDY_EMAIL_DIR="$fixture/profiles"
+check_email 'MX, TLSA and MTA-STS policy alone leave transport ungraded' \
+    '.summary.quscore.scope == "policy" and .summary.quscore.score == null
+     and any(.evidence[]; .dns.rrtype == "MX")
+     and any(.evidence[]; .dns.rrtype == "TLSA")
+     and any(.evidence[]; .evidence_type == "email.mta_sts.policy")' qureddy.test </dev/null
+
+check_receiver() {
+    check_email "#1605 $1 reports DKIM pass, DMARC fail and composite pass independently" \
+        ".evidence[0].email.source == \"$1\" and .summary.quscore.score == null"' and
+        any(.evidence[].email.policy; .receiver_dkim == "pass" and .receiver_dmarc == "fail"
+            and .receiver_compauth == "pass" and .receiver_compauth_reason == "103")' "$2" </dev/null
+}
+
+check_receiver microsoft365 sender.test
+jq '.exchange.kind = "exchange-online"' "$fixture/profiles/sender.test.json" > "$profile/online.json"
+check_receiver exchange-online "$profile/online.json"
+check_email '#1605 Exchange Server advertises STARTTLS, negotiated TLS remains unknown' \
+    '.summary.quscore.scope == "transport" and .summary.quscore.score == null
+     and any(.evidence[].email.transport; .direction == "receive" and .receiver_port == 25
+        and .starttls_advertised and .outcome == "unknown" and .tls == null and .cipher == null)' \
+    exchange.test </dev/null

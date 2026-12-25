@@ -1,0 +1,13 @@
+{
+  "exchange": {
+    "kind": "exchange-server",
+    "trusted": true,
+    "author_domain": "exchange.test",
+    "run_id": "cccccccccccccccccccccccccccccccc",
+    "message_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "role": "relay",
+    "receiver_host": "mx.receiver.test",
+    "recipient_domain": "receiver.test",
+    "protocol_log": "#Software: Microsoft Exchange Server\n#Version: 15.2.0.0\n#Log-type: SMTP Receive Protocol Log\n#Fields: date-time,connector-id,session-id,sequence-number,local-endpoint,remote-endpoint,event,data,context\n2026-07-01T12:00:00.000Z,sanitized,AAA111,7,[2001:db8::1]:25,192.0.2.2:42123,>,250-STARTTLS,\n"
+  }
+}

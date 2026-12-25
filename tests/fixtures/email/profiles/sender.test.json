@@ -1,0 +1,12 @@
+{
+  "exchange": {
+    "kind": "microsoft365",
+    "trusted": true,
+    "run_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "author_domain": "sender.test",
+    "message_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "authserv_id": "mail.receiver.test",
+    "observed_at": "2026-07-01T12:00:00Z",
+    "authentication_results": "spf=pass (sender IP is 192.0.2.1) smtp.mailfrom=sender.test; dkim=pass (signature was verified) header.d=signer.test; dmarc=fail action=oreject header.from=sender.test; compauth=pass reason=103"
+  }
+}

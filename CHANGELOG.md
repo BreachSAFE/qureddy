@@ -72,6 +72,13 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- [Email profiles](docs/reference/email-profiles.md) select saved evidence
+  by domain. Review individual delivery grades, recorded mail policies,
+  Microsoft receiver exports and offline ARC verification in
+  [PR #1655](https://github.com/BreachSAFE/qureddy/pull/1655).
+  [Issue #1638](https://github.com/BreachSAFE/qureddy/issues/1638) tracks
+  how QuScore distinguishes message, transport and provider evidence.
+
 - Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
   QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
 - Email reports support Prisma CSV, standard bundles and the optional HTML/PDF
