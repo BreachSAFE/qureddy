@@ -64,3 +64,33 @@ def test_prohibited_method_and_size(tmp_path: Path, fmt: str) -> None:
     assert "reported success" in text
     assert "prohibits rsa-sha1" in text
     assert "below 1024" in text
+
+
+@pytest.mark.parametrize("change", ["selector", "key", "delivery"])
+def test_dkim_finding_scope(tmp_path: Path, change: str) -> None:
+    """Rotate keys independently of the asset, without a new ticket for each delivery."""
+    raw = json.loads(_RECEIPT.read_bytes())
+    sig = raw["local"]["dkim"]
+    if change == "key":
+        sig["public_key"]["spki_sha256"] = "1" * 64
+    elif change == "selector":
+        sig["selector"] = "new"
+        sig["public_key"]["owner"] = "new._domainkey.qureddy.test"
+    else:
+        sig["message_sha256"] = "b" * 64
+        sig["signature_sha256"] = "c" * 64
+    path = tmp_path / "next.json"
+    path.write_text(json.dumps(raw))
+    before, after = (_dkim_event(p) for p in (_RECEIPT, path))
+    assert before["meta"]["qureddy:asset_id"] == after["meta"]["qureddy:asset_id"]
+    assert before["meta"]["qureddy:evidence_ids"] != after["meta"]["qureddy:evidence_ids"]
+    assert (before["template-id"] == after["template-id"]) == (change == "delivery")
+    assert before["template-id"].endswith(before["meta"]["qureddy:finding_hash"])
+
+
+def _dkim_event(path: Path) -> dict:
+    args = ["scan", "email", "qureddy.test", "--evidence", str(path), "--format", "nuclei"]
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 0, result.output
+    events = [json.loads(line) for line in result.stdout.splitlines()]
+    return next(e for e in events if "qureddy:dkim" in e["meta"])
