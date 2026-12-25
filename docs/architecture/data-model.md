@@ -262,7 +262,6 @@ class DKIMSignature
 class DailyRate
 class DecodedAddress
 class DeliveryContext
-class DeliveryFields
 class DigestScope { <<enum>> }
 class EligibilityGap { <<enum>> }
 class EmailDomainTarget
@@ -377,7 +376,6 @@ class ScoreFactor
 class SemanticSignal { <<enum>> }
 class Severity { <<enum>> }
 class Signature
-class SignatureEligibility
 class SigningKey
 class SourceKind { <<enum>> }
 class SourceRecord
@@ -448,10 +446,10 @@ CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
 DKIMSignature *-- SigningKey
-DeliveryFields *-- MailPolicy
-DeliveryFields *-- MailRoute
-DeliveryFields *-- MailSession
-DeliveryFields *-- ReportDestinations
+DeliveryContext *-- MailPolicy
+DeliveryContext *-- MailRoute
+DeliveryContext *-- MailSession
+DeliveryContext *-- ReportDestinations
 EmailReceipt *-- MailDelivery
 EmailReceipt *-- PostmasterReport
 Evidence *-- CertificateObservation
