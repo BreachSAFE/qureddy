@@ -22,6 +22,7 @@ from qureddy.output.csv_fields import (
     evidence_fields,
     finding_fields,
     scan_fields,
+    score_fields,
     summary_fields,
     target_fields,
 )
@@ -181,16 +182,28 @@ PRISMA_COLUMNS = (
 )
 
 
-def _build_description(result: ScanResult, finding: Finding) -> str:
-    """Keep typed DKIM conclusions visible to importers that retain only Prisma fields."""
+def _quscore_tags(metadata: dict[str, str | int]) -> list[str]:
+    """Keep the finding's score scope visible in Prisma's Description column.
+
+    The final bracketed suffix uses pipe-separated key:value tags. The numeric
+    result, rating and any limitation also have dedicated columns.
+    """
     tags = []
-    if quscore := result.summary.quscore:
-        tags.append(f"QuScore:{quscore.score}/{quscore.rating}")
+    if "quscore" in metadata and "quscore_rating" in metadata:
+        tags.append(f"QuScore:{metadata['quscore']}/{metadata['quscore_rating']}")
+    for key in ("quscore_method", "quscore_scope", "quscore_status"):
+        if key in metadata:
+            tags.append(f"{key}:{metadata[key]}")
+    return tags
+
+
+def _build_description(finding: Finding, score_tags: list[str]) -> str:
+    """Keep typed DKIM conclusions visible to importers that retain only Prisma fields."""
+    tags = score_tags.copy()
     if finding.rule_id:
         tags.append(f"rule:{finding.rule_id}")
     if finding.dkim:
-        tags.append(f"dkim_policy:{finding.dkim.policy}")
-        tags.append(f"dkim_verdict:{finding.dkim.verdict}")
+        tags.extend((f"dkim_policy:{finding.dkim.policy}", f"dkim_verdict:{finding.dkim.verdict}"))
     if finding.cwe_ids:
         tags.append(" ".join(finding.cwe_ids))
     tags.append(f"readiness:{finding.readiness.value}")
@@ -208,6 +221,7 @@ def _finding_to_row(
     result: ScanResult, finding: Finding, primary: Evidence | None
 ) -> dict[str, str]:
     """Bind the Prisma fields and extended finding columns to the same observation."""
+    metadata = result.quscore_metadata_for(finding)
     is_email = result.target.scheme == "email"
     return {
         "Policy Name": _policy_name(finding),
@@ -220,12 +234,13 @@ def _finding_to_row(
         # ArcherySec includes this field in its duplicate key. Keep the run ID in scan_id.
         "Cloud Account Id": finding.asset_id if is_email else result.scan.scan_id,
         "Region": "global",
-        "Description": _build_description(result, finding),
+        "Description": _build_description(finding, _quscore_tags(metadata)),
         "Recommendation": finding.remediation or "",
         "Alert Status": "Open",
         "Alert Time": result.scan.completed_at.isoformat(),
         **finding_fields(finding),
         **evidence_fields(primary),
+        **score_fields(metadata),
     }
 
 

@@ -37,14 +37,22 @@ are not hidden inside this local command.
 
 ## 1. Secret-scan classification
 
-The full-history Gitleaks scan has one reviewed false-positive classification in
-`.gitleaks.toml`. Commit `72f3fa4d750a393460ac40348e71f4b6c717bbce` introduced an
-OpenSSL parser-test requirement containing the label `Server Temp Key` followed by the
-public TLS hybrid-group identifier `X25519MLKEM768`. The default `generic-api-key` rule
-interprets the label's final word as a credential assignment. It is protocol fixture text,
-not authentication material.
+Run the history check from a full clone. Confirm that
+`git rev-parse --is-shallow-repository` prints `false`. Use
+`git fetch --unshallow origin` if the checkout is shallow.
 
-The exception uses `condition = "AND"` and must match the rule ID, full introducing commit,
-documentation path, and exact fixture line. Broad path, rule, or value exceptions are not
-accepted. `tests/test_release_gate.py` locks those predicates, and the release gate still
-scans the complete Git history.
+Keep the default rules and project rules enabled in `.gitleaks.toml`.
+Record reviewed false positives in `.gitleaksignore` by exact commit, path,
+rule and line. A change on a later commit still gets checked.
+`tests/test_release_gate.py` verifies the complete fingerprint list.
+
+The 0.12.0 review identified three sources of public data.
+
+| Introducing commit | Evidence | Matches |
+| --- | --- | ---: |
+| `f7ad6bfdfa` | The Docker host alias in local examples in both READMEs | 8 |
+| `7414065fb6` | Upstream author attributions in `third_party/ike-scan/copyright` | 2 |
+| `7d2a3b3454` | The Ed25519 public key used in the simulated DKIM TXT answer in `tests/test_email_saved_signatures.py` | 1 |
+
+Inspect any new match at its introducing commit before classifying it.
+Keep sensitive values out of review logs and reports.

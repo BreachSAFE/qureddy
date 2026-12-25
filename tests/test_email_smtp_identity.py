@@ -150,3 +150,52 @@ def test_independent_invocations_and_bundle_agree(tmp_path: Path, outcome: str) 
     assert result.exit_code == 0, result.stderr
     files = [(folder / f"scan.{suffix}").read_text() for suffix in ("json", "csv", "jsonl")]
     assert _session_hashes(*files) == (digest,) * 3
+
+
+def test_unsigned_observation_has_its_own_identity(tmp_path: Path) -> None:
+    """One saved hop must not merge 'unsigned' into 'not examined' (#1642)."""
+    data = json.loads(_RECEIPT.read_bytes())
+    local = data["local"]
+    sig = local.pop("dkim")
+    local.update(author_domain=sig["from_domain"], message_sha256=sig["message_sha256"])
+    path = tmp_path / "delivery.json"
+    scans = []
+    for checked in (False, True, True, False):
+        local["dkim"] = [] if checked else None
+        path.write_text(json.dumps(data), encoding="utf-8")
+        scans.append(import_email(None, path))
+
+    unexamined, unsigned, replay, original = scans
+    assert _session(unexamined).finding_hash == _session(unsigned).finding_hash
+    assert unexamined.evidence[0].id != unsigned.evidence[0].id
+    assert unexamined.evidence == original.evidence
+    assert unsigned.evidence == replay.evidence
+    (absence,) = [f for f in unsigned.findings if f.rule_id == "email.dkim.unsigned"]
+    assert absence.evidence_ids == (unsigned.evidence[0].id,)
+    assert absence.severity.value == "medium"
+    unknown = next(f for f in unexamined.findings if f.rule_id == "email.dkim.unexamined")
+    assert unknown.severity.value == "info"
+    assert absence.finding_hash not in {f.finding_hash for f in unexamined.findings}
+    assert unsigned.findings == replay.findings
+    assert unexamined.findings == original.findings
+    _assert_examination_projections(scans)
+
+
+def _assert_examination_projections(scans: list[ScanResult]) -> None:
+    """First-seen deduplication must retain both message states and exactly one hop."""
+    expected = {_RULE, "email.dkim.unsigned", "email.dkim.unexamined"}
+    first_by_hash: dict[str, str] = {}
+    for scan in scans:
+        rows, events = StringIO(), StringIO()
+        render_prisma_csv(scan, stream=rows)
+        render_nuclei_jsonl(scan, stream=events)
+        rows.seek(0)
+        exported = {r["finding_hash"]: r["rule_id"] for r in csv.DictReader(rows)}
+        assert exported == {
+            event["meta"]["qureddy:finding_hash"]: event["template-id"].partition(":")[0]
+            for event in map(json.loads, events.getvalue().splitlines())
+        }
+        for key, rule in exported.items():
+            first_by_hash.setdefault(key, rule)
+    assert len(first_by_hash) == len(expected)
+    assert set(first_by_hash.values()) == expected

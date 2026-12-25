@@ -112,17 +112,15 @@ def test_projection_loss(reports: Path, fmt: str) -> None:
         validate_reports(reports)
 
 
-@pytest.mark.parametrize("change", ["target", "components"])
+@pytest.mark.parametrize("change", ["target.locator", "components", "scan.quscore_scope"])
 def test_cbom_drift(reports: Path, change: str) -> None:
     path = reports / "report.cbom"
     bom = json.loads(path.read_bytes())
-    if change == "target":
-        props = bom["metadata"]["properties"]
-        next(p for p in props if p["name"] == "qureddy:target.locator")["value"] = (
-            "email://wrong.test"
-        )
-    else:
+    if change == "components":
         bom["components"] = [{} for _ in bom["components"]]
+    else:
+        props = bom["metadata"]["properties"]
+        next(p for p in props if p["name"] == f"qureddy:{change}")["value"] = "email://wrong.test"
     path.write_text(json.dumps(bom))
     with pytest.raises(ValueError, match=path.name):
         validate_reports(reports)
@@ -147,10 +145,14 @@ def test_optimized_python_checks_digests(reports: Path) -> None:
 
 
 def _header(reports: Path) -> str:
-    version = json.loads((reports / "report.json").read_bytes())["scan"]["scanner_version"]
+    scan = json.loads((reports / "report.json").read_bytes())
+    grade = scan["summary"]["quscore"]
+    advice = scan["summary"]["interpretation"]["display"]["evaluation"]
     return (
-        f"QuReddy Report v{version} TARGET email://qureddy.test QUSCORE™ Ungraded "
-        "READINESS unknown NIST INVENTORY 0, 3"
+        f"QuReddy Report v{scan['scan']['scanner_version']} TARGET email://qureddy.test "
+        f"QUSCORE™ {grade['score']} {grade['rating']} READINESS unknown NIST INVENTORY 0, 3 "
+        "RECOMMENDED ACTION Saved delivery only. No domain grade. "
+        f"{advice['recommended_action']} {advice['hardening']}"
     )
 
 
@@ -176,11 +178,14 @@ def _documents(reports: Path, header: str) -> subprocess.CompletedProcess[bytes]
         ("READINESS unknown", "READINESS PQC Ready", "verdict"),
         ("READINESS unknown", "READINESS Limited PQC", "verdict"),
         ("READINESS unknown", "READINESS Not Protected", "verdict"),
-        ("Ungraded", "Ungraded QUSCORE™ 98 A", "ungraded status"),
+        ("QUSCORE™ ", "QUSCORE™ Ungraded QUSCORE™ ", "delivery grade"),
+        ("QUSCORE™ ", "QUSCORE™ 0", "delivery grade"),
+        ("Saved delivery only.", "Saved message only.", "delivery scope"),
+        ("No domain grade.", "", "delivery scope"),
         ("unknown", "unknown READINESS quantum_vulnerable", "readiness"),
         ("0, 3", "0, 3, 5", "inventory levels"),
         ("0, 3", "0, 3 NIST INVENTORY 0, 3", "inventory levels"),
-        ("0, 3", "0, 3 QUSCORE™ 98 A", "ungraded status"),
+        ("0, 3", "0, 3 QUSCORE™ 98 A", "delivery grade"),
         ("0, 3", "0, 3 READINESS quantum_vulnerable", "readiness"),
     ],
 )
@@ -190,10 +195,7 @@ def test_invalid_document_fields(
     """A correct prefix or a second field cannot mask a contradictory value in either report."""
     extracted = _documents(reports, _header(reports).replace(before, after))
     expected = rf"(?s)report\.html: .*{diagnostic}.*report\.pdf: .*{diagnostic}"
-    with (
-        patch("subprocess.run", return_value=extracted),
-        pytest.raises(ValueError, match=expected),
-    ):
+    with patch("subprocess.run", return_value=extracted), pytest.raises(ValueError, match=expected):
         validate_reports(reports)
     assert "PASS" not in capsys.readouterr().out
 
@@ -285,3 +287,105 @@ def test_replay_preserves_caller_files(reports: Path, monkeypatch: pytest.Monkey
     with pytest.raises(ValueError, match="no HTML"):
         check_orders(reports)
     assert stray.read_bytes() == b"keep"
+
+
+def _check_rejection(reports: Path, path: Path) -> None:
+    if path.parent.name == "bundle":
+        _refresh_entry(path)
+    with pytest.raises(ValueError, match=path.name):
+        validate_reports(reports)
+
+
+def _refresh_entry(path: Path) -> None:
+    """Recompute the digest so bundle tests reach the identity check."""
+    manifest = path.parent / "manifest.json"
+    data = json.loads(manifest.read_bytes())
+    entry = next(item for item in data["artifacts"] if item["name"] == path.name)
+    raw = path.read_bytes()
+    entry.update(size=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+    manifest.write_text(json.dumps(data), encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "artifact",
+    [
+        "report.json",
+        "report.csv",
+        "report.jsonl",
+        "report.nuclei",
+        "bundle/scan.json",
+        "bundle/scan.csv",
+        "bundle/scan.jsonl",
+    ],
+)
+def test_duplicate_finding_id_preserves_hashes_but_fails_validation(
+    reports: Path, artifact: str
+) -> None:
+    """Neither a correct hash nor a refreshed manifest proves finding identity."""
+    first, second = json.loads((reports / "report.json").read_bytes())["findings"]
+    path = reports / artifact
+    raw = path.read_bytes()
+    assert first["id"] != second["id"]
+    assert second["id"].encode() in raw
+    path.write_bytes(raw.replace(second["id"].encode(), first["id"].encode()))
+    _check_rejection(reports, path)
+
+
+@pytest.mark.parametrize("artifact", ["report.csv", "bundle/scan.csv"])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("readiness", "ready"),
+        ("quscore_rating", "wrong"),
+        ("quscore_score", ""),
+        ("quscore_reason", "No limitation"),
+        ("quscore_scope:delivery", "quscore_scope:domain"),
+        ("dkim_verdict:pass", "dkim_verdict:fail"),
+        ("dkim_policy:no_conflict", "dkim_policy:prohibited"),
+        ("rule:email.dkim.signature", "rule:email.smtp.session"),
+    ],
+)
+def test_wrong_csv_assessment(reports: Path, artifact: str, field: str, value: str) -> None:
+    """The correct summary and IDs cannot excuse a conflicting row."""
+    path = reports / artifact
+    with path.open(newline="") as stream:
+        rows = list(csv.reader(stream))
+    if ":" in field:
+        column = rows[0].index("Description")
+        row = next(row for row in rows[1:] if field in row[column])
+        row[column] = row[column].replace(field, value)
+    else:
+        rows[1][rows[0].index(field)] = value
+    with path.open("w", newline="") as stream:
+        csv.writer(stream).writerows(rows)
+    _check_rejection(reports, path)
+
+
+@pytest.mark.parametrize("artifact", ["report.jsonl", "report.nuclei", "bundle/scan.jsonl"])
+@pytest.mark.parametrize("field", ["verdict", "policy"])
+def test_wrong_dkim_event(reports: Path, artifact: str, field: str) -> None:
+    """A changed policy or verifier outcome must fail even with a correct finding hash."""
+    path = reports / artifact
+    rows = [json.loads(line) for line in path.read_bytes().splitlines()]
+    if path.suffix == ".nuclei":
+        records = (row["meta"].get("qureddy:dkim") for row in rows)
+    else:
+        records = (row["info"]["metadata"].get("dkim") for row in rows[:-1])
+    (dkim,) = [item for item in records if item]
+    dkim[field] = "fail" if field == "verdict" else "prohibited"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    _check_rejection(reports, path)
+
+
+@pytest.mark.parametrize("artifact", ["report.jsonl", "bundle/scan.jsonl"])
+@pytest.mark.parametrize("field", ["quscore", "quscore_reason", "effective", "axes"])
+def test_wrong_summary_assessment(reports: Path, artifact: str, field: str) -> None:
+    """Only the layout of interpretation fields can change in a JSONL summary."""
+    path = reports / artifact
+    rows = [json.loads(line) for line in path.read_bytes().splitlines()]
+    if field.startswith("quscore"):
+        rows[-1][field] = None
+    else:
+        rows[-1]["interpretation"][field] = "ready" if field == "effective" else {}
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    _check_rejection(reports, path)

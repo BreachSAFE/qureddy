@@ -151,13 +151,14 @@ wheels = [
 
 [[package]]
 name = "breachsafe-qureddy"
-version = "0.11.7"
+version = "0.12.0"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
     { name = "cyclonedx-python-lib" },
     { name = "dkimpy" },
     { name = "dnspython" },
+    { name = "idna" },
     { name = "packaging" },
     { name = "pydantic" },
     { name = "rich" },
@@ -215,6 +216,7 @@ requires-dist = [
     { name = "dnspython", path = "third_party/email/dnspython-2.9.2-py3-none-any.whl" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
     { name = "hypothesis", marker = "extra == 'fuzz'", specifier = ">=6.100" },
+    { name = "idna", path = "third_party/email/idna-3.22-py3-none-any.whl" },
     { name = "import-linter", marker = "extra == 'dev'", specifier = ">=2.0" },
     { name = "interrogate", marker = "extra == 'dev'", specifier = ">=1.7" },
     { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4.25,<5" },
@@ -799,11 +801,21 @@ wheels = [
 [[package]]
 name = "idna"
 version = "3.22"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f4/93/83426e4c44739bb1a111a50d9bbb4a6153da9626b0a662a5abf646d95a02/idna-3.22.tar.gz", hash = "sha256:136575f565152762663bf6bd8c7f11b78fc2e31c9b7bc2305c5a7bc61b7788ed", size = 227462, upload-time = "2026-12-10T23:00:32.737Z" }
+source = { path = "third_party/email/idna-3.22-py3-none-any.whl" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl", hash = "sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4", size = 70668, upload-time = "2026-12-10T23:00:31.536Z" },
+    { filename = "idna-3.22-py3-none-any.whl", hash = "sha256:31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4" },
 ]
+
+[package.metadata]
+requires-dist = [
+    { name = "coverage", marker = "extra == 'all'", specifier = ">=7.10.0" },
+    { name = "hypothesis", marker = "extra == 'all'", specifier = ">=6.141.1" },
+    { name = "mypy", marker = "extra == 'all'", specifier = ">=1.11.2" },
+    { name = "pytest", marker = "extra == 'all'", specifier = ">=8.3.2" },
+    { name = "ruff", marker = "extra == 'all'", specifier = ">=0.16.0" },
+    { name = "ty", marker = "extra == 'all'", specifier = ">=0.0.37" },
+]
+provides-extras = ["all"]
 
 [[package]]
 name = "import-linter"

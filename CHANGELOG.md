@@ -12,61 +12,62 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 ## Contents
 
 1. [Unreleased](#unreleased)
-2. [0.11.7](#0117---2026-12-24)
-3. [0.11.6](#0116---2026-12-24)
-4. [0.11.5](#0115---2026-12-24)
-5. [0.11.4](#0114---2026-12-24)
-6. [0.11.3](#0113---2026-12-24)
-7. [0.11.2](#0112---2026-12-23)
-8. [0.11.1](#0111---2026-12-22)
-9. [0.11.0](#0110---2026-12-21)
-10. [0.10.3](#0103---2026-12-20)
-11. [0.10.2](#0102---2026-12-20)
-12. [0.10.1](#0101---2026-12-20)
-13. [0.9.39](#0939---2026-12-20)
-14. [0.9.38](#0938---2026-12-20)
-15. [0.9.37](#0937---2026-12-19)
-16. [0.9.36](#0936---2026-12-19)
-17. [0.9.35](#0935---2026-12-12)
-18. [0.9.34](#0934---2026-12-12)
-19. [0.9.33](#0933---2026-12-08)
-20. [0.9.32](#0932---2026-10-24)
-21. [0.9.31](#0931---2026-09-13)
-22. [0.9.30](#0930---2026-09-12)
-23. [0.9.24](#0924---2026-09-10)
-24. [0.9.23](#0923---2026-09-09)
-25. [0.9.22](#0922---2026-09-08)
-26. [0.9.21](#0921---2026-09-08)
-27. [0.9.20](#0920---2026-09-07)
-28. [0.9.19](#0919---2026-09-07)
-29. [0.9.18](#0918---2026-09-07)
-30. [0.9.17](#0917---2026-09-07)
-31. [0.9.16](#0916---2026-09-07)
-32. [0.9.15](#0915---2026-09-07)
-33. [0.9.13](#0913---2026-09-06)
-34. [0.9.12](#0912---2026-09-06)
-35. [0.9.11](#0911---2026-09-06)
-36. [0.9.10](#0910---2026-09-06)
-37. [0.9.9](#099---2026-09-04)
-38. [0.9.8](#098---2026-09-02)
-39. [0.9.7](#097---2026-09-02)
-40. [0.9.6](#096---2026-09-02)
-41. [0.9.5](#095---2026-09-02)
-42. [0.9.4](#094---2026-09-02)
-43. [0.9.3](#093---2026-09-01)
-44. [0.9.2](#092---2026-09-01)
-45. [0.9.1](#091---2026-08-31)
-46. [0.9.0.10](#09010---2026-08-30)
-47. [0.9.0.9](#0909---2026-08-26)
-48. [0.9.0.8](#0908---2026-08-26)
-49. [0.9.0.7](#0907---2026-08-26)
-50. [0.9.0.6](#0906---2026-08-26)
-51. [0.9.0.5](#0905---2026-08-26)
-52. [0.9.0.4](#0904---2026-08-26)
-53. [0.9.0.3](#0903---2026-08-25)
-54. [0.9.0.2](#0902---2026-08-25)
-55. [0.9.0.1](#0901---2026-08-24)
-56. [0.9.0.0](#0900---2026-08-24)
+2. [0.12.0](#0120---2026-12-25)
+3. [0.11.7](#0117---2026-12-24)
+4. [0.11.6](#0116---2026-12-24)
+5. [0.11.5](#0115---2026-12-24)
+6. [0.11.4](#0114---2026-12-24)
+7. [0.11.3](#0113---2026-12-24)
+8. [0.11.2](#0112---2026-12-23)
+9. [0.11.1](#0111---2026-12-22)
+10. [0.11.0](#0110---2026-12-21)
+11. [0.10.3](#0103---2026-12-20)
+12. [0.10.2](#0102---2026-12-20)
+13. [0.10.1](#0101---2026-12-20)
+14. [0.9.39](#0939---2026-12-20)
+15. [0.9.38](#0938---2026-12-20)
+16. [0.9.37](#0937---2026-12-19)
+17. [0.9.36](#0936---2026-12-19)
+18. [0.9.35](#0935---2026-12-12)
+19. [0.9.34](#0934---2026-12-12)
+20. [0.9.33](#0933---2026-12-08)
+21. [0.9.32](#0932---2026-10-24)
+22. [0.9.31](#0931---2026-09-13)
+23. [0.9.30](#0930---2026-09-12)
+24. [0.9.24](#0924---2026-09-10)
+25. [0.9.23](#0923---2026-09-09)
+26. [0.9.22](#0922---2026-09-08)
+27. [0.9.21](#0921---2026-09-08)
+28. [0.9.20](#0920---2026-09-07)
+29. [0.9.19](#0919---2026-09-07)
+30. [0.9.18](#0918---2026-09-07)
+31. [0.9.17](#0917---2026-09-07)
+32. [0.9.16](#0916---2026-09-07)
+33. [0.9.15](#0915---2026-09-07)
+34. [0.9.13](#0913---2026-09-06)
+35. [0.9.12](#0912---2026-09-06)
+36. [0.9.11](#0911---2026-09-06)
+37. [0.9.10](#0910---2026-09-06)
+38. [0.9.9](#099---2026-09-04)
+39. [0.9.8](#098---2026-09-02)
+40. [0.9.7](#097---2026-09-02)
+41. [0.9.6](#096---2026-09-02)
+42. [0.9.5](#095---2026-09-02)
+43. [0.9.4](#094---2026-09-02)
+44. [0.9.3](#093---2026-09-01)
+45. [0.9.2](#092---2026-09-01)
+46. [0.9.1](#091---2026-08-31)
+47. [0.9.0.10](#09010---2026-08-30)
+48. [0.9.0.9](#0909---2026-08-26)
+49. [0.9.0.8](#0908---2026-08-26)
+50. [0.9.0.7](#0907---2026-08-26)
+51. [0.9.0.6](#0906---2026-08-26)
+52. [0.9.0.5](#0905---2026-08-26)
+53. [0.9.0.4](#0904---2026-08-26)
+54. [0.9.0.3](#0903---2026-08-25)
+55. [0.9.0.2](#0902---2026-08-25)
+56. [0.9.0.1](#0901---2026-08-24)
+57. [0.9.0.0](#0900---2026-08-24)
 
 ## Unreleased
 
@@ -100,6 +101,62 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   probe provenance into the canonical evidence graph.
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
+
+## [0.12.0] - 2026-12-25
+
+### Added
+
+- `qureddy scan email example.org` and `qureddy scan example.org` now check
+  published mail policy via DNS when no message or profile is supplied.
+  [Issue #1658](https://github.com/BreachSAFE/qureddy/issues/1658) tracks
+  live policy support. File input and `--offline` remain local.
+- Domain and inbox checks now look up the [default BIMI assertion](docs/reference/email-profiles.md)
+  and can retrieve one public HTTPS logo for static SVG Tiny PS checks.
+  Branding does not affect QuScore.
+- DKIM findings identify prohibited RSA-SHA1 and short RSA keys separately.
+  DMARC monitoring and testing raise a medium warning. Reports distinguish
+  aggregate and failure destinations.
+- `qureddy scan email example.org --inbox imaps://mail.example.org:993`
+  collects one matching original from a dedicated inbox, retrieves DKIM
+  and ARC keys through DNS and reports the message alongside the domain
+  policy. [MailHog and IMAPS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+- [Email QuScore v2](docs/quscore.md#12-email) separates publisher controls,
+  message signing, transport and provider measurements. Confirmed zero points
+  now produce a numeric result. Unverified declarations remain provisional.
+- Email policy and signature checks can use a loopback DNS server for
+  configured `.test` domains. See the [local DNS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+- Saved messages now report deprecated MD5 declarations in signed MIME and
+  summarize relay protocol claims separately from measured SMTP transport.
+- Standalone email files report unusable authors, NULs in headers, malformed
+  DKIM signatures, overlong header lines and binary content indicators.
+  An examined unsigned message raises a medium finding. Saved Null MX
+  policies mark inbound delivery controls as inapplicable.
+- [Email profiles](docs/reference/email-profiles.md) select saved evidence
+  by domain. Review individual delivery grades, recorded mail policies,
+  Microsoft receiver exports and offline ARC verification in
+  [PR #1655](https://github.com/BreachSAFE/qureddy/pull/1655).
+  [Issue #1638](https://github.com/BreachSAFE/qureddy/issues/1638) tracks
+  how QuScore distinguishes message, transport and provider evidence.
+- Export findings with `--format sarif` for SARIF 2.1.0 or `--format ocsf`
+  for OCSF 1.6.0 (#1630).
+
+### Fixed
+
+- Let the container’s non-root user read the bundled email samples (#1635).
+- Keep piped messages bound to mailboxes containing a slash, even when a file
+  has the same name. Use `./` to select that file explicitly (#1619).
+- Validate reporting mailboxes and the full TLS reporting URI before reducing
+  HTTPS destinations to their public origins. Invalid destinations leave
+  existing reports untouched (#1580).
+- Keep a saved message’s DKIM results visible alongside the SMTP hop, including
+  mixed outcomes, unsigned mail and unexamined messages (#1641, #1642).
+- Check the signing method and key together when determining DKIM body
+  coverage, including when two signatures share a key (#1640).
+- Recognize registered FFDHE groups and supported elliptic curve names
+  consistently in saved SMTP session evidence (#1611).
+- Reject mismatched evidence, importer identities and summary fields in the
+  offline email report checks. Name the damaged report when JSONL metadata
+  or coverage is malformed (#1593).
 
 ## [0.11.7] - 2026-12-24
 

@@ -112,7 +112,7 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
     )
     classification_data = classification.model_dump(by_alias=True, exclude_none=True)
     description = finding.description
-    if result.target.scheme == "email":
+    if result.target.scheme == "email" and finding.evidence_ids:
         # The DefectDojo Nuclei importer retains descriptions but drops event.meta.
         description += "\nEvidence IDs: " + ", ".join(finding.evidence_ids)
     return NucleiInfo(
@@ -146,8 +146,8 @@ def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
         # matcher-status describes the event. The verifier verdict and method
         # policy belong to the signature and can disagree even on a successful match.
         meta["qureddy:dkim"] = finding.dkim.model_dump(mode="json", exclude_none=True)
-    # Use shared IKE metadata helper with qureddy: prefix
-    for key, value in ike_metadata(finding).items():
+    # Keep the scoped assessment separate from event severity and template identity.
+    for key, value in (ike_metadata(finding) | result.quscore_metadata_for(finding)).items():
         meta[f"qureddy:{key}"] = value
     if finding.algorithm:
         meta["qureddy:algorithm"] = finding.algorithm

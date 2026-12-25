@@ -1,0 +1,176 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Email command guide. Keep copyable examples intact with Click's no-wrap marker."""
+
+from __future__ import annotations
+
+from qureddy._branding import PROJECT_URL
+from qureddy.cli._help import _OUTPUT_HELP_SECTION, _colorize_help_text
+
+_INPUTS = """\
+INPUT TYPES:
+
+\b
+Domain    gmail.com             Read published DNS policy.
+Mailbox   sender@example.org    Use the domain only. No mailbox login.
+Message   ./email.eml           Read an original message from disk.
+Stdin     -                     Read one original message from a pipe.
+Receipt   ./delivery.json       Import saved evidence and verifier results.
+MailHog   --inbox URL           Read one matching original via the API.
+IMAPS     --inbox imaps://HOST  Read one matching original over verified TLS.
+
+Use the sender's domain for policy. A server name is checked exactly as
+entered. A domain alone cannot verify DKIM or establish an SMTP session.
+For a message, QuReddy uses the From domain even if another domain signed it.
+Supply DOMAIN FILE or DOMAIN --evidence FILE to require a matching domain.
+Use ./NAME for a filename resembling a domain or mailbox.
+
+Files and pipes stay local. Stdin accepts messages only. A pipe takes
+precedence over configured sources. For a bare domain, QuReddy selects a
+configured profile first, then a configured inbox, then public policy.
+A missing configured profile is an error. Use --offline with explicit input
+to ignore both settings and disable all network access."""
+
+_EXAMPLES = """\
+EXAMPLES:
+
+\b
+# Domain policy and verbose findings. Rich4 is the default.
+qureddy scan email gmail.com
+qureddy scan email gmail.com --format rich4 --vvv
+qureddy scan gmail.com
+qureddy scan email gmail.com --min-severity high
+qureddy scan email gmail.com --min-severity critical
+
+\b
+# Original mail, saved key, expected author and stdin.
+qureddy scan email ./email.eml --offline
+qureddy --email ./email.eml --offline --dkim-key ./dkim.txt
+qureddy scan email example.org ./email.eml
+qureddy scan email - < email.eml
+cat email.eml | qureddy scan email example.org -
+
+\b
+# Reproduce a verified message and a recorded delivery from the checkout.
+mail=tests/fixtures/email
+qureddy scan email "$mail/delivery.eml" --dkim-key "$mail/delivery-key.txt"
+qureddy scan email "$mail/delivery.json" --offline --format json
+QUREDDY_EMAIL_DIR="$mail/profiles" qureddy scan email qureddy.test
+QUREDDY_EMAIL_DIR="$mail/profiles" qureddy scan email sender.test
+
+\b
+# Use a dedicated inbox. Replace the example sender domain with your own.
+qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --vvv
+export QUREDDY_EMAIL_USER=audit@example.org
+qureddy scan email example.org --inbox imaps://mail.example.org:993 --vvv
+
+\b
+# Export one document or the standard bundle.
+qureddy scan email gmail.com --format cbom -o gmail.cdx.json
+qureddy scan email gmail.com --format sarif -o gmail.sarif
+qureddy scan email gmail.com --format csv -o gmail.csv
+qureddy scan email gmail.com --output-dir ./gmail-results
+qureddy scan email ./delivery.json --format nuclei -o findings.jsonl
+qureddy scan email ./delivery.json --format pdf -o report.pdf"""
+
+_FEATURES = """\
+FEATURES DETECTED:
+
+\b
+SPF       Parse v=spf1 and the fallback policy. No sender IP test.
+DMARC     Inspect policy, inheritance, rua aggregate and ruf failure reports.
+MTA-STS   Check the DNS indicator. Mode and MX checks require saved policy.
+TLS-RPT   Validate mailto: and HTTPS destinations. No test reports are sent.
+BIMI      Inspect default._bimi and supported static SVG Tiny PS features.
+DKIM      Check RSA-SHA256 and Ed25519-SHA256 with matching public keys.
+          Flag prohibited RSA-SHA1 and short RSA keys separately.
+ARC       Check structure, the latest message signature and all seals
+          when the required RSA-SHA256 keys are available.
+S/MIME    Identify signed or encrypted MIME declarations and legacy digests.
+OpenPGP   Identify signed or encrypted MIME declarations and legacy digests.
+SMTP      Review saved TLS, peer checks and relay claims separately.
+DANE      Inspect saved MX, DNSSEC and TLSA evidence.
+Providers Import saved Google Postmaster v2 and Exchange observations.
+
+A live policy or inbox check may fetch one advertised BIMI logo over public
+HTTPS. It does not fetch the MTA-STS policy or connect to SMTP. MIME metadata
+cannot establish inner signature validity or prove successful decryption.
+For SMTP transport testing see qureddy scan tls --help.
+
+Files and pipes require a matching saved key to verify DKIM. Use --dkim-key
+with a DNS TXT response in text or wire format. An explicit key matching no
+supported signature exits 4. A failed verification appears in the report.
+Ed25519 verification uses OpenSSL 3.5. A saved key cannot prove DNS trust."""
+
+_INBOX = """\
+INBOX AND PROFILES:
+
+\b
+QUREDDY_EMAIL_DIR    Local DOMAIN.json or DOMAIN.eml and optional keys/
+QUREDDY_EMAIL_INBOX  Default MailHog or IMAPS endpoint for a bare domain
+QUREDDY_EMAIL_USER   IMAPS login for a dedicated account
+
+An explicit --inbox selects a live inbox. Use it with a domain and without
+files, pipes, --offline or --dkim-key. IMAPS prompts in a terminal for an app
+password after TLS validation. Keep credentials out of URLs. MailHog accepts
+HTTPS or HTTP on 127.0.0.1 with an explicit port. Use the API port, not SMTP.
+
+QuReddy selects the newest usable original from up to 20 candidates.
+MailHog also requires a matching envelope domain and limits its response to
+8 MiB. No mail is sent. The inbox supplies the message. DNS supplies policy
+and signing keys for observed selectors. Inbox TLS describes this connection
+only.
+
+Use up to 4 MiB per input, 256 KiB of message headers and 32 DKIM signatures.
+Profile keys use keys/SELECTOR._domainkey.SIGNER.txt or .wire. Import only
+trusted JSON receipts. For batch data and Postmaster examples see
+docs/reference/email-profiles.md."""
+
+_SCORES = """\
+QUSCORE:
+
+\b
+policy     Published controls, separate from any individual delivery.
+message    Signing algorithm, DKIM verdict and signed content coverage.
+transport  Recorded SMTP hop, including available TLS and peer evidence.
+delivery   Message and recorded SMTP negotiation for the same delivery.
+provider   Receiver results or saved Postmaster measurements.
+
+Read the scope with the grade. A declaration alone can earn provisional
+points. An insufficient result means no numeric grade could be justified.
+Branding earns no points. A policy grade cannot prove TLS or quantum readiness.
+Use --format json for summary.quscore, a separate summary.policy_score when
+available, per-delivery scores, evidence and collection coverage."""
+
+_EXPORTS = f"""\
+{_OUTPUT_HELP_SECTION}
+
+\b
+rich4 / rich   Terminal report. The rich alias prints a warning to stderr.
+json / jsonl   Full scan or findings followed by a summary.
+cbom / csv     CycloneDX 1.7 inventory or 140-column Prisma CSV.
+nuclei / ocsf  DefectDojo Nuclei events or OCSF events in JSON Lines.
+sarif          SARIF results for code review.
+markdown       Portable report for reviews and tickets.
+html / pdf     Documents from breachsafe-pdf. PDF also needs pdftotext.
+
+Use -o for one file. Without -o, HTML and PDF write report.html or
+report.pdf. Use --output-dir instead of -o to write the fixed bundle of
+JSON, CBOM, JSONL, CSV, Rich, two Markdown views and manifest.json.
+--format does not change the bundle. Export Nuclei, SARIF, OCSF, HTML and PDF
+separately. Use JSON or Rich for both policy and message grades.
+
+EXIT CODES:
+
+\b
+0   Report written. Review findings even when the command succeeds.
+2   Inbox collection failed or mail policy DNS results unavailable.
+3   Required report converter unavailable.
+4   Invalid target, input, options or output path.
+70  Rendering or output commit failed.
+
+Project: {PROJECT_URL}"""
+
+EMAIL_EPILOG = _colorize_help_text(
+    "\n\n".join((_INPUTS, _EXAMPLES, _FEATURES, _INBOX, _SCORES, _EXPORTS))
+)

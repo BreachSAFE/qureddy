@@ -8,7 +8,10 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.output.rich4.email_domain import dns_observations
+from qureddy.output.rich4.index import short_identifier
 from qureddy.output.rich4.tables import field_table
+from qureddy.scanners.email.posture_facts import _rate_percent, signature_body_scope
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -24,10 +27,10 @@ def _delivery(
     sig: DKIMSignature, assessment: DKIMAssessment | None, source: str, *, detail: bool
 ) -> Table:
     """Distinguish a declaration in a header from a producer verdict."""
-    signer, headers, coverage = (
-        ("Declared signer", "Declared headers", "Declared coverage")
-        if sig.verdict == "unchecked"
-        else ("Signed by", "Signed headers", "Body coverage")
+    signer, headers = (
+        ("Signed by", "Signed headers")
+        if sig.verdict == "pass"
+        else ("Declared signer", "Declared headers")
     )
     key = sig.public_key
     rows: list[tuple[str, object]] = [
@@ -41,12 +44,7 @@ def _delivery(
         ("Key SHA-256", key.spki_sha256 if key else None),
         (headers, ", ".join(sig.signed_headers)),
         ("Canonicalization", sig.canonicalization),
-        (
-            coverage,
-            "Full canonicalized body"
-            if sig.body_length_limit is None
-            else f"{sig.body_length_limit} bytes",
-        ),
+        ("Message body", signature_body_scope(sig, assessment)),
     ]
     if detail:
         rows.extend(_signature_detail(sig))
@@ -79,7 +77,10 @@ def _transport_rows(session: MailSession) -> list[tuple[str, object]]:
         ("Recorded cipher", cipher),
         (group_label, session.group),
         ("Client IP", session.client_ip),
+        ("Client port", session.client_port),
         ("Receiver IP", session.receiver_ip),
+        ("Receiver port", session.receiver_port),
+        ("Connector direction", session.direction),
         ("Public sender IP", "Unknown"),
         ("SMTP role", session.role),
         ("TLS mode", session.mode),
@@ -102,6 +103,8 @@ def _transport_rows(session: MailSession) -> list[tuple[str, object]]:
 def _session(item: DeliveryContext, *, detail: bool) -> Table:
     """Keep the delivery, policy and contact fields independent."""
     rows: list[tuple[str, object]] = [("Author domain", item.author_domain)]
+    if item.source:
+        rows.append(("Receipt source", item.source))
     if detail:
         rows.append(("Source run", item.run_id))
     if session := item.transport:
@@ -112,9 +115,7 @@ def _session(item: DeliveryContext, *, detail: bool) -> Table:
         rows.extend(_route_rows(route))
     if contacts := item.contacts:
         rows.extend(_contact_rows(contacts))
-    return field_table(
-        "Saved delivery and published policy", ((k, v) for k, v in rows if v is not None)
-    )
+    return field_table("Message and delivery context", ((k, v) for k, v in rows if v is not None))
 
 
 def _route_rows(route: MailRoute) -> list[tuple[str, object]]:
@@ -168,32 +169,40 @@ def _policy_rows(policy: MailPolicy) -> list[tuple[str, object]]:
         ("Receiver SPF", policy.receiver_spf or "Unknown"),
         ("SPF identity", policy.spf_identity),
         ("SPF domain", policy.spf_domain),
+        ("Receiver DKIM", policy.receiver_dkim),
+        ("Reported signer", policy.receiver_signer),
         ("Receiver DMARC", policy.receiver_dmarc or "Unknown"),
+        ("Receiver action", policy.receiver_action),
+        ("Composite authentication", policy.receiver_compauth),
+        ("Composite reason", policy.receiver_compauth_reason),
         ("Receiver disposition", policy.receiver_disposition),
     ]
 
 
-def _assessments(result: ScanResult) -> dict[str, DKIMAssessment]:
-    """Join each displayed signature to its policy using canonical evidence IDs."""
-    return {
-        ref: finding.dkim
-        for finding in result.findings
-        if finding.dkim is not None
-        for ref in finding.evidence_ids
-    }
-
-
 def email_tables(result: ScanResult, *, detail: bool) -> Iterator[Table]:
     """Keep aggregate rates out of the message verification panel."""
-    assessments = _assessments(result)
+    if result.target.scheme == "email" and any(item.dns for item in result.evidence):
+        yield dns_observations(result, detail=detail)
+    if result.summary.delivery_scores:
+        yield _delivery_scores(result)
+    assessments = result.dkim_by_evidence()
     for evidence in result.evidence:
         data = evidence.email
         if isinstance(data, DKIMSignature):
             yield _delivery(data, assessments.get(evidence.id), evidence.source, detail=detail)
-        elif isinstance(data, DeliveryContext):
+        elif isinstance(data, DeliveryContext) and not data.unbound_message:
             yield _session(data, detail=detail)
         elif isinstance(data, PostmasterReport):
             yield _postmaster_table(data)
+
+
+def _delivery_scores(result: ScanResult) -> Table:
+    """Display each upstream decision with its evidence ID, including ungraded scopes."""
+    rows = []
+    for identifier, score in sorted(result.summary.delivery_scores.items()):
+        grade = f"{score.score} ({score.rating.value})" if score.rating else "No numeric grade"
+        rows.append((short_identifier(identifier), f"{grade} · {score.scope} · {score.status}"))
+    return field_table("Delivery QuScores", rows)
 
 
 def _verdict_rows(data: PostmasterReport) -> Iterator[tuple[str, object]]:
@@ -210,9 +219,12 @@ def _postmaster_table(data: PostmasterReport) -> Table:
     if data.parent_only:
         rows.append(("Parent only", data.parent_only))
     if data.query:
-        rows.append(("Requested days", len(data.query.dates)))
-        rows.append(("Missing measurements", data.missing))
+        rows.extend(
+            (("Requested days", len(data.query.dates)), ("Missing measurements", data.missing))
+        )
     rows.extend(sorted((data.compliance or {}).items()))
     rows.extend(_verdict_rows(data))
-    rows.extend((str(v.day), f"{v.kind} {v.filter}  {v.rate:.2%}") for v in data.daily or ())
+    rows.extend(
+        (str(v.day), f"{v.kind} {v.filter}  {_rate_percent(v.rate)}") for v in data.daily or ()
+    )
     return field_table("Google Postmaster Tools v2 · imported domain data", rows)

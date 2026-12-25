@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Shared Finding extraction helpers for SARIF, OCSF, and Nuclei output formats.
 
-Extracted from nuclei_jsonl.py to enable DRY output rendering across formats.
+Finding identity + canonical scoped assessment → shared output metadata
 """
 
 from __future__ import annotations
@@ -60,24 +60,20 @@ OPTIONAL_FIELDS = (
 
 def ike_metadata(finding: Finding) -> dict[str, Any]:
     """Extract IKE-specific fields from a Finding."""
-    metadata: dict[str, Any] = {}
-    if finding.ike_exchange_mode is not None:
-        metadata["ike_exchange_mode"] = finding.ike_exchange_mode.value
-    if finding.ike_exchange_modes:
-        metadata["ike_exchange_modes"] = [mode.value for mode in finding.ike_exchange_modes]
-    if finding.transport is not None:
-        metadata["transport"] = finding.transport.value
-    if finding.probe_state is not None:
-        metadata["probe_state"] = finding.probe_state.value
-    if finding.attempt_number is not None:
-        metadata["attempt_number"] = finding.attempt_number
-    if finding.return_code is not None:
-        metadata["return_code"] = finding.return_code
-    if finding.duration_ms is not None:
-        metadata["duration_ms"] = finding.duration_ms
-    if finding.probe_identity is not None:
-        metadata["probe_identity"] = finding.probe_identity
-    return metadata
+    return finding.model_dump(
+        mode="json",
+        include={
+            "ike_exchange_mode",
+            "ike_exchange_modes",
+            "transport",
+            "probe_state",
+            "attempt_number",
+            "return_code",
+            "duration_ms",
+            "probe_identity",
+        },
+        exclude_none=True,
+    )
 
 
 def finding_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
@@ -92,17 +88,11 @@ def finding_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "confidence": finding.confidence.value,
     }
 
-    # Protocol identifiers
-    if finding.protocol_identifiers:
-        meta["protocol_identifiers"] = [
-            identifier.model_dump(mode="json") for identifier in finding.protocol_identifiers
-        ]
-
-    # Optional fields
-    for field in OPTIONAL_FIELDS:
-        value = getattr(finding, field, None)
-        if value is not None:
-            meta[field] = value.value if hasattr(value, "value") else value
+    meta.update(
+        finding.model_dump(
+            mode="json", include={*OPTIONAL_FIELDS, "protocol_identifiers"}, exclude_none=True
+        )
+    )
 
     # IKE-specific fields
     meta.update(ike_metadata(finding))
@@ -111,9 +101,6 @@ def finding_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
     if result.target.subject:
         meta["target_subject"] = result.target.subject
 
-    # QuScore from summary
-    if result.summary.quscore:
-        meta["quscore"] = result.summary.quscore.score
-        meta["quscore_rating"] = result.summary.quscore.rating
+    meta.update(result.quscore_metadata_for(finding))
 
     return {k: v for k, v in meta.items() if v is not None}

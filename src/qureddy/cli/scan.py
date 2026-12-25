@@ -54,7 +54,7 @@ from qureddy.cli._options import (
     effective_quiet,
     is_human_output,
 )
-from qureddy.cli._render import _commit_output, _render, prepare_output
+from qureddy.cli._render import _commit_output, _render, managed_output
 from qureddy.cli.main import scan_app
 from qureddy.collectors import NativeTLSCollector
 from qureddy.core.contracts import ScanCollector, ScanSource, SourceKind
@@ -296,8 +296,7 @@ def _scan_and_render(
     reproducible: bool,
 ) -> int:
     machine_format = _is_machine_format(output_dir, output_format)
-    output_stream: IO[str] | None = prepare_output(output_dir, output)
-    try:
+    with managed_output(output_dir, output) as output_stream:
         retry_set = _parse_retry_args(retry_on, retries, retry_delay)
         scan_target = _parse_cli_target(target, sni, starttls)
         structlog.contextvars.bind_contextvars(target=scan_target.locator)
@@ -325,8 +324,6 @@ def _scan_and_render(
         # Issue #1513: commit output only after successful render.
         _commit_output(output_stream)
         return exit_code
-    finally:
-        _close_output_stream(output_stream)
 
 
 def _is_machine_format(output_dir: Path | None, output_format: OutputFormat) -> bool:
@@ -391,12 +388,6 @@ def _select_tls_scanner(scanner: TLSScanner, target: ScanTarget) -> ScanCollecto
     return CollectorRegistry([NativeTLSCollector(scanner)]).select_scanner(
         ScanSource(kind=SourceKind.ENDPOINT, protocol="tls", locator=target.locator)
     )
-
-
-def _close_output_stream(stream: IO[str] | None) -> None:
-    """Close an optional output stream owned by the scan command."""
-    if stream is not None:
-        stream.close()
 
 
 def _finish_run(log_stream: TextIO | None) -> None:

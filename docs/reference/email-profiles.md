@@ -1,0 +1,230 @@
+# Email evidence profiles
+
+Run `qureddy scan email example.org` or `qureddy scan example.org` to read
+published mail policy. No profile is necessary. With no input files, pipe
+or configured inbox or directory, QuReddy uses the system DNS resolver by default. It checks
+[SPF](https://www.rfc-editor.org/rfc/rfc7208.html#section-3.3),
+[DMARC](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10),
+[MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1),
+[TLS reporting](https://www.rfc-editor.org/rfc/rfc8460.html#section-3) and
+[BIMI](https://datatracker.ietf.org/doc/html/draft-brand-indicators-for-message-identification-15#section-4.3)
+TXT records. The CLI queries the exact name supplied, including an SMTP
+hostname. DMARC can inherit a parent policy. A shared submission hostname
+cannot identify an individual tenant.
+
+The report excludes raw TXT data.
+A DNS error leaves the affected policy unassessed. If every mail policy lookup fails,
+QuReddy still writes a report and exits with code 2, even if the optional
+BIMI record was available. These checks do not
+establish DNSSEC trust, evaluate a sending IP, fetch the MTA-STS policy or
+contact a mail server. The [policy QuScore](../quscore.md#12-email) grades the
+published controls. A combined inbox scan keeps this grade separate from
+the message QuScore.
+
+Live domain and inbox checks query `default._bimi.<domain>`. If a logo is
+advertised, QuReddy can resolve its hostname and request one public HTTPS
+image on port 443. The logo host can see this request. Redirects, private
+addresses and transfers over 64 KiB are excluded. QuReddy checks up to
+32 KiB of expanded SVG or SVGZ without rendering the image. Reports include
+the downloaded image digest and omit the URL and image bytes.
+
+The [SVG Tiny PS draft](https://datatracker.ietf.org/doc/html/draft-svg-tiny-ps-abrotman-13#section-2)
+defines the profile. An observed result covers supported static checks on
+shapes and groups. Full grammar, rendered colors, authority documents and
+mailbox display remain unverified. Missing branding carries no penalty.
+BIMI cannot earn authentication points. Saved DNS receipts record publication
+only and never trigger an image request.
+
+DMARC monitoring (`p=none`) and test mode raise a medium warning. Aggregate
+(`rua`) and failure (`ruf`) report destinations have separate authorization
+findings when supplied. DKIM findings distinguish prohibited RSA-SHA1 and
+RSA below 1024 bits from a 1024–2047-bit key below the
+[RFC 8301 recommendation](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.2).
+
+A profile selects saved evidence by domain and disables automatic DNS.
+Keep the profile directory under administrator control. A saved receipt can
+assert a delivery outcome. Files and piped messages always stay offline.
+
+## Contents
+
+1. [Collect an original from a test inbox](#collect-an-original-from-a-test-inbox)
+2. [Try the sample profiles](#try-the-sample-profiles)
+3. [Select a domain or message](#select-a-domain-or-message)
+4. [Interpret combined receipts](#interpret-combined-receipts)
+5. [Review an Exchange export](#review-an-exchange-export)
+
+## Collect an original from a test inbox
+
+Use a dedicated receiving inbox that gets mail from the domain you want to
+check. A message must already have passed through the sending system. Use
+the address in its `From` field to choose the domain. For mail from
+`alerts@example.org` delivered to a test account at `receiver.example`, run
+
+```sh
+export QUREDDY_EMAIL_USER=audit@receiver.example
+export QUREDDY_EMAIL_INBOX=imaps://imap.receiver.example:993
+qureddy scan email example.org --format rich4 --vvv
+```
+
+QuReddy verifies the IMAPS server certificate before prompting for the
+dedicated account's app password. It uses [read-only access](https://www.rfc-editor.org/rfc/rfc9051.html#section-6.3.3)
+and [BODY.PEEK](https://www.rfc-editor.org/rfc/rfc9051.html#section-6.4.5).
+The server must advertise IMAP4rev1 and permit LOGIN over verified TLS.
+OAuth-only mailboxes require a different integration. Do not put credentials
+in the URL or command line.
+
+For a local MailHog inbox that already contains mail from `qureddy.test`,
+use its HTTP API port. No SMTP connection or manual export is needed.
+
+```sh
+qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 --vvv
+```
+
+MailHog stores messages. A DNS server must publish the signing key under
+`<selector>._domainkey.<signing-domain>` for DKIM verification. If your
+lab DNS server listens on `127.0.0.1:15553`, put this mapping in
+`~/.config/qureddy/test-dns.json` or under `$XDG_CONFIG_HOME/qureddy/`
+when that variable is set.
+
+```json
+{"qureddy.test": 15553}
+```
+
+Only named `.test` zones and their subdomains use the local port. The most
+specific zone wins. Policy and signing queries use the same routing rules.
+A local timeout is a DNS error and never falls back to the system resolver.
+To check policy alone, run `qureddy scan email qureddy.test --vvv` without
+an inbox or profile configured.
+
+IMAPS checks the latest 20 inbox entries. MailHog checks one page of up
+to 20 sender matches and requires the envelope sender domain to match too.
+The entire MailHog API response must fit within 8 MiB.
+The scanner takes the newest usable original up to 4 MiB with the exact
+author domain. No matching message or an unavailable inbox exits with
+code 2 and leaves the previous output intact.
+
+The report combines policy TXT records with the original message. QuReddy
+looks up public keys for up to eight distinct DKIM and ARC signing
+owners from that message. See [RFC 6376 §6.1](https://www.rfc-editor.org/rfc/rfc6376.html#section-6.1).
+The report excludes the body, app password, raw records and public key
+bytes. A missing key, a revoked key and a temporary DNS error are separate
+outcomes. The message QuScore cannot establish SMTP transport or grade
+the whole domain. S/MIME and OpenPGP observations describe outer declarations.
+
+An explicit `--inbox` overrides the configured profile. Without that option,
+a profile takes precedence over `QUREDDY_EMAIL_INBOX`. Files, piped input
+and `--offline` disable automatic collection.
+
+## Try the sample profiles
+
+Run these commands from a development checkout with the locked environment
+installed. The sample domains contain controlled test records.
+
+```sh
+export QUREDDY_EMAIL_DIR="$PWD/tests/fixtures/email/profiles"
+uv run --locked qureddy scan email qureddy.test
+uv run --locked qureddy scan email sender.test --format json
+uv run --locked qureddy scan email exchange.test -vvv
+unset QUREDDY_EMAIL_DIR
+```
+
+| Sample | Evidence and expected interpretation |
+| --- | --- |
+| [qureddy.test](../../tests/fixtures/email/profiles/qureddy.test.json) | Saved DNS and MTA-STS policy. Inspect SPF, DMARC, reporting and the MX summary. DNSSEC is producer-reported. TLSA publication alone cannot prove a certificate match. |
+| [sender.test](../../tests/fixtures/email/profiles/sender.test.json) | A Microsoft receiver reports DKIM pass and DMARC fail. Its composite authentication result is independent of both. |
+| [exchange.test](../../tests/fixtures/email/profiles/exchange.test.json) | A sanitized Exchange Server 15.x session advertises STARTTLS. The log has no negotiated cipher. |
+
+The saved policy profile scores 799 (A). The receiver profile scores 400 (F)
+for its reported DKIM pass alone. The STARTTLS advertisement supplies no
+measured cryptography. To verify a signed message with a saved key, run
+`bash scripts/test-email-profiles.sh`. The script requires Bash, uv and jq.
+
+With local MailHog listening on SMTP port 1025 and HTTP port 8025, run
+`sh scripts/test-email-mailhog.sh`. The test stores four tagged messages,
+retrieves only their queue IDs and prints the results. It leaves the messages
+in MailHog. A message alone cannot establish which SMTP transport was used.
+
+## Select a domain or message
+
+Store one lowercase `DOMAIN.json` or `DOMAIN.eml` per domain in
+`QUREDDY_EMAIL_DIR`. A domain must match the message author or receipt.
+Piped mail takes precedence. Explicit file paths select that file.
+A missing, ambiguous or mismatched source exits with code 4.
+
+For a standalone `.eml` with missing or ambiguous `From` or a NUL in the
+headers, QuReddy reports the format problem under `email:message:<run_id>`.
+The evidence retains the SHA-256 of the original bytes. The author and DKIM
+result remain unknown. An expected domain, an explicit verification key or
+piped input still requires a usable author.
+
+A standalone `.eml` reports malformed DKIM headers. When valid and malformed
+signatures appear together, both files and pipes preserve the valid signatures
+at their original positions. A pipe with only malformed signatures exits 4. QuReddy also reports physical header
+lines over 998 octets and binary content indicators. A binary indicator
+alone says nothing about an attachment's safety.
+
+A saved MX answer containing only `0 .` declares that the domain accepts no
+inbound mail under [RFC 7505 §3](https://www.rfc-editor.org/rfc/rfc7505.html#section-3).
+Inbound DANE and MTA-STS checks then show as inapplicable. Sender policy
+remains independent.
+
+Save public DNS responses under `keys/SELECTOR._domainkey.SIGNER.txt` or
+`.wire` inside the configured directory. Use the complete DNS response in
+[the fixture format](../../tests/fixtures/email/delivery-key.txt). A key
+must match its signing owner. Keep private keys out of this directory.
+
+```sh
+uv run --locked qureddy scan email tests/fixtures/email/delivery.eml \
+  --offline --dkim-key tests/fixtures/email/delivery-key.txt
+```
+
+`--offline` ignores the configured directory. An explicit DKIM key takes
+precedence over automatic DKIM selection. If no supported signature matches the
+explicit key, QuReddy exits 4. With no explicit key, a missing saved key
+leaves the corresponding signature unchecked. An ARC chain requires keys for its latest message signature
+and every seal. ARC verification supports RSA-SHA256. A successful check
+does not establish trust in a forwarder.
+
+For S/MIME and OpenPGP, QuReddy flags a declared MD5 digest on a signed
+message. This describes the outer MIME declaration. It does not prove that
+the inner signature used MD5. QuReddy also summarizes the first 100
+`Received` fields. A [registered TLS marker](https://www.rfc-editor.org/rfc/rfc3848.html#section-3)
+is an unverified claim. An omitted marker cannot establish plaintext delivery.
+Neither declaration earns SMTP or signature points.
+
+## Interpret combined receipts
+
+Use `local` for one delivery or `deliveries` for up to 64 deliveries with
+distinct run IDs. JSON reports index individual assessments by context
+evidence ID in `summary.delivery_scores`. The headline prioritizes adverse
+results. A delivery grade never establishes a domain-wide grade.
+
+- Use `domain` and `dns` for a timestamped snapshot of TXT, MX or TLSA data.
+  Supply `sts_policy` for a saved MTA-STS policy. Record retrieval errors
+  separately from negative answers.
+- Use `postmaster` or `postmaster_v2` for saved Google Postmaster data.
+  A Gmail address cannot grant access to [Postmaster reports](https://support.google.com/mail/answer/9981691?hl=en).
+- Use `exchange` in place of `local` or `deliveries` for one sanitized record.
+  The `microsoft365` and `exchange-online` kinds accept a [receiver result](https://learn.microsoft.com/en-us/defender-office-365/message-headers-eop-mdo).
+  The `exchange-server` kind accepts a single supported [SMTP protocol log](https://learn.microsoft.com/en-us/exchange/mail-flow/connectors/protocol-logging).
+  Set `trusted` only after establishing the exporting receiver's identity.
+  A header in an arbitrary message cannot supply that assurance.
+
+## Review an Exchange export
+
+For Microsoft 365 or Exchange Online, supply one sanitized
+`Authentication-Results` field value in the JSON envelope. Record the
+receiver, timestamp, author domain and message digest. Check the receiver
+against your [trust boundary](https://www.rfc-editor.org/rfc/rfc8601.html#section-1.2)
+before accepting its claims. In the sample, Microsoft reports a passing
+DKIM signature for `signer.test` and a DMARC failure for `sender.test`.
+The composite pass and reason 103 leave that failure intact. QuReddy has
+no local DKIM verification for this export.
+
+For Exchange Server, select one SMTP Send or Receive session from a
+nine-column 15.0, 15.1 or 15.2 protocol log. Retain the preamble, direction,
+timestamps, endpoint pairs and sequence numbers. Remove addresses identifying
+mailboxes, message content and credentials. The parser rejects older layouts,
+interleaved sessions and duplicate sequence numbers. An advertised STARTTLS
+capability leaves the outcome unknown. A recorded successful negotiation
+can establish a TLS version even if the cipher and key exchange remain unknown.

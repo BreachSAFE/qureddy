@@ -1,0 +1,291 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Saved transport policy inputs -> publication and applicability summaries.
+
+TLS-RPT TXT -> shared URI validation -> counts without private addresses
+MTA-STS TXT + policy text + MX names -> syntax and name coverage only
+MX names + reported DNSSEC and TLSA records -> DANE publication only
+Null MX -> no inbound route for MTA-STS or SMTP DANE
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from typing import TYPE_CHECKING
+
+from pydantic import ValidationError
+
+from qureddy.core.email_policy import ReportDestinations
+from qureddy.core.target_models import HOSTNAME_PATTERN
+
+if TYPE_CHECKING:
+    from qureddy.core.dns import DNSRecord
+
+_MX = re.compile(r"([0-9]{1,5})[ \t]+(\S+)")
+_NULL_MX = "not_applicable", "Null MX (RFC 7505 §3). The domain declares it accepts no mail."
+_MAX_PREFERENCE = 65535
+_OCTET_MAX = 255
+_TLSA = re.compile(
+    r"([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([A-Fa-f0-9][A-Fa-f0-9 \t]*)"
+)
+_EXTENSION_NAME = r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,31}"
+_EXTENSION = re.compile(_EXTENSION_NAME + r"=[\x21-\x3a\x3c\x3e-\x7e]+")
+_MAX_AGE = 31_557_600
+
+
+def _fields(values: tuple[str, ...], version: str) -> tuple[str, ...]:
+    """RFC 8460 §3 and RFC 8461 §3.1 both require a single matching RR."""
+    records = [v for v in values if v.partition(";")[0].rstrip(" \t") == version]
+    if not records:
+        return ()
+    if len(records) != 1:
+        raise ValueError("Multiple matching transport policy TXT records.")
+    return _txt_fields(records[0])
+
+
+def _txt_fields(record: str) -> tuple[str, ...]:
+    """Strip RFC transport TXT delimiters only after selecting a single record."""
+    fields = record.rstrip(" \t").removesuffix(";").split(";")[1:]
+    if not fields:
+        raise ValueError("Missing required fields in the transport policy TXT record.")
+    return tuple(field.strip(" \t") for field in fields)
+
+
+def _report_uris(fields: tuple[str, ...]) -> tuple[str, ...]:
+    uris: list[str] = []
+    for field in fields:
+        if field.startswith("rua="):
+            uris.extend(field[4:].split(","))
+        elif not _EXTENSION.fullmatch(field):
+            raise ValueError("Invalid TLS-RPT extension.")
+    if not uris:
+        raise ValueError("Missing TLS-RPT rua destination.")
+    return tuple(uris)
+
+
+def _report_counts(fields: tuple[str, ...]) -> tuple[int, int]:
+    uris = _report_uris(fields)
+    try:
+        destinations = ReportDestinations(administrator=None, dmarc_reports=(), tls_reports=uris)
+    except ValidationError as exc:
+        raise ValueError("Invalid or unsupported TLS-RPT reporting URI.") from exc
+    addresses = sum(uri.startswith("mailto:") for uri in destinations.tls_reports)
+    return addresses, len(destinations.tls_reports) - addresses
+
+
+def assess_tls_rpt(values: tuple[str, ...] | None) -> tuple[str, str]:
+    """Interpret supported reporting destinations without implying successful delivery."""
+    if values is None:
+        return "unassessed", "No usable TXT response for TLS-RPT."
+    try:
+        fields = _fields(values, "v=TLSRPTv1")
+        if not fields:
+            return "missing", "No TLS-RPT record in the TXT response."
+        mail, https = _report_counts(fields)
+    except ValueError as exc:
+        return "invalid", str(exc)
+    return (
+        "observed",
+        f"TLS-RPT lists {mail} mailboxes and {https} HTTPS origins. Delivery unverified.",
+    )
+
+
+def _indicator(values: tuple[str, ...]) -> bool:
+    fields = _fields(values, "v=STSv1")
+    if not fields:
+        return False
+    if any(not _EXTENSION.fullmatch(field) for field in fields):
+        raise ValueError("Invalid MTA-STS TXT field.")
+    first_id = next((field for field in fields if field.startswith("id=")), "")
+    if not re.fullmatch(r"id=[a-zA-Z0-9]{1,32}", first_id):
+        raise ValueError("Missing or invalid MTA-STS policy identifier.")
+    return True
+
+
+def _policy_line(line: str) -> tuple[str, str]:
+    key, _, value = line.partition(":")
+    value = value.strip(" \t")
+    if not re.fullmatch(_EXTENSION_NAME, key) or not value or not value.isprintable():
+        raise ValueError("Malformed MTA-STS policy field.")
+    return key, value
+
+
+def _policy_fields(text: str) -> tuple[dict[str, str], set[str]]:
+    fields: dict[str, str] = {}
+    patterns: set[str] = set()
+    for line in text.replace("\r\n", "\n").removesuffix("\n").split("\n"):
+        key, value = _policy_line(line)
+        if key == "mx":
+            if not HOSTNAME_PATTERN.fullmatch(value.removeprefix("*.")):
+                raise ValueError("Invalid MTA-STS MX pattern.")
+            patterns.add(value.lower())
+        else:
+            # RFC 8461 §3.2. Only mx is repeatable. The first other field wins.
+            fields.setdefault(key, value)
+    return fields, patterns
+
+
+def _max_age(value: str) -> int:
+    """RFC 8461 §3.2 permits a zero cache lifetime."""
+    if not re.fullmatch(r"[0-9]{1,10}", value) or int(value) > _MAX_AGE:
+        raise ValueError("Missing or invalid MTA-STS max_age.")
+    return int(value)
+
+
+def _policy(text: str) -> tuple[str, int, set[str]]:
+    fields, patterns = _policy_fields(text)
+    if fields.get("version") != "STSv1":
+        raise ValueError("Missing or invalid MTA-STS policy version.")
+    mode = fields.get("mode", "")
+    if mode not in {"enforce", "testing", "none"}:
+        raise ValueError("Missing or invalid MTA-STS policy mode.")
+    if not patterns and mode != "none":
+        raise ValueError("MTA-STS policy requires at least one MX pattern.")
+    return mode, _max_age(fields.get("max_age", "")), patterns
+
+
+def _mx_host(value: str) -> str | None:
+    match = _MX.fullmatch(value.strip(" \t"))
+    if not match or int(match[1]) > _MAX_PREFERENCE:
+        raise ValueError("Malformed saved MX record.")
+    if match[2] == ".":
+        if int(match[1]) != 0:
+            raise ValueError("RFC 7505 §3 requires preference zero for Null MX.")
+        return None
+    host = match[2].lower().removesuffix(".")
+    if not HOSTNAME_PATTERN.fullmatch(host):
+        raise ValueError("Malformed saved MX host.")
+    return host
+
+
+def _mx_hosts(values: tuple[str, ...]) -> set[str]:
+    hosts = {_mx_host(value) for value in values}
+    if None in hosts and len(hosts) != 1:
+        raise ValueError("RFC 7505 §3 prohibits combining a Null MX with other mail exchangers.")
+    return {host for host in hosts if host is not None}
+
+
+def _matches(host: str, patterns: set[str]) -> bool:
+    """RFC 8461 §4.1. A wildcard replaces exactly one complete leftmost label."""
+    return host in patterns or f"*.{host.partition('.')[2]}" in patterns
+
+
+def _applicability(text: str, hosts: set[str] | None) -> tuple[str, str]:
+    mode, lifetime, patterns = _policy(text)
+    summary = f"Saved mode={mode}, max_age={lifetime}s. HTTPS provenance and freshness unverified."
+    if mode == "none" or not hosts:
+        return "review", f"{summary} MX applicability unassessed."
+    matches = sum(_matches(host, patterns) for host in hosts)
+    status = "observed" if mode == "enforce" and lifetime else "review"
+    if matches != len(hosts):
+        status = "mismatch"
+    return status, f"{summary} {matches}/{len(hosts)} saved MX names match."
+
+
+def assess_mta_sts(
+    values: tuple[str, ...] | None, policy: str | None, mx: DNSRecord | None
+) -> tuple[str, str]:
+    """Separate the DNS indicator from saved policy content and SMTP enforcement."""
+    try:
+        hosts = _routes(mx)
+        if hosts is not None and not hosts:
+            return _NULL_MX
+        if values is None:
+            return "unassessed", "No usable TXT response for MTA-STS."
+        if not _indicator(values):
+            return "missing", "No MTA-STS indicator in the TXT response."
+        if policy is None:
+            return "unassessed", "MTA-STS indicator present. No saved policy content."
+        return _applicability(policy, hosts)
+    except ValueError as exc:
+        return "invalid", str(exc)
+
+
+def _routes(mx: DNSRecord | None) -> set[str] | None:
+    """Reserve an empty set for explicit Null MX (RFC 7505 §3). None means unknown.
+
+    Only confirmed NODATA permits an implicit MX (RFC 7672 §2.2.3).
+    """
+    if mx is None or mx.dnssec == "bogus" or mx.status in {"error", "nxdomain"}:
+        return None
+    return {mx.name} if mx.status == "nodata" else _mx_hosts(mx.values)
+
+
+def _association(value: str) -> str:
+    """RFC 6698 §2.2. Inspect TLSA field shape, leaving certificate validation separate."""
+    match = _TLSA.fullmatch(value.strip(" \t"))
+    if not match:
+        return "malformed"
+    usage, selector, matching = map(int, match.group(1, 2, 3))
+    if max(usage, selector, matching) > _OCTET_MAX:
+        return "malformed"
+    digest = "".join(match[4].split())
+    length = {1: 64, 2: 128}.get(matching)
+    if len(digest) % 2 or (length and len(digest) != length):
+        return "malformed"
+    # RFC 7672 §3.1.3. This profile only summarizes DANE-TA/EE digest associations.
+    if usage not in {2, 3} or selector not in {0, 1} or not length:
+        return "unsupported"
+    return "published"
+
+
+def _tlsa_state(record: DNSRecord | None) -> str:
+    if not record or record.status == "error":
+        return "unavailable"
+    if record.dnssec != "secure":
+        return record.dnssec
+    return _secure_associations(record.values)
+
+
+def _secure_associations(values: tuple[str, ...]) -> str:
+    """RFC 7672 §2.2. A supported association takes precedence over unknown ones."""
+    if not values:
+        return "missing"
+    states = {_association(value) for value in values}
+    if "published" in states:
+        return "published"
+    return "malformed" if "malformed" in states else "unsupported"
+
+
+def _summary(states: set[str]) -> str:
+    """Explicitly prioritize unusable saved records over missing or partial evidence."""
+    if states & {"bogus", "malformed"}:
+        return "invalid"
+    if states & {"insecure", "unsupported"}:
+        return "review"
+    if "missing" in states:
+        return "missing"
+    if states & {"indeterminate", "unavailable"}:
+        return "unassessed"
+    return "observed"
+
+
+def _dane_report(
+    hosts: set[str], records: tuple[DNSRecord, ...], mx_dnssec: str
+) -> tuple[str, str]:
+    tlsa = {row.name: row for row in records if row.rrtype == "TLSA"}
+    counts = Counter(_tlsa_state(tlsa.get(f"_25._tcp.{host}")) for host in hosts)
+    states = ", ".join(f"{n} {k}" for k, n in sorted(counts.items()))
+    return (
+        _summary(set(counts) | {mx_dnssec}),
+        f"{counts['published']}/{len(hosts)} routes with reported secure SMTP TLSA digests. "
+        f"MX DNSSEC {mx_dnssec}. TLSA observations include {states}. Peer certificate match unverified.",
+    )
+
+
+def assess_dane(mx: DNSRecord | None, records: tuple[DNSRecord, ...]) -> tuple[str, str]:
+    """RFC 7672 §2.2. Count saved publication states for the supplied mail routes only."""
+    if mx is None:
+        return "unassessed", "No saved MX observation for DANE."
+    if mx.dnssec == "bogus":
+        return "invalid", "MX DNSSEC reported bogus. DANE applicability unknown."
+    try:
+        hosts = _routes(mx)
+    except ValueError as exc:
+        return "invalid", str(exc)
+    if hosts is None:
+        return "unassessed", "No applicable saved SMTP route for DANE."
+    if not hosts:
+        return _NULL_MX
+    return _dane_report(hosts, records, mx.dnssec)

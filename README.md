@@ -193,7 +193,7 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 | `scan ssh` | Key exchange, host key and encryption algorithms | SSH service |
 | `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
-| `scan email` | DKIM headers, optional supplied-key check, saved SMTP and Postmaster evidence | Local message, stdin or JSON receipt |
+| [`scan email`](docs/reference/email-profiles.md) | DNS policy, DKIM, ARC, saved SMTP and provider evidence | Domain, dedicated inbox, local message, stdin or saved receipt |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
 | `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
 | `scan image` | Cryptographic files in container layers | Access to the image and container runtime |
@@ -201,12 +201,21 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 Assess only authorized systems. Use public wallet identifiers only.
 The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
 
+Run `qureddy scan email example.org` to inspect published policy. A live
+check can also fetch the advertised BIMI logo over HTTPS. To verify a
+signature, use an original message and key or a dedicated inbox.
+[Email setup](docs/reference/email-profiles.md) explains input selection and
+[QuScore](docs/quscore.md#12-email) explains why signing and policy grades differ.
+In the [email security masterclass](docs/how-to/scan/masterclass/email-security.md),
+verify a signature, change one line and trace the delivery into a CBOM.
+Run `qureddy scan email --help` for more examples.
+
 **Try the offline email example** from the repository root.
 
 ```sh
 mail=tests/fixtures/email
-uv run --locked qureddy --email "$mail/delivery.eml" --dkim-key "$mail/delivery-key.txt" -vvv
-uv run --locked qureddy scan email "$mail/delivery.json" --output-dir ./mail-run
+uv run --locked qureddy scan email "$mail/delivery.eml" --offline --dkim-key "$mail/delivery-key.txt" -vvv
+uv run --locked qureddy scan email "$mail/delivery.json" --offline --output-dir ./mail-run
 ```
 
 Omit `--dkim-key` to inspect headers alone. The JSON example imports recorded outcomes.
@@ -336,18 +345,21 @@ Use the **CBOM** to trace a finding back to the affected assets.
 
 | Flag | Use |
 | --- | --- |
-| `--format rich` | Terminal review. Rich is the default |
+| `--format rich4` | Detailed terminal report. Email defaults to `rich4` and accepts `rich` as an alias. |
 | `--format markdown` | Reviews, tickets and pull requests |
 | `--format json` | Complete [scan document](docs/reference/json-schema.md) |
 | `--format jsonl` | One record per finding and a final scan summary |
 | `--format nuclei` | DefectDojo's Nuclei importer |
+| `--format sarif` | SARIF rules and results |
+| `--format ocsf` | OCSF events in JSON Lines |
 | `--format cbom` | [CycloneDX 1.7 cryptographic inventory](docs/reference/cbom.md) |
 | `--format csv` | Comprehensive 140-column CSV (1:1 field mapping); ArcherySec Prisma CSPM compatible |
 | `--format pdf` | Executive PDF report (requires `breachsafe-pdf` binary) |
 | `--format html` | Standalone HTML report (requires `breachsafe-pdf` binary) |
 
-- **TLS, SSH, IKE, certificate, wallet and email scans** support all nine formats.
-  Email HTML and PDF require a converter that preserves an ungraded result.
+- **TLS, SSH, IKE, certificate, wallet and email scans** support the formats above.
+  Email HTML and PDF show the primary grade when available. Use JSON or Rich
+  to see the message and policy grades together.
   Email PDF also requires Poppler’s `pdftotext` to check the first page.
 - **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
   to inventory files and produce a **CycloneDX CBOM**. Source code analysis
@@ -462,24 +474,14 @@ Record the exact build that produced the evidence. The Docker tag
 
 ### 7.1 Verify a signed release
 
-Use `gh`, `jq`, Docker Buildx and `cosign` to verify the
-[latest Python release](https://github.com/BreachSAFE/qureddy/releases/latest)
-and [Docker image](https://hub.docker.com/r/breachsafe/qureddy/tags).
-Sign in with `gh` and run these commands from the repository root.
+For [v0.12.0](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.0),
+follow the [manual signature checks](docs/how-to/install.md#verify-a-signed-source-archive)
+for the Python wheel, source archive and container image. The release uses a
+version-specific Cosign public key. GitHub Actions was disabled for this build.
 
-```bash
-tag=$(gh release view --repo BreachSAFE/qureddy --json tagName --jq .tagName) &&
-  bash scripts/verify_release_signed.sh "$tag" BreachSAFE/qureddy
-
-image=docker.io/breachsafe/qureddy
-digest=$(docker buildx imagetools inspect "$image:latest" --format '{{.Manifest.Digest}}') &&
-  bash scripts/verify_container_signature.sh "$image@$digest"
-```
-
-Keep the release tag, wheel verification message, image digest and
-successful `cosign` output with the change ticket. The release script
-checks for both Python signature bundles and verifies the wheel.
-[Verify the source archive separately](docs/how-to/install.md#verify-a-signed-source-archive).
+Keep the tag, public key fingerprint, image digest and successful verification
+output with the change ticket. The verification scripts for workflow-signed
+builds require a GitHub Actions identity and will reject this release.
 
 ### 7.2 License
 

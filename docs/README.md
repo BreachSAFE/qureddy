@@ -58,6 +58,7 @@ Task-oriented recipes for someone who already knows the basics.
 - [Scan an IP target with a custom SNI](how-to/scan-ip-with-sni.md)
 - [Scan an SSH or SFTP endpoint](how-to/scan-ssh.md)
 - [Scan an IKE endpoint](how-to/scan-ike.md)
+- [Email security masterclass](how-to/scan/masterclass/email-security.md) — verify a signature, compare scores and trace a CBOM
 - [Capture machine-readable output for CI](how-to/json-output-for-ci.md)
 - [Generate a CBOM](how-to/generate-a-cbom.md)
 - [Use cases and live examples](how-to/use-cases.md)
@@ -67,6 +68,7 @@ Task-oriented recipes for someone who already knows the basics.
 
 Look-it-up information. Comprehensive, accurate, dry.
 
+- [Email inputs and evidence profiles](reference/email-profiles.md) — DNS, inboxes, saved messages and receipts
 - [QuScore calculation and NIST categories](quscore.md)
 - [CLI options](reference/cli.md) — every flag, every default, every value
 - [Exit codes](reference/exit-codes.md) — 0, 2, 3, 4, 70 and what triggers each

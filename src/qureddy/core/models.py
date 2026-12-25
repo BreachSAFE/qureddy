@@ -22,8 +22,16 @@ from qureddy import __version__ as _version
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
+from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
+from qureddy.core.email_score import (
+    EmailScore,
+    delivery_scores,
+    finding_score,
+    score_email,
+    secondary_policy,
+)
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
@@ -33,7 +41,7 @@ from qureddy.core.probe_models import OpenSSLDependency as OpenSSLDependency  # 
 from qureddy.core.probe_models import ProbeCommand as ProbeCommand  # noqa: PLC0414
 from qureddy.core.probe_models import ProbeResult as ProbeResult  # noqa: TC001, PLC0414
 from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # noqa: TC001, PLC0414
-from qureddy.core.quscore import QuScoreResult  # noqa: TC001
+from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.ssh_score import SSHScore  # noqa: TC001
 from qureddy.core.target_models import (
@@ -169,6 +177,7 @@ class Evidence(BaseModel):
     failure_category: FailureCategory | None = None
     confidence: Confidence = Confidence.HIGH
     notes: tuple[str, ...] = Field(default_factory=tuple)
+    dns: DNSObservation | None = _optional_metadata_field()
     email: EmailObservation | None = Field(default=None, exclude_if=lambda value: value is None)
     certificate_record: CertificateObservation | None = Field(
         default=None, exclude=True, repr=False
@@ -296,8 +305,33 @@ class ScanSummary(BaseModel):
     nist_quantum_security_level_max: int | None = Field(default=None, ge=0, le=5)
     failure_category: FailureCategory | None = None
     interpretation: ScanInterpretation | None = _optional_metadata_field()
-    quscore: SSHScore | QuScoreResult | None = _optional_metadata_field()
+    quscore: SSHScore | QuScoreResult | EmailScore | None = _optional_metadata_field()
+    policy_score: EmailScore | None = _optional_metadata_field()
+    delivery_scores: dict[str, EmailScore] = Field(default_factory=dict, exclude_if=operator.not_)
     quscore_reason: str | None = _optional_metadata_field()
+
+    def quscore_metadata(self) -> dict[str, str | int]:
+        """Project one assessment for flat exports without inferring scope from the target."""
+        fields: dict[str, str | int] = {}
+        if self.quscore_reason:
+            fields.update(quscore_reason=self.quscore_reason, quscore_status="insufficient")
+        score = self.quscore
+        if isinstance(score, EmailScore):
+            fields.update(score.metadata())
+        if score is not None and score.score is not None and score.rating is not None:
+            fields.update(
+                quscore=score.score,
+                quscore_rating=score.rating.value,
+                quscore_method=score.method,
+                quscore_scope=score.scope,
+                quscore_status=score.status
+                if isinstance(score, EmailScore)
+                else ("limited" if self.quscore_reason else "assessed"),
+                quscore_direction="higher_is_better",
+                quscore_min=QUSCORE_MIN,
+                quscore_max=QUSCORE_MAX,
+            )
+        return fields
 
 
 class ScanResult(BaseModel):
@@ -314,3 +348,49 @@ class ScanResult(BaseModel):
     evidence: tuple[Evidence, ...]
     findings: tuple[Finding, ...]
     summary: ScanSummary
+
+    @model_validator(mode="after")
+    def _validate_email_score(self) -> ScanResult:
+        """Reject replayed grades that moved, duplicated or changed a contribution."""
+        if self.summary.delivery_scores and self.summary.delivery_scores != delivery_scores(
+            self.evidence, self.dkim_by_evidence()
+        ):
+            raise ValueError("delivery scores differ from linked evidence")
+        if isinstance(self.summary.quscore, EmailScore):
+            measured = score_email(self.evidence, self.dkim_by_evidence(), self.findings)
+            if self.summary.policy_score != secondary_policy(
+                measured, self.evidence, self.findings
+            ):
+                raise ValueError("policy score differs from linked DNS observations")
+            if self.summary.quscore != measured:
+                raise ValueError("email score differs from its linked evidence")
+        return self
+
+    def quscore_for(self, finding: Finding) -> EmailScore | QuScoreResult | SSHScore | None:
+        """Use the relevant delivery for each finding, independent of report order."""
+        if isinstance(self.summary.quscore, EmailScore):
+            return finding_score(self, finding)
+        return self.summary.quscore
+
+    def quscore_metadata_for(self, finding: Finding) -> dict[str, str | int]:
+        """Keep flat export fields consistent with the canonical score for this subject."""
+        score = self.quscore_for(finding)
+        if score is self.summary.quscore:
+            return self.summary.quscore_metadata()
+        reason = score.limitation if isinstance(score, EmailScore) else None
+        scoped = self.summary.model_copy(update={"quscore": score, "quscore_reason": reason})
+        return scoped.quscore_metadata()
+
+    def dkim_by_evidence(self) -> dict[str, DKIMAssessment]:
+        """Index each assessment by its canonical signature evidence reference."""
+        return dkim_by_evidence(self.findings)
+
+
+def dkim_by_evidence(findings: list[Finding] | tuple[Finding, ...]) -> dict[str, DKIMAssessment]:
+    """Resolve the same signature references in the scorer and output projections."""
+    return {
+        ref: finding.dkim
+        for finding in findings
+        if finding.dkim is not None
+        for ref in finding.evidence_ids
+    }
