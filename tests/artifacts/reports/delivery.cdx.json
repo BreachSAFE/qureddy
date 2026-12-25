@@ -478,7 +478,7 @@
       },
       {
         "name": "qureddy:scan.completed_at",
-        "value": "2026-12-25T17:21:32.079516+00:00"
+        "value": "2026-12-25T17:21:32.578334+00:00"
       },
       {
         "name": "qureddy:scan.coverage",
@@ -582,7 +582,7 @@
       },
       {
         "name": "qureddy:scan.id",
-        "value": "qr-scan-email-qureddy-test-20261225T172132Z-0fd25f88b1e3f8a581c6"
+        "value": "qr-scan-email-qureddy-test-20261225T172132Z-2354288a5a4869c831f0"
       },
       {
         "name": "qureddy:scan.nist_quantum_security_level",
@@ -690,7 +690,7 @@
       },
       {
         "name": "qureddy:scan.started_at",
-        "value": "2026-12-25T17:21:32.078805+00:00"
+        "value": "2026-12-25T17:21:32.577602+00:00"
       },
       {
         "name": "qureddy:scan.status",
@@ -717,7 +717,7 @@
         "value": "email"
       }
     ],
-    "timestamp": "2026-12-25T17:21:32.080062+00:00",
+    "timestamp": "2026-12-25T17:38:00.701970+00:00",
     "tools": {
       "components": [
         {
@@ -729,7 +729,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:a7b43d23-e804-4052-906c-462caf37464e",
+  "serialNumber": "urn:uuid:51464b2c-6efb-444b-af08-358564c0d9e5",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
@@ -747,7 +747,7 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-25T17:21:32.079516+00:00",
+      "timestamp": "2026-12-25T17:21:32.578334+00:00",
       "text": "DKIM (saved pass) \u00b7 qureddy.test \u00b7 delivery \u00b7 RSA-2048\nSaved result for one rsa-sha256 signature. reported success. DKIM policy no_conflict. The RSA key meets the RFC 8301 \u00a73.2 recommendation of at least 2048 bits. Key owner delivery._domainkey.qureddy.test. SPKI SHA-256 4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788.\nFinding reference: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nFinding hash: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nRule ID: email.dkim.signature\nFinding type: email.dkim.signature\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: medium"
     },
     {
@@ -762,7 +762,7 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-25T17:21:32.079516+00:00",
+      "timestamp": "2026-12-25T17:21:32.578334+00:00",
       "text": "SMTP session \u00b7 qureddy.test \u00b7 TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384\nOne saved SMTP session. TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384. Key exchange group X25519MLKEM768.\nFinding reference: 8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce\nFinding hash: 8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce\nRule ID: email.smtp.session\nFinding type: email.smtp.session.encrypted\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0001\nConfidence: medium"
     }
   ]

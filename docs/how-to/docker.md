@@ -182,31 +182,42 @@ git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
 cd qureddy
 ```
 
-Build the image and try both public test certificates. The
-[offline examples](../../tests/artifacts/README.md) include certificates,
-a signed message, its public verification key and saved mail profiles.
-The `reports/` folder contains example JSON, CycloneDX CBOM and SARIF
-outputs. Keep these separate from the input receipt. In the Docker examples,
-use `qureddy:local` in place of `docker.io/breachsafe/qureddy:latest`
-to run the image you built.
+Build the image and try two public certificates and a PEM chain. The
+[offline examples](../../tests/artifacts/README.md) also include DKIM and
+ARC messages, public keys, mail profiles and a saved delivery receipt.
+Open [nine reports from one scan](../../tests/artifacts/README.md#2-compare-the-reports)
+in `/tests/artifacts/reports`, including PDF and HTML. To repeat the scan,
+pass `/tests/artifacts/email/delivery.json` as the input. Use
+`qureddy:local` to run the image you built.
 
 ```bash
 docker build --tag qureddy:local .
 docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/self_signed.pem --format rich
 docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/ml_dsa_87.pem --format json
+docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/two_cert_chain.pem --format cbom
 ```
 
 The first certificate uses a 2048-bit RSA key. The second is the self-signed
 `pqc.example.invalid` demonstration certificate. It uses ML-DSA-87 for the
 public key and signature and expires on December 24, 2027. Only the public
-certificate ships in the build.
+certificate ships in the build. The third command reads two certificates
+from one file. To save reports and a manifest, follow the
+[complete run instructions](../../tests/artifacts/README.md#4-save-a-complete-run).
 
 For certificate scans with a read-only container filesystem, add
 `--tmpfs /tmp:rw,noexec,nosuid,nodev` alongside `--read-only` so certificate
 processing has a writable temporary directory.
 
-To copy the examples from this build without running the scanner, use
-an empty destination directory.
+To package the examples and two validated runs together, use the local
+image and the locked development environment from the repository root.
+
+```sh
+sh scripts/package-examples.sh qureddy:local
+tar -tzf dist/qureddy-examples.tar.gz
+```
+
+To copy just the examples without running the scanner, use an empty
+destination directory.
 
 ```sh
 container=$(docker create qureddy:local) &&

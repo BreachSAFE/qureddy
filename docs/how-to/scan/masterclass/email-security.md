@@ -72,6 +72,11 @@ Check `qureddy --version` first. The numbers below come from the
 Keep the same shell open. The three downloads use the network.
 Every scan in this exercise runs offline.
 
+To examine the results first, open the [delivery PDF](../../../../tests/artifacts/reports/delivery.pdf)
+and [compare nine exports](../../../../tests/artifacts/README.md#2-compare-the-reports)
+from one saved assessment. The latest checkout also includes a
+[two-seal ARC example](../../../../tests/artifacts/README.md#1-try-the-built-image).
+
 ```sh
 lab=$(mktemp -d)
 base=https://raw.githubusercontent.com/BreachSAFE/qureddy/6b941583c5b9269f569255b9ed1c225127a45523/tests/fixtures/email

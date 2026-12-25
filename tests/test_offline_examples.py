@@ -25,6 +25,8 @@ _RECEIPT = _ROOT / "tests/fixtures/email/delivery.json"
     [
         ([], "email/delivery.json"),
         (["scan", "cert"], "certs/ml_dsa_87.pem"),
+        (["scan", "cert"], "certs/two_cert_chain.pem"),
+        (["scan", "dir"], "certs"),
         (["scan", "email"], "email"),
     ],
 )
@@ -50,6 +52,9 @@ def test_help_uses_paths_available_in_each_distribution(
         assert "tests/artifacts/reports" in run.stdout
         assert "625" in run.stdout
         assert "delivery-key.txt" in run.stdout
+        assert "arc.eml" in run.stdout
+        for fmt in ("html", "pdf", "csv", "cbom", "nuclei", "sarif", "ocsf"):
+            assert f"--format {fmt}" in run.stdout
 
 
 @pytest.mark.parametrize(

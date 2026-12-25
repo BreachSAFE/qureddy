@@ -63,8 +63,8 @@
         }
       ],
       "automationDetails": {
-        "id": "qr-scan-email-qureddy-test-20261225T172133Z-af05066ecdbe98164034",
-        "guid": "60d1d468-6215-5e87-945a-ee47eabeeb21"
+        "id": "qr-scan-email-qureddy-test-20261225T172132Z-2354288a5a4869c831f0",
+        "guid": "49a171a8-c33a-5655-b131-c0596d81bed4"
       },
       "results": [
         {
@@ -100,7 +100,7 @@
             "evidence_ids": [
               "qr-ev-3c221e0fc8f3124f12a0-email-dkim-signature-observed-rsa-sha256-dc18be36135c278c043d"
             ],
-            "scan_id": "qr-scan-email-qureddy-test-20261225T172133Z-af05066ecdbe98164034",
+            "scan_id": "qr-scan-email-qureddy-test-20261225T172132Z-2354288a5a4869c831f0",
             "readiness": "unknown",
             "confidence": "medium",
             "algorithm": "rsa-sha256",
@@ -160,7 +160,7 @@
             "evidence_ids": [
               "qr-ev-3c221e0fc8f3124f12a0-tls-negotiation-negotiated-tls-aes-256-gcm-sha38-ba516fdfeb03fb9b90a6"
             ],
-            "scan_id": "qr-scan-email-qureddy-test-20261225T172133Z-af05066ecdbe98164034",
+            "scan_id": "qr-scan-email-qureddy-test-20261225T172132Z-2354288a5a4869c831f0",
             "readiness": "unknown",
             "confidence": "medium",
             "protocol": "tls",

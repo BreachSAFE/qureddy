@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from qureddy._branding import PROJECT_URL
 from qureddy.cli._help import (
+    _IN_IMAGE,
     _OUTPUT_HELP_SECTION,
     _SAMPLE_GUIDE,
     _SAMPLE_REPORTS,
@@ -37,6 +38,7 @@ configured profile first, then a configured inbox, then public policy.
 A missing configured profile is an error. Use --offline with explicit input
 to ignore both settings and disable all network access."""
 
+_NATIVE_MAIL = "./qureddy-examples/email" if _IN_IMAGE else f"{_SAMPLE_ROOT}/email"
 _EXAMPLES = f"""\
 EXAMPLES:
 
@@ -66,10 +68,24 @@ QUREDDY_EMAIL_DIR="$mail/profiles" qureddy scan email sender.test
 qureddy scan email "$mail/profiles/exchange.test.json" --offline
 
 \b
-# Compare the receipt exports with the sample reports in {_SAMPLE_REPORTS}.
-# Report files are outputs. Use the receipt as the scan input.
-qureddy scan email "$mail/delivery.json" --offline --format cbom
-qureddy scan email "$mail/delivery.json" --offline --format sarif
+# Read two forwarding seals offline. No key means verification stays unchecked.
+qureddy scan email "$mail/arc.eml" --offline --format rich4 --vvv
+
+\b
+# Save a run or export one view of the same receipt.
+# Compare with {_SAMPLE_REPORTS}. Reports are outputs, not input receipts.
+qureddy scan email "$mail/delivery.json" --offline --output-dir ./mail-run
+qureddy scan email "$mail/delivery.json" --offline --format cbom -o mail.cdx.json
+qureddy scan email "$mail/delivery.json" --offline --format csv -o mail.csv
+qureddy scan email "$mail/delivery.json" --offline --format nuclei -o mail.nuclei.jsonl
+qureddy scan email "$mail/delivery.json" --offline --format sarif -o mail.sarif
+
+\b
+# Native CLI with breachsafe-pdf on PATH. PDF also needs pdftotext.
+# If using Docker, first copy /tests/artifacts to ./qureddy-examples.
+mail={_NATIVE_MAIL}
+qureddy scan email "$mail/delivery.json" --offline --format html -o mail.html
+qureddy scan email "$mail/delivery.json" --offline --format pdf -o mail.pdf
 
 \b
 # Use a dedicated inbox. Replace the example sender domain with your own.
@@ -83,8 +99,7 @@ qureddy scan email gmail.com --format cbom -o gmail.cdx.json
 qureddy scan email gmail.com --format sarif -o gmail.sarif
 qureddy scan email gmail.com --format csv -o gmail.csv
 qureddy scan email gmail.com --output-dir ./gmail-results
-qureddy scan email ./delivery.json --format nuclei -o findings.jsonl
-qureddy scan email ./delivery.json --format pdf -o report.pdf"""
+qureddy scan email ./delivery.json --format ocsf -o findings.ocsf.jsonl"""
 
 _FEATURES = """\
 FEATURES DETECTED:
@@ -178,7 +193,8 @@ Use -o for one file. Without -o, HTML and PDF write report.html or
 report.pdf. Use --output-dir instead of -o to write the fixed bundle of
 JSON, CBOM, JSONL, CSV, Rich, two Markdown views and manifest.json.
 --format does not change the bundle. Export Nuclei, SARIF, OCSF, HTML and PDF
-separately. Use JSON or Rich for both policy and message grades.
+separately. HTML and PDF show up to three findings and label a separate
+DNS policy grade when available. Use JSON for all findings and factors.
 
 EXIT CODES:
 

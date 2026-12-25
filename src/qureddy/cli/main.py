@@ -85,7 +85,7 @@ qureddy scan wallet 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
 
 \b
 # Inventory artifact files with the bundled Theia CBOM scanner.
-qureddy scan dir /opt/application
+qureddy scan dir {_SAMPLE_ROOT}/certs
 
 \b
 # Inventory a container image (Docker socket access is required in Docker).
@@ -102,8 +102,8 @@ qureddy --email message.eml
 qureddy scan email {_SAMPLE_ROOT}/email/delivery.json --offline --format rich4
 
 \b
-# Write JSON, CBOM, JSONL, and Rich projections to one directory.
-qureddy scan tls badssl.com:443 --output-dir ./run
+# Save a complete offline run. See scan email --help for PDF and HTML.
+qureddy scan email {_SAMPLE_ROOT}/email/delivery.json --offline --output-dir ./run
 
 \b
 # Machine-readable output for CI pipelines.

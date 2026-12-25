@@ -35,10 +35,13 @@ RUN python -m build --wheel --no-isolation --outdir /tmp/wheel
 
 # Export this stage independently or install the same public files in the CLI image.
 FROM scratch AS examples
-COPY tests/fixtures/certs/self_signed.pem tests/fixtures/certs/ml_dsa_87.pem /certs/
-COPY tests/fixtures/email/delivery.json tests/fixtures/email/delivery.eml tests/fixtures/email/delivery-key.txt /email/
+COPY tests/fixtures/certs/self_signed.pem tests/fixtures/certs/ml_dsa_87.pem tests/fixtures/certs/two_cert_chain.pem /certs/
+COPY tests/fixtures/email/delivery.json tests/fixtures/email/delivery.eml tests/fixtures/email/delivery-key.txt tests/fixtures/email/arc.eml /email/
+COPY tests/fixtures/email/arc-key.txt /email/profiles/keys/arc._domainkey.qureddy.test.txt
 COPY tests/fixtures/email/profiles/exchange.test.json tests/fixtures/email/profiles/qureddy.test.json tests/fixtures/email/profiles/sender.test.json /email/profiles/
 COPY tests/artifacts/reports/delivery.json tests/artifacts/reports/delivery.cdx.json tests/artifacts/reports/delivery.sarif /reports/
+COPY tests/artifacts/reports/delivery.csv tests/artifacts/reports/delivery.html tests/artifacts/reports/delivery.pdf /reports/
+COPY tests/artifacts/reports/delivery.jsonl tests/artifacts/reports/delivery.nuclei.jsonl tests/artifacts/reports/delivery.ocsf.jsonl /reports/
 COPY tests/artifacts/README.md /README.md
 
 FROM ${PYTHON_RUNTIME_IMAGE}

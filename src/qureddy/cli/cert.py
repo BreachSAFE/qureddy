@@ -56,8 +56,12 @@ qureddy scan cert {_SAMPLE_ROOT}/certs/self_signed.pem{_SAMPLE_OPENSSL} --format
 qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem{_SAMPLE_OPENSSL} --format cbom
 
 \b
-# Inventory a directory of certificate files and emit CycloneDX 1.7 CBOM.
-qureddy scan cert ./certs --format cbom
+# One PEM file can contain several certificates. Keep a complete run.
+qureddy scan cert {_SAMPLE_ROOT}/certs/two_cert_chain.pem{_SAMPLE_OPENSSL} --output-dir ./cert-run
+
+\b
+# Read the entire certificate directory and emit a CycloneDX 1.7 CBOM.
+qureddy scan cert {_SAMPLE_ROOT}/certs{_SAMPLE_OPENSSL} --format cbom
 
 {_OUTPUT_HELP_SECTION}
 

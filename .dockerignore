@@ -27,3 +27,12 @@
 !tests/artifacts/reports/delivery.json
 !tests/artifacts/reports/delivery.cdx.json
 !tests/artifacts/reports/delivery.sarif
+!tests/fixtures/certs/two_cert_chain.pem
+!tests/fixtures/email/arc.eml
+!tests/fixtures/email/arc-key.txt
+!tests/artifacts/reports/delivery.csv
+!tests/artifacts/reports/delivery.html
+!tests/artifacts/reports/delivery.pdf
+!tests/artifacts/reports/delivery.jsonl
+!tests/artifacts/reports/delivery.nuclei.jsonl
+!tests/artifacts/reports/delivery.ocsf.jsonl

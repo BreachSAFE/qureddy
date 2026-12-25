@@ -40,3 +40,7 @@ tests/fixtures/openssl/* text eol=lf
 
 # Preserve the signed lab message byte for byte, including CRLF.
 tests/fixtures/email/*.eml binary
+# Preserve the exported CSV record endings, including quoted content.
+tests/artifacts/reports/*.csv -text whitespace=cr-at-eol
+# The converter indents blank lines. Preserve the original output for replay.
+tests/artifacts/reports/delivery.html -text whitespace=-blank-at-eol
