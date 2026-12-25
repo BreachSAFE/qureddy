@@ -75,6 +75,18 @@ def _has_cert_signature(evidence: list[Evidence]) -> bool:
     )
 
 
+def _has_verified_dkim(evidence: list[Evidence]) -> bool:
+    """Email scans score DKIM signatures only when verified (#1640, #1611)."""
+    return any(
+        item.evidence_type == "email.dkim.signature"
+        and item.observation_type == ObservationType.OBSERVED
+        and item.failure_category is None
+        and hasattr(item.email, "verified")
+        and item.email.verified is True
+        for item in evidence
+    )
+
+
 def scan_quscore(
     protocol: str, evidence: list[Evidence], findings: list[Finding]
 ) -> tuple[SSHScore | QuScoreResult | None, str | None]:
@@ -88,6 +100,11 @@ def scan_quscore(
         if not _has_cert_signature(evidence):
             return None, "Certificate scan needs at least one parsed X.509 signature."
         return calculate_quscore([item.model_dump(mode="json") for item in evidence]), None
+    if protocol.casefold() == "email":
+        if not _has_verified_dkim(evidence):
+            return None, "Email needs at least one verified DKIM signature."
+        rows = [item for item in evidence if item.evidence_type == "email.dkim.signature"]
+        return calculate_quscore([item.model_dump(mode="json") for item in rows]), None
     if protocol.casefold() != "tls":
         return None, None
     rows = [item for item in evidence if item.protocol == "tls"]
