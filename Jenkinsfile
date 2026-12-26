@@ -106,6 +106,13 @@ pipeline {
       }
     }
 
+    stage('live: local score parity') {
+      steps {
+        sh "uv run --locked pytest tests/live/test_bundle_scores.py tests/live/test_score_attribution.py " +
+           "--reruns 0 -q --junitxml=${REPORT_DIR}/scores.xml"
+      }
+    }
+
     stage('live: badssl cipher ratings') {
       environment {
         QUREDDY_LEGACY_OPENSSL = "${LEGACY_OPENSSL_RESOLVED}"

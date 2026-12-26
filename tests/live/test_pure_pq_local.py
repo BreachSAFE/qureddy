@@ -12,6 +12,7 @@ import sys
 import time
 from hashlib import sha256
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -38,8 +39,10 @@ def _wait_for_server(process: subprocess.Popen[bytes], port: int) -> None:
     pytest.fail("openssl s_server did not accept connections within 5 seconds")
 
 
-def _generate_certificate(openssl_path: str, directory: Path) -> tuple[Path, Path]:
-    """Generate an ephemeral Ed25519 certificate for the local TLS endpoint."""
+def _generate_certificate(
+    openssl_path: str, directory: Path, key_algorithm: str
+) -> tuple[Path, Path]:
+    """Generate an ephemeral leaf certificate for the local TLS endpoint."""
     certificate = directory / "server.crt"
     private_key = directory / "server.key"
     subprocess.run(  # noqa: S603 -- capability-validated OpenSSL, list argv, shell disabled.
@@ -48,7 +51,9 @@ def _generate_certificate(openssl_path: str, directory: Path) -> tuple[Path, Pat
             "req",
             "-x509",
             "-newkey",
-            "ed25519",
+            key_algorithm,
+            "-addext",
+            "basicConstraints=critical,CA:FALSE",
             "-nodes",
             "-keyout",
             str(private_key),
@@ -67,12 +72,11 @@ def _generate_certificate(openssl_path: str, directory: Path) -> tuple[Path, Pat
     return certificate, private_key
 
 
-def _scan_single_group(tmp_path: Path, group: str, *, bundle: Path | None = None) -> dict:
-    """Run the installed CLI against a loopback server with no alternative group."""
-    openssl_path = _openssl_path()
-    certificate, private_key = _generate_certificate(openssl_path, tmp_path)
-    port = _reserve_port()
-    server = subprocess.Popen(  # noqa: S603 -- capability-validated OpenSSL, fixed argv.
+def _start_server(
+    openssl_path: str, port: int, certificate: Path, private_key: Path, group: str
+) -> subprocess.Popen[bytes]:
+    """Bind only to loopback and restrict negotiation to the selected groups."""
+    return subprocess.Popen(  # noqa: S603 -- capability-validated OpenSSL, fixed argv.
         [
             openssl_path,
             "s_server",
@@ -92,28 +96,45 @@ def _scan_single_group(tmp_path: Path, group: str, *, bundle: Path | None = None
         stderr=subprocess.DEVNULL,
         shell=False,
     )
+
+
+def run_tls_cli(
+    openssl_path: str, port: int, bundle: Path | None
+) -> subprocess.CompletedProcess[str]:
+    """Capture a local CLI run including its real status on a connection failure."""
+    return subprocess.run(  # noqa: S603 -- current interpreter, fixed module/argv.
+        [
+            sys.executable,
+            "-m",
+            "qureddy",
+            "scan",
+            "tls",
+            f"127.0.0.1:{port}",
+            "--openssl",
+            openssl_path,
+            "--timeout",
+            "3",
+            *(("--output-dir", str(bundle)) if bundle else ("--format", "json")),
+        ],
+        check=False,
+        capture_output=True,
+        shell=False,
+        text=True,
+        timeout=60,
+    )
+
+
+def _scan_groups(
+    tmp_path: Path, group: str, *, bundle: Path | None = None, key_algorithm: str = "ed25519"
+) -> dict[str, Any]:
+    """Run the installed CLI against the restricted loopback endpoint."""
+    openssl_path = _openssl_path()
+    certificate, private_key = _generate_certificate(openssl_path, tmp_path, key_algorithm)
+    port = _reserve_port()
+    server = _start_server(openssl_path, port, certificate, private_key, group)
     try:
         _wait_for_server(server, port)
-        completed = subprocess.run(  # noqa: S603 -- current interpreter, fixed module/argv.
-            [
-                sys.executable,
-                "-m",
-                "qureddy",
-                "scan",
-                "tls",
-                f"127.0.0.1:{port}",
-                "--openssl",
-                openssl_path,
-                "--timeout",
-                "3",
-                *(("--output-dir", str(bundle)) if bundle else ("--format", "json")),
-            ],
-            check=False,
-            capture_output=True,
-            shell=False,
-            text=True,
-            timeout=60,
-        )
+        completed = run_tls_cli(openssl_path, port, bundle)
     finally:
         server.terminate()
         try:
@@ -123,15 +144,16 @@ def _scan_single_group(tmp_path: Path, group: str, *, bundle: Path | None = None
             server.wait(timeout=5)
 
     assert completed.returncode == 0, completed.stderr
-    if bundle:
-        return json.loads((bundle / "scan.json").read_text())
-    return json.loads(completed.stdout)
+    raw = (bundle / "scan.json").read_text() if bundle else completed.stdout
+    payload = json.loads(raw)
+    assert isinstance(payload, dict)
+    return payload
 
 
 def test_single_group_certificate_fingerprint(tmp_path: Path) -> None:
     """Capture the same leaf in the persisted PEM and CBOM on a restricted listener."""
     bundle = tmp_path / "bundle"
-    payload = _scan_single_group(tmp_path, "MLKEM1024", bundle=bundle)
+    payload = _scan_groups(tmp_path, "MLKEM1024", bundle=bundle)
     (leaf,) = (row for row in payload["evidence"] if row["evidence_type"] == "tls.cert.signature")
     assert leaf["observation_type"] == "observed"
     original = (tmp_path / "server.crt").read_text()
@@ -158,7 +180,7 @@ def test_real_cli_detects_pure_pq_only_endpoint(
     nist_level: int,
 ) -> None:
     """A pure-ML-KEM server must not collapse to the unknown/dead-port result (#521)."""
-    payload = _scan_single_group(tmp_path, group)
+    payload = _scan_groups(tmp_path, group)
     interpretation = payload["summary"]["interpretation"]
     assert payload["scan"]["status"] == "completed"
     assert payload["summary"]["readiness"] == "quantum_safe"
@@ -185,7 +207,7 @@ def test_real_cli_detects_pure_pq_only_endpoint(
 @pytest.mark.parametrize("group", ["secp256r1", "secp384r1", "secp521r1"])
 def test_real_cli_recognizes_suite_only_group(tmp_path: Path, group: str) -> None:
     """A declined X25519 control can coexist with three successful suite probes."""
-    payload = _scan_single_group(tmp_path, group)
+    payload = _scan_groups(tmp_path, group)
     suites = payload["tls13_ciphersuites"]
     assert len(suites) == 3
     assert all(row["state"] == "accepted" and row["negotiated_group"] == group for row in suites)

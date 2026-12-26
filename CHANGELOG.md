@@ -111,6 +111,13 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
 
+### Fixed
+
+- The bundle validator checks grades against their evidence and compares JSON,
+  JSONL, Markdown, Rich and CBOM scores by scope. A valid manifest alone cannot
+  hide a contradictory grade. Reports with no observed cryptography can omit
+  that empty section (#1463, #1455).
+
 ## [0.14.1] - 2026-12-26
 
 ### Fixed
