@@ -7,10 +7,8 @@ from __future__ import annotations
 from packaging.version import Version
 
 DEFAULT_TIMEOUT_SECONDS = 30
-PINNED_OPENSSL_VERSION = Version("3.5.7")
-# Public compatibility alias for the 0.2 API. The validated baseline remains
-# 3.5.7, while the runtime contract accepts patched releases on the 3.5 LTS
-# series (issue #358).
+PINNED_OPENSSL_VERSION = Version("3.5.8")
+# The public minimum and the executable/library gate share one 3.5 LTS floor.
 MIN_OPENSSL_VERSION = PINNED_OPENSSL_VERSION
 OPENSSL_LTS_SERIES = (3, 5)
 OPENSSL_LTS_LABEL = ".".join(str(part) for part in OPENSSL_LTS_SERIES)
@@ -24,7 +22,7 @@ def is_supported_series(version: Version) -> bool:
 
 HYBRID_GROUP = "X25519MLKEM768"
 # #337: the standardized PQ hybrid TLS groups (draft-ietf-tls-ecdhe-mlkem / RFC 9370 era),
-# all supported by the pinned OpenSSL 3.5.7. HYBRID_GROUP (first) stays the primary readiness
+# supported by OpenSSL 3.5 LTS. HYBRID_GROUP (first) stays the primary readiness
 # probe; the rest are supplementary coverage probes so a server that supports only a
 # non-default hybrid is still detected. Order = primary first.
 HYBRID_GROUPS = ("X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024")
@@ -32,7 +30,7 @@ HYBRID_GROUPS = ("X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024")
 # Force each one so server preference cannot hide support for another parameter set (#521).
 PURE_PQ_GROUPS = ("MLKEM512", "MLKEM768", "MLKEM1024")
 CLASSICAL_GROUP = "X25519"
-# OpenSSL 3.5.7's TLS 1.3 suite surface is deliberately bounded to the three
+# OpenSSL 3.5's TLS 1.3 suite surface is deliberately bounded to the three
 # standard suites exposed by the pinned runtime. The order is stable and is
 # not combined with the independent TLS-group axis (#599/#600).
 TLS13_CIPHERSUITES = (

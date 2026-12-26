@@ -4,8 +4,8 @@
 
 Install the `breachsafe-qureddy` distribution with Python 3.15 or newer. Use `pipx` for
 the command line application or install into a managed virtual environment.
-SSH scanning works without OpenSSL. TLS scanning requires a separate OpenSSL
-3.5.x LTS binary (minimum 3.5.7). IKE scanning requires a separate stock
+SSH scanning works without OpenSSL. TLS and certificate scanning require a separate OpenSSL
+3.5.x LTS binary (minimum 3.5.8). IKE scanning requires a separate stock
 `ike-scan` executable.
 
 ## Contents
@@ -136,7 +136,7 @@ QUREDDY_OPENSSL_CANDIDATE="$(brew --prefix openssl@3.5)/bin/openssl"
 ```
 
 Export the candidate only when the executable and any explicitly reported
-`Library:` version is within the supported 3.5.x series (at least 3.5.7) and
+`Library:` version is within the supported 3.5.x series (at least 3.5.8) and
 the group list contains
 `X25519MLKEM768`:
 
@@ -186,7 +186,7 @@ qureddy --version
 ```
 
 For TLS scans, install a trusted OpenSSL 3.5.x LTS Windows build (minimum
-3.5.7). QuReddy
+3.5.8). QuReddy
 does not bundle or endorse a third party OpenSSL binary. Set the full path:
 
 ```powershell
@@ -234,7 +234,7 @@ Confirm both the version and required group:
 ```
 
 The selected binary must report a supported OpenSSL 3.5.x version (minimum
-3.5.7) and list
+3.5.8) and list
 `X25519MLKEM768`.
 
 ## 8. Verify the installation

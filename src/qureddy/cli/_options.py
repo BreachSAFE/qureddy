@@ -21,6 +21,7 @@ from qureddy.core.logging import start_run_logging
 from qureddy.core.models import OutputFormat, Severity
 from qureddy.core.retry import MAX_RETRIES, MAX_RETRY_DELAY_SECONDS, RETRYABLE_CATEGORY_VALUES
 from qureddy.scanners.tls.connection import StartTLSMode
+from qureddy.scanners.tls.openssl_probe import MIN_OPENSSL_VERSION
 
 _MAX_TIMEOUT_SECONDS = 300
 _HUMAN_OUTPUT_FORMATS = frozenset({OutputFormat.RICH, OutputFormat.RICH4})
@@ -130,7 +131,8 @@ SniOpt = Annotated[
     typer.Option("--sni", help="SNI override (recommended for name-based virtual hosts)."),
 ]
 OpenSSLOpt = Annotated[
-    str | None, typer.Option("--openssl", help="Path to an OpenSSL 3.5.x LTS binary.")
+    str | None,
+    typer.Option("--openssl", help=f"Path to OpenSSL 3.5.x LTS (minimum {MIN_OPENSSL_VERSION})."),
 ]
 SkipLegacyOpenSSLOpt = Annotated[
     bool,

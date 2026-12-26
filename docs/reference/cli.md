@@ -61,7 +61,7 @@ These are local capabilities. A peer may support a different set.
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `--format` | `text` or `json` | `text` | Select an operator or machine-readable response |
-| `--openssl` | path | automatic | Select the local OpenSSL 3.5.x LTS executable |
+| `--openssl` | path | automatic | Select the local OpenSSL 3.5.x LTS executable (minimum 3.5.8) |
 | `--timeout` | integer `1..300` | `30` | Timeout for each local capability command |
 | `-h`, `--help` | flag | n/a | Print capability help and exit |
 
@@ -562,7 +562,7 @@ qureddy scan tls [OPTIONS] TARGET
 | --- | --- | --- | --- |
 | `--sni` | text | target hostname | Override TLS Server Name Indication; required for IP targets that need a virtual host |
 | `--starttls` | `smtp`, `pop3`, `imap`, `ftp`, `xmpp`, `xmpp-server`, `telnet`, `irc`, `mysql`, `postgres`, `lmtp`, `nntp`, `sieve`, or `ldap` | none | Upgrade a cleartext service before TLS; use the service's cleartext port, such as SMTP `587` rather than implicit-TLS `465` |
-| `--openssl` | path | automatic | Select a supported OpenSSL 3.5.x LTS binary (minimum 3.5.7) |
+| `--openssl` | path | automatic | Select a supported OpenSSL 3.5.x LTS binary (minimum 3.5.8) |
 | `--format` | [output format](#10-output-formats) | `rich` | Repeat to select several reports from one scan |
 | `--output`, `-o` | path | format default | Name one file or select a directory for the requested formats |
 | `--output-dir` | directory | none | Write the standard bundle, requested extras and manifest |
