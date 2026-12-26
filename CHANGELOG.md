@@ -120,6 +120,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- SARIF reports link mapped rules and results to the same CWE entries so
+  DefectDojo retains the assigned weaknesses on import (#889).
 - Bitcoin and Litecoin reports distinguish the transactions examined on one
   page from the address's confirmed output totals and balance (#950).
 - CBOMs retain TLS cipher observations on the protocol when a suite is split
