@@ -2,9 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """An attempted MTA-STS fetch must leave evidence on the right policy receipt (#1670).
 
-Use the running qureddy.test CoreDNS service. Obtain the route and indicator from
-live DNS. Compare the recorded state before and after a failed loopback request.
-Export both observations together and check each delivery's own subject and score.
+Loopback MX and indicator → failed HTTPS request → separate delivery exports.
+Configured HTTPS lab → validated policy → compare scores before and after MX matching.
 """
 
 from __future__ import annotations
@@ -13,6 +12,7 @@ import csv
 import io
 import json
 import socket
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -28,15 +28,19 @@ from qureddy.output.csv_prisma import render_prisma_csv
 from qureddy.output.ocsf import render_ocsf
 from qureddy.output.sarif import render_sarif
 from qureddy.scanners.common.dns_resolver import mail_resolver
+from qureddy.scanners.common.transport_policy import matches_sts_mx, sts_policy_fields
 from qureddy.scanners.email.publisher import policy_records
 from qureddy.scanners.email.report import import_email
-from qureddy.scanners.email.sts_https import _fetch, _indicator
+from qureddy.scanners.email.sts_https import _fetch, _indicator, _retrieve
 
 _DOMAIN = "qureddy.test"
 _GAP = "email.mta_sts.fetch_failed"
+_MX_GAP = "email.mta_sts.mx_unknown"
+_INDICATOR_SCORE = 325
+_ENFORCE_SCORE = 425
 
 
-def _observe() -> tuple[MailRoute, MailRoute]:
+def _observe() -> tuple[MailRoute, MailRoute, int | None]:
     """Keep a local port reserved without listening so the HTTPS request fails."""
     resolver = mail_resolver(_DOMAIN)
     if not resolver or resolver.zone != _DOMAIN:
@@ -56,7 +60,7 @@ def _observe() -> tuple[MailRoute, MailRoute]:
     if fetch.result != "unavailable":
         raise SystemExit("Expected a connection failure.")
     after = before.model_copy(update={"sts_fetch": fetch.result, "observed_at": fetch.observed_at})
-    return before, after
+    return before, after, resolver.sts_port
 
 
 def _delivery(route: MailRoute) -> MailDelivery:
@@ -75,22 +79,47 @@ def _scan(capture: EmailReceipt) -> ScanResult:
     return ScanResult.model_validate_json(report.model_dump_json())
 
 
-def _check(route: MailRoute) -> int:
+def _check(route: MailRoute, gap: str | None = None) -> int:
     """Only the attempted route may carry uncertainty across JSON and CSV."""
     result = _scan(EmailReceipt(local=_delivery(route)))
     score = result.summary.quscore
-    expected = (_GAP,) if route.sts_fetch else ()
+    expected = (gap,) if gap else ()
     if not isinstance(score, EmailScore) or score.scope != "policy" or score.score is None:
         raise SystemExit("Missing route policy score.")
     if score.policy_gaps != expected:
         raise SystemExit("Missing or unexpected MTA-STS gap.")
+    if gap and "300 to 425" not in score.limitation:
+        raise SystemExit("Expected a range from inactive to matching enforcement.")
     stream = io.StringIO()
     render_prisma_csv(result, stream)
     (row,) = csv.DictReader(io.StringIO(stream.getvalue()))
-    if (_GAP in row["Description"]) != bool(expected):
+    if tuple(code for code in (_GAP, _MX_GAP) if code in row["Description"]) != expected:
         raise SystemExit("Exported MTA-STS status differs from JSON.")
     print(route.sts_fetch or "unattempted", score.score, score.policy_gaps)
     return score.score
+
+
+def _check_active_policy(route: MailRoute, port: int) -> None:
+    """RFC 8461 §§3.3, 4.1. Observe retrieval before performing the MX comparison."""
+    result, body = _retrieve(_DOMAIN, port)
+    if result != "validated":
+        raise SystemExit("Expected authenticated loopback HTTPS.")
+    mode, lifetime, patterns = sts_policy_fields(body.decode())
+    if mode != "enforce" or not lifetime:
+        raise SystemExit("Expected active MTA-STS enforcement.")
+    policy = route.model_copy(
+        update={
+            "sts_fetch": result,
+            "sts_mode": mode,
+            "sts_max_age": lifetime,
+            "observed_at": datetime.now(UTC),
+        }
+    )
+    if _check(policy, _MX_GAP) != _INDICATOR_SCORE:
+        raise SystemExit("Unknown MX coverage should retain only indicator credit.")
+    matched = policy.model_copy(update={"sts_mx_match": matches_sts_mx(route.mx, patterns)})
+    if _check(matched) != _ENFORCE_SCORE:
+        raise SystemExit("Expected the verified policy to cover the observed route.")
 
 
 def _no_risk_fields(record: dict[str, Any]) -> dict[str, Any]:
@@ -186,8 +215,10 @@ def _check_batch(original: MailRoute, unavailable: MailRoute) -> None:
 
 
 if __name__ == "__main__":
-    original, unavailable = _observe()
-    if _check(original) != _check(unavailable):
+    original, unavailable, sts_port = _observe()
+    if _check(original) != _check(unavailable, _GAP):
         raise SystemExit("Failed retrieval changed indicator credit.")
     print("PASS · attempted fetch preserved separately from recorded indicator")
     _check_batch(original, unavailable)
+    if sts_port is not None:
+        _check_active_policy(original, sts_port)

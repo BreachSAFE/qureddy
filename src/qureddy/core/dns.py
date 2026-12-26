@@ -47,6 +47,8 @@ class DNSResponse(BaseModel):
     rrtype: Literal["TXT", "MX", "TLSA", "RRSIG", "CAA"]
     status: Literal["answer", "nodata", "nxdomain", "error"] = "answer"
     dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] = "indeterminate"
+    # RFC 8020 §2 denies the terminal name, never the alias at the original owner.
+    alias_target_missing: bool = Field(default=False, strict=True, exclude_if=operator.not_)
     # Record where the source authenticated the absence of a delegation signer.
     unsigned_delegation: str | None = Field(
         default=None, max_length=MAX_DNS_NAME, exclude_if=operator.is_none
@@ -65,6 +67,8 @@ class DNSResponse(BaseModel):
     @model_validator(mode="after")
     def _consistent_verdict(self) -> DNSResponse:
         """A resolver can report validation failure without returning an answer."""
+        if self.alias_target_missing and self.status != "nxdomain":
+            raise ValueError("a missing alias target requires NXDOMAIN")
         if self.unsigned_delegation is not None:
             if self.dnssec != "insecure":
                 raise ValueError("expected an insecure response for unsigned delegation")
@@ -88,6 +92,13 @@ class DNSResponse(BaseModel):
     def usable_response(self) -> bool:
         """Negative answers count as responses. Availability alone conveys no DNSSEC trust."""
         return self.status != "error" and self.dnssec != "bogus"
+
+    @property
+    def owner_exists(self) -> bool | None:
+        """Use the original owner's existence only when the response is usable."""
+        if not self.usable_response:
+            return None
+        return self.status != "nxdomain" or self.alias_target_missing
 
     @field_validator("name")
     @classmethod
@@ -149,17 +160,20 @@ class DNSObservation(DNSResponse):
             if not self.usable_response:
                 raise ValueError("publication requires a usable response")
             self.publication.check_response(self.name, self.rrtype, self.status)
-        if (self.caa is not None) != (self.rrtype == "CAA" and self.status == "answer"):
+        self._check_answer_details()
+        return self
+
+    def _check_answer_details(self) -> None:
+        """Each projection belongs to one RR type and requires a positive answer."""
+        answer_type = self.rrtype if self.status == "answer" else None
+        if (self.caa is not None) != (answer_type == "CAA"):
             raise ValueError("expected CAA publication details only for CAA answers")
-        if (self.tlsa or self.tlsa_malformed) and (
-            self.rrtype != "TLSA" or self.status != "answer"
-        ):
+        if (self.tlsa or self.tlsa_malformed) and answer_type != "TLSA":
             raise ValueError("expected association digests only for TLSA answers")
-        if bool(self.details) != (self.rrtype == "RRSIG" and self.status == "answer"):
+        if bool(self.details) != (answer_type == "RRSIG"):
             raise ValueError("expected signature details only for RRSIG answers")
         for detail in self.details:
             detail.check_capture(self.observed_at)
-        return self
 
 
 class DNSRecord(DNSResponse):

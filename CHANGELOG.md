@@ -117,6 +117,14 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- DNS and email follow a returned TLSA alias to the final answer or denial
+  and retain the original mail exchanger and shortest positive TTL (#1865).
+- DNSSEC reports link specific validation failures to the affected question.
+  Coverage separates unresolved replies from failed lookups and counts DS
+  queries (#1669, #1859).
+- Inherited DMARC policy keeps failed author queries in the evidence. A
+  missing alias destination no longer makes an existing sender name appear
+  absent (#1670, [#1968](https://github.com/BreachSAFE/qureddy/pull/1968)).
 - DNS and email CBOMs inventory SHA-256 and SHA-512 when declared by TLSA
   records. Each hash links to its source observation independently of any
   SMTP certificate check.
