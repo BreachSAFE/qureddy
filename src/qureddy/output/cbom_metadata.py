@@ -296,6 +296,9 @@ def _occurrence_subject_ref(evidence: Evidence, name: str) -> str:
 
 def _occurrence_refs(evidence: Evidence, default_ref: str) -> tuple[str, ...]:
     """Return each emitted asset ref described by one evidence record (#796)."""
+    if evidence.dns:
+        # Retain the original domain observation and link each distinct matching method.
+        return (default_ref, *(algorithm_ref(name) for name in evidence.dns.tlsa_algorithms))
     certificate = evidence.certificate_record
     if certificate is None:
         return (default_ref,)

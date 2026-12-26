@@ -134,6 +134,13 @@ class DNSObservation(DNSResponse):
     tlsa_malformed: bool = Field(default=False, strict=True, exclude_if=operator.not_)
     details: tuple[RRSIGDetail, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
 
+    @property
+    def tlsa_algorithms(self) -> tuple[str, ...]:
+        """Inventory explicit TLSA methods only. The RRset fingerprint is collector metadata."""
+        if not self.usable_response:
+            return ()
+        return tuple(dict.fromkeys(item.hash_algorithm for item in self.tlsa))
+
     @model_validator(mode="after")
     def _matching_details(self) -> DNSObservation:
         if (self.rrset_sha256 is not None) != (self.status == "answer"):

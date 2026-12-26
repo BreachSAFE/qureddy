@@ -13,7 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 # may split the hexadecimal association data. Matching type 0 contains raw data.
 _OCTET_MAX = 255
 _Octet = Annotated[int, Field(strict=True, ge=0, le=_OCTET_MAX)]
-_DIGEST_LENGTHS = {1: 64, 2: 128}
+# IANA TLSA Matching Types -> digest name and encoded length in hexadecimal.
+_MATCHING_TYPES = {1: ("SHA-256", 64), 2: ("SHA-512", 128)}
 _TLSA = re.compile(
     r"([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([A-Fa-f0-9][A-Fa-f0-9 \t]*)"
 )
@@ -31,9 +32,14 @@ class TLSAAssociation(BaseModel):
 
     @model_validator(mode="after")
     def _check_length(self) -> TLSAAssociation:
-        if len(self.association_digest) != _DIGEST_LENGTHS[self.matching_type]:
+        if len(self.association_digest) != _MATCHING_TYPES[self.matching_type][1]:
             raise ValueError("TLSA digest length contradicts the matching type")
         return self
+
+    @property
+    def hash_algorithm(self) -> str:
+        """Return the declared TLSA matching algorithm, independent of peer verification."""
+        return _MATCHING_TYPES[self.matching_type][0]
 
     @property
     def smtp_usable(self) -> bool:
@@ -50,7 +56,7 @@ def parse_tlsa(value: str) -> TLSAAssociation | Literal["malformed", "unsupporte
     digest = "".join(match[4].split())
     if max(usage, selector, matching) > _OCTET_MAX or len(digest) % 2:
         return "malformed"
-    if matching not in _DIGEST_LENGTHS:
+    if matching not in _MATCHING_TYPES:
         return "unsupported"
     try:
         return TLSAAssociation(
