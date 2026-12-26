@@ -118,6 +118,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - #1914 keeps the shared SARIF DNSSEC rule independent of the first DNS
   question. SARIF and OCSF now expose each finding's subtype alongside its
   identity and evidence links.
+- [ARC findings](https://github.com/BreachSAFE/qureddy/issues/1920) retain
+  message and seal signature methods for every set. The CBOM shares one
+  algorithm component across ARC and DKIM and keeps key sizes on the
+  signatures for which a matching key was available.
 
 ## [0.13.1] - 2026-12-25
 

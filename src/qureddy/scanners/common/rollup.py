@@ -13,7 +13,7 @@ up to UNKNOWN, and used a bare ``max`` that raised on an empty finding set.
 from __future__ import annotations
 
 from qureddy.core.asset_verdicts import AssetVerdict, ssh_host_key_verdict
-from qureddy.core.email_scope import dkim_by_evidence
+from qureddy.core.email_scope import dkim_by_evidence, observed_arc
 from qureddy.core.email_score import EmailScore, email_scores
 from qureddy.core.models import (
     Evidence,
@@ -248,4 +248,12 @@ def scan_nist_quantum_security_levels(evidence: list[Evidence]) -> tuple[int, ..
     Categories are deduplicated and sorted for deterministic output.
     """
     levels = {level for row in evidence if (level := _inventory_level(row)) is not None}
+    # A delivery context can hold different ARC methods and an unrelated TLS group.
+    for row in evidence:
+        if arc := observed_arc(row):
+            levels.update(
+                profile.nist_quantum_security_level
+                for sig in arc.signatures
+                if (profile := sig.profile) and profile.nist_quantum_security_level is not None
+            )
     return tuple(sorted(levels)) if levels else None
