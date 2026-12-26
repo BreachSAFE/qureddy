@@ -1,4 +1,4 @@
-# QuScore™ for TLS endpoints, SSH offers and email
+# QuScore™ for TLS endpoints, SSH offers, email and certificates
 
 ## Contents
 
@@ -14,6 +14,7 @@
 10. [Integration](#10-integration)
 11. [SSH offers](#11-ssh-offers)
 12. [Email](#12-email)
+13. [Offline certificates](#13-offline-certificates)
 
 ## 1. Overview
 
@@ -249,6 +250,7 @@ The assessment displays the published score and rating together, such as
 `build_scan_summary` calls `scan_quscore` in
 [`scanners/common/rollup.py`](../src/qureddy/scanners/common/rollup.py).
 The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py),
+[certificate assessment](../src/qureddy/core/certificate_score.py),
 [SSH offer scoring](../src/qureddy/core/ssh_score.py) or
 [saved email scoring](../src/qureddy/core/email_score.py). Renderers read
 `ScanSummary.quscore`.
@@ -438,3 +440,33 @@ qureddy scan email tests/fixtures/email/delivery.json --format json | jq '.summa
 The saved fixture earns **725 (B)** from `300 + 125 + 140 + 110 + 20 + 20 + 10`.
 Changing only the negotiated group to X25519 yields **640 (C)**.
 The verified message alone earns **606 (C)** from 50 of 90 message points.
+
+## 13. Offline certificates
+
+`scan cert` reads the [issuer signature](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.1.2)
+and [subject public key](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.2.7)
+separately. The `certificate-v1` assessment uses the issuer-signature weight
+from the [shared points table](../src/qureddy/core/_quscore_tables.py).
+These points describe the algorithm. They do not establish certificate trust.
+
+| Observed certificate | Issuer signature points | Explanation |
+| --- | --- | --- |
+| ML-DSA-87 issuer, RSA subject | 90/90 | The [ML-DSA identifier](https://www.rfc-editor.org/rfc/rfc9881.html#section-2) establishes the issuer’s parameter set. The subject key remains RSA. |
+| Verified self-signature with RSA-2048 and SHA-256 | 20/90 | Verification binds the signing key to the measured 2048-bit key. |
+| RSA issuer, ML-DSA-87 subject, no issuer key size | Unrated | The subject key and signature digest cannot supply the issuer’s RSA modulus size. |
+| Multiple certificates | Unrated | Each observation remains in the report. The scan does not assign one signature to the whole input. |
+
+To compare a captured leaf with its live TLS assessment, use the public
+`certificate.pem` from a TLS output bundle. Run this in the bundle directory
+with OpenSSL 3.5 available on your path.
+
+```sh
+qureddy scan cert certificate.pem --openssl "$(command -v openssl)" --format json |
+  jq '.summary.quscore | {scope, status, certificate_algorithm, certificate_points, certificate_max, rating}'
+```
+
+A measured zero differs from an unrated signature, whose `certificate_points`
+is `null`. The 300–850 score and letter are absent from the assessment of the
+signature itself. TLS version, key exchange, cipher and
+[CertificateVerify](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.2)
+require session evidence.
