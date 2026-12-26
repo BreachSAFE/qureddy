@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 
 _SCOPE_LABELS = {
     "endpoint": "TLS",
+    "certificate": "Certificate",
     "offered": "SSH offers",
     "message": "Email message",
     "delivery": "Email delivery",
@@ -50,9 +51,10 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     ]
     if minimal:
         rows.extend(_delivery_gaps(result))
+    if isinstance(score, CertificateScore):
+        rows.append(("Purpose", score.purpose))
     if score is not None and summary.quscore_reason:
-        limit = score.limitation if isinstance(score, CertificateScore) else summary.quscore_reason
-        rows.append(("Limitation", styled(limit, "yellow")))
+        rows.append(("Limitation", styled(summary.quscore_reason, "yellow")))
     if (policy := summary.policy_score) is not None:
         rows.append(("Policy QuScore", _quscore_value(policy)))
         rows.append(("Policy limitation", styled(policy.limitation, "yellow")))
@@ -133,6 +135,8 @@ def _factor_basis(score: ScanScore) -> str:
         and score.message_points is not None
     ):
         basis += f" · {score.message_points}/{MESSAGE_MAX} scaled to {QUSCORE_MIN}-{QUSCORE_MAX}"
+    if score.raw_score != score.score:
+        basis += f" · capped at {score.score}"
     return basis
 
 
@@ -140,7 +144,7 @@ def _print_factors(
     console: Console, score: ScanScore | None, *, show_sources: bool = False
 ) -> None:
     """Keep evidence attribution on its factor, including penalties and zero points."""
-    if score is None or isinstance(score, CertificateScore) or not score.factors:
+    if score is None or not score.factors:
         return
     rows = []
     for factor in score.factors:
@@ -339,10 +343,10 @@ def _quscore_value(score: ScanScore | None, reason: str | None = None) -> Text:
     """Use the score's own scope, independent of the target locator."""
     if score is None:
         return styled(f"— {reason}" if reason else "—", "dim")
-    if isinstance(score, CertificateScore):
-        return styled(f"Issuer signature · {score.signature_points_label}", "bold")
     if score.score is None:
-        state = score.status.title() if isinstance(score, EmailScore) else "Unrated"
+        state = (
+            score.status.title() if isinstance(score, EmailScore | CertificateScore) else "Unrated"
+        )
         if score.scope == "policy":
             return styled(
                 f"{_SCOPE_LABELS[score.scope]} · {state} cryptographic evidence", "yellow"

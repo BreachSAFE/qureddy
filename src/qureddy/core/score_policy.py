@@ -1,0 +1,75 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Command → eligible evidence scope → versioned scoring method.
+
+Collectors supply evidence. The scanner-specific evaluator awards points.
+This boundary rejects a grade attached to the wrong scanner before export.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from .certificate_score import score_certificate
+from .email_score import EmailScore, email_scores
+
+if TYPE_CHECKING:
+    from .models import ScanResult, ScanSummary
+
+# Empty mappings are deliberate inventory surfaces. Theia emits CBOM directly.
+SCORE_METHODS: dict[str, dict[str, str]] = {
+    "tls": {"endpoint": "quscore-v1"},
+    "cert": {"certificate": "certificate-v2"},
+    "ssh": {"offered": "ssh-offers-v1"},
+    "email": {
+        "policy": "email-policy-v3",
+        "message": "email-v2",
+        "transport": "email-v2",
+        "delivery": "email-v2",
+        "provider": "email-v2",
+    },
+    "dns": {},
+    "ike": {},
+    "wallet": {},
+    "dir": {},
+    "image": {},
+}
+
+
+def _reject_secondary(summary: ScanSummary, reason: str) -> None:
+    if summary.delivery_scores or summary.policy_score is not None:
+        raise ValueError(reason)
+
+
+def validate_assessment(result: ScanResult) -> None:
+    """Check method ownership and reproducible certificate and email assessments."""
+    scanner = result.scan.scanner_name
+    score = result.summary.quscore
+    if score is not None and SCORE_METHODS.get(scanner, {}).get(score.scope) != score.method:
+        raise ValueError("incompatible scanner, method or scope")
+    if scanner == "cert" and score is not None:
+        expected = score_certificate(result.evidence, result.scan.started_at)
+        if score != expected or result.summary.quscore_reason != expected.reason:
+            raise ValueError("certificate assessment differs from the observed certificate")
+    _validate_email(result)
+
+
+def _validate_email(result: ScanResult) -> None:
+    """Reject delivery or policy points copied between unrelated messages."""
+    summary = result.summary
+    if result.target.scheme != "email" and not isinstance(summary.quscore, EmailScore):
+        _reject_secondary(summary, "delivery or policy scores require an email report")
+        return
+    # Assembly canonicalizes evidence IDs before it can assign any grade.
+    if summary.quscore is None and summary.interpretation is None:
+        _reject_secondary(summary, "delivery or policy scores without a primary assessment")
+        return
+    primary, policy, deliveries = email_scores(
+        result.evidence, result.dkim_by_evidence(), result.findings
+    )
+    if summary.delivery_scores != deliveries:
+        raise ValueError("delivery scores differ from linked evidence")
+    if summary.policy_score != policy:
+        raise ValueError("policy score differs from linked DNS observations")
+    if summary.quscore != primary:
+        raise ValueError("email score differs from its linked evidence")

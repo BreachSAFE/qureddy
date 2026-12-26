@@ -1,9 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""QuScore™ 300-850 PQC readiness scoring system.
-
-TLS observations -> scored factors -> bounded score and rating
-"""
+"""Shared QuScore scale and TLS endpoint assessment."""
 
 from __future__ import annotations
 
@@ -48,6 +45,16 @@ class QuRating(StrEnum):
     C = "C"
     D = "D"
     F = "F"
+
+
+def factor_total(factors: Sequence[ScoreFactor]) -> int:
+    """Add measured contributions to the shared base before applying scope limits."""
+    return QUSCORE_MIN + sum(factor.points for factor in factors)
+
+
+def bounded_score(raw: int, ceiling: int = QUSCORE_MAX) -> int:
+    """Apply both the scope ceiling and the absolute QuScore bounds."""
+    return max(QUSCORE_MIN, min(raw, ceiling, QUSCORE_MAX))
 
 
 class QuScoreResult(BaseModel):
@@ -99,7 +106,7 @@ class QuScoreResult(BaseModel):
     def score(self) -> int:
         """Limit top scores to the grade supported by the recorded evidence."""
         ceiling = RATING_A_PLUS_MIN - 1 if self._eligibility_gap() else QUSCORE_MAX
-        return max(QUSCORE_MIN, min(ceiling, self.raw_score))
+        return bounded_score(self.raw_score, ceiling)
 
     @computed_field  # type: ignore[prop-decorator]
     @property

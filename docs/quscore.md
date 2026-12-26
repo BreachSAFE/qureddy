@@ -18,9 +18,26 @@
 
 ## 1. Overview
 
-TLS and SSH share the 300–850 scale and letter grades. TLS requires a measured
-protocol version and a negotiated or accepted cipher suite. [SSH](#11-ssh-offers)
-grades the algorithms a server advertises. See [email](#12-email) for message and delivery scopes. Sections 2–9 describe TLS.
+Read the **subject** before comparing numbers. An 850 for a certificate
+describes the key and its permitted use. The same server can earn a lower TLS
+grade because it also accepts older protocols. Compare results within the
+same scope and method. A missing grade carries no penalty.
+
+| Command | What the assessment covers | Eligibility or limit |
+| --- | --- | --- |
+| `scan tls` | Endpoint, `quscore-v1` | A measured version and accepted suite. The endpoint sweep determines A+ eligibility. |
+| [`scan ssh`](#11-ssh-offers) | Offered algorithms, `ssh-offers-v1` | Classifiable key exchange and host key offers on one server, including an exchange with an assigned category. |
+| [`scan cert`](#13-offline-certificates) | One certificate, `certificate-v2` | Subject key, issuer signature, permitted use and validity. Directories and bundles retain their inventory. |
+| [`scan email`](#12-email) | Published policy, `email-policy-v3`, or message, transport, delivery or provider evidence, `email-v2` | A domain policy cannot establish a delivery. Check the scope and unresolved controls on each assessment. |
+| `scan dns` | DNS observations, including DNSSEC status | The inventory lacks a complete set of decisions for the [DNS policy budget](../src/qureddy/core/dns_budget.py). |
+| `scan ike` | Reported exchange mode and transforms | The available observations cannot establish an authenticated tunnel grade. |
+| `scan wallet` | Public account and signing evidence | An address or balance cannot establish custody or how a key was used. |
+| `scan dir` | Cryptographic assets in files | Theia returns the original CycloneDX inventory. Assess individual certificates with `scan cert`. |
+| `scan image` | Cryptographic assets in a container image | An inventory cannot establish which algorithms a running service negotiates. |
+
+Sections 2–9 describe TLS. DNSSEC is part of DNS evidence. A certificate’s
+subject key is assessed in its own role. There are no standalone `scan dnssec`
+or `scan key` commands.
 
 ## 2. NIST categories and QuScore
 
@@ -252,8 +269,25 @@ The assessment displays the published score and rating together, such as
 The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py),
 [certificate assessment](../src/qureddy/core/certificate_score.py),
 [SSH offer scoring](../src/qureddy/core/ssh_score.py) or
-[saved email scoring](../src/qureddy/core/email_score.py). Renderers read
-`ScanSummary.quscore`.
+[email scoring](../src/qureddy/core/email_score.py). The
+[scope matrix](../src/qureddy/core/score_policy.py) checks the selected
+method against the scanner when constructing `ScanResult`. It also drives
+the CLI scoring summary and bundle validation. Adding a command requires an
+explicit decision about which subjects it can grade.
+
+```text
+Evidence + findings → scoped assessment → ScanSummary.quscore
+                                           ├─ Rich, JSON, JSONL, Markdown
+                                           └─ quscore_metadata()
+                                              ├─ CSV, Nuclei, SARIF, OCSF
+                                              └─ CBOM properties → HTML and PDF
+```
+
+Keep the calculation in the assessment. Link contributions to evidence IDs
+and expose limitations through `summary.quscore_reason`. CBOM stores the
+product assessment as `qureddy:scan.quscore*` properties. A higher score
+means stronger evidence within that scope. It is separate from both the
+NIST categories of the algorithms and a higher-is-worse risk score.
 
 The TLS scorer reads the negotiated group, protocol version, cipher suite and
 handshake signature from session evidence. It reads the leaf issuer signature
@@ -443,30 +477,69 @@ The verified message alone earns **606 (C)** from 50 of 90 message points.
 
 ## 13. Offline certificates
 
-`scan cert` reads the [issuer signature](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.1.2)
-and [subject public key](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.2.7)
-separately. The `certificate-v1` assessment uses the issuer-signature weight
-from the [shared points table](../src/qureddy/core/_quscore_tables.py).
-These points describe the algorithm. They do not establish certificate trust.
+Use `scan cert` to answer a narrow question. **Are the algorithms and uses
+on this certificate suitable for its role at the time of the scan?** The
+assessment covers one PEM or DER certificate. It cannot establish a trust
+path, revocation status, service identity or a live TLS handshake.
 
-| Observed certificate | Issuer signature points | Explanation |
+### Where the points come from
+
+Start at 300. Add the four measured contributions. BreachSAFE defines the
+[weights](../src/qureddy/core/certificate_strength.py) and
+[limits](../src/qureddy/core/certificate_score.py). The RFCs define the
+certificate fields and permitted uses.
+
+| Factor | Maximum | How it earns credit |
+| --- | ---: | --- |
+| [Subject key](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.2.7) | 200 | The public key algorithm identifier and its parameters identify the subject’s key. |
+| [Issuer signature](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.1.2) | 150 | The signature algorithm identifies what the issuer used to sign the certificate. |
+| [Permitted use](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.12) | 100 | The subject algorithm, key usage, extended purposes and CA constraints admit a compatible use. |
+| [Validity](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.2.5) | 100 | The scan start time falls within the validity interval, including both endpoints. |
+
+| Recognized algorithm or tier | Subject | Issuer |
+| --- | ---: | ---: |
+| PQ category 5 | 200 | 150 |
+| PQ category 3 | 175 | 125 |
+| PQ category 2 | 155 | 110 |
+| PQ category 1 | 140 | 100 |
+| RSA ≥3072 bits, EC ≥256 bits or EdDSA | 110 | 80 |
+| RSA 2048–3071 bits or EC 224–255 bits | 85 | 60 |
+| X25519 or X448 agreement key | 110 | Inapplicable |
+| Recognized RSA or ECDSA signature with a supported hash and unknown issuer key size | Inapplicable | 40, limited |
+
+Only a verified self-signature binds the measured subject size to the
+signer in a single-certificate input. A digest name cannot supply a modulus
+size. A recognized weak key, MD5 or SHA-1 issuer signature, incompatible
+usage or invalid dates earn zero for that check and cap a grade at **449/F**.
+A+ requires category 5 for both the subject and the issuer. Otherwise the
+ceiling is 799. Missing or unsupported checks leave the score and rating
+null. Their absence is distinct from an observed zero.
+
+### Two different uses can earn the same grade
+
+[ML-DSA](https://www.rfc-editor.org/rfc/rfc9881.html#section-5) permits
+signing uses. [ML-KEM](https://www.rfc-editor.org/rfc/rfc9935.html#section-5)
+permits encapsulation. When `keyUsage` is present, an ML-KEM subject must
+have only `keyEncipherment`. A permitted signing key needs no encapsulation
+capability. A missing key usage extension on a leaf leaves the algorithm’s
+ordinary uses available. Unreadable extensions cannot earn usage credit.
+
+These results came from certificates issued locally. The mixed cases use
+leaves captured from loopback TLS servers.
+
+| Subject and issuer | Calculation | Result |
 | --- | --- | --- |
-| ML-DSA-87 issuer, RSA subject | 90/90 | The [ML-DSA identifier](https://www.rfc-editor.org/rfc/rfc9881.html#section-2) establishes the issuer’s parameter set. The subject key remains RSA. |
-| Verified self-signature with RSA-2048 and SHA-256 | 20/90 | Verification binds the signing key to the measured 2048-bit key. |
-| RSA issuer, ML-DSA-87 subject, no issuer key size | Unrated | The subject key and signature digest cannot supply the issuer’s RSA modulus size. |
-| Multiple certificates | Unrated | Each observation remains in the report. The scan does not assign one signature to the whole input. |
+| ML-DSA-87, signed with ML-DSA-87 | 300 + 200 + 150 + 100 + 100 | 850 A+ |
+| ML-KEM-1024, signed with ML-DSA-87, `keyEncipherment` | 300 + 200 + 150 + 100 + 100 | 850 A+ |
+| Same recipient key, `digitalSignature` | 300 + 200 + 150 + 0 + 100 = 750, capped | 449 F |
+| RSA-2048, signed with ML-DSA-87 | 300 + 85 + 150 + 100 + 100 | 735 B |
+| ML-DSA-87, signed with RSA and SHA-256, issuer size unknown | 300 + 200 + 40 + 100 + 100 | 740 B, limited |
+| RSA-2048, verified SHA-256 self-signature | 300 + 85 + 60 + 100 + 100 | 645 C |
 
-To compare a captured leaf with its live TLS assessment, use the public
-`certificate.pem` from a TLS output bundle. Run this in the bundle directory
-with OpenSSL 3.5 available on your path.
+From a TLS output bundle, inspect its captured public leaf with OpenSSL
+3.5 on your path. Compare the factor sources with the evidence ID.
 
 ```sh
 qureddy scan cert certificate.pem --openssl "$(command -v openssl)" --format json |
-  jq '.summary.quscore | {scope, status, certificate_algorithm, certificate_points, certificate_max, rating}'
+  jq '{id: .evidence[0].id, reason: .summary.quscore_reason, assessment: .summary.quscore}'
 ```
-
-A measured zero differs from an unrated signature, whose `certificate_points`
-is `null`. The 300–850 score and letter are absent from the assessment of the
-signature itself. TLS version, key exchange, cipher and
-[CertificateVerify](https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.2)
-require session evidence.
