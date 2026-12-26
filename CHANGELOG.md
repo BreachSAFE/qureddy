@@ -119,6 +119,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- OCSF exports keep confidence in the existing enrichment. The extra
+  top-level `confidence_id` caused both finding classes to fail base-schema
+  validation. The lifecycle field remains `status_id` (#1627, #1632).
 - DNS and email CBOMs inventory SHA-256 and SHA-512 when declared by TLSA
   records. Each hash links to its source observation independently of any
   SMTP certificate check.

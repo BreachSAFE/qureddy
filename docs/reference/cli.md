@@ -431,6 +431,13 @@ mapped CWE use [Vulnerability Finding 2002](https://schema.ocsf.io/1.6.0/classes
 Each event contains one `vulnerabilities[]` entry per CWE, in source order.
 Read the full identifier, such as `CWE-327`, from each entry’s `cwe.uid`.
 
+Both classes use `status_id` for the finding lifecycle. Read the original
+QuReddy confidence from `data.confidence` in the enrichment named
+`confidence`. The OCSF 1.6.0 base schemas for
+[2002](https://schema.ocsf.io/schema/1.6.0/classes/vulnerability_finding?profiles=)
+and [2004](https://schema.ocsf.io/schema/1.6.0/classes/detection_finding?profiles=)
+exclude top-level `confidence_id`.
+
 Match `finding_info.uid` to the JSON finding ID. In the enrichment named
 `finding_info.uid`, use `data.finding_hash` to correlate repeated scans.
 The same object carries `scan_id`, `asset_id`, ordered `evidence_ids` and

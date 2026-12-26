@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from qureddy.core.finding_identity import finding_hash
-from qureddy.core.vocabulary import Confidence, Severity
+from qureddy.core.vocabulary import Severity
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
@@ -31,13 +31,6 @@ SEVERITY_TO_OCSF: dict[Severity, int] = {
     Severity.MEDIUM: 3,
     Severity.LOW: 2,
     Severity.INFO: 1,
-}
-
-# OCSF confidence_id mapping (1-3; QuReddy has no "unknown" confidence)
-CONFIDENCE_TO_OCSF: dict[Confidence, int] = {
-    Confidence.HIGH: 3,
-    Confidence.MEDIUM: 2,
-    Confidence.LOW: 1,
 }
 
 # Optional Finding fields to extract
