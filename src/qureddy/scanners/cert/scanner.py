@@ -22,7 +22,6 @@ from qureddy.core.models import (
     ScanTarget,
 )
 from qureddy.core.vocabulary import ObservationType
-from qureddy.scanners.cert.usage import read_usage, usage_finding
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
@@ -159,7 +158,7 @@ def _parse_certificate_block(
     )
     if not certificate.subject or not certificate.issuer or not certificate.serial:
         raise CertificateParseError("OpenSSL returned incomplete certificate fields")
-    return read_usage(certificate, pem)
+    return certificate
 
 
 def _certificate_evidence(asset: Asset, certificate: CertificateObservation, pem: str) -> Evidence:
@@ -212,8 +211,6 @@ def _parse_certificate_blocks(
             item.model_copy(update={"protocol": "cert"})
             for item in findings_from_certificate(asset, record, certificate, now=assessed_at)
         )
-        if incompatible := usage_finding(asset, record):
-            findings.append(incompatible)
     return evidence, findings
 
 
