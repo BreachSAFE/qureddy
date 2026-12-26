@@ -210,7 +210,6 @@ def _record_coverage(builder: Builder, facts: ChainFacts) -> None:
             lane="chain",
             source="one indexer page, since :last_seen_txid paging is unused",
             observation=ObservationType.NOT_TESTABLE,
-            severity=Severity.LOW,
             confidence=Confidence.MEDIUM,
             description=(
                 f"{facts.transactions_examined} of {facts.tx_count} transactions were "

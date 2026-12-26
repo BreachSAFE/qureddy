@@ -74,9 +74,7 @@ def _scope_fields(result: ScanResult) -> dict[str, Any]:
             item.model_dump(mode="json") for item in result.evidence
         ]
     record.update(
-        result.summary.model_dump(
-            mode="json", include={"nist_levels", "signature_exposure", "transactions_truncated"}
-        )
+        result.summary.model_dump(mode="json", include={"nist_levels", "signature_exposure"})
     )
     chain = _certificate_chain(result)
     if chain:

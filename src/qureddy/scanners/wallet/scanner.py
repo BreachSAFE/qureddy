@@ -60,7 +60,15 @@ from qureddy.scanners.wallet.eth_records import record_ethereum
 from qureddy.scanners.wallet.record import CURVE, NIST_LEVEL_SECP256K1, Builder
 from qureddy.scanners.wallet.transport import record_indexer_certificate
 
-_OFFLINE = "offline mode, no provider contacted"
+_KEY_SIZE_BITS = 256
+
+NOT_TESTED = "not tested"
+_OPENSSL_ENV = "QUREDDY_OPENSSL"
+_HTTP_TIMEOUT_SECONDS = 12
+_HTTP_OK = 200
+# A5: a bound that shapes output is named and reported, never applied silently.
+#: Transaction ids listed per defect. The full set stays in the signature evidence.
+_DEFECT_TXID_LIMIT = 6
 
 
 def _record_offline(builder: Builder, decoded: btc_address.DecodedAddress) -> None:
@@ -129,15 +137,8 @@ def _build_result(
     builder: Builder,
     started: datetime,
     protocol: str,
-    facts: indexer.ChainFacts | ethereum.AccountFacts,
+    failure: FailureCategory | None = None,
 ) -> ScanResult:
-    failure = _lookup_failure(facts)
-    summary = build_scan_summary(
-        target, builder.findings, builder.evidence, failure, protocol=protocol
-    )
-    # A missing page establishes neither full nor truncated coverage.
-    if isinstance(facts, indexer.ChainFacts) and facts.reachable and not facts.error:
-        summary = summary.model_copy(update={"transactions_truncated": facts.truncated})
     return canonicalize_scan_result(
         ScanResult(
             scan=build_scan_metadata(
@@ -145,7 +146,8 @@ def _build_result(
                 started_at=started,
                 scanner_name="wallet",
                 status=failure.value if failure else STATUS_COMPLETED,
-                total_attempts=sum(1 for item in builder.evidence if item.probe_result is not None),
+                total_attempts=sum(1 for item in builder.evidence if item.probe_result is not None)
+                or 1,
                 completed_at=datetime.now(UTC),
             ),
             target=target,
@@ -153,14 +155,14 @@ def _build_result(
             assets=(builder.asset,),
             evidence=tuple(builder.evidence),
             findings=tuple(builder.findings),
-            summary=summary,
+            summary=build_scan_summary(
+                target, builder.findings, builder.evidence, failure, protocol=protocol
+            ),
         )
     )
 
 
-def scan_wallet(
-    target: ScanTarget, *, timeout_seconds: int = 12, offline: bool = False
-) -> ScanResult:
+def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
     """Reject non-wallet targets before dispatching to a chain provider."""
     protocol = target.scheme
     if protocol not in SUBJECT_SCHEMES:
@@ -180,29 +182,17 @@ def scan_wallet(
     if target.subject != subject:
         target = target.model_copy(update={"subject": subject})
     asset = build_endpoint_asset(target, asset_type=f"{protocol}.account", protocol=protocol)
-    builder = Builder(asset, protocol, timeout_seconds=timeout_seconds)
+    builder = Builder(asset, protocol)
 
     facts: indexer.ChainFacts | ethereum.AccountFacts
     if protocol == "eth":
-        facts = (
-            ethereum.AccountFacts(error=_OFFLINE)
-            if offline
-            else ethereum.fetch(subject, timeout_seconds=timeout_seconds)
-        )
-        _record_ethereum(builder, decoded_eth, facts)
+        facts = _scan_ethereum(builder, decoded_eth, timeout_seconds)
     else:
         _record_offline(builder, decoded_btc)
-        facts = (
-            indexer.ChainFacts(chain=decoded_btc.chain, error=_OFFLINE)
-            if offline
-            else indexer.fetch(subject, chain=decoded_btc.chain, timeout_seconds=timeout_seconds)
-        )
+        facts = indexer.fetch(subject, chain=decoded_btc.chain, timeout_seconds=timeout_seconds)
         record_bitcoin_chain(builder, facts, decoded_btc.script)
 
-    if offline:
-        builder.not_tested("indexer.certificate", _OFFLINE, lane="transport")
-    else:
-        record_indexer_certificate(builder, target.host, target.port)
+    record_indexer_certificate(builder, target.host, target.port)
     builder.record(
         "chain.pki",
         "none",
@@ -210,13 +200,14 @@ def scan_wallet(
         source="this chain defines no certificate format",
         observation=ObservationType.OBSERVED,
     )
-    return _build_result(target, builder, started, protocol, facts)
+    return _build_result(target, builder, started, protocol, _lookup_failure(facts))
 
 
-def _record_ethereum(
-    builder: Builder, decoded_eth: ethereum.AccountDecoded, facts: ethereum.AccountFacts
-) -> None:
+def _scan_ethereum(
+    builder: Builder, decoded_eth: ethereum.AccountDecoded, timeout_seconds: int
+) -> ethereum.AccountFacts:
     """Keep the chain's signing algorithm separate from a contract's own exposure."""
+    facts = ethereum.fetch(decoded_eth.address, timeout_seconds=timeout_seconds)
     is_contract = facts.reachable and facts.kind == ethereum.KIND_CONTRACT
     readiness = Readiness.NOT_APPLICABLE if is_contract else Readiness.QUANTUM_VULNERABLE
     builder.record(
@@ -245,6 +236,7 @@ def _record_ethereum(
         observation=ObservationType.OBSERVED,
     )
     record_ethereum(builder, facts)
+    return facts
 
 
 def _target_from_source(source: ScanSource, subject: str) -> ScanTarget:
@@ -279,10 +271,6 @@ class WalletScanner(Scanner[ScanTarget]):
     collector_name = "wallet"
     collector_version = "1"
     capabilities = frozenset({Capability.WALLET_ACCOUNT})
-
-    def __init__(self, *, offline: bool = False) -> None:
-        """Apply one network policy to the account and provider certificate."""
-        self.offline = offline
 
     def collect(self, source: ScanSource, *, timeout_seconds: int) -> CollectionResult:
         """Collect one account result through the canonical collector seam.
@@ -324,4 +312,4 @@ class WalletScanner(Scanner[ScanTarget]):
 
     def scan(self, target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
         """Collect wallet evidence for one account."""
-        return scan_wallet(target, timeout_seconds=timeout_seconds, offline=self.offline)
+        return scan_wallet(target, timeout_seconds=timeout_seconds)
