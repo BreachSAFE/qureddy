@@ -296,7 +296,7 @@ def _publisher_first(questions: PolicyQuestions, owner: str) -> PolicyQuestions:
 def assess_dmarc(
     domain: str, txt: _TXT, author: tuple[DNSRecord, ...]
 ) -> tuple[dict[str, PolicyQuestions], tuple[_Finding, ...], Disposition | None]:
-    """Keep the publisher first for scoring. Each report tag gets its own lookup trace."""
+    """Lead each independent trace with the publisher used for scoring and CSV evidence."""
     searched: dict[tuple[str, str], None] = {}
     try:
         selected = _policy_source(domain, _tracked(txt, searched))
@@ -318,12 +318,13 @@ def assess_dmarc(
         absent = ("email.dmarc.missing", "DMARC policy", "No usable DMARC policy in the DNS tree.")
         return questions, (absent,), None
     request, primary, support = _policy(domain, author, publisher, tags)
-    questions["email.dmarc"] = _publisher_first(tuple(searched), f"_dmarc.{publisher}") + support
+    owner = f"_dmarc.{publisher}"
+    questions["email.dmarc"] = _publisher_first(tuple(searched), owner) + support
     findings = [primary]
     if primary[0] != "email.dmarc.invalid":
         for tag in ("rua", "ruf"):
             if tag in tags:
                 consulted = searched.copy()
                 findings.append(_report_finding(tag, tags, publisher, _tracked(txt, consulted)))
-                questions[f"email.dmarc.{tag}"] = tuple(consulted)
+                questions[f"email.dmarc.{tag}"] = _publisher_first(tuple(consulted), owner)
     return questions, tuple(findings), request
