@@ -13,6 +13,7 @@ up to UNKNOWN, and used a bare ``max`` that raised on an empty finding set.
 from __future__ import annotations
 
 from qureddy.core.asset_verdicts import AssetVerdict, ssh_host_key_verdict
+from qureddy.core.certificate_score import score_certificate
 from qureddy.core.email_scope import dkim_by_evidence, observed_arc
 from qureddy.core.email_score import EmailScore, email_scores
 from qureddy.core.models import (
@@ -21,6 +22,7 @@ from qureddy.core.models import (
     ObservationType,
     Readiness,
     ScanResult,
+    ScanScore,
     Severity,
 )
 from qureddy.core.nist_levels import KEX_EVIDENCE_TYPES
@@ -74,20 +76,10 @@ def _observed_suite(item: Evidence) -> bool:
     )
 
 
-def _has_cert_signature(evidence: list[Evidence]) -> bool:
-    """Certificate scans score signature algorithms without a protocol suite."""
-    return any(
-        item.evidence_type == "tls.cert.signature"
-        and item.observation_type == ObservationType.OBSERVED
-        and item.failure_category is None
-        for item in evidence
-    )
-
-
 def scan_quscore(
     protocol: str, evidence: list[Evidence], findings: list[Finding]
 ) -> tuple[
-    SSHScore | QuScoreResult | EmailScore | None,
+    ScanScore | None,
     str | None,
     EmailScore | None,
     dict[str, EmailScore],
@@ -99,6 +91,9 @@ def scan_quscore(
             evidence, dkim_by_evidence(findings, evidence), findings
         )
         return mail, mail.limitation_for(policy), policy, deliveries
+    if protocol == "cert":
+        certificate = score_certificate(evidence)
+        return certificate, certificate.reason, None, {}
     score, reason = _endpoint_grade(protocol, evidence, findings)
     return score, reason, None, {}
 
@@ -106,16 +101,11 @@ def scan_quscore(
 def _endpoint_grade(
     protocol: str, evidence: list[Evidence], findings: list[Finding]
 ) -> tuple[SSHScore | QuScoreResult | None, str | None]:
-    """Keep offers, certificate signatures and negotiated sessions separate."""
+    """Keep offered algorithms separate from negotiated sessions."""
     if protocol == "ssh":
         score = score_ssh_offers(evidence, findings)
         reason = "SSH needs classified exchange and host key offers from one server."
         return score, None if score else reason
-    if protocol == "cert":
-        if not _has_cert_signature(evidence):
-            return None, "Certificate scan needs at least one parsed X.509 signature."
-        score_cert = calculate_quscore([item.model_dump(mode="json") for item in evidence])
-        return score_cert.model_copy(update={"scope": "certificate"}), None
     if protocol == "tls":
         return _tls_grade(evidence), None
     return None, None

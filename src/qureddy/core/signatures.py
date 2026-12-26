@@ -34,6 +34,8 @@ PQC_SIGNATURES = MappingProxyType(
     {
         **{name.upper(): value for name, value in (*_ML_DSA.items(), *_SLH_DSA.items())},
         **{name.replace("-", "").upper(): value for name, value in _ML_DSA.items()},
+        # X.509 decoders may display a registered algorithm as its numeric OID.
+        **{value[1]: value for value in (*_ML_DSA.values(), *_SLH_DSA.values())},
     }
 )
 
@@ -52,4 +54,6 @@ def pqc_signature_oid(algorithm: str) -> str | None:
 
 def pqc_signature_standard(algorithm: str) -> str:
     """Return the FIPS standard naming a PQ signature family."""
-    return "FIPS 205" if algorithm.upper().startswith("SLH-DSA") else "FIPS 204"
+    entry = PQC_SIGNATURES.get(algorithm.upper())
+    family = entry[0] if entry else algorithm.upper()
+    return "FIPS 205" if family.startswith("SLH-DSA") else "FIPS 204"
