@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Resolve one offline email input before opening any output.
+"""Distinguish a mail domain or web origin from an offline file or pipe.
 
 explicit source → target domain check + selected file or stdin
 path or named .eml/.json → infer domain from file
@@ -14,7 +14,7 @@ from email.headerregistry import Address
 from pathlib import Path
 
 from qureddy.core.errors import TargetParseError
-from qureddy.core.models import HOSTNAME_PATTERN
+from qureddy.core.target_models import HOSTNAME_PATTERN, domain_from_origin
 
 INPUT_HINT = "pipe a message to stdin or supply a file path such as ./NAME, mail.eml or mail.json"
 
@@ -45,6 +45,8 @@ def _domain(target: str) -> str:
 
 def _standalone_target(target: str) -> tuple[str | None, Path | None]:
     """Distinguish a path from an expected identity when no source was specified."""
+    if host := domain_from_origin(target):
+        return host, None
     file = Path(target)
     # A slash is legal in a mailbox local part (RFC 5322 §3.2.3). Only an
     # explicit path overrides a valid mailbox. Path normalizes away a leading ./.

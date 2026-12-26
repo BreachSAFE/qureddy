@@ -10,10 +10,12 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from qureddy.core.errors import TargetParseError
 from qureddy.core.vocabulary import StartTLSMode  # noqa: TC001 -- Pydantic field type
 
 FROZEN = ConfigDict(frozen=True, extra="forbid")
 
+WEB_ORIGINS = ("http://", "https://")
 MIN_PORT = 1
 MAX_PORT = 65535
 
@@ -42,6 +44,21 @@ def is_fqdn(host: str) -> bool:
         and not host.rsplit(".", 1)[1].isdigit()
         and HOSTNAME_PATTERN.fullmatch(host) is not None
     )
+
+
+def domain_from_origin(value: str) -> str | None:
+    """Recognize only a web scheme and a complete domain, with one optional root slash.
+
+    Validate the entire authority before normalizing it. Credentials, ports, paths,
+    queries and fragments cannot disappear silently or enter a diagnostic.
+    """
+    if not value.lower().startswith(WEB_ORIGINS):
+        return None
+    authority = value.partition("://")[2].removesuffix("/")
+    host = authority.removesuffix(".")
+    if not value.isascii() or not is_fqdn(host):
+        raise TargetParseError("expected a domain or an HTTP(S) URL containing only a domain")
+    return host.lower()
 
 
 def is_ip_literal(value: str) -> bool:

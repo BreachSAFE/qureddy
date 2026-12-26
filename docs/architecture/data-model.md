@@ -304,7 +304,6 @@ class IkeProbeState { <<enum>> }
 class IkeScanAdapter
 class IkeTransport { <<enum>> }
 class InterpretationDisplay
-class LabResolver
 class LaunchStatus { <<enum>> }
 class LeafSignature
 class LegacyProtocolResult
@@ -315,6 +314,7 @@ class LocalOpenSSLMissing
 class LocalOpenSSLTooOld
 class LocalOpenSSLVersionMismatch
 class LocalOpenSSLVersionUnreadable
+class LoopbackResolver
 class MailDelivery
 class MailPolicy
 class MailRecord

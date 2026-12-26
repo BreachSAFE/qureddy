@@ -132,11 +132,21 @@ qureddy scan dns example.org --format rich4 -vvv
 qureddy scan email example.org --format rich4 -vvv
 ```
 
-For ordinary domains, `scan dns DOMAIN` uses the system resolver to request
-TXT and MX records and SMTP TLSA records for up to eight mail exchangers,
-including third-party hosts. Inspect `evidence[].dns` in JSON for the owner,
-record type and response status. Plain DNS leaves `dnssec` indeterminate.
-The inventory supports Rich and JSON and has no numeric grade.
+A bare domain and its HTTP(S) origin select the same subject. For example,
+`qureddy scan email https://example.org/` and `qureddy scan example.org`
+check `example.org`. Only a single trailing slash is optional. Keep ports,
+credentials, paths, queries and fragments out of the URL. The input URL is
+never fetched. Use a bare domain to bind a saved message to its author.
+
+For ordinary domains, `scan dns DOMAIN` requests TXT and MX records and SMTP
+TLSA records for up to eight mail exchangers, including third-party hosts.
+The inventory supports Rich and JSON and has no numeric grade. Inspect
+`evidence[].dns` in JSON for the owner, record type, status, source and DNSSEC verdict.
+
+Both commands default to the system resolver, which leaves `dnssec` indeterminate.
+For DNS over TLS, [configure a trusted validator](email-profiles.md#use-a-trusted-dns-validator).
+Look for `loopback-validating-resolver` in `source`. QuReddy never retries a
+failed lookup through system DNS.
 
 With no local or inbox source selected, `scan email DOMAIN` and `scan DOMAIN`
 add SPF, DMARC, MTA-STS, TLS-RPT and BIMI checks and a policy assessment.
@@ -148,8 +158,10 @@ use loopback services only. A domain check opens no SMTP connection and
 cannot verify a message signature.
 
 To compare live DNS and email evidence in a source checkout, use an
-ordinary mail domain with one to eight MX hosts. The check compares
-the questions, response status and DANE finding links across both commands.
+ordinary mail domain with one to eight MX hosts. The check uses the configured
+validator when present and the system resolver otherwise. It compares the
+domain and HTTPS inputs, DNSSEC verdicts, mail routes and DANE evidence
+links. The email score and assessment status print in the terminal.
 It uses live publications and removes temporary reports on exit.
 
 ```sh
@@ -381,8 +393,8 @@ qureddy scan dns tests/fixtures/dns/snapshot.json --format json --compact -o dns
 `scan dns FILE` imports a local [snapshot](../../tests/fixtures/dns/snapshot.json).
 Existing files, explicit paths and names ending in `.json` stay offline.
 Use `--offline` to require a file.
-For [live DNS](#mail-domain-dns), supply a domain alone. Only a configured
-`.test` zone can select the loopback service.
+For [live DNS](#mail-domain-dns), supply a domain alone. A `.test` name
+requires a [configured lab zone](#local-mail-dns).
 
 The input is a UTF-8 JSON object containing exactly `domain` and `dns`, up to
 4 MiB. Supply an ASCII domain name and an array of 1–256 questions. Each
@@ -396,6 +408,8 @@ can follow an MX record to a third-party host for its TLSA question.
 | `source`, `observed_at` | Source label and timestamp with a UTC offset |
 | `status` | `answer` by default, or `nodata`, `nxdomain` or `error` |
 | `values` | A nonempty array of record strings for an answer. Omit or use an empty array for other states. |
+| `ds_queries` | Ancillary DS lookups issued for this question. Live attempt counts include these lookups once. |
+| `unsigned_delegation` | Optional enclosing child zone for an `insecure` observation. On import, the source owns this claim. |
 | `dnssec` | Source-reported `secure`, `insecure`, `bogus` or `indeterminate`. Defaults to `indeterminate`. A lookup error cannot establish `secure` or `insecure`. |
 | `ede_codes` | Optional array of up to 32 numeric extended DNS error codes (0–65535) on failed questions only. Omit resolver text. |
 | `ttl` | Optional lifetime in seconds |

@@ -21,11 +21,11 @@ from pathlib import Path
 
 from qureddy.core.email import EmailReceipt
 from qureddy.scanners.common.dns_query import resolve_record
-from qureddy.scanners.common.dns_resolver import LabResolver
+from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
 root, zone = Path(sys.argv[1]), sys.argv[2]
 def resolver(path):
-    return LabResolver(zone, json.loads((root / path).read_text())[zone])
+    return LoopbackResolver(zone, json.loads((root / path).read_text())[zone])
 
 txt = resolve_record(zone, "TXT", resolver("pin.json"))
 mx = resolve_record(zone, "MX", resolver("qureddy/test-dns.json"))

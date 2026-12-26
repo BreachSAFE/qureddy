@@ -64,12 +64,14 @@ def _smtp_source(record: DNSObservation) -> str | None:
     if not record.name.startswith(_SMTP_PREFIX):
         return None
     match record.rrtype, record.dnssec, record.status:
+        case "TLSA", "insecure", _:
+            return "review"
         case "TLSA", "indeterminate", _:
             return "unassessed"
         case "TLSA", "secure", "nodata" | "nxdomain":
             return "missing"
         case "TLSA", "secure", "answer":
-            return "observed" if any(item.smtp_usable for item in record.tlsa) else None
+            return "observed" if any(item.smtp_usable for item in record.tlsa) else "review"
         case _:
             return None
 
@@ -93,10 +95,18 @@ def _decisive_tlsa(rows: list[Evidence], state: str) -> Evidence | None:
             return None
         support = _smtp_source(row.dns)
         if support == state:
-            matches[row.dns.name] = row
-        elif state != "unassessed" and support != "observed":
+            # Prefer the broken trust chain to an unsupported association on a signed route.
+            matches[row.dns.dnssec != "insecure", row.dns.name] = row
+        elif state in {"observed", "missing"} and support != "observed":
             return None
     return matches[min(matches)] if matches else None
+
+
+def _review_anchor(mx: Evidence, routes: list[Evidence]) -> Evidence | None:
+    """An insecure MX selection takes precedence over every downstream TLSA result."""
+    if mx.dns and mx.dns.dnssec == "insecure":
+        return mx
+    return _decisive_tlsa(routes, "review")
 
 
 def dane_anchor(rows: list[Evidence], state: str) -> Evidence | None:
@@ -104,6 +114,8 @@ def dane_anchor(rows: list[Evidence], state: str) -> Evidence | None:
     mx, routes = _route_questions(rows)
     if len(mx) != 1 or not mx[0].dns:
         return None
+    if state == "review":
+        return _review_anchor(mx[0], routes)
     if state == "unassessed":
         # When a route was never queried, only the MX explains the gap.
         return _decisive_tlsa(routes, state) or mx[0]

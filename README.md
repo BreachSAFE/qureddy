@@ -225,11 +225,16 @@ qureddy scan dns example.org -vvv
 qureddy scan email example.org -vvv
 ```
 
+Both commands also accept a host-only URL such as `https://example.org/`.
+They use that exact domain. For email policy, `www.example.org` and
+`example.org` are different subjects.
+
 The first command shows DNS evidence. The second adds a policy QuScore
 and can fetch the MTA-STS policy and an advertised BIMI logo over HTTPS.
-Both use the system resolver for ordinary domains, including mail routes
-hosted by a third party. Neither opens an SMTP session. Plain DNS leaves
-DNSSEC trust indeterminate.
+Both use the system resolver by default, leaving DNSSEC trust indeterminate.
+You can [configure a trusted local validator](docs/reference/email-profiles.md#use-a-trusted-dns-validator)
+for ordinary domains and third-party mail routes. Neither command opens
+an SMTP session.
 
 To inspect a [saved DNS snapshot](tests/fixtures/dns/snapshot.json) from this
 checkout, run `uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
