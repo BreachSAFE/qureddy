@@ -13,6 +13,7 @@ import pytest
 
 from qureddy.core.ids import canonicalize_scan_result
 from qureddy.output._finding_common import SEVERITY_TO_OCSF
+from qureddy.output.index import build_index
 from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.nuclei_jsonl import NucleiEvent, render_nuclei_jsonl
@@ -64,7 +65,13 @@ def _check_sarif(scan: ScanResult, document: dict[str, Any]) -> None:
     assert run["automationDetails"]["id"] == scan.scan.scan_id
     assert UUID(run["automationDetails"]["guid"]).version == 5
     metadata = scan.summary.quscore_metadata()
-    assert run.get("properties", {}).get("qureddy:assessment", {}) == metadata
+    fields = run["properties"]
+    assert fields["qureddy:target.locator"] == scan.target.locator
+    assert fields.get("qureddy:assessment", {}) == metadata
+    if metadata:
+        assert fields["qureddy:assessment.locator"] == scan.target.locator
+    else:
+        assert "qureddy:assessment.locator" not in fields
     findings = {finding.id: finding for finding in scan.findings}
     assert len(run["results"]) == len(scan.findings)
     for result in run["results"]:
@@ -233,3 +240,16 @@ def test_saved_email_report_scope(tmp_path: Path, source: str) -> None:
         scan = import_email(None, receipt)
     assert scan.summary.quscore_metadata()
     _check_saved_reports(scan, tmp_path)
+
+
+def test_shared_index_rejects_duplicate_and_broken_links() -> None:
+    """Reject duplicate assets, unresolved findings and orphan evidence before export."""
+    result = _build_result()
+    with pytest.raises(ValueError, match="duplicate"):
+        build_index(result.model_copy(update={"assets": (result.assets[0], result.assets[0])}))
+    broken = result.findings[0].model_copy(update={"evidence_ids": ("missing",)})
+    with pytest.raises(ValueError, match="unresolved"):
+        build_index(result.model_copy(update={"findings": (broken,)}))
+    orphan = result.evidence[0].model_copy(update={"asset_id": "missing"})
+    with pytest.raises(ValueError, match="missing asset"):
+        build_index(result.model_copy(update={"evidence": (orphan,)}))
