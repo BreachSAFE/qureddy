@@ -127,6 +127,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   when multiple certificates share a signature algorithm (#1999).
 - `scan tls --help` lists both OpenSSL environment variables and explains
   when command-line options override them (#870).
+- Certificate evidence and finding IDs stay with their certificate when
+  PEM blocks are reordered. Existing IDs can change once on upgrade (#1998).
 - SARIF reports link mapped rules and results to the same CWE entries so
   DefectDojo retains the assigned weaknesses on import (#889).
 - Bitcoin and Litecoin reports distinguish the transactions examined on one
