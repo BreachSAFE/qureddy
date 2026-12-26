@@ -4,22 +4,7 @@
 # Two fresh MailHog deliveries + two CoreDNS views of one .test name
 #   -> CLI inbox and saved SMTP reports -> importer-visible keys (#1933).
 set -euo pipefail
-umask 077
-cd "$(dirname "$0")/.."
-python=.venv/bin/python
-lab=$(mktemp -d)
-mail=
-dns=
-cleanup() {
-    if [[ -n $mail ]]; then docker rm -f "$mail" >/dev/null; fi
-    if [[ -n $dns ]]; then docker rm -f "$dns" >/dev/null; fi
-    rm -rf "$lab"
-}
-trap cleanup EXIT
-trap 'exit 130' INT TERM
-unset QUREDDY_EMAIL_DIR QUREDDY_EMAIL_INBOX
-export XDG_CONFIG_HOME="$lab"
-mkdir "$lab/qureddy" "$lab/dns"
+source "$(dirname "${BASH_SOURCE[0]}")/email-live-lib.sh"
 
 # Neither authority has an upstream. Only the second publishes a Null MX.
 for port in 10553 10554; do
@@ -34,19 +19,11 @@ EOF
 done
 echo '@ IN MX 10 ns' >> "$lab/dns/10553.zone"
 echo '@ IN MX 0 .' >> "$lab/dns/10554.zone"
-dns=$(docker run -d --pull=always --read-only --user "$(id -u):$(id -g)" \
-    -v "$lab/dns:/dns:ro" -p 127.0.0.1::10553/udp -p 127.0.0.1::10554/udp \
-    coredns/coredns@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26 -conf /dns/Corefile)
+start_mail_dns 10553 10554
 mail=$(docker run -d --pull=always --platform linux/amd64 --read-only --cap-drop=ALL \
     -p 127.0.0.1::1025 -p 127.0.0.1::8025 \
     mailhog/mailhog@sha256:8d76a3d4ffa32a3661311944007a415332c4bb855657f4f6c57996405c009bea)
 
-local_port() {
-    local binding
-    binding=$(docker port "$1" "$2")
-    [[ $binding =~ ^127\.0\.0\.1:[0-9]+$ ]] || return 1
-    echo "${binding##*:}"
-}
 smtp=$(local_port "$mail" 1025/tcp)
 inbox=http://127.0.0.1:$(local_port "$mail" 8025/tcp)
 
@@ -87,12 +64,12 @@ PY
 
 for port in 10553 10554; do
     resolver=$(local_port "$dns" "$port/udp")
-    printf '{"keys.test":%s}\n' "$resolver" > "$lab/qureddy/test-dns.json"
+    printf '{"keys.test":%s}\n' "$resolver" > "$dns_config"
     deliver > "$lab/$port.json"
-    "$python" -I -m qureddy scan email "$lab/$port.json" --offline --format nuclei > "$lab/$port.smtp"
-    "$python" -I -m qureddy scan email keys.test --inbox "$inbox" --format nuclei > "$lab/$port.events"
+    "$cli" scan email "$lab/$port.json" --offline --format nuclei > "$lab/$port.smtp"
+    "$cli" scan email keys.test --inbox "$inbox" --format nuclei > "$lab/$port.events"
 done
-"$python" -I -m qureddy scan email keys.test --inbox "$inbox" --format csv > "$lab/policy.csv"
+"$cli" scan email keys.test --inbox "$inbox" --format csv > "$lab/policy.csv"
 
 "$python" -I - "$lab" <<'PY'
 import csv

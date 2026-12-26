@@ -16,9 +16,8 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import ValidationError
 
-from qureddy.core.dns_tlsa import TLSAAssociation, parse_tlsa
 from qureddy.core.email_policy import MAX_STS_AGE_SECONDS, ReportDestinations
-from qureddy.core.email_routes import mx_routes, smtp_owners
+from qureddy.core.email_routes import dane_summary, mx_routes, smtp_owners, smtp_tlsa_state
 from qureddy.core.email_sts import STSObservation
 from qureddy.core.target_models import HOSTNAME_PATTERN
 
@@ -247,46 +246,6 @@ def assess_mta_sts(
         return "invalid", str(exc)
 
 
-def _tlsa_state(record: DNSRecord | None) -> str:
-    if not record:
-        return "unavailable"
-    if record.dnssec == "bogus":
-        return "bogus"
-    if record.status == "error":
-        return "unavailable"
-    if record.dnssec != "secure":
-        return record.dnssec
-    return _secure_associations(record.values)
-
-
-def _secure_associations(values: tuple[str, ...]) -> str:
-    """RFC 7672 §2.2. A supported association takes precedence over unknown ones."""
-    if not values:
-        return "missing"
-    associations = tuple(map(parse_tlsa, values))
-    if any(isinstance(row, TLSAAssociation) and row.smtp_usable for row in associations):
-        return "published"
-    return "malformed" if "malformed" in associations else "unsupported"
-
-
-# Preserve definite adverse observations on any route. A negative TLSA
-# response is conclusive for that owner only while another route is unresolved.
-_DANE_PRIORITY = (
-    ({"bogus", "malformed"}, "invalid"),
-    ({"insecure", "unsupported"}, "review"),
-    ({"indeterminate", "unavailable"}, "unassessed"),
-    ({"missing"}, "missing"),
-)
-
-
-def _summary(states: set[str]) -> str:
-    """Require an authenticated MX set and affirmative associations for publication."""
-    for conditions, result in _DANE_PRIORITY:
-        if states & conditions:
-            return result
-    return "observed" if states == {"secure", "published"} else "unassessed"
-
-
 def _response_label(record: DNSRecord | None) -> str:
     """An unavailable question, failed lookup and negative answer are distinct."""
     if record is None:
@@ -306,10 +265,10 @@ def _dane_report(
     tlsa = {row.name: row for row in records if row.rrtype == "TLSA"}
     routes = [tlsa.get(owner) for owner in owners]
     responses = Counter(_response_label(record) for record in routes)
-    counts = Counter(_tlsa_state(record) for record in routes)
+    counts = Counter(smtp_tlsa_state(record) for record in routes)
     selection = "MX NODATA, implicit MX" if mx.status == "nodata" else "Explicit MX"
     return (
-        _summary(set(counts) | {mx.dnssec}),
+        dane_summary(set(counts), mx_dnssec=mx.dnssec),
         f"{selection}. "
         f"{counts['published']}/{len(owners)} routes with reported secure SMTP TLSA digests. "
         f"MX DNSSEC {mx.dnssec}. TLSA responses: {_counts(responses)}. "

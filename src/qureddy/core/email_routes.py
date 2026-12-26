@@ -7,10 +7,12 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+from qureddy.core.dns import DNSRecord
+from qureddy.core.dns_tlsa import tlsa_metadata
 from qureddy.core.target_models import HOSTNAME_PATTERN
 
 if TYPE_CHECKING:
-    from qureddy.core.dns import DNSObservation, DNSRecord
+    from qureddy.core.dns import DNSObservation
     from qureddy.core.models import Evidence
 
 _SMTP_PREFIX = "_25._tcp."
@@ -59,21 +61,48 @@ def _secure_mx(record: DNSObservation) -> bool:
     return record.dnssec == "secure" and record.status in {"answer", "nodata"}
 
 
+def smtp_tlsa_state(record: DNSRecord | DNSObservation | None) -> str:
+    """Apply the same SMTP profile before and after redaction (RFC 7672 §2.2)."""
+    if record is None or not record.usable_response:
+        return "bogus" if record and record.dnssec == "bogus" else "unavailable"
+    if record.dnssec != "secure":
+        return record.dnssec
+    if record.status != "answer":
+        return "missing"
+    if isinstance(record, DNSRecord):
+        digests, malformed = tlsa_metadata(record.values)
+    else:
+        digests, malformed = record.tlsa, record.tlsa_malformed
+    if any(item.smtp_usable for item in digests):
+        return "published"
+    return "malformed" if malformed else "unsupported"
+
+
+# Preserve definite adverse observations on any route. A negative TLSA
+# response is conclusive for that owner only while another route is unresolved.
+_DANE_PRIORITY = (
+    ({"bogus", "malformed"}, "invalid"),
+    ({"insecure", "unsupported"}, "review"),
+    ({"indeterminate", "unavailable"}, "unassessed"),
+    ({"missing"}, "missing"),
+)
+
+
+def dane_summary(states: set[str], *, mx_dnssec: str | None = None) -> str:
+    """Apply route precedence, including the MX trust state for a complete assessment."""
+    if mx_dnssec is not None:
+        states = states | {mx_dnssec}
+    for conditions, result in _DANE_PRIORITY:
+        if states & conditions:
+            return result
+    return "observed" if states in ({"published"}, {"secure", "published"}) else "unassessed"
+
+
 def _smtp_source(record: DNSObservation) -> str | None:
-    """Match redacted SMTP observations to the control they can substantiate."""
-    if not record.name.startswith(_SMTP_PREFIX):
+    """Classify each SMTP route independently before selecting the decisive source."""
+    if record.rrtype != "TLSA" or not record.name.startswith(_SMTP_PREFIX):
         return None
-    match record.rrtype, record.dnssec, record.status:
-        case "TLSA", "insecure", _:
-            return "review"
-        case "TLSA", "indeterminate", _:
-            return "unassessed"
-        case "TLSA", "secure", "nodata" | "nxdomain":
-            return "missing"
-        case "TLSA", "secure", "answer":
-            return "observed" if any(item.smtp_usable for item in record.tlsa) else "review"
-        case _:
-            return None
+    return dane_summary({smtp_tlsa_state(record)})
 
 
 def _route_questions(rows: list[Evidence]) -> tuple[list[Evidence], list[Evidence]]:
@@ -114,6 +143,11 @@ def dane_anchor(rows: list[Evidence], state: str) -> Evidence | None:
     mx, routes = _route_questions(rows)
     if len(mx) != 1 or not mx[0].dns:
         return None
+    if state == "invalid":
+        # A bogus or malformed MX stops route selection before any TLSA questions.
+        if mx[0].dns.dnssec == "bogus" or (not routes and mx[0].dns.status == "answer"):
+            return mx[0]
+        return _decisive_tlsa(routes, state)
     if state == "review":
         return _review_anchor(mx[0], routes)
     if state == "unassessed":

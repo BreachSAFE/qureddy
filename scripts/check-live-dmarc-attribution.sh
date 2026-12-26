@@ -4,20 +4,8 @@
 # Isolated DNS → direct and inherited CLI bundles → ordered JSON and Prisma links.
 # Extra live TXT questions → per-destination approval traces in memory.
 set -euo pipefail
-umask 077
-unset QUREDDY_EMAIL_DIR QUREDDY_EMAIL_INBOX
-cli=$(command -v "${QUREDDY_BIN:-qureddy}")
-python=${cli%/*}/python3
-lab=$(mktemp -d /tmp/qureddy-attribution.XXXXXXXX)
-server=
-cleanup() {
-    if [[ -n $server ]]; then docker rm -f "$server" >/dev/null; fi
-    rm -rf "$lab"
-}
-trap cleanup EXIT
-trap 'exit 130' INT TERM
+source "$(dirname "${BASH_SOURCE[0]}")/email-live-lib.sh"
 
-mkdir "$lab/dns" "$lab/qureddy"
 run=$(printf '%s' "${lab##*.}" | tr '[:upper:]' '[:lower:]')
 cat > "$lab/dns/Corefile" <<'EOF'
 test.:10553 {
@@ -38,19 +26,15 @@ for host in "aggregate-$run" "failure-$run"; do
     echo "_dmarc.$host IN TXT \"v=DMARC1; psd=n\"" >> "$lab/dns/test.zone"
     echo "qureddy.test._report._dmarc.$host IN TXT \"v=DMARC1\"" >> "$lab/dns/test.zone"
 done
-server=$(docker run -d --pull=always --read-only --user "$(id -u):$(id -g)" \
-    -v "$lab/dns:/dns:ro" -p 127.0.0.1::10553/udp \
-    coredns/coredns@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26 -conf /dns/Corefile)
-binding=$(docker port "$server" 10553/udp)
-[[ $binding =~ ^127\.0\.0\.1:[0-9]+$ ]]
-export XDG_CONFIG_HOME="$lab"
-printf '{"qureddy.test":%s}\n' "${binding##*:}" > "$lab/qureddy/test-dns.json"
+start_mail_dns 10553
+port=$(local_port "$dns" 10553/udp)
+printf '{"qureddy.test":%s}\n' "$port" > "$dns_config"
 for domain in qureddy.test mail.qureddy.test; do
     [[ ! -e $domain && ! -L $domain ]]
     "$cli" scan email "$domain" --output-dir "$lab/$domain" </dev/null
 done
 
-"$python" -I - "$lab" "${binding##*:}" "$run" <<'PY'
+"$python" -I - "$lab" "$port" "$run" <<'PY'
 """Check one canonical scan per domain and the independent approval paths."""
 
 from __future__ import annotations
