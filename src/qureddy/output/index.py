@@ -7,10 +7,26 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from qureddy.core.asset_identity import WALLET_SCHEMES
 from qureddy.core.email_scope import primary_delivery
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanResult
+
+
+def wallet_identity(result: ScanResult) -> dict[str, str]:
+    """Share the recorded account and network between CBOM and CSV projections."""
+    if result.target.scheme not in WALLET_SCHEMES:
+        return {}
+    values = {"scheme": result.target.scheme}
+    if result.target.subject:
+        values["subject"] = result.target.subject
+    for finding in result.findings:
+        if finding.finding_type in {"chain", "script.type", "address.encoding", "network"}:
+            _name, separator, value = finding.title.partition(": ")
+            if separator and value:
+                values[finding.finding_type] = value
+    return values
 
 
 def in_wire_order(result: ScanResult) -> ScanResult:

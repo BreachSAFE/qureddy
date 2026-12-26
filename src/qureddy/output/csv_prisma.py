@@ -17,6 +17,7 @@ import csv
 import sys
 from typing import IO, TYPE_CHECKING
 
+from qureddy.core.certificate import certificate_sha256
 from qureddy.core.finding_identity import email_outcome_hash
 from qureddy.output.csv_fields import (
     evidence_fields,
@@ -26,6 +27,7 @@ from qureddy.output.csv_fields import (
     summary_fields,
     target_fields,
 )
+from qureddy.output.index import wallet_identity
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanResult
@@ -233,6 +235,15 @@ def _policy_name(finding: Finding, assets: tuple[Asset, ...]) -> str:
     return finding.title
 
 
+def _resource_fields(result: ScanResult) -> dict[str, str]:
+    """Keep the provider in target_locator and identify a wallet by its account."""
+    wallet = wallet_identity(result)
+    if address := wallet.get("subject"):
+        network = ":".join(wallet[key] for key in ("scheme", "network") if key in wallet)
+        return {"Resource Name": f"{network} {address}", "Resource ID": f"{network}:{address}"}
+    return {"Resource Name": result.target.host, "Resource ID": result.target.locator}
+
+
 def _finding_to_row(
     result: ScanResult, finding: Finding, primary: Evidence | None
 ) -> dict[str, str]:
@@ -243,12 +254,10 @@ def _finding_to_row(
         "Policy Name": _policy_name(finding, result.assets),
         "Policy Type": "Email" if is_email else "Network",
         "Policy Severity": finding.severity.value,
-        "Resource Name": result.target.host,
-        "Resource ID": result.target.locator,
         "Cloud Type": "external",
         "Cloud Account Name": "QuReddy Scan",
         # ArcherySec includes this field in its duplicate key. Keep the run ID in scan_id.
-        "Cloud Account Id": finding.asset_id if is_email else result.scan.scan_id,
+        "Cloud Account Id": finding.asset_id,
         "Region": "global",
         "Description": _build_description(finding, _quscore_tags(metadata)),
         "Recommendation": finding.remediation or "",
@@ -266,9 +275,25 @@ def render_prisma_csv(result: ScanResult, stream: IO[str] | None = None) -> None
     writer = csv.DictWriter(target, fieldnames=PRISMA_COLUMNS)
     writer.writeheader()
     common = (
-        target_fields(result.target) | scan_fields(result.scan) | summary_fields(result.summary)
+        target_fields(result.target)
+        | scan_fields(result.scan)
+        | summary_fields(result.summary)
+        | _resource_fields(result)
     )
     evidence = {item.id: item for item in result.evidence}
+    # Only offline certificates replace the source resource. A TLS endpoint
+    # or a wallet must keep its identity through provider certificate changes.
+    certificates: dict[str, dict[str, str]] = {}
+    if result.target.scheme == "cert":
+        for item in result.evidence:
+            if (cert := item.certificate_record) and (
+                digest := certificate_sha256(item.certificate_pem)
+            ):
+                certificates[item.id] = {
+                    "Resource Name": cert.subject,
+                    "Resource ID": f"cert:sha256:{digest}",
+                }
     for finding in result.findings:
         primary = finding.primary_evidence(evidence)
-        writer.writerow(common | _finding_to_row(result, finding, primary))
+        resource = certificates.get(primary.id, {}) if primary else {}
+        writer.writerow(common | resource | _finding_to_row(result, finding, primary))

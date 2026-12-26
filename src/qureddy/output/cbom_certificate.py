@@ -4,11 +4,9 @@
 
 from __future__ import annotations
 
-import base64
-import hashlib
-import re
 from typing import Any
 
+from qureddy.core.certificate import certificate_sha256
 from qureddy.output.cbom_components import CERTIFICATE_REF
 
 
@@ -24,8 +22,8 @@ def patch_certificate_serial(payload: dict[str, Any], certificate_serial: str) -
 
 def patch_certificate_fingerprint(payload: dict[str, Any], certificate_pem: str | None) -> None:
     """Add the native CycloneDX SHA-256 certificate fingerprint when captured."""
-    der = _certificate_der(certificate_pem)
-    if der is None:
+    fingerprint = certificate_sha256(certificate_pem)
+    if fingerprint is None:
         return
     certificate = _certificate_component(payload, CERTIFICATE_REF)
     if certificate is None:
@@ -35,7 +33,7 @@ def patch_certificate_fingerprint(payload: dict[str, Any], certificate_pem: str 
         return
     properties["fingerprint"] = {
         "alg": "SHA-256",
-        "content": hashlib.sha256(der).hexdigest(),
+        "content": fingerprint,
     }
 
 
@@ -52,11 +50,10 @@ def patch_certificate_fields(
         if properties is None:
             continue
         properties["serialNumber"] = serial
-        der = _certificate_der(certificate_pem)
-        if der is not None:
+        if fingerprint := certificate_sha256(certificate_pem):
             properties["fingerprint"] = {
                 "alg": "SHA-256",
-                "content": hashlib.sha256(der).hexdigest(),
+                "content": fingerprint,
             }
 
 
@@ -79,19 +76,3 @@ def _certificate_properties(component: dict[str, Any]) -> dict[str, Any] | None:
         return None
     properties = crypto.get("certificateProperties")
     return properties if isinstance(properties, dict) else None
-
-
-def _certificate_der(certificate_pem: str | None) -> bytes | None:
-    if not certificate_pem:
-        return None
-    encoded = re.search(
-        r"-----BEGIN CERTIFICATE-----(?P<body>.*?)-----END CERTIFICATE-----",
-        certificate_pem,
-        re.DOTALL,
-    )
-    if encoded is None:
-        return None
-    try:
-        return base64.b64decode("".join(encoded.group("body").split()), validate=True)
-    except ValueError:
-        return None

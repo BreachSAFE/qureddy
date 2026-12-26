@@ -29,6 +29,7 @@ from qureddy.output.cbom_assets import (
 )
 from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.cbom_public_key import add_public_key_component, add_public_key_material
+from qureddy.output.index import wallet_identity
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from cyclonedx.model.bom import Bom
@@ -61,29 +62,20 @@ def _wallet_script(result: ScanResult) -> str:
 
 def wallet_identity_properties(result: ScanResult) -> list[Property]:
     """Project canonical wallet identity facts onto the CBOM endpoint (#1007)."""
-    if result.target.scheme not in {"btc", "ltc", "eth"}:
+    values = wallet_identity(result)
+    if not values:
         return []
-    values: dict[str, str] = {"scheme": result.target.scheme}
-    for finding in result.findings:
-        if finding.finding_type in {"chain", "script.type", "address.encoding", "network"}:
-            _name, separator, value = finding.title.partition(": ")
-            if separator and value:
-                values[finding.finding_type] = value
-    properties = [
-        Property(name="qureddy:wallet.scheme", value=values["scheme"]),
-    ]
-    if result.target.subject:
-        properties.append(Property(name="qureddy:wallet.subject", value=result.target.subject))
     field_names = {
+        "scheme": "qureddy:wallet.scheme",
+        "subject": "qureddy:wallet.subject",
         "chain": "qureddy:wallet.chain",
         "script.type": "qureddy:wallet.address_type",
         "address.encoding": "qureddy:wallet.address_encoding",
         "network": "qureddy:wallet.network",
     }
-    properties.extend(
+    return [
         Property(name=field_names[key], value=values[key]) for key in field_names if key in values
-    )
-    return properties
+    ]
 
 
 def _wallet_hash_properties(name: str) -> AlgorithmProperties:
