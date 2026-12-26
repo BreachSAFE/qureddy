@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from rich.text import Text
 
+from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageState
 from qureddy.core.email_score import MESSAGE_MAX, EmailScore
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
@@ -25,15 +26,10 @@ from qureddy.scanners.common.rollup import cwe_severities
 if TYPE_CHECKING:
     from rich.console import Console
 
-    from qureddy.core.models import Finding, ScanResult, ScanSummary, Severity
-    from qureddy.core.quscore import QuScoreResult
-    from qureddy.core.ssh_score import SSHScore
-
-    type _Score = SSHScore | QuScoreResult | EmailScore
+    from qureddy.core.models import Finding, ScanResult, ScanScore, ScanSummary, Severity
 
 _SCOPE_LABELS = {
     "endpoint": "TLS",
-    "certificate": "Certificate",
     "offered": "SSH offers",
     "message": "Email message",
     "delivery": "Email delivery",
@@ -55,14 +51,15 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     if minimal:
         rows.extend(_delivery_gaps(result))
     if score is not None and summary.quscore_reason:
-        rows.append(("Limitation", styled(summary.quscore_reason, "yellow")))
+        limit = score.limitation if isinstance(score, CertificateScore) else summary.quscore_reason
+        rows.append(("Limitation", styled(limit, "yellow")))
     if (policy := summary.policy_score) is not None:
         rows.append(("Policy QuScore", _quscore_value(policy)))
         rows.append(("Policy limitation", styled(policy.limitation, "yellow")))
     if isinstance(score, EmailScore) and not minimal:
         rows.extend(_mail_points(score))
     readiness = _readiness_value(summary.readiness)
-    if result.target.scheme == "email" and interpretation is not None:
+    if result.target.scheme in {"cert", "email"} and interpretation is not None:
         readiness = styled(interpretation.headline, outcome_style(summary.readiness))
     rows.append(("Readiness", readiness))
     severity = _severity_value(summary.highest_severity, summary.finding_count)
@@ -125,7 +122,7 @@ def _mail_points(score: EmailScore) -> list[tuple[str, object | None]]:
     return rows
 
 
-def _factor_basis(score: _Score) -> str:
+def _factor_basis(score: ScanScore) -> str:
     """Message factors use a separate scale. Other factors add directly to the base."""
     if score.score is None:
         return "partial evidence"
@@ -139,9 +136,11 @@ def _factor_basis(score: _Score) -> str:
     return basis
 
 
-def _print_factors(console: Console, score: _Score | None, *, show_sources: bool = False) -> None:
+def _print_factors(
+    console: Console, score: ScanScore | None, *, show_sources: bool = False
+) -> None:
     """Keep evidence attribution on its factor, including penalties and zero points."""
-    if score is None or not score.factors:
+    if score is None or isinstance(score, CertificateScore) or not score.factors:
         return
     rows = []
     for factor in score.factors:
@@ -160,18 +159,19 @@ def _print_factors(console: Console, score: _Score | None, *, show_sources: bool
 
 
 def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -> None:
-    """Explain the scope of a mail observation before showing its contribution."""
+    """Use the reported facts for subjects without a TLS endpoint assessment."""
     _print_assessment(console, result)
-    if result.target.scheme == "email":
-        _print_email_observations(console, result.summary)
-        for score in (result.summary.quscore, result.summary.policy_score):
+    summary = result.summary
+    if result.target.scheme in {"cert", "email"}:
+        _print_observations(console, summary)
+        for score in (summary.quscore, summary.policy_score):
             _print_factors(console, score, show_sources=verbosity > 0)
-    else:
-        _print_factors(console, result.summary.quscore)
-        _print_endpoint_observations(console, result.summary)
+        return
+    _print_factors(console, summary.quscore)
+    _print_endpoint_observations(console, summary)
 
 
-def _print_email_observations(console: Console, summary: ScanSummary) -> None:
+def _print_observations(console: Console, summary: ScanSummary) -> None:
     """Use the canonical facts, including provenance and limits, in their reported order."""
     interpretation = summary.interpretation
     if interpretation is None:
@@ -327,7 +327,7 @@ _QUSCORE_RATING_STYLES: dict[str, str] = {
 }
 
 
-def score_label(score: _Score) -> str:
+def score_label(score: ScanScore) -> str:
     """Keep a measured subtotal visible even when its letter is withheld."""
     if (number := score.score) is None:
         return "No numeric grade"
@@ -335,10 +335,12 @@ def score_label(score: _Score) -> str:
     return f"{number} ({rating.value if rating else 'provisional'})"
 
 
-def _quscore_value(score: _Score | None, reason: str | None = None) -> Text:
+def _quscore_value(score: ScanScore | None, reason: str | None = None) -> Text:
     """Use the score's own scope, independent of the target locator."""
     if score is None:
         return styled(f"— {reason}" if reason else "—", "dim")
+    if isinstance(score, CertificateScore):
+        return styled(f"Issuer signature · {score.signature_points_label}", "bold")
     if score.score is None:
         state = score.status.title() if isinstance(score, EmailScore) else "Unrated"
         if score.scope == "policy":
@@ -348,5 +350,5 @@ def _quscore_value(score: _Score | None, reason: str | None = None) -> Text:
         return styled(f"{state} · {_SCOPE_LABELS[score.scope]}", "yellow")
     rating = score.rating
     style = _QUSCORE_RATING_STYLES.get(rating.value, "dim") if rating else "yellow"
-    label = "" if score.scope in {"endpoint", "certificate"} else f" · {_SCOPE_LABELS[score.scope]}"
+    label = "" if score.scope == "endpoint" else f" · {_SCOPE_LABELS[score.scope]}"
     return styled(f"{score_label(score)}{label}", style)

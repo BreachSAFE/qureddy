@@ -220,9 +220,9 @@ The JSONL bundle summary preserves the same failed-collection context in
 `ike_dependency_status`. Strict Nuclei JSONL remains finding-only and does not
 invent a scan summary when no finding exists.
 
-The `certificate` object is present only when the TLS certificate probe
-produces an observed leaf certificate. Other evidence records omit the field.
-Its public fields are:
+The `certificate` object describes a certificate observed during a TLS
+probe or read by `scan cert`. Each parsed certificate has its own evidence
+record. The issuer signature and subject public key occupy separate fields.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -331,6 +331,14 @@ also remains null instead of receiving a fabricated classification.
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
+
+For [offline certificates](../quscore.md#13-offline-certificates),
+`summary.quscore.method` is `certificate-v1` and `scope` is `certificate`.
+Read `certificate_algorithm`, `certificate_points` and `certificate_max`
+together. A measured contribution has status `limited` and a factor
+referencing its evidence ID. An unrated input has status `insufficient`,
+null points and no factors. Endpoint fields `raw_score`, `score` and
+`rating` are always null. The explanation is in `summary.quscore_reason`.
 
 For email, `nist_quantum_security_levels` describes the observed inventory.
 One saved session cannot establish the domain's best offer or floor.
