@@ -292,7 +292,11 @@ method and scope. When a required role is missing, the summary reports
 BreachSAFE uses `email-policy-v3` for publication assessments. Delivery,
 transport, message and provider assessments retain their `email-v2` weights.
 The RFCs define protocol behavior. BreachSAFE assigns the weights and caps.
-A domain locator identifies the report. Domain readiness remains unknown.
+Use the locator to identify the domain, message or SMTP server.
+A [live SMTP check](reference/cli.md#smtp-server-targets) grades only the
+verified connection. It cannot establish domain readiness or DKIM coverage.
+If the connection or peer verification fails, the report gives the reason
+and leaves the transport score unset.
 
 | Component | Available points | Required evidence |
 | --- | ---: | --- |
@@ -379,6 +383,12 @@ A failed fetch or an authenticated `enforce` policy with unknown MX coverage
 retains 25 indicator points. Confirmed enforcement can add 100. A known
 mismatch or inactive policy removes the 25. With no retrieval attempt,
 the indicator earns 25 without opening that gap.
+
+A saved route uses the same range when it records a failed or unavailable
+fetch, or a valid, active enforcement policy with unknown MX coverage.
+For example, a recorded reject request and an indicator total 475.
+If the fetch fails, the range becomes 450–575. Both ends fall in D, so
+the report keeps D and lists the unresolved check on that receipt.
 
 [DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage)
 requires a DNSSEC-secure MX selection and secure, supported TLSA associations

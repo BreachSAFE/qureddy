@@ -63,7 +63,7 @@ code to distinguish completion from failure.
 | `scanner_name` | string | Scanner name, including `tls`, `ssh`, `ike`, `dns` and `email` |
 | `scanner_version` | string | Installed QuReddy version |
 | `status` | string | `completed` or the top-level failure category |
-| `transport_mode` | optional string | TLS only. Either `direct` or the selected upgrade mode, such as `smtp` |
+| `transport_mode` | optional string | For TLS and explicit SMTP endpoints, `direct` or the selected upgrade mode, such as `smtp` |
 | `starttls_mode` | optional string | Selected STARTTLS mode, omitted for direct TLS |
 | `total_attempts` | integer | Number of scanner probe attempts represented |
 
@@ -74,6 +74,14 @@ Identifiers and timestamps are intentionally different across runs.
 A mail domain uses `email://qureddy.test`. An unbound message uses
 `email:message:<run-id>`. Both exclude mailbox names and input paths.
 A saved SMTP session belongs to evidence.
+
+An [explicit SMTP server](cli.md#smtp-server-targets) keeps `target.scheme`
+equal to `email` and records the requested endpoint in `target.locator`.
+For `smtp://host:587`, both `scan` and `summary` use `transport_mode: smtp`
+and `starttls_mode: smtp`. For `smtps://host:465`, both use
+`transport_mode: direct` and omit `starttls_mode`. These fields describe
+the requested mode, even when a connection fails. Check the SMTP coverage
+and negotiated evidence to establish whether the session succeeded.
 
 The [DNS report model](../architecture/dns-evidence.md) uses an internal
 identifier such as `qureddy:dns:qureddy.test` for both a
@@ -334,9 +342,12 @@ One saved session cannot establish the domain's best offer or floor.
 An unresolved policy check appears in `policy_gaps` on the corresponding
 [assessment](../quscore.md#12-email). If the missing evidence could change
 the letter grade, the numeric subtotal remains, `rating` is `null` and
-`status` is `provisional`. Look up the gap in `findings[].finding_type`
-and follow `evidence_ids` to the affected observations. Flat finding metadata
-uses `quscore_policy_gaps` for the comma-separated codes when gaps exist.
+`status` is `provisional`. For domain checks, look up the gap in
+`findings[].finding_type` and follow `evidence_ids` to the affected observations.
+For a saved route, follow the delivery finding to its own `email.route` or
+`email.policy`. A failed fetch on one route leaves the domain assessment
+unchanged. Flat finding metadata uses `quscore_policy_gaps` for the
+comma-separated codes when gaps exist.
 A message keeps its own assessment even when policy is provisional.
 
 For a selected DMARC policy, `findings[].evidence_ids` lists the publisher
