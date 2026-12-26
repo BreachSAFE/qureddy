@@ -276,6 +276,7 @@ def _legacy_coverage(result: LegacyProtocolResult, runtime: str) -> CoverageRece
         collector="tls.legacy_cipher_sweep",
         runtime=runtime,
         scope=result.protocol_version,
+        duration_ms=result.duration_ms,
         state=state,
         reason=reason,
     )

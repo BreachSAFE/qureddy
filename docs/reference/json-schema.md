@@ -66,6 +66,13 @@ code to distinguish completion from failure.
 | `transport_mode` | optional string | For TLS and explicit SMTP endpoints, `direct` or the selected upgrade mode, such as `smtp` |
 | `starttls_mode` | optional string | Selected STARTTLS mode, omitted for direct TLS |
 | `total_attempts` | integer | Number of scanner probe attempts represented |
+| `duration_ms` | optional non-negative integer | TLS wall time from scan start to completion, in milliseconds |
+
+TLS counts group and TLS 1.3 suite attempts, including retries, one certificate
+fetch and one sweep per attempted runtime and legacy protocol. Individual
+cipher rows do not add attempts. Skipped work contributes zero. The first
+certificate observation records the fetch duration once for the entire
+chain, including when no certificate was available.
 
 Identifiers and timestamps are intentionally different across runs.
 
@@ -132,6 +139,11 @@ completed probe; it must not be inferred from `failed` or `not_run` coverage.
 | `scope` | string | Protocol, probe, or runtime scope |
 | `state` | enum | `complete`, `partial`, `failed`, or `not_run` |
 | `reason` | string or null | Stable reason such as `probe_timeout_after_observations` |
+| `duration_ms` | optional non-negative integer | Elapsed time for an attempted legacy TLS sweep, including partial and failed sweeps |
+
+The protocol evidence and its coverage receipt carry the same measurement.
+The native JSONL summary includes coverage, elapsed time and attempt count.
+Runtime lanes overlap, so adding their durations can exceed scan wall time.
 
 The IKE dependency uses `name`, `path`, `version`, and `failure_category`. It does not
 carry OpenSSL capability fields.

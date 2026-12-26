@@ -113,7 +113,7 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
     add_interpretation_properties(bom, result.summary)
     _add_provenance_properties(bom, result)
     _add_rollup_properties(bom, result.summary)
-    _add_coverage_properties(bom, result)
+    _add_coverage_properties(bom, result, reproducible=reproducible)
     add_ike_probe_properties(bom, result, reproducible=reproducible)
 
 
@@ -185,16 +185,18 @@ def _add_rollup_properties(bom: Bom, summary: ScanSummary) -> None:
         bom.metadata.properties.add(Property(name=f"qureddy:scan.{name}", value=str(value)))
 
 
-def _add_coverage_properties(bom: Bom, result: ScanResult) -> None:
+def _add_coverage_properties(bom: Bom, result: ScanResult, *, reproducible: bool) -> None:
     """Preserve collector coverage as one parseable metadata property per lane."""
     for receipt in result.coverage:
-        value = {
+        value: dict[str, str | int | None] = {
             "collector": receipt.collector,
             "runtime": receipt.runtime,
             "scope": receipt.scope,
             "state": receipt.state.value,
             "reason": receipt.reason,
         }
+        if not reproducible and receipt.duration_ms is not None:
+            value["duration_ms"] = receipt.duration_ms
         bom.metadata.properties.add(
             Property(
                 name="qureddy:scan.coverage",
@@ -230,6 +232,8 @@ def add_scan_target_metadata(bom: Bom, result: ScanResult, *, reproducible: bool
             ("qureddy:scan.completed_at", scan.completed_at.isoformat()),
             *pairs,
         ]
+        if scan.duration_ms is not None:
+            pairs.append(("qureddy:scan.duration_ms", str(scan.duration_ms)))
     if target.port is not None:
         pairs.append(("qureddy:target.port", str(target.port)))
     if target.sni is not None:

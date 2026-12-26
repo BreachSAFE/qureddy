@@ -409,11 +409,12 @@ per-run are omitted under `--deterministic` so the document is content-addressab
 | `qureddy:scan.finding_count` | always | number of findings in the scan (#309) |
 | `qureddy:scan.highest_severity` | when at least one finding has a severity | the highest finding severity in the scan (#309) |
 | `qureddy:scan.failure_category` | on typed failure | canonical failure category |
-| `qureddy:scan.coverage` | per collector receipt | JSON object containing collector, runtime, scope, state, and reason |
+| `qureddy:scan.coverage` | per collector receipt | Collector, runtime, scope, state and reason. Attempted TLS legacy sweeps include `duration_ms` outside deterministic mode. |
 | `qureddy:ike.<mode>.*` | IKE scans | typed mode, transport, canonical probe state, attempt, return code, and path-free probe identity; duration is omitted in reproducible output |
 | `qureddy:scan.protocol_identifiers` | when recorded | Namespaced identifiers preserved from the endpoint asset or evidence; values use `namespace:value` and are joined with `\|` |
 | `qureddy:scan.id` | per-run | unique scan id |
-| `qureddy:scan.total_attempts` | per-run | probe attempts including transient retries |
+| `qureddy:scan.total_attempts` | per-run | probe attempts including transient retries and one attempt per legacy protocol sweep per runtime |
+| `qureddy:scan.duration_ms` | per-run TLS | elapsed wall time in milliseconds |
 | `qureddy:scan.started_at` | per-run | ISO 8601 scan start time |
 | `qureddy:scan.completed_at` | per-run | ISO 8601 scan completion time |
 | `qureddy:target.original_input` | always | target exactly as given on the command line |

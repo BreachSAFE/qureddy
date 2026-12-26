@@ -106,6 +106,48 @@ def _check_summary(summary: dict[str, Any], scan: dict[str, Any]) -> None:
         raise ValueError("scan.jsonl: summary status does not match scan.json")
 
 
+def _check_tls_timing(summary: dict[str, Any], canonical: dict[str, Any]) -> None:
+    """Check run totals and one duration per attempted legacy sweep, including timeouts."""
+    for field in ("duration_ms", "total_attempts"):
+        value = canonical["scan"].get(field)
+        if type(value) is not int or value < 0 or not same_json(summary.get(field), value):
+            raise ValueError(f"scan.jsonl: missing or inconsistent TLS {field}")
+    timed = sum(
+        row.get("duration_ms") is not None
+        or (row.get("probe_result") or {}).get("duration_ms") is not None
+        for row in canonical["evidence"]
+    )
+    if timed != canonical["scan"]["total_attempts"]:
+        raise ValueError("scan.json: timed TLS attempts differ from total_attempts")
+    coverage = canonical.get("coverage", [])
+    if not same_json(summary.get("coverage"), coverage):
+        raise ValueError("scan.jsonl: TLS coverage differs from scan.json")
+    _check_sweep_durations(coverage, canonical["evidence"])
+
+
+def _check_sweep_durations(coverage: list[dict[str, Any]], evidence: list[dict[str, Any]]) -> None:
+    """Match elapsed times in collection order. A skipped runtime has no observation."""
+    observed = [
+        (row["runtime"], row["protocol_version"], row.get("duration_ms"))
+        for row in evidence
+        if row["evidence_type"] == "tls.legacy.protocol"
+    ]
+    measured = []
+    for receipt in coverage:
+        if receipt["collector"] != "tls.legacy_cipher_sweep":
+            continue
+        duration = receipt.get("duration_ms")
+        if receipt["state"] == "not_run":
+            if duration is not None:
+                raise ValueError("scan.json: skipped legacy sweep has a duration")
+            continue
+        if type(duration) is not int or duration < 0:
+            raise ValueError("scan.json: attempted legacy sweep lacks a valid duration")
+        measured.append((receipt["runtime"], receipt["scope"], duration))
+    if not same_json(observed, measured):
+        raise ValueError("scan.json: TLS sweep timings differ from protocol evidence")
+
+
 def _jsonl_findings(
     path: Path, canonical: dict[str, Any]
 ) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
@@ -114,6 +156,8 @@ def _jsonl_findings(
     records = _read_records(path)
     summary = records[-1]
     _check_summary(summary, scan)
+    if scan["scanner_name"] == "tls":
+        _check_tls_timing(summary, canonical)
     findings = records[: _suite_start(records, canonical)]
     for record in findings:
         if record.get("type") == "scan_summary":
