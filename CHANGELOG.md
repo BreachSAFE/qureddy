@@ -119,6 +119,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- CycloneDX preserves the factors behind a primary QuScore and links each
+  cited contribution to its evidence in the same report (#1649).
 - TLS scores now include `scope: "endpoint"` in JSON and JSONL, matching
   the scope already reported in Nuclei and CycloneDX (#1648).
 - Offline certificate reports identify the file or directory instead of

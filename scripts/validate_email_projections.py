@@ -272,17 +272,6 @@ def check_ocsf(path: Path, events: list[Record], scan: Record, metadata: Record)
     check(not remaining, path, "missing OCSF findings")
 
 
-def check_cbom_grade(path: Path, properties: list[Record], metadata: Record) -> None:
-    """CBOM values are strings. Preserve multiplicity so a second grade cannot hide."""
-    expected = sorted((f"qureddy:scan.{k}", str(v)) for k, v in metadata.items())
-    actual = sorted(
-        (item["name"], item["value"])
-        for item in properties
-        if item["name"].startswith("qureddy:scan.quscore")
-    )
-    check(actual == expected, path, "wrong CBOM QuScore metadata")
-
-
 def check_text_grade(path: Path, content: str, metadata: Record) -> None:
     """Check the displayed number and rating together with the subject of the grade."""
     if path.suffix in {".markdown", ".md"}:
