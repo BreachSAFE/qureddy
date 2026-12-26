@@ -19,7 +19,7 @@
 
 ## 1. Prerequisites
 
-Install QuReddy with Python 3.15 or newer. TLS scans require a separate OpenSSL 3.5.x LTS binary (minimum 3.5.7):
+Install QuReddy with Python 3.15 or newer. TLS scans require a separate OpenSSL 3.5.x LTS binary (minimum 3.5.8):
 
 ```bash
 qureddy --version
@@ -138,7 +138,7 @@ Each dimension contributes to the readiness assessment. A classical-only endpoin
 | ---: | --- | --- |
 | `0` | Scan completed; inspect the structured result | Readiness or findings may warrant action |
 | `2` | Target unreachable, TLS handshake failed, or malformed response | Verify DNS, firewall, certificate chain, and OpenSSL output |
-| `3` | Local OpenSSL dependency missing, too old, or lacks `X25519MLKEM768` | Install OpenSSL 3.5.x LTS (minimum 3.5.7) or set `QUREDDY_OPENSSL` |
+| `3` | Local OpenSSL dependency missing, too old, or lacks `X25519MLKEM768` | Install OpenSSL 3.5.x LTS (minimum 3.5.8) or set `QUREDDY_OPENSSL` |
 | `4` | Target or option syntax is invalid | Correct the command |
 
 For detailed diagnostics:
@@ -160,7 +160,7 @@ If OpenSSL reports a capability error:
 "${QUREDDY_OPENSSL:-openssl}" list -tls1_3 -tls-groups
 ```
 
-Confirm the version is 3.5.x (minimum 3.5.7) and the group list includes `X25519MLKEM768`.
+Confirm the version is 3.5.x (minimum 3.5.8) and the group list includes `X25519MLKEM768`.
 
 ## 7. Custom SNI
 

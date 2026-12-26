@@ -145,6 +145,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS, certificate and capability checks require OpenSSL 3.5.x LTS with
+  both the executable and linked library at 3.5.8 or later. Older builds
+  return exit code 3. The isolated 1.0.2u helper is unchanged (#906).
 - CBOMs retain each runtime's verdict and evidence on the endpoint when
   a TLS protocol was not offered (#2000).
 - SARIF reports distinguish DKIM verification outcomes from signing policy

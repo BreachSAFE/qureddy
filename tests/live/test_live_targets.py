@@ -22,10 +22,10 @@ from qureddy.scanners.tls.scanner import TLSScanner
 
 
 def _openssl_path() -> str:
-    """Resolve a real, exact OpenSSL 3.5.7 LTS binary that supports X25519MLKEM768.
+    """Resolve a supported OpenSSL 3.5.x LTS binary that supports X25519MLKEM768.
 
     Order: guarded Homebrew openssl@3.5 candidate → `QUREDDY_OPENSSL` → `PATH`.
-    Every candidate must pass the exact-version capability gate. Live tests fail
+    Every candidate must pass the version and capability checks. Live tests fail
     if no capable binary is present. CI provisions the dependency explicitly,
     and a missing prerequisite must remain visible.
     """
@@ -47,8 +47,8 @@ def _openssl_path() -> str:
             if dep.failure_category is None and dep.supports_x25519mlkem768:
                 return resolved
     pytest.fail(
-        "no exact OpenSSL 3.5.7 LTS binary with X25519MLKEM768 found "
-        "(provide a verified exact 3.5.7 build via QUREDDY_OPENSSL; do not rely "
+        "no supported OpenSSL 3.5.x LTS binary with X25519MLKEM768 found "
+        "(provide a verified build at least 3.5.8 via QUREDDY_OPENSSL; do not rely "
         "on an unverified moving 3.5.x channel)",
     )
     raise RuntimeError("unreachable")

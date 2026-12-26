@@ -26,6 +26,7 @@ from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
 from qureddy.scanners.tls.cert_probe import certificate_blocks, parse_certificate
+from qureddy.scanners.tls.openssl_probe.capability import probe_version, raise_if_unusable
 from qureddy.scanners.tls.openssl_probe.executor import raise_for_launch, run_openssl
 
 if TYPE_CHECKING:
@@ -44,12 +45,11 @@ def _resolve_openssl(explicit: str | None) -> str:
     return path
 
 
-def _openssl_version(openssl_path: str, timeout_seconds: int) -> str | None:
-    outcome = run_openssl([openssl_path, "version"], timeout_seconds=timeout_seconds)
-    raise_for_launch(outcome, openssl_path)
-    if outcome.timed_out or outcome.returncode != 0:
-        return None
-    return outcome.stdout.strip() or None
+def _openssl_version(openssl_path: str, timeout_seconds: int) -> str:
+    """Validate the runtime before parsing and preserve its full banner for provenance."""
+    banner, dependency = probe_version(openssl_path, timeout_seconds=timeout_seconds)
+    raise_if_unusable(dependency)
+    return banner
 
 
 def _der_to_pem(openssl_path: str, data: bytes, timeout_seconds: int) -> str:
@@ -259,12 +259,12 @@ def scan_certificates(
     target = _target(source)
     started = datetime.now(UTC)
     openssl = _resolve_openssl(openssl_path)
+    version = _openssl_version(openssl, timeout_seconds)
     files = certificate_files(source)
     asset = _source_asset(target)
     evidence, findings = _collect_files(files, asset, openssl, timeout_seconds, assessed_at=started)
     if not any(item.certificate_record is not None for item in evidence):
         raise CertificateParseError(f"no readable X.509 certificate found under {path}")
-    version = _openssl_version(openssl, timeout_seconds)
     dependency = OpenSSLDependency(path=openssl, version=version)
     summary = build_scan_summary(
         target, findings, evidence, None, protocol="cert", assessed_at=started

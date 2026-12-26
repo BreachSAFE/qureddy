@@ -14,7 +14,7 @@ issue #82) rather than adding to an over-ceiling file, same reasoning
 as `cert_probe.py`.
 
 ## Why `@SECLEVEL=0` is required, and why this still works on the
-## project's required OpenSSL 3.5.7 LTS pin
+## project's supported OpenSSL 3.5 LTS series
 
 OpenSSL 3.x's default security level (1) refuses TLS < 1.2 and most
 legacy ciphers outright — confirmed live: `openssl s_client -tls1`
