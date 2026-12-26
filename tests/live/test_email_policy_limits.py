@@ -47,6 +47,10 @@ async def _serve(server: socket.socket, records: dict[str, str]) -> None:
         value = records.get(owner)
         if value == "SERVFAIL":
             reply.set_rcode(dns.rcode.SERVFAIL)
+        elif value == "ALIAS_NXDOMAIN":
+            target = "absent.policy.test."
+            reply.answer.append(dns.rrset.from_text(question.name, 30, "IN", "CNAME", target))
+            reply.set_rcode(dns.rcode.NXDOMAIN)
         elif value:
             reply.answer.append(dns.rrset.from_text(question.name, 30, "IN", "TXT", f'"{value}"'))
         await loop.sock_sendto(server, reply.to_wire(), peer)
@@ -156,3 +160,17 @@ def test_inherited_policy_retains_failed_author_question(
     for factor in score.factors:
         if factor.factor.startswith("DMARC"):
             assert factor.source == finding.evidence_ids[0]
+
+
+def test_author_alias_survives_terminal_nxdomain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RFC 8020 §2 denies the alias target. The existing author inherits sp, never np."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    tags = "p=none; sp=reject; np=quarantine"
+    result = asyncio.run(_scan(tmp_path, "ALIAS_NXDOMAIN", tags, inherited=True))
+    (finding,) = (f for f in result.findings if f.rule_id == "email.dmarc")
+    assert finding.dmarc_request == "reject"
+    (author,) = (e.dns for e in result.evidence if e.dns and e.dns.name == _AUTHOR)
+    assert author.status == "nxdomain"
+    assert author.alias_target_missing

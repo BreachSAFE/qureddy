@@ -112,6 +112,7 @@ and expanded CSV columns. Supporting key lookups earn no policy points.
 | `coverage[]` | `CoverageReceipt` reports availability for the questions supplied to that collector. |
 | `evidence[].asset_id` | Points to the subject asset. A DNS observation can belong to an email domain. |
 | `evidence[].dns` | `DNSObservation` carries `name`, `rrtype`, `status`, `dnssec`, `source`, `observed_at` and optional `ttl`. |
+| `evidence[].dns.alias_target_missing` | True only when NXDOMAIN denies the last name in an alias chain. The original owner exists. |
 | `evidence[].dns.ds_queries` | Enclosing names checked for DS during this lookup. A cached decision adds no attempt. |
 | `evidence[].dns.unsigned_delegation` | Optional child zone for an `insecure` reply. It must equal or enclose the question name. |
 | `evidence[].dns.rrset_sha256` | SHA-256 of the compact JSON array of sorted, unique record values. Only answers have this field. |
@@ -166,6 +167,12 @@ keeps the selected MX as its reference name. For a negative reply, the
 authority's SOA must cover the last name in the chain. A CNAME by itself
 cannot establish that a TLSA record exists
 ([RFC 2308 §2](https://www.rfc-editor.org/rfc/rfc2308.html#section-2)).
+
+When an alias ends in NXDOMAIN, the denial applies to its destination
+([RFC 8020 §2](https://www.rfc-editor.org/rfc/rfc8020.html#section-2)).
+An existing sender alias therefore inherits the subdomain policy (`sp`)
+instead of the policy for absent names (`np`). See
+[RFC 9989 §3.2.13](https://www.rfc-editor.org/rfc/rfc9989.html#section-3.2.13).
 
 A clear AD bit alone leaves trust `indeterminate`. An authenticated denial of
 the Delegation Signer (DS) record at the delegation itself can establish

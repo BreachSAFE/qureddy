@@ -288,7 +288,7 @@ def _policy(
 
 def _exists(author: tuple[DNSRecord, ...]) -> bool | None:
     """RFC 9989 §3.2.13. Failed or bogus replies cannot confirm or contradict NXDOMAIN."""
-    states = {row.status != "nxdomain" for row in author if row.usable_response}
+    states = {exists for row in author if (exists := row.owner_exists) is not None}
     return next(iter(states)) if len(states) == 1 else None
 
 
