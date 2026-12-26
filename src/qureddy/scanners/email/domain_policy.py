@@ -44,7 +44,8 @@ def assess_domain(
     usable = _usable(records)
     txt = {row.name: row.values for row in usable if row.rrtype == "TXT"}
     mx = response_for(records, name, "MX")
-    author = tuple(row for row in usable if row.name == name)
+    # Failed questions explain an unresolved inherited np choice even without a usable reply.
+    author = tuple(row for row in records if row.name == name)
     questions, dmarc, request = assess_dmarc(name, txt, author)
     status, detail = assess_spf(txt.get(name))
     checks = [(f"email.spf.{status}", "SPF sender policy", detail), *dmarc]
