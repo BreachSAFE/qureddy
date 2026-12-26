@@ -12,8 +12,9 @@ from typing import TYPE_CHECKING, cast
 from qureddy.core.coverage import CoverageReceipt
 from qureddy.core.logging import get_logger
 from qureddy.core.policy import classify_evidence, is_tls13_negotiation
-from qureddy.core.vocabulary import CoverageState
+from qureddy.core.vocabulary import CoverageState, StartTLSMode
 from qureddy.scanners.tls._collection import collect_cipher_suite_evidence
+from qureddy.scanners.tls._legacy_findings import unsupported_profile_evidence
 from qureddy.scanners.tls._scan_failures import target_appears_unreachable
 from qureddy.scanners.tls.legacy_probe import (
     INDIVIDUAL_SWEEP_BUDGET_SECONDS,
@@ -24,7 +25,6 @@ _LEGACY_RESULT_FIELDS = 2
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanTarget
-    from qureddy.scanners.tls.connection import StartTLSMode
     from qureddy.scanners.tls.scanner import TLSScanner
 
 
@@ -197,7 +197,7 @@ def _submit_compatibility(
     executor: ThreadPoolExecutor,
     context: _OptionalAxisContext,
 ) -> Future[tuple[list[Evidence], list[Finding], tuple[CoverageReceipt, ...]]] | None:
-    if context.legacy_openssl_path is None or context.scanner.skip_legacy_openssl:
+    if context.legacy_openssl_path is None:
         return None
     return _submit_legacy(
         executor,
@@ -306,20 +306,18 @@ def collect_optional_axes(
             legacy_runtime or "openssl-legacy",
             "target_unreachable",
         )
+    compatibility_coverage = _legacy_coverage_gap(scanner, legacy_runtime, target.sni)
     modern_result, compatibility_result, cert_result, cipher_suite_result = _run_optional_futures(
         scanner,
         target,
         asset,
         openssl_path,
         modern_runtime,
-        legacy_openssl_path,
+        None if compatibility_coverage else legacy_openssl_path,
         legacy_runtime,
         timeout_seconds,
         _certificate_group(evidence, asset, modern_runtime),
     )
-    compatibility_coverage = None
-    if compatibility_result is None:
-        compatibility_coverage = _missing_legacy_coverage(scanner, legacy_runtime)
     findings.extend(
         classify_evidence(asset, _new_group_negotiations(evidence, cipher_suite_result[0]))
     )
@@ -332,6 +330,8 @@ def collect_optional_axes(
         cert_result,
         cipher_suite_result,
     )
+    if compatibility_coverage is not None and compatibility_coverage.scope != "runtime":
+        evidence.append(unsupported_profile_evidence(asset, compatibility_coverage))
     return attempts, receipts + _native_coverage_gap(scanner.starttls)
 
 
@@ -350,14 +350,38 @@ def _native_coverage_gap(mode: StartTLSMode | None) -> tuple[CoverageReceipt, ..
     )
 
 
-def _missing_legacy_coverage(scanner: TLSScanner, legacy_runtime: str | None) -> CoverageReceipt:
-    """Represent an unavailable or explicitly skipped compatibility runtime."""
+def _legacy_coverage_gap(
+    scanner: TLSScanner, legacy_runtime: str | None, sni: str | None
+) -> CoverageReceipt | None:
+    """Keep local OpenSSL 1.0.2 argument rejection out of peer observations (#941)."""
+    mode = scanner.starttls
+    scope = "runtime"
+    if scanner.skip_legacy_openssl:
+        reason = "skipped_by_request"
+    elif legacy_runtime is None:
+        reason = "runtime_unavailable"
+    elif mode is None or mode in (
+        StartTLSMode.SMTP,
+        StartTLSMode.POP3,
+        StartTLSMode.IMAP,
+        StartTLSMode.FTP,
+    ):
+        return None
+    elif mode is StartTLSMode.XMPP:
+        # The shared builder adds -xmpphost for a named XMPP peer. 1.0.2 lacks that option.
+        if not sni:
+            return None
+        scope = f"starttls:{mode.value}"
+        reason = "xmpphost_unsupported_by_runtime"
+    else:
+        scope = f"starttls:{mode.value}"
+        reason = "starttls_unsupported_by_runtime"
     return CoverageReceipt(
         collector="tls.legacy_cipher_sweep",
         runtime=legacy_runtime or "openssl-legacy",
-        scope="runtime",
+        scope=scope,
         state=CoverageState.NOT_RUN,
-        reason="skipped_by_request" if scanner.skip_legacy_openssl else "runtime_unavailable",
+        reason=reason,
     )
 
 

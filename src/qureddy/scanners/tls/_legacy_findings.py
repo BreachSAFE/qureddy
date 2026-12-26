@@ -34,6 +34,7 @@ from qureddy.scanners.common.finding_types import (
 )
 
 if TYPE_CHECKING:
+    from qureddy.core.coverage import CoverageReceipt
     from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult
 
 
@@ -51,6 +52,19 @@ def _legacy_protocol_notes(result: LegacyProtocolResult) -> tuple[str, ...]:
     if result.probe_incomplete:
         notes = (*notes, "sweep incomplete — timed out before checking remaining candidates")
     return notes
+
+
+def unsupported_profile_evidence(asset: Asset, gap: CoverageReceipt) -> Evidence:
+    """Keep the unavailable profile visible to QuScore without inventing a protocol attempt."""
+    return Evidence(
+        id=new_id("ev"),
+        asset_id=asset.id,
+        evidence_type="tls.legacy.protocol",
+        observation_type=ObservationType.NOT_TESTABLE,
+        source=__name__,
+        runtime=gap.runtime,
+        notes=(f"{gap.scope} — {gap.reason}",),
+    )
 
 
 def evidence_from_legacy_result(
