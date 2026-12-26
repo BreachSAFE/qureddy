@@ -93,6 +93,12 @@ Three optional metadata properties record measured key exchange categories.
 `qureddy:scan.nist.floor` use the [JSON summary definitions](json-schema.md#10-summary).
 Unknown values are omitted. Category zero is retained.
 
+For a primary TLS, SSH, certificate or email assessment with contributions,
+`qureddy:scan.quscore_factors` contains the JSON `factors` array in an object.
+Match each non-null `source` to the occurrence’s `evidence_id` (for example,
+`evidence/0001`). A contribution without a source keeps `null`. Direct DNS
+uses `qureddy:dns.policy_factors` with the original evidence IDs.
+
 When an email scan has a separate DNS assessment, `qureddy:scan.quscore`
 keeps the primary grade. Parse the JSON string in `qureddy:email.policy_score`
 for the DNS grade, factors and their sources. Match each factor’s `source`

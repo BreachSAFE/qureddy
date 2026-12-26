@@ -102,14 +102,23 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
         bom.metadata.properties.add(
             Property(name="qureddy:scan.protocol_identifiers", value=identifier_context)
         )
+    evidence_keys = _stable_evidence_keys(result)
     if observations := result.summary.signature_exposure:
-        evidence_keys = _stable_evidence_keys(result)
         rows = [
             item.model_dump(mode="json") | {"evidence_id": evidence_keys[item.evidence_id]}
             for item in observations
         ]
         value = json.dumps(rows, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
         bom.metadata.properties.add(Property(name="qureddy:scan.signature_exposure", value=value))
+    # Direct DNS already carries source IDs in qureddy:dns.policy_factors.
+    score = result.summary.quscore
+    if score and score.scope != "dns" and score.factors:
+        details = score.model_dump(mode="json", include={"factors"})
+        for factor in details["factors"]:
+            if factor["source"] is not None:
+                factor["source"] = evidence_keys[factor["source"]]
+        value = json.dumps(details, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+        bom.metadata.properties.add(Property(name="qureddy:scan.quscore_factors", value=value))
     add_interpretation_properties(bom, result.summary)
     _add_provenance_properties(bom, result)
     _add_rollup_properties(bom, result.summary)

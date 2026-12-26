@@ -22,7 +22,6 @@ from typing import TYPE_CHECKING
 from scripts.validate_email_projections import (
     Record,
     check_cbom_evidence,
-    check_cbom_grade,
     check_csv_assessment,
     check_ocsf,
     check_sarif,
@@ -33,6 +32,7 @@ from scripts.validate_email_projections import (
 )
 from scripts.validate_email_projections import check as _check
 from scripts.validate_output_bundle import validate_bundle, validate_cbom_file
+from scripts.validate_score_cbom import validate_cbom_scores
 from scripts.validate_signature_exposure import validate_signature_exposure
 
 from qureddy.output.email_document import validate_report_header, visible_html_text
@@ -189,7 +189,7 @@ def _events(path: Path, expected: Links, scan: Record, metadata: Record) -> None
     _check(_unique_links(path, links) == expected, path, "finding ID, hash or evidence mismatch")
 
 
-def _cbom(path: Path, scan: Record, metadata: Record) -> list[str]:
+def _cbom(path: Path, scan: Record) -> list[str]:
     bom = validate_cbom_file(path)
     names = sorted(c["name"] for c in bom["components"])
     _check(names == sorted(_COMPONENTS), path, "unexpected cryptographic inventory")
@@ -197,7 +197,7 @@ def _cbom(path: Path, scan: Record, metadata: Record) -> list[str]:
     for field, expected in (("target.locator", _LOCATOR), ("scan.readiness", "unknown")):
         values = [p["value"] for p in props if p["name"] == f"qureddy:{field}"]
         _check(values == [expected], path, f"wrong {field}")
-    check_cbom_grade(path, props, metadata)
+    validate_cbom_scores(bom, scan)
     check_cbom_evidence(path, props, scan["evidence"])
     validate_signature_exposure(bom, scan, source=path.name)
     return names
@@ -227,10 +227,9 @@ def _bundle(directory: Path, expected: Links, metadata: Record) -> None:
     _check(links == expected, path, "bundle and standalone findings differ")
     _csv(directory / "scan.csv", links, scan, metadata, bundled=True)
     _events(directory / "scan.jsonl", links, scan, metadata)
-    # validate_bundle already checked the schema and manifest, but not email evidence.
+    # validate_bundle already checked the schema, manifest and scores.
     cbom = directory / "scan.cdx.json"
     props = _read(cbom)[0]["metadata"]["properties"]
-    check_cbom_grade(cbom, props, metadata)
     check_cbom_evidence(cbom, props, scan["evidence"])
     _text(directory / "scan.rich.txt", metadata)
     _text(directory / "scan.md", metadata)
@@ -350,7 +349,7 @@ def validate_reports(root: Path, *, save_pdf_text: bool = False) -> None:
     sarif, ocsf = root / "report.sarif", root / "report.ocsf"
     check_sarif(sarif, _read(sarif)[0], scan, metadata)
     check_ocsf(ocsf, _read(ocsf), scan, metadata)
-    names = _cbom(root / "report.cbom", scan, metadata)
+    names = _cbom(root / "report.cbom", scan)
     for report in ("report.rich4", "report.rich", "detail.rich4", "report.markdown"):
         _text(root / report, metadata)
     _bundle(root / "bundle", expected, metadata)
