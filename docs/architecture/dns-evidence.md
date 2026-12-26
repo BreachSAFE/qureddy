@@ -2,9 +2,9 @@
 
 # DNS evidence and domain reports
 
-[`scan dns`](../reference/cli.md#saved-dns-snapshots) and `scan email` use
-the same projection for DNS observations. The DNS command reads a configured
-[loopback mail zone](../reference/cli.md#local-mail-dns) or a saved file.
+[`scan dns`](../reference/cli.md#mail-domain-dns) and `scan email` share
+mail route collection and DNS evidence. The DNS command accepts a domain,
+a configured [loopback zone](../reference/cli.md#local-mail-dns) or a saved file.
 The Rich and JSON inventories separate signature verification from chain
 validation. Numeric grades belong to the applicable email assessment.
 
@@ -40,10 +40,11 @@ to that domain. A resolver measurement would need its own endpoint identity.
 ```mermaid
 flowchart TD
     A["Email receipt or collector"] -->|validate| M["EmailReceipt"]
-    Q["Configured loopback zone"] -->|TXT, MX, SMTP TLSA| V["Plain DNS, pinned RRset or trusted validator"]
+    U["Mail domain"] -->|system resolver| V["TXT, MX and applicable SMTP TLSA"]
+    Q["Configured .test zone"] -->|loopback DNS, pin or validator| V
     V -->|scan dns| B
-    V -->|scan email| M
-    M -->|eligible local indicator and sts_port| W["MTA-STS HTTPS observation"]
+    V -->|scan email adds policy TXT| M
+    M -->|live indicator and applicable route| W["MTA-STS HTTPS observation"]
     W -->|policy at capture| C
     W -->|redacted evidence and coverage| G
     S["DNS snapshot file"] -->|validate and bind domain| B["DNSRecord"]
@@ -162,19 +163,18 @@ A generic timeout, TLS failure or SERVFAIL alone does not trigger the finding.
 
 ### Reading SMTP DANE coverage
 
-The system resolver path requests policy TXT records. An explicitly
-configured local zone also supplies MX and up to eight in-zone SMTP TLSA
-questions. Both collectors use the same MX interpretation as the evaluator.
-A TXT-only run reports
-`DANE publication · Not assessed` because it has no recipient MX observation.
-A sender's TXT policy cannot establish which host received a message.
+Both commands ask the system resolver for TXT, MX and `_25._tcp.<mx-host>`
+TLSA records for up to eight routes, including third-party hosts. DNSSEC
+stays `indeterminate` on this path. Configured `.test` zones restrict lookups
+to the lab. MX NODATA selects the domain itself. Null MX skips TLSA lookups.
+A failed MX lookup or a saved TXT-only input leaves the route unknown.
 
-The optional local MTA-STS collector places an `STSObservation` on
-`Evidence.email` and links it to the same finding as the DNS indicator
-and MX question. The observation records a retrieval outcome, time and
-domain. A verified document adds a digest, mode, lifetime and applicable
-MX match. A saved document supplies no HTTPS verification. Both paths use
-the same policy parser. The delivery's SMTP evidence stays independent.
+With a valid indicator and applicable route, live email checks request the
+MTA-STS policy over verified HTTPS on port 443. Test zones require a loopback
+`sts_port`. The finding links the indicator, MX and `STSObservation` on
+`Evidence.email`. A validated policy adds a digest, mode, lifetime and MX
+match to the retrieval time, domain and outcome. Saved documents use the
+same parser without an HTTPS request. Neither command opens an SMTP session.
 
 For live and saved routes, `response_for` selects the same question by owner and type
 before and after redaction. A TLSA answer can exist even when its DNSSEC state
@@ -195,7 +195,7 @@ and the [saved-route regressions](../../tests/test_email_dane_coverage.py).
 
 ```text
 src/qureddy/
-├── cli/dns.py                    Local zone or file, output protection and rendering
+├── cli/dns.py                    Domain or file, output protection and rendering
 ├── core/
 │   ├── models.py                  ScanResult, Evidence, Finding, ScanSummary
 │   ├── target_models.py           ReportTarget and locator validation
@@ -213,18 +213,20 @@ src/qureddy/
 │   │   ├── assets.py              Domain and endpoint asset builders
 │   │   ├── metadata.py            Use the target scheme for DNS and email run IDs
 │   │   ├── receipts.py            Shared JSON decoding and duplicate field rejection
-│   │   ├── dns_local.py           Bound queries to configured mail zones
+│   │   ├── dns_resolver.py        Select a configured loopback resolver for test zones
+│   │   ├── dns_routes.py          Collect MX and bounded SMTP TLSA questions
 │   │   ├── dns_query.py           Preserve status and resolver provenance
 │   │   ├── dns_validator.py       Bind delegated decisions to a trusted resolver
 │   │   ├── dns_findings.py        Link DNSSEC failures to the exact question
 │   │   ├── dns_verify.py          Check a direct RRset with a pinned DNSKEY
 │   │   └── dns_evidence.py        Shared evidence and coverage projection
-│   ├── dns/report.py              Build ScanResult for local and saved inputs
+│   ├── dns/report.py              Build ScanResult for live and saved inputs
 │   └── email/
 │       ├── report.py              Assemble one report per input
 │       ├── coverage.py            Choose scope and collector provenance
 │       ├── domain_policy.py       Interpret mail policy
-│       ├── sts_https.py           Retrieve the configured loopback policy
+│       ├── policy_https.py        Verify HTTPS for BIMI and MTA-STS
+│       ├── sts_https.py           Retrieve and validate the MTA-STS policy
 │       ├── transport_policy.py    Assess MTA-STS, TLS-RPT and DANE publication
 │       └── domain_report.py       Link policy findings to observations
 └── output/rich4/
@@ -283,7 +285,7 @@ and [RFC 1982 §3.2](https://www.rfc-editor.org/rfc/rfc1982.html#section-3.2).
 ### Standalone DNS scoring budget
 
 The [`dns-policy-v1` calculation](../../src/qureddy/core/dns_budget.py) applies
-to a complete mail-domain policy assessment. The offline inventory command
+to a complete mail-domain policy assessment. The `scan dns` inventory
 does not produce the required decisions and therefore has no numeric grade.
 
 | SPF | DMARC | MTA-STS indicator | TLS-RPT | DANE publication | CAA | DNSSEC | Total units |

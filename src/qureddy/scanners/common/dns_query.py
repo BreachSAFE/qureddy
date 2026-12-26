@@ -67,11 +67,9 @@ def _positive(
     )
 
 
-def _source(name: str, kind: Question, local: LabResolver | None) -> str:
+def _source(name: str, local: LabResolver | None) -> str:
     """Select provenance at the same boundary that enforces the resolver scope."""
     if local is None:
-        if kind != "TXT":
-            raise ValueError("mail route resolution requires a configured test zone")
         return "system-resolver"
     if not local.contains(name):
         raise ValueError("question outside the configured test zone")
@@ -122,8 +120,8 @@ def _validator_record(name: str, kind: Question, local: LabResolver) -> DNSRecor
 
 
 def resolve_record(name: str, kind: Question, local: LabResolver | None) -> DNSRecord:
-    """Keep route questions confined to the designated loopback zone."""
-    source = _source(name, kind, local)
+    """Keep the resolver and provenance consistent across all mail record types."""
+    source = _source(name, local)
     status: Literal["nxdomain", "nodata", "error"]
     try:
         if local and local.validator_name:

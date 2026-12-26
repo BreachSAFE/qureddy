@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.email import EmailReceipt
 from qureddy.core.errors import TargetParseError
-from qureddy.scanners.common.dns_local import mail_resolver
+from qureddy.scanners.common.dns_resolver import mail_resolver
 from qureddy.scanners.email.eml import message_author_domain, parse_message
 from qureddy.scanners.email.message_format import MAX_MESSAGE_BYTES
 from qureddy.scanners.email.publisher import policy_records, policy_target

@@ -1,0 +1,66 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""One recipient domain → MX and its SMTP TLSA publications for DNS and email.
+
+The configured resolver owns its zone. Ordinary domains can receive mail
+through another provider. Neither path opens a connection to a mail server.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from qureddy.core.dns import MAX_DNS_NAME
+from qureddy.core.email_routes import mx_routes, smtp_owners
+from qureddy.core.errors import TargetParseError
+from qureddy.core.target_models import is_fqdn
+from qureddy.scanners.common.dns_query import resolve_record
+from qureddy.scanners.common.dns_resolver import mail_resolver
+
+if TYPE_CHECKING:
+    from qureddy.core.dns import DNSRecord
+    from qureddy.scanners.common.dns_resolver import LabResolver
+
+# Bound the number of distinct SMTP policy questions even with many MX records.
+_MAX_ROUTES = 8
+
+
+def mail_domain(host: str) -> bool:
+    """Use the same qualified name rules for recipient domains and provider hosts."""
+    return is_fqdn(host) and not host.endswith((".localhost", ".invalid", ".local"))
+
+
+def _eligible(host: str, resolver: LabResolver | None) -> bool:
+    """Keep test-zone records private and accept hosted delivery for ordinary domains."""
+    if resolver is not None:
+        return resolver.contains(host)
+    return mail_domain(host) and not host.endswith(".test")
+
+
+def _owners(mx: DNSRecord, resolver: LabResolver | None) -> list[str]:
+    """Only the selected MX set can authorize a related DNS question."""
+    try:
+        hosts = mx_routes(mx) or set()
+    except ValueError:
+        return []
+    selected = {host for host in hosts if _eligible(host, resolver)}
+    names = sorted(name for name in smtp_owners(selected) if len(name) <= MAX_DNS_NAME)
+    return names[:_MAX_ROUTES]
+
+
+def mail_routes(host: str, resolver: LabResolver | None) -> tuple[DNSRecord, ...]:
+    """Retain MX failures and Null MX without inventing any TLSA questions."""
+    if resolver is not None and resolver.zone != host:
+        return ()
+    mx = resolve_record(host, "MX", resolver)
+    return (mx, *(resolve_record(name, "TLSA", resolver) for name in _owners(mx, resolver)))
+
+
+def mail_records(host: str) -> tuple[DNSRecord, ...]:
+    """Resolve a validated domain or an explicitly configured test zone."""
+    if not mail_domain(host):
+        raise TargetParseError("expected a fully qualified mail domain")
+    resolver = mail_resolver(host)
+    if resolver is not None and resolver.zone != host:
+        raise TargetParseError("expected an exact configured .test mail domain")
+    return (resolve_record(host, "TXT", resolver), *mail_routes(host, resolver))

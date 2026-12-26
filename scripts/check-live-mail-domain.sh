@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+# Compare the DNS and mail policy paths for one domain with published MX records.
+set -euo pipefail
+umask 077
+unset QUREDDY_EMAIL_DIR QUREDDY_EMAIL_INBOX
+domain=${1:?Supply a mail domain with an explicit MX and at most eight delivery hosts}
+cli=${QUREDDY_BIN:-qureddy}
+[[ ! -e $domain && ! -L $domain ]] || { echo 'Expected a domain, found a file.' >&2; exit 1; }
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+for kind in dns email; do
+    "$cli" scan "$kind" "$domain" --format json </dev/null > "$work/$kind.json"
+    jq -ec --arg kind "$kind" '
+        [.evidence[] | .dns | select(.)] as $dns |
+        [$dns[] | select(.rrtype=="MX" and .status=="answer")] as $mx |
+        [$dns[] | select(.rrtype=="TLSA")] as $routes |
+        if ($mx|length)!=1 or ($routes|length)<1 or ($routes|length)>8
+            or any($dns[]; .source!="system-resolver" or .dnssec!="indeterminate" or has("values"))
+            or .scan.total_attempts < ($dns|length)
+        then error("Expected bounded system DNS mail records without an asserted trust verdict")
+        else {command:$kind, questions:($dns|length), routes:($routes|length)} end
+    ' "$work/$kind.json"
+done
+
+jq -es '
+    def questions: [.evidence[] | .dns | select(.rrtype=="MX" or .rrtype=="TLSA")
+                    | [.rrtype,.name,.status]] | sort;
+    def links: [.evidence[] | select(.dns.rrtype=="MX" or .dns.rrtype=="TLSA") | .id] | sort;
+    .[0] as $dns | .[1] as $mail |
+    ($dns|questions)==($mail|questions) and
+    ($mail|links)==([$mail.findings[] | select(.rule_id=="email.dane") | .evidence_ids[]]|sort)
+    and $mail.summary.quscore.scope=="policy"
+' "$work/dns.json" "$work/email.json" >/dev/null
+echo "PASS  Matching mail routes, DANE evidence links and policy scope"

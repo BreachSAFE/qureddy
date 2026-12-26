@@ -168,18 +168,28 @@ show how another hop protected the same message.
 
 ## 4. Check published policy
 
-Run a domain check in a fresh terminal with no pipe, saved profile or
-configured inbox. QuReddy checks SPF, DMARC, MTA-STS, TLS-RPT and
-BIMI TXT records. For a public domain, these checks cover published TXT
-policy and skip MX route collection. Use the domain
-after the `@` in the address.
+Replace `example.org` with the domain after the `@` in your address. In a
+fresh terminal with no pipe, saved profile or configured inbox, compare
+the DNS inventory with the email policy assessment.
 
 ```sh
-qureddy scan email gmail.com --format rich4 --vvv
+qureddy scan dns example.org --format rich4 --vvv
+qureddy scan email example.org --format rich4 --vvv
 ```
 
-**375 (F) · Email policy** on 25 December 2026. In that snapshot the
-BreachSAFE rubric awarded 25 points for an MTA-STS indicator and 50 for a
+Start with the MX answer. Both commands ask the system resolver for SMTP
+TLSA records at `_25._tcp.<mx-host>` for up to eight routes, including
+third-party hosts. Compare the response status with the DNSSEC column.
+An answer with indeterminate trust leaves DANE publication unresolved.
+
+The email report adds SPF, DMARC, MTA-STS, TLS-RPT and BIMI checks.
+With a valid MTA-STS indicator and an applicable route, it retrieves
+the policy from `mta-sts.<domain>` over verified HTTPS on port 443.
+Read the MTA-STS finding to see whether the policy covers the advertised
+mail exchangers. This checks the route requirements without opening SMTP.
+
+**Earlier Gmail result.** A TXT-only check on 25 December 2026 gave
+**375 (F)**. The rubric awarded 25 points for an MTA-STS indicator and 50 for a
 TLS reporting destination. SPF and DMARC both returned `review` and added
 zero to the 300 base points. The grade covers these published controls only.
 It cannot establish how Gmail handled a message, which key signed it or
@@ -217,8 +227,8 @@ and follow the matching finding’s `evidence_ids` to those two DNS responses.
 The report keeps `score` at 625 and sets `rating` to `null`. The
 [scoring rules](../../../quscore.md#12-email) explain when a letter remains.
 
-This run observed only the MTA-STS indicator. Live HTTPS policy retrieval
-requires an explicit `sts_port` for a loopback lab domain. Public domain
+This run observed only the MTA-STS indicator. A loopback lab needs an
+explicit `sts_port` for HTTPS policy retrieval. Public domain
 checks can retrieve an advertised BIMI logo over HTTPS. Branding earns no
 points. A domain policy check neither opens an SMTP session nor verifies
 a peer certificate against TLSA. See

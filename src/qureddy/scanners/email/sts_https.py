@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""A configured mail zone → one authenticated RFC 8461 policy → redacted facts.
+"""A recipient mail domain → one authenticated RFC 8461 policy → redacted facts.
 
 Only the operator can choose the loopback service. The TXT identifier never
 selects a URL, port or path. This is a point-in-time check, not an MTA cache.
@@ -9,12 +9,11 @@ selects a URL, port or path. This is a point-in-time check, not an MTA cache.
 from __future__ import annotations
 
 import hashlib
-import socket
 import ssl
 from contextlib import closing
 from datetime import UTC, datetime
 from http import HTTPStatus
-from http.client import HTTPException, HTTPResponse, HTTPSConnection
+from http.client import HTTPException, HTTPResponse
 from typing import TYPE_CHECKING
 from urllib.request import parse_http_list
 
@@ -22,7 +21,8 @@ from qureddy.core.coverage import CoverageReceipt, CoverageState
 from qureddy.core.dns import response_for
 from qureddy.core.email_routes import mx_routes
 from qureddy.core.email_sts import STSObservation
-from qureddy.scanners.common.dns_local import mail_resolver
+from qureddy.scanners.common.dns_resolver import mail_resolver
+from qureddy.scanners.email.policy_https import PolicyHTTPSConnection
 from qureddy.scanners.email.transport_policy import matches_sts_mx, sts_id, sts_policy_fields
 
 if TYPE_CHECKING:
@@ -31,17 +31,6 @@ if TYPE_CHECKING:
     from qureddy.core.models import Finding
 
 _MAX_BYTES = 64 * 1024  # RFC 8461 §3.3
-_TIMEOUT = 3
-
-
-class _PolicyConnection(HTTPSConnection):
-    """Verify the policy DNS-ID with system trust while routing only to loopback."""
-
-    def connect(self) -> None:
-        context = ssl.create_default_context()
-        context.hostname_checks_common_name = False
-        with socket.create_connection(("127.0.0.1", self.port), timeout=_TIMEOUT) as stream:
-            self.sock = context.wrap_socket(stream, server_hostname=self.host)
 
 
 def _plain_text(response: HTTPResponse) -> bool:
@@ -58,24 +47,33 @@ def _plain_text(response: HTTPResponse) -> bool:
     )
 
 
+def _content_length(response: HTTPResponse) -> int | None:
+    """Treat conflicting message framing as a failed policy download."""
+    lengths = response.headers.get_all("Content-Length", [])
+    if not lengths:
+        return None
+    if response.chunked or len(lengths) != 1 or not lengths[0].isdecimal():
+        raise ValueError("ambiguous policy length")
+    return int(lengths[0])
+
+
 def _body(response: HTTPResponse) -> bytes:
     """A partial HTTP response cannot establish a shorter valid policy."""
     if not _plain_text(response):
         raise ValueError("expected one text/plain policy media type")
     if response.headers.get("Content-Encoding", "identity").lower() != "identity":
         raise ValueError("unsupported policy encoding")
-    lengths = response.headers.get_all("Content-Length", [])
-    if lengths and (response.chunked or len(lengths) != 1 or not lengths[0].isdecimal()):
-        raise ValueError("ambiguous policy length")
+    expected = _content_length(response)
     raw = response.read(_MAX_BYTES + 1)
-    if len(raw) > _MAX_BYTES or (lengths and len(raw) != int(lengths[0])):
+    if len(raw) > _MAX_BYTES or (expected is not None and len(raw) != expected):
         raise ValueError("invalid policy length")
     return raw
 
 
-def _retrieve(domain: str, port: int) -> tuple[STSResult, bytes]:
+def _retrieve(domain: str, loopback_port: int | None) -> tuple[STSResult, bytes]:
     """RFC 8461 §3.3 requires an authenticated 200. Never follow redirects."""
-    with closing(_PolicyConnection(f"mta-sts.{domain}", port, timeout=_TIMEOUT)) as conn:
+    host = f"mta-sts.{domain}"
+    with closing(PolicyHTTPSConnection(host, loopback_port=loopback_port)) as conn:
         conn.request("GET", "/.well-known/mta-sts.txt", headers={"Connection": "close"})
         with conn.getresponse() as response:
             if HTTPStatus.MULTIPLE_CHOICES <= response.status < HTTPStatus.BAD_REQUEST:
@@ -85,11 +83,11 @@ def _retrieve(domain: str, port: int) -> tuple[STSResult, bytes]:
             return "validated", _body(response)
 
 
-def _verified(raw: bytes, domain: str, identifier: str, hosts: set[str] | None) -> STSObservation:
+def _verified(raw: bytes, domain: str, identifier: str, hosts: set[str]) -> STSObservation:
     """Retain the effective policy at capture without storing raw origins or MX names."""
     mode, lifetime, patterns = sts_policy_fields(raw.decode("utf-8"))
     match = None
-    if hosts and mode != "none":
+    if mode != "none":
         match = all(matches_sts_mx(host, patterns) for host in hosts)
     return STSObservation(
         domain=domain,
@@ -103,11 +101,13 @@ def _verified(raw: bytes, domain: str, identifier: str, hosts: set[str] | None) 
     )
 
 
-def _fetch(domain: str, port: int, identifier: str, hosts: set[str] | None) -> STSObservation:
+def _fetch(
+    domain: str, loopback_port: int | None, identifier: str, hosts: set[str]
+) -> STSObservation:
     """Record a failed attempt without retaining raw policy bytes or transport diagnostics."""
     result: STSResult
     try:
-        result, raw = _retrieve(domain, port)
+        result, raw = _retrieve(domain, loopback_port)
         if result == "validated":
             return _verified(raw, domain, identifier, hosts)
     except ssl.SSLCertVerificationError:
@@ -121,28 +121,29 @@ def _fetch(domain: str, port: int, identifier: str, hosts: set[str] | None) -> S
     )
 
 
-def _policy_port(domain: str) -> int | None:
-    """Use only an exact operator mapping. A parent zone cannot authorize a child."""
-    local = mail_resolver(domain)
-    return local.sts_port if local and local.zone == domain else None
+def _indicator(domain: str, records: tuple[DNSRecord, ...]) -> str | None:
+    """Only a usable TXT publication can initiate an HTTPS policy request."""
+    row = response_for(records, f"_mta-sts.{domain}", "TXT")
+    if not row or not row.usable_response:
+        return None
+    return sts_id(row.values)
 
 
 def collect_sts(domain: str, records: tuple[DNSRecord, ...]) -> STSObservation | None:
-    """Only an explicit zone, valid indicator and applicable route permit an attempt."""
-    indicator = response_for(records, f"_mta-sts.{domain}", "TXT")
-    if not indicator or not indicator.usable_response:
-        return None
-    port = _policy_port(domain)
-    if port is None:
-        return None
+    """Require the recipient's valid indicator and at least one applicable mail route."""
     try:
-        identifier = sts_id(indicator.values)
+        identifier = _indicator(domain, records)
         hosts = mx_routes(response_for(records, domain, "MX"))
     except ValueError:
         return None
-    if not identifier or (hosts is not None and not hosts):
+    if not identifier or not hosts:
         return None
-    return _fetch(domain, port, identifier, hosts)
+    if not domain.endswith(".test"):
+        return _fetch(domain, None, identifier, hosts)
+    local = mail_resolver(domain)
+    if local and local.zone == domain and local.sts_port is not None:
+        return _fetch(domain, local.sts_port, identifier, hosts)
+    return None
 
 
 def sts_coverage(

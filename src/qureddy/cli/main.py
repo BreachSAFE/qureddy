@@ -156,7 +156,7 @@ qureddy scan image <name:tag>        # container-image artifacts (Theia CBOM)
 qureddy scan cert <path>             # offline PEM/DER certificate evidence
 qureddy scan email <domain>         # public policy or configured inbox/profile
 qureddy scan email <file>           # .eml message or JSON receipt
-qureddy scan dns <source>           # configured .test zone or saved DNS file
+qureddy scan dns <source>           # mail domain or saved DNS file
 qureddy scan <domain>               # shortcut for scan email <domain>
 qureddy scan tls --help              # full options, examples, exit codes
 qureddy scan ssh --help              # SSH options and examples
@@ -164,7 +164,7 @@ qureddy scan ike --help              # IKE options and trust boundary
 qureddy scan wallet --help           # wallet options and trust boundary
 qureddy scan cert --help             # offline certificate options and trust boundary
 qureddy scan email --help            # DNS policy, DKIM, SMTP and Postmaster reports
-qureddy scan dns --help              # local DNS, saved inputs and DNSSEC coverage
+qureddy scan dns --help              # mail DNS, saved inputs and DNSSEC coverage
 """)
 
 # Issue #125: Typer's completion (`add_completion=True`) is what powers

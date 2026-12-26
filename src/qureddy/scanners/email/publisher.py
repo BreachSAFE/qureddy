@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Explicit domain → policy TXT and local mail routes → ordinary email receipt.
+"""Explicit domain → policy TXT and mail routes → ordinary email receipt.
 
 Policy questions never follow SPF mechanisms or report destinations.
 An SMTP host remains the exact policy subject. Only DMARC can inherit policy.
@@ -14,8 +14,9 @@ from qureddy.core.dns import MAX_DNS_NAME
 from qureddy.core.email import EmailReceipt, bimi_owner
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import EmailDomainTarget
-from qureddy.scanners.common.dns_local import local_routes, mail_resolver
 from qureddy.scanners.common.dns_query import resolve_record
+from qureddy.scanners.common.dns_resolver import mail_resolver
+from qureddy.scanners.common.dns_routes import mail_domain, mail_routes
 from qureddy.scanners.common.dns_txt import resolve_txt
 from qureddy.scanners.email.dmarc import policy_owners, policy_search_complete
 
@@ -30,8 +31,7 @@ def policy_target(domain: str) -> EmailDomainTarget:
     """Validate the full question names before any name reaches the resolver."""
     host = domain.lower().removesuffix(".")
     target = EmailDomainTarget(host=host, original_input=domain, locator=f"email://{host}")
-    excluded = (".localhost", ".invalid", ".local")
-    if "." not in host or host.endswith(excluded):
+    if not mail_domain(host):
         raise TargetParseError("supply a mail domain or a local .eml or JSON file")
     if len(f"_smtp._tls.{host}") > MAX_DNS_NAME:
         raise TargetParseError("mail domain too long for policy records")
@@ -67,8 +67,9 @@ def _policy_txt(
 def policy_records(host: str, local: LabResolver | None) -> tuple[DNSRecord, ...]:
     """Collect identical policy and route evidence with and without an inbox."""
     if local is None:
-        return _policy_txt(host, resolve_txt)
-    txt = _policy_txt(host, lambda name: resolve_record(name, "TXT", local), boundary=local.zone)
-    if host != local.zone:
-        return txt
-    return (*txt, *local_routes(host, local))
+        txt = _policy_txt(host, resolve_txt)
+    else:
+        txt = _policy_txt(
+            host, lambda name: resolve_record(name, "TXT", local), boundary=local.zone
+        )
+    return (*txt, *mail_routes(host, local))

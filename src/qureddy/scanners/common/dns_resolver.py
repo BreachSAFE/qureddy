@@ -15,6 +15,7 @@ from pathlib import Path
 import dns.flags
 import dns.resolver
 
+from qureddy.core.errors import TargetParseError
 from qureddy.core.target_models import HOSTNAME_PATTERN, MAX_PORT, MIN_PORT, is_ip_literal
 
 _MAX_CONFIG = 16384
@@ -112,3 +113,14 @@ def lab_resolver(name: str) -> LabResolver | None:
             return LabResolver(owner, zones[owner])
         owner = owner.partition(".")[2]
     return None
+
+
+def mail_resolver(host: str) -> LabResolver | None:
+    """Resolve operator configuration once for the whole mail transaction."""
+    try:
+        resolver = lab_resolver(host)
+    except OSError, ValueError:
+        raise TargetParseError("invalid internal DNS configuration") from None
+    if resolver is None and host.endswith(".test"):
+        raise TargetParseError("expected a configured .test mail domain")
+    return resolver

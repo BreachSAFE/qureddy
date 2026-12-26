@@ -23,7 +23,7 @@ from qureddy.output.jsonl import render_jsonl
 from qureddy.output.nuclei_jsonl import render_nuclei_jsonl
 from qureddy.output.ocsf import render_ocsf
 from qureddy.output.sarif import render_sarif
-from qureddy.scanners.common.dns_local import mail_resolver
+from qureddy.scanners.common.dns_resolver import mail_resolver
 from qureddy.scanners.email.eml import parse_message
 from qureddy.scanners.email.mailhog import _candidate, _connection, _search
 from qureddy.scanners.email.publisher import policy_records, policy_target

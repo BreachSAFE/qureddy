@@ -75,10 +75,11 @@ A mail domain uses `email://qureddy.test`. An unbound message uses
 `email:message:<run-id>`. Both exclude mailbox names and input paths.
 A saved SMTP session belongs to evidence.
 
-The [DNS report model](../architecture/dns-evidence.md) accepts
-`qureddy:dns:qureddy.test` for a domain snapshot. This is an internal report
-identifier used by [`scan dns FILE`](cli.md#saved-dns-snapshots). Portless subjects carry no connection
-settings. The endpoint defaults below apply to connection targets.
+The [DNS report model](../architecture/dns-evidence.md) uses an internal
+identifier such as `qureddy:dns:qureddy.test` for both a
+[live domain](cli.md#mail-domain-dns) and a [saved snapshot](cli.md#saved-dns-snapshots).
+Portless subjects carry no connection settings. The endpoint defaults below
+apply to connection targets.
 
 | Field | Type | TLS | SSH | IKE |
 | --- | --- | --- | --- | --- |

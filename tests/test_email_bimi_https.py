@@ -62,7 +62,7 @@ def test_one_numeric_connection_preserves_hostname_and_tls_validation() -> None:
         patch("dns.resolver.resolve_name") as lookup,
         patch("socket.create_connection") as connect,
         patch("ssl.create_default_context") as context,
-        patch(f"{_MODULE}._LogoConnection.getresponse", side_effect=TimeoutError),
+        patch(f"{_MODULE}.PolicyHTTPSConnection.getresponse", side_effect=TimeoutError),
     ):
         lookup.return_value.addresses.return_value = ["8.8.8.8"]
         assert fetch_svg(_URL) is None
@@ -93,11 +93,11 @@ def test_bounded_single_get(
     data = b"x" * size
     response = MagicMock(status=status, headers=headers)
     response.read.return_value = data
-    with patch(f"{_MODULE}._LogoConnection") as client:
+    with patch(f"{_MODULE}.PolicyHTTPSConnection") as client:
         connection = client.return_value
         connection.getresponse.return_value.__enter__.return_value = response
         assert fetch_svg(_URL) == (data if accepted else None)
-    client.assert_called_once_with(_HOST, timeout=3)
+    client.assert_called_once_with(_HOST)
     connection.request.assert_called_once_with(
         "GET", "/brand.svg?rev=one", headers={"Accept": "image/svg+xml", "Connection": "close"}
     )

@@ -76,6 +76,14 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- `scan dns DOMAIN` and `scan email DOMAIN` now share MX and SMTP TLSA
+  lookups through the system resolver, including third-party mail hosts.
+  Plain DNS leaves DNSSEC trust indeterminate. See
+  [mail domain DNS](docs/reference/cli.md#mail-domain-dns) and #1865.
+- For domains with an eligible mail route and a valid MTA-STS indicator,
+  `scan email` retrieves the published policy over verified HTTPS. The
+  report distinguishes retrieval from SMTP delivery. See #1675.
+
 - Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
   QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
 - Email reports support Prisma CSV, standard bundles and the optional HTML/PDF
