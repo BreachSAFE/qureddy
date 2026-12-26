@@ -19,6 +19,7 @@ from qureddy.cli._options import (
     MinSeverityOpt,
     OutputDirOpt,
     OutputOpt,
+    TimeoutOpt,
     VerboseOpt,
     is_human_output,
     select_output,
@@ -182,6 +183,10 @@ def scan_wallet_cmd(
     verbose: VerboseOpt = 0,
     output: OutputOpt = None,
     min_severity: MinSeverityOpt = None,
+    timeout: TimeoutOpt = _TIMEOUT_SECONDS,
+    offline: Annotated[
+        bool, typer.Option("--offline", help="Decode the address without contacting a provider.")
+    ] = False,
 ) -> None:
     """Scan a cryptocurrency wallet account for published key material."""
     fmt, output = select_output(formats, output, output_dir)
@@ -192,7 +197,7 @@ def scan_wallet_cmd(
     scan_target = _parse_wallet_target(address, chain)
     with managed_output(output_dir, output) as stream:
         result, exit_code = _execute_scan(
-            WalletScanner(), scan_target, _TIMEOUT_SECONDS, machine_format=machine_format
+            WalletScanner(offline=offline), scan_target, timeout, machine_format=machine_format
         )
         _render(
             result, fmt, verbose, stream=stream, output_dir=output_dir, min_severity=min_severity

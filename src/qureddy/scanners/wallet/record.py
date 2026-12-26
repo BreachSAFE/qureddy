@@ -33,10 +33,11 @@ def _note(lane: str, source: str) -> tuple[str, ...]:
 class Builder:
     """Accumulates evidence and findings for one scan, keeping ids consistent."""
 
-    def __init__(self, asset: Asset, protocol: str) -> None:
+    def __init__(self, asset: Asset, protocol: str, *, timeout_seconds: int = 12) -> None:
         """Bind the accumulator to one asset and the protocol its findings carry."""
         self.asset = asset
         self.protocol = protocol
+        self.timeout_seconds = timeout_seconds
         self.evidence: list[Evidence] = []
         self.findings: list[Finding] = []
 
