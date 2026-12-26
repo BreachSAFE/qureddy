@@ -159,6 +159,7 @@ It is not a favorable or unfavorable result.
 | `evidence_type` | string | Producer-defined evidence class |
 | `email` | optional object | DKIM signature, delivery context, MTA-STS retrieval or saved Postmaster report |
 | `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Failed lookups may include numeric `ede_codes`. Raw record values and resolver error text are excluded. |
+| `dns.tlsa[]` | optional array | Each association has integer `usage`, `selector` and `matching_type` plus a lowercase hexadecimal `association_digest`. Type 1 has 64 digits (SHA-256), type 2 has 128 (SHA-512). |
 | `observation_type` | enum | How the fact was obtained |
 | `source` | string | Producer or observation source |
 | `protocol` | string | Observed protocol. DNS evidence uses `dns` even on an email asset. |
@@ -332,7 +333,15 @@ An unresolved policy check appears in `policy_gaps` on the corresponding
 [assessment](../quscore.md#12-email). If the missing evidence could change
 the letter grade, the numeric subtotal remains, `rating` is `null` and
 `status` is `provisional`. Look up the gap in `findings[].finding_type`
-and follow `evidence_ids` to the affected observations.
+and follow `evidence_ids` to the affected observations. Flat finding metadata
+uses `quscore_policy_gaps` for the comma-separated codes when gaps exist.
+A message keeps its own assessment even when policy is provisional.
+
+For DANE, `dns.rrset_sha256` fingerprints the whole answer. Only
+[typed TLSA digests](https://www.rfc-editor.org/rfc/rfc6698.html#section-2.1)
+can support publication points on replay. Raw certificate and key bytes
+are excluded. Reimporting a positive answer with these extra fields can
+change its evidence ID. Resolve links within the same report.
 
 The additive `qureddy.scan.v1` field `summary.nist_levels` separates three
 measurements. The JSONL summary carries the same object.
