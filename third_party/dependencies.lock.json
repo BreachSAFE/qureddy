@@ -6,6 +6,18 @@
     "offline_mirror": "required-before-release"
   },
   "dependencies": {
+    "breachsafe-pdf": {
+      "source_revision": "4ab89a1cb82ccf9bfcbe63d6909e7cf413ef9c39",
+      "packaging": "local Go source with a container-specific static HTML print backend",
+      "checksums": "breachsafe-pdf/SHA256SUMS",
+      "provenance": "breachsafe-pdf/README.md",
+      "runtime": {
+        "distribution": "debian-trixie",
+        "weasyprint": "62.3-*",
+        "poppler-utils": "25.03.0-*",
+        "fonts": ["fonts-dejavu-core", "fonts-liberation"]
+      }
+    },
     "cbomkit-theia": {
       "version": "1.1.2",
       "repository": "https://github.com/cbomkit/cbomkit-theia",

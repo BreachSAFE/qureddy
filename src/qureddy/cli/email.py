@@ -20,14 +20,17 @@ import typer
 from qureddy.cli._email_help import EMAIL_EPILOG
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_TARGET_FAILED, EXIT_USAGE, _fail
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS
-from qureddy.cli._options import (  # noqa: TC001 -- Typer resolves these options at runtime
+from qureddy.cli._options import (
     CompactOpt,
     DeterministicOpt,
     FormatOpt,
+    FormatSelection,
     MinSeverityOpt,
     OutputDirOpt,
     OutputOpt,
+    SelectedFiles,
     VerboseOpt,
+    select_output,
 )
 from qureddy.cli._render import (
     _commit_output,
@@ -87,9 +90,9 @@ def _input_identities(path: Path | None, key: Path | None) -> tuple[os.stat_resu
     return tuple(inputs)
 
 
-def _destination(fmt: OutputFormat, output: Path | None, directory: Path | None) -> Path | None:
-    """Bundle members are checked together when their names become available."""
-    if directory is not None:
+def _destination(fmt: FormatSelection, output: Path | None, directory: Path | None) -> Path | None:
+    """Bundles and report pairs check every destination before publication."""
+    if directory is not None or isinstance(fmt, SelectedFiles):
         return output
     return output or default_report_path(fmt)
 
@@ -230,7 +233,7 @@ def scan_email_cmd(
     dkim_key: _KeyOpt = None,
     offline: _OfflineOpt = False,
     inbox: _InboxOpt = None,
-    fmt: FormatOpt = OutputFormat.RICH4,
+    formats: FormatOpt = None,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -239,6 +242,7 @@ def scan_email_cmd(
     verbose: VerboseOpt = 0,
 ) -> None:
     """Check mail policy, verify an SMTP connection, collect from an inbox or inspect saved mail."""
+    fmt, output = select_output(formats, output, output_dir, default=OutputFormat.RICH4)
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
     destination = _destination(fmt, output, output_dir)

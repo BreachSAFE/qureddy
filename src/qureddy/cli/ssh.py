@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""The `qureddy scan ssh` command body (issue #278)."""
+"""SSH endpoint → one scan → selected reports."""
 
 from __future__ import annotations
 
@@ -35,16 +35,15 @@ from qureddy.cli._options import (
     SshTargetArg,
     TimeoutOpt,
     VerboseOpt,
-    effective_quiet,
-    is_human_output,
+    configure_output_logging,
+    select_output,
 )
 from qureddy.cli._render import _commit_output, _render, managed_output
 from qureddy.cli.main import scan_app
 from qureddy.collectors import NativeSSHCollector
 from qureddy.core.contracts import ScanCollector, ScanSource, SourceKind
 from qureddy.core.errors import CbomError, SSHProbeError
-from qureddy.core.logging import start_run_logging
-from qureddy.core.models import OutputFormat, ScanResult, ScanTarget
+from qureddy.core.models import ScanResult, ScanTarget
 from qureddy.core.registry import CollectorRegistry
 from qureddy.core.targets import parse_ssh_target
 from qureddy.scanners.ssh.scanner import (  # noqa: F401 - compatibility patch target for embedders
@@ -135,7 +134,7 @@ def _clean_ssh_error(msg: str) -> str:
 @scan_app.command("ssh", epilog=_SCAN_SSH_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_ssh_cmd(
     target: SshTargetArg,
-    fmt: FormatOpt = OutputFormat.RICH,
+    formats: FormatOpt = None,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -148,13 +147,8 @@ def scan_ssh_cmd(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan an SSH endpoint for post-quantum readiness."""
-    machine_format = not is_human_output(output_dir, fmt)
-    start_run_logging(
-        verbosity=verbose,
-        json_logs=json_logs,
-        quiet=effective_quiet(quiet, machine_format, verbose),
-        log=None,
-    )
+    fmt, output = select_output(formats, output, output_dir)
+    machine_format = configure_output_logging(output_dir, fmt, verbose, quiet, json_logs)
     scan_target = _parse_ssh_scan_target(target)
     with managed_output(output_dir, output) as output_stream:
         result, exit_code = _run_ssh_probe(

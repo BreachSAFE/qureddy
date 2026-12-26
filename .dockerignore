@@ -19,6 +19,7 @@
 !tests/fixtures/dns/snapshot.json
 !tests/fixtures/email/delivery.json
 !third_party/email/
+!third_party/breachsafe-pdf/
 !tests/fixtures/email/delivery.eml
 !tests/fixtures/email/delivery-key.txt
 !tests/fixtures/email/profiles/exchange.test.json

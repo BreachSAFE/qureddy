@@ -15,6 +15,7 @@ the unprivileged `qureddy` user on Linux AMD64 and ARM64.
 4. [Run an IKE scan](#4-run-an-ike-scan)
 5. [Run an artifact scan](#5-run-an-artifact-scan)
 6. [Write JSON or CBOM output](#6-write-json-or-cbom-output)
+   - [Save HTML and PDF together](#save-html-and-pdf-together)
 7. [Pin the image digest](#7-pin-the-image-digest)
 8. [Build locally](#8-build-locally)
 9. [Publish a release image](#9-publish-a-release-image)
@@ -168,6 +169,47 @@ documented exit-code contract applies inside the container, including exit
 code `2` for a target handshake failure and `3` for a local TLS collector
 failure.
 
+### Save HTML and PDF together
+
+Use the [image built from this checkout](#8-build-locally), tagged
+`qureddy:local`. It includes `breachsafe-pdf`, WeasyPrint and Poppler's
+`pdftotext`. You need only Docker on the host. The published 0.13.5
+image lacks the converter and exits 3 for either format.
+
+Replace `example.org` with a mail domain you manage. The domain check needs
+network access. Use a fresh directory writable by the container user (UID 1000).
+
+```sh
+mkdir -p reports
+docker run --rm -v "$PWD/reports:/reports" -w /reports qureddy:local \
+  scan email example.org --format html --format pdf
+```
+
+Open `reports/report.html` and `reports/report.pdf` on the host. The mount
+keeps both files after Docker removes the container. Compare the scan IDs
+and the policy assessment. Both reports use the same CBOM from one scan.
+
+To save selected files in another folder, use `-o` with a directory and
+repeat `--format` for each export. This command writes only `scan.json`, `scan.csv` and
+`scan.sarif` in `reports/selected`.
+
+```sh
+docker run --rm -v "$PWD/reports:/reports" qureddy:local \
+  scan email example.org --format json --format csv --format sarif -o /reports/selected
+```
+
+For a full bundle with the two documents, use `--output-dir` instead
+of `-o`. Each invocation starts a new scan.
+
+```sh
+docker run --rm -v "$PWD/reports:/reports" qureddy:local \
+  scan email example.org --format html --format pdf --output-dir /reports/bundle
+```
+
+Check `reports/bundle/manifest.json` for both report names and SHA-256
+digests. See the [CLI reference](../reference/cli.md#10-output-formats)
+for native installation requirements.
+
 ## 7. Pin the image digest
 
 ```bash
@@ -197,7 +239,7 @@ pass `/tests/artifacts/email/delivery.json` as the input. Use
 `qureddy:local` to run the image you built.
 
 ```bash
-docker build --tag qureddy:local .
+docker build --pull --tag qureddy:local .
 docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/self_signed.pem --format rich
 docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/ml_dsa_87.pem --format json
 docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/two_cert_chain.pem --format cbom
@@ -329,5 +371,5 @@ docker run --rm --network host -e XDG_CONFIG_HOME=/config \
   --inbox http://127.0.0.1:8025 --format rich4 --vvv
 ```
 
-The image excludes the mail lab, a Google sign-in client and the optional
-`breachsafe-pdf` converter.
+The 0.12.1 image excludes the mail lab, a Google sign-in client and the
+report converter. To generate documents, see [Save HTML and PDF together](#save-html-and-pdf-together).

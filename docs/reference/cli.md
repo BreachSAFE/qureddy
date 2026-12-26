@@ -259,9 +259,8 @@ qureddy scan email "$receipt" --format cbom -o email.cdx.json
 qureddy scan email "$receipt" --format nuclei -o email.nuclei.jsonl
 qureddy scan email "$receipt" --format csv -o email.csv
 qureddy scan email "$receipt" --output-dir ./mail-run
-# With breachsafe-pdf on PATH
-qureddy scan email "$receipt" --format html -o email.html
-qureddy scan email "$receipt" --format pdf -o email.pdf
+# With the report tools installed
+qureddy scan email "$receipt" --format html --format pdf
 ```
 
 The saved delivery contains a DKIM verifier result, signing key fingerprint, SMTP
@@ -286,8 +285,8 @@ Check `coverage` in JSON or the final JSONL summary for the reason.
 Use `rich4` (default), `rich`, `json`, `jsonl`, `cbom`, `nuclei`, `markdown`, `csv`,
 `sarif`, `ocsf`, `html` or `pdf`. The 140-column CSV leaves the domain port empty. The standard
 bundle contains JSON, JSONL, CBOM, CSV, Rich, two Markdown views and a manifest.
-Generate Nuclei, SARIF, OCSF, PDF and HTML separately. The latter two require the external
-`breachsafe-pdf` converter and default to `report.pdf` and `report.html`.
+Repeat `--format` to add HTML, PDF, Nuclei, SARIF or OCSF to that bundle.
+See [output formats](#10-output-formats) for file names and prerequisites.
 
 For saved key metadata use `RSA` with `rsa-sha256` or `Ed25519` with a 256-bit
 key and `ed25519-sha256` ([RFC 8463 §3](https://www.rfc-editor.org/rfc/rfc8463.html#section-3)).
@@ -462,8 +461,9 @@ can follow an MX record to a third-party host for its TLSA question.
 
 Rich4 is the default. `--format rich` selects the same view. `--format json`
 emits the [canonical report](json-schema.md). Use `--compact` to minify JSON
-and `-o FILE` to save it. Owners, source labels and record digests remain
-visible. The report excludes record values and the input filename.
+and `-o FILE` to save it. Use `--format rich4 --format json -o dns-reports`
+to save both views from one lookup run. DNS has no `--output-dir` bundle.
+Owners, source labels and record digests remain visible. The report excludes record values and the input filename.
 
 For RRSIG answers, inspect `evidence[].dns.details[].time_state` in JSON.
 The time window uses the recorded observation time. An in-window signature
@@ -488,9 +488,9 @@ qureddy scan ssh [OPTIONS] TARGET
 
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
-| `--output`, `-o` | path | standard output | Write the rendered document to a file instead of standard output; standard output stays empty; a path that cannot be opened exits `4` |
-| `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` (`scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.csv`, `scan.rich.txt`, `scan.md`, `cbom.md`). Selecting `--format pdf` or `--format html` also saves `report.pdf` or `report.html` from the same CBOM. Use a separate directory for each run. Incompatible with `--output` |
+| `--format` | [output format](#10-output-formats) | `rich` | Repeat to select several reports from one scan |
+| `--output`, `-o` | path | format default | Name one file or select a directory for the requested formats |
+| `--output-dir` | directory | none | Write the standard bundle, requested extras and manifest |
 | `--compact` | flag | off | Minify `--format json` or `cbom` to a single line; JSONL is always one object per line |
 | `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `8` | Socket timeout in seconds |
@@ -527,8 +527,9 @@ qureddy scan tls [OPTIONS] TARGET
 | `--sni` | text | target hostname | Override TLS Server Name Indication; required for IP targets that need a virtual host |
 | `--starttls` | `smtp`, `pop3`, `imap`, `ftp`, `xmpp`, `xmpp-server`, `telnet`, `irc`, `mysql`, `postgres`, `lmtp`, `nntp`, `sieve`, or `ldap` | none | Upgrade a cleartext service before TLS; use the service's cleartext port, such as SMTP `587` rather than implicit-TLS `465` |
 | `--openssl` | path | automatic | Select a supported OpenSSL 3.5.x LTS binary (minimum 3.5.7) |
-| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
-| `--output`, `-o` | path | standard output | Write the rendered document to a file instead of standard output; standard output stays empty; a path that cannot be opened exits `4` |
+| `--format` | [output format](#10-output-formats) | `rich` | Repeat to select several reports from one scan |
+| `--output`, `-o` | path | format default | Name one file or select a directory for the requested formats |
+| `--output-dir` | directory | none | Write the standard bundle, requested extras and manifest |
 | `--compact` | flag | off | Minify `--format json` or `cbom` to a single line |
 | `--min-severity` | `critical`, `high`, `medium`, `low`, or `info` | none | Rich output only: hide findings below this severity; machine formats stay complete |
 | `--timeout` | integer `1..300` | `30` | Timeout for each probe in seconds |
@@ -578,9 +579,9 @@ qureddy scan ike [OPTIONS] TARGET
 | `--ike-scan` | path or command | `ike-scan` | Select the stock executable |
 | `--nat-t` | flag | off | Probe RFC 3947 framing on UDP/4500 first and use the target port as fallback per exchange mode |
 | `--source-port` | integer `0..65535` | `0` | Override the UDP source port; `0` selects 500 direct or 4500 with NAT-T, and binding 500 may require privilege |
-| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
-| `--output`, `-o` | path | standard output | Write one rendered document to a file |
-| `--output-dir` | directory | none | Run one scan and write the native reports plus `manifest.json` |
+| `--format` | [output format](#10-output-formats) | `rich` | Repeat to select several reports from one scan |
+| `--output`, `-o` | path | format default | Name one file or select a directory for the requested formats |
+| `--output-dir` | directory | none | Write the standard bundle, requested extras and manifest |
 | `--compact` | flag | off | Minify JSON or CBOM output |
 | `--min-severity` | severity | none | Filter the Rich findings table only |
 | `--timeout` | integer `1..300` | `8` | Per-probe timeout in seconds |
@@ -616,8 +617,9 @@ qureddy scan wallet [OPTIONS] ADDRESS
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `--type` | `bitcoin`, `litecoin`, or `ethereum` | inferred | Select the chain; the address is validated against it |
-| `--format` | `rich`, `json`, `cbom`, `jsonl`, `nuclei`, `markdown`, `pdf`, or `html` | `rich` | Select output; `pdf` and `html` require `breachsafe-pdf` |
-| `--output-dir` | directory | none | Write the native reports plus `manifest.json` |
+| `--format` | [output format](#10-output-formats) | `rich` | Repeat to select several reports from one scan |
+| `--output`, `-o` | path | format default | Name one file or select a directory for the requested formats |
+| `--output-dir` | directory | none | Write the standard bundle, requested extras and manifest |
 | `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | count | `0` | Select INFO, DEBUG, or command traceability detail; `--verbose` is repeatable |
 | `-h`, `--help` | flag | n/a | Print wallet help and exit |
 
@@ -749,23 +751,41 @@ rejected before the external tool runs.
 
 ## 10. Output formats
 
-Supported formats vary by command. The DNS command accepts
-`rich4`, `rich` and `json`.
+TLS, SSH, IKE, certificate, wallet and email scans accept the formats below.
+DNS supports only `rich4`, `rich` and `json`. Directory and image scans
+produce a CycloneDX CBOM through Theia.
 
-| Value | Contract |
+| Format | Standard file name | Contents |
+| --- | --- | --- |
+| `rich4`, `rich` | `scan.rich.txt` | Terminal report with coverage, findings and evidence |
+| `json` | `scan.json` | Full scan with schema version `qureddy.scan.v1` |
+| `cbom` | `scan.cdx.json` | CycloneDX 1.7 cryptographic inventory |
+| `jsonl` | `scan.jsonl` | One record per finding and a final scan summary |
+| `nuclei` | `scan.nuclei.jsonl` | Nuclei events for DefectDojo and compatible parsers |
+| `sarif` | `scan.sarif` | Rules and findings for code review |
+| `ocsf` | `scan.ocsf.jsonl` | One OCSF event per finding |
+| `markdown` | `scan.md` | Markdown summary of the scan |
+| `pdf` | `report.pdf` | Executive PDF report |
+| `html` | `report.html` | Standalone HTML report |
+| `csv` | `scan.csv` | 140-column CSV for ArcherySec's Prisma CSPM importer |
+
+Repeat `--format` to collect once and write selected files from that result.
+QuReddy writes each format once, even if requested twice. The `rich` and
+`rich4` aliases share one file. HTML and PDF use the same CBOM.
+
+| Destination | What QuReddy writes |
 | --- | --- |
-| `rich` | Canonical human terminal projection with stable identity, coverage, evidence, findings, and traceability tables |
-| `rich4` | Default email terminal report. Email accepts `rich` as an alias. |
-| `json` | QuReddy scan document with schema version `qureddy.scan.v1` |
-| `cbom` | CycloneDX 1.7 CBOM containing positively observed cryptographic assets for endpoints, certificates and wallets. Final-byte conformance is pinned to 1.7.2 assets |
-| `jsonl` | QuReddy JSONL: one finding record per line plus a trailing canonical scan summary |
-| `nuclei` | Strict Nuclei `ResultEvent` JSONL for DefectDojo and Nuclei-compatible parsers |
-| `sarif` | SARIF report with rules and finding results |
-| `ocsf` | One OCSF event per finding in JSON Lines |
-| `markdown` | Native Markdown projection of the complete `ScanResult` |
-| `pdf` | Executive PDF report rendered via `breachsafe-pdf`; writes `report.pdf` when no `--output` is given |
-| `html` | Standalone HTML report rendered via `breachsafe-pdf`; writes `report.html` when no `--output` is given |
-| `csv` | Comprehensive 140-column CSV with 1:1 field mapping from ScanResult; compatible with Prisma CSPM / ArcherySec import |
+| No output option | One format goes to stdout, except HTML and PDF which use the file names above. Multiple formats go to files in the current directory. |
+| `-o FILE` | One format with a custom file name. |
+| `-o DIR` | Only the requested formats, using standard file names. For one format, create the directory first. For multiple formats, QuReddy can create it. |
+| `--output-dir DIR` | Standard bundle, requested extras and a manifest with SHA-256 hashes. Use a fresh directory per run. |
+
+Use either `-o` (`--output`) or `--output-dir`. Combining them exits 4.
+
+The [Docker build](../how-to/docker.md#save-html-and-pdf-together) includes
+the report tools. For a native install, put a compatible `breachsafe-pdf`
+on PATH and install its PDF renderer. Email PDF validation also needs
+Poppler's `pdftotext`.
 
 ### CSV examples
 
@@ -790,23 +810,23 @@ The CSV contains 140 columns covering Prisma CSPM core fields, finding metadata,
 evidence details, certificate properties, IKE/wallet fields, target info, scan
 metadata, and summary statistics including NIST quantum security levels and QuScore.
 
-For TLS, SSH, IKE, certificate, wallet and email scans, `--compact` minifies JSON
-or CBOM. The `--min-severity` filter affects only the Rich findings table.
+Where available, `--compact` minifies JSON or CBOM. The `--min-severity` filter affects only the Rich findings table.
 Directory and image scans return the CBOM produced by CBOMkit Theia.
 
 `--output-dir` writes `scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.csv`, `scan.rich.txt`,
 `scan.md`, `cbom.md` and `manifest.json` from a single result. The manifest
-records file hashes. Use `--format nuclei` separately for a DefectDojo
-**Nuclei Scan** import. The native `scan.jsonl` includes a summary that the
-Nuclei parser does not expect. See the [sample reports](../how-to/sample-output.md).
+records file hashes. Add `--format nuclei` to the bundle command to save
+`scan.nuclei.jsonl` for a DefectDojo **Nuclei Scan** import. The native
+`scan.jsonl` includes a summary that the Nuclei parser does not expect. See the [sample reports](../how-to/sample-output.md).
 
 ## 11. Output streams
 
-Human output and machine documents go to standard output. Diagnostic logs and
-operator hints go to standard error.
+Multiple formats, HTML and PDF go to files. Other single formats use
+standard output unless you select a file, directory or bundle.
+Diagnostic logs and operator hints go to standard error.
 
-For `json` and `cbom`, the default logging posture preserves one parseable
-document on standard output. A successful machine scan without explicit
+For a single `json` or `cbom` report on stdout, the default logging
+settings preserve one parseable document. A successful machine scan without explicit
 verbosity leaves standard error empty. On failures, standard output still
 contains the structured result and standard error may contain an operator
 hint.
