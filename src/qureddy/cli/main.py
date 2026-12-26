@@ -36,7 +36,7 @@ from qureddy.cli._help import (
 )
 from qureddy.cli._options import VersionOpt
 from qureddy.core.logging import get_logger
-from qureddy.core.target_models import HOSTNAME_PATTERN
+from qureddy.core.target_models import HOSTNAME_PATTERN, WEB_ORIGINS
 from qureddy.scanners.common.process import install_signal_handlers, shutdown_signal
 
 _LOG = get_logger(__name__)
@@ -158,6 +158,7 @@ qureddy scan email <domain>         # public policy or configured inbox/profile
 qureddy scan email <file>           # .eml message or JSON receipt
 qureddy scan dns <source>           # mail domain or saved DNS file
 qureddy scan <domain>               # shortcut for scan email <domain>
+qureddy scan https://example.org/   # email policy for this exact domain
 qureddy scan tls --help              # full options, examples, exit codes
 qureddy scan ssh --help              # SSH options and examples
 qureddy scan ike --help              # IKE options and trust boundary
@@ -180,10 +181,10 @@ _COMPLETION_OPTION_NAMES = frozenset({"install_completion", "show_completion"})
 
 
 def _email_shortcut(value: str) -> bool:
-    """Preserve explicit scanner names, options, ports and slash-delimited paths."""
+    """Route domains and web origins to email while preserving explicit scanner names."""
     if value.startswith("-"):
         return False
-    if value.lower().endswith(".eml"):
+    if value.lower().startswith(WEB_ORIGINS) or value.lower().endswith(".eml"):
         return True
     return "." in value and bool(HOSTNAME_PATTERN.fullmatch(value.removesuffix(".")))
 

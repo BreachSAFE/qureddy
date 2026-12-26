@@ -225,6 +225,10 @@ qureddy scan dns example.org -vvv
 qureddy scan email example.org -vvv
 ```
 
+Both commands also accept a host-only URL such as `https://example.org/`.
+They use that exact domain. For email policy, `www.example.org` and
+`example.org` are different subjects.
+
 The first command shows DNS evidence. The second adds a policy QuScore
 and can fetch the MTA-STS policy and an advertised BIMI logo over HTTPS.
 Both use the system resolver by default, leaving DNSSEC trust indeterminate.

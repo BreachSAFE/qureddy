@@ -13,12 +13,19 @@ trap 'rm -rf "$work"' EXIT
 
 for kind in dns email; do
     "$cli" scan "$kind" "$domain" --format json </dev/null > "$work/$kind.json"
+    "$cli" scan "$kind" "https://$domain/" --format json </dev/null > "$work/$kind-url.json"
+    jq -es '
+        def result: [.target.host, .target.locator, .summary.quscore.scope, .summary.quscore.score,
+            ([.evidence[].dns | select(.) | [.name,.rrtype,.status]] | sort)];
+        (.[0]|result)==(.[1]|result)
+    ' "$work/$kind.json" "$work/$kind-url.json" >/dev/null
     jq -ec --arg kind "$kind" '
         [.evidence[] | .dns | select(.)] as $dns |
         [$dns[] | select(.rrtype=="MX" and .status=="answer")] as $mx |
         [$dns[] | select(.rrtype=="TLSA")] as $routes |
         if ($mx|length)!=1 or ($routes|length)<1 or ($routes|length)>8
             or any($dns[]; .source!="system-resolver" or .dnssec!="indeterminate" or has("values"))
+            or any($dns[]; .status=="error")
             or .scan.total_attempts < ($dns|length)
         then error("Expected bounded system DNS mail records without an asserted trust verdict")
         else {command:$kind, questions:($dns|length), routes:($routes|length)} end
@@ -32,6 +39,6 @@ jq -es '
     .[0] as $dns | .[1] as $mail |
     ($dns|questions)==($mail|questions) and
     ($mail|links)==([$mail.findings[] | select(.rule_id=="email.dane") | .evidence_ids[]]|sort)
-    and $mail.summary.quscore.scope=="policy"
+    and $mail.summary.quscore.scope=="policy" and ($mail.summary.quscore.score|type)=="number"
 ' "$work/dns.json" "$work/email.json" >/dev/null
-echo "PASS  Matching mail routes, DANE evidence links and policy scope"
+echo "PASS  Domain and URL agree on mail routes, DANE evidence links and policy score"

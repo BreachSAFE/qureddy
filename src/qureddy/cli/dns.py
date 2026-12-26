@@ -16,6 +16,7 @@ from qureddy.cli._render import _commit_output, _render, managed_output, protect
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import OutputFormat
+from qureddy.core.target_models import domain_from_origin
 from qureddy.scanners.dns.report import check_dns, import_dns
 
 if TYPE_CHECKING:
@@ -26,10 +27,14 @@ EXAMPLES:
 
 \b
 qureddy scan dns example.org -vvv
+qureddy scan dns https://example.org/ --format json
 qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --offline -vvv
 qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --format json -o dns-report.json
 
 INPUT:
+
+An HTTP(S) URL containing only a domain selects that exact host. QuReddy
+does not visit the URL. Use a domain without a port, path, query or credentials.
 
 QuReddy requests TXT, MX and SMTP TLSA records for up to eight mail routes,
 including third-party hosts. It opens no SMTP connection. The default system
@@ -68,16 +73,27 @@ _DNSFormat = Annotated[
 ]
 
 
-def _read_input(source: str, output: Path | None, *, offline: bool) -> ScanResult:
+def _snapshot_path(source: str, *, offline: bool) -> Path | None:
     """Existing files, dangling links and explicit paths always remain file inputs."""
     path = Path(source)
-    # Path removes a leading ./, so compare the normalized name to the original argument.
-    file_input = offline or path.name != source or source.lower().endswith(".json")
-    if not file_input:
-        try:
-            path.lstat()
-        except FileNotFoundError:
-            return check_dns(source)
+    if offline or path.name != source or source.lower().endswith(".json"):
+        return path
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return None
+    return path
+
+
+def _read_input(source: str, output: Path | None, *, offline: bool) -> ScanResult:
+    """Treat an explicit web origin as a host, never as a filesystem path."""
+    if host := domain_from_origin(source):
+        if offline:
+            raise TargetParseError("--offline requires a saved DNS snapshot")
+        return check_dns(host)
+    path = _snapshot_path(source, offline=offline)
+    if path is None:
+        return check_dns(source)
     if output is not None:
         protect_inputs(output, (path.stat(),))
     return import_dns(path)

@@ -132,6 +132,12 @@ qureddy scan dns example.org --format rich4 -vvv
 qureddy scan email example.org --format rich4 -vvv
 ```
 
+A bare domain and its HTTP(S) origin select the same subject. For example,
+`qureddy scan email https://example.org/` and `qureddy scan example.org`
+check `example.org`. Only a single trailing slash is optional. Keep ports,
+credentials, paths, queries and fragments out of the URL. The input URL is
+never fetched. Use a bare domain to bind a saved message to its author.
+
 For ordinary domains, `scan dns DOMAIN` requests TXT and MX records and SMTP
 TLSA records for up to eight mail exchangers, including third-party hosts.
 The inventory supports Rich and JSON and has no numeric grade. Inspect

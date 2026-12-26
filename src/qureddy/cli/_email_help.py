@@ -19,6 +19,7 @@ INPUT TYPES:
 
 \b
 Domain    gmail.com             Read published DNS policy.
+Web host  https://gmail.com/    Check the exact domain without visiting the URL.
 Mailbox   sender@example.org    Use the domain only. No mailbox login.
 Message   ./email.eml           Read an original message from disk.
 Stdin     -                     Read one original message from a pipe.
@@ -26,6 +27,8 @@ Receipt   ./delivery.json       Import saved evidence and verifier results.
 MailHog   --inbox URL           Read one matching original via the API.
 IMAPS     --inbox imaps://HOST  Read one matching original over verified TLS.
 
+HTTP(S) inputs accept only a domain and an optional trailing slash. Supply
+a bare domain to bind an offline file. No parent domain is inferred.
 Use the sender's domain for policy. A server name is checked exactly as
 entered. A domain alone cannot verify DKIM or establish an SMTP session.
 For a message, QuReddy uses the From domain even if another domain signed it.
