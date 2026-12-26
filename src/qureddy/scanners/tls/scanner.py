@@ -9,6 +9,7 @@ summary rollup helpers live in `_summary.py`.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -109,23 +110,23 @@ def _completed_scan_result(
 ) -> ScanResult:
     completed = datetime.now(UTC)
     summary = build_summary(target, findings, evidence)
+    scan = build_scan_metadata(
+        scan_id=scan_id,
+        started_at=started,
+        scanner_name="tls",
+        status=scan_status(summary.failure_category, evidence),
+        total_attempts=total_attempts,
+        completed_at=completed,
+    )
     get_logger(__name__).info(
         "scan.complete",
-        duration_ms=int((completed - started).total_seconds() * 1000),
+        duration_ms=scan.duration_ms,
         finding_count=len(findings),
         readiness=summary.readiness.value,
     )
-    status = scan_status(summary.failure_category, evidence)
     return canonicalize_scan_result(
         ScanResult(
-            scan=build_scan_metadata(
-                scan_id=scan_id,
-                started_at=started,
-                scanner_name="tls",
-                status=status,
-                total_attempts=total_attempts,
-                completed_at=completed,
-            ),
+            scan=scan,
             target=target,
             dependencies=(dependency, legacy_dependency),
             coverage=coverage,
@@ -302,6 +303,7 @@ class TLSScanner(Scanner[ScanTarget]):
         """Collect certificate evidence without making it a scan prerequisite."""
         log = get_logger(__name__)
         log.info("probe.phase.start", phase="certificate")
+        started = time.monotonic()
         try:
             pem = fetch_certificate_pem(
                 openssl_path,
@@ -318,8 +320,15 @@ class TLSScanner(Scanner[ScanTarget]):
             (_parse_presented_certificate(openssl_path, block, timeout_seconds), block)
             for block in certificate_blocks(pem)
         ]
-        log.info("probe.phase.complete", phase="certificate", count=len(records))
-        return presented_chain(asset, records, runtime=runtime, now=now)
+        evidence, findings = presented_chain(asset, records, runtime=runtime, now=now)
+        duration_ms = int((time.monotonic() - started) * 1000)
+        # One fetch can produce a chain or a single unavailable observation.
+        # Attach its cost once, on the first record in wire order.
+        evidence[0] = evidence[0].model_copy(update={"duration_ms": duration_ms})
+        log.info(
+            "probe.phase.complete", phase="certificate", count=len(records), duration_ms=duration_ms
+        )
+        return evidence, findings
 
     def _probe_with_retries(
         self,

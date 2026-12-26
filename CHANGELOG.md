@@ -131,6 +131,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   awarding signature points. An algorithm label alone earns none (#1450).
 - When an SMTP peer check fails without enough data for a transport grade,
   the report names the failure and keeps the DNS score separate (#1665).
+- TLS reports include elapsed time for each attempted legacy protocol sweep.
+  Each runtime's sweep counts once, regardless of how many ciphers it accepted
+  or whether it timed out (#1117).
 - TLS protocol credit follows the negotiated version regardless of evidence
   order. Duplicate observations cannot change a version's penalty. Missing
   leaf signatures remain explicit even on zero-point protocols (#1450, #1452).

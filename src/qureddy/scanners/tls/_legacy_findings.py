@@ -80,6 +80,7 @@ def evidence_from_legacy_result(
             source="qureddy.scanners.tls.legacy_probe",
             runtime=runtime,
             protocol_version=result.protocol_version,
+            duration_ms=result.duration_ms,
             notes=("probe did not complete (timeout) — protocol support undetermined",),
         )
     notes = (*_legacy_protocol_notes(result), f"runtime={runtime}")
@@ -95,6 +96,7 @@ def evidence_from_legacy_result(
         source="qureddy.scanners.tls.legacy_probe",
         runtime=runtime,
         protocol_version=result.protocol_version,
+        duration_ms=result.duration_ms,
         notes=notes,
     )
 

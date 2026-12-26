@@ -245,7 +245,12 @@ def _run_table(index: RenderIndex, verbosity: int) -> Table:
     dependency_text = " | ".join(
         _dependency_text(item, result.coverage, verbosity) for item in result.dependencies
     )
-    duration = result.scan.completed_at - result.scan.started_at
+    duration = result.scan.duration_ms
+    seconds = (
+        duration / 1000
+        if duration is not None
+        else (result.scan.completed_at - result.scan.started_at).total_seconds()
+    )
     provenance = result.scan.provenance
     return field_table(
         "Run",
@@ -255,7 +260,7 @@ def _run_table(index: RenderIndex, verbosity: int) -> Table:
             ("scanner", f"{result.scan.scanner_name} {result.scan.scanner_version}"),
             ("started", result.scan.started_at),
             ("completed", result.scan.completed_at),
-            ("duration", f"{duration.total_seconds():.3f}s"),
+            ("duration", f"{seconds:.3f}s"),
             ("attempts", result.scan.total_attempts),
             ("finding_count", result.summary.finding_count),
             ("dependencies", dependency_text),
