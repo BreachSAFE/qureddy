@@ -130,6 +130,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   page from the address's confirmed output totals and balance (#950).
 - Wallet reports use Schnorr for Taproot and ECDSA for P2PKH. Only signing
   observations and their findings carry the signing algorithm and strength (#2007).
+- Wallet CBOMs omit address hashes when the witness program does not
+  identify a supported script (#2010).
 - CBOMs retain TLS cipher observations on the protocol when a suite is split
   into its constituent algorithms. Each occurrence keeps the suite name,
   evidence ID and recorded runtime (#1988).

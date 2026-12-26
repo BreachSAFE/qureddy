@@ -51,15 +51,6 @@ _WALLET_HASHES: dict[str, tuple[int, str]] = {
 }
 
 
-def _wallet_script(result: ScanResult) -> str:
-    """Return the decoded Bitcoin script class, or the conservative default."""
-    finding = next((item for item in result.findings if item.finding_type == "script.type"), None)
-    if finding is None:
-        return "p2pkh"
-    _, _, script = finding.title.partition(": ")
-    return script
-
-
 def wallet_identity_properties(result: ScanResult) -> list[Property]:
     """Project canonical wallet identity facts onto the CBOM endpoint (#1007)."""
     values = wallet_identity(result)
@@ -93,14 +84,13 @@ def _add_wallet_hash_components(
 ) -> None:
     """Inventory address-derivation hashes without claiming preimage resistance.
 
-    Bitcoin-family addresses use HASH160 (SHA-256 followed by RIPEMD-160); the
-    outer Base58Check checksum is also SHA-256 but does not change the algorithm
-    inventory. Ethereum account addresses and EIP-55 checksums use Keccak-256.
+    Only a recognized Bitcoin-family script establishes its derivation hashes.
+    Ethereum account addresses and EIP-55 checksums use Keccak-256.
     ``classicalSecurityLevel`` is therefore explicitly the collision bound.
     """
     hash_names: tuple[str, ...]
     if result.target.scheme in {"btc", "ltc"}:
-        script = _wallet_script(result)
+        script = wallet_identity(result).get("script.type")
         if script in {"p2pkh", "p2sh"}:
             # HASH160 plus Base58Check's double-SHA-256 checksum.
             hash_names = ("SHA-256", "RIPEMD-160", "SHA-256d")
@@ -110,8 +100,10 @@ def _add_wallet_hash_components(
             hash_names = ("SHA-256", "BIP-340-tagged-hash")
         elif script == "v0_p2wsh":
             hash_names = ("SHA-256",)
-        else:
+        elif script == "v0_p2wpkh":
             hash_names = ("SHA-256", "RIPEMD-160")
+        else:
+            return
     elif result.target.scheme == "eth":
         hash_names = ("Keccak-256",)
     else:
