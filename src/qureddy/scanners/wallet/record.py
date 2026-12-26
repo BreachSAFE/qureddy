@@ -23,6 +23,7 @@ CURVE = "secp256k1"
 PRIMITIVE = "signature"
 KEY_SIZE_BITS = 256
 NOT_TESTED = "not tested"
+DEFAULT_TIMEOUT_SECONDS = 12
 
 
 def _note(lane: str, source: str) -> tuple[str, ...]:
@@ -33,10 +34,13 @@ def _note(lane: str, source: str) -> tuple[str, ...]:
 class Builder:
     """Accumulates evidence and findings for one scan, keeping ids consistent."""
 
-    def __init__(self, asset: Asset, protocol: str) -> None:
-        """Bind the accumulator to one asset and the protocol its findings carry."""
+    def __init__(
+        self, asset: Asset, protocol: str, *, timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
+    ) -> None:
+        """Keep the scan's per-probe timeout with its asset and evidence."""
         self.asset = asset
         self.protocol = protocol
+        self.timeout_seconds = timeout_seconds
         self.evidence: list[Evidence] = []
         self.findings: list[Finding] = []
 
