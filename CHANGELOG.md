@@ -114,6 +114,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- DNS and email CBOMs inventory SHA-256 and SHA-512 when declared by TLSA
+  records. Each hash links to its source observation independently of any
+  SMTP certificate check.
 - HTML and PDF show measured DNS policy units, collector limitations and
   distinct signature observations. DNS CBOMs carry each control explanation
   with its evidence reference.

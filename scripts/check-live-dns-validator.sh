@@ -155,6 +155,18 @@ check_rejected() {
         "$lab/report"
 }
 
+check_tlsa_components() {
+    # Verify both TLSA methods and the native link to the observation that declared them.
+    jq -er '
+        [.components[]? | select(.cryptoProperties.algorithmProperties.primitive=="hash")] as $hashes |
+        if ($hashes | map(.name) | sort)==["SHA-256","SHA-512"] and
+           all($hashes[]; .type=="cryptographic-asset" and
+               .cryptoProperties.algorithmProperties.cryptoFunctions==["digest"] and
+               any(.evidence.occurrences[]?; .additionalContext | contains("evidence_type=dns.tlsa")))
+        then "PASS · both TLSA hash algorithms link to the DNS observation"
+        else error("Missing or misattributed TLSA hash components") end' "$1"
+}
+
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     prepare_services
     check_trusted dns
@@ -162,6 +174,10 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     check_grade
     check_trusted email
     check_email
+    for kind in dns email; do
+        "$cli" scan "$kind" "$recipient" --format cbom </dev/null > "$lab/$kind.cdx.json"
+        check_tlsa_components "$lab/$kind.cdx.json"
+    done
     check_rejected dns
     check_rejected email
 fi
