@@ -12,7 +12,13 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.ids import new_id
 from qureddy.core.models import Evidence, Finding
-from qureddy.core.vocabulary import Confidence, ObservationType, Readiness, Severity
+from qureddy.core.vocabulary import (
+    WALLET_SIGNATURE_EVIDENCE,
+    Confidence,
+    ObservationType,
+    Readiness,
+    Severity,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from qureddy.core.models import Asset
@@ -52,7 +58,7 @@ class Builder:
         lane: str,
         source: str,
         observation: ObservationType,
-        evidence_type: str | None = None,
+        signature_algorithm: str | None = None,
         negotiated_group: str | None = None,
         public_key: str | None = None,
         public_key_format: str | None = None,
@@ -65,63 +71,60 @@ class Builder:
         item = Evidence(
             id=new_id("evidence"),
             asset_id=self.asset.id,
-            evidence_type=evidence_type or name,
+            evidence_type=WALLET_SIGNATURE_EVIDENCE if signature_algorithm else name,
             observation_type=observation,
             negotiated_group=negotiated_group,
             public_key=public_key,
             public_key_format=public_key_format,
             source=lane,
             protocol=self.protocol,
-            algorithm=f"ECDSA-{CURVE}",
-            primitive=PRIMITIVE,
-            nist_quantum_security_level=NIST_LEVEL_SECP256K1,
+            algorithm=signature_algorithm,
+            primitive=PRIMITIVE if signature_algorithm else None,
+            nist_quantum_security_level=NIST_LEVEL_SECP256K1 if signature_algorithm else None,
             confidence=confidence,
             notes=_note(lane, source),
         )
         self.evidence.append(item)
         self.findings.append(
             self._finding(
-                item.id,
+                item,
                 name,
                 value,
-                lane=lane,
                 source=source,
                 severity=severity,
                 readiness=readiness,
-                confidence=confidence,
                 description=description,
             )
         )
 
+    @staticmethod
     def _finding(
-        self,
-        evidence_id: str,
+        evidence: Evidence,
         name: str,
         value: str,
         *,
-        lane: str,
         source: str,
         severity: Severity,
         readiness: Readiness,
-        confidence: Confidence,
         description: str,
     ) -> Finding:
         """The finding that reports one observation, C1 source line included."""
         return Finding(
             id=new_id("finding"),
-            asset_id=self.asset.id,
-            evidence_ids=(evidence_id,),
+            asset_id=evidence.asset_id,
+            evidence_ids=(evidence.id,),
             rule_id=f"wallet.{name}",
             finding_type=name,
             title=f"{name}: {value}",
-            description=description or f"{value}. Read by the {lane} lane from {source}.",
+            description=description
+            or f"{value}. Read by the {evidence.source} lane from {source}.",
             severity=severity,
             readiness=readiness,
-            confidence=confidence,
-            protocol=self.protocol,
-            algorithm=f"ECDSA-{CURVE}",
-            primitive=PRIMITIVE,
-            nist_quantum_security_level=NIST_LEVEL_SECP256K1,
+            confidence=evidence.confidence,
+            protocol=evidence.protocol,
+            algorithm=evidence.algorithm,
+            primitive=evidence.primitive,
+            nist_quantum_security_level=evidence.nist_quantum_security_level,
         )
 
     def not_tested(self, name: str, reason: str, *, lane: str) -> None:

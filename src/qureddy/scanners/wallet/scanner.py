@@ -45,7 +45,6 @@ from qureddy.core.models import (
 )
 from qureddy.core.status import STATUS_COMPLETED
 from qureddy.core.vocabulary import (
-    WALLET_SIGNATURE_EVIDENCE,
     FailureCategory,
     ObservationType,
     Readiness,
@@ -75,19 +74,28 @@ _HTTP_OK = 200
 _DEFECT_TXID_LIMIT = 6
 
 
-def _record_offline(builder: Builder, decoded: btc_address.DecodedAddress) -> None:
-    """Facts the address string alone establishes."""
+def _unavailable_signing_scheme(builder: Builder, reason: str, *, lane: str) -> None:
+    """An unresolved script or account kind establishes neither scheme nor category."""
+    for name in ("algorithm", "nist.quantum_security_level"):
+        builder.not_tested(name, reason, lane=lane)
+
+
+def _record_signing_scheme(
+    builder: Builder, scheme: str, curve: str, source: str, *, account_kind: str | None = None
+) -> None:
+    """Keep the chain category for a contract without attributing a signing key to it."""
+    algorithm = f"{scheme}-{curve}"
+    is_contract = account_kind == ethereum.KIND_CONTRACT
+    readiness = Readiness.NOT_APPLICABLE if is_contract else Readiness.QUANTUM_VULNERABLE
     builder.record(
         "algorithm",
-        f"{decoded.scheme} {decoded.curve}",
+        f"{scheme} {curve}",
         lane="offline",
-        source="address._SCRIPT_SCHEMES[script]",
+        source=source,
         observation=ObservationType.OBSERVED,
-        readiness=Readiness.QUANTUM_VULNERABLE,
-        # Feeds the shared CBOM signature emitter and the NIST rollup, the same
-        # seams ssh.hostkey and tls.cert.signature use.
-        evidence_type=WALLET_SIGNATURE_EVIDENCE,
-        negotiated_group=f"{decoded.scheme}-{decoded.curve}",
+        readiness=readiness,
+        signature_algorithm=algorithm,
+        negotiated_group=None if is_contract else algorithm,
     )
     builder.record(
         "nist.quantum_security_level",
@@ -95,12 +103,24 @@ def _record_offline(builder: Builder, decoded: btc_address.DecodedAddress) -> No
         lane="constant",
         source="scanner.NIST_LEVEL_SECP256K1",
         observation=ObservationType.OBSERVED,
-        readiness=Readiness.QUANTUM_VULNERABLE,
+        readiness=readiness,
         description=(
-            f"{CURVE} meets no NIST post-quantum category, so Shor recovers the "
+            f"{curve} meets no NIST post-quantum category, so Shor recovers the "
             f"private key from a published public key."
-        ),
+        )
+        if account_kind is None
+        else "",
     )
+
+
+def _record_offline(builder: Builder, decoded: btc_address.DecodedAddress) -> None:
+    """Facts the address string alone establishes."""
+    if decoded.scheme == "unknown":
+        _unavailable_signing_scheme(builder, "unrecognized witness script", lane="offline")
+    else:
+        _record_signing_scheme(
+            builder, decoded.scheme, decoded.curve, "address._SCRIPT_SCHEMES[script]"
+        )
     builder.record(
         "script.type",
         decoded.script,
@@ -215,28 +235,18 @@ def scan_wallet(
 def _scan_ethereum(
     builder: Builder, decoded_eth: ethereum.AccountDecoded, timeout_seconds: int
 ) -> ethereum.AccountFacts:
-    """Keep the chain's signing algorithm separate from a contract's own exposure."""
+    """Record only the signing facts supported by the account lookup."""
     facts = ethereum.fetch(decoded_eth.address, timeout_seconds=timeout_seconds)
-    is_contract = facts.reachable and facts.kind == ethereum.KIND_CONTRACT
-    readiness = Readiness.NOT_APPLICABLE if is_contract else Readiness.QUANTUM_VULNERABLE
-    builder.record(
-        "algorithm",
-        f"ECDSA {CURVE}",
-        lane="offline",
-        source="Ethereum externally owned accounts sign on this curve",
-        observation=ObservationType.OBSERVED,
-        readiness=readiness,
-        evidence_type=WALLET_SIGNATURE_EVIDENCE,
-        negotiated_group=None if is_contract else f"ECDSA-{CURVE}",
-    )
-    builder.record(
-        "nist.quantum_security_level",
-        str(NIST_LEVEL_SECP256K1),
-        lane="constant",
-        source="scanner.NIST_LEVEL_SECP256K1",
-        observation=ObservationType.OBSERVED,
-        readiness=readiness,
-    )
+    if facts.reachable:
+        _record_signing_scheme(
+            builder,
+            "ECDSA",
+            CURVE,
+            "Ethereum externally owned accounts sign on this curve",
+            account_kind=facts.kind,
+        )
+    else:
+        _unavailable_signing_scheme(builder, "account kind unavailable", lane="rpc")
     builder.record(
         "address.encoding",
         "eip-55" if decoded_eth.valid and decoded_eth.checksum_present else "hex",
