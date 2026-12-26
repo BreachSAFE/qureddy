@@ -10,8 +10,10 @@ from typing import TYPE_CHECKING
 from qureddy.core.target_models import HOSTNAME_PATTERN
 
 if TYPE_CHECKING:
-    from qureddy.core.dns import DNSRecord
+    from qureddy.core.dns import DNSObservation, DNSRecord
+    from qureddy.core.models import Evidence
 
+_SMTP_PREFIX = "_25._tcp."
 _MX = re.compile(r"([0-9]{1,5})[ \t]+(\S+)")
 _MAX_PREFERENCE = 65_535  # RFC 1035 §3.3.9, unsigned 16-bit MX preference.
 
@@ -49,4 +51,60 @@ def mx_routes(mx: DNSRecord | None) -> set[str] | None:
 
 def smtp_owners(hosts: set[str]) -> frozenset[str]:
     """Bind only the selected MX hosts to SMTP delivery over TCP port 25 (RFC 7672 §2.2.3)."""
-    return frozenset(f"_25._tcp.{host}" for host in hosts)
+    return frozenset(f"{_SMTP_PREFIX}{host}" for host in hosts)
+
+
+def _secure_mx(record: DNSObservation) -> bool:
+    """A reported secure NODATA permits implicit MX. NXDOMAIN does not (RFC 7672 §2.2.2)."""
+    return record.dnssec == "secure" and record.status in {"answer", "nodata"}
+
+
+def _smtp_source(record: DNSObservation) -> str | None:
+    """Match redacted SMTP observations to the control they can substantiate."""
+    if not record.name.startswith(_SMTP_PREFIX):
+        return None
+    match record.rrtype, record.dnssec, record.status:
+        case "TLSA", "indeterminate", _:
+            return "unassessed"
+        case "TLSA", "secure", "nodata" | "nxdomain":
+            return "missing"
+        case "TLSA", "secure", "answer":
+            return "observed" if any(item.smtp_usable for item in record.tlsa) else None
+        case _:
+            return None
+
+
+def _route_questions(rows: list[Evidence]) -> tuple[list[Evidence], list[Evidence]]:
+    """Split the MX decision from its supporting observations without dropping invalid rows."""
+    mx, routes = [], []
+    for row in rows:
+        if row.dns and row.dns.rrtype == "MX":
+            mx.append(row)
+        else:
+            routes.append(row)
+    return mx, routes
+
+
+def _decisive_tlsa(rows: list[Evidence], state: str) -> Evidence | None:
+    """A missing route takes precedence over published routes, independent of MX order."""
+    matches = {}
+    for row in rows:
+        if not row.dns:
+            return None
+        support = _smtp_source(row.dns)
+        if support == state:
+            matches[row.dns.name] = row
+        elif state != "unassessed" and support != "observed":
+            return None
+    return matches[min(matches)] if matches else None
+
+
+def dane_anchor(rows: list[Evidence], state: str) -> Evidence | None:
+    """Select the DNS evidence that explains the shared score and export attribution."""
+    mx, routes = _route_questions(rows)
+    if len(mx) != 1 or not mx[0].dns:
+        return None
+    if state == "unassessed":
+        # When a route was never queried, only the MX explains the gap.
+        return _decisive_tlsa(routes, state) or mx[0]
+    return _decisive_tlsa(routes, state) if _secure_mx(mx[0].dns) else None

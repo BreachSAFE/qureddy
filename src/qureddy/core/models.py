@@ -25,13 +25,7 @@ from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 --
 from qureddy.core.email_policy import Disposition  # noqa: TC001
 from qureddy.core.email_policy_score import policy_anchor
 from qureddy.core.email_scope import dkim_by_evidence
-from qureddy.core.email_score import (
-    EmailScore,
-    delivery_scores,
-    finding_score,
-    score_email,
-    secondary_policy,
-)
+from qureddy.core.email_score import EmailScore, email_scores, finding_score
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
@@ -336,6 +330,11 @@ class ScanSummary(BaseModel):
         return fields
 
 
+def _reject_secondary(summary: ScanSummary, reason: str) -> None:
+    if summary.delivery_scores or summary.policy_score is not None:
+        raise ValueError(reason)
+
+
 class ScanResult(BaseModel):
     """Top-level scan output. Field order is the JSON schema contract."""
 
@@ -354,18 +353,23 @@ class ScanResult(BaseModel):
     @model_validator(mode="after")
     def _validate_email_score(self) -> ScanResult:
         """Reject replayed grades that moved, duplicated or changed a contribution."""
-        if self.summary.delivery_scores and self.summary.delivery_scores != delivery_scores(
-            self.evidence, self.dkim_by_evidence()
-        ):
+        summary = self.summary
+        if self.target.scheme != "email" and not isinstance(summary.quscore, EmailScore):
+            _reject_secondary(summary, "delivery or policy scores require an email report")
+            return self
+        # Assembly canonicalizes evidence IDs before it can assign any grade.
+        if summary.quscore is None and summary.interpretation is None:
+            _reject_secondary(summary, "delivery or policy scores without a primary assessment")
+            return self
+        primary, policy, deliveries = email_scores(
+            self.evidence, self.dkim_by_evidence(), self.findings
+        )
+        if summary.delivery_scores != deliveries:
             raise ValueError("delivery scores differ from linked evidence")
-        if isinstance(self.summary.quscore, EmailScore):
-            measured = score_email(self.evidence, self.dkim_by_evidence(), self.findings)
-            if self.summary.policy_score != secondary_policy(
-                measured, self.evidence, self.findings
-            ):
-                raise ValueError("policy score differs from linked DNS observations")
-            if self.summary.quscore != measured:
-                raise ValueError("email score differs from its linked evidence")
+        if summary.policy_score != policy:
+            raise ValueError("policy score differs from linked DNS observations")
+        if summary.quscore != primary:
+            raise ValueError("email score differs from its linked evidence")
         return self
 
     def quscore_for(self, finding: Finding) -> EmailScore | QuScoreResult | SSHScore | None:

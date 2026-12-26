@@ -337,6 +337,19 @@ and follow `evidence_ids` to the affected observations. Flat finding metadata
 uses `quscore_policy_gaps` for the comma-separated codes when gaps exist.
 A message keeps its own assessment even when policy is provisional.
 
+For a selected DMARC policy, `findings[].evidence_ids` lists the publisher
+TXT answer first. The remaining references identify questions consulted
+during [policy discovery](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10.1)
+and any author existence checks used for `np`. If parsing stops at a
+malformed record, that owner comes first. Preserve reference order.
+Aggregate and failure reporting destinations each have their own trace.
+
+For a missing [SMTP DANE association](https://www.rfc-editor.org/rfc/rfc7672#section-2.2),
+the factor source and CSV `evidence_id` point to a secure negative TLSA
+response. If several routes qualify, the first owner in lexical order
+supplies that reference. The full list retains the other routes. A failed
+lookup leaves the assessment unresolved and contributes no factor.
+
 For DANE, `dns.rrset_sha256` fingerprints the whole answer. Only
 [typed TLSA digests](https://www.rfc-editor.org/rfc/rfc6698.html#section-2.1)
 can support publication points on replay. Raw certificate and key bytes

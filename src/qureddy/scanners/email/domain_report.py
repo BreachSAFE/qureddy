@@ -4,6 +4,7 @@
 
 DNS and policy sources never create a synthetic SMTP session or DKIM verdict.
 Null MX → only the recipient domain's MX record establishes non-applicability.
+DMARC decision → exact consulted questions → ordered evidence links.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
     from qureddy.core.email import EmailReceipt
     from qureddy.core.models import Asset
     from qureddy.scanners.email.bimi import LogoCheck
+    from qureddy.scanners.email.dmarc import PolicyQuestions
 
 
 def domain_evidence(
@@ -111,26 +113,21 @@ def _severity(rule: str, status: str) -> Severity:
     }.get(status, Severity.INFO)
 
 
-def _applies(row: Evidence, rule: str, domain: str, owners: frozenset[str]) -> bool:
+def _applies(row: Evidence, rule: str, domain: str, questions: PolicyQuestions) -> bool:
     """Do not attach unrelated records or provider observations to policy findings."""
     record = row.dns
     if record is None:
         documents = {"email.bimi.logo": "email.bimi.logo", "email.mta_sts": "email.mta_sts.policy"}
         return row.evidence_type == documents.get(rule)
     if record.rrtype == "MX":
-        return rule in {"email.mta_sts", "email.dane", "email.dmarc"} and record.name == domain
+        return rule in {"email.mta_sts", "email.dane"} and record.name == domain
     if record.rrtype == "TLSA":
-        return rule == "email.dane" and record.name in owners
-    if rule in {"email.dmarc.rua", "email.dmarc.ruf"}:
-        return record.rrtype == "TXT" and record.name in owners
+        return rule == "email.dane" and (record.name, record.rrtype) in questions
     return record.rrtype == "TXT" and _txt_applies(record.name, rule, domain)
 
 
 def _txt_applies(name: str, rule: str, domain: str) -> bool:
-    """Match single-owner controls and the primary DMARC policy tree."""
-    if rule == "email.dmarc":
-        owner = name.removeprefix("_dmarc.")
-        return name == domain or (owner != name and f".{domain}".endswith(f".{owner}"))
+    """Match single-owner controls."""
     owners = {
         "email.bimi": bimi_owner(domain),
         "email.bimi.logo": bimi_owner(domain),
@@ -141,13 +138,6 @@ def _txt_applies(name: str, rule: str, domain: str) -> bool:
     return owners.get(rule) == name
 
 
-def _dmarc_refs(rows: list[Evidence], owners: frozenset[str]) -> tuple[str, ...]:
-    """Only the selected positive policy can earn credit. Keep existence and negative answers."""
-    return tuple(
-        row.id for row in rows if row.dns and (row.dns.name in owners or row.dns.status != "answer")
-    )
-
-
 def _null_mx_refs(evidence: tuple[Evidence, ...], domain: str) -> tuple[str, ...]:
     """Only the recipient's MX record can declare that no delivery route exists."""
     return tuple(
@@ -156,15 +146,15 @@ def _null_mx_refs(evidence: tuple[Evidence, ...], domain: str) -> tuple[str, ...
 
 
 def _policy_refs(
-    evidence: tuple[Evidence, ...], rule: str, domain: str, status: str, owners: frozenset[str]
+    evidence: tuple[Evidence, ...], rule: str, domain: str, status: str, questions: PolicyQuestions
 ) -> tuple[str, ...]:
-    """Bind policy findings to the owners selected during assessment."""
+    """Use the evaluator's DMARC trace, preserving publisher priority across redaction."""
     if status == "not_applicable":
         return _null_mx_refs(evidence, domain)
-    rows = [row for row in evidence if _applies(row, rule, domain, owners)]
-    if rule == "email.dmarc" and owners:
-        return _dmarc_refs(rows, owners)
-    return tuple(row.id for row in rows)
+    if rule in {"email.dmarc", "email.dmarc.rua", "email.dmarc.ruf"}:
+        refs = {(row.dns.name, row.dns.rrtype): row.id for row in evidence if row.dns}
+        return tuple(refs[key] for key in questions if key in refs)
+    return tuple(row.id for row in evidence if _applies(row, rule, domain, questions))
 
 
 def _failure_identity(kind: str, sts: STSObservation | None) -> str | None:
@@ -184,16 +174,14 @@ def domain_findings(
     """Attribute each control to its saved capture, including negative answers."""
     if not receipt.dns:
         return
-    owners, checks, request = assess_domain(
+    questions, checks, request = assess_domain(
         asset.display_name, receipt.dns, sts or receipt.sts_policy
     )
     if logo:
         checks.append((f"email.bimi.logo.{logo[0]}", "BIMI SVG Tiny PS", logo[1]))
     for kind, title, detail in checks:
         rule, _, status = kind.rpartition(".")
-        refs = _policy_refs(
-            evidence, rule, asset.display_name, status, owners.get(rule, frozenset())
-        )
+        refs = _policy_refs(evidence, rule, asset.display_name, status, questions.get(rule, ()))
         if not refs:
             continue
         yield Finding(

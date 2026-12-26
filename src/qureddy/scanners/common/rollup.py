@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from qureddy.core.asset_verdicts import AssetVerdict, ssh_host_key_verdict
 from qureddy.core.email_scope import dkim_by_evidence
-from qureddy.core.email_score import EmailScore, score_email
+from qureddy.core.email_score import EmailScore, email_scores
 from qureddy.core.models import (
     Evidence,
     Finding,
@@ -86,12 +86,27 @@ def _has_cert_signature(evidence: list[Evidence]) -> bool:
 
 def scan_quscore(
     protocol: str, evidence: list[Evidence], findings: list[Finding]
-) -> tuple[SSHScore | QuScoreResult | EmailScore | None, str | None]:
-    """Keep offers, certificate signatures and negotiated sessions separate."""
+) -> tuple[
+    SSHScore | QuScoreResult | EmailScore | None,
+    str | None,
+    EmailScore | None,
+    dict[str, EmailScore],
+]:
+    """Keep the summary grade and its scoped supporting assessments together."""
     protocol = protocol.casefold()
     if protocol == "email":
-        mail = score_email(evidence, dkim_by_evidence(findings, evidence), findings)
-        return mail, mail.limitation
+        mail, policy, deliveries = email_scores(
+            evidence, dkim_by_evidence(findings, evidence), findings
+        )
+        return mail, mail.limitation_for(policy), policy, deliveries
+    score, reason = _endpoint_grade(protocol, evidence, findings)
+    return score, reason, None, {}
+
+
+def _endpoint_grade(
+    protocol: str, evidence: list[Evidence], findings: list[Finding]
+) -> tuple[SSHScore | QuScoreResult | None, str | None]:
+    """Keep offers, certificate signatures and negotiated sessions separate."""
     if protocol == "ssh":
         score = score_ssh_offers(evidence, findings)
         reason = "SSH needs classified exchange and host key offers from one server."

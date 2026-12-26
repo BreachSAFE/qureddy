@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved DNS record sets -> usable answers -> email policy findings.
+"""DNS observations → usable answers → policy findings with exact supporting questions.
 
 Omitted, errored and bogus observations cannot prove absence. Negative answers
 can. No policy here supplies a delivery outcome, signature verdict or PQ points.
@@ -21,14 +21,9 @@ if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
     from qureddy.core.email_policy import Disposition
     from qureddy.core.email_sts import STSObservation
+    from qureddy.scanners.email.dmarc import PolicyQuestions
 
 type _Check = tuple[str, str, str]
-
-
-def _exists(records: tuple[DNSRecord, ...], domain: str) -> bool | None:
-    """RFC 9989 §3.2.13. Only the author name can establish its own non-existence."""
-    states = {row.status != "nxdomain" for row in records if row.name == domain}
-    return next(iter(states)) if len(states) == 1 else None
 
 
 def _usable(records: tuple[DNSRecord, ...]) -> tuple[DNSRecord, ...]:
@@ -43,13 +38,14 @@ def has_policy_answer(domain: str, records: tuple[DNSRecord, ...]) -> bool:
 
 def assess_domain(
     domain: str, records: tuple[DNSRecord, ...], sts_policy: str | STSObservation | None = None
-) -> tuple[dict[str, frozenset[str]], list[_Check], Disposition | None]:
-    """Carry the selected DNS owners forward while the original record values are available."""
+) -> tuple[dict[str, PolicyQuestions], list[_Check], Disposition | None]:
+    """Bind DMARC existence evidence to the exact author name before redaction."""
     name = domain.lower().removesuffix(".")
     usable = _usable(records)
     txt = {row.name: row.values for row in usable if row.rrtype == "TXT"}
     mx = response_for(records, name, "MX")
-    owners, dmarc, request = assess_dmarc(name, txt, _exists(usable, name))
+    author = tuple(row for row in usable if row.name == name)
+    questions, dmarc, request = assess_dmarc(name, txt, author)
     status, detail = assess_spf(txt.get(name))
     checks = [(f"email.spf.{status}", "SPF sender policy", detail), *dmarc]
     status, detail = assess_mta_sts(txt.get(f"_mta-sts.{name}"), sts_policy, mx)
@@ -61,5 +57,5 @@ def assess_domain(
     if brand := publication(name, records):
         status, detail, _ = brand
         checks.append((f"email.bimi.{status}", "BIMI brand indicator", detail))
-    owners["email.dane"] = tlsa_owners
-    return owners, checks, request
+    questions["email.dane"] = tuple((owner, "TLSA") for owner in sorted(tlsa_owners))
+    return questions, checks, request

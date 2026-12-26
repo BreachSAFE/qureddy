@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from qureddy.core.email import DKIMSignature
+from qureddy.core.email import DNS_DKIM_SOURCE, DKIMSignature
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.quscore import QUSCORE_MAX
 from qureddy.core.vocabulary import ObservationType
@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
     from qureddy.core.email import DKIMAssessment
     from qureddy.core.email_score import EmailScore
-    from qureddy.core.models import Evidence, Finding
+    from qureddy.core.models import Evidence, Finding, ScanResult
 
 
 def dkim_by_evidence(
@@ -36,6 +36,57 @@ def dkim_by_evidence(
         for ref in finding.evidence_ids
         if signatures.get(ref) == finding.asset_id
     }
+
+
+def signature_source(sig: DKIMSignature, source: str) -> str:
+    """An unchecked signature is only a declaration, even in a DNS-backed batch."""
+    return "DKIM signature header" if sig.verdict == "unchecked" else source
+
+
+def linked_email_evidence(result: ScanResult, finding: Finding) -> dict[str, Evidence]:
+    """Bind every reference to its asset except a delivery's exact shared DKIM question."""
+    refs = set(finding.evidence_ids)
+    linked = {row.id: row for row in result.evidence if row.id in refs}
+    if len(linked) != len(finding.evidence_ids):
+        return {}
+    if all(row.asset_id == finding.asset_id for row in linked.values()):
+        return linked
+    match finding.evidence_ids:
+        case (primary, key) if finding.rule_id == "email.dkim.signature":
+            if _shared_dkim_key(result, finding, linked[primary], linked[key]):
+                return linked
+    return {}
+
+
+def _shared_dkim_key(
+    result: ScanResult, finding: Finding, signature: Evidence, question: Evidence
+) -> bool:
+    """The root owns the DNS lookup. Its TXT record never owns a message grade."""
+    sig = signature.email
+    assessment = finding.dkim
+    if not isinstance(sig, DKIMSignature) or not assessment:
+        return False
+    identity = (sig.domain.lower(), sig.selector.lower(), sig.verdict)
+    if identity != (assessment.domain, assessment.selector, assessment.verdict):
+        return False
+    expected = (finding.asset_id, finding.rule_id, signature_source(sig, DNS_DKIM_SOURCE))
+    if (signature.asset_id, signature.evidence_type, signature.source) != expected:
+        return False
+    child = any(
+        (asset.id, asset.asset_type) == (finding.asset_id, "email.delivery")
+        for asset in result.assets
+    )
+    return child and _root_key_question(result, question, sig.key_owner)
+
+
+def _root_key_question(result: ScanResult, question: Evidence, owner: str) -> bool:
+    """Only the signature's exact TXT lookup may be shared from the domain asset."""
+    if not question.dns or (question.protocol, question.evidence_type) != ("dns", "dns.txt"):
+        return False
+    if (question.dns.rrtype, question.dns.name) != ("TXT", owner):
+        return False
+    root = (question.asset_id, "email.domain", result.target.locator)
+    return any((asset.id, asset.asset_type, asset.locator) == root for asset in result.assets)
 
 
 def has_null_mx(findings: Sequence[Finding]) -> bool:
@@ -71,8 +122,13 @@ def delivery_groups(
 ) -> Iterator[tuple[Evidence, DeliveryContext, tuple[Evidence, ...]]]:
     """Retain every delivery, including messages without a bound signature."""
     signatures = _signature_index(evidence)
+    assets: set[str] = set()
     for row in evidence:
         if isinstance(row.email, DeliveryContext):
+            # A finding names one delivery by its asset. Two contexts would make order matter.
+            if row.asset_id in assets:
+                raise ValueError("duplicate delivery asset")
+            assets.add(row.asset_id)
             key = _message_key(row)
             yield row, row.email, tuple(signatures.get(key, ())) if key else ()
 

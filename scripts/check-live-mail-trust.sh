@@ -211,12 +211,108 @@ check_reports() {
         check_associations json
 }
 
+# Publish a signed MX set around the real STARTTLS certificate, varying only backup routes.
+publish_mx_set() {
+    local host priority=10
+    cp "$lab/base" "$lab/signer/publication"
+    {
+        echo "template IN MX $zone. {"
+        for host in "$@"; do
+            [[ $host != primary ]] || host=$zone
+            [[ $host == "$zone" ]] || host="$host.$zone"
+            echo "    answer \"{{ .Name }} 60 IN MX $priority $host.\""
+            priority=$((priority+10))
+        done
+        echo '}'
+        for host in "$@"; do
+            [[ $host != primary ]] || continue
+            echo "template IN TLSA _25._tcp.$host.$zone. {"
+            if [[ $host == unavailable ]]; then
+                echo '    rcode SERVFAIL'
+            else
+                echo '    rcode NOERROR'
+                echo '    authority "test. 60 IN SOA ns.test. hostmaster.test. 1 7200 3600 1209600 60"'
+            fi
+            echo '}'
+        done
+    } >> "$lab/signer/publication"
+}
+
+# Check both projections from one scan. Every applicable DNS question stays linked.
+check_dane_bundle() {
+    python -I - "$@" <<'PY'
+import csv
+import json
+import sys
+from pathlib import Path
+
+directory, state, owner, *hosts = sys.argv[1:]
+report = json.loads((Path(directory) / "scan.json").read_text())
+with (Path(directory) / "scan.csv").open(newline="") as stream:
+    row, = (item for item in csv.DictReader(stream) if item["rule_id"] == "email.dane")
+finding, = (item for item in report["findings"] if item["rule_id"] == "email.dane")
+links = finding["evidence_ids"]
+dns = {item["id"]: item["dns"] for item in report["evidence"] if item["id"] in links}
+score = report["summary"]["quscore"]
+factors = [item for item in score["factors"] if item["factor"].startswith("DANE")]
+names = {"primary": "_25._tcp.qureddy.test"}
+names.update({host: f"_25._tcp.{host}.qureddy.test" for host in hosts if host != "primary"})
+source = dns[factors[0]["source"]]["name"] if factors else "unassessed"
+primary = dns[row["evidence_id"]]["name"]
+points = factors[0]["points"] if factors else "pending"
+print(f"{Path(directory).name}: {finding['finding_type']} · {points} · factor {source} · CSV {primary} · {len(links)} links")
+status = {entry["name"]: (entry["status"], entry["dnssec"]) for entry in dns.values()}
+expected = {"qureddy.test": ("answer", "secure"), names["primary"]: ("answer", "secure")}
+for host in hosts:
+    if host != "primary":
+        expected[names[host]] = ("error", "indeterminate") if host == "unavailable" else ("nodata", "secure")
+assert status == expected, status
+assert finding["finding_type"] == row["finding_type"] == f"email.dane.{state}"
+assert len(links) == len(expected) and row["evidence_ids"].split() == links
+if state == "unassessed":
+    assert not factors and "email.dane.unassessed" in score["policy_gaps"]
+else:
+    assert [part["points"] for part in factors] == [125 if state == "observed" else 0]
+    assert source == names[owner] and factors[0]["source"] == row["evidence_id"], names[owner]
+assert primary == names[owner], names[owner]
+PY
+}
+
+check_dane_set() {
+    local directory="$lab/$1" state=$2 owner=$3
+    shift 3
+    stop_validator
+    if [[ -n $signer ]]; then docker rm -f "$signer" >/dev/null; signer=; fi
+    publish_mx_set "$@"
+    start_signer
+    start_validator signer/zone.key
+    select_policy 8443
+    "$cli" scan email "$zone" --format json --output-dir "$directory" </dev/null
+    check_dane_bundle "$directory" "$state" "$owner" "$@" || failed=$((failed+1))
+}
+
+check_dane_routes() {
+    local failed=0
+    cp "$lab/signer/publication" "$lab/base"
+    check_dane_set healthy observed primary primary
+    check_dane_set mixed missing secondary primary secondary
+    check_dane_set reversed missing secondary secondary primary
+    check_dane_set multiple missing backup primary secondary backup
+    check_dane_set incomplete unassessed unavailable primary unavailable secondary
+    echo "DANE primary evidence · $((5-failed))/5 passed"
+    [[ $failed == 0 ]]
+}
+
 make_dns_keys
 make_tls_keys
 launch_front
 publish_live_associations
-start_signer
 export XDG_CONFIG_HOME="$lab" SSL_CERT_FILE="$lab/ca.pem"
+if [[ ${1:-} == --dane-routes ]]; then
+    check_dane_routes
+    exit
+fi
+start_signer
 start_validator signer/zone.key
 check_policy 8443 validated 125
 check_policy 8444 certificate 25
