@@ -318,6 +318,7 @@ fi
 start_signer
 start_validator signer/zone.key
 check_policy 8443 validated 125
+python -I "$(dirname "${BASH_SOURCE[0]}")/check_live_route_score.py"
 check_policy 8444 certificate 25
 check_policy 8445 redirect 25
 check_policy 8446 validated 0

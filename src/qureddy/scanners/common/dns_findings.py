@@ -20,25 +20,59 @@ if TYPE_CHECKING:
 
 type _Origin = Literal["pinned", "reported", "resolver_ede", "reported_ede"]
 _DNSSEC = "https://www.rfc-editor.org/rfc/rfc4033.html#section-5"
-_EDE = "https://www.rfc-editor.org/rfc/rfc8914.html#section-4.7"
+_EDE = "https://www.rfc-editor.org/rfc/rfc8914.html"
+_EDE_REGISTRY = "https://www.iana.org/assignments/dns-parameters#extended-dns-error-codes"
+# RFC 8914 §§4.7-4.13 and IANA code 25 describe concrete validation failures.
+# Unsupported algorithms, excessive iterations and indeterminate status do not.
+_FAILURES = (
+    (EDECode.DNSSEC_BOGUS, "DNSSEC Bogus"),
+    (EDECode.SIGNATURE_EXPIRED, "Signature Expired"),
+    (EDECode.SIGNATURE_NOT_YET_VALID, "Signature Not Yet Valid"),
+    (EDECode.DNSKEY_MISSING, "DNSKEY Missing"),
+    (EDECode.RRSIGS_MISSING, "RRSIGs Missing"),
+    (EDECode.NO_ZONE_KEY_BIT_SET, "No Zone Key Bit Set"),
+    (EDECode.NSEC_MISSING, "NSEC Missing"),
+    (EDECode.SIGNATURE_EXPIRED_BEFORE_VALID, "Signature Expired before Valid"),
+)
 
 
-def _claim(record: DNSObservation, *, resolved: bool) -> tuple[_Origin, str] | None:
-    """A saved label cannot attest to a local check. An explicit verdict takes precedence."""
+def _claim(record: DNSObservation, *, resolved: bool) -> tuple[_Origin, str, str] | None:
+    """One alert per failed question. Resolver text stays private, including on import."""
     if record.dnssec == "bogus":
         return _verdict(record, resolved=resolved)
-    if record.status != "error" or EDECode.DNSSEC_BOGUS not in record.ede_codes:
+    if record.status != "error":
         return None
+    diagnostic = _validation_diagnostic(record.ede_codes)
+    if diagnostic is None:
+        return None
+    title, details = diagnostic
     if resolved and record.source == VALIDATOR_SOURCE:
-        return "resolver_ede", "The configured resolver returned EDE 6 (DNSSEC Bogus)."
-    return "reported_ede", "The DNS source reported EDE 6 (DNSSEC Bogus)."
+        return "resolver_ede", title, f"The configured resolver returned {details}."
+    return "reported_ede", title, f"The DNS source reported {details}."
 
 
-def _verdict(record: DNSObservation, *, resolved: bool) -> tuple[_Origin, str]:
+def _validation_diagnostic(ede_codes: tuple[int, ...]) -> tuple[str, str] | None:
+    """Render recognized errors in registry order without resolver-provided free text."""
+    codes = []
+    details = []
+    for code, reason in _FAILURES:
+        if code in ede_codes:
+            identifier = f"EDE {int(code)}"
+            codes.append(identifier)
+            details.append(f"{identifier} ({reason})")
+    if not codes:
+        return None
+    label = "DNSSEC bogus" if EDECode.DNSSEC_BOGUS in ede_codes else "DNSSEC validation failure"
+    return f"{label} reported ({', '.join(codes)})", ", ".join(details)
+
+
+def _verdict(record: DNSObservation, *, resolved: bool) -> tuple[_Origin, str, str]:
     """Only positive live answers can fail verification under the operator's pin."""
     if resolved and record.source == PINNED_SOURCE and record.status == "answer":
-        return "pinned", "The direct answer failed the local pinned DNSKEY check."
-    return "reported", "The DNS source reported a bogus result. No independent check was made."
+        detail = "The direct answer failed the local pinned DNSKEY check."
+        return "pinned", "Pinned DNSSEC check failed", detail
+    detail = "The DNS source reported a bogus result. No independent check was made."
+    return "reported", "DNSSEC bogus reported", detail
 
 
 def dns_findings(
@@ -107,10 +141,9 @@ def _caa_finding(item: Evidence, name: str, state: str, title: str, detail: str)
     )
 
 
-def _finding(item: Evidence, question: str, kind: _Origin, detail: str) -> Finding:
+def _finding(item: Evidence, question: str, kind: _Origin, title: str, detail: str) -> Finding:
     """An EDE describes a failed lookup without changing its DNSSEC verdict."""
     diagnostic = kind in {"resolver_ede", "reported_ede"}
-    title = "Pinned DNSSEC check failed" if kind == "pinned" else "DNSSEC bogus reported"
     if diagnostic:
         detail += " This diagnostic leaves DNSSEC indeterminate."
     return Finding(
@@ -120,12 +153,14 @@ def _finding(item: Evidence, question: str, kind: _Origin, detail: str) -> Findi
         rule_id=DNSSEC_BOGUS_RULE,
         finding_type=f"{DNSSEC_BOGUS_RULE}.{kind}",
         probe_identity=question,
-        title=f"{title}{' (EDE 6)' if diagnostic else ''} · {question}",
+        title=f"{title} · {question}",
         description=f"{question}. {detail} Local delegation validation was not performed.",
         severity=Severity.CRITICAL,
         readiness=Readiness.UNKNOWN,
         confidence=Confidence.HIGH if kind == "pinned" else Confidence.MEDIUM,
         protocol="dns",
-        references=(_DNSSEC, _EDE) if diagnostic else (_DNSSEC,),
+        references=(_DNSSEC, f"{_EDE}#section-4", f"{_EDE}#section-6", _EDE_REGISTRY)
+        if diagnostic
+        else (_DNSSEC,),
         remediation="Check the trust anchor, delegation and signatures before use.",
     )

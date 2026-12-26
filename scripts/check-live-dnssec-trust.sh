@@ -3,6 +3,10 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 # Validate live mail DNS with temporary online signing and an independent TLS validator.
 set -euo pipefail
+case "$#:${1:-}" in
+    0:|1:--signature-errors) ;;
+    *) echo "Usage: $0 [--signature-errors]" >&2; exit 2 ;;
+esac
 source "$(dirname "${BASH_SOURCE[0]}")/mail-trust-lib.sh"
 
 scan() {
@@ -94,6 +98,84 @@ check_delegated() {
     fi
 }
 
+# Real TXT data with one valid RRset and three distinct failures. Ask Unbound to
+# produce its own RFC 8914 diagnostics instead of manufacturing resolver replies.
+start_policy_signer() {
+    python - "$lab/signer" "$zone" <<'PY'
+import sys
+import time
+from pathlib import Path
+
+from cryptography.hazmat.primitives.asymmetric import ec
+from dns import flags, message, query, rcode, rdatatype, zone
+from qureddy.scanners.common.dns_verify import dnssec_imports
+
+with dnssec_imports():
+    from dns import dnssec
+
+root = Path(sys.argv[1])
+parent = zone.from_text('''
+test. 60 IN SOA ns.test. hostmaster.test. 1 60 30 3600 60
+test. 60 IN NS ns.test.
+ns.test. 60 IN A 127.0.0.1
+''', origin="test.", relativize=False)
+for prefix in ("", "_dmarc.", "_mta-sts.", "_smtp._tls."):
+    question = message.make_query(prefix + sys.argv[2] + ".", "TXT")
+    result = query.udp(question, "127.0.0.1", port=15553, timeout=2)
+    if result.rcode() != rcode.NOERROR or not result.flags & flags.AA or result.flags & flags.TC:
+        raise SystemExit("Expected complete live mail policy answer")
+    rows, = result.answer
+    if rows.name != question.question[0].name or rows.rdtype != rdatatype.TXT or not rows:
+        raise SystemExit("Expected exact mail TXT RRset")
+    parent.replace_rdataset(rows.name, rows)
+
+private = ec.generate_private_key(ec.SECP256R1())
+key = dnssec.make_dnskey(private.public_key(), "ECDSAP256SHA256", flags=257)
+
+def sign(txn, rows):
+    start = int(time.time()) - 60
+    if rows.rdtype == rdatatype.TXT:
+        label = rows.name.labels[0]
+        if label == b"_smtp":
+            return
+        start += {b"_dmarc": 86400, b"_mta-sts": -86400}.get(label, 0)
+    signature = dnssec.sign(rows, private, parent.origin, key, inception=start, lifetime=3600)
+    txn.add(rows.name, rows.ttl, signature)
+
+dnssec.sign_zone(parent, keys=[(private, key)], rrset_signer=sign)
+parent.to_file(str(root / "policy.zone"), relativize=False)
+(root / "policy.key").write_text(f"test. 60 IN DNSKEY {key}\n")
+PY
+    cat > "$lab/signer/Corefile" <<EOF
+test.:10553 {
+    file /signer/policy.zone test.
+}
+EOF
+    launch_signer
+}
+
+check_signature_errors() {
+    scan "$1" signature-errors 0
+    [[ $(apex_digest) == "$baseline" ]]
+    jq -er --arg zone "$zone" '
+        {("_mta-sts."+$zone):[7], ("_dmarc."+$zone):[8], ("_smtp._tls."+$zone):[10]} as $expected |
+        [.evidence[] | select(.dns.status=="error")] as $errors |
+        [.findings[] | select(.rule_id=="dns.dnssec.bogus")] as $alerts |
+        if any(.coverage[]; .scope=="Validating resolver" and .state=="partial") and
+            any(.evidence[].dns; .name==$zone and .rrtype=="TXT" and .dnssec=="secure") and
+            ($alerts|length)==3 and ($errors|length)==3 and
+            all($errors[]; . as $item |
+                .dns.source=="loopback-validating-resolver" and
+                .dns.dnssec=="indeterminate" and .dns.rrtype=="TXT" and
+                .dns.ede_codes==$expected[.dns.name] and
+                any($alerts[]; .severity=="critical" and .evidence_ids==[$item.id] and
+                    .finding_type=="dns.dnssec.bogus.resolver_ede" and
+                    (.title|contains("EDE \($item.dns.ede_codes[0])")) and
+                    (.title|contains("bogus")|not)))
+        then "PASS · one current signature, linked diagnostics for EDE 7, 8 and 10"
+        else error("Unexpected signed TXT evidence or validation diagnostics") end' "$lab/result"
+}
+
 check_rejection() {
     scan "$1" "$2" 2
     jq -e 'any(.coverage[]; .scope=="Validating resolver" and .state=="failed") and
@@ -128,6 +210,15 @@ jq -e 'all(.evidence[].dns; .source=="loopback-resolver" and .dnssec=="indetermi
 baseline=$(apex_digest)
 make_dns_keys
 make_tls_keys
+if [[ ${1:-} == --signature-errors ]]; then
+    start_policy_signer
+    export XDG_CONFIG_HOME="$lab" SSL_CERT_FILE="$lab/ca.pem"
+    start_validator signer/policy.key
+    use_validator resolver.qureddy.test
+    check_signature_errors dns
+    check_signature_errors email
+    exit 0
+fi
 start_signer
 export XDG_CONFIG_HOME="$lab" SSL_CERT_FILE="$lab/ca.pem"
 check_direct

@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved TXT evidence -> DMARC discovery -> policy and reporting findings.
+"""DNS evidence → DMARC discovery → policy and reporting findings.
 
 Author lookup → consulted TXT questions → selected publisher first
-Inherited np → supporting author existence questions
+Inherited np → all author questions for attribution, usable responses for existence
 Report URI → separate per-tag walk, never the other destination's approvals
 """
 
@@ -287,8 +287,8 @@ def _policy(
 
 
 def _exists(author: tuple[DNSRecord, ...]) -> bool | None:
-    """RFC 9989 §3.2.13. Conflicting author-name responses cannot select np."""
-    states = {row.status != "nxdomain" for row in author}
+    """RFC 9989 §3.2.13. Failed or bogus replies cannot confirm or contradict NXDOMAIN."""
+    states = {exists for row in author if (exists := row.owner_exists) is not None}
     return next(iter(states)) if len(states) == 1 else None
 
 

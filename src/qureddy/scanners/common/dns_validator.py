@@ -18,6 +18,7 @@ import dns.rcode
 import dns.rdatatype
 
 if TYPE_CHECKING:
+    from dns.name import Name
     from dns.rrset import RRset
 
     from qureddy.scanners.common.dns_resolver import LoopbackResolver
@@ -61,17 +62,20 @@ def _bound_reply(
     return response
 
 
-def negative_authority(response: dns.message.QueryMessage) -> RRset | None:
-    """Require one enclosing SOA for a negative answer (RFC 2308 §§2, 3)."""
-    owner = response.question[0]
+def negative_authority(
+    response: dns.message.QueryMessage, *, terminal: Name | None = None
+) -> RRset | None:
+    """The SOA must cover the last name after alias expansion (RFC 2308 §§1-3)."""
+    question = response.question[0]
+    owner = question.name if terminal is None else terminal
     authorities = [row for row in response.authority if row.rdtype == dns.rdatatype.SOA]
     if len(authorities) != 1:
         return None
     soa = authorities[0]
-    if soa.rdclass != owner.rdclass or len(soa) != 1 or not owner.name.is_subdomain(soa.name):
+    if soa.rdclass != question.rdclass or len(soa) != 1 or not owner.is_subdomain(soa.name):
         return None
     # An apex can lack an MX record, but its own SOA establishes that the name exists.
-    if response.rcode() == dns.rcode.NXDOMAIN and owner.name == soa.name:
+    if response.rcode() == dns.rcode.NXDOMAIN and owner == soa.name:
         return None
     return soa
 
@@ -84,18 +88,21 @@ def _policy_aliases(chain: dns.message.ChainingResult, local: LoopbackResolver) 
     return local.contains(chain.canonical_name.to_text(omit_final_dot=True).lower())
 
 
-def _positive_chain(
+def _complete_chain(
     response: dns.message.QueryMessage, chain: dns.message.ChainingResult, local: LoopbackResolver
 ) -> bool:
-    """Require a unique path from the original question to exactly one terminal RRset."""
-    if not chain.answer or len(response.answer) != len(chain.cnames) + 1:
+    """Require a single, bounded path to an answer or an authoritative denial."""
+    if len(response.answer) != len(chain.cnames) + int(chain.answer is not None):
         return False
-    if not chain.cnames:
-        return True
-    return response.question[0].rdtype in {
-        dns.rdatatype.TXT,
-        dns.rdatatype.CAA,
-    } and _policy_aliases(chain, local)
+    if chain.cnames:
+        # RFC 7672 §2.2.3 permits a shared TLSA RRset. Keep the original MX owner.
+        allowed = {dns.rdatatype.TXT, dns.rdatatype.CAA, dns.rdatatype.TLSA}
+        if response.question[0].rdtype not in allowed or not _policy_aliases(chain, local):
+            return False
+    return (
+        chain.answer is not None
+        or negative_authority(response, terminal=chain.canonical_name) is not None
+    )
 
 
 def validator_answer(
@@ -107,6 +114,4 @@ def validator_answer(
     if not response.flags & dns.flags.RA:
         return None
     chain = response.resolve_chaining()
-    if not response.answer:
-        return chain if negative_authority(response) is not None else None
-    return chain if _positive_chain(response, chain, local) else None
+    return chain if _complete_chain(response, chain, local) else None

@@ -89,9 +89,11 @@ def _diagnostics(response: QueryMessage) -> tuple[int, ...]:
     return tuple(sorted(codes))[:MAX_EDE_CODES]
 
 
-def _answer_status(response: QueryMessage) -> Literal["answer", "nodata", "nxdomain"]:
+def _answer_status(
+    response: QueryMessage, rows: RRset | None
+) -> Literal["answer", "nodata", "nxdomain"]:
     """Only classify replies after validating the owner or negative authority."""
-    if response.answer:
+    if rows is not None:
         return "answer"
     return "nxdomain" if response.rcode() == dns.rcode.NXDOMAIN else "nodata"
 
@@ -126,12 +128,14 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
     values = _values(rows, kind) if rows else ()
     previous = len(local.delegation_expiry)
     verdict, delegation = _trust(response, local)
+    status = _answer_status(response, rows)
     return DNSRecord(
         name=name,
         rrtype=kind,
         source=VALIDATOR_SOURCE,
         observed_at=observed,
-        status=_answer_status(response),
+        status=status,
+        alias_target_missing=status == "nxdomain" and bool(chain.cnames),
         dnssec=verdict,
         unsigned_delegation=delegation,
         ttl=chain.minimum_ttl if rows else None,
@@ -144,19 +148,29 @@ def resolve_record(name: str, kind: Question, local: LoopbackResolver | None) ->
     """Keep the resolver and provenance consistent across all mail record types."""
     source = _source(name, local)
     status: Literal["nxdomain", "nodata", "error"]
+    alias_target_missing = False
     try:
         if local and local.validator_name:
             return _validator_record(name, kind, local)
         query = local.resolve if local else dns.resolver.resolve
         result = query(f"{name}.", kind, search=False, lifetime=1.5)
         return _positive(name, kind, result, local, source)
-    except dns.resolver.NXDOMAIN:
+    except dns.resolver.NXDOMAIN as exc:
         status = "nxdomain"
+        # A single absolute query can end at another name after alias expansion.
+        owner = dns.name.from_text(name)
+        if owner in exc.kwargs.get("responses", {}):
+            alias_target_missing = exc.canonical_name != owner
     except dns.resolver.NoAnswer:
         status = "nodata"
     except dns.exception.DNSException, EOFError, OSError, ValueError:
         # dnspython raises EOFError if the stream ends within a DNS frame.
         status = "error"
     return DNSRecord(
-        name=name, rrtype=kind, source=source, observed_at=datetime.now(UTC), status=status
+        name=name,
+        rrtype=kind,
+        source=source,
+        observed_at=datetime.now(UTC),
+        status=status,
+        alias_target_missing=alias_target_missing,
     )

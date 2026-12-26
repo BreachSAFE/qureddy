@@ -28,8 +28,12 @@ $recipient. IN CAA 0 issuewild ";"
 $recipient. IN CAA 0 iodef "mailto:private-caa@$recipient"
 $recipient. IN CAA 0 iodef "https://$recipient/private-caa"
 $exchange. IN A $address
-_25._tcp.$exchange. IN TLSA 3 1 1 $spki
-_25._tcp.$exchange. IN TLSA 3 0 2 $cert
+_25._tcp.$exchange. 30 IN CNAME keys._dane.example.
+keys._dane.example. IN TLSA 3 1 1 $spki
+keys._dane.example. IN TLSA 3 0 2 $cert
+missing.example. IN TXT "v=spf1 -all"
+_25._tcp.missing.example. IN CNAME no-key.example.
+no-key.example. IN TXT "No TLSA at the terminal name"
 EOF
     cat > "$lab/signer/Corefile" <<EOF
 example.:10553 {
@@ -82,16 +86,17 @@ check_trusted() {
         [.evidence[] | select(.dns)] as $rows |
         [$rows[] | select(.dns.rrtype=="MX")] as $mx |
         [$rows[] | select(.dns.rrtype=="TLSA")] as $tlsa |
-        ($tlsa[0].dns.tlsa | sort_by(.selector)) as $claims |
+        ($tlsa[0].dns.tlsa // [] | sort_by(.selector)) as $claims |
         if $counts.domain_verdicts==["secure"] and $counts.tlsa_verdicts==["secure"] and
             $counts.tlsa_questions==1 and $counts.tlsa_answers==1 and $counts.associations==2 and
             all($rows[]; .dns.dnssec=="secure") and
             any(.coverage[]; .scope=="Validating resolver" and .state=="complete") and
             ($mx | length)==1 and $mx[0].dns.name==$host and $mx[0].dns.status=="answer" and
             ($tlsa | length)==1 and $tlsa[0].dns.name==("_25._tcp."+$mxhost) and
+            ($tlsa[0].dns.ttl | type=="number" and .<=30) and
             $claims==[{usage:3,selector:0,matching_type:2,association_digest:$cert},
                       {usage:3,selector:1,matching_type:1,association_digest:$spki}]
-        then "PASS · signed MX and hosted TLSA match both live certificate digests"
+        then "PASS · TLSA alias retains the MX owner, shortest TTL and both live certificate digests"
         else error("Missing authenticated hosted MX or certificate association") end' \
         "$lab/report"
 }
@@ -141,6 +146,18 @@ check_email() {
         else error("Incorrect DANE attribution, denial or score") end' "$lab/report"
 }
 
+check_alias_denial() {
+    local recipient=missing.example
+    run_scan "$1" resolver.qureddy.test 0
+    jq -er '
+        [.evidence[].dns | select(.rrtype=="TLSA")] as $routes |
+        if ($routes | length)==1 and $routes[0].name=="_25._tcp.missing.example" and
+           $routes[0].dnssec=="secure" and $routes[0].status=="nodata" and
+           ($routes[0] | has("rrset_sha256") or has("tlsa") | not)
+        then "PASS · signed CNAME without terminal TLSA is NODATA for the selected route"
+        else error("Incorrect denial or TLSA attribution") end' "$lab/report"
+}
+
 check_rejected() {
     run_scan "$1" mismatch.qureddy.test 2
     jq -er -L "$(dirname "${BASH_SOURCE[0]}")" '
@@ -177,6 +194,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     for kind in dns email; do
         "$cli" scan "$kind" "$recipient" --format cbom </dev/null > "$lab/$kind.cdx.json"
         check_tlsa_components "$lab/$kind.cdx.json"
+        check_alias_denial "$kind"
     done
     check_rejected dns
     check_rejected email
