@@ -120,6 +120,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS warnings identify when the operator skips the OpenSSL 1.0.2u check.
+  Failed connections no longer trigger a request to install the helper (#870).
 - SARIF reports link mapped rules and results to the same CWE entries so
   DefectDojo retains the assigned weaknesses on import (#889).
 - Bitcoin and Litecoin reports distinguish the transactions examined on one

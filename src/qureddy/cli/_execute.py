@@ -165,7 +165,7 @@ def _execute_scan(
     """
     try:
         result = scanner.scan(scan_target, timeout_seconds=timeout)
-        exit_code = EXIT_OK
+        exit_code = _result_exit_code(result)
     except (
         LocalOpenSSLBroken,
         LocalOpenSSLMissing,
@@ -183,9 +183,6 @@ def _execute_scan(
 
     if exit_code == EXIT_OK:
         _warn_if_legacy_coverage_is_missing(result, scanner, machine_format=machine_format)
-
-    if exit_code == EXIT_OK:
-        exit_code = _result_exit_code(result)
     return result, exit_code
 
 
