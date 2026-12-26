@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from qureddy.core.dns import DNSRecord
-    from qureddy.scanners.common.dns_resolver import LabResolver
+    from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
 type KeyFailure = Literal["no_key", "revoked", "temporary_error", "unchecked"]
 # QuReddy per-message budget. DKIM and ARC share it, including failed questions.
@@ -53,7 +53,7 @@ def _key(record: DNSRecord) -> SavedKey | KeyFailure:
 class SigningDNS:
     """Share the message's lookup limit across DKIM and ARC without guessing selectors."""
 
-    def __init__(self, local: LabResolver | None = None) -> None:
+    def __init__(self, local: LoopbackResolver | None = None) -> None:
         """Start a fresh lookup budget and provenance list for this message."""
         self._local = local
         self._cache: dict[str, SavedKey | KeyFailure] = {}

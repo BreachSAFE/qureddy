@@ -177,10 +177,15 @@ qureddy scan dns example.org --format rich4 --vvv
 qureddy scan email example.org --format rich4 --vvv
 ```
 
-Start with the MX answer. Both commands ask the system resolver for SMTP
-TLSA records at `_25._tcp.<mx-host>` for up to eight routes, including
-third-party hosts. Compare the response status with the DNSSEC column.
-An answer with indeterminate trust leaves DANE publication unresolved.
+Start with the MX answer. Both commands request SMTP TLSA records at
+`_25._tcp.<mx-host>` for up to eight routes, including third-party hosts.
+Compare the response status with the DNSSEC column. The default system
+resolver leaves trust `indeterminate`, so DANE publication remains unresolved.
+
+With a [trusted DNS validator](../../../reference/email-profiles.md#use-a-trusted-dns-validator),
+look for `secure` on both the MX and TLSA responses. A proven unsigned
+delegation can yield `insecure`. It cannot establish DANE trust. Even a
+secure TLSA record needs an observed SMTP peer to confirm a certificate match.
 
 The email report adds SPF, DMARC, MTA-STS, TLS-RPT and BIMI checks.
 With a valid MTA-STS indicator and an applicable route, it retrieves

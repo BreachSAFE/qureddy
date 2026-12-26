@@ -16,13 +16,14 @@ import dns.resolver
 from dns.rdtypes.ANY.TXT import TXT
 
 from qureddy.core.dns import MAX_EDE_CODES, DNSRecord
-from qureddy.scanners.common.dns_validator import direct_response, validator_reply
+from qureddy.scanners.common.dns_delegation import unsigned_delegation
+from qureddy.scanners.common.dns_validator import validator_answer, validator_reply
 
 if TYPE_CHECKING:
     from dns.message import QueryMessage
     from dns.rrset import RRset
 
-    from qureddy.scanners.common.dns_resolver import LabResolver
+    from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
 type Question = Literal["TXT", "MX", "TLSA"]
 PINNED_SOURCE = "loopback-pinned-dnskey"
@@ -40,14 +41,18 @@ def _values(rrset: RRset, kind: Question) -> tuple[str, ...]:
 
 
 def _positive(
-    name: str, kind: Question, answer: dns.resolver.Answer, local: LabResolver | None, source: str
+    name: str,
+    kind: Question,
+    answer: dns.resolver.Answer,
+    local: LoopbackResolver | None,
+    source: str,
 ) -> DNSRecord:
     """Retain the original question and verify positive answers before using their values."""
     if not answer.rrset:
         raise dns.resolver.NoAnswer
     observed_at = datetime.now(UTC)
     verdict: Literal["secure", "bogus", "indeterminate"] = "indeterminate"
-    if local and local.dnskey:
+    if local and local.zone and local.dnskey:
         from qureddy.scanners.common.dns_verify import verify_local_answer  # noqa: PLC0415
 
         expected = dns.name.from_text(name), dns.rdatatype.from_text(kind)
@@ -67,12 +72,12 @@ def _positive(
     )
 
 
-def _source(name: str, local: LabResolver | None) -> str:
+def _source(name: str, local: LoopbackResolver | None) -> str:
     """Select provenance at the same boundary that enforces the resolver scope."""
     if local is None:
         return "system-resolver"
     if not local.contains(name):
-        raise ValueError("question outside the configured test zone")
+        raise ValueError("question outside the configured resolver scope")
     if local.validator_name:
         return VALIDATOR_SOURCE
     return PINNED_SOURCE if local.dnskey else "loopback-resolver"
@@ -93,11 +98,24 @@ def _answer_status(response: QueryMessage) -> Literal["answer", "nodata", "nxdom
     return "nxdomain" if response.rcode() == dns.rcode.NXDOMAIN else "nodata"
 
 
-def _validator_record(name: str, kind: Question, local: LabResolver) -> DNSRecord:
+def _trust(
+    response: QueryMessage, local: LoopbackResolver
+) -> tuple[Literal["secure", "insecure", "indeterminate"], str | None]:
+    """Distinguish a verified answer from a verified break in the signing chain."""
+    if response.flags & dns.flags.AD:
+        return "secure", None
+    owner = response.question[0].name.to_text(omit_final_dot=True).lower()
+    if delegation := unsigned_delegation(owner, local):
+        return "insecure", delegation
+    return "indeterminate", None
+
+
+def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNSRecord:
     """Use the validator's AD decision only on a complete authenticated response."""
     response = validator_reply(name, kind, local)
     observed = datetime.now(UTC)
-    if not direct_response(response):
+    chain = validator_answer(response, local)
+    if chain is None:
         return DNSRecord(
             name=name,
             rrtype=kind,
@@ -106,20 +124,25 @@ def _validator_record(name: str, kind: Question, local: LabResolver) -> DNSRecor
             status="error",
             ede_codes=_diagnostics(response),
         )
-    rows = response.answer[0] if response.answer else None
+    rows = chain.answer
+    values = _values(rows, kind) if rows else ()
+    previous = len(local.delegation_expiry)
+    verdict, delegation = _trust(response, local)
     return DNSRecord(
         name=name,
         rrtype=kind,
         source=VALIDATOR_SOURCE,
         observed_at=observed,
         status=_answer_status(response),
-        dnssec="secure" if response.flags & dns.flags.AD else "indeterminate",
-        ttl=rows.ttl if rows else None,
-        values=_values(rows, kind) if rows else (),
+        dnssec=verdict,
+        unsigned_delegation=delegation,
+        ttl=chain.minimum_ttl if rows else None,
+        values=values,
+        ds_queries=tuple(local.delegation_expiry)[previous:],
     )
 
 
-def resolve_record(name: str, kind: Question, local: LabResolver | None) -> DNSRecord:
+def resolve_record(name: str, kind: Question, local: LoopbackResolver | None) -> DNSRecord:
     """Keep the resolver and provenance consistent across all mail record types."""
     source = _source(name, local)
     status: Literal["nxdomain", "nodata", "error"]

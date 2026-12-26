@@ -48,11 +48,39 @@ assert a delivery outcome. Files and piped messages always stay offline.
 
 ## Contents
 
-1. [Collect an original from a test inbox](#collect-an-original-from-a-test-inbox)
-2. [Try the sample profiles](#try-the-sample-profiles)
-3. [Select a domain or message](#select-a-domain-or-message)
-4. [Interpret combined receipts](#interpret-combined-receipts)
-5. [Review an Exchange export](#review-an-exchange-export)
+1. [Use a trusted DNS validator](#use-a-trusted-dns-validator)
+2. [Collect an original from a test inbox](#collect-an-original-from-a-test-inbox)
+3. [Try the sample profiles](#try-the-sample-profiles)
+4. [Select a domain or message](#select-a-domain-or-message)
+5. [Interpret combined receipts](#interpret-combined-receipts)
+6. [Review an Exchange export](#review-an-exchange-export)
+
+## Use a trusted DNS validator
+
+If you run a trusted recursive resolver that validates DNSSEC and serves
+DNS over TLS on `127.0.0.1`, create `~/.config/qureddy/dns-validator.json`.
+When `XDG_CONFIG_HOME` is set, use `$XDG_CONFIG_HOME/qureddy/dns-validator.json`.
+Include exactly these two fields.
+
+```json
+{"port":853,"validator_name":"resolver.example.com"}
+```
+
+Replace the port and name with your resolver's TLS port and certificate
+identity. The certificate must be trusted by the runtime and have a matching
+DNS subject alternative name. QuReddy always connects to `127.0.0.1`.
+
+For ordinary domains, `scan dns` and `scan email` use this resolver for mail
+DNS, including hosted MX routes and their SMTP TLSA records. Live inbox
+checks also use it for DKIM and ARC keys. Errors never trigger a retry
+through the system resolver. HTTPS requests and offline inputs are unchanged.
+The [lab setup](#collect-an-original-from-a-test-inbox) uses a separate
+`test-dns.json` for `.test` zones.
+
+Check **Validating resolver** in coverage. The resolver validates the chain,
+so **Local chain validation** stays `not_run`. See
+[DNS evidence](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
+for the difference between a lookup result and a trusted mail route.
 
 ## Collect an original from a test inbox
 
@@ -119,12 +147,10 @@ by the runtime. The connection always goes to `127.0.0.1`. Configure exactly
 one of `validator_name` or `dnskey` when enabling verification. An ordinary
 plaintext DNS service on port 15553 cannot serve this TLS configuration.
 
-Look for **Validating resolver** in coverage. A validated resolver assertion
-can establish `secure` for a direct answer or an authenticated denial.
-A missing AD flag leaves the verdict `indeterminate`. Failed TLS, redirects
-and incomplete replies produce lookup errors. No plaintext retry occurs.
-**Local chain validation** stays `not_run` because the resolver made the
-trust decision.
+Both [validator configurations](#use-a-trusted-dns-validator) reject failed
+TLS checks and incomplete replies without a plaintext retry. TXT answers can
+include a complete chain of aliases within the selected resolver's scope.
+The original policy name stays in evidence.
 
 To check a running local HTTPS policy service, add the optional `sts_port`
 to the same object. For example, a DNS server on port 15553 and a policy

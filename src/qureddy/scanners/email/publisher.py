@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from qureddy.core.dns import DNSRecord
-    from qureddy.scanners.common.dns_resolver import LabResolver
+    from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
 
 def policy_target(domain: str) -> EmailDomainTarget:
@@ -64,7 +64,7 @@ def _policy_txt(
     return tuple(rows)
 
 
-def policy_records(host: str, local: LabResolver | None) -> tuple[DNSRecord, ...]:
+def policy_records(host: str, local: LoopbackResolver | None) -> tuple[DNSRecord, ...]:
     """Collect identical policy and route evidence with and without an inbox."""
     if local is None:
         txt = _policy_txt(host, resolve_txt)

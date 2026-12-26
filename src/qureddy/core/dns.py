@@ -27,6 +27,8 @@ if TYPE_CHECKING:
 MAX_DNS_NAME = 253
 # Limit diagnostic metadata on a single failed question, without retaining free text.
 MAX_EDE_CODES = 32
+# One shared budget for ancillary DS lookups across all questions in a live transaction.
+MAX_DS_QUERIES = 8
 _LABEL = re.compile(r"[A-Za-z0-9_-]{1,63}")
 _RecordValue = Annotated[str, Field(max_length=65535, pattern=r"^[^\x00-\x08\x0a-\x1f\x7f]*$")]
 
@@ -40,6 +42,13 @@ class DNSResponse(BaseModel):
     rrtype: Literal["TXT", "MX", "TLSA", "RRSIG"]
     status: Literal["answer", "nodata", "nxdomain", "error"] = "answer"
     dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] = "indeterminate"
+    # Record where the source authenticated the absence of a delegation signer.
+    unsigned_delegation: str | None = Field(
+        default=None, max_length=MAX_DNS_NAME, exclude_if=operator.is_none
+    )
+    ds_queries: tuple[str, ...] = Field(
+        default=(), max_length=MAX_DS_QUERIES, exclude_if=operator.not_
+    )
     # RFC 8914 diagnostics never change ordinary DNS response processing.
     ede_codes: tuple[Annotated[int, Field(strict=True, ge=0, le=65535)], ...] = Field(
         default=(), max_length=MAX_EDE_CODES, exclude_if=operator.not_
@@ -51,11 +60,24 @@ class DNSResponse(BaseModel):
     @model_validator(mode="after")
     def _consistent_verdict(self) -> DNSResponse:
         """A resolver can report validation failure without returning an answer."""
+        if self.unsigned_delegation is not None:
+            if self.dnssec != "insecure":
+                raise ValueError("expected an insecure response for unsigned delegation")
+            self._check_enclosing(self.unsigned_delegation)
+        for child in self.ds_queries:
+            self._check_enclosing(child)
         if self.ede_codes and self.status != "error":
             raise ValueError("only retain extended error codes for failed DNS lookups")
         if self.status == "error" and self.dnssec in {"secure", "insecure"}:
             raise ValueError("DNS lookup error cannot establish a secure or insecure response")
         return self
+
+    def _check_enclosing(self, zone: str) -> None:
+        """Only an enclosing, normalized zone may be associated with this question."""
+        if self._owner(zone) != zone or "_" in zone:
+            raise ValueError("expected a normalized delegation")
+        if self.name != zone and not self.name.endswith(f".{zone}"):
+            raise ValueError("delegation does not enclose question")
 
     @property
     def usable_response(self) -> bool:
