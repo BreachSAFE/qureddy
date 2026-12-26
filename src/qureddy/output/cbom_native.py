@@ -39,29 +39,25 @@ def _apply_native_to_component(
                 existing.add(pair)
 
 
-def _reanchor_annotations(payload: dict[str, Any], annotations: list[dict[str, Any]]) -> None:
-    """Keep annotation subjects valid when a finding has no emitted asset."""
-    real_refs = {ENDPOINT_REF} | {c.get("bom-ref") for c in payload.get("components", [])}
-    for annotation in annotations:
-        annotation["subjects"] = [
-            ref if ref in real_refs else ENDPOINT_REF for ref in annotation["subjects"]
-        ]
-    payload["annotations"] = annotations
-
-
 def attach_native_findings(
     payload: dict[str, Any], result: ScanResult, *, reproducible: bool
 ) -> None:
     """Attach native occurrences, verdict properties, and annotations."""
-    occurrences = evidence_occurrences(result, reproducible=reproducible)
+    components = payload.get("components", [])
+    real_refs = {ENDPOINT_REF} | {component["bom-ref"] for component in components}
+    occurrences = evidence_occurrences(result, real_refs, reproducible=reproducible)
     annotations, verdicts = finding_annotations(result, reproducible=reproducible)
     endpoint = payload.get("metadata", {}).get("component")
     if endpoint:
         _apply_native_to_component(endpoint, occurrences, verdicts)
-    for component in payload.get("components", []):
+    for component in components:
         _apply_native_to_component(component, occurrences, verdicts)
+    for annotation in annotations:
+        annotation["subjects"] = [
+            ref if ref in real_refs else ENDPOINT_REF for ref in annotation["subjects"]
+        ]
     if annotations:
-        _reanchor_annotations(payload, annotations)
+        payload["annotations"] = annotations
 
 
 def assert_library_serialization_shape(payload: dict[str, Any], has_certificate: bool) -> None:
