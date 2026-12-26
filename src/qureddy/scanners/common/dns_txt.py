@@ -8,13 +8,13 @@ from datetime import UTC, datetime
 
 from qureddy.core.dns import DNSRecord
 from qureddy.scanners.common.dns_query import resolve_record
-from qureddy.scanners.common.dns_resolver import lab_resolver
+from qureddy.scanners.common.dns_resolver import configured_resolver
 
 
 def resolve_txt(name: str) -> DNSRecord:
-    """A bad lab configuration must never retry on the system resolver."""
+    """A bad DNS configuration must never retry on the system resolver."""
     try:
-        resolver = lab_resolver(name)
+        resolver = configured_resolver(name)
     except OSError, ValueError:
         return DNSRecord(
             name=name,

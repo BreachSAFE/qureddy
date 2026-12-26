@@ -15,11 +15,11 @@ from qureddy.core.email_routes import mx_routes, smtp_owners
 from qureddy.core.errors import TargetParseError
 from qureddy.core.target_models import is_fqdn
 from qureddy.scanners.common.dns_query import resolve_record
-from qureddy.scanners.common.dns_resolver import mail_resolver
+from qureddy.scanners.common.dns_resolver import mail_resolver, ordinary_name
 
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
-    from qureddy.scanners.common.dns_resolver import LabResolver
+    from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
 # Bound the number of distinct SMTP policy questions even with many MX records.
 _MAX_ROUTES = 8
@@ -27,17 +27,15 @@ _MAX_ROUTES = 8
 
 def mail_domain(host: str) -> bool:
     """Use the same qualified name rules for recipient domains and provider hosts."""
-    return is_fqdn(host) and not host.endswith((".localhost", ".invalid", ".local"))
+    return is_fqdn(host) and (host.endswith(".test") or ordinary_name(host))
 
 
-def _eligible(host: str, resolver: LabResolver | None) -> bool:
+def _eligible(host: str, resolver: LoopbackResolver | None) -> bool:
     """Keep test-zone records private and accept hosted delivery for ordinary domains."""
-    if resolver is not None:
-        return resolver.contains(host)
-    return mail_domain(host) and not host.endswith(".test")
+    return is_fqdn(host) and (resolver.contains(host) if resolver else ordinary_name(host))
 
 
-def _owners(mx: DNSRecord, resolver: LabResolver | None) -> list[str]:
+def _owners(mx: DNSRecord, resolver: LoopbackResolver | None) -> list[str]:
     """Only the selected MX set can authorize a related DNS question."""
     try:
         hosts = mx_routes(mx) or set()
@@ -48,9 +46,9 @@ def _owners(mx: DNSRecord, resolver: LabResolver | None) -> list[str]:
     return names[:_MAX_ROUTES]
 
 
-def mail_routes(host: str, resolver: LabResolver | None) -> tuple[DNSRecord, ...]:
+def mail_routes(host: str, resolver: LoopbackResolver | None) -> tuple[DNSRecord, ...]:
     """Retain MX failures and Null MX without inventing any TLSA questions."""
-    if resolver is not None and resolver.zone != host:
+    if resolver is not None and not resolver.allows_routes(host):
         return ()
     mx = resolve_record(host, "MX", resolver)
     return (mx, *(resolve_record(name, "TLSA", resolver) for name in _owners(mx, resolver)))
@@ -61,6 +59,6 @@ def mail_records(host: str) -> tuple[DNSRecord, ...]:
     if not mail_domain(host):
         raise TargetParseError("expected a fully qualified mail domain")
     resolver = mail_resolver(host)
-    if resolver is not None and resolver.zone != host:
+    if resolver is not None and not resolver.allows_routes(host):
         raise TargetParseError("expected an exact configured .test mail domain")
     return (resolve_record(host, "TXT", resolver), *mail_routes(host, resolver))

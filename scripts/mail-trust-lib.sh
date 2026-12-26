@@ -28,6 +28,7 @@ pid=
 signer=
 mail_import=
 mail_front=
+child_stub=
 
 stop_validator() {
     if [[ -n $pid ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; pid=; fi
@@ -45,7 +46,7 @@ trap 'exit 130' INT TERM
 mkdir -m 700 "$lab/signer" "$lab/qureddy"
 # Two independent live signers share one upstream. A third key is deliberately unrelated.
 make_dns_keys() {
-    python - "$lab" <<'PY'
+    python - "$lab" "${1:-test}" <<'PY'
 import base64
 import socket
 import sys
@@ -54,7 +55,8 @@ from pathlib import Path
 from cryptography.hazmat.primitives.asymmetric import ec
 
 root = Path(sys.argv[1])
-for owner, name in [("test.", "signer/zone"), ("qureddy.test.", "signer/mail"), ("test.", "wrong")]:
+parent = f"{sys.argv[2]}."
+for owner, name in [(parent, "signer/zone"), ("qureddy." + parent, "signer/mail"), (parent, "wrong")]:
     keyfile = root / name
     key = ec.generate_private_key(ec.SECP256R1()).private_numbers()
     point = key.public_numbers
@@ -110,6 +112,10 @@ test.:10553 {
 }
 
 EOF
+    launch_signer
+}
+
+launch_signer() {
     signer=$(docker run -d --pull=never --user "$(id -u):$(id -g)" \
         --read-only --cap-drop=ALL --cap-add=NET_BIND_SERVICE -v "$lab/signer:/signer:ro" \
         -p "127.0.0.1:$pin_port:10554/udp" -p "127.0.0.1:$pin_port:10554/tcp" \
@@ -125,6 +131,8 @@ EOF
 }
 
 write_validator_config() {
+    local parent=${2:-test}
+    [[ "$parent" == test || "$parent" == example ]] || return 1
     cat > "$lab/unbound.conf" <<EOF
 server:
     chroot: ""
@@ -140,7 +148,7 @@ server:
     do-ip6: no
     do-not-query-localhost: no
     local-zone: "." refuse
-    local-zone: "test." transparent
+    local-zone: "$parent." transparent
     trust-anchor-file: "$lab/$1"
     module-config: "validator iterator"
     ede: yes
@@ -149,16 +157,17 @@ server:
     harden-dnssec-stripped: yes
     serve-expired: no
 stub-zone:
-    name: "test."
+    name: "$parent."
     stub-addr: 127.0.0.1@$sign_port
     stub-first: no
+${child_stub:-}
 EOF
     unbound-checkconf "$lab/unbound.conf" >/dev/null
 }
 
 start_validator() {
     stop_validator
-    write_validator_config "$1"
+    write_validator_config "$@"
     unbound -d -c "$lab/unbound.conf" >"$lab/resolver.log" 2>&1 &
     pid=$!
     local i

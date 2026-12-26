@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 # Issue 1667. Publish the certificate associations of a live STARTTLS proxy for local MailHog.
 set -euo pipefail
-source "$(dirname "$0")/mail-trust-lib.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/mail-trust-lib.sh"
 
 nginx=nginx@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
 docker image inspect "$nginx" >/dev/null
@@ -302,6 +302,9 @@ check_dane_routes() {
     echo "DANE primary evidence · $((5-failed))/5 passed"
     [[ $failed == 0 ]]
 }
+
+# The ordinary-domain validator check reuses the live STARTTLS proxy and certificate digests.
+if [[ ${BASH_SOURCE[0]} != "$0" ]]; then return 0; fi
 
 make_dns_keys
 make_tls_keys

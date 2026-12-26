@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Optional local DNS for named lab zones, shared by policy and signature queries.
+"""Operator-selected DNS transport for policy, mail routes and signing keys.
 
-Only the operator's configured .test zones use loopback. All other names keep
-the system resolver. A local failure must never retry with another resolver.
+A zone-specific lab route and a general validating resolver have distinct
+trust scopes. Once selected, neither can retry through the system resolver.
 """
 
 from __future__ import annotations
@@ -21,23 +21,23 @@ from qureddy.core.target_models import HOSTNAME_PATTERN, MAX_PORT, MIN_PORT, is_
 _MAX_CONFIG = 16384
 
 
-def _zones() -> dict[str, object]:
+def _config(filename: str) -> dict[str, object] | None:
     """Only the operator can supply routing hints, never the message or its headers."""
     base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    path = Path(base) / "qureddy" / "test-dns.json"
+    path = Path(base) / "qureddy" / filename
     try:
         with path.open("rb") as stream:
             raw = stream.read(_MAX_CONFIG + 1)
     except FileNotFoundError:
-        return {}
+        return None
     if len(raw) > _MAX_CONFIG:
-        raise ValueError("oversized test DNS configuration")
+        raise ValueError("oversized DNS configuration")
     try:
         zones = json.loads(raw)
     except RecursionError as exc:
-        raise ValueError("invalid test DNS configuration") from exc
+        raise ValueError("invalid DNS configuration") from exc
     if not isinstance(zones, dict):
-        raise ValueError("expected test zone and loopback port mapping")
+        raise ValueError("expected DNS configuration object")
     return zones
 
 
@@ -73,12 +73,16 @@ def _options(config: dict[str, object]) -> set[str]:
     return options
 
 
-class LabResolver(dns.resolver.Resolver):
-    """Bind an operator-configured zone to loopback, optionally with a pinned zone key."""
+class LoopbackResolver(dns.resolver.Resolver):
+    """Scope lab services to one zone. Only verified DoT can serve ordinary names."""
 
-    def __init__(self, zone: str, config: object) -> None:
+    def __init__(self, zone: str | None, config: object) -> None:
         """Only direct verification or an authenticated validator can supply a trust verdict."""
         super().__init__(configure=False)
+        if zone is None and (
+            not isinstance(config, dict) or config.keys() != {"port", "validator_name"}
+        ):
+            raise ValueError("a general resolver requires a port and validator identity")
         self.zone = zone
         self.validator_name: str | None = None
         self.dnskey: str | None = None
@@ -99,26 +103,46 @@ class LabResolver(dns.resolver.Resolver):
 
     def contains(self, name: str) -> bool:
         """Compare complete labels, never string suffixes of an unrelated zone."""
+        if self.zone is None:
+            return ordinary_name(name)
         return name == self.zone or name.endswith(f".{self.zone}")
 
+    def allows_routes(self, host: str) -> bool:
+        """The lab requires an exact apex. Hosted MX records can cross ordinary zones."""
+        return self.zone is None or self.zone == host
 
-def lab_resolver(name: str) -> LabResolver | None:
+
+def ordinary_name(name: str) -> bool:
+    """Apply the same boundary to targets, hosted exchangers and service labels."""
+    return name.rsplit(".", 1)[-1] not in {"test", "localhost", "invalid", "local"}
+
+
+def lab_resolver(name: str) -> LoopbackResolver | None:
     """Choose the longest configured suffix at a label boundary without changing defaults."""
     owner = name.removesuffix(".").lower()
     if not owner.endswith(".test"):
         return None
-    zones = _zones()
+    zones = _config("test-dns.json") or {}
     while owner.endswith(".test"):
         if owner in zones:
-            return LabResolver(owner, zones[owner])
+            return LoopbackResolver(owner, zones[owner])
         owner = owner.partition(".")[2]
     return None
 
 
-def mail_resolver(host: str) -> LabResolver | None:
+def configured_resolver(name: str) -> LoopbackResolver | None:
+    """Never reuse a test DNSKEY or service override for an ordinary name."""
+    owner = name.removesuffix(".").lower()
+    if not ordinary_name(owner):
+        return lab_resolver(owner)
+    config = _config("dns-validator.json")
+    return LoopbackResolver(None, config) if config is not None else None
+
+
+def mail_resolver(host: str) -> LoopbackResolver | None:
     """Resolve operator configuration once for the whole mail transaction."""
     try:
-        resolver = lab_resolver(host)
+        resolver = configured_resolver(host)
     except OSError, ValueError:
         raise TargetParseError("invalid internal DNS configuration") from None
     if resolver is None and host.endswith(".test"):

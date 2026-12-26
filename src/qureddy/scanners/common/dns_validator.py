@@ -18,7 +18,7 @@ import dns.rcode
 import dns.rdatatype
 
 if TYPE_CHECKING:
-    from qureddy.scanners.common.dns_resolver import LabResolver
+    from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
 
 def _tls_context() -> ssl.SSLContext:
@@ -29,7 +29,7 @@ def _tls_context() -> ssl.SSLContext:
     return context
 
 
-def validator_reply(name: str, kind: str, local: LabResolver) -> dns.message.QueryMessage:
+def validator_reply(name: str, kind: str, local: LoopbackResolver) -> dns.message.QueryMessage:
     """Bind the DNS answer to an authenticated resolver, TLS identity and original question."""
     if not local.validator_name or not local.contains(name):
         raise ValueError("invalid validating resolver scope")
