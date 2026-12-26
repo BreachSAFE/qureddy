@@ -171,17 +171,16 @@ failure.
 
 ### Save HTML and PDF together
 
-Use the [image built from this checkout](#8-build-locally), tagged
-`qureddy:local`. It includes `breachsafe-pdf`, WeasyPrint and Poppler's
-`pdftotext`. You need only Docker on the host. The published 0.13.5
-image lacks the converter and exits 3 for either format.
+The 0.14.1 image includes `breachsafe-pdf`, WeasyPrint and Poppler's
+`pdftotext`. You need only Docker on the host. For a local build, follow
+[Build locally](#8-build-locally) and use `qureddy:local` with `--pull=never`.
 
 Replace `example.org` with a mail domain you manage. The domain check needs
 network access. Use a fresh directory writable by the container user (UID 1000).
 
 ```sh
 mkdir -p reports
-docker run --rm -v "$PWD/reports:/reports" -w /reports qureddy:local \
+docker run --rm --pull=always -v "$PWD/reports:/reports" -w /reports breachsafe/qureddy:0.14.1 \
   scan email example.org --format html --format pdf
 ```
 
@@ -194,7 +193,7 @@ repeat `--format` for each export. This command writes only `scan.json`, `scan.c
 `scan.sarif` in `reports/selected`.
 
 ```sh
-docker run --rm -v "$PWD/reports:/reports" qureddy:local \
+docker run --rm --pull=always -v "$PWD/reports:/reports" breachsafe/qureddy:0.14.1 \
   scan email example.org --format json --format csv --format sarif -o /reports/selected
 ```
 
@@ -202,7 +201,7 @@ For a full bundle with the two documents, use `--output-dir` instead
 of `-o`. Each invocation starts a new scan.
 
 ```sh
-docker run --rm -v "$PWD/reports:/reports" qureddy:local \
+docker run --rm --pull=always -v "$PWD/reports:/reports" breachsafe/qureddy:0.14.1 \
   scan email example.org --format html --format pdf --output-dir /reports/bundle
 ```
 

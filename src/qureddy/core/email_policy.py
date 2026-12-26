@@ -84,6 +84,9 @@ def signing_policy(method: str, key: SigningKey | None) -> tuple[DKIMPolicy, tup
     return policy, reasons
 
 
+CertificateValidation = Literal["pass", "fail", "unchecked"]
+
+
 class MailSession(MailRecord):
     """A saved connection. RFC 3207 §4 leaves delivery after a failed upgrade undecided."""
 
@@ -107,7 +110,7 @@ class MailSession(MailRecord):
     role: Literal["relay", "submission"] | None = None
     mode: Literal["starttls", "implicit"] | None = None
     receiver_host: Label | None = None
-    certificate_validation: Literal["pass", "fail", "unchecked"] | None = None
+    certificate_validation: CertificateValidation | None = None
     certificate_validator: Label | None = None
     certificate_validated_at: AwareDatetime | None = None
     # RFC 3207 §4.2 resets SMTP extensions. An unqualified advertisement
@@ -177,6 +180,7 @@ class MailSession(MailRecord):
 
 
 Disposition = Literal["none", "quarantine", "reject"]
+type DMARCAlternatives = tuple[Disposition, Disposition]
 
 
 class MailPolicy(MailRecord):

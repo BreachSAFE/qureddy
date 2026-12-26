@@ -153,6 +153,11 @@ def finding_identity_hash(finding: Finding) -> str:
         payload["dkim"] = finding.dkim.model_dump(mode="json", exclude={"reasons"})
     if finding.dmarc_request is not None:
         payload["dmarc_request"] = finding.dmarc_request
+    if finding.dmarc_alternatives is not None:
+        payload["dmarc_alternatives"] = finding.dmarc_alternatives
+    # The peer verdict can change independently of the negotiated TLS parameters.
+    if finding.certificate_validation is not None:
+        payload["certificate_validation"] = finding.certificate_validation
     if finding.postmaster is not None:
         # Hash structured outcomes, never row order, prose, dates or rates (#1624).
         payload["postmaster"] = finding.postmaster.model_dump(mode="json")
