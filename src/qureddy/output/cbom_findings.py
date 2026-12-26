@@ -11,7 +11,10 @@ from qureddy.core.vocabulary import ObservationType
 from qureddy.output.cbom_assets import ENDPOINT_REF, algorithm_ref, protocol_ref
 from qureddy.output.cbom_cipher import decompose_cipher_suite
 from qureddy.output.cbom_components import certificate_component_ref
-from qureddy.scanners.common.finding_types import FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE
+from qureddy.scanners.common.finding_types import (
+    FINDING_TYPE_EXPIRED_CERTIFICATE,
+    FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE,
+)
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
@@ -140,7 +143,11 @@ def _finding_subject_ref(finding: Finding, certificate_refs: dict[str, str]) -> 
     # the annotation and its verdict on the certificate the finding cites.
     if (
         finding.finding_type
-        in {FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE, "cert.key_usage.incompatible"}
+        in {
+            FINDING_TYPE_EXPIRED_CERTIFICATE,
+            FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE,
+            "cert.key_usage.incompatible",
+        }
         and len(finding.evidence_ids) == 1
         and (ref := certificate_refs.get(finding.evidence_ids[0])) is not None
     ):
