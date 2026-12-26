@@ -18,12 +18,12 @@ from rich.text import Text
 from qureddy._branding import HEADER
 from qureddy.core.coverage import CoverageState
 from qureddy.core.target_models import EmailDomainTarget
+from qureddy.output.index import RenderIndex, build_index
 from qureddy.output.rich4.assessment import print_outcome
 from qureddy.output.rich4.commands import commands_table
 from qureddy.output.rich4.domain import dns_observations, tlsa_publication
 from qureddy.output.rich4.email import email_tables
 from qureddy.output.rich4.errors import errors_table
-from qureddy.output.rich4.index import RenderIndex, build_index
 from qureddy.output.rich4.tables import (
     certificate_panel,
     coverage_table,

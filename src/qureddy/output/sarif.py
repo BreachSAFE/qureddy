@@ -16,26 +16,29 @@ from uuid import NAMESPACE_URL, uuid5
 from qureddy.core.dnssec import DNSSEC_BOGUS_RULE
 from qureddy.core.finding_identity import finding_hash
 from qureddy.output._finding_common import SEVERITY_TO_SARIF, finding_meta
+from qureddy.output.index import build_index
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Finding, ScanResult
+    from qureddy.core.models import Asset, Finding, ScanResult
+    from qureddy.output.index import RenderIndex
 
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 SARIF_VERSION = "2.1.0"
 TOOL_INFO_URI = "https://breachsafe.io/qureddy"
 
 
-def _sarif_location(result: ScanResult) -> dict[str, Any]:
-    """Build SARIF location from target."""
+def _sarif_location(result: ScanResult, asset: Asset) -> dict[str, Any]:
+    """Keep child deliveries distinct while retaining the endpoint for domain observations."""
     target = result.target
     endpoint = target.host if target.port is None else f"{target.host}:{target.port}"
+    child = asset.locator != target.locator
     location: dict[str, Any] = {
-        "physicalLocation": {"artifactLocation": {"uri": target.locator}},
+        "physicalLocation": {"artifactLocation": {"uri": asset.locator}},
         "logicalLocations": [
             {
-                "name": target.host,
-                "kind": "endpoint",
-                "fullyQualifiedName": endpoint,
+                "name": asset.display_name if child else target.host,
+                "kind": asset.asset_type if child else "endpoint",
+                "fullyQualifiedName": asset.locator if child else endpoint,
             }
         ],
     }
@@ -71,14 +74,15 @@ def _sarif_rule(finding: Finding) -> dict[str, Any]:
     return rule
 
 
-def _sarif_result(result: ScanResult, finding: Finding, rule_index: int) -> dict[str, Any]:
+def _sarif_result(index: RenderIndex, finding: Finding, rule_index: int) -> dict[str, Any]:
     """Build SARIF result from finding."""
+    result = index.result
     sarif_result: dict[str, Any] = {
         "ruleId": finding.rule_id,
         "ruleIndex": rule_index,
         "level": SEVERITY_TO_SARIF[finding.severity],
         "message": {"text": finding.description},
-        "locations": [_sarif_location(result)],
+        "locations": [_sarif_location(result, index.assets[finding.asset_id])],
     }
 
     # CWE taxonomy references
@@ -109,6 +113,7 @@ def _sarif_tool(result: ScanResult, rules: list[dict[str, Any]]) -> dict[str, An
 
 def _build_sarif_log(result: ScanResult) -> dict[str, Any]:
     """Retain the run assessment even when no finding produced an alert."""
+    index = build_index(result)
     rules_by_id: dict[str, dict[str, Any]] = {}
     for finding in result.findings:
         if finding.rule_id not in rules_by_id:
@@ -131,10 +136,12 @@ def _build_sarif_log(result: ScanResult) -> dict[str, Any]:
             "id": result.scan.scan_id,
             "guid": str(uuid5(NAMESPACE_URL, f"urn:qureddy:scan:{result.scan.scan_id}")),
         },
-        "results": [_sarif_result(result, f, indices[f.rule_id]) for f in ordered],
+        "results": [_sarif_result(index, f, indices[f.rule_id]) for f in ordered],
+        "properties": {"qureddy:target.locator": result.target.locator},
     }
     if assessment := result.summary.quscore_metadata():
-        run["properties"] = {"qureddy:assessment": assessment}
+        run["properties"]["qureddy:assessment"] = assessment
+        run["properties"]["qureddy:assessment.locator"] = index.assessment_locator()
     return {"$schema": SARIF_SCHEMA, "version": SARIF_VERSION, "runs": [run]}
 
 

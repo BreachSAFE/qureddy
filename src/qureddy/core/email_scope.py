@@ -17,7 +17,7 @@ from qureddy.core.quscore import QUSCORE_MAX
 from qureddy.core.vocabulary import ObservationType
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterator, Mapping, Sequence
 
     from qureddy.core.email import DKIMAssessment
     from qureddy.core.email_arc import ARCObservation
@@ -181,6 +181,11 @@ def delivery_groups(
             assets.add(row.asset_id)
             key = _message_key(row)
             yield row, row.email, tuple(signatures.get(key, ())) if key else ()
+
+
+def primary_delivery(scores: Mapping[str, EmailScore]) -> tuple[str, EmailScore] | None:
+    """Keep the source evidence ID alongside the delivery selected for the run."""
+    return min(scores.items(), key=delivery_priority, default=None)
 
 
 def delivery_priority(
