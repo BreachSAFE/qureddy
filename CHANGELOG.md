@@ -113,6 +113,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- SARIF and OCSF link each email finding and assessment to its delivery or
+  domain. SARIF also identifies which delivery supplied the run grade
+  (#1651, #1652).
 - Email HTML, PDF and Rich delivery tables keep a provisional numeric
   score when the letter is unresolved. Document cards identify the scope
   and assessment status. Native users should rebuild the

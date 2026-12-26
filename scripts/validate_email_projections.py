@@ -217,7 +217,12 @@ def check_sarif(path: Path, document: Record, scan: Record, metadata: Record) ->
     runs = _records(path, document.get("runs"))
     check(len(runs) == 1, path, "expected one SARIF run")
     run = runs[0]
-    check(run.get("properties") == {"qureddy:assessment": metadata}, path, "wrong run grade")
+    expected = {
+        "qureddy:target.locator": scan["target"]["locator"],
+        "qureddy:assessment": metadata,
+        "qureddy:assessment.locator": scan["target"]["locator"],
+    }
+    check(run.get("properties") == expected, path, "wrong run grade")
     remaining = {f["id"]: f for f in scan["findings"]}
     for row in _records(path, run.get("results")):
         fields = row.get("properties")

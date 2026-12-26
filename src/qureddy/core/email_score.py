@@ -23,8 +23,8 @@ from qureddy.core.email_provider_score import (
 )
 from qureddy.core.email_scope import (
     delivery_groups,
-    delivery_priority,
     linked_email_evidence,
+    primary_delivery,
     signing_state,
 )
 from qureddy.core.email_signing_score import declared_factors, mime_factors, signature_factors
@@ -339,8 +339,8 @@ def email_scores(
     """Build the same primary, publisher and delivery grades on capture and replay."""
     scores = delivery_scores(evidence, assessments)
     publisher = publisher_score(evidence, findings)
-    delivery = min(scores.items(), key=delivery_priority)[1] if scores else None
-    primary = _select_primary(delivery, evidence, publisher)
+    selected = primary_delivery(scores)
+    primary = _select_primary(selected[1] if selected else None, evidence, publisher)
     policy = None if publisher == primary else publisher
     return primary, policy, scores if len(scores) > 1 else {}
 

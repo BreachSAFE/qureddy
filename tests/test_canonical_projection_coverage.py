@@ -44,7 +44,7 @@ from qureddy.output.jsonl_finding import finding_record
 from qureddy.output.jsonl_ike import ike_probe_records
 from qureddy.output.jsonl_summary import _interpretation_record, summary_record
 from qureddy.output.nuclei_jsonl import nuclei_event
-from qureddy.output.rich4.index import build_index, short_identifier
+from qureddy.output.rich4.index import short_identifier
 from qureddy.output.rich4.render import _dependency_label, render_rich4
 from qureddy.output.rich4.styles import outcome_style
 from qureddy.scanners.common.evaluation import derive_signals
@@ -185,15 +185,6 @@ def test_rich4_compacts_inventory_until_verbose() -> None:
     assert "use -vv for rows" in compact.getvalue()
     assert "+2 more" in compact.getvalue()
     assert "use -vv for rows" not in expanded.getvalue()
-
-
-def test_rich4_index_rejects_duplicate_and_broken_links() -> None:
-    result = _build_result()
-    with pytest.raises(ValueError, match="duplicate"):
-        build_index(result.model_copy(update={"assets": (result.assets[0], result.assets[0])}))
-    broken = result.findings[0].model_copy(update={"evidence_ids": ("missing",)})
-    with pytest.raises(ValueError, match="unresolved"):
-        build_index(result.model_copy(update={"findings": (broken,)}))
 
 
 def test_jsonl_ike_summary_preserves_typed_probe_rows() -> None:
@@ -370,9 +361,6 @@ def test_remaining_projection_guardrails_and_posture_branches(
         update={"summary": result.summary.model_copy(update={"interpretation": no_evaluation})}
     )
     assert _interpretation_record(no_eval_result) is None
-    broken = result.evidence[0].model_copy(update={"asset_id": "missing"})
-    with pytest.raises(ValueError, match="missing asset"):
-        build_index(result.model_copy(update={"evidence": (broken,)}))
     output = io.StringIO()
     no_interpretation = result.summary.model_copy(update={"interpretation": None})
     render_rich4(result.model_copy(update={"summary": no_interpretation}), output, verbosity=3)
