@@ -88,6 +88,11 @@ class NativeTLSCollector(_NativeEndpointCollector):
         """Wrap one configured TLS scanner."""
         super().__init__(scanner, protocol="tls", capability=Capability.TLS_ENDPOINT)
 
+    @property
+    def skip_legacy_openssl(self) -> bool:
+        """Preserve the operator's explicit skip through registry selection."""
+        return bool(getattr(self._scanner, "skip_legacy_openssl", False))
+
 
 class NativeSSHCollector(_NativeEndpointCollector):
     """Registry-visible adapter for the native SSH scanner."""
