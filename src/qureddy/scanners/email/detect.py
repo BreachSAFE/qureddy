@@ -9,14 +9,59 @@ bare domain or mailbox → check the piped message
 
 from __future__ import annotations
 
+import re
 from email.errors import MessageError
 from email.headerregistry import Address
+from ipaddress import IPv6Address
 from pathlib import Path
 
 from qureddy.core.errors import TargetParseError
-from qureddy.core.target_models import HOSTNAME_PATTERN, domain_from_origin
+from qureddy.core.target_models import HOSTNAME_PATTERN, ScanTarget, domain_from_origin
+from qureddy.core.targets import parse_target
+from qureddy.core.vocabulary import StartTLSMode
 
 INPUT_HINT = "pipe a message to stdin or supply a file path such as ./NAME, mail.eml or mail.json"
+
+
+# RFC 8314 §3.3. An explicit scheme chooses the connection mode even on a custom port.
+_IMPLICIT_PORT = 465
+_SUBMISSION_PORT = 587
+_SMTP_AUTHORITY = re.compile(r"(\[[a-fA-F0-9:.]+\]|[a-zA-Z0-9.-]+)(?::([0-9]{1,5}))?")
+_BAD_SMTP = "expected a mail server as HOST:PORT, smtp://HOST or smtps://HOST"
+
+
+def smtp_target(value: str) -> ScanTarget | None:
+    """Only a bare host and port or an explicit SMTP authority selects a connection."""
+    prefix, marker, authority = value.partition("://")
+    scheme = prefix.lower() if marker else ""
+    if marker and scheme not in {"smtp", "smtps"}:
+        return None
+    if not marker:
+        if ":" not in value or "/" in value or "@" in value or Path(value).is_file():
+            return None
+        authority = value
+    match = _SMTP_AUTHORITY.fullmatch(authority)
+    if not match or not (scheme or match[2]):
+        raise TargetParseError(_BAD_SMTP)
+    default = _IMPLICIT_PORT if scheme == "smtps" else _SUBMISSION_PORT
+    try:
+        host = match[1].lower()
+        if host.startswith("["):
+            host = f"[{IPv6Address(host[1:-1])}]"
+        endpoint = parse_target(f"{host}:{match[2] or default}")
+    except TargetParseError, ValueError:
+        raise TargetParseError(_BAD_SMTP) from None
+    implicit = scheme == "smtps" or (not scheme and endpoint.port == _IMPLICIT_PORT)
+    protocol = "smtps" if implicit else "smtp"
+    return ScanTarget(
+        original_input=value,
+        host=endpoint.host,
+        port=endpoint.port,
+        sni=endpoint.sni,
+        scheme="email",
+        starttls_mode=None if implicit else StartTLSMode.SMTP,
+        locator=protocol + endpoint.locator.removeprefix("tls"),
+    )
 
 
 def _mailbox_domain(target: str) -> str:
