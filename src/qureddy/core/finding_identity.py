@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Stable semantic identity for findings across repeated scans."""
+"""Stable semantic identity for findings across repeated scans.
+
+Canonical email outcome → finding hash → Nuclei template ID and Prisma policy name.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +22,9 @@ def email_outcome_hash(finding: Finding) -> str | None:
         or finding.dmarc_request
         or finding.postmaster
         or finding.protocol == "dns"
-        or finding.rule_id in {"email.smtp.session", "email.mta_sts"}
+        # Format issues can coexist and DANE can change on the same target.
+        # Their canonical hashes include the finding type but omit capture times (#1933).
+        or finding.rule_id in {"email.dane", "email.format", "email.mta_sts", "email.smtp.session"}
     ):
         return require_finding_hash(finding)
     return None
