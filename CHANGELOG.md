@@ -107,6 +107,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- OCSF keeps the finding hash, evidence links and every assigned CWE
+  (#1921, #1922). Findings without a CWE use Detection Finding 2004 even
+  on endpoints with ports. SARIF and OCSF retain supplied CVSS scores and
+  metrics independently (#1923).
 - #1914 keeps the shared SARIF DNSSEC rule independent of the first DNS
   question. SARIF and OCSF now expose each finding's subtype alongside its
   identity and evidence links.

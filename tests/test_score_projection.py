@@ -25,7 +25,7 @@ from tests.test_quscore_ssh import CLASSICAL, HYBRID
 from tests.test_ssh_scanner import _run
 
 if TYPE_CHECKING:
-    from qureddy.core.models import ScanResult
+    from qureddy.core.models import Finding, ScanResult
 
 _EMAIL = Path(__file__).parent / "fixtures/email"
 
@@ -72,7 +72,49 @@ def _check_sarif(scan: ScanResult, document: dict[str, Any]) -> None:
         finding = findings[props["finding_id"]]
         assert result["ruleId"] == finding.rule_id
         assert result["fingerprints"]["finding_hash"] == finding.finding_hash
+        _check_cvss(finding, [props])
         assert {k: v for k, v in props.items() if k.startswith("quscore")} == metadata
+
+
+def _check_cvss(finding: Finding, rows: list[dict[str, Any]]) -> None:
+    """A supplied zero is numeric. Missing scores and vectors stay absent."""
+    scores = [row["cvss_score"] for row in rows if "cvss_score" in row]
+    vectors = [row["cvss_metrics"] for row in rows if "cvss_metrics" in row]
+    if finding.cvss_score is None:
+        assert not scores
+    else:
+        assert scores == [finding.cvss_score]
+        assert type(scores[0]) in (int, float)
+    assert vectors == ([] if finding.cvss_metrics is None else [finding.cvss_metrics])
+
+
+def _check_ocsf_finding(scan: ScanResult, finding: Finding, event: dict[str, Any]) -> None:
+    """One finding retains all its evidence and one vulnerability per mapped weakness."""
+    assert event["status_id"] == 1
+    assert event.get("status", "New") == "New"
+    assert "data" not in event["finding_info"]
+    entries = event["enrichments"]
+    (link,) = [entry for entry in entries if entry["name"] == "finding_info.uid"]
+    assert link["value"] == finding.id
+    data = link["data"]
+    assert data["finding_hash"] == finding.finding_hash
+    assert data["asset_id"] == finding.asset_id
+    assert data["scan_id"] == scan.scan.scan_id
+    assert data["evidence_ids"] == list(finding.evidence_ids)
+    _check_cvss(finding, [entry["data"] for entry in entries])
+    if not finding.cwe_ids:
+        assert "cwe_ids" not in data
+        assert (event["class_uid"], event["type_uid"]) == (2004, 200401)
+        assert "vulnerabilities" not in event
+        return
+    assert (event["class_uid"], event["type_uid"]) == (2002, 200201)
+    assert data["cwe_ids"] == list(finding.cwe_ids)
+    vulnerabilities = event["vulnerabilities"]
+    assert [item["cwe"]["uid"] for item in vulnerabilities] == list(finding.cwe_ids)
+    for item in vulnerabilities:
+        assert item["severity"] == finding.severity.value
+        assert "cwes" not in item
+        assert "cvss" not in item
 
 
 def _check_ocsf(scan: ScanResult, events: list[dict[str, Any]]) -> None:
@@ -82,12 +124,7 @@ def _check_ocsf(scan: ScanResult, events: list[dict[str, Any]]) -> None:
     findings = {f.id: f for f in scan.findings}
     for event in events:
         finding = findings[event["finding_info"]["uid"]]
-        if scan.target.port is None and not finding.cwe_ids:
-            assert (event["class_uid"], event["type_uid"]) == (2004, 200401)
-            assert "vulnerabilities" not in event
-        else:
-            assert (event["class_uid"], event["type_uid"]) == (2002, 200201)
-            assert event["vulnerabilities"][0]["severity"] == finding.severity.value
+        _check_ocsf_finding(scan, finding, event)
         assert event["severity_id"] == SEVERITY_TO_OCSF[finding.severity]
         assert event["metadata"]["version"] == "1.6.0"
         assert event["time"] == event["metadata"]["logged_time"]

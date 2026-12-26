@@ -280,6 +280,11 @@ scores, linked signing lookups, OCSF finding counts and CBOM DNS counts.
 It checks that only positive answers carry an RRset digest. It never sends
 mail, changes messages or reads an example file.
 
+Run `uv run --locked python scripts/check_live_finding_exports.py` to compare
+JSON, SARIF and OCSF from a single MailHog collection. The check prints
+counts for populated fields so you can tell which values the message
+actually exercised.
+
 To check score separation across JSONL, CSV, CBOM, Nuclei and OCSF, keep
 the same message in MailHog and use the plaintext lab mapping. The second
 command checks the [signed lab](../architecture/dns-evidence.md#live-mail-dns-trust)
@@ -317,10 +322,20 @@ certificate or public key. Check DNSSEC status alongside each digest.
 
 If your OCSF import filters by class, include
 [Detection Finding 2004](https://schema.ocsf.io/1.6.0/classes/detection_finding)
-for email and DNS observations without a mapped CWE. These events use
-`severity_id` and omit `vulnerabilities`. Findings with a mapped CWE use
-[Vulnerability Finding 2002](https://schema.ocsf.io/1.6.0/classes/vulnerability_finding).
-Use `finding_info.uid` to correlate a finding with its evidence.
+for observations without a mapped CWE, including endpoints with a port.
+These events use `severity_id` and omit `vulnerabilities`. Findings with a
+mapped CWE use [Vulnerability Finding 2002](https://schema.ocsf.io/1.6.0/classes/vulnerability_finding).
+Each event contains one `vulnerabilities[]` entry per CWE, in source order.
+Read the full identifier, such as `CWE-327`, from each entry’s `cwe.uid`.
+
+Match `finding_info.uid` to the JSON finding ID. In the enrichment named
+`finding_info.uid`, use `data.finding_hash` to correlate repeated scans.
+The same object carries `scan_id`, `asset_id`, ordered `evidence_ids` and
+any assigned `cwe_ids`. SARIF exposes the same hash in
+`results[].fingerprints.finding_hash` and CWEs in `results[].taxa`.
+Both the OCSF finding enrichment and SARIF result `properties` retain
+`cvss_score` and `cvss_metrics` independently when supplied. A missing score
+stays absent. A supplied zero stays numeric.
 
 When a score is available, the `qureddy_assessment` enrichment identifies the
 assessed resource. For numeric QuScores, its `data` includes method, scope,
