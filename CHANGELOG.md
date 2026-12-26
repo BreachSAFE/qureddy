@@ -118,6 +118,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS and STARTTLS reports now apply the same subject key usage checks as
+  offline PEM reports. A usage conflict links to the certificate that
+  declares it, including in the CBOM (#1462).
 - Offline PEM reports use each certificate's recorded role. CBOM annotations
   for weak signatures and incompatible key usage point to the certificate
   identified by the evidence, even when certificates share an algorithm (#890, #1462).
