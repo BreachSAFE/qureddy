@@ -39,6 +39,28 @@ Sections 2–9 describe TLS. DNSSEC is part of DNS evidence. A certificate’s
 subject key is assessed in its own role. There are no standalone `scan dnssec`
 or `scan key` commands.
 
+### How to read signature risk
+
+A TLS session can protect recorded traffic against future decryption while
+the server still signs with RSA. Read **Signature forgery** alongside
+**Harvest-now exposure**. They answer different questions.
+
+| Evidence | What it establishes | What remains open |
+|---|---|---|
+| Hybrid TLS exchange with an RSA handshake | The observed exchange has a post-quantum component. RSA signatures face future quantum forgery risk. | Other routes and fallback behavior |
+| RSA-2048 DKIM pass | The signature verified for this message. Its algorithm is classical. | SMTP encryption and the identity of the human sender |
+| SSH host key offer | The server advertised the method. | Which host key a client selected |
+| DNSSEC RRSIG | The record names a signing method. | Chain validation is a separate result. |
+| Wallet signing scheme | The scheme follows from the account or address type. | Whether a particular signature was made |
+| IKE transforms alone | The responder listed exchange and integrity methods. | The signing method used in authentication |
+
+For a verified RSA-2048 DKIM signature with 20 method points and 30 coverage
+points, the message grade is `300 + round(550 × 50 / 90) = 606 (C)`.
+The warning adds no second penalty. [RFC 8301 §3.2](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.2)
+recommends at least 2048 bits for RSA. A [post-quantum migration concern](https://csrc.nist.gov/pubs/ir/8547/final)
+alone does not establish a present vulnerability. QuReddy assigns no CWE,
+CVSS score or [EPSS probability](https://www.first.org/epss/) solely from this observation.
+
 ## 2. NIST categories and QuScore
 
 NIST security categories apply to individual parameter sets.

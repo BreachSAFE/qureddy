@@ -223,3 +223,37 @@ def test_real_cli_recognizes_suite_only_group(tmp_path: Path, group: str) -> Non
     assert findings[0]["negotiated_group"] == group
     assert set(findings[0]["evidence_ids"]) <= {row["evidence_id"] for row in suites}
     assert posture["evidence_refs"] == [item["id"] for item in payload["evidence"]]
+
+
+def test_signature_risk_is_independent_of_hybrid_exchange(tmp_path: Path) -> None:
+    """A hybrid exchange with a classical signer has two independent outcomes."""
+    bundle = tmp_path / "bundle"
+    try:
+        payload = _scan_groups(tmp_path, "X25519MLKEM768", bundle=bundle, key_algorithm="rsa:2048")
+    finally:
+        (tmp_path / "server.key").unlink(missing_ok=True)
+    summary = payload["summary"]
+    assert summary["interpretation"]["hndl_exposure"] == "protected"
+    methods = summary["signature_exposure"]
+    assert {row["role"] for row in methods} == {"tls_handshake", "certificate_issuer"}
+    assert all(row["status"] == "classical" and row["basis"] == "observed" for row in methods)
+    sources = {row["id"]: row for row in payload["evidence"]}
+    for method in methods:
+        source = sources[method["evidence_id"]]
+        if method["role"] == "tls_handshake":
+            assert method["algorithm"] == source["handshake_signature"]
+            assert "key_bits" not in method
+        else:
+            assert method["algorithm"] == source["certificate"]["signature_algorithm"]
+    rich = " ".join((bundle / "scan.rich.txt").read_text(encoding="utf-8").split())
+    assert "Signature methods" in rich
+    assert "future quantum forgery risk" in rich
+    assert "Signature forgery" in rich
+    display = summary["interpretation"]["display"]
+    assert "forgery" in display["overall_status"]
+    assert "forgery" in display["evaluation"]["summary"]
+    assert "forgery" in display["future_quantum_risk"]
+    assert "forgery" not in display["evaluation"]["hndl_risk"]
+    cbom = json.loads((bundle / "scan.cdx.json").read_bytes())
+    props = {p["name"]: p["value"] for p in cbom["metadata"]["properties"]}
+    assert props["qureddy:scan.display.overall_status"] == display["overall_status"]

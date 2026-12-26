@@ -15,8 +15,8 @@ if TYPE_CHECKING:
 
 
 def _hndl_risk(facts: PostureFacts) -> str:
-    if facts.account_without_key:
-        return "No key is held at this address, so it carries no harvest exposure"
+    if facts.protocol in SIGNATURE_ONLY_PROTOCOLS:
+        return "Wallet signatures do not establish traffic confidentiality."
     if facts.protocol == "ike" and facts.hndl_exposure is HndlExposure.UNKNOWN:
         if facts.support is PqcSupport.CLASSICAL_ONLY_OBSERVED:
             return "IKE key establishment is exposed; IPsec tunnel exposure could not be determined"

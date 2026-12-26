@@ -28,6 +28,7 @@ from qureddy.core.evaluation import (
     PostureEvaluation,
     ScanInterpretation,
 )
+from qureddy.core.signature_exposure import dkim_basis
 from qureddy.core.vocabulary import AxisStatus, HndlExposure, HygieneStatus, PqcSupport, Readiness
 from qureddy.scanners.common.posture import POLICY_ID, POLICY_VERSION
 from qureddy.scanners.email.actions import TRANSPORT_ISSUES, next_action
@@ -53,6 +54,7 @@ _EXCHANGE_REASON = {
     AxisStatus.HYBRID: "hybrid_pqc_observed",
     AxisStatus.PURE_PQ: "pure_pq_observed",
 }
+_DKIM_KEY_REASONS = {DNS_DKIM_SOURCE: "dkim_dns_key", OFFLINE_DKIM_SOURCE: "dkim_supplied_key"}
 _SESSION_OUTCOMES = {
     "smtp_connection_failed": "No verified SMTP session was established.",
     "smtp_plaintext": "This SMTP hop carried plaintext.",
@@ -75,6 +77,7 @@ def _exchange(item: Evidence) -> AxisStatus:
 
 
 def _transport_reasons(session: MailSession) -> Iterator[str]:
+    yield "smtp_session_observed"
     yield f"smtp_{session.outcome}"
     yield f"smtp_certificate_{session.certificate_validation or 'unknown'}"
     for code in transport_alerts(session):
@@ -132,13 +135,13 @@ def _delivery_reasons(item: Evidence, delivery: DeliveryContext) -> Iterator[str
         yield from _route_reasons(delivery.route)
 
 
-def _method_reasons(item: Evidence) -> Iterator[str]:
-    if item.source == DNS_DKIM_SOURCE:
-        yield "dkim_dns_key"
-    elif item.source == OFFLINE_DKIM_SOURCE:
-        yield "dkim_supplied_key"
+def _method_reasons(item: Evidence, sig: DKIMSignature) -> Iterator[str]:
+    if key_reason := _DKIM_KEY_REASONS.get(item.source):
+        yield key_reason
     if item.nist_quantum_security_level == 0:
         yield "classical_dkim_method"
+        if dkim_basis(sig, item.source) == "verified":
+            yield "verified_classical_dkim"
 
 
 def _policy_reasons(result: ScanResult) -> set[str]:
@@ -151,16 +154,18 @@ def _policy_reasons(result: ScanResult) -> set[str]:
     return reasons
 
 
+def _connection_reasons(result: ScanResult) -> Iterator[str]:
+    """A DNS policy or imported message cannot establish a direct SMTP connection."""
+    if result.target.port is not None:
+        failed = bool(result.summary.failure_category)
+        yield "smtp_connection_failed" if failed else "smtp_connection_verified"
+
+
 def _reasons(result: ScanResult) -> set[str]:
     """Associate findings only with the scoped signature rows retained in the assessment."""
     assessments = result.dkim_by_evidence()
     reasons = _policy_reasons(result)
-    if result.target.port is not None:
-        reasons.add(
-            "smtp_connection_failed"
-            if result.summary.failure_category
-            else "smtp_connection_verified"
-        )
+    reasons.update(_connection_reasons(result))
     for item in result.evidence:
         data = item.email
         if isinstance(data, DeliveryContext):
@@ -170,7 +175,7 @@ def _reasons(result: ScanResult) -> set[str]:
         elif isinstance(data, PostmasterReport):
             reasons.update(_provider_reasons(data))
         elif isinstance(data, DKIMSignature):
-            reasons.update(_method_reasons(item))
+            reasons.update(_method_reasons(item, data))
             if claim := assessments.get(item.id):
                 reasons.update((f"dkim_{claim.verdict}", f"dkim_{claim.policy}"))
         elif item.dns is not None:
@@ -221,8 +226,8 @@ def _exposure(axes: PostureAxes, reasons: set[str]) -> tuple[HndlExposure, str]:
         if "multiple_deliveries" in reasons:
             return HndlExposure.PROTECTED, "Observed exchanges reduce exposure on recorded hops."
         return HndlExposure.PROTECTED, "This exchange reduces future decryption risk on this hop."
-    if "email_dns" in reasons and "email_local" not in reasons:
-        return HndlExposure.UNKNOWN, "Requires a recorded key exchange."
+    if "smtp_session_observed" not in reasons:
+        return HndlExposure.UNKNOWN, f"{SMTP_NOT_ASSESSED}."
     return HndlExposure.UNKNOWN, "Future decryption risk is unknown."
 
 

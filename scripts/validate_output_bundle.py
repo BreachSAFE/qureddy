@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Validate the correlated output bundle emitted by one QuReddy scan.
 
-One canonical ``ScanResult`` is projected into JSON, JSONL, Rich4, Markdown, and CBOM.
+Public scan evidence → canonical JSON → JSONL, Rich4, Markdown, CBOM and optional SARIF.
 This validator checks the machine contracts, the visible Rich contract, and
 the independent CycloneDX 1.7 oracle without re-scanning or re-interpreting
 the endpoint. An optional SARIF artifact may come from the bundle or a sidecar.
@@ -30,6 +30,10 @@ from scripts.validate_bundle_scores import (
 )
 from scripts.validate_score_cbom import validate_cbom_scores
 from scripts.validate_score_rich import validate_rich_scores
+from scripts.validate_signature_exposure import (
+    validate_sarif_signatures,
+    validate_signature_exposure,
+)
 from tests.conformance.harness import official_errors, semantic_errors
 
 _REQUIRED_ARTIFACTS = (
@@ -116,6 +120,7 @@ def _validate_sarif(path: Path, canonical: dict[str, Any]) -> int:
     for run in runs:
         if not isinstance(run, dict) or not isinstance(run.get("tool", {}).get("driver"), dict):
             raise ValueError("SARIF run is missing tool.driver")
+        validate_sarif_signatures(run, canonical["summary"])
         results = run.get("results", [])
         if not isinstance(results, list):
             raise ValueError("SARIF run results must be an array")
@@ -366,6 +371,7 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     _validate_cbom_identity(cbom, scanner, target)
     _validate_cbom_summary(cbom, scan, summary)
     validate_cbom_scores(cbom, canonical)
+    validate_signature_exposure(cbom, canonical)
     _validate_markdown(run_dir, canonical, cbom)
     jsonl_count = validate_jsonl_parity(run_dir, canonical)
     _validate_reports(run_dir, scanner, canonical)

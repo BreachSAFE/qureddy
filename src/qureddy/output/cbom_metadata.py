@@ -2,13 +2,9 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """``qureddy:``-namespaced ``metadata.properties`` emitters for the CBOM.
 
-These functions append QuReddy provenance to ``bom.metadata`` (the local
-OpenSSL capability flags, scan status/target identity, the evidence trail,
-and per-finding verdicts). They are split out of ``cbom.py`` to keep that
-module under the file-size ceiling; the rendered CBOM is unchanged (#171).
-
-    Finding ──▶ CycloneDX annotation text ──▶ CBOM stdout
-       └──────▶ subject-linked verdict properties
+Local runtime → tool provenance
+Scan and target → metadata properties, including signature observations
+Evidence → stable CBOM references shared by observations and occurrences
 """
 
 from __future__ import annotations
@@ -106,6 +102,14 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
         bom.metadata.properties.add(
             Property(name="qureddy:scan.protocol_identifiers", value=identifier_context)
         )
+    if observations := result.summary.signature_exposure:
+        evidence_keys = _stable_evidence_keys(result)
+        rows = [
+            item.model_dump(mode="json") | {"evidence_id": evidence_keys[item.evidence_id]}
+            for item in observations
+        ]
+        value = json.dumps(rows, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+        bom.metadata.properties.add(Property(name="qureddy:scan.signature_exposure", value=value))
     add_interpretation_properties(bom, result.summary)
     _add_provenance_properties(bom, result)
     _add_rollup_properties(bom, result.summary)

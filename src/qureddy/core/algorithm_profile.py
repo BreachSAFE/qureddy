@@ -54,14 +54,38 @@ _CLASSICAL_SIGNATURE_STRENGTHS: tuple[tuple[re.Pattern[str], int], ...] = (
     (re.compile(r"ed448"), 224),
     (re.compile(r"schnorr[_-](?:secp)?256k1"), 128),
 )
+# The OpenSSH security-key and certificate names include the protocol suffix.
 _CLASSICAL_SIGNATURE_FAMILY_RULES = (
-    ({"ecdsa"}, ("ecdsa-", "ecdsa_"), "ECDSA"),
+    (
+        {
+            "ecdsa",
+            "sk-ecdsa-sha2-nistp256@openssh.com",
+            "sk-ecdsa-sha2-nistp256-cert-v01@openssh.com",
+            "sk-ecdsa-sha2-nistp384@openssh.com",
+            "sk-ecdsa-sha2-nistp384-cert-v01@openssh.com",
+        },
+        ("ecdsa-", "ecdsa_"),
+        "ECDSA",
+    ),
     (
         {"rsa", "rsae", "rsassa", "rsassapss", "rsaencryption"},
         ("rsa-", "rsa_", "rsassa-", "rsassa_", "ssh-rsa"),
         "RSA",
     ),
-    ({"ed25519", "ed25519-sha256", "ed448", "ssh-ed25519", "ssh-ed448"}, (), "EdDSA"),
+    (
+        {
+            "ed25519",
+            "ed25519-sha256",
+            "ed448",
+            "ssh-ed25519",
+            "ssh-ed448",
+            "ssh-ed25519-cert-v01@openssh.com",
+            "sk-ssh-ed25519@openssh.com",
+            "sk-ssh-ed25519-cert-v01@openssh.com",
+        },
+        (),
+        "EdDSA",
+    ),
     ({"dsa"}, ("dsa-", "dsa_", "ssh-dss"), "DSA"),
     ({"schnorr"}, ("schnorr-", "schnorr_"), "Schnorr"),
 )

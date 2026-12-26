@@ -209,7 +209,7 @@ The generated table shows both Python member names and serialized values.
 | `RatingVerdict` | `core.crypto_catalog.models` | `CLASSICALLY_WEAK = "classically_weak"`, `QUANTUM_VULNERABLE = "quantum_vulnerable"`, `QUANTUM_SAFE = "quantum_safe"`, `DISCOURAGED = "discouraged"`, `PROHIBITED = "prohibited"`, `UNKNOWN = "unknown"` |
 | `Readiness` | `core.vocabulary` | `QUANTUM_VULNERABLE = "quantum_vulnerable"`, `CLASSICALLY_WEAK = "classically_weak"`, `TRANSITIONAL_HYBRID = "transitional_hybrid"`, `QUANTUM_SAFE = "quantum_safe"`, `UNKNOWN = "unknown"`, `NOT_APPLICABLE = "not_applicable"` |
 | `RuleField` | `core.policy` | `NEGOTIATED_GROUP = "negotiated_group"`, `OBSERVATION_TYPE = "observation_type"`, `FAILURE_CATEGORY = "failure_category"`, `PROBE_ROLE = "probe_role"`, `TLS13_NEGOTIATION = "tls13_negotiation"` |
-| `ScoreCategory` | `core.quscore_factors` | `PQ_KEX = "pq_kex"`, `PROTOCOL = "protocol"`, `CIPHER = "cipher"`, `SIGNATURE = "signature"`, `DKIM = "dkim"`, `PEER = "peer"`, `PROVIDER = "provider"`, `POLICY = "policy"`, `DECLARATION = "declaration"`, `TRANSPORT = "transport"`, `HOST_KEY = "host_key"`, `MAC = "mac"`, `CERTIFICATE = "certificate"`, `LEGACY_CLEAN = "legacy_clean"` |
+| `ScoreCategory` | `core.quscore_factors` | `SPF = "spf"`, `DMARC = "dmarc"`, `MTA_STS = "mta_sts"`, `TLS_RPT = "tls_rpt"`, `DANE = "dane"`, `CAA = "caa"`, `DNSSEC = "dnssec"`, `PQ_KEX = "pq_kex"`, `PROTOCOL = "protocol"`, `CIPHER = "cipher"`, `SIGNATURE = "signature"`, `DKIM = "dkim"`, `PEER = "peer"`, `PROVIDER = "provider"`, `POLICY = "policy"`, `DECLARATION = "declaration"`, `TRANSPORT = "transport"`, `HOST_KEY = "host_key"`, `MAC = "mac"`, `CERTIFICATE = "certificate"`, `SUBJECT_KEY = "subject_key"`, `ISSUER_SIGNATURE = "issuer_signature"`, `KEY_USAGE = "key_usage"`, `VALIDITY = "validity"`, `LEGACY_CLEAN = "legacy_clean"` |
 | `SemanticSignal` | `core.signals` | `HYBRID_PQC = "kex.hybrid_pqc"`, `PURE_PQC = "kex.pure_pqc"`, `CLASSICAL_KEX = "kex.classical"`, `HYBRID_PROBE_FAILED = "kex.hybrid_probe_failed"`, `DOWNGRADE_ACTION_NEEDED = "downgrade.action_needed"`, `AUTHENTICATION_CLASSICAL = "authentication.classical"`, `AUTHENTICATION_PQ = "authentication.pq"`, `CLASSICAL_CERTIFICATE = "certificate.signature.classical"`, `LEGACY_PROTOCOL = "protocol.legacy"`, `WEAK_ALGORITHM = "algorithm.weak"`, `PROTOCOL_ACTION_NEEDED = "protocol.action_needed"`, `HYGIENE_WEAK = "hygiene.weak"` |
 | `Severity` | `core.vocabulary` | `CRITICAL = "critical"`, `HIGH = "high"`, `MEDIUM = "medium"`, `LOW = "low"`, `INFO = "info"` |
 | `SourceKind` | `core.contracts` | `ENDPOINT = "endpoint"`, `SSH_PUBLIC_KEY = "ssh_public_key"`, `SSH_CONFIG = "ssh_config"`, `CERTIFICATE = "certificate"`, `STATIC_INVENTORY = "static_inventory"`, `CONTAINER_IMAGE = "container_image"`, `FILESYSTEM_DIRECTORY = "filesystem_directory"` |
@@ -239,6 +239,7 @@ class AlgorithmUse
 class Asset
 class AxisStatus { <<enum>> }
 class Builder
+class CAAProjection
 class CWEInfo
 class Capability { <<enum>> }
 class CapabilityFormat { <<enum>> }
@@ -253,6 +254,7 @@ class CertificateDetails
 class CertificateObservation
 class CertificateParseError
 class CertificateScanner
+class CertificateScore
 class ChainFacts
 class ChainPosition
 class CipherSuiteParts
@@ -275,8 +277,10 @@ class DKIMAssessment
 class DKIMSignature
 class DNSDomainTarget
 class DNSObservation
+class DNSPublication
 class DNSRecord
 class DNSResponse
+class DNSScore
 class DailyRate
 class DecodedAddress
 class DeliveryContext
@@ -397,9 +401,11 @@ class ScanTarget
 class Scanner
 class ScoreCategory { <<enum>> }
 class ScoreFactor
+class SelectedFiles
 class SemanticSignal { <<enum>> }
 class Severity { <<enum>> }
 class Signature
+class SignatureExposure
 class SigningDNS
 class SigningKey
 class SourceKind { <<enum>> }
@@ -415,6 +421,7 @@ class ToolPolicy { <<enum>> }
 class WalletScanner
 class _AlgorithmFields
 class _BoundedCapture
+class _CertificateUsage
 class _Compliance
 class _ComplianceData
 class _Date
@@ -463,6 +470,7 @@ CatalogDefinition *-- "*" SourceRecord
 CatalogReceipt --> DigestScope
 CertificateDetails *-- ChainPosition
 CertificateObservation *-- ChainPosition
+CertificateScore *-- "*" ScoreFactor
 ChainFacts *-- "*" HttpExchange
 ChainFacts *-- "*" Signature
 Classification *-- CatalogReceipt
@@ -481,8 +489,11 @@ CryptoCatalogSnapshot *-- CatalogReceipt
 CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
 DKIMSignature *-- SigningKey
+DNSObservation *-- CAAProjection
+DNSObservation *-- DNSPublication
 DNSObservation *-- "*" RRSIGDetail
 DNSObservation *-- "*" TLSAAssociation
+DNSScore *-- "*" ScoreFactor
 DeliveryContext *-- ARCObservation
 DeliveryContext *-- MailPolicy
 DeliveryContext *-- MailRoute
@@ -594,14 +605,15 @@ ScanResult *-- ScanSummary
 ScanSource --> SourceKind
 ScanSummary *-- EmailScore
 ScanSummary *-- NistLevels
-ScanSummary *-- QuScoreResult
-ScanSummary *-- SSHScore
 ScanSummary *-- ScanInterpretation
+ScanSummary *-- "*" SignatureExposure
 ScanSummary --> FailureCategory
 ScanSummary --> Readiness
 ScanSummary --> Severity
 ScanTarget --> StartTLSMode
 ScoreFactor --> ScoreCategory
+SelectedFiles --> "*" OutputFormat
+SignatureExposure *-- _Status
 ToolAdapter --> "*" Capability
 _Compliance *-- _ComplianceData
 _ComplianceData *-- _Deliverability

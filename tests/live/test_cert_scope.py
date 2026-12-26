@@ -162,6 +162,12 @@ def _check_leaf(source: Path, bundle: Path, issuer: str) -> dict[str, Any]:
     (leaf,) = report["evidence"]
     score = report["summary"]["quscore"]
     assert leaf["certificate"]["signature_algorithm"] == issuer
+    (signature,) = report["summary"]["signature_exposure"]
+    assert signature["evidence_id"] == leaf["id"]
+    assert signature["role"] == "certificate_issuer"
+    assert signature["algorithm"] == issuer
+    assert signature["status"] == ("post_quantum" if issuer == "ML-DSA-87" else "classical")
+    assert ("forgery" in signature["description"]) == (issuer != "ML-DSA-87")
     key = "rsaEncryption" if issuer == "sha256WithRSAEncryption" else "ML-DSA-87"
     assert leaf["certificate"]["public_key_algorithm"] == key
     factors = score["factors"]

@@ -50,15 +50,8 @@ def signature_only_ciso_text(
     )
 
 
-def protocol_hndl_exposure(
-    *, protocol: str, not_testable: bool, signature_classical: bool
-) -> HndlExposure | None:
+def protocol_hndl_exposure(*, protocol: str, not_testable: bool) -> HndlExposure | None:
     """Settle the exposure cases a key-exchange reading cannot answer."""
-    if protocol == "ike" or not_testable:
+    if protocol == "ike" or not_testable or protocol in SIGNATURE_ONLY_PROTOCOLS:
         return HndlExposure.UNKNOWN
-    if protocol in SIGNATURE_ONLY_PROTOCOLS:
-        # The harvestable value is the public key itself: recorded today, solved
-        # by Shor later. A classical signing algorithm is that exposure, and an
-        # address with no key of its own has none to harvest.
-        return HndlExposure.AT_RISK if signature_classical else HndlExposure.UNKNOWN
     return None

@@ -1,10 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved mail → one eligible signature and exchange per context → scoped assessment.
-
-Email-v2 delivery and email-policy-v3 publication (#1581, #1670) stay separate.
-Policy points and gaps never change a delivery's grade.
-"""
+"""Saved mail → one eligible signature and exchange per context → scoped assessment."""
 
 from __future__ import annotations
 
@@ -50,7 +46,9 @@ if TYPE_CHECKING:
 type EmailScope = Literal["message", "transport", "delivery", "provider", "policy"]
 _TLS = {ScoreCategory.PQ_KEX, ScoreCategory.PROTOCOL, ScoreCategory.CIPHER}
 _MESSAGE = {ScoreCategory.SIGNATURE, ScoreCategory.DKIM}
-MESSAGE_MAX = 90  # 60 method + 30 signed coverage. Classical methods can earn 20 of 60.
+SIGNATURE_MAX = 60
+DKIM_COVERAGE_MAX = 30
+MESSAGE_MAX = SIGNATURE_MAX + DKIM_COVERAGE_MAX
 _ADVERSE_HOPS = {"plaintext", "starttls_failed", "starttls_unavailable"}
 
 

@@ -38,6 +38,7 @@ from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # 
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.score_policy import validate_assessment
+from qureddy.core.signature_exposure import SignatureExposure, assess_signatures
 from qureddy.core.ssh_score import SSHScore
 from qureddy.core.target_models import (
     HOSTNAME_PATTERN as HOSTNAME_PATTERN,  # noqa: PLC0414 -- public API
@@ -302,6 +303,7 @@ class ScanSummary(BaseModel):
     nist_quantum_security_level_max: int | None = Field(default=None, ge=0, le=5)
     failure_category: FailureCategory | None = None
     interpretation: ScanInterpretation | None = _optional_metadata_field()
+    signature_exposure: tuple[SignatureExposure, ...] = Field(default=(), exclude_if=operator.not_)
     quscore: ScanScore | None = _optional_metadata_field()
     policy_score: EmailScore | None = _optional_metadata_field()
     delivery_scores: dict[str, EmailScore] = Field(default_factory=dict, exclude_if=operator.not_)
@@ -350,6 +352,10 @@ class ScanResult(BaseModel):
     def _validate_assessment(self) -> ScanResult:
         """Reject replayed grades that moved, duplicated or changed a contribution."""
         validate_assessment(self)
+        if self.summary.signature_exposure and self.summary.signature_exposure != assess_signatures(
+            self.evidence
+        ):
+            raise ValueError("signature exposure differs from the linked evidence")
         return self
 
     def quscore_for(self, finding: Finding) -> ScanScore | None:

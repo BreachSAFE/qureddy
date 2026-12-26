@@ -34,6 +34,7 @@ from qureddy.core.models import (
     ScanSummary,
     Severity,
 )
+from qureddy.core.signature_exposure import with_signature_risk
 from qureddy.scanners.common.assets import build_domain_asset, build_endpoint_asset
 from qureddy.scanners.common.dns_evidence import dns_attempts
 from qureddy.scanners.common.dns_findings import dns_findings
@@ -357,4 +358,5 @@ def _summarize(result: ScanResult) -> ScanResult:
             if receipt.collector == "SMTP" and receipt.failure_category and receipt.reason:
                 fields["quscore_reason"] = f"{receipt.reason} No transport grade."
                 break
+    summary = with_signature_risk(summary, result.summary.signature_exposure)
     return result.model_copy(update={"summary": summary.model_copy(update=fields)})
