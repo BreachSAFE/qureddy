@@ -93,7 +93,7 @@ from qureddy.scanners.tls.scanner import (
 #   paragraph (issue #71). The `\b` marker (literal backspace, ASCII 8)
 #   tells the formatter to preserve literal newlines for THAT paragraph.
 #   Each paragraph (each EXAMPLES pair, each EXIT CODES table, each
-#   ENVIRONMENT row) needs its own `\b\n` prefix because blank lines
+#   ENVIRONMENT table) needs its own `\b\n` prefix because blank lines
 #   between paragraphs end the `\b` block. Single `\b` at the top of a
 #   block isn't enough — paragraphs after the first blank reflow again.
 _SCAN_TLS_EPILOG = _colorize_help_text(f"""\
@@ -161,11 +161,10 @@ EXIT CODES:
 ENVIRONMENT:
 
 \b
-NO_COLOR         Disable ANSI color (https://no-color.org).
-
-\b
-QUREDDY_OPENSSL  Override path to an OpenSSL 3.5.x LTS binary
-                 (precedence: --openssl > $QUREDDY_OPENSSL > $PATH).
+NO_COLOR                Disable ANSI color (https://no-color.org).
+QUREDDY_OPENSSL         Path to OpenSSL 3.5.x LTS. --openssl takes priority.
+QUREDDY_LEGACY_OPENSSL  Path to OpenSSL 1.0.2u (EOL) for compatibility
+                        evidence only. --skip-legacy-openssl disables it.
 
 Project: {PROJECT_URL}
 """)

@@ -121,6 +121,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- `scan tls --help` lists both OpenSSL environment variables and explains
+  when command-line options override them (#870).
 - SARIF reports link mapped rules and results to the same CWE entries so
   DefectDojo retains the assigned weaknesses on import (#889).
 - Bitcoin and Litecoin reports distinguish the transactions examined on one
