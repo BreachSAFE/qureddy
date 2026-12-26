@@ -371,6 +371,10 @@ command checks the [signed lab](../architecture/dns-evidence.md#live-mail-dns-tr
 and HTTPS policy retrieval. It requires `insecure-mailhog` and
 `qureddy-mail-test-dns` on Docker's default bridge, the two pinned CoreDNS
 and NGINX images cached locally, jq, OpenSSL and Unbound.
+For a container named `mailhog`, set `QUREDDY_MAILHOG_CONTAINER=mailhog`.
+The DNS checks count TLSA questions, positive answer sets and published
+association digests separately. An authenticated negative response can be
+secure while contributing zero associations.
 
 ```sh
 uv run --locked bash scripts/check-live-mail-scores.sh
