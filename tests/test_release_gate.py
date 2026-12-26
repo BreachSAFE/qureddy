@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Fail-closed contracts for the repository-owned release gate."""
 
 from __future__ import annotations
@@ -378,6 +378,17 @@ def test_gitleaks_false_positive_classification_is_exactly_scoped() -> None:
         "9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/conformance/fixtures/negative/n7-secret-material.cbom.json:private-key:108",
         "9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/conformance/generate_negative_fixtures.py:private-key:49",
         "9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/test_cbom.py:private-key:269",
+        "f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:README.md:pii-internal-hostname:105",
+        "f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:README.md:pii-internal-hostname:108",
+        "f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:README.md:pii-internal-hostname:124",
+        "f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:README.md:pii-internal-hostname:130",
+        "f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:docs/dockerhub/README.md:pii-internal-hostname:26",
+        "f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:docs/dockerhub/README.md:pii-internal-hostname:29",
+        "f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:docs/dockerhub/README.md:pii-internal-hostname:89",
+        "f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:docs/dockerhub/README.md:pii-internal-hostname:95",
+        "7414065fb67f553a40ba63340699384bcb78c4ca:third_party/ike-scan/copyright:pii-work-email:6",
+        "7414065fb67f553a40ba63340699384bcb78c4ca:third_party/ike-scan/copyright:pii-work-email:10",
+        "7d2a3b34546274bade77deaee194dfcbedc7f814:tests/test_email_saved_signatures.py:generic-api-key:55",
     ]
 
 

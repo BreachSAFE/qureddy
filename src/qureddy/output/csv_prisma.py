@@ -1,0 +1,262 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Prisma CSPM CSV adapter for ArcherySec and CSV-based tools.
+
+    ScanResult → finding and primary evidence → Prisma row for ArcherySec
+
+Schema derived from ArcherySec's prisma_cloud_csv.py parser:
+https://github.com/archerysec/archerysec/blob/master/scanners/scanner_parser/cloud_scanner/prisma_cloud_csv.py
+
+Extended with comprehensive 1:1 field mapping from ScanResult/JSON for
+full Finding, Evidence, Target, Scan, and Summary export.
+"""
+
+from __future__ import annotations
+
+import csv
+import sys
+from typing import IO, TYPE_CHECKING
+
+from qureddy.core.finding_identity import email_outcome_hash
+from qureddy.output.csv_fields import (
+    evidence_fields,
+    finding_fields,
+    scan_fields,
+    score_fields,
+    summary_fields,
+    target_fields,
+)
+
+if TYPE_CHECKING:
+    from qureddy.core.models import Evidence, Finding, ScanResult
+
+# Column order: Prisma CSPM core (13) + QuReddy Finding + Evidence + Target + Scan + Summary
+PRISMA_COLUMNS = (
+    # --- Prisma CSPM core (13 columns) ---
+    "Policy Name",
+    "Policy Type",
+    "Policy Severity",
+    "Resource Name",
+    "Resource ID",
+    "Cloud Type",
+    "Cloud Account Name",
+    "Cloud Account Id",
+    "Region",
+    "Description",
+    "Recommendation",
+    "Alert Status",
+    "Alert Time",
+    # --- QuReddy Finding fields ---
+    "finding_id",
+    "finding_hash",
+    "asset_id",
+    "evidence_ids",
+    "rule_id",
+    "finding_type",
+    "title",
+    "severity",
+    "readiness",
+    "confidence",
+    "runtime",
+    "algorithm",
+    "primitive",
+    "parameter_set_identifier",
+    "key_size",
+    "protocol",
+    "protocol_version",
+    "negotiated_group",
+    "bom_ref",
+    "oid",
+    "nist_quantum_security_level",
+    "classical_security_level",
+    "classification_status",
+    "ike_exchange_mode",
+    "ike_exchange_modes",
+    "transport",
+    "probe_state",
+    "attempt_number",
+    "return_code",
+    "duration_ms",
+    "probe_identity",
+    "protocol_identifiers",
+    "cwe_ids",
+    "references",
+    "remediation",
+    "cvss_score",
+    "cvss_metrics",
+    # --- Evidence fields (from primary linked evidence) ---
+    "evidence_id",
+    "evidence_identity_hash",
+    "evidence_asset_id",
+    "evidence_type",
+    "observation_type",
+    "evidence_source",
+    "evidence_runtime",
+    "evidence_protocol",
+    "evidence_protocol_version",
+    "cipher_suite",
+    "evidence_algorithm",
+    "evidence_primitive",
+    "evidence_oid",
+    "evidence_parameter_set_identifier",
+    "evidence_nist_quantum_security_level",
+    "evidence_classical_security_level",
+    "evidence_classification_status",
+    "evidence_negotiated_group",
+    "handshake_signature",
+    "handshake_hash",
+    "key_bits",
+    "public_key",
+    "public_key_format",
+    "server_software",
+    "server_version",
+    "probe_role",
+    "expected_group",
+    "evidence_ike_exchange_mode",
+    "evidence_transport",
+    "evidence_probe_state",
+    "evidence_attempt_number",
+    "evidence_return_code",
+    "evidence_duration_ms",
+    "evidence_probe_identity",
+    "evidence_protocol_identifiers",
+    "ike_group_id",
+    "probe_result",
+    "failure_category",
+    "evidence_confidence",
+    "notes",
+    # --- Certificate fields (from evidence.certificate) ---
+    "certificate_subject",
+    "certificate_issuer",
+    "certificate_not_valid_before",
+    "certificate_not_valid_after",
+    "certificate_serial_number",
+    "certificate_signature_algorithm",
+    "certificate_public_key_algorithm",
+    "certificate_public_key_bits",
+    "certificate_is_self_signed",
+    "certificate_is_post_quantum_signature",
+    "certificate_role",
+    "certificate_chain_wire_index",
+    "certificate_chain_display_index",
+    "certificate_chain_root_status",
+    # --- Target fields ---
+    "target_original_input",
+    "target_host",
+    "target_port",
+    "target_sni",
+    "target_scheme",
+    "target_starttls_mode",
+    "target_subject",
+    "target_locator",
+    # --- Scan metadata ---
+    "scan_id",
+    "scan_started_at",
+    "scan_completed_at",
+    "scanner_name",
+    "scanner_version",
+    "scan_status",
+    "scan_transport_mode",
+    "scan_starttls_mode",
+    "scan_total_attempts",
+    "provenance_distribution",
+    "provenance_source_revision",
+    "provenance_source_dirty",
+    "provenance_container_digest",
+    # --- Summary fields ---
+    "summary_target",
+    "summary_finding_count",
+    "summary_highest_severity",
+    "summary_readiness",
+    "summary_transport_mode",
+    "summary_starttls_mode",
+    "nist_levels_negotiated",
+    "nist_levels_best_offered",
+    "nist_levels_floor",
+    "nist_quantum_security_levels",
+    "nist_quantum_security_level_max",
+    "summary_failure_category",
+    "quscore_score",
+    "quscore_rating",
+    "quscore_reason",
+)
+
+
+def _quscore_tags(metadata: dict[str, str | int]) -> list[str]:
+    """Keep the finding's score scope visible in Prisma's Description column.
+
+    The final bracketed suffix uses pipe-separated key:value tags. The numeric
+    result, rating and any limitation also have dedicated columns.
+    """
+    tags = []
+    if "quscore" in metadata:
+        # A provisional subtotal has no letter. Prisma may discard the extension columns.
+        suffix = f"/{rating}" if (rating := metadata.get("quscore_rating")) else ""
+        tags.append(f"QuScore:{metadata['quscore']}{suffix}")
+    for key in ("quscore_method", "quscore_scope", "quscore_status", "quscore_policy_gaps"):
+        if key in metadata:
+            tags.append(f"{key}:{metadata[key]}")
+    # Keep the fixed Prisma schema. Only emit contributions measured for this row.
+    tags.extend(f"{k}:{v}" for k, v in metadata.items() if k.endswith("_points"))
+    return tags
+
+
+def _build_description(finding: Finding, score_tags: list[str]) -> str:
+    """Keep typed DKIM conclusions visible to importers that retain only Prisma fields."""
+    tags = score_tags.copy()
+    if finding.rule_id:
+        tags.append(f"rule:{finding.rule_id}")
+    if finding.dkim:
+        tags.extend((f"dkim_policy:{finding.dkim.policy}", f"dkim_verdict:{finding.dkim.verdict}"))
+    if finding.cwe_ids:
+        tags.append(" ".join(finding.cwe_ids))
+    tags.append(f"readiness:{finding.readiness.value}")
+    return f"{finding.description} [{' | '.join(tags)}]"
+
+
+def _policy_name(finding: Finding) -> str:
+    """Prisma matches on Policy Name and ignores the extended finding_hash column."""
+    if digest := email_outcome_hash(finding):
+        return f"{finding.title} [{digest}]"
+    return finding.title
+
+
+def _finding_to_row(
+    result: ScanResult, finding: Finding, primary: Evidence | None
+) -> dict[str, str]:
+    """Bind the Prisma fields and extended finding columns to the same observation."""
+    metadata = result.quscore_metadata_for(finding)
+    is_email = result.target.scheme == "email"
+    return {
+        "Policy Name": _policy_name(finding),
+        "Policy Type": "Email" if is_email else "Network",
+        "Policy Severity": finding.severity.value,
+        "Resource Name": result.target.host,
+        "Resource ID": result.target.locator,
+        "Cloud Type": "external",
+        "Cloud Account Name": "QuReddy Scan",
+        # ArcherySec includes this field in its duplicate key. Keep the run ID in scan_id.
+        "Cloud Account Id": finding.asset_id if is_email else result.scan.scan_id,
+        "Region": "global",
+        "Description": _build_description(finding, _quscore_tags(metadata)),
+        "Recommendation": finding.remediation or "",
+        "Alert Status": "Open",
+        "Alert Time": result.scan.completed_at.isoformat(),
+        **finding_fields(finding),
+        **evidence_fields(primary),
+        **score_fields(metadata),
+    }
+
+
+def render_prisma_csv(result: ScanResult, stream: IO[str] | None = None) -> None:
+    """Write the 140-column header even when there are no findings."""
+    target = stream if stream is not None else sys.stdout
+    writer = csv.DictWriter(target, fieldnames=PRISMA_COLUMNS)
+    writer.writeheader()
+    common = (
+        target_fields(result.target) | scan_fields(result.scan) | summary_fields(result.summary)
+    )
+    evidence = {item.id: item for item in result.evidence}
+    for finding in result.findings:
+        primary = finding.primary_evidence(evidence)
+        writer.writerow(common | _finding_to_row(result, finding, primary))

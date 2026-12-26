@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Keep the TLS endpoint grade off unsupported scanner output."""
 
 from __future__ import annotations
@@ -7,16 +7,34 @@ from __future__ import annotations
 import io
 import json
 import shutil
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 
-from qureddy.core.models import Evidence, ObservationType
+from qureddy.core.models import Evidence, ObservationType, ScanTarget
+from qureddy.core.quscore import QuScoreResult
 from qureddy.output.cbom import render_cbom
 from qureddy.output.rich4 import render_rich4
 from qureddy.scanners.cert.scanner import scan_certificates
 from qureddy.scanners.common.posture import build_scan_summary
 from tests.output_fixture import _build_result
+
+
+def test_pqc_readme_certificate_has_one_year_of_validity() -> None:
+    """Catch short-lived lab certificates accidentally used for the Docker demo."""
+    openssl = shutil.which("openssl")
+    assert openssl is not None
+    sample = Path(__file__).parent / "fixtures" / "certs" / "ml_dsa_87.pem"
+    result = scan_certificates(sample, openssl_path=openssl)
+    cert = result.evidence[0].certificate
+    assert cert is not None
+    assert cert.not_valid_before
+    assert cert.not_valid_after
+    start = datetime.fromisoformat(cert.not_valid_before)
+    expiry = datetime.fromisoformat(cert.not_valid_after)
+    assert expiry - start == timedelta(days=365)
+    assert "pqc.example.invalid" in cert.subject
 
 
 @pytest.mark.parametrize(
@@ -38,15 +56,19 @@ def test_offline_certificate_preserves_signature_without_tls_grade(
     )
     data = result.model_dump(mode="json")
     assert data["evidence"][0]["certificate"]["signature_algorithm"] in signatures
-    assert "quscore" not in data["summary"]
+    assert data["summary"]["quscore"]["scope"] == "certificate"
+    score = result.summary.quscore
+    assert score is not None
+    assert result.summary.quscore_metadata()["quscore_scope"] == "certificate"
     rich = io.StringIO()
     render_rich4(result, stream=rich)
     line = next(line for line in rich.getvalue().splitlines() if "QuScore" in line)
-    assert line.split() == ["QuScore", "\N{EM DASH}"]
+    assert f"{score.score} ({score.rating.value})" in line
     cbom = io.StringIO()
     render_cbom(result, stream=cbom)
     properties = json.loads(cbom.getvalue())["metadata"]["properties"]
-    assert all(not item["name"].startswith("qureddy:scan.quscore") for item in properties)
+    props = {item["name"]: item["value"] for item in properties}
+    assert props["qureddy:scan.quscore"] == str(score.score)
 
 
 @pytest.mark.parametrize(
@@ -72,7 +94,9 @@ def test_unsupported_or_unavailable_observations_keep_score_absent(
         source="test",
         algorithm="mlkem768x25519-sha256" if protocol == "ssh" else None,
     )
-    summary = build_scan_summary(_build_result().target, [], [row], None, protocol=protocol)
+    target = _build_result().target
+    assert isinstance(target, ScanTarget)
+    summary = build_scan_summary(target, [], [row], None, protocol=protocol)
     assert summary.quscore is None
     assert "quscore" not in summary.model_dump(mode="json")
 
@@ -80,6 +104,9 @@ def test_unsupported_or_unavailable_observations_keep_score_absent(
 def test_observed_tls_connection_remains_scored() -> None:
     """The existing negotiated TLS fixture still earns an endpoint score."""
     result = _build_result()
+    assert isinstance(result.target, ScanTarget)
     summary = build_scan_summary(result.target, [], list(result.evidence), None, protocol="tls")
-    assert summary.quscore is not None
+    assert isinstance(summary.quscore, QuScoreResult)
+    assert summary.quscore_metadata()["quscore_scope"] == "endpoint"
+    assert "scope" not in summary.quscore.model_dump()
     assert summary.quscore.clean_legacy_bonus == 30

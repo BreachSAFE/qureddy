@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Stable protocol-neutral vocabulary shared by QuReddy models and policy."""
 
 from __future__ import annotations
@@ -215,6 +215,11 @@ class OutputFormat(str, Enum):
     JSONL = "jsonl"
     NUCLEI = "nuclei"
     MARKDOWN = "markdown"
+    PDF = "pdf"
+    HTML = "html"
+    CSV = "csv"
+    SARIF = "sarif"
+    OCSF = "ocsf"
 
 
 #: Evidence type the wallet scanner records for an account's signing algorithm.

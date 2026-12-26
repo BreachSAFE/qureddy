@@ -1,10 +1,13 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Contract tests for the container publication safety boundary."""
 
 from __future__ import annotations
 
 from pathlib import Path
+
+import pytest
+from scripts.dockerhub_readme import render
 
 WORKFLOW = (Path(__file__).parents[1] / ".github" / "workflows" / "container.yml").read_text()
 DOCKERFILE = (Path(__file__).parents[1] / "Dockerfile").read_text()
@@ -134,3 +137,61 @@ def test_docker_hub_mirror_is_gated_and_parity_is_always_reported() -> None:
     assert "if: always()" in parity[: parity.index("run: |")]
     assert "GITHUB_STEP_SUMMARY" in parity
     assert "::warning title=Docker Hub mirror diverges from GHCR" in parity
+
+
+def test_container_smoke_scans_public_certificates_without_mounts() -> None:
+    """Keep the offline examples independent of the user's working directory."""
+    smoke = WORKFLOW[: WORKFLOW.index("\n  version:\n")]
+    for name in ("self_signed.pem", "ml_dsa_87.pem"):
+        assert (
+            f"docker run --rm --network none qureddy-container:smoke scan cert /certs/{name}"
+            in smoke
+        )
+        sample = Path(__file__).parent / "fixtures" / "certs" / name
+        boundaries = [line for line in sample.read_text().splitlines() if line.startswith("-----")]
+        assert boundaries == ["-----BEGIN CERTIFICATE-----", "-----END CERTIFICATE-----"]
+
+
+def test_docker_quick_start_runs_without_a_checkout() -> None:
+    """Keep the first command independent of prompts, shell variables and host files."""
+    root = Path(__file__).resolve().parents[1]
+    commands = []
+    original = (root / "README.md").read_text(encoding="utf-8")
+    for readme in (original, render(original)):
+        command = readme.split("```", 2)[1].splitlines()[1:]
+        assert len(command) == 1
+        assert command[0].startswith("docker run --rm --network none docker.io/breachsafe/qureddy:")
+        assert " scan cert /etc/ssl/certs/ISRG_Root_X1.pem" in command[0]
+        assert "$" not in command[0]
+        commands.append(command[0])
+    assert commands[0] == commands[1]
+
+
+def test_hub_overview_uses_the_repository_readme() -> None:
+    root = Path(__file__).resolve().parents[1]
+    source = (root / "README.md").read_text(encoding="utf-8")
+    hub = render(source)
+    assert not (root / "docs/dockerhub/README.md").exists()
+    assert len(hub.encode("utf-8")) <= 25_000
+    assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#contents" in hub
+    assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#11-plan-the-migration" in hub
+    assert source.split("```")[1::2] == hub.split("```")[1::2]
+    assert (
+        "https://raw.githubusercontent.com/BreachSAFE/qureddy/main/docs/images/docker-tls-rich.png"
+        in hub
+    )
+    assert "https://github.com/BreachSAFE/qureddy/blob/main/LICENSE)" in hub
+    assert "https://github.com/BreachSAFE/qureddy/blob/main/docs/quscore.md#12-email" in hub
+    assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#2-docker-quick-start" in hub
+    assert "scan email /tests/artifacts/email/delivery.json" in hub
+    assert 'src="docs/' not in hub
+    assert 'href="docs/' not in hub
+    assert "](docs/" not in hub
+    assert "](tests/" not in hub
+    assert render(hub) == hub
+
+
+def test_hub_limit_uses_bytes_and_never_truncates_a_command() -> None:
+    example = "```sh\necho " + "é" * 12_500 + "\n```\n"
+    with pytest.raises(ValueError, match="25,000 bytes"):
+        render(example)

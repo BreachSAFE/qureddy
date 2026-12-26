@@ -1,22 +1,21 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """The `qureddy scan ssh` command body (issue #278)."""
 
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 
 import typer
 
 from qureddy._branding import PROJECT_URL
-from qureddy.cli._environment import block_internal_targets
+from qureddy.cli._environment import parse_target_or_fail
 from qureddy.cli._errors import (
     EXIT_INTERNAL_ERROR,
     EXIT_OK,
     EXIT_TARGET_FAILED,
-    EXIT_USAGE,
     _echo_operator_diagnostic,
-    _fail,
 )
 from qureddy.cli._help import (
     _NO_WRAP_CONTEXT_SETTINGS,
@@ -36,13 +35,14 @@ from qureddy.cli._options import (
     SshTargetArg,
     TimeoutOpt,
     VerboseOpt,
+    effective_quiet,
     is_human_output,
 )
-from qureddy.cli._render import _open_output_file, _prepare_output_dir, _render
+from qureddy.cli._render import _commit_output, _render, managed_output
 from qureddy.cli.main import scan_app
 from qureddy.collectors import NativeSSHCollector
 from qureddy.core.contracts import ScanCollector, ScanSource, SourceKind
-from qureddy.core.errors import CbomError, SSHProbeError, TargetParseError
+from qureddy.core.errors import CbomError, SSHProbeError
 from qureddy.core.logging import start_run_logging
 from qureddy.core.models import OutputFormat, ScanResult, ScanTarget
 from qureddy.core.registry import CollectorRegistry
@@ -81,9 +81,15 @@ qureddy scan ssh github.com --min-severity medium
 VERDICTS:
 
 \b
-transitional_hybrid   PQ hybrid KEX offered (mlkem768x25519 / sntrup761x25519)
+transitional_hybrid   PQ hybrid KEX negotiated or confirmed (requires a client probe)
 quantum_vulnerable    classical KEX only -- harvest-now-decrypt-later exposure
 classically_weak      a weak/deprecated host key (e.g. ssh-dss) is offered
+unknown               PQ hybrid offered but not confirmed (KEXINIT-only observation)
+
+NOTE: SSH scans read the server's KEXINIT name-list (what it offers) without
+completing a handshake. When a PQ hybrid like mlkem768x25519 appears in
+offers alongside classical algorithms, readiness remains "unknown" because
+the scan cannot confirm whether a PQ session would actually negotiate.
 
 WHAT IT CHECKS (two axes):
 
@@ -143,12 +149,14 @@ def scan_ssh_cmd(
 ) -> None:
     """Scan an SSH endpoint for post-quantum readiness."""
     machine_format = not is_human_output(output_dir, fmt)
-    effective_quiet = quiet or (machine_format and verbose == 0)
-    start_run_logging(verbosity=verbose, json_logs=json_logs, quiet=effective_quiet, log=None)
+    start_run_logging(
+        verbosity=verbose,
+        json_logs=json_logs,
+        quiet=effective_quiet(quiet, machine_format, verbose),
+        log=None,
+    )
     scan_target = _parse_ssh_scan_target(target)
-    _prepare_output_dir(output_dir, output)
-    output_stream = _open_output_file(output)
-    try:
+    with managed_output(output_dir, output) as output_stream:
         result, exit_code = _run_ssh_probe(
             _select_ssh_scanner(scan_target),
             scan_target,
@@ -172,11 +180,10 @@ def scan_ssh_cmd(
                 f"internal error rendering output: {exc}", machine_format=machine_format
             )
             raise typer.Exit(code=EXIT_INTERNAL_ERROR) from None
+        # Issue #1513: commit output only after successful render.
+        _commit_output(output_stream)
         if exit_code != EXIT_OK:
             raise typer.Exit(code=exit_code)
-    finally:
-        if output_stream is not None:
-            output_stream.close()
 
 
 def _run_ssh_probe(
@@ -193,25 +200,27 @@ def _run_ssh_probe(
     machine formats return a failure document carrying ``summary.failure_category``
     plus exit 2 (issue #30) so stdout is never left empty.
     """
+    started = datetime.now(UTC)
     try:
         return scanner.scan(scan_target, timeout_seconds=timeout), EXIT_OK
     except SSHProbeError as exc:
+        # Capture completion time immediately, before diagnostic output.
+        completed = datetime.now(UTC)
         # Present a clean, classified message on stderr — never the raw
         # OSError/errno. Exit 2 (target scan failed), same contract as tls.
         cleaned = _clean_ssh_error(str(exc))
         _echo_operator_diagnostic(f"ssh scan failed: {cleaned}", machine_format=machine_format)
         if not machine_format:
             raise typer.Exit(code=EXIT_TARGET_FAILED) from None
-        result = build_ssh_failure_result(scan_target, exc, cleaned_error=cleaned)
+        result = build_ssh_failure_result(
+            scan_target, exc, cleaned_error=cleaned, started_at=started, completed_at=completed
+        )
         return result, EXIT_TARGET_FAILED
 
 
 def _parse_ssh_scan_target(target: str) -> ScanTarget:
     """Parse an SSH CLI target and preserve the usage-error contract."""
-    try:
-        return parse_ssh_target(target, block_internal=block_internal_targets())
-    except TargetParseError as exc:
-        _fail(f"invalid target: {exc}", EXIT_USAGE)
+    return parse_target_or_fail(parse_ssh_target, target)
 
 
 def _select_ssh_scanner(target: ScanTarget) -> ScanCollector:

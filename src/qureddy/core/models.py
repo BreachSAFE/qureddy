@@ -1,29 +1,37 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Domain models for QuReddy.
 
-The field set is part of the 0.2 JSON compatibility contract; changes require
-an accompanying schema and compatibility review.
-
-    evidence ──▶ Finding ──▶ JSON / JSONL / Rich / CBOM
-                    │
-                    └─▶ cwe_ids derived from the shared rule mapping
+Evidence ──▶ Finding ──▶ JSON / JSONL / Rich / CBOM
+                │
+                └─▶ cwe_ids derived from the shared rule mapping
 """
 
 from __future__ import annotations
 
-import ipaddress
 import operator
-import re
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 from qureddy import __version__ as _version
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
+from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
+from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
+from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
+from qureddy.core.email_policy import Disposition  # noqa: TC001
+from qureddy.core.email_policy_score import policy_anchor
+from qureddy.core.email_scope import dkim_by_evidence
+from qureddy.core.email_score import (
+    EmailScore,
+    delivery_scores,
+    finding_score,
+    score_email,
+    secondary_policy,
+)
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
@@ -33,8 +41,27 @@ from qureddy.core.probe_models import OpenSSLDependency as OpenSSLDependency  # 
 from qureddy.core.probe_models import ProbeCommand as ProbeCommand  # noqa: PLC0414
 from qureddy.core.probe_models import ProbeResult as ProbeResult  # noqa: TC001, PLC0414
 from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # noqa: TC001, PLC0414
-from qureddy.core.quscore import QuScoreResult  # noqa: TC001
+from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
+from qureddy.core.ssh_score import SSHScore  # noqa: TC001
+from qureddy.core.target_models import (
+    HOSTNAME_PATTERN as HOSTNAME_PATTERN,  # noqa: PLC0414 -- public API
+)
+from qureddy.core.target_models import MAX_PORT as MAX_PORT  # noqa: PLC0414 -- public API
+from qureddy.core.target_models import MIN_PORT as MIN_PORT  # noqa: PLC0414 -- public API
+from qureddy.core.target_models import (
+    SUBJECT_SCHEMES as SUBJECT_SCHEMES,  # noqa: PLC0414 -- public API
+)
+from qureddy.core.target_models import (
+    SUPPORTED_SCHEMES as SUPPORTED_SCHEMES,  # noqa: PLC0414 -- public API
+)
+from qureddy.core.target_models import (
+    EmailDomainTarget as EmailDomainTarget,  # noqa: PLC0414 -- public API
+)
+from qureddy.core.target_models import (
+    ReportTarget as ReportTarget,  # noqa: PLC0414, TC001 -- public API
+)
+from qureddy.core.target_models import ScanTarget as ScanTarget  # noqa: PLC0414 -- public API
 from qureddy.core.vocabulary import (
     LOCAL_CAPABILITY_CATEGORIES as LOCAL_CAPABILITY_CATEGORIES,  # noqa: PLC0414
 )
@@ -59,147 +86,11 @@ from qureddy.core.vocabulary import StartTLSMode as StartTLSMode  # noqa: PLC041
 
 FROZEN = ConfigDict(frozen=True, extra="forbid")
 
-MIN_PORT = 1
-MAX_PORT = 65535
-
-# Canonical hostname grammar lives here because targets.py imports ScanTarget
-# from this module; the reverse import would be circular. targets.py imports
-# HOSTNAME_PATTERN from here, so there is exactly one copy (#315).
-# Callers use `.fullmatch` (not `.match`): the trailing `$` also matches just
-# before a final "\n", so `.match` would accept "example.com\n" and let a
-# control char / newline reach OpenSSL argv; `.fullmatch` rejects it (#369).
-HOSTNAME_PATTERN = re.compile(
-    r"^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*"
-    r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$",
-)
-
-# Constrain schemes so deserialized input cannot reach downstream tooling (#369).
-# "btc" and "eth" name a wallet scan: the endpoint contacted is a chain indexer or
-# RPC node, and the account under examination travels in ScanTarget.subject.
-SUPPORTED_SCHEMES = frozenset({"tls", "ssh", "ike", "btc", "eth", "ltc", "cert"})
-
-# Schemes whose subject is an account identifier rather than the endpoint itself.
-SUBJECT_SCHEMES = frozenset({"btc", "eth", "ltc"})
-
-
-def _is_ip_literal(value: str) -> bool:
-    try:
-        ipaddress.ip_address(value)
-    except ValueError:
-        return False
-    return True
-
 
 def _optional_metadata_field(*, ge: int | None = None) -> Any:
     if ge is None:
         return Field(default=None, exclude_if=lambda value: value is None)
     return Field(default=None, ge=ge, exclude_if=lambda value: value is None)
-
-
-class ScanTarget(BaseModel):
-    """A normalized scan target.
-
-    Issue #236: enforces its own invariants at the construction boundary
-    so a caller building this model directly (or deserializing external
-    JSON via `model_validate`) cannot supply a `locator` that names a
-    different endpoint than `host`/`port`/`sni` — the scanner would
-    connect to the latter but attribute evidence to the former.
-    """
-
-    model_config = FROZEN
-
-    original_input: str
-    host: str
-    port: int = Field(ge=MIN_PORT, le=MAX_PORT)
-    sni: str | None
-    scheme: str = "tls"
-    starttls_mode: StartTLSMode | None = Field(default=None, exclude_if=lambda value: value is None)
-    # A wallet scan asks an indexer about an account, so the endpoint in
-    # host/port/locator and the thing examined are different identifiers. subject
-    # carries the account; locator keeps naming the endpoint actually contacted,
-    # which is what every existing consumer of locator already assumes.
-    subject: str | None = Field(default=None, exclude_if=lambda value: value is None)
-    locator: str
-
-    def transport_fields(self) -> dict[str, str]:
-        """Project TLS transport from the measured target, independently of port."""
-        if self.scheme != "tls":
-            return {}
-        if self.starttls_mode is None:
-            return {"transport_mode": "direct"}
-        return {
-            "transport_mode": self.starttls_mode.value,
-            "starttls_mode": self.starttls_mode.value,
-        }
-
-    @field_validator("host")
-    @classmethod
-    def _host_must_be_valid(cls, value: str) -> str:
-        if not value or not value.strip():
-            msg = "host cannot be empty"
-            raise ValueError(msg)
-        if "[" in value or "]" in value:
-            # scanners/tls/_net.py::build_connect_target brackets IPv6
-            # hosts itself and assumes `host` is stored unbracketed
-            # (confirmed live: a pre-bracketed host produces a
-            # double-bracketed, malformed `-connect` argv). Reject at
-            # the source instead of letting that corruption happen
-            # downstream in a different module.
-            msg = f"host must not contain brackets, store IPv6 unbracketed: {value!r}"
-            raise ValueError(msg)
-        if not _is_ip_literal(value) and not HOSTNAME_PATTERN.fullmatch(value):
-            msg = f"host is not a valid hostname or IP: {value!r}"
-            raise ValueError(msg)
-        return value
-
-    @field_validator("sni")
-    @classmethod
-    def _sni_must_be_valid(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        if not value.strip():
-            msg = "sni cannot be empty or whitespace-only"
-            raise ValueError(msg)
-        if not HOSTNAME_PATTERN.fullmatch(value):
-            # SNI is passed verbatim as OpenSSL's `-servername`; a leading dash,
-            # newline, control char, ANSI escape, or space is argv injection or
-            # a non-hostname that has no business on the wire (RFC 6066, #369/#145).
-            msg = f"sni is not a valid hostname: {value!r}"
-            raise ValueError(msg)
-        return value
-
-    @field_validator("scheme")
-    @classmethod
-    def _scheme_must_be_supported(cls, value: str) -> str:
-        if value not in SUPPORTED_SCHEMES:
-            msg = f"scheme must be one of {sorted(SUPPORTED_SCHEMES)}: {value!r}"
-            raise ValueError(msg)
-        return value
-
-    @model_validator(mode="after")
-    def _locator_matches_endpoint(self) -> ScanTarget:
-        if self.scheme == "cert" and self.locator != f"cert://{self.original_input}":
-            raise ValueError(f"locator {self.locator!r} does not match certificate path")
-        if self.scheme == "cert":
-            return self
-        rendered_host = f"[{self.host}]" if ":" in self.host else self.host
-        expected = f"{self.scheme}://{rendered_host}:{self.port}"
-        if self.locator != expected:
-            msg = f"locator {self.locator!r} does not match host/port/scheme {expected!r}"
-            raise ValueError(msg)
-        return self
-
-    @model_validator(mode="after")
-    def _subject_belongs_to_a_subject_scheme(self) -> ScanTarget:
-        # A subject on a tls/ssh/ike target would be silently ignored by every
-        # renderer, so reject it at construction instead of carrying dead data.
-        if self.subject is not None and self.scheme not in SUBJECT_SCHEMES:
-            msg = f"subject is only valid for {sorted(SUBJECT_SCHEMES)}: scheme is {self.scheme!r}"
-            raise ValueError(msg)
-        if self.subject is not None and not self.subject.strip():
-            msg = "subject cannot be empty or whitespace-only"
-            raise ValueError(msg)
-        return self
 
 
 class Asset(BaseModel):
@@ -253,9 +144,7 @@ class Evidence(BaseModel):
     handshake_signature: str | None = None
     handshake_hash: str | None = None
     key_bits: int | None = Field(default=None, ge=1)
-    #: A public key this scanner read, hex encoded. Public by definition and, for
-    #: a chain account, already published on a public ledger, so it travels as
-    #: evidence. A private key or any secret never lands here.
+    #: Hex-encoded public key observed by this scanner. Never include private keys.
     public_key: str | None = None
     #: Encoding of `public_key`, e.g. SEC1-compressed, so a reader knows how to
     #: parse the bytes rather than guessing from their length.
@@ -264,9 +153,7 @@ class Evidence(BaseModel):
     server_version: str | None = None
     probe_role: ProbeRole | None = None
     expected_group: str | None = None
-    ike_exchange_mode: IkeExchangeMode | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    ike_exchange_mode: IkeExchangeMode | None = _optional_metadata_field()
     transport: IkeTransport | None = Field(default=None, exclude_if=lambda value: value is None)
     probe_state: IkeProbeState | None = Field(default=None, exclude_if=lambda value: value is None)
     attempt_number: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
@@ -286,6 +173,8 @@ class Evidence(BaseModel):
     failure_category: FailureCategory | None = None
     confidence: Confidence = Confidence.HIGH
     notes: tuple[str, ...] = Field(default_factory=tuple)
+    dns: DNSObservation | None = _optional_metadata_field()
+    email: EmailObservation | None = Field(default=None, exclude_if=lambda value: value is None)
     certificate_record: CertificateObservation | None = Field(
         default=None, exclude=True, repr=False
     )
@@ -306,6 +195,9 @@ class Finding(BaseModel):
 
     id: str
     finding_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    dkim: DKIMAssessment | None = _optional_metadata_field()
+    postmaster: PostmasterAssessment | None = _optional_metadata_field()
+    dmarc_request: Disposition | None = _optional_metadata_field()
     asset_id: str
     evidence_ids: tuple[str, ...] = Field(min_length=1)
     rule_id: str
@@ -328,9 +220,7 @@ class Finding(BaseModel):
     nist_quantum_security_level: int | None = Field(default=None, ge=0, le=5)
     classical_security_level: int | None = _optional_metadata_field(ge=0)
     classification_status: CryptoClassificationStatus | None = _optional_metadata_field()
-    ike_exchange_mode: IkeExchangeMode | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    ike_exchange_mode: IkeExchangeMode | None = _optional_metadata_field()
     ike_exchange_modes: tuple[IkeExchangeMode, ...] = Field(
         default_factory=tuple, exclude_if=operator.not_
     )
@@ -349,6 +239,11 @@ class Finding(BaseModel):
     remediation: str | None = Field(default=None, exclude_if=lambda v: v is None)
     cvss_score: float | None = Field(default=None, ge=0.0, le=10.0)
     cvss_metrics: str | None = None
+
+    def primary_evidence(self, sources: dict[str, Evidence]) -> Evidence | None:
+        """Use the policy source when available, preserving the full ordered reference list."""
+        row = policy_anchor(self, sources) or sources.get(self.evidence_ids[0])
+        return row if row and row.asset_id == self.asset_id else None
 
     @model_validator(mode="before")
     @classmethod
@@ -410,7 +305,35 @@ class ScanSummary(BaseModel):
     nist_quantum_security_level_max: int | None = Field(default=None, ge=0, le=5)
     failure_category: FailureCategory | None = None
     interpretation: ScanInterpretation | None = _optional_metadata_field()
-    quscore: QuScoreResult | None = Field(default=None, exclude_if=lambda value: value is None)
+    quscore: SSHScore | QuScoreResult | EmailScore | None = _optional_metadata_field()
+    policy_score: EmailScore | None = _optional_metadata_field()
+    delivery_scores: dict[str, EmailScore] = Field(default_factory=dict, exclude_if=operator.not_)
+    quscore_reason: str | None = _optional_metadata_field()
+
+    def quscore_metadata(self) -> dict[str, str | int]:
+        """Project one assessment for flat exports without inferring scope from the target."""
+        fields: dict[str, str | int] = {}
+        if self.quscore_reason:
+            fields.update(quscore_reason=self.quscore_reason, quscore_status="insufficient")
+        score = self.quscore
+        if isinstance(score, EmailScore):
+            fields.update(score.metadata())
+        if score is not None and score.score is not None:
+            # A provisional subtotal still has a direction and a scale.
+            if score.rating is not None:
+                fields["quscore_rating"] = score.rating.value
+            fields.update(
+                quscore=score.score,
+                quscore_method=score.method,
+                quscore_scope=score.scope,
+                quscore_status=score.status
+                if isinstance(score, EmailScore)
+                else ("limited" if self.quscore_reason else "assessed"),
+                quscore_direction="higher_is_better",
+                quscore_min=QUSCORE_MIN,
+                quscore_max=QUSCORE_MAX,
+            )
+        return fields
 
 
 class ScanResult(BaseModel):
@@ -420,10 +343,53 @@ class ScanResult(BaseModel):
 
     schema_version: str = "qureddy.scan.v1"
     scan: ScanMetadata
-    target: ScanTarget
+    target: ReportTarget
     dependencies: tuple[RuntimeDependency, ...]
     coverage: tuple[CoverageReceipt, ...] = Field(default_factory=tuple, exclude_if=operator.not_)
     assets: tuple[Asset, ...]
     evidence: tuple[Evidence, ...]
     findings: tuple[Finding, ...]
     summary: ScanSummary
+
+    @model_validator(mode="after")
+    def _validate_email_score(self) -> ScanResult:
+        """Reject replayed grades that moved, duplicated or changed a contribution."""
+        if self.summary.delivery_scores and self.summary.delivery_scores != delivery_scores(
+            self.evidence, self.dkim_by_evidence()
+        ):
+            raise ValueError("delivery scores differ from linked evidence")
+        if isinstance(self.summary.quscore, EmailScore):
+            measured = score_email(self.evidence, self.dkim_by_evidence(), self.findings)
+            if self.summary.policy_score != secondary_policy(
+                measured, self.evidence, self.findings
+            ):
+                raise ValueError("policy score differs from linked DNS observations")
+            if self.summary.quscore != measured:
+                raise ValueError("email score differs from its linked evidence")
+        return self
+
+    def quscore_for(self, finding: Finding) -> EmailScore | QuScoreResult | SSHScore | None:
+        """Use the relevant delivery for each finding, independent of report order."""
+        if isinstance(self.summary.quscore, EmailScore):
+            # A resolver failure is independent of policy controls using the same question.
+            if finding.protocol == "dns":
+                return None
+            return finding_score(self, finding)
+        return self.summary.quscore
+
+    def quscore_metadata_for(self, finding: Finding) -> dict[str, str | int]:
+        """Keep flat export fields consistent with the canonical score for this subject."""
+        score = self.quscore_for(finding)
+        if score is self.summary.quscore:
+            return self.summary.quscore_metadata()
+        reason = (
+            score.limitation_for(self.summary.policy_score)
+            if isinstance(score, EmailScore)
+            else None
+        )
+        scoped = self.summary.model_copy(update={"quscore": score, "quscore_reason": reason})
+        return scoped.quscore_metadata()
+
+    def dkim_by_evidence(self) -> dict[str, DKIMAssessment]:
+        """Index each assessment by its canonical signature evidence reference."""
+        return dkim_by_evidence(self.findings, self.evidence)

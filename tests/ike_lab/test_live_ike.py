@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Opt-in IKE acceptance tests against the authorized local responder."""
 
 from __future__ import annotations
@@ -278,6 +278,7 @@ def test_real_cli_writes_every_output_from_one_scan(live_responder: None, tmp_pa
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
+        "scan.csv",
         "cbom.md",
         "manifest.json",
     }

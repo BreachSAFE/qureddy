@@ -15,3 +15,5 @@ reasoning behind QuReddy. Return to [the documentation index](../README.md).
 4. [CBOM design and CycloneDX interoperability](cbom-design.md)
 5. [Threat model and scope](threat-model.md)
 6. [Posture status model](posture-status-model.md)
+7. [Collector architecture](collector-architecture.md)
+8. [Multi-tool fusion](multi-tool-fusion.md)

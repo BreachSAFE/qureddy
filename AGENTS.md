@@ -1,6 +1,6 @@
 <!--
 SPDX-FileCopyrightText: 2026 BreachSAFE
-SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 
 # QuReddy agent fast path
@@ -23,7 +23,8 @@ Read this operating card, `CONTRIBUTING.md` and the engineering standards in
   Use CPython 3.15.3 for reproducible checks and `uv run --locked` for project
   commands. Never fall back to an older interpreter.
 - Release index: TestPyPI only. Production PyPI is out of scope.
-- Repository license is PolyForm-Noncommercial-1.0.0; all source files must have the
+- The repository uses the QuReddy Use and Sharing License (LicenseRef-QuReddy-1.0).
+  All first-party source files must have the
   SPDX header. Any licensing decision requires explicit maintainer authorization.
 - Keep SSH acquisition/`ssh-audit` migration parked in the 0.5.0 backlog.
 - Do not infer that a green command ran all checks. Record commands and exit codes.

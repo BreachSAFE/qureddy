@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """SSH scanner orchestrator: probe -> classify -> ScanResult (reuses core models)."""
 
 from __future__ import annotations
@@ -15,13 +15,13 @@ from qureddy.core.models import (
     Evidence,
     FailureCategory,
     Finding,
-    ObservationType,
     Readiness,
     ScanResult,
     ScanTarget,
     Severity,
 )
 from qureddy.scanners.common.assets import build_endpoint_asset
+from qureddy.scanners.common.failures import build_failure_result
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.ssh import classify
@@ -30,7 +30,7 @@ from qureddy.scanners.ssh._observations import (
     ssh_offered_evidence,
     ssh_weak_finding,
     terrapin_observation,
-    weak_kex_observation,
+    weak_kex_finding_from_evidence,
 )
 from qureddy.scanners.ssh.probe import read_kexinit_offer
 
@@ -65,47 +65,26 @@ def build_ssh_failure_result(
     error: SSHProbeError,
     *,
     cleaned_error: str,
+    started_at: datetime | None = None,
+    completed_at: datetime | None = None,
 ) -> ScanResult:
     """Build a structured result for an SSH probe failure."""
-    started = datetime.now(UTC)
     failure_category = (
         FailureCategory.TARGET_CONNECT_FAILED
         if isinstance(error.__cause__, OSError | TimeoutError)
         else FailureCategory.PARSE_AMBIGUOUS
     )
-    asset = build_endpoint_asset(target, asset_type="ssh.endpoint", protocol="ssh")
-    evidence = Evidence(
-        id=new_id("ev"),
-        asset_id=asset.id,
-        evidence_type="ssh.kex",
-        observation_type=ObservationType.NOT_TESTABLE,
-        source="qureddy.scanners.ssh.probe",
+    return build_failure_result(
+        target,
+        failure_category,
         protocol="ssh",
-        failure_category=failure_category,
-        notes=(cleaned_error,),
-    )
-    return canonicalize_scan_result(
-        ScanResult(
-            scan=build_scan_metadata(
-                scan_id=scan_id(target, scanner_name="ssh"),
-                started_at=started,
-                scanner_name="ssh",
-                status=failure_category.value,
-                total_attempts=1,
-            ),
-            target=target,
-            dependencies=(),
-            assets=(asset,),
-            evidence=(evidence,),
-            findings=(),
-            summary=build_scan_summary(
-                target,
-                [],
-                [evidence],
-                failure_category,
-                protocol="ssh",
-            ),
-        )
+        evidence_type="ssh.kex",
+        source="qureddy.scanners.ssh.probe",
+        note=cleaned_error,
+        scanner_name="ssh",
+        started_at=started_at,
+        completed_at=completed_at,
+        total_attempts=1,
     )
 
 
@@ -146,7 +125,7 @@ def _hybrid_kex_finding(
 
 
 def _classical_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Finding:
-    """Verdict finding when no PQ-hybrid KEX is offered."""
+    """Verdict finding when confirmed classical KEX is offered without PQ hybrid."""
     return Finding(
         id=new_id("finding"),
         asset_id=asset.id,
@@ -158,6 +137,27 @@ def _classical_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Findi
         severity=Severity.LOW,
         readiness=Readiness.QUANTUM_VULNERABLE,
         confidence=Confidence.HIGH,
+        protocol="ssh",
+    )
+
+
+def _unrecognized_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Finding:
+    """Verdict finding when no recognized KEX is offered (#1514).
+
+    Issue #1514: an empty or unrecognized exchange list should not produce a
+    high-confidence classical-only verdict. Use UNKNOWN with LOW confidence.
+    """
+    return Finding(
+        id=new_id("finding"),
+        asset_id=asset.id,
+        evidence_ids=evidence_ids,
+        rule_id="ssh.kex.unrecognized",
+        finding_type="ssh.kex.unrecognized",
+        title="SSH key exchange algorithm not recognized",
+        description="No PQ hybrid or recognized classical KEX was offered; posture unknown.",
+        severity=Severity.INFO,
+        readiness=Readiness.UNKNOWN,
+        confidence=Confidence.LOW,
         protocol="ssh",
     )
 
@@ -221,7 +221,7 @@ def _hybrid_kex_findings(
 
 def _kex_observations(
     asset: Asset, algorithms: tuple[str, ...]
-) -> tuple[list[Evidence], list[Finding]]:
+) -> tuple[list[Evidence], list[Finding], dict[str, Evidence]]:
     """Emit one evidence per unique offered KEX group plus the readiness verdict.
 
     The capability verdict is unchanged: a PQ hybrid anywhere in the offer wins
@@ -229,6 +229,14 @@ def _kex_observations(
     inventory is the full offer, deduped with offer order preserved. Findings use
     explicit ``*_offered`` types so shared posture signals cannot promote KEXINIT
     capability into negotiated protection.
+
+    Issue #1514: an empty or unrecognized KEX list produces an UNKNOWN verdict with
+    LOW confidence instead of a high-confidence classical-only finding.
+
+    Returns:
+        A tuple of (evidence list, findings list, evidence_by_group dict).
+        The dict maps algorithm names to their evidence records for reuse by
+        dependent findings like weak_kex (#1518).
     """
     pq_names = frozenset(classify.pq_hybrid_kex(algorithms))
     evidence_by_group: dict[str, Evidence] = {}
@@ -236,11 +244,17 @@ def _kex_observations(
         if group not in evidence_by_group:
             evidence_by_group[group] = _kex_group_evidence(asset, group, is_pq=group in pq_names)
     if pq_names:
-        return list(evidence_by_group.values()), _hybrid_kex_findings(
-            asset, evidence_by_group, pq_names
+        return (
+            list(evidence_by_group.values()),
+            _hybrid_kex_findings(asset, evidence_by_group, pq_names),
+            evidence_by_group,
         )
     evidence = list(evidence_by_group.values()) or [_no_kex_evidence(asset)]
-    return evidence, [_classical_kex_finding(asset, tuple(e.id for e in evidence))]
+    evidence_ids = tuple(e.id for e in evidence)
+    # #1514: require recognized classical KEX for a confident classical verdict.
+    if classify.has_recognized_classical_kex(algorithms):
+        return evidence, [_classical_kex_finding(asset, evidence_ids)], evidence_by_group
+    return evidence, [_unrecognized_kex_finding(asset, evidence_ids)], evidence_by_group
 
 
 def _host_key_evidence(asset: Asset, algorithm: str) -> tuple[Evidence, bool]:
@@ -380,13 +394,16 @@ def _scan_ssh(target: ScanTarget, *, timeout_seconds: int = 8) -> ScanResult:
     started = datetime.now(UTC)
     offer = read_kexinit_offer(target.host, target.port, timeout_seconds=timeout_seconds)
     asset = build_endpoint_asset(target, asset_type="ssh.endpoint", protocol="ssh")
-    kex_evidence, kex_findings = _kex_observations(asset, offer.kex_algorithms)
+    kex_evidence, kex_findings, kex_evidence_by_group = _kex_observations(
+        asset, offer.kex_algorithms
+    )
     evidence, findings = kex_evidence.copy(), kex_findings.copy()
     evidence.extend(server_identity_observations(asset, offer.server_identity))
-    weak_kex_result = weak_kex_observation(asset, offer.kex_algorithms)
-    if weak_kex_result is not None:
-        weak_kex_evidence, weak_kex_finding = weak_kex_result
-        evidence.extend(weak_kex_evidence)
+    # #1518: reuse existing evidence for weak KEX finding instead of duplicating.
+    weak_kex_finding = weak_kex_finding_from_evidence(
+        asset, offer.kex_algorithms, kex_evidence_by_group
+    )
+    if weak_kex_finding is not None:
         findings.append(weak_kex_finding)
     host_key_evidence, weak_host_key_finding = _host_key_observations(
         asset, offer.host_key_algorithms

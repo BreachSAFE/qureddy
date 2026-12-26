@@ -1,0 +1,143 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""One absolute DNS question → typed response, including negative and failed answers."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Literal
+
+import dns.exception
+import dns.flags
+import dns.name
+import dns.rcode
+import dns.rdatatype
+import dns.resolver
+from dns.rdtypes.ANY.TXT import TXT
+
+from qureddy.core.dns import MAX_EDE_CODES, DNSRecord
+from qureddy.scanners.common.dns_validator import direct_response, validator_reply
+
+if TYPE_CHECKING:
+    from dns.message import QueryMessage
+    from dns.rrset import RRset
+
+    from qureddy.scanners.common.dns_resolver import LabResolver
+
+type Question = Literal["TXT", "MX", "TLSA"]
+PINNED_SOURCE = "loopback-pinned-dnskey"
+VALIDATOR_SOURCE = "loopback-validating-resolver"
+
+
+def _values(rrset: RRset, kind: Question) -> tuple[str, ...]:
+    """Join segments of a single TXT record only (RFC 7208 §3.3)."""
+    if rrset.rdtype != dns.rdatatype.from_text(kind):
+        raise ValueError("unexpected record type")
+    return tuple(
+        b"".join(row.strings).decode("utf-8") if isinstance(row, TXT) else row.to_text()
+        for row in rrset
+    )
+
+
+def _positive(
+    name: str, kind: Question, answer: dns.resolver.Answer, local: LabResolver | None, source: str
+) -> DNSRecord:
+    """Retain the original question and verify positive answers before using their values."""
+    if not answer.rrset:
+        raise dns.resolver.NoAnswer
+    observed_at = datetime.now(UTC)
+    verdict: Literal["secure", "bogus", "indeterminate"] = "indeterminate"
+    if local and local.dnskey:
+        from qureddy.scanners.common.dns_verify import verify_local_answer  # noqa: PLC0415
+
+        expected = dns.name.from_text(name), dns.rdatatype.from_text(kind)
+        if (answer.qname, answer.rdtype) != expected:
+            raise ValueError("DNS answer does not match the requested question")
+        verdict = verify_local_answer(
+            answer, zone=local.zone, dnskey=local.dnskey, observed_at=observed_at
+        )
+    return DNSRecord(
+        name=name,
+        rrtype=kind,
+        source=source,
+        observed_at=observed_at,
+        ttl=answer.rrset.ttl,
+        dnssec=verdict,
+        values=_values(answer.rrset, kind),
+    )
+
+
+def _source(name: str, kind: Question, local: LabResolver | None) -> str:
+    """Select provenance at the same boundary that enforces the resolver scope."""
+    if local is None:
+        if kind != "TXT":
+            raise ValueError("mail route resolution requires a configured test zone")
+        return "system-resolver"
+    if not local.contains(name):
+        raise ValueError("question outside the configured test zone")
+    if local.validator_name:
+        return VALIDATOR_SOURCE
+    return PINNED_SOURCE if local.dnskey else "loopback-resolver"
+
+
+def _diagnostics(response: QueryMessage) -> tuple[int, ...]:
+    """RFC 8914 §6. Retain numeric diagnostics only. EDE cannot change the RCODE."""
+    if response.rcode() != dns.rcode.SERVFAIL:
+        return ()
+    codes = {int(error.code) for error in response.extended_errors()}
+    return tuple(sorted(codes))[:MAX_EDE_CODES]
+
+
+def _answer_status(response: QueryMessage) -> Literal["answer", "nodata", "nxdomain"]:
+    """Only classify replies after validating the owner or negative authority."""
+    if response.answer:
+        return "answer"
+    return "nxdomain" if response.rcode() == dns.rcode.NXDOMAIN else "nodata"
+
+
+def _validator_record(name: str, kind: Question, local: LabResolver) -> DNSRecord:
+    """Use the validator's AD decision only on a complete authenticated response."""
+    response = validator_reply(name, kind, local)
+    observed = datetime.now(UTC)
+    if not direct_response(response):
+        return DNSRecord(
+            name=name,
+            rrtype=kind,
+            source=VALIDATOR_SOURCE,
+            observed_at=observed,
+            status="error",
+            ede_codes=_diagnostics(response),
+        )
+    rows = response.answer[0] if response.answer else None
+    return DNSRecord(
+        name=name,
+        rrtype=kind,
+        source=VALIDATOR_SOURCE,
+        observed_at=observed,
+        status=_answer_status(response),
+        dnssec="secure" if response.flags & dns.flags.AD else "indeterminate",
+        ttl=rows.ttl if rows else None,
+        values=_values(rows, kind) if rows else (),
+    )
+
+
+def resolve_record(name: str, kind: Question, local: LabResolver | None) -> DNSRecord:
+    """Keep route questions confined to the designated loopback zone."""
+    source = _source(name, kind, local)
+    status: Literal["nxdomain", "nodata", "error"]
+    try:
+        if local and local.validator_name:
+            return _validator_record(name, kind, local)
+        query = local.resolve if local else dns.resolver.resolve
+        result = query(f"{name}.", kind, search=False, lifetime=1.5)
+        return _positive(name, kind, result, local, source)
+    except dns.resolver.NXDOMAIN:
+        status = "nxdomain"
+    except dns.resolver.NoAnswer:
+        status = "nodata"
+    except dns.exception.DNSException, EOFError, OSError, ValueError:
+        # dnspython raises EOFError if the stream ends within a DNS frame.
+        status = "error"
+    return DNSRecord(
+        name=name, rrtype=kind, source=source, observed_at=datetime.now(UTC), status=status
+    )

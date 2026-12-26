@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """The ``qureddy scan dir|image`` artifact commands.
 
 Theia owns the artifact CBOM schema and serialization.  These commands expose
@@ -14,12 +14,12 @@ import sys
 from pathlib import Path
 from typing import Annotated
 
-import structlog
 import typer
 
 from qureddy.cli._environment import block_internal_targets
 from qureddy.cli._errors import EXIT_TARGET_FAILED, EXIT_USAGE, _fail
-from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _colorize_help_text
+from qureddy.cli._execute import cleanup_run_context
+from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _SAMPLE_ROOT, _colorize_help_text
 from qureddy.cli.main import scan_app
 from qureddy.core.contracts import ScanSource, SourceKind
 from qureddy.core.logging import start_run_logging
@@ -61,9 +61,7 @@ def _scan_artifact(kind: SourceKind, reference: str, timeout: int, output: Path 
             block_internal=block_internal_targets(),
         )
     finally:
-        structlog.contextvars.clear_contextvars()
-        if log_stream is not None:
-            log_stream.close()
+        cleanup_run_context(log_stream)
     if result.failure is not None:
         typer.echo(result.failure.message, err=True)
         raise typer.Exit(code=EXIT_TARGET_FAILED)
@@ -81,7 +79,22 @@ def _scan_artifact(kind: SourceKind, reference: str, timeout: int, output: Path 
         _fail(f"cannot write --output file {output}: {exc.strerror or exc}", EXIT_USAGE)
 
 
-@scan_app.command("dir", epilog=_ARTIFACT_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
+_DIR_EPILOG = (
+    _colorize_help_text(f"""\
+EXAMPLES:
+
+\b
+# Inventory the example certificate folder with cbomkit-theia.
+qureddy scan dir {_SAMPLE_ROOT}/certs --output directory.cdx.json
+
+Use scan cert for a certificate assessment and QuScore.
+""")
+    + "\n\n"
+    + _ARTIFACT_EPILOG
+)
+
+
+@scan_app.command("dir", epilog=_DIR_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_directory(
     reference: ArtifactReference,
     timeout: ArtifactTimeout = 120,

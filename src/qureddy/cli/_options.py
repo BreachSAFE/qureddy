@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Canonical CLI option declarations, one `Annotated` alias per option.
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Shared option declarations → Typer scan commands → CLI help and typed values.
 
 Module-level Annotated aliases compress the Typer option surface so
 each command body stays under the 50-line ceiling. Each `OptT` is the
@@ -22,11 +22,21 @@ from qureddy.scanners.tls.connection import StartTLSMode
 
 _MAX_TIMEOUT_SECONDS = 300
 _HUMAN_OUTPUT_FORMATS = frozenset({OutputFormat.RICH, OutputFormat.RICH4})
+FORMAT_CHOICES = " | ".join(f.value for f in OutputFormat)
 
 
 def is_human_output(output_dir: Path | None, output_format: OutputFormat) -> bool:
     """Return whether a command writes a terminal report instead of a document."""
     return output_dir is None and output_format in _HUMAN_OUTPUT_FORMATS
+
+
+def effective_quiet(quiet: bool, machine_format: bool, verbose: int) -> bool:
+    """Compute the effective quiet flag for logging configuration.
+
+    Machine formats (JSON/CBOM) auto-quiet when verbose is 0 to avoid log
+    lines corrupting the single-document stdout contract.
+    """
+    return quiet or (machine_format and verbose == 0)
 
 
 def _version_callback(value: bool) -> None:
@@ -110,10 +120,7 @@ FormatOpt = Annotated[
     # command line.
     typer.Option(
         "--format",
-        help=(
-            "Output format: rich | rich4 | json | cbom | jsonl | "
-            "nuclei | markdown (repeat to override; last wins)."
-        ),
+        help=f"Output format: {FORMAT_CHOICES} (repeat to override; last wins).",
         case_sensitive=False,
     ),
 ]
@@ -206,7 +213,8 @@ OutputDirOpt = Annotated[
     Path | None,
     typer.Option(
         "--output-dir",
-        help="Write every supported projection to this run directory (JSON, CBOM, JSONL, Rich).",
+        help="Write JSON, CBOM, JSONL, CSV, Rich, Markdown and a manifest. "
+        "Add --format pdf or --format html to include that report (requires breachsafe-pdf).",
     ),
 ]
 CompactOpt = Annotated[

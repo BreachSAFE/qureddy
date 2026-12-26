@@ -12,57 +12,83 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 ## Contents
 
 1. [Unreleased](#unreleased)
-2. [0.10.3](#0103---2026-12-20)
-3. [0.10.2](#0102---2026-12-20)
-4. [0.10.1](#0101---2026-12-20)
-5. [0.9.39](#0939---2026-12-20)
-6. [0.9.38](#0938---2026-12-20)
-7. [0.9.37](#0937---2026-12-19)
-8. [0.9.36](#0936---2026-12-19)
-9. [0.9.35](#0935---2026-12-12)
-10. [0.9.34](#0934---2026-12-12)
-11. [0.9.33](#0933---2026-12-08)
-12. [0.9.32](#0932---2026-10-24)
-13. [0.9.31](#0931---2026-09-13)
-14. [0.9.30](#0930---2026-09-12)
-15. [0.9.24](#0924---2026-09-10)
-16. [0.9.23](#0923---2026-09-09)
-17. [0.9.22](#0922---2026-09-08)
-18. [0.9.21](#0921---2026-09-08)
-19. [0.9.20](#0920---2026-09-07)
-20. [0.9.19](#0919---2026-09-07)
-21. [0.9.18](#0918---2026-09-07)
-22. [0.9.17](#0917---2026-09-07)
-23. [0.9.16](#0916---2026-09-07)
-24. [0.9.15](#0915---2026-09-07)
-25. [0.9.13](#0913---2026-09-06)
-26. [0.9.12](#0912---2026-09-06)
-27. [0.9.11](#0911---2026-09-06)
-28. [0.9.10](#0910---2026-09-06)
-29. [0.9.9](#099---2026-09-04)
-30. [0.9.8](#098---2026-09-02)
-31. [0.9.7](#097---2026-09-02)
-32. [0.9.6](#096---2026-09-02)
-33. [0.9.5](#095---2026-09-02)
-34. [0.9.4](#094---2026-09-02)
-35. [0.9.3](#093---2026-09-01)
-36. [0.9.2](#092---2026-09-01)
-37. [0.9.1](#091---2026-08-31)
-38. [0.9.0.10](#09010---2026-08-30)
-39. [0.9.0.9](#0909---2026-08-26)
-40. [0.9.0.8](#0908---2026-08-26)
-41. [0.9.0.7](#0907---2026-08-26)
-42. [0.9.0.6](#0906---2026-08-26)
-43. [0.9.0.5](#0905---2026-08-26)
-44. [0.9.0.4](#0904---2026-08-26)
-45. [0.9.0.3](#0903---2026-08-25)
-46. [0.9.0.2](#0902---2026-08-25)
-47. [0.9.0.1](#0901---2026-08-24)
-48. [0.9.0.0](#0900---2026-08-24)
+2. [0.13.0](#0130---2026-12-25)
+3. [0.12.1](#0121---2026-12-25)
+4. [0.12.0](#0120---2026-12-25)
+5. [0.11.7](#0117---2026-12-24)
+6. [0.11.6](#0116---2026-12-24)
+7. [0.11.5](#0115---2026-12-24)
+8. [0.11.4](#0114---2026-12-24)
+9. [0.11.3](#0113---2026-12-24)
+10. [0.11.2](#0112---2026-12-23)
+11. [0.11.1](#0111---2026-12-22)
+12. [0.11.0](#0110---2026-12-21)
+13. [0.10.3](#0103---2026-12-20)
+14. [0.10.2](#0102---2026-12-20)
+15. [0.10.1](#0101---2026-12-20)
+16. [0.9.39](#0939---2026-12-20)
+17. [0.9.38](#0938---2026-12-20)
+18. [0.9.37](#0937---2026-12-19)
+19. [0.9.36](#0936---2026-12-19)
+20. [0.9.35](#0935---2026-12-12)
+21. [0.9.34](#0934---2026-12-12)
+22. [0.9.33](#0933---2026-12-08)
+23. [0.9.32](#0932---2026-10-24)
+24. [0.9.31](#0931---2026-09-13)
+25. [0.9.30](#0930---2026-09-12)
+26. [0.9.24](#0924---2026-09-10)
+27. [0.9.23](#0923---2026-09-09)
+28. [0.9.22](#0922---2026-09-08)
+29. [0.9.21](#0921---2026-09-08)
+30. [0.9.20](#0920---2026-09-07)
+31. [0.9.19](#0919---2026-09-07)
+32. [0.9.18](#0918---2026-09-07)
+33. [0.9.17](#0917---2026-09-07)
+34. [0.9.16](#0916---2026-09-07)
+35. [0.9.15](#0915---2026-09-07)
+36. [0.9.13](#0913---2026-09-06)
+37. [0.9.12](#0912---2026-09-06)
+38. [0.9.11](#0911---2026-09-06)
+39. [0.9.10](#0910---2026-09-06)
+40. [0.9.9](#099---2026-09-04)
+41. [0.9.8](#098---2026-09-02)
+42. [0.9.7](#097---2026-09-02)
+43. [0.9.6](#096---2026-09-02)
+44. [0.9.5](#095---2026-09-02)
+45. [0.9.4](#094---2026-09-02)
+46. [0.9.3](#093---2026-09-01)
+47. [0.9.2](#092---2026-09-01)
+48. [0.9.1](#091---2026-08-31)
+49. [0.9.0.10](#09010---2026-08-30)
+50. [0.9.0.9](#0909---2026-08-26)
+51. [0.9.0.8](#0908---2026-08-26)
+52. [0.9.0.7](#0907---2026-08-26)
+53. [0.9.0.6](#0906---2026-08-26)
+54. [0.9.0.5](#0905---2026-08-26)
+55. [0.9.0.4](#0904---2026-08-26)
+56. [0.9.0.3](#0903---2026-08-25)
+57. [0.9.0.2](#0902---2026-08-25)
+58. [0.9.0.1](#0901---2026-08-24)
+59. [0.9.0.0](#0900---2026-08-24)
 
 ## Unreleased
 
+### Added
+
+- Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
+  QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
+- Email reports support Prisma CSV, standard bundles and the optional HTML/PDF
+  converter. Import Ed25519 and historical RSA-SHA1 observations, validate Google
+  Postmaster rate filters and reject mismatched DKIM key types.
+
 ### Changed
+
+- The QuReddy Use and Sharing License permits free personal and internal
+  business use and free sharing of unmodified releases with friends and
+  coworkers. It prohibits modification, rebranding, repackaging and resale.
+  Earlier releases retain their original licenses.
+- The README illustrates the Rich report, Nuclei JSONL import into DefectDojo,
+  CycloneDX CBOM viewer and CRYPT reporting using one recorded TLS assessment.
 
 - The all-scan smoke script now supports container execution with
   `--container IMAGE`, always pulls the selected image, streams `--v`/`--vv`/
@@ -77,6 +103,226 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   probe provenance into the canonical evidence graph.
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
+
+### Fixed
+
+- [DANE publication](https://github.com/BreachSAFE/qureddy/issues/1667)
+  keeps certificate and public key digests separate from the DNS answer
+  fingerprint. Scoring requires a usable association on each linked route.
+- [MTA-STS](https://github.com/BreachSAFE/qureddy/issues/1675) checks the
+  HTTPS policy media type and distinguishes certificate, redirect and
+  content failures when correlating findings.
+- [Email policy grades](https://github.com/BreachSAFE/qureddy/issues/1670)
+  account for scores that could fall when a check completes. Flat exports
+  retain the provisional subtotal and unresolved control codes.
+- [Email assessments](https://github.com/BreachSAFE/qureddy/issues/1665)
+  identify unmeasured SMTP transport alongside message and policy scores.
+- [DNS and email](https://github.com/BreachSAFE/qureddy/issues/1669) link
+  reported DNSSEC failures to the affected question. Configured mail zones
+  can delegate validation to a trusted loopback DNS-over-TLS resolver.
+  Failed TLS connections leave the lookup unavailable.
+- [#1903](https://github.com/BreachSAFE/qureddy/pull/1903) separates
+  [DNSSEC evidence](https://github.com/BreachSAFE/qureddy/issues/1859),
+  SMTP DANE publication and local MTA-STS retrieval. Email reports keep a
+  provisional subtotal when unresolved checks could change the grade.
+  [OCSF assessments](https://github.com/BreachSAFE/qureddy/issues/1651)
+  retain the direction and bounds of a provisional QuScore.
+  Include class 2004 in OCSF filters for mail and DNS observations without
+  a mapped CWE. Hostnames, IP addresses and ports use observable IDs 1, 2 and 11.
+- Live DKIM and ARC findings now cite their signing-key lookups and retain
+  the message QuScore. OCSF events carry the ordered evidence IDs.
+- DNS and email reports now export `dns.rrset_sha256` for positive answers,
+  including in email CBOMs. Negative responses and errors omit the digest.
+  Earlier reports without a positive answer digest cannot be replayed as
+  the new `ScanResult`. Saved DNS input files are unchanged.
+
+## [0.13.0] - 2026-12-25
+
+### Added
+
+- Use `qureddy scan dns` to inspect saved DNS records or query a
+  [configured local mail zone](docs/reference/cli.md#local-mail-dns).
+  Email policy and inbox reports now collect MX and applicable SMTP TLSA
+  records from that same loopback service.
+- Verify direct positive DNS answers with a pinned zone key. The report
+  distinguishes signature checks from delegation-chain validation.
+  General mail policy lookups still use TXT records only.
+
+### Fixed
+
+- [PR #1757](https://github.com/BreachSAFE/qureddy/pull/1757) keeps incomplete
+  SMTP route evidence unassessed, separates provider and delivery scores,
+  and links DMARC reports to their own authorizations.
+- Use the same recipient MX and TLSA evidence for DANE points and CSV.
+  Reject saved signature times that contradict the observation timestamp.
+- Cancelling bundle publication restores the previous run. QuReddy checks the
+  previous manifest before retiring an unselected certificate or report
+  ([#1522](https://github.com/BreachSAFE/qureddy/issues/1522)).
+- Output bundles now include the selected PDF or HTML and its digest. Failed
+  conversions preserve the previous bundle (#1522).
+- The email report checker compares SARIF, OCSF and JSONL assessments with the
+  canonical saved delivery (#1654).
+
+## [0.12.1] - 2026-12-25
+
+### Added
+
+- Explore [offline examples](tests/artifacts/README.md) in the Docker image
+  under `/tests/artifacts`. Try a signed message, two ARC seals, mail profiles
+  and a certificate chain. Compare nine reports from one recorded delivery.
+- Run `scripts/package-examples.sh` with a local image to package the examples
+  and two fresh, validated runs. See the [Docker guide](docs/how-to/docker.md).
+- Follow the [email security masterclass](docs/how-to/scan/masterclass/email-security.md)
+  from a verified message to its cryptographic inventory.
+
+### Fixed
+
+- Keep the primary email grade and a separate DNS policy grade consistent
+  in the scan summary, CBOM, HTML and PDF. CSV retains measured contributions
+  in its existing 140 columns. Scoring weights remain unchanged.
+- Show the correct example paths in CLI help for Docker and source checkouts.
+
+## [0.12.0] - 2026-12-25
+
+### Added
+
+- `qureddy scan email example.org` and `qureddy scan example.org` now check
+  published mail policy via DNS when no message or profile is supplied.
+  [Issue #1658](https://github.com/BreachSAFE/qureddy/issues/1658) tracks
+  live policy support. File input and `--offline` remain local.
+- Domain and inbox checks now look up the [default BIMI assertion](docs/reference/email-profiles.md)
+  and can retrieve one public HTTPS logo for static SVG Tiny PS checks.
+  Branding does not affect QuScore.
+- DKIM findings identify prohibited RSA-SHA1 and short RSA keys separately.
+  DMARC monitoring and testing raise a medium warning. Reports distinguish
+  aggregate and failure destinations.
+- `qureddy scan email example.org --inbox imaps://mail.example.org:993`
+  collects one matching original from a dedicated inbox, retrieves DKIM
+  and ARC keys through DNS and reports the message alongside the domain
+  policy. [MailHog and IMAPS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+- [Email QuScore v2](docs/quscore.md#12-email) separates publisher controls,
+  message signing, transport and provider measurements. Confirmed zero points
+  now produce a numeric result. Unverified declarations remain provisional.
+- Email policy and signature checks can use a loopback DNS server for
+  configured `.test` domains. See the [local DNS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+- Saved messages now report deprecated MD5 declarations in signed MIME and
+  summarize relay protocol claims separately from measured SMTP transport.
+- Standalone email files report unusable authors, NULs in headers, malformed
+  DKIM signatures, overlong header lines and binary content indicators.
+  An examined unsigned message raises a medium finding. Saved Null MX
+  policies mark inbound delivery controls as inapplicable.
+- [Email profiles](docs/reference/email-profiles.md) select saved evidence
+  by domain. Review individual delivery grades, recorded mail policies,
+  Microsoft receiver exports and offline ARC verification in
+  [PR #1655](https://github.com/BreachSAFE/qureddy/pull/1655).
+  [Issue #1638](https://github.com/BreachSAFE/qureddy/issues/1638) tracks
+  how QuScore distinguishes message, transport and provider evidence.
+- Export findings with `--format sarif` for SARIF 2.1.0 or `--format ocsf`
+  for OCSF 1.6.0 (#1630).
+
+### Fixed
+
+- Let the container’s non-root user read the bundled email samples (#1635).
+- Keep piped messages bound to mailboxes containing a slash, even when a file
+  has the same name. Use `./` to select that file explicitly (#1619).
+- Validate reporting mailboxes and the full TLS reporting URI before reducing
+  HTTPS destinations to their public origins. Invalid destinations leave
+  existing reports untouched (#1580).
+- Keep a saved message’s DKIM results visible alongside the SMTP hop, including
+  mixed outcomes, unsigned mail and unexamined messages (#1641, #1642).
+- Check the signing method and key together when determining DKIM body
+  coverage, including when two signatures share a key (#1640).
+- Recognize registered FFDHE groups and supported elliptic curve names
+  consistently in saved SMTP session evidence (#1611).
+- Reject mismatched evidence, importer identities and summary fields in the
+  offline email report checks. Name the damaged report when JSONL metadata
+  or coverage is malformed (#1593).
+
+## [0.11.7] - 2026-12-24
+
+### Added
+
+- Read a saved delivery, Google Postmaster export, `.eml` file or piped mail
+  with `scan email` or `--email`. Use `--dkim-key` with a saved TXT response
+  for an offline RSA-SHA256 check. Headers alone remain unverified.
+
+### Fixed
+
+- Keep piped messages bound to the requested domain even when a file has the
+  same name. Preserve the original output on input or conversion errors.
+- Distinguish DKIM verdicts, SMTP outcomes and Postmaster compliance changes
+  in finding identities, Prisma CSV and Nuclei exports. Earlier imports can
+  have different hashes. Email CSV now uses the domain asset for
+  `Cloud Account Id` and keeps the execution identifier in `scan_id`.
+- Keep single deliveries ungraded. Reject inconsistent email HTML and PDF
+  headers before writing reports. PDF checks require Poppler’s `pdftotext`.
+
+## [0.11.6] - 2026-12-24
+
+### Added
+
+- Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
+  QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
+
+## [0.11.5] - 2026-12-24
+
+### Fixed
+
+- Issue #1464: timed-out legacy protocol sweeps no longer produce false-positive
+  "not offered" hardening findings. NOT_TESTABLE evidence remains correct.
+- Issue #1457: CHANGELOG now includes 0.11.x release sections.
+
+### Changed
+
+- Issue #1554: scanner failure result construction consolidated into shared
+  `build_failure_result()` builder.
+- Issue #1553: CLI module consolidation (duplicated patterns extracted).
+
+## [0.11.4] - 2026-12-24
+
+### Fixed
+
+- Issue #1518: SSH scanner reuses offered KEX evidence for weak finding instead
+  of creating duplicate evidence records.
+
+## [0.11.3] - 2026-12-24
+
+### Changed
+
+- Issue #1551, #1552: Rich output includes QuScore factor breakdown table for
+  TLS and certificate scans.
+- Issue #1550: PDF output uses atomic writes, validates output, supports BytesIO.
+
+## [0.11.2] - 2026-12-23
+
+### Fixed
+
+- Issue #1516, #1548: SSH QuScore includes PQ hybrid KEX without NIST level.
+- Issue #1545: SSH failure results include timing metadata.
+- Issue #1514: unrecognized KEX produces UNKNOWN verdict, not classical-only.
+
+## [0.11.1] - 2026-12-22
+
+### Fixed
+
+- Issue #1510: QuScore enabled for certificate-only scans.
+- Issue #1512: TLS alert 10 (unexpected_message) treated as PQ group decline.
+- Issue #1519: TLS 1.2 fallback when default ClientHello returns no certs.
+- Issue #1525: atomic output preserves previous reports on failure.
+- Issue #1531: SSH unrecognized KEX produces UNKNOWN verdict.
+- Issue #1532: QuScore requires method field for discriminated union validation.
+
+### Changed
+
+- Issue #1511: SSH help clarifies KEXINIT-only scans cannot confirm PQ negotiation.
+
+## [0.11.0] - 2026-12-21
+
+### Added
+
+- PDF and HTML output formats via `--format pdf` and `--format html`.
+- Executive PDF reports via breachsafe-pdf binary.
+- SSH QuScore scoring.
 
 ## [0.10.3] - 2026-12-20
 

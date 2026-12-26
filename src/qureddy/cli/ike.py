@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """The ``qureddy scan ike`` command body."""
 
 from __future__ import annotations
@@ -7,8 +7,8 @@ from __future__ import annotations
 import typer
 
 from qureddy._branding import PROJECT_URL
-from qureddy.cli._environment import block_internal_targets
-from qureddy.cli._errors import EXIT_OK, EXIT_USAGE, _fail
+from qureddy.cli._environment import parse_target_or_fail
+from qureddy.cli._errors import EXIT_OK
 from qureddy.cli._execute import _execute_scan
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _OUTPUT_HELP_SECTION, _colorize_help_text
 from qureddy.cli._options import (
@@ -27,12 +27,12 @@ from qureddy.cli._options import (
     SourcePortOpt,
     TimeoutOpt,
     VerboseOpt,
+    effective_quiet,
     is_human_output,
 )
-from qureddy.cli._render import _open_output_file, _prepare_output_dir, _render
+from qureddy.cli._render import _commit_output, _render, prepare_output
 from qureddy.cli.main import scan_app
 from qureddy.core.contracts import ScanSource, SourceKind
-from qureddy.core.errors import TargetParseError
 from qureddy.core.logging import start_run_logging
 from qureddy.core.models import OutputFormat, ScanTarget
 from qureddy.core.registry import CollectorRegistry
@@ -72,10 +72,7 @@ Project: {PROJECT_URL}
 
 def _parse_ike_scan_target(target: str) -> ScanTarget:
     """Parse one CLI target and convert validation errors to usage exits."""
-    try:
-        return parse_ike_target(target, block_internal=block_internal_targets())
-    except TargetParseError as exc:
-        _fail(f"invalid target: {exc}", EXIT_USAGE)
+    return parse_target_or_fail(parse_ike_target, target)
 
 
 def _select_ike_scanner(
@@ -114,11 +111,14 @@ def scan_ike_cmd(
 ) -> None:
     """Scan an IKE endpoint with the optional stock ike-scan executable."""
     machine_format = not is_human_output(output_dir, fmt)
-    effective_quiet = quiet or (machine_format and verbose == 0)
-    start_run_logging(verbosity=verbose, json_logs=json_logs, quiet=effective_quiet, log=None)
+    start_run_logging(
+        verbosity=verbose,
+        json_logs=json_logs,
+        quiet=effective_quiet(quiet, machine_format, verbose),
+        log=None,
+    )
     scan_target = _parse_ike_scan_target(target)
-    _prepare_output_dir(output_dir, output)
-    output_stream = _open_output_file(output)
+    output_stream = prepare_output(output_dir, output)
     try:
         scanner = _select_ike_scanner(
             scan_target, binary_name=ike_scan, source_port=source_port, nat_t=nat_t
@@ -136,6 +136,8 @@ def scan_ike_cmd(
             stream=output_stream,
             output_dir=output_dir,
         )
+        # Issue #1513: commit output only after successful render.
+        _commit_output(output_stream)
         if exit_code != EXIT_OK:
             raise typer.Exit(code=exit_code)
     finally:

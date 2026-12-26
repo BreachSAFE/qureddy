@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Typed seams shared by protocol-specific scanners.
 
 The contract deliberately stops at ``ScanResult``. Serialization and OSCAL

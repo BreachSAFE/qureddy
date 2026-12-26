@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Typer CLI package for the qureddy command (ADR 0005 split of cli.py).
 
 Public surface: `app` (the Typer application) and `main` (the installed
@@ -27,6 +27,8 @@ from qureddy.cli import ike as ike  # command registration (see docstring)
 from qureddy.cli import wallet as wallet  # command registration (see docstring)
 from qureddy.cli import artifact as artifact  # command registration (see docstring)
 from qureddy.cli import cert as cert  # command registration (see docstring)
+from qureddy.cli import email as email  # command registration
+from qureddy.cli import dns as dns  # command registration
 from qureddy.cli import capabilities as capabilities  # command registration
 
 # isort: on

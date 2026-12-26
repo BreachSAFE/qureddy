@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 # Enforce LF line endings everywhere. Windows contributors should use
 # Git's autocrlf for working tree, but commits are always LF.
 
@@ -37,3 +37,10 @@ LICENSE text eol=lf
 # Treat as text by default but allow per-file override if a binary
 # fixture is added later.
 tests/fixtures/openssl/* text eol=lf
+
+# Preserve the signed lab message byte for byte, including CRLF.
+tests/fixtures/email/*.eml binary
+# Preserve the exported CSV record endings, including quoted content.
+tests/artifacts/reports/*.csv -text whitespace=cr-at-eol
+# The converter indents blank lines. Preserve the original output for replay.
+tests/artifacts/reports/delivery.html -text whitespace=-blank-at-eol

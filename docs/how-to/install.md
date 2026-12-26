@@ -28,8 +28,9 @@ QuReddy requires:
 
 - Python `>=3.15`
 - macOS, Linux, or Windows
-- network reachability to the target
-- OpenSSL 3.5.x LTS (minimum 3.5.7) for `scan tls` only
+- network reachability for remote targets
+- OpenSSL 3.5.x LTS for `scan tls`
+- OpenSSL for `scan cert`. The [Docker example](../../README.md#34-offline-ml-dsa-87-example) includes the runtime.
 - stock `ike-scan` for `scan ike` only
 
 Check Python before installing:
@@ -44,36 +45,52 @@ On Windows PowerShell, use the Python launcher:
 py -3.15 --version
 ```
 
+### Verify a signed source archive
+
+Start in an empty directory with GitHub CLI, Cosign and `shasum`.
+[QuReddy 0.12.1](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.1)
+was signed manually. Verify the public key against the fingerprint in
+the annotated tag (`git tag -n10 -l v0.12.1` in a clone with tags)
+before trusting the signatures. Use Bash or Zsh for these checks.
+
+```bash
+(
+  set -eu
+  gh release download v0.12.1 --repo BreachSAFE/qureddy \
+    --pattern 'breachsafe_qureddy-0.12.1*' --pattern 'qureddy-0.12.1-cosign.pub' \
+    --pattern 'qureddy-0.12.1-image-digest.txt' --pattern 'SHA256SUMS*'
+  pubfile=qureddy-0.12.1-cosign.pub
+  echo "0a65a9c2088364bd9f4a7a792092327cae48831e873c70288ba00dbe37acf555  $pubfile" | shasum -a 256 -c -
+  cosign verify-blob --key "$pubfile" --bundle SHA256SUMS.sigstore SHA256SUMS
+  for artifact in breachsafe_qureddy-0.12.1.tar.gz breachsafe_qureddy-0.12.1-py3-none-any.whl
+  do
+    cosign verify-blob --key "$pubfile" --bundle "$artifact.sigstore" "$artifact"
+  done
+)
+```
+
+Expect a successful key checksum and three verified signatures. Stop if
+any check fails. To verify the image as well, check its digest file against
+the signed manifest, then use Cosign on the immutable image reference.
+
+```bash
+digest_file=qureddy-0.12.1-image-digest.txt
+grep '  qureddy-0\.12\.1-image-digest\.txt$' SHA256SUMS | shasum -a 256 -c - &&
+  cosign verify --key qureddy-0.12.1-cosign.pub "docker.io/breachsafe/qureddy@$(cat "$digest_file")"
+```
+
 ## 2. Install with pipx
 
-> **TestPyPI-only distribution.** QuReddy is available on
-> [TestPyPI](https://test.pypi.org/project/breachsafe-qureddy/) only for now. Do not
-> use a plain `pipx install breachsafe-qureddy` command; install from TestPyPI and
-> pull runtime dependencies from PyPI:
->
-> ```bash
-> pipx install --python 3.15 \
->   --index-url https://test.pypi.org/simple/ \
->   --pip-args '--extra-index-url https://pypi.org/simple/' \
->   breachsafe-qureddy
-> ```
->
-> A public PyPI package, if authorized later, will be announced separately.
+Use the verified wheel from the previous section. The 0.12.1 wheel ships
+on GitHub Releases. TestPyPI can offer older builds. The installer still
+needs access to a Python package index for runtime dependencies.
 
-If the resolver reports that no Click version satisfies `>=8.3.3`, the PyPI
-fallback is missing. TestPyPI does not mirror QuReddy's runtime dependencies;
-use the two-index command above and recreate any older pipx environment with
-`pipx uninstall breachsafe-qureddy` before reinstalling.
-
-The [pipx installation guide](https://pipx.pypa.io/stable/how-to/install-pipx.html)
-provides current platform instructions. After `pipx` is available:
+Follow the [pipx installation guide](https://pipx.pypa.io/stable/how-to/install-pipx.html)
+and run the following commands from the directory containing the wheel.
 
 ```bash
 pipx ensurepath
-pipx install --python 3.15 \
-  --index-url https://test.pypi.org/simple/ \
-  --pip-args '--extra-index-url https://pypi.org/simple/' \
-  breachsafe-qureddy
+pipx install --python python3.15 ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 qureddy --version
 ```
 
@@ -99,13 +116,10 @@ brew install ike-scan
 ike-scan --version
 ```
 
-For the current TestPyPI-only release, use both indexes:
+From the directory containing the [verified wheel](#verify-a-signed-source-archive), run the install command.
 
 ```bash
-pipx install --python "$(brew --prefix python@3.15)/bin/python3.15" \
-  --index-url https://test.pypi.org/simple/ \
-  --pip-args '--extra-index-url https://pypi.org/simple/' \
-  breachsafe-qureddy
+pipx install --python "$(brew --prefix python@3.15)/bin/python3.15" ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 ```
 
 Do not select `/usr/bin/openssl`; current macOS systems expose LibreSSL at that
@@ -122,7 +136,7 @@ QUREDDY_OPENSSL_CANDIDATE="$(brew --prefix openssl@3.5)/bin/openssl"
 ```
 
 Export the candidate only when the executable and any explicitly reported
-`Library:` version is within the supported 3.5.x series (at least 3.5.8) and
+`Library:` version is within the supported 3.5.x series (at least 3.5.7) and
 the group list contains
 `X25519MLKEM768`:
 
@@ -137,14 +151,11 @@ or the [QuReddy container](docker.md); do not bypass the version gate.
 ## 4. Install on Linux
 
 Install Python 3.15 and pipx from the distribution's supported package source.
-Then run:
+Run these commands from the [verified wheel](#verify-a-signed-source-archive) directory.
 
 ```bash
 pipx ensurepath
-pipx install --python python3.15 \
-  --index-url https://test.pypi.org/simple/ \
-  --pip-args '--extra-index-url https://pypi.org/simple/' \
-  breachsafe-qureddy
+pipx install --python python3.15 ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 ```
 
 Distribution OpenSSL versions vary. Check the installed binary:
@@ -165,33 +176,17 @@ Do not substitute a current or moving release. Record the resulting path in
 
 ## 5. Install on Windows
 
-Install Python 3.15 and pipx, then run in PowerShell:
+Install Python 3.15, then open PowerShell in the [verified wheel](#verify-a-signed-source-archive) directory.
 
 ```powershell
 py -3.15 -m pip install --user pipx
 py -3.15 -m pipx ensurepath
-py -3.15 -m pipx install `
-  --index-url https://test.pypi.org/simple/ `
-  --pip-args "--extra-index-url https://pypi.org/simple/" `
-  breachsafe-qureddy
+py -3.15 -m pipx install --python 3.15 .\breachsafe_qureddy-0.12.1-py3-none-any.whl
 qureddy --version
 ```
 
-The TestPyPI install above deliberately uses both indexes: TestPyPI supplies QuReddy,
-while PyPI supplies runtime dependencies. A public PyPI package, if authorized later,
-will have separate release instructions.
-
-For a repeat TestPyPI install in PowerShell, use:
-
-```powershell
-py -3.15 -m pipx install `
-  --index-url https://test.pypi.org/simple/ `
-  --pip-args "--extra-index-url https://pypi.org/simple/" `
-  breachsafe-qureddy
-```
-
 For TLS scans, install a trusted OpenSSL 3.5.x LTS Windows build (minimum
-3.5.8). QuReddy
+3.5.7). QuReddy
 does not bundle or endorse a third party OpenSSL binary. Set the full path:
 
 ```powershell
@@ -203,15 +198,12 @@ SSH scans do not need this step.
 
 ## 6. Install in a virtual environment
 
-Use this path when an application or CI job already manages an environment:
+Start in the directory containing the [verified wheel](#verify-a-signed-source-archive).
 
 ```bash
 python3.15 -m venv .venv
 . .venv/bin/activate
-python -m pip install \
-  --index-url https://test.pypi.org/simple/ \
-  --extra-index-url https://pypi.org/simple/ \
-  breachsafe-qureddy
+python -m pip install ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 qureddy --version
 ```
 
@@ -220,10 +212,7 @@ On Windows PowerShell, activate with:
 ```powershell
 py -3.15 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install `
-  --index-url https://test.pypi.org/simple/ `
-  --extra-index-url https://pypi.org/simple/ `
-  breachsafe-qureddy
+python -m pip install .\breachsafe_qureddy-0.12.1-py3-none-any.whl
 qureddy --version
 ```
 
@@ -245,7 +234,7 @@ Confirm both the version and required group:
 ```
 
 The selected binary must report a supported OpenSSL 3.5.x version (minimum
-3.5.8) and list
+3.5.7) and list
 `X25519MLKEM768`.
 
 ## 8. Verify the installation
@@ -257,7 +246,11 @@ qureddy --version
 qureddy scan ssh --help
 qureddy scan tls --help
 qureddy scan ike --help
+qureddy scan email --help
 ```
+
+To test the CLI locally, run the [email verification lab](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line).
+It uses the release fixtures and runs without a mail server.
 
 The first network check uses SSH and needs outbound TCP port 22:
 
@@ -281,25 +274,17 @@ Get-Content github-ssh.json | ConvertFrom-Json | Out-Null
 
 ## 9. Upgrade or uninstall
 
-For a pipx installation:
+For a newer release, verify the new wheel and substitute its filename below.
+To replace a pipx installation, run `pipx uninstall breachsafe-qureddy` and
+[install the verified wheel](#2-install-with-pipx) again.
+
+For an existing virtual environment, install the wheel from its directory.
 
 ```bash
-pipx upgrade \
-  --index-url https://test.pypi.org/simple/ \
-  --pip-args '--extra-index-url https://pypi.org/simple/' \
-  breachsafe-qureddy
-pipx uninstall breachsafe-qureddy
+python -m pip install --upgrade ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 ```
 
-For a virtual environment:
-
-```bash
-python -m pip install --upgrade \
-  --index-url https://test.pypi.org/simple/ \
-  --extra-index-url https://pypi.org/simple/ \
-  breachsafe-qureddy
-python -m pip uninstall breachsafe-qureddy
-```
+To remove it, run `python -m pip uninstall breachsafe-qureddy`.
 
 ## 10. Troubleshooting
 
@@ -316,10 +301,7 @@ pipx list
 Select Python 3.15 explicitly when installing with `pipx`.
 
 ```bash
-pipx install --python python3.15 \
-  --index-url https://test.pypi.org/simple/ \
-  --pip-args '--extra-index-url https://pypi.org/simple/' \
-  breachsafe-qureddy
+pipx install --python python3.15 ./breachsafe_qureddy-0.12.1-py3-none-any.whl
 ```
 
 ### TLS scan exits 3

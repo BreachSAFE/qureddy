@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Own protocol-neutral algorithm classification for output projections."""
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 from qureddy.core import pqc
 from qureddy.core.crypto_strength import classical_security_level_for_family
+from qureddy.core.protocol_identifiers import tls_group_name
 from qureddy.core.signatures import classify_pqc_signature
 
 _CLASSICAL_KEX_CURVES: tuple[tuple[re.Pattern[str], re.Pattern[str], str, int], ...] = (
@@ -60,7 +61,7 @@ _CLASSICAL_SIGNATURE_FAMILY_RULES = (
         ("rsa-", "rsa_", "rsassa-", "rsassa_", "ssh-rsa"),
         "RSA",
     ),
-    ({"ed25519", "ed448", "ssh-ed25519", "ssh-ed448"}, (), "EdDSA"),
+    ({"ed25519", "ed25519-sha256", "ed448", "ssh-ed25519", "ssh-ed448"}, (), "EdDSA"),
     ({"dsa"}, ("dsa-", "dsa_", "ssh-dss"), "DSA"),
     ({"schnorr"}, ("schnorr-", "schnorr_"), "Schnorr"),
 )
@@ -114,8 +115,13 @@ def _classify_pqc_kem(name: str, lowered: str) -> AlgorithmProfile | None:
 
 
 def _classify_classical_kex(lowered: str) -> AlgorithmProfile | None:
+    # RFC 9846 §4.3.7 and RFC 7919 Appendix A. Read a modulus size only from
+    # a registered group. RFC 5480 §2.1.1.1 identifies the named curve aliases.
+    registered = tls_group_name(lowered)
+    if registered and registered.startswith("ffdhe"):
+        return _finite_field_profile(int(registered.removeprefix("ffdhe")))
     for standalone, _hybrid, curve, classical_level in _CLASSICAL_KEX_CURVES:
-        if standalone.search(lowered):
+        if standalone.search(registered or lowered):
             return AlgorithmProfile(
                 "key-agree",
                 0,
@@ -140,14 +146,19 @@ def modp_group_bits(name: str) -> int | None:
     return _MODP_NAMES.get(name.casefold())
 
 
+def _finite_field_profile(bits: int) -> AlgorithmProfile:
+    """Named TLS and IKE groups share the reviewed finite-field strength table."""
+    return AlgorithmProfile(
+        "key-agree",
+        0,
+        family="FFDH",
+        classical_security_level=classical_security_level_for_family("FFDH", bits),
+    )
+
+
 def _classify_kex_fallback(lowered: str) -> AlgorithmProfile | None:
     if (bits := modp_group_bits(lowered)) is not None:
-        return AlgorithmProfile(
-            "key-agree",
-            0,
-            family="FFDH",
-            classical_security_level=classical_security_level_for_family("FFDH", bits),
-        )
+        return _finite_field_profile(bits)
     if lowered.startswith("diffie-hellman"):
         return AlgorithmProfile("key-agree", 0, family="FFDH")
     if lowered.startswith("rsa"):

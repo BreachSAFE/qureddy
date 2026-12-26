@@ -1,6 +1,6 @@
 <!--
 SPDX-FileCopyrightText: 2026 BreachSAFE
-SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 
 # ADR: Wallet scanner, and the claims a wallet finding may make
@@ -498,9 +498,9 @@ what went unmeasured.
 
 `BreachSAFE/qureddy-app` renders this scan as the `Wallet` tab, declared in
 `tools/wallet/wallet.yaml`. The descriptor invokes the CLI, declares the five artifacts above,
-and routes each to the viewer that already exists: `renderer: cbom` to the CBOMkit viewer,
-`renderer: certificate` to the certificate viewer, `renderer: findings` to the findings
-renderer. Every value it displays is a `find_prop` against a `qureddy:scan.*` property on the
+and selects a renderer for each. The CBOM, certificate and findings views use
+`renderer: cbom`, `renderer: certificate` and `renderer: findings`, respectively.
+Every value the tab displays is a `find_prop` against a `qureddy:scan.*` property on the
 CBOM, so the tab classifies nothing and a posture change here reaches it with no edit there.
 
 ```text

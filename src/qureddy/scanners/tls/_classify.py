@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """OpenSSL stderr classifier.
 
 Maps a nonzero OpenSSL run's stderr to a `FailureCategory` via a
@@ -31,6 +31,8 @@ _STDERR_PREVIEW_LEN = 120
 # unacceptable. Keep them separate from ambiguous local errors such as
 # ``no shared cipher``; those do not prove that the peer made the decision.
 _DECLINE_SIGNATURES: tuple[str, ...] = (
+    "ssl alert number 10",  # unexpected_message (Java TLS stacks refuse PQ groups this way)
+    "alert unexpected message",
     "ssl alert number 40",  # handshake_failure
     "alert handshake failure",
     "ssl alert number 70",  # protocol_version

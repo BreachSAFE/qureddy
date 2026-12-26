@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Import-compatibility contract for the `qureddy.cli` package (ADR 0005).
 
 The cli.py -> cli/ package split must preserve every externally-relied-on
@@ -58,4 +58,4 @@ def test_subcommands_registered_in_display_order() -> None:
     """
     scan_main = importlib.import_module("qureddy.cli.main")
     registered = [command.name for command in scan_main.scan_app.registered_commands]
-    assert registered == ["tls", "ssh", "ike", "wallet", "dir", "image", "cert"]
+    assert registered == ["tls", "ssh", "ike", "wallet", "dir", "image", "cert", "email", "dns"]

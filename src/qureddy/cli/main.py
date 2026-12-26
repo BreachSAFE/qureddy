@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Typer app assembly and the installed `qureddy` entry point.
 
 Glue only — no command logic. The `scan tls`, `scan ssh`, `scan ike`, and `scan cert` command bodies
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import sys
 import traceback
+from typing import NoReturn
 
 import click
 import typer
@@ -26,9 +27,16 @@ from qureddy.cli._errors import (
     _is_verbosity_dash_confusion,
     _is_version_misplacement,
 )
-from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _colorize_help_text
+from qureddy.cli._help import (
+    _NO_WRAP_CONTEXT_SETTINGS,
+    _SAMPLE_GUIDE,
+    _SAMPLE_OPENSSL,
+    _SAMPLE_ROOT,
+    _colorize_help_text,
+)
 from qureddy.cli._options import VersionOpt
 from qureddy.core.logging import get_logger
+from qureddy.core.target_models import HOSTNAME_PATTERN
 from qureddy.scanners.common.process import install_signal_handlers, shutdown_signal
 
 _LOG = get_logger(__name__)
@@ -77,19 +85,29 @@ qureddy scan wallet 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
 
 \b
 # Inventory artifact files with the bundled Theia CBOM scanner.
-qureddy scan dir /opt/application
+qureddy scan dir {_SAMPLE_ROOT}/certs
 
 \b
 # Inventory a container image (Docker socket access is required in Docker).
 qureddy scan image ghcr.io/example/application:latest
 
 \b
-# Inspect certificate files without network access.
-qureddy scan cert ./certs --format cbom
+# {_SAMPLE_GUIDE}
+qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem{_SAMPLE_OPENSSL} --format cbom
 
 \b
-# Write JSON, CBOM, JSONL, and Rich projections to one directory.
-qureddy scan tls badssl.com:443 --output-dir ./run
+# Inspect saved DNS responses and their reported DNSSEC status offline.
+qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --format json
+
+\b
+# Check public email policy, or inspect a saved message or receipt offline.
+qureddy scan email example.org
+qureddy --email message.eml
+qureddy scan email {_SAMPLE_ROOT}/email/delivery.json --offline --format rich4
+
+\b
+# Save a complete offline run. See scan email --help for PDF and HTML.
+qureddy scan email {_SAMPLE_ROOT}/email/delivery.json --offline --output-dir ./run
 
 \b
 # Machine-readable output for CI pipelines.
@@ -116,6 +134,7 @@ qureddy scan ike --help    # IKE options, trust boundary, exit codes
 qureddy scan wallet --help # wallet options, formats, trust boundary, exit codes
 qureddy scan dir --help    # artifact directory CBOM options
 qureddy scan image --help  # container image CBOM options
+qureddy scan email --help  # policy, messages, inboxes and QuScore
 qureddy --version          # show version
 
 Project: {PROJECT_URL}
@@ -124,7 +143,7 @@ Project: {PROJECT_URL}
 # Issue #266: `qureddy scan --help` names the available scanner commands and
 # explains why the CLI uses a scan command group.
 _SCAN_EPILOG = _colorize_help_text("""\
-qureddy scans TLS, SSH, IKE endpoints, offline certificate files, public wallet targets, and artifact directories/images. "scan" is a command group so each
+qureddy scans TLS, SSH, IKE endpoints, offline certificate files, DNS records, messages and email receipts, public wallet targets, and artifact directories/images. "scan" is a command group so each
 scanner has its own options, output formats, and exit-code behavior.
 
 \b
@@ -135,11 +154,17 @@ qureddy scan wallet <address>       # public Bitcoin, Litecoin, or Ethereum acco
 qureddy scan dir <path>              # artifact files in a directory (Theia CBOM)
 qureddy scan image <name:tag>        # container-image artifacts (Theia CBOM)
 qureddy scan cert <path>             # offline PEM/DER certificate evidence
+qureddy scan email <domain>         # public policy or configured inbox/profile
+qureddy scan email <file>           # .eml message or JSON receipt
+qureddy scan dns <source>           # configured .test zone or saved DNS file
+qureddy scan <domain>               # shortcut for scan email <domain>
 qureddy scan tls --help              # full options, examples, exit codes
 qureddy scan ssh --help              # SSH options and examples
 qureddy scan ike --help              # IKE options and trust boundary
 qureddy scan wallet --help           # wallet options and trust boundary
 qureddy scan cert --help             # offline certificate options and trust boundary
+qureddy scan email --help            # DNS policy, DKIM, SMTP and Postmaster reports
+qureddy scan dns --help              # local DNS, saved inputs and DNSSEC coverage
 """)
 
 # Issue #125: Typer's completion (`add_completion=True`) is what powers
@@ -154,8 +179,24 @@ qureddy scan cert --help             # offline certificate options and trust bou
 _COMPLETION_OPTION_NAMES = frozenset({"install_completion", "show_completion"})
 
 
+def _email_shortcut(value: str) -> bool:
+    """Preserve explicit scanner names, options, ports and slash-delimited paths."""
+    if value.startswith("-"):
+        return False
+    if value.lower().endswith(".eml"):
+        return True
+    return "." in value and bool(HOSTNAME_PATTERN.fullmatch(value.removesuffix(".")))
+
+
 class _RootGroup(TyperGroup):
     """Root command group that keeps completion options out of `--help`."""
+
+    def parse_args(self, ctx: _typer_click.Context, args: list[str]) -> list[str]:
+        """Delegate an explicit shortcut or bare mail domain to the email option parser."""
+        bare_mail = args[:1] == ["scan"] and bool(args[1:]) and _email_shortcut(args[1])
+        if args[:1] == ["--email"] or bare_mail:
+            args = ["scan", "email", *args[1:]]
+        return super().parse_args(ctx, args)
 
     def format_options(
         self, ctx: _typer_click.Context, formatter: _typer_click.HelpFormatter
@@ -170,9 +211,7 @@ class _RootGroup(TyperGroup):
 app = typer.Typer(
     name="qureddy",
     cls=_RootGroup,
-    help=(
-        f"{PROJECT_NAME} {PROJECT_VERSION} -- {DESCRIPTION} for endpoints, wallets, and artifacts."
-    ),
+    help=f"{PROJECT_NAME} {PROJECT_VERSION} -- {DESCRIPTION}.",
     epilog=_ROOT_EPILOG,
     no_args_is_help=True,
     add_completion=True,
@@ -189,7 +228,7 @@ scan_app = typer.Typer(
     # group, and the only line a user who doesn't read the epilog ever
     # sees on `qureddy --help`'s "Commands:" table. Now self-sufficient
     # without requiring the epilog below to explain what's being scanned.
-    help="Scan TLS, SSH, IKE, and certificate sources; public wallets; or artifact directories/images.",
+    help="Inspect TLS, SSH, IKE, certificates, DNS records, email, wallets, directories and images.",
     epilog=_SCAN_EPILOG,
     no_args_is_help=True,
     rich_markup_mode=None,
@@ -214,7 +253,7 @@ def _configure_utf8_stdio() -> None:
 
 
 @app.callback(
-    help=(f"{PROJECT_NAME} {PROJECT_VERSION} -- {DESCRIPTION}."),
+    help=f"{PROJECT_NAME} {PROJECT_VERSION} -- {DESCRIPTION}.",
 )
 def _root(
     version: VersionOpt = None,
@@ -270,6 +309,41 @@ def _normalize_verbosity_aliases() -> None:
     sys.argv[1:] = [aliases.get(argument, argument) for argument in sys.argv[1:]]
 
 
+def _exit_with_error(exc: Exception) -> NoReturn:
+    """Handle both Click hierarchies while distinguishing internal and usage failures."""
+    if _is_usage_error(exc):
+        if _is_version_misplacement(exc):
+            sys.stderr.write(
+                "qureddy: --version is a top-level flag. "
+                "Try `qureddy --version` (without a subcommand).\n"
+            )
+            sys.exit(EXIT_USAGE)
+        if _is_verbosity_dash_confusion(exc):
+            sys.stderr.write(
+                "qureddy: supported verbosity forms are -v/--v, -vv/--vv, "
+                "-vvv/--vvv, or repeat --verbose.\n"
+            )
+            sys.exit(EXIT_USAGE)
+        # ClickException.show() exists on both the real click hierarchy
+        # and Typer's vendored fork (issue #186) — mypy can't verify
+        # this across the two unrelated class hierarchies, same
+        # reasoning as _is_usage_error's name-based MRO check.
+        exc.show(file=sys.stderr)  # type: ignore[attr-defined]
+        sys.exit(EXIT_USAGE)
+    # Internal qureddy bugs route to EX_SOFTWARE (70), not exit 2.
+    # CI scripts branching on `$? == 2` must be able to trust that
+    # 2 means "target scan failed", not "qureddy itself crashed".
+    _LOG.exception(
+        "cli.internal_error",
+        error_type=type(exc).__name__,
+        exc_info=True,
+    )
+    sys.stderr.write(f"qureddy: unexpected error: {exc}\n")
+    if _argv_verbosity() >= _TRACEBACK_VERBOSITY:
+        traceback.print_exception(exc, file=sys.stderr)
+    sys.exit(EXIT_INTERNAL_ERROR)
+
+
 def main() -> None:
     """Entry point that maps Click usage errors to project exit code 4.
 
@@ -296,37 +370,7 @@ def main() -> None:
     except SystemExit:
         raise
     except Exception as exc:  # noqa: BLE001 -- dispatch by shape (_is_usage_error), not isinstance
-        if _is_usage_error(exc):
-            if _is_version_misplacement(exc):
-                sys.stderr.write(
-                    "qureddy: --version is a top-level flag. "
-                    "Try `qureddy --version` (without a subcommand).\n"
-                )
-                sys.exit(EXIT_USAGE)
-            if _is_verbosity_dash_confusion(exc):
-                sys.stderr.write(
-                    "qureddy: supported verbosity forms are -v/--v, -vv/--vv, "
-                    "-vvv/--vvv, or repeat --verbose.\n"
-                )
-                sys.exit(EXIT_USAGE)
-            # ClickException.show() exists on both the real click hierarchy
-            # and Typer's vendored fork (issue #186) — mypy can't verify
-            # this across the two unrelated class hierarchies, same
-            # reasoning as _is_usage_error's name-based MRO check.
-            exc.show(file=sys.stderr)  # type: ignore[attr-defined]
-            sys.exit(EXIT_USAGE)
-        # Internal qureddy bugs route to EX_SOFTWARE (70), not exit 2.
-        # CI scripts branching on `$? == 2` must be able to trust that
-        # 2 means "target scan failed", not "qureddy itself crashed".
-        _LOG.exception(
-            "cli.internal_error",
-            error_type=type(exc).__name__,
-            exc_info=True,
-        )
-        sys.stderr.write(f"qureddy: unexpected error: {exc}\n")
-        if _argv_verbosity() >= _TRACEBACK_VERBOSITY:
-            traceback.print_exception(exc, file=sys.stderr)
-        sys.exit(EXIT_INTERNAL_ERROR)
+        _exit_with_error(exc)
     signum = shutdown_signal()
     if signum is not None:
         sys.exit(128 + signum)

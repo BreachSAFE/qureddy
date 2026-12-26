@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Live wallet scans through the installed CLI, asserting on real output.
 
 Every test here runs the real `qureddy` executable as a subprocess against a
@@ -215,6 +215,7 @@ def test_real_output_dir_writes_the_complete_projection_bundle(tmp_path: Path) -
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
+        "scan.csv",
         "cbom.md",
         "manifest.json",
     } <= set(written)
@@ -224,6 +225,7 @@ def test_real_output_dir_writes_the_complete_projection_bundle(tmp_path: Path) -
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
+        "scan.csv",
         "cbom.md",
         "manifest.json",
         "certificate.pem",

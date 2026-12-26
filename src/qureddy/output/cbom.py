@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Render scan observations as a CycloneDX 1.7 CBOM.
 
 The official CycloneDX model is the output contract. QuReddy and its local
@@ -47,6 +47,7 @@ from qureddy.output.cbom_components import (
     add_cipher_suite_components,
     certificate_component_ref,
 )
+from qureddy.output.cbom_email import add_email_components
 from qureddy.output.cbom_ike import add_ike_transport_components, patch_ike_transform_types
 from qureddy.output.cbom_legacy import add_legacy_cipher_components
 from qureddy.output.cbom_metadata import (
@@ -169,6 +170,7 @@ def _add_observed_components(
 ) -> tuple[tuple[str, CertificateObservation, str | None], ...]:
     """Add every observed crypto asset and return the captured certificate."""
     algorithm_refs = add_algorithm_components(bom, result, provides_edges)
+    add_email_components(bom, result, provides_edges)
     add_ssh_host_key_components(bom, result, provides_edges)
     add_wallet_signature_components(bom, result, provides_edges)
     add_ssh_kex_components(bom, result, provides_edges)
@@ -232,11 +234,10 @@ def _captured_certificate_pem(result: ScanResult) -> str | None:
 
 
 def _build_endpoint_component(result: ScanResult) -> Component:
-    endpoint_name = (
-        result.target.subject
-        if result.target.scheme in {"btc", "eth", "ltc"} and result.target.subject
-        else f"{result.target.host}:{result.target.port}"
-    )
+    target = result.target
+    endpoint_name = target.host if target.port is None else f"{target.host}:{target.port}"
+    if target.scheme in {"btc", "eth", "ltc"} and target.subject:
+        endpoint_name = target.subject
     endpoint = Component(
         name=endpoint_name,
         type=ComponentType.APPLICATION,

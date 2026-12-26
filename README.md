@@ -1,558 +1,580 @@
-<p align="center">
-  <a href="https://github.com/breachsafe/qureddy">
-    <img src="https://static.wixstatic.com/media/393c0f_0ca31d6cc7df47f9838c96483a49dd4f~mv2.png" alt="BreachSAFE" width="112">
-  </a>
-</p>
-
 # BreachSAFE QuReddy
 
 [![Latest release](https://img.shields.io/github/v/release/BreachSAFE/qureddy?display_name=tag&style=flat-square)](https://github.com/BreachSAFE/qureddy/releases/latest)
-[![CI](https://github.com/BreachSAFE/qureddy/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BreachSAFE/qureddy/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/breachsafe/qureddy/badge)](https://securityscorecards.dev/viewer/?uri=github.com/breachsafe/qureddy)
 [![Python](https://img.shields.io/badge/python-3.15%2B-blue?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue?style=flat-square)](LICENSE)
-[![OpenSSL 3.5.x](https://img.shields.io/badge/OpenSSL-3.5.x-721412?style=flat-square&logo=openssl)](https://github.com/openssl/openssl)
-[![CycloneDX 1.7 CBOM](https://img.shields.io/badge/CycloneDX-1.7%20CBOM-2f6690?style=flat-square)](https://cyclonedx.org/docs/1.7/)
-[![GHCR image](https://img.shields.io/badge/GHCR-qureddy-blue?style=flat-square&logo=docker)](https://github.com/BreachSAFE/qureddy/pkgs/container/qureddy)
-[![Docker Hub mirror](https://img.shields.io/badge/Docker%20Hub-mirror-blue?style=flat-square&logo=docker)](https://hub.docker.com/r/breachsafe/qureddy)
-[![TestPyPI package](https://img.shields.io/badge/TestPyPI-breachsafe--qureddy-blue?style=flat-square&logo=pypi)](https://test.pypi.org/project/breachsafe-qureddy/)
+[![OpenSSL 3.5.x](https://img.shields.io/badge/OpenSSL-3.5.x-721412?style=flat-square&logo=openssl)](https://openssl-library.org/)
+[![Legacy OpenSSL 1.0.2u](https://img.shields.io/badge/Legacy%20OpenSSL-1.0.2u-934515?style=flat-square&logo=openssl)](https://openssl-library.org/source/old/1.0.2/)\
+[![CycloneDX 1.7 CBOM](https://img.shields.io/badge/CycloneDX-1.7%20CBOM-2f6690?style=flat-square)](https://cyclonedx.org/capabilities/cbom/)
+[![Nuclei JSONL for DefectDojo](https://img.shields.io/badge/DefectDojo-Nuclei%20JSONL-086873?style=flat-square)](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
+[![Signed releases](https://img.shields.io/badge/Sigstore-verify%20release-146b45?style=flat-square)](#71-verify-a-signed-release)
+[![Use and Sharing License](https://img.shields.io/badge/license-QuReddy%201.0-495561?style=flat-square)](LICENSE)
+
+Sophisticated adversaries can [collect encrypted traffic today](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
+and store it for years. A sufficiently powerful quantum computer is expected
+to make RSA and conventional elliptic-curve cryptography obsolete for
+[key establishment and digital signatures](https://csrc.nist.gov/pubs/ir/8547/final).
+**Upgrading a service tomorrow cannot protect traffic an adversary records today.**
+
+**Assess your cryptographic security posture and post-quantum readiness in minutes.**
+
+QuReddy provides a comprehensive assessment of cryptographic algorithms,
+protocols, cipher suites, certificates and key exchanges across your
+infrastructure, identifying exposure to conventional and emerging quantum threats.
+
+## Supported protocols, assets and scan types
+
+- **TLS** — Check **179 candidate cipher suites** across TLS 1.0–1.3 in Docker.
+  Compare the negotiated key exchange with the alternatives the server accepts.
+- **STARTTLS** — Assess TLS upgrades in [**14 modes**](#32-all-14-starttls-modes),
+  including SMTP, IMAP, PostgreSQL, MySQL and LDAP.
+- **Email** — Review [domain policy](docs/quscore.md#12-email), verify a signed
+  message or inspect a recorded SMTP delivery. Each grade identifies its scope.
+- **SSH** — Get a [QuScore for the server’s advertised algorithms](docs/quscore.md#11-ssh-offers).
+  Review key exchange, host keys, ciphers and message authentication codes (MACs).
+- **IKE** — Identify the IKE versions and cryptographic transforms a VPN gateway supports.
+- **Certificates** — Inspect PEM and DER files for certificate chains, public keys,
+  issuer signatures and expiry dates.
+- **Public wallets** — Review public keys and signatures on Bitcoin, Litecoin and Ethereum.
+- **Directories** — Inventory certificates, keys and OpenSSL configurations in
+  source repositories and build outputs.
+- **Container images** — Find cryptographic files packaged in image layers.
+
+Each measured TLS or STARTTLS endpoint receives a **[QuScore™](#4-quscore-and-tls-assessments)**
+from **300 to 850 (F to A+)**. [Compare four assessments](#41-breachsafe-cbom-visualizer)
+from a post-quantum lab to BadSSL.
+
+Read the report in **Rich** or **Markdown**, automate reviews with **JSON**
+or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
+(CBOM)** and import **Nuclei JSONL** findings into **DefectDojo**.
 
 ## Contents
 
-1. [1. Start here](#1-start-here)
-2. [2. What QuReddy scans](#2-what-qureddy-scans)
-3. [3. Install locally](#3-install-locally)
-4. [4. Docker and development](#4-docker-and-development)
-5. [5. Use cases and scan lanes](#5-use-cases-and-scan-lanes)
-6. [6. Choose an output format](#6-choose-an-output-format)
-7. [7. Read the result correctly](#7-read-the-result-correctly)
-8. [8. QuScore PQC readiness rating](#8-quscore-pqc-readiness-rating)
-9. [9. Exit codes](#9-exit-codes)
-10. [10. Network and privacy](#10-network-and-privacy)
-11. [11. Documentation](#11-documentation)
-12. [12. Contributing](#12-contributing)
-13. [13. Open-source stack](#13-open-source-stack)
-14. [14. License](#14-license)
+1. [**Harvest now, decrypt later**](#1-harvest-now-decrypt-later)
+   - [1.1 Plan the migration](#11-plan-the-migration)
+2. [**Docker quick start**](#2-docker-quick-start)
+   - [2.1 SSH, STARTTLS and public wallets](#21-ssh-starttls-and-public-wallets)
+   - [2.2 Offline certificate](#22-offline-certificate)
+3. [**Scan coverage and STARTTLS modes**](#3-scan-coverage-and-starttls-modes)
+   - [3.1 TLS coverage](#31-tls-coverage)
+   - [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes)
+   - [3.3 PostgreSQL before and after](#33-postgresql-before-and-after)
+   - [3.4 Offline ML-DSA-87 example](#34-offline-ml-dsa-87-example)
+4. [**QuScore and TLS assessments**](#4-quscore-and-tls-assessments)
+   - [4.1 BreachSAFE CBOM Visualizer](#41-breachsafe-cbom-visualizer)
+5. [**Output formats, DefectDojo and CBOMs**](#5-output-formats-defectdojo-and-cboms)
+   - [5.1 DefectDojo integration](#51-defectdojo-integration)
+   - [5.2 ArcherySec integration](#52-archerysec-integration)
+   - [5.3 CBOM visualization](#53-cbom-visualization)
+6. [**Audit evidence**](#6-audit-evidence)
+   - [6.1 Financial sector requirements](#61-financial-sector-requirements)
+7. [**Release verification and licensing**](#7-release-verification-and-licensing)
+   - [7.1 Verify a signed release](#71-verify-a-signed-release)
+   - [7.2 License](#72-license)
+8. [**Documentation and support**](#8-documentation-and-support)
 
-QuReddy is an open-source field kit for finding out what cryptography is
-actually in use and assessing readiness for the age when quantum computers can
-attack today’s public-key cryptography. It helps you investigate the “harvest
-now, decrypt later” risk: data that can be collected today and decrypted when
-more capable quantum machines arrive.
+## 1. Harvest now, decrypt later
 
-Point QuReddy at a hostname, SSH server, VPN gateway, wallet address, artifact
-directory, or container image. It probes the target, records the evidence, and
-shows what it found.
+A payment file takes seconds to reach a clearing partner. Suppose the bank
+needs to keep the account details confidential for **ten years**. An adversary
+who intercepts the encrypted transfer has that entire window to find a way
+to read it.
 
-Use Rich output while investigating, JSON or JSONL in automation, and
-CycloneDX CBOM when the result belongs in a cryptographic inventory. QuReddy
-connects observed algorithms, certificates, key establishment, legacy
-protocols, and post-quantum signals to the evidence collected during the run.
+In a **harvest now, decrypt later (HNDL)** attack, the payment arrives as
+expected. An optical tap sends a second copy to an archive, where it can
+remain until a sufficiently powerful quantum computer becomes available.
 
-## 1. Start here
+<p align="center">
+  <a href="https://breachsafe.io/hndl">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/harvest-now-decrypt-later.png">
+      <img src="docs/images/harvest-now-decrypt-later.svg" width="840" alt="An optical tap copies encrypted traffic between two servers into an archive for possible future decryption by a quantum computer.">
+    </picture>
+  </a>
+</p>
 
-The container is the quickest way to try QuReddy. It includes the runtime tools
-needed for TLS, IKE, and artifact scans, including two isolated OpenSSL
-versions for broad TLS coverage:
+Before the next transfer, the payments team can use QuReddy to check which
+key exchange protects the gateway and whether an older client can still
+negotiate a classical connection.
+
+### 1.1 Plan the migration
+
+[AI is accelerating research into attacks on encryption](https://www.cyber.gc.ca/en/guidance/advances-artificial-intelligence-reinforce-need-prepare-future-cryptographic-threats).
+[NIST recommends accelerating the transition](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security)
+to post-quantum cryptography (PQC), starting with critical systems.
+Prioritize services that carry long-lived data and take the longest to upgrade.
+
+1. **Document the transfer.** The payments team records the gateway owner,
+   clearing partner and ten-year confidentiality period, then saves a **CBOM**.
+2. **Check key exchange.** Identify whether the gateway negotiated
+   [**ML-KEM**](https://csrc.nist.gov/pubs/fips/203/final) alone or in a hybrid
+   exchange. Look for classical fallback in the [715 (B) example](#41-breachsafe-cbom-visualizer).
+3. **Check authentication.** A gateway can negotiate a hybrid exchange and
+   still use an **RSA certificate**. Track its signing algorithm separately
+   as you plan for [**ML-DSA**](https://csrc.nist.gov/pubs/fips/204/final)
+   or [**SLH-DSA**](https://csrc.nist.gov/pubs/fips/205/final).
+4. **Verify the change with the partner.** If policy requires hybrid exchange,
+   [test each client](https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc)
+   before retiring classical fallback. Attach before-and-after reports to the change
+   ticket and document any exceptions.
+
+## 2. Docker quick start
+
+For internal business use, [build the current source](docs/how-to/docker.md#8-build-locally).
+[Check the license for your build](#72-license).
+
+**Inspect a certificate offline.** Run this command from any directory.
+The image includes ISRG Root X1.
+
+```bash
+docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
+```
+
+**Read a saved email delivery offline.** The example is inside the image.
+
+```sh
+docker run --rm --network none docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/delivery.json --offline --format rich4 --vvv
+```
+
+Expect **725 (B)** for this recorded delivery. A domain check measures
+published policy. TXT records alone can bring the score to **625**.
+They cannot establish which TLS session protected a message.
+[Compare the nine reports](tests/artifacts/README.md#2-compare-the-reports)
+or [download the examples and two complete runs](https://github.com/BreachSAFE/qureddy/releases/download/v0.12.1/qureddy-examples-0.12.1.tar.gz).
+
+**Get a QuScore with Docker.** These commands start a temporary
+[Caddy HTTPS server](https://caddyserver.com/docs/command-line#caddy-file-server),
+run QuReddy and stop the server. Docker downloads both images. The demo
+uses an [isolated loopback network](https://docs.docker.com/engine/network/drivers/none/)
+and publishes no ports. QuReddy includes OpenSSL.
+
+```bash
+docker run -d --rm --name qureddy-demo --network none \
+  docker.io/library/caddy:latest caddy file-server --domain localhost &&
+docker run --rm -t --network container:qureddy-demo \
+  docker.io/breachsafe/qureddy:latest scan tls localhost:443 --format rich &&
+docker stop qureddy-demo
+```
+
+Our run scored **710 (B)**. The server negotiated **X25519MLKEM768**
+and also accepted **X25519**. One legacy TLS 1.1 check timed out.
+[See what the coverage fields mean](#31-tls-coverage).
+
+![QuReddy on Caddy, 710 B, negotiated category 3 with a classical fallback and category 0 floor](docs/images/docker-tls-rich.png)
+
+### 2.1 SSH, STARTTLS and public wallets
+
+**SSH · GitHub.** The [saved SSH inventory](tests/conformance/fixtures/positive/p3-ssh-hybrid.cbom.json)
+for `github.com` lists `ssh-ed25519` among the host key algorithms and
+`sntrup761x25519-sha512` among the key exchanges. The CBOM records the
+server’s offer before a client chooses an algorithm.
+
+**STARTTLS · Gmail.** The [recorded SMTP handshake](docs/reference/starttls-profiles.md#33-smtp-handshake)
+upgraded the mail connection to **TLS 1.3** and negotiated **X25519MLKEM768**.
+Compare the [PostgreSQL results](#33-postgresql-before-and-after)
+to see how a change in key exchange affects QuScore.
+
+**Bitcoin · Taproot.** QuReddy App uses this public
+[BIP 350 test address](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki#test-vectors).
+The table compares its decoded fields with a saved QuReddy report for the
+[Bitcoin genesis address](https://blockstream.info/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa).
 
 ```text
-OpenSSL 3.5.x  → modern TLS and post-quantum capability probes
-OpenSSL 1.0.2u → legacy fallback probes for historical cipher suites
+bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqzk5jj0
 ```
 
-```console
-$ docker run --rm ghcr.io/breachsafe/qureddy:latest scan tls badssl.com:443
-$ docker run --rm ghcr.io/breachsafe/qureddy:latest scan ssh github.com
-$ docker run --rm ghcr.io/breachsafe/qureddy:latest \
-    scan tls smtp.gmail.com:587 --starttls smtp
-```
-
-A scan can report a weak or incomplete posture and still exit successfully:
-read the result and the exit code together. Add `--format json` for a complete
-machine-readable scan document:
-
-```console
-$ docker run --rm ghcr.io/breachsafe/qureddy:latest \
-    scan tls badssl.com:443 --format json > scan.json
-```
-
-Run `qureddy --help` for the short command map, or open the
-[CLI reference](docs/reference/cli.md) for every option and exit code.
-
-## 2. What QuReddy scans
-
-| Target | Command | Evidence collected | Output |
+| Bitcoin example | Network | Address encoding | Script type |
 | --- | --- | --- | --- |
-| TLS endpoint | `scan tls` | Handshake, key exchange, certificate signatures, protocol offers, and cipher behavior | Rich, JSON, JSONL, CBOM |
-| STARTTLS service | `scan tls --starttls SERVICE` | Cleartext upgrade followed by TLS evidence | Rich, JSON, JSONL, CBOM |
-| SSH or SFTP endpoint | `scan ssh` | Server identification, KEXINIT algorithms, host keys, and authentication methods | Rich, JSON, JSONL, CBOM |
-| IKE endpoint | `scan ike` | Responder discovery, transforms, modes, and explicit tool responses | Rich, JSON, JSONL, CBOM |
-| Artifact directory | `scan dir` | Cryptographic artifacts discovered by CBOMkit Theia | CycloneDX CBOM |
-| Container image | `scan image` | Cryptographic artifacts discovered from image layers by CBOMkit Theia | CycloneDX CBOM |
-| Wallet account | `scan wallet` | Public account state, key publication, signatures, nonce reuse, and indexer evidence | Rich, JSON, JSONL, CBOM |
+| BIP 350 Taproot | Mainnet | Bech32m | `v1_p2tr` |
+| Genesis address | Mainnet | Base58Check | `p2pkh` |
 
-The wallet lane supports Bitcoin, Litecoin, and Ethereum. STARTTLS supports
-SMTP, POP3, IMAP, FTP, XMPP, XMPP server, Telnet, IRC, MySQL, PostgreSQL,
-LMTP, NNTP, Sieve, and LDAP. See the [STARTTLS profile
-reference](docs/reference/starttls-profiles.md) for service-specific ports and
-upgrade behavior.
+QuReddy decodes these fields locally. Online wallet lookups also send the
+public address to an indexer.
 
-## 3. Install locally
+### 2.2 Offline certificate
 
-QuReddy requires Python 3.15 or newer. This TestPyPI installation uses
-Python 3.15.3.
+The first command inspects the issuer and **4096-bit RSA public key**
+of ISRG Root X1 in the image’s trust store.
+QuReddy 0.12.1 reports **300 (F)** for this certificate. A file assessment
+covers the certificate’s cryptography. It cannot show which key exchange
+a server negotiates or establish the security of a connection.
 
-```bash
-pipx install --python 3.15.3 \
-  --index-url https://test.pypi.org/simple/ \
-  --pip-args '--extra-index-url https://pypi.org/simple/' \
-  breachsafe-qureddy
-```
+## 3. Scan coverage and STARTTLS modes
 
-Verify the installation:
+Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service protocol.
 
-```console
-$ qureddy --version
-BreachSAFE QuReddy <version> -- https://github.com/breachsafe/qureddy
-```
-
-Local SSH scans work without an external scanner. TLS scans require a
-supported OpenSSL 3.5.x LTS build with the `X25519MLKEM768` TLS group. IKE
-scans require stock `ike-scan`. Directory and image scans require
-`cbomkit-theia`; the container includes it.
-
-### Python 3.15 compatibility
-
-CI and the official container use CPython 3.15.3.
-Python 3.15.3 validation covers the CLI, scanner, certificate, build, wheel,
-sdist, and container paths.
-
-When building on Python 3.15, use `build` 1.6.1 or newer. `build` 1.3.0 is
-not compatible with Python 3.15.3's `argparse` changes.
-
-See [installation and troubleshooting](docs/how-to/install.md) for platform
-setup, executable discovery, and failure diagnostics.
-
-## 4. Docker and development
-
-GHCR is the canonical container registry. Docker Hub is an opt-in distribution
-mirror and may lag GHCR. Pull the canonical image explicitly when using
-`:latest`; use a release tag or immutable digest when reproducibility matters:
-
-The image bundles the scanner runtime and its external scan tools: CPython
-3.15.3, OpenSSL 3.5.x, isolated legacy OpenSSL 1.0.2u, Debian `ike-scan`, and
-CBOMkit Theia. The base images and Theia source are pinned; release images
-should still be consumed by release tag or digest rather than an unreviewed
-candidate tag.
-
-```bash
-docker pull --quiet ghcr.io/breachsafe/qureddy:latest
-docker run --pull=always --rm ghcr.io/breachsafe/qureddy:latest --version
-```
-
-Automated Docker Hub promotion is opt-in and requires the repository mirror
-gate plus Docker Hub credentials. Compare immutable digests to verify that
-both registries serve the same release.
-
-```bash
-docker pull --quiet docker.io/breachsafe/qureddy:latest
-docker run --pull=always --rm docker.io/breachsafe/qureddy:latest --version
-```
-
-See the [Docker Hub quick reference](docs/dockerhub/README.md) for the full
-Docker scan surface, including TLS/STARTTLS, SSH, IKE, wallets, directories,
-and container images.
-
-For reproducible deployments, replace `:latest` with a release tag or an
-immutable digest. To build locally from a fresh clone:
-
-```bash
-docker build --tag qureddy:local .
-docker run --rm qureddy:local --version
-```
-
-For a guided TLS or SSH run, use
-[`examples/guided-scan.sh`](examples/guided-scan.sh). It asks for the target
-and authorization before invoking the container.
-
-To exercise every scan family exposed by the CLI and validate the machine
-projections, run the real all-scan smoke script from a checked-out repository:
-
-```bash
-scripts/smoke_all_scans.sh
-```
-
-It runs TLS, SSH, IKE, and wallet scans, checks the JSON/JSONL/Nuclei/CBOM
-outputs, and reports directory/image scans as explicit skips unless
-`cbomkit-theia` and (for an image) `QUREDDY_SMOKE_IMAGE` are available. Set
-`QUREDDY_SMOKE_TIMEOUT` or `QUREDDY_SMOKE_ARTIFACT_TIMEOUT` to adjust the
-timeouts. To run the same suite through the freshly pulled container, with all
-stdout/stderr streamed at maximum verbosity:
-
-```bash
-QUREDDY_SMOKE_IMAGE=ghcr.io/breachsafe/qureddy:latest \
-  scripts/smoke_all_scans.sh \
-  --container ghcr.io/breachsafe/qureddy:latest --vvv
-```
-
-Container mode uses `docker run --pull=always`; its defaults are 100 seconds
-per endpoint probe and 300 seconds for directory/image artifact scans.
-The public IKE smoke target may be silent from a given network; that is a
-valid canonical `target_connect_failed` result (exit `2`), not a harness crash.
-
-## 5. Use cases and scan lanes
-
-Quantum migration starts with a simple question: where is classical
-cryptography still doing important work? QuReddy gives engineering and security
-teams a fast path from that question to evidence. Scan the public edge, the
-protocols behind it, the wallets that publish keys, and the artifacts waiting
-to ship. Use the results to prioritize upgrades, prove hardening work, and give
-the next review a baseline it can compare with.
-
-| Risk area | Use QuReddy when you need to… | Copy and paste | How it helps you decide |
-| --- | --- | --- | --- |
-| Harvest now, decrypt later | Find public services whose key exchange or certificate chain protects long-lived data | `docker run --rm ghcr.io/breachsafe/qureddy:latest scan tls badssl.com:443` | Shows the negotiated exchange, certificate signatures, and post-quantum signals so teams can identify migration work at the public edge |
-| Legacy TLS exposure | Find weak or deprecated protocol and cipher combinations that modern defaults can hide | `docker run --rm ghcr.io/breachsafe/qureddy:latest scan tls rc4.badssl.com:443` | Produces concrete weak-cipher findings, severity, and CWE identifiers when available, giving remediation tickets an actionable starting point |
-| STARTTLS downgrade surface | Check whether mail, directory, or database services complete their cleartext-to-TLS upgrade | `docker run --rm ghcr.io/breachsafe/qureddy:latest scan tls smtp.gmail.com:587 --starttls smtp` | Connects the application upgrade to the resulting TLS evidence, so a “TLS enabled” claim can be checked at the service boundary |
-| SSH fallback | Review the algorithms an SSH server offers before a policy or migration change | `docker run --rm ghcr.io/breachsafe/qureddy:latest scan ssh github.com` | Separates hybrid, classical, and weak options from the server’s direct algorithm offer, helping teams choose what to retire |
-| VPN negotiation | Inspect an IKE responder before trusting its negotiated protection | `docker run --rm ghcr.io/breachsafe/qureddy:latest scan ike public-vpn-114.opengw.net --nat-t` | Preserves the responder's transforms and explicit tool responses so network teams can distinguish observed support from assumptions |
-| Public-key wallet exposure | Understand whether a public account has published key material or signing history | `docker run --rm ghcr.io/breachsafe/qureddy:latest scan wallet 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa` | Connects address type, key publication, signatures, nonce reuse, and balance to public indexer evidence for a defensible account review |
-| Artifact inventory | Inventory cryptographic material already present in a directory before release | `docker run --rm -v "$PWD:/scan:ro" ghcr.io/breachsafe/qureddy:latest scan dir /scan` | Produces a CycloneDX CBOM from the artifact bytes so inventory can enter build, review, and governance workflows |
-| Container-image inventory | Inspect an image’s layers before deployment | `docker run --rm --group-add 0 -v /var/run/docker.sock:/var/run/docker.sock:ro ghcr.io/breachsafe/qureddy:latest scan image nginx:latest` | Carries image-layer findings into a CycloneDX CBOM, making crypto dependencies visible before the image reaches production |
-
-Each lane keeps the observed evidence, the assessment, and the limits of the
-probe together. That makes the output useful for an engineering baseline,
-remediation ticket, or repeatable migration check.
-
-### TLS
-
-```bash
-qureddy scan tls badssl.com:443
-qureddy scan tls tls-v1-2.badssl.com:1012 --format json
-qureddy scan tls smtp.gmail.com:587 --starttls smtp
-qureddy scan tls 1.1.1.1:443 --sni one.one.one.one
-```
-
-TLS scanning uses the selected OpenSSL 3.5.x LTS executable. Set
-`QUREDDY_OPENSSL` or pass `--openssl PATH` when automatic discovery is not
-the one you want. QuReddy also runs an isolated legacy OpenSSL 1.0.2u lane by
-default when the managed runtime or `QUREDDY_LEGACY_OPENSSL` is available.
-On macOS, install the native helper at
-`/opt/homebrew/opt/openssl@1.0/bin/openssl`; QuReddy checks that machine-level
-location first, before application caches. Matching static 1.0.2u release
-assets are available for manual installation when the machine is offline.
-That lane exposes historical TLS protocol and cipher suites that the modern
-OpenSSL build no longer offers, so a normal run can include both current
-post-quantum capability and older weak-cipher evidence. The run details
-identify the legacy runtime separately; the modern TLS runtime remains the
-primary collector. The modern, legacy, and certificate supplemental probes run
-concurrently, while their evidence is emitted in stable order. If broad cipher
-negotiation fails, the legacy lane makes a bounded best-effort pass over the
-remaining candidates with up to five workers and a 120-second lane budget; it
-does not stop after an arbitrary failure count. Any timeout or partial sweep is
-retained as evidence and surfaced as incomplete coverage. If 1.0.2u cannot be
-found, the scan continues with a prominent incomplete-coverage warning. Use
-`--skip-legacy-openssl` only when an explicit opt-out is required.
-
-The compatibility lane is designed to widen suite coverage across the families
-that modern OpenSSL builds commonly remove or disable. The live badssl.com
-coverage exercises RC4, 3DES, NULL encryption, SEED, and CAMELLIA. The shared
-cipher catalog also recognizes AES, ChaCha20, RC4/Arcfour, single DES, 3DES,
-RC2, NULL, EXPORT, SEED, IDEA, Camellia, ARIA, Twofish, Serpent, CAST-128,
-Blowfish, Rijndael, and GOST spellings.
-
-QuReddy records the exact suite a target accepts, the protocol version, the
-runtime that produced the evidence, and the associated finding severity and
-CWE when one is defined. Coverage depends on the target and runtime. The result
-names the suites accepted by the target.
-
-### SSH
-
-```bash
-qureddy scan ssh github.com
-qureddy scan ssh sftp://sftp.vendor.example:2222 --format cbom
-```
-
-SSH reads the server identification and KEXINIT offer directly.
-
-### IKE
-
-```bash
-ike-scan --version
-qureddy scan ike public-vpn-114.opengw.net --nat-t
-```
-
-The Python installation needs stock `ike-scan`; the container includes its
-pinned package. IKE results represent lower-trust responder discovery and
-tool-reported transforms. Run probes only against systems you are authorized
-to test.
-
-### Directories and images
-
-Directory scans pass local artifact files to Theia:
-
-```bash
-qureddy scan dir /opt/application --timeout 120 --output application.cdx.json
-```
-
-Image scans read image layers through the Docker daemon. When using the
-container, mount the read-only Docker socket:
-
-```bash
-docker run --rm --group-add 0 \
-  -v /var/run/docker.sock:/var/run/docker.sock:ro \
-  ghcr.io/breachsafe/qureddy:latest \
-  scan image nginx:latest --timeout 120 > nginx.cdx.json
-```
-
-Both artifact commands emit Theia's CycloneDX CBOM to standard output and
-write diagnostics to standard error. They preserve the CBOM document produced
-by Theia, including its `specVersion` and component model.
-
-### Wallets
-
-```bash
-qureddy scan wallet 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa
-qureddy scan wallet Ler4HNAEfwYhBmGXcFP2Po1NpRUEiK8km2 --type litecoin
-qureddy scan wallet 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
-```
-
-Wallet scans query the configured public indexer or RPC endpoint and inspect
-published account data.
-
-## 6. Choose an output format
-
-Network and wallet scans derive every projection from one canonical scan result:
-
-```bash
-### Human-readable terminal report
-qureddy scan ssh github.com --format rich
-
-### Complete QuReddy scan document
-qureddy scan ssh github.com --format json > scan.json
-
-### Legacy QuReddy JSONL: one finding record per line
-qureddy scan ssh github.com --format jsonl > scan.jsonl
-
-### Strict Nuclei ResultEvent JSONL for DefectDojo import
-qureddy scan ssh github.com --format nuclei > findings.jsonl
-
-### CycloneDX 1.7 cryptographic inventory (1.7.2 conformance)
-qureddy scan ssh github.com --format cbom > scan.cdx.json
-
-### Write all projections from one scan
-qureddy scan ssh github.com --output-dir evidence/github-ssh
-```
-
-The bundle contains `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`,
-`scan.md`, `cbom.md`, and `manifest.json`. Machine-readable data goes to standard output;
-diagnostics go to standard error. Use `-v`, `-vv`, or `-vvv` for progressively
-more process diagnostics. Use `--deterministic` when stable bytes are required
-for content addressing.
-
-`jsonl` is QuReddy's legacy projection; `nuclei` is a separate strict
-Nuclei `ResultEvent` projection and should be used for Nuclei-compatible
-ingestion. QuReddy's endpoint and wallet CBOMs use CycloneDX 1.7 crypto properties
-(validated against the pinned 1.7.2 conformance assets),
-evidence occurrences, annotations, and namespaced provenance. The artifact
-lane forwards Theia's own CycloneDX document. See the
-[CBOM reference](docs/reference/cbom.md) for the exact schemas and evidence
-model.
-
-## 7. Read the result correctly
-
-QuReddy reports observations, local scanner capabilities, findings, and
-interpretations as separate parts of a result. A finding can identify weak or
-classical cryptography even when the scan itself completed successfully.
-Unknown and unavailable states remain explicit so automation can distinguish
-missing evidence from a favorable result.
-
-The scan describes the evidence collected from the selected target. TLS
-certificate trust and revocation, SSH authentication, and an authenticated IKE
-tunnel require evidence outside the corresponding discovery probe.
-
-## 8. QuScore PQC readiness rating
-
-QuScore is a 300-850 numeric score measuring an endpoint's post-quantum cryptography
-readiness, aligned with NSA CNSA 2.0 (Commercial National Security Algorithm Suite)
-timeline requirements and NIST PQC standardization.
-
-CNSA 2.0 establishes NSA's mandatory transition timeline for National Security Systems:
-ML-KEM and ML-DSA required by 2030 for software/firmware, 2033 for hardware. QuScore
-rewards endpoints already supporting these algorithms while penalizing legacy protocols
-and weak ciphers that increase cryptographic risk. The scoring model uses FICO-style
-bands (300-850) for familiar interpretation.
-
-QuScore appears in the Assessment section of Rich output and in the `summary.quscore`
-field of JSON results. The full factor breakdown is available in JSON output.
-
-### Score range and rating bands
-
-| Rating | Range | Description |
+| Command | What QuReddy records | Access required |
 | --- | --- | --- |
-| A+ | 800-850 | CNSA 2.0 compliant: ML-KEM-1024, ML-DSA-87, AES-256, TLS 1.3 only |
-| A | 750-799 | PQ-capable with CNSA-approved KEX, minor gaps |
-| B | 700-749 | PQ-capable (Category 3), not CNSA compliant |
-| C | 600-699 | Classical-secure, PQ transition needed |
-| D | 450-599 | Weak ciphers or protocols present |
-| F | 300-449 | Broken crypto, immediate action required |
+| `scan tls` | Protocols, cipher suites, key exchange and certificate chain | Direct TLS or STARTTLS connection |
+| `scan ssh` | Key exchange, host key and encryption algorithms | SSH service |
+| `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
+| `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
+| [`scan dns`](docs/reference/cli.md#saved-dns-snapshots) | DNS response states, reported DNSSEC and observation times | Configured loopback mail domain or local JSON snapshot |
+| [`scan email`](docs/reference/email-profiles.md) | DNS policy, DKIM, ARC, saved SMTP and provider evidence | Domain, dedicated inbox, local message, stdin or saved receipt |
+| `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
+| `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
+| `scan image` | Cryptographic files in container layers | Access to the image and container runtime |
 
-### Scoring pillars
+Assess only authorized systems. Use public wallet identifiers only.
+The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
 
-QuScore distributes 550 points (300 base + 550 = 850 max) across five independent pillars:
+To inspect a [saved DNS snapshot](tests/fixtures/dns/snapshot.json) from this
+checkout, run `uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
+The report separates supplied DNSSEC status from local validation. This
+offline command supports Rich and JSON.
 
-| Pillar | Max | Weight | Measures |
-| --- | --- | --- | --- |
-| PQ Key Exchange | +180 | 33% | ML-KEM hybrid or pure; classical fallback scores lower |
-| Protocol | +140 | 25% | TLS 1.3 earns full; legacy TLS 1.0/1.1 triggers penalties |
-| Cipher | +110 | 20% | Strong AEAD (AES-256-GCM, ChaCha20); weak ciphers penalize |
-| Certificate | +90 | 16% | ML-DSA signatures earn most; RSA-2048 earns least |
-| Clean Legacy | +30 | 5% | Bonus for zero weak ciphers offered |
+For [local mail DNS](docs/reference/cli.md#local-mail-dns), use
+`qureddy scan dns qureddy.test -vvv`. To check the newest matching message
+and see its score alongside the domain policy assessment, run
+`qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 -vvv`.
+Both examples require your running [local services](docs/reference/email-profiles.md).
 
-### PQ key exchange points
+In a local `qureddy scan email qureddy.test` run from this checkout,
+four TXT controls added 325 points to the base of 300. The result was
+**625 provisional**. DNS responses left 125 DANE points unresolved,
+enough to change the grade. QuReddy kept the subtotal and withheld the letter.
+The inbox report scores the message separately. With no recorded delivery
+session, it shows **SMTP transport · Not assessed**. See the
+[local DNS trust options](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox)
+for signed mail zones. The [live checks](docs/reference/cli.md#local-mail-dns)
+compare certificate digests across reports and show how an HTTPS failure
+can leave a **750** policy subtotal without a letter grade.
 
-| Algorithm | Points | NIST Level | CNSA 2.0 |
-| --- | --- | --- | --- |
-| ML-KEM-1024 | +180 | 5 | Approved |
-| SecP384r1MLKEM1024 | +175 | 5 (hybrid) | Approved |
-| ML-KEM-768 | +130 | 3 | - |
-| X25519MLKEM768 | +125 | 3 (hybrid) | - |
-| SecP256r1MLKEM768 | +120 | 3 (hybrid) | - |
-| ML-KEM-512 | +90 | 1 | - |
-| X25519 | +40 | classical | - |
-| secp384r1 | +40 | classical | - |
-| secp256r1 | +35 | classical | - |
+Run `qureddy scan email example.org` to inspect published policy. A live
+check can also fetch the advertised BIMI logo over HTTPS. To verify a
+signature, use an original message and key or a dedicated inbox.
+[Email setup](docs/reference/email-profiles.md) explains input selection and
+[QuScore](docs/quscore.md#12-email) explains why signing and policy grades differ.
+In the [email security masterclass](docs/how-to/scan/masterclass/email-security.md),
+verify a signature, change one line and trace the delivery into a CBOM.
+Run `qureddy scan email --help` for more examples.
 
-### Protocol points and penalties
+**Try the offline email example** from the repository root.
 
-| Protocol | Points | Penalty if offered alongside TLS 1.3 |
+```sh
+mail=tests/fixtures/email
+uv run --locked qureddy scan email "$mail/delivery.eml" --offline --dkim-key "$mail/delivery-key.txt" -vvv
+uv run --locked qureddy scan email "$mail/delivery.json" --offline --output-dir ./mail-run
+```
+
+To include a PDF from the same scan, add `--format pdf` to the second command.
+The manifest includes `report.pdf` and its SHA-256 digest. Use `--format html`
+for `report.html`. Both require the [report tools](tests/artifacts/README.md#4-save-a-complete-run).
+
+Omit `--dkim-key` to inspect headers alone. The JSON example imports recorded outcomes.
+Open the [PDF](tests/artifacts/reports/delivery.pdf) or download the
+[HTML](tests/artifacts/reports/delivery.html). Trace the same 725 (B) delivery through
+[JSON](tests/artifacts/reports/delivery.json), [CSV](tests/artifacts/reports/delivery.csv),
+[CBOM](tests/artifacts/reports/delivery.cdx.json) and
+[Nuclei JSONL](tests/artifacts/reports/delivery.nuclei.jsonl).
+The [offline guide](tests/artifacts/README.md#2-compare-the-reports) also covers
+SARIF, OCSF, JSONL, ARC and [saving complete runs](tests/artifacts/README.md#4-save-a-complete-run).
+
+**Try a certificate chain** from the same checkout with OpenSSL 3.5 on your PATH.
+
+```sh
+uv run --locked qureddy scan cert tests/fixtures/certs/two_cert_chain.pem --openssl "$(command -v openssl)" --output-dir ./cert-run
+```
+
+For the packaged inputs, see the [Docker instructions](docs/how-to/docker.md#10-read-a-saved-email-receipt)
+and [copy the examples](tests/artifacts/README.md#3-copy-the-examples).
+
+### 3.1 TLS coverage
+
+The [two OpenSSL runtimes](docs/how-to/docker.md#whats-in-the-image)
+in Docker provide **179 candidate suites** across TLS 1.0–1.2 (176)
+and TLS 1.3 (3). QuReddy also checks three hybrid groups, three pure
+ML-KEM parameter sets and classical X25519.
+
+In the [Docker demo](#2-docker-quick-start), the server accepted **six
+distinct suites** across TLS 1.2 and 1.3. The [JSON report](docs/reference/json-schema.md)
+recorded **six complete coverage checks** and one timeout. One coverage entry can
+represent many suites tested with the same protocol and runtime.
+
+A [separate TLS lab](docs/images/local-tls-rich.png) completed all seven
+checks and scored **705 (B)**. Coverage tells you how much QuReddy measured.
+QuScore reflects the cryptography the service offered.
+
+### 3.2 All 14 STARTTLS modes
+
+| Service | Values for `--starttls` |
+| --- | --- |
+| Mail delivery and retrieval | `smtp`, `lmtp`, `imap`, `pop3` |
+| Mail filtering and news | `sieve` (ManageSieve), `nntp` |
+| Databases | `postgres` (PostgreSQL), `mysql` |
+| Messaging | `xmpp` (client to server), `xmpp-server` (server to server), `irc` |
+| File transfer, directories and remote terminals | `ftp`, `ldap`, `telnet` |
+
+[Compare TLS versions and grades for all 14 modes](docs/reference/starttls-profiles.md#31-recorded-starttls-results).
+Six results come from service reports and eight from loopback tests.
+
+### 3.3 PostgreSQL before and after
+
+We changed [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS)
+on a local database. Adding **X25519MLKEM768** raised its QuScore by
+**85 points**, all from key exchange. Both connections used TLS 1.3,
+`TLS_AES_256_GCM_SHA384`
+and the same ML-DSA-87 certificate.
+
+| Before · X25519 · 590 (D) | After · X25519MLKEM768 · 675 (C) |
+| --- | --- |
+| [![Local PostgreSQL assessment before enabling hybrid key exchange](docs/images/postgres-before.png)](docs/images/postgres-before.png) | [![Local PostgreSQL assessment with hybrid key exchange](docs/images/postgres-after.png)](docs/images/postgres-after.png) |
+
+The server still accepted classical X25519. The second report shows
+**NIST negotiated 3** for the hybrid connection and **NIST floor 0**
+for the classical alternative. [See the scoring breakdown](docs/reference/starttls-profiles.md#32-postgresql-comparison).
+
+### 3.4 Offline ML-DSA-87 example
+
+The repository includes a
+[public ML-DSA-87 certificate](tests/fixtures/certs/ml_dsa_87.pem).
+Compare it with the [RSA root](#22-offline-certificate). Here both the
+public key and the certificate signature use **ML-DSA-87**.
+
+```bash
+git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
+cd qureddy
+docker run --rm --network none -v ./tests/fixtures/certs:/examples:ro \
+  docker.io/breachsafe/qureddy:latest scan cert /examples/ml_dsa_87.pem --format rich
+```
+
+## 4. QuScore and TLS assessments
+
+The TLS QuScore combines key exchange, protocol versions, cipher suites, certificate
+signatures and legacy support. A dash (`—`) means the assessment lacked
+a measured TLS version or an accepted cipher suite. For a TLS endpoint,
+check the handshake status and coverage before repeating the assessment.
+
+| Grade | A+ | A | B | C | D | F |
+| --- | --- | --- | --- | --- | --- | --- |
+| QuScore | 800–850 | 750–799 | 700–749 | 600–699 | 450–599 | 300–449 |
+
+BreachSAFE sets the [scoring rules](docs/quscore.md). If a TLS endpoint misses any
+[A+ requirement](docs/quscore.md#3-score-range-and-qurating), its score is capped at **799**.
+
+**NIST security categories** describe individual algorithm parameter sets.
+[ML-KEM-768](https://csrc.nist.gov/pubs/fips/203/final) is category 3 and
+[ML-DSA-87](https://csrc.nist.gov/pubs/fips/204/final) is category 5.
+
+### 4.1 BreachSAFE CBOM Visualizer
+
+These four diagrams come from **BreachSAFE CBOM Visualizer**, a proprietary
+application that reads QuReddy’s CycloneDX exports. The **799 (A)** result
+comes from a separate PostgreSQL deployment. Select any diagram to enlarge it.
+
+<table>
+  <tbody>
+    <tr>
+      <th width="50%" align="center">Local PQC lab · 850 (A+)</th>
+      <th width="50%" align="center">PostgreSQL STARTTLS · 799 (A)</th>
+    </tr>
+    <tr>
+      <td><a href="docs/images/lab-quscore.png"><img src="docs/images/lab-quscore.png" alt="Local lab, 850 A+, ML-KEM-1024 and ML-DSA-87"></a></td>
+      <td><a href="docs/images/postgres-quscore.png"><img src="docs/images/postgres-quscore.png" alt="PostgreSQL, 799 A, X25519MLKEM768 and ML-DSA-87"></a></td>
+    </tr>
+    <tr>
+      <th align="center">example.com · 715 (B)</th>
+      <th align="center">badssl.com · 453 (D)</th>
+    </tr>
+    <tr>
+      <td><a href="docs/images/example-quscore.png"><img src="docs/images/example-quscore.png" alt="example.com, 715 B, X25519MLKEM768 and ECDSA"></a></td>
+      <td><a href="docs/images/badssl-quscore.png"><img src="docs/images/badssl-quscore.png" alt="BadSSL, 453 D, RSA-2048 and seven CWE citations"></a></td>
+    </tr>
+  </tbody>
+</table>
+
+- **Classical fallback** — The primary connection to `example.com` negotiated
+  `X25519MLKEM768`. Separate connections also succeeded with classical
+  `X25519`, TLS 1.0 and TLS 1.1. The assessment took **2.2 seconds**.
+- **Certificate signatures** — PostgreSQL and `example.com` negotiated the
+  same hybrid group. The database used **ML-DSA-87** for its certificate
+  signature and the website used **ECDSA**.
+- **NIST transition references** — The [CBOM properties](docs/reference/cbom.md#nist-ir-8547-transition-properties)
+  for `example.com` map two algorithms to [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final).
+  - **Table 2** covers the ECDSA signature.
+  - **Table 4** covers classical X25519 key establishment.
+
+## 5. Output formats, DefectDojo and CBOMs
+
+The **453 (D)** assessment above shows two ways to use the evidence.
+Import individual findings into **DefectDojo** to track remediation.
+Use the **CBOM** to trace a finding back to the affected assets.
+
+| Flag | Use |
+| --- | --- |
+| `--format rich4` | Detailed terminal report. Email defaults to `rich4` and accepts `rich` as an alias. |
+| `--format markdown` | Reviews, tickets and pull requests |
+| `--format json` | Complete [scan document](docs/reference/json-schema.md) |
+| `--format jsonl` | One record per finding and a final scan summary |
+| `--format nuclei` | DefectDojo's Nuclei importer |
+| `--format sarif` | SARIF rules and results |
+| `--format ocsf` | OCSF events in JSON Lines |
+| `--format cbom` | [CycloneDX 1.7 cryptographic inventory](docs/reference/cbom.md) |
+| `--format csv` | Comprehensive 140-column CSV (1:1 field mapping); ArcherySec Prisma CSPM compatible |
+| `--format pdf` | Executive PDF report (requires `breachsafe-pdf` binary) |
+| `--format html` | Standalone HTML report (requires `breachsafe-pdf` binary) |
+
+- **TLS, SSH, IKE, certificate, wallet and email scans** support the formats above.
+  Email HTML and PDF preview up to three findings and label any separate
+  DNS policy grade alongside the primary assessment. Use JSON for all
+  findings, score factors and evidence.
+  Email PDF also requires Poppler’s `pdftotext` to check the first page.
+- **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
+  to inventory files and produce a **CycloneDX CBOM**. Source code analysis
+  of cryptographic API calls requires a separate tool.
+
+[Compare the two JSONL formats](docs/how-to/sample-output.md#2-compare-jsonl-formats) or [export the Docker demo](docs/how-to/sample-output.md#3-create-files-for-import).
+
+### 5.1 DefectDojo integration
+
+Export findings with `--format nuclei` and import into **DefectDojo** using the [**Nuclei Scan**](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/) parser.
+
+The screenshot below shows **180 findings** from **16 public endpoints** including BadSSL variants, GitHub, GitLab, Bitbucket, Google and Cloudflare PQ research servers.
+
+| CWE | Saved observation | Example |
 | --- | --- | --- |
-| TLS 1.3 | +140 | - |
-| TLS 1.2 | +70 | -0 |
-| TLS 1.1 | +30 | -10 |
-| TLS 1.0 | +0 | -15 |
-| SSLv3 | +0 | -40 |
+| [CWE-327](https://cwe.mitre.org/data/definitions/327.html) | Weak cipher accepted (3DES, RC4, NULL) | `tls.transport.weak` |
+| [CWE-757](https://cwe.mitre.org/data/definitions/757.html) | Deprecated protocol offered (TLS 1.0, 1.1) | `tls.legacy.protocol_offered` |
 
-### Weak cipher penalties
+![180 QuReddy findings from 16 endpoints imported into DefectDojo](docs/images/badssl-defectdojo.png)
 
-| Cipher | Negotiated | Offered only |
-| --- | --- | --- |
-| NULL | -60 | -40 |
-| EXPORT | -60 | -40 |
-| RC4 | -50 | -25 |
-| DES | -40 | -20 |
-| 3DES | -30 | -15 |
+### 5.2 ArcherySec integration
 
-### Certificate signature points
+Export findings with `--format csv` or use `scan.csv` from an output bundle. Filter by QuScore, protocol, algorithm, CWE and readiness. Import findings into **ArcherySec** with the **Prisma CSPM** parser, or map the columns in **DefectDojo Pro**. ArcherySec ignores additional columns, so the description carries the score when available.
 
-| Algorithm | Points | Standard | CNSA 2.0 |
-| --- | --- | --- | --- |
-| ML-DSA-87 | +90 | FIPS 204 Level 5 | Approved |
-| LMS/XMSS | +90 | SP 800-208 | Approved (firmware) |
-| SLH-DSA-SHA2-256s/f | +75 | FIPS 205 | - |
-| ML-DSA-65 | +65 | FIPS 204 Level 3 | - |
-| ML-DSA-44 | +50 | FIPS 204 Level 2 | - |
-| ECDSA-384 | +40 | classical | Deprecated 2035 |
-| ECDSA-256 | +35 | classical | Deprecated 2035 |
-| RSA-4096 | +30 | classical | Deprecated 2035 |
-| RSA-3072 | +25 | classical | Deprecated 2035 |
-| RSA-2048 | +20 | classical | Deprecated 2035 |
+For email, `Cloud Account Id` holds the stable domain asset ID. Use `scan_id`
+to distinguish runs. Separate policies preserve different DKIM verdicts and
+SMTP outcomes when you export the same receipt again.
 
-### Rich output
-
-The Assessment section displays QuScore alongside Readiness:
-
-```
-           Assessment
-
- Field              Value
- ────────────────────────────────
- QuScore            705 (B)
- Readiness          Hybrid: OK
- Highest severity   Low · 2 total
+```bash
+qureddy scan tls example.com --format csv --output scan.csv
 ```
 
-### JSON output
+### 5.3 CBOM visualization
 
-```json
-{
-  "summary": {
-    "quscore": {
-      "score": 705,
-      "rating": "B",
-      "rating_description": "Strong classical, PQ-capable",
-      "pq_kex_points": 155,
-      "protocol_points": 140,
-      "legacy_penalty": -25,
-      "cipher_points": 110,
-      "certificate_points": 40,
-      "factors": [...]
-    }
-  }
-}
+We imported the CycloneDX CBOM into a database to explore the same evidence
+by relationship. In the BadSSL graph, follow **3DES-EDE-CBC** to
+**CWE-327** or **TLSv1.1** to **CWE-757**.
+
+![BadSSL graph connecting certificates, protocols, cipher suites and two CWE categories](docs/images/crypt-explore.png)
+
+*Visualized with BreachSAFE CRYPT, a proprietary platform in development.*
+
+## 6. Audit evidence
+
+Save the [Docker demo](#2-docker-quick-start) as an evidence bundle for
+a change ticket. Run this in a writable directory with a fresh
+`reports/tls` path. QuReddy writes the reports to disk.
+
+```bash
+mkdir -p reports
+docker run -d --rm --name qureddy-demo --network none \
+  docker.io/library/caddy:latest caddy file-server --domain localhost &&
+docker run --rm --network container:qureddy-demo -v ./reports:/reports docker.io/breachsafe/qureddy:latest \
+  scan tls localhost:443 --output-dir /reports/tls &&
+docker stop qureddy-demo
 ```
 
-For complete point tables and integration details, see [docs/quscore.md](docs/quscore.md).
+Start with `reports/tls/scan.md` for the grade and `scan.json` for
+the underlying measurements. Each file in the bundle describes the same run.
 
-## 9. Exit codes
+| File | Evidence |
+| --- | --- |
+| `scan.json` | Scan ID, scanner version, target, UTC timestamps, findings and coverage |
+| `scan.cdx.json` and `cbom.md` | CycloneDX inventory and readable summary |
+| `scan.rich.txt` and `scan.md` | Terminal and Markdown reports |
+| `scan.jsonl` | Individual findings and scan summary |
+| `certificate.pem` | Public certificate, when available |
+| `manifest.json` | File names and SHA-256 hashes |
 
-| Code | Meaning |
-| ---: | --- |
-| `0` | Scan completed; inspect the reported posture and findings |
-| `2` | Target connection, handshake, timeout, or parse failure |
-| `3` | Required local tool is missing or unusable |
-| `4` | Invalid target, option, or configuration |
-| `70` | Internal QuReddy error |
+Keep a protected copy of `manifest.json`. To verify the files listed in
+the local manifest, run this from the directory containing `reports`.
+The command requires `jq` and `shasum`.
 
-Scripts should branch on the exit code and then inspect the structured result.
-See the [exit-code reference](docs/reference/exit-codes.md) for scanner-specific
-behavior.
+```bash
+(
+  cd reports/tls || exit 1
+  jq -r '.artifacts[] | "\(.sha256)  \(.name)"' manifest.json | shasum -a 256 -c -
+)
+```
 
-## 10. Network and privacy
+Expect `OK` for each of the seven files listed in the demo manifest.
 
-QuReddy connects to the target named on the command line. TLS, SSH, and IKE
-scans use bounded probes; wallet scans contact the configured indexer or RPC
-endpoint; image scans use the Docker daemon when requested. QuReddy sends no
-telemetry to BreachSAFE. Scan history and redirected result files remain on the
-operator's system unless the operator sends them elsewhere.
+- **Review findings** even when the [exit code is zero](docs/reference/exit-codes.md).
+  Check for critical findings, skipped checks and timeouts.
+- **Record exceptions** with the scan ID, control, owner and next review date.
+- **Before sharing**, check for internal hostnames, file paths and certificate details.
 
-Scan only systems and accounts you are authorized to inspect.
+### 6.1 Financial sector requirements
 
-## 11. Documentation
+- **[New York, 23 NYCRR § 500.15](https://www.dfs.ny.gov/industry_guidance/cybersecurity/23_nycrr_part_500#page=13)**<br>
+  Firms subject to this section must implement a written policy requiring
+  industry-standard encryption of nonpublic information in transit over external networks
+  and at rest. The rule specifies an exception process for data at rest.
+  - Keep TLS reports for external services alongside separate evidence for storage
+    encryption.
+- **[EU, DORA technical standards, Article 7](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ%3AL_202401774#page=11)**<br>
+  Financial entities subject to the full framework must maintain a register of
+  certificates and certificate-storing devices for systems supporting critical or
+  important functions and renew certificates before expiry.
+  - Match each fingerprint and expiry date to the device register. For the
+    payment gateway, include the device owner, renewal ticket and the new
+    certificate’s fingerprint.
+- **[Canada, OSFI supervisory expectations](https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/osfi-expects-institutions-accelerate-post-quantum-cryptography-pqc-migration)**<br>
+  OSFI expects federally regulated financial institutions to accelerate
+  post-quantum migration and demonstrate progress.
+  - Compare dated CBOMs and record owners, milestones and outstanding dependencies.
 
-- [Documentation index](docs/README.md)
-- [CLI reference](docs/reference/cli.md)
-- [QuScore PQC readiness scoring](docs/quscore.md)
-- [Install and troubleshoot](docs/how-to/install.md)
-- [Docker and GHCR guide](docs/how-to/docker.md)
-- [Scan an IKE endpoint](docs/how-to/scan-ike.md)
-- [Generate and validate a CBOM](docs/how-to/generate-a-cbom.md)
-- [JSON output for CI](docs/how-to/json-output-for-ci.md)
-- [Security policy](SECURITY.md)
-- [Issue tracker](https://github.com/breachsafe/qureddy/issues)
+## 7. Release verification and licensing
 
-## 12. Contributing
+Record the exact build that produced the evidence. The Docker tag
+`latest` can change between assessments.
 
-Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
-[contributor documentation](docs/contributors/). Changes should preserve the
-single canonical result model, bounded subprocess behavior, output parity, and
-the evidence contracts documented in this repository.
+### 7.1 Verify a signed release
 
-## 13. Open-source stack
+For [v0.12.1](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.1),
+follow the [manual signature checks](docs/how-to/install.md#verify-a-signed-source-archive)
+for the Python wheel, source archive and container image. The release uses a
+version-specific Cosign public key. GitHub Actions was disabled for this build.
+
+Keep the tag, public key fingerprint, image digest and successful verification
+output with the change ticket. The verification scripts for workflow-signed
+builds require a GitHub Actions identity and will reject this release.
+
+### 7.2 License
+
+Check the version of your downloaded image, then read the license at the
+matching [release tag](https://github.com/BreachSAFE/qureddy/releases).
+
+```bash
+docker run --rm --network none docker.io/breachsafe/qureddy:latest --version
+```
+
+| Build | Terms |
+| --- | --- |
+| [Current source](docs/how-to/docker.md#8-build-locally) | [QuReddy Use and Sharing License 1.0](LICENSE) permits personal and internal business use of unmodified builds. |
+| Published v0.10.3 release and Docker image | [PolyForm Noncommercial 1.0.0](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE) applies to this release. |
+
+Under the **current source license**, you may share reports and give friends
+and coworkers unchanged official copies at no charge. Keep the branding,
+license and [notices](NOTICE) intact. Modification, repackaging, rebranding
+and resale require separate permission.
+
+The Docker image includes [CBOMkit Theia](LICENSES/Apache-2.0.txt) and
+[`ike-scan`](third_party/ike-scan/copyright).
+[Third-party notices](NOTICE) list license terms and exceptions.
+[Debian publishes the corresponding `ike-scan` source](https://packages.debian.org/trixie/ike-scan).
+
+## 8. Documentation and support
+
+- **Get started** · [Documentation](docs/README.md) · [Installation](docs/how-to/install.md) · [CLI options](docs/reference/cli.md)
+- **Read a report** · [QuScore calculation](docs/quscore.md) · [CBOM fields](docs/reference/cbom.md) · [Sample reports](docs/how-to/sample-output.md)
+- **Automate** · [JSON in CI](docs/how-to/json-output-for-ci.md) · [Exit codes](docs/reference/exit-codes.md)
+- **Get help** · [Report a bug](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
 
 <p align="center">
   <a href="https://www.python.org/"><img src="https://cdn.simpleicons.org/python/3776AB" alt="Python" width="48" height="48"></a>&nbsp;&nbsp;
-  <a href="https://www.openssl.org/"><img src="https://cdn.simpleicons.org/openssl/00D4FF" alt="OpenSSL" width="48" height="48"></a>&nbsp;&nbsp;
+  <a href="https://openssl-library.org/"><img src="https://cdn.simpleicons.org/openssl/00D4FF" alt="OpenSSL" width="48" height="48"></a>&nbsp;&nbsp;
   <a href="https://www.docker.com/"><img src="https://cdn.simpleicons.org/docker/2496ED" alt="Docker" width="48" height="48"></a>&nbsp;&nbsp;
   <a href="https://test.pypi.org/project/breachsafe-qureddy/"><img src="https://cdn.simpleicons.org/pypi/3775A9" alt="TestPyPI" width="48" height="48"></a>
 </p>
-
-CLI: [Click](https://click.palletsprojects.com/) and
-[Rich](https://github.com/Textualize/rich) · Artifacts:
-[CycloneDX CBOM](https://cyclonedx.org/) · Tooling:
-[uv](https://docs.astral.sh/uv/)
-
-## 14. License
-
-PolyForm-Noncommercial-1.0.0. See [`LICENSE`](LICENSE), [`LICENSES/`](LICENSES/), and
-[`REUSE.toml`](REUSE.toml).

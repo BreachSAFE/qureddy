@@ -1,13 +1,19 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Shared construction of run metadata for every scanner path."""
 
 from __future__ import annotations
 
 import os
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
+from qureddy.core.ids import scan_id
 from qureddy.core.models import ScanMetadata, ScanProvenance
+
+if TYPE_CHECKING:
+    from qureddy.core.models import FailureCategory
+    from qureddy.core.target_models import DNSDomainTarget, EmailDomainTarget
 
 
 def _provenance_from_environment() -> ScanProvenance:
@@ -44,4 +50,21 @@ def build_scan_metadata(
         status=status,
         total_attempts=total_attempts,
         provenance=_provenance_from_environment(),
+    )
+
+
+def build_inventory_metadata(
+    target: DNSDomainTarget | EmailDomainTarget,
+    started: datetime,
+    failure: FailureCategory | None,
+    *,
+    attempts: int,
+) -> ScanMetadata:
+    """Use the same subject scheme for run identity and scanner attribution."""
+    return build_scan_metadata(
+        scan_id=scan_id(target, scanner_name=target.scheme),
+        started_at=started,
+        scanner_name=target.scheme,
+        status=failure.value if failure else "completed",
+        total_attempts=attempts,
     )

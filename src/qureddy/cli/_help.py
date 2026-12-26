@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Shared --help machinery: no-wrap context settings + epilog colorization.
 
 The epilog *texts* live next to the commands they document (`main.py`,
@@ -17,6 +17,18 @@ import re
 import click
 
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_OK
+
+# The container assembles the reviewed subset. Local commands run from a checkout.
+_IN_IMAGE = os.environ.get("QUREDDY_DISTRIBUTION") == "container"
+_SAMPLE_ROOT = "/tests/artifacts" if _IN_IMAGE else "tests/fixtures"
+_SAMPLE_GUIDE = (
+    "Docker examples in /tests/artifacts. Copy the folder with docker cp."
+    if _IN_IMAGE
+    else "Examples from the repository root. See tests/artifacts/README.md."
+)
+# Certificate parsing defaults to the image's pinned path, even in a checkout.
+_SAMPLE_OPENSSL = "" if _IN_IMAGE else ' --openssl "$(command -v openssl)"'
+_SAMPLE_REPORTS = "/tests/artifacts/reports" if _IN_IMAGE else "tests/artifacts/reports"
 
 # Issue #266: single source of truth for "-h works everywhere, and no help
 # level's multi-line epilog gets mangled by Click's default text-wrapping"

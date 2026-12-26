@@ -2,17 +2,18 @@
 
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
-This page defines the service-profile contract for `qureddy scan tls`.
-The released scanner supports direct TLS and OpenSSL `-starttls` modes; live
-interoperability calibration remains tracked by [#577](https://github.com/BreachSAFE/qureddy/issues/577),
-[#578](https://github.com/BreachSAFE/qureddy/issues/578), and [#590](https://github.com/BreachSAFE/qureddy/issues/590).
-They are not claims that every profile is available in the current release.
+QuReddy supports direct TLS and 14 explicit upgrade modes. Jump to the
+[recorded STARTTLS results](#31-recorded-starttls-results) to compare
+TLS versions and QuScores from saved reports.
 
 ## Contents
 
 1. [Scope](#1-scope)
 2. [Profile model](#2-profile-model)
 3. [Profile catalog](#3-profile-catalog)
+   - [3.1 Recorded STARTTLS results](#31-recorded-starttls-results)
+   - [3.2 PostgreSQL comparison](#32-postgresql-comparison)
+   - [3.3 SMTP handshake](#33-smtp-handshake)
 4. [Evidence contract](#4-evidence-contract)
 5. [Source requirements](#5-source-requirements)
 6. [Execution boundary](#6-execution-boundary)
@@ -23,46 +24,14 @@ They are not claims that every profile is available in the current release.
 
 ## 1. Scope
 
-TLS service profiles select the application-layer transition that occurs before
-the TLS handshake. A profile does not identify a host, infer a service from a
-port, or establish application authentication.
+Direct TLS starts with a TLS handshake. STARTTLS begins with an application
+protocol exchange that upgrades the connection to TLS. Select the mode
+explicitly. For example, use `postgres` when the database expects a
+PostgreSQL SSLRequest before the TLS handshake.
 
-The endpoint remains a `ScanTarget`, including the selected connection profile:
-
-```text
-host, port, SNI, scheme, starttls_mode
-```
-
-The CLI attaches the acquisition profile to that target before scanning:
-
-```text
-TLS scan request
-  └── ScanTarget.starttls_mode
-```
-
-The support claim has three separate layers. Keep them separate in reviews and
-in operator reports:
-
-```text
-CLI enum              OpenSSL capability             Endpoint evidence
-14 accepted values -> `s_client -starttls` list -> real service handshake
-       |                         |                         |
-       +-------------------------+-------------------------+
-                         ScanResult / output
-              Rich | JSON | JSONL | CBOM
-```
-
-Human review rule: a value in the CLI enum proves only that the argument is
-accepted. It does not prove that the selected local binary implements the mode,
-that a remote service supports the upgrade, or that the endpoint is secure.
-Machine review rule: preserve `accepted`, `unavailable`, `unknown`, and
-`not_tested` as distinct states; never turn a missing observation into a
-successful-support claim.
-
-Direct TLS begins with TLS records. STARTTLS profiles begin with a
-service-specific cleartext exchange and then transition to TLS. Each service
-defines its own greeting, upgrade command, identity field, refusal behavior,
-and certificate context.
+QuReddy records the host, port, SNI and upgrade mode in `ScanTarget`.
+The report separates the client's capabilities from the protocol, cipher
+suite and key exchange observed on the connection.
 
 ## 2. Profile model
 
@@ -95,8 +64,8 @@ LDAPS on port 636.
 
 ## 3. Profile catalog
 
-The following table records the proposed vocabulary and the required wire mode.
-Port numbers are examples only. They never select a profile automatically.
+The catalog describes each connection path. The [CLI values](#31-recorded-starttls-results)
+select explicit upgrades. Direct TLS services use the default connection path.
 
 | Profile | TLS entry path | Application identity | Evidence boundary |
 | --- | --- | --- | --- |
@@ -117,8 +86,8 @@ Port numbers are examples only. They never select a profile automatically.
 | `lmtp` | LHLO, then STARTTLS | LHLO identity | LMTP upgrade and TLS evidence |
 | `nntp` | NNTP greeting, then STARTTLS | none | NNTP upgrade and TLS evidence |
 | `sieve` | ManageSieve greeting, then STARTTLS | none | Sieve upgrade and TLS evidence |
-| `irc` | IRC registration, then STARTTLS | implementation-specific | Requires independent calibration |
-| `telnet` | Artifact-dependent mode | implementation-specific | Unavailable until source and live behavior agree |
+| `irc` | IRC STARTTLS exchange | implementation-specific | Upgrade and handshake evidence |
+| `telnet` | Telnet TLS option | implementation-specific | Upgrade and handshake evidence |
 
 `postgresql` means the explicit PostgreSQL upgrade profile. A deployment that
 starts TLS immediately uses `postgresql-direct` or the existing `direct` profile.
@@ -126,43 +95,74 @@ The CLI spelling for the explicit upgrade mode is `--starttls postgres`.
 `ftp` and `ftps` are intentionally separate because explicit `AUTH TLS` and
 implicit TLS have different pre-handshake behavior.
 
-### CLI mode and live-evidence matrix
+### 3.1 Recorded STARTTLS results
 
-The released CLI accepts the following 14 values. This is a vocabulary matrix,
-not a promise that every public service is reachable from every network or that
-the legacy OpenSSL compatibility lane implements every value.
+Each row comes from a completed QuReddy assessment saved as a CycloneDX
+CBOM. The TLS column lists the versions recorded for that endpoint. The
+grade belongs to the endpoint and its configuration.
 
-| CLI value | OpenSSL 3.5.x (>=3.5.7) capability | Public endpoint evidence in this repository | Jenkins coverage |
+| `--starttls` | Evidence | TLS versions | QuScore |
 | --- | --- | --- | --- |
-| `smtp` | accepted by local capability check | `smtp.gmail.com:587` — completed on 2026-09-12 | not scheduled |
-| `pop3` | accepted by local capability check | not recorded | not scheduled |
-| `imap` | accepted by local capability check | not recorded | not scheduled |
-| `ftp` | accepted by local capability check | not recorded | not scheduled |
-| `xmpp` | accepted by local capability check | `jabber.org:5222` — completed on 2026-09-12 | not scheduled |
-| `xmpp-server` | accepted by local capability check | not recorded | not scheduled |
-| `telnet` | accepted by local capability check | not recorded | not scheduled |
-| `irc` | accepted by local capability check | not recorded | not scheduled |
-| `mysql` | accepted by local capability check | not recorded | not scheduled |
-| `postgres` | accepted by local capability check | not recorded | not scheduled |
-| `lmtp` | accepted by local capability check | not recorded | not scheduled |
-| `nntp` | accepted by local capability check | unavailable public target recorded; no support claim | not scheduled |
-| `sieve` | accepted by local capability check | not recorded | not scheduled |
-| `ldap` | accepted by local capability check | not recorded | not scheduled |
+| `smtp` | Saved service report | 1.0, 1.1, 1.2, 1.3 | **725 (B)** |
+| `lmtp` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
+| `imap` | Saved service report | 1.2, 1.3 | **610 (C)** |
+| `pop3` | Saved service report | 1.2, 1.3 | **610 (C)** |
+| `sieve` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
+| `nntp` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
+| `postgres` | Development database | 1.3 | **799 (A)** |
+| `mysql` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
+| `xmpp` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
+| `xmpp-server` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
+| `irc` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
+| `ftp` | Saved service report | 1.2, 1.3 | **635 (C)** |
+| `ldap` | Saved service report | 1.2, 1.3 | **695 (C)** |
+| `telnet` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
 
-The public captures above are evidence examples, not durable availability
-guarantees. Reproduce them with Rich output when the endpoint is authorized and
-reachable:
+Eight loopback fixtures recorded the same TLS versions and grade under
+QuReddy 0.9.41. The six service reports used QuReddy 0.10.3. Each row
+shows the original grade stored in the CBOM.
 
-```bash
-qureddy scan tls smtp.gmail.com:587 --starttls smtp --format rich --timeout 8
-qureddy scan tls jabber.org:5222 --starttls xmpp --format rich --timeout 8
+The CBOM stores the mode in `qureddy:target.starttls_mode`, the score in
+`qureddy:scan.quscore` and the grade in `qureddy:scan.quscore_rating`.
+Read the TLS versions from the protocol components.
+
+### 3.2 PostgreSQL comparison
+
+We added `X25519MLKEM768` to [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS)
+in a separate PostgreSQL 19 lab. The same QuReddy build measured the
+same listener twice. TLS 1.3, `TLS_AES_256_GCM_SHA384` and the ML-DSA-87
+certificate stayed the same.
+
+| Before · X25519 | After · X25519MLKEM768 |
+| --- | --- |
+| [![QuScore 590 D before the change](../images/postgres-before.png)](../images/postgres-before.png) | [![QuScore 675 C after the change](../images/postgres-after.png)](../images/postgres-after.png) |
+
+| Scoring factor | Before | After |
+| --- | ---: | ---: |
+| Base | 300 | 300 |
+| Key exchange | 40 | 125 |
+| TLS version | 140 | 140 |
+| Cipher suite | 110 | 110 |
+| Certificate | 0 | 0 |
+| **QuScore** | **590 (D)** | **675 (C)** |
+
+Both runs saved the same certificate. The scoring output reported
+`Leaf certificate signature unavailable` in both runs and awarded zero
+certificate points. The entire 85-point change came from key exchange.
+
+### 3.3 SMTP handshake
+
+An SMTP connection to `smtp.gmail.com:587` produced this OpenSSL output. It verifies the TLS upgrade and
+server identity. The SMTP grade in §3.1 comes from a separate QuReddy report.
+
+```text
+Protocol version: TLSv1.3
+Ciphersuite: TLS_AES_256_GCM_SHA384
+Peer certificate: CN=smtp.gmail.com
+Verification: OK
+Verified peername: smtp.gmail.com
+Negotiated TLS1.3 group: X25519MLKEM768
 ```
-
-The current Jenkinsfile does not invoke `scripts/run-starttls-matrix.sh` and
-does not schedule a STARTTLS matrix. The local matrix covers SMTP, IMAP, POP3,
-FTP, PostgreSQL, MySQL, and LDAP only; its reports are lab evidence and are not
-public endpoint evidence. The remaining modes stay `not_tested` until a real
-configured service and a recorded result are added.
 
 ## 4. Evidence contract
 
@@ -313,11 +313,9 @@ Before a profile is advertised as supported, its issue must provide:
 7. identical evidence identifiers across Rich, JSON, JSONL, and CBOM;
 8. documentation and link checks.
 
-Current calibration is uneven. The matrix above records the two public captures
-currently available and deliberately leaves the other modes unverified. Local
-lab coverage and the separate OpenSSL 1.0.2u compatibility lane are different
-evidence sources. No profile should be treated as endpoint-interoperable merely
-because it appears in `--help`.
+The [saved reports](#31-recorded-starttls-results) document successful
+upgrades. Track refusal handling, client compatibility and coverage across
+server implementations separately in [#590](https://github.com/BreachSAFE/qureddy/issues/590).
 
 ## 10. Related references
 

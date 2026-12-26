@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Rich4 table factories; domain decisions remain in ScanResult."""
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from rich.console import Group
 from rich.table import Table
 from rich.text import Text
 
+from qureddy.output.rich4.email_domain import email_findings
 from qureddy.output.rich4.index import RenderIndex, semantic_ref, short_identifier
 from qureddy.output.rich4.styles import (
     coverage_style,
@@ -26,6 +27,7 @@ from qureddy.output.tls13_suites import tls13_suite_rows
 
 if TYPE_CHECKING:
     from qureddy.core.certificate import CertificateDetails
+    from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.models import Evidence, Finding, ScanResult
 
 from qureddy.scanners.common.rollup import SEVERITY_ORDER
@@ -52,7 +54,7 @@ _OBSERVATION_SECTIONS = (
 )
 
 
-def field_table(title: str, rows: Iterable[tuple[str, object | None]]) -> Table:
+def field_table(title: str, rows: Iterable[tuple[str | Text, object | None]]) -> Table:
     """Render a single-object panel with the shared Field/Value grammar."""
     table = Table(title=title, title_style="bold cyan", box=box.SIMPLE_HEAD, pad_edge=False)
     table.add_column("Field", style="bold cyan", no_wrap=True)
@@ -89,15 +91,13 @@ def _wallet_finding(result: ScanResult, *finding_types: str) -> object:
     return "—"
 
 
-def coverage_table(result: ScanResult) -> Table | None:
-    """Render all canonical collector coverage receipts."""
-    if not result.coverage:
+def coverage_table(receipts: tuple[CoverageReceipt, ...]) -> Table | None:
+    """Selected canonical coverage receipts → one collector row per observation."""
+    if not receipts:
         return None
-    table = _record_table(
-        "Collectors",
-        ("Collector", "Runtime", "Scope", "State", "Failure", "Reason"),
-    )
-    for receipt in result.coverage:
+    columns = ("Collector", "Runtime", "Scope", "State", "Failure", "Reason")
+    table = _record_table("Collectors", columns)
+    for receipt in receipts:
         table.add_row(
             receipt.collector,
             value(receipt.runtime),
@@ -153,7 +153,13 @@ def _observation_section(
     panels: list[Text | Table] = []
     for label, states, style_state in groups:
         records = tuple(
-            item for item in index.result.evidence if item.observation_type.value in states
+            item
+            for item in index.result.evidence
+            if item.observation_type.value in states
+            and (
+                index.result.target.scheme not in {"email", "dns"}
+                or any((item.algorithm, item.cipher_suite, item.negotiated_group))
+            )
         )
         if not records:
             continue
@@ -224,28 +230,19 @@ def _compact_algorithms(algorithms: set[str]) -> str:
     return ", ".join(visible)
 
 
-def finding_table(index: RenderIndex, findings: Sequence[Finding] | None = None) -> Table:
+def finding_table(
+    index: RenderIndex, findings: Sequence[Finding] | None = None, *, detail: bool = False
+) -> Table:
     """Render selected findings in severity order without deduplication."""
-    table = _record_table(
-        "Findings",
-        (
-            "Severity",
-            "Protocol",
-            "Runtime",
-            "NIST",
-            "CWE",
-            "Rule",
-            "Crypto",
-            "Evidence",
-            "Finding ID",
-            "Title",
-        ),
-    )
     selected = findings if findings is not None else index.result.findings
     ordered = sorted(
         selected,
         key=lambda item: (-SEVERITY_ORDER[item.severity], item.id),
     )
+    if index.result.target.scheme == "email":
+        return email_findings(index.result, ordered, detail=detail)
+    fields = ("Severity", "Protocol", "Runtime", "NIST", "CWE", "Rule", "Crypto")
+    table = _record_table("Findings", (*fields, "Evidence", "Finding ID", "Title"))
     for item in ordered:
         table.add_row(
             styled(item.severity, severity_style(item.severity)),
@@ -331,7 +328,7 @@ def evidence_details(index: RenderIndex) -> Group:
     return Group(*panels)
 
 
-def finding_details(index: RenderIndex) -> Group:
+def finding_details(findings: Sequence[Finding]) -> Group:
     """Render verbose finding descriptions, remediation, and full hashes."""
     panels = [
         field_table(
@@ -356,7 +353,7 @@ def finding_details(index: RenderIndex) -> Group:
                 ("cvss", item.cvss_metrics),
             ),
         )
-        for item in sorted(index.result.findings, key=lambda finding: finding.id)
+        for item in sorted(findings, key=lambda finding: finding.id)
     ]
     return Group(*panels)
 

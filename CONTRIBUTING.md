@@ -1,13 +1,17 @@
 # Contributing to QuReddy
 
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
+[![Issue tracker](https://img.shields.io/badge/feedback-GitHub%20Issues-blue?style=flat-square)](https://github.com/BreachSAFE/qureddy/issues)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?style=flat-square&logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
 [![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64?style=flat-square&logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
 [![Type Checked: mypy strict](https://img.shields.io/badge/type%20check-mypy%20strict-blue?style=flat-square)](https://mypy-lang.org/)
 [![Coverage](https://img.shields.io/badge/coverage-%E2%89%A580%25-brightgreen?style=flat-square)](pyproject.toml)
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue?style=flat-square)](LICENSE)
+[![QuReddy Use and Sharing License 1.0](https://img.shields.io/badge/license-QuReddy%201.0-blue?style=flat-square)](LICENSE)
 
-Thanks for considering a contribution. This document covers what you need to know.
+Use [GitHub Issues](https://github.com/BreachSAFE/qureddy/issues) for feedback,
+documentation corrections and reproducible bug reports. Follow [SECURITY.md](SECURITY.md)
+for private security reports. The [license](LICENSE) permits unmodified use and
+sharing. The development and pull request steps below apply to maintainers
+and contributors with separate permission to make changes.
 
 ## Contents
 
@@ -138,7 +142,7 @@ Adding a runtime dependency requires PR justification per Rule 13.1:
 
 - Replaces ≥ 50 lines of code we would have written
 - Actively maintained (commit in last 12 months)
-- License and distribution terms compatible with PolyForm-Noncommercial-1.0.0; preserve all upstream notices
+- License and distribution terms compatible with LicenseRef-QuReddy-1.0; preserve all upstream notices
 - Recognizable maintainer
 
 GPL, AGPL, and LGPL dependencies do not meet the documented dependency policy.
@@ -175,10 +179,12 @@ Examples:
 
 ## 10. License
 
-By contributing, you confirm that you have authority to contribute the material and agree that your contribution is licensed under PolyForm-Noncommercial-1.0.0. Every first-party source file must have an SPDX header:
+Code changes require separate permission from the rights holders. Confirm
+your authority and contribution terms with the maintainers before submitting
+a patch. Every first-party source file must carry this SPDX identifier.
 
 ```python
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 ```
 
 `reuse lint` enforces this in CI.

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Canonical summary record for the QuReddy JSONL projection."""
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Canonical summary and coverage → one trailing native JSONL record."""
 
 from __future__ import annotations
 
@@ -46,20 +46,6 @@ def _interpretation_record(result: ScanResult) -> dict[str, Any] | None:
     }
 
 
-def _coverage_records(result: ScanResult) -> list[dict[str, Any]]:
-    """Project canonical collector coverage into the JSONL scan summary."""
-    return [
-        {
-            "collector": receipt.collector,
-            "runtime": receipt.runtime,
-            "scope": receipt.scope,
-            "state": receipt.state.value,
-            "reason": receipt.reason,
-        }
-        for receipt in result.coverage
-    ]
-
-
 def _certificate_chain(result: ScanResult) -> list[dict[str, Any]]:
     """Retain server order and canonical positions on the JSONL summary."""
     return [
@@ -67,6 +53,32 @@ def _certificate_chain(result: ScanResult) -> list[dict[str, Any]]:
         for item in result.evidence
         if (cert := item.certificate) is not None and cert.chain is not None
     ]
+
+
+def _assessment_fields(result: ScanResult) -> dict[str, Any]:
+    """A scoped score can carry a limitation alongside the attributed factors."""
+    fields = result.summary.model_dump(mode="json", include={"delivery_scores", "policy_score"})
+    if result.summary.quscore is not None:
+        fields["quscore"] = result.summary.quscore.model_dump(mode="json")
+    if result.summary.quscore_reason is not None:
+        fields["quscore_reason"] = result.summary.quscore_reason
+    return fields
+
+
+def _scope_fields(result: ScanResult) -> dict[str, Any]:
+    """Preserve measured bounds and protocol evidence only when supplied."""
+    record: dict[str, Any] = result.target.transport_fields()
+    if result.target.scheme == "email":
+        record["email_evidence"] = [item.model_dump(mode="json") for item in result.evidence]
+    if result.summary.nist_levels is not None:
+        record["nist_levels"] = result.summary.nist_levels.model_dump(mode="json")
+    chain = _certificate_chain(result)
+    if chain:
+        record["certificate_chain"] = chain
+    if result.target.scheme == "ike":
+        record["ike_probes"] = ike_probe_records(result)
+        record["ike_dependency_status"] = ike_dependency_status(result)
+    return record
 
 
 def summary_record(result: ScanResult) -> dict[str, Any]:
@@ -94,16 +106,9 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
             result.target.starttls_mode.value if result.target.starttls_mode is not None else None
         ),
         "failure_category": failure_category.value if failure_category is not None else None,
-        "coverage": _coverage_records(result),
+        "coverage": [receipt.model_dump(mode="json") for receipt in result.coverage],
         "interpretation": _interpretation_record(result),
     }
-    record.update(result.target.transport_fields())
-    if result.summary.nist_levels is not None:
-        record["nist_levels"] = result.summary.nist_levels.model_dump(mode="json")
-    chain = _certificate_chain(result)
-    if chain:
-        record["certificate_chain"] = chain
-    if result.target.scheme == "ike":
-        record["ike_probes"] = ike_probe_records(result)
-        record["ike_dependency_status"] = ike_dependency_status(result)
+    record.update(_assessment_fields(result))
+    record.update(_scope_fields(result))
     return record

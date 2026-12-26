@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Compatibility imports for the moved core SSH algorithm taxonomy."""
 
 from __future__ import annotations
@@ -8,6 +8,7 @@ from qureddy.core.ssh_algorithms import (
     KexClass,
     classify_kex,
     classify_offered_algorithm,
+    has_recognized_classical_kex,
     is_classical_kex,
     is_pq_hybrid_kex,
     pq_hybrid_kex,
@@ -24,6 +25,7 @@ __all__ = [
     "KexClass",
     "classify_kex",
     "classify_offered_algorithm",
+    "has_recognized_classical_kex",
     "is_classical_kex",
     "is_pq_hybrid_kex",
     "pq_hybrid_kex",

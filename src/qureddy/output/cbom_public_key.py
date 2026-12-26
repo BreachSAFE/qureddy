@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Shared endpoint public-key classification and CBOM emission (#313).
 
 An endpoint's authentication public key — a TLS certificate's subject key today, an SSH host
@@ -124,6 +124,7 @@ def add_public_key_material(
     size: int | None = None,
     value: str | None = None,
     key_format: str | None = None,
+    state: RelatedCryptoMaterialState | None = RelatedCryptoMaterialState.ACTIVE,
 ) -> None:
     """Emit one observed public key as `related-crypto-material`.
 
@@ -151,7 +152,7 @@ def add_public_key_material(
                 asset_type=CryptoAssetType.RELATED_CRYPTO_MATERIAL,
                 related_crypto_material_properties=RelatedCryptoMaterialProperties(
                     type=RelatedCryptoMaterialType.PUBLIC_KEY,
-                    state=RelatedCryptoMaterialState.ACTIVE,
+                    state=state,
                     algorithm_ref=BomRef(value=algorithm_ref),
                     size=size,
                     value=value,

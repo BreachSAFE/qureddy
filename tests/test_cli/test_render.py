@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """CLI output-format and capability-failure rendering tests."""
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from typer.testing import CliRunner
 from qureddy._branding import HEADER
 from qureddy.cli import _render as render_module
 from qureddy.cli import app, main
-from qureddy.scanners.tls.openssl_probe import executor
+from qureddy.cli._bundle import publish_bundle
 from tests._cbom_fixtures import _build_result
 from tests._fake_openssl import fake_openssl
 
@@ -48,7 +48,7 @@ def test_output_dir_removes_certificate_from_previous_run(tmp_path: Path) -> Non
     run_dir = tmp_path / "run"
     run_dir.mkdir()
     stale = run_dir / "certificate.pem"
-    stale.write_text("-----BEGIN CERTIFICATE-----\nstale\n", encoding="utf-8")
+    publish_bundle(run_dir, {"certificate.pem": b"-----BEGIN CERTIFICATE-----\nstale\n"})
 
     result = CliRunner().invoke(
         app,
@@ -172,6 +172,7 @@ def test_output_dir_emits_correlated_json_and_cbom_from_one_scan(tmp_path: Path)
         "scan.jsonl",
         "scan.rich.txt",
         "scan.md",
+        "scan.csv",
         "cbom.md",
     }
     assert "scan.rich4.txt" not in {item["name"] for item in manifest["artifacts"]}
@@ -205,14 +206,14 @@ def test_output_bundle_write_failure_leaves_no_partial_bundle(
     fake = fake_openssl("openssl_too_old")
     run_dir = tmp_path / "run"
     run_dir.mkdir()
-    original_write_text = Path.write_text
+    original_write_bytes = Path.write_bytes
 
-    def fail_write_text(self: Path, *args: object, **kwargs: object) -> int:
+    def fail_write_bytes(self: Path, data: bytes) -> int:
         if self.name == "scan.cdx.json":
             raise OSError(28, "no space left on device")
-        return original_write_text(self, *args, **kwargs)
+        return original_write_bytes(self, data)
 
-    monkeypatch.setattr(Path, "write_text", fail_write_text)
+    monkeypatch.setattr(Path, "write_bytes", fail_write_bytes)
     result = CliRunner().invoke(
         app,
         [
@@ -414,7 +415,7 @@ class TestCapabilityFailureNoDoubleProbe:
             return subprocess.CompletedProcess(args, 0, stdout=stdout, stderr="")
 
         # #296: the single subprocess boundary now lives in the executor.
-        monkeypatch.setattr(executor.subprocess, "run", run_fake)
+        monkeypatch.setattr(subprocess, "run", run_fake)
         fake = fake_openssl("openssl_too_old")
 
         runner = CliRunner()

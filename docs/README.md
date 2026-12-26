@@ -48,12 +48,17 @@ Learning-oriented walkthroughs for someone new to the tool.
 
 Task-oriented recipes for someone who already knows the basics.
 
+- [Read sample output and import it into DefectDojo or a CBOM viewer](how-to/sample-output.md)
+- [Compare a PQC certificate with a graded TLS report](how-to/sample-output.md#5-compare-certificate-and-tls-results)
+- [Save and verify a QuReddy report in CRYPT](how-to/sample-output.md#4-save-a-cbom-in-crypt)
+- [Verify a signed source archive](how-to/install.md#verify-a-signed-source-archive)
 - [Run with Docker and container registries](how-to/docker.md)
 - [Install and troubleshoot QuReddy](how-to/install.md)
 - [Scan a TLS endpoint, including STARTTLS](how-to/scan-tls.md)
 - [Scan an IP target with a custom SNI](how-to/scan-ip-with-sni.md)
 - [Scan an SSH or SFTP endpoint](how-to/scan-ssh.md)
 - [Scan an IKE endpoint](how-to/scan-ike.md)
+- [Email security masterclass](how-to/scan/masterclass/email-security.md) — verify a signature, compare scores and trace a CBOM
 - [Capture machine-readable output for CI](how-to/json-output-for-ci.md)
 - [Generate a CBOM](how-to/generate-a-cbom.md)
 - [Use cases and live examples](how-to/use-cases.md)
@@ -63,6 +68,8 @@ Task-oriented recipes for someone who already knows the basics.
 
 Look-it-up information. Comprehensive, accurate, dry.
 
+- [Email inputs and evidence profiles](reference/email-profiles.md) — DNS, inboxes, saved messages and receipts
+- [QuScore calculation and NIST categories](quscore.md)
 - [CLI options](reference/cli.md) — every flag, every default, every value
 - [Exit codes](reference/exit-codes.md) — 0, 2, 3, 4, 70 and what triggers each
 - [JSON output schema](reference/json-schema.md) — the locked top-level keys, every field type
@@ -83,6 +90,7 @@ Conceptual discussion. Why we made the choices we did.
 - [Threat model and scope](explanation/threat-model.md) — what QuReddy assumes, what it doesn't try to defend against
 - [Markdown output projection](explanation/markdown-output-architecture.md) — designed architecture for retrieval-oriented Markdown output
 - [Collector architecture](explanation/collector-architecture.md) — scope boundaries, layered design, adapter pattern, enterprise integration
+- [DNS evidence and domain reports](architecture/dns-evidence.md) — report subjects, response coverage and protocol ownership
 - [Multi-tool fusion](explanation/multi-tool-fusion.md) — why multiple tools, reconciliation, confidence scoring
 
 ## 3. Contributor documentation

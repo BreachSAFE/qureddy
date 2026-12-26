@@ -1,21 +1,29 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""The one endpoint-asset builder shared by every scanner (#248).
-
-The TLS, SSH, and IKE scanners emit exactly one ``Asset`` per scanned endpoint,
-identical but for ``asset_type`` and ``protocol``. This is that single builder;
-previously each scanner carried its own near-duplicate copy.
-"""
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Construct root asset identities using the declared subject type."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from qureddy.core.ids import asset_id
-from qureddy.core.models import Asset
+from qureddy.core.models import Asset, EmailDomainTarget
 
 if TYPE_CHECKING:
-    from qureddy.core.models import ScanTarget
+    from qureddy.core.target_models import DNSDomainTarget, ScanTarget
+
+
+def build_domain_asset(target: DNSDomainTarget | EmailDomainTarget) -> Asset:
+    """A domain keeps its assessment scope even when protocols share its DNS evidence."""
+    if isinstance(target, EmailDomainTarget) and target.is_message:
+        raise ValueError("a saved message cannot identify a domain asset")
+    return Asset(
+        id=asset_id(target),
+        asset_type=f"{target.scheme}.domain",
+        locator=target.locator,
+        display_name=target.host,
+        protocol=target.scheme,
+    )
 
 
 def build_endpoint_asset(target: ScanTarget, *, asset_type: str, protocol: str = "tls") -> Asset:

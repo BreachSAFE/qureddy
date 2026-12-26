@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Find the observations supporting certificate and endpoint score decisions.
 
 Session asset -> observed leaf on that asset -> issuer signature
@@ -68,11 +68,17 @@ def _flat_signature(rows: Sequence[Mapping[str, object]]) -> LeafSignature | Non
 
 
 def _session_assets(rows: Sequence[Mapping[str, object]]) -> set[str]:
-    """Limit a score to observations from a single endpoint."""
+    """Limit a score to observations from a single endpoint.
+
+    Certificate-only scans use ``observed`` rather than ``negotiated`` since
+    no protocol handshake occurs. Include them so the cert path runs through
+    ``_observed_leaf`` instead of the legacy ``_flat_signature`` fallback.
+    """
     return {
         str(row["asset_id"])
         for row in rows
-        if row.get("asset_id") and row.get("observation_type") in {"negotiated", "offered"}
+        if row.get("asset_id")
+        and row.get("observation_type") in {"negotiated", "offered", "observed"}
     }
 
 

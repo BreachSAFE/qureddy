@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Scan-level readiness + severity rollup — ONE source of truth (#248).
 
     Observations -> supported measurements -> optional endpoint grade
@@ -13,9 +13,19 @@ up to UNKNOWN, and used a bare ``max`` that raised on an empty finding set.
 from __future__ import annotations
 
 from qureddy.core.asset_verdicts import AssetVerdict, ssh_host_key_verdict
-from qureddy.core.models import Evidence, Finding, ObservationType, Readiness, ScanResult, Severity
+from qureddy.core.email_scope import dkim_by_evidence
+from qureddy.core.email_score import EmailScore, score_email
+from qureddy.core.models import (
+    Evidence,
+    Finding,
+    ObservationType,
+    Readiness,
+    ScanResult,
+    Severity,
+)
 from qureddy.core.nist_levels import KEX_EVIDENCE_TYPES
 from qureddy.core.quscore import QuScoreResult, calculate_quscore
+from qureddy.core.ssh_score import SSHScore, score_ssh_offers
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 
 SEVERITY_ORDER: dict[Severity, int] = {
@@ -50,7 +60,7 @@ _POSITIVE_OBSERVATIONS: frozenset[ObservationType] = frozenset(
 _NIST_EVIDENCE_TYPES: frozenset[str] = KEX_EVIDENCE_TYPES | frozenset(
     # A wallet account signs with secp256k1, so its signing algorithm carries a
     # NIST category the same way a host key or a certificate signature does.
-    {"ssh.hostkey", "tls.cert.signature", WALLET_SIGNATURE_EVIDENCE}
+    {"ssh.hostkey", "tls.cert.signature", "email.dkim.signature", WALLET_SIGNATURE_EVIDENCE}
 )
 
 
@@ -64,10 +74,40 @@ def _observed_suite(item: Evidence) -> bool:
     )
 
 
-def scan_quscore(protocol: str, evidence: list[Evidence]) -> QuScoreResult | None:
-    """Grade only TLS endpoints with a confirmed session or accepted suite."""
-    if protocol.casefold() != "tls":
-        return None
+def _has_cert_signature(evidence: list[Evidence]) -> bool:
+    """Certificate scans score signature algorithms without a protocol suite."""
+    return any(
+        item.evidence_type == "tls.cert.signature"
+        and item.observation_type == ObservationType.OBSERVED
+        and item.failure_category is None
+        for item in evidence
+    )
+
+
+def scan_quscore(
+    protocol: str, evidence: list[Evidence], findings: list[Finding]
+) -> tuple[SSHScore | QuScoreResult | EmailScore | None, str | None]:
+    """Keep offers, certificate signatures and negotiated sessions separate."""
+    protocol = protocol.casefold()
+    if protocol == "email":
+        mail = score_email(evidence, dkim_by_evidence(findings, evidence), findings)
+        return mail, mail.limitation
+    if protocol == "ssh":
+        score = score_ssh_offers(evidence, findings)
+        reason = "SSH needs classified exchange and host key offers from one server."
+        return score, None if score else reason
+    if protocol == "cert":
+        if not _has_cert_signature(evidence):
+            return None, "Certificate scan needs at least one parsed X.509 signature."
+        score_cert = calculate_quscore([item.model_dump(mode="json") for item in evidence])
+        return score_cert.model_copy(update={"scope": "certificate"}), None
+    if protocol == "tls":
+        return _tls_grade(evidence), None
+    return None, None
+
+
+def _tls_grade(evidence: list[Evidence]) -> QuScoreResult | None:
+    """Require a measured suite before using the endpoint scorer."""
     rows = [item for item in evidence if item.protocol == "tls"]
     if not any(map(_observed_suite, rows)):
         return None
@@ -109,9 +149,15 @@ def _ssh_asset_names(result: ScanResult, evidence_type: str) -> dict[str, str]:
 def _linked_verdicts(
     findings: tuple[Finding, ...], names: dict[str, str]
 ) -> dict[str, AssetVerdict]:
-    """Resolve overlapping findings by severity for each named observation."""
+    """Resolve overlapping findings by severity for each named observation.
+
+    Issue #1521: sort findings by severity descending to ensure deterministic
+    verdict selection regardless of input order.
+    """
     verdicts: dict[str, AssetVerdict] = {}
-    for finding in findings:
+    # Sort by severity descending for deterministic first-match when equal
+    sorted_findings = sorted(findings, key=lambda f: SEVERITY_ORDER[f.severity], reverse=True)
+    for finding in sorted_findings:
         for evidence_id in finding.evidence_ids:
             if (name := names.get(evidence_id)) is None:
                 continue
@@ -168,8 +214,17 @@ def scan_readiness(findings: list[Finding], evidence: list[Evidence] | None = No
     return _first_matching_tier(readinesses, READINESS_PRECEDENCE) or Readiness.UNKNOWN
 
 
+def _inventory_level(record: Evidence) -> int | None:
+    """A recorded version and cipher cannot stand in for a missing exchange group."""
+    if record.failure_category is not None or record.evidence_type not in _NIST_EVIDENCE_TYPES:
+        return None
+    if record.email and record.evidence_type == "tls.negotiation" and not record.negotiated_group:
+        return None
+    return record.nist_quantum_security_level
+
+
 def scan_nist_quantum_security_levels(evidence: list[Evidence]) -> tuple[int, ...] | None:
-    """Return every observed NIST category for key-exchange evidence.
+    """Return every observed NIST category for exchange and signature evidence.
 
     This is deliberately narrower than the readiness rollup: NIST/CycloneDX
     levels describe recognized algorithm observations, while readiness also
@@ -177,11 +232,5 @@ def scan_nist_quantum_security_levels(evidence: list[Evidence]) -> tuple[int, ..
     classical CycloneDX level ``0`` remains distinct from ``None`` (unknown).
     Categories are deduplicated and sorted for deterministic output.
     """
-    levels = [
-        record.nist_quantum_security_level
-        for record in evidence
-        if record.evidence_type in _NIST_EVIDENCE_TYPES
-        and record.failure_category is None
-        and record.nist_quantum_security_level is not None
-    ]
-    return tuple(sorted(set(levels))) if levels else None
+    levels = {level for row in evidence if (level := _inventory_level(row)) is not None}
+    return tuple(sorted(levels)) if levels else None

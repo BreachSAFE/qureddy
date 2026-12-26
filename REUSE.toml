@@ -1,6 +1,6 @@
 version = 1
 
-# First-party BreachSAFE material is source-available under PolyForm-Noncommercial-1.0.0.
+# First-party BreachSAFE material is source-available under LicenseRef-QuReddy-1.0.
 # Source files carry inline headers; these annotations cover formats where a
 # header is unsuitable or would be regenerated away.
 
@@ -27,56 +27,87 @@ path = [
     "scripts/release-tools.json",
 ]
 SPDX-FileCopyrightText = "2026 BreachSAFE"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
 
 [[annotations]]
 path = "docs/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 BreachSAFE"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
 
 [[annotations]]
 path = ".github/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 BreachSAFE"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
 
 [[annotations]]
 path = "third_party/dependencies.lock.json"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 BreachSAFE"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
+
+[[annotations]]
+path = "third_party/email/SHA256SUMS"
+SPDX-FileCopyrightText = "2026 BreachSAFE"
+SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
+
+# dkimpy describes its license as "BSD-like". The reference preserves
+# the exact upstream text, including its attribution and modification terms.
+[[annotations]]
+path = "third_party/email/dkimpy-1.1.8-py3-none-any.whl"
+SPDX-FileCopyrightText = [
+    "2008 Greg Hewgill",
+    "2011 William Grant",
+    "2016 Google, Inc.",
+    "2016-2019 Scott Kitterman",
+    "2017 Valimail Inc",
+]
+SPDX-License-Identifier = "LicenseRef-dkimpy-1.1.8"
+
+# The wheel declares ISC. The module headers also credit Red Hat and
+# Coresec Systems AB in addition to the holders named in LICENSE.
+[[annotations]]
+path = "third_party/email/dnspython-2.9.2-py3-none-any.whl"
+SPDX-FileCopyrightText = [
+    "Dnspython Contributors",
+    "2001-2017 Nominum, Inc.",
+    "Google Inc.",
+    "2015 Red Hat, Inc.",
+    "2016 Coresec Systems AB",
+]
+SPDX-License-Identifier = "ISC"
 
 [[annotations]]
 path = ".[Cc][Ll][Aa][Uu][Dd][Ee]/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 BreachSAFE"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
 
 [[annotations]]
 path = ".agents/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 BreachSAFE"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
 
 # Python bytecode is generated locally and is never distributed as source.
 [[annotations]]
 path = "**/__pycache__/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Generated"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
 
 [[annotations]]
-path = "tests/fixtures/**"
+path = ["tests/fixtures/**", "tests/artifacts/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 BreachSAFE"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
 
 [[annotations]]
 path = "tests/golden/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 BreachSAFE"
-SPDX-License-Identifier = "PolyForm-Noncommercial-1.0.0"
+SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"
 
 # These architecture-specific executables are built from the OpenSSL 1.0.2u
 # source release and retain OpenSSL's upstream license.
@@ -107,3 +138,22 @@ SPDX-License-Identifier = "Apache-2.0"
 path = "LICENSES/Apache-2.0.txt"
 SPDX-FileCopyrightText = "2004 Apache Software Foundation"
 SPDX-License-Identifier = "Apache-2.0"
+
+# The unmodified Debian notice identifies both base licenses.
+# Its two OpenSSL exception clauses are preserved in the notice itself.
+[[annotations]]
+path = "third_party/ike-scan/copyright"
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+    "2003-2013 Roy Hills",
+    "2003-2005 Benoit Mortier",
+    "2007-2009 Jan Christoph Nordholz",
+    "2018 Raphaël Hertzog",
+    "2021 Sophie Brun",
+]
+SPDX-License-Identifier = "GPL-3.0-or-later AND GPL-2.0-only"
+
+[[annotations]]
+path = "third_party/email/idna-3.22-py3-none-any.whl"
+SPDX-FileCopyrightText = "2013-2026 Kim Davies and contributors"
+SPDX-License-Identifier = "BSD-3-Clause"

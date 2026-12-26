@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # Theia is compiled as a static Go helper and copied into the runtime image.
 # The source archive and builder image are pinned so the default artifact-scan
@@ -33,17 +33,29 @@ COPY src/ ./src/
 COPY openssl-legacy/ ./openssl-legacy/
 RUN python -m build --wheel --no-isolation --outdir /tmp/wheel
 
+# Export this stage independently or install the same public files in the CLI image.
+FROM scratch AS examples
+COPY tests/fixtures/certs/self_signed.pem tests/fixtures/certs/ml_dsa_87.pem tests/fixtures/certs/two_cert_chain.pem /certs/
+COPY tests/fixtures/dns/snapshot.json /dns/
+COPY tests/fixtures/email/delivery.json tests/fixtures/email/delivery.eml tests/fixtures/email/delivery-key.txt tests/fixtures/email/arc.eml /email/
+COPY tests/fixtures/email/arc-key.txt /email/profiles/keys/arc._domainkey.qureddy.test.txt
+COPY tests/fixtures/email/profiles/exchange.test.json tests/fixtures/email/profiles/qureddy.test.json tests/fixtures/email/profiles/sender.test.json /email/profiles/
+COPY tests/artifacts/reports/delivery.json tests/artifacts/reports/delivery.cdx.json tests/artifacts/reports/delivery.sarif /reports/
+COPY tests/artifacts/reports/delivery.csv tests/artifacts/reports/delivery.html tests/artifacts/reports/delivery.pdf /reports/
+COPY tests/artifacts/reports/delivery.jsonl tests/artifacts/reports/delivery.nuclei.jsonl tests/artifacts/reports/delivery.ocsf.jsonl /reports/
+COPY tests/artifacts/README.md /README.md
+
 FROM ${PYTHON_RUNTIME_IMAGE}
 
-ARG QUREDDY_VERSION=0.10.3
+ARG QUREDDY_VERSION=0.13.0
 ARG QUREDDY_SOURCE_REVISION
 ARG IKE_SCAN_VERSION=1.9.5-2
 ARG OPENSSL_VERSION=3.5.8
 ARG THEIA_VERSION=1.1.2
 LABEL org.opencontainers.image.title="QuReddy" \
-      org.opencontainers.image.description="Post-quantum readiness scanner for TLS, SSH, and IKE endpoints" \
+      org.opencontainers.image.description="Cryptography inventory and post-quantum readiness with QuScore, Nuclei JSONL for DefectDojo and CycloneDX CBOM export" \
       org.opencontainers.image.source="https://github.com/breachsafe/qureddy" \
-      org.opencontainers.image.licenses="Apache-2.0 AND (GPL-3.0-or-later WITH openvpn-openssl-exception)" \
+      org.opencontainers.image.licenses="LicenseRef-QuReddy-1.0 AND OpenSSL AND Apache-2.0 AND (GPL-3.0-or-later WITH openvpn-openssl-exception)" \
       org.opencontainers.image.version="${QUREDDY_VERSION}" \
       org.opencontainers.image.revision="${QUREDDY_SOURCE_REVISION}" \
       io.breachsafe.qureddy.openssl.version="${OPENSSL_VERSION}" \
@@ -125,11 +137,15 @@ RUN addgroup --gid 1000 qureddy \
 # and still scores Pinned-Dependencies 10/10.
 ARG QUREDDY_WHEEL_SHA256=""
 COPY --from=wheel-build /tmp/wheel/*.whl /tmp/wheel/
+COPY third_party/email/ /tmp/email/
 RUN set -eu; \
     wheel="$(ls /tmp/wheel/*.whl)"; \
     if [ -n "${QUREDDY_WHEEL_SHA256}" ]; then \
       echo "${QUREDDY_WHEEL_SHA256}  ${wheel}" | sha256sum --check --strict; \
     fi; \
+    (cd /tmp/email && sha256sum --check --strict SHA256SUMS); \
+    pip install --no-index --no-cache-dir /tmp/email/*.whl; \
+    rm -rf /tmp/email; \
     pip install --no-cache-dir /tmp/wheel/*.whl; \
     rm -rf /tmp/wheel; \
     python -m pip uninstall --yes pip setuptools; \
@@ -139,6 +155,18 @@ RUN set -eu; \
            /usr/local/lib/python3.15/site-packages/setuptools-*.dist-info \
            /usr/local/lib/python3.15/site-packages/pkg_resources
 
+# Keep the published quickstarts working while exposing one copyable directory.
+COPY --from=examples / /tests/artifacts/
+RUN chmod -R u=rwX,go=rX /tests/artifacts \
+    && mkdir -p /examples \
+    && ln -s /tests/artifacts/certs /certs \
+    && ln -s /tests/artifacts/email /examples/email
+
 USER qureddy
+RUN --network=none set -eu; \
+    for path in /tests/artifacts/email/* /tests/artifacts/reports/* /certs/*.pem; do test -r "$path"; done; \
+    qureddy scan dns /tests/artifacts/dns/snapshot.json --format json > /dev/null; \
+    qureddy scan email /examples/email/delivery.eml --offline \
+        --dkim-key /examples/email/delivery-key.txt --format json > /dev/null
 WORKDIR /var/lib/qureddy
 ENTRYPOINT ["qureddy"]

@@ -1,0 +1,143 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Saved record set → normalized, timestamped answers → privacy-safe observation.
+
+The producer reports DNSSEC status. Importing a record never validates a chain.
+Only approved metadata and a record set digest leave the import boundary.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import operator
+import re
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Annotated, Literal
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from qureddy.core.dns_tlsa import TLSAAssociation, tlsa_metadata
+from qureddy.core.dnssec import RRSIGDetail, dnssec_metadata
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+# RFC 1035 §§2.3.4, 3.1. A 255-octet wire name allows 253 ASCII characters without the root dot.
+MAX_DNS_NAME = 253
+# Limit diagnostic metadata on a single failed question, without retaining free text.
+MAX_EDE_CODES = 32
+_LABEL = re.compile(r"[A-Za-z0-9_-]{1,63}")
+_RecordValue = Annotated[str, Field(max_length=65535, pattern=r"^[^\x00-\x08\x0a-\x1f\x7f]*$")]
+
+
+class DNSResponse(BaseModel):
+    """Provider-reported state of a single question, without raw TXT or key data."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+    name: str
+    rrtype: Literal["TXT", "MX", "TLSA", "RRSIG"]
+    status: Literal["answer", "nodata", "nxdomain", "error"] = "answer"
+    dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] = "indeterminate"
+    # RFC 8914 diagnostics never change ordinary DNS response processing.
+    ede_codes: tuple[Annotated[int, Field(strict=True, ge=0, le=65535)], ...] = Field(
+        default=(), max_length=MAX_EDE_CODES, exclude_if=operator.not_
+    )
+    observed_at: AwareDatetime
+    source: str = Field(pattern=r"^[A-Za-z0-9._-]{1,128}$")
+    ttl: int | None = Field(default=None, strict=True, ge=0, le=2147483647)
+
+    @model_validator(mode="after")
+    def _consistent_verdict(self) -> DNSResponse:
+        """A resolver can report validation failure without returning an answer."""
+        if self.ede_codes and self.status != "error":
+            raise ValueError("only retain extended error codes for failed DNS lookups")
+        if self.status == "error" and self.dnssec in {"secure", "insecure"}:
+            raise ValueError("DNS lookup error cannot establish a secure or insecure response")
+        return self
+
+    @property
+    def usable_response(self) -> bool:
+        """Negative answers count as responses. Availability alone conveys no DNSSEC trust."""
+        return self.status != "error" and self.dnssec != "bogus"
+
+    @field_validator("name")
+    @classmethod
+    def _owner(cls, value: str) -> str:
+        """Allow service labels while enforcing the wire name and label bounds."""
+        name = value.removesuffix(".")
+        if len(name) > MAX_DNS_NAME or any(
+            not _LABEL.fullmatch(label) for label in name.split(".")
+        ):
+            raise ValueError("invalid DNS owner")
+        return name.lower()
+
+    @field_validator("observed_at")
+    @classmethod
+    def _utc(cls, value: datetime) -> datetime:
+        return value.astimezone(UTC)
+
+
+def response_for[Row: DNSResponse](records: Iterable[Row], owner: str, rrtype: str) -> Row | None:
+    """Select the same exact question before and after redacting an RRset."""
+    question = owner.lower().removesuffix("."), rrtype
+    return next((row for row in records if (row.name, row.rrtype) == question), None)
+
+
+class DNSObservation(DNSResponse):
+    """Keep record values out of public evidence. Bind RRSIG times to their capture."""
+
+    rrset_sha256: str | None = Field(
+        default=None, strict=True, pattern=r"^[0-9a-f]{64}$", exclude_if=operator.not_
+    )
+    tlsa: tuple[TLSAAssociation, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
+    details: tuple[RRSIGDetail, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
+
+    @model_validator(mode="after")
+    def _matching_details(self) -> DNSObservation:
+        if (self.rrset_sha256 is not None) != (self.status == "answer"):
+            raise ValueError("expected an RRset digest only for DNS answers")
+        if self.tlsa and (self.rrtype != "TLSA" or self.status != "answer"):
+            raise ValueError("expected association digests only for TLSA answers")
+        if bool(self.details) != (self.rrtype == "RRSIG" and self.status == "answer"):
+            raise ValueError("expected signature details only for RRSIG answers")
+        for detail in self.details:
+            detail.check_capture(self.observed_at)
+        return self
+
+
+class DNSRecord(DNSResponse):
+    """DNS RRset input. Distinguish no data, no name and a failed observation."""
+
+    values: tuple[_RecordValue, ...] = Field(default=(), max_length=256, repr=False)
+
+    @field_validator("values")
+    @classmethod
+    def _canonical(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(sorted(set(values)))
+
+    @model_validator(mode="after")
+    def _consistent(self) -> DNSRecord:
+        if bool(self.values) != (self.status == "answer"):
+            raise ValueError("DNS response state contradicts saved records")
+        return self
+
+    @property
+    def digest(self) -> str | None:
+        """Only a positive answer has an RRset to fingerprint, independent of wire order."""
+        if not self.values:
+            return None
+        payload = json.dumps(self.values, separators=(",", ":"))
+        return hashlib.sha256(payload.encode()).hexdigest()
+
+    def observation(self) -> DNSObservation:
+        """Discard addresses, URI paths, key bytes and unrelated TXT before export."""
+        return DNSObservation.model_validate(
+            self.model_dump(exclude={"values"})
+            | {
+                "rrset_sha256": self.digest,
+                "details": dnssec_metadata(self),
+                "tlsa": tlsa_metadata(self.values) if self.rrtype == "TLSA" else (),
+            }
+        )

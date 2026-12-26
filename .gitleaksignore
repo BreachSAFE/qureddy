@@ -1,8 +1,7 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
-# Reviewed historical/test-only findings. These are exact fingerprints from
-# gitleaks 8.21.2, not broad rule or path suppressions.
+# Reviewed historical findings. Each fingerprint pins the commit, path, rule and line.
 a4b0991a6ab9c5f15719204e944ede7fbc27a2c6:docs/architecture/mcp-masterclass.md:pii-internal-hostname:241
 a4b0991a6ab9c5f15719204e944ede7fbc27a2c6:docs/architecture/mcp-masterclass.md:pii-internal-hostname:271
 a4b0991a6ab9c5f15719204e944ede7fbc27a2c6:docs/architecture/mcp-masterclass.md:pii-internal-hostname:483
@@ -12,3 +11,20 @@ f4e6d17d14929e517f64df8b86c84eaf0ea53f6e:tests/test_cbom_semantics.py:private-ke
 9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/conformance/fixtures/negative/n7-secret-material.cbom.json:private-key:108
 9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/conformance/generate_negative_fixtures.py:private-key:49
 9cbf99a8a231b1eedd09167e32b009b3f41ed4ce:tests/test_cbom.py:private-key:269
+
+# Public Docker host alias in two sets of local examples.
+f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:README.md:pii-internal-hostname:105
+f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:README.md:pii-internal-hostname:108
+f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:README.md:pii-internal-hostname:124
+f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:README.md:pii-internal-hostname:130
+f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:docs/dockerhub/README.md:pii-internal-hostname:26
+f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:docs/dockerhub/README.md:pii-internal-hostname:29
+f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:docs/dockerhub/README.md:pii-internal-hostname:89
+f7ad6bfdfa3ed108f25c3ef64f6e69d008afc864:docs/dockerhub/README.md:pii-internal-hostname:95
+
+# Verbatim Debian copyright attributions in the bundled dependency.
+7414065fb67f553a40ba63340699384bcb78c4ca:third_party/ike-scan/copyright:pii-work-email:6
+7414065fb67f553a40ba63340699384bcb78c4ca:third_party/ike-scan/copyright:pii-work-email:10
+
+# Public Ed25519 verification key in the saved DKIM test.
+7d2a3b34546274bade77deaee194dfcbedc7f814:tests/test_email_saved_signatures.py:generic-api-key:55

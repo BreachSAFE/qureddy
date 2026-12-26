@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Evidence/Finding builders for legacy_probe.py's protocol/cipher results.
 
 Deliberately bypasses `core/policy.py`'s `classify_evidence` rule engine
@@ -207,7 +207,12 @@ def finding_from_legacy_result(
     case is LOW: it is expected, common behavior, not a defect being flagged.
     """
     # Issue #642: emit hardening findings for deprecated protocols confirmed not offered.
+    # Issue #1464: only emit "not offered" when the sweep actually completed. A timed-out
+    # sweep with no accepted ciphers is NOT_TESTABLE, not a confirmed negative.
     if not result.offered:
+        if result.probe_incomplete:
+            # Sweep didn't complete — cannot confirm "not offered", skip finding.
+            return ()
         if result.protocol_version in _DEPRECATED_PROTOCOLS:
             return (_not_offered_finding(asset, evidence, result, runtime),)
         return ()

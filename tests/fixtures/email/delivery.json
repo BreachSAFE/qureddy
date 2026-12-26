@@ -1,0 +1,64 @@
+{
+  "local": {
+    "run_id": "a4eb6805030c4ad3b9308209ffd5c067",
+    "dkim": {
+      "verified": true,
+      "signature_algorithm": "rsa-sha256",
+      "domain": "qureddy.test",
+      "selector": "delivery",
+      "from_domain": "qureddy.test",
+      "from_domain_match": true,
+      "canonicalization": "relaxed/simple",
+      "signed_headers": [
+        "from",
+        "to",
+        "date",
+        "subject",
+        "message-id"
+      ],
+      "signed_at": "2026-12-24T21:53:53+00:00",
+      "expires_at": null,
+      "body_length_limit": null,
+      "message_sha256": "18ec565bfaafc2addd3a84a92ae222f5e2ccb0f79391db5a8a76f345f5bafde2",
+      "signature_sha256": "48bfeae773454d52520e630c19d8452ac22b8371b884c4a73493686743868fdb",
+      "public_key": {
+        "algorithm": "RSA",
+        "bits": 2048,
+        "spki_sha256": "4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788",
+        "owner": "delivery._domainkey.qureddy.test"
+      }
+    },
+    "transport": {
+      "utc": "2026-12-24T21:53:53.878452Z",
+      "client_ip": "127.0.0.1",
+      "receiver_ip": "127.0.0.1",
+      "public_sending_ip": null,
+      "tls": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "group": "X25519MLKEM768"
+    },
+    "policy": {
+      "dmarc": "reject",
+      "adkim": "s",
+      "aspf": "s",
+      "spf": "v=spf1 ip4:127.0.0.1 -all",
+      "receiver_dmarc": null,
+      "receiver_spf": null
+    },
+    "contacts": {
+      "administrator": null,
+      "dmarc_reports": [
+        "dmarc@qureddy.test"
+      ],
+      "tls_reports": [
+        "mailto:tls@qureddy.test"
+      ]
+    }
+  },
+  "postmaster": {
+    "domain": "qureddy.test",
+    "compliance": null,
+    "daily": null,
+    "partial": false
+  }
+}

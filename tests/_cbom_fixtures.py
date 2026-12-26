@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Shared scan-result builders for the CBOM output tests.
 
 Extracted from tests/test_cbom.py (issue #298) so the CycloneDX-contract and
@@ -13,7 +13,9 @@ import contextlib
 import io
 import json
 import locale
+from collections.abc import Iterator
 from datetime import UTC, datetime
+from typing import Any
 
 from qureddy.core.models import (
     Asset,
@@ -98,10 +100,11 @@ def _build_result() -> ScanResult:
     )
 
 
-def _render(result: ScanResult) -> dict:
+def _render(result: ScanResult) -> dict[str, Any]:
     buf = io.StringIO()
     render_cbom(result, buf)
-    return json.loads(buf.getvalue())
+    payload: dict[str, Any] = json.loads(buf.getvalue())
+    return payload
 
 
 # The openssl subcommand a real probe records; only the interpreter/prefix path
@@ -170,7 +173,7 @@ def _emit_reproducible_cbom_bytes() -> str:
 
 
 @contextlib.contextmanager
-def _forced_non_english_lc_time() -> object:
+def _forced_non_english_lc_time() -> Iterator[None]:
     """Force a non-English LC_TIME if one is installed; restore it on exit (#116).
 
     Never skips: where no non-English locale is available on the runner, the

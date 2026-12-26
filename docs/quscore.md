@@ -1,6 +1,4 @@
-# QuScore™ — PQC Readiness Scoring
-
-Reference documentation for the QuScore calculation engine.
+# QuScore™ for TLS endpoints, SSH offers and email
 
 ## Contents
 
@@ -14,19 +12,20 @@ Reference documentation for the QuScore calculation engine.
 8. [CLI usage](#8-cli-usage)
 9. [Rich output](#9-rich-output)
 10. [Integration](#10-integration)
+11. [SSH offers](#11-ssh-offers)
+12. [Email](#12-email)
 
 ## 1. Overview
 
-QuScore grades a measured TLS endpoint from 300 to 850. It requires a negotiated
-or accepted cipher suite and a protocol version. Offline certificates, SSH,
-IKE, wallet scans and unresolved TLS probes omit the endpoint grade. Rich shows
-an empty grade marker. JSON and CBOM omit the corresponding score fields.
+TLS and SSH share the 300–850 scale and letter grades. TLS requires a measured
+protocol version and a negotiated or accepted cipher suite. [SSH](#11-ssh-offers)
+grades the algorithms a server advertises. See [email](#12-email) for message and delivery scopes. Sections 2–9 describe TLS.
 
 ## 2. NIST categories and QuScore
 
-NIST security categories describe individual algorithm parameter sets. QuScore
-grades a TLS endpoint using the evidence in [section 3](#3-score-range-and-qurating).
-An A+ is a QuReddy policy decision. It does not establish CNSA compliance.
+NIST security categories apply to individual parameter sets.
+[QuScore](#3-score-range-and-qurating) grades a TLS endpoint using its
+handshake, certificate and supported protocols.
 
 | Role | NIST source | Parameter sets and claimed categories |
 |---|---|---|
@@ -34,7 +33,8 @@ An A+ is a QuReddy policy decision. It does not establish CNSA compliance.
 | Digital signature | [FIPS 204 §4, Table 1](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf#page=25) | ML-DSA-44 → 2, ML-DSA-65 → 3, ML-DSA-87 → 5 |
 | Digital signature | [FIPS 205, Table 2](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.205.pdf#page=53) | SLH-DSA (SHA2 and SHAKE) 128s/f → 1, 192s/f → 3, 256s/f → 5 |
 
-Two loopback scans illustrate why the maximum alone cannot describe a connection.
+Both loopback scans reached category 5. In the first, the signature reached
+5. In the second, the key exchange did.
 
 | Negotiated group | Leaf certificate signature | Summary levels | Maximum |
 |---|---|---|---|
@@ -44,8 +44,8 @@ Two loopback scans illustrate why the maximum alone cannot describe a connection
 In [JSON](reference/json-schema.md), read `nist_quantum_security_level` on each
 evidence record. Check `negotiated_group` on `tls.negotiation` and
 `certificate.signature_algorithm` on `tls.cert.signature`. The latter identifies
-the issuer's signature on the leaf. A hybrid group's category describes its
-post-quantum component. It does not upgrade the classical component.
+the issuer's signature on the leaf. For a hybrid group, the category applies
+to its post-quantum component.
 
 The [CBOM](reference/cbom.md) scan properties and JSON summary collect distinct
 levels across recognized key exchanges and signatures. A [CycloneDX level](https://cyclonedx.org/docs/1.7/json/)
@@ -63,11 +63,9 @@ handshake's group.
 
 ### FIPS references and module validation
 
-A finding can cite FIPS 203 for ML-KEM or FIPS 204 for ML-DSA.
-These references identify the algorithm standard. QuReddy does not assess
-FIPS 140-2 or 140-3 module validation from a TLS scan. That requires
-independent evidence for the deployed module, version and operating
-environment against a [NIST CMVP record](https://csrc.nist.gov/projects/cryptographic-module-validation-program/validated-modules).
+FIPS 203 specifies ML-KEM and FIPS 204 specifies ML-DSA. To verify FIPS 140-2
+or 140-3 module validation, match the deployed module, version and operating
+environment to a [NIST CMVP record](https://csrc.nist.gov/projects/cryptographic-module-validation-program/validated-modules).
 
 ### QuScore fields
 
@@ -88,15 +86,16 @@ A raw sum of 800 or higher requires all three checks for A+.
    and an ML-DSA-87 handshake signature together.
 2. The certificate probe observes a leaf with an ML-DSA-87 subject key and
    issuer signature on the same asset. The collector fetches the certificate
-   separately. An observed handshake signature alone earns no certificate points.
+   separately. Certificate points come from the leaf evidence.
 3. Completed probes confirm rejection of TLS 1.0, 1.1 and 1.2. An incomplete
    sweep or an accepted earlier protocol prevents the top grade.
 
 If any check fails, `score` is capped at 799. A zero-point protocol factor
 names the unmet requirement and `raw_score` preserves the arithmetic. For
 example, ML-KEM-768 can reach 800 raw points and receives 799 (A).
-The grade describes the scan evidence. It cannot certify compliance or
-establish that a separately collected leaf came from the exact same session.
+The handshake and certificate probes can use different sessions on the same
+endpoint. For a session-specific review, compare their evidence IDs and
+check which certificate the client received.
 
 | Rating | Range | Description |
 |---|---|---|
@@ -111,10 +110,10 @@ establish that a separately collected leaf came from the exact same session.
 
 | Pillar | Max | Weight | Measures |
 |---|---|---|---|
-| PQ Key Exchange | +180 | 33% | ML-KEM hybrid or pure; classical fallback scores lower |
-| Protocol | +140 | 25% | TLS 1.3 earns full; legacy TLS 1.0/1.1 triggers penalties |
-| Cipher | +110 | 20% | Strong AEAD (AES-256-GCM, ChaCha20); weak ciphers penalize |
-| Certificate | +90 | 16% | ML-DSA signatures earn most; RSA-2048 earns least |
+| PQ Key Exchange | +180 | 33% | Pure and hybrid ML-KEM score above classical fallback |
+| Protocol | +140 | 25% | TLS 1.3 earns full points. TLS 1.0 and 1.1 incur penalties |
+| Cipher | +110 | 20% | AEAD suites earn points. Weak ciphers incur penalties |
+| Certificate | +90 | 16% | ML-DSA-87 earns 90 points. RSA-2048 earns 20 |
 | Clean Legacy | +30 | 5% | Bonus for zero weak ciphers |
 
 ## 5. Negotiated vs offered
@@ -249,11 +248,176 @@ The assessment displays the published score and rating together, such as
 
 `build_scan_summary` calls `scan_quscore` in
 [`scanners/common/rollup.py`](../src/qureddy/scanners/common/rollup.py).
-The rollup filters unsupported scans before invoking
-[`calculate_quscore`](../src/qureddy/core/quscore.py). All renderers read the
-same optional `ScanSummary.quscore`.
+The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py),
+[SSH offer scoring](../src/qureddy/core/ssh_score.py) or
+[saved email scoring](../src/qureddy/core/email_score.py). Renderers read
+`ScanSummary.quscore`.
 
-The scorer reads the negotiated group, protocol version, cipher suite and
+The TLS scorer reads the negotiated group, protocol version, cipher suite and
 handshake signature from session evidence. It reads the leaf issuer signature
 from `certificate.signature_algorithm` and the subject key type from
 `certificate.public_key_algorithm`. Factor sources refer to evidence IDs.
+
+## 11. SSH offers
+
+QuReddy needs a classified key exchange and host key from the same SSH offer.
+The grade describes the advertised configuration. The client’s selection
+remains unknown.
+
+Start at **300** and add these draft BreachSAFE weights.
+
+| Factor | Points |
+| --- | --- |
+| Best key exchange | 125 for a positive PQ category, 50 for classical |
+| Lowest-rated key exchange | Same scale as the best exchange |
+| Lowest-rated host key | 150 for a positive PQ category, 75 for classical |
+| Lowest-rated cipher | 100 |
+| Lowest-rated MAC | 50 |
+
+A linked `classically_weak` finding gives that offer zero points. Repeated
+names count once per role. Missing cipher or MAC evidence earns zero.
+Unknown algorithms earn no credit and stay outside the ranked offers.
+
+For example, a mixed exchange list with a classified PQ option and a
+classical option, a classical host key and full transport credit earns
+**700 (B)** from `300 + 125 + 50 + 75 + 100 + 50`.
+
+JSON and JSONL expose `method` (`ssh-offers-v1`), `scope` (`offered`) and
+the factors with evidence references. The CBOM records the score, rating,
+method and scope. When a required role is missing, the summary reports
+`quscore_reason` and omits the grade.
+
+## 12. Email
+
+BreachSAFE uses `email-policy-v3` for publication assessments. Delivery,
+transport, message and provider assessments retain their `email-v2` weights.
+The RFCs define protocol behavior. BreachSAFE assigns the weights and caps.
+A domain locator identifies the report. Domain readiness remains unknown.
+
+| Component | Available points | Required evidence |
+| --- | ---: | --- |
+| SMTP exchange, version and cipher | 180 + 140 + 110 | One negotiation with all three recognized factors |
+| Peer check | 30 | A recorded certificate validation pass on that hop |
+| Signing method and key | 60 | One eligible verified signature earns 20. The other 40 are reserved for future standardized PQ signatures. |
+| DKIM coverage | 30 | The same signature earns 20 for an exact signed From domain match and 10 for a complete canonicalized body without `l=`. |
+
+Start a delivery or transport grade at 300. Add the measured factors, including
+negative TLS penalties. A failed peer check caps that grade at 599. Saved
+evidence cannot earn A+. Neither the TLS handshake signature nor the issuer
+signature follows from a peer check. The [SMTP hop](https://www.rfc-editor.org/rfc/rfc3207.html#section-6)
+can protect just one connection.
+
+Without a complete exchange, an eligible message earns
+`300 + round(550 × message points / 90)`. Compare grades within one scope.
+A supplied key establishes a local check. Its publication and the sender's
+authorization remain unknown. Keep each [DKIM result](https://www.rfc-editor.org/rfc/rfc6376.html#section-4.2)
+and use only the strongest eligible signature. A failed signature receives
+no credit. A known problem elsewhere still appears as `adverse`.
+
+A recognized, unchecked RSA-SHA256 or Ed25519-SHA256 declaration earns
+10 provisional points out of 90, giving **361**. It earns no verification
+or signed coverage credit. An examined unsigned message, failed verification
+or [prohibited RSA-SHA1](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.1)
+earns zero signing points. A declared MD5 or SHA-1 MIME digest earns no
+credit and remains unverified. Zero observed points yields **300**.
+An unexamined message with no usable evidence stays insufficient.
+
+A partial SMTP record earns only the recognized parameter weights. Plaintext,
+a failed upgrade or an unavailable upgrade earns zero transport points.
+Advertising STARTTLS alone cannot establish a negotiated session.
+
+**Domain policy.** Begin at 300 when at least one control can be assessed.
+Add each control once. Confirmed missing or invalid controls earn zero.
+An unavailable lookup leaves the control unresolved. Compare reports with
+the same scope and coverage. Policy points alone cannot establish delivery
+protection or post-quantum readiness.
+
+| Published evidence | Points |
+| --- | ---: |
+| Effective DMARC request of reject, quarantine or none | 150, 100 or 0 |
+| SPF has a hard-fail fallback | 100 |
+| Valid TLS reporting destination | 50 |
+| MTA-STS indicator, including a matching saved policy with unverified origin | 25 |
+| MTA-STS indicator with an authenticated `enforce` policy, positive lifetime and matching MX coverage | 125 total, replacing the 25 |
+| Reported DNSSEC-secure DANE associations across routes | 125 |
+
+**DMARC.** Saved receipts and DNS records use the same rule to select `p`, `sp`
+or `np`. Domain names compare [without regard to ASCII case](https://www.rfc-editor.org/rfc/rfc4343.html#section-3).
+If the subdomain’s existence is unknown and `np` changes the request, the
+control stays unresolved. Under
+[RFC 9989 §4.7](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.7),
+`t=y` lowers reject to quarantine and quarantine to none. None stays none.
+For example, `p=reject; t=y` earns the same 100 points as `p=quarantine`.
+The effective publisher request is stored in `findings[].dmarc_request`.
+A receiver's actual decision remains separate.
+
+**When a policy score is provisional.** QuReddy checks whether resolving
+the gaps in `policy_gaps` could change the grade. It counts each applicable
+control once and compares both ends of the possible range. Omitted checks and controls
+marked inapplicable add no uncertainty. A confirmed absence earns zero.
+For example, a failed SPF lookup or an unevaluated
+[redirect](https://www.rfc-editor.org/rfc/rfc7208.html#section-6.1) leaves
+100 points open. A definitive answer without an SPF record closes that gap.
+
+| Example subtotal | Unresolved points | Report |
+| --- | ---: | --- |
+| 325 | 100 for SPF | 325 (F). Even 425 stays in F. |
+| 625 | 125 for DANE | 625 provisional. The upper bound of 750 reaches A. |
+| 750 | MTA-STS can lose 25 or gain 100 | 750 provisional. The range of 725 to 799 spans B and A. |
+| No measured control | 100 for SPF | Insufficient evidence for a score or letter. |
+
+The upper bound uses the email cap of 799. A provisional policy assessment
+keeps `score`, sets `rating` to `null` and sets `status` to `provisional`.
+The [local example](how-to/scan/masterclass/email-security.md#4-check-published-policy)
+shows how to trace the unresolved DANE finding.
+
+**Collection scope.** The four scored TXT controls can add 325 points
+(150 + 100 + 50 + 25) to the base of 300. Live MTA-STS HTTPS retrieval
+requires an explicit `sts_port` for a loopback lab domain in `test-dns.json`.
+A failed fetch or an authenticated `enforce` policy with unknown MX coverage
+retains 25 indicator points. Confirmed enforcement can add 100. A known
+mismatch or inactive policy removes the 25. With no retrieval attempt,
+the indicator earns 25 without opening that gap.
+
+[DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage)
+requires a DNSSEC-secure MX selection and secure, supported TLSA associations
+for every applicable SMTP route. QuReddy counts usages 2 and 3 with
+selector 0 (certificate) or 1 (public key) and a SHA-256 or SHA-512 digest.
+See [RFC 7672 §3.1](https://www.rfc-editor.org/rfc/rfc7672.html#section-3.1).
+Publication cannot establish a peer certificate match.
+
+**Saved evidence.** A saved policy with reported secure DANE publication
+can earn up to 750 (A) without an authenticated MTA-STS retrieval.
+Saved policy text alone cannot prove origin or freshness. Testing, disabled
+mode, zero lifetime and known MX mismatch earn zero. An unresolved match
+retains only indicator credit. A separately recorded TLSA match concerns that route.
+
+`summary.quscore` carries the primary assessment. A distinct publisher assessment
+uses `summary.policy_score`, even if both scopes say policy. A publisher
+finding cannot inherit a receipt grade. An unknown SMTP session cannot inherit
+a Postmaster score. Follow each factor's evidence ID to see what earned points.
+
+**Reading coverage.** Rich, JSON, JSONL and CBOM share the first three DNS
+coverage facts in `summary.interpretation.display.evaluation.observed_facts`.
+
+| Scope | How to read it |
+| --- | --- |
+| DNS policy | The count includes confirmed missing controls. An unresolved SPF redirect or MTA-STS indicator alone leaves that control incomplete. Null MX excludes both inbound controls. |
+| DNSSEC | The counts describe source labels for individual DNS questions. Local chain validation has its own coverage status. |
+| SMTP transport | A recorded exchange describes that session. Without one, transport stays unassessed. A declared Null MX makes inbound transport inapplicable. |
+
+**Provider reports.** Add the lowest reported daily TLS encryption fraction
+times 550, rounded down. Without a measured rate, an explicit encryption
+compliance pass earns 100 and needs-work earns zero. An attributed Microsoft
+receiver DKIM pass earns 100, while fail or none earns zero. These decisions
+supply no local signature or key strength credit. No email scope can exceed
+799. A measured delivery takes precedence over a provider or policy grade.
+
+```sh
+sh scripts/repro-email-quscore.sh
+qureddy scan email tests/fixtures/email/delivery.json --format json | jq '.summary.quscore'
+```
+
+The saved fixture earns **725 (B)** from `300 + 125 + 140 + 110 + 20 + 20 + 10`.
+Changing only the negotiated group to X25519 yields **640 (C)**.
+The verified message alone earns **606 (C)** from 50 of 90 message points.

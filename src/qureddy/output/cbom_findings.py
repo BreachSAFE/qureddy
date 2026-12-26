@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""CycloneDX annotation and subject-scoped finding projection."""
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Canonical findings → CycloneDX annotations and subject-scoped evidence links."""
 
 from __future__ import annotations
 
@@ -28,34 +28,42 @@ def finding_annotations(
     verdicts: dict[str, list[dict[str, str]]] = {}
     finding_keys: dict[str, int] = {}
     evidence_keys = _stable_evidence_keys(result)
+    failures = {e.id: e.failure_category.value for e in result.evidence if e.failure_category}
     for finding in result.findings:
         subject = _finding_subject_ref(finding)
         base_key = finding_hash(result.target, finding)
-        duplicate_number = finding_keys.get(base_key, 0)
-        finding_keys[base_key] = duplicate_number + 1
-        finding_key = base_key if duplicate_number == 0 else f"{base_key}-{duplicate_number:02d}"
+        finding_key = _unique_key(base_key, finding_keys)
+        evidence_ids = tuple(evidence_keys.get(ref, ref) for ref in finding.evidence_ids)
+        categories = _finding_failure_categories(failures, finding)
         annotations.append(
-            _finding_annotation(result, finding, subject, finding_key, evidence_keys, timestamp)
+            _finding_annotation(
+                finding, subject, base_key, finding_key, evidence_ids, categories, timestamp
+            )
         )
         subject_properties = verdicts.setdefault(subject, [])
         prefix = f"qureddy:finding.{finding_key}."
         subject_properties.extend(
             {"name": f"{prefix}{name}", "value": value}
-            for name, value in _finding_properties(finding)
+            for name, value in _finding_properties(result, finding)
         )
         subject_properties.extend(
-            {"name": f"{prefix}evidence_id", "value": evidence_keys.get(evidence_id, evidence_id)}
-            for evidence_id in finding.evidence_ids
+            {"name": f"{prefix}evidence_id", "value": evidence_id} for evidence_id in evidence_ids
         )
         subject_properties.extend(
-            {"name": f"{prefix}failure_category", "value": category}
-            for category in _finding_failure_categories(result, finding)
+            {"name": f"{prefix}failure_category", "value": category} for category in categories
         )
     return annotations, verdicts
 
 
-def _finding_properties(finding: Finding) -> tuple[tuple[str, str], ...]:
-    return (
+def _unique_key(base_key: str, counts: dict[str, int]) -> str:
+    """Preserve each finding hash while disambiguating its annotation references."""
+    number = counts.get(base_key, 0)
+    counts[base_key] = number + 1
+    return f"{base_key}-{number:02d}" if number else base_key
+
+
+def _finding_properties(result: ScanResult, finding: Finding) -> tuple[tuple[str, str], ...]:
+    fields: tuple[tuple[str, str], ...] = (
         ("readiness", finding.readiness.value),
         ("severity", finding.severity.value),
         ("rule_id", finding.rule_id),
@@ -63,18 +71,27 @@ def _finding_properties(finding: Finding) -> tuple[tuple[str, str], ...]:
         ("confidence", finding.confidence.value),
         ("runtime", finding.runtime or "unknown"),
     )
+    if finding.dkim is not None:
+        fields += (("dkim.policy", finding.dkim.policy), ("dkim.verdict", finding.dkim.verdict))
+    if result.target.scheme == "email":
+        # A shared signature algorithm is never the subject of a delivery's grade.
+        fields += (("asset_id", finding.asset_id),)
+        fields += tuple(
+            (name, str(value)) for name, value in result.quscore_metadata_for(finding).items()
+        )
+    return fields
 
 
 def _finding_annotation(
-    result: ScanResult,
     finding: Finding,
     subject: str,
+    base_key: str,
     finding_key: str,
-    evidence_keys: dict[str, str],
+    evidence_ids: tuple[str, ...],
+    failure_categories: tuple[str, ...],
     timestamp: str,
 ) -> dict[str, Any]:
     """Serialize one finding as a subject-linked CycloneDX annotation."""
-    failure_categories = _finding_failure_categories(result, finding)
     failure_text = (
         f"\nFailure category: {', '.join(failure_categories)}" if failure_categories else ""
     )
@@ -89,32 +106,22 @@ def _finding_annotation(
         "text": (
             f"{finding.title}\n{finding.description}"
             f"\nFinding reference: {finding_key}"
-            f"\nFinding hash: {finding_hash(result.target, finding)}"
+            f"\nFinding hash: {base_key}"
             f"\nRule ID: {finding.rule_id}"
             f"\nFinding type: {finding.finding_type}"
             f"\nReadiness: {finding.readiness.value}"
             f"\nSeverity: {finding.severity.value}"
             f"\nRuntime: {finding.runtime or 'unknown'}"
-            f"\nEvidence IDs: {', '.join(evidence_keys.get(item, item) for item in finding.evidence_ids)}"
+            f"\nEvidence IDs: {', '.join(evidence_ids)}"
             f"\nConfidence: {finding.confidence.value}"
             f"{failure_text}{cwe_text}"
         ),
     }
 
 
-def _finding_failure_categories(result: ScanResult, finding: Finding) -> tuple[str, ...]:
-    """Return failure categories explicitly carried by the finding's evidence."""
-    evidence_by_id = {evidence.id: evidence for evidence in result.evidence}
-    return tuple(
-        sorted(
-            {
-                evidence.failure_category.value
-                for evidence_id in finding.evidence_ids
-                if (evidence := evidence_by_id.get(evidence_id)) is not None
-                and evidence.failure_category is not None
-            }
-        )
-    )
+def _finding_failure_categories(failures: dict[str, str], finding: Finding) -> tuple[str, ...]:
+    """Return only failures carried by evidence linked to this finding."""
+    return tuple(sorted({failures[ref] for ref in finding.evidence_ids if ref in failures}))
 
 
 def _finding_subject_ref(finding: Finding) -> str:

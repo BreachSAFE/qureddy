@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Tests for SSH posture classification and readiness rollup."""
 
 from __future__ import annotations
@@ -214,6 +214,20 @@ def test_weak_kex_group1_sha1_flagged() -> None:
     assert r.summary.readiness is Readiness.CLASSICALLY_WEAK
     weak = next(f for f in r.findings if f.rule_id == "ssh.kex.weak")
     assert "diffie-hellman-group1-sha1" in weak.title
+    # #1518/#1547: description includes per-algorithm weakness reason.
+    assert "1024-bit" in weak.description
+
+
+def test_weak_kex_deduplicates_evidence_references() -> None:
+    """Issue #1547: repeated inputs must not duplicate evidence references."""
+    # Simulate a duplicate weak KEX (shouldn't happen in practice, but verify robustness).
+    r = _run(
+        ("diffie-hellman-group1-sha1", "diffie-hellman-group1-sha1", "curve25519-sha256"),
+        ("ssh-ed25519",),
+    )
+    weak = next(f for f in r.findings if f.rule_id == "ssh.kex.weak")
+    # Evidence IDs should be unique - no duplicate references.
+    assert len(weak.evidence_ids) == len(set(weak.evidence_ids))
 
 
 def test_strong_kex_and_hostkeys_have_no_weak_findings() -> None:
@@ -350,11 +364,12 @@ def test_unknown_and_classical_kex_never_false_flagged() -> None:
     assert r.summary.readiness is Readiness.QUANTUM_VULNERABLE
 
 
-def test_empty_kex_offer_is_classical_only_no_crash() -> None:
-    # Degenerate: a server offering no KEX name-list must not crash and stays classical.
+def test_empty_kex_offer_is_unknown_no_crash() -> None:
+    # Degenerate: a server offering no KEX name-list must not crash.
+    # #1514: empty/unrecognized KEX list produces UNKNOWN with LOW confidence.
     r = _run((), ("ssh-ed25519",))
-    assert r.summary.readiness is Readiness.QUANTUM_VULNERABLE
-    assert any(f.rule_id == "ssh.kex.classical_only" for f in r.findings)
+    assert r.summary.readiness is Readiness.UNKNOWN
+    assert any(f.rule_id == "ssh.kex.unrecognized" for f in r.findings)
 
 
 def test_terrapin_posture_is_reported_as_fact_without_readiness_downgrade() -> None:

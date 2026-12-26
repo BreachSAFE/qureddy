@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Resolve observed wire names into one namespaced identifier contract."""
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from qureddy.core.registry_identifiers import RegistryIdentifier
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Asset, Evidence, Finding, ScanTarget
+    from qureddy.core.models import Asset, Evidence, Finding, ReportTarget
 
 
 _TLS_GROUPS = {
@@ -41,7 +41,9 @@ _PROTOCOL_NAMESPACES = {
 }
 
 
-def asset_protocol_identifiers(asset: Asset, target: ScanTarget) -> tuple[RegistryIdentifier, ...]:
+def asset_protocol_identifiers(
+    asset: Asset, target: ReportTarget
+) -> tuple[RegistryIdentifier, ...]:
     """Resolve identifiers carried by the logical asset, including STARTTLS mode."""
     values: list[RegistryIdentifier] = []
     if asset.protocol_version is not None:
@@ -52,7 +54,7 @@ def asset_protocol_identifiers(asset: Asset, target: ScanTarget) -> tuple[Regist
 
 
 def evidence_protocol_identifiers(
-    evidence: Evidence, target: ScanTarget
+    evidence: Evidence, target: ReportTarget
 ) -> tuple[RegistryIdentifier, ...]:
     """Resolve one evidence record without inferring an unobserved registry value."""
     values: list[RegistryIdentifier] = []
@@ -99,8 +101,13 @@ def _tls_cipher_identifiers(cipher_suite: str | None) -> list[RegistryIdentifier
     return values
 
 
+def tls_group_name(value: str) -> str | None:
+    """Resolve only complete names and aliases from the TLS supported groups registry."""
+    return _TLS_GROUPS.get(value.casefold())
+
+
 def _tls_group_identifier(value: str) -> RegistryIdentifier:
-    canonical = _TLS_GROUPS.get(value.casefold())
+    canonical = tls_group_name(value)
     return _known("iana", canonical) if canonical is not None else _unknown(value)
 
 

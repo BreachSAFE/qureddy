@@ -1,0 +1,132 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Original-message observations → explicit chain and MIME findings without score credit."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from qureddy.core.models import Confidence, Finding, Readiness, Severity
+from qureddy.scanners.email.trace import trace_summary
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
+
+    from qureddy.core.email_policy import DeliveryContext, MessageFormatIssue
+    from qureddy.core.models import Evidence
+
+
+_CONTENT = {
+    "smime_signed": "S/MIME signed data",
+    "smime_encrypted": "S/MIME encrypted data",
+    "smime_opaque": "S/MIME opaque CMS",
+    "openpgp_signed": "OpenPGP signed data",
+    "openpgp_encrypted": "OpenPGP encrypted data",
+}
+
+
+_FORMATS: dict[MessageFormatIssue, tuple[str, str, Severity]] = {
+    "missing_from": (
+        "Missing From header",
+        "No author identity. Export the complete original message with its From header.",
+        Severity.MEDIUM,
+    ),
+    "invalid_from": (
+        "Invalid or ambiguous From",
+        "A single author mailbox could not be established. Check the original From fields.",
+        Severity.MEDIUM,
+    ),
+    "nul_header": (
+        "NUL in message headers",
+        "Original bytes retained. Author and DKIM verification withheld. Obtain an intact message.",
+        Severity.MEDIUM,
+    ),
+    "malformed_dkim": (
+        "Malformed DKIM signature",
+        "A DKIM header has missing or unsupported parameters or invalid encoding. Other signatures are assessed independently.",
+        Severity.MEDIUM,
+    ),
+    "binary_body": (
+        "Binary message content",
+        "The outer message declares binary data or carries a binary marker. File content and transfer negotiation unverified.",
+        Severity.INFO,
+    ),
+    "long_header": (
+        "Overlong header line",
+        "A physical header line exceeds 998 octets excluding CRLF. Fold long fields before signing (RFC 6532 §3.4).",
+        Severity.LOW,
+    ),
+}
+
+
+def _finding(
+    row: Evidence, kind: str, title: str, detail: str, severity: Severity, *supporting: str
+) -> Finding:
+    return Finding(
+        id=kind,
+        asset_id=row.asset_id,
+        evidence_ids=(row.id, *supporting),
+        rule_id=kind.rpartition(".")[0],
+        finding_type=kind,
+        title=title,
+        description=detail,
+        severity=severity,
+        confidence=Confidence.MEDIUM,
+        readiness=Readiness.UNKNOWN,
+        protocol="email",
+    )
+
+
+def message_findings(
+    context: DeliveryContext, row: Evidence, key_ids: Mapping[str, str]
+) -> Iterator[Finding]:
+    """An ARC verification result establishes neither signer trust nor author alignment."""
+    for issue in context.format_issues:
+        yield _finding(row, f"email.format.{issue}", *_FORMATS[issue])
+    if context.received_protocols:
+        yield _finding(
+            row,
+            "email.received.declared",
+            "Reported relay protocols",
+            trace_summary(context.received_protocols),
+            Severity.INFO,
+        )
+    if arc := context.arc:
+        verdict = "invalid" if arc.structure == "invalid" else arc.verification
+        severity = Severity.MEDIUM if verdict in {"invalid", "fail"} else Severity.INFO
+        detail = (
+            f"{arc.sets} ARC sets. Structure {arc.structure}. "
+            f"Key verification {arc.verification}. Sealer trust unassessed."
+        )
+        if arc.reason:
+            detail += f" Reason {arc.reason.replace('_', ' ')}."
+        refs = (key_ids[name] for name in arc.owners if name in key_ids)
+        yield _finding(
+            row, f"email.arc.{verdict}", f"ARC chain · {verdict}", detail, severity, *refs
+        )
+    if context.content_protection:
+        yield _mime_finding(row, context.content_protection, context.declared_mime_digest)
+
+
+def _mime_finding(row: Evidence, kind: str, digest: str | None) -> Finding:
+    label = _CONTENT[kind]
+    title = f"Declared {label}"
+    detail = f"Outer MIME header declares {label}. Content and algorithms unverified."
+    severity = Severity.INFO
+    if digest:
+        title += f" · deprecated {digest} digest"
+        reference = "RFC 6151 §2" if digest == "MD5" else "RFC 8551 §2.1"
+        if kind == "openpgp_signed":
+            reference = "RFC 9580 §9.5"
+        detail = (
+            f"Outer MIME header declares {digest}, deprecated for signatures ({reference}). "
+            "Content, signature and actual digest unverified."
+        )
+        severity = Severity.MEDIUM
+    return _finding(
+        row,
+        f"email.mime.{kind}",
+        title,
+        detail,
+        severity,
+    )

@@ -45,10 +45,10 @@ code to distinguish completion from failure.
 | --- | --- | --- |
 | `schema_version` | string | Always `qureddy.scan.v1` |
 | `scan` | object | Run identity, timing, producer, and status |
-| `target` | object | Normalized endpoint |
+| `target` | object | Report subject, including endpoints, domains and saved messages |
 | `dependencies` | array | Local collector dependencies; empty for SSH |
 | `coverage` | array | Per-collector/runtime/scope coverage receipts; states are `complete`, `partial`, `failed`, or `not_run` |
-| `assets` | array | Endpoint assets represented in QuReddy's scan model |
+| `assets` | array | Assets that own observations and findings |
 | `evidence` | array | Observations and failed observation attempts |
 | `findings` | array | Rule interpretations linked to evidence |
 | `summary` | object | Rolled-up readiness and failure state |
@@ -60,7 +60,7 @@ code to distinguish completion from failure.
 | `scan_id` | string | Per-run identifier |
 | `started_at` | RFC 3339 date-time string | UTC start time |
 | `completed_at` | RFC 3339 date-time string | UTC completion time |
-| `scanner_name` | string | `tls`, `ssh`, or `ike` |
+| `scanner_name` | string | Scanner name, including `tls`, `ssh`, `ike`, `dns` and `email` |
 | `scanner_version` | string | Installed QuReddy version |
 | `status` | string | `completed` or the top-level failure category |
 | `transport_mode` | optional string | TLS only. Either `direct` or the selected upgrade mode, such as `smtp` |
@@ -70,6 +70,15 @@ code to distinguish completion from failure.
 Identifiers and timestamps are intentionally different across runs.
 
 ## 4. Target
+
+A mail domain uses `email://qureddy.test`. An unbound message uses
+`email:message:<run-id>`. Both exclude mailbox names and input paths.
+A saved SMTP session belongs to evidence.
+
+The [DNS report model](../architecture/dns-evidence.md) accepts
+`qureddy:dns:qureddy.test` for a domain snapshot. This is an internal report
+identifier used by [`scan dns FILE`](cli.md#saved-dns-snapshots). Portless subjects carry no connection
+settings. The endpoint defaults below apply to connection targets.
 
 | Field | Type | TLS | SSH | IKE |
 | --- | --- | --- | --- | --- |
@@ -123,10 +132,10 @@ carry OpenSSL capability fields.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `id` | string | Per-run asset identifier |
-| `asset_type` | string | `tls.endpoint`, `ssh.endpoint`, or `ike.endpoint` |
+| `asset_type` | string | Examples include `tls.endpoint`, `ssh.endpoint`, `ike.endpoint`, `dns.domain` and `email.domain` |
 | `locator` | string | Canonical target locator |
 | `display_name` | string | Endpoint display name |
-| `protocol` | string | `tls`, `ssh`, or `ike` |
+| `protocol` | string | Protocol, including `tls`, `ssh`, `ike` and `email` |
 | `protocol_version` | string or null | Observed version when assigned at asset level |
 | `algorithm` | string or null | Algorithm name when assigned at asset level |
 | `primitive` | string or null | Primitive classification when known |
@@ -148,9 +157,12 @@ It is not a favorable or unfavorable result.
 | `id` | string | Per-run evidence identifier |
 | `asset_id` | string | Reference to `assets[].id` |
 | `evidence_type` | string | Producer-defined evidence class |
+| `email` | optional object | DKIM signature, delivery context, MTA-STS retrieval or saved Postmaster report |
+| `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Failed lookups may include numeric `ede_codes`. Raw record values and resolver error text are excluded. |
+| `dns.tlsa[]` | optional array | Each association has integer `usage`, `selector` and `matching_type` plus a lowercase hexadecimal `association_digest`. Type 1 has 64 digits (SHA-256), type 2 has 128 (SHA-512). |
 | `observation_type` | enum | How the fact was obtained |
-| `source` | string | QuReddy producer module |
-| `protocol` | string | `tls`, `ssh`, or `ike` |
+| `source` | string | Producer or observation source |
+| `protocol` | string | Observed protocol. DNS evidence uses `dns` even on an email asset. |
 | `protocol_version` | string or null | Observed protocol version |
 | `protocol_identifiers` | array of objects | Namespaced protocol, suite, group, or transform identifiers; unknown values use namespace `unknown` |
 | `cipher_suite` | string or null | Observed cipher suite |
@@ -256,6 +268,9 @@ The parser's internal input field is excluded from serialized JSON.
 | `evidence_ids` | non-empty array | References to supporting evidence |
 | `rule_id` | string | Stable rule identifier |
 | `finding_type` | string | Finding class |
+| `finding_hash` | string | Stable [identity of the conclusion](../architecture/scan-identity.md) |
+| `dkim` | optional object | Signing domain, selector, key fingerprint, verdict and method policy |
+| `postmaster` | optional object | Supplied compliance states and standalone verdicts. Daily measurements stay in evidence |
 | `title` | string | Short interpretation |
 | `description` | string | Interpretation and consequence |
 | `severity` | enum | `critical`, `high`, `medium`, `low`, or `info` |
@@ -265,7 +280,7 @@ The parser's internal input field is excluded from serialized JSON.
 | `primitive` | string or null | Interpreted primitive |
 | `parameter_set_identifier` | string or null | Parameter identifier |
 | `key_size` | integer or null | Key size |
-| `protocol` | string | `tls`, `ssh`, or `ike` |
+| `protocol` | string | Protocol, including `tls`, `ssh`, `ike` and `email` |
 | `protocol_version` | string or null | Protocol version |
 | `negotiated_group` | string or null | Group linked to the finding |
 | `bom_ref` | string or null | Cross-format reference |
@@ -303,6 +318,30 @@ also remains null instead of receiving a fabricated classification.
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
+
+For email, `nist_quantum_security_levels` describes the observed inventory.
+One saved session cannot establish the domain's best offer or floor.
+
+| Email summary field | How to read it |
+| --- | --- |
+| `quscore` | Primary assessment. Use `scope`, `method` and `status` to interpret `score` and `rating`. |
+| `policy_score` | Separate assessment of published controls when the primary assessment covers other evidence. |
+| `delivery_scores` | Individual assessments keyed by delivery context evidence ID in a multi-message report. |
+| `quscore_reason` | Explanation when the report cannot assign a grade or needs to qualify it. |
+
+An unresolved policy check appears in `policy_gaps` on the corresponding
+[assessment](../quscore.md#12-email). If the missing evidence could change
+the letter grade, the numeric subtotal remains, `rating` is `null` and
+`status` is `provisional`. Look up the gap in `findings[].finding_type`
+and follow `evidence_ids` to the affected observations. Flat finding metadata
+uses `quscore_policy_gaps` for the comma-separated codes when gaps exist.
+A message keeps its own assessment even when policy is provisional.
+
+For DANE, `dns.rrset_sha256` fingerprints the whole answer. Only
+[typed TLSA digests](https://www.rfc-editor.org/rfc/rfc6698.html#section-2.1)
+can support publication points on replay. Raw certificate and key bytes
+are excluded. Reimporting a positive answer with these extra fields can
+change its evidence ID. Resolve links within the same report.
 
 The additive `qureddy.scan.v1` field `summary.nist_levels` separates three
 measurements. The JSONL summary carries the same object.

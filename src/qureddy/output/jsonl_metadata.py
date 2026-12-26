@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""QuReddy metadata and classification fields for JSONL finding records."""
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Canonical finding and scoped email grade -> JSONL metadata and classification."""
 
 from __future__ import annotations
 
@@ -12,10 +12,21 @@ if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
 
 
+def _email_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
+    """A signature's verdict and its delivery grade answer independent questions."""
+    fields: dict[str, Any] = {}
+    if result.target.scheme == "email":
+        fields.update(result.quscore_metadata_for(finding))
+    if finding.dkim:
+        fields["dkim"] = finding.dkim.model_dump(mode="json")
+    return fields
+
+
 def finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
     """Project QuReddy-specific finding metadata for the JSONL contract."""
     return {
         "finding_id": finding.id,
+        **_email_metadata(result, finding),
         "finding_hash": finding.finding_hash or finding_hash(result.target, finding),
         "asset_id": finding.asset_id,
         "evidence_ids": list(finding.evidence_ids),

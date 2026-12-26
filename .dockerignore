@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # The image builds the wheel from source in an in-image stage (#253), so the
 # build context ships the source tree the wheel target needs — not a host-built
@@ -14,3 +14,26 @@
 !LICENSES/
 !src/
 !openssl-legacy/
+!tests/fixtures/certs/self_signed.pem
+!tests/fixtures/certs/ml_dsa_87.pem
+!tests/fixtures/dns/snapshot.json
+!tests/fixtures/email/delivery.json
+!third_party/email/
+!tests/fixtures/email/delivery.eml
+!tests/fixtures/email/delivery-key.txt
+!tests/fixtures/email/profiles/exchange.test.json
+!tests/fixtures/email/profiles/qureddy.test.json
+!tests/fixtures/email/profiles/sender.test.json
+!tests/artifacts/README.md
+!tests/artifacts/reports/delivery.json
+!tests/artifacts/reports/delivery.cdx.json
+!tests/artifacts/reports/delivery.sarif
+!tests/fixtures/certs/two_cert_chain.pem
+!tests/fixtures/email/arc.eml
+!tests/fixtures/email/arc-key.txt
+!tests/artifacts/reports/delivery.csv
+!tests/artifacts/reports/delivery.html
+!tests/artifacts/reports/delivery.pdf
+!tests/artifacts/reports/delivery.jsonl
+!tests/artifacts/reports/delivery.nuclei.jsonl
+!tests/artifacts/reports/delivery.ocsf.jsonl

@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """CycloneDX metadata for the structured posture interpretation."""
 
 from __future__ import annotations
@@ -8,14 +8,41 @@ from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
+from qureddy.core.email_score import EmailScore
+
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
-    from qureddy.core.models import ScanInterpretation
+    from qureddy.core.models import ScanInterpretation, ScanSummary
 
 
-def add_interpretation_properties(bom: Bom, interpretation: ScanInterpretation) -> None:
+def add_interpretation_properties(bom: Bom, summary: ScanSummary) -> None:
     """Mirror the CISO evaluation and machine axes into CBOM properties."""
+    interpretation = summary.interpretation
+    if interpretation is None:
+        return
+    action = interpretation.display.evaluation.recommended_action
+    _project_fields(bom, interpretation, document_action(summary, action))
+
+
+def document_action(summary: ScanSummary, action: str) -> str:
+    """Keep a companion DNS assessment distinct from the main document grade."""
+    score = summary.quscore
+    if not isinstance(score, EmailScore) or score.score is None:
+        return action
+    if policy := summary.policy_score:
+        grade = f"{policy.score} ({policy.rating.value})" if policy.rating else "ungraded"
+        if policy.provisional:
+            grade = f"{policy.score} (provisional)"
+        subject = f"Provisional {score.scope}" if score.provisional else score.scope.capitalize()
+        return f"{subject} grade. DNS policy {grade} assessed separately. {action}"
+    if score.scope in {"policy", "provider"} or score.provisional:
+        return f"{score.limitation} {action}"
+    return f"Saved {score.scope} only. No domain grade. {action}"
+
+
+def _project_fields(bom: Bom, interpretation: ScanInterpretation, action: str) -> None:
+    """Keep the display qualifier separate from the underlying recommendation."""
     axes = interpretation.axes
     pairs = (
         ("qureddy:scan.effective_readiness", interpretation.effective.value),
@@ -34,7 +61,7 @@ def add_interpretation_properties(bom: Bom, interpretation: ScanInterpretation) 
         ("qureddy:scan.display.evaluation.hardening", interpretation.display.evaluation.hardening),
         (
             "qureddy:scan.display.evaluation.recommended_action",
-            interpretation.display.evaluation.recommended_action,
+            action,
         ),
         ("qureddy:scan.hndl_exposure", interpretation.hndl_exposure.value),
         ("qureddy:scan.hygiene_status", interpretation.hygiene_status.value),
@@ -48,6 +75,11 @@ def add_interpretation_properties(bom: Bom, interpretation: ScanInterpretation) 
     )
     for name, value in pairs:
         bom.metadata.properties.add(Property(name=name, value=value))
+    _observations(bom, interpretation)
+
+
+def _observations(bom: Bom, interpretation: ScanInterpretation) -> None:
+    """Preserve optional evidence without adding empty observations."""
     if interpretation.reason_codes:
         bom.metadata.properties.add(
             Property(name="qureddy:scan.reason_codes", value=",".join(interpretation.reason_codes))

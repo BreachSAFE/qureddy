@@ -1,0 +1,346 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""ScanResult → Rich4 assessment with separate grades for each measured subject.
+
+Primary score → grade, limitation and attributed factors
+Additional DNS evidence → separate policy grade, limitation and factors
+Message points → display the scale supplied by the email scoring model
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from rich.text import Text
+
+from qureddy.core.coverage import CoverageState
+from qureddy.core.email_score import MESSAGE_MAX, EmailScore
+from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
+from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN
+from qureddy.core.target_models import EmailDomainTarget
+from qureddy.output.rich4.styles import nist_level_style, outcome_style, severity_style, styled
+from qureddy.output.rich4.tables import field_table
+from qureddy.scanners.common.rollup import cwe_severities
+
+if TYPE_CHECKING:
+    from rich.console import Console
+
+    from qureddy.core.models import Finding, ScanResult, ScanSummary, Severity
+    from qureddy.core.quscore import QuScoreResult
+    from qureddy.core.ssh_score import SSHScore
+
+    type _Score = SSHScore | QuScoreResult | EmailScore
+
+_SCOPE_LABELS = {
+    "endpoint": "TLS",
+    "certificate": "Certificate",
+    "offered": "SSH offers",
+    "message": "Email message",
+    "delivery": "Email delivery",
+    "transport": "SMTP transport",
+    "policy": "Email policy",
+    "provider": "Provider report",
+}
+
+
+def _print_assessment(console: Console, result: ScanResult) -> None:
+    """Keep the subject and any limitation beside the grade, even at normal verbosity."""
+    summary = result.summary
+    interpretation = summary.interpretation
+    score = summary.quscore
+    minimal = _non_delivery(result)
+    rows: list[tuple[str, object | None]] = [
+        ("QuScore", _quscore_value(score, summary.quscore_reason))
+    ]
+    if minimal:
+        rows.extend(_delivery_gaps(result))
+    if score is not None and summary.quscore_reason:
+        rows.append(("Limitation", styled(summary.quscore_reason, "yellow")))
+    if (policy := summary.policy_score) is not None:
+        rows.append(("Policy QuScore", _quscore_value(policy)))
+        rows.append(("Policy limitation", styled(policy.limitation, "yellow")))
+    if isinstance(score, EmailScore) and not minimal:
+        rows.extend(_mail_points(score))
+    readiness = _readiness_value(summary.readiness)
+    if result.target.scheme == "email" and interpretation is not None:
+        readiness = styled(interpretation.headline, outcome_style(summary.readiness))
+    rows.append(("Readiness", readiness))
+    severity = _severity_value(summary.highest_severity, summary.finding_count)
+    rows.append(("Highest severity", severity))
+    rows.extend(_inventory_rows(result, omit_empty=minimal))
+    if interpretation is not None:
+        rows.append(("Recommendation", styled(interpretation.recommended_action, "yellow")))
+    console.print(field_table("Assessment", rows))
+
+
+def _non_delivery(result: ScanResult) -> bool:
+    """Provider and policy reports have no individual delivery to break down."""
+    score = result.summary.quscore
+    if isinstance(result.target, EmailDomainTarget) and result.target.is_message:
+        return True
+    return isinstance(score, EmailScore) and score.scope in {"policy", "provider"}
+
+
+def _delivery_gaps(result: ScanResult) -> list[tuple[str, str]]:
+    """Preserve the collector's explanation when no delivery was measured."""
+    return [
+        ("Coverage", item.reason)
+        for item in result.coverage
+        if item.scope == "Delivery" and item.state == CoverageState.NOT_RUN and item.reason
+    ]
+
+
+def _inventory_rows(result: ScanResult, *, omit_empty: bool) -> list[tuple[str, Text]]:
+    """Keep recorded weaknesses and levels even if the assessment has no grade."""
+    rows = []
+    if not omit_empty or any(item.cwe_ids for item in result.findings):
+        rows.append(("CWE exposure", _cwe_exposure(result.findings)))
+    if not omit_empty or result.summary.nist_levels or result.summary.nist_quantum_security_levels:
+        rows.extend(_nist_rows(result))
+    return rows
+
+
+def _mail_points(score: EmailScore) -> list[tuple[str, object | None]]:
+    """Display independent components without deriving new claims from an inventory."""
+    rows: list[tuple[str, object | None]] = [("Assessment status", score.status)]
+    if score.transport != "unreported":
+        rows.extend(
+            (
+                ("SMTP TLS points", score.smtp_tls_points),
+                ("Peer check points", score.peer_points),
+                ("TLS peer check", score.peer_validation),
+                (
+                    "TLS signatures",
+                    f"Certificate {score.certificate_signature}, handshake {score.handshake_signature}",
+                ),
+            )
+        )
+    rows.extend(
+        (
+            ("Signature points", score.signature_points),
+            ("DKIM coverage points", score.dkim_points),
+            ("DKIM verdict", ", ".join(score.dkim)),
+        )
+    )
+    return rows
+
+
+def _factor_basis(score: _Score) -> str:
+    """Message factors use a separate scale. Other factors add directly to the base."""
+    if score.score is None:
+        return "partial evidence"
+    basis = f"{QUSCORE_MIN} base points"
+    if (
+        isinstance(score, EmailScore)
+        and score.scope == "message"
+        and score.message_points is not None
+    ):
+        basis += f" · {score.message_points}/{MESSAGE_MAX} scaled to {QUSCORE_MIN}-{QUSCORE_MAX}"
+    return basis
+
+
+def _print_factors(console: Console, score: _Score | None, *, show_sources: bool = False) -> None:
+    """Keep evidence attribution on its factor, including penalties and zero points."""
+    if score is None or not score.factors:
+        return
+    rows = []
+    for factor in score.factors:
+        points = factor.points
+        style = "green" if points > 0 else ("red" if points < 0 else "yellow")
+        detail = Text(factor.factor)
+        if show_sources and factor.source:
+            detail.append(f"\n{factor.source}", style="dim")
+        rows.append((styled(f"{points:+d}", style), detail))
+    label = _SCOPE_LABELS[score.scope]
+    title = f"{label} · {_factor_basis(score)}"
+    table = field_table(title, rows)
+    if score.scope == "message":
+        table.min_width = len(title)
+    console.print(table)
+
+
+def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -> None:
+    """Explain the scope of a mail observation before showing its contribution."""
+    _print_assessment(console, result)
+    if result.target.scheme == "email":
+        _print_email_observations(console, result.summary)
+        for score in (result.summary.quscore, result.summary.policy_score):
+            _print_factors(console, score, show_sources=verbosity > 0)
+    else:
+        _print_factors(console, result.summary.quscore)
+        _print_endpoint_observations(console, result.summary)
+
+
+def _print_email_observations(console: Console, summary: ScanSummary) -> None:
+    """Use the canonical facts, including provenance and limits, in their reported order."""
+    interpretation = summary.interpretation
+    if interpretation is None:
+        return
+    evaluation = interpretation.display.evaluation
+    exposure = styled(evaluation.hndl_risk, outcome_style(interpretation.hndl_exposure))
+    rows: list[tuple[str, object]] = [("Harvest-now exposure", exposure)]
+    # The assessment already displays the headline, including unmeasured SMTP transport.
+    facts = [
+        fact for fact in evaluation.observed_facts if not evaluation.protection.endswith(f"{fact}.")
+    ]
+    if facts:
+        rows.append(("Evidence", Text("\n".join(facts))))
+    console.print(field_table("Key observations", rows))
+
+
+def _print_endpoint_observations(console: Console, summary: ScanSummary) -> None:
+    """Keep the endpoint axes separate from the score factors."""
+    interpretation = summary.interpretation
+    if interpretation is not None:
+        console.print(
+            field_table(
+                "Key observations",
+                (
+                    (
+                        "Harvest-now exposure",
+                        styled(
+                            interpretation.display.future_quantum_risk,
+                            outcome_style(interpretation.hndl_exposure),
+                        ),
+                    ),
+                    (
+                        "Downgrade resistance",
+                        _axis_value(
+                            "downgrade_resistance", interpretation.axes.downgrade_resistance
+                        ),
+                    ),
+                    (
+                        "Authentication",
+                        _axis_value("authentication", interpretation.axes.authentication),
+                    ),
+                    (
+                        "Protocol hygiene",
+                        _axis_value("protocol_hygiene", interpretation.hygiene_status),
+                    ),
+                ),
+            )
+        )
+
+
+def _readiness_value(readiness: Readiness) -> Text:
+    """Render a compact operator label without changing the canonical readiness enum."""
+    label = {
+        Readiness.QUANTUM_SAFE: "Quantum Safe: OK",
+        Readiness.TRANSITIONAL_HYBRID: "Hybrid: OK",
+        Readiness.QUANTUM_VULNERABLE: "Quantum Vulnerable: REVIEW",
+        Readiness.CLASSICALLY_WEAK: "Classically Weak: REVIEW",
+        Readiness.UNKNOWN: "Unknown: REVIEW",
+        Readiness.NOT_APPLICABLE: "Not applicable",
+    }[readiness]
+    return styled(label, outcome_style(readiness))
+
+
+def _severity_value(severity: Severity | None, count: int) -> Text:
+    """Render highest severity with total finding context."""
+    if severity is None:
+        return styled(None, "dim")
+    return styled(f"{severity.value.title()} · {count} total", outcome_style(severity))
+
+
+def _cwe_exposure(findings: tuple[Finding, ...]) -> Text:
+    """Summarize canonical CWE IDs, retaining their most severe source."""
+    ranked = cwe_severities(findings)
+    if not ranked:
+        return styled(None, "dim")
+    rendered = Text()
+    for index, (cwe_id, severity) in enumerate(ranked):
+        if index:
+            rendered.append(" · ")
+        rendered.append(cwe_id, style=severity_style(severity))
+    return rendered
+
+
+_AXIS_LABELS: dict[str, dict[str, str]] = {
+    "downgrade_resistance": {
+        "action_needed": "Fallback remains possible",
+        "acceptable": "No downgrade concern observed",
+        "not_applicable": "Not applicable",
+        "not_testable": "Not testable",
+        "unknown": "Unknown",
+    },
+    "authentication": {
+        "classical": "Classical",
+        "pure_pq": "Post-quantum",
+        "not_applicable": "Not applicable",
+        "not_testable": "Not testable",
+        "unknown": "Unknown",
+    },
+    "protocol_hygiene": {
+        "ok": "Acceptable",
+        "acceptable": "Acceptable",
+        "action_needed": "Review recommended",
+        "weak": "Weak algorithms observed",
+        "not_testable": "Not testable",
+        "unknown": "Unknown",
+    },
+}
+
+
+def _axis_value(field: str, axis: AxisStatus | HygieneStatus) -> Text:
+    """Render one axis with field-specific human wording and shared state colors."""
+    label = _AXIS_LABELS[field].get(axis.value, axis.value)
+    style = (
+        "cyan"
+        if field == "authentication" and axis is AxisStatus.CLASSICAL
+        else outcome_style(axis)
+    )
+    return styled(label, style)
+
+
+def _nist_rows(result: ScanResult) -> list[tuple[str, Text]]:
+    """Keep signature-only summaries distinct from the three exchange measurements."""
+    levels = result.summary.nist_levels
+    if levels is None and result.target.scheme != "tls":
+        label = "NIST inventory" if result.target.scheme == "email" else "NIST levels"
+        return [(label, _nist_levels(result.summary.nist_quantum_security_levels))]
+    rows = []
+    for basis in ("negotiated", "best_offered", "floor"):
+        level = getattr(levels, basis) if levels is not None else None
+        rows.append((f"NIST {basis.replace('_', ' ')}", styled(level, nist_level_style(level))))
+    return rows
+
+
+def _nist_levels(levels: tuple[int, ...] | None) -> Text:
+    """Render each observed NIST category independently so mixed evidence stays legible."""
+    if levels is None:
+        return styled(None, nist_level_style(None))
+    rendered = Text()
+    for index, level in enumerate(levels):
+        if index:
+            rendered.append(", ")
+        rendered.append(str(level), style=nist_level_style(level))
+    return rendered
+
+
+_QUSCORE_RATING_STYLES: dict[str, str] = {
+    "A+": "bold green",
+    "A": "bold green",
+    "B": "green",
+    "C": "yellow",
+    "D": "orange1",
+    "F": "bold red",
+}
+
+
+def _quscore_value(score: _Score | None, reason: str | None = None) -> Text:
+    """Use the score's own scope, independent of the target locator."""
+    if score is None:
+        return styled(f"— {reason}" if reason else "—", "dim")
+    if score.rating is None:
+        if score.score is not None and isinstance(score, EmailScore):
+            return styled(f"{score.score} (provisional) · {_SCOPE_LABELS[score.scope]}", "yellow")
+        state = score.status.title() if isinstance(score, EmailScore) else "Unrated"
+        if score.scope == "policy":
+            return styled(
+                f"{_SCOPE_LABELS[score.scope]} · {state} cryptographic evidence", "yellow"
+            )
+        return styled(f"{state} · {_SCOPE_LABELS[score.scope]}", "yellow")
+    rating = score.rating.value
+    style = _QUSCORE_RATING_STYLES.get(rating, "dim")
+    label = "" if score.scope in {"endpoint", "certificate"} else f" · {_SCOPE_LABELS[score.scope]}"
+    return styled(f"{score.score} ({rating}){label}", style)

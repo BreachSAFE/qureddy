@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Canonical scan and asset identity helpers.
 
-    ScanTarget ──▶ canonical identity ──▶ stable asset digest
+    ReportTarget ──▶ canonical identity ──▶ stable asset digest
          │                    └─────────▶ readable bounded slug
          └────────────────────▶ run hint + high-entropy scan ID
 
@@ -21,7 +21,12 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from qureddy.core.asset_identity import WALLET_SCHEMES, asset_identity_hash
+from qureddy.core.asset_identity import (
+    canonical_asset_identity as canonical_asset_identity,  # noqa: PLC0414 -- public identity API
+)
 from qureddy.core.crypto_metadata import resolve_crypto_metadata
+from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
 from qureddy.core.models import Evidence, Finding, ObservationType
 from qureddy.core.protocol_identifiers import (
     asset_protocol_identifiers,
@@ -31,12 +36,11 @@ from qureddy.core.protocol_identifiers import (
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Asset, ScanResult, ScanTarget
+    from qureddy.core.models import Asset, ReportTarget, ScanResult, ScanSummary
 
 _ASSET_DIGEST_HEX_LEN = 20
 _LEGACY_ID_HEX_LEN = 12
 _SLUG_MAX_LENGTH = 48
-_WALLET_SCHEMES = frozenset({"btc", "eth", "ltc"})
 
 
 def _slug(value: str) -> str:
@@ -45,49 +49,16 @@ def _slug(value: str) -> str:
     return (normalized or "target")[:_SLUG_MAX_LENGTH].rstrip("-")
 
 
-def canonical_asset_identity(target: ScanTarget, *, protocol: str | None = None) -> str:
-    """Serialize the logical target fields used for stable asset identity."""
-    logical_protocol = protocol or target.scheme
-    wallet_asset = logical_protocol in _WALLET_SCHEMES
-    fields = {
-        "scheme": target.scheme,
-        # A wallet subject is the logical asset. The indexer/RPC endpoint is
-        # collector provenance and must not split the same account into assets.
-        "host": (
-            target.original_input
-            if target.scheme == "cert"
-            else None
-            if wallet_asset
-            else target.host.lower()
-        ),
-        "port": None if wallet_asset or target.scheme == "cert" else target.port,
-        "sni": None if wallet_asset else target.sni.lower() if target.sni is not None else None,
-        "subject": target.subject,
-        "starttls_mode": (
-            target.starttls_mode.value if target.starttls_mode and not wallet_asset else None
-        ),
-        "protocol": logical_protocol,
-    }
-    return json.dumps(fields, sort_keys=True, separators=(",", ":"))
-
-
-def asset_id(target: ScanTarget, *, protocol: str | None = None) -> str:
+def asset_id(target: ReportTarget, *, protocol: str | None = None, scope: str | None = None) -> str:
     """Return a stable, readable QuReddy asset ID for a logical target."""
-    identity = canonical_asset_identity(target, protocol=protocol)
-    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:_ASSET_DIGEST_HEX_LEN]
+    digest = asset_identity_hash(target, protocol=protocol, scope=scope)[:_ASSET_DIGEST_HEX_LEN]
     subject_hint = target.subject or target.host
     hint = (
         f"{target.scheme}-{subject_hint}"
-        if (protocol or target.scheme) in _WALLET_SCHEMES
+        if target.port is None or (protocol or target.scheme) in WALLET_SCHEMES
         else f"{target.scheme}-{subject_hint}-{target.port}"
     )
     return f"qr-asset-{_slug(hint)}-{digest}"
-
-
-def asset_identity_hash(target: ScanTarget, *, protocol: str | None = None) -> str:
-    """Return the full SHA-256 identity hash behind an asset ID."""
-    identity = canonical_asset_identity(target, protocol=protocol)
-    return hashlib.sha256(identity.encode("utf-8")).hexdigest()
 
 
 def _value(value: object) -> object:
@@ -101,35 +72,42 @@ def _digest(payload: dict[str, object]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def _shared_identity_fields(record: Evidence | Finding) -> dict[str, object]:
+    """Keep the same protocol and algorithm fields, including nulls, in both v1 hashes."""
+    return {
+        "asset_id": record.asset_id,
+        "runtime": record.runtime,
+        "protocol": record.protocol,
+        "protocol_version": record.protocol_version,
+        "algorithm": record.algorithm,
+        "primitive": record.primitive,
+        "oid": record.oid,
+        "parameter_set_identifier": record.parameter_set_identifier,
+        "nist_quantum_security_level": record.nist_quantum_security_level,
+        "classical_security_level": record.classical_security_level,
+        "classification_status": _value(record.classification_status),
+        "negotiated_group": record.negotiated_group,
+        "ike_exchange_mode": _value(record.ike_exchange_mode),
+        "transport": _value(record.transport),
+        "probe_state": _value(record.probe_state),
+        "probe_identity": record.probe_identity,
+        "protocol_identifiers": tuple(
+            identifier.model_dump(mode="json") for identifier in record.protocol_identifiers
+        ),
+    }
+
+
 def evidence_identity_hash(evidence: Evidence) -> str:
     """Return the full hash for one canonical evidence fact."""
     payload = {
         "version": "qureddy.evidence.v1",
-        "asset_id": evidence.asset_id,
+        **_shared_identity_fields(evidence),
         "source": evidence.source,
         "evidence_type": evidence.evidence_type,
         "observation_type": _value(evidence.observation_type),
-        "runtime": evidence.runtime,
-        "protocol": evidence.protocol,
-        "protocol_version": evidence.protocol_version,
         "cipher_suite": evidence.cipher_suite,
-        "algorithm": evidence.algorithm,
-        "primitive": evidence.primitive,
-        "oid": evidence.oid,
-        "parameter_set_identifier": evidence.parameter_set_identifier,
-        "nist_quantum_security_level": evidence.nist_quantum_security_level,
-        "classical_security_level": evidence.classical_security_level,
-        "classification_status": _value(evidence.classification_status),
-        "negotiated_group": evidence.negotiated_group,
-        "ike_exchange_mode": _value(evidence.ike_exchange_mode),
-        "transport": _value(evidence.transport),
-        "probe_state": _value(evidence.probe_state),
         "attempt_number": evidence.attempt_number,
         "return_code": evidence.return_code,
-        "probe_identity": evidence.probe_identity,
-        "protocol_identifiers": tuple(
-            identifier.model_dump(mode="json") for identifier in evidence.protocol_identifiers
-        ),
         "handshake_signature": evidence.handshake_signature,
         "handshake_hash": evidence.handshake_hash,
         "key_bits": evidence.key_bits,
@@ -141,6 +119,17 @@ def evidence_identity_hash(evidence: Evidence) -> str:
         "public_key_format": evidence.public_key_format,
         "notes": evidence.notes,
     }
+    if evidence.dns is not None:
+        payload["dns"] = evidence.dns.model_dump(mode="json")
+    if evidence.email is not None:
+        mail = evidence.email.model_dump(mode="json")
+        # Local replay time is provenance. Preserve any change to expiry at verification.
+        if evidence.source in {OFFLINE_DKIM_SOURCE, DNS_DKIM_SOURCE} and isinstance(
+            evidence.email, DKIMSignature
+        ):
+            mail.pop("verified_at", None)
+            mail["expiry"] = evidence.email.expiry
+        payload["email"] = mail
     return _digest(payload)
 
 
@@ -148,34 +137,25 @@ def finding_identity_hash(finding: Finding) -> str:
     """Return the full hash for one policy conclusion, excluding evidence links."""
     payload = {
         "version": "qureddy.finding.v1",
-        "asset_id": finding.asset_id,
+        **_shared_identity_fields(finding),
         "rule_id": finding.rule_id,
         "finding_type": finding.finding_type,
-        "runtime": finding.runtime,
-        "protocol": finding.protocol,
-        "protocol_version": finding.protocol_version,
-        "algorithm": finding.algorithm,
-        "primitive": finding.primitive,
-        "parameter_set_identifier": finding.parameter_set_identifier,
         "key_size": finding.key_size,
-        "negotiated_group": finding.negotiated_group,
-        "oid": finding.oid,
-        "nist_quantum_security_level": finding.nist_quantum_security_level,
-        "classical_security_level": finding.classical_security_level,
-        "classification_status": _value(finding.classification_status),
-        "ike_exchange_mode": _value(finding.ike_exchange_mode),
         "ike_exchange_modes": tuple(_value(value) for value in finding.ike_exchange_modes),
-        "transport": _value(finding.transport),
-        "probe_state": _value(finding.probe_state),
-        "probe_identity": finding.probe_identity,
-        "protocol_identifiers": tuple(
-            identifier.model_dump(mode="json") for identifier in finding.protocol_identifiers
-        ),
         "severity": _value(finding.severity),
         "readiness": _value(finding.readiness),
         "confidence": _value(finding.confidence),
         "cwe_ids": finding.cwe_ids,
     }
+    # Separate saved verdicts on one key (#1591). Message, times and reason text
+    # stay out of the identity so repeat deliveries do not split a finding.
+    if finding.dkim is not None:
+        payload["dkim"] = finding.dkim.model_dump(mode="json", exclude={"reasons"})
+    if finding.dmarc_request is not None:
+        payload["dmarc_request"] = finding.dmarc_request
+    if finding.postmaster is not None:
+        # Hash structured outcomes, never row order, prose, dates or rates (#1624).
+        payload["postmaster"] = finding.postmaster.model_dump(mode="json")
     return _digest(payload)
 
 
@@ -202,6 +182,8 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
     evidence_ids: set[str] = set()
     for item in result.evidence:
         old_id, canonical = _canonical_evidence(item, result.target, asset_by_id, evidence_ids)
+        if old_id in evidence_updates:
+            raise ValueError("duplicate temporary evidence identifier")
         evidence_updates[old_id] = canonical.id
         evidence.append(canonical)
     finding_ids: set[str] = set()
@@ -212,30 +194,35 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
     ]
     transport = result.target.transport_fields()
     summary = result.summary.model_copy(update=transport)
-    if (interpretation := summary.interpretation) is not None:
-        refs = _resolve_evidence_refs("summary", interpretation.evidence_refs, evidence_updates)
-        summary = summary.model_copy(
-            update={"interpretation": interpretation.model_copy(update={"evidence_refs": refs})}
-        )
-    if (score := summary.quscore) is not None:
-        factors = [
-            factor.model_copy(update={"source": evidence_updates[factor.source]})
-            if factor.source in evidence_updates
-            else factor
-            for factor in score.factors
-        ]
-        summary = summary.model_copy(
-            update={"quscore": score.model_copy(update={"factors": factors})}
-        )
     return result.model_copy(
         update={
             "scan": result.scan.model_copy(update=transport),
             "assets": assets,
             "evidence": tuple(evidence),
             "findings": tuple(findings),
-            "summary": summary,
+            "summary": _resolve_summary_refs(summary, evidence_updates),
         }
     )
+
+
+def _resolve_summary_refs(summary: ScanSummary, updates: dict[str, str]) -> ScanSummary:
+    """Resolve interpretation references while preserving non-evidence score sources."""
+    if (interpretation := summary.interpretation) is not None:
+        refs = _resolve_evidence_refs("summary", interpretation.evidence_refs, updates)
+        summary = summary.model_copy(
+            update={"interpretation": interpretation.model_copy(update={"evidence_refs": refs})}
+        )
+    if (score := summary.quscore) is not None:
+        factors = [
+            factor.model_copy(update={"source": updates[factor.source]})
+            if factor.source in updates
+            else factor
+            for factor in score.factors
+        ]
+        summary = summary.model_copy(
+            update={"quscore": score.model_copy(update={"factors": factors})}
+        )
+    return summary
 
 
 def _resolve_evidence_refs(
@@ -248,9 +235,11 @@ def _resolve_evidence_refs(
     return tuple(updates[ref] for ref in refs)
 
 
-def _canonical_asset(asset: Asset, target: ScanTarget) -> Asset:
+def _canonical_asset(asset: Asset, target: ReportTarget) -> Asset:
     """Validate or assign the full identity hash for one asset."""
-    identity_hash = asset_identity_hash(target, protocol=asset.protocol)
+    # A batch may contain multiple deliveries of the same message on distinct routes.
+    scope = asset.locator if asset.asset_type == "email.delivery" else None
+    identity_hash = asset_identity_hash(target, protocol=asset.protocol, scope=scope)
     if asset.identity_hash and asset.identity_hash != identity_hash:
         raise ValueError(f"asset {asset.id!r} has a conflicting identity_hash")
     return asset.model_copy(
@@ -262,7 +251,7 @@ def _canonical_asset(asset: Asset, target: ScanTarget) -> Asset:
 
 
 def _canonical_evidence(
-    item: Evidence, target: ScanTarget, assets: dict[str, Asset], seen_ids: set[str]
+    item: Evidence, target: ReportTarget, assets: dict[str, Asset], seen_ids: set[str]
 ) -> tuple[str, Evidence]:
     """Assign one evidence identity and reject collisions or conflicts."""
     item = item.model_copy(
@@ -374,10 +363,11 @@ def _unique_identity_id(base_id: str, seen_ids: set[str]) -> str:
     return candidate
 
 
-def scan_id(target: ScanTarget, *, scanner_name: str) -> str:
+def scan_id(target: ReportTarget, *, scanner_name: str) -> str:
     """Return a run-unique ID with a bounded target hint and UTC timestamp."""
     timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    hint = _slug(f"{scanner_name}-{target.subject or target.host}-{target.port}")
+    port = f"-{target.port}" if target.port is not None else ""
+    hint = _slug(f"{scanner_name}-{target.subject or target.host}{port}")
     return f"qr-scan-{hint}-{timestamp}-{secrets.token_hex(10)}"
 
 

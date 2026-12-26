@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """The ``qureddy scan cert`` offline certificate command."""
 
 from __future__ import annotations
@@ -7,12 +7,19 @@ from __future__ import annotations
 from pathlib import Path
 from typing import IO, Annotated, TextIO
 
-import structlog
 import typer
 
 from qureddy._branding import PROJECT_URL
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_TARGET_FAILED, EXIT_USAGE, _fail
-from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _OUTPUT_HELP_SECTION, _colorize_help_text
+from qureddy.cli._execute import cleanup_run_context
+from qureddy.cli._help import (
+    _NO_WRAP_CONTEXT_SETTINGS,
+    _OUTPUT_HELP_SECTION,
+    _SAMPLE_GUIDE,
+    _SAMPLE_OPENSSL,
+    _SAMPLE_ROOT,
+    _colorize_help_text,
+)
 from qureddy.cli._options import (
     CompactOpt,
     DeprecatedReproducibleOpt,
@@ -26,9 +33,10 @@ from qureddy.cli._options import (
     QuietOpt,
     TimeoutOpt,
     VerboseOpt,
+    effective_quiet,
     is_human_output,
 )
-from qureddy.cli._render import _open_output_file, _prepare_output_dir, _render
+from qureddy.cli._render import _commit_output, _render, prepare_output
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, CertificateParseError, LocalOpenSSLMissing
 from qureddy.core.logging import start_run_logging
@@ -43,8 +51,17 @@ EXAMPLES:
 qureddy scan cert /etc/ssl/certs/server.crt
 
 \b
-# Inventory a directory of certificate files and emit CycloneDX 1.7 CBOM.
-qureddy scan cert ./certs --format cbom
+# {_SAMPLE_GUIDE}
+qureddy scan cert {_SAMPLE_ROOT}/certs/self_signed.pem{_SAMPLE_OPENSSL} --format json
+qureddy scan cert {_SAMPLE_ROOT}/certs/ml_dsa_87.pem{_SAMPLE_OPENSSL} --format cbom
+
+\b
+# One PEM file can contain several certificates. Keep a complete run.
+qureddy scan cert {_SAMPLE_ROOT}/certs/two_cert_chain.pem{_SAMPLE_OPENSSL} --output-dir ./cert-run
+
+\b
+# Read the entire certificate directory and emit a CycloneDX 1.7 CBOM.
+qureddy scan cert {_SAMPLE_ROOT}/certs{_SAMPLE_OPENSSL} --format cbom
 
 {_OUTPUT_HELP_SECTION}
 
@@ -76,8 +93,7 @@ def scan_cert_cmd(
     """Scan PEM/DER certificate files or a directory without network access."""
     _validate_path(path)
     log_stream = _start_cert_logging(verbose, json_logs, quiet, output_dir, fmt)
-    _prepare_output_dir(output_dir, output)
-    output_stream = _open_output_file(output)
+    output_stream = prepare_output(output_dir, output)
     try:
         result = _run_cert_scan(path, openssl, timeout)
         _render_cert_result(
@@ -90,12 +106,12 @@ def scan_cert_cmd(
             min_severity,
             deterministic or reproducible,
         )
+        # Issue #1513: commit output only after successful render.
+        _commit_output(output_stream)
     finally:
         if output_stream is not None:
             output_stream.close()
-        structlog.contextvars.clear_contextvars()
-        if log_stream is not None:
-            log_stream.close()
+        cleanup_run_context(log_stream)
 
 
 def _validate_path(path: Path) -> None:
@@ -113,7 +129,7 @@ def _start_cert_logging(
     return start_run_logging(
         verbosity=verbose,
         json_logs=json_logs,
-        quiet=quiet or (machine_format and verbose == 0),
+        quiet=effective_quiet(quiet, machine_format, verbose),
         log=None,
     )
 
