@@ -49,7 +49,7 @@ def test_cbom_preserves_secondary_assessment_and_display(tmp_path: Path) -> None
 
 @pytest.mark.parametrize("state", ["error", "redirect"])
 def test_provisional_reason_and_advice_stay_separate(tmp_path: Path, state: str) -> None:
-    """Ungraded documents consume the exact reason carried by the machine report."""
+    """A provisional card requires the subtotal even if its reason repeats that number."""
     scan = _policy_scan(tmp_path, state)
     output = StringIO()
     render_cbom(scan, output)
@@ -61,9 +61,12 @@ def test_provisional_reason_and_advice_stay_separate(tmp_path: Path, state: str)
     assert props["qureddy:scan.recommended_action"] == action
     header = (
         f"QuReddy Report v{scan.scan.scanner_version} TARGET {scan.target.locator} "
-        f"QUSCORE™ Ungraded {reason} READINESS unknown NIST INVENTORY Unreported"
+        f"QUSCORE™ 525 Policy · Provisional {reason} READINESS unknown NIST INVENTORY Unreported"
     )
     validate_report_header(scan, header)
+    for replacement in ("Ungraded", "526", "525 D", ""):
+        with pytest.raises(RuntimeError):
+            validate_report_header(scan, header.replace("525", replacement, 1))
     with pytest.raises(RuntimeError):
         validate_report_header(scan, header.replace(reason, f"{reason} {action}"))
 

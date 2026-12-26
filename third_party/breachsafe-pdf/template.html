@@ -128,14 +128,19 @@
         <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em;">TARGET</p>
         <p class="font-mono mt-1 score-{{.Scan.QuScoreRating | lower}}" style="font-size: 1rem;">{{.TargetLocator}}</p>
         <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em; margin-top: 1.5rem;">QUSCORE™</p>
-        {{if and .Scan.QuScore .Scan.QuScoreRating}}
+        {{if .Scan.QuScore}}
         <div class="score-container" style="margin-top: 0.5rem;">
           <span class="score-number score-{{.Scan.QuScoreRating | lower}}">{{.Scan.QuScore}}</span>
-          <span class="score-grade score-{{.Scan.QuScoreRating | lower}}">{{.Scan.QuScoreRating}}</span>
+          {{with .Scan.QuScoreRating}}<span class="score-grade score-{{. | lower}}">{{.}}</span>{{end}}
         </div>
         {{else}}
         <p class="font-mono mt-1" style="font-size: 1.25rem;">Ungraded</p>
-        {{if .Scan.QuScoreReason}}<p class="text-sm text-muted mt-1">{{.Scan.QuScoreReason}}</p>{{end}}
+        {{end}}
+        {{if eq .Scan.ScannerName "email"}}
+        <p class="font-mono mt-1">{{.Scan.QuScoreScope | title}} · {{.Scan.QuScoreStatus | title}}</p>
+        {{end}}
+        {{if and (not .Scan.QuScoreRating) .Scan.QuScoreReason}}
+        <p class="text-sm text-muted mt-1">{{.Scan.QuScoreReason}}</p>
         {{end}}
       </div>
       <div class="nist-box" style="background: #f1f5f9; color: #334155;">

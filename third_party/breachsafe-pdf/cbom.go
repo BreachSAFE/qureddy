@@ -69,9 +69,11 @@ type ScanProperties struct {
 	// QuScore
 	QuScore       string `prop:"qureddy:scan.quscore"`
 	QuScoreRating string `prop:"qureddy:scan.quscore_rating"`
+	QuScoreReason string `prop:"qureddy:scan.quscore_reason"`
+	QuScoreScope  string `prop:"qureddy:scan.quscore_scope"`
+	QuScoreStatus string `prop:"qureddy:scan.quscore_status"`
 
 	// NIST levels
-	QuScoreReason               string
 	NISTQuantumSecurityLevelMax string `prop:"qureddy:scan.nist_quantum_security_level_max"`
 
 	// Finding summary
@@ -193,6 +195,9 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 		return nil, err
 	}
 	rd.Scan = scanProperties(props)
+	if err := rd.Scan.checkGrade(); err != nil {
+		return nil, err
+	}
 	rd.Target = targetProperties(props)
 	rd.TargetLocator = targetLocator(rd.Target, cbom.Metadata.Component)
 	// Parse findings from annotations
@@ -217,6 +222,8 @@ func scanProperties(propMap map[string]string) ScanProperties {
 		QuScore:                     propMap["qureddy:scan.quscore"],
 		QuScoreRating:               propMap["qureddy:scan.quscore_rating"],
 		QuScoreReason:               propMap["qureddy:scan.quscore_reason"],
+		QuScoreScope:                propMap["qureddy:scan.quscore_scope"],
+		QuScoreStatus:               propMap["qureddy:scan.quscore_status"],
 		NISTQuantumSecurityLevelMax: propMap["qureddy:scan.nist_quantum_security_level_max"],
 		FindingCount:                propMap["qureddy:scan.finding_count"],
 		HighestSeverity:             propMap["qureddy:scan.highest_severity"],

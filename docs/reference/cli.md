@@ -783,9 +783,11 @@ QuReddy writes each format once, even if requested twice. The `rich` and
 Use either `-o` (`--output`) or `--output-dir`. Combining them exits 4.
 
 The [Docker build](../how-to/docker.md#save-html-and-pdf-together) includes
-the report tools. For a native install, put a compatible `breachsafe-pdf`
-on PATH and install its PDF renderer. Email PDF validation also needs
-Poppler's `pdftotext`.
+the report tools. For a native install, build
+[`breachsafe-pdf` from the same checkout](../../third_party/breachsafe-pdf/README.md#build-and-run)
+and put the binary on PATH. PDF output needs WeasyPrint. Email PDF validation
+also needs Poppler's `pdftotext`. If an old converter drops a number or the
+assessment scope, QuReddy rejects the document before writing it.
 
 ### CSV examples
 

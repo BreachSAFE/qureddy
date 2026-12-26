@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_scope import signature_body_scope
+from qureddy.output.rich4.assessment import score_label
 from qureddy.output.rich4.index import short_identifier
 from qureddy.output.rich4.tables import field_table
 
@@ -202,8 +203,9 @@ def _delivery_scores(result: ScanResult) -> Table:
     """Display each upstream decision with its evidence ID, including ungraded scopes."""
     rows = []
     for identifier, score in sorted(result.summary.delivery_scores.items()):
-        grade = f"{score.score} ({score.rating.value})" if score.rating else "No numeric grade"
-        rows.append((short_identifier(identifier), f"{grade} · {score.scope} · {score.status}"))
+        status = score.status
+        suffix = "" if status == "provisional" else f" · {status}"
+        rows.append((short_identifier(identifier), f"{score_label(score)} · {score.scope}{suffix}"))
     return field_table("Delivery QuScores", rows)
 
 
