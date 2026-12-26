@@ -30,6 +30,7 @@ OUTPUT:
 
 \b
 The command writes Theia's CycloneDX CBOM to stdout. Diagnostics stay on stderr.
+This inventory has no single asset grade.
 Use --output to save the CBOM without mixing it with terminal output.
 
 \b
@@ -87,7 +88,7 @@ EXAMPLES:
 # Inventory the example certificate folder with cbomkit-theia.
 qureddy scan dir {_SAMPLE_ROOT}/certs --output directory.cdx.json
 
-Use scan cert for issuer-signature points. Use scan tls for an endpoint grade.
+Use scan cert to grade one certificate. Use scan tls for an endpoint grade.
 """)
     + "\n\n"
     + _ARTIFACT_EPILOG

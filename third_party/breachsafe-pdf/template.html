@@ -136,10 +136,10 @@
         {{else}}
         <p class="font-mono mt-1" style="font-size: 1.25rem;">Ungraded</p>
         {{end}}
-        {{if eq .Scan.ScannerName "email"}}
+        {{if or (eq .Scan.ScannerName "email") (eq .Scan.QuScoreScope "certificate")}}
         <p class="font-mono mt-1">{{.Scan.QuScoreScope | title}} · {{.Scan.QuScoreStatus | title}}</p>
         {{end}}
-        {{if and (not .Scan.QuScoreRating) .Scan.QuScoreReason}}
+        {{if and (or (not .Scan.QuScoreRating) (eq .Scan.QuScoreScope "certificate")) .Scan.QuScoreReason}}
         <p class="text-sm text-muted mt-1">{{.Scan.QuScoreReason}}</p>
         {{end}}
       </div>

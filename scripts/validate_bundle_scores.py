@@ -13,7 +13,6 @@ from typing import Any
 from scripts.validate_score_attribution import validate_score_attribution
 
 from qureddy.core._quscore_evidence import EligibilityGap
-from qureddy.core._quscore_tables import CERTIFICATE_POINTS
 from qureddy.core.email_score import MESSAGE_MAX
 from qureddy.core.quscore import (
     QUSCORE_MAX,
@@ -23,21 +22,17 @@ from qureddy.core.quscore import (
     rating_from_score,
 )
 from qureddy.core.quscore_factors import ScoreCategory
+from qureddy.core.score_policy import SCORE_METHODS
 
 type _Row = dict[str, Any]
-_METHODS = {
-    "tls": {"endpoint": "quscore-v1"},
-    "cert": {"certificate": "certificate-v1"},
-    "ssh": {"offered": "ssh-offers-v1"},
-    "email": {
-        "policy": "email-policy-v3",
-        "message": "email-v2",
-        "transport": "email-v2",
-        "delivery": "email-v2",
-        "provider": "email-v2",
-    },
-}
 _MESSAGE = {"signature", "dkim", "declaration"}
+# Independent bounds for the four certificate-v2 measurements (#1957).
+_CERTIFICATE_MAXIMA = {
+    "subject_key": 200,
+    "issuer_signature": 150,
+    "key_usage": 100,
+    "validity": 100,
+}
 _POINTS = {
     "pq_kex": "pq_kex_points",
     "protocol": "protocol_points",
@@ -76,7 +71,27 @@ def _endpoint_ceiling(score: _Row) -> int:
     return ceiling
 
 
+def _certificate_ceiling(score: _Row) -> int:
+    """Only measured certificate properties can contribute to the 550-point budget."""
+    status = score.get("status")
+    if status not in ("assessed", "limited", "adverse", "insufficient"):
+        raise ValueError("scan.json: invalid certificate assessment status")
+    remaining = _CERTIFICATE_MAXIMA.copy()
+    for factor in score["factors"]:
+        maximum = remaining.pop(factor["category"], None)
+        if maximum is None or not 0 <= factor["points"] <= maximum:
+            raise ValueError("scan.json: invalid or repeated certificate factor")
+    if bool(remaining) != (status == "insufficient"):
+        raise ValueError("scan.json: certificate status disagrees with measured factors")
+    ceiling = score.get("ceiling")
+    if type(ceiling) is not int or not QUSCORE_MIN <= ceiling <= QUSCORE_MAX:
+        raise ValueError("scan.json: invalid certificate grade ceiling")
+    return ceiling
+
+
 def _ceiling(scanner: str, score: _Row) -> int:
+    if scanner == "cert":
+        return _certificate_ceiling(score)
     if scanner == "email":
         if score["scope"] in {"transport", "delivery"} and score.get("peer_validation") == "fail":
             return RATING_C_MIN - 1
@@ -94,6 +109,8 @@ def _raw_total(score: _Row) -> int | None:
         if not 0 <= sum(points) <= MESSAGE_MAX:
             raise ValueError("scan.json: message points outside published range")
         return QUSCORE_MIN + round((QUSCORE_MAX - QUSCORE_MIN) * sum(points) / MESSAGE_MAX)
+    if score.get("scope") == "certificate" and score["status"] == "insufficient":
+        return None
     if not factors and score["method"].startswith("email-"):
         return None
     return QUSCORE_MIN + sum(f["points"] for f in factors)
@@ -102,14 +119,16 @@ def _raw_total(score: _Row) -> int | None:
 def _check_totals(scanner: str, score: _Row) -> None:
     if not {"raw_score", "score", "rating"} <= score.keys():
         raise ValueError("scan.json: missing raw_score, score or rating")
+    # Even insufficient certificates can retain individual measured factors.
+    ceiling = _ceiling(scanner, score)
     raw = _raw_total(score)
     if raw is None:
         if any(score[field] is not None for field in ("score", "rating", "raw_score")):
-            raise ValueError("scan.json: numeric grade without measured factors")
+            raise ValueError("scan.json: numeric grade without sufficient evidence")
         return
     if type(score["raw_score"]) is not int or score["raw_score"] != raw:
         raise ValueError("scan.json: raw_score differs from factor total")
-    bounded = max(QUSCORE_MIN, min(_ceiling(scanner, score), raw))
+    bounded = max(QUSCORE_MIN, min(ceiling, raw))
     if type(score["score"]) is not int or score["score"] != bounded:
         raise ValueError("scan.json: QuScore differs from bounded factor total")
     provisional = score.get("status") == "provisional"
@@ -119,39 +138,11 @@ def _check_totals(scanner: str, score: _Row) -> None:
         raise ValueError("scan.json: rating disagrees with score or provisional status")
 
 
-def _certificate_totals(score: _Row) -> None:
-    """Offline issuer points have a separate scale and cannot imply an endpoint grade."""
-    required = {
-        "method",
-        "scope",
-        "status",
-        "certificate_algorithm",
-        "certificate_points",
-        "certificate_max",
-        "factors",
-        "raw_score",
-        "score",
-        "rating",
-    }
-    if score.keys() != required or any(
-        score[k] is not None for k in ("raw_score", "score", "rating")
-    ):
-        raise ValueError("scan.json: expected only certificate fields and no endpoint grade")
-    maximum = score["certificate_max"]
-    points = score["certificate_points"]
-    if type(maximum) is not int or maximum != max(CERTIFICATE_POINTS.values()):
-        raise ValueError("scan.json: incorrect certificate point scale")
-    if points is not None and (type(points) is not int or not 0 <= points <= maximum):
-        raise ValueError("scan.json: invalid certificate points")
-    if score["status"] != ("insufficient" if points is None else "limited"):
-        raise ValueError("scan.json: certificate assessment status disagrees with points")
-
-
 def _check_score(scanner: str, score: object) -> None:
     if not isinstance(score, dict):
         raise ValueError("scan.json: expected an assessment object")
     scope = score.get("scope", "endpoint")
-    methods = _METHODS.get(scanner, {})
+    methods = SCORE_METHODS.get(scanner, {})
     if not isinstance(scope, str) or scope not in methods or score.get("method") != methods[scope]:
         raise ValueError("scan.json: incompatible scanner, method or scope")
     if scanner == "email" and score.get("status") not in (
@@ -163,10 +154,7 @@ def _check_score(scanner: str, score: object) -> None:
         raise ValueError("scan.json: invalid email assessment status")
     if not isinstance(score.get("factors"), list) or not all(map(_valid_factor, score["factors"])):
         raise ValueError("scan.json: invalid QuScore factors")
-    if scanner == "cert":
-        _certificate_totals(score)
-    else:
-        _check_totals(scanner, score)
+    _check_totals(scanner, score)
 
 
 def _requires_assessment(canonical: _Row) -> bool:
@@ -217,11 +205,25 @@ def validate_scores(canonical: _Row) -> None:
     validate_score_attribution(canonical)
 
 
+def _certificate_attribution_lines(summary: _Row) -> list[str]:
+    """Require each point value, role and source on the same indexed Markdown factor."""
+    expected = [f"- quscore_reason: {summary['quscore_reason']}"]
+    factors = summary["quscore"]["factors"]
+    if not factors:
+        expected.append("- quscore.factors: []")
+    for index, factor in enumerate(factors):
+        expected.extend(
+            f"- quscore.factors[{index}].{name}: {value}" for name, value in factor.items()
+        )
+    return expected
+
+
 def validate_markdown_scores(text: str, summary: _Row) -> None:
     """Match entire grade lines. Prefixes, duplicates and invented grades must fail."""
     fields = {"scope", "method", "score", "raw_score", "rating", "status"}
-    if summary.get("quscore", {}).get("scope") == "certificate":
-        fields.update(("certificate_algorithm", "certificate_points", "certificate_max"))
+    certificate = summary.get("quscore", {}).get("scope") == "certificate"
+    if certificate:
+        fields.update(("purpose", "ceiling"))
     assessments: dict[str, _Row] = {
         key: summary[key] for key in ("quscore", "policy_score") if key in summary
     }
@@ -233,11 +235,15 @@ def validate_markdown_scores(text: str, summary: _Row) -> None:
         for field, value in grade.items()
         if field in fields
     ]
+    if certificate:
+        expected.extend(_certificate_attribution_lines(summary))
     lines = [
         line
         for line in text.splitlines()
-        if line.startswith(("- quscore.", "- policy_score.", "- delivery_scores."))
-        and line.partition(":")[0].rsplit(".", 1)[-1] in fields
+        if line.startswith(
+            ("- quscore.", "- quscore_reason:", "- policy_score.", "- delivery_scores.")
+        )
+        and (certificate or line.partition(":")[0].rsplit(".", 1)[-1] in fields)
     ]
     if sorted(lines) != sorted(expected):
         raise ValueError("scan.md: assessment differs from scan.json")

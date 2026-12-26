@@ -77,10 +77,10 @@ qureddy scan cert {_SAMPLE_ROOT}/certs{_SAMPLE_OPENSSL} --format cbom
 
 {_OUTPUT_HELP_SECTION}
 
-A single certificate can earn issuer-signature points out of 90. The subject
-public key is reported separately. Multiple certificates keep their individual
-observations without a combined score. This offline scan does not validate
-trust or negotiate TLS. Use scan tls for an endpoint QuScore.
+One certificate earns a scoped QuScore from its subject key, issuer signature,
+permitted uses and validity at scan time. Inspect the purpose and any grade limit.
+Multiple certificates retain their observations without a combined grade.
+This offline scan does not validate trust paths. Use scan tls for an endpoint grade.
 
 Project: {PROJECT_URL}
 """)

@@ -9,11 +9,11 @@ from typing import TYPE_CHECKING, Literal, NamedTuple
 from pydantic import BaseModel, computed_field
 
 from .quscore import (
-    QUSCORE_MAX,
-    QUSCORE_MIN,
     QuRating,
     ScoreCategory,
     ScoreFactor,
+    bounded_score,
+    factor_total,
     rating_from_score,
 )
 from .ssh_algorithms import classify_kex
@@ -37,13 +37,13 @@ class SSHScore(BaseModel):
     @property
     def raw_score(self) -> int:
         """Add each factor once to the shared base."""
-        return QUSCORE_MIN + sum(factor.points for factor in self.factors)
+        return factor_total(self.factors)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
     def score(self) -> int:
         """Stay within the QuScore range."""
-        return max(QUSCORE_MIN, min(QUSCORE_MAX, self.raw_score))
+        return bounded_score(self.raw_score)
 
     @computed_field  # type: ignore[prop-decorator]
     @property

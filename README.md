@@ -196,9 +196,9 @@ public address to an indexer.
 
 The first command inspects the issuer and **4096-bit RSA public key**
 of ISRG Root X1 in the image’s trust store.
-QuReddy 0.12.1 reports **300 (F)** for this certificate. A file assessment
-covers the certificate’s cryptography. It cannot show which key exchange
-a server negotiates or establish the security of a connection.
+Read the [certificate grade](docs/quscore.md#13-offline-certificates)
+alongside its purpose and validity. A file cannot establish which key
+exchange a server negotiates or whether a client trusts the certificate.
 
 ## 3. Scan coverage and STARTTLS modes
 
@@ -347,10 +347,11 @@ The repository includes a
 Compare it with the [RSA root](#22-offline-certificate). Here both the
 public key and the certificate signature use **ML-DSA-87**.
 
-The current source reports [issuer-signature points](docs/quscore.md#13-offline-certificates)
-of **90/90** for ML-DSA-87. Only a TLS scan can assess the server’s key
-exchange and protocol support. Images through 0.14.1 can show a misleading
-endpoint letter for a certificate file.
+A currently valid, compatible ML-DSA-87 leaf with an ML-DSA-87 issuer can
+earn **850 (A+)** under [certificate-v2](docs/quscore.md#13-offline-certificates).
+The 300 base gains 200 for the subject key, 150 for the issuer signature,
+100 for compatible usage and 100 for validity. Check the method in your
+report. Images through 0.14.1 predate this certificate grade.
 
 ```bash
 git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
@@ -360,6 +361,10 @@ docker run --rm --network none -v ./tests/fixtures/certs:/examples:ro \
 ```
 
 ## 4. QuScore and TLS assessments
+
+Check the [scoring matrix](docs/quscore.md#1-overview) before comparing
+reports. TLS, SSH, certificate and email assessments each have their own
+scope. DNS, IKE, wallet, directory and image commands report inventory.
 
 The TLS QuScore combines key exchange, protocol versions, cipher suites, certificate
 signatures and legacy support. A dash (`—`) means the assessment lacked

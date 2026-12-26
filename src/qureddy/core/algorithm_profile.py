@@ -57,7 +57,7 @@ _CLASSICAL_SIGNATURE_STRENGTHS: tuple[tuple[re.Pattern[str], int], ...] = (
 _CLASSICAL_SIGNATURE_FAMILY_RULES = (
     ({"ecdsa"}, ("ecdsa-", "ecdsa_"), "ECDSA"),
     (
-        {"rsa", "rsae", "rsassa", "rsaencryption"},
+        {"rsa", "rsae", "rsassa", "rsassapss", "rsaencryption"},
         ("rsa-", "rsa_", "rsassa-", "rsassa_", "ssh-rsa"),
         "RSA",
     ),

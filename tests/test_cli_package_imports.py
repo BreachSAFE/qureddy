@@ -19,6 +19,7 @@ import typer
 import qureddy._branding as branding_module
 import qureddy.core.retry as retry_module
 from qureddy.cli import MAX_RETRIES, MAX_RETRY_DELAY_SECONDS, app, main
+from qureddy.core.score_policy import SCORE_METHODS
 
 
 def test_app_and_main_resolve_from_qureddy_cli() -> None:
@@ -59,3 +60,4 @@ def test_subcommands_registered_in_display_order() -> None:
     scan_main = importlib.import_module("qureddy.cli.main")
     registered = [command.name for command in scan_main.scan_app.registered_commands]
     assert registered == ["tls", "ssh", "ike", "wallet", "dir", "image", "cert", "email", "dns"]
+    assert set(registered) == set(SCORE_METHODS)

@@ -115,7 +115,7 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `tls` | Scan a TLS endpoint |
 | `ssh` | Scan an SSH or SFTP endpoint |
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
-| `cert` | Inspect a PEM or DER file or directory offline. [Issuer-signature points](../quscore.md#13-offline-certificates) are separate from TLS endpoint grades. |
+| `cert` | Inspect a PEM or DER file or directory offline. [One certificate grade](../quscore.md#13-offline-certificates) covers the subject, issuer, usage and dates. Directories and bundles remain inventories. |
 | `dns` | [Inspect a mail domain](#mail-domain-dns), [use local DNS](#local-mail-dns) or [read a saved snapshot](#saved-dns-snapshots) |
 | `email` | Check published policy or [one SMTP connection](#smtp-server-targets), collect an original from an inbox or inspect saved mail |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |

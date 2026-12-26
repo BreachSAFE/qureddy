@@ -22,6 +22,7 @@ from qureddy.core.models import (
     ScanTarget,
 )
 from qureddy.core.vocabulary import ObservationType
+from qureddy.scanners.cert.usage import read_usage, usage_finding
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
@@ -158,7 +159,25 @@ def _parse_certificate_block(
     )
     if not certificate.subject or not certificate.issuer or not certificate.serial:
         raise CertificateParseError("OpenSSL returned incomplete certificate fields")
-    return certificate
+    return read_usage(certificate, pem)
+
+
+def _certificate_evidence(asset: Asset, certificate: CertificateObservation, pem: str) -> Evidence:
+    """Preserve the original block and source alongside the typed certificate facts."""
+    kind = "directory" if asset.asset_type == "x509.certificate.directory" else "file"
+    certificate = certificate.model_copy(update={"input_kind": kind})
+    return evidence_from_certificate(asset, certificate, runtime="openssl/offline").model_copy(
+        update={
+            "protocol": "cert",
+            "certificate_pem": pem,
+            "notes": (
+                "offline certificate file",
+                f"path: {certificate.source_path}",
+                f"certificate role: {certificate.certificate_role or 'unknown'}",
+                f"signature algorithm: {certificate.signature_algorithm}",
+            ),
+        }
+    )
 
 
 def _parse_certificate_blocks(
@@ -167,6 +186,8 @@ def _parse_certificate_blocks(
     asset: Asset,
     openssl_path: str,
     timeout_seconds: int,
+    *,
+    assessed_at: datetime,
 ) -> tuple[list[Evidence], list[Finding]]:
     """Parse every PEM block and keep later valid blocks after a malformed block."""
     evidence: list[Evidence] = []
@@ -185,25 +206,14 @@ def _parse_certificate_blocks(
                 )
             )
             continue
-        record = evidence_from_certificate(
-            asset, certificate, runtime="openssl/offline"
-        ).model_copy(
-            update={
-                "protocol": "cert",
-                "certificate_pem": pem,
-                "notes": (
-                    "offline certificate file",
-                    f"path: {certificate_path.resolve()}",
-                    f"certificate role: {certificate.certificate_role or 'unknown'}",
-                    f"signature algorithm: {certificate.signature_algorithm}",
-                ),
-            }
-        )
+        record = _certificate_evidence(asset, certificate, pem)
         evidence.append(record)
         findings.extend(
             item.model_copy(update={"protocol": "cert"})
-            for item in findings_from_certificate(asset, record, certificate)
+            for item in findings_from_certificate(asset, record, certificate, now=assessed_at)
         )
+        if incompatible := usage_finding(asset, record):
+            findings.append(incompatible)
     return evidence, findings
 
 
@@ -212,6 +222,8 @@ def _collect_files(
     asset: Asset,
     openssl_path: str,
     timeout_seconds: int,
+    *,
+    assessed_at: datetime,
 ) -> tuple[list[Evidence], list[Finding]]:
     """Parse each file and retain invalid-file evidence without network claims."""
     evidence: list[Evidence] = []
@@ -222,11 +234,24 @@ def _collect_files(
             evidence.append(_invalid_evidence(asset, certificate_path, error))
             continue
         block_evidence, block_findings = _parse_certificate_blocks(
-            certificate_path, pems, asset, openssl_path, timeout_seconds
+            certificate_path, pems, asset, openssl_path, timeout_seconds, assessed_at=assessed_at
         )
         evidence.extend(block_evidence)
         findings.extend(block_findings)
     return evidence, findings
+
+
+def _source_asset(target: ScanTarget) -> Asset:
+    """Share one stable asset across all blocks of a file or directory."""
+    return Asset(
+        id=asset_id(target, protocol="cert"),
+        asset_type="x509.certificate.directory"
+        if Path(target.original_input).is_dir()
+        else "x509.certificate.file",
+        locator=target.locator,
+        display_name=target.original_input,
+        protocol="cert",
+    )
 
 
 def scan_certificates(
@@ -239,23 +264,17 @@ def scan_certificates(
     source = Path(path)
     target = _target(source)
     started = datetime.now(UTC)
-    resolved_openssl = _resolve_openssl(openssl_path)
+    openssl = _resolve_openssl(openssl_path)
     files = certificate_files(source)
-    asset = Asset(
-        id=asset_id(target, protocol="cert"),
-        asset_type="x509.certificate.file",
-        locator=target.locator,
-        display_name=str(source.resolve()),
-        protocol="cert",
-    )
-    evidence, findings = _collect_files(files, asset, resolved_openssl, timeout_seconds)
+    asset = _source_asset(target)
+    evidence, findings = _collect_files(files, asset, openssl, timeout_seconds, assessed_at=started)
     if not any(item.certificate_record is not None for item in evidence):
-        raise CertificateParseError(f"no readable X.509 certificate found under {source}")
-    dependency = OpenSSLDependency(
-        path=resolved_openssl,
-        version=_openssl_version(resolved_openssl, timeout_seconds),
+        raise CertificateParseError(f"no readable X.509 certificate found under {path}")
+    version = _openssl_version(openssl, timeout_seconds)
+    dependency = OpenSSLDependency(path=openssl, version=version)
+    summary = build_scan_summary(
+        target, findings, evidence, None, protocol="cert", assessed_at=started
     )
-    summary = build_scan_summary(target, findings, evidence, None, protocol="cert")
     return canonicalize_scan_result(
         ScanResult(
             scan=build_scan_metadata(

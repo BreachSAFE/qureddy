@@ -24,7 +24,7 @@ from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
 from qureddy.core.email_policy_score import policy_anchor
 from qureddy.core.email_scope import dkim_by_evidence
-from qureddy.core.email_score import EmailScore, email_scores, finding_score
+from qureddy.core.email_score import EmailScore, finding_score
 from qureddy.core.evaluation import InterpretationDisplay, PostureEvaluation  # noqa: F401
 from qureddy.core.evaluation import PostureAxes as PostureAxes  # noqa: PLC0414
 from qureddy.core.evaluation import ScanInterpretation as ScanInterpretation  # noqa: PLC0414, TC001
@@ -36,6 +36,7 @@ from qureddy.core.probe_models import ProbeResult as ProbeResult  # noqa: TC001,
 from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # noqa: TC001, PLC0414
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
+from qureddy.core.score_policy import validate_assessment
 from qureddy.core.ssh_score import SSHScore
 from qureddy.core.target_models import (
     HOSTNAME_PATTERN as HOSTNAME_PATTERN,  # noqa: PLC0414 -- public API
@@ -311,8 +312,6 @@ class ScanSummary(BaseModel):
         if self.quscore_reason:
             fields.update(quscore_reason=self.quscore_reason, quscore_status="insufficient")
         score = self.quscore
-        if isinstance(score, EmailScore | CertificateScore):
-            fields.update(score.metadata())
         if score is not None and score.score is not None:
             status = "limited" if self.quscore_reason else "assessed"
             if score.rating is not None:
@@ -321,17 +320,14 @@ class ScanSummary(BaseModel):
                 quscore=score.score,
                 quscore_method=score.method,
                 quscore_scope=score.scope,
-                quscore_status=score.status if isinstance(score, EmailScore) else status,
+                quscore_status=status,
                 quscore_direction="higher_is_better",
                 quscore_min=QUSCORE_MIN,
                 quscore_max=QUSCORE_MAX,
             )
+        if isinstance(score, EmailScore | CertificateScore):
+            fields.update(score.metadata())
         return fields
-
-
-def _reject_secondary(summary: ScanSummary, reason: str) -> None:
-    if summary.delivery_scores or summary.policy_score is not None:
-        raise ValueError(reason)
 
 
 class ScanResult(BaseModel):
@@ -350,25 +346,9 @@ class ScanResult(BaseModel):
     summary: ScanSummary
 
     @model_validator(mode="after")
-    def _validate_email_score(self) -> ScanResult:
+    def _validate_assessment(self) -> ScanResult:
         """Reject replayed grades that moved, duplicated or changed a contribution."""
-        summary = self.summary
-        if self.target.scheme != "email" and not isinstance(summary.quscore, EmailScore):
-            _reject_secondary(summary, "delivery or policy scores require an email report")
-            return self
-        # Assembly canonicalizes evidence IDs before it can assign any grade.
-        if summary.quscore is None and summary.interpretation is None:
-            _reject_secondary(summary, "delivery or policy scores without a primary assessment")
-            return self
-        primary, policy, deliveries = email_scores(
-            self.evidence, self.dkim_by_evidence(), self.findings
-        )
-        if summary.delivery_scores != deliveries:
-            raise ValueError("delivery scores differ from linked evidence")
-        if summary.policy_score != policy:
-            raise ValueError("policy score differs from linked DNS observations")
-        if summary.quscore != primary:
-            raise ValueError("email score differs from its linked evidence")
+        validate_assessment(self)
         return self
 
     def quscore_for(self, finding: Finding) -> ScanScore | None:

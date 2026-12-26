@@ -36,6 +36,7 @@ from qureddy.cli._help import (
 )
 from qureddy.cli._options import VersionOpt
 from qureddy.core.logging import get_logger
+from qureddy.core.score_policy import SCORE_METHODS
 from qureddy.core.target_models import HOSTNAME_PATTERN, WEB_ORIGINS
 from qureddy.scanners.common.process import install_signal_handlers, shutdown_signal
 
@@ -142,7 +143,7 @@ Project: {PROJECT_URL}
 
 # Issue #266: `qureddy scan --help` names the available scanner commands and
 # explains why the CLI uses a scan command group.
-_SCAN_EPILOG = _colorize_help_text("""\
+_SCAN_EPILOG = _colorize_help_text(f"""\
 qureddy scans TLS, SSH, IKE endpoints, offline certificate files, DNS records, messages and email receipts, public wallet targets, and artifact directories/images. "scan" is a command group so each
 scanner has its own options, output formats, and exit-code behavior.
 
@@ -166,6 +167,13 @@ qureddy scan wallet --help           # wallet options and trust boundary
 qureddy scan cert --help             # offline certificate options and trust boundary
 qureddy scan email --help            # DNS policy, DKIM, SMTP and Postmaster reports
 qureddy scan dns --help              # mail DNS, saved inputs and DNSSEC coverage
+
+SCORING:
+
+\b
+Scoped grades when evidence permits  {", ".join(k for k, v in SCORE_METHODS.items() if v)}
+Inventory without a numeric grade    {", ".join(k for k, v in SCORE_METHODS.items() if not v)}
+Compare scores only within the same scope and method.
 """)
 
 # Issue #125: Typer's completion (`add_completion=True`) is what powers

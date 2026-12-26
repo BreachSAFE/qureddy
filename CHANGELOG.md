@@ -113,9 +113,11 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
-- Offline certificate reports show issuer-signature points out of 90 and
-  keep the subject key separate. A certificate can no longer receive a
-  failing TLS grade or a protocol health verdict from a file alone (#1448).
+- A single certificate receives a role-specific grade for its subject key,
+  issuer signature, permitted use and validity. Directories and bundles keep
+  the individual observations. The scan group help lists which commands can
+  produce a grade. Rebuild the document converter for the certificate scope
+  and limitation on HTML and PDF cards (#1448, #1957).
 - SARIF and OCSF link each email finding and assessment to its delivery or
   domain. SARIF also identifies which delivery supplied the run grade
   (#1651, #1652).

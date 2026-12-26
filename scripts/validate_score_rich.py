@@ -12,7 +12,7 @@ from qureddy.output.rich4.index import short_identifier
 # Independent of the renderer. Only TLS endpoint grades omit the inline scope.
 _SCOPES = {
     "endpoint": "",
-    "certificate": "Issuer signature",
+    "certificate": "Certificate",
     "offered": "SSH offers",
     "delivery": "Email delivery",
     "message": "Email message",
@@ -21,6 +21,7 @@ _SCOPES = {
     "policy": "Email policy",
 }
 _DELIVERIES = "Delivery QuScores"
+_GRADE_LABELS = {"QuScore", "Policy QuScore"}
 _SCORE_ROW = re.compile(r"^ *(?:Policy +)?QuScore\b", re.MULTILINE | re.IGNORECASE)
 
 
@@ -34,10 +35,6 @@ def _grade(score: dict[str, Any] | None, reason: str | None = None) -> str:
     if not isinstance(scope, str) or scope not in _SCOPES:
         raise ValueError("Rich QuScore has an unknown scope")
     label = _SCOPES[scope]
-    if scope == "certificate":
-        points = score["certificate_points"]
-        value = "Unrated" if points is None else f"{points}/{score['certificate_max']}"
-        return f"{label} · {value}"
     if (number := score.get("score")) is None:
         state = str(score.get("status", "unrated")).title()
         if scope == "policy":
@@ -62,13 +59,13 @@ def _score_rows(rich: str, title: str) -> dict[str, list[str]]:
             break
         if label := line[:column].strip():
             active = label
-            if title == _DELIVERIES or label in {"QuScore", "Policy QuScore"}:
+            if title == _DELIVERIES or label in _GRADE_LABELS or label == "Purpose":
                 if label in rows:
                     raise ValueError(f"Rich duplicate {label} row")
                 rows[label] = []
         if active in rows:
             rows[active].append(line[column:].strip())
-    if title == "Assessment" and len(_SCORE_ROW.findall(rich)) != len(rows):
+    if title == "Assessment" and len(_SCORE_ROW.findall(rich)) != len(rows.keys() & _GRADE_LABELS):
         raise ValueError("Rich unexpected or malformed QuScore row")
     return rows
 
@@ -100,7 +97,10 @@ def _delivery_grade(score: dict[str, Any]) -> str:
 
 def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
     """Require every primary, companion and delivery value exactly once, including no-grade rows."""
-    expected = {"QuScore": _grade(summary.get("quscore"), summary.get("quscore_reason"))}
+    score = summary.get("quscore")
+    expected = {"QuScore": _grade(score, summary.get("quscore_reason"))}
+    if score and score.get("scope") == "certificate":
+        expected["Purpose"] = score["purpose"]
     if (policy := summary.get("policy_score")) is not None:
         expected["Policy QuScore"] = _grade(policy)
     _match_rows(_score_rows(rich, "Assessment"), expected)

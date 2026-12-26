@@ -8,8 +8,10 @@ from collections.abc import Sequence
 from itertools import pairwise
 from typing import TYPE_CHECKING
 
+from qureddy.core.certificate_usage import ML_KEM_LEVELS
 from qureddy.core.ids import new_id
 from qureddy.core.models import Asset, Evidence, Finding, Readiness, Severity
+from qureddy.core.signatures import classify_pqc_signature
 from qureddy.scanners.common.finding_types import FINDING_TYPE_CERTIFICATE_CHAIN_MISMATCH
 
 if TYPE_CHECKING:
@@ -98,5 +100,24 @@ def _finding_copy(
             "description": description,
             "severity": severity,
             "readiness": readiness,
+        }
+    )
+
+
+def subject_finding(finding: Finding, cert: CertificateInfo) -> Finding:
+    """Replace issuer metadata with the subject key before canonical classification."""
+    pq = classify_pqc_signature(cert.public_key_oid or "")
+    kem = cert.public_key_oid in ML_KEM_LEVELS
+    primitive = "kem" if kem else "signature" if pq else None
+    return finding.model_copy(
+        update={
+            "algorithm": cert.public_key_algorithm,
+            "primitive": primitive,
+            "parameter_set_identifier": cert.public_key_algorithm if primitive else None,
+            "key_size": cert.public_key_bits,
+            "oid": cert.public_key_oid,
+            "nist_quantum_security_level": None,
+            "classical_security_level": None,
+            "classification_status": None,
         }
     )

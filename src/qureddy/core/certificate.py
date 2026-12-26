@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
+from operator import is_none
 from types import MappingProxyType
 from typing import Literal
 
@@ -62,10 +63,29 @@ class ChainPosition(BaseModel):
     root_status: Literal["observed", "not_observed"]
 
 
-class CertificateDetails(BaseModel):
-    """Stable public certificate facts emitted by ``qureddy.scan.v1``."""
+class _CertificateUsage(BaseModel):
+    """Extension and algorithm facts shared by the captured and serialized certificate."""
 
     model_config = _FROZEN
+
+    # None means this scanner did not read extensions. False records a failed read.
+    input_kind: Literal["file", "directory"] | None = Field(default=None, exclude_if=is_none)
+    usage_readable: bool | None = Field(default=None, exclude_if=is_none)
+    public_key_oid: str | None = Field(default=None, exclude_if=is_none)
+    key_usage: tuple[str, ...] | None = Field(default=None, exclude_if=is_none)
+    extended_key_usage: tuple[str, ...] | None = Field(default=None, exclude_if=is_none)
+    basic_constraints_critical: bool | None = Field(default=None, exclude_if=is_none)
+    path_length_constraint: int | None = Field(default=None, ge=0, exclude_if=is_none)
+    signature_hash: str | None = Field(default=None, exclude_if=is_none)
+
+
+def _verified_signer_bits(cert: CertificateDetails | CertificateObservation) -> int | None:
+    """Only a verified self-signature binds this subject key to the issuer signature."""
+    return cert.public_key_bits if cert.is_self_signed is True else None
+
+
+class CertificateDetails(_CertificateUsage):
+    """Stable public certificate facts emitted by ``qureddy.scan.v1``."""
 
     subject: str
     issuer: str
@@ -79,16 +99,20 @@ class CertificateDetails(BaseModel):
     is_post_quantum_signature: bool
     certificate_role: str | None = Field(default=None, exclude_if=lambda value: value is None)
     chain: ChainPosition | None = Field(default=None, exclude_if=lambda value: value is None)
+    is_ca: bool | None = Field(default=None, exclude_if=is_none)
+
+    @property
+    def verified_signer_bits(self) -> int | None:
+        """Preserve signer attribution on serialized input."""
+        return _verified_signer_bits(self)
 
 
-class CertificateObservation(BaseModel):
+class CertificateObservation(_CertificateUsage):
     """Certificate facts captured by the scan's single certificate probe.
 
     This typed observation lets alternate renderers reuse the exact
     bytes-derived result without performing another network fetch.
     """
-
-    model_config = _FROZEN
 
     subject: str
     issuer: str
@@ -117,7 +141,7 @@ class CertificateObservation(BaseModel):
     @property
     def verified_signer_bits(self) -> int | None:
         """Only verified self-signatures bind this subject key to the issuer signature."""
-        return self.public_key_bits if self.is_self_signed is True else None
+        return _verified_signer_bits(self)
 
     def public_details(self) -> CertificateDetails:
         """Project the internal observation onto the stable JSON contract."""
@@ -130,10 +154,19 @@ class CertificateObservation(BaseModel):
             not_valid_after=not_after.isoformat() if not_after is not None else None,
             serial_number=self.serial,
             signature_algorithm=self.signature_algorithm,
+            signature_hash=self.signature_hash,
             public_key_algorithm=self.public_key_algorithm,
             public_key_bits=self.public_key_bits,
             is_self_signed=self.is_self_signed,
             is_post_quantum_signature=self.is_post_quantum_signature,
             certificate_role=self.certificate_role,
             chain=self.chain,
+            input_kind=self.input_kind,
+            usage_readable=self.usage_readable,
+            public_key_oid=self.public_key_oid,
+            key_usage=self.key_usage,
+            extended_key_usage=self.extended_key_usage,
+            is_ca=self.is_ca if self.usage_readable else None,
+            basic_constraints_critical=self.basic_constraints_critical,
+            path_length_constraint=self.path_length_constraint,
         )
