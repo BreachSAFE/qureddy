@@ -13,6 +13,7 @@ from rich.text import Text
 from qureddy.output.rich4.styles import severity_style
 
 if TYPE_CHECKING:
+    from qureddy.core.dns import DNSObservation
     from qureddy.core.models import ScanResult
 
 
@@ -25,6 +26,25 @@ def domain_table(title: str, domain: str) -> Table:
         box=box.SIMPLE_HEAD,
         pad_edge=False,
     )
+
+
+def _publication_details(name: Text, row: DNSObservation) -> None:
+    """Report redacted publication fields without inferring an issuer decision."""
+    if control := row.publication:
+        label = control.control.replace("_", "-").upper()
+        name.append(f"\n{label} · {control.state}")
+    if not (caa := row.caa):
+        return
+    if caa.malformed:
+        name.append("\nMalformed CAA data", style="yellow")
+    if caa.unknown_critical:
+        name.append("\nUnknown critical CAA tag", style="yellow")
+    for tag, names in (("issue", caa.issue), ("issuewild", caa.issuewild)):
+        if names is not None:
+            issuers = ", ".join(names) or "no issuer listed"
+            name.append(f"\n{tag} · {issuers}")
+    if caa.iodef_schemes:
+        name.append(f"\niodef schemes · {', '.join(caa.iodef_schemes)}")
 
 
 def dns_observations(result: ScanResult, *, detail: bool) -> Table:
@@ -47,6 +67,7 @@ def dns_observations(result: ScanResult, *, detail: bool) -> Table:
             if severity := alerts.get(evidence.id):
                 name.append(f"\n{severity.value.title()} finding", style=severity_style(severity))
             if detail:
+                _publication_details(name, row)
                 name.append(f"\n{row.source} · {row.observed_at.isoformat()}", style="dim")
             table.add_row(name, row.rrtype, row.status, row.dnssec)
     return table

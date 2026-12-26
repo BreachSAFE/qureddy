@@ -168,6 +168,8 @@ It is not a favorable or unfavorable result.
 | `evidence_type` | string | Producer-defined evidence class |
 | `email` | optional object | DKIM signature, delivery context, MTA-STS retrieval or saved Postmaster report |
 | `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Failed lookups may include numeric `ede_codes`. Raw record values and resolver error text are excluded. |
+| `dns.publication` | optional object | Direct TXT or MX decision with `control` and `state`. For selected routes, `route_digests` contains the sorted SHA-256 digests of expected SMTP TLSA owner names. |
+| `dns.caa` | optional object | Direct issuer names in `issue` and `issuewild`, reporting schemes in `iodef_schemes`, and flags for malformed or unknown critical properties. An empty issuer array denies all issuers for that property. Omission means the property was absent. |
 | `dns.tlsa[]` | optional array | Each association has integer `usage`, `selector` and `matching_type` plus a lowercase hexadecimal `association_digest`. Type 1 has 64 digits (SHA-256), type 2 has 128 (SHA-512). |
 | `dns.tlsa_malformed` | optional boolean | Present and true when a positive TLSA answer contains a malformed association. A usable association in the same answer still takes precedence. |
 | `observation_type` | enum | How the fact was obtained |
@@ -331,6 +333,13 @@ also remains null instead of receiving a fabricated classification.
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
+
+For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
+Each factor's `source` matches an `evidence[].id`. Its `points` count toward
+`units` out of a `budget` of 600. When `gaps` is empty, `status` is `assessed`.
+Otherwise `status` is `insufficient`, and `score`, `raw_score` and `rating` are
+null. [DNS scoring](../architecture/dns-evidence.md#standalone-dns-scoring-budget)
+explains what a source can prove.
 
 For [offline certificates](../quscore.md#13-offline-certificates),
 `summary.quscore.method` is `certificate-v2` and `scope` is `certificate`.

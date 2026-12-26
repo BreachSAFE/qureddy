@@ -31,10 +31,22 @@ apex_digest() {
              | .rrset_sha256] | if length==1 then .[0] else error("Missing apex TXT") end' "$lab/result"
 }
 
+check_caa() {
+    jq -e --arg zone "$zone" '
+        [.evidence[] | select(.dns.rrtype=="CAA")] as $rows |
+        [.findings[] | select(.rule_id=="dns.caa.nodata")] as $notices |
+        ($rows | length)==1 and $rows[0].dns.name==$zone and
+        ($rows[0].dns.status | IN("answer", "nodata")) and
+        (if $rows[0].dns.status=="nodata"
+         then ($notices | length)==1 and $notices[0].severity=="info" and
+            $notices[0].evidence_ids==[$rows[0].id] and ($rows[0].dns | has("caa") | not)
+         else ($notices | length)==0 and ($rows[0].dns | has("caa")) end)' "$lab/result" >/dev/null
+}
+
 check_alerts() {
     jq -e --arg kind "$1" '
         [.evidence[] | select(.dns.dnssec=="bogus" or (.dns.ede_codes // [] | index(6)!=null)) | .id] as $bad |
-        [.findings[] | select(.protocol=="dns")] as $alerts |
+        [.findings[] | select(.rule_id=="dns.dnssec.bogus")] as $alerts |
         ($bad|length)>0 and ($bad|sort)==([$alerts[].evidence_ids[]]|sort) and
         (.summary.highest_severity=="critical") and
         ($alerts|length)==([$alerts[].finding_hash]|unique|length) and
@@ -45,11 +57,12 @@ check_alerts() {
 check_direct() {
     use_pin signer/mail.key
     scan dns pinned 0
+    check_caa
     [[ $(apex_digest) == "$baseline" ]]
     jq -e 'any(.coverage[]; .scope=="Pinned RRset signatures" and .state=="complete") and
         all(.evidence[].dns; .source=="loopback-pinned-dnskey" and
             .dnssec==(if .status=="answer" then "secure" else "indeterminate" end)) and
-        (.findings|length)==0' "$lab/result" >/dev/null
+        all(.findings[]; .rule_id=="dns.caa.nodata")' "$lab/result" >/dev/null
     use_pin wrong.key
     scan dns wrong-pin 0
     [[ $(apex_digest) == "$baseline" ]]
@@ -58,6 +71,7 @@ check_direct() {
 
 check_delegated() {
     scan "$1" trusted 0 "${@:2}"
+    if [[ $1 == dns ]]; then check_caa; fi
     [[ $(apex_digest) == "$baseline" ]]
     jq -e -L "$(dirname "${BASH_SOURCE[0]}")" '
         include "mail_dns";
@@ -67,7 +81,7 @@ check_delegated() {
         any(.coverage[]; .scope=="Validating resolver" and .state=="complete") and
         all(.evidence[].dns|select(.); .source=="loopback-validating-resolver" and .dnssec=="secure") and
         any(.evidence[].dns; .rrtype=="TLSA" and (.status|IN("nodata","nxdomain"))) and
-        all(.findings[]; .protocol!="dns") and
+        all(.findings[]; .protocol!="dns" or .rule_id=="dns.caa.nodata") and
         (if .scan.scanner_name=="email" then
             any(.findings[]; .finding_type=="email.dane.missing") and
             any(.coverage[]; .collector=="DANE" and .state=="complete") and
@@ -108,8 +122,9 @@ check_events() {
 }
 
 scan dns original 0
+check_caa
 jq -e 'all(.evidence[].dns; .source=="loopback-resolver" and .dnssec=="indeterminate")
-    and (.findings|length)==0' "$lab/result" >/dev/null
+    and all(.findings[]; .rule_id=="dns.caa.nodata")' "$lab/result" >/dev/null
 baseline=$(apex_digest)
 make_dns_keys
 make_tls_keys

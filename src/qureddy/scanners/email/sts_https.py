@@ -22,8 +22,8 @@ from qureddy.core.dns import response_for
 from qureddy.core.email_routes import mx_routes
 from qureddy.core.email_sts import STSObservation
 from qureddy.scanners.common.dns_resolver import mail_resolver
+from qureddy.scanners.common.transport_policy import matches_sts_mx, sts_id, sts_policy_fields
 from qureddy.scanners.email.policy_https import PolicyHTTPSConnection
-from qureddy.scanners.email.transport_policy import matches_sts_mx, sts_id, sts_policy_fields
 
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord

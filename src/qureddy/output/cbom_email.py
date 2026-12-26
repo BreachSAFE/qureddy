@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Email evidence → attributed observations and scores → shared cryptographic assets.
+"""DNS and email evidence → attributed observations and scores → shared cryptographic assets.
 
 A repeated algorithm can belong to deliveries with different grades. Preserve
 each score with its original context and its linked evidence IDs.
@@ -29,11 +29,11 @@ if TYPE_CHECKING:
     from qureddy.core.models import Evidence, ScanResult
 
 
-def add_email_components(
+def add_domain_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
 ) -> None:
     """Keep per-signature data under its evidence key, never on a shared algorithm."""
-    if result.target.scheme != "email":
+    if result.target.scheme not in {"dns", "email"}:
         return
     if policy := result.summary.policy_score:
         bom.metadata.properties.add(
@@ -43,7 +43,7 @@ def add_email_components(
     strengths: dict[str, set[int | None]] = defaultdict(set)
     keys: dict[str, DKIMSignature] = {}
     for item in result.evidence:
-        prefix = f"qureddy:email.{refs[item.id]}"
+        prefix = f"qureddy:{result.target.scheme}.{refs[item.id]}"
         _add_evidence_metadata(bom, result, prefix, item)
         data = item.email
         if isinstance(data, PostmasterReport):

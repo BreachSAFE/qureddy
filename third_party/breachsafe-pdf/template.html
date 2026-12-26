@@ -21,6 +21,11 @@
     .finding-card .gap-2 > span:first-of-type { flex: auto; }
     .status-card > div:last-child { max-width: 90%; }
 
+    .dns-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .dns-table th, .dns-table td { padding: 0.35rem; border-bottom: 1px solid #e5e7eb; }
+    .dns-table td:first-child { width: 44%; overflow-wrap: anywhere; }
+    .dns-table tr { break-inside: avoid; }
+
     .header-strip { height: 6px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
 
     header { padding: 1.5rem 3rem; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e5e7eb; }
@@ -136,10 +141,12 @@
         {{else}}
         <p class="font-mono mt-1" style="font-size: 1.25rem;">Ungraded</p>
         {{end}}
-        {{if or (eq .Scan.ScannerName "email") (eq .Scan.QuScoreScope "certificate")}}
+        {{if eq .Scan.QuScoreScope "dns"}}
+        <p class="font-mono mt-1">DNS policy · {{.Scan.QuScoreStatus | title}}</p>
+        {{else if or (eq .Scan.ScannerName "email") (eq .Scan.QuScoreScope "certificate")}}
         <p class="font-mono mt-1">{{.Scan.QuScoreScope | title}} · {{.Scan.QuScoreStatus | title}}</p>
         {{end}}
-        {{if and (or (not .Scan.QuScoreRating) (eq .Scan.QuScoreScope "certificate")) .Scan.QuScoreReason}}
+        {{if and (or (not .Scan.QuScoreRating) (eq .Scan.QuScoreScope "certificate" "dns")) .Scan.QuScoreReason}}
         <p class="text-sm text-muted mt-1">{{.Scan.QuScoreReason}}</p>
         {{end}}
       </div>
@@ -183,10 +190,25 @@
       </div>
       <div class="info-card">
         <p class="label font-mono">HIGHEST SEVERITY</p>
-        <p class="mt-2" style="font-size: 0.875rem; font-weight: 500; color: {{if eq .Scan.HighestSeverity "critical"}}#dc2626{{else if eq .Scan.HighestSeverity "high"}}#ea580c{{else if eq .Scan.HighestSeverity "medium"}}#b45309{{else}}#16a34a{{end}};">{{.Scan.HighestSeverity | title}}</p>
+        <p class="mt-2" style="font-size: 0.875rem; font-weight: 500; color: {{if eq .Scan.HighestSeverity "critical"}}#dc2626{{else if eq .Scan.HighestSeverity "high"}}#ea580c{{else if eq .Scan.HighestSeverity "medium"}}#b45309{{else}}#16a34a{{end}};">{{with .Scan.HighestSeverity}}{{. | title}}{{else}}No findings{{end}}</p>
       </div>
     </div>
 
+    {{with .DNSObservations}}
+    <section class="findings-section">
+      <h2 class="label font-mono mb-3">DNS observations</h2>
+      <table class="dns-table text-xs">
+        <thead><tr><th>Owner</th><th>Type</th><th>Response</th><th>Reported DNSSEC</th></tr></thead>
+        <tbody>
+          {{range .}}
+          <tr><td class="font-mono">{{.Name}}</td><td>{{.RRType}}</td><td>{{.Status}}</td><td>{{.DNSSEC}}</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </section>
+    {{end}}
+
+    {{if .Findings}}
     <!-- Findings: from annotations (top 3) -->
     <div class="findings-section">
       <p class="label font-mono mb-3">FINDINGS</p>
@@ -215,6 +237,8 @@
       <p class="font-mono text-xs text-muted" style="padding-left: 1.5rem;">+ {{sub (len .Findings) 3}} more findings</p>
       {{end}}
     </div>
+
+    {{end}}
 
     <!-- Footer -->
     <footer>

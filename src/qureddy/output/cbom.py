@@ -47,7 +47,7 @@ from qureddy.output.cbom_components import (
     add_cipher_suite_components,
     certificate_component_ref,
 )
-from qureddy.output.cbom_email import add_email_components
+from qureddy.output.cbom_email import add_domain_components
 from qureddy.output.cbom_ike import add_ike_transport_components, patch_ike_transform_types
 from qureddy.output.cbom_legacy import add_legacy_cipher_components
 from qureddy.output.cbom_metadata import (
@@ -170,7 +170,7 @@ def _add_observed_components(
 ) -> tuple[tuple[str, CertificateObservation, str | None], ...]:
     """Add every observed crypto asset and return the captured certificate."""
     algorithm_refs = add_algorithm_components(bom, result, provides_edges)
-    add_email_components(bom, result, provides_edges)
+    add_domain_components(bom, result, provides_edges)
     add_ssh_host_key_components(bom, result, provides_edges)
     add_wallet_signature_components(bom, result, provides_edges)
     add_ssh_kex_components(bom, result, provides_edges)

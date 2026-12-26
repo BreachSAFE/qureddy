@@ -23,6 +23,10 @@ $recipient. IN TXT "v=spf1 -all"
 _dmarc.$recipient. IN CNAME policy.$exchange.
 policy.$exchange. IN TXT "v=DMARC1; p=reject"
 $recipient. IN MX 10 $exchange.
+$recipient. IN CAA 0 issue "authority.example; accounturi=https://authority.example/private-caa"
+$recipient. IN CAA 0 issuewild ";"
+$recipient. IN CAA 0 iodef "mailto:private-caa@$recipient"
+$recipient. IN CAA 0 iodef "https://$recipient/private-caa"
 $exchange. IN A $address
 _25._tcp.$exchange. IN TLSA 3 1 1 $spki
 _25._tcp.$exchange. IN TLSA 3 0 2 $cert
@@ -92,12 +96,39 @@ check_trusted() {
         "$lab/report"
 }
 
+check_caa() {
+    jq -er --arg host "$recipient" '
+        [.evidence[].dns | select(.rrtype=="CAA")] as $rows |
+        if ($rows | length)==1 and $rows[0].name==$host and
+           $rows[0].dnssec=="secure" and $rows[0].status=="answer" and
+           $rows[0].caa=={issue:["authority.example"],issuewild:[],iodef_schemes:["https","mailto"]} and
+           (tostring | contains("private-caa") | not) and
+           all(.findings[]; (.rule_id | startswith("dns.caa.") | not))
+        then "PASS · signed CAA specifies issuer and denies wildcard issuance. Private fields redacted."
+        else error("CAA projection, redaction or finding mismatch") end' "$lab/report"
+}
+
+check_grade() {
+    jq -er '
+        [.evidence[].id] as $ids |
+        .summary.quscore as $score |
+        if $score.method=="dns-policy-v1" and $score.scope=="dns" and
+           $score.units==525 and $score.budget==600 and $score.score==781 and
+           $score.gaps==[] and $score.status=="assessed" and
+           all($score.factors[]; .source as $id | $ids | index($id)!=null) and
+           ([$score.factors[] | {key:.category,value:.points}] | from_entries)==
+             {spf:100,dmarc:150,mta_sts:0,tls_rpt:0,dane:125,caa:50,dnssec:100}
+        then "PASS · seven DNS controls, two authenticated negatives, 525 units yield 781"
+        else error("DNS grade or attribution differs from the signed records") end' "$lab/report"
+}
+
 check_email() {
     jq -er '
         [.evidence[] | select(.dns.rrtype=="MX" or .dns.rrtype=="TLSA") | .id] as $ids |
         [.findings[] | select(.rule_id=="email.dane")] as $findings |
         .summary.quscore as $score |
-        if ($findings | length)==1 and $findings[0].finding_type=="email.dane.observed" and
+        if all(.evidence[].dns; .rrtype!="CAA") and
+            ($findings | length)==1 and $findings[0].finding_type=="email.dane.observed" and
             ($findings[0].evidence_ids | sort)==($ids | sort) and
             any(.evidence[].dns; .name=="_dmarc.sender.example" and
                 .status=="answer" and .rrtype=="TXT" and .dnssec=="secure") and
@@ -127,6 +158,8 @@ check_rejected() {
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
     prepare_services
     check_trusted dns
+    check_caa
+    check_grade
     check_trusted email
     check_email
     check_rejected dns

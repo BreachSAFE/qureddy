@@ -94,7 +94,10 @@ def test_saved_signature_is_inventory_only(tmp_path: Path) -> None:
     assert _SIGNATURE not in payload
     assert "private" not in payload
     assert result.scan.total_attempts == 0
-    assert result.summary.quscore is None
+    assert result.summary.quscore is not None
+    assert result.summary.quscore.scope == "dns"
+    assert result.summary.quscore.score is None
+    assert result.summary.quscore.rating is None
     assert result.coverage[1].collector == "DNSSEC"
     assert result.coverage[1].state == CoverageState.NOT_RUN
     with pytest.raises(ValidationError, match="unsupported email policy record type"):

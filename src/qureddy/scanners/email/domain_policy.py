@@ -12,16 +12,16 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.dns import response_for
 from qureddy.core.email import bimi_owner
+from qureddy.scanners.common.dmarc import assess_dmarc
+from qureddy.scanners.common.spf import assess_spf
+from qureddy.scanners.common.transport_policy import assess_dane, assess_mta_sts, assess_tls_rpt
 from qureddy.scanners.email.bimi import publication
-from qureddy.scanners.email.dmarc import assess_dmarc
-from qureddy.scanners.email.spf import assess_spf
-from qureddy.scanners.email.transport_policy import assess_dane, assess_mta_sts, assess_tls_rpt
 
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
     from qureddy.core.email_dmarc import DMARCRequest
     from qureddy.core.email_sts import STSObservation
-    from qureddy.scanners.email.dmarc import PolicyQuestions
+    from qureddy.scanners.common.dmarc import PolicyQuestions
 
 type _Check = tuple[str, str, str]
 

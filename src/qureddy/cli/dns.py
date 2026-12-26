@@ -1,20 +1,33 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Snapshot or mail domain → DNS inventory → selected JSON and Rich reports."""
+"""Snapshot or mail domain → DNS inventory → shared reports and bundles."""
 
 from __future__ import annotations
 
 import os
-from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
 import typer
 
 from qureddy.cli._errors import EXIT_TARGET_FAILED, EXIT_USAGE, _fail
-from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _SAMPLE_ROOT, _colorize_help_text
-from qureddy.cli._options import OutputOpt, VerboseOpt, select_output
-from qureddy.cli._render import _commit_output, _render, managed_output, protect_inputs
+from qureddy.cli._help import (
+    _NO_WRAP_CONTEXT_SETTINGS,
+    _OUTPUT_HELP_SECTION,
+    _SAMPLE_ROOT,
+    _colorize_help_text,
+)
+from qureddy.cli._options import (
+    CompactOpt,
+    DeterministicOpt,
+    FormatOpt,
+    MinSeverityOpt,
+    OutputDirOpt,
+    OutputOpt,
+    VerboseOpt,
+    select_output,
+)
+from qureddy.cli._render import _render, protect_inputs, report_destination, report_output
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import OutputFormat
@@ -30,6 +43,8 @@ EXAMPLES:
 \b
 qureddy scan dns example.org -vvv
 qureddy scan dns https://example.org/ --format json
+qureddy scan dns example.org --format jsonl --format cbom -o dns-reports
+qureddy scan dns example.org --output-dir dns-bundle --format html --format pdf
 qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --offline -vvv
 qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --format json -o dns-report.json
 
@@ -38,9 +53,9 @@ INPUT:
 An HTTP(S) URL containing only a domain selects that exact host. QuReddy
 does not visit the URL. Use a domain without a port, path, query or credentials.
 
-QuReddy requests TXT, MX and SMTP TLSA records for up to eight mail routes,
-including third-party hosts. It opens no SMTP connection. The default system
-resolver leaves DNSSEC trust indeterminate.
+QuReddy requests TXT, CAA and MX records, then SMTP TLSA records for up to
+eight mail routes, including third-party hosts. It opens no SMTP connection.
+The default system resolver leaves DNSSEC trust indeterminate.
 
 To delegate validation, run a trusted recursive DNS-over-TLS resolver on
 127.0.0.1. Put its port and trusted certificate name in
@@ -57,35 +72,24 @@ For .test domains, configure the loopback service in test-dns.json. Use
 dnskey for direct signature checks or validator_name for a trusted local
 DNS-over-TLS resolver. A failed TLS connection leaves the lookup unavailable.
 
-A JSON snapshot contains a domain and a dns array of TXT, MX, TLSA or RRSIG
+A JSON snapshot contains a domain and a dns array of TXT, CAA, MX, TLSA or RRSIG
 observations. Files always stay offline. Use ./NAME for an explicit path or
---offline to require a saved file. Use scan email for mail policy interpretation.
+--offline to require a saved file. Use scan email to examine message or delivery evidence.
 
-OUTPUT:
+ASSESSMENT:
 
-Rich shows response status and reported DNSSEC separately. JSON includes
-redacted observations, digests and RRSIG time status at capture. A time
-window alone cannot verify a signature. Local chain validation and numeric
-grading are outside this inventory.
+The DNS policy QuScore covers SPF, DMARC, MTA-STS publication, TLS-RPT,
+DANE publication, CAA and DNSSEC. Incomplete evidence leaves the score
+ungraded. The report preserves measured controls and names the gaps.
+A signature time window alone cannot verify a DNSSEC chain. The score
+does not assess SMTP transport, delivery or quantum readiness.
+
+{_OUTPUT_HELP_SECTION}
+
+JSON, JSONL, SARIF and CBOM retain redacted DNS observations even when
+there are no findings. In that case CSV contains only its header and
+Nuclei and OCSF emit no events.
 """)
-
-
-class _DNSFormat(StrEnum):
-    """Typer supports repeated enum options. DNS offers only these two projections."""
-
-    RICH4 = OutputFormat.RICH4.value
-    RICH = OutputFormat.RICH.value
-    JSON = OutputFormat.JSON.value
-
-
-_DNSFormats = Annotated[
-    list[_DNSFormat] | None,
-    typer.Option(
-        "--format",
-        case_sensitive=False,
-        help="Choose Rich or JSON. Repeat for both in the current directory or -o DIR.",
-    ),
-]
 
 
 def _snapshot_path(source: str, *, offline: bool) -> Path | None:
@@ -120,24 +124,35 @@ def _read_input(
 @scan_app.command("dns", epilog=_DNS_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_dns_cmd(
     source: Annotated[str, typer.Argument(help="Mail domain or saved DNS snapshot.")],
-    formats: _DNSFormats = None,
+    formats: FormatOpt = None,
     output: OutputOpt = None,
-    compact: Annotated[bool, typer.Option("--compact", help="Write JSON on one line.")] = False,
+    output_dir: OutputDirOpt = None,
+    compact: CompactOpt = False,
+    deterministic: DeterministicOpt = False,
+    min_severity: MinSeverityOpt = None,
     offline: Annotated[bool, typer.Option("--offline", help="Read a saved file only.")] = False,
     verbose: VerboseOpt = 0,
 ) -> None:
     """Read published mail DNS records or inspect a saved DNS snapshot."""
-    requested = [OutputFormat(item.value) for item in formats or ()]
-    fmt, output = select_output(requested, output, None, default=OutputFormat.RICH4)
-    try:
-        result, inputs = _read_input(source, output, offline=offline)
-    except TargetParseError as exc:
-        _fail(str(exc), EXIT_USAGE)
-    except OSError:
-        _fail("cannot read DNS input or check output path", EXIT_USAGE)
-
-    with managed_output(None, output) as stream:
-        _render(result, fmt, verbose, compact=compact, stream=stream, protected_inputs=inputs)
-        _commit_output(stream)
+    fmt, output = select_output(formats, output, output_dir, default=OutputFormat.RICH4)
+    destination = report_destination(fmt, output, output_dir)
+    with report_output(output_dir, output) as stream:
+        try:
+            result, inputs = _read_input(source, destination, offline=offline)
+        except TargetParseError as exc:
+            _fail(str(exc), EXIT_USAGE)
+        except OSError:
+            _fail("cannot read DNS input or check output path", EXIT_USAGE)
+        _render(
+            result,
+            fmt,
+            verbose,
+            compact=compact,
+            stream=stream,
+            output_dir=output_dir,
+            protected_inputs=inputs,
+            min_severity=min_severity,
+            reproducible=deterministic,
+        )
     if result.summary.failure_category:
         raise typer.Exit(EXIT_TARGET_FAILED)
