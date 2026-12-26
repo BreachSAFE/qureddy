@@ -17,7 +17,6 @@ from qureddy.core.cwe import cwe_info_for_id
 from qureddy.core.finding_identity import finding_hash
 from qureddy.core.target_models import EmailDomainTarget, is_ip_literal
 from qureddy.output._finding_common import (
-    CONFIDENCE_TO_OCSF,
     SEVERITY_TO_OCSF,
     finding_meta,
 )
@@ -208,7 +207,6 @@ def _ocsf_event(index: RenderIndex, finding: Finding) -> dict[str, Any]:
         "observables": _ocsf_observables(result, finding),
         "resources": resources,
         "enrichments": _ocsf_enrichments(result, finding, resources[0]["uid"]),
-        "confidence_id": CONFIDENCE_TO_OCSF[finding.confidence],
         "status_id": STATUS_ID,
         "message": finding.description,
     }
