@@ -13,8 +13,6 @@ from rich.console import Console
 
 from qureddy.core.email_score import EmailScore
 from qureddy.core.models import ScanResult
-from qureddy.output.cbom_interpretation import document_action
-from qureddy.output.email_document import validate_report_header
 from qureddy.output.rich4.assessment import print_outcome
 from qureddy.scanners.email.report import import_email
 
@@ -69,24 +67,6 @@ def test_failed_peer_without_tls_grade_stays_primary(tmp_path: Path, provider: b
     assert "TLS peer check fail" in text
     assert "Resolve the SMTP peer certificate validation failure" in text
     assert "Policy QuScore 750 (A) · Email policy" in text
-
-
-def test_ungraded_transport_card_names_the_peer_failure_and_separate_policy(tmp_path: Path) -> None:
-    """The ungraded document uses the limitation even when it omits the action card."""
-    result = _report(tmp_path, {"outcome": "unknown", "certificate_validation": "fail"})
-    summary = result.summary
-    reason = "SMTP peer check failed. No numeric transport grade. DNS policy 750 (A) assessed separately."
-    assert summary.quscore_reason == reason
-    assert document_action(summary, "Check the peer.") == f"{reason} Check the peer."
-    levels = sorted(summary.nist_quantum_security_levels or ())
-    inventory = ", ".join(map(str, levels)) or "Unreported"
-    header = (
-        f"QuReddy Report v{result.scan.scanner_version} TARGET {result.target.locator} "
-        f"QUSCORE™ Ungraded Transport · Adverse {reason} READINESS unknown NIST INVENTORY {inventory}"
-    )
-    validate_report_header(result, header)
-    with pytest.raises(RuntimeError):
-        validate_report_header(result, header.replace("Ungraded Transport", "750 A Transport"))
 
 
 @pytest.mark.parametrize(

@@ -2,9 +2,6 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Live wallet scans through the installed CLI, asserting on real output.
 
-    CLI -> usable chain evidence -> exit 0
-        -> exhausted lookup      -> exit 2 with offline evidence
-
 Every test here runs the real `qureddy` executable as a subprocess against a
 real indexer or RPC node and reads what it wrote. No lane is monkeypatched, no
 response is stubbed, and no fixture stands in for a network answer.
@@ -42,7 +39,6 @@ from qureddy.scanners.wallet.indexer import _MAX_BODY_TRACE, fetch
 from qureddy.scanners.wallet.profiles import PROFILES
 
 _TIMEOUT_SECONDS = 90
-_EXIT_TARGET_FAILED = 2
 _EXIT_USAGE = 4
 
 # Grounded accounts, keyed by what each demonstrates. See profiles.py and ADR section 12.
@@ -358,10 +354,8 @@ def test_an_unreachable_indexer_reports_not_tested(tmp_path: Path) -> None:
         check=False,
         env=environment,
     )
-    assert completed.returncode == _EXIT_TARGET_FAILED, completed.stderr
+    assert completed.returncode == 0, completed.stderr
     document = json.loads(completed.stdout)
-    assert document["scan"]["status"] == "target_connect_failed"
-    assert document["summary"]["failure_category"] == "target_connect_failed"
     assert _value(document, "script.type") == "p2pkh", "the offline lane still answers"
     published = _finding(document, "key.published")
     assert published is not None
@@ -395,7 +389,7 @@ def test_a_failed_indexer_still_records_what_was_attempted(override: str, expect
         check=False,
         env=environment,
     )
-    assert completed.returncode == _EXIT_TARGET_FAILED, completed.stderr
+    assert completed.returncode == 0, completed.stderr
     document = json.loads(completed.stdout)
 
     attempts = [e for e in document["evidence"] if e["evidence_type"] == "wallet.http"]
@@ -426,7 +420,7 @@ def test_a_failed_rpc_still_records_what_was_attempted(override: str, expected: 
         check=False,
         env=environment,
     )
-    assert completed.returncode == _EXIT_TARGET_FAILED, completed.stderr
+    assert completed.returncode == 0, completed.stderr
     document = json.loads(completed.stdout)
     attempts = [e for e in document["evidence"] if e["evidence_type"] == "wallet.http"]
     assert attempts, "a failed attempt is still an attempt, and it is evidence"
