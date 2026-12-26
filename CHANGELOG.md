@@ -118,6 +118,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- When an SMTP peer check fails without enough data for a transport grade,
+  the report names the failure and keeps the DNS score separate (#1665).
 - TLS protocol credit follows the negotiated version regardless of evidence
   order. Duplicate observations cannot change a version's penalty. Missing
   leaf signatures remain explicit even on zero-point protocols (#1450, #1452).

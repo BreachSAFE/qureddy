@@ -169,12 +169,24 @@ class EmailScore(BaseModel):
         """Describe this grade in isolation."""
         return self.limitation_for(None)
 
+    def publisher_note(self) -> str:
+        """Keep the publisher's subtotal and any uncertainty beside the other assessment."""
+        grade = "ungraded"
+        if self.score is not None:
+            grade = f"{self.score} ({self.rating.value if self.rating else 'provisional'})"
+        return f"DNS policy {grade} assessed separately."
+
     def limitation_for(self, policy: EmailScore | None) -> str:
         """Qualify a grade without denying a separate DNS assessment."""
         if self.scope == "policy":
             return self._limited(
                 grading.policy_limitation(self.policy_gaps, self.score, self.dmarc_alternatives)
             )
+        # Ungraded report cards display this explanation instead of the action.
+        # A recorded peer failure is conclusive even without a numeric hop score.
+        if self.score is None and self.peer_validation == "fail":
+            companion = policy.publisher_note() if policy else "No domain grade."
+            return f"SMTP peer check failed. No numeric {self.scope} grade. {companion}"
         if self.score is None:
             detail = "Insufficient measurements for a numeric grade."
         elif self.scope == "provider":
