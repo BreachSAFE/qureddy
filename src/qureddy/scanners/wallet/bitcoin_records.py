@@ -214,8 +214,9 @@ def _record_coverage(builder: Builder, facts: ChainFacts) -> None:
             description=(
                 f"{facts.transactions_examined} of {facts.tx_count} transactions were "
                 f"examined, {facts.transactions_confirmed} confirmed and "
-                f"{facts.transactions_mempool} in the mempool. The remainder went "
-                f"unexamined, so every count above is bounded by this page."
+                f"{facts.transactions_mempool} in the mempool. Transaction details cover "
+                "only this page. Funded and spent output counts and the balance come "
+                "from the address summary across all confirmed transactions."
             ),
         )
 
