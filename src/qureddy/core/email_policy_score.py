@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal
 
 from qureddy.core.dns import response_for
-from qureddy.core.dns_budget import MAX_POINTS
+from qureddy.core.dns_budget import DMARC_POINTS, MAX_POINTS
 from qureddy.core.email_dmarc import receipt_request
 from qureddy.core.email_routes import dane_anchor
 from qureddy.core.email_sts import STSObservation
@@ -44,7 +44,6 @@ _ZERO_RESULTS = {"review", "missing", "invalid", "mismatch"}
 _STS_PUBLICATION = {"indicator", "mx_unknown", "unverified", "fetch_failed"}
 _STS_INACTIVE = {"testing", "none", "zero_lifetime"}
 _STS_ENFORCE = 125
-_DMARC_POINTS = {"none": 0, "quarantine": 100, "reject": MAX_POINTS["dmarc"]}
 
 
 def _control_state(finding: Finding) -> str:
@@ -138,7 +137,7 @@ def _unresolved_points(gaps: tuple[PolicyGap, ...], alternatives: DMARCAlternati
         if gap == "email.route.tlsa_unavailable":
             points[rule] = MAX_POINTS["dane"]
         elif gap == "email.dmarc.unassessed" and alternatives:
-            low, high = sorted(_DMARC_POINTS[value] for value in alternatives)
+            low, high = sorted(DMARC_POINTS[value] for value in alternatives)
             points[rule] = high - low
         else:
             weight = _CONTROLS[rule][3]
@@ -287,14 +286,14 @@ def _preference(row: Evidence) -> tuple[bool, str]:
 
 def _dmarc_factor(source: str, request: Disposition) -> ScoreFactor:
     """Score the effective request once, whether imported or selected from DNS."""
-    return _factor(source, f"DMARC · {request} requested", _DMARC_POINTS[request])
+    return _factor(source, f"DMARC · {request} requested", DMARC_POINTS[request])
 
 
 def _dmarc_floor(source: str, choices: DMARCAlternatives) -> ScoreFactor | None:
     """Only credit the minimum guaranteed by both requests. The remainder stays open."""
     if choices[0] == choices[1]:
         raise ValueError("identical DMARC requests must be assessed once")
-    floor = min(_DMARC_POINTS[value] for value in choices)
+    floor = min(DMARC_POINTS[value] for value in choices)
     return _factor(source, "DMARC · at least quarantine requested", floor) if floor else None
 
 

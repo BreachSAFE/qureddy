@@ -76,8 +76,8 @@ def negative_authority(response: dns.message.QueryMessage) -> RRset | None:
     return soa
 
 
-def _txt_aliases(chain: dns.message.ChainingResult, local: LoopbackResolver) -> bool:
-    """RFC 8461 §3.1 allows TXT delegation. Never issue a new query from an alias."""
+def _policy_aliases(chain: dns.message.ChainingResult, local: LoopbackResolver) -> bool:
+    """In-scope aliases only (RFC 8461 §3.1 and RFC 8659 §3). Never follow new targets."""
     for link in chain.cnames:
         if len(link) != 1 or not local.contains(link.name.to_text(omit_final_dot=True).lower()):
             return False
@@ -92,7 +92,10 @@ def _positive_chain(
         return False
     if not chain.cnames:
         return True
-    return response.question[0].rdtype == dns.rdatatype.TXT and _txt_aliases(chain, local)
+    return response.question[0].rdtype in {
+        dns.rdatatype.TXT,
+        dns.rdatatype.CAA,
+    } and _policy_aliases(chain, local)
 
 
 def validator_answer(

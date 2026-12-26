@@ -46,7 +46,7 @@ from pathlib import Path
 
 from qureddy.scanners.common.dns_query import resolve_record
 from qureddy.scanners.common.dns_resolver import LoopbackResolver
-from qureddy.scanners.email.dmarc import assess_dmarc
+from qureddy.scanners.common.dmarc import assess_dmarc
 
 lab, port, run = sys.argv[1:]
 publisher = "_dmarc.qureddy.test"

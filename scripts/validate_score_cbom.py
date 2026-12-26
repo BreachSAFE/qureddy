@@ -12,9 +12,12 @@ from typing import Any
 
 from scripts.bundle_json import read_object, same_json
 
+from qureddy.core.dns import DNSObservation
+
 _SCAN = "qureddy:scan."
 _POLICY = "qureddy:email.policy_score"
 _EVIDENCE = "qureddy:email.evidence/"
+_DNS = "qureddy:dns.evidence/"
 _DELIVERY = ".delivery_score"
 
 
@@ -22,7 +25,7 @@ def _score_property(name: str) -> bool:
     """Only scan-level, policy and per-delivery fields mirror the canonical summary."""
     if name.startswith(_EVIDENCE):
         return name.endswith((".id", _DELIVERY))
-    return name == _POLICY or name.startswith(f"{_SCAN}quscore")
+    return name == _POLICY or name.startswith((f"{_SCAN}quscore", _DNS))
 
 
 def _properties(cbom: dict[str, Any]) -> dict[str, str]:
@@ -67,6 +70,16 @@ def _email_details(score: dict[str, Any]) -> dict[str, str]:
     return fields
 
 
+def _dns_details(score: dict[str, Any]) -> dict[str, str]:
+    """Bind each measured control to one unit count, retaining any unresolved controls."""
+    fields = {"quscore_units": str(score["units"]), "quscore_budget": str(score["budget"])}
+    if score["gaps"]:
+        fields["quscore_gaps"] = ",".join(score["gaps"])
+    for factor in score["factors"]:
+        fields[f"quscore_{factor['category']}_units"] = str(factor["points"])
+    return fields
+
+
 def _primary(summary: dict[str, Any]) -> dict[str, str]:
     """Compare published values independently of the scorer and its metadata emitter."""
     fields: dict[str, str] = {}
@@ -86,6 +99,8 @@ def _primary(summary: dict[str, Any]) -> dict[str, str]:
     )
     if method in ("email-v2", "email-policy-v3"):
         fields.update(_email_details(score))
+    elif method == "dns-policy-v1":
+        fields.update(_dns_details(score))
     elif method == "certificate-v2":
         fields["quscore_purpose"] = score["purpose"]
         if (ceiling := score.get("ceiling")) is not None:
@@ -118,9 +133,28 @@ def _delivery_scores(properties: dict[str, str]) -> dict[str, dict[str, Any]]:
     return deliveries
 
 
-def validate_cbom_scores(cbom: dict[str, Any], summary: dict[str, Any]) -> None:
+def _dns_evidence(properties: dict[str, str], evidence: list[dict[str, Any]]) -> None:
+    """Keep every observation paired with its source even for a zero-finding inventory."""
+    actual = {k: v for k, v in properties.items() if k.startswith(_DNS)}
+    for index, row in enumerate(evidence):
+        prefix = f"{_DNS}{index:04d}"
+        if actual.pop(f"{prefix}.id", None) != row["id"]:
+            raise ValueError("scan.cdx.json: DNS evidence identity drift")
+        name = f"{prefix}.dns"
+        observation = read_object(actual.pop(name, ""), f"scan.cdx.json: {name}")
+        expected = DNSObservation.model_validate(row["dns"])
+        if not same_json(observation, expected.model_dump(mode="json", exclude_none=True)):
+            raise ValueError("scan.cdx.json: DNS observation differs from scan.json")
+    if actual:
+        raise ValueError("scan.cdx.json: unexpected DNS evidence")
+
+
+def validate_cbom_scores(cbom: dict[str, Any], canonical: dict[str, Any]) -> None:
     """Reject score drift at the scan, publisher or individual delivery boundary."""
+    summary = canonical["summary"]
     properties = _properties(cbom)
+    if canonical["scan"]["scanner_name"] == "dns":
+        _dns_evidence(properties, canonical["evidence"])
     actual = {
         key.removeprefix(_SCAN): value for key, value in properties.items() if key.startswith(_SCAN)
     }

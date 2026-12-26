@@ -169,7 +169,8 @@ type ReportData struct {
 	Target TargetProperties
 
 	// Findings
-	Findings []Finding
+	Findings        []Finding
+	DNSObservations []DNSObservation
 
 	// Coverage entries (multiple values allowed)
 	Coverage []string

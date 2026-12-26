@@ -10,15 +10,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.dns import MAX_DNS_NAME
+from qureddy.core.dns import MAX_DNS_NAME, dmarc_owner, transport_owners
 from qureddy.core.email import EmailReceipt, bimi_owner
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import EmailDomainTarget
+from qureddy.scanners.common.dmarc import policy_owners, policy_search_complete
 from qureddy.scanners.common.dns_query import resolve_record
 from qureddy.scanners.common.dns_resolver import mail_resolver
 from qureddy.scanners.common.dns_routes import mail_domain, mail_routes
 from qureddy.scanners.common.dns_txt import resolve_txt
-from qureddy.scanners.email.dmarc import policy_owners, policy_search_complete
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -33,7 +33,7 @@ def policy_target(domain: str) -> EmailDomainTarget:
     target = EmailDomainTarget(host=host, original_input=domain, locator=f"email://{host}")
     if not mail_domain(host):
         raise TargetParseError("supply a mail domain or a local .eml or JSON file")
-    if len(f"_smtp._tls.{host}") > MAX_DNS_NAME:
+    if max(map(len, transport_owners(host))) > MAX_DNS_NAME:
         raise TargetParseError("mail domain too long for policy records")
     return target
 
@@ -51,13 +51,13 @@ def _policy_txt(
     """Stop at an internal zone boundary before trying its parent."""
     rows = [lookup(host)]
     for owner in policy_owners(host):
-        record = lookup(f"_dmarc.{owner}")
+        record = lookup(dmarc_owner(owner))
         rows.append(record)
         if owner == boundary or not record.usable_response:
             break
         if policy_search_complete(owner, host, record.values):
             break
-    rows.extend(lookup(f"{prefix}.{host}") for prefix in ("_mta-sts", "_smtp._tls"))
+    rows.extend(lookup(name) for name in transport_owners(host))
     owner = bimi_owner(host)
     if len(owner) <= MAX_DNS_NAME:
         rows.append(lookup(owner))

@@ -23,7 +23,11 @@ sys.path.insert(0, str(REPOSITORY_ROOT := Path(__file__).resolve().parents[1]))
 
 from scripts.bundle_json import read_object
 from scripts.validate_bundle_jsonl import validate_jsonl_parity
-from scripts.validate_bundle_scores import validate_markdown_scores, validate_scores
+from scripts.validate_bundle_scores import (
+    validate_dns_sarif,
+    validate_markdown_scores,
+    validate_scores,
+)
 from scripts.validate_score_cbom import validate_cbom_scores
 from scripts.validate_score_rich import validate_rich_scores
 from tests.conformance.harness import official_errors, semantic_errors
@@ -99,7 +103,7 @@ def _validate_manifest(run_dir: Path, sarif: Path | None = None) -> None:
         raise ValueError(f"manifest.json: artifact list does not match bundle: {listed ^ present}")
 
 
-def _validate_sarif(path: Path, findings: list[Any]) -> int:
+def _validate_sarif(path: Path, canonical: dict[str, Any]) -> int:
     """Validate the minimum SARIF 2.1.0 envelope and result shape."""
     payload = _read_json(path)
     if payload.get("version") != "2.1.0":
@@ -120,8 +124,10 @@ def _validate_sarif(path: Path, findings: list[Any]) -> int:
             if not isinstance(result, dict) or not isinstance(result.get("ruleId"), str):
                 raise ValueError("SARIF result is missing ruleId")
             result_rule_ids.append(result["ruleId"])
+    if canonical["scan"]["scanner_name"] == "dns":
+        validate_dns_sarif(runs, canonical)
     expected_rule_ids = sorted(
-        finding["rule_id"] for finding in findings if isinstance(finding, dict)
+        item["rule_id"] for item in canonical["findings"] if isinstance(item, dict)
     )
     if sorted(result_rule_ids) != expected_rule_ids:
         raise ValueError("SARIF finding identity drift")
@@ -225,14 +231,8 @@ def _validate_rich(rich: str, scanner: str, findings: list[Any]) -> None:
         raise ValueError("Rich output does not carry the QuReddy header")
     if scanner.upper() not in rich.upper():
         raise ValueError("Rich output does not identify the scanner")
-    required_labels = (
-        ("Scan identity", "Assessment", "Findings", "Run")
-        if "Scan identity" in rich
-        else ("Findings", "Execution")
-    )
-    missing_labels = [label for label in required_labels if label not in rich]
-    if missing_labels:
-        raise ValueError(f"Rich output missing sections: {', '.join(missing_labels)}")
+    if "Scan identity" not in rich and ("Findings" not in rich or "Execution" not in rich):
+        raise ValueError("Rich output missing Findings or Execution")
     compact_rich = re.sub(r"\s+", "", rich)
     for finding in findings:
         if not isinstance(finding, dict):
@@ -257,7 +257,11 @@ def _has_observations(canonical: dict[str, Any]) -> bool:
 
 def _validate_rich4_text(rich4: str, scanner: str, canonical: dict[str, Any]) -> None:
     """Validate populated sections and the visible assessment even for ungraded scans."""
-    required_sections = ["Scan identity", "Assessment", "Findings", "Run"]
+    required_sections = ["Scan identity", "Assessment", "Run"]
+    if scanner == "dns":
+        required_sections.append("DNS observations")
+    if scanner != "dns" or canonical["findings"]:
+        required_sections.append("Findings")
     if _has_observations(canonical):
         required_sections.append("Observed cryptography")
     if canonical.get("coverage"):
@@ -357,21 +361,20 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     canonical = _load_canonical(run_dir, scanner, target)
     scan = canonical["scan"]
     summary = canonical["summary"]
-    findings = canonical["findings"]
     validate_scores(canonical)
     cbom = validate_cbom_file(run_dir / "scan.cdx.json")
     _validate_cbom_identity(cbom, scanner, target)
     _validate_cbom_summary(cbom, scan, summary)
-    validate_cbom_scores(cbom, summary)
+    validate_cbom_scores(cbom, canonical)
     _validate_markdown(run_dir, canonical, cbom)
     jsonl_count = validate_jsonl_parity(run_dir, canonical)
     _validate_reports(run_dir, scanner, canonical)
     sarif_count = "not-requested"
     if sarif is not None:
-        sarif_count = str(_validate_sarif(sarif, findings))
+        sarif_count = str(_validate_sarif(sarif, canonical))
     _validate_manifest(run_dir, sarif)
     return (
-        f"status={scan['status']} findings={len(findings)} "
+        f"status={scan['status']} findings={len(canonical['findings'])} "
         f"evidence={len(canonical.get('evidence', []))} "
         f"components={len(cbom.get('components', []))} "
         f"jsonl_records={jsonl_count} sarif_results={sarif_count}"

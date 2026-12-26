@@ -23,8 +23,8 @@ if TYPE_CHECKING:
 
     from qureddy.core.email import EmailReceipt
     from qureddy.core.models import Asset
+    from qureddy.scanners.common.dmarc import PolicyQuestions
     from qureddy.scanners.email.bimi import LogoCheck
-    from qureddy.scanners.email.dmarc import PolicyQuestions
 
 
 def domain_evidence(

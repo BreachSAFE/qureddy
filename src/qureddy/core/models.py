@@ -20,6 +20,7 @@ from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
+from qureddy.core.dns_score import DNSScore
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
 from qureddy.core.email_policy_score import policy_anchor
@@ -278,7 +279,7 @@ class ScanMetadata(BaseModel):
     provenance: ScanProvenance | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
-type ScanScore = SSHScore | QuScoreResult | EmailScore | CertificateScore
+type ScanScore = SSHScore | QuScoreResult | EmailScore | CertificateScore | DNSScore
 
 
 class ScanSummary(BaseModel):
@@ -325,7 +326,7 @@ class ScanSummary(BaseModel):
                 quscore_min=QUSCORE_MIN,
                 quscore_max=QUSCORE_MAX,
             )
-        if isinstance(score, EmailScore | CertificateScore):
+        if isinstance(score, EmailScore | CertificateScore | DNSScore):
             fields.update(score.metadata())
         return fields
 

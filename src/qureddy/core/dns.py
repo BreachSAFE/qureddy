@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from qureddy.core.dns_caa import CAAProjection, caa_metadata
+from qureddy.core.dns_publication import DNSPublication  # noqa: TC001 -- Pydantic field
 from qureddy.core.dns_tlsa import TLSAAssociation, tlsa_metadata
 from qureddy.core.dnssec import RRSIGDetail, dnssec_metadata
 
@@ -29,6 +31,9 @@ MAX_DNS_NAME = 253
 MAX_EDE_CODES = 32
 # One shared budget for ancillary DS lookups across all questions in a live transaction.
 MAX_DS_QUERIES = 8
+# Distinguish local signature checks from authenticated resolver assertions.
+PINNED_SOURCE = "loopback-pinned-dnskey"
+VALIDATOR_SOURCE = "loopback-validating-resolver"
 _LABEL = re.compile(r"[A-Za-z0-9_-]{1,63}")
 _RecordValue = Annotated[str, Field(max_length=65535, pattern=r"^[^\x00-\x08\x0a-\x1f\x7f]*$")]
 
@@ -39,7 +44,7 @@ class DNSResponse(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
     name: str
-    rrtype: Literal["TXT", "MX", "TLSA", "RRSIG"]
+    rrtype: Literal["TXT", "MX", "TLSA", "RRSIG", "CAA"]
     status: Literal["answer", "nodata", "nxdomain", "error"] = "answer"
     dnssec: Literal["secure", "insecure", "bogus", "indeterminate"] = "indeterminate"
     # Record where the source authenticated the absence of a delegation signer.
@@ -101,6 +106,16 @@ class DNSResponse(BaseModel):
         return value.astimezone(UTC)
 
 
+def dmarc_owner(host: str) -> str:
+    """Return the policy question for one candidate domain (RFC 9989)."""
+    return f"_dmarc.{host}"
+
+
+def transport_owners(host: str) -> tuple[str, str]:
+    """Return the MTA-STS indicator and TLS reporting owners (RFC 8461 and RFC 8460)."""
+    return f"_mta-sts.{host}", f"_smtp._tls.{host}"
+
+
 def response_for[Row: DNSResponse](records: Iterable[Row], owner: str, rrtype: str) -> Row | None:
     """Select the same exact question before and after redacting an RRset."""
     question = owner.lower().removesuffix("."), rrtype
@@ -113,6 +128,8 @@ class DNSObservation(DNSResponse):
     rrset_sha256: str | None = Field(
         default=None, strict=True, pattern=r"^[0-9a-f]{64}$", exclude_if=operator.not_
     )
+    publication: DNSPublication | None = Field(default=None, exclude_if=operator.is_none)
+    caa: CAAProjection | None = Field(default=None, exclude_if=operator.is_none)
     tlsa: tuple[TLSAAssociation, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
     tlsa_malformed: bool = Field(default=False, strict=True, exclude_if=operator.not_)
     details: tuple[RRSIGDetail, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
@@ -121,6 +138,18 @@ class DNSObservation(DNSResponse):
     def _matching_details(self) -> DNSObservation:
         if (self.rrset_sha256 is not None) != (self.status == "answer"):
             raise ValueError("expected an RRset digest only for DNS answers")
+        if self.publication is not None:
+            expected = "MX" if self.publication.control == "mx" else "TXT"
+            if not self.usable_response or self.rrtype != expected:
+                raise ValueError("publication requires a usable response of the matching type")
+            if (
+                expected == "TXT"
+                and self.status != "answer"
+                and self.publication.state != "missing"
+            ):
+                raise ValueError("negative TXT cannot contain a policy")
+        if (self.caa is not None) != (self.rrtype == "CAA" and self.status == "answer"):
+            raise ValueError("expected CAA publication details only for CAA answers")
         if (self.tlsa or self.tlsa_malformed) and (
             self.rrtype != "TLSA" or self.status != "answer"
         ):
@@ -156,14 +185,16 @@ class DNSRecord(DNSResponse):
         payload = json.dumps(self.values, separators=(",", ":"))
         return hashlib.sha256(payload.encode()).hexdigest()
 
-    def observation(self) -> DNSObservation:
+    def observation(self, *, publication: DNSPublication | None = None) -> DNSObservation:
         """Discard addresses, URI paths, key bytes and unrelated TXT before export."""
         digests, malformed = tlsa_metadata(self.values) if self.rrtype == "TLSA" else ((), False)
         return DNSObservation.model_validate(
             self.model_dump(exclude={"values"})
             | {
                 "rrset_sha256": self.digest,
+                "publication": publication,
                 "details": dnssec_metadata(self),
+                "caa": caa_metadata(self.values) if self.rrtype == "CAA" and self.values else None,
                 "tlsa": digests,
                 "tlsa_malformed": malformed,
             }

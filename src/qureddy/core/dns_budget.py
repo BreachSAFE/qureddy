@@ -9,14 +9,14 @@ set of independently assessed controls can qualify for this standalone calculati
 from __future__ import annotations
 
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-DNS_METHOD = "dns-policy-v1"
+DNS_METHOD: Final = "dns-policy-v1"
 MAX_POINTS = MappingProxyType(
     {
         "spf": 100,
@@ -28,6 +28,9 @@ MAX_POINTS = MappingProxyType(
         "dnssec": 100,
     }
 )
+
+
+DMARC_POINTS = MappingProxyType({"none": 0, "quarantine": 100, "reject": MAX_POINTS["dmarc"]})
 
 
 def _measured_units(points: Mapping[str, int | None]) -> int | None:

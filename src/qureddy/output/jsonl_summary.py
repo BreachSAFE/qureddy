@@ -68,8 +68,10 @@ def _assessment_fields(result: ScanResult) -> dict[str, Any]:
 def _scope_fields(result: ScanResult) -> dict[str, Any]:
     """Preserve measured bounds and protocol evidence only when supplied."""
     record: dict[str, Any] = result.target.transport_fields()
-    if result.target.scheme == "email":
-        record["email_evidence"] = [item.model_dump(mode="json") for item in result.evidence]
+    if result.target.scheme in {"dns", "email"}:
+        record[f"{result.target.scheme}_evidence"] = [
+            item.model_dump(mode="json") for item in result.evidence
+        ]
     if result.summary.nist_levels is not None:
         record["nist_levels"] = result.summary.nist_levels.model_dump(mode="json")
     chain = _certificate_chain(result)

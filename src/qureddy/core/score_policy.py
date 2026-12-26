@@ -11,7 +11,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .certificate_score import score_certificate
+from .dns_budget import DNS_METHOD
+from .dns_score import score_dns
 from .email_score import EmailScore, email_scores
+from .target_models import DNSDomainTarget
 
 if TYPE_CHECKING:
     from .models import ScanResult, ScanSummary
@@ -28,7 +31,7 @@ SCORE_METHODS: dict[str, dict[str, str]] = {
         "delivery": "email-v2",
         "provider": "email-v2",
     },
-    "dns": {},
+    "dns": {"dns": DNS_METHOD},
     "ike": {},
     "wallet": {},
     "dir": {},
@@ -51,7 +54,19 @@ def validate_assessment(result: ScanResult) -> None:
         expected = score_certificate(result.evidence, result.scan.started_at)
         if score != expected or result.summary.quscore_reason != expected.reason:
             raise ValueError("certificate assessment differs from the observed certificate")
+    if scanner == "dns" or result.target.scheme == "dns":
+        _validate_dns(result)
     _validate_email(result)
+
+
+def _validate_dns(result: ScanResult) -> None:
+    """Imports cannot opt into live validation by copying a resolver name."""
+    collectors = [r.collector for r in result.coverage if r.collector in {"DNS", "import"}]
+    if not isinstance(result.target, DNSDomainTarget) or len(collectors) != 1:
+        raise ValueError("expected a DNS target and a single collection mode")
+    expected = score_dns(result.target.host, result.evidence, live=collectors == ["DNS"])
+    if result.summary.quscore != expected or result.summary.quscore_reason != expected.reason:
+        raise ValueError("DNS assessment differs from its observations")
 
 
 def _validate_email(result: ScanResult) -> None:

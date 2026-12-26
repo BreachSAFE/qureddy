@@ -200,11 +200,13 @@ def _quscore_tags(metadata: dict[str, str | int]) -> list[str]:
         "quscore_purpose",
         "quscore_ceiling",
         "quscore_policy_gaps",
+        "quscore_budget",
+        "quscore_gaps",
     ):
         if key in metadata:
             tags.append(f"{key}:{metadata[key]}")
     # Keep the fixed Prisma schema. Only emit contributions measured for this row.
-    tags.extend(f"{k}:{v}" for k, v in metadata.items() if k.endswith("_points"))
+    tags.extend(f"{k}:{v}" for k, v in metadata.items() if k.endswith(("_points", "_units")))
     return tags
 
 
