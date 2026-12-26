@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Literal
 from qureddy.core.dns import response_for
 from qureddy.core.dns_budget import MAX_POINTS
 from qureddy.core.email_dmarc import receipt_request
+from qureddy.core.email_routes import dane_anchor
 from qureddy.core.email_sts import STSObservation
 from qureddy.core.quscore import QUSCORE_MIN, RATING_A_PLUS_MIN, QuRating, rating_from_score
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
@@ -212,38 +213,6 @@ def _sts_anchor(indicator: Evidence | None, rows: list[Evidence]) -> Evidence | 
     return indicator if mx and mx.usable_response and mx.status in {"answer", "nodata"} else None
 
 
-def _secure_mx(record: DNSObservation) -> bool:
-    """A reported secure NODATA permits implicit MX. NXDOMAIN does not (RFC 7672 §2.2.2)."""
-    return record.dnssec == "secure" and record.status in {"answer", "nodata"}
-
-
-def _secure_smtp_tlsa(row: Evidence) -> bool:
-    """Require an affirmative association with reported secure DNSSEC for publication credit."""
-    record = row.dns
-    if not record or not record.name.startswith("_25._tcp."):
-        return False
-    return (record.rrtype, record.status, record.dnssec) == ("TLSA", "answer", "secure") and any(
-        association.smtp_usable for association in record.tlsa
-    )
-
-
-def _dane_anchor(rows: list[Evidence]) -> Evidence | None:
-    """Recheck both reported DNSSEC states on replay. This does not authenticate a peer."""
-    # One source labels the factor, but every linked route must still qualify.
-    mx = []
-    associations = []
-    for row in rows:
-        if row.dns and row.dns.rrtype == "MX":
-            mx.append(row.dns)
-        elif _secure_smtp_tlsa(row):
-            associations.append(row)
-        else:
-            return None
-    if len(mx) != 1 or not _secure_mx(mx[0]):
-        return None
-    return min(associations, key=_preference, default=None)
-
-
 def _linked(finding: Finding, sources: dict[str, Evidence]) -> list[Evidence]:
     """Require all references to belong to the same reporting asset."""
     rows = []
@@ -255,6 +224,13 @@ def _linked(finding: Finding, sources: dict[str, Evidence]) -> list[Evidence]:
     return rows
 
 
+def _publisher_txt(rows: list[Evidence]) -> Evidence | None:
+    """The selected DMARC publisher precedes tree-walk and author-existence questions."""
+    if not rows or not _usable(rows[0], "email.dmarc", "TXT"):
+        return None
+    return rows[0] if rows[0].dns and rows[0].dns.status == "answer" else None
+
+
 def policy_anchor(finding: Finding, sources: dict[str, Evidence]) -> Evidence | None:
     """Share one asset-bound source for the policy score and single-evidence exports."""
     if finding.rule_id not in _CONTROLS:
@@ -262,8 +238,10 @@ def policy_anchor(finding: Finding, sources: dict[str, Evidence]) -> Evidence | 
     kind = _CONTROLS[finding.rule_id][1]
     state = _control_state(finding)
     rows = _linked(finding, sources)
-    if finding.rule_id == "email.dane" and state == "observed":
-        return _dane_anchor(rows)
+    if finding.rule_id == "email.dmarc" and finding.dmarc_request is not None:
+        return _publisher_txt(rows)
+    if finding.rule_id == "email.dane" and state in {"observed", "missing", "unassessed"}:
+        return dane_anchor(rows, state)
     candidates = (row for row in rows if _usable(row, finding.rule_id, kind))
     anchor = min(candidates, key=_preference, default=None)
     if finding.rule_id == "email.mta_sts" and state == "observed":

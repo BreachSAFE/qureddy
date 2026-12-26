@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Saved TXT evidence -> DMARC discovery -> policy and reporting findings.
 
-Author record -> p
-Completed parent walk -> sp or np when author existence is known
-Report URI -> per-tag owner walk -> separate aggregate and failure counts, no addresses
+Author lookup → consulted TXT questions → selected publisher first
+Inherited np → supporting author existence questions
+Report URI → separate per-tag walk, never the other destination's approvals
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import re
 from collections import Counter
 from collections.abc import Callable, Mapping
 from functools import cache
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from urllib.parse import unquote
 
 from pydantic import TypeAdapter, ValidationError
@@ -22,6 +22,10 @@ from qureddy.core.dns import MAX_DNS_NAME
 from qureddy.core.email_dmarc import effective_request, inherited_policy, policy_tag
 from qureddy.core.email_policy import Disposition, ReportAddress
 
+if TYPE_CHECKING:
+    from qureddy.core.dns import DNSRecord
+
+type PolicyQuestions = tuple[tuple[str, str], ...]
 type _TXT = Mapping[str, tuple[str, ...]]
 type _Lookup = Callable[[str], tuple[str, ...] | None]
 type _Organization = Callable[[str], str | None]
@@ -52,11 +56,11 @@ def _tags(value: str) -> _Tags:
     return tags
 
 
-def _tracked(txt: _TXT, owners: set[str]) -> _Lookup:
-    """Record only the saved DNS names consulted for this decision, including misses."""
+def _tracked(txt: _TXT, questions: dict[tuple[str, str], None]) -> _Lookup:
+    """Retain the lookup order and type, including misses, without duplicate questions."""
 
     def lookup(name: str) -> tuple[str, ...] | None:
-        owners.add(name)
+        questions[name, "TXT"] = None
         return txt.get(name)
 
     return lookup
@@ -260,46 +264,59 @@ def _policy_source(domain: str, lookup: _Lookup) -> tuple[str, str, _Tags] | Non
     return (domain, domain, direct) if direct else _walk(domain, lookup)
 
 
-def _policy(domain: str, exists: bool | None, publisher: str, tags: _Tags) -> _Decision:
-    request, (status, title, detail) = _assessment(
-        tags, inherited_policy(domain, publisher), exists
-    )
+def _policy(
+    domain: str, author: tuple[DNSRecord, ...], publisher: str, tags: _Tags
+) -> tuple[Disposition | None, _Finding, PolicyQuestions]:
+    """Only inherited np can make the author name relevant to the request."""
+    inherited = inherited_policy(domain, publisher)
+    support = author if inherited and "np" in tags and not _invalid_policy(tags) else ()
+    request, (status, title, detail) = _assessment(tags, inherited, _exists(support))
     adkim = "s" if tags.get("adkim") == "s" else "r"
     aspf = "s" if tags.get("aspf") == "s" else "r"
-    return request, (
+    finding = (
         f"email.dmarc.{status}",
         title,
         f"{publisher}. {detail} adkim={adkim}, aspf={aspf}.",
     )
+    return request, finding, tuple(sorted((row.name, row.rrtype) for row in support))
+
+
+def _exists(author: tuple[DNSRecord, ...]) -> bool | None:
+    """RFC 9989 §3.2.13. Conflicting author-name responses cannot select np."""
+    states = {row.status != "nxdomain" for row in author}
+    return next(iter(states)) if len(states) == 1 else None
 
 
 def assess_dmarc(
-    domain: str, txt: _TXT, exists: bool | None
-) -> tuple[dict[str, frozenset[str]], tuple[_Finding, ...], Disposition | None]:
-    """Preserve each decision's owners before redacting the TXT values."""
-    searched: set[str] = set()
+    domain: str, txt: _TXT, author: tuple[DNSRecord, ...]
+) -> tuple[dict[str, PolicyQuestions], tuple[_Finding, ...], Disposition | None]:
+    """Keep the publisher first for scoring. Each report tag gets its own lookup trace."""
+    searched: dict[tuple[str, str], None] = {}
     try:
         selected = _policy_source(domain, _tracked(txt, searched))
     except ValueError as exc:
-        return {}, (("email.dmarc.invalid", "DMARC policy", str(exc)),), None
+        invalid = ("email.dmarc.invalid", "DMARC policy", str(exc))
+        return {"email.dmarc": tuple(searched)}, (invalid,), None
+    questions = {"email.dmarc": tuple(searched)}
     if not selected:
         missing = (
             "email.dmarc.unassessed",
             "DMARC policy",
             "DNS evidence for DMARC is incomplete.",
         )
-        return {}, (missing,), None
+        return questions, (missing,), None
     _, publisher, tags = selected
     if not tags:
         absent = ("email.dmarc.missing", "DMARC policy", "No usable DMARC policy in the DNS tree.")
-        return {}, (absent,), None
-    owners = {"email.dmarc": frozenset({f"_dmarc.{publisher}", domain})}
-    request, primary = _policy(domain, exists, publisher, tags)
+        return questions, (absent,), None
+    request, primary, support = _policy(domain, author, publisher, tags)
+    policy = (f"_dmarc.{publisher}", "TXT")
+    questions["email.dmarc"] = (policy, *(q for q in searched if q != policy), *support)
     findings = [primary]
     if primary[0] != "email.dmarc.invalid":
         for tag in ("rua", "ruf"):
             if tag in tags:
                 consulted = searched.copy()
                 findings.append(_report_finding(tag, tags, publisher, _tracked(txt, consulted)))
-                owners[f"email.dmarc.{tag}"] = frozenset(consulted)
-    return owners, tuple(findings), request
+                questions[f"email.dmarc.{tag}"] = tuple(consulted)
+    return questions, tuple(findings), request
