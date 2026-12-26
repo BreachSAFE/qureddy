@@ -148,7 +148,9 @@ one of `validator_name` or `dnskey` when enabling verification. An ordinary
 plaintext DNS service on port 15553 cannot serve this TLS configuration.
 
 Both [validator configurations](#use-a-trusted-dns-validator) reject failed
-TLS checks, redirects and incomplete replies without a plaintext retry.
+TLS checks and incomplete replies without a plaintext retry. TXT answers can
+include a complete chain of aliases within the selected resolver's scope.
+The original policy name stays in evidence.
 
 To check a running local HTTPS policy service, add the optional `sts_port`
 to the same object. For example, a DNS server on port 15553 and a policy

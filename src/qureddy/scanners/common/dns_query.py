@@ -17,7 +17,7 @@ from dns.rdtypes.ANY.TXT import TXT
 
 from qureddy.core.dns import MAX_EDE_CODES, DNSRecord
 from qureddy.scanners.common.dns_delegation import unsigned_delegation
-from qureddy.scanners.common.dns_validator import direct_response, validator_reply
+from qureddy.scanners.common.dns_validator import validator_answer, validator_reply
 
 if TYPE_CHECKING:
     from dns.message import QueryMessage
@@ -114,7 +114,8 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
     """Use the validator's AD decision only on a complete authenticated response."""
     response = validator_reply(name, kind, local)
     observed = datetime.now(UTC)
-    if not direct_response(response):
+    chain = validator_answer(response, local)
+    if chain is None:
         return DNSRecord(
             name=name,
             rrtype=kind,
@@ -123,7 +124,7 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
             status="error",
             ede_codes=_diagnostics(response),
         )
-    rows = response.answer[0] if response.answer else None
+    rows = chain.answer
     values = _values(rows, kind) if rows else ()
     previous = len(local.delegation_expiry)
     verdict, delegation = _trust(response, local)
@@ -135,7 +136,7 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
         status=_answer_status(response),
         dnssec=verdict,
         unsigned_delegation=delegation,
-        ttl=rows.ttl if rows else None,
+        ttl=chain.minimum_ttl if rows else None,
         values=values,
         ds_queries=tuple(local.delegation_expiry)[previous:],
     )

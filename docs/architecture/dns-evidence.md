@@ -151,7 +151,12 @@ from `dns-validator.json` for ordinary names or `test-dns.json` for lab zones.
 It requests the AD verdict with checking enabled
 ([RFC 6840 §5.7](https://www.rfc-editor.org/rfc/rfc6840.html#section-5.7)).
 QuReddy verifies the TLS identity and accepts AD only on a complete reply to
-the original question, with a direct answer or an enclosing SOA for a denial.
+the original question. Negative replies require an enclosing SOA. MX and TLSA
+answers must be direct. For TXT, a complete CNAME chain in the same reply can
+point to the final TXT set ([RFC 8461 §3.1](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1)).
+QuReddy checks the resolver scope of each name, keeps the original question
+and uses the minimum TTL along the chain. The alias never changes the HTTPS
+policy host.
 A clear AD bit alone leaves trust `indeterminate`. An authenticated denial of
 the Delegation Signer (DS) record at the delegation itself can establish
 `insecure`. This conveys no DANE trust. See `Validating resolver` in coverage.

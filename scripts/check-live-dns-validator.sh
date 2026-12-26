@@ -20,7 +20,8 @@ publish_hosted_mail() {
 @ IN NS ns
 ns IN A 127.0.0.1
 $recipient. IN TXT "v=spf1 -all"
-_dmarc.$recipient. IN TXT "v=DMARC1; p=reject"
+_dmarc.$recipient. IN CNAME policy.$exchange.
+policy.$exchange. IN TXT "v=DMARC1; p=reject"
 $recipient. IN MX 10 $exchange.
 $exchange. IN A $address
 _25._tcp.$exchange. IN TLSA 3 1 1 $spki
@@ -94,11 +95,14 @@ check_email() {
         .summary.quscore as $score |
         if ($findings | length)==1 and $findings[0].finding_type=="email.dane.observed" and
             ($findings[0].evidence_ids | sort)==($ids | sort) and
+            any(.evidence[].dns; .name=="_dmarc.sender.example" and
+                .status=="answer" and .rrtype=="TXT" and .dnssec=="secure") and
+            any(.findings[]; .rule_id=="email.dmarc" and .dmarc_request=="reject") and
             any(.evidence[].dns; .name=="_mta-sts.sender.example" and
                 (.status | IN("nodata","nxdomain")) and .dnssec=="secure") and
             $score.scope=="policy" and $score.transport=="unreported" and
             [$score.factors[] | select(.factor | startswith("DANE")) | .points]==[125]
-        then "PASS · authenticated denial and 125 DANE publication points, SMTP unreported"
+        then "PASS · signed TXT alias, authenticated denial and 125 DANE publication points, SMTP unreported"
         else error("Incorrect DANE attribution, denial or score") end' "$lab/report"
 }
 

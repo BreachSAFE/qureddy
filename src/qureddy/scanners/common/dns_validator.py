@@ -76,25 +76,34 @@ def negative_authority(response: dns.message.QueryMessage) -> RRset | None:
     return soa
 
 
-def direct_response(response: dns.message.QueryMessage) -> bool:
-    """A redirect or ambiguous empty reply cannot establish a mail route for this owner."""
+def _txt_aliases(chain: dns.message.ChainingResult, local: LoopbackResolver) -> bool:
+    """RFC 8461 §3.1 allows TXT delegation. Never issue a new query from an alias."""
+    for link in chain.cnames:
+        if len(link) != 1 or not local.contains(link.name.to_text(omit_final_dot=True).lower()):
+            return False
+    return local.contains(chain.canonical_name.to_text(omit_final_dot=True).lower())
+
+
+def _positive_chain(
+    response: dns.message.QueryMessage, chain: dns.message.ChainingResult, local: LoopbackResolver
+) -> bool:
+    """Require a unique path from the original question to exactly one terminal RRset."""
+    if not chain.answer or len(response.answer) != len(chain.cnames) + 1:
+        return False
+    if not chain.cnames:
+        return True
+    return response.question[0].rdtype == dns.rdatatype.TXT and _txt_aliases(chain, local)
+
+
+def validator_answer(
+    response: dns.message.QueryMessage, local: LoopbackResolver
+) -> dns.message.ChainingResult | None:
+    """Use dnspython's bounded chain and minimum TTL. Reject incomplete or unrelated data."""
     if response.rcode() not in {dns.rcode.NOERROR, dns.rcode.NXDOMAIN}:
-        return False
+        return None
     if not response.flags & dns.flags.RA:
-        return False
+        return None
+    chain = response.resolve_chaining()
     if not response.answer:
-        return negative_authority(response) is not None
-    return _direct_answer(response)
-
-
-def _direct_answer(response: dns.message.QueryMessage) -> bool:
-    """An AD query without DO requests the verdict only. Accept a single direct answer."""
-    owner = response.question[0]
-    return (
-        response.rcode() == dns.rcode.NOERROR
-        and len(response.answer) == 1
-        and response.answer[0].full_match(
-            owner.name, owner.rdclass, owner.rdtype, dns.rdatatype.NONE
-        )
-        and bool(response.answer[0])
-    )
+        return chain if negative_authority(response) is not None else None
+    return chain if _positive_chain(response, chain, local) else None

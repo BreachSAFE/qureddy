@@ -77,6 +77,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- Mail domain inputs accept the same host in bare form or as a host-only
+  HTTP(S) URL. Trusted DNS lookups accept complete TXT alias chains, including
+  delegated MTA-STS policies.
 - A [trusted local validator](docs/reference/email-profiles.md#use-a-trusted-dns-validator)
   can now validate ordinary mail domains and hosted MX routes for both
   `scan dns` and `scan email`. Reports distinguish a proven unsigned
