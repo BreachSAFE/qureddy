@@ -112,6 +112,12 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
 
+### Fixed
+
+- Nuclei exports use the finding hash as `matcher-name` so DefectDojo can
+  distinguish findings across runtimes, ports and certificate files. Algorithm,
+  protocol and group values remain in `extracted-results`.
+
 ## [0.15.0] - 2026-12-26
 
 ### Added

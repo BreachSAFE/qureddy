@@ -312,8 +312,11 @@ spam rates. A domain, day and metric may have only one value per filter.
 
 JSONL includes a summary. Nuclei preserves each finding’s severity. Select
 **Nuclei Scan** with minimum severity **Info** in DefectDojo. Use a separate
-test engagement. Match evidence IDs within one scan and finding hashes
-across runs. Live observations can change evidence IDs between runs.
+test engagement. Nuclei puts the canonical finding hash in `matcher-name`
+so DefectDojo can distinguish runtimes and ports on the same host. Read
+algorithms, versions and groups from `extracted-results`. Match evidence IDs
+within one scan and finding hashes across runs. Live observations can change
+evidence IDs between runs.
 
 CSV preserves the score of the subject behind each finding. For example,
 a message row and a DNS row can have different grades. Look for

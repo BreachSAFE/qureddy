@@ -115,7 +115,7 @@ def run_tls_cli(
             "--timeout",
             "3",
             *(
-                ("--output-dir", str(bundle), "--format", "sarif")
+                ("--output-dir", str(bundle), "--format", "sarif", "--format", "nuclei")
                 if bundle
                 else ("--format", "json")
             ),

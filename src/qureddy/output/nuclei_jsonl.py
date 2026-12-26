@@ -82,11 +82,10 @@ class NucleiEvent(BaseModel):
 
 
 def _unique_template_id(finding: Finding, assets: tuple[Asset, ...] = ()) -> str:
-    """Build a unique template-id to prevent DefectDojo deduplication (#1318).
+    """Keep the rule and its discriminator visible in the tool ID (#1318).
 
-    DefectDojo deduplicates by template-id + host + matched-at. Multiple findings
-    with the same rule_id (e.g., tls.legacy.protocol_offered for TLSv1 and TLSv1.1)
-    collapse into one. Append the discriminator to preserve distinct findings.
+    Template IDs can repeat across runtimes and ports. The matcher carries
+    canonical identity independently of which fields a rule exposes.
     """
     if digest := email_outcome_hash(finding, assets):
         return f"{finding.rule_id}:{digest}"
@@ -164,7 +163,9 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
     subject = target.subject or endpoint
 
     extracted = _extracted_results(finding)
-    first_extracted = next(iter(extracted), None)
+    # DefectDojo groups on matcher-name before import and then uses it as
+    # component_name. Both steps discard meta and can ignore the target port.
+    meta = _nuclei_meta(result, finding)
 
     return NucleiEvent(
         template_id=_unique_template_id(finding, result.assets),
@@ -175,11 +176,11 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
         port=str(target.port) if target.port is not None else None,
         ip=_ip_or_none(target.host),
         timestamp=result.scan.completed_at,
-        matcher_name=first_extracted,
+        matcher_name=meta["qureddy:finding_hash"],
         matcher_status=True,
         extracted_results=extracted or None,
         info=_nuclei_info(result, finding),
-        meta=_nuclei_meta(result, finding),
+        meta=meta,
     )
 
 
