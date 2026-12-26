@@ -83,7 +83,8 @@ func singleton(name string) bool {
 		return true
 	}
 	switch name {
-	case "qureddy:target.locator", "qureddy:scan.readiness", "qureddy:scan.quscore",
+	case "qureddy:target.locator", "qureddy:target.subject", "qureddy:target.scheme",
+		"qureddy:scan.readiness", "qureddy:scan.quscore",
 		"qureddy:scan.scanner_name":
 		return true
 	}
@@ -120,7 +121,8 @@ func (s ScanProperties) checkGrade() error {
 
 func targetProperties(props map[string]string) TargetProperties {
 	return TargetProperties{
-		Locator:       props["qureddy:target.locator"],
+		Locator:       strings.TrimSpace(props["qureddy:target.locator"]),
+		Subject:       strings.TrimSpace(props["qureddy:target.subject"]),
 		Host:          props["qureddy:target.host"],
 		Port:          props["qureddy:target.port"],
 		Scheme:        props["qureddy:target.scheme"],
@@ -129,12 +131,12 @@ func targetProperties(props map[string]string) TargetProperties {
 	}
 }
 
-func targetLocator(target TargetProperties, component Component) string {
-	if target.Locator != "" {
-		return target.Locator
+// IsWallet keeps a provider separate from the account even if the subject
+// is missing. Component names and evidence locations never identify accounts.
+func (rd *ReportData) IsWallet() bool {
+	switch rd.Target.Scheme {
+	case "btc", "ltc", "eth":
+		return true
 	}
-	if len(component.Evidence.Occurrences) > 0 && component.Evidence.Occurrences[0].Location != "" {
-		return component.Evidence.Occurrences[0].Location
-	}
-	return component.Name
+	return rd.Scan.ScannerName == "wallet"
 }

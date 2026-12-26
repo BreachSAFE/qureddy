@@ -123,6 +123,7 @@ type ScanProperties struct {
 // TargetProperties maps 1:1 from qureddy:target.* properties
 type TargetProperties struct {
 	Locator       string `prop:"qureddy:target.locator"`
+	Subject       string `prop:"qureddy:target.subject"`
 	Host          string `prop:"qureddy:target.host"`
 	Port          string `prop:"qureddy:target.port"`
 	Scheme        string `prop:"qureddy:target.scheme"`
@@ -160,7 +161,6 @@ type ReportData struct {
 	// Component (target)
 	ComponentName   string
 	ComponentType   string
-	TargetLocator   string
 	ScannerVersion  string
 	InventoryLevels string
 
@@ -205,7 +205,6 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 		return nil, err
 	}
 	rd.Target = targetProperties(props)
-	rd.TargetLocator = targetLocator(rd.Target, cbom.Metadata.Component)
 	// Parse findings from annotations
 	for _, ann := range cbom.Annotations {
 		if !strings.HasPrefix(ann.BOMRef, "annotation/finding/") {
