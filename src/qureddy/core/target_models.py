@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Validated endpoint, domain and saved-message targets for QuReddy reports."""
+"""Validated endpoint, domain, certificate and saved-message targets for QuReddy reports."""
 
 from __future__ import annotations
 
 import ipaddress
 import re
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -31,7 +31,7 @@ HOSTNAME_PATTERN = re.compile(
 # Constrain schemes so deserialized input cannot reach downstream tooling (#369).
 # "btc" and "eth" name a wallet scan: the endpoint contacted is a chain indexer or
 # RPC node, and the account under examination travels in ScanTarget.subject.
-SUPPORTED_SCHEMES = frozenset({"tls", "ssh", "ike", "btc", "eth", "ltc", "cert", "email"})
+SUPPORTED_SCHEMES = frozenset({"tls", "ssh", "ike", "btc", "eth", "ltc", "email"})
 
 # Schemes whose subject is an account identifier rather than the endpoint itself.
 SUBJECT_SCHEMES = frozenset({"btc", "eth", "ltc"})
@@ -152,10 +152,6 @@ class ScanTarget(BaseModel):
 
     @model_validator(mode="after")
     def _locator_matches_endpoint(self) -> ScanTarget:
-        if self.scheme == "cert" and self.locator != f"cert://{self.original_input}":
-            raise ValueError(f"locator {self.locator!r} does not match certificate path")
-        if self.scheme == "cert":
-            return self
         rendered_host = f"[{self.host}]" if ":" in self.host else self.host
         scheme = self.scheme
         if scheme == "email":
@@ -184,7 +180,7 @@ class ScanTarget(BaseModel):
         return self
 
 
-class _PortlessTarget(BaseModel):
+class _PortlessTarget[Scheme: str](BaseModel):
     """A report subject has no connection fields. Concrete schemes own locator semantics."""
 
     model_config = FROZEN
@@ -192,11 +188,22 @@ class _PortlessTarget(BaseModel):
     host: str
     original_input: str
     locator: str
-    scheme: str
+    scheme: Scheme
     port: None = None
     sni: None = None
     subject: None = None
     starttls_mode: None = None
+
+    @model_validator(mode="after")
+    def _validate_certificate_source(self) -> Self:
+        """Bind a file or directory to its exact source path without a network endpoint."""
+        if self.scheme == "cert" and (
+            not self.original_input
+            or self.host != self.original_input
+            or self.locator != f"cert://{self.original_input}"
+        ):
+            raise ValueError("invalid certificate source or locator")
+        return self
 
     def _matches_domain(self) -> bool:
         return (
@@ -210,7 +217,7 @@ class _PortlessTarget(BaseModel):
         return {}
 
 
-class DNSDomainTarget(_PortlessTarget):
+class DNSDomainTarget(_PortlessTarget[Literal["dns"]]):
     """A DNS report can describe several record sets under a single domain.
 
     RFC 4501 §3 assigns the authority of a dns: URI to a resolver. Use a
@@ -232,7 +239,7 @@ class DNSDomainTarget(_PortlessTarget):
         return self
 
 
-class EmailDomainTarget(_PortlessTarget):
+class EmailDomainTarget(_PortlessTarget[Literal["email"]]):
     """Portless email inventory subject. An unbound file is identified by its digest."""
 
     scheme: Literal["email"] = "email"
@@ -261,4 +268,10 @@ class EmailDomainTarget(_PortlessTarget):
         return self
 
 
-ReportTarget = ScanTarget | EmailDomainTarget | DNSDomainTarget
+CertificateTarget = _PortlessTarget[Literal["cert"]]
+ReportTarget = ScanTarget | EmailDomainTarget | DNSDomainTarget | CertificateTarget
+
+
+def is_file_target(target: ReportTarget) -> bool:
+    """Local files have resource identities but no hostname or port observations."""
+    return target.scheme == "cert" or (isinstance(target, EmailDomainTarget) and target.is_message)

@@ -31,14 +31,14 @@ def _sarif_location(result: ScanResult, asset: Asset) -> dict[str, Any]:
     """Keep child deliveries distinct while retaining the endpoint for domain observations."""
     target = result.target
     endpoint = target.host if target.port is None else f"{target.host}:{target.port}"
-    child = asset.locator != target.locator
+    use_asset = asset.locator != target.locator or target.scheme == "cert"
     location: dict[str, Any] = {
         "physicalLocation": {"artifactLocation": {"uri": asset.locator}},
         "logicalLocations": [
             {
-                "name": asset.display_name if child else target.host,
-                "kind": asset.asset_type if child else "endpoint",
-                "fullyQualifiedName": asset.locator if child else endpoint,
+                "name": asset.display_name if use_asset else target.host,
+                "kind": asset.asset_type if use_asset else "endpoint",
+                "fullyQualifiedName": asset.locator if use_asset else endpoint,
             }
         ],
     }
