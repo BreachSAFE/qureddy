@@ -7,8 +7,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from qureddy.core.finding_identity import finding_hash
+from qureddy.core.vocabulary import ObservationType
 from qureddy.output.cbom_assets import ENDPOINT_REF, algorithm_ref, protocol_ref
 from qureddy.output.cbom_cipher import decompose_cipher_suite
+from qureddy.output.cbom_components import certificate_component_ref
+from qureddy.scanners.common.finding_types import FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
@@ -28,9 +31,16 @@ def finding_annotations(
     verdicts: dict[str, list[dict[str, str]]] = {}
     finding_keys: dict[str, int] = {}
     evidence_keys = _stable_evidence_keys(result)
+    certificate_refs = {
+        row.id: certificate_component_ref(cert)
+        for row in result.evidence
+        if result.target.scheme == "cert"
+        and row.observation_type is ObservationType.OBSERVED
+        and (cert := row.certificate_record) is not None
+    }
     failures = {e.id: e.failure_category.value for e in result.evidence if e.failure_category}
     for finding in result.findings:
-        subject = _finding_subject_ref(finding)
+        subject = _finding_subject_ref(finding, certificate_refs)
         base_key = finding_hash(result.target, finding)
         finding_key = _unique_key(base_key, finding_keys)
         evidence_ids = tuple(evidence_keys.get(ref, ref) for ref in finding.evidence_ids)
@@ -124,8 +134,17 @@ def _finding_failure_categories(failures: dict[str, str], finding: Finding) -> t
     return tuple(sorted({failures[ref] for ref in finding.evidence_ids if ref in failures}))
 
 
-def _finding_subject_ref(finding: Finding) -> str:
+def _finding_subject_ref(finding: Finding, certificate_refs: dict[str, str]) -> str:
     """Choose the emitted asset that owns one finding's fact."""
+    # An algorithm component can be shared by several PEM blocks. Keep the
+    # annotation and its verdict on the certificate the finding cites.
+    if (
+        finding.finding_type
+        in {FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE, "cert.key_usage.incompatible"}
+        and len(finding.evidence_ids) == 1
+        and (ref := certificate_refs.get(finding.evidence_ids[0])) is not None
+    ):
+        return ref
     if (
         finding.rule_id
         in {

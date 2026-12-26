@@ -118,6 +118,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Offline PEM reports use each certificate's recorded role. CBOM annotations
+  for weak signatures and incompatible key usage point to the certificate
+  identified by the evidence, even when certificates share an algorithm (#890, #1462).
 - Wallet reports use the address as entered for Ethereum checksum evidence.
   The collector and direct API share a single list of wallet schemes and
   reject mismatched protocols before lookup (#1005, #1012).
