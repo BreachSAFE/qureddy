@@ -105,6 +105,12 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - Issue #1330 gives logical assets stable `qr-asset` identities and gives each
   scan execution a readable, run-unique `qr-scan` identifier.
 
+### Fixed
+
+- #1914 keeps the shared SARIF DNSSEC rule independent of the first DNS
+  question. SARIF and OCSF now expose each finding's subtype alongside its
+  identity and evidence links.
+
 ## [0.13.1] - 2026-12-25
 
 ### Fixed

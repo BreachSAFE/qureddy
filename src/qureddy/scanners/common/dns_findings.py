@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Literal
 
 from dns.edns import EDECode
 
+from qureddy.core.dnssec import DNSSEC_BOGUS_RULE
 from qureddy.core.models import Confidence, Finding, Readiness, Severity
 from qureddy.scanners.common.dns_query import PINNED_SOURCE, VALIDATOR_SOURCE
 
@@ -18,7 +19,6 @@ if TYPE_CHECKING:
     from qureddy.core.models import Evidence
 
 type _Origin = Literal["pinned", "reported", "resolver_ede", "reported_ede"]
-_RULE = "dns.dnssec.bogus"
 _DNSSEC = "https://www.rfc-editor.org/rfc/rfc4033.html#section-5"
 _EDE = "https://www.rfc-editor.org/rfc/rfc8914.html#section-4.7"
 
@@ -57,11 +57,11 @@ def _finding(item: Evidence, question: str, kind: _Origin, detail: str) -> Findi
     if diagnostic:
         detail += " This diagnostic leaves DNSSEC indeterminate."
     return Finding(
-        id=f"{_RULE}-{item.id}",
+        id=f"{DNSSEC_BOGUS_RULE}-{item.id}",
         asset_id=item.asset_id,
         evidence_ids=(item.id,),
-        rule_id=_RULE,
-        finding_type=f"{_RULE}.{kind}",
+        rule_id=DNSSEC_BOGUS_RULE,
+        finding_type=f"{DNSSEC_BOGUS_RULE}.{kind}",
         probe_identity=question,
         title=f"{title}{' (EDE 6)' if diagnostic else ''} · {question}",
         description=f"{question}. {detail} Local delegation validation was not performed.",

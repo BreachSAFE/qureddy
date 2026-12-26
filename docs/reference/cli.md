@@ -302,7 +302,15 @@ check captures fresh answers in private receipts and removes them on exit.
 uv run --locked python scripts/check_live_delivery_replay.py
 uv run --locked bash scripts/check-live-mail-trust.sh --dane-routes
 uv run --locked bash scripts/check-live-dmarc.sh
+uv run --locked bash scripts/check-live-dns-reports.sh
 ```
+
+The last check compares SARIF and OCSF against the same live DNS
+observations in both finding orders. Group results by `dns.dnssec.bogus`.
+Read `probe_identity` for the question and `finding_type` for the
+source of the alert. Both fields appear in SARIF result `properties`
+and as named OCSF enrichments. For example, `.reported_ede` records
+a reported diagnostic. It leaves the DNSSEC status indeterminate.
 
 In Rich output, use `-vvv` to compare the full TLSA digests with the
 certificate or public key. Check DNSSEC status alongside each digest.
