@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from qureddy.output.index import in_wire_order
 from qureddy.output.jsonl_ike import ike_dependency_status, ike_probe_records
 
 if TYPE_CHECKING:
@@ -50,7 +51,7 @@ def _certificate_chain(result: ScanResult) -> list[dict[str, Any]]:
     """Retain server order and canonical positions on the JSONL summary."""
     return [
         cert.model_dump(mode="json")
-        for item in result.evidence
+        for item in in_wire_order(result).evidence
         if (cert := item.certificate) is not None and cert.chain is not None
     ]
 

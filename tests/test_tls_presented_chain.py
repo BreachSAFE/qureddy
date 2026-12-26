@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Drive the TLS collector with a real OpenSSL chain and verify one-scan projections."""
+"""One captured chain → reordered evidence → consistent wire and display positions."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import pytest
 
 from qureddy.cli._render import _render_projection_files
 from qureddy.core.targets import parse_target
+from qureddy.output.index import in_wire_order
 from qureddy.scanners.tls._evidence import build_asset
 from qureddy.scanners.tls._presented_chain import presented_chain
 from qureddy.scanners.tls.scanner import TLSScanner, _parse_presented_certificate
@@ -101,8 +102,9 @@ def test_served_chain_roundtrip(tmp_path: Path, include_root: bool) -> None:
     assert evidence[0].key_bits is None
     assert all(f.finding_type != "tls.cert.classical_signature_weak" for f in findings)
     assert sum(f.rule_id == "tls.cert.signature_algorithm" for f in findings) == len(names)
+    # Presentation order belongs to the connection, not to the storage layer.
     files = _render_projection_files(
-        result.model_copy(update={"evidence": tuple(evidence), "findings": findings}),
+        result.model_copy(update={"evidence": tuple(reversed(evidence)), "findings": findings}),
         reproducible=True,
         compact=False,
     )
@@ -164,3 +166,22 @@ def test_weak_signature_identifies_intermediate_and_preserves_leaf() -> None:
     assert findings[0].rule_id == "tls.cert.signature_algorithm"
     assert findings[0].evidence_ids == (records[0].id,)
     assert records[2].observation_type.value == "not_testable"
+
+
+def test_chain_sort_leaves_unrelated_and_unreadable_evidence_in_place() -> None:
+    """Only positioned members move, even when the middle certificate is unreadable."""
+    result = _build_result()
+    records, _ = presented_chain(
+        result.assets[0],
+        [(_certificate(), "leaf"), (None, "unreadable"), (_certificate(serial="02"), "last")],
+        runtime="openssl",
+        now=None,
+    )
+    leaf, unreadable, last = records
+    other = result.evidence[0]
+    shuffled = (last, other, unreadable, leaf)
+    report = result.model_copy(update={"evidence": shuffled})
+    ordered = in_wire_order(report)
+    assert ordered.evidence == (leaf, other, unreadable, last)
+    assert report.evidence == shuffled
+    assert in_wire_order(ordered) is ordered

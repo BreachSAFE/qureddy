@@ -118,6 +118,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS reports and certificate bundles use the recorded wire positions when
+  evidence arrives out of order. The display keeps the leaf last (#890).
 - Email reports retain a single ungraded SMTP session when publisher policy
   earns the primary grade. Finding exports identify the separate DNS assessment.
   Policy grades exclude SMTP transport and message signatures ([#1665](https://github.com/BreachSAFE/qureddy/issues/1665)).

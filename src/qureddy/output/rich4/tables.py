@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Rich4 table factories; domain decisions remain in ScanResult."""
+"""Canonical evidence → Rich4 tables, with TLS chains displayed last member first."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from rich.console import Group
 from rich.table import Table
 from rich.text import Text
 
+from qureddy.output.index import in_wire_order
 from qureddy.output.rich4.email_domain import email_findings
 from qureddy.output.rich4.index import semantic_ref, short_identifier
 from qureddy.output.rich4.styles import (
@@ -263,7 +264,7 @@ def finding_table(
 
 def certificate_panel(result: ScanResult) -> Table | Group | None:
     """Show the last presented CA first, keeping the wire position visible."""
-    rows = [(e, c) for e in result.evidence if (c := e.certificate) is not None]
+    rows = [(e, c) for e in in_wire_order(result).evidence if (c := e.certificate) is not None]
     if not rows:
         return None
     first = rows[0][1]
