@@ -247,9 +247,20 @@ uv run --locked qureddy scan email tests/fixtures/email/delivery.eml \
 `--offline` ignores the configured directory. An explicit DKIM key takes
 precedence over automatic DKIM selection. If no supported signature matches the
 explicit key, QuReddy exits 4. With no explicit key, a missing saved key
-leaves the corresponding signature unchecked. An ARC chain requires keys for its latest message signature
-and every seal. ARC verification supports RSA-SHA256. A successful check
-does not establish trust in a forwarder.
+leaves the corresponding signature unchecked.
+
+For each ARC set, `evidence[].email.arc.signatures` lists the message signature
+(`ams`) and seal (`seal`) with their instance, signing owner and declared
+method. QuReddy checks the latest message signature and every seal using
+RSA-SHA256 under [RFC 8617 §5.2](https://www.rfc-editor.org/rfc/rfc8617.html#section-5.2).
+Earlier message signatures retain their declarations without a measured
+key size. A passing chain does not establish trust in a forwarder or earn
+DKIM points.
+
+The ARC finding reports a single algorithm only when all declarations
+agree. Its `key_size` requires matching sizes for all required keys.
+The CBOM lists each recognized method once, even when DKIM uses the same
+method. Use the delivery context to see which instances used it.
 
 For S/MIME and OpenPGP, QuReddy flags a declared MD5 digest on a signed
 message. This describes the outer MIME declaration. It does not prove that

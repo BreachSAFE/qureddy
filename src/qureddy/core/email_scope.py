@@ -20,8 +20,18 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
     from qureddy.core.email import DKIMAssessment
+    from qureddy.core.email_arc import ARCObservation
     from qureddy.core.email_score import EmailScore
     from qureddy.core.models import Evidence, Finding, ScanResult
+
+INBOX_MESSAGE_SOURCE = "Collected inbox message"
+
+
+def observed_arc(row: Evidence) -> ARCObservation | None:
+    """A delivery can carry both SMTP facts and independently declared ARC methods."""
+    if row.failure_category is None and isinstance(row.email, DeliveryContext):
+        return row.email.arc
+    return None
 
 
 def dkim_by_evidence(
@@ -44,18 +54,30 @@ def signature_source(sig: DKIMSignature, source: str) -> str:
 
 
 def linked_email_evidence(result: ScanResult, finding: Finding) -> dict[str, Evidence]:
-    """Bind every reference to its asset except a delivery's exact shared DKIM question."""
+    """Only a child delivery can share exact DKIM or ARC questions from its domain."""
     refs = set(finding.evidence_ids)
     linked = {row.id: row for row in result.evidence if row.id in refs}
     if len(linked) != len(finding.evidence_ids):
         return {}
     if all(row.asset_id == finding.asset_id for row in linked.values()):
         return linked
+    return linked if _has_shared_keys(result, finding, linked) else {}
+
+
+def _has_shared_keys(result: ScanResult, finding: Finding, linked: dict[str, Evidence]) -> bool:
+    """Shared key lookups support the delivery while its primary observation stays local."""
+    if not any(
+        (asset.id, asset.asset_type) == (finding.asset_id, "email.delivery")
+        for asset in result.assets
+    ):
+        return False
     match finding.evidence_ids:
         case (primary, key) if finding.rule_id == "email.dkim.signature":
-            if _shared_dkim_key(result, finding, linked[primary], linked[key]):
-                return linked
-    return {}
+            return _shared_dkim_key(result, finding, linked[primary], linked[key])
+        case (primary, *keys) if keys and finding.rule_id == "email.arc":
+            questions = tuple(linked[key] for key in keys)
+            return _shared_arc_keys(result, finding, linked[primary], questions)
+    return False
 
 
 def _shared_dkim_key(
@@ -72,21 +94,45 @@ def _shared_dkim_key(
     expected = (finding.asset_id, finding.rule_id, signature_source(sig, DNS_DKIM_SOURCE))
     if (signature.asset_id, signature.evidence_type, signature.source) != expected:
         return False
-    child = any(
-        (asset.id, asset.asset_type) == (finding.asset_id, "email.delivery")
-        for asset in result.assets
-    )
-    return child and _root_key_question(result, question, sig.key_owner)
+    return _root_key_owner(result, question) == sig.key_owner
 
 
-def _root_key_question(result: ScanResult, question: Evidence, owner: str) -> bool:
-    """Only the signature's exact TXT lookup may be shared from the domain asset."""
+def _shared_arc_keys(
+    result: ScanResult, finding: Finding, delivery: Evidence, questions: tuple[Evidence, ...]
+) -> bool:
+    """A shared selector must belong to this chain's verification set."""
+    context = delivery.email
+    if not isinstance(context, DeliveryContext) or not (arc := context.arc):
+        return False
+    if not _is_inbox_context(delivery, finding.asset_id):
+        return False
+    if (finding.protocol, finding.finding_type) != ("email", f"email.arc.{arc.verification}"):
+        return False
+    # A lookup budget can leave an unchecked chain with only some of its questions.
+    owners = {_root_key_owner(result, question) for question in questions}
+    if len(owners) != len(questions) or not owners.issubset(arc.owners):
+        return False
+    return arc.verification == "unchecked" or len(owners) == len(arc.owners)
+
+
+def _is_inbox_context(row: Evidence, asset_id: str) -> bool:
+    """An inbox context can also carry the delivery's negotiated SMTP session."""
+    if row.dns or (row.asset_id, row.source) != (asset_id, INBOX_MESSAGE_SOURCE):
+        return False
+    kind = (row.protocol, row.evidence_type)
+    return kind == ("email", "email.delivery") or has_bound_negotiation(row)
+
+
+def _root_key_owner(result: ScanResult, question: Evidence) -> str | None:
+    """Only a TXT question on this report's domain can support a child signature."""
     if not question.dns or (question.protocol, question.evidence_type) != ("dns", "dns.txt"):
-        return False
-    if (question.dns.rrtype, question.dns.name) != ("TXT", owner):
-        return False
+        return None
+    if question.dns.rrtype != "TXT":
+        return None
     root = (question.asset_id, "email.domain", result.target.locator)
-    return any((asset.id, asset.asset_type, asset.locator) == root for asset in result.assets)
+    if any((asset.id, asset.asset_type, asset.locator) == root for asset in result.assets):
+        return question.dns.name
+    return None
 
 
 def has_null_mx(findings: Sequence[Finding]) -> bool:
