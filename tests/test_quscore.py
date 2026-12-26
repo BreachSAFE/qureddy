@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Unit tests for QuScore PQC readiness scoring."""
+"""Negotiations and observed certificate records → QuScore factors → summary."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from qureddy.core.quscore import (
     ScoreFactor,
     calculate_quscore,
 )
+from tests.test_quscore_evidence import _certificate
 
 
 class TestCalculateQuscore:
@@ -138,18 +139,14 @@ class TestCalculateQuscore:
 
     def test_certificate_ecdsa(self) -> None:
         """ECDSA-256 certificate scores correctly."""
-        evidence = [
-            {"signature_algorithm": "ECDSA-256"},
-        ]
+        evidence = [_certificate("ECDSA-256")]
         result = calculate_quscore(evidence)
         assert result.certificate_points == 35
         assert result.certificate_algorithm == "ECDSA-256"
 
     def test_certificate_ml_dsa(self) -> None:
         """ML-DSA-87 certificate earns maximum points."""
-        evidence = [
-            {"signature_algorithm": "ML-DSA-87"},
-        ]
+        evidence = [_certificate()]
         result = calculate_quscore(evidence)
         assert result.certificate_points == 90
         assert result.certificate_algorithm == "ML-DSA-87"
@@ -192,7 +189,7 @@ class TestCalculateQuscore:
             {"protocol_version": "TLSv1", "observation_type": "offered"},
             {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
             {"cipher_suite": "DES-CBC3-SHA", "observation_type": "offered"},
-            {"signature_algorithm": "ECDSA-256"},
+            _certificate("ECDSA-256"),
         ]
         result = calculate_quscore(evidence)
         assert result.score == 685
@@ -207,7 +204,7 @@ class TestCalculateQuscore:
             {"cipher_suite": "RC4-SHA", "observation_type": "offered"},
             {"cipher_suite": "NULL-SHA", "observation_type": "offered"},
             {"cipher_suite": "EXPORT-DES-CBC-SHA", "observation_type": "offered"},
-            {"signature_algorithm": "RSA-2048"},
+            _certificate("RSA-2048"),
         ]
         result = calculate_quscore(evidence)
         # Should be in F or D range
@@ -303,7 +300,7 @@ class TestScanSummaryIntegration:
                 {"expected_group": "X25519MLKEM768", "observation_type": "negotiated"},
                 {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
                 {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-                {"signature_algorithm": "ECDSA-256"},
+                _certificate("ECDSA-256"),
             ]
         )
 
@@ -325,7 +322,7 @@ class TestScanSummaryIntegration:
                 {"expected_group": "ML-KEM-1024", "observation_type": "negotiated"},
                 {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
                 {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-                {"signature_algorithm": "ML-DSA-87"},
+                _certificate(),
             ]
         )
 
@@ -342,7 +339,7 @@ class TestScanSummaryIntegration:
         assert data["quscore"]["raw_score"] == 850
         assert data["quscore"]["score"] == 799
         assert data["quscore"]["rating"] == "A"
-        assert "leaf" in data["quscore"]["rating_description"]
+        assert "one TLS 1.3" in data["quscore"]["rating_description"]
 
     def test_quscore_excluded_when_none(self) -> None:
         """QuScore field is excluded from JSON when None."""

@@ -11,6 +11,7 @@ import pytest
 
 from qureddy.core.ciphers import has_weak_cipher
 from qureddy.core.quscore import ScoreCategory, calculate_quscore
+from tests.test_quscore_evidence import _certificate
 
 
 @pytest.mark.parametrize(
@@ -113,7 +114,7 @@ def test_legacy_offer_requires_a_supported_group_and_cipher() -> None:
 )
 def test_certificate_signature_labels(algorithm: str, label: str, points: int) -> None:
     """Preserve signature labels and historical weights through repeated observations."""
-    row = {"signature_algorithm": algorithm}
+    row = _certificate(algorithm)
     result = calculate_quscore([row, row])
     assert result.certificate_algorithm == label
     assert result.certificate_points == points

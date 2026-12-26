@@ -118,6 +118,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- QuScore requires a recorded leaf certificate and its evidence ID before
+  awarding signature points. An algorithm label alone earns none (#1450).
 - When an SMTP peer check fails without enough data for a transport grade,
   the report names the failure and keeps the DNS score separate (#1665).
 - TLS protocol credit follows the negotiated version regardless of evidence

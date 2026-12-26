@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Replay the QuScore controls through the scanner summary and published reports."""
+"""TLS observations -> scanner summary -> QuScore factors and report provenance."""
 
 from __future__ import annotations
 
@@ -126,18 +126,20 @@ def test_ineligible_session_reports_capped_grade(changes: dict[str, str], raw: i
     _assert_reports(scan, 799, "A")
 
 
-def test_disconnected_factors_cannot_prove_an_aplus_session() -> None:
+@pytest.mark.parametrize("field", ["signature_algorithm", "cert_signature"])
+def test_disconnected_factors_cannot_prove_an_aplus_session(field: str) -> None:
     """Retain the original four flat inputs as a negative control for #1451."""
     score = calculate_quscore(
         [
             {"negotiated_group": "MLKEM1024", "observation_type": "negotiated"},
             {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
             {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-            {"signature_algorithm": "ML-DSA-87"},
+            {field: "ML-DSA-87"},
         ]
     )
-    assert (score.raw_score, score.score, score.rating.value) == (850, 799, "A")
-    assert "leaf" in score.rating_description
+    assert score.certificate_points == 0
+    assert (score.raw_score, score.score, score.rating.value) == (760, 760, "A")
+    assert any(f.factor == "Leaf certificate signature unavailable" for f in score.factors)
 
 
 def test_tls_only_evidence_control() -> None:
