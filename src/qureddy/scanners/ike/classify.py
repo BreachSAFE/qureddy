@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Pure IKE policy classification over normalized lower-trust evidence."""
+"""Canonical IKE observations -> policy findings scoped to the cited records."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import Any
 
 from qureddy.core.ids import new_id
 from qureddy.core.models import Asset, Confidence, Evidence, Finding, Readiness, Severity
+from qureddy.core.vocabulary import ObservationType
 
 _PROHIBITED_ALGORITHMS = frozenset(
     {
@@ -67,8 +68,6 @@ def _finding(
     records = tuple(evidence)
     if not records:
         raise ValueError(f"{rule_id} requires evidence")
-    protocol_versions = {record.protocol_version for record in records}
-    algorithms = {record.algorithm for record in records}
     runtimes = {record.runtime or record.source for record in records}
     return Finding(
         id=new_id("finding"),
@@ -80,10 +79,13 @@ def _finding(
         description=description,
         severity=severity,
         readiness=readiness,
-        confidence=Confidence.LOW,
+        confidence=min(
+            (record.confidence for record in records),
+            key=(Confidence.LOW, Confidence.MEDIUM, Confidence.HIGH).index,
+        ),
         protocol="ike",
-        protocol_version=(protocol_versions.pop() if len(protocol_versions) == 1 else None),
-        algorithm=(algorithms.pop() if len(algorithms) == 1 else None),
+        protocol_version=_unanimous_value(records, "protocol_version"),
+        algorithm=_unanimous_value(records, "algorithm"),
         runtime=(runtimes.pop() if len(runtimes) == 1 else None),
         key_size=_unanimous_value(records, "key_bits"),
         nist_quantum_security_level=_unanimous_value(records, "nist_quantum_security_level"),
@@ -124,13 +126,13 @@ def _unanimous_value(records: tuple[Evidence, ...], field: str) -> Any:
     return next(iter(values)) if len(values) == 1 else None
 
 
-def _responding_modes(evidence: list[Evidence]) -> list[Evidence]:
+def responding_modes(evidence: list[Evidence]) -> list[Evidence]:
     """Return clean mode-level observations that prove responder presence."""
     return [
         record
         for record in evidence
         if record.evidence_type == "ike.mode.responded"
-        and record.observation_type.value == "observed"
+        and record.observation_type is ObservationType.OBSERVED
         and record.failure_category is None
     ]
 
@@ -146,7 +148,7 @@ def _algorithm_name(record: Evidence) -> str:
 
 def _protocol_findings(asset: Asset, evidence: list[Evidence]) -> list[Finding]:
     """Build protocol-version findings from observed responder modes."""
-    modes = _responding_modes(evidence)
+    modes = responding_modes(evidence)
     ikev1 = [record for record in modes if record.protocol_version == "IKEv1"]
     ikev2 = [record for record in modes if record.protocol_version == "IKEv2"]
     findings: list[Finding] = []

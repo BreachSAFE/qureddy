@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Bounded external-tool adapter for stock ``ike-scan``."""
+"""Bounded ike-scan -> stdout for evidence, stderr for diagnostics -> probe result."""
 
 from __future__ import annotations
 
@@ -170,7 +170,7 @@ class IkeScanAdapter:
             )
             output = run_bounded(argv, timeout_seconds=timeout + 2, output_limit=self._output_limit)
             psk_hash_exposed = psk_path is not None and is_pskcrack_artifact(psk_path)
-        text = f"{_decode(output.stdout)}\n{_decode(output.stderr)}"
+        text = _decode(output.stdout)
         command_args = tuple(
             "--pskcrack=<private-temp>" if arg.startswith("--pskcrack=") else arg
             for arg in argv[1:]
@@ -190,7 +190,7 @@ class IkeScanAdapter:
             stdout_sha256=_digest(output.stdout),
             stderr_sha256=_digest(output.stderr),
             parser_input=text,
-            stdout_excerpt=_decode(output.stdout)[:_EXCERPT_LIMIT],
+            stdout_excerpt=text[:_EXCERPT_LIMIT],
             stderr_excerpt=_decode(output.stderr)[:_EXCERPT_LIMIT],
             duration_ms=output.duration_ms,
             failure_category=category,

@@ -341,7 +341,7 @@ def build_interpretation(
         display = _axis_display(findings, evidence, protocol, axes, statuses, unavailable=blocked)
         positive = _has_positive_evidence(evidence, failure_category)
         headline, action = _ciso_text(axes, codes, positive, protocol, signals.account_without_key)
-        if "ike_classical_kex_offered" in codes:
+        if protocol == "ike" and signals.classical_kex:
             action = display.evaluation.recommended_action
         exposure, hygiene = statuses
     return ScanInterpretation(
