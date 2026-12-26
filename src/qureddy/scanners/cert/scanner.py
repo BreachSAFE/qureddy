@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from qureddy.core.errors import CertificateParseError, LocalOpenSSLMissing
-from qureddy.core.ids import asset_id, canonicalize_scan_result, scan_id
+from qureddy.core.ids import asset_id, canonicalize_scan_result, new_id, scan_id
 from qureddy.core.models import (
     Asset,
     Evidence,
@@ -116,7 +116,7 @@ def certificate_files(path: Path) -> tuple[Path, ...]:
 
 def _invalid_evidence(asset: Asset, path: Path, error: str) -> Evidence:
     return Evidence(
-        id=f"cert-invalid-{path.name}",
+        id=new_id("ev"),
         asset_id=asset.id,
         evidence_type="cert.file",
         observation_type=ObservationType.NOT_TESTABLE,
