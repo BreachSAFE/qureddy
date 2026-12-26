@@ -292,7 +292,11 @@ method and scope. When a required role is missing, the summary reports
 BreachSAFE uses `email-policy-v3` for publication assessments. Delivery,
 transport, message and provider assessments retain their `email-v2` weights.
 The RFCs define protocol behavior. BreachSAFE assigns the weights and caps.
-A domain locator identifies the report. Domain readiness remains unknown.
+Use the locator to identify the domain, message or SMTP server.
+A [live SMTP check](reference/cli.md#smtp-server-targets) grades only the
+verified connection. It cannot establish domain readiness or DKIM coverage.
+If the connection or peer verification fails, the report gives the reason
+and leaves the transport score unset.
 
 | Component | Available points | Required evidence |
 | --- | ---: | --- |
