@@ -54,6 +54,7 @@ def _setup(monkeypatch: pytest.MonkeyPatch, raw: bytes, key: DNSRecord) -> list[
     monkeypatch.delenv("QUREDDY_EMAIL_INBOX", raising=False)
     monkeypatch.setattr("qureddy.scanners.email.inbox.mail_resolver", lambda _host: None)
     monkeypatch.setattr(_MAILHOG, lambda endpoint, domain: raw)
+    monkeypatch.setattr("qureddy.scanners.email.publisher.mail_routes", lambda _host, _local: ())
     monkeypatch.setattr("qureddy.scanners.email.publisher.resolve_txt", resolve)
     monkeypatch.setattr("qureddy.scanners.email.signing_dns.resolve_txt", resolve)
     return requests

@@ -103,6 +103,7 @@ def _answer(owner: str) -> DNSRecord:
 def test_live_logo_evidence(payload: bytes | None, expected: str) -> None:
     with (
         patch("qureddy.scanners.email.publisher.resolve_txt", side_effect=_answer),
+        patch("qureddy.scanners.email.publisher.mail_routes", return_value=()),
         patch("qureddy.scanners.email.bimi.fetch_svg", return_value=payload) as fetch,
     ):
         result = check_publisher("example.org")

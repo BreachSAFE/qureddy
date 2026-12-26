@@ -35,6 +35,15 @@ SUPPORTED_SCHEMES = frozenset({"tls", "ssh", "ike", "btc", "eth", "ltc", "cert"}
 SUBJECT_SCHEMES = frozenset({"btc", "eth", "ltc"})
 
 
+def is_fqdn(host: str) -> bool:
+    """Require a DNS hostname with a nonnumeric final label."""
+    return (
+        "." in host
+        and not host.rsplit(".", 1)[1].isdigit()
+        and HOSTNAME_PATTERN.fullmatch(host) is not None
+    )
+
+
 def is_ip_literal(value: str) -> bool:
     """Recognize IPv4 and IPv6 without DNS. Each target decides whether an IP is valid."""
     try:

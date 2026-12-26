@@ -9,21 +9,15 @@ published hostname for certificate verification, SNI and the Host header.
 from __future__ import annotations
 
 import re
-import socket
-import ssl
 from contextlib import closing
 from http import HTTPStatus
-from http.client import HTTPS_PORT, HTTPException, HTTPSConnection
-from ipaddress import ip_address
+from http.client import HTTPS_PORT, HTTPException
 from urllib.parse import SplitResult, urlsplit
 
-import dns.exception
-import dns.resolver
-
-from qureddy.core.target_models import HOSTNAME_PATTERN
+from qureddy.core.target_models import is_fqdn
+from qureddy.scanners.email.policy_https import PolicyHTTPSConnection
 
 _LIMIT = 64 * 1024
-_TIMEOUT = 3
 _INVALID_URI = re.compile(r"[^A-Za-z0-9._~:/?@$&'()*!+=%-]|%(?![0-9a-fA-F]{2})")
 
 
@@ -40,32 +34,10 @@ def _validate_origin(parts: SplitResult) -> None:
     host = parts.hostname or ""
     if parts.scheme != "https" or "@" in parts.netloc or parts.netloc.endswith(":"):
         raise ValueError("expected a single HTTPS origin")
-    if "." not in host or host.rsplit(".", 1)[1].isdigit() or not HOSTNAME_PATTERN.fullmatch(host):
+    if not is_fqdn(host):
         raise ValueError("expected a fully qualified DNS name")
     if parts.port == 0:
         raise ValueError("invalid port")
-
-
-def _public_address(host: str) -> str:
-    """An unusable or mixed public/private answer rules out the entire request."""
-    answers = dns.resolver.resolve_name(f"{host}.", lifetime=_TIMEOUT, search=False)
-    addresses = [ip_address(value) for value in answers.addresses()]
-    for addr in addresses:
-        if not addr.is_global or addr.is_multicast or addr.is_reserved:
-            raise ValueError("non-public address")
-    if not addresses:
-        raise ValueError("no addresses")
-    return str(min(addresses, key=lambda address: address.version))
-
-
-class _LogoConnection(HTTPSConnection):
-    """Connect without resolving the DNS name again after address validation."""
-
-    def connect(self) -> None:
-        address = _public_address(self.host)
-        context = ssl.create_default_context()
-        with socket.create_connection((address, HTTPS_PORT), timeout=_TIMEOUT) as stream:
-            self.sock = context.wrap_socket(stream, server_hostname=self.host)
 
 
 def _request_path(target: SplitResult) -> str:
@@ -73,7 +45,7 @@ def _request_path(target: SplitResult) -> str:
 
 
 def _download(host: str, path: str) -> bytes | None:
-    with closing(_LogoConnection(host, timeout=_TIMEOUT)) as connection:
+    with closing(PolicyHTTPSConnection(host)) as connection:
         connection.request("GET", path, headers={"Accept": "image/svg+xml", "Connection": "close"})
         with connection.getresponse() as response:
             if response.status != HTTPStatus.OK:
@@ -96,5 +68,5 @@ def fetch_svg(url: str) -> bytes | None:
         if target.port not in {None, HTTPS_PORT} or not target.hostname:
             return None
         return _download(target.hostname, _request_path(target))
-    except ValueError, OSError, HTTPException, dns.exception.DNSException:
+    except ValueError, OSError, HTTPException:
         return None

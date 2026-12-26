@@ -335,6 +335,7 @@ class OpenSSLOutcome
 class OutputFormat { <<enum>> }
 class ParsedIKEResponse
 class ParsedNegotiation
+class PolicyHTTPSConnection
 class PolicyRule
 class PostmasterAssessment
 class PostmasterExport
@@ -424,13 +425,11 @@ class _Inbox
 class _InvalidSVGError
 class _KexClassification
 class _LocalOpenSSLProblem
-class _LogoConnection
 class _Metric
 class _NativeEndpointCollector
 class _Offer
 class _OptionalAxisContext
 class _Page
-class _PolicyConnection
 class _PortlessTarget
 class _Range
 class _Receiver
