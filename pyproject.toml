@@ -5,7 +5,7 @@
 
 [project]
 name = "breachsafe-qureddy"
-version = "0.15.1"
+version = "0.15.2"
 description = "Cryptography inventory and post-quantum readiness with QuScore, Nuclei JSONL for DefectDojo and CycloneDX CBOM export"
 readme = "README.md"
 requires-python = ">=3.15"
