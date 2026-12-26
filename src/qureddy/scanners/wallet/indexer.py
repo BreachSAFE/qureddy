@@ -1,6 +1,11 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Esplora REST client for the Bitcoin wallet lane.
+"""Esplora REST client for Bitcoin and Litecoin.
+
+    HTTP exchange -> bounded transcript, even for unusable JSON values
+                  -> validated summary -> confirmed facts
+                  -> validated page    -> page observations
+                  -> invalid page      -> summary only, with a reason
 
 Blockstream's Esplora schema is served by `blockstream.info` and `mempool.space`
 alike, so one client covers both plus any self-hosted instance. Point
@@ -17,9 +22,9 @@ under one count, so the whole returned page is kept and the two are counted
 apart. Deeper history needs the `:last_seen_txid` parameter, which this lane
 leaves unused, so coverage is the first page and `truncated` records it.
 
-A probe outcome is data. Every failure path returns `ChainFacts` with
-`reachable=False` and a reason, so a caller reports `not_testable` instead of
-inventing an answer.
+A probe outcome is data. Without a usable summary, `reachable` is false.
+A page failure leaves the separate summary intact. Both carry an error for
+the caller to report on the affected rows.
 """
 
 from __future__ import annotations
@@ -34,6 +39,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from qureddy.core.logging import get_logger
+from qureddy.scanners.wallet.esplora import (
+    UNITS_PER_COIN,
+    InvalidEsploraResponse,
+    address_statistics,
+    validate_page,
+)
 
 # A third party serves this JSON, so its shape is established by isinstance checks at
 # each use rather than by a static type. Naming that here keeps the dynamism at the
@@ -56,7 +67,6 @@ DEFAULT_BASES_BY_CHAIN: dict[str, tuple[str, ...]] = {
 DEFAULT_BASES: tuple[str, ...] = DEFAULT_BASES_BY_CHAIN["bitcoin"]
 ESPLORA_URL_ENV = "QUREDDY_ESPLORA_URL"
 _USER_AGENT = "qureddy-wallet"
-_SATOSHI_PER_BTC = 100_000_000
 #: Ticker per chain, for the balance label. Both chains divide by 1e8.
 TICKER_BY_CHAIN = {"bitcoin": "BTC", "litecoin": "LTC"}
 #: Body characters kept in a transcript. Truncation is stated where it applies.
@@ -173,7 +183,8 @@ class ChainFacts:
     @property
     def balance_btc(self) -> str:
         """Confirmed balance in BTC. Mempool movement is excluded."""
-        return f"{self.balance_satoshi / _SATOSHI_PER_BTC:.8f}"
+        whole, fraction = divmod(self.balance_satoshi, UNITS_PER_COIN)
+        return f"{whole}.{fraction:08d}"
 
 
 def bases(chain: str = "bitcoin") -> tuple[str, ...]:
@@ -399,7 +410,11 @@ def fetch(address: str, *, chain: str = "bitcoin", timeout_seconds: float = 12.0
         if not isinstance(summary, dict) or "chain_stats" not in summary:
             last_error = f"{base} returned no address summary"
             continue
-        facts = _facts_from_summary(summary, base, chain, exchanges)
+        try:
+            facts = _facts_from_summary(summary, base, chain, exchanges)
+        except InvalidEsploraResponse as exc:
+            last_error = str(exc)
+            continue
         transactions = _get_json(f"{base}/address/{address}/txs", timeout_seconds, exchanges)
         _add_transactions(facts, transactions, address)
         return facts
@@ -409,17 +424,15 @@ def fetch(address: str, *, chain: str = "bitcoin", timeout_seconds: float = 12.0
 def _facts_from_summary(
     summary: JsonObject, base: str, chain: str, exchanges: list[HttpExchange]
 ) -> ChainFacts:
-    """Translate one validated Esplora address summary into canonical chain facts."""
-    chain_stats = summary.get("chain_stats") or {}
-    mempool_stats = summary.get("mempool_stats") or {}
+    """Validate the address summary before publishing any of its values."""
+    stats, tx_count, balance = address_statistics(summary, chain)
     return ChainFacts(
         reachable=True,
         source=base,
-        tx_count=int(chain_stats.get("tx_count", 0)) + int(mempool_stats.get("tx_count", 0)),
-        funded_txo_count=int(chain_stats.get("funded_txo_count", 0)),
-        spent_txo_count=int(chain_stats.get("spent_txo_count", 0)),
-        balance_satoshi=int(chain_stats.get("funded_txo_sum", 0))
-        - int(chain_stats.get("spent_txo_sum", 0)),
+        tx_count=tx_count,
+        funded_txo_count=stats["funded_txo_count"],
+        spent_txo_count=stats["spent_txo_count"],
+        balance_satoshi=balance,
         chain=chain,
         exchanges=exchanges,
     )
@@ -429,6 +442,11 @@ def _add_transactions(facts: ChainFacts, transactions: Json, address: str) -> No
     """Attach the bounded first transaction page, or record that it was unavailable."""
     if not isinstance(transactions, list):
         facts.error = "address summary only; the transaction page was unavailable"
+        return
+    try:
+        validate_page(transactions)
+    except InvalidEsploraResponse as exc:
+        facts.error = f"address summary only. {exc}"
         return
     facts.transactions_examined = len(transactions)
     facts.transactions_confirmed = sum(

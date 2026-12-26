@@ -118,6 +118,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Wallet lookups reject invalid account statistics and impossible balances,
+  keep valid partial results and return exit 2 when every attempted lookup
+  fails (#1010, #1011, #1453).
 - QuScore requires a recorded leaf certificate and its evidence ID before
   awarding signature points. An algorithm label alone earns none (#1450).
 - When an SMTP peer check fails without enough data for a transport grade,
