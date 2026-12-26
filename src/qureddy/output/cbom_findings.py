@@ -34,7 +34,7 @@ def finding_annotations(
     certificate_refs = {
         row.id: certificate_component_ref(cert)
         for row in result.evidence
-        if result.target.scheme == "cert"
+        if result.target.scheme in {"cert", "tls"}
         and row.observation_type is ObservationType.OBSERVED
         and (cert := row.certificate_record) is not None
     }
@@ -136,8 +136,8 @@ def _finding_failure_categories(failures: dict[str, str], finding: Finding) -> t
 
 def _finding_subject_ref(finding: Finding, certificate_refs: dict[str, str]) -> str:
     """Choose the emitted asset that owns one finding's fact."""
-    # An algorithm component can be shared by several PEM blocks. Keep the
-    # annotation and its verdict on the certificate the finding cites.
+    # Multiple PEM blocks or chain positions may share an algorithm. Keep
+    # the annotation and its verdict on the certificate the finding cites.
     if (
         finding.finding_type
         in {FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE, "cert.key_usage.incompatible"}

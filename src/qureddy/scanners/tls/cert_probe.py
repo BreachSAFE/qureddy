@@ -1,18 +1,15 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Certificate fetch and parse via the OpenSSL subprocess only.
+"""OpenSSL certificate collection and typed X.509 subject constraints.
 
 Promoted from prototype status by ADR 0005
 (docs/contributors/adr/0005-cbom-schema-source-of-truth.md). Read-only — no
 minting, no key generation, no private key material ever touched.
 
-Rejected approach: the `cryptography` library. Per coding-rules.md §13.1 a
-new dependency must replace 50+ lines we'd otherwise write; single-purpose
-`openssl x509` flags (-subject/-issuer/-dates/-serial/-pubkey) do this in
-under 40 lines with zero new dependencies, and it's the exact pattern
-testssl.sh uses in production across years of real-world OpenSSL version
-drift (verified: `reference/testssl/testssl.sh` greps confirm this). Thin
-wrapper over the binary QuReddy already depends on — nothing new to add.
+OpenSSL supplies the certificate identity and signature details. The existing
+X.509 extension reader adds subject key constraints from the same PEM before
+callers attach file or wire positions. An unreadable extension set stays
+distinct from an absent extension (#1462).
 
 Kept out of openssl_probe.py (already 436 lines, past the 400-line hard
 ceiling, tracked in issue #82) rather than adding to an over-ceiling file.
@@ -40,6 +37,7 @@ from pathlib import Path
 from qureddy.core.certificate import CertificateObservation
 from qureddy.core.errors import CertificateParseError
 from qureddy.core.logging import get_logger
+from qureddy.scanners.tls._cert_usage import read_usage
 from qureddy.scanners.tls.cert_sig import parse_certificate_signature
 from qureddy.scanners.tls.connection import StartTLSMode, build_s_client_args
 from qureddy.scanners.tls.openssl_probe.executor import LaunchStatus, raise_for_launch
@@ -400,7 +398,7 @@ def parse_certificate(
     is_self_signed = _is_self_signed(
         openssl_path, pem, subject, issuer, timeout_seconds=timeout_seconds
     )
-    return CertificateInfo(
+    certificate = CertificateInfo(
         subject=subject,
         issuer=issuer,
         not_before=not_before,
@@ -424,3 +422,4 @@ def parse_certificate(
         # _is_self_signed's own `if not subject` precondition.
         is_self_signed=is_self_signed,
     )
+    return read_usage(certificate, pem)

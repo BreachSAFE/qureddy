@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""One offline PEM → typed subject key constraints → evidence-linked usage finding."""
+"""Presented or offline PEM -> subject key constraints -> evidence-linked usage finding."""
 
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ def usage_finding(asset: Asset, row: Evidence) -> Finding | None:
     )
     return subject_finding(finding, observed).model_copy(
         update={
-            "protocol": "cert",
+            "protocol": row.protocol,
             "remediation": "Reissue the certificate with uses compatible with its subject key and role.",
         }
     )
