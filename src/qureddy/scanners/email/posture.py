@@ -52,6 +52,7 @@ _EXCHANGE_REASON = {
     AxisStatus.PURE_PQ: "pure_pq_observed",
 }
 _SESSION_OUTCOMES = {
+    "smtp_connection_failed": "No verified SMTP session was established.",
     "smtp_plaintext": "This SMTP hop carried plaintext.",
     "smtp_starttls_unavailable": "STARTTLS was unavailable. Delivery after this attempt is unknown.",
     "smtp_starttls_failed": "STARTTLS failed. Delivery after this attempt is unknown.",
@@ -152,6 +153,12 @@ def _reasons(result: ScanResult) -> set[str]:
     """Associate findings only with the scoped signature rows retained in the assessment."""
     assessments = result.dkim_by_evidence()
     reasons = _policy_reasons(result)
+    if result.target.port is not None:
+        reasons.add(
+            "smtp_connection_failed"
+            if result.summary.failure_category
+            else "smtp_connection_verified"
+        )
     for item in result.evidence:
         data = item.email
         if isinstance(data, DeliveryContext):
@@ -371,7 +378,11 @@ def assess_email_posture(result: ScanResult) -> ScanInterpretation:
         axes=axes,
         reason_codes=tuple(sorted(reasons)),
         evidence_refs=tuple(
-            item.id for item in result.evidence if item.email is not None or item.dns is not None
+            item.id
+            for item in result.evidence
+            if item.email is not None
+            or item.dns is not None
+            or item.evidence_type == "email.smtp.connection"
         ),
         policy_id=POLICY_ID,
         policy_version=POLICY_VERSION,

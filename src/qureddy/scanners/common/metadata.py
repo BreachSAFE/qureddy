@@ -13,7 +13,7 @@ from qureddy.core.models import ScanMetadata, ScanProvenance
 
 if TYPE_CHECKING:
     from qureddy.core.models import FailureCategory
-    from qureddy.core.target_models import DNSDomainTarget, EmailDomainTarget
+    from qureddy.core.target_models import ReportTarget
 
 
 def _provenance_from_environment() -> ScanProvenance:
@@ -54,7 +54,7 @@ def build_scan_metadata(
 
 
 def build_inventory_metadata(
-    target: DNSDomainTarget | EmailDomainTarget,
+    target: ReportTarget,
     started: datetime,
     failure: FailureCategory | None,
     *,

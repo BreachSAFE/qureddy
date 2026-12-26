@@ -28,7 +28,8 @@ infrastructure, identifying exposure to conventional and emerging quantum threat
 - **STARTTLS** — Assess TLS upgrades in [**14 modes**](#32-all-14-starttls-modes),
   including SMTP, IMAP, PostgreSQL, MySQL and LDAP.
 - **Email** — Review [domain policy](docs/quscore.md#12-email), verify a signed
-  message or inspect a recorded SMTP delivery. Each grade identifies its scope.
+  message, check one SMTP connection or inspect a recorded delivery.
+  Each grade identifies its scope.
 - **SSH** — Get a [QuScore for the server’s advertised algorithms](docs/quscore.md#11-ssh-offers).
   Review key exchange, host keys, ciphers and message authentication codes (MACs).
 - **IKE** — Identify the IKE versions and cryptographic transforms a VPN gateway supports.
@@ -210,7 +211,7 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 | `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
 | [`scan dns`](docs/reference/cli.md#mail-domain-dns) | TXT, MX and SMTP TLSA observations with response and DNSSEC status | Mail domain, configured `.test` zone or local JSON snapshot |
-| [`scan email`](docs/reference/email-profiles.md) | DNS policy, DKIM, ARC, saved SMTP and provider evidence | Domain, dedicated inbox, local message, stdin or saved receipt |
+| [`scan email`](docs/reference/email-profiles.md) | DNS policy, DKIM, ARC, live or saved SMTP transport and provider evidence | Domain, SMTP server, dedicated inbox, local message, stdin or saved receipt |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
 | `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
 | `scan image` | Cryptographic files in container layers | Access to the image and container runtime |
@@ -264,6 +265,19 @@ To verify a signature, use an original message and key or a dedicated inbox.
 In the [email security masterclass](docs/how-to/scan/masterclass/email-security.md),
 verify a signature, change one line and trace the delivery into a CBOM.
 Run `qureddy scan email --help` for more examples.
+
+**Check one SMTP connection.** Replace `smtp.example.org` with your mail server.
+
+```sh
+qureddy scan email smtp.example.org:587
+qureddy scan email smtps://smtp.example.org
+```
+
+The first command requires STARTTLS. The second starts TLS immediately on
+port 465. Both verify the server certificate and hostname. QuReddy never
+falls back to plaintext, logs in or sends mail. The transport QuScore
+covers only that connection. See [SMTP server targets](docs/reference/cli.md#smtp-server-targets)
+for port defaults and address formats.
 
 **Try the offline email example** from the repository root.
 

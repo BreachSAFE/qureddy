@@ -21,6 +21,9 @@ INPUT TYPES:
 Domain    gmail.com             Read published DNS policy.
 Web host  https://gmail.com/    Check the exact domain without visiting the URL.
 Mailbox   sender@example.org    Use the domain only. No mailbox login.
+Server    HOST:PORT             Implicit TLS on 465, required STARTTLS elsewhere.
+STARTTLS  smtp://HOST[:PORT]    Require STARTTLS. Default port 587.
+TLS       smtps://HOST[:PORT]   Start TLS immediately. Default port 465.
 Message   ./email.eml           Read an original message from disk.
 Stdin     -                     Read one original message from a pipe.
 Receipt   ./delivery.json       Import saved evidence and verifier results.
@@ -34,6 +37,12 @@ entered. A domain alone cannot verify DKIM or establish an SMTP session.
 For a message, QuReddy uses the From domain even if another domain signed it.
 Supply DOMAIN FILE or DOMAIN --evidence FILE to require a matching domain.
 Use ./NAME for a filename resembling a domain or mailbox.
+
+For one SMTP connection, use a hostname, IPv4 address or bracketed IPv6
+address. QuReddy verifies the certificate and server identity. It never
+falls back to plaintext, logs in or sends mail. It stores no messages or
+credentials. It skips MX discovery, other ports, policy and DKIM checks.
+Use a server without a file, pipe, --evidence, --inbox, --offline or --dkim-key.
 
 Files and pipes stay local. Stdin accepts messages only. A pipe takes
 precedence over configured sources. For a bare domain, QuReddy selects a
@@ -52,6 +61,12 @@ qureddy scan email gmail.com --format rich4 --vvv
 qureddy scan gmail.com
 qureddy scan email gmail.com --min-severity high
 qureddy scan email gmail.com --min-severity critical
+
+\b
+# Check one SMTP connection. Replace the example host with your server.
+qureddy scan email smtp.example.org:587
+qureddy scan email smtp://smtp.example.org
+qureddy scan email smtps://smtp.example.org
 
 \b
 # Original mail, saved key, expected author and stdin.
@@ -120,7 +135,7 @@ ARC       Check structure, the latest message signature and all seals
           when the required RSA-SHA256 keys are available.
 S/MIME    Identify signed or encrypted MIME declarations and legacy digests.
 OpenPGP   Identify signed or encrypted MIME declarations and legacy digests.
-SMTP      Review saved TLS, peer checks and relay claims separately.
+SMTP      Verify one live connection or review saved transport evidence.
 DANE      Read MX and SMTP TLSA records for up to eight live delivery routes.
 DNSSEC    System DNS leaves trust indeterminate. Check coverage for the
           validating resolver and local chain checks separately.
@@ -135,7 +150,6 @@ A live domain or inbox check may fetch an MTA-STS policy and a BIMI logo
 over HTTPS. It does not connect to SMTP. Ordinary DNS answers alone cannot
 verify DANE. For .test domains, sts_port selects a local policy service.
 MIME metadata cannot establish signature validity or successful decryption.
-For SMTP transport testing see qureddy scan tls --help.
 
 Files and pipes require a matching saved key to verify DKIM. Use --dkim-key
 with a DNS TXT response in text or wire format. An explicit key matching no
@@ -176,7 +190,7 @@ QUSCORE:
 \b
 policy     Published controls, separate from any individual delivery.
 message    Signing algorithm, DKIM verdict and signed content coverage.
-transport  Recorded SMTP hop, including available TLS and peer evidence.
+transport  One verified SMTP connection or a recorded SMTP hop.
 delivery   Message and recorded SMTP negotiation for the same delivery.
 provider   Receiver results or saved Postmaster measurements.
 
@@ -215,7 +229,7 @@ EXIT CODES:
 
 \b
 0   Report written. Review findings even when the command succeeds.
-2   Inbox collection failed or mail policy DNS results unavailable.
+2   SMTP or TLS failed, inbox collection failed or policy DNS unavailable.
 3   Required report converter unavailable.
 4   Invalid target, input, options or output path.
 70  Rendering or output commit failed.

@@ -11,7 +11,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from qureddy.core.errors import TargetParseError
-from qureddy.core.vocabulary import StartTLSMode  # noqa: TC001 -- Pydantic field type
+from qureddy.core.vocabulary import StartTLSMode
 
 FROZEN = ConfigDict(frozen=True, extra="forbid")
 
@@ -31,7 +31,7 @@ HOSTNAME_PATTERN = re.compile(
 # Constrain schemes so deserialized input cannot reach downstream tooling (#369).
 # "btc" and "eth" name a wallet scan: the endpoint contacted is a chain indexer or
 # RPC node, and the account under examination travels in ScanTarget.subject.
-SUPPORTED_SCHEMES = frozenset({"tls", "ssh", "ike", "btc", "eth", "ltc", "cert"})
+SUPPORTED_SCHEMES = frozenset({"tls", "ssh", "ike", "btc", "eth", "ltc", "cert", "email"})
 
 # Schemes whose subject is an account identifier rather than the endpoint itself.
 SUBJECT_SCHEMES = frozenset({"btc", "eth", "ltc"})
@@ -97,7 +97,7 @@ class ScanTarget(BaseModel):
 
     def transport_fields(self) -> dict[str, str]:
         """Project TLS transport from the measured target, independently of port."""
-        if self.scheme != "tls":
+        if self.scheme not in {"tls", "email"}:
             return {}
         if self.starttls_mode is None:
             return {"transport_mode": "direct"}
@@ -157,7 +157,15 @@ class ScanTarget(BaseModel):
         if self.scheme == "cert":
             return self
         rendered_host = f"[{self.host}]" if ":" in self.host else self.host
-        expected = f"{self.scheme}://{rendered_host}:{self.port}"
+        scheme = self.scheme
+        if scheme == "email":
+            if self.starttls_mode not in {None, StartTLSMode.SMTP}:
+                raise ValueError("email endpoint requires SMTP or implicit TLS")
+            expected_sni = None if is_ip_literal(self.host) else self.host
+            if self.sni != expected_sni:
+                raise ValueError("SMTP certificate identity must match the requested host")
+            scheme = "smtp" if self.starttls_mode else "smtps"
+        expected = f"{scheme}://{rendered_host}:{self.port}"
         if self.locator != expected:
             msg = f"locator {self.locator!r} does not match host/port/scheme {expected!r}"
             raise ValueError(msg)
