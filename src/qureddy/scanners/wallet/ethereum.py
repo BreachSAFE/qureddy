@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Ethereum account state over JSON-RPC.
 
+    no code response   -> unavailable
+    code only          -> account kind retained if no endpoint returns a nonce
+    code and nonce     -> measured state, balance may be unavailable
+
 Ethereum signs with secp256k1, the same curve Bitcoin uses, so the CBOM asset is
 shared. The exposure shape differs and is wider. An address is the last 20 bytes
 of keccak256 of the public key, so the key stays hidden until the account sends
@@ -85,6 +89,7 @@ class AccountFacts:
     error: str = ""
     kind: str = KIND_EOA
     nonce: int = 0
+    has_nonce: bool = True
     balance_wei: int = 0
     code_bytes: int = 0
     delegate: str = ""
@@ -247,6 +252,7 @@ def fetch(address: str, *, timeout_seconds: float = 12.0) -> AccountFacts:
     if not looks_like_address(address):
         return AccountFacts(error="no address supplied")
     last_error = "every configured RPC endpoint was unreachable"
+    partial: AccountFacts | None = None
     # Accumulated across every endpoint, so a run that exhausts them still
     # carries what it attempted. See the matching note in indexer.fetch.
     exchanges: list[HttpExchange] = []
@@ -259,18 +265,24 @@ def fetch(address: str, *, timeout_seconds: float = 12.0) -> AccountFacts:
         nonce = _as_int(
             _rpc(url, "eth_getTransactionCount", [address, "latest"], timeout_seconds, exchanges)
         )
-        if nonce is None:
-            last_error = f"{host} did not answer eth_getTransactionCount"
-            continue
         facts = AccountFacts(
             reachable=True,
             source=url,
             kind=classify_code(code),
-            nonce=nonce,
+            nonce=nonce if nonce is not None else 0,
+            has_nonce=nonce is not None,
             delegate=delegate_of(code),
             code_bytes=max(0, (len(code) - 2) // 2),
             exchanges=exchanges,
         )
+        if nonce is None:
+            # Preserve this endpoint's account kind if the existing fallback
+            # sequence cannot supply a more complete answer.
+            facts.error = (
+                f"{host} did not answer eth_getTransactionCount. Balance was not requested"
+            )
+            partial = facts
+            continue
         balance = _as_int(
             _rpc(url, "eth_getBalance", [address, "latest"], timeout_seconds, exchanges)
         )
@@ -279,4 +291,4 @@ def fetch(address: str, *, timeout_seconds: float = 12.0) -> AccountFacts:
         else:
             facts.balance_wei = balance
         return facts
-    return AccountFacts(error=last_error, exchanges=exchanges)
+    return partial or AccountFacts(error=last_error, exchanges=exchanges)

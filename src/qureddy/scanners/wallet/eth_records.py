@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Ethereum account state. C2 holds: this lane reads no key material."""
+"""Ethereum account state. This lane reads no key material.
+
+RPC replies -> record each measured value
+            -> missing nonce or balance -> dependent rows not tested
+"""
 
 from __future__ import annotations
 
@@ -25,32 +29,21 @@ def record_ethereum(builder: Builder, facts: ethereum.AccountFacts) -> None:
     if facts.kind == ethereum.KIND_CONTRACT:
         _record_contract(builder, facts)
         return
+    if not facts.has_nonce:
+        builder.not_tested("key.published", facts.error, lane="rpc")
+        return
     _record_owned_key(builder, facts)
     builder.not_tested("signatures.examined", "this lane reads account state", lane="rpc")
     builder.not_tested("nonce.reuse", "this lane reads no signature", lane="defect")
 
 
 def _record_account_state(builder: Builder, facts: ethereum.AccountFacts) -> None:
-    """The three values every reachable account has, plus any delegate."""
+    """Preserve measured values when another RPC method did not answer."""
     builder.record(
         "account.kind",
         facts.kind,
         lane="rpc",
         source="eth_getCode: 0x is an EOA, 23 bytes of 0xef0100 is a delegation, else a contract",
-        observation=ObservationType.OBSERVED,
-    )
-    builder.record(
-        "account.nonce",
-        str(facts.nonce),
-        lane="rpc",
-        source="eth_getTransactionCount, hexadecimal to integer",
-        observation=ObservationType.OBSERVED,
-    )
-    builder.record(
-        "balance",
-        f"{facts.balance_ether} ETH",
-        lane="rpc",
-        source="eth_getBalance, wei divided by 1e18",
         observation=ObservationType.OBSERVED,
     )
     if facts.delegate:
@@ -59,6 +52,27 @@ def _record_account_state(builder: Builder, facts: ethereum.AccountFacts) -> Non
             facts.delegate,
             lane="rpc",
             source="the 20 bytes following the 0xef0100 delegation prefix",
+            observation=ObservationType.OBSERVED,
+        )
+    if not facts.has_nonce:
+        builder.not_tested("account.nonce", facts.error, lane="rpc")
+        builder.not_tested("balance", facts.error, lane="rpc")
+        return
+    builder.record(
+        "account.nonce",
+        str(facts.nonce),
+        lane="rpc",
+        source="eth_getTransactionCount, hexadecimal to integer",
+        observation=ObservationType.OBSERVED,
+    )
+    if facts.error:
+        builder.not_tested("balance", facts.error, lane="rpc")
+    else:
+        builder.record(
+            "balance",
+            f"{facts.balance_ether} ETH",
+            lane="rpc",
+            source="eth_getBalance, wei divided by 1e18",
             observation=ObservationType.OBSERVED,
         )
 
