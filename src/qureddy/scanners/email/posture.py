@@ -75,6 +75,7 @@ def _exchange(item: Evidence) -> AxisStatus:
 
 
 def _transport_reasons(session: MailSession) -> Iterator[str]:
+    yield "smtp_session_observed"
     yield f"smtp_{session.outcome}"
     yield f"smtp_certificate_{session.certificate_validation or 'unknown'}"
     for code in transport_alerts(session):
@@ -139,6 +140,9 @@ def _method_reasons(item: Evidence) -> Iterator[str]:
         yield "dkim_supplied_key"
     if item.nist_quantum_security_level == 0:
         yield "classical_dkim_method"
+        local = item.source in {DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE}
+        if local and isinstance(item.email, DKIMSignature) and item.email.verdict == "pass":
+            yield "verified_classical_dkim"
 
 
 def _policy_reasons(result: ScanResult) -> set[str]:
@@ -221,8 +225,8 @@ def _exposure(axes: PostureAxes, reasons: set[str]) -> tuple[HndlExposure, str]:
         if "multiple_deliveries" in reasons:
             return HndlExposure.PROTECTED, "Observed exchanges reduce exposure on recorded hops."
         return HndlExposure.PROTECTED, "This exchange reduces future decryption risk on this hop."
-    if "email_dns" in reasons and "email_local" not in reasons:
-        return HndlExposure.UNKNOWN, "Requires a recorded key exchange."
+    if "smtp_session_observed" not in reasons:
+        return HndlExposure.UNKNOWN, f"{SMTP_NOT_ASSESSED}."
     return HndlExposure.UNKNOWN, "Future decryption risk is unknown."
 
 

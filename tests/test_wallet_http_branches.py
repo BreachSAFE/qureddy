@@ -590,14 +590,8 @@ def test_signature_and_evaluation_edges_are_explicit() -> None:
         __import__("qureddy.core.models", fromlist=["AxisStatus"]).AxisStatus.CLASSICAL,
     )
     assert signature_only_ciso_text(protocol="btc", account_without_key=True)
-    assert (
-        protocol_hndl_exposure(protocol="btc", not_testable=False, signature_classical=True)
-        is HndlExposure.AT_RISK
-    )
-    assert (
-        protocol_hndl_exposure(protocol="tls", not_testable=False, signature_classical=False)
-        is None
-    )
+    assert protocol_hndl_exposure(protocol="btc", not_testable=False) is HndlExposure.UNKNOWN
+    assert protocol_hndl_exposure(protocol="tls", not_testable=False) is None
     assert build_evaluation(
         PostureFacts(
             protocol="tls",

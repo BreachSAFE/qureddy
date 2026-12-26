@@ -3,6 +3,7 @@
 """ScanResult → Rich4 assessment with separate grades for each measured subject.
 
 Primary score → grade, limitation and attributed factors
+Signature observations → inline forgery risk and a table for distinct methods
 Additional DNS evidence → separate policy grade, limitation and factors
 Message points → display the scale supplied by the email scoring model
 """
@@ -16,10 +17,12 @@ from rich.text import Text
 from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageState
 from qureddy.core.dns_score import DNSScore
-from qureddy.core.email_score import MESSAGE_MAX, EmailScore
+from qureddy.core.email_score import DKIM_COVERAGE_MAX, MESSAGE_MAX, SIGNATURE_MAX, EmailScore
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN
 from qureddy.core.target_models import EmailDomainTarget
+from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS
+from qureddy.output.rich4.signature import signature_assessment
 from qureddy.output.rich4.styles import nist_level_style, outcome_style, severity_style, styled
 from qureddy.output.rich4.tables import field_table
 from qureddy.scanners.common.rollup import cwe_severities
@@ -48,9 +51,11 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     interpretation = summary.interpretation
     score = summary.quscore
     minimal = _non_delivery(result) or isinstance(score, DNSScore)
-    rows: list[tuple[str, object | None]] = [
-        ("QuScore", _quscore_value(score, summary.quscore_reason))
-    ]
+    grade = _quscore_value(score, summary.quscore_reason)
+    rows: list[tuple[str, object | None]] = [("QuScore", grade)]
+    risk, methods = signature_assessment(summary.signature_exposure)
+    if risk is not None:
+        rows.append(("Signature forgery", risk))
     if minimal:
         rows.extend(_delivery_gaps(result))
     if isinstance(score, CertificateScore):
@@ -72,6 +77,8 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     if interpretation is not None:
         rows.append(("Recommendation", styled(interpretation.recommended_action, "yellow")))
     console.print(field_table("Assessment", rows))
+    if methods is not None:
+        console.print(methods)
 
 
 def _non_delivery(result: ScanResult) -> bool:
@@ -116,13 +123,15 @@ def _mail_points(score: EmailScore) -> list[tuple[str, object | None]]:
                 ),
             )
         )
-    rows.extend(
-        (
-            ("Signature points", score.signature_points),
-            ("DKIM coverage points", score.dkim_points),
-            ("DKIM verdict", ", ".join(score.dkim)),
-        )
-    )
+    if score.scope == "message":
+        # Declarations and failed checks earn no verified signature or coverage credit.
+        if score.signature_points and score.dkim_points is not None:
+            rows.append(("Signature strength", f"{score.signature_points}/{SIGNATURE_MAX}"))
+            rows.append(("DKIM coverage", f"{score.dkim_points}/{DKIM_COVERAGE_MAX}"))
+    else:
+        rows.append(("Signature points", score.signature_points))
+        rows.append(("DKIM coverage points", score.dkim_points))
+    rows.append(("DKIM verdict", ", ".join(score.dkim)))
     return rows
 
 
@@ -172,7 +181,7 @@ def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -
     """Use the reported facts for subjects without a TLS endpoint assessment."""
     _print_assessment(console, result)
     summary = result.summary
-    if result.target.scheme in {"cert", "dns", "email"}:
+    if result.target.scheme in {"cert", "dns", "email"} | SIGNATURE_ONLY_PROTOCOLS:
         _print_observations(console, summary)
         for score in (summary.quscore, summary.policy_score):
             _print_factors(console, score, show_sources=verbosity > 0)
@@ -187,15 +196,21 @@ def _print_observations(console: Console, summary: ScanSummary) -> None:
     if interpretation is None:
         return
     evaluation = interpretation.display.evaluation
-    exposure = styled(evaluation.hndl_risk, outcome_style(interpretation.hndl_exposure))
-    rows: list[tuple[str, object]] = [("Harvest-now exposure", exposure)]
+    rows: list[tuple[str, object]] = []
+    score = summary.quscore
+    if isinstance(score, EmailScore) and score.scope in {"delivery", "transport"}:
+        exposure = styled(evaluation.hndl_risk, outcome_style(interpretation.hndl_exposure))
+        rows.append(("Harvest-now exposure", exposure))
+    elif evaluation.hndl_risk and evaluation.hndl_risk not in interpretation.headline:
+        rows.append(("Scope", Text(evaluation.hndl_risk)))
     # The assessment already displays the headline, including unmeasured SMTP transport.
     facts = [
         fact for fact in evaluation.observed_facts if not evaluation.protection.endswith(f"{fact}.")
     ]
     if facts:
         rows.append(("Evidence", Text("\n".join(facts))))
-    console.print(field_table("Key observations", rows))
+    if rows:
+        console.print(field_table("Key observations", rows))
 
 
 def _print_endpoint_observations(console: Console, summary: ScanSummary) -> None:
@@ -209,7 +224,7 @@ def _print_endpoint_observations(console: Console, summary: ScanSummary) -> None
                     (
                         "Harvest-now exposure",
                         styled(
-                            interpretation.display.future_quantum_risk,
+                            interpretation.display.evaluation.hndl_risk,
                             outcome_style(interpretation.hndl_exposure),
                         ),
                     ),

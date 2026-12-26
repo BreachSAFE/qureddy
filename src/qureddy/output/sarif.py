@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """SARIF 2.1.0 output format renderer.
 
-ScanSummary → namespaced run property bag
+ScanSummary → independent signature observations and score in the run property bag
 Actual findings → SARIF results with stable rule IDs and fingerprints
 """
 
@@ -143,6 +143,10 @@ def _build_sarif_log(result: ScanResult) -> dict[str, Any]:
         # An inventory can have observations without any SARIF result.
         run["properties"]["qureddy:dns_evidence"] = [
             item.model_dump(mode="json") for item in result.evidence
+        ]
+    if observations := result.summary.signature_exposure:
+        run["properties"]["qureddy:signature_exposure"] = [
+            item.model_dump(mode="json") for item in observations
         ]
     if assessment := result.summary.quscore_metadata():
         run["properties"]["qureddy:assessment"] = assessment

@@ -65,6 +65,7 @@ _COVERAGE_ACTIONS = {
     "dkim_unchecked": "Verify this message with an independently trusted DKIM key.",
     "dkim_temporary_error": "Obtain a conclusive DKIM verifier result for this message.",
     "classical_kex_negotiated": "Review hybrid key exchange support on this SMTP route.",
+    "verified_classical_dkim": "Plan for future signature forgery risk. Ask your provider about post-quantum DKIM migration.",
     "smtp_connection_verified": "Check the mail domain separately for published policy.",
 }
 

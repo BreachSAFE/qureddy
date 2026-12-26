@@ -33,6 +33,7 @@ from scripts.validate_email_projections import (
 )
 from scripts.validate_email_projections import check as _check
 from scripts.validate_output_bundle import validate_bundle, validate_cbom_file
+from scripts.validate_signature_exposure import validate_signature_exposure
 
 from qureddy.output.email_document import validate_report_header, visible_html_text
 
@@ -198,6 +199,7 @@ def _cbom(path: Path, scan: Record, metadata: Record) -> list[str]:
         _check(values == [expected], path, f"wrong {field}")
     check_cbom_grade(path, props, metadata)
     check_cbom_evidence(path, props, scan["evidence"])
+    validate_signature_exposure(bom, scan, source=path.name)
     return names
 
 

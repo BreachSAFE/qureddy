@@ -12,7 +12,13 @@ from typing import Any
 
 from scripts.bundle_json import read_object, same_json
 
-_SCORE_FIELDS = ("quscore", "quscore_reason", "policy_score", "delivery_scores")
+_OPTIONAL_FIELDS = (
+    "quscore",
+    "quscore_reason",
+    "policy_score",
+    "delivery_scores",
+    "signature_exposure",
+)
 _SUMMARY_FIELDS = (
     "readiness",
     "nist_levels",
@@ -129,7 +135,7 @@ def validate_jsonl_parity(run_dir: Path, canonical: dict[str, Any]) -> int:
         jsonl_summary.get("dns_evidence"), canonical["evidence"]
     ):
         raise ValueError("scan.jsonl: DNS evidence differs from scan.json")
-    for field in _SCORE_FIELDS:
+    for field in _OPTIONAL_FIELDS:
         if (field in summary) != (field in jsonl_summary) or not same_json(
             summary.get(field), jsonl_summary.get(field)
         ):
