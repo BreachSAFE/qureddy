@@ -66,7 +66,9 @@ $XDG_CONFIG_HOME/qureddy/dns-validator.json. Use exactly these fields.
 {{"port":853,"validator_name":"resolver.example.com"}}
 
 Both scan dns and scan email use this resolver for ordinary domains.
-A failed lookup never retries through system DNS.
+A failed lookup never retries through system DNS. A verified NSEC3
+Opt-Out span establishes an insecure DNSSEC path. Check optout_span,
+ds_queries and dnskey_queries on the affected DNS evidence in JSON.
 
 For .test domains, configure the loopback service in test-dns.json. Use
 dnskey for direct signature checks or validator_name for a trusted local

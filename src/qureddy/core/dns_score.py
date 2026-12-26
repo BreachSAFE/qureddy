@@ -174,16 +174,20 @@ def _trusted(row: DNSObservation) -> bool:
     if row.source == PINNED_SOURCE:
         return row.status == "answer" and row.dnssec == "secure"
     return row.source == VALIDATOR_SOURCE and (
-        row.dnssec == "secure" or row.unsigned_delegation is not None
+        row.dnssec == "secure" or row.unsigned_delegation is not None or row.optout_span is not None
     )
 
 
 def _trust(rows: _Index, required: Sequence[tuple[str, str]]) -> ScoreFactor | None:
-    selected = [rows[q] for q in required if q in rows]
-    if len(selected) != len(required) or not all(_trusted(row) for _, row in selected):
+    if not set(required).issubset(rows):
+        return None
+    selected = [rows[q] for q in required]
+    if not all(_trusted(row) for _, row in selected):
         return None
     for ref, row in selected:
-        if row.dnssec == "insecure":
+        if row.optout_span:
+            return _factor("dnssec", ref, "verified NSEC3 Opt-Out", 0)
+        if row.unsigned_delegation:
             return _factor("dnssec", ref, "proven unsigned delegation", 0)
     pinned = all(row.source == PINNED_SOURCE for _, row in selected)
     detail = "pinned policy RRsets" if pinned else "resolver-authenticated policy responses"
