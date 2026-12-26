@@ -273,11 +273,16 @@ authentication, bulk-cipher, and digest assets. A packed suite is not emitted
 as a symmetric algorithm component. Unknown suites remain opaque and are
 retained as observed assets. Completed negative legacy checks are instead
 carried on the endpoint as `qureddy:protocol.not_offered`; they never become
-`provides` edges. SSH produces a protocol component for SSH 2.0 and
-separate algorithm assets for each offered compression name-list entry; `none`
-is classified as no compression, while an unrecognized name remains unknown.
-IKE
-produces protocol components for the responder modes observed by stock
+`provides` edges.
+
+SSH produces a protocol component for SSH 2.0. Each key exchange advertised
+in KEXINIT becomes an algorithm component with `qureddy:observation=offered`.
+The name comes from [the evidence algorithm](json-schema.md#7-evidence).
+An offer leaves the selected exchange unknown. SSH also records each offered
+compression method separately. `none` means no compression, while an
+unrecognized name remains unknown.
+
+IKE produces protocol components for the responder modes observed by stock
 `ike-scan` and links tool-reported transform algorithms to the endpoint graph.
 
 ### Certificate

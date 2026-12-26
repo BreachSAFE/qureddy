@@ -90,10 +90,8 @@ def protocol_ref(protocol: str, version: str) -> str:
 def select_by_evidence_type(*evidence_types: str) -> Callable[[Evidence], str | None]:
     """Build a ``select`` that yields ``negotiated_group`` only for the given evidence type(s).
 
-    The identical ``lambda e: e.negotiated_group if e.evidence_type == "X" else None`` shape
-    repeated across every SSH/legacy asset emitter (#315); this is the one place it lives.
-    Emitters selecting a different field (e.g. ``cipher_suite``) or an inverted set keep their
-    own inline ``select`` for readability.
+    For SSH offers use ``select_capability_by_evidence_type`` to preserve the
+    distinction between an advertised algorithm and a selected exchange.
     """
     allowed = frozenset(evidence_types)
     return lambda evidence: evidence.negotiated_group if evidence.evidence_type in allowed else None
@@ -102,9 +100,8 @@ def select_by_evidence_type(*evidence_types: str) -> Callable[[Evidence], str | 
 def select_capability_by_evidence_type(*evidence_types: str) -> Callable[[Evidence], str | None]:
     """Select an offered capability without treating it as negotiated state.
 
-    SSH KEXINIT evidence is OFFERED, but the v1 evidence model still stores its
-    capability name in ``negotiated_group``. CBOM projection must honor the
-    observation type and use the neutral ``algorithm`` field for offered facts.
+    SSH KEXINIT names come from ``algorithm``. Older v1 offers may also have
+    populated ``negotiated_group`` without observing a selection.
     """
     allowed = frozenset(evidence_types)
 
