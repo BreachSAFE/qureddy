@@ -113,6 +113,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Offline certificate reports show issuer-signature points out of 90 and
+  keep the subject key separate. A certificate can no longer receive a
+  failing TLS grade or a protocol health verdict from a file alone (#1448).
 - SARIF and OCSF link each email finding and assessment to its delivery or
   domain. SARIF also identifies which delivery supplied the run grade
   (#1651, #1652).

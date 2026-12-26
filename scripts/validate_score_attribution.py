@@ -19,6 +19,7 @@ from qureddy.core._quscore_tables import (
     PQ_KEX_POINTS,
     compact_label,
 )
+from qureddy.core.certificate_score import signature_label
 
 type _Row = dict[str, Any]
 type _Index = dict[str, _Row]
@@ -80,8 +81,6 @@ def _citations(scanner: str, score: _Row, rows: _Index) -> None:
             roles.append(_ssh_offer(factor, rows[source] if source else {}))
         elif scanner == "email" and not source:
             raise ValueError("Email QuScore factor requires an evidence source")
-        elif scanner == "cert" and factor["category"] != "certificate":
-            raise ValueError("Certificate-only QuScore cannot include endpoint factors")
     if scanner == "ssh" and sorted(roles) != sorted(_SSH_ROLES):
         raise ValueError("SSH QuScore has missing or repeated offer roles")
 
@@ -227,7 +226,50 @@ def _legacy_sweep(rows: _Index) -> None:
         raise ValueError("QuScore A+ requires a complete legacy sweep")
 
 
-def _tls(scanner: str, score: _Row, rows: _Index) -> None:
+def _offline_signature(rows: _Index) -> tuple[str | None, str | None]:
+    """Only a single complete observation can identify the scored issuer (#1448)."""
+    if not rows or any(
+        row.get("evidence_type") not in ("tls.cert.signature", "cert.file")
+        or row.get("observation_type") in ("offered", "negotiated")
+        for row in rows.values()
+    ):
+        raise ValueError("Certificate assessment requires certificate-only evidence")
+    if len(rows) != 1:
+        return None, None
+    (row,) = rows.values()
+    if (
+        row["evidence_type"] != "tls.cert.signature"
+        or row.get("observation_type") != "observed"
+        or row.get("failure_category") is not None
+        or (cert := row.get("certificate")) is None
+    ):
+        return None, None
+    signature = cert["signature_algorithm"]
+    if not isinstance(signature, str) or row.get("algorithm") != signature:
+        raise ValueError("Certificate issuer signature conflicts with evidence")
+    bits = cert.get("public_key_bits") if cert.get("is_self_signed") is True else None
+    if bits is not None and (type(bits) is not int or bits <= 0):
+        raise ValueError("Invalid certificate signer size")
+    return signature, signature_label(signature, bits)
+
+
+def _certificate_only(score: _Row, rows: _Index) -> None:
+    """An observed zero requires a source just as positive points do."""
+    algorithm, label = _offline_signature(rows)
+    points = CERTIFICATE_POINTS[label] if label is not None else None
+    if (score["certificate_algorithm"], score["certificate_points"]) != (algorithm, points):
+        raise ValueError("Certificate points or algorithm disagree with issuer evidence")
+    expected = []
+    if points is not None:
+        (source,) = rows
+        expected.append(
+            {"category": "certificate", "factor": label, "points": points, "source": source}
+        )
+    if score["factors"] != expected:
+        raise ValueError("Certificate factor must cite the measured issuer signature")
+
+
+def _tls(score: _Row, rows: _Index) -> None:
     """Only endpoint observations can support a negotiation or protocol grade."""
     sessions = [
         row
@@ -237,20 +279,8 @@ def _tls(scanner: str, score: _Row, rows: _Index) -> None:
         in ("tls.negotiation", "tls.legacy.cipher", "tls.legacy.protocol")
         and row.get("observation_type") in ("negotiated", "offered")
     ]
-    if scanner == "tls" and not any(
-        row.get("protocol_version") and row.get("cipher_suite") for row in sessions
-    ):
+    if not any(row.get("protocol_version") and row.get("cipher_suite") for row in sessions):
         raise ValueError("TLS QuScore lacks a measured suite")
-    if scanner == "cert" and (
-        sessions
-        or not any(
-            row.get("evidence_type") == "tls.cert.signature"
-            and row.get("observation_type") == "observed"
-            and row.get("failure_category") is None
-            for row in rows.values()
-        )
-    ):
-        raise ValueError("Certificate QuScore requires a certificate-only observation")
     leaf = _certificate(score, rows)
     _exchanges(score, sessions)
     if score["rating"] == "A+":
@@ -276,9 +306,11 @@ def _validate(canonical: _Row) -> None:
     ):
         raise ValueError("QuScore evidence must belong to the scanned endpoint")
     _citations(scanner, score, rows)
-    if scanner in ("tls", "cert"):
-        _tls(scanner, score, rows)
-    if scanner == "email":
+    if scanner == "tls":
+        _tls(score, rows)
+    elif scanner == "cert":
+        _certificate_only(score, rows)
+    elif scanner == "email":
         if policy := summary.get("policy_score"):
             _citations(scanner, policy, rows)
         for delivery in summary.get("delivery_scores", {}).values():

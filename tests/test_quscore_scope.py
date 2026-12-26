@@ -55,20 +55,28 @@ def test_offline_certificate_preserves_signature_without_tls_grade(
         Path(__file__).parent / "fixtures" / "certs" / name, openssl_path=openssl
     )
     data = result.model_dump(mode="json")
-    assert data["evidence"][0]["certificate"]["signature_algorithm"] in signatures
-    assert data["summary"]["quscore"]["scope"] == "certificate"
-    score = result.summary.quscore
-    assert score is not None
+    issuer = data["evidence"][0]["certificate"]["signature_algorithm"]
+    assert issuer in signatures
+    score = data["summary"]["quscore"]
+    assert score["scope"] == "certificate"
+    assert score["method"] == "certificate-v1"
+    assert score["certificate_algorithm"] == issuer
+    assert score["score"] is score["raw_score"] is score["rating"] is None
+    assert "clean_legacy_bonus" not in score
     assert result.summary.quscore_metadata()["quscore_scope"] == "certificate"
     rich = io.StringIO()
     render_rich4(result, stream=rich)
-    line = next(line for line in rich.getvalue().splitlines() if "QuScore" in line)
-    assert f"{score.score} ({score.rating.value})" in line
+    if name == "ml_dsa_87.pem":
+        assert score["certificate_points"] == 90
+        assert "90/90" in rich.getvalue()
     cbom = io.StringIO()
     render_cbom(result, stream=cbom)
     properties = json.loads(cbom.getvalue())["metadata"]["properties"]
     props = {item["name"]: item["value"] for item in properties}
-    assert props["qureddy:scan.quscore"] == str(score.score)
+    assert props["qureddy:scan.quscore_scope"] == "certificate"
+    assert props["qureddy:scan.quscore_method"] == "certificate-v1"
+    assert "qureddy:scan.quscore" not in props
+    assert "qureddy:scan.quscore_rating" not in props
 
 
 @pytest.mark.parametrize(

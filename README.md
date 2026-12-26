@@ -347,6 +347,11 @@ The repository includes a
 Compare it with the [RSA root](#22-offline-certificate). Here both the
 public key and the certificate signature use **ML-DSA-87**.
 
+The current source reports [issuer-signature points](docs/quscore.md#13-offline-certificates)
+of **90/90** for ML-DSA-87. Only a TLS scan can assess the server’s key
+exchange and protocol support. Images through 0.14.1 can show a misleading
+endpoint letter for a certificate file.
+
 ```bash
 git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
 cd qureddy

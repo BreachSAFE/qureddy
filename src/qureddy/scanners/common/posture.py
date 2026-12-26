@@ -33,6 +33,7 @@ from qureddy.core.models import (
     ScanSummary,
 )
 from qureddy.core.nist_levels import nist_levels as scoped_nist_levels
+from qureddy.scanners.common.certificate_posture import certificate_posture
 from qureddy.scanners.common.evaluation import (
     PostureSignals,
     derive_signals,
@@ -239,14 +240,14 @@ def _hygiene_status(
 
 
 def _build_axes(
+    signals: PostureSignals,
+    protocol: str,
     findings: list[Finding],
     evidence: list[Evidence],
-    failure_category: FailureCategory | None,
-    protocol: str,
-) -> tuple[PostureAxes, PostureSignals, bool]:
-    signals = derive_signals(findings, evidence)
-    transport_not_testable = _is_not_testable(failure_category)
-    pqc_not_testable = transport_not_testable or tls13_not_offered(evidence)
+    blocked: bool,
+) -> PostureAxes:
+    """Evaluate session axes only after routing certificate-only evidence."""
+    pqc_not_testable = blocked or tls13_not_offered(evidence)
 
     pqc_support, key_exchange = _pqc_axis(
         classical=signals.classical_kex,
@@ -261,30 +262,27 @@ def _build_axes(
 
     downgrade = _downgrade_axis(
         signals,
-        transport_unavailable=transport_not_testable,
+        transport_unavailable=blocked,
         pqc_unavailable=pqc_not_testable,
     )
-    authentication = _authentication_axis(signals, not_testable=transport_not_testable)
-    protocol_hygiene = _protocol_axis(
-        signals, has_findings=bool(findings), not_testable=transport_not_testable
-    )
-    axes = PostureAxes(
+    authentication = _authentication_axis(signals, not_testable=blocked)
+    protocol_hygiene = _protocol_axis(signals, has_findings=bool(findings), not_testable=blocked)
+    return PostureAxes(
         pqc_support=pqc_support,
         key_exchange=key_exchange,
         downgrade_resistance=downgrade,
         authentication=authentication,
         protocol_hygiene=protocol_hygiene,
     )
-    return axes, signals, transport_not_testable
 
 
 def _statuses(
     signals: PostureSignals,
-    *,
     protocol: str,
-    not_testable: bool,
-    hndl_not_testable: bool,
-    has_findings: bool,
+    findings: list[Finding],
+    *,
+    blocked: bool,
+    unresolved: bool,
 ) -> tuple[HndlExposure, HygieneStatus]:
     """Compute the two independent status axes from one set of signals."""
     return (
@@ -293,10 +291,10 @@ def _statuses(
             classical=signals.classical_kex,
             hybrid=signals.hybrid,
             pure_pq=signals.pure_pq,
-            not_testable=hndl_not_testable,
+            not_testable=unresolved,
             signature_classical=signals.authentication_classical,
         ),
-        _hygiene_status(signals, not_testable=not_testable, has_findings=has_findings),
+        _hygiene_status(signals, not_testable=blocked, has_findings=bool(findings)),
     )
 
 
@@ -330,24 +328,24 @@ def build_interpretation(
 ) -> ScanInterpretation:
     """Build stable posture axes and provenance from observed findings."""
     protocol = _resolve_protocol(findings, evidence, protocol)
-    axes, signals, blocked = _build_axes(findings, evidence, failure_category, protocol)
-    reason_codes = build_reason_codes(findings, evidence, failure_category)
-    positive_evidence = _has_positive_evidence(evidence, failure_category)
+    signals = derive_signals(findings, evidence)
+    blocked = _is_not_testable(failure_category)
+    codes = build_reason_codes(findings, evidence, failure_category)
     unresolved = _is_pqc_unresolved(failure_category)
-    statuses = _statuses(
-        signals,
-        protocol=protocol,
-        not_testable=blocked,
-        hndl_not_testable=unresolved,
-        has_findings=bool(findings),
-    )
-    display = _axis_display(findings, evidence, protocol, axes, statuses, unavailable=blocked)
-    headline, action = _ciso_text(
-        axes, reason_codes, positive_evidence, protocol, signals.account_without_key
-    )
-    if "ike_classical_kex_offered" in reason_codes:
-        action = display.evaluation.recommended_action
-    exposure, hygiene = statuses
+    if protocol == "cert":
+        auth = _authentication_axis(signals, not_testable=blocked)
+        axes, hygiene, display = certificate_posture(findings, evidence, auth)
+        exposure = HndlExposure.UNKNOWN
+        headline, action = display.overall_status, display.evaluation.recommended_action
+    else:
+        axes = _build_axes(signals, protocol, findings, evidence, blocked)
+        statuses = _statuses(signals, protocol, findings, blocked=blocked, unresolved=unresolved)
+        display = _axis_display(findings, evidence, protocol, axes, statuses, unavailable=blocked)
+        positive = _has_positive_evidence(evidence, failure_category)
+        headline, action = _ciso_text(axes, codes, positive, protocol, signals.account_without_key)
+        if "ike_classical_kex_offered" in codes:
+            action = display.evaluation.recommended_action
+        exposure, hygiene = statuses
     return ScanInterpretation(
         effective=Readiness.UNKNOWN if unresolved else scan_readiness(findings, evidence),
         headline=headline,
@@ -356,7 +354,7 @@ def build_interpretation(
         hndl_exposure=exposure,
         hygiene_status=hygiene,
         axes=axes,
-        reason_codes=reason_codes,
+        reason_codes=codes,
         evidence_refs=tuple(ev.id for ev in evidence),
         policy_id=POLICY_ID,
         policy_version=POLICY_VERSION,

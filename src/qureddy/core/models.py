@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validat
 from qureddy import __version__ as _version
 from qureddy.core import email_policy  # noqa: TC001 -- typed verdicts for Pydantic
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
+from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
@@ -35,7 +36,7 @@ from qureddy.core.probe_models import ProbeResult as ProbeResult  # noqa: TC001,
 from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # noqa: TC001, PLC0414
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
-from qureddy.core.ssh_score import SSHScore  # noqa: TC001
+from qureddy.core.ssh_score import SSHScore
 from qureddy.core.target_models import (
     HOSTNAME_PATTERN as HOSTNAME_PATTERN,  # noqa: PLC0414 -- public API
 )
@@ -276,14 +277,14 @@ class ScanMetadata(BaseModel):
     provenance: ScanProvenance | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
+type ScanScore = SSHScore | QuScoreResult | EmailScore | CertificateScore
+
+
 class ScanSummary(BaseModel):
     """Top-line summary of a scan result.
 
-    ``nist_quantum_security_levels`` is a compact capability rollup, not the
-    richer readiness verdict. It contains every distinct NIST/CycloneDX level
-    established among recognized KEX or signature observations; ``0`` means
-    CycloneDX “none of the NIST categories are met”, while ``None`` means no
-    classified level was established or observed.
+    The inventory records distinct KEX and signature levels. Zero means no
+    NIST category is met. None means there was no classified observation.
     """
 
     model_config = FROZEN
@@ -299,7 +300,7 @@ class ScanSummary(BaseModel):
     nist_quantum_security_level_max: int | None = Field(default=None, ge=0, le=5)
     failure_category: FailureCategory | None = None
     interpretation: ScanInterpretation | None = _optional_metadata_field()
-    quscore: SSHScore | QuScoreResult | EmailScore | None = _optional_metadata_field()
+    quscore: ScanScore | None = _optional_metadata_field()
     policy_score: EmailScore | None = _optional_metadata_field()
     delivery_scores: dict[str, EmailScore] = Field(default_factory=dict, exclude_if=operator.not_)
     quscore_reason: str | None = _optional_metadata_field()
@@ -310,19 +311,17 @@ class ScanSummary(BaseModel):
         if self.quscore_reason:
             fields.update(quscore_reason=self.quscore_reason, quscore_status="insufficient")
         score = self.quscore
-        if isinstance(score, EmailScore):
+        if isinstance(score, EmailScore | CertificateScore):
             fields.update(score.metadata())
         if score is not None and score.score is not None:
-            # A provisional subtotal still has a direction and a scale.
+            status = "limited" if self.quscore_reason else "assessed"
             if score.rating is not None:
                 fields["quscore_rating"] = score.rating.value
             fields.update(
                 quscore=score.score,
                 quscore_method=score.method,
                 quscore_scope=score.scope,
-                quscore_status=score.status
-                if isinstance(score, EmailScore)
-                else ("limited" if self.quscore_reason else "assessed"),
+                quscore_status=score.status if isinstance(score, EmailScore) else status,
                 quscore_direction="higher_is_better",
                 quscore_min=QUSCORE_MIN,
                 quscore_max=QUSCORE_MAX,
@@ -372,7 +371,7 @@ class ScanResult(BaseModel):
             raise ValueError("email score differs from its linked evidence")
         return self
 
-    def quscore_for(self, finding: Finding) -> EmailScore | QuScoreResult | SSHScore | None:
+    def quscore_for(self, finding: Finding) -> ScanScore | None:
         """Use the relevant delivery for each finding, independent of report order."""
         if isinstance(self.summary.quscore, EmailScore):
             # A resolver failure is independent of policy controls using the same question.

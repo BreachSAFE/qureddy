@@ -86,6 +86,10 @@ def _primary(summary: dict[str, Any]) -> dict[str, str]:
     )
     if method in ("email-v2", "email-policy-v3"):
         fields.update(_email_details(score))
+    elif method == "certificate-v1":
+        for name in ("certificate_algorithm", "certificate_points", "certificate_max"):
+            if (value := score.get(name)) is not None:
+                fields[f"quscore_{name}"] = str(value)
     if (number := score.get("score")) is not None:
         fields.update(
             quscore=str(number),

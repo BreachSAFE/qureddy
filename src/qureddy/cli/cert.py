@@ -77,8 +77,10 @@ qureddy scan cert {_SAMPLE_ROOT}/certs{_SAMPLE_OPENSSL} --format cbom
 
 {_OUTPUT_HELP_SECTION}
 
-The scanner reads certificate bytes from the supplied path only. It does not
-connect to hosts, validate trust, or claim a network chain was observed.
+A single certificate can earn issuer-signature points out of 90. The subject
+public key is reported separately. Multiple certificates keep their individual
+observations without a combined score. This offline scan does not validate
+trust or negotiate TLS. Use scan tls for an endpoint QuScore.
 
 Project: {PROJECT_URL}
 """)

@@ -13,6 +13,7 @@ from typing import Any
 from scripts.validate_score_attribution import validate_score_attribution
 
 from qureddy.core._quscore_evidence import EligibilityGap
+from qureddy.core._quscore_tables import CERTIFICATE_POINTS
 from qureddy.core.email_score import MESSAGE_MAX
 from qureddy.core.quscore import (
     QUSCORE_MAX,
@@ -26,7 +27,7 @@ from qureddy.core.quscore_factors import ScoreCategory
 type _Row = dict[str, Any]
 _METHODS = {
     "tls": {"endpoint": "quscore-v1"},
-    "cert": {"certificate": "quscore-v1"},
+    "cert": {"certificate": "certificate-v1"},
     "ssh": {"offered": "ssh-offers-v1"},
     "email": {
         "policy": "email-policy-v3",
@@ -118,6 +119,34 @@ def _check_totals(scanner: str, score: _Row) -> None:
         raise ValueError("scan.json: rating disagrees with score or provisional status")
 
 
+def _certificate_totals(score: _Row) -> None:
+    """Offline issuer points have a separate scale and cannot imply an endpoint grade."""
+    required = {
+        "method",
+        "scope",
+        "status",
+        "certificate_algorithm",
+        "certificate_points",
+        "certificate_max",
+        "factors",
+        "raw_score",
+        "score",
+        "rating",
+    }
+    if score.keys() != required or any(
+        score[k] is not None for k in ("raw_score", "score", "rating")
+    ):
+        raise ValueError("scan.json: expected only certificate fields and no endpoint grade")
+    maximum = score["certificate_max"]
+    points = score["certificate_points"]
+    if type(maximum) is not int or maximum != max(CERTIFICATE_POINTS.values()):
+        raise ValueError("scan.json: incorrect certificate point scale")
+    if points is not None and (type(points) is not int or not 0 <= points <= maximum):
+        raise ValueError("scan.json: invalid certificate points")
+    if score["status"] != ("insufficient" if points is None else "limited"):
+        raise ValueError("scan.json: certificate assessment status disagrees with points")
+
+
 def _check_score(scanner: str, score: object) -> None:
     if not isinstance(score, dict):
         raise ValueError("scan.json: expected an assessment object")
@@ -134,13 +163,16 @@ def _check_score(scanner: str, score: object) -> None:
         raise ValueError("scan.json: invalid email assessment status")
     if not isinstance(score.get("factors"), list) or not all(map(_valid_factor, score["factors"])):
         raise ValueError("scan.json: invalid QuScore factors")
-    _check_totals(scanner, score)
+    if scanner == "cert":
+        _certificate_totals(score)
+    else:
+        _check_totals(scanner, score)
 
 
 def _requires_assessment(canonical: _Row) -> bool:
-    """Finalized email reports carry an assessment even without a number."""
+    """Certificate and email reports carry an assessment even without an endpoint grade."""
     scanner = canonical["scan"]["scanner_name"]
-    if scanner == "email":
+    if scanner in ("cert", "email"):
         return True
     if scanner != "tls" or not canonical["summary"].get("interpretation"):
         return False
@@ -161,6 +193,8 @@ def validate_scores(canonical: _Row) -> None:
     reason = summary.get("quscore_reason")
     if "quscore_reason" in summary and (not isinstance(reason, str) or not reason.strip()):
         raise ValueError("scan.json: invalid QuScore reason")
+    if scanner == "cert" and not reason:
+        raise ValueError("scan.json: missing certificate assessment limitation")
     if {"policy_score", "delivery_scores"} & summary.keys() and (
         scanner != "email" or "quscore" not in summary
     ):
@@ -186,6 +220,8 @@ def validate_scores(canonical: _Row) -> None:
 def validate_markdown_scores(text: str, summary: _Row) -> None:
     """Match entire grade lines. Prefixes, duplicates and invented grades must fail."""
     fields = {"scope", "method", "score", "raw_score", "rating", "status"}
+    if summary.get("quscore", {}).get("scope") == "certificate":
+        fields.update(("certificate_algorithm", "certificate_points", "certificate_max"))
     assessments: dict[str, _Row] = {
         key: summary[key] for key in ("quscore", "policy_score") if key in summary
     }

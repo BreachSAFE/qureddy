@@ -87,7 +87,7 @@ EXAMPLES:
 # Inventory the example certificate folder with cbomkit-theia.
 qureddy scan dir {_SAMPLE_ROOT}/certs --output directory.cdx.json
 
-Use scan cert for a certificate assessment and QuScore.
+Use scan cert for issuer-signature points. Use scan tls for an endpoint grade.
 """)
     + "\n\n"
     + _ARTIFACT_EPILOG

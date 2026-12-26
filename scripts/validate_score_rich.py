@@ -9,10 +9,10 @@ from typing import Any
 
 from qureddy.output.rich4.index import short_identifier
 
-# Independent of the renderer. TLS and certificate grades have no inline scope.
+# Independent of the renderer. Only TLS endpoint grades omit the inline scope.
 _SCOPES = {
     "endpoint": "",
-    "certificate": "",
+    "certificate": "Issuer signature",
     "offered": "SSH offers",
     "delivery": "Email delivery",
     "message": "Email message",
@@ -34,6 +34,10 @@ def _grade(score: dict[str, Any] | None, reason: str | None = None) -> str:
     if not isinstance(scope, str) or scope not in _SCOPES:
         raise ValueError("Rich QuScore has an unknown scope")
     label = _SCOPES[scope]
+    if scope == "certificate":
+        points = score["certificate_points"]
+        value = "Unrated" if points is None else f"{points}/{score['certificate_max']}"
+        return f"{label} · {value}"
     if (number := score.get("score")) is None:
         state = str(score.get("status", "unrated")).title()
         if scope == "policy":
