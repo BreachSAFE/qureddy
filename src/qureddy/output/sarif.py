@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 SARIF_VERSION = "2.1.0"
 TOOL_INFO_URI = "https://breachsafe.io/qureddy"
+_CWE_TAXONOMY = "CWE"
 
 
 def _sarif_location(result: ScanResult, asset: Asset) -> dict[str, Any]:
@@ -45,9 +46,22 @@ def _sarif_location(result: ScanResult, asset: Asset) -> dict[str, Any]:
     return location
 
 
+def _sarif_taxonomy(cwe_ids: set[str]) -> dict[str, Any]:
+    """Declare each referenced weakness once, including an empty taxa list for unmapped runs."""
+    return {
+        "name": _CWE_TAXONOMY,
+        "taxa": [{"id": cwe_id} for cwe_id in sorted(cwe_ids)],
+        "organization": "MITRE",
+        "shortDescription": {"text": "Common Weakness Enumeration"},
+        "informationUri": "https://cwe.mitre.org/",
+    }
+
+
 def _sarif_taxa(cwe_ids: tuple[str, ...]) -> list[dict[str, Any]]:
-    """Build SARIF taxa references from CWE IDs."""
-    return [{"id": cwe_id, "toolComponent": {"name": "cwe"}} for cwe_id in cwe_ids]
+    """Point rules and results at the same case-sensitive taxonomy in run.taxonomies."""
+    return [
+        {"id": cwe_id, "toolComponent": {"name": _CWE_TAXONOMY, "index": 0}} for cwe_id in cwe_ids
+    ]
 
 
 def _sarif_rule(finding: Finding) -> dict[str, Any]:
@@ -71,6 +85,10 @@ def _sarif_rule(finding: Finding) -> dict[str, Any]:
     }
     if finding.references:
         rule["helpUri"] = finding.references[0]
+    if finding.cwe_ids:
+        rule["relationships"] = [
+            {"target": taxon, "kinds": ["superset"]} for taxon in _sarif_taxa(finding.cwe_ids)
+        ]
     return rule
 
 
@@ -115,23 +133,18 @@ def _build_sarif_log(result: ScanResult) -> dict[str, Any]:
     """Retain the run assessment even when no finding produced an alert."""
     index = build_index(result)
     rules_by_id: dict[str, dict[str, Any]] = {}
+    cwe_ids: set[str] = set()
     for finding in result.findings:
         if finding.rule_id not in rules_by_id:
             rules_by_id[finding.rule_id] = _sarif_rule(finding)
+            cwe_ids.update(finding.cwe_ids)
 
     rules = list(rules_by_id.values())
     indices = {rule["id"]: idx for idx, rule in enumerate(rules)}
     ordered = sorted(result.findings, key=lambda f: finding_hash(result.target, f))
     run: dict[str, Any] = {
         "tool": _sarif_tool(result, rules),
-        "taxonomies": [
-            {
-                "name": "cwe",
-                "organization": "MITRE",
-                "shortDescription": {"text": "Common Weakness Enumeration"},
-                "informationUri": "https://cwe.mitre.org/",
-            }
-        ],
+        "taxonomies": [_sarif_taxonomy(cwe_ids)],
         "automationDetails": {
             "id": result.scan.scan_id,
             "guid": str(uuid5(NAMESPACE_URL, f"urn:qureddy:scan:{result.scan.scan_id}")),
