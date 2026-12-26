@@ -19,7 +19,7 @@ from qureddy.core.email import (
     PostmasterReport,
 )
 from qureddy.core.email_policy import DeliveryContext
-from qureddy.core.email_score import delivery_scores
+from qureddy.core.email_scope import signature_source
 from qureddy.core.ids import asset_id, canonicalize_scan_result
 from qureddy.core.models import (
     Asset,
@@ -93,7 +93,7 @@ def _delivery_observations(local: MailDelivery, asset: Asset, source: str) -> It
             protocol="email",
             evidence_type="email.dkim.signature",
             observation_type=ObservationType.OBSERVED,
-            source="DKIM signature header" if sig.verdict == "unchecked" else source,
+            source=signature_source(sig, source),
             email=sig,
             algorithm=sig.signature_algorithm,
             primitive="signature",
@@ -383,7 +383,4 @@ def _summarize(result: ScanResult) -> ScanResult:
         protocol="email",
         interpretation=assess_email_posture(result),
     )
-    if len(result.assets) > 1:
-        scores = delivery_scores(result.evidence, result.dkim_by_evidence())
-        summary = summary.model_copy(update={"delivery_scores": scores})
     return result.model_copy(update={"summary": summary})

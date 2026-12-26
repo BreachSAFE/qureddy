@@ -16,7 +16,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.email_score import EmailScore, secondary_policy
 from qureddy.core.models import (
     LOCAL_CAPABILITY_CATEGORIES,
     AxisStatus,
@@ -379,11 +378,9 @@ def build_scan_summary(
     # Unresolved probes inform interpretation but cannot establish a grade.
     measured = [] if _is_pqc_unresolved(failure_category) else evidence
     categories = scan_nist_quantum_security_levels(measured)
-    score, reason = scan_quscore(protocol, measured, findings)
-    policy = None
-    if isinstance(score, EmailScore):
-        policy = secondary_policy(score, measured, findings)
-        reason = score.limitation_for(policy)
+    # Preserve failed DNS questions as unresolved evidence on both capture and replay.
+    scored = evidence if protocol.casefold() == "email" else measured
+    score, reason, policy, deliveries = scan_quscore(protocol, scored, findings)
     return ScanSummary(
         target=target.locator,
         finding_count=len(findings),
@@ -396,5 +393,6 @@ def build_scan_summary(
         interpretation=interpretation,
         quscore=score,
         policy_score=policy,
+        delivery_scores=deliveries,
         quscore_reason=reason,
     )
