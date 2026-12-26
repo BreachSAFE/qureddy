@@ -241,7 +241,7 @@ def _hygiene_status(
 def _build_axes(
     signals: PostureSignals,
     protocol: str,
-    findings: list[Finding],
+    has_findings: bool,
     evidence: list[Evidence],
     blocked: bool,
 ) -> PostureAxes:
@@ -265,7 +265,7 @@ def _build_axes(
         pqc_unavailable=pqc_not_testable,
     )
     authentication = _authentication_axis(signals, not_testable=blocked)
-    protocol_hygiene = _protocol_axis(signals, has_findings=bool(findings), not_testable=blocked)
+    protocol_hygiene = _protocol_axis(signals, has_findings=has_findings, not_testable=blocked)
     return PostureAxes(
         pqc_support=pqc_support,
         key_exchange=key_exchange,
@@ -278,7 +278,7 @@ def _build_axes(
 def _statuses(
     signals: PostureSignals,
     protocol: str,
-    findings: list[Finding],
+    has_findings: bool,
     *,
     blocked: bool,
     unresolved: bool,
@@ -292,7 +292,7 @@ def _statuses(
             pure_pq=signals.pure_pq,
             not_testable=unresolved,
         ),
-        _hygiene_status(signals, not_testable=blocked, has_findings=bool(findings)),
+        _hygiene_status(signals, not_testable=blocked, has_findings=has_findings),
     )
 
 
@@ -336,12 +336,16 @@ def build_interpretation(
         exposure = HndlExposure.UNKNOWN
         headline, action = display.overall_status, display.evaluation.recommended_action
     else:
-        axes = _build_axes(signals, protocol, findings, evidence, blocked)
-        statuses = _statuses(signals, protocol, findings, blocked=blocked, unresolved=unresolved)
+        # A NOTIFY or experimental response establishes presence only. Hygiene stays unknown.
+        assessed = bool(findings)
+        if protocol == "ike":
+            assessed = any(item.readiness is not Readiness.UNKNOWN for item in findings)
+        axes = _build_axes(signals, protocol, assessed, evidence, blocked)
+        statuses = _statuses(signals, protocol, assessed, blocked=blocked, unresolved=unresolved)
         display = _axis_display(findings, evidence, protocol, axes, statuses, unavailable=blocked)
         positive = _has_positive_evidence(evidence, failure_category)
         headline, action = _ciso_text(axes, codes, positive, protocol, signals.account_without_key)
-        if "ike_classical_kex_offered" in codes:
+        if protocol == "ike" and signals.classical_kex:
             action = display.evaluation.recommended_action
         exposure, hygiene = statuses
     return ScanInterpretation(

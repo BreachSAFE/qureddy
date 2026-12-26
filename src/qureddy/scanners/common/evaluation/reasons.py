@@ -1,13 +1,17 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Stable reason-code derivation shared by protocol adapters."""
+"""Findings and evidence -> semantic signals -> stable posture reason codes."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE, Readiness
-from qureddy.scanners.common.evaluation.facts import derive_signals, tls13_not_offered
+from qureddy.scanners.common.evaluation.facts import (
+    derive_signals,
+    negotiated_group,
+    tls13_not_offered,
+)
 
 if TYPE_CHECKING:
     from qureddy.core.models import Evidence, FailureCategory, Finding
@@ -18,11 +22,13 @@ def reason_codes(
 ) -> tuple[str, ...]:
     """Return deterministic machine-readable reasons for the posture result."""
     signals = derive_signals(findings, evidence)
-    classical_reason = (
-        "ike_classical_kex_offered"
-        if any(f.rule_id == "ike.kex.classical" for f in findings)
-        else "classical_kex_negotiated"
-    )
+    classical_reason = "classical_kex_negotiated"
+    if any(f.rule_id == "ike.kex.classical" for f in findings):
+        classical_reason = (
+            "ike_classical_kex_selected"
+            if negotiated_group(evidence)
+            else "ike_classical_kex_offered"
+        )
     candidates = (
         (signals.hybrid, "hybrid_pqc_observed"),
         (signals.pure_pq, "pure_pq_observed"),

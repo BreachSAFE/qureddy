@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""IKE orchestration from ToolAdapter results to the canonical ScanResult."""
+"""Mode results -> per-exchange evidence -> aggregate status and canonical ScanResult."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.common.process import shutdown_requested
 from qureddy.scanners.ike.adapter import IkeScanAdapter
-from qureddy.scanners.ike.classify import classify_ike
+from qureddy.scanners.ike.classify import classify_ike, responding_modes
 from qureddy.scanners.ike.types import IKEMode
 
 _MODES = (IKEMode.IKEV1_MAIN, IKEMode.IKEV1_AGGRESSIVE, IKEMode.IKEV2)
@@ -191,11 +191,11 @@ def _scan_status(evidence: list[Evidence], failure: FailureCategory | None) -> s
     """Derive canonical scan status from failures and responder evidence."""
     if failure is not None:
         return failure.value
-    modes = [record for record in evidence if record.evidence_type.startswith("ike.mode.")]
+    # A NOTIFY only rejects its own exchange. Other modes keep their evidence.
+    if responding_modes(evidence):
+        return "completed"
     if any(record.evidence_type == "ike.notify" for record in evidence):
         return "rejected"
-    if any(record.observation_type is ObservationType.OBSERVED for record in modes):
-        return "completed"
     return "no_response"
 
 
