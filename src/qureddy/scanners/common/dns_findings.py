@@ -42,17 +42,28 @@ def _claim(record: DNSObservation, *, resolved: bool) -> tuple[_Origin, str, str
         return _verdict(record, resolved=resolved)
     if record.status != "error":
         return None
-    failures = tuple((code, label) for code, label in _FAILURES if code in record.ede_codes)
-    if not failures:
+    diagnostic = _validation_diagnostic(record.ede_codes)
+    if diagnostic is None:
         return None
-    bogus = EDECode.DNSSEC_BOGUS in record.ede_codes
-    label = "DNSSEC bogus" if bogus else "DNSSEC validation failure"
-    codes = ", ".join(f"EDE {int(code)}" for code, _ in failures)
-    title = f"{label} reported ({codes})"
-    details = ", ".join(f"EDE {int(code)} ({reason})" for code, reason in failures)
+    title, details = diagnostic
     if resolved and record.source == VALIDATOR_SOURCE:
         return "resolver_ede", title, f"The configured resolver returned {details}."
     return "reported_ede", title, f"The DNS source reported {details}."
+
+
+def _validation_diagnostic(ede_codes: tuple[int, ...]) -> tuple[str, str] | None:
+    """Render recognized errors in registry order without resolver-provided free text."""
+    codes = []
+    details = []
+    for code, reason in _FAILURES:
+        if code in ede_codes:
+            identifier = f"EDE {int(code)}"
+            codes.append(identifier)
+            details.append(f"{identifier} ({reason})")
+    if not codes:
+        return None
+    label = "DNSSEC bogus" if EDECode.DNSSEC_BOGUS in ede_codes else "DNSSEC validation failure"
+    return f"{label} reported ({', '.join(codes)})", ", ".join(details)
 
 
 def _verdict(record: DNSObservation, *, resolved: bool) -> tuple[_Origin, str, str]:

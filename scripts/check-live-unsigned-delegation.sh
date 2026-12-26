@@ -131,6 +131,7 @@ check_report() {
         [.evidence[] | select(.dns.rrtype=="MX") | .id] as $mx |
         [.summary.quscore.factors[] | select(.category=="dane")] as $dane |
         (if all($rows[]; .dnssec=="insecure") then "complete" else "partial" end) as $coverage |
+        ([$rows[] | select(.dnssec=="indeterminate")] | length) as $pending |
         if ([$rows[].ds_queries[]?]==[$name]) and .scan.total_attempts==(($rows|length)+1) and
             ($apex|length)==2 and
             (if $verdict=="insecure" then
@@ -142,7 +143,8 @@ check_report() {
                 .unsigned_delegation==(if $verdict=="insecure" then $name else null end)) and
             all($rows[]; (.dnssec|IN("indeterminate",$verdict)) and .status!="error" and
                 .unsigned_delegation==(if .dnssec=="insecure" then $name else null end)) and
-            any(.coverage[]; .scope=="Validating resolver" and .state==$coverage) and
+            any(.coverage[]; .scope=="Validating resolver" and .state==$coverage and
+                (.reason | contains("DS lookups: 1.") and contains("Unresolved replies: \($pending)."))) and
             any(.coverage[]; .scope=="Local chain validation" and .state=="not_run")
         then "TXT answer and MX NODATA \($verdict), validating resolver coverage \($coverage)"
         else error("Delegation verdict, provenance or coverage mismatch") end' "$lab/$verdict"
@@ -154,6 +156,7 @@ check_email() {
         [$rows[] | select(.dns.rrtype=="MX" and .dns.dnssec=="insecure") | .id] as $mx |
         [.summary.quscore.factors[] | select(.factor|startswith("DANE"))] as $factors |
         if ($mx|length)==1 and [$factors[].source]==$mx and [$factors[].points]==[0]
+            and any(.coverage[]; .scope=="Validating resolver" and (.reason | contains("DS lookups: 1.")))
             and [$rows[].dns.ds_queries[]?]==[$name] and .scan.total_attempts==(($rows|length)+1)
         then "PASS · insecure MX cited for zero DANE points, one DS query across email records"
         else error("Wrong DANE source, credit or lookup count") end'

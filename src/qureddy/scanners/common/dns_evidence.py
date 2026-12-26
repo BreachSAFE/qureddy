@@ -144,6 +144,9 @@ def _validator_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
     failed = sum(row.status == "error" for row in records)
     secure = sum(row.dnssec == "secure" for row in records)
     insecure = sum(row.unsigned_delegation is not None for row in records)
+    unresolved = len(records) - secure - insecure - failed
+    ds_queries = dns_attempts(records) - len(records)
+    limit = " A missing AD flag alone leaves trust indeterminate." if unresolved else ""
     complete = secure + insecure == len(records)
     state = CoverageState.COMPLETE if complete else CoverageState.PARTIAL
     if failed == len(records):
@@ -155,7 +158,7 @@ def _validator_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
         reason=(
             f"Resolver authenticated data for {secure}/{len(records)} questions. "
             f"{insecure} under proven unsigned delegations. {failed} failed lookups. "
-            "A missing AD flag alone leaves trust indeterminate."
+            f"Unresolved replies: {unresolved}. DS lookups: {ds_queries}.{limit}"
         ),
     )
 

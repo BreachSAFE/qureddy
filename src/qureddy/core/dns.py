@@ -160,17 +160,20 @@ class DNSObservation(DNSResponse):
             if not self.usable_response:
                 raise ValueError("publication requires a usable response")
             self.publication.check_response(self.name, self.rrtype, self.status)
-        if (self.caa is not None) != (self.rrtype == "CAA" and self.status == "answer"):
+        self._check_answer_details()
+        return self
+
+    def _check_answer_details(self) -> None:
+        """Each projection belongs to one RR type and requires a positive answer."""
+        answer_type = self.rrtype if self.status == "answer" else None
+        if (self.caa is not None) != (answer_type == "CAA"):
             raise ValueError("expected CAA publication details only for CAA answers")
-        if (self.tlsa or self.tlsa_malformed) and (
-            self.rrtype != "TLSA" or self.status != "answer"
-        ):
+        if (self.tlsa or self.tlsa_malformed) and answer_type != "TLSA":
             raise ValueError("expected association digests only for TLSA answers")
-        if bool(self.details) != (self.rrtype == "RRSIG" and self.status == "answer"):
+        if bool(self.details) != (answer_type == "RRSIG"):
             raise ValueError("expected signature details only for RRSIG answers")
         for detail in self.details:
             detail.check_capture(self.observed_at)
-        return self
 
 
 class DNSRecord(DNSResponse):

@@ -183,9 +183,16 @@ The scan has a budget of eight distinct DS questions per resolver instance.
 An authenticated parent denial must match the delegation exactly, with NS
 present and DS and SOA absent ([RFC 6840 §4.4](https://www.rfc-editor.org/rfc/rfc6840.html#section-4.4)).
 The check accepts NSEC or an exact zero-iteration NSEC3 match. A covering
-Opt-Out interval alone leaves the verdict `indeterminate`. The optional
-`unsigned_delegation` field identifies the child. A saved observation remains
-a claim from its source.
+Opt-Out interval alone leaves the verdict `indeterminate`. Under
+[RFC 5155 §9.2](https://www.rfc-editor.org/rfc/rfc5155.html#section-9.2),
+a validator must clear AD when the next closer name is covered by an
+Opt-Out span. That proof cannot establish that the particular child exists.
+The optional `unsigned_delegation` field identifies a proven delegation.
+A saved observation remains a claim from its source.
+
+Coverage counts unresolved replies separately from lookup failures. The DS
+count includes only questions sent during this run. One delegation decision
+can apply to several records without repeating the lookup.
 
 Both report paths emit `dns.dnssec.bogus` for an explicit bogus verdict or
 a failed lookup with a specific [Extended DNS Error](https://www.iana.org/assignments/dns-parameters#extended-dns-error-codes)
