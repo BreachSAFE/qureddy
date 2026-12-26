@@ -27,6 +27,7 @@ from qureddy.core.pqc import is_pq_kem
 
 if TYPE_CHECKING:
     from qureddy.core.algorithm_profile import AlgorithmProfile
+    from qureddy.core.models import Evidence, Finding
 
 
 class CryptoMetadata(NamedTuple):
@@ -41,6 +42,20 @@ class CryptoMetadata(NamedTuple):
 _NOT_OBSERVED = frozenset(
     {ObservationType.NOT_OFFERED, ObservationType.NOT_TESTABLE, ObservationType.NO_RESPONSE}
 )
+
+
+def finding_observation_type(finding: Finding, evidence: dict[str, Evidence]) -> ObservationType:
+    """Allow classification only when the finding has support on its own asset."""
+    state = ObservationType.NOT_TESTABLE
+    for ref in finding.evidence_ids:
+        row = evidence[ref]
+        if row.asset_id != finding.asset_id:
+            continue
+        state = row.observation_type
+        # A failed probe cannot erase a positive observation elsewhere in the same finding.
+        if state not in _NOT_OBSERVED:
+            break
+    return state
 
 
 def resolve_crypto_metadata(

@@ -26,9 +26,9 @@ from qureddy.core.asset_identity import (
     canonical_asset_identity as canonical_asset_identity,  # noqa: PLC0414 -- public identity API
 )
 from qureddy.core.certificate import certificate_sha256
-from qureddy.core.crypto_metadata import resolve_crypto_metadata
+from qureddy.core.crypto_metadata import finding_observation_type, resolve_crypto_metadata
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
-from qureddy.core.models import Evidence, Finding, ObservationType
+from qureddy.core.models import Evidence, Finding
 from qureddy.core.protocol_identifiers import (
     asset_protocol_identifiers,
     evidence_protocol_identifiers,
@@ -42,7 +42,7 @@ from qureddy.core.signature_exposure import (
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Asset, ReportTarget, ScanResult, ScanSummary
+    from qureddy.core.models import Asset, ObservationType, ReportTarget, ScanResult, ScanSummary
 
 _ASSET_DIGEST_HEX_LEN = 20
 _LEGACY_ID_HEX_LEN = 12
@@ -278,7 +278,7 @@ def _canonical_evidence(
 ) -> tuple[str, Evidence]:
     """Assign one evidence identity and reject collisions or conflicts."""
     item = item.model_copy(
-        update=_metadata_update(item)
+        update=_metadata_update(item, item.observation_type)
         | {"protocol_identifiers": evidence_protocol_identifiers(item, target)}
     )
     identity_hash = evidence_identity_hash(item)
@@ -311,17 +311,13 @@ def _canonical_finding(
     seen_ids: set[str],
 ) -> Finding:
     """Assign one finding identity and rewrite its evidence references."""
-    item = item.model_copy(update=_metadata_update(item))
     resolved_evidence_ids = _resolve_evidence_refs(
         f"finding {item.id!r}", item.evidence_ids, evidence_updates
     )
+    item = item.model_copy(update={"evidence_ids": resolved_evidence_ids})
     item = item.model_copy(
-        update={
-            "evidence_ids": resolved_evidence_ids,
-            "protocol_identifiers": finding_protocol_identifiers(
-                item.model_copy(update={"evidence_ids": resolved_evidence_ids}), evidence
-            ),
-        }
+        update=_metadata_update(item, finding_observation_type(item, evidence))
+        | {"protocol_identifiers": finding_protocol_identifiers(item, evidence)}
     )
     identity_hash = finding_identity_hash(item, primary=item.primary_evidence(evidence))
     if item.finding_hash and item.finding_hash != identity_hash:
@@ -335,13 +331,7 @@ def _canonical_finding(
     )
     stable_id = f"qr-finding-{fingerprint}-{semantic}-{identity_hash[:_ASSET_DIGEST_HEX_LEN]}"
     stable_id = _unique_identity_id(stable_id, seen_ids)
-    return item.model_copy(
-        update={
-            "id": stable_id,
-            "finding_hash": identity_hash,
-            "evidence_ids": resolved_evidence_ids,
-        }
-    )
+    return item.model_copy(update={"id": stable_id, "finding_hash": identity_hash})
 
 
 def _record_suite(record: Evidence | Finding) -> str | None:
@@ -353,12 +343,12 @@ def _record_suite(record: Evidence | Finding) -> str | None:
     return None
 
 
-def _metadata_update(record: Evidence | Finding) -> dict[str, object]:
+def _metadata_update(
+    record: Evidence | Finding, observation_type: ObservationType
+) -> dict[str, object]:
     """Resolve shared crypto metadata before identity hashing and projection."""
     metadata = resolve_crypto_metadata(
-        observation_type=(
-            record.observation_type if isinstance(record, Evidence) else ObservationType.OBSERVED
-        ),
+        observation_type=observation_type,
         algorithm=record.algorithm,
         negotiated_group=record.negotiated_group,
         cipher_suite=_record_suite(record),
