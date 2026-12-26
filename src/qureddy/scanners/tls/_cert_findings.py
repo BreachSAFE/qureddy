@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 
 from qureddy.core.algorithm_profile import AlgorithmProfile, classify_signature_algorithm
 from qureddy.core.certificate import parse_openssl_date
+from qureddy.core.certificate_strength import weak_certificate_key, weak_signature_digest
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
     Asset,
@@ -51,11 +52,9 @@ from qureddy.scanners.tls._cert_chain_findings import (
     _finding_copy,
     _finding_seed,
     chain_link_findings,
+    subject_finding,
 )
 from qureddy.scanners.tls.cert_sig import pqc_signature_standard
-
-_MIN_RSA_BITS = 2048
-_MIN_EC_BITS = 224
 
 if TYPE_CHECKING:
     from qureddy.scanners.tls.cert_probe import CertificateInfo
@@ -242,7 +241,7 @@ def _weak_signature_finding(
     primary: Finding, certificate: CertificateInfo, signature: str
 ) -> Finding | None:
     """Build a hygiene finding for a deprecated or broken issuer signature."""
-    if not any(marker in signature for marker in ("md5", "sha1", "sha-1")):
+    if not weak_signature_digest(signature, certificate.signature_hash):
         return None
     return _finding_copy(
         primary,
@@ -266,7 +265,7 @@ def _expired_certificate_finding(
     """Build a hygiene finding when the observed certificate is expired."""
     not_after = parse_openssl_date(certificate.not_after)
     comparison_time = now or datetime.now(UTC)
-    if not_after is None or not_after > comparison_time:
+    if not_after is None or not_after >= comparison_time:
         return None
     return primary.model_copy(
         update={
@@ -329,14 +328,10 @@ def _weak_key_finding(primary: Finding, certificate: CertificateInfo) -> Finding
     """Build a finding for asymmetric keys below conservative public-key floors."""
     algorithm = (certificate.public_key_algorithm or "").casefold()
     bits = certificate.public_key_bits
-    weak = bits is not None and (
-        (any(name in algorithm for name in ("rsa", "dsa", "dh")) and bits < _MIN_RSA_BITS)
-        or ("ec" in algorithm and bits < _MIN_EC_BITS)
-    )
-    if not weak:
+    if not weak_certificate_key(algorithm, bits):
         return None
     return _finding_copy(
-        primary,
+        subject_finding(primary, certificate),
         rule_id="tls.cert.weak_key",
         finding_type=FINDING_TYPE_WEAK_CERTIFICATE_KEY,
         title="Weak certificate public key",

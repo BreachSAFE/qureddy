@@ -12,6 +12,8 @@ up to UNKNOWN, and used a bare ``max`` that raised on an empty finding set.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from qureddy.core.asset_verdicts import AssetVerdict, ssh_host_key_verdict
 from qureddy.core.certificate_score import score_certificate
 from qureddy.core.email_scope import dkim_by_evidence, observed_arc
@@ -28,7 +30,7 @@ from qureddy.core.models import (
 from qureddy.core.nist_levels import KEX_EVIDENCE_TYPES
 from qureddy.core.quscore import QuScoreResult, calculate_quscore
 from qureddy.core.ssh_score import SSHScore, score_ssh_offers
-from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
+from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS, WALLET_SIGNATURE_EVIDENCE
 
 SEVERITY_ORDER: dict[Severity, int] = {
     Severity.INFO: 0,
@@ -77,7 +79,10 @@ def _observed_suite(item: Evidence) -> bool:
 
 
 def scan_quscore(
-    protocol: str, evidence: list[Evidence], findings: list[Finding]
+    protocol: str,
+    evidence: list[Evidence],
+    findings: list[Finding],
+    assessed_at: datetime | None = None,
 ) -> tuple[
     ScanScore | None,
     str | None,
@@ -92,7 +97,7 @@ def scan_quscore(
         )
         return mail, mail.limitation_for(policy), policy, deliveries
     if protocol == "cert":
-        certificate = score_certificate(evidence)
+        certificate = score_certificate(evidence, assessed_at or datetime.now(UTC))
         return certificate, certificate.reason, None, {}
     score, reason = _endpoint_grade(protocol, evidence, findings)
     return score, reason, None, {}
@@ -108,6 +113,10 @@ def _endpoint_grade(
         return score, None if score else reason
     if protocol == "tls":
         return _tls_grade(evidence), None
+    if protocol == "ike":
+        return None, "IKE observations do not establish an authenticated tunnel grade."
+    if protocol in SIGNATURE_ONLY_PROTOCOLS:
+        return None, "Wallet inventory cannot establish a grade for key custody or signing."
     return None, None
 
 

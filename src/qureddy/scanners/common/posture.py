@@ -55,6 +55,8 @@ from qureddy.scanners.common.signature_posture import (
 )
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from qureddy.core.evaluation import InterpretationDisplay
 
 POLICY_ID = "qureddy-readiness"
@@ -368,17 +370,17 @@ def build_scan_summary(
     failure_category: FailureCategory | None,
     *,
     protocol: str,
+    assessed_at: datetime | None = None,
     interpretation: ScanInterpretation | None = None,
 ) -> ScanSummary:
     """Use one scoring and inventory boundary even for pre-interpreted saved evidence."""
     if interpretation is None:
         interpretation = build_interpretation(findings, evidence, failure_category, protocol)
-    # Unresolved probes inform interpretation but cannot establish a grade.
     measured = [] if _is_pqc_unresolved(failure_category) else evidence
     categories = scan_nist_quantum_security_levels(measured)
     # Preserve failed DNS questions as unresolved evidence on both capture and replay.
     scored = evidence if protocol.casefold() == "email" else measured
-    score, reason, policy, deliveries = scan_quscore(protocol, scored, findings)
+    score, reason, policy, deliveries = scan_quscore(protocol, scored, findings, assessed_at)
     return ScanSummary(
         target=target.locator,
         finding_count=len(findings),

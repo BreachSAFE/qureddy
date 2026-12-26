@@ -52,6 +52,10 @@ class ScoreCategory(StrEnum):
     HOST_KEY = "host_key"
     MAC = "mac"
     CERTIFICATE = "certificate"
+    SUBJECT_KEY = "subject_key"
+    ISSUER_SIGNATURE = "issuer_signature"
+    KEY_USAGE = "key_usage"
+    VALIDITY = "validity"
     LEGACY_CLEAN = "legacy_clean"
 
 

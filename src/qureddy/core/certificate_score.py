@@ -1,111 +1,171 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""One observed X.509 issuer signature → attributed signature points.
-
-RFC 5280 §§4.1.1.2 and 4.1.2.7 distinguish the issuer signature from the
-subject key. Neither supplies a TLS CertificateVerify observation (#1448).
-"""
+"""One X.509 certificate → four role-specific factors → one scoped assessment."""
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
-from ._quscore_tables import CERTIFICATE_POINTS
-from .algorithm_profile import classify_signature_algorithm
+from .certificate_strength import issuer_credit, subject_credit
+from .certificate_usage import usage_assessment
+from .quscore import (
+    QUSCORE_MAX,
+    RATING_A_PLUS_MIN,
+    RATING_D_MIN,
+    QuRating,
+    bounded_score,
+    factor_total,
+    rating_from_score,
+)
 from .quscore_factors import ScoreCategory, ScoreFactor
-from .signatures import classify_pqc_signature
 from .vocabulary import ObservationType
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from .certificate import CertificateDetails
     from .models import Evidence
+
+_LIMIT = "Certificate only. TLS and trust paths were not assessed."
+_LABELS = {
+    ScoreCategory.SUBJECT_KEY: "Subject key",
+    ScoreCategory.ISSUER_SIGNATURE: "Issuer signature",
+    ScoreCategory.KEY_USAGE: "Key usage",
+    ScoreCategory.VALIDITY: "Validity",
+}
 
 
 class CertificateScore(BaseModel):
-    """Issuer-signature points have their own scale. Endpoint fields stay ungraded."""
+    """A single grade with auditable contributions, independent of handshake evidence."""
 
     model_config = ConfigDict(frozen=True)
-    method: Literal["certificate-v1"]
+    method: Literal["certificate-v2"]
     scope: Literal["certificate"] = "certificate"
-    certificate_algorithm: str | None
+    purpose: str
+    status: Literal["assessed", "adverse", "limited", "insufficient"]
+    ceiling: int
     factors: list[ScoreFactor]
-    raw_score: None = None
-    score: None = None
-    rating: None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
-    def certificate_max(self) -> int:
-        """Use the same weight table as the signature factor on a live endpoint."""
-        return max(CERTIFICATE_POINTS.values())
+    def raw_score(self) -> int | None:
+        """Unknown evidence never contributes an implicit zero."""
+        return None if self.status == "insufficient" else factor_total(self.factors)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
-    def certificate_points(self) -> int | None:
-        """An observed zero and an unweighted algorithm have different meanings."""
-        return self.factors[0].points if self.factors else None
+    def score(self) -> int | None:
+        """Apply the certificate policy ceiling before computing the rating."""
+        return bounded_score(raw, self.ceiling) if (raw := self.raw_score) is not None else None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
-    def status(self) -> Literal["limited", "insufficient"]:
-        """The certificate alone can support at most a signature assessment."""
-        return "limited" if self.factors else "insufficient"
-
-    @property
-    def signature_points_label(self) -> str:
-        """Display the signature scale without introducing a second letter grade."""
-        if self.certificate_points is None:
-            return "Unrated"
-        return f"{self.certificate_points}/{self.certificate_max}"
-
-    @property
-    def limitation(self) -> str:
-        """Identify missing measurements without assuming that they failed."""
-        boundary = "TLS and trust paths were not assessed."
-        if self.certificate_points is not None:
-            return boundary
-        if self.certificate_algorithm:
-            return f"No supported weight for the issuer signature and known signer data. {boundary}"
-        return f"Signature points require one certificate with a known issuer signature. {boundary}"
+    def rating(self) -> QuRating | None:
+        """Use the shared bands for a supported grade."""
+        return rating_from_score(value) if (value := self.score) is not None else None
 
     @property
     def reason(self) -> str:
-        """Preserve the measured subtotal in outputs with only a reason column."""
-        if self.certificate_points is None:
-            return self.limitation
-        return f"Issuer signature {self.signature_points_label}. {self.limitation}"
+        """Keep the scope and any missing or failed check visible in flat exports."""
+        details = []
+        if not self.factors:
+            details.append("Requires one readable certificate in a single file.")
+        elif self.status == "insufficient":
+            observed = {f.category for f in self.factors}
+            missing = ", ".join(v.lower() for k, v in _LABELS.items() if k not in observed)
+            details.append(f"Unrated {missing}.")
+        if self.status == "limited":
+            details.append("Issuer key size unknown. Family credit only.")
+        if self.ceiling < RATING_D_MIN:
+            failures = ", ".join(_LABELS[f.category].lower() for f in self.factors if not f.points)
+            details.append(f"Failed {failures}. Ceiling {self.ceiling}.")
+        elif self.score != self.raw_score:
+            details.append(
+                f"A+ requires category 5 for both key and signature. Ceiling {self.ceiling}."
+            )
+        return " ".join([*details, _LIMIT])
 
     def metadata(self) -> dict[str, str | int]:
-        """Keep signature points out of the endpoint score and risk fields."""
+        """Flatten once for CBOM, CSV and finding-oriented integrations."""
         data: dict[str, str | int] = {
             "quscore_method": self.method,
             "quscore_scope": self.scope,
             "quscore_status": self.status,
-            "quscore_certificate_max": self.certificate_max,
+            "quscore_purpose": self.purpose,
+            "quscore_ceiling": self.ceiling,
         }
-        if self.certificate_algorithm:
-            data["quscore_certificate_algorithm"] = self.certificate_algorithm
-        if self.certificate_points is not None:
-            data["quscore_certificate_points"] = self.certificate_points
+        data.update({f"quscore_{f.category}_points": f.points for f in self.factors})
         return data
 
 
-def signature_label(signature: str, signer_bits: int | None) -> str | None:
-    """Never infer an issuer's key size from the digest or a different subject's key."""
-    if pq := classify_pqc_signature(signature):
-        label = pq[0]
-    elif signer_bits and (profile := classify_signature_algorithm(signature)):
-        label = f"{profile.family}-{signer_bits}"
+def _validity(cert: CertificateDetails, at: datetime) -> tuple[str, int | None]:
+    """RFC 5280 §4.1.2.5 includes both endpoints of the validity interval."""
+    if not cert.not_valid_before or not cert.not_valid_after:
+        return "Missing dates", None
+    try:
+        start = datetime.fromisoformat(cert.not_valid_before)
+        end = datetime.fromisoformat(cert.not_valid_after)
+        if start > end:
+            return "Invalid interval", 0
+        if at < start:
+            return "Not yet valid", 0
+        if at > end:
+            return "Expired", 0
+    except ValueError, TypeError:
+        return "Unusable dates", None
+    return "Within validity period at scan time", 100
+
+
+def _factor(category: ScoreCategory, label: str, points: int, source: str) -> ScoreFactor:
+    """Bind each contribution to its serialized certificate observation."""
+    return ScoreFactor(
+        category=category, factor=f"{_LABELS[category]} · {label}", points=points, source=source
+    )
+
+
+def assess_certificate(
+    cert: CertificateDetails | None, source: str, at: datetime
+) -> CertificateScore:
+    """Evaluate only reproducible public facts at the recorded scan time."""
+    if cert is None or cert.input_kind == "directory":
+        return CertificateScore(
+            method="certificate-v2",
+            purpose="Unknown",
+            status="insufficient",
+            ceiling=QUSCORE_MAX,
+            factors=[],
+        )
+    purpose, usage, detail = usage_assessment(cert)
+    issuer, signature, limited = issuer_credit(cert)
+    subject, key = subject_credit(cert)
+    checks = {
+        ScoreCategory.SUBJECT_KEY: (subject, key),
+        ScoreCategory.ISSUER_SIGNATURE: (issuer, signature),
+        ScoreCategory.KEY_USAGE: (detail, {"pass": 100, "fail": 0}.get(usage)),
+        ScoreCategory.VALIDITY: _validity(cert, at),
+    }
+    factors = [_factor(k, label, n, source) for k, (label, n) in checks.items() if n is not None]
+    adverse = any(f.points == 0 for f in factors)
+    ceiling = QUSCORE_MAX if (key, signature) == (200, 150) else RATING_A_PLUS_MIN - 1
+    if adverse:
+        ceiling = RATING_D_MIN - 1
+    status: Literal["assessed", "adverse", "limited", "insufficient"]
+    if len(factors) != len(checks):
+        status = "insufficient"
+    elif adverse:
+        status = "adverse"
     else:
-        return None
-    return label if label in CERTIFICATE_POINTS else None
+        status = "limited" if limited else "assessed"
+    return CertificateScore(
+        method="certificate-v2", purpose=purpose, status=status, ceiling=ceiling, factors=factors
+    )
 
 
-def score_certificate(evidence: Sequence[Evidence]) -> CertificateScore:
-    """Avoid assigning one certificate's signature to an entire directory or bundle."""
+def score_certificate(evidence: Sequence[Evidence], at: datetime) -> CertificateScore:
+    """Never assign a leaf's grade to an entire directory or bundle."""
     row = evidence[0] if len(evidence) == 1 else None
     if (
         row is None
@@ -113,20 +173,6 @@ def score_certificate(evidence: Sequence[Evidence]) -> CertificateScore:
         or row.evidence_type != "tls.cert.signature"
         or row.observation_type != ObservationType.OBSERVED
         or row.failure_category is not None
-        or (cert := row.certificate_record) is None
     ):
-        return CertificateScore(method="certificate-v1", certificate_algorithm=None, factors=[])
-    signature = cert.signature_algorithm
-    factors = []
-    if label := signature_label(signature, cert.verified_signer_bits):
-        factors.append(
-            ScoreFactor(
-                category=ScoreCategory.CERTIFICATE,
-                factor=label,
-                points=CERTIFICATE_POINTS[label],
-                source=row.id,
-            )
-        )
-    return CertificateScore(
-        method="certificate-v1", certificate_algorithm=signature, factors=factors
-    )
+        return assess_certificate(None, "", at)
+    return assess_certificate(row.certificate, row.id, at)

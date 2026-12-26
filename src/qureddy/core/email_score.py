@@ -35,6 +35,8 @@ from qureddy.core.quscore import (
     RATING_A_PLUS_MIN,
     RATING_C_MIN,
     QuRating,
+    bounded_score,
+    factor_total,
 )
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
@@ -120,9 +122,7 @@ class EmailScore(BaseModel):
             if signed is None:
                 return None
             return QUSCORE_MIN + round((QUSCORE_MAX - QUSCORE_MIN) * signed / MESSAGE_MAX)
-        if not self.factors:
-            return None
-        return QUSCORE_MIN + sum(f.points for f in self.factors)
+        return factor_total(self.factors) if self.factors else None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -132,7 +132,7 @@ class EmailScore(BaseModel):
             return None
         failed = self.peer_validation == "fail" and self.scope in {"transport", "delivery"}
         ceiling = RATING_C_MIN if failed else RATING_A_PLUS_MIN
-        return max(QUSCORE_MIN, min(ceiling - 1, self.raw_score))
+        return bounded_score(self.raw_score, ceiling - 1)
 
     @computed_field  # type: ignore[prop-decorator]
     @property

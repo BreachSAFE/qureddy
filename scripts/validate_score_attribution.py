@@ -4,13 +4,16 @@
 
     Canonical evidence IDs -> factor citations -> eligibility of the published claim
 
-Use the public weights and label registry without calling the scanner's accumulator,
-winner selection or A+ decision. Cross-format equality alone misses #1450-1452.
+Check endpoint eligibility without calling the scanner's winner selection or A+ decision.
+For offline files, bind the certificate assessment to the public facts and scan time.
 """
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
+
+from scripts.bundle_json import same_json
 
 from qureddy.core._quscore_tables import (
     CERT_PATTERNS,
@@ -19,7 +22,8 @@ from qureddy.core._quscore_tables import (
     PQ_KEX_POINTS,
     compact_label,
 )
-from qureddy.core.certificate_score import signature_label
+from qureddy.core.certificate import CertificateDetails
+from qureddy.core.certificate_score import assess_certificate
 
 type _Row = dict[str, Any]
 type _Index = dict[str, _Row]
@@ -226,47 +230,51 @@ def _legacy_sweep(rows: _Index) -> None:
         raise ValueError("QuScore A+ requires a complete legacy sweep")
 
 
-def _offline_signature(rows: _Index) -> tuple[str | None, str | None]:
-    """Only a single complete observation can identify the scored issuer (#1448)."""
-    if not rows or any(
+def _offline_certificate(rows: _Index) -> tuple[CertificateDetails | None, str]:
+    """A directory or failed observation cannot supply one certificate's facts."""
+    if any(
         row.get("evidence_type") not in ("tls.cert.signature", "cert.file")
         or row.get("observation_type") in ("offered", "negotiated")
         for row in rows.values()
     ):
         raise ValueError("Certificate assessment requires certificate-only evidence")
     if len(rows) != 1:
-        return None, None
+        return None, ""
     (row,) = rows.values()
     if (
         row["evidence_type"] != "tls.cert.signature"
         or row.get("observation_type") != "observed"
         or row.get("failure_category") is not None
-        or (cert := row.get("certificate")) is None
+        or (details := row.get("certificate")) is None
     ):
-        return None, None
-    signature = cert["signature_algorithm"]
-    if not isinstance(signature, str) or row.get("algorithm") != signature:
+        return None, ""
+    try:
+        cert = CertificateDetails.model_validate(details)
+    except ValueError as exc:
+        raise ValueError("Invalid certificate observation") from exc
+    if not same_json(cert.model_dump(mode="json"), details):
+        raise ValueError("Certificate observation contains noncanonical fields or types")
+    if cert.public_key_bits is not None and cert.public_key_bits <= 0:
+        raise ValueError("Invalid certificate key size")
+    if row.get("algorithm") != cert.signature_algorithm:
         raise ValueError("Certificate issuer signature conflicts with evidence")
-    bits = cert.get("public_key_bits") if cert.get("is_self_signed") is True else None
-    if bits is not None and (type(bits) is not int or bits <= 0):
-        raise ValueError("Invalid certificate signer size")
-    return signature, signature_label(signature, bits)
+    return cert, row["id"]
 
 
-def _certificate_only(score: _Row, rows: _Index) -> None:
-    """An observed zero requires a source just as positive points do."""
-    algorithm, label = _offline_signature(rows)
-    points = CERTIFICATE_POINTS[label] if label is not None else None
-    if (score["certificate_algorithm"], score["certificate_points"]) != (algorithm, points):
-        raise ValueError("Certificate points or algorithm disagree with issuer evidence")
-    expected = []
-    if points is not None:
-        (source,) = rows
-        expected.append(
-            {"category": "certificate", "factor": label, "points": points, "source": source}
-        )
-    if score["factors"] != expected:
-        raise ValueError("Certificate factor must cite the measured issuer signature")
+def _certificate_only(summary: _Row, rows: _Index, started_at: str) -> None:
+    """Check attribution and validity at scan time, even when every export agrees."""
+    at = datetime.fromisoformat(started_at)
+    if at.tzinfo is None:
+        raise ValueError("Certificate assessment needs a timezone-aware scan time")
+    cert, source = _offline_certificate(rows)
+    score = summary["quscore"]
+    if any(not source or factor.get("source") != source for factor in score["factors"]):
+        raise ValueError("Certificate factors must cite the single observed certificate")
+    expected = assess_certificate(cert, source, at)
+    if not same_json(score, expected.model_dump(mode="json")):
+        raise ValueError("Certificate assessment disagrees with observed evidence or scan time")
+    if summary["quscore_reason"] != expected.reason:
+        raise ValueError("Certificate explanation disagrees with assessment")
 
 
 def _tls(score: _Row, rows: _Index) -> None:
@@ -309,7 +317,7 @@ def _validate(canonical: _Row) -> None:
     if scanner == "tls":
         _tls(score, rows)
     elif scanner == "cert":
-        _certificate_only(score, rows)
+        _certificate_only(summary, rows, canonical["scan"]["started_at"])
     elif scanner == "email":
         if policy := summary.get("policy_score"):
             _citations(scanner, policy, rows)

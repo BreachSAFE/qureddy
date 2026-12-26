@@ -59,24 +59,27 @@ def test_offline_certificate_preserves_signature_without_tls_grade(
     assert issuer in signatures
     score = data["summary"]["quscore"]
     assert score["scope"] == "certificate"
-    assert score["method"] == "certificate-v1"
-    assert score["certificate_algorithm"] == issuer
-    assert score["score"] is score["raw_score"] is score["rating"] is None
-    assert "clean_legacy_bonus" not in score
+    assert score["method"] == "certificate-v2"
+    assert score.keys().isdisjoint({"certificate_max", "certificate_points", "clean_legacy_bonus"})
     assert result.summary.quscore_metadata()["quscore_scope"] == "certificate"
     rich = io.StringIO()
     render_rich4(result, stream=rich)
-    if name == "ml_dsa_87.pem":
-        assert score["certificate_points"] == 90
-        assert "90/90" in rich.getvalue()
+    assert "Certificate" in rich.getvalue()
     cbom = io.StringIO()
     render_cbom(result, stream=cbom)
     properties = json.loads(cbom.getvalue())["metadata"]["properties"]
     props = {item["name"]: item["value"] for item in properties}
     assert props["qureddy:scan.quscore_scope"] == "certificate"
-    assert props["qureddy:scan.quscore_method"] == "certificate-v1"
-    assert "qureddy:scan.quscore" not in props
-    assert "qureddy:scan.quscore_rating" not in props
+    assert props["qureddy:scan.quscore_method"] == score["method"]
+    assert props["qureddy:scan.quscore_status"] == score["status"]
+    if score["score"] is None:
+        assert score["status"] == "insufficient"
+        assert "qureddy:scan.quscore" not in props
+        assert "qureddy:scan.quscore_rating" not in props
+    else:
+        assert f"{score['score']} ({score['rating']}) · Certificate" in rich.getvalue()
+        assert props["qureddy:scan.quscore"] == str(score["score"])
+        assert props["qureddy:scan.quscore_rating"] == score["rating"]
 
 
 @pytest.mark.parametrize(
