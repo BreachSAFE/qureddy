@@ -23,6 +23,16 @@ def test_unchanged_bundle(loopback_bundle: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
+def test_nuclei_import_identity(loopback_bundle: Path) -> None:
+    """DefectDojo groups on the matcher even when it drops metadata and the port."""
+    scan = json.loads((loopback_bundle / "scan.json").read_bytes())
+    expected = {row["id"]: row["finding_hash"] for row in scan["findings"]}
+    lines = (loopback_bundle / "scan.nuclei.jsonl").read_bytes().splitlines()
+    events = [json.loads(line) for line in lines]
+    assert len(events) == len(expected) > 0
+    assert {e["meta"]["qureddy:finding_id"]: e["matcher-name"] for e in events} == expected
+
+
 def test_manifested_sarif(loopback_bundle: Path) -> None:
     """A SARIF report selected at scan time stays in the manifest during validation."""
     scan = json.loads((loopback_bundle / "scan.json").read_bytes())
