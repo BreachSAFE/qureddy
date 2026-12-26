@@ -674,6 +674,11 @@ or infers a balance from a hard-coded value. Bitcoin, Litecoin, and Ethereum
 accounts use classical secp256k1 signatures and therefore report NIST level 0;
 the scan separately records whether public key material was observed.
 
+Indexer and RPC calls use a fixed 12-second socket timeout. Each provider
+certificate lookup attempt uses the same limit. Multiple calls
+and fallback to another default provider can extend the total scan time.
+The wallet command has no timeout or retry options.
+
 ## 7. `qureddy scan dir`
 
 ```text

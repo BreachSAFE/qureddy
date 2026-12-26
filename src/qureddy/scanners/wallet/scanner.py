@@ -57,14 +57,18 @@ from qureddy.scanners.wallet import address as btc_address
 from qureddy.scanners.wallet import ethereum, indexer
 from qureddy.scanners.wallet.bitcoin_records import record_bitcoin_chain
 from qureddy.scanners.wallet.eth_records import record_ethereum
-from qureddy.scanners.wallet.record import CURVE, NIST_LEVEL_SECP256K1, Builder
+from qureddy.scanners.wallet.record import (
+    CURVE,
+    DEFAULT_TIMEOUT_SECONDS,
+    NIST_LEVEL_SECP256K1,
+    Builder,
+)
 from qureddy.scanners.wallet.transport import record_indexer_certificate
 
 _KEY_SIZE_BITS = 256
 
 NOT_TESTED = "not tested"
 _OPENSSL_ENV = "QUREDDY_OPENSSL"
-_HTTP_TIMEOUT_SECONDS = 12
 _HTTP_OK = 200
 # A5: a bound that shapes output is named and reported, never applied silently.
 #: Transaction ids listed per defect. The full set stays in the signature evidence.
@@ -162,8 +166,13 @@ def _build_result(
     )
 
 
-def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
-    """Reject non-wallet targets before dispatching to a chain provider."""
+def scan_wallet(
+    target: ScanTarget, *, timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
+) -> ScanResult:
+    """Reject non-wallet targets before dispatching to a chain provider.
+
+    Each provider request and certificate probe uses the caller's timeout.
+    """
     protocol = target.scheme
     if protocol not in SUBJECT_SCHEMES:
         msg = f"unsupported wallet scheme {protocol!r}"
@@ -182,7 +191,7 @@ def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
     if target.subject != subject:
         target = target.model_copy(update={"subject": subject})
     asset = build_endpoint_asset(target, asset_type=f"{protocol}.account", protocol=protocol)
-    builder = Builder(asset, protocol)
+    builder = Builder(asset, protocol, timeout_seconds=timeout_seconds)
 
     facts: indexer.ChainFacts | ethereum.AccountFacts
     if protocol == "eth":
@@ -310,6 +319,8 @@ class WalletScanner(Scanner[ScanTarget]):
             failure=CollectionFailure(kind=CollectionFailureKind.UNSUPPORTED, message=message),
         )
 
-    def scan(self, target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
+    def scan(
+        self, target: ScanTarget, *, timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
+    ) -> ScanResult:
         """Collect wallet evidence for one account."""
         return scan_wallet(target, timeout_seconds=timeout_seconds)
