@@ -7,7 +7,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/mail-trust-lib.sh"
 
 nginx=nginx@sha256:15306c4d74667b1bc983f3683fd35331b2eceb1325c860df6905b568b3a0ebbb
 docker image inspect "$nginx" >/dev/null
-mailhog=$(docker inspect insecure-mailhog --format '{{.NetworkSettings.Networks.bridge.IPAddress}}')
+mailhog=$(docker inspect "${QUREDDY_MAILHOG_CONTAINER:-insecure-mailhog}" --format '{{.NetworkSettings.Networks.bridge.IPAddress}}')
 [[ $mailhog =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)[0-9.]+$ ]]
 
 make_leaf() {

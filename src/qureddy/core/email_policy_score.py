@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Parsed control findings → evidence-backed points for the publisher alone.
+"""Publisher findings or a saved route → policy points and unresolved checks.
 
-The scanner already evaluated the DNS content. Never parse report prose, assume
-a TXT answer is a valid policy, or score raw DNS records unrelated to a rule.
+Keep each receipt's policy separate from the domain-wide DNS assessment.
+Only structured results can support points or a pending check.
 """
 
 from __future__ import annotations
@@ -308,28 +308,38 @@ def policy_factors(evidence: Sequence[Evidence], findings: Sequence[Finding]) ->
     return [controls[key] for key in sorted(controls)]
 
 
-def _sts_points(route: MailRoute) -> int:
-    """Keep indicator credit for unknown coverage, never for a known inactive route."""
+def _route_sts(route: MailRoute) -> tuple[int, PolicyGap | None]:
+    """An indicator or expired cache alone does not establish a retrieval attempt."""
+    indicator = MAX_POINTS["mta_sts"]
+    if route.sts_fetch in {"failed", "unavailable"}:
+        return indicator, "email.mta_sts.fetch_failed"
     if route.sts_fetch != "validated":
-        return MAX_POINTS["mta_sts"]
+        return indicator, None
     if route.sts_mode != "enforce" or not route.sts_max_age or route.sts_mx_match is False:
-        return 0
-    return _STS_ENFORCE if route.sts_mx_match else MAX_POINTS["mta_sts"]
+        return 0, None
+    if route.sts_mx_match is None:
+        return indicator, "email.mta_sts.mx_unknown"
+    return _STS_ENFORCE, None
 
 
-def _route_factors(source: str, route: MailRoute) -> list[ScoreFactor]:
-    factors = []
-    if route.sts_id:
-        factors.append(_factor(source, "Recorded MTA-STS route policy", _sts_points(route)))
-    if route.tlsa in {"match", "mismatch"}:
+def context_policy(
+    row: Evidence, context: DeliveryContext
+) -> tuple[list[ScoreFactor], tuple[PolicyGap, ...]]:
+    """Keep attempted checks and their provisional points on this receipt alone."""
+    factors: list[ScoreFactor] = []
+    gaps: list[PolicyGap] = []
+    route = context.route
+    if route and route.sts_id:
+        points, gap = _route_sts(route)
+        factors.append(_factor(row.id, "Recorded MTA-STS route policy", points))
+        if gap:
+            gaps.append(gap)
+    if route and route.tlsa in {"match", "mismatch"}:
         points = 125 if route.tlsa == "match" else 0
-        factors.append(_factor(source, f"Recorded TLSA {route.tlsa}", points))
-    return factors
-
-
-def context_policy(row: Evidence, context: DeliveryContext) -> list[ScoreFactor]:
-    """A saved policy or receiver statement does not prove message verification."""
-    factors = _route_factors(row.id, context.route) if context.route else []
+        factors.append(_factor(row.id, f"Recorded TLSA {route.tlsa}", points))
     if request := receipt_request(context):
         factors.append(_dmarc_factor(row.id, request))
-    return factors
+    elif context.policy and context.policy.dmarc and context.author_domain:
+        # Inherited np can require an author existence result absent from the receipt.
+        gaps.append("email.dmarc.unassessed")
+    return factors, tuple(sorted(gaps))

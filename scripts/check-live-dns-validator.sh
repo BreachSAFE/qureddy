@@ -72,12 +72,16 @@ run_scan() {
 
 check_trusted() {
     run_scan "$1" resolver.qureddy.test 0
-    jq -er --arg host "$recipient" --arg mxhost "$exchange" --arg spki "$spki" --arg cert "$cert" '
+    jq -er -L "$(dirname "${BASH_SOURCE[0]}")" --arg host "$recipient" --arg mxhost "$exchange" --arg spki "$spki" --arg cert "$cert" '
+        include "mail_dns";
+        mail_dns as $counts |
         [.evidence[] | select(.dns)] as $rows |
         [$rows[] | select(.dns.rrtype=="MX")] as $mx |
         [$rows[] | select(.dns.rrtype=="TLSA")] as $tlsa |
         ($tlsa[0].dns.tlsa | sort_by(.selector)) as $claims |
-        if all($rows[]; .dns.dnssec=="secure") and
+        if $counts.domain_verdicts==["secure"] and $counts.tlsa_verdicts==["secure"] and
+            $counts.tlsa_questions==1 and $counts.tlsa_answers==1 and $counts.associations==2 and
+            all($rows[]; .dns.dnssec=="secure") and
             any(.coverage[]; .scope=="Validating resolver" and .state=="complete") and
             ($mx | length)==1 and $mx[0].dns.name==$host and $mx[0].dns.status=="answer" and
             ($tlsa | length)==1 and $tlsa[0].dns.name==("_25._tcp."+$mxhost) and
@@ -108,8 +112,11 @@ check_email() {
 
 check_rejected() {
     run_scan "$1" mismatch.qureddy.test 2
-    jq -er '
-        if any(.coverage[]; .scope=="Validating resolver" and .state=="failed") and
+    jq -er -L "$(dirname "${BASH_SOURCE[0]}")" '
+        include "mail_dns";
+        mail_dns as $counts |
+        if $counts.domain_errors>0 and $counts.mx_answers==0 and $counts.tlsa_answers==0 and
+            any(.coverage[]; .scope=="Validating resolver" and .state=="failed") and
             all(.evidence[].dns | select(.); .status=="error" and .dnssec=="indeterminate"
                 and (has("ede_codes") | not)) and .summary.quscore.score==null
         then "PASS · wrong TLS name rejected without fallback"

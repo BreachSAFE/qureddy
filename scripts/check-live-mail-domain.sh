@@ -24,16 +24,16 @@ for kind in dns email; do
             ([.evidence[].dns | select(.) | [.name,.rrtype,.status,.source,.dnssec]] | sort)];
         (.[0]|result)==(.[1]|result)
     ' "$work/$kind.json" "$work/$kind-url.json" >/dev/null
-    jq -ec --arg kind "$kind" --arg source "$expected_source" '
-        [.evidence[] | .dns | select(.)] as $dns |
-        [$dns[] | select(.rrtype=="MX" and .status=="answer")] as $mx |
-        [$dns[] | select(.rrtype=="TLSA")] as $routes |
-        if ($mx|length)!=1 or ($routes|length)<1 or ($routes|length)>8
+    jq -ec -L "$(dirname "${BASH_SOURCE[0]}")" --arg kind "$kind" --arg source "$expected_source" '
+        include "mail_dns";
+        mail_dns as $counts |
+        dns_rows as $dns |
+        if $counts.mx_answers!=1 or $counts.tlsa_questions<1 or $counts.tlsa_questions>8
             or any($dns[]; .source!=$source or .status=="error" or has("values"))
             or ($source=="system-resolver" and any($dns[]; .dnssec!="indeterminate"))
             or .scan.total_attempts < ($dns|length)
         then error("Missing MX, failed DNS response, wrong resolver or invalid question count")
-        else {command:$kind, source:$source, questions:($dns|length), routes:($routes|length),
+        else $counts + {command:$kind, source:$source, questions:($dns|length),
               score:.summary.quscore.score, status:.summary.quscore.status} end
     ' "$work/$kind.json"
 done

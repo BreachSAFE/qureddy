@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 # Validate live mail DNS with temporary online signing and an independent TLS validator.
 set -euo pipefail
-source "$(dirname "$0")/mail-trust-lib.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/mail-trust-lib.sh"
 
 scan() {
     local kind=$1 mode=$2 expected=$3 rc=0
@@ -59,7 +59,11 @@ check_direct() {
 check_delegated() {
     scan "$1" trusted 0 "${@:2}"
     [[ $(apex_digest) == "$baseline" ]]
-    jq -e '
+    jq -e -L "$(dirname "${BASH_SOURCE[0]}")" '
+        include "mail_dns";
+        mail_dns as $counts |
+        $counts.tlsa_questions>0 and $counts.tlsa_answers==0 and $counts.associations==0 and
+        $counts.tlsa_negative==$counts.tlsa_questions and $counts.tlsa_verdicts==["secure"] and
         any(.coverage[]; .scope=="Validating resolver" and .state=="complete") and
         all(.evidence[].dns|select(.); .source=="loopback-validating-resolver" and .dnssec=="secure") and
         any(.evidence[].dns; .rrtype=="TLSA" and (.status|IN("nodata","nxdomain"))) and
