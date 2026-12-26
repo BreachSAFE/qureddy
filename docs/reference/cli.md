@@ -158,9 +158,10 @@ use loopback services only. A domain check opens no SMTP connection and
 cannot verify a message signature.
 
 To compare live DNS and email evidence in a source checkout, use an
-ordinary mail domain with one to eight MX hosts and the default system resolver.
-The check compares questions, response status and DANE finding links
-across both commands.
+ordinary mail domain with one to eight MX hosts. The check uses the configured
+validator when present and the system resolver otherwise. It compares the
+domain and HTTPS inputs, DNSSEC verdicts, mail routes and DANE evidence
+links. The email score and assessment status print in the terminal.
 It uses live publications and removes temporary reports on exit.
 
 ```sh

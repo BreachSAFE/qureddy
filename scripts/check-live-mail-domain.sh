@@ -11,30 +11,36 @@ cli=${QUREDDY_BIN:-qureddy}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+expected_source=system-resolver
+if [[ -f ${XDG_CONFIG_HOME:-$HOME/.config}/qureddy/dns-validator.json ]]; then
+    expected_source=loopback-validating-resolver
+fi
+
 for kind in dns email; do
     "$cli" scan "$kind" "$domain" --format json </dev/null > "$work/$kind.json"
     "$cli" scan "$kind" "https://$domain/" --format json </dev/null > "$work/$kind-url.json"
     jq -es '
         def result: [.target.host, .target.locator, .summary.quscore.scope, .summary.quscore.score,
-            ([.evidence[].dns | select(.) | [.name,.rrtype,.status]] | sort)];
+            ([.evidence[].dns | select(.) | [.name,.rrtype,.status,.source,.dnssec]] | sort)];
         (.[0]|result)==(.[1]|result)
     ' "$work/$kind.json" "$work/$kind-url.json" >/dev/null
-    jq -ec --arg kind "$kind" '
+    jq -ec --arg kind "$kind" --arg source "$expected_source" '
         [.evidence[] | .dns | select(.)] as $dns |
         [$dns[] | select(.rrtype=="MX" and .status=="answer")] as $mx |
         [$dns[] | select(.rrtype=="TLSA")] as $routes |
         if ($mx|length)!=1 or ($routes|length)<1 or ($routes|length)>8
-            or any($dns[]; .source!="system-resolver" or .dnssec!="indeterminate" or has("values"))
-            or any($dns[]; .status=="error")
+            or any($dns[]; .source!=$source or .status=="error" or has("values"))
+            or ($source=="system-resolver" and any($dns[]; .dnssec!="indeterminate"))
             or .scan.total_attempts < ($dns|length)
-        then error("Expected bounded system DNS mail records without an asserted trust verdict")
-        else {command:$kind, questions:($dns|length), routes:($routes|length)} end
+        then error("Missing MX, failed DNS response, wrong resolver or invalid question count")
+        else {command:$kind, source:$source, questions:($dns|length), routes:($routes|length),
+              score:.summary.quscore.score, status:.summary.quscore.status} end
     ' "$work/$kind.json"
 done
 
 jq -es '
     def questions: [.evidence[] | .dns | select(.rrtype=="MX" or .rrtype=="TLSA")
-                    | [.rrtype,.name,.status]] | sort;
+                    | [.rrtype,.name,.status,.dnssec]] | sort;
     def links: [.evidence[] | select(.dns.rrtype=="MX" or .dns.rrtype=="TLSA") | .id] | sort;
     .[0] as $dns | .[1] as $mail |
     ($dns|questions)==($mail|questions) and
