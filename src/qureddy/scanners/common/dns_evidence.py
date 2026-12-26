@@ -88,8 +88,8 @@ def dns_evidence(records: Sequence[DNSRecord], asset: Asset) -> Iterator[Evidenc
 
 
 def dns_attempts(records: Sequence[DNSResponse]) -> int:
-    """Each primary lookup owns only the additional DS questions it issued."""
-    return sum(1 + len(record.ds_queries) for record in records)
+    """Each primary lookup owns only the DS and DNSKEY questions it issued."""
+    return sum(1 + record.denial_attempts for record in records)
 
 
 def dns_coverage(records: Sequence[DNSResponse], *, collector: str, scope: str) -> CoverageReceipt:
@@ -139,16 +139,26 @@ def _pinned_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
     )
 
 
+def _proof_queries(records: Sequence[DNSResponse]) -> str:
+    """Count shared proof queries once, even if later answers reused the result."""
+    ds = sum(len(row.ds_queries) for row in records)
+    keys = sum(len(row.dnskey_queries) for row in records)
+    return f"DS lookups: {ds}. DNSKEY lookups: {keys}."
+
+
 def _validator_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
     """Count the authenticated resolver's assertions separately from local validation."""
     failed = sum(row.status == "error" for row in records)
     secure = sum(row.dnssec == "secure" for row in records)
     insecure = sum(row.unsigned_delegation is not None for row in records)
-    unresolved = len(records) - secure - insecure - failed
-    ds_queries = dns_attempts(records) - len(records)
+    optout = sum(row.optout_span is not None for row in records)
+    unresolved = len(records) - secure - insecure - optout - failed
     limit = " A missing AD flag alone leaves trust indeterminate." if unresolved else ""
-    complete = secure + insecure == len(records)
-    state = CoverageState.COMPLETE if complete else CoverageState.PARTIAL
+    state = (
+        CoverageState.COMPLETE
+        if secure + insecure + optout == len(records)
+        else CoverageState.PARTIAL
+    )
     if failed == len(records):
         state = CoverageState.FAILED
     return CoverageReceipt(
@@ -157,8 +167,9 @@ def _validator_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
         state=state,
         reason=(
             f"Resolver authenticated data for {secure}/{len(records)} questions. "
-            f"{insecure} under proven unsigned delegations. {failed} failed lookups. "
-            f"Unresolved replies: {unresolved}. DS lookups: {ds_queries}.{limit}"
+            f"{insecure} under proven unsigned delegations. "
+            f"{optout} covered by verified NSEC3 Opt-Out. {failed} failed lookups. "
+            f"Unresolved replies: {unresolved}. {_proof_queries(records)}{limit}"
         ),
     )
 

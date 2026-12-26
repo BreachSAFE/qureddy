@@ -16,7 +16,7 @@ import dns.resolver
 from dns.rdtypes.ANY.TXT import TXT
 
 from qureddy.core.dns import MAX_EDE_CODES, PINNED_SOURCE, VALIDATOR_SOURCE, DNSRecord
-from qureddy.scanners.common.dns_delegation import unsigned_delegation
+from qureddy.scanners.common.dns_delegation import delegation_proof
 from qureddy.scanners.common.dns_validator import validator_answer, validator_reply
 
 if TYPE_CHECKING:
@@ -100,14 +100,15 @@ def _answer_status(
 
 def _trust(
     response: QueryMessage, local: LoopbackResolver
-) -> tuple[Literal["secure", "insecure", "indeterminate"], str | None]:
+) -> tuple[Literal["secure", "insecure", "indeterminate"], str | None, str | None]:
     """Distinguish a verified answer from a verified break in the signing chain."""
     if response.flags & dns.flags.AD:
-        return "secure", None
+        return "secure", None, None
     owner = response.question[0].name.to_text(omit_final_dot=True).lower()
-    if delegation := unsigned_delegation(owner, local):
-        return "insecure", delegation
-    return "indeterminate", None
+    exact, span = delegation_proof(owner, local)
+    if exact or span:
+        return "insecure", exact, span
+    return "indeterminate", None, None
 
 
 def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNSRecord:
@@ -127,7 +128,8 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
     rows = chain.answer
     values = _values(rows, kind) if rows else ()
     previous = len(local.delegation_expiry)
-    verdict, delegation = _trust(response, local)
+    prior_keys = len(local.dnskey_queries)
+    verdict, delegation, span = _trust(response, local)
     status = _answer_status(response, rows)
     return DNSRecord(
         name=name,
@@ -138,6 +140,8 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
         alias_target_missing=status == "nxdomain" and bool(chain.cnames),
         dnssec=verdict,
         unsigned_delegation=delegation,
+        optout_span=span,
+        dnskey_queries=tuple(local.dnskey_queries[prior_keys:]),
         ttl=chain.minimum_ttl if rows else None,
         values=values,
         ds_queries=tuple(local.delegation_expiry)[previous:],

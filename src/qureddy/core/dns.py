@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 MAX_DNS_NAME = 253
 # Limit diagnostic metadata on a single failed question, without retaining free text.
 MAX_EDE_CODES = 32
-# One shared budget for ancillary DS lookups across all questions in a live transaction.
+# One shared budget for ancillary DS and DNSKEY lookups across all questions in a live transaction.
 MAX_DS_QUERIES = 8
 # Distinguish local signature checks from authenticated resolver assertions.
 PINNED_SOURCE = "loopback-pinned-dnskey"
@@ -51,7 +51,14 @@ class DNSResponse(BaseModel):
     alias_target_missing: bool = Field(default=False, strict=True, exclude_if=operator.not_)
     # Record where the source authenticated the absence of a delegation signer.
     unsigned_delegation: str | None = Field(
-        default=None, max_length=MAX_DNS_NAME, exclude_if=operator.is_none
+        default=None, min_length=1, max_length=MAX_DNS_NAME, exclude_if=operator.is_none
+    )
+    # An authenticated Opt-Out span proves absence of a secure path, not a zone cut.
+    optout_span: str | None = Field(
+        default=None, min_length=1, max_length=MAX_DNS_NAME, exclude_if=operator.is_none
+    )
+    dnskey_queries: tuple[str, ...] = Field(
+        default=(), max_length=MAX_DS_QUERIES, exclude_if=operator.not_
     )
     ds_queries: tuple[str, ...] = Field(
         default=(), max_length=MAX_DS_QUERIES, exclude_if=operator.not_
@@ -69,17 +76,40 @@ class DNSResponse(BaseModel):
         """A resolver can report validation failure without returning an answer."""
         if self.alias_target_missing and self.status != "nxdomain":
             raise ValueError("a missing alias target requires NXDOMAIN")
-        if self.unsigned_delegation is not None:
-            if self.dnssec != "insecure":
-                raise ValueError("expected an insecure response for unsigned delegation")
-            self._check_enclosing(self.unsigned_delegation)
-        for child in self.ds_queries:
-            self._check_enclosing(child)
+        self._check_denial()
+        self._check_query_trace()
         if self.ede_codes and self.status != "error":
             raise ValueError("only retain extended error codes for failed DNS lookups")
         if self.status == "error" and self.dnssec in {"secure", "insecure"}:
             raise ValueError("DNS lookup error cannot establish a secure or insecure response")
         return self
+
+    def _check_denial(self) -> None:
+        """Distinguish exact delegations from authenticated Opt-Out intervals."""
+        if self.unsigned_delegation is not None and self.optout_span is not None:
+            raise ValueError("ambiguous delegation proof")
+        proof = self.unsigned_delegation or self.optout_span
+        if proof is not None:
+            if self.dnssec != "insecure":
+                raise ValueError("expected an insecure response for delegation denial")
+            self._check_enclosing(proof)
+
+    def _check_query_trace(self) -> None:
+        """A DNSKEY lookup can only follow a DS question for a direct child."""
+        if self.denial_attempts > MAX_DS_QUERIES:
+            raise ValueError("delegation proof exceeds the query budget")
+        for child in self.ds_queries:
+            self._check_enclosing(child)
+        parents = [child.partition(".")[2] for child in self.ds_queries]
+        for parent in self.dnskey_queries:
+            if parent not in parents or not parent:
+                raise ValueError("DNSKEY must belong to the direct parent of a DS question")
+            parents.remove(parent)
+
+    @property
+    def denial_attempts(self) -> int:
+        """Count wire requests even if a proof was incomplete or invalid."""
+        return len(self.ds_queries) + len(self.dnskey_queries)
 
     def _check_enclosing(self, zone: str) -> None:
         """Only an enclosing, normalized zone may be associated with this question."""

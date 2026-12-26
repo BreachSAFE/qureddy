@@ -113,6 +113,8 @@ and expanded CSV columns. Supporting key lookups earn no policy points.
 | `evidence[].asset_id` | Points to the subject asset. A DNS observation can belong to an email domain. |
 | `evidence[].dns` | `DNSObservation` carries `name`, `rrtype`, `status`, `dnssec`, `source`, `observed_at` and optional `ttl`. |
 | `evidence[].dns.alias_target_missing` | True only when NXDOMAIN denies the last name in an alias chain. The original owner exists. |
+| `evidence[].dns.dnskey_queries` | Direct parents queried to authenticate the keys for Opt-Out proof verification. |
+| `evidence[].dns.optout_span` | Name covered by a verified NSEC3 Opt-Out interval. It identifies an insecure path without asserting that a delegation exists. |
 | `evidence[].dns.ds_queries` | Enclosing names checked for DS during this lookup. A cached decision adds no attempt. |
 | `evidence[].dns.unsigned_delegation` | Optional child zone for an `insecure` reply. It must equal or enclose the question name. |
 | `evidence[].dns.rrset_sha256` | SHA-256 of the compact JSON array of sorted, unique record values. Only answers have this field. |
@@ -178,21 +180,30 @@ A clear AD bit alone leaves trust `indeterminate`. An authenticated denial of
 the Delegation Signer (DS) record at the delegation itself can establish
 `insecure`. This conveys no DANE trust. See `Validating resolver` in coverage.
 
-When AD is clear, QuReddy asks the same validator for DS at enclosing names.
-The scan has a budget of eight distinct DS questions per resolver instance.
-An authenticated parent denial must match the delegation exactly, with NS
-present and DS and SOA absent ([RFC 6840 §4.4](https://www.rfc-editor.org/rfc/rfc6840.html#section-4.4)).
-The check accepts NSEC or an exact zero-iteration NSEC3 match. A covering
-Opt-Out interval alone leaves the verdict `indeterminate`. Under
-[RFC 5155 §9.2](https://www.rfc-editor.org/rfc/rfc5155.html#section-9.2),
-a validator must clear AD when the next closer name is covered by an
-Opt-Out span. That proof cannot establish that the particular child exists.
-The optional `unsigned_delegation` field identifies a proven delegation.
-A saved observation remains a claim from its source.
+When AD is clear, QuReddy asks the same trusted resolver for DS at enclosing
+names. DS and DNSKEY lookups share eight attempts per resolver instance.
+Coverage counts each request once, including failures. A cached result
+expires at the shortest applicable lifetime.
 
-Coverage counts unresolved replies separately from lookup failures. The DS
-count includes only questions sent during this run. One delegation decision
-can apply to several records without repeating the lookup.
+[Two forms of denial](https://www.rfc-editor.org/rfc/rfc6840.html#section-4.4)
+can establish an insecure path.
+
+1. **Exact delegation.** An authenticated NSEC or NSEC3 record matches the
+   child, includes NS and excludes DS, SOA and CNAME. The observation
+   identifies the child in `unsigned_delegation`.
+2. **Opt-Out.** The validator must leave AD clear for a covering Opt-Out
+   proof ([RFC 5155 §9.2](https://www.rfc-editor.org/rfc/rfc5155.html#section-9.2)).
+   For a direct child, QuReddy asks the same resolver for the parent's
+   authenticated DNSKEY. It verifies the signatures on the SOA and NSEC3
+   records and requires a matching parent and a unique Opt-Out interval
+   covering the child ([RFC 5155 §§8.3 and 8.6](https://www.rfc-editor.org/rfc/rfc5155.html#section-8.6)).
+   The observation records `optout_span`. The interval can establish the
+   lack of a secure path without proving that the child exists.
+
+Both paths accept only zero-iteration NSEC3. An unsupported or incomplete
+proof leaves trust `indeterminate`. The resolver authenticates the parent
+key, so local chain validation remains `not_run`. Importing an observation
+preserves its source's claim without repeating validation.
 
 Both report paths emit `dns.dnssec.bogus` for an explicit bogus verdict or
 a failed lookup with a specific [Extended DNS Error](https://www.iana.org/assignments/dns-parameters#extended-dns-error-codes)
@@ -269,6 +280,7 @@ src/qureddy/
 │   │   ├── dns_query.py           Preserve status and resolver provenance
 │   │   ├── dns_validator.py       Bind delegated decisions to a trusted resolver
 │   │   ├── dns_delegation.py      Distinguish a proven zone cut from missing AD
+│   │   ├── dns_optout.py          Verify the signed parent and covering NSEC3 interval
 │   │   ├── dns_findings.py        Link DNSSEC and CAA findings to the exact question
 │   │   ├── dns_publication.py     Classify private TXT and MX values before redaction
 │   │   ├── dmarc.py               Evaluate direct and inherited requests
@@ -455,6 +467,7 @@ changes only the resolver trust anchor and requires an unchanged TXT digest.
 ```sh
 uv run --locked bash scripts/check-live-dns-validator.sh
 uv run --locked bash scripts/check-live-unsigned-delegation.sh
+uv run --locked pytest -q -o addopts= tests/live/test_dns_optout.py
 ```
 
 CoreDNS can express a negative answer as NODATA during online signing.

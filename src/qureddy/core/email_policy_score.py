@@ -15,7 +15,7 @@ from qureddy.core.dns_budget import DMARC_POINTS, MAX_POINTS
 from qureddy.core.email_dmarc import receipt_request
 from qureddy.core.email_routes import dane_anchor
 from qureddy.core.email_sts import STSObservation
-from qureddy.core.quscore import QUSCORE_MIN, RATING_A_PLUS_MIN, QuRating, rating_from_score
+from qureddy.core.quscore import QUSCORE_MIN, RATING_A_PLUS_MIN
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
 if TYPE_CHECKING:
@@ -145,46 +145,28 @@ def _unresolved_points(gaps: tuple[PolicyGap, ...], alternatives: DMARCAlternati
     return sum(points.values())
 
 
-def _policy_range(
-    score: int, gaps: tuple[PolicyGap, ...], alternatives: DMARCAlternatives | None
-) -> tuple[int, int]:
-    """A failed fetch or pending MX match can resolve to an inactive or mismatched policy."""
-    at_risk = MAX_POINTS["mta_sts"] if _PARTIAL_STS.intersection(gaps) else 0
-    lower = max(score - at_risk, QUSCORE_MIN)
-    upper = min(score + _unresolved_points(gaps, alternatives), RATING_A_PLUS_MIN - 1)
-    return lower, upper
-
-
-def policy_rating(
-    score: int, gaps: tuple[PolicyGap, ...], alternatives: DMARCAlternatives | None
-) -> QuRating | None:
-    """Withhold a letter when either end of the possible range changes its band."""
-    if not gaps:
-        return rating_from_score(score)
-    lower, upper = _policy_range(score, gaps, alternatives)
-    rating = rating_from_score(lower)
-    return rating if rating == rating_from_score(upper) else None
-
-
 def policy_limitation(
     gaps: tuple[PolicyGap, ...], score: int | None, alternatives: DMARCAlternatives | None
 ) -> str:
-    """Keep the subtotal visible even in reports that omit the grade without a letter."""
+    """Keep the scope and score range visible when unresolved controls preclude a letter."""
+    boundary = "This score excludes SMTP transport and message signatures."
     if not gaps:
         if score is None:
             return "Insufficient measurements for a numeric grade. No domain grade."
-        return "Published controls only. No delivery, TLS or quantum readiness inferred."
+        return f"Published controls only. {boundary} No quantum readiness inferred."
     reason = " ".join(_GAP_REASON[gap] for gap in gaps)
-    detail = f"{reason} {_unresolved_points(gaps, alternatives)} points unresolved."
+    pending = _unresolved_points(gaps, alternatives)
     if score is None:
-        return f"No policy grade. {detail}"
-    if _PARTIAL_STS.intersection(gaps):
-        lower, upper = _policy_range(score, gaps, alternatives)
-        detail = f"{reason} Possible policy score {lower} to {upper}."
+        return f"No policy grade. {reason} {pending} points unresolved."
+    # An inactive or mismatched policy can also remove the indicator credit.
+    at_risk = MAX_POINTS["mta_sts"] if _PARTIAL_STS.intersection(gaps) else 0
+    lower = max(score - at_risk, QUSCORE_MIN)
+    upper = min(score + pending, RATING_A_PLUS_MIN - 1)
     subject = "saved route" if "email.route.tlsa_unavailable" in gaps else "published controls only"
-    if policy_rating(score, gaps, alternatives) is None:
-        return f"Provisional subtotal {score} for {subject}. {detail}"
-    return f"{subject.capitalize()}. {detail}"
+    return (
+        f"Provisional subtotal {score} for {subject}. {reason} {pending} points unresolved. "
+        f"Possible policy score {lower} to {upper}. {boundary}"
+    )
 
 
 def _factor(source: str, label: str, points: int) -> ScoreFactor:

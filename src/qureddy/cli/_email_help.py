@@ -197,7 +197,8 @@ provider   Receiver results or saved Postmaster measurements.
 Read the scope with the grade. A declaration alone can earn provisional
 points. An insufficient result means no numeric grade could be justified.
 TXT controls alone can earn up to 625 (300 base plus 325 policy points).
-If an unresolved check could change the letter, the score is provisional.
+Unresolved policy checks leave a provisional subtotal without a letter.
+The limitation shows the possible range. SMTP and signatures are separate.
 Read policy_gaps and the corresponding finding's evidence_ids in JSON.
 The grade does not measure provider security or end-to-end encryption.
 Branding earns no points. A policy grade cannot prove TLS or quantum readiness.

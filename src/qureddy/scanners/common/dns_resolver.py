@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Literal
 
 import dns.flags
 import dns.resolver
@@ -18,6 +19,7 @@ from qureddy.core.errors import TargetParseError
 from qureddy.core.target_models import HOSTNAME_PATTERN, MAX_PORT, MIN_PORT, is_ip_literal
 from qureddy.scanners.common.receipts import decode_receipt
 
+type DenialKind = Literal["exact", "optout"]
 _MAX_CONFIG = 16384
 
 
@@ -79,7 +81,8 @@ class LoopbackResolver(dns.resolver.Resolver):
             raise ValueError("a general resolver requires a port and validator identity")
         self.zone = zone
         # Per transaction only. Each candidate gets one attempt, even if the proof fails.
-        self.delegation_expiry: dict[str, float] = {}
+        self.delegation_expiry: dict[str, tuple[float, DenialKind | None]] = {}
+        self.dnskey_queries: list[str] = []
         self.validator_name: str | None = None
         self.dnskey: str | None = None
         self.sts_port: int | None = None

@@ -128,7 +128,7 @@ def _load_pin(apex: dns.name.Name, dnskey: str) -> dns.rrset.RRset:
     return dns.rrset.from_rdata(apex, 0, key)
 
 
-def _verify_signature(
+def verify_signature(
     rows: dns.rrset.RRset, signature: RRSIG, pin: dns.rrset.RRset, now: datetime
 ) -> _Status:
     """RFC 4035 §5.3.4 requires a separate proof for an expanded wildcard."""
@@ -153,7 +153,7 @@ def _verify(
     """A valid direct signature suffices even if another key also signed the RRset."""
     outcome: _Status = "bogus"
     for signature in signatures:
-        state = _verify_signature(rows, signature, pin, now)
+        state = verify_signature(rows, signature, pin, now)
         if state == "secure":
             return state
         if state == "indeterminate":
