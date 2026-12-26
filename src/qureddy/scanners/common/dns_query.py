@@ -124,6 +124,8 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
             ede_codes=_diagnostics(response),
         )
     rows = response.answer[0] if response.answer else None
+    values = _values(rows, kind) if rows else ()
+    previous = len(local.delegation_expiry)
     verdict, delegation = _trust(response, local)
     return DNSRecord(
         name=name,
@@ -134,7 +136,8 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
         dnssec=verdict,
         unsigned_delegation=delegation,
         ttl=rows.ttl if rows else None,
-        values=_values(rows, kind) if rows else (),
+        values=values,
+        ds_queries=tuple(local.delegation_expiry)[previous:],
     )
 
 

@@ -129,7 +129,8 @@ check_report() {
         [.evidence[].dns | select(.)] as $rows |
         [$rows[] | select(.name==$name and (.rrtype|IN("TXT","MX")))] as $apex |
         (if all($rows[]; .dnssec=="insecure") then "complete" else "partial" end) as $coverage |
-        if ($apex|length)==2 and
+        if ([$rows[].ds_queries[]?]==[$name]) and .scan.total_attempts==(($rows|length)+1) and
+            ($apex|length)==2 and
             any($apex[]; .rrtype=="TXT" and .status=="answer" and (.rrset_sha256|test("^[0-9a-f]{64}$"))) and
             any($apex[]; .rrtype=="MX" and .status=="nodata" and .rrset_sha256==null) and
             all($apex[]; .source=="loopback-validating-resolver" and .dnssec==$verdict and
@@ -140,6 +141,17 @@ check_report() {
             any(.coverage[]; .scope=="Local chain validation" and .state=="not_run")
         then "TXT answer and MX NODATA \($verdict), validating resolver coverage \($coverage)"
         else error("Delegation verdict, provenance or coverage mismatch") end' "$lab/$verdict"
+}
+
+check_email() {
+    "$cli" scan email "$zone" --format json </dev/null | jq -er --arg name "$zone" '
+        [.evidence[] | select(.dns)] as $rows |
+        [$rows[] | select(.dns.rrtype=="MX" and .dns.dnssec=="insecure") | .id] as $mx |
+        [.summary.quscore.factors[] | select(.factor|startswith("DANE"))] as $factors |
+        if ($mx|length)==1 and [$factors[].source]==$mx and [$factors[].points]==[0]
+            and [$rows[].dns.ds_queries[]?]==[$name] and .scan.total_attempts==(($rows|length)+1)
+        then "PASS · insecure MX cited for zero DANE points, one DS query across email records"
+        else error("Wrong DANE source, credit or lookup count") end'
 }
 
 case ${1:-} in
@@ -161,6 +173,7 @@ start_validator signer/parent.key
 check_proof insecure
 if [[ ${1:-} == --proof-only ]]; then exit 0; fi
 check_report insecure
+check_email
 jq -ers '
     def txt: .evidence[].dns | select(.rrtype=="TXT") | .rrset_sha256;
     if (.[0]|txt) == (.[1]|txt) then "Live TXT RRset digest unchanged"

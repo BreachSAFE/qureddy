@@ -85,6 +85,11 @@ def dns_evidence(records: Sequence[DNSRecord], asset: Asset) -> Iterator[Evidenc
         )
 
 
+def dns_attempts(records: Sequence[DNSResponse]) -> int:
+    """Each primary lookup owns only the additional DS questions it issued."""
+    return sum(1 + len(record.ds_queries) for record in records)
+
+
 def dns_coverage(records: Sequence[DNSResponse], *, collector: str, scope: str) -> CoverageReceipt:
     """Measure response availability. Each consumer decides which policies are assessable."""
     if not records:

@@ -17,7 +17,7 @@ from qureddy.core.ids import canonicalize_scan_result
 from qureddy.core.models import FailureCategory, Readiness, ScanResult, ScanSummary
 from qureddy.core.target_models import DNSDomainTarget
 from qureddy.scanners.common.assets import build_domain_asset
-from qureddy.scanners.common.dns_evidence import dns_collection_coverage, dns_evidence
+from qureddy.scanners.common.dns_evidence import dns_attempts, dns_collection_coverage, dns_evidence
 from qureddy.scanners.common.dns_findings import dns_findings
 from qureddy.scanners.common.dns_routes import mail_records
 from qureddy.scanners.common.metadata import build_inventory_metadata
@@ -122,7 +122,7 @@ def _report(
         evidence=evidence,
         findings=findings,
         scan=build_inventory_metadata(
-            target, started, failure, attempts=len(records) if resolved else 0
+            target, started, failure, attempts=dns_attempts(records) if resolved else 0
         ),
         summary=ScanSummary(
             target=target.locator,

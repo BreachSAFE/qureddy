@@ -19,6 +19,7 @@ from dns.rdtypes.ANY.NSEC3 import NSEC3
 from dns.rdtypes.ANY.SOA import SOA
 from dns.rdtypes.util import Bitmap
 
+from qureddy.core.dns import MAX_DS_QUERIES
 from qureddy.scanners.common.dns_validator import negative_authority, validator_reply
 from qureddy.scanners.common.dns_verify import dnssec_imports
 
@@ -28,9 +29,6 @@ if TYPE_CHECKING:
     from dns.rrset import RRset
 
     from qureddy.scanners.common.dns_resolver import LoopbackResolver
-
-# Bound extra work across policy, MX, hosted mail and selector lookups in one scan.
-_MAX_DS_QUERIES = 8
 
 
 def _exact_nsec3(child: Name, parent: Name, owner: Name, row: NSEC3) -> bool:
@@ -99,7 +97,7 @@ def _unsigned(child: str, local: LoopbackResolver) -> bool:
     cache = local.delegation_expiry
     if child in cache:
         return cache[child] > now
-    if len(cache) >= _MAX_DS_QUERIES:
+    if len(cache) >= MAX_DS_QUERIES:
         return False
     cache[child] = now
     try:
