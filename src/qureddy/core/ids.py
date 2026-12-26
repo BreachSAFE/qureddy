@@ -25,6 +25,7 @@ from qureddy.core.asset_identity import WALLET_SCHEMES, asset_identity_hash
 from qureddy.core.asset_identity import (
     canonical_asset_identity as canonical_asset_identity,  # noqa: PLC0414 -- public identity API
 )
+from qureddy.core.certificate import certificate_sha256
 from qureddy.core.crypto_metadata import resolve_crypto_metadata
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
 from qureddy.core.models import Evidence, Finding, ObservationType
@@ -77,9 +78,11 @@ def _digest(payload: dict[str, object]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def _shared_identity_fields(record: Evidence | Finding) -> dict[str, object]:
+def _shared_identity_fields(
+    record: Evidence | Finding, primary: Evidence | None = None
+) -> dict[str, object]:
     """Keep the same protocol and algorithm fields, including nulls, in both v1 hashes."""
-    return {
+    fields: dict[str, object] = {
         "asset_id": record.asset_id,
         "runtime": record.runtime,
         "protocol": record.protocol,
@@ -100,6 +103,15 @@ def _shared_identity_fields(record: Evidence | Finding) -> dict[str, object]:
             identifier.model_dump(mode="json") for identifier in record.protocol_identifiers
         ),
     }
+    # Distinguish certificates on one asset without hashing PEM wrapping or evidence IDs.
+    source = record if isinstance(record, Evidence) else primary
+    if (
+        source
+        and source.certificate_record
+        and (fingerprint := certificate_sha256(source.certificate_pem))
+    ):
+        fields["certificate_sha256"] = fingerprint
+    return fields
 
 
 def evidence_identity_hash(evidence: Evidence) -> str:
@@ -138,11 +150,11 @@ def evidence_identity_hash(evidence: Evidence) -> str:
     return _digest(payload)
 
 
-def finding_identity_hash(finding: Finding) -> str:
-    """Return the full hash for one policy conclusion, excluding evidence links."""
+def finding_identity_hash(finding: Finding, *, primary: Evidence | None = None) -> str:
+    """Hash the conclusion and its primary certificate, excluding evidence links."""
     payload = {
         "version": "qureddy.finding.v1",
-        **_shared_identity_fields(finding),
+        **_shared_identity_fields(finding, primary),
         "rule_id": finding.rule_id,
         "finding_type": finding.finding_type,
         "key_size": finding.key_size,
@@ -311,7 +323,7 @@ def _canonical_finding(
             ),
         }
     )
-    identity_hash = finding_identity_hash(item)
+    identity_hash = finding_identity_hash(item, primary=item.primary_evidence(evidence))
     if item.finding_hash and item.finding_hash != identity_hash:
         raise ValueError(f"finding {item.id!r} has a conflicting finding_hash")
     asset = assets.get(item.asset_id)

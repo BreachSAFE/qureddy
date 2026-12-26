@@ -72,6 +72,12 @@ evidence and `finding_hash` for findings. The visible 20-hex suffix is an
 operator-facing compact form, not the integrity value. JSONL and Nuclei carry
 the canonical finding, asset, evidence, and scan links in their metadata.
 
+For a parsed certificate, both the observation and its findings include
+the SHA-256 fingerprint of the certificate DER in their hash inputs. Each
+finding uses its primary observation. Reordering or rewrapping PEM blocks
+preserves the IDs. Identical copies share full hashes and receive distinct
+visible IDs with duplicate suffixes. Existing IDs can change once on upgrade.
+
 For a recorded SMTP session, the rule stays `email.smtp.session`. The typed
 outcome supplies the final part of `finding_type`. Each of `encrypted`,
 `plaintext`, `starttls_unavailable`, `starttls_failed` and `unknown` is a
