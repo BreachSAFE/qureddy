@@ -118,6 +118,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Email reports retain a single ungraded SMTP session when publisher policy
+  earns the primary grade. Finding exports identify the separate DNS assessment.
+  Policy grades exclude SMTP transport and message signatures ([#1665](https://github.com/BreachSAFE/qureddy/issues/1665)).
 - DNS and email CBOMs inventory SHA-256 and SHA-512 when declared by TLSA
   records. Each hash links to its source observation independently of any
   SMTP certificate check.
