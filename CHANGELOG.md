@@ -120,6 +120,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Prisma CSV descriptions retain the reason for a limited or missing QuScore
+  when importers discard the extra QuReddy columns (#1650).
 - DNS and email CBOMs inventory SHA-256 and SHA-512 when declared by TLSA
   records. Each hash links to its source observation independently of any
   SMTP certificate check.
