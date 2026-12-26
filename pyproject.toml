@@ -43,6 +43,7 @@ dependencies = [
     "rich>=13.7",
     "pydantic>=2.7",
     "structlog>=24.1",
+    "cryptography>=50",
     "dkimpy==1.1.8",
     "dnspython[dnssec]==2.9.2",
     "idna==3.22",
