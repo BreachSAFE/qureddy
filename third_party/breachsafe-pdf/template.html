@@ -27,6 +27,8 @@
     .dns-table tr, .detail-line { break-inside: avoid; }
     .detail-line { margin-top: 0.45rem; line-height: 1.4; overflow-wrap: anywhere; }
     .policy-summary { display: flex; align-items: baseline; justify-content: space-between; }
+    .quscore-card.dns-card { padding: 1.25rem 2.5rem; }
+    .dns-scope { width: 35%; padding: 0.75rem; overflow-wrap: anywhere; line-height: 1.35; }
     .policy-units { color: #0f6465; font-weight: 600; }
     .policy-table td:first-child { width: auto; }
     .policy-table td:last-child, .policy-table th:last-child { width: 5rem; text-align: right; }
@@ -135,7 +137,7 @@
     </header>
 
     <!-- QuScore Card: target.locator, scan.quscore, scan.quscore_rating, scan.nist_quantum_security_level -->
-    <div class="quscore-card quscore-card-{{.Scan.QuScoreRating | lower}}">
+    <div class="quscore-card quscore-card-{{.Scan.QuScoreRating | lower}}{{if .DNSPolicy}} dns-card{{end}}">
       <div>
         <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em;">TARGET</p>
         <p class="font-mono mt-1 score-{{.Scan.QuScoreRating | lower}}" style="font-size: 1rem;">{{.TargetLocator}}</p>
@@ -149,7 +151,7 @@
         <p class="font-mono mt-1" style="font-size: 1.25rem;">Ungraded</p>
         {{end}}
         {{if eq .Scan.QuScoreScope "dns"}}
-        <p class="font-mono mt-1">DNS policy · {{.Scan.QuScoreStatus | title}}</p>
+        <p class="font-mono mt-1">DNS policy · {{if .Scan.QuScore}}Assessed{{else}}Incomplete coverage{{end}}</p>
         {{else if or (eq .Scan.ScannerName "email") (eq .Scan.QuScoreScope "certificate")}}
         <p class="font-mono mt-1">{{.Scan.QuScoreScope | title}} · {{.Scan.QuScoreStatus | title}}</p>
         {{end}}
@@ -157,12 +159,27 @@
         <p class="text-sm text-muted mt-1">{{.Scan.QuScoreReason}}</p>
         {{end}}
       </div>
+      {{if and .DNSPolicy .DNSPolicy.Publication}}
+      <div class="nist-box dns-scope text-sm" style="background: #f1f5f9; color: #334155;">
+        <p class="font-mono text-xs">DIRECT PUBLICATION</p>
+        <p class="policy-units">{{.DNSPolicy.Publication}}</p>
+        <p class="font-mono text-xs mt-2">COVERAGE</p>
+        <p>{{.DNSPolicy.Coverage}}</p>
+        <p class="font-mono text-xs mt-2">QUANTUM READINESS</p>
+        <p>{{.DNSPolicy.Readiness}}</p>
+        {{with $.InventoryLevels}}
+        <p class="font-mono text-xs mt-2">NIST INVENTORY</p>
+        <p>{{.}}</p>
+        {{end}}
+      </div>
+      {{else if ne .Scan.QuScoreScope "dns"}}
       <div class="nist-box" style="background: #f1f5f9; color: #334155;">
         <p class="font-mono text-xs">READINESS</p>
         <p style="font-size: 1.25rem; font-weight: 600;">{{or .Scan.Readiness "unknown"}}</p>
         <p class="font-mono text-xs mt-1">NIST INVENTORY</p>
         <p class="font-mono">{{or .InventoryLevels "Unreported"}}</p>
       </div>
+      {{end}}
     </div>
 
     {{if and .Scan.QuScoreRating .Scan.DisplayEvaluationRecommendedAction}}
@@ -212,11 +229,11 @@
     <section class="findings-section">
       <div class="policy-summary mb-2">
         <h2 class="label font-mono">Measured DNS controls</h2>
-        <p class="font-mono policy-units text-sm">{{.Units}} of {{.Budget}} policy units</p>
+        <p class="font-mono policy-units text-sm">{{if $.Scan.QuScore}}{{.Units}} of {{.Budget}} policy units{{else}}{{.Units}} measured units · full budget {{.Budget}}{{end}}</p>
       </div>
       {{with .Factors}}
       <table class="dns-table policy-table text-xs">
-        <thead><tr><th>Published policy</th><th>Units</th></tr></thead>
+        <thead><tr><th>DNS control</th><th>Units</th></tr></thead>
         <tbody>
         {{range .}}
           <tr><td>{{.Label}}</td><td class="font-mono">{{.Points}}</td></tr>

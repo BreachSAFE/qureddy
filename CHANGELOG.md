@@ -91,6 +91,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Changed
 
+- DNS reports distinguish direct publication units, assessment coverage
+  and the full DNS grade. Quantum readiness is outside DNS policy scope.
+  CBOMs identify the DNS scoring policy and Markdown includes collector coverage.
 - The QuReddy Use and Sharing License permits free personal and internal
   business use and free sharing of unmodified releases with friends and
   coworkers. It prohibits modification, rebranding, repackaging and resale.

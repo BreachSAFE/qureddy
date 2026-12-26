@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -48,13 +49,33 @@ def test_dns_document_detail(tmp_path: Path) -> None:
     score = scan["summary"]["quscore"]
     assert score["factors"]
     for text in _documents(bundle):
-        assert f"{score['units']} of {score['budget']} policy units" in text
-        for row in score["factors"]:
-            assert f"{row['factor']} {row['points']}" in text
-        for item in scan["coverage"]:
-            if item["reason"]:
-                assert item["reason"] in text
-        assert ("Ungraded" in text) == (score["score"] is None)
+        _dns_text(text, scan)
+
+
+def _dns_text(text: str, scan: dict[str, Any]) -> None:
+    """The direct publication subtotal and full budget must remain distinguishable."""
+    score = scan["summary"]["quscore"]
+    _dns_scope(text, score)
+    for row in score["factors"]:
+        assert f"{row['factor']} {row['points']}" in text
+    for item in scan["coverage"]:
+        if item["reason"]:
+            assert item["reason"] in text
+    assert ("Ungraded" in text) == (score["score"] is None)
+
+
+def _dns_scope(text: str, score: dict[str, Any]) -> None:
+    """Both rendered formats must carry the model's scope and completeness."""
+    total = (
+        f"{score['units']} measured units · full budget {score['budget']}"
+        if score["gaps"]
+        else f"{score['units']} of {score['budget']} policy units"
+    )
+    assert total in text
+    assert f"DIRECT PUBLICATION {score['publication']}" in text
+    assert f"COVERAGE {score['coverage']}" in text
+    assert f"QUANTUM READINESS {score['readiness_scope']}" in text
+    assert "READINESS unknown" not in text
 
 
 def test_signature_detail(loopback_bundle: Path, tmp_path: Path) -> None:
