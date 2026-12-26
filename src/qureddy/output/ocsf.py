@@ -3,7 +3,7 @@
 """OCSF v1.6.0 Detection and Vulnerability Finding events.
 
 Finding → event severity
-Email finding → ordered evidence references on the finding UID
+Finding UID → stable hash, provenance, optional CVSS and ordered evidence references
 Report assessment → resource enrichment with the canonical scale and direction
 """
 
@@ -13,6 +13,7 @@ import json
 import sys
 from typing import IO, TYPE_CHECKING, Any
 
+from qureddy.core.cwe import cwe_info_for_id
 from qureddy.core.finding_identity import finding_hash
 from qureddy.core.target_models import EmailDomainTarget, is_ip_literal
 from qureddy.output._finding_common import (
@@ -61,33 +62,21 @@ def _ocsf_finding_info(finding: Finding) -> dict[str, Any]:
     return info
 
 
-def _ocsf_vulnerability(finding: Finding) -> dict[str, Any]:
-    """Build OCSF vulnerability entry."""
+def _ocsf_vulnerability(finding: Finding, cwe_id: str) -> dict[str, Any]:
+    """OCSF 1.6 vulnerability.cwe is singular. Keep the full identifier on each entry."""
+    cwe = {"uid": cwe_id}
+    if info := cwe_info_for_id(cwe_id):
+        cwe["caption"] = info.name
     vuln: dict[str, Any] = {
         "title": finding.title,
         "desc": finding.description,
         "severity": finding.severity.value,
+        "cwe": cwe,
     }
-
-    # CWE
-    if finding.cwe_ids:
-        cwe_id = finding.cwe_ids[0]
-        vuln["cwe"] = {"uid": cwe_id.removeprefix("CWE-"), "caption": cwe_id}
-
-    # References
     if finding.references:
         vuln["references"] = list(finding.references)
-
-    # Remediation
     if finding.remediation:
         vuln["remediation"] = {"desc": finding.remediation}
-
-    # CVSS
-    if finding.cvss_score is not None:
-        vuln["cvss"] = {"score": finding.cvss_score}
-        if finding.cvss_metrics:
-            vuln["cvss"]["metrics"] = finding.cvss_metrics
-
     return vuln
 
 
@@ -132,6 +121,11 @@ def _ocsf_resources(result: ScanResult) -> list[dict[str, Any]]:
     ]
 
 
+# A CVSS vector can be available independently of its score. Neither implies a CVE.
+_FINDING_FIELDS = frozenset(
+    {"finding_hash", "asset_id", "evidence_ids", "scan_id", "cvss_score", "cvss_metrics"}
+)
+
 _ENRICHMENT_TYPES = {
     "readiness": "quantum_assessment",
     "algorithm": "crypto_primitive",
@@ -149,11 +143,13 @@ def _ocsf_enrichments(result: ScanResult, finding: Finding) -> list[dict[str, An
     """OCSF v1.6 enrichment data is JSON. Preserve numeric grades on the assessed resource."""
     enrichments: list[dict[str, Any]] = []
     assessment = {}
-    metadata = finding_meta(result, finding)
-    for key, value in metadata.items():
+    links = finding.model_dump(mode="json", include={"cwe_ids", "references"})
+    for key, value in finding_meta(result, finding).items():
         if key.startswith("quscore"):
             assessment[key] = value
-        elif key not in ("finding_id", "finding_hash", "asset_id", "evidence_ids", "scan_id"):
+        elif key in _FINDING_FIELDS:
+            links[key] = value
+        elif key != "finding_id":
             enrichments.append(
                 {
                     "name": key,
@@ -171,26 +167,18 @@ def _ocsf_enrichments(result: ScanResult, finding: Finding) -> list[dict[str, An
                 "data": assessment,
             }
         )
-    if result.target.port is None:
-        enrichments.append(_finding_links(finding))
+    enrichments.append(
+        {"name": "finding_info.uid", "value": finding.id, "type": "metadata", "data": links}
+    )
     return enrichments
-
-
-def _finding_links(finding: Finding) -> dict[str, Any]:
-    """Keep references and evidence on a domain or message finding, independent of its grade."""
-    links = {"evidence_ids": list(finding.evidence_ids)}
-    if finding.references:
-        links["references"] = list(finding.references)
-    return {"name": "finding_info.uid", "value": finding.id, "type": "metadata", "data": links}
 
 
 def _ocsf_event(result: ScanResult, finding: Finding) -> dict[str, Any]:
     """Derive the type UID from the class and activity before attaching scoped evidence."""
     metadata = _ocsf_metadata(result)
     # In OCSF 1.6, a vulnerability requires one of advisory, CVE or CWE.
-    # A domain or message observation alone cannot supply that identity.
-    inventory = result.target.port is None and not finding.cwe_ids
-    class_uid = _DETECTION if inventory else _VULNERABILITY
+    # QuReddy publishes CWE identities only. A port cannot establish one.
+    class_uid = _VULNERABILITY if finding.cwe_ids else _DETECTION
     event: dict[str, Any] = {
         "activity_id": ACTIVITY_ID,
         "category_uid": CATEGORY_UID,
@@ -207,8 +195,10 @@ def _ocsf_event(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "status_id": STATUS_ID,
         "message": finding.description,
     }
-    if not inventory:
-        event["vulnerabilities"] = [_ocsf_vulnerability(finding)]
+    if finding.cwe_ids:
+        event["vulnerabilities"] = [
+            _ocsf_vulnerability(finding, cwe_id) for cwe_id in finding.cwe_ids
+        ]
     elif finding.remediation:
         event["remediation"] = {"desc": finding.remediation}
     return event

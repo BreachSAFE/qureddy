@@ -64,13 +64,17 @@ for entry in "${SCANNER_TESTS[@]}"; do
     OCSF_FILE="$TEST_DIR/${scanner}.ocsf.jsonl"
     if timeout 180 uv run qureddy scan "$scanner" "$target" --format ocsf -o "$OCSF_FILE" 2>/dev/null; then
         if [ -s "$OCSF_FILE" ]; then
-            # Validate OCSF structure on first line
-            FIRST_LINE=$(head -1 "$OCSF_FILE")
-            if echo "$FIRST_LINE" | jq -e '.class_uid == 2002 and .activity_id == 1' >/dev/null 2>&1; then
+            # A single scan may contain detection and vulnerability findings.
+            if jq -se 'length > 0 and all(.[];
+                .activity_id == 1 and .type_uid == (.class_uid * 100 + .activity_id) and
+                (if .class_uid == 2002 then
+                    (.vulnerabilities | length > 0 and all(.[]; .cwe.uid | startswith("CWE-")))
+                 else .class_uid == 2004 and (has("vulnerabilities") | not) end)
+            )' "$OCSF_FILE" >/dev/null; then
                 EVENTS=$(wc -l < "$OCSF_FILE")
                 pass "$scanner OCSF: $EVENTS events"
             else
-                fail "$scanner OCSF: invalid structure (class_uid != 2002)"
+                fail "$scanner OCSF: invalid finding class or CWE structure"
             fi
         else
             fail "$scanner OCSF: empty output"
