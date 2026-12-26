@@ -139,15 +139,9 @@ class DNSObservation(DNSResponse):
         if (self.rrset_sha256 is not None) != (self.status == "answer"):
             raise ValueError("expected an RRset digest only for DNS answers")
         if self.publication is not None:
-            expected = "MX" if self.publication.control == "mx" else "TXT"
-            if not self.usable_response or self.rrtype != expected:
-                raise ValueError("publication requires a usable response of the matching type")
-            if (
-                expected == "TXT"
-                and self.status != "answer"
-                and self.publication.state != "missing"
-            ):
-                raise ValueError("negative TXT cannot contain a policy")
+            if not self.usable_response:
+                raise ValueError("publication requires a usable response")
+            self.publication.check_response(self.name, self.rrtype, self.status)
         if (self.caa is not None) != (self.rrtype == "CAA" and self.status == "answer"):
             raise ValueError("expected CAA publication details only for CAA answers")
         if (self.tlsa or self.tlsa_malformed) and (

@@ -13,6 +13,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 type Control = Literal["spf", "dmarc", "mta_sts", "tls_rpt", "mx"]
 type _Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 
+SMTP_PREFIX = "_25._tcp."
+
 _STATES = {
     "spf": {"observed", "review", "invalid", "missing", "delegated"},
     "dmarc": {"reject", "quarantine", "none", "invalid", "missing"},
@@ -45,3 +47,18 @@ class DNSPublication(BaseModel):
         if self.route_digests != tuple(sorted(set(self.route_digests))):
             raise ValueError("expected unique, ordered TLSA owner digests")
         return self
+
+    def check_response(self, name: str, rrtype: str, status: str) -> None:
+        """Only a confirmed empty MX response selects the implicit route (RFC 7672 §2.2.2)."""
+        expected = "MX" if self.control == "mx" else "TXT"
+        if rrtype != expected:
+            raise ValueError("publication requires a response of the matching type")
+        if status == "answer":
+            return
+        if rrtype == "TXT":
+            if self.state != "missing":
+                raise ValueError("negative TXT cannot contain a policy")
+            return
+        implicit = route_digest(f"{SMTP_PREFIX}{name}")
+        if status != "nodata" or self.route_digests != (implicit,):
+            raise ValueError("only MX NODATA can establish the implicit route")

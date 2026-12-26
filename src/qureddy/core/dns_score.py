@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, computed_field
 
 from .dns import PINNED_SOURCE, VALIDATOR_SOURCE, dmarc_owner, transport_owners
 from .dns_budget import DMARC_POINTS, DNS_METHOD, MAX_POINTS, dns_policy_score
-from .dns_publication import route_digest
+from .dns_publication import SMTP_PREFIX, route_digest
 from .email_routes import smtp_tlsa_state
 from .quscore import QuRating, rating_from_score
 from .quscore_factors import ScoreCategory, ScoreFactor
@@ -110,7 +110,7 @@ def _factor(key: str, source: str, detail: str, units: int) -> ScoreFactor:
 
 
 def _direct(key: str, ref: str, row: DNSObservation) -> ScoreFactor | None:
-    if not row.usable_response:
+    if not row.usable_response or (row.status == "nxdomain" and key in {"spf", "caa"}):
         return None
     if key == "caa":
         restricted = row.caa.restricts_issuance if row.caa else False
@@ -164,16 +164,16 @@ def _dane(rows: _Index, domain: str) -> ScoreFactor | None:
     ref, mx = selection
     if not _trusted(mx) or not mx.publication or mx.publication.state != "routes":
         return None
+    if mx.dnssec == "insecure":
+        return _factor("dane", ref, "insecure MX selection", 0)
     expected = set(mx.publication.route_digests)
     routes = sorted(
         (owner, source, row)
         for (owner, kind), (source, row) in rows.items()
-        if kind == "TLSA" and route_digest(owner) in expected
+        if kind == "TLSA" and owner.startswith(SMTP_PREFIX) and route_digest(owner) in expected
     )
     if len(routes) != len(expected) or not all(_trusted(row) for _, _, row in routes):
         return None
-    if mx.dnssec == "insecure":
-        return _factor("dane", ref, "insecure MX selection", 0)
     for _, source, row in routes:
         state = smtp_tlsa_state(row)
         if state != "published":

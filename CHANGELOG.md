@@ -82,6 +82,12 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- `scan dns` reports direct mail policy and CAA with redacted evidence.
+  A complete assessment earns a `dns-policy-v1` QuScore. Partial reports
+  identify unresolved controls and retain measured units (#1724, #1674).
+- DNS accepts the shared output formats, repeated `--format` and
+  `--output-dir`. Reports retain observations even when there are no findings.
+
 - Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
   QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
 - Email reports support Prisma CSV, standard bundles and the optional HTML/PDF
