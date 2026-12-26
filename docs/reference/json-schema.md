@@ -195,7 +195,7 @@ It is not a favorable or unfavorable result.
 | `primitive` | string or null | Primitive classification when known |
 | `parameter_set_identifier` | string or null | Standard parameter identifier when known |
 | `nist_quantum_security_level` | integer `0..5` or null | Security level when established |
-| `negotiated_group` | string or null | Negotiated or offered group |
+| `negotiated_group` | string or null | Group reported by the protocol collector. Always null for SSH KEXINIT offers. |
 | `handshake_signature` | string or null | Live TLS CertificateVerify signature algorithm |
 | `handshake_hash` | string or null | Hash reported for the live TLS CertificateVerify signature |
 | `key_bits` | positive integer or null | Observed ephemeral public-key size |
@@ -216,6 +216,11 @@ It is not a favorable or unfavorable result.
 | `notes` | array of strings | Bounded human-readable annotations |
 
 Named SSH KEX, host-key, cipher, and MAC evidence populates `algorithm`.
+An SSH KEXINIT offer has `observation_type: "offered"`. The evidence and
+linked findings leave `negotiated_group` null because the scanner stops
+before the peers select an exchange. When reading older v1 reports, use
+`observation_type` even if an offer also populated `negotiated_group`.
+
 Recognized algorithms also populate the classification fields. Classical
 signatures and key exchange use NIST level `0`; symmetric ciphers and MACs
 leave that field null because the PQC category does not apply. Unknown names
@@ -580,18 +585,18 @@ not a captured current posture for the target.
       "protocol": "ssh",
       "protocol_version": "2.0",
       "cipher_suite": null,
-      "algorithm": "sntrup761x25519-sha512",
+      "algorithm": "sntrup761x25519-sha512@openssh.com",
       "primitive": "kem",
       "parameter_set_identifier": "sntrup761",
       "nist_quantum_security_level": null,
-      "negotiated_group": "sntrup761x25519-sha512",
+      "negotiated_group": null,
       "probe_role": null,
       "expected_group": null,
       "probe_result": null,
       "failure_category": null,
       "confidence": "high",
       "notes": [
-        "PQ hybrid KEX offered: sntrup761x25519-sha512"
+        "PQ hybrid KEX offered: sntrup761x25519-sha512@openssh.com"
       ]
     }
   ],
@@ -603,30 +608,30 @@ not a captured current posture for the target.
         "ev-example"
       ],
       "rule_id": "ssh.kex.hybrid_offered",
-      "finding_type": "ssh.kex.hybrid",
-      "title": "SSH offers post-quantum hybrid key exchange (sntrup761x25519-sha512)",
-      "description": "Server offers a PQ hybrid KEX group; protects against harvest-now-decrypt-later.",
+      "finding_type": "ssh.kex.hybrid_offered",
+      "title": "SSH offers post-quantum hybrid key exchange (sntrup761x25519-sha512@openssh.com)",
+      "description": "The server advertised a hybrid group. The selected exchange is unknown.",
       "severity": "info",
-      "readiness": "transitional_hybrid",
+      "readiness": "unknown",
       "confidence": "high",
-      "algorithm": "sntrup761x25519-sha512",
+      "algorithm": "sntrup761x25519-sha512@openssh.com",
       "primitive": "kem",
       "parameter_set_identifier": "sntrup761",
       "key_size": null,
       "protocol": "ssh",
       "protocol_version": null,
-      "negotiated_group": "sntrup761x25519-sha512",
+      "negotiated_group": null,
       "bom_ref": null,
       "oid": null,
-      "nist_quantum_security_level": 2
+      "nist_quantum_security_level": null
     }
   ],
   "summary": {
     "target": "ssh://ssh.example:22",
     "finding_count": 1,
     "highest_severity": "info",
-    "readiness": "transitional_hybrid",
-    "nist_quantum_security_levels": [2],
+    "readiness": "unknown",
+    "nist_quantum_security_levels": null,
     "failure_category": null
   }
 }
@@ -641,6 +646,11 @@ for direct TLS. It keeps zero-finding failures visible. IKE summaries include ty
 and dependency rows. The separate `--format nuclei` adapter emits strict Nuclei
 `ResultEvent` objects for Nuclei-compatible ingestion and keeps QuReddy's
 finding hash under its namespaced `meta` extension.
+
+For the [SSH example](#12-ssh-example), the JSONL finding carries the
+offered name in `info.metadata.algorithm` and sets
+`info.metadata.negotiated_group` to null. Its `info.metadata.evidence_ids`
+link to the offer in the JSON document.
 
 Both line-oriented formats are streaming projections, not lossless copies of the
 JSON document. Legacy QuReddy JSONL finding records retain linked identity and

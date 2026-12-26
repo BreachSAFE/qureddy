@@ -165,9 +165,8 @@ def _unrecognized_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Fi
 def _no_kex_evidence(asset: Asset) -> Evidence:
     """Anchor evidence for a server that offers no KEX name-list at all.
 
-    Carries no ``negotiated_group`` so it is not emitted as a component; it only
-    gives the classical-only verdict a valid evidence reference in the degenerate
-    empty-offer case (a Finding must cite at least one evidence id).
+    The finding for an unknown exchange needs an evidence reference. Leaving
+    ``algorithm`` unset prevents the CBOM from inventing an offered component.
     """
     return ssh_offered_evidence(asset, evidence_type="ssh.kex", notes=("no KEX groups offered",))
 
