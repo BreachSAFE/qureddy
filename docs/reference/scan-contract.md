@@ -117,9 +117,10 @@ Email builds the same `ScanResult` from a receipt through its own assembler.
 [Shared DNS evidence](../architecture/dns-evidence.md) attaches observations
 to the caller's asset before identity reconciliation. Reuse this projection
 for another consumer. Keep its policy and assessment with that consumer.
-The [offline DNS importer](../../src/qureddy/scanners/dns/report.py) uses this
-same projection for a `dns.domain` asset. It accepts local snapshots through
-`scan dns FILE` and reports zero network attempts.
+The [DNS report](../../src/qureddy/scanners/dns/report.py) uses this
+same projection for a `dns.domain` asset. `scan dns DOMAIN` and `scan email DOMAIN`
+share MX and SMTP TLSA collection. `scan dns FILE` imports a local snapshot
+and reports zero network attempts.
 
 ## 5. Extension checklist
 

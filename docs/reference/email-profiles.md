@@ -8,16 +8,17 @@ or configured inbox or directory, QuReddy uses the system DNS resolver by defaul
 [MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1),
 [TLS reporting](https://www.rfc-editor.org/rfc/rfc8460.html#section-3) and
 [BIMI](https://datatracker.ietf.org/doc/html/draft-brand-indicators-for-message-identification-15#section-4.3)
-TXT records. The CLI queries the exact name supplied, including an SMTP
-hostname. DMARC can inherit a parent policy. A shared submission hostname
-cannot identify an individual tenant.
+TXT records. The CLI also queries MX and looks up SMTP TLSA records for
+up to eight mail exchangers, including third-party hosts. The exact name
+you supply remains the policy subject. DMARC can inherit a parent policy.
+A shared submission hostname cannot identify an individual tenant.
 
 The report excludes raw TXT data.
-A DNS error leaves the affected policy unassessed. If every mail policy lookup fails,
-QuReddy still writes a report and exits with code 2, even if the optional
-BIMI record was available. Public domain checks do not
-establish DNSSEC trust, evaluate a sending IP, fetch the MTA-STS policy or
-contact a mail server. The [policy QuScore](../quscore.md#12-email) grades the
+A DNS error leaves the affected policy unassessed. If every mail policy
+and route lookup fails, a domain check still writes a report and exits 2,
+even if BIMI was available. Plain DNS establishes no DNSSEC trust. A domain
+check leaves the sending IP, SMTP session and mail server certificate
+unassessed. The [policy QuScore](../quscore.md#12-email) grades the
 published controls. A combined inbox scan keeps this grade separate from
 the message QuScore.
 
@@ -158,8 +159,8 @@ The scanner takes the newest usable original up to 4 MiB with the exact
 author domain. No matching message or an unavailable inbox exits with
 code 2 and leaves the previous output intact.
 
-The report combines policy TXT records with the original message. QuReddy
-looks up public keys for up to eight distinct DKIM and ARC signing
+The report combines policy and route evidence with the original message.
+QuReddy looks up public keys for up to eight distinct DKIM and ARC signing
 owners from that message. See [RFC 6376 §6.1](https://www.rfc-editor.org/rfc/rfc6376.html#section-6.1).
 The report excludes the body, app password, raw records and public key
 bytes. A missing key, a revoked key and a temporary DNS error are separate
@@ -203,6 +204,14 @@ in MailHog. A message alone cannot establish which SMTP transport was used.
 
 ## Select a domain or message
 
+For an ordinary domain with a valid MTA-STS indicator and an applicable
+mail route, QuReddy requests `https://mta-sts.<domain>/.well-known/mta-sts.txt`
+on port 443. It requires a public address, verifies the HTTPS server
+certificate and rejects redirects. Check **MTA-STS policy retrieval** in
+coverage, then read the mode, lifetime and MX match for a validated policy.
+The result describes the policy at retrieval time. Configured `.test`
+zones use only the [loopback service](#collect-an-original-from-a-test-inbox).
+
 Store one lowercase `DOMAIN.json` or `DOMAIN.eml` per domain in
 `QUREDDY_EMAIL_DIR`. A domain must match the message author or receipt.
 Piped mail takes precedence. Explicit file paths select that file.
@@ -220,7 +229,7 @@ at their original positions. A pipe with only malformed signatures exits 4. QuRe
 lines over 998 octets and binary content indicators. A binary indicator
 alone says nothing about an attachment's safety.
 
-A saved MX answer containing only `0 .` declares that the domain accepts no
+An MX answer containing only `0 .` declares that the domain accepts no
 inbound mail under [RFC 7505 §3](https://www.rfc-editor.org/rfc/rfc7505.html#section-3).
 Inbound DANE and MTA-STS checks then show as inapplicable. Sender policy
 remains independent.
