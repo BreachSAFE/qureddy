@@ -89,9 +89,11 @@ def _diagnostics(response: QueryMessage) -> tuple[int, ...]:
     return tuple(sorted(codes))[:MAX_EDE_CODES]
 
 
-def _answer_status(response: QueryMessage) -> Literal["answer", "nodata", "nxdomain"]:
+def _answer_status(
+    response: QueryMessage, rows: RRset | None
+) -> Literal["answer", "nodata", "nxdomain"]:
     """Only classify replies after validating the owner or negative authority."""
-    if response.answer:
+    if rows is not None:
         return "answer"
     return "nxdomain" if response.rcode() == dns.rcode.NXDOMAIN else "nodata"
 
@@ -131,7 +133,7 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
         rrtype=kind,
         source=VALIDATOR_SOURCE,
         observed_at=observed,
-        status=_answer_status(response),
+        status=_answer_status(response, rows),
         dnssec=verdict,
         unsigned_delegation=delegation,
         ttl=chain.minimum_ttl if rows else None,
