@@ -114,13 +114,16 @@ class DNSObservation(DNSResponse):
         default=None, strict=True, pattern=r"^[0-9a-f]{64}$", exclude_if=operator.not_
     )
     tlsa: tuple[TLSAAssociation, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
+    tlsa_malformed: bool = Field(default=False, strict=True, exclude_if=operator.not_)
     details: tuple[RRSIGDetail, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
 
     @model_validator(mode="after")
     def _matching_details(self) -> DNSObservation:
         if (self.rrset_sha256 is not None) != (self.status == "answer"):
             raise ValueError("expected an RRset digest only for DNS answers")
-        if self.tlsa and (self.rrtype != "TLSA" or self.status != "answer"):
+        if (self.tlsa or self.tlsa_malformed) and (
+            self.rrtype != "TLSA" or self.status != "answer"
+        ):
             raise ValueError("expected association digests only for TLSA answers")
         if bool(self.details) != (self.rrtype == "RRSIG" and self.status == "answer"):
             raise ValueError("expected signature details only for RRSIG answers")
@@ -155,11 +158,13 @@ class DNSRecord(DNSResponse):
 
     def observation(self) -> DNSObservation:
         """Discard addresses, URI paths, key bytes and unrelated TXT before export."""
+        digests, malformed = tlsa_metadata(self.values) if self.rrtype == "TLSA" else ((), False)
         return DNSObservation.model_validate(
             self.model_dump(exclude={"values"})
             | {
                 "rrset_sha256": self.digest,
                 "details": dnssec_metadata(self),
-                "tlsa": tlsa_metadata(self.values) if self.rrtype == "TLSA" else (),
+                "tlsa": digests,
+                "tlsa_malformed": malformed,
             }
         )
