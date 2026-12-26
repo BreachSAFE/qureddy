@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Typed IKE rows used by the QuReddy JSONL summary."""
+"""Canonical IKE evidence -> path-free probe rows in the JSONL summary."""
 
 from __future__ import annotations
 
@@ -26,6 +26,11 @@ def _ike_probe_record(evidence: Evidence) -> dict[str, Any]:
     if mode is None:  # pragma: no cover - guarded by _is_ike_probe
         raise ValueError("IKE probe has no exchange mode")
     return {
+        "evidence_id": evidence.id,
+        "evidence_type": evidence.evidence_type,
+        "observation_type": evidence.observation_type.value,
+        "confidence": evidence.confidence.value,
+        "algorithm": evidence.algorithm,
         "ike_exchange_mode": mode.value,
         "transport": _enum_value(evidence.transport),
         "probe_state": _enum_value(evidence.probe_state),

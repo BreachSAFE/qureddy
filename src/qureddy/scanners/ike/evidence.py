@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Project parsed IKE responses onto the canonical evidence contract."""
+"""Parsed mode response -> probe state -> canonical observations and confidence."""
 
 from __future__ import annotations
 
@@ -41,9 +41,8 @@ def _probe_state(response: ParsedIKEResponse, probe_result: ProbeResult) -> IkeP
     if probe_result.failure_category is not None:
         return IkeProbeState.NOT_TESTABLE
     if response.status is IKEParseStatus.RESPONDED:
-        # ike-scan reports responder transform proposals; it does not prove an
-        # authenticated IKE_AUTH exchange or an installed Child SA.
-        return IkeProbeState.OFFERED
+        # Only the Phase 1 policy was selected. Peer authentication is unobserved.
+        return IkeProbeState.NEGOTIATED if response.has_main_selection else IkeProbeState.OFFERED
     return IkeProbeState.FAILED
 
 
@@ -113,7 +112,7 @@ def _mode_evidence(
         source=source,
         protocol="ike",
         protocol_version=protocol_version,
-        confidence=Confidence.LOW,
+        confidence=Confidence.HIGH if observation is ObservationType.OBSERVED else Confidence.LOW,
         probe_result=probe_result,
         failure_category=probe_result.failure_category,
         ike_exchange_mode=probe.ike_exchange_mode,
@@ -150,7 +149,7 @@ def _algorithm_evidence(
     probe_result: ProbeResult,
     nat_t: bool,
 ) -> list[Evidence]:
-    """Build lossless, low-confidence records for tool-reported transforms."""
+    """Distinguish the selected Phase 1 tuple from generic proposal inventory."""
     probe = _probe_fields(
         response,
         source=source,
@@ -158,19 +157,19 @@ def _algorithm_evidence(
         nat_t=nat_t,
         state=_probe_state(response, probe_result),
     )
+    selected = probe.probe_state is IkeProbeState.NEGOTIATED
     return [
         Evidence(
             id=new_id("ev"),
             asset_id=asset_id,
             evidence_type=evidence_type,
-            # ike-scan reports responder transform proposals. It does not
-            # complete authentication or prove that either side selected one.
-            observation_type=ObservationType.OFFERED,
+            observation_type=ObservationType.NEGOTIATED if selected else ObservationType.OFFERED,
             source=source,
             protocol="ike",
             protocol_version=response.protocol_version,
             algorithm=name,
-            confidence=Confidence.LOW,
+            negotiated_group=name if selected and group_id is not None else None,
+            confidence=Confidence.MEDIUM if selected else Confidence.LOW,
             ike_group_id=group_id,
             nist_quantum_security_level=transport_nist_level(
                 name, evidence_type.removeprefix("ike.")
@@ -184,7 +183,9 @@ def _algorithm_evidence(
             duration_ms=probe.duration_ms,
             probe_identity=probe.probe_identity,
             notes=(
-                "tool-reported transform identifier",
+                "Main Mode policy selection before authentication"
+                if selected
+                else "tool-reported transform identifier",
                 f"exchange_mode={response.mode.value}",
                 f"transport={'nat_t' if nat_t else 'udp'}",
             ),
@@ -220,7 +221,7 @@ def _notify_evidence(
         # negotiated protocol version and must not be projected as one.
         protocol_version=None,
         algorithm=response.responder_notify,
-        confidence=Confidence.LOW,
+        confidence=Confidence.HIGH,
         ike_exchange_mode=probe.ike_exchange_mode,
         transport=probe.transport,
         probe_state=probe.probe_state,

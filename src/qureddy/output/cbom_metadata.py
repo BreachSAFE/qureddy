@@ -282,8 +282,9 @@ def _occurrence_name(result: ScanResult, evidence: Evidence) -> str | None:
         # Without a group the occurrence belongs on the protocol, since a suite
         # decomposes into multiple primitives with no single component.
         return evidence.negotiated_group
+    # A NOTIFY names an endpoint response. No algorithm component owns it.
     if evidence.protocol == "ike" and evidence.algorithm:
-        return evidence.algorithm
+        return None if evidence.evidence_type == "ike.notify" else evidence.algorithm
     return evidence.negotiated_group or evidence.cipher_suite
 
 
@@ -331,7 +332,7 @@ def _provenance_fields(
     if evidence.cipher_suite and evidence.cipher_suite != name:
         fields.append(("cipher_suite", evidence.cipher_suite))
     fields.extend(_probe_context_fields(evidence))
-    fields.extend(_ike_context_fields(evidence))
+    fields.extend(_ike_context_fields(evidence, reproducible=reproducible))
     probe = evidence.probe_result
     if probe is not None:
         executable = (
@@ -365,10 +366,12 @@ def _probe_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
         fields.append(("expected", evidence.expected_group))
     if evidence.protocol_identifiers:
         fields.append(("protocol_identifiers", _identifier_context(evidence)))
+    if evidence.evidence_type == "ike.notify" and evidence.algorithm:
+        fields.append(("notify", evidence.algorithm))
     return fields
 
 
-def _ike_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
+def _ike_context_fields(evidence: Evidence, *, reproducible: bool) -> list[tuple[str, str]]:
     """Expose typed IKE context in CBOM occurrence provenance."""
     if evidence.ike_exchange_mode is None:
         return []
@@ -383,9 +386,11 @@ def _ike_context_fields(evidence: Evidence) -> list[tuple[str, str]]:
     ]
     if evidence.attempt_number is not None:
         fields.append(("attempt_number", str(evidence.attempt_number)))
+    if evidence.probe_result is not None:
+        return fields  # The shared probe projection adds exit code and timing once.
     if evidence.return_code is not None:
         fields.append(("return_code", str(evidence.return_code)))
-    if evidence.duration_ms is not None:
+    if not reproducible and evidence.duration_ms is not None:
         fields.append(("duration_ms", str(evidence.duration_ms)))
     return fields
 

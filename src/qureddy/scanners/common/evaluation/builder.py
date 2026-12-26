@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Build one evidence-backed CISO evaluation for every scanner."""
+"""Normalized posture facts -> scoped assessment text for every report."""
 
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ def _classical_summary(facts: PostureFacts, protocol: str) -> str:
     if facts.hndl_exposure is HndlExposure.UNKNOWN:
         if protocol == "IKE":
             return (
-                "The responder offered classical IKE key exchange. "
+                "The responder reported classical IKE key exchange. "
                 "Overall IPsec HNDL exposure could not be determined because "
                 "the scan ends before authentication and tunnel establishment."
             )
@@ -146,16 +146,21 @@ def build_evaluation(facts: PostureFacts) -> PostureEvaluation:
     protocol = facts.protocol.upper()
     observed: list[str] = []
     if facts.negotiated_algorithm and facts.protocol not in SIGNATURE_ONLY_PROTOCOLS:
-        observed.append(f"{protocol} negotiated {facts.negotiated_algorithm}")
+        if protocol == "IKE":
+            observed.append(
+                f"IKE Main Mode selected {facts.negotiated_algorithm} before authentication"
+            )
+        else:
+            observed.append(f"{protocol} negotiated {facts.negotiated_algorithm}")
     if facts.classical_alternative:
         observed.append(f"Classical alternative accepted: {facts.classical_alternative}")
     if facts.certificate_chain_signature:
         observed.append(
             f"Classical certificate-chain issuer signature: {facts.certificate_chain_signature}"
         )
-    observed.extend(
-        f"{protocol} weak algorithm offered: {algorithm}" for algorithm in facts.weak_algorithms
-    )
+    # A mixed inventory can include both selected and offered transforms.
+    verb = "reported" if protocol == "IKE" and facts.negotiated_algorithm else "offered"
+    observed.extend(f"{protocol} weak algorithm {verb}: {name}" for name in facts.weak_algorithms)
     return PostureEvaluation(
         summary=_summary(facts),
         hndl_risk=_hndl_risk(facts),

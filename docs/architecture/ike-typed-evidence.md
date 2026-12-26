@@ -58,9 +58,16 @@ Rich4 to join two canonical sources.
 | `duration_ms` | Local process duration |
 | `probe_identity` | Path-free collector/mode/transport label |
 
-`observation_type` remains the evidence semantics used by policy. A successful
-stock `ike-scan` response is `offered`, not `negotiated`: discovery does not
-prove authenticated IKE_AUTH or an installed SA.
+`observation_type` describes the individual fact. `probe_state` describes the
+exchange. A Main Mode reply can therefore have an observed responder and
+negotiated policy parameters. [RFC 2409 §5](https://www.rfc-editor.org/rfc/rfc2409.html#section-5)
+places authentication later in this Historic protocol.
+
+QuReddy recognizes a single returned SA matching the stock
+[ike-scan 1.9.5 Main Mode offer](https://github.com/royhills/ike-scan/blob/1.9.5/ike-scan.c#L2065-L2113).
+It requires a nonzero responder cookie and a successful single-response summary.
+This is a tool-reported Phase 1 selection. The adapter cannot independently
+verify packet binding, authentication or tunnel establishment.
 
 ## State mapping
 
@@ -69,25 +76,30 @@ prove authenticated IKE_AUTH or an installed SA.
 | Local tool failure or timeout | `not_testable` | `not_testable` |
 | No responder response | `not_testable` | `not_testable` + `ike_target_no_response` |
 | Responder rejected proposal | `observed` | `failed` |
-| Response could not be bound | `observed` | `failed` |
-| Transform identifiers returned | `observed` | `offered` |
+| Response could not be bound | `not_testable` | `failed` |
+| Responder presence | `observed` | `negotiated` for a selection, otherwise `offered` |
+| Main Mode policy selection | `negotiated` | `negotiated` |
+| Other reported transform identifiers | `offered` | `offered` |
 
-This keeps the public IKE failure distinction intact: a broken local
-`ike-scan`, a timeout, a silent target, a rejection, and a transform response
-are not collapsed into one clean or unknown result.
+A clean response makes a mixed run `completed`. Each rejected attempt keeps
+its own NOTIFY. A rejection without a successful response yields `rejected`.
+A rejection or experimental responder presence alone leaves both hygiene
+assessments `unknown`. A selected classical group produces
+`ike_classical_kex_selected`. An offer alone retains
+`ike_classical_kex_offered`. See the
+[confidence rules](./ike-scan-backend-adr.md#5-trust-and-claim-limits).
 
 ## Projection rules
 
 JSON serializes the complete canonical evidence. JSONL and Nuclei copy the
 fields onto findings only when all evidence supporting that finding agrees; a
 finding that spans multiple modes carries `ike_exchange_modes` rather than
-choosing one. The JSONL bundle also carries `ike_probes` and
-`ike_dependency_status` on its summary record, so a failed zero-finding scan
-is visible. Strict Nuclei output remains finding-only by its external contract.
+choosing one. Each JSONL `ike_probes` row includes the evidence ID, type,
+algorithm or NOTIFY name, observation type and confidence. The summary
+also includes `ike_dependency_status` for scans without findings. Strict Nuclei output remains finding-only by its external contract.
 CBOM places the same fields in occurrence `additionalContext` and namespaced
 scan properties when no crypto component exists; the zero-component property
 projection is isolated in `output/cbom_ike_metadata.py`; it does not re-parse
 notes.
-Rich4 consumes the canonical fields and does not maintain an IKE-specific
-classification table. The normal Rich projection remains stable until Rich4
-parity is proven.
+Rich groups records by observation type and displays the exchange mode,
+transport, probe state and confidence beside each record.

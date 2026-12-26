@@ -37,14 +37,16 @@ target, local-dependency, usage, or internal failure.
 
 ## 3. IKE endpoint
 
-IKE scanning requires stock `ike-scan` and emits low-confidence inventory evidence:
+IKE scanning uses stock `ike-scan`. Each CBOM occurrence records the exchange mode,
+probe state and [evidence confidence](./scan-ike.md#5-interpret-the-result).
 
 ```bash
 qureddy scan ike free-nl.hide.me --nat-t --format cbom > vpn-ike.cbom.json
 ```
 
-The CBOM inventories tool-reported IKE protocol and algorithm assets. It does not claim
-an accepted proposal, authenticated tunnel, Child-SA/ESP/AH posture, or HNDL protection.
+A negotiated Main Mode transform describes the reported Phase 1 policy selection.
+Peer authentication, tunnel establishment, Child SA parameters and traffic
+protection remain unverified.
 
 ## 4. Validate the final bytes
 

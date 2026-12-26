@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Normalized facts passed from protocol adapters to the evaluator."""
+"""Protocol evidence and findings -> normalized facts -> shared posture evaluation."""
 
 from __future__ import annotations
 
@@ -284,7 +284,7 @@ def normalize_facts(
         support=support,
         hndl_exposure=hndl_exposure,
         hygiene_status=hygiene_status,
-        negotiated_algorithm=_negotiated_algorithm(findings, evidence),
+        negotiated_algorithm=negotiated_group(evidence),
         classical_alternative=_classical_alternative(findings, evidence),
         certificate_chain_signature=_certificate_signature(findings),
         weak_algorithms=_weak_algorithms(findings, evidence),
@@ -298,29 +298,17 @@ def _first(values: tuple[str | None, ...]) -> str | None:
     return next((value for value in values if value), None)
 
 
-def _negotiated_algorithm(findings: list[Finding], evidence: list[Evidence]) -> str | None:
-    """Return an algorithm only from conclusive peer-observation evidence.
-
-    Legacy cipher sweeps record offered suites in ``negotiated_group`` for
-    compatibility with the finding model.  They are not handshake results;
-    accepting them here would turn an inventory observation into a negotiated
-    claim and make the Rich summary disagree with its protocol fields.
-    """
-    conclusive_ids = {
-        ev.id
-        for ev in evidence
-        if ev.observation_type in {ObservationType.NEGOTIATED, ObservationType.OBSERVED}
-        and ev.failure_category is None
-    }
-    return _first(
+def negotiated_group(evidence: list[Evidence]) -> str | None:
+    """Use only explicit group selections. A finding may also cite unrelated observations."""
+    return next(
         (
-            *(ev.negotiated_group for ev in evidence if ev.id in conclusive_ids),
-            *(
-                finding.negotiated_group
-                for finding in findings
-                if conclusive_ids.intersection(finding.evidence_ids)
-            ),
-        )
+            record.negotiated_group
+            for record in evidence
+            if record.observation_type is ObservationType.NEGOTIATED
+            and record.failure_category is None
+            and record.negotiated_group
+        ),
+        None,
     )
 
 

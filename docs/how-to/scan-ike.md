@@ -80,9 +80,14 @@ Use `--output-dir` when all projections must share the same scan and evidence id
 
 ## 5. Interpret the result
 
-Stock `ike-scan` observations have low confidence. QuReddy may report responder presence, Historic
-IKEv1, Aggressive Mode identity or PSK-hash exposure, weak transforms, classical KE methods, and
-an explicit NOTIFY rejection. PSK-hash values are omitted. Silence remains unknown.
+Read each exchange separately. A `completed` scan can include rejected attempts.
+A NOTIFY applies only to its own probe. Silence leaves support unknown.
+
+Confidence is high for responder presence and named rejections. A matching
+Main Mode SA is a medium-confidence `negotiated` selection of Phase 1 policy.
+Other transform reports, including experimental IKEv2 inventory, remain
+low-confidence offers. Findings inherit the lowest confidence among their
+supporting records. See the [state mapping](../architecture/ike-typed-evidence.md#state-mapping).
 
 The backend does not prove a bound accepted proposal, peer authentication, IKE_AUTH, Child-SA,
 ESP/AH, tunnel establishment, RFC 9370 additional key exchange completion, favorable post-quantum
