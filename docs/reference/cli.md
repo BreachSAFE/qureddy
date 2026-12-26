@@ -852,6 +852,14 @@ The CSV contains 140 columns covering Prisma CSPM core fields, finding metadata,
 evidence details, certificate properties, IKE/wallet fields, target info, scan
 metadata, and summary statistics including NIST quantum security levels and QuScore.
 
+Prisma importers can discard the extra QuReddy columns. `Description` keeps
+the assessment reason in prose before the final bracketed tags. Split the
+bracket contents on ` | ` and each score tag on its first `:`. A provisional
+policy subtotal has no letter grade, for example `QuScore:625` with
+`quscore_method:email-policy-v3`, `quscore_scope:policy` and
+`quscore_status:provisional`. An ungraded row omits the `QuScore` tag.
+Measured zeros remain explicit.
+
 Where available, `--compact` minifies JSON or CBOM. The `--min-severity` filter affects only the Rich findings table.
 Directory and image scans return the CBOM produced by CBOMkit Theia.
 
