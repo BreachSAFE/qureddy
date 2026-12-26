@@ -118,6 +118,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- IKE reports preserve Main Mode policy selections and separate rejections
+  in a mixed run. Each observation carries its own confidence across Rich,
+  JSON, JSONL and CBOM (#1106, #1107).
 - Offline PEM reports use each certificate's recorded role. CBOM annotations
   for weak signatures and incompatible key usage point to the certificate
   identified by the evidence, even when certificates share an algorithm (#890, #1462).

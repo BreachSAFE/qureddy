@@ -165,10 +165,13 @@ def _observation_section(
         )
         if not records:
             continue
-        show_rows = verbosity >= _EXPANDED_EVIDENCE_VERBOSITY or style_state in {
-            "negotiated",
-            "observed",
-        }
+        show_rows = any(
+            (
+                index.result.target.scheme == "ike",
+                verbosity >= _EXPANDED_EVIDENCE_VERBOSITY,
+                style_state in {"negotiated", "observed"},
+            )
+        )
         table = _observation_table(records) if show_rows else _observation_summary(records)
         suffix = "" if show_rows else f" ({len(records)} records; use -vv for rows)"
         panels.extend((Text(f"{label}{suffix}", style=observation_style(style_state)), table))
@@ -182,6 +185,8 @@ def _section_style(section_label: str) -> str:
 
 def _observation_table(records: tuple[Evidence, ...]) -> Table:
     """Render one observation-state partition; its heading names the state."""
+    if all(item.ike_exchange_mode is not None for item in records):
+        return _ike_observations(records)
     table = _record_table(
         "",
         ("Evidence ID", "Surface", "Runtime", "Protocol", "Algorithm/Cipher", "NIST"),
@@ -198,6 +203,25 @@ def _observation_table(records: tuple[Evidence, ...]) -> Table:
                 protocol_style(item.protocol_version or item.protocol),
             ),
             value(algorithm),
+            value(item.nist_quantum_security_level),
+        )
+    return table
+
+
+def _ike_observations(records: tuple[Evidence, ...]) -> Table:
+    """Keep each response and its NOTIFY or transform under the same exchange mode."""
+    table = _record_table("", ("Mode", "Probe", "Confidence", "Observation", "NIST"))
+    table.collapse_padding = True
+    for item in records:
+        detail = Text(item.evidence_type)
+        if item.algorithm:
+            detail.append(f"\n{item.algorithm}")
+        detail.append(f"\n{short_identifier(item.id)}", style="dim")
+        table.add_row(
+            f"{value(item.ike_exchange_mode)}\n{value(item.transport)}",
+            value(item.probe_state),
+            value(item.confidence),
+            detail,
             value(item.nist_quantum_security_level),
         )
     return table
@@ -322,6 +346,15 @@ def evidence_details(index: RenderIndex) -> Group:
                 ("oid", item.oid),
                 ("classification", item.classification_status),
                 ("state", item.observation_type),
+                *(
+                    (
+                        ("mode", item.ike_exchange_mode),
+                        ("probe_state", item.probe_state),
+                        ("confidence", item.confidence),
+                    )
+                    if item.ike_exchange_mode
+                    else ()
+                ),
                 ("notes", " | ".join(item.notes) if item.notes else None),
             ),
         )

@@ -62,6 +62,7 @@ carries them.
 | `cipher_suite` | when co-observed | The negotiated TLS cipher suite, when it is not itself the occurrence subject (#326). |
 | `role` | when probed | Probe role, e.g. `hybrid_readiness`, `classical_control`. |
 | `expected` | when probed | Group the probe forced, e.g. `X25519MLKEM768`. |
+| `notify` | IKE rejection | NOTIFY name on the endpoint occurrence for this exchange. |
 | `ike_exchange_mode` | IKE evidence | Canonical exchange mode. |
 | `transport` | IKE evidence | `udp` or `nat_t`. |
 | `probe_state` | IKE evidence | Parser/collector state, separate from `observation`. |

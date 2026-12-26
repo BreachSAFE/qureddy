@@ -65,8 +65,8 @@ flowchart LR
 ```
 
 The process and network edges are trust boundaries. The adapter bounds runtime and combined
-output size, records the executable version and output digests, and assigns low confidence to
-tool-reported observations. For an Aggressive Mode probe, it validates stock `--pskcrack` output
+output size, records the executable version and output digests, and separates observed
+responses from inferred claims. For an Aggressive Mode probe, it validates stock `--pskcrack` output
 in a private run-scoped file, emits only the exposure fact, and deletes the file. Renderers receive
 the canonical result and never invoke `ike-scan`.
 
@@ -99,17 +99,27 @@ and output projection remain shared. CBOM generation is one renderer with thin p
 ## 5. Trust and claim limits
 
 The backend records responder presence, explicit NOTIFY rejection, tool-reported transforms,
-Historic IKEv1, and Aggressive Mode identity or PSK-hash exposure. It assigns low confidence to
-external-tool observations and omits identity and PSK-hash values from `ScanResult`.
+Historic IKEv1, and Aggressive Mode identity or PSK-hash exposure. Exposure
+records omit identity and PSK-hash values.
+
+The [typed evidence mapping](./ike-typed-evidence.md#state-mapping) replaces
+blanket low confidence for #1106 and #1107. Confidence measures how directly the
+record supports the stated fact. The source identifies the external tool.
+
+- **High** for a response or explicit rejection, including the reported NOTIFY name.
+- **Medium** for a matching Main Mode Phase 1 selection reported by the tool.
+- **Low** for other transform inventory, exposure inferences and unavailable evidence.
+
+A finding takes the lowest confidence of its supporting observations. A high
+confidence rejection applies only to the attempted exchange.
 
 Stock `ike-scan` 1.9.5 labels its IKEv2 support experimental and sends one default proposal. Its
 output does not prove comprehensive algorithm support, RFC 9370 additional key exchange
 completion, authenticated IPsec posture, favorable post-quantum readiness, or HNDL protection.
 Silence remains an explicit unknown result. A NOTIFY remains distinct from silence.
 
-CBOM receives normalized low-confidence observations from `ScanResult`. Raw `ike-scan` text is
-never passed directly to the renderer. The CBOM is inventory evidence and does not upgrade an
-observation into an accepted proposal, authenticated tunnel, or favorable HNDL result.
+CBOM receives normalized observations from `ScanResult`. The renderer preserves
+their scope and confidence without interpreting raw tool output.
 
 ## 6. Alternatives considered
 
@@ -133,7 +143,7 @@ separate owner and acceptance gate.
 
 - Users need a compatible `ike-scan` executable at runtime.
 - QuReddy gains IKE discovery before native packet binding and full coverage accounting exist.
-- IKEv2 output stays lower confidence and cannot produce a favorable quantum or HNDL claim.
+- IKEv2 transform inventory stays low confidence. Tunnel exposure remains unknown.
 - The scanner, JSON, JSONL, Rich, and CBOM surfaces share one result, preventing renderer rescans.
 - A later native backend can replace acquisition behind the collector seam.
 - The future registry must replace the narrow classifier policy before adding broader algorithm

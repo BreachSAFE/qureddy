@@ -85,7 +85,11 @@ def _finding(
         ),
         protocol="ike",
         protocol_version=_unanimous_value(records, "protocol_version"),
-        algorithm=_unanimous_value(records, "algorithm"),
+        # A named rejection is an endpoint fact. Keep its label on the NOTIFY
+        # evidence so reports never link the finding to a fictitious algorithm.
+        algorithm=None
+        if rule_id == "ike.proposal.rejected"
+        else _unanimous_value(records, "algorithm"),
         runtime=(runtimes.pop() if len(runtimes) == 1 else None),
         key_size=_unanimous_value(records, "key_bits"),
         nist_quantum_security_level=_unanimous_value(records, "nist_quantum_security_level"),
