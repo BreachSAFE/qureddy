@@ -80,6 +80,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- Check a single SMTP server with `qureddy scan email HOST:PORT`. QuReddy
+  verifies STARTTLS or implicit TLS and reports a transport QuScore for
+  that connection. It never signs in, sends mail or retries in plaintext.
 - Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
   QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
 - Email reports support Prisma CSV, standard bundles and the optional HTML/PDF

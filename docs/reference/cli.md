@@ -143,6 +143,11 @@ TLSA records for up to eight mail exchangers, including third-party hosts.
 The inventory supports Rich and JSON and has no numeric grade. Inspect
 `evidence[].dns` in JSON for the owner, record type, status, source and DNSSEC verdict.
 
+Give `scan dns` the mail domain. A recursive resolver address such as
+`1.1.1.1` or `8.8.8.8` is invalid as the scan target. To compare providers,
+change the upstream forwarder in your local validating resolver and keep
+the target domain the same.
+
 Both commands default to the system resolver, which leaves `dnssec` indeterminate.
 For DNS over TLS, [configure a trusted validator](email-profiles.md#use-a-trusted-dns-validator).
 Look for `loopback-validating-resolver` in `source`. QuReddy never retries a
