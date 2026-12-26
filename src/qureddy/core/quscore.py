@@ -64,9 +64,7 @@ class QuScoreResult(BaseModel):
     """Complete QuScore calculation result."""
 
     method: Literal["quscore-v1"]
-    scope: Literal["endpoint"] = Field(
-        default="endpoint", exclude_if=lambda value: value == "endpoint"
-    )
+    scope: Literal["endpoint"] = "endpoint"
     pq_kex_points: int = 0
     protocol_points: int = 0
     legacy_penalty: int = 0
