@@ -236,6 +236,16 @@ TLS profile
   -> Rich | JSON | JSONL | CBOM
 ```
 
+The optional [OpenSSL 1.0.2 helper](https://docs.openssl.org/1.0.2/man1/s_client/#options)
+accepts SMTP, POP3, IMAP, FTP and XMPP upgrades. An XMPP profile with SNI
+also needs `-xmpphost`, which that helper lacks. Unsupported profiles receive
+one `not_run` coverage receipt for the helper. Its reason is
+`starttls_unsupported_by_runtime` or `xmpphost_unsupported_by_runtime`.
+When the helper is unsupported, unavailable or explicitly skipped, one
+`not_testable` observation records the gap without claiming a protocol version
+or a timeout. STARTTLS has no native fallback, so incomplete coverage earns
+no clean legacy bonus. The primary runtime still handles the requested upgrade.
+
 The argument builder must be the only production location that adds
 `-starttls`, `-name`, or `-servername`. Profile branches must not construct
 their own subprocess commands.
