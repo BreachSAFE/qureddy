@@ -30,7 +30,7 @@ def canonical_asset_identity(
     fields = {
         "scheme": target.scheme,
         "host": _identity_host(target, wallet=wallet_asset),
-        "port": None if wallet_asset or target.scheme == "cert" else target.port,
+        "port": None if wallet_asset else target.port,
         "sni": None if wallet_asset else target.sni.lower() if target.sni is not None else None,
         "subject": target.subject,
         "starttls_mode": (

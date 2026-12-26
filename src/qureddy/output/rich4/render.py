@@ -17,7 +17,7 @@ from rich.text import Text
 
 from qureddy._branding import HEADER
 from qureddy.core.coverage import CoverageState
-from qureddy.core.target_models import EmailDomainTarget
+from qureddy.core.target_models import is_file_target
 from qureddy.output.index import RenderIndex, build_index
 from qureddy.output.rich4.assessment import print_outcome
 from qureddy.output.rich4.commands import commands_table
@@ -160,11 +160,7 @@ def _print_identity(console: Console, index: RenderIndex) -> None:
     """Print stable run, target, and asset identity."""
     result = index.result
     target = result.target
-    identity = (
-        ()
-        if isinstance(target, EmailDomainTarget) and target.is_message
-        else (("host", target.host),)
-    )
+    identity = () if is_file_target(target) else (("host", target.host),)
     # A connection reported in evidence cannot give a portless subject an endpoint.
     endpoint = (
         ()

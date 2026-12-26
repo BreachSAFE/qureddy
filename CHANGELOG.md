@@ -119,6 +119,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Offline certificate reports identify the file or directory instead of
+  reporting a connection to `offline:443`. The source identity digest stays
+  the same. Readable asset IDs and derived finding hashes change once
+  when switching to path-based identifiers (#1648, #1649, #1651).
 - OCSF exports keep confidence in the existing enrichment. The extra
   top-level `confidence_id` caused both finding classes to fail base-schema
   validation. The lifecycle field remains `status_id` (#1627, #1632).
