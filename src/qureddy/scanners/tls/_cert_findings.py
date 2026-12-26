@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Evidence/Finding builders for certificate signature and hygiene axes (#183, #789).
+"""Certificate evidence -> independent issuer signature and subject key usage findings.
 
 Issue #226 correction: this is the certificate's *issuer* signature axis
 (chain-of-trust), not a live-handshake authentication claim — see cert_sig.py's
@@ -54,6 +54,7 @@ from qureddy.scanners.tls._cert_chain_findings import (
     chain_link_findings,
     subject_finding,
 )
+from qureddy.scanners.tls._cert_usage import usage_finding
 from qureddy.scanners.tls.cert_sig import pqc_signature_standard
 
 if TYPE_CHECKING:
@@ -205,9 +206,12 @@ def findings_from_certificate(
     if certificate is None:
         return ()
     primary = finding_from_certificate(asset, evidence, certificate)
-    if primary is None:
-        return ()
-    findings = (primary, *certificate_hygiene_findings(primary, evidence, certificate, now=now))
+    findings: tuple[Finding, ...] = ()
+    if primary is not None:
+        findings = (primary, *certificate_hygiene_findings(primary, evidence, certificate, now=now))
+    # The subject's permitted uses are readable even when the issuer signature is unknown.
+    if incompatible := usage_finding(asset, evidence):
+        findings += (incompatible,)
     if certificate.chain and certificate.chain.wire_index:
         label = f"chain[{certificate.chain.wire_index}] {certificate.subject}"
         return tuple(

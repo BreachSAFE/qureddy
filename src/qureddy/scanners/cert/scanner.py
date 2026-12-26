@@ -22,10 +22,10 @@ from qureddy.core.models import (
     ScanTarget,
 )
 from qureddy.core.vocabulary import ObservationType
-from qureddy.scanners.cert.usage import read_usage, usage_finding
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
+from qureddy.scanners.tls._cert_usage import read_usage
 from qureddy.scanners.tls.cert_probe import certificate_blocks, parse_certificate
 from qureddy.scanners.tls.openssl_probe.executor import raise_for_launch, run_openssl
 
@@ -212,8 +212,6 @@ def _parse_certificate_blocks(
             item.model_copy(update={"protocol": "cert"})
             for item in findings_from_certificate(asset, record, certificate, now=assessed_at)
         )
-        if incompatible := usage_finding(asset, record):
-            findings.append(incompatible)
     return evidence, findings
 
 

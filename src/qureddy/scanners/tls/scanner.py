@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""TLS scanner orchestrator.
+"""TLS probes and presented PEMs -> typed observations -> one scan summary.
 
 Composes the capability check, probe runners, parser, policy, and
 summary rollup. Evidence-record construction lives in `_evidence.py`;
@@ -33,6 +33,7 @@ from qureddy.core.models import (
 from qureddy.core.policy import classify_evidence
 from qureddy.core.retry import run_with_retries
 from qureddy.scanners.common.metadata import build_scan_metadata
+from qureddy.scanners.tls._cert_usage import read_usage
 from qureddy.scanners.tls._collection import (
     collect_classical_evidence,
     collect_group_evidence,
@@ -78,7 +79,7 @@ def _parse_presented_certificate(
         certificate = parse_certificate(openssl_path, pem, timeout_seconds=timeout_seconds)
     except (LocalOpenSSLMissing, ValueError):  # fmt: skip
         return None
-    return certificate if certificate.serial else None
+    return read_usage(certificate, pem) if certificate.serial else None
 
 
 def _runtime_label(dependency: OpenSSLDependency) -> str:
