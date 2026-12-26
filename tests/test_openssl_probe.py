@@ -120,7 +120,7 @@ class TestResolveOpenSSLPath:
             resolve_openssl_path(str(non_exec))
 
     def test_search_retries_after_invalid_candidate(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        dependency = OpenSSLDependency(path="/good/openssl", version="3.5.7")
+        dependency = OpenSSLDependency(path="/good/openssl", version="3.5.8")
         monkeypatch.delenv("QUREDDY_OPENSSL", raising=False)
         monkeypatch.setattr(
             resolver_module, "_candidate_paths", lambda: ["/bad/openssl", "/good/openssl"]
@@ -203,7 +203,7 @@ class TestProbeCapability:
         dep = probe_capability(fake_openssl("openssl_ok"))
         assert dep.failure_category is None
         assert dep.supports_x25519mlkem768 is True
-        assert dep.version == "3.5.7"
+        assert dep.version == "3.5.8"
 
     def test_broken_returncode_flagged(self) -> None:
         with pytest.raises(LocalOpenSSLBroken) as exc_info:
@@ -216,8 +216,9 @@ class TestProbeCapability:
     def test_unparseable_version_flagged(self) -> None:
         dep = probe_capability(fake_openssl("openssl_unparseable_version"))
         assert dep.version is None
-        assert dep.supports_tls13_groups is True
-        assert dep.supports_x25519mlkem768 is True
+        # Inventory stops at the version gate, so no groups have been established.
+        assert dep.supports_tls13_groups is False
+        assert dep.supports_x25519mlkem768 is False
         assert dep.failure_category is FailureCategory.LOCAL_OPENSSL_VERSION_UNREADABLE
 
     def test_libressl_flagged_distinctly_not_as_unparseable(self) -> None:
@@ -236,17 +237,17 @@ class TestProbeCapability:
 
 class TestOpenSSLLtsSeriesContract:
     def test_exact_baseline_is_accepted(self) -> None:
-        dep = _probe_synthetic_version("OpenSSL 3.5.7 7 Apr 2026")
+        dep = _probe_synthetic_version("OpenSSL 3.5.8 25 Aug 2026")
 
         assert dep.failure_category is None
-        assert dep.version == "3.5.7"
+        assert dep.version == "3.5.8"
         assert dep.supports_x25519mlkem768 is True
 
     @pytest.mark.parametrize(
         ("version_banner", "expected_category"),
         [
             pytest.param(
-                "OpenSSL 3.5.6 1 Apr 2026",
+                "OpenSSL 3.5.7 9 Jun 2026",
                 "local_openssl_too_old",
                 id="lower-patch",
             ),
@@ -258,7 +259,7 @@ class TestOpenSSLLtsSeriesContract:
             pytest.param(
                 "OpenSSL 3.5.8 1 Jun 2026",
                 None,
-                id="higher-patch-accepted",
+                id="minimum-patch-accepted",
             ),
             pytest.param(
                 "OpenSSL 3.5.9 1 Jun 2026",
@@ -301,8 +302,8 @@ class TestOpenSSLLtsSeriesContract:
     @pytest.mark.parametrize(
         "version_banner",
         [
-            pytest.param("OpenSSL 3.5.7-dev 1 Jun 2026", id="development-suffix"),
-            pytest.param("OpenSSL 3.5.7-beta1 1 Jun 2026", id="prerelease-suffix"),
+            pytest.param("OpenSSL 3.5.8-dev 1 Jun 2026", id="development-suffix"),
+            pytest.param("OpenSSL 3.5.8-beta1 1 Jun 2026", id="prerelease-suffix"),
         ],
     )
     def test_release_suffix_cannot_satisfy_exact_baseline(self, version_banner: str) -> None:
@@ -315,8 +316,8 @@ class TestOpenSSLLtsSeriesContract:
         ("library_version", "expected_category"),
         [
             pytest.param("3.5.3", FailureCategory.LOCAL_OPENSSL_TOO_OLD, id="older-lts-patch"),
-            pytest.param("3.5.6", FailureCategory.LOCAL_OPENSSL_TOO_OLD, id="pre-baseline-patch"),
-            pytest.param("3.5.7", None, id="baseline"),
+            pytest.param("3.5.7", FailureCategory.LOCAL_OPENSSL_TOO_OLD, id="pre-baseline-patch"),
+            pytest.param("3.5.8", None, id="baseline"),
             pytest.param("3.5.9", None, id="newer-lts-patch"),
             pytest.param(
                 "3.6.0", FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH, id="newer-series"
@@ -328,18 +329,18 @@ class TestOpenSSLLtsSeriesContract:
         self, library_version: str, expected_category: FailureCategory | None
     ) -> None:
         dep = _probe_synthetic_version(
-            f"OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL {library_version} 1 Jun 2026)",
+            f"OpenSSL 3.5.8 25 Aug 2026 (Library: OpenSSL {library_version} 1 Jun 2026)",
         )
 
         assert dep.failure_category is expected_category
 
     def test_matching_cli_and_linked_library_versions_are_accepted(self) -> None:
         dep = _probe_synthetic_version(
-            "OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)",
+            "OpenSSL 3.5.8 25 Aug 2026 (Library: OpenSSL 3.5.8 25 Aug 2026)",
         )
 
         assert dep.failure_category is None
-        assert dep.version == "3.5.7"
+        assert dep.version == "3.5.8"
 
     @pytest.mark.parametrize(
         ("version_banner", "expected_category"),
@@ -379,7 +380,7 @@ class TestOpenSSLLtsSeriesContract:
         ("version_banner", "expected_error"),
         [
             pytest.param(
-                "OpenSSL 3.5.6 1 Apr 2026",
+                "OpenSSL 3.5.7 9 Jun 2026",
                 LocalOpenSSLTooOld,
                 id="lower-patch",
             ),
@@ -404,7 +405,7 @@ class TestOpenSSLLtsSeriesContract:
         assert dep.version is not None
         assert dep.version in message
         assert "3.5.x" in message
-        assert "3.5.7+" not in message
+        assert "3.5.8+" not in message
         assert "or newer" not in message.lower()
 
     def test_libressl_guidance_names_exact_supported_release(self) -> None:
@@ -416,7 +417,7 @@ class TestOpenSSLLtsSeriesContract:
         message = str(exc_info.value)
         assert "LibreSSL rolling" in message
         assert "3.5.x" in message
-        assert "3.5.7+" not in message
+        assert "3.5.8+" not in message
         assert "--openssl" in message
         assert "QUREDDY_OPENSSL" in message
         assert "checksum-verified" in message
@@ -429,7 +430,7 @@ class TestRaiseIfUnusable:
         with pytest.raises(LocalOpenSSLTooOld) as exc_info:
             raise_if_unusable(dep)
         message = str(exc_info.value)
-        assert "OpenSSL 3.4.0 is below the required 3.5.x LTS series" in message
+        assert "OpenSSL 3.4.0 is below the required minimum 3.5.8 for 3.5.x LTS" in message
         assert "pip installs QuReddy, not OpenSSL" in message
         assert "QUREDDY_OPENSSL" in message
 

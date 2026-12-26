@@ -293,7 +293,7 @@ def _missing_dependency(path: str | None) -> OpenSSLDependency:
 def _install_guidance() -> str:
     common = (
         f"pip installs QuReddy, not OpenSSL. Install a checksum-verified OpenSSL {OPENSSL_LTS_LABEL} LTS build with {HYBRID_GROUP} "
-        f"(validated: {PINNED_OPENSSL_VERSION}); set {ENV_OVERRIDE}=<path> or pass --openssl PATH. "
+        f"(minimum: {PINNED_OPENSSL_VERSION}); set {ENV_OVERRIDE}=<path> or pass --openssl PATH. "
         f"The Homebrew {OPENSSL_LTS_FORMULA} formula is a moving channel; verify the reported version."
     )
     if sys.platform == "darwin":

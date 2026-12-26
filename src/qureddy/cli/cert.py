@@ -11,7 +11,13 @@ from typing import IO, TYPE_CHECKING, Annotated, TextIO
 import typer
 
 from qureddy._branding import PROJECT_URL
-from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_TARGET_FAILED, EXIT_USAGE, _fail
+from qureddy.cli._errors import (
+    EXIT_INTERNAL_ERROR,
+    EXIT_LOCAL_DEPENDENCY,
+    EXIT_TARGET_FAILED,
+    EXIT_USAGE,
+    _fail,
+)
 from qureddy.cli._execute import cleanup_run_context
 from qureddy.cli._help import (
     _NO_WRAP_CONTEXT_SETTINGS,
@@ -48,7 +54,7 @@ from qureddy.cli._render import (
     protect_inputs,
 )
 from qureddy.cli.main import scan_app
-from qureddy.core.errors import CbomError, CertificateParseError, LocalOpenSSLMissing
+from qureddy.core.errors import CbomError, CertificateParseError, _LocalOpenSSLProblem
 from qureddy.core.logging import start_run_logging
 from qureddy.scanners.cert.scanner import certificate_files, scan_certificates
 
@@ -176,8 +182,8 @@ def _start_cert_logging(
 def _run_cert_scan(path: Path, openssl: str | None, timeout: int) -> ScanResult:
     try:
         return scan_certificates(path, openssl_path=openssl, timeout_seconds=timeout)
-    except LocalOpenSSLMissing as exc:
-        _fail(str(exc), 3)
+    except _LocalOpenSSLProblem as exc:
+        _fail(str(exc), EXIT_LOCAL_DEPENDENCY)
     except CertificateParseError as exc:
         _fail(f"certificate scan failed: {exc}", EXIT_TARGET_FAILED)
 

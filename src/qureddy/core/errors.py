@@ -77,14 +77,14 @@ class LocalOpenSSLIsLibreSSL(_LocalOpenSSLProblem):
 
 
 class LocalOpenSSLTooOld(_LocalOpenSSLProblem):
-    """OpenSSL is below 3.5.7.
+    """The OpenSSL executable or linked library is below the supported minimum.
 
     Maps to FailureCategory.LOCAL_OPENSSL_TOO_OLD. Triggers exit code 3.
     """
 
 
 class LocalOpenSSLVersionMismatch(_LocalOpenSSLProblem):
-    """OpenSSL is parseable but does not match the pinned 3.5.7 release.
+    """OpenSSL is parseable but outside the supported LTS series.
 
     Maps to FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH. Triggers exit code 3.
     """

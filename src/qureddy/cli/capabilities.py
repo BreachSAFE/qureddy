@@ -22,6 +22,7 @@ from qureddy.core.errors import _LocalOpenSSLProblem
 from qureddy.core.models import FailureCategory, OpenSSLDependency
 from qureddy.scanners.tls.openssl_probe.capability import OpenSSLInventories, probe_inventories
 from qureddy.scanners.tls.openssl_probe.resolver import resolve_openssl_with_capability
+lazy from qureddy.cli._options import OpenSSLOpt
 
 _SCHEMA_VERSION = "qureddy.capabilities.v1"
 
@@ -40,10 +41,6 @@ CapabilityOutputFormat = Annotated[
         case_sensitive=False,
         help="Output format: text or json.",
     ),
-]
-CapabilityOpenSSLOpt = Annotated[
-    str | None,
-    typer.Option("--openssl", help="Path to an OpenSSL 3.5.x LTS binary."),
 ]
 CapabilityTimeoutOpt = Annotated[
     int,
@@ -113,7 +110,7 @@ def _emit_text(payload: dict[str, object]) -> None:
 @app.command("capabilities", context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def show_capabilities(
     output_format: CapabilityOutputFormat = CapabilityFormat.TEXT,
-    openssl: CapabilityOpenSSLOpt = None,
+    openssl: OpenSSLOpt = None,
     timeout: CapabilityTimeoutOpt = 30,
 ) -> None:
     """Report local QuReddy and OpenSSL capabilities without contacting a target."""

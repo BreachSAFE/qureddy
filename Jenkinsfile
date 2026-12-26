@@ -3,7 +3,7 @@
 //
 // QuReddy engine CI. GitHub Actions owns the merge gate (.github/workflows/ci.yml);
 // this pipeline covers what Actions cannot: live scans that need an OpenSSL 1.0.2u
-// compatibility runtime alongside the pinned 3.5.7 build.
+// compatibility runtime alongside the primary OpenSSL 3.5 LTS build.
 //
 // The badssl stage is the reason this file exists. `core.ciphers` rates RC4, DES,
 // 3DES, EXPORT, NULL, SEED, IDEA, CAMELLIA and ARIA (#815, #824), and every other
