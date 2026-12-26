@@ -97,10 +97,9 @@ def _primary(summary: dict[str, Any]) -> dict[str, str]:
         return fields
     if not isinstance(score, dict) or not isinstance(method := score.get("method"), str):
         raise ValueError("scan.json: malformed quscore")
-    # Endpoint scope is the only default elided by the native JSON contract.
     fields.update(
         quscore_method=method,
-        quscore_scope=score.get("scope", "endpoint"),
+        quscore_scope=score["scope"],
         quscore_status=score.get("status", "limited" if reason else "assessed"),
     )
     if method in ("email-v2", "email-policy-v3"):

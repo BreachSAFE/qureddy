@@ -365,6 +365,10 @@ JSONL carries the array on `scan_summary`. SARIF uses the run property
 references such as `evidence/0000`. The Rich table combines repeated
 observations only when role, algorithm, key size, basis and status agree.
 
+For TLS, `summary.quscore` has method `quscore-v1` and scope `endpoint`.
+The JSONL `scan_summary` record carries the same `quscore` object, including
+the rating and the factors that contributed to the score.
+
 For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward
 `units` out of a `budget` of 600. When `gaps` is empty, `status` is `assessed`.

@@ -32,7 +32,7 @@ def _grade(score: dict[str, Any] | None, reason: str | None = None) -> str:
         return f"— {reason}" if reason else "—"
     if not isinstance(score, dict):
         raise ValueError("Rich QuScore needs a canonical assessment")
-    scope = score.get("scope", "endpoint")
+    scope = score.get("scope")
     if not isinstance(scope, str) or scope not in _SCOPES:
         raise ValueError("Rich QuScore has an unknown scope")
     label = _SCOPES[scope]
