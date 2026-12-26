@@ -47,7 +47,7 @@ COPY tests/artifacts/README.md /README.md
 
 FROM ${PYTHON_RUNTIME_IMAGE}
 
-ARG QUREDDY_VERSION=0.13.3
+ARG QUREDDY_VERSION=0.13.4
 ARG QUREDDY_SOURCE_REVISION
 ARG IKE_SCAN_VERSION=1.9.5-2
 ARG OPENSSL_VERSION=3.5.8
@@ -75,7 +75,7 @@ COPY --from=theia-build /out/cbomkit-theia /usr/local/bin/cbomkit-theia
 # version family rather than an amd64-only exact package string. Keep the
 # package's installed copyright and license notice with the runtime image.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ike-scan \
+    && apt-get install -y --no-install-recommends ike-scan ca-certificates \
     && installed_ike_scan="$(dpkg-query -W -f='${Version}' ike-scan)" \
     && case "$installed_ike_scan" in \
          "${IKE_SCAN_VERSION}"*) ;; \
@@ -84,7 +84,10 @@ RUN apt-get update \
     && test -r /usr/share/doc/ike-scan/copyright \
     && rm -rf /var/lib/apt/lists/*
 
-ENV QUREDDY_OPENSSL=/opt/openssl/bin/openssl \
+# Python loads the bundled OpenSSL, whose compiled CA path is under /opt.
+# Use Debian's managed bundle by default. A runtime override can supply a private CA.
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    QUREDDY_OPENSSL=/opt/openssl/bin/openssl \
     QUREDDY_LEGACY_OPENSSL=/opt/openssl-legacy/bin/openssl \
     QUREDDY_THEIA_VERSION=${THEIA_VERSION} \
     QUREDDY_DISTRIBUTION=container \
@@ -163,6 +166,13 @@ RUN chmod -R u=rwX,go=rX /tests/artifacts \
     && ln -s /tests/artifacts/email /examples/email
 
 USER qureddy
+# Exercise the same default context as policy HTTPS and DNS over TLS, as the CLI user.
+RUN --network=none python - <<'PYTHON'
+import ssl
+
+if not ssl.create_default_context().cert_store_stats()["x509_ca"]:
+    raise SystemExit("No trusted CAs in Python default TLS context")
+PYTHON
 RUN --network=none set -eu; \
     for path in /tests/artifacts/email/* /tests/artifacts/reports/* /certs/*.pem; do test -r "$path"; done; \
     qureddy scan dns /tests/artifacts/dns/snapshot.json --format json > /dev/null; \

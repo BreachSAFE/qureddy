@@ -1,4 +1,4 @@
-QuReddy 0.13.3 by BreachSAFE · https://github.com/breachsafe/qureddy
+QuReddy 0.13.4 by BreachSAFE · https://github.com/breachsafe/qureddy
 ───────────────────── QuReddy Rich4: tls://example.com:443 ─────────────────────
              Scan identity
 
@@ -71,7 +71,7 @@ Findings (showing 2 of 2)
  ────────────────────────────────────────────
  schema             qureddy.scan.v1
  status             completed
- scanner            tls 0.13.3
+ scanner            tls 0.13.4
  started            2026-04-26 00:00:00+00:00
  completed          2026-04-26 00:00:00+00:00
  duration           0.000s
