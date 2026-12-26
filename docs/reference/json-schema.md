@@ -333,12 +333,21 @@ also remains null instead of receiving a fabricated classification.
 | `interpretation` | object or null | Evidence-derived posture interpretation |
 
 For [offline certificates](../quscore.md#13-offline-certificates),
-`summary.quscore.method` is `certificate-v1` and `scope` is `certificate`.
-Read `certificate_algorithm`, `certificate_points` and `certificate_max`
-together. A measured contribution has status `limited` and a factor
-referencing its evidence ID. An unrated input has status `insufficient`,
-null points and no factors. Endpoint fields `raw_score`, `score` and
-`rating` are always null. The explanation is in `summary.quscore_reason`.
+`summary.quscore.method` is `certificate-v2` and `scope` is `certificate`.
+`purpose` describes the subject key. The four factor categories are
+`subject_key`, `issuer_signature`, `key_usage` and `validity`. Each measured
+factor cites its evidence ID. Inspect `evidence[].certificate` for
+`input_kind`, `public_key_oid`, `signature_hash`, `usage_readable`, `key_usage`,
+`extended_key_usage` and any basic constraints. When `usage_readable` is true,
+an omitted usage extension means it was absent.
+
+Read `raw_score` before the `ceiling`, then `score` and `rating` after it.
+`status` is `assessed`, `limited`, `adverse` or `insufficient`. Insufficient
+assessments have null numeric scores and rating. A directory or bundle
+cannot inherit an individual grade. See `summary.quscore_reason` for limits.
+CSV keeps the 140-column layout and includes purpose, ceiling and measured
+contributions in the Description tags. CBOM uses `qureddy:scan.quscore_*`
+metadata properties alongside `qureddy:scan.quscore` when graded.
 
 For email, `nist_quantum_security_levels` describes the observed inventory.
 One saved session cannot establish the domain's best offer or floor.
