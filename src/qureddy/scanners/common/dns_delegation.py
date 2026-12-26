@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""AD-clear response → authenticated parent DS denial → unsigned delegation.
+"""AD-clear response → authenticated parent DS denial → insecure path.
 
-The same operator-selected validator authenticates the denial. Never treat a
-timeout, unsigned negative answer or absence of the AD bit as a zone cut.
+An exact cut and an Opt-Out interval carry different evidence. Neither a
+timeout nor absence of AD establishes a denial. All lookups share one budget.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from dns.rdtypes.ANY.SOA import SOA
 from dns.rdtypes.util import Bitmap
 
 from qureddy.core.dns import MAX_DS_QUERIES
+from qureddy.scanners.common.dns_optout import optout_parent, optout_ttl
 from qureddy.scanners.common.dns_validator import negative_authority, validator_reply
 from qureddy.scanners.common.dns_verify import dnssec_imports
 
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
     from dns.name import Name
     from dns.rrset import RRset
 
-    from qureddy.scanners.common.dns_resolver import LoopbackResolver
+    from qureddy.scanners.common.dns_resolver import DenialKind, LoopbackResolver
 
 
 def _exact_nsec3(child: Name, parent: Name, owner: Name, row: NSEC3) -> bool:
@@ -91,30 +92,58 @@ def _denial_ttl(reply: QueryMessage) -> int | None:
     return min(soa.ttl, soa[0].minimum, proof.ttl) if proof is not None else None
 
 
-def _unsigned(child: str, local: LoopbackResolver) -> bool:
-    """A failed ancillary check leaves the original record available but unclassified."""
+def _has_budget(local: LoopbackResolver) -> bool:
+    """Count attempts at both stages, including queries that timed out."""
+    return len(local.delegation_expiry) + len(local.dnskey_queries) < MAX_DS_QUERIES
+
+
+def _proof(child: str, local: LoopbackResolver) -> tuple[int, DenialKind] | None:
+    """Authenticate an exact denial first. A covering span needs separate verification."""
+    reply = validator_reply(child, "DS", local)
+    if (ttl := _denial_ttl(reply)) is not None:
+        return ttl, "exact"
+    parent = optout_parent(reply)
+    if parent is None or not _has_budget(local):
+        return None
+    name = parent.to_text(omit_final_dot=True).lower()
+    if not local.contains(name):
+        return None
+    local.dnskey_queries.append(name)
+    keys = validator_reply(name, "DNSKEY", local)
+    ttl = optout_ttl(reply, keys)
+    return (ttl, "optout") if ttl is not None else None
+
+
+def _insecure(child: str, local: LoopbackResolver) -> DenialKind | None:
+    """Never reuse expired decisions. A failed attempt consumes its budget once."""
     now = monotonic()
     cache = local.delegation_expiry
     if child in cache:
-        return cache[child] > now
-    if len(cache) >= MAX_DS_QUERIES:
-        return False
-    cache[child] = now
+        expiry, kind = cache[child]
+        return kind if expiry > now else None
+    if not _has_budget(local):
+        return None
+    cache[child] = now, None
     try:
-        ttl = _denial_ttl(validator_reply(child, "DS", local))
+        proof = _proof(child, local)
     except dns.exception.DNSException, EOFError, OSError, ValueError:
-        return False
-    if ttl is None:
-        return False
-    cache[child] = now + ttl
-    return True
+        return None
+    if proof is None:
+        return None
+    ttl, kind = proof
+    cache[child] = now + ttl, kind
+    return kind
 
 
-def unsigned_delegation(name: str, local: LoopbackResolver) -> str | None:
-    """Only check enclosing host names, never service labels or a zone outside the lab."""
+def delegation_proof(name: str, local: LoopbackResolver) -> tuple[str | None, str | None]:
+    """Return either an exact child or an Opt-Out span, never an inferred zone cut."""
     child = name
     while "." in child and local.contains(child):
-        if "_" not in child and _unsigned(child, local):
-            return child
+        if "_" not in child:
+            kind = _insecure(child, local)
+            if kind == "exact":
+                return child, None
+            if kind == "optout":
+                return None, child
         child = child.partition(".")[2]
-    return None
+    return None, None

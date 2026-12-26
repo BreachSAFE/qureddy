@@ -184,7 +184,8 @@ resolver leaves trust `indeterminate`, so DANE publication remains unresolved.
 
 With a [trusted DNS validator](../../../reference/email-profiles.md#use-a-trusted-dns-validator),
 look for `secure` on both the MX and TLSA responses. A proven unsigned
-delegation can yield `insecure`. It cannot establish DANE trust. Even a
+delegation or a verified NSEC3 Opt-Out span can yield `insecure`. Neither
+establishes DANE trust. Even a
 secure TLSA record needs an observed SMTP peer to confirm a certificate match.
 
 The email report adds SPF, DMARC, MTA-STS, TLS-RPT and BIMI checks.
@@ -224,13 +225,14 @@ published controls added 325 points to the same 300 base points.
 MX. QuReddy therefore used the domain itself as the implicit mail exchanger
 and queried `_25._tcp.qureddy.test` for TLSA. The answer was `NXDOMAIN`.
 Both responses had indeterminate DNSSEC status. The result left DANE
-publication unassessed, with 125 points unresolved. The subtotal could
-reach 750, so the policy report withheld the letter.
+publication unassessed, with 125 points unresolved. The possible range
+is 625–750. Any unresolved policy control withholds the letter, even when
+both ends of the range would earn the same grade.
 
 In JSON, look for `email.dane.unassessed` in `summary.quscore.policy_gaps`
 and follow the matching finding’s `evidence_ids` to those two DNS responses.
 The report keeps `score` at 625 and sets `rating` to `null`. The
-[scoring rules](../../../quscore.md#12-email) explain when a letter remains.
+[scoring rules](../../../quscore.md#12-email) explain when a policy earns a letter.
 
 In the current source build, the HTML and PDF cards show **625** with
 **Policy · Provisional**. A letter could change as more evidence arrives.

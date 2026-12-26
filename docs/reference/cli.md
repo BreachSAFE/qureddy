@@ -355,8 +355,10 @@ In the email report, inspect `SMTP DANE publication` separately from DNS
 collection. An unsigned negative response can leave publication unresolved.
 The optional [local HTTPS service](email-profiles.md#collect-an-original-from-a-test-inbox)
 uses `sts_port` for MTA-STS. A failed retrieval appears in coverage and
-leaves the DNS indicator visible. A provisional score keeps its subtotal
-and lists unresolved controls in `policy_gaps`.
+leaves the DNS indicator visible. Any unresolved control keeps a numeric
+policy subtotal provisional. Check `policy_gaps` for the reasons and
+`quscore_reason` for the possible range. Only a resolved policy can earn
+a letter.
 
 Policy and message QuScores have separate scopes. **SMTP transport · Not
 assessed** means no SMTP session was measured. A recorded session describes
@@ -478,7 +480,9 @@ can follow an MX record to a third-party host for its TLSA question.
 | `source`, `observed_at` | Source label and timestamp with a UTC offset |
 | `status` | `answer` by default, or `nodata`, `nxdomain` or `error` |
 | `values` | A nonempty array of record strings for an answer. Omit or use an empty array for other states. |
-| `ds_queries` | Ancillary DS lookups issued for this question. Live attempt counts include these lookups once. |
+| `ds_queries`, `dnskey_queries` | Additional DS and parent DNSKEY requests for the question. Live counts include each attempt once. |
+| `optout_span` | Optional name covered by a verified NSEC3 Opt-Out interval. This insecure path does not prove a child delegation exists. |
+| `alias_target_missing` | True if NXDOMAIN denies the alias destination while the queried name exists. |
 | `unsigned_delegation` | Optional enclosing child zone for an `insecure` observation. On import, the source owns this claim. |
 | `dnssec` | Source-reported `secure`, `insecure`, `bogus` or `indeterminate`. Defaults to `indeterminate`. A lookup error cannot establish `secure` or `insecure`. |
 | `ede_codes` | Optional array of up to 32 numeric extended DNS error codes (0–65535) on failed questions only. Omit resolver text. |

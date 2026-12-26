@@ -387,9 +387,9 @@ One saved session cannot establish the domain's best offer or floor.
 | `quscore_reason` | Explanation when the report cannot assign a grade or needs to qualify it. |
 
 An unresolved policy check appears in `policy_gaps` on the corresponding
-[assessment](../quscore.md#12-email). If the missing evidence could change
-the letter grade, the numeric subtotal remains, `rating` is `null` and
-`status` is `provisional`. For domain checks, look up the gap in
+[assessment](../quscore.md#12-email). When a numeric policy subtotal has any
+unresolved control, `rating` is `null` and `status` is `provisional`.
+The limitation explains the possible range, even within one rating band. For domain checks, look up the gap in
 `findings[].finding_type` and follow `evidence_ids` to the affected observations.
 For a saved route, follow the delivery finding to its own `email.route` or
 `email.policy`. A failed fetch on one route leaves the domain assessment
