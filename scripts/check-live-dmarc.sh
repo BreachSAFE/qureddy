@@ -42,6 +42,7 @@ _dmarc.parent IN TXT "v=DMARC1; p=reject; sp=quarantine; np=none; psd=n"
 _dmarc.middle.parent IN TXT "other"
 child.middle.parent IN TXT "other"
 child.middle.parent IN MX 10 ns.test.
+_dmarc.child.invalid.lab IN TXT "unrelated"
 _dmarc.invalid.lab IN TXT "v=DMARC1; p=reject; p=none"
 _dmarc.orphan.lab IN TXT "other"
 _dmarc.absent IN TXT "other"
@@ -90,6 +91,7 @@ collect("child.middle.parent.test", top, parent, "TXT:_dmarc.middle.parent.test"
         "TXT:_dmarc.child.middle.parent.test", "TXT:child.middle.parent.test",
         "MX:child.middle.parent.test", "MX:_dmarc.parent.test")
 collect("ghost.parent.test", "MX:ghost.parent.test", "TXT:_dmarc.ghost.parent.test", parent)
+collect("child.invalid.lab.test", "TXT:_dmarc.child.invalid.lab.test", "TXT:_dmarc.invalid.lab.test", top)
 collect("invalid.lab.test", "TXT:_dmarc.invalid.lab.test", "TXT:_dmarc.lab.test", top)
 collect("orphan.lab.test", "TXT:_dmarc.orphan.lab.test", top)
 collect("absent.test", "TXT:_dmarc.absent.test", top)
@@ -111,7 +113,7 @@ verify_links() {
             if ($matches | length) != 1 or $finding.finding_type != ($rule + "." + $status)
                 or ($links | sort) != ($ARGS.positional | sort)
                 or ($finding.dmarc_request // "-") != $request
-                or ($request != "-" and ($links[0] != $ARGS.positional[0] or
+                or (($request != "-" or $status == "invalid") and ($links[0] != $ARGS.positional[0] or
                     ($sources | index($links[0])) == null))
             then error("\($domain) \($rule) \($finding.finding_type) links=\($links) factors=\($sources)")
             else "PASS \($domain) \($finding.finding_type) \($links)" end' "$@"; then
@@ -131,6 +133,7 @@ verify_links child.middle.parent.test email.dmarc observed quarantine TXT:_dmarc
     TXT:child.middle.parent.test MX:child.middle.parent.test
 verify_links ghost.parent.test email.dmarc review none TXT:_dmarc.parent.test \
     TXT:_dmarc.ghost.parent.test MX:ghost.parent.test
+verify_links child.invalid.lab.test email.dmarc invalid - TXT:_dmarc.invalid.lab.test TXT:_dmarc.child.invalid.lab.test
 verify_links invalid.lab.test email.dmarc invalid - TXT:_dmarc.invalid.lab.test
 verify_links orphan.lab.test email.dmarc unassessed - TXT:_dmarc.orphan.lab.test
 verify_links absent.test email.dmarc missing - TXT:_dmarc.absent.test TXT:_dmarc.test

@@ -184,6 +184,23 @@ def _exports(report: ScanResult, by_asset: dict[str, int]) -> None:
     print(f"PASS · {len(expected)} findings · CSV, JSONL, Nuclei, OCSF, SARIF and CBOM")
 
 
+def _check_distinct_assets(report: ScanResult) -> None:
+    """An intact index cannot make two different deliveries on one asset unambiguous."""
+    raw = report.model_dump(mode="json")
+    rows = [row for row in raw["evidence"] if row["id"] in report.summary.delivery_scores]
+    signed = next(row for row in rows if row["email"]["dkim_examination"] == "signed")
+    unsigned = next(row for row in rows if row["email"]["dkim_examination"] == "unsigned")
+    unsigned["asset_id"] = signed["asset_id"]
+    try:
+        ScanResult.model_validate_json(json.dumps(raw))
+    except ValidationError as exc:
+        if not any("delivery" in e["msg"].lower() for e in exc.errors(include_input=False)):
+            raise
+        print("PASS · duplicate delivery asset rejected")
+        return
+    raise SystemExit("Two different deliveries were accepted on the same asset.")
+
+
 def _check_key_scope(report: ScanResult) -> None:
     """A sibling TXT lookup in this very report cannot replace the signing selector."""
     signature = next(f for f in report.findings if f.rule_id == "email.dkim.signature")
@@ -203,6 +220,7 @@ def main() -> None:
     raw = report.model_dump(mode="json")
     valid = _check_damaged(report.model_dump(mode="json"))
     _check_key_scope(report)
+    _check_distinct_assets(report)
     for order in ("original", "reversed"):
         replay = ScanResult.model_validate_json(json.dumps(raw))
         print(f"Replaying {order} evidence and findings")

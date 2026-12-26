@@ -122,8 +122,13 @@ def delivery_groups(
 ) -> Iterator[tuple[Evidence, DeliveryContext, tuple[Evidence, ...]]]:
     """Retain every delivery, including messages without a bound signature."""
     signatures = _signature_index(evidence)
+    assets: set[str] = set()
     for row in evidence:
         if isinstance(row.email, DeliveryContext):
+            # A finding names one delivery by its asset. Two contexts would make order matter.
+            if row.asset_id in assets:
+                raise ValueError("duplicate delivery asset")
+            assets.add(row.asset_id)
             key = _message_key(row)
             yield row, row.email, tuple(signatures.get(key, ())) if key else ()
 

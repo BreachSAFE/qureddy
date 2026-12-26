@@ -287,6 +287,12 @@ def _exists(author: tuple[DNSRecord, ...]) -> bool | None:
     return next(iter(states)) if len(states) == 1 else None
 
 
+def _publisher_first(questions: PolicyQuestions, owner: str) -> PolicyQuestions:
+    """Lead with the selected or malformed policy, then preserve the consulted path."""
+    source = (owner, "TXT")
+    return (source, *(question for question in questions if question != source))
+
+
 def assess_dmarc(
     domain: str, txt: _TXT, author: tuple[DNSRecord, ...]
 ) -> tuple[dict[str, PolicyQuestions], tuple[_Finding, ...], Disposition | None]:
@@ -296,7 +302,9 @@ def assess_dmarc(
         selected = _policy_source(domain, _tracked(txt, searched))
     except ValueError as exc:
         invalid = ("email.dmarc.invalid", "DMARC policy", str(exc))
-        return {"email.dmarc": tuple(searched)}, (invalid,), None
+        # Parsing stops at the offending record even when other TXT answers preceded it.
+        failed, _ = next(reversed(searched))
+        return {"email.dmarc": _publisher_first(tuple(searched), failed)}, (invalid,), None
     questions = {"email.dmarc": tuple(searched)}
     if not selected:
         missing = (
@@ -310,8 +318,7 @@ def assess_dmarc(
         absent = ("email.dmarc.missing", "DMARC policy", "No usable DMARC policy in the DNS tree.")
         return questions, (absent,), None
     request, primary, support = _policy(domain, author, publisher, tags)
-    policy = (f"_dmarc.{publisher}", "TXT")
-    questions["email.dmarc"] = (policy, *(q for q in searched if q != policy), *support)
+    questions["email.dmarc"] = _publisher_first(tuple(searched), f"_dmarc.{publisher}") + support
     findings = [primary]
     if primary[0] != "email.dmarc.invalid":
         for tag in ("rua", "ruf"):

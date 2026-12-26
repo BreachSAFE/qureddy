@@ -224,10 +224,12 @@ def _linked(finding: Finding, sources: dict[str, Evidence]) -> list[Evidence]:
     return rows
 
 
-def _publisher_txt(rows: list[Evidence]) -> Evidence | None:
+def _publisher_txt(rows: list[Evidence], state: str) -> Evidence | None:
     """The selected DMARC publisher precedes tree-walk and author-existence questions."""
     if not rows or not _usable(rows[0], "email.dmarc", "TXT"):
         return None
+    if state == "missing":
+        return rows[0]
     return rows[0] if rows[0].dns and rows[0].dns.status == "answer" else None
 
 
@@ -238,8 +240,8 @@ def policy_anchor(finding: Finding, sources: dict[str, Evidence]) -> Evidence | 
     kind = _CONTROLS[finding.rule_id][1]
     state = _control_state(finding)
     rows = _linked(finding, sources)
-    if finding.rule_id == "email.dmarc" and finding.dmarc_request is not None:
-        return _publisher_txt(rows)
+    if finding.rule_id == "email.dmarc":
+        return _publisher_txt(rows, state)
     if finding.rule_id == "email.dane" and state in {"observed", "missing", "unassessed"}:
         return dane_anchor(rows, state)
     candidates = (row for row in rows if _usable(row, finding.rule_id, kind))
