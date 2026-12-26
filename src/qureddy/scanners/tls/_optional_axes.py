@@ -129,12 +129,14 @@ def _merge_results(
         evidence.extend(compatibility_evidence)
         findings.extend(compatibility_findings)
         coverage.extend(compatibility_receipts)
+    # Count each runtime's protocol sweep once. It can yield many cipher rows.
+    # The separate certificate fetch counts once regardless of chain length.
+    attempts = 1 + sum(row.evidence_type == "tls.legacy.protocol" for row in evidence)
     if compatibility_coverage is not None:
         coverage.append(compatibility_coverage)
     cert_evidence, cert_findings = cert_result
     evidence.extend(cert_evidence)
     findings.extend(cert_findings)
-    attempts = len(modern_evidence) + 1
     if cipher_suite_result is not None:
         cipher_evidence, cipher_coverage = cipher_suite_result
         evidence.extend(cipher_evidence)

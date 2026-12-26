@@ -113,6 +113,9 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
         "coverage": [receipt.model_dump(mode="json") for receipt in result.coverage],
         "interpretation": _interpretation_record(result),
     }
+    if result.scan.duration_ms is not None:
+        record["duration_ms"] = result.scan.duration_ms
+        record["total_attempts"] = result.scan.total_attempts
     record.update(_assessment_fields(result))
     record.update(_scope_fields(result))
     return record
