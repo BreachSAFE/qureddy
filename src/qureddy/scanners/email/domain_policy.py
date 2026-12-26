@@ -19,7 +19,7 @@ from qureddy.scanners.email.transport_policy import assess_dane, assess_mta_sts,
 
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
-    from qureddy.core.email_policy import Disposition
+    from qureddy.core.email_dmarc import DMARCRequest
     from qureddy.core.email_sts import STSObservation
     from qureddy.scanners.email.dmarc import PolicyQuestions
 
@@ -38,7 +38,7 @@ def has_policy_answer(domain: str, records: tuple[DNSRecord, ...]) -> bool:
 
 def assess_domain(
     domain: str, records: tuple[DNSRecord, ...], sts_policy: str | STSObservation | None = None
-) -> tuple[dict[str, PolicyQuestions], list[_Check], Disposition | None]:
+) -> tuple[dict[str, PolicyQuestions], list[_Check], DMARCRequest | None]:
     """Bind DMARC existence evidence to the exact author name before redaction."""
     name = domain.lower().removesuffix(".")
     usable = _usable(records)

@@ -279,6 +279,9 @@ The parser's internal input field is excluded from serialized JSON.
 | `rule_id` | string | Stable rule identifier |
 | `finding_type` | string | Finding class |
 | `finding_hash` | string | Stable [identity of the conclusion](../architecture/scan-identity.md) |
+| `certificate_validation` | optional string | SMTP peer verdict of `pass`, `fail` or `unchecked`. Absent when unreported. |
+| `dmarc_request` | optional string | Effective publisher request after test mode. |
+| `dmarc_alternatives` | optional pair | Different effective requests for an existing and a nonexistent author domain, in that order. |
 | `dkim` | optional object | Signing domain, selector, key fingerprint, verdict and method policy |
 | `postmaster` | optional object | Supplied compliance states and standalone verdicts. Daily measurements stay in evidence |
 | `title` | string | Short interpretation |
@@ -349,6 +352,16 @@ For a saved route, follow the delivery finding to its own `email.route` or
 unchanged. Flat finding metadata uses `quscore_policy_gaps` for the
 comma-separated codes when gaps exist.
 A message keeps its own assessment even when policy is provisional.
+
+A saved association marked `email.route.tlsa_unavailable` concerns the
+specific peer. A DNS publication gap uses `email.dane.unassessed`.
+For inherited DMARC, the assessment keeps `dmarc_alternatives` only when
+unknown author existence leaves two different effective requests.
+
+A Critical DNSSEC finding supplies the email interpretation's
+`recommended_action` and contributes its finding type to `reason_codes`.
+This preserves whether the failure came from a local check, a reported
+verdict or a resolver diagnostic.
 
 For a selected DMARC policy, `findings[].evidence_ids` lists the publisher
 TXT answer first. The remaining references identify questions consulted

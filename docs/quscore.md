@@ -347,12 +347,16 @@ protection or post-quantum readiness.
 
 **DMARC.** Saved receipts and DNS records use the same rule to select `p`, `sp`
 or `np`. Domain names compare [without regard to ASCII case](https://www.rfc-editor.org/rfc/rfc4343.html#section-3).
-If the subdomain’s existence is unknown and `np` changes the request, the
-control stays unresolved. Under
+When the subdomain’s existence is unknown, compare the effective requests for
+both cases. Under
 [RFC 9989 §4.7](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.7),
 `t=y` lowers reject to quarantine and quarantine to none. None stays none.
 For example, `p=reject; t=y` earns the same 100 points as `p=quarantine`.
-The effective publisher request is stored in `findings[].dmarc_request`.
+For an inherited `p=quarantine; np=none; t=y`, both paths request none.
+This earns zero points and gives 300 (F) alone. If the requests differ,
+the score credits their common minimum and leaves only the difference open.
+For example, quarantine or reject guarantees 100 points with 50 unresolved.
+The report preserves unknown author existence in either case.
 A receiver's actual decision remains separate.
 
 **When a policy score is provisional.** QuReddy checks whether resolving
@@ -366,6 +370,7 @@ For example, a failed SPF lookup or an unevaluated
 | Example subtotal | Unresolved points | Report |
 | --- | ---: | --- |
 | 325 | 100 for SPF | 325 (F). Even 425 stays in F. |
+| 425 | 125 for a saved TLSA peer check | 425 provisional. A mismatch keeps 425 (F), a match gives 550 (D). |
 | 625 | 125 for DANE | 625 provisional. The upper bound of 750 reaches A. |
 | 750 | MTA-STS can lose 25 or gain 100 | 750 provisional. The range of 725 to 799 spans B and A. |
 | No measured control | 100 for SPF | Insufficient evidence for a score or letter. |

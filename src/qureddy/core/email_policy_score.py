@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from qureddy.core.dns import DNSObservation
-    from qureddy.core.email_policy import DeliveryContext, Disposition, MailRoute
+    from qureddy.core.email_policy import DeliveryContext, Disposition, DMARCAlternatives, MailRoute
     from qureddy.core.models import Evidence, Finding
 
 # BreachSAFE weights, independent of the RFCs defining the underlying checks.
@@ -44,6 +44,7 @@ _ZERO_RESULTS = {"review", "missing", "invalid", "mismatch"}
 _STS_PUBLICATION = {"indicator", "mx_unknown", "unverified", "fetch_failed"}
 _STS_INACTIVE = {"testing", "none", "zero_lifetime"}
 _STS_ENFORCE = 125
+_DMARC_POINTS = {"none": 0, "quarantine": 100, "reject": MAX_POINTS["dmarc"]}
 
 
 def _control_state(finding: Finding) -> str:
@@ -68,6 +69,7 @@ def policy_coverage(findings: Sequence[Finding]) -> str:
 type PolicyGap = Literal[
     "email.dane.unassessed",
     "email.dmarc.unassessed",
+    "email.route.tlsa_unavailable",
     "email.mta_sts.unassessed",
     "email.mta_sts.fetch_failed",
     "email.mta_sts.mx_unknown",
@@ -78,6 +80,7 @@ type PolicyGap = Literal[
 _GAP_REASON: dict[PolicyGap, str] = {
     "email.dane.unassessed": "DANE publication unassessed.",
     "email.dmarc.unassessed": "DMARC request unresolved.",
+    "email.route.tlsa_unavailable": "Saved TLSA peer association unavailable.",
     "email.mta_sts.unassessed": "MTA-STS indicator unassessed.",
     "email.mta_sts.fetch_failed": "MTA-STS policy retrieval failed.",
     "email.mta_sts.mx_unknown": "MTA-STS MX coverage unknown.",
@@ -102,61 +105,87 @@ def _attempted(finding: Finding, rows: list[Evidence]) -> bool:
 def pending_policy(
     evidence: Sequence[Evidence], findings: Sequence[Finding]
 ) -> tuple[PolicyGap, ...]:
-    """Leave omitted controls out. Count a partially measured control only once."""
+    """Posture and scoring must see the same set of attempted DNS checks."""
+    return publisher_uncertainty(evidence, findings)[0]
+
+
+def publisher_uncertainty(
+    evidence: Sequence[Evidence], findings: Sequence[Finding]
+) -> tuple[tuple[PolicyGap, ...], DMARCAlternatives | None]:
+    """Only the selected publisher answer can constrain an unresolved DMARC request."""
+    alternatives = None
     sources = {row.id: row for row in evidence}
     checks = {item.finding_type: item for item in findings}
     gaps: dict[str, PolicyGap] = {}
     for gap in _GAP_REASON:
         rule = gap.rpartition(".")[0]
         finding = checks.get(gap)
-        if finding and finding.rule_id == rule and _attempted(finding, _linked(finding, sources)):
+        if rule not in _CONTROLS or not finding or finding.rule_id != rule:
+            continue
+        rows = _linked(finding, sources)
+        if _attempted(finding, rows):
             gaps[rule] = gap
-    return tuple(sorted(gaps.values()))
+            if rule == "email.dmarc" and _publisher_txt(rows, "unassessed"):
+                alternatives = finding.dmarc_alternatives
+    return tuple(sorted(gaps.values())), alternatives
 
 
-def _unresolved_points(gaps: tuple[PolicyGap, ...]) -> int:
+def _unresolved_points(gaps: tuple[PolicyGap, ...], alternatives: DMARCAlternatives | None) -> int:
     """A DNS indicator earns 25 now. Only the remainder of an attempted check is open."""
     points = {}
     for gap in gaps:
         rule = gap.rpartition(".")[0]
-        weight = _CONTROLS[rule][3]
-        points[rule] = _STS_ENFORCE - weight if gap in _PARTIAL_STS else weight
+        if gap == "email.route.tlsa_unavailable":
+            points[rule] = MAX_POINTS["dane"]
+        elif gap == "email.dmarc.unassessed" and alternatives:
+            low, high = sorted(_DMARC_POINTS[value] for value in alternatives)
+            points[rule] = high - low
+        else:
+            weight = _CONTROLS[rule][3]
+            points[rule] = _STS_ENFORCE - weight if gap in _PARTIAL_STS else weight
     return sum(points.values())
 
 
-def _policy_range(score: int, gaps: tuple[PolicyGap, ...]) -> tuple[int, int]:
+def _policy_range(
+    score: int, gaps: tuple[PolicyGap, ...], alternatives: DMARCAlternatives | None
+) -> tuple[int, int]:
     """A failed fetch or pending MX match can resolve to an inactive or mismatched policy."""
     at_risk = MAX_POINTS["mta_sts"] if _PARTIAL_STS.intersection(gaps) else 0
     lower = max(score - at_risk, QUSCORE_MIN)
-    upper = min(score + _unresolved_points(gaps), RATING_A_PLUS_MIN - 1)
+    upper = min(score + _unresolved_points(gaps, alternatives), RATING_A_PLUS_MIN - 1)
     return lower, upper
 
 
-def policy_rating(score: int, gaps: tuple[PolicyGap, ...]) -> QuRating | None:
+def policy_rating(
+    score: int, gaps: tuple[PolicyGap, ...], alternatives: DMARCAlternatives | None
+) -> QuRating | None:
     """Withhold a letter when either end of the possible range changes its band."""
     if not gaps:
         return rating_from_score(score)
-    lower, upper = _policy_range(score, gaps)
+    lower, upper = _policy_range(score, gaps, alternatives)
     rating = rating_from_score(lower)
     return rating if rating == rating_from_score(upper) else None
 
 
-def policy_limitation(gaps: tuple[PolicyGap, ...], score: int | None) -> str:
+def policy_limitation(
+    gaps: tuple[PolicyGap, ...], score: int | None, alternatives: DMARCAlternatives | None
+) -> str:
     """Keep the subtotal visible even in reports that omit the grade without a letter."""
     if not gaps:
         if score is None:
             return "Insufficient measurements for a numeric grade. No domain grade."
         return "Published controls only. No delivery, TLS or quantum readiness inferred."
     reason = " ".join(_GAP_REASON[gap] for gap in gaps)
-    detail = f"{reason} {_unresolved_points(gaps)} points unresolved."
+    detail = f"{reason} {_unresolved_points(gaps, alternatives)} points unresolved."
     if score is None:
         return f"No policy grade. {detail}"
     if _PARTIAL_STS.intersection(gaps):
-        lower, upper = _policy_range(score, gaps)
+        lower, upper = _policy_range(score, gaps, alternatives)
         detail = f"{reason} Possible policy score {lower} to {upper}."
-    if policy_rating(score, gaps) is None:
-        return f"Provisional subtotal {score} for published controls only. {detail}"
-    return f"Published controls only. {detail}"
+    subject = "saved route" if "email.route.tlsa_unavailable" in gaps else "published controls only"
+    if policy_rating(score, gaps, alternatives) is None:
+        return f"Provisional subtotal {score} for {subject}. {detail}"
+    return f"{subject.capitalize()}. {detail}"
 
 
 def _factor(source: str, label: str, points: int) -> ScoreFactor:
@@ -258,13 +287,24 @@ def _preference(row: Evidence) -> tuple[bool, str]:
 
 def _dmarc_factor(source: str, request: Disposition) -> ScoreFactor:
     """Score the effective request once, whether imported or selected from DNS."""
-    points = {"none": 0, "quarantine": 100, "reject": MAX_POINTS["dmarc"]}
-    return _factor(source, f"DMARC · {request} requested", points[request])
+    return _factor(source, f"DMARC · {request} requested", _DMARC_POINTS[request])
+
+
+def _dmarc_floor(source: str, choices: DMARCAlternatives) -> ScoreFactor | None:
+    """Only credit the minimum guaranteed by both requests. The remainder stays open."""
+    if choices[0] == choices[1]:
+        raise ValueError("identical DMARC requests must be assessed once")
+    floor = min(_DMARC_POINTS[value] for value in choices)
+    return _factor(source, "DMARC · at least quarantine requested", floor) if floor else None
 
 
 def _dmarc_publication(row: Evidence, finding: Finding, state: str) -> ScoreFactor | None:
     """A review can be test-mode rejection. Require a positive record for any request."""
     request = finding.dmarc_request
+    if finding.dmarc_alternatives:
+        if request is not None or state != "unassessed":
+            raise ValueError("a resolved DMARC request cannot have alternatives")
+        return _dmarc_floor(row.id, finding.dmarc_alternatives)
     if state in {"observed", "review"}:
         if request is None or not row.dns or row.dns.status != "answer":
             return None
@@ -324,7 +364,7 @@ def _route_sts(route: MailRoute) -> tuple[int, PolicyGap | None]:
 
 def context_policy(
     row: Evidence, context: DeliveryContext
-) -> tuple[list[ScoreFactor], tuple[PolicyGap, ...]]:
+) -> tuple[list[ScoreFactor], tuple[PolicyGap, ...], DMARCAlternatives | None]:
     """Keep attempted checks and their provisional points on this receipt alone."""
     factors: list[ScoreFactor] = []
     gaps: list[PolicyGap] = []
@@ -335,11 +375,15 @@ def context_policy(
         if gap:
             gaps.append(gap)
     if route and route.tlsa in {"match", "mismatch"}:
-        points = 125 if route.tlsa == "match" else 0
+        points = MAX_POINTS["dane"] if route.tlsa == "match" else 0
         factors.append(_factor(row.id, f"Recorded TLSA {route.tlsa}", points))
-    if request := receipt_request(context):
-        factors.append(_dmarc_factor(row.id, request))
-    elif context.policy and context.policy.dmarc and context.author_domain:
-        # Inherited np can require an author existence result absent from the receipt.
+    elif route and route.tlsa == "unavailable" and route.dnssec not in {"insecure", "bogus"}:
+        gaps.append("email.route.tlsa_unavailable")
+    request = receipt_request(context)
+    if isinstance(request, tuple):
         gaps.append("email.dmarc.unassessed")
-    return factors, tuple(sorted(gaps))
+        if floor := _dmarc_floor(row.id, request):
+            factors.append(floor)
+    elif request:
+        factors.append(_dmarc_factor(row.id, request))
+    return factors, tuple(sorted(gaps)), request if isinstance(request, tuple) else None

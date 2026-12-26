@@ -2,9 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Domain models for QuReddy.
 
-Evidence ──▶ Finding ──▶ JSON / JSONL / Rich / CBOM
-                │
-                └─▶ cwe_ids derived from the shared rule mapping
+Evidence + rule verdicts + mapped CWE IDs → Finding → canonical identity and exports
 """
 
 from __future__ import annotations
@@ -16,13 +14,13 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 from qureddy import __version__ as _version
+from qureddy.core import email_policy  # noqa: TC001 -- typed verdicts for Pydantic
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cwe_ids_for_rule
 from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
 from qureddy.core.email_compliance import PostmasterAssessment  # noqa: TC001 -- runtime field
-from qureddy.core.email_policy import Disposition  # noqa: TC001
 from qureddy.core.email_policy_score import policy_anchor
 from qureddy.core.email_scope import dkim_by_evidence
 from qureddy.core.email_score import EmailScore, email_scores, finding_score
@@ -191,7 +189,9 @@ class Finding(BaseModel):
     finding_hash: str | None = Field(default=None, exclude_if=lambda value: value is None)
     dkim: DKIMAssessment | None = _optional_metadata_field()
     postmaster: PostmasterAssessment | None = _optional_metadata_field()
-    dmarc_request: Disposition | None = _optional_metadata_field()
+    dmarc_request: email_policy.Disposition | None = _optional_metadata_field()
+    dmarc_alternatives: email_policy.DMARCAlternatives | None = _optional_metadata_field()
+    certificate_validation: email_policy.CertificateValidation | None = _optional_metadata_field()
     asset_id: str
     evidence_ids: tuple[str, ...] = Field(min_length=1)
     rule_id: str
