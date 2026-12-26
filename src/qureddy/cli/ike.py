@@ -27,14 +27,12 @@ from qureddy.cli._options import (
     SourcePortOpt,
     TimeoutOpt,
     VerboseOpt,
-    effective_quiet,
-    is_human_output,
+    configure_output_logging,
     select_output,
 )
-from qureddy.cli._render import _commit_output, _render, prepare_output
+from qureddy.cli._render import _commit_output, _render, managed_output
 from qureddy.cli.main import scan_app
 from qureddy.core.contracts import ScanSource, SourceKind
-from qureddy.core.logging import start_run_logging
 from qureddy.core.models import ScanTarget
 from qureddy.core.registry import CollectorRegistry
 from qureddy.core.targets import parse_ike_target
@@ -112,16 +110,9 @@ def scan_ike_cmd(
 ) -> None:
     """Scan an IKE endpoint with the optional stock ike-scan executable."""
     fmt, output = select_output(formats, output, output_dir)
-    machine_format = not is_human_output(output_dir, fmt)
-    start_run_logging(
-        verbosity=verbose,
-        json_logs=json_logs,
-        quiet=effective_quiet(quiet, machine_format, verbose),
-        log=None,
-    )
+    machine_format = configure_output_logging(output_dir, fmt, verbose, quiet, json_logs)
     scan_target = _parse_ike_scan_target(target)
-    output_stream = prepare_output(output_dir, output)
-    try:
+    with managed_output(output_dir, output) as output_stream:
         scanner = _select_ike_scanner(
             scan_target, binary_name=ike_scan, source_port=source_port, nat_t=nat_t
         )
@@ -142,6 +133,3 @@ def scan_ike_cmd(
         _commit_output(output_stream)
         if exit_code != EXIT_OK:
             raise typer.Exit(code=exit_code)
-    finally:
-        if output_stream is not None:
-            output_stream.close()

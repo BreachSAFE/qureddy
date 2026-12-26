@@ -53,3 +53,16 @@ are in LICENSES/GPL-3.0-or-later.txt and LICENSES/GPL-2.0-only.txt.
 For the corresponding source, use the Debian source package descriptor,
 the upstream archive and the Debian packaging archive under Download
 Source Package at https://packages.debian.org/trixie/ike-scan.
+
+Document tools (Debian trixie)
+The Docker image installs WeasyPrint for page layout and Poppler's
+pdftotext for email report validation. They run as separate programs.
+The Debian packages retain their upstream and packaging notices in
+/usr/share/doc/weasyprint/copyright and /usr/share/doc/poppler-utils/copyright.
+Source packages and distribution notices are available at
+https://packages.debian.org/trixie/weasyprint and
+https://packages.debian.org/trixie/poppler-utils.
+
+The report fonts retain their original notices in
+/usr/share/doc/fonts-dejavu-core/copyright and
+/usr/share/doc/fonts-liberation/copyright.

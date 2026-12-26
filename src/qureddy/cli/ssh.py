@@ -35,8 +35,7 @@ from qureddy.cli._options import (
     SshTargetArg,
     TimeoutOpt,
     VerboseOpt,
-    effective_quiet,
-    is_human_output,
+    configure_output_logging,
     select_output,
 )
 from qureddy.cli._render import _commit_output, _render, managed_output
@@ -44,7 +43,6 @@ from qureddy.cli.main import scan_app
 from qureddy.collectors import NativeSSHCollector
 from qureddy.core.contracts import ScanCollector, ScanSource, SourceKind
 from qureddy.core.errors import CbomError, SSHProbeError
-from qureddy.core.logging import start_run_logging
 from qureddy.core.models import ScanResult, ScanTarget
 from qureddy.core.registry import CollectorRegistry
 from qureddy.core.targets import parse_ssh_target
@@ -150,13 +148,7 @@ def scan_ssh_cmd(
 ) -> None:
     """Scan an SSH endpoint for post-quantum readiness."""
     fmt, output = select_output(formats, output, output_dir)
-    machine_format = not is_human_output(output_dir, fmt)
-    start_run_logging(
-        verbosity=verbose,
-        json_logs=json_logs,
-        quiet=effective_quiet(quiet, machine_format, verbose),
-        log=None,
-    )
+    machine_format = configure_output_logging(output_dir, fmt, verbose, quiet, json_logs)
     scan_target = _parse_ssh_scan_target(target)
     with managed_output(output_dir, output) as output_stream:
         result, exit_code = _run_ssh_probe(

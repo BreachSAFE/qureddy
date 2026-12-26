@@ -17,6 +17,7 @@ import typer
 
 from qureddy._branding import VERSION_BANNER
 from qureddy.cli._errors import EXIT_OK, EXIT_USAGE, _fail
+from qureddy.core.logging import start_run_logging
 from qureddy.core.models import OutputFormat, Severity
 from qureddy.core.retry import MAX_RETRIES, MAX_RETRY_DELAY_SECONDS, RETRYABLE_CATEGORY_VALUES
 from qureddy.scanners.tls.connection import StartTLSMode
@@ -76,6 +77,20 @@ def effective_quiet(quiet: bool, machine_format: bool, verbose: int) -> bool:
     lines corrupting the single-document stdout contract.
     """
     return quiet or (machine_format and verbose == 0)
+
+
+def configure_output_logging(
+    output_dir: Path | None, fmt: FormatSelection, verbose: int, quiet: bool, json_logs: bool
+) -> bool:
+    """Keep diagnostics off document streams and return the mode for failure reports."""
+    machine_format = not is_human_output(output_dir, fmt)
+    start_run_logging(
+        verbosity=verbose,
+        json_logs=json_logs,
+        quiet=effective_quiet(quiet, machine_format, verbose),
+        log=None,
+    )
+    return machine_format
 
 
 def _version_callback(value: bool) -> None:
