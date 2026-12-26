@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 # test-sarif-ocsf.sh - Compliance tests for SARIF 2.1.0 and OCSF 1.6.0 output
 #
-# Tests all required fields per OASIS SARIF 2.1.0 and OCSF v1.6.0 Vulnerability Finding
+# Check SARIF results and OCSF Detection and Vulnerability Finding events.
 # Run: ./scripts/test-sarif-ocsf.sh
 set -euo pipefail
 
@@ -147,6 +147,15 @@ PROPS_HAS_SCAN_ID=$(jq '.runs[0].results[0].properties.scan_id != null' "$SARIF"
 PROPS_HAS_READINESS=$(jq '.runs[0].results[0].properties.readiness != null' "$SARIF")
 [ "$PROPS_HAS_READINESS" = "true" ] && pass "properties.readiness present" || fail "properties.readiness missing"
 
+if jq -e 'all(.runs[].results[].properties;
+    (has("cvss_score") | not) or (.cvss_score | type == "number" and . >= 0 and . <= 10))
+    and all(.runs[].results[].properties;
+    (has("cvss_metrics") | not) or (.cvss_metrics | type == "string"))' "$SARIF" >/dev/null; then
+    pass "SARIF optional CVSS score and metrics keep their types"
+else
+    fail "SARIF CVSS score or metrics invalid"
+fi
+
 # Taxonomies (CWE)
 echo "--- Taxonomies ---"
 TAXO_COUNT=$(jq '.runs[0].taxonomies | length' "$SARIF")
@@ -168,32 +177,25 @@ echo
 #############################################################################
 # OCSF 1.6.0 COMPLIANCE TESTS
 #############################################################################
-echo "=== OCSF 1.6.0 Vulnerability Finding Compliance Tests ==="
+echo "=== OCSF 1.6.0 Finding Compliance Tests ==="
 
 OCSF="$TEST_DIR/tls.ocsf.jsonl"
 
 # Check file exists and has content
 [ -s "$OCSF" ] && pass "OCSF output file exists and is non-empty" || fail "OCSF output file missing or empty"
 
-# Read first line as the test event
+# Sample common fields below. Class, evidence and CVSS checks cover every event.
 EVENT=$(head -1 "$OCSF")
 
-# Required OCSF class fields
 echo "--- Class identification ---"
-CLASS_UID=$(echo "$EVENT" | jq '.class_uid')
-[ "$CLASS_UID" = "2002" ] && pass "class_uid = 2002 (Vulnerability Finding)" || fail "class_uid expected 2002, got $CLASS_UID"
-
-CATEGORY_UID=$(echo "$EVENT" | jq '.category_uid')
-[ "$CATEGORY_UID" = "2" ] && pass "category_uid = 2 (Findings)" || fail "category_uid expected 2, got $CATEGORY_UID"
-
-ACTIVITY_ID=$(echo "$EVENT" | jq '.activity_id')
-[ "$ACTIVITY_ID" = "1" ] && pass "activity_id = 1 (Create)" || fail "activity_id expected 1, got $ACTIVITY_ID"
-
-TYPE_UID=$(echo "$EVENT" | jq '.type_uid')
-[ "$TYPE_UID" = "200201" ] && pass "type_uid = 200201 (Vulnerability Finding: Create)" || fail "type_uid expected 200201, got $TYPE_UID"
-
-STATUS_ID=$(echo "$EVENT" | jq '.status_id')
-[ "$STATUS_ID" = "1" ] && pass "status_id = 1 (Success)" || fail "status_id expected 1, got $STATUS_ID"
+if jq -se 'length > 0 and all(.[];
+    .category_uid == 2 and .activity_id == 1 and
+    .type_uid == (.class_uid * 100 + .activity_id) and
+    .status_id == 1 and ((has("status") | not) or .status == "New"))' "$OCSF" >/dev/null; then
+    pass "Finding class and activity match type_uid, status_id = 1 (New)"
+else
+    fail "OCSF category, activity, type UID or finding status invalid"
+fi
 
 # Severity
 echo "--- Severity ---"
@@ -242,19 +244,43 @@ FINDING_DESC=$(echo "$EVENT" | jq -r '.finding_info.desc')
 FINDING_TYPES=$(echo "$EVENT" | jq '.finding_info.types | length')
 [ "$FINDING_TYPES" -ge 1 ] && pass "finding_info.types has $FINDING_TYPES type(s)" || fail "finding_info.types empty"
 
-# Vulnerabilities
-echo "--- Vulnerabilities ---"
-VULN_COUNT=$(echo "$EVENT" | jq '.vulnerabilities | length')
-[ "$VULN_COUNT" -ge 1 ] && pass "vulnerabilities[] has $VULN_COUNT entry(ies)" || fail "vulnerabilities[] empty"
+echo "--- Finding evidence and weaknesses ---"
+if jq -se '
+    def populated: type == "string" and length > 0;
+    def classified($links):
+        if ($links | has("cwe_ids")) then
+            .class_uid == 2002 and
+            ($links.cwe_ids | type == "array" and length > 0 and
+                all(.[]; test("^CWE-[0-9]+$"))) and
+            (.vulnerabilities | type == "array" and
+                map(.cwe.uid) == $links.cwe_ids and
+                all(.[]; (.title | populated) and (.desc | populated) and
+                    (.severity | populated) and (has("cwes") | not) and (has("cvss") | not)))
+        else
+            .class_uid == 2004 and (has("vulnerabilities") | not)
+        end;
+    length > 0 and all(.[];
+        [.enrichments[] | select(.name == "finding_info.uid")] as $links |
+        ($links | length) == 1 and ($links[0].value | populated) and
+        $links[0].value == .finding_info.uid and
+        ($links[0].data | (.finding_hash | populated) and (.asset_id | populated) and
+            (.scan_id | populated) and (.evidence_ids | type == "array" and
+                length > 0 and all(.[]; populated))) and
+        classified($links[0].data))' "$OCSF" >/dev/null; then
+    pass "Each finding has one evidence link and one vulnerability per mapped CWE"
+else
+    fail "OCSF finding identity, evidence links, class or CWE mapping invalid"
+fi
 
-VULN_TITLE=$(echo "$EVENT" | jq -r '.vulnerabilities[0].title')
-[ -n "$VULN_TITLE" ] && pass "vulnerabilities[0].title present" || fail "vulnerabilities[0].title missing"
-
-VULN_DESC=$(echo "$EVENT" | jq -r '.vulnerabilities[0].desc')
-[ -n "$VULN_DESC" ] && pass "vulnerabilities[0].desc present" || fail "vulnerabilities[0].desc missing"
-
-VULN_SEVERITY=$(echo "$EVENT" | jq -r '.vulnerabilities[0].severity')
-[ -n "$VULN_SEVERITY" ] && pass "vulnerabilities[0].severity = $VULN_SEVERITY" || fail "vulnerabilities[0].severity missing"
+if jq -se 'all(.[];
+    ([.enrichments[].data | select(has("cvss_score")) | .cvss_score] |
+        length <= 1 and all(.[]; type == "number" and . >= 0 and . <= 10)) and
+    ([.enrichments[].data | select(has("cvss_metrics")) | .cvss_metrics] |
+        length <= 1 and all(.[]; type == "string")))' "$OCSF" >/dev/null; then
+    pass "OCSF optional CVSS score and metrics keep their types"
+else
+    fail "OCSF CVSS enrichment invalid or duplicated"
+fi
 
 # Observables
 echo "--- Observables ---"
@@ -265,8 +291,10 @@ OBS_COUNT=$(echo "$EVENT" | jq '.observables | length')
 OBS_TYPES=$(echo "$EVENT" | jq -r '.observables[].type_id' | sort -u)
 for type_id in $OBS_TYPES; do
   case "$type_id" in
-    2) pass "observable type_id=2 (Hostname)" ;;
-    10) pass "observable type_id=10 (Port)" ;;
+    1) pass "observable type_id=1 (Hostname)" ;;
+    2) pass "observable type_id=2 (IP Address)" ;;
+    10) pass "observable type_id=10 (Resource UID)" ;;
+    11) pass "observable type_id=11 (Port)" ;;
     99) pass "observable type_id=99 (Other)" ;;
     *) warn "observable type_id=$type_id (unknown)" ;;
   esac

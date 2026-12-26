@@ -55,6 +55,8 @@ OPTIONAL_FIELDS = (
     "classical_security_level",
     "classification_status",
     "runtime",
+    "cvss_score",
+    "cvss_metrics",
 )
 
 
