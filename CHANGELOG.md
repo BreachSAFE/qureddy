@@ -118,6 +118,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS and STARTTLS reports now apply the same subject key usage checks as
+  offline PEM reports. A usage conflict links to the certificate that
+  declares it, including in the CBOM (#1462).
 - IKE reports preserve Main Mode policy selections and separate rejections
   in a mixed run. Each observation carries its own confidence across Rich,
   JSON, JSONL and CBOM (#1106, #1107).
