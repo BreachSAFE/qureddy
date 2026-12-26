@@ -57,7 +57,7 @@ flowchart TD
         E -->|scan dns only| Z["assess_dns"]
         T["ReportTarget"] --> F["build_domain_asset"]
         F -->|asset.id| E
-        E -->|bogus verdict, EDE 6 or direct CAA| Y["dns_findings"]
+        E -->|bogus verdict, validation diagnostic or direct CAA| Y["dns_findings"]
         E -. email references .-> C
         E -->|exact TXT owner| X["Live DKIM and ARC signing evidence"]
     end
@@ -156,12 +156,17 @@ from `dns-validator.json` for ordinary names or `test-dns.json` for lab zones.
 It requests the AD verdict with checking enabled
 ([RFC 6840 §5.7](https://www.rfc-editor.org/rfc/rfc6840.html#section-5.7)).
 QuReddy verifies the TLS identity and accepts AD only on a complete reply to
-the original question. Negative replies require an enclosing SOA. MX and TLSA
-answers must be direct. For TXT and CAA, a complete CNAME chain in the same reply can
-point to the final RRset ([RFC 8461 §3.1](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1)).
-QuReddy checks the resolver scope of each name, keeps the original question
-and uses the minimum TTL along the chain. The alias never changes the HTTPS
-policy host.
+the original question. MX answers must be direct. TXT, CAA and TLSA can use
+a complete CNAME chain in the same reply. QuReddy checks each name against
+the resolver scope and retains the shortest TTL on a positive answer.
+
+A [delegated policy](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1)
+keeps its HTTPS host. A [shared TLSA record](https://www.rfc-editor.org/rfc/rfc7672.html#section-2.2.3)
+keeps the selected MX as its reference name. For a negative reply, the
+authority's SOA must cover the last name in the chain. A CNAME by itself
+cannot establish that a TLSA record exists
+([RFC 2308 §2](https://www.rfc-editor.org/rfc/rfc2308.html#section-2)).
+
 A clear AD bit alone leaves trust `indeterminate`. An authenticated denial of
 the Delegation Signer (DS) record at the delegation itself can establish
 `insecure`. This conveys no DANE trust. See `Validating resolver` in coverage.
@@ -176,7 +181,9 @@ Opt-Out interval alone leaves the verdict `indeterminate`. The optional
 a claim from its source.
 
 Both report paths emit `dns.dnssec.bogus` for an explicit bogus verdict or
-a failed lookup reporting [EDE 6](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.7).
+a failed lookup with a specific [Extended DNS Error](https://www.iana.org/assignments/dns-parameters#extended-dns-error-codes)
+(EDE 6 through 12 or 25). Examples include an expired signature (7), a
+signature that is not yet valid (8) and a missing signature (10).
 Each finding links one DNS question and carries no email score. A diagnostic
 alone leaves DNSSEC indeterminate and preserves the lookup error
 ([RFC 8914 §6](https://www.rfc-editor.org/rfc/rfc8914.html#section-6)).
@@ -405,6 +412,7 @@ The check never pulls an image or sends mail.
 
 ```sh
 uv run --locked bash scripts/check-live-dnssec-trust.sh
+uv run --locked bash scripts/check-live-dnssec-trust.sh --signature-errors
 ```
 
 The script compares the apex TXT digest from the running service with
@@ -420,12 +428,14 @@ both processes, the private configuration and the disposable keys on exit.
 | Direct pin | The matching key verifies the TXT answer. The unrelated key yields a critical bogus finding. |
 | Trusted validator | Signed negative responses establish missing SMTP TLSA publication. Local chain validation stays `not_run`. |
 | Wrong certificate name | Lookup errors carry no DNSSEC alert. |
+| Signature errors | One current TXT signature verifies. Expired, future and missing signatures yield EDE 7, 8 and 10 with separate evidence links. |
 | Wrong DNSSEC anchor | EDE 6 produces one linked alert per question. OCSF keeps the message score off those alerts. |
 
 Two additional live checks use the same private resolver, with the public
 DNS root refused. The [hosted mail check](../../scripts/check-live-dns-validator.sh)
-publishes both certificate digests from a MailHog STARTTLS proxy and checks
-the DANE points. The [unsigned delegation check](../../scripts/check-live-unsigned-delegation.sh)
+publishes two digests of a live MailHog STARTTLS proxy certificate behind
+a CNAME. It checks the MX owner, TTL, DANE points and both CBOM algorithms.
+A second alias ends at a name without TLSA data. The [unsigned delegation check](../../scripts/check-live-unsigned-delegation.sh)
 changes only the resolver trust anchor and requires an unchanged TXT digest.
 
 ```sh
