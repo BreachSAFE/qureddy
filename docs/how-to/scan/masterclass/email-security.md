@@ -232,6 +232,12 @@ and follow the matching finding’s `evidence_ids` to those two DNS responses.
 The report keeps `score` at 625 and sets `rating` to `null`. The
 [scoring rules](../../../quscore.md#12-email) explain when a letter remains.
 
+In the current source build, the HTML and PDF cards show **625** with
+**Policy · Provisional**. A letter could change as more evidence arrives.
+An **Ungraded** card means there is no numeric score for that scope. For
+example, an SMTP server without STARTTLS cannot supply a TLS negotiation.
+The policy subtotal still describes the published controls.
+
 This run observed only the MTA-STS indicator. A loopback lab needs an
 explicit `sts_port` for HTTPS policy retrieval. Public domain
 checks can retrieve an advertised BIMI logo over HTTPS. Branding earns no

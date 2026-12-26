@@ -327,20 +327,26 @@ _QUSCORE_RATING_STYLES: dict[str, str] = {
 }
 
 
+def score_label(score: _Score) -> str:
+    """Keep a measured subtotal visible even when its letter is withheld."""
+    if (number := score.score) is None:
+        return "No numeric grade"
+    rating = score.rating
+    return f"{number} ({rating.value if rating else 'provisional'})"
+
+
 def _quscore_value(score: _Score | None, reason: str | None = None) -> Text:
     """Use the score's own scope, independent of the target locator."""
     if score is None:
         return styled(f"— {reason}" if reason else "—", "dim")
-    if score.rating is None:
-        if score.score is not None and isinstance(score, EmailScore):
-            return styled(f"{score.score} (provisional) · {_SCOPE_LABELS[score.scope]}", "yellow")
+    if score.score is None:
         state = score.status.title() if isinstance(score, EmailScore) else "Unrated"
         if score.scope == "policy":
             return styled(
                 f"{_SCOPE_LABELS[score.scope]} · {state} cryptographic evidence", "yellow"
             )
         return styled(f"{state} · {_SCOPE_LABELS[score.scope]}", "yellow")
-    rating = score.rating.value
-    style = _QUSCORE_RATING_STYLES.get(rating, "dim")
+    rating = score.rating
+    style = _QUSCORE_RATING_STYLES.get(rating.value, "dim") if rating else "yellow"
     label = "" if score.scope in {"endpoint", "certificate"} else f" · {_SCOPE_LABELS[score.scope]}"
-    return styled(f"{score.score} ({rating}){label}", style)
+    return styled(f"{score_label(score)}{label}", style)
