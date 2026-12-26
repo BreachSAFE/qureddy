@@ -70,15 +70,21 @@ def wallet_summary_table(result: ScanResult) -> Table | None:
     """Render wallet facts whose meaning is account state, not negotiation."""
     if result.scan.scanner_name != "wallet":
         return None
-    return field_table(
-        "Wallet",
-        (
-            ("subject", result.target.subject),
-            ("script", _wallet_finding(result, "script.type", "account.kind")),
-            ("key_published", _wallet_finding(result, "key.published")),
-            ("balance", _wallet_finding(result, "balance")),
-        ),
-    )
+    rows: list[tuple[str, object]] = [
+        ("subject", result.target.subject),
+        ("script", _wallet_finding(result, "script.type", "account.kind")),
+        ("key_published", _wallet_finding(result, "key.published")),
+        ("balance", _wallet_finding(result, "balance")),
+    ]
+    if result.target.scheme in {"btc", "ltc"}:
+        count = _wallet_finding(result, "transactions.examined")
+        rows.append(
+            (
+                "transactions",
+                f"{count} (partial)" if result.summary.transactions_truncated else count,
+            )
+        )
+    return field_table("Wallet", rows)
 
 
 def _wallet_finding(result: ScanResult, *finding_types: str) -> object:
