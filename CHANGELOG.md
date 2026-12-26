@@ -120,6 +120,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- CBOMs retain TLS cipher observations on the protocol when a suite is split
+  into its constituent algorithms. Each occurrence keeps the suite name,
+  evidence ID and recorded runtime (#1988).
 - Prisma CSV descriptions retain the reason for a limited or missing QuScore
   when importers discard the extra QuReddy columns (#1650).
 - DNS and email CBOMs inventory SHA-256 and SHA-512 when declared by TLSA

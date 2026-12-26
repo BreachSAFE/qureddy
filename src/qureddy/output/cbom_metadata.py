@@ -27,6 +27,7 @@ from qureddy.output.cbom_components import certificate_component_ref
 from qureddy.output.cbom_findings import _stable_evidence_keys
 from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
 from qureddy.output.cbom_interpretation import add_interpretation_properties
+from qureddy.output.cbom_protocol import is_protocol_observation, protocol_cipher_name
 from qureddy.output.cbom_provenance import encode_provenance_context
 from qureddy.output.cbom_public_key import classify_public_key
 
@@ -256,7 +257,7 @@ def add_scan_target_metadata(bom: Bom, result: ScanResult, *, reproducible: bool
 
 
 def evidence_occurrences(
-    result: ScanResult, *, reproducible: bool
+    result: ScanResult, component_refs: set[str], *, reproducible: bool
 ) -> dict[str, list[dict[str, str]]]:
     """Link each observation to its component, or to the endpoint for bare failures (#326).
 
@@ -266,7 +267,7 @@ def evidence_occurrences(
     occurrences: dict[str, list[dict[str, str]]] = {}
     evidence_keys = _stable_evidence_keys(result)
     for evidence in result.evidence:
-        name = _occurrence_name(result, evidence)
+        name = _occurrence_name(result, evidence, component_refs)
         if name:
             ref = _occurrence_subject_ref(evidence, name)
         elif evidence.protocol_version:
@@ -287,7 +288,9 @@ def evidence_occurrences(
     return occurrences
 
 
-def _occurrence_name(result: ScanResult, evidence: Evidence) -> str | None:
+def _occurrence_name(
+    result: ScanResult, evidence: Evidence, component_refs: set[str]
+) -> str | None:
     """Choose an emitted component for the observation, independent of its score."""
     if evidence.evidence_type == "email.dkim.signature":
         return evidence.algorithm
@@ -298,7 +301,17 @@ def _occurrence_name(result: ScanResult, evidence: Evidence) -> str | None:
     # A NOTIFY names an endpoint response. No algorithm component owns it.
     if evidence.protocol == "ike" and evidence.algorithm:
         return None if evidence.evidence_type == "ike.notify" else evidence.algorithm
-    return evidence.negotiated_group or evidence.cipher_suite
+    name = evidence.negotiated_group or evidence.cipher_suite
+    # A decomposed suite belongs to the protocol. Opaque suites keep their own component.
+    if (
+        name
+        and evidence.protocol == "tls"
+        and name == protocol_cipher_name(evidence)
+        and is_protocol_observation(evidence)
+        and algorithm_ref(name) not in component_refs
+    ):
+        return None
+    return name
 
 
 def _occurrence_subject_ref(evidence: Evidence, name: str) -> str:
@@ -342,8 +355,9 @@ def _provenance_fields(
     ]
     if evidence.runtime:
         fields.append(("runtime", evidence.runtime))
-    if evidence.cipher_suite and evidence.cipher_suite != name:
-        fields.append(("cipher_suite", evidence.cipher_suite))
+    suite = protocol_cipher_name(evidence)
+    if suite and suite != name:
+        fields.append(("cipher_suite", suite))
     fields.extend(_probe_context_fields(evidence))
     fields.extend(_ike_context_fields(evidence, reproducible=reproducible))
     probe = evidence.probe_result

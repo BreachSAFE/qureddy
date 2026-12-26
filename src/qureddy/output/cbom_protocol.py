@@ -40,7 +40,7 @@ def add_protocol_components(
     provides_edges: dict[str, list[str]],
 ) -> None:
     """Add one protocol asset per unique observed protocol and version."""
-    positive_evidence = _positive_protocol_evidence(result)
+    positive_evidence = [item for item in result.evidence if is_protocol_observation(item)]
     protocol_versions = {
         (evidence.protocol, evidence.protocol_version)
         for evidence in positive_evidence
@@ -65,15 +65,13 @@ def add_protocol_components(
         add_provides_edge(provides_edges, ref)
 
 
-def _positive_protocol_evidence(result: ScanResult) -> list[Evidence]:
-    """Return only positive observations that identify a protocol version."""
-    return [
-        evidence
-        for evidence in result.evidence
-        if evidence.observation_type in POSITIVE_OBSERVATIONS
-        and evidence.protocol_version
+def is_protocol_observation(evidence: Evidence) -> bool:
+    """Use the same eligibility rule for a protocol component and its suite occurrences."""
+    return (
+        evidence.observation_type in POSITIVE_OBSERVATIONS
+        and bool(evidence.protocol_version)
         and (not is_tls13_suite_probe(evidence) or is_accepted_tls13_suite(evidence))
-    ]
+    )
 
 
 def _protocol_cipher_suites(
@@ -84,7 +82,7 @@ def _protocol_cipher_suites(
         {
             observed_name
             for item in evidence
-            if (observed_name := _protocol_cipher_name(item)) is not None
+            if (observed_name := protocol_cipher_name(item)) is not None
         }
     )
     return [
@@ -103,7 +101,7 @@ def _protocol_cipher_suite(
         {
             algorithm_refs[item.negotiated_group]
             for item in evidence
-            if _protocol_cipher_name(item) == observed_name
+            if protocol_cipher_name(item) == observed_name
             and item.negotiated_group in algorithm_refs
         }
     )
@@ -135,7 +133,7 @@ def _constituent_refs(observed_name: str, algorithm_refs: dict[str, str]) -> lis
     return list(dict.fromkeys(algorithm_refs.get(part, algorithm_ref(part)) for part in names))
 
 
-def _protocol_cipher_name(evidence: Evidence) -> str | None:
+def protocol_cipher_name(evidence: Evidence) -> str | None:
     """Return the suite name for native TLS protocol inventory, including legacy evidence."""
     if evidence.cipher_suite:
         return evidence.cipher_suite
