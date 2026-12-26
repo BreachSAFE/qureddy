@@ -338,9 +338,12 @@ def email_scores(
     scores = delivery_scores(evidence, assessments)
     publisher = publisher_score(evidence, findings)
     selected = primary_delivery(scores)
-    primary = _select_primary(selected[1] if selected else None, evidence, publisher)
-    policy = None if publisher == primary else publisher
-    return primary, policy, scores if len(scores) > 1 else {}
+    delivery = selected[1] if selected else None
+    primary = _select_primary(delivery, evidence, publisher)
+    # A single delivery still needs an evidence key when DNS or provider data is primary.
+    if len(scores) == 1 and primary is delivery:
+        scores = {}
+    return primary, None if publisher is primary else publisher, scores
 
 
 def _select_primary(
@@ -381,16 +384,7 @@ def finding_score(result: ScanResult, finding: Finding) -> EmailScore:
         return score_email((), {})
     # A signing key supports a message check without changing its assessment to policy.
     if primary.dns:
-        return _published_primary(result)
+        return result.publisher_assessment() or score_email((), {})
     if isinstance(primary.email, PostmasterReport):
         return score_email(tuple(linked.values()), {})
     return _delivery_for_asset(result, finding.asset_id)
-
-
-def _published_primary(result: ScanResult) -> EmailScore:
-    if result.summary.policy_score is not None:
-        return result.summary.policy_score
-    score = result.summary.quscore
-    if isinstance(score, EmailScore) and score.scope == "policy":
-        return score
-    return score_email((), {})

@@ -267,6 +267,18 @@ def _policy_only(result: ScanResult) -> bool:
     )
 
 
+def assessment_headline(result: ScanResult, protection: str) -> str:
+    """Identify the subject before describing any unmeasured parts of a delivery."""
+    if _policy_only(result):
+        return (
+            f"Published email policy only. {protection} "
+            "Message signatures unassessed. No combined domain grade."
+        )
+    if any(item.dns for item in result.evidence):
+        return f"{protection} No combined domain grade."
+    return f"{protection} Domain readiness is unknown."
+
+
 def observed_email_facts(result: ScanResult) -> tuple[str, ...]:
     """Preserve the source and scope of each fact, including coverage without findings."""
     assessments = result.dkim_by_evidence()

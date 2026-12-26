@@ -31,8 +31,8 @@ from qureddy.core.evaluation import (
 from qureddy.core.signature_exposure import dkim_basis
 from qureddy.core.vocabulary import AxisStatus, HndlExposure, HygieneStatus, PqcSupport, Readiness
 from qureddy.scanners.common.posture import POLICY_ID, POLICY_VERSION
+from qureddy.scanners.email import posture_facts
 from qureddy.scanners.email.actions import TRANSPORT_ISSUES, next_action
-from qureddy.scanners.email.posture_facts import SMTP_NOT_ASSESSED, observed_email_facts
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -227,7 +227,7 @@ def _exposure(axes: PostureAxes, reasons: set[str]) -> tuple[HndlExposure, str]:
             return HndlExposure.PROTECTED, "Observed exchanges reduce exposure on recorded hops."
         return HndlExposure.PROTECTED, "This exchange reduces future decryption risk on this hop."
     if "smtp_session_observed" not in reasons:
-        return HndlExposure.UNKNOWN, f"{SMTP_NOT_ASSESSED}."
+        return HndlExposure.UNKNOWN, f"{posture_facts.SMTP_NOT_ASSESSED}."
     return HndlExposure.UNKNOWN, "Future decryption risk is unknown."
 
 
@@ -335,16 +335,14 @@ def _policy_summary(reasons: set[str]) -> str:
     if "null_mx" in reasons:
         return "Null MX declares that this domain accepts no incoming mail."
     if reasons.intersection({"email_dns", "email_local"}):
-        return f"{SMTP_NOT_ASSESSED}."
+        return f"{posture_facts.SMTP_NOT_ASSESSED}."
     return "Postmaster data cannot establish protection of a delivery."
 
 
 def _display(
     result: ScanResult, protection: str, risk: str, action: str, hygiene: HygieneStatus
 ) -> InterpretationDisplay:
-    published = any(item.dns is not None for item in result.evidence)
-    boundary = "No combined domain grade." if published else "Domain readiness is unknown."
-    summary = f"{protection} {boundary}"
+    summary = posture_facts.assessment_headline(result, protection)
     hardening = (
         "A recorded issue needs review."
         if hygiene is HygieneStatus.ACTION_NEEDED
@@ -356,7 +354,7 @@ def _display(
         protection=protection,
         hardening=hardening,
         recommended_action=action,
-        observed_facts=observed_email_facts(result),
+        observed_facts=posture_facts.observed_email_facts(result),
     )
     return InterpretationDisplay(
         overall_status=summary,

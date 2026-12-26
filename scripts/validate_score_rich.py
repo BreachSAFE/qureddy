@@ -39,16 +39,16 @@ def _grade(score: dict[str, Any] | None, reason: str | None = None) -> str:
     if (number := score.get("score")) is None:
         return _ungraded(score, scope, label)
     rating = score.get("rating") or "provisional"
+    if scope == "policy":
+        label += " only"
     return f"{number} ({rating})" + (f" · {label}" if label else "")
 
 
 def _ungraded(score: dict[str, Any], scope: str, label: str) -> str:
     """The DNS scope label carries no letter while any control is unresolved."""
     state = str(score.get("status", "unrated")).title()
-    if scope == "dns":
+    if scope in {"dns", "policy"}:
         return f"{label} · ungraded"
-    if scope == "policy":
-        return f"{label} · {state} cryptographic evidence"
     return f"{state} · {label}"
 
 
