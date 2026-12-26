@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Canonical summary → flat CBOM grade + embedded policy and delivery assessments.
+"""Canonical summary → CBOM grade, DNS factors, email policy and delivery assessments.
 
 Read the property list before indexing. Repeated names are valid for other CycloneDX
 properties, but a repeated score or evidence link makes the assessment ambiguous.
@@ -18,6 +18,7 @@ _SCAN = "qureddy:scan."
 _POLICY = "qureddy:email.policy_score"
 _EVIDENCE = "qureddy:email.evidence/"
 _DNS = "qureddy:dns.evidence/"
+_DNS_FACTORS = "qureddy:dns.policy_factors"
 _DELIVERY = ".delivery_score"
 
 
@@ -25,7 +26,7 @@ def _score_property(name: str) -> bool:
     """Only scan-level, policy and per-delivery fields mirror the canonical summary."""
     if name.startswith(_EVIDENCE):
         return name.endswith((".id", _DELIVERY))
-    return name == _POLICY or name.startswith((f"{_SCAN}quscore", _DNS))
+    return name in (_POLICY, _DNS_FACTORS) or name.startswith((f"{_SCAN}quscore", _DNS))
 
 
 def _properties(cbom: dict[str, Any]) -> dict[str, str]:
@@ -162,6 +163,14 @@ def validate_cbom_scores(cbom: dict[str, Any], canonical: dict[str, Any]) -> Non
     for key in sorted(expected.keys() | actual.keys()):
         if key not in expected or key not in actual or actual[key] != expected[key]:
             raise ValueError(f"scan.cdx.json: CBOM summary field drift: {key}")
+    factors = properties.get(_DNS_FACTORS)
+    embedded_factors = (
+        read_object(factors, f"scan.cdx.json: {_DNS_FACTORS}") if factors is not None else None
+    )
+    is_dns = expected.get("quscore_method") == "dns-policy-v1"
+    expected_factors = {"factors": summary["quscore"]["factors"]} if is_dns else None
+    if not same_json(embedded_factors, expected_factors):
+        raise ValueError("scan.cdx.json: DNS policy factors differ from scan.json")
     policy = properties.get(_POLICY)
     embedded = read_object(policy, f"scan.cdx.json: {_POLICY}") if policy else None
     if not same_json(embedded, summary.get("policy_score")):
