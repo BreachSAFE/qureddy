@@ -371,6 +371,13 @@ def test_wallet_source_contract_rejects_bad_sources_and_accepts_canonical_source
         metadata={"subject": "addr"},
     )
     assert scanner.collect(unsupported, timeout_seconds=1).failure is not None
+    mismatch = ScanSource(
+        kind=SourceKind.ENDPOINT,
+        protocol="btc",
+        locator="eth://x:443",
+        metadata={"subject": "addr"},
+    )
+    assert scanner.collect(mismatch, timeout_seconds=1).failure is not None
     missing = ScanSource(
         kind=SourceKind.ENDPOINT,
         protocol="btc",
@@ -393,6 +400,19 @@ def test_wallet_source_contract_rejects_bad_sources_and_accepts_canonical_source
     )
     target = _target_from_source(source, "addr")
     assert target.locator == "btc://mempool.space:443"
+
+
+def test_direct_wallet_call_rejects_non_wallet_target() -> None:
+    target = ScanTarget(
+        original_input="example.com",
+        host="example.com",
+        port=443,
+        sni=None,
+        scheme="tls",
+        locator="tls://example.com:443",
+    )
+    with pytest.raises(ValueError, match="unsupported wallet scheme"):
+        WalletScanner().scan(target, timeout_seconds=1)
 
 
 def test_cli_wallet_validation_rejects_empty_type_and_mismatched_addresses() -> None:
@@ -424,7 +444,7 @@ def test_contract_chain_algorithm_does_not_imply_an_account_key() -> None:
     builder = _builder("eth")
     replies = tuple(_reply({"result": value}) for value in ("0x6001", "0x1", "0x0"))
     with _endpoint(*replies) as base, _setting(ethereum.ETH_RPC_ENV, base):
-        _scan_ethereum(builder, address, 2)
+        _scan_ethereum(builder, ethereum.decode(address), 2)
     target = ScanTarget(
         original_input=address,
         host="localhost",
