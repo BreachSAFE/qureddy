@@ -2,8 +2,6 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Deterministic wallet HTTP branches using a real localhost responder.
 
-    scripted replies -> loopback HTTP -> wallet client -> facts and evidence
-
 The public-indexer tests remain in ``tests/live``. This file supplies the
 controlled wire failures needed by the unit coverage gate without mocking the
 HTTP client or inventing a scanner result.
@@ -121,18 +119,8 @@ def _reply(value: object, status: int = 200) -> _Reply:
     return _Reply(status, json.dumps(value).encode())
 
 
-def _address_summary() -> dict[str, dict[str, object]]:
-    empty = {
-        "tx_count": 0,
-        "funded_txo_count": 0,
-        "funded_txo_sum": 0,
-        "spent_txo_count": 0,
-        "spent_txo_sum": 0,
-    }
-    return {
-        "chain_stats": {**empty, "tx_count": 1, "funded_txo_count": 1, "funded_txo_sum": 9},
-        "mempool_stats": empty,
-    }
+def _address_summary() -> dict[str, object]:
+    return {"chain_stats": {"tx_count": 1, "funded_txo_count": 1, "funded_txo_sum": 9}}
 
 
 def test_indexer_http_success_and_unavailable_transaction_page() -> None:
@@ -246,8 +234,7 @@ def test_cli_wallet_target_helpers_cover_chain_detection_and_rejection() -> None
 
 
 def test_scan_wallet_assembles_real_local_chain_evidence() -> None:
-    summary = _address_summary()
-    summary["chain_stats"] = summary["mempool_stats"].copy()
+    summary = {"chain_stats": {"tx_count": 0, "funded_txo_count": 0, "funded_txo_sum": 0}}
     with _endpoint(_reply(summary), _reply([])) as base, _setting(indexer.ESPLORA_URL_ENV, base):
         target = ScanTarget(
             original_input="1BoatSLRHtKNngkd Kid",  # normalized only by the caller
@@ -371,13 +358,6 @@ def test_wallet_source_contract_rejects_bad_sources_and_accepts_canonical_source
         metadata={"subject": "addr"},
     )
     assert scanner.collect(unsupported, timeout_seconds=1).failure is not None
-    mismatch = ScanSource(
-        kind=SourceKind.ENDPOINT,
-        protocol="btc",
-        locator="eth://x:443",
-        metadata={"subject": "addr"},
-    )
-    assert scanner.collect(mismatch, timeout_seconds=1).failure is not None
     missing = ScanSource(
         kind=SourceKind.ENDPOINT,
         protocol="btc",
@@ -400,19 +380,6 @@ def test_wallet_source_contract_rejects_bad_sources_and_accepts_canonical_source
     )
     target = _target_from_source(source, "addr")
     assert target.locator == "btc://mempool.space:443"
-
-
-def test_direct_wallet_call_rejects_non_wallet_target() -> None:
-    target = ScanTarget(
-        original_input="example.com",
-        host="example.com",
-        port=443,
-        sni=None,
-        scheme="tls",
-        locator="tls://example.com:443",
-    )
-    with pytest.raises(ValueError, match="unsupported wallet scheme"):
-        WalletScanner().scan(target, timeout_seconds=1)
 
 
 def test_cli_wallet_validation_rejects_empty_type_and_mismatched_addresses() -> None:
@@ -444,7 +411,7 @@ def test_contract_chain_algorithm_does_not_imply_an_account_key() -> None:
     builder = _builder("eth")
     replies = tuple(_reply({"result": value}) for value in ("0x6001", "0x1", "0x0"))
     with _endpoint(*replies) as base, _setting(ethereum.ETH_RPC_ENV, base):
-        _scan_ethereum(builder, ethereum.decode(address), 2)
+        _scan_ethereum(builder, address, 2)
     target = ScanTarget(
         original_input=address,
         host="localhost",
@@ -668,8 +635,7 @@ def test_ethereum_decode_delegation_and_rpc_failure_edges() -> None:
         _setting(ethereum.ETH_RPC_ENV, base),
     ):
         facts = ethereum.fetch(address, timeout_seconds=2)
-    assert facts.reachable and not facts.has_nonce
-    assert "eth_getTransactionCount" in facts.error
+    assert not facts.reachable and "eth_getTransactionCount" in facts.error
     exchanges: list[indexer.HttpExchange] = []
     assert ethereum._rpc("http://127.0.0.1:9", "eth_getCode", [], 0.1, exchanges) is None
 

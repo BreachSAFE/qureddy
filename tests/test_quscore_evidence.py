@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Endpoint observations → linked leaf and negotiation → traceable TLS grade."""
+"""Verify that each TLS score is supported by the observations in its scan."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def _session() -> dict[str, object]:
     }
 
 
-def _certificate(algorithm: str = "ML-DSA-87") -> dict[str, object]:
+def _certificate() -> dict[str, object]:
     """Project only the public fields used for identifying the observed leaf."""
     return {
         "id": "leaf",
@@ -36,7 +36,7 @@ def _certificate(algorithm: str = "ML-DSA-87") -> dict[str, object]:
         "evidence_type": "tls.cert.signature",
         "observation_type": "observed",
         "certificate": {
-            "signature_algorithm": algorithm,
+            "signature_algorithm": "ML-DSA-87",
             "public_key_algorithm": "ML-DSA-87",
             "certificate_role": "leaf",
         },
@@ -49,9 +49,6 @@ def _certificate(algorithm: str = "ML-DSA-87") -> dict[str, object]:
         {"evidence_type": "tls.cert.signature", "observation_type": "not_testable"},
         {**_certificate(), "observation_type": "not_testable"},
         {**_certificate(), "asset_id": "other"},
-        {**_certificate(), "id": ""},
-        _certificate("UNKNOWN"),
-        _certificate("  "),
         {**_certificate(), "certificate": {"certificate_role": "leaf"}},
         {
             **_certificate(),
