@@ -118,6 +118,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Wallet reports use the address as entered for Ethereum checksum evidence.
+  The collector and direct API share a single list of wallet schemes and
+  reject mismatched protocols before lookup (#1005, #1012).
 - Wallet lookups reject invalid account statistics and impossible balances,
   keep valid partial results and return exit 2 when every attempted lookup
   fails (#1010, #1011, #1453).

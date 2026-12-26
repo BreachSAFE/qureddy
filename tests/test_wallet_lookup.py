@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 _BITCOIN = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
 _LITECOIN = "Ler4HNAEfwYhBmGXcFP2Po1NpRUEiK8km2"
 _ETHEREUM = "0x" + "0" * 40
+_MIXED = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed"
 _ACCOUNTS = (("bitcoin", _BITCOIN), ("litecoin", _LITECOIN), ("ethereum", _ETHEREUM))
 
 
@@ -252,3 +253,22 @@ def test_missing_nonce_keeps_the_delegate_reported_by_get_code() -> None:
     assert _finding(document, "account.delegate").title == f"account.delegate: {_ETHEREUM}"
     _not_tested(document, "account.nonce")
     _not_tested(document, "balance")
+
+
+@pytest.mark.parametrize(
+    ("supplied", "encoding"),
+    [
+        (_MIXED, "eip-55"),
+        (_MIXED.lower(), "hex"),
+        ("0x" + _MIXED[2:].upper(), "hex"),
+        (_MIXED.upper(), "hex"),
+    ],
+)
+def test_encoding_describes_the_supplied_case_before_normalization(
+    supplied: str, encoding: str
+) -> None:
+    # Mixed-case example from https://eips.ethereum.org/EIPS/eip-55#test-cases
+    with _endpoint(*(_reply({"result": value}) for value in ("0x", "0x0", "0x0"))) as base:
+        document = _scan("ethereum", supplied, base)
+    assert document.target.subject == _MIXED
+    assert _finding(document, "address.encoding").title == f"address.encoding: {encoding}"

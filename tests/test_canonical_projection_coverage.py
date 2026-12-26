@@ -51,6 +51,7 @@ from qureddy.scanners.common.evaluation import derive_signals
 from qureddy.scanners.common.posture import _ciso_text, _downgrade_axis, build_interpretation
 from qureddy.scanners.tls._collection import _legacy_coverage
 from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult
+from qureddy.scanners.wallet import ethereum
 from qureddy.scanners.wallet import scanner as wallet_scanner
 from tests.test_output import _build_result
 
@@ -382,7 +383,7 @@ def test_remaining_projection_guardrails_and_posture_branches(
         == "not_applicable"
     )
 
-    monkeypatch.setattr(wallet_scanner, "_scan_ethereum", lambda builder, subject, timeout: None)
+    monkeypatch.setattr(ethereum, "fetch", lambda *_args, **_kwargs: ethereum.AccountFacts())
     monkeypatch.setattr(
         wallet_scanner, "record_indexer_certificate", lambda builder, host, port: None
     )

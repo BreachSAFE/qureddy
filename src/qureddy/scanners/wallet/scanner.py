@@ -39,6 +39,7 @@ from qureddy.core.contracts import (
 )
 from qureddy.core.ids import canonicalize_scan_result, scan_id
 from qureddy.core.models import (
+    SUBJECT_SCHEMES,
     ScanResult,
     ScanTarget,
 )
@@ -162,12 +163,18 @@ def _build_result(
 
 
 def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
-    """Scan one wallet account. Never raises; an unreached lane reports not tested."""
+    """Reject non-wallet targets before dispatching to a chain provider."""
+    protocol = target.scheme
+    if protocol not in SUBJECT_SCHEMES:
+        msg = f"unsupported wallet scheme {protocol!r}"
+        raise ValueError(msg)
     started = datetime.now(UTC)
     subject = target.subject or ""
-    protocol = target.scheme
     if protocol == "eth":
-        decoded_eth = ethereum.decode(subject)
+        # The CLI has already normalized subject. Preserve the caller's casing
+        # only when the original input names this very account.
+        supplied = target.original_input.strip()
+        decoded_eth = ethereum.decode(supplied if supplied.lower() == subject.lower() else subject)
         subject = decoded_eth.address if decoded_eth.valid else subject
     else:
         decoded_btc = btc_address.decode(subject)
@@ -179,7 +186,7 @@ def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
 
     facts: indexer.ChainFacts | ethereum.AccountFacts
     if protocol == "eth":
-        facts = _scan_ethereum(builder, subject, timeout_seconds)
+        facts = _scan_ethereum(builder, decoded_eth, timeout_seconds)
     else:
         _record_offline(builder, decoded_btc)
         facts = indexer.fetch(subject, chain=decoded_btc.chain, timeout_seconds=timeout_seconds)
@@ -196,10 +203,11 @@ def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
     return _build_result(target, builder, started, protocol, _lookup_failure(facts))
 
 
-def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> ethereum.AccountFacts:
+def _scan_ethereum(
+    builder: Builder, decoded_eth: ethereum.AccountDecoded, timeout_seconds: int
+) -> ethereum.AccountFacts:
     """Keep the chain's signing algorithm separate from a contract's own exposure."""
-    decoded_eth = ethereum.decode(subject)
-    facts = ethereum.fetch(subject, timeout_seconds=timeout_seconds)
+    facts = ethereum.fetch(decoded_eth.address, timeout_seconds=timeout_seconds)
     is_contract = facts.reachable and facts.kind == ethereum.KIND_CONTRACT
     readiness = Readiness.NOT_APPLICABLE if is_contract else Readiness.QUANTUM_VULNERABLE
     builder.record(
@@ -222,17 +230,13 @@ def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> ethe
     )
     builder.record(
         "address.encoding",
-        "eip-55" if decoded_eth.checksum_present else "hex",
+        "eip-55" if decoded_eth.valid and decoded_eth.checksum_present else "hex",
         lane="offline",
-        source="mixed case implies an EIP-55 checksum",
+        source="verified mixed-case checksum on the supplied address, otherwise plain hex",
         observation=ObservationType.OBSERVED,
     )
     record_ethereum(builder, facts)
     return facts
-
-
-#: Schemes this collector answers for.
-_SCHEMES = frozenset({"btc", "eth"})
 
 
 def _target_from_source(source: ScanSource, subject: str) -> ScanTarget:
@@ -240,6 +244,9 @@ def _target_from_source(source: ScanSource, subject: str) -> ScanTarget:
     parts = urllib.parse.urlsplit(source.locator)
     if not parts.hostname or not parts.port:
         msg = f"a wallet locator is scheme://host:port, and this one is {source.locator!r}"
+        raise ValueError(msg)
+    if parts.scheme != source.protocol:
+        msg = f"wallet locator scheme {parts.scheme!r} differs from protocol {source.protocol!r}"
         raise ValueError(msg)
     return ScanTarget(
         original_input=subject,
@@ -273,10 +280,12 @@ class WalletScanner(Scanner[ScanTarget]):
         locator grammar is `scheme://host:port`. A source without a subject is
         an unsupported source, reported as such in place of an exception.
         """
-        unsupported = source.kind is not SourceKind.ENDPOINT or source.protocol not in _SCHEMES
+        unsupported = (
+            source.kind is not SourceKind.ENDPOINT or source.protocol not in SUBJECT_SCHEMES
+        )
         if unsupported:
             return self._refuse(
-                f"a wallet source is an endpoint on {sorted(_SCHEMES)}, "
+                f"a wallet source is an endpoint on {sorted(SUBJECT_SCHEMES)}, "
                 f"and this one is {source.protocol!r} of kind {source.kind.value}"
             )
         subject = source.metadata.get("subject", "")
