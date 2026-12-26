@@ -80,6 +80,7 @@ def finding_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
     """Extract all Finding fields as flat dict for SARIF properties / OCSF enrichments."""
     meta: dict[str, Any] = {
         "finding_id": finding.id,
+        "finding_type": finding.finding_type,
         "finding_hash": finding.finding_hash or finding_hash(result.target, finding),
         "asset_id": finding.asset_id,
         "evidence_ids": list(finding.evidence_ids),

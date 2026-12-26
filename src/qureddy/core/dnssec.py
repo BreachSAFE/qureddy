@@ -21,6 +21,9 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validato
 if TYPE_CHECKING:
     from qureddy.core.dns import DNSRecord
 
+# The same rule covers direct verification failures and reported diagnostics.
+DNSSEC_BOGUS_RULE = "dns.dnssec.bogus"
+
 # IANA dns-sec-alg-numbers. Use registry mnemonics even for
 # allocations newer than the pinned dnspython enums. Unknown IDs stay numeric.
 _ALGORITHMS = {
