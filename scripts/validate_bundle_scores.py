@@ -137,6 +137,23 @@ def _check_score(scanner: str, score: object) -> None:
     _check_totals(scanner, score)
 
 
+def _requires_assessment(canonical: _Row) -> bool:
+    """Finalized email reports carry an assessment even without a number."""
+    scanner = canonical["scan"]["scanner_name"]
+    if scanner == "email":
+        return True
+    if scanner != "tls" or not canonical["summary"].get("interpretation"):
+        return False
+    return any(
+        isinstance(row, dict)
+        and row.get("failure_category") is None
+        and row.get("observation_type") in ("negotiated", "offered")
+        and row.get("protocol_version")
+        and row.get("cipher_suite")
+        for row in canonical.get("evidence", [])
+    )
+
+
 def validate_scores(canonical: _Row) -> None:
     """Check all published assessments and preserve a legitimately unscored report."""
     summary = canonical["summary"]
@@ -149,6 +166,8 @@ def validate_scores(canonical: _Row) -> None:
     ):
         raise ValueError("scan.json: secondary assessments require an email assessment")
     if "quscore" not in summary:
+        if _requires_assessment(canonical):
+            raise ValueError("scan.json: missing primary assessment")
         return
     _check_score(scanner, summary["quscore"])
     if "policy_score" in summary:
