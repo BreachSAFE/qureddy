@@ -17,11 +17,15 @@ const (
 	signatureKey = "qureddy:scan.signature_exposure"
 )
 
-// DNSPolicy keeps the unscaled units separate from the optional QuScore.
+// DNSPolicy keeps policy publication, assessment coverage and quantum scope
+// separate. The engine owns their wording even when no grade is available.
 type DNSPolicy struct {
-	Units   string `json:"-"`
-	Budget  string `json:"-"`
-	Factors []struct {
+	Units       string `json:"-"`
+	Budget      string `json:"-"`
+	Publication string `json:"-"`
+	Coverage    string `json:"-"`
+	Readiness   string `json:"-"`
+	Factors     []struct {
 		Category string `json:"category"`
 		Label    string `json:"factor"`
 		Points   *int   `json:"points"`
@@ -48,7 +52,13 @@ func (rd *ReportData) readDetails(props map[string]string) error {
 	if rd.Scan.QuScoreScope != "dns" {
 		return fmt.Errorf("DNS policy requires a DNS assessment")
 	}
-	policy := &DNSPolicy{Units: props["qureddy:scan.quscore_units"], Budget: props["qureddy:scan.quscore_budget"]}
+	policy := &DNSPolicy{
+		Units:       props["qureddy:scan.quscore_units"],
+		Budget:      props["qureddy:scan.quscore_budget"],
+		Publication: strings.TrimSpace(props["qureddy:scan.quscore_publication"]),
+		Coverage:    strings.TrimSpace(props["qureddy:scan.quscore_coverage"]),
+		Readiness:   strings.TrimSpace(props["qureddy:scan.quscore_readiness"]),
+	}
 	if err := json.Unmarshal([]byte(raw), policy); err != nil {
 		return fmt.Errorf("invalid DNS policy factors: %w", err)
 	}
@@ -63,6 +73,13 @@ func (rd *ReportData) readDetails(props map[string]string) error {
 func (p *DNSPolicy) validate(props map[string]string) error {
 	if p.Factors == nil || p.Units == "" || p.Budget == "" {
 		return fmt.Errorf("incomplete DNS policy")
+	}
+	// A report without the scope panel can still carry measured factors.
+	// A partial panel would present a subtotal without its limits.
+	if p.Publication != "" || p.Coverage != "" || p.Readiness != "" {
+		if p.Publication == "" || p.Coverage == "" || p.Readiness == "" {
+			return fmt.Errorf("incomplete DNS assessment scope")
+		}
 	}
 	remaining := make(map[string]string)
 	for k, v := range props {

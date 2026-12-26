@@ -55,7 +55,21 @@ def _assessment(report: dict[str, Any]) -> None:
     assert sorted([item["category"] for item in factors] + score["gaps"]) == sorted(_CONTROLS)
     if all(row["dnssec"] == "indeterminate" for row in evidence.values()):
         assert "dnssec" in score["gaps"]
+    _publication(report["summary"])
     _grade(score)
+
+
+def _publication(summary: dict[str, Any]) -> None:
+    """Account for direct controls independently of trust decisions."""
+    score = summary["quscore"]
+    factors = score["factors"]
+    assert summary["readiness"] == "not_applicable"
+    assert score["readiness_scope"] == "Outside DNS policy scope"
+    assert score["coverage"] == f"{len(factors)}/7 controls assessed"
+    direct = [item for item in factors if item["category"] not in {"dane", "dnssec"}]
+    if len(direct) == 5:
+        subtotal = sum(item["points"] for item in direct)
+        assert score["publication"].startswith(f"{subtotal}/375 units")
 
 
 def _grade(score: dict[str, Any]) -> None:
@@ -83,6 +97,7 @@ def _exports(bundle: Path, report: dict[str, Any]) -> None:
             label = publication["control"].replace("_", "-").upper()
             assert f"{label} · {publication['state']}" in rich
     cbom = json.loads((bundle / "scan.cdx.json").read_bytes())
+    _scope(bundle, fields, rich, cbom["metadata"]["properties"])
     actual = {
         p["name"].removeprefix("qureddy:scan."): p["value"]
         for p in cbom["metadata"]["properties"]
@@ -94,6 +109,19 @@ def _exports(bundle: Path, report: dict[str, Any]) -> None:
     _csv(bundle, ids, fields)
     _nuclei(bundle, ids, fields)
     _ocsf(bundle, ids, fields)
+
+
+def _scope(bundle: Path, fields: dict[str, Any], rich: str, props: list[dict[str, str]]) -> None:
+    """DNS publication can be graded without making a quantum-readiness claim."""
+    assert "Unknown: REVIEW" not in rich
+    assert "Quantum readiness" in rich
+    for key in ("quscore_publication", "quscore_coverage", "quscore_readiness"):
+        assert fields[key] in rich
+    for key, value in (("policy_id", "dns-policy"), ("policy_version", "1")):
+        assert [p["value"] for p in props if p["name"] == f"qureddy:scan.{key}"] == [value]
+    markdown = (bundle / "scan.md").read_text(encoding="utf-8")
+    assert "## Coverage" in markdown
+    assert "collector: DNS" in markdown
 
 
 def _csv(bundle: Path, ids: list[str], fields: dict[str, Any]) -> None:

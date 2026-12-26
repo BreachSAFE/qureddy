@@ -328,6 +328,15 @@ without the original TXT values. Each measured factor cites its source.
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 100 | 150 | 25 | 50 | 125 | 50 | 100 | 600 |
 
+Read `summary.quscore.publication` as a subtotal. Its five direct controls
+(SPF, DMARC, MTA-STS, TLS-RPT and CAA) have a 375-unit budget. If any
+is unresolved the report shows earned units and the number assessed.
+`coverage` counts all seven decisions, including measured zeros. DNSSEC
+and DANE account for the other 225 units. Only the complete assessment
+receives a numeric grade. The DNS policy has no endpoint quantum readiness
+verdict, so `summary.readiness` is `not_applicable`. Inspect a TLS scan
+of the relevant service for evidence of hybrid key exchange.
+
 Optional BIMI and inventory-only MX, NS and SOA carry no units. Reject excess
 points. Normalize once with `300 + round_half_up(550 × earned / 600)`.
 Zero measured units yield 300. All controls at maximum yield 850. Removing

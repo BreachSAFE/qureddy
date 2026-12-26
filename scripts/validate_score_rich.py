@@ -37,15 +37,22 @@ def _grade(score: dict[str, Any] | None, reason: str | None = None) -> str:
         raise ValueError("Rich QuScore has an unknown scope")
     label = _SCOPES[scope]
     if (number := score.get("score")) is None:
-        state = str(score.get("status", "unrated")).title()
-        if scope == "policy":
-            return f"{label} · {state} cryptographic evidence"
-        return f"{state} · {label}"
+        return _ungraded(score, scope, label)
     rating = score.get("rating") or "provisional"
     return f"{number} ({rating})" + (f" · {label}" if label else "")
 
 
-def _score_rows(rich: str, title: str) -> dict[str, list[str]]:
+def _ungraded(score: dict[str, Any], scope: str, label: str) -> str:
+    """The DNS scope label carries no letter while any control is unresolved."""
+    state = str(score.get("status", "unrated")).title()
+    if scope == "dns":
+        return f"{label} · ungraded"
+    if scope == "policy":
+        return f"{label} · {state} cryptographic evidence"
+    return f"{state} · {label}"
+
+
+def _score_rows(rich: str, title: str, *, extra: tuple[str, ...] = ()) -> dict[str, list[str]]:
     """Only count first-column labels. A grade in another panel cannot supply a missing row."""
     pattern = rf"^ *{re.escape(title)} *\n(?: *\n)*( *Field +)Value *\n *─+ *\n"
     headers = list(re.finditer(pattern, rich, re.MULTILINE))
@@ -53,6 +60,7 @@ def _score_rows(rich: str, title: str) -> dict[str, list[str]]:
         raise ValueError(f"Rich QuScore needs one {title} table")
     header = headers[0]
     column = len(header[1])
+    fields = _GRADE_LABELS | {"Purpose", *extra}
     rows: dict[str, list[str]] = {}
     active = ""
     for line in rich[header.end() :].splitlines():
@@ -60,7 +68,7 @@ def _score_rows(rich: str, title: str) -> dict[str, list[str]]:
             break
         if label := line[:column].strip():
             active = label
-            if title == _DELIVERIES or label in _GRADE_LABELS or label == "Purpose":
+            if title == _DELIVERIES or label in fields:
                 if label in rows:
                     raise ValueError(f"Rich duplicate {label} row")
                 rows[label] = []
@@ -104,7 +112,11 @@ def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
         expected["Purpose"] = score["purpose"]
     if (policy := summary.get("policy_score")) is not None:
         expected["Policy QuScore"] = _grade(policy)
-    _match_rows(_score_rows(rich, "Assessment"), expected)
+    if score and score.get("scope") == "dns":
+        expected["Direct publication"] = score["publication"]
+        expected["Coverage"] = score["coverage"]
+        expected["Quantum readiness"] = score["readiness_scope"]
+    _match_rows(_score_rows(rich, "Assessment", extra=tuple(expected)), expected)
     deliveries = summary.get("delivery_scores", {})
     if not deliveries:
         if re.search(rf"^ *{_DELIVERIES} *$", rich, re.MULTILINE):
