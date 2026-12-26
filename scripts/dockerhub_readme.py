@@ -18,8 +18,12 @@ _MAX_BYTES = 25_000
 _LINK_ONLY = {
     "1-harvest-now-decrypt-later",
     "11-plan-the-migration",
+    "31-tls-coverage",
+    "32-all-14-starttls-modes",
     "33-postgresql-before-and-after",
     "41-breachsafe-cbom-visualizer",
+    "51-defectdojo-integration",
+    "53-cbom-visualization",
     "61-financial-sector-requirements",
     "8-documentation-and-support",
 }

@@ -155,6 +155,7 @@ version = "0.13.3"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
+    { name = "cryptography" },
     { name = "cyclonedx-python-lib" },
     { name = "dkimpy" },
     { name = "dnspython", extra = ["dnssec"] },
@@ -208,6 +209,7 @@ requires-dist = [
     { name = "allure-pytest", marker = "extra == 'dev'", specifier = ">=2.13" },
     { name = "bandit", marker = "extra == 'dev'", specifier = ">=1.7" },
     { name = "click", specifier = ">=8.3.3,<8.6" },
+    { name = "cryptography", specifier = ">=50" },
     { name = "cyclonedx-python-lib", specifier = ">=11.11,<12" },
     { name = "defusedxml", marker = "extra == 'dev'", specifier = ">=0.7" },
     { name = "deptry", marker = "extra == 'dev'", specifier = ">=0.20" },
