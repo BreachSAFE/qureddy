@@ -136,11 +136,18 @@
       </div>
     </header>
 
-    <!-- QuScore Card: target.locator, scan.quscore, scan.quscore_rating, scan.nist_quantum_security_level -->
+    <!-- Target metadata -> endpoint, or account and provider for a wallet. -->
     <div class="quscore-card quscore-card-{{.Scan.QuScoreRating | lower}}{{if .DNSPolicy}} dns-card{{end}}">
       <div>
+        {{if .IsWallet}}
+        <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em;">WALLET ACCOUNT</p>
+        <p class="font-mono mt-1">{{or .Target.Subject "Unavailable"}}</p>
+        <p class="font-mono text-xs text-muted mt-2" style="letter-spacing: 0.08em;">PROVIDER</p>
+        <p class="font-mono mt-1">{{or .Target.Locator "Unavailable"}}</p>
+        {{else}}
         <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em;">TARGET</p>
-        <p class="font-mono mt-1 score-{{.Scan.QuScoreRating | lower}}" style="font-size: 1rem;">{{.TargetLocator}}</p>
+        <p class="font-mono mt-1 score-{{.Scan.QuScoreRating | lower}}" style="font-size: 1rem;">{{or .Target.Locator "Unavailable"}}</p>
+        {{end}}
         <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em; margin-top: 1.5rem;">QUSCORE™</p>
         {{if .Scan.QuScore}}
         <div class="score-container" style="margin-top: 0.5rem;">

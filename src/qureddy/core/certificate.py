@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import re
 from datetime import UTC, datetime
 from operator import is_none
@@ -31,6 +33,24 @@ _OPENSSL_DATE = re.compile(
     r"(?P<hour>\d{2}):(?P<minute>\d{2}):(?P<second>\d{2})\s+"
     r"(?P<year>\d{4})\s+(?P<tz>GMT|UTC)$"
 )
+
+
+def certificate_sha256(pem: str | None) -> str | None:
+    """Identify the captured certificate by DER bytes, independent of file and PEM wrapping."""
+    if not pem:
+        return None
+    encoded = re.search(
+        r"-----BEGIN CERTIFICATE-----(?P<body>.*?)-----END CERTIFICATE-----",
+        pem,
+        re.DOTALL,
+    )
+    if encoded is None:
+        return None
+    try:
+        der = base64.b64decode("".join(encoded.group("body").split()), validate=True)
+    except ValueError:
+        return None
+    return hashlib.sha256(der).hexdigest() if der else None
 
 
 def parse_openssl_date(text: str) -> datetime | None:

@@ -76,7 +76,7 @@ EXIT CODES:
 
 \b
 0   scan succeeded
-2   chain lookup failed (indexer or RPC unreachable)
+2   all attempted chain lookups failed to return usable account data
 4   usage / configuration error, including an address that fails its checksum
 
 SEE ALSO: {PROJECT_URL}

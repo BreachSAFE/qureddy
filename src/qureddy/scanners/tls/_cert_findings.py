@@ -130,9 +130,16 @@ def evidence_from_certificate(
 
 
 def _certificate_label(certificate: CertificateInfo) -> str:
-    """Preserve historical leaf text and identify non-leaf findings on the wire."""
+    """Use the wire position for TLS and the recorded role for offline PEM blocks."""
     if certificate.chain and certificate.chain.wire_index:
         return f"Certificate chain[{certificate.chain.wire_index}]"
+    if certificate.chain is None and certificate.source_path:
+        return {
+            "leaf": "Leaf certificate",
+            "intermediate": "Intermediate certificate",
+            "ca": "CA certificate",
+            "root": "Root certificate",
+        }.get(certificate.certificate_role or "", "Certificate")
     return "Leaf certificate"
 
 

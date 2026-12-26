@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""CycloneDX metadata for the structured posture interpretation."""
+"""Assessment and optional DNS grade → scoped document action and CycloneDX metadata."""
 
 from __future__ import annotations
 
@@ -34,14 +34,15 @@ def add_interpretation_properties(bom: Bom, summary: ScanSummary) -> None:
 def document_action(summary: ScanSummary, action: str) -> str:
     """Keep a companion DNS assessment distinct from the main document grade."""
     score = summary.quscore
-    if not isinstance(score, EmailScore) or score.score is None:
+    if not isinstance(score, EmailScore):
+        return action
+    if score.score is None:
+        if score.peer_validation == "fail":
+            return f"{score.limitation_for(summary.policy_score)} {action}"
         return action
     if policy := summary.policy_score:
-        grade = f"{policy.score} ({policy.rating.value})" if policy.rating else "ungraded"
-        if policy.provisional:
-            grade = f"{policy.score} (provisional)"
         subject = f"Provisional {score.scope}" if score.provisional else score.scope.capitalize()
-        return f"{subject} grade. DNS policy {grade} assessed separately. {action}"
+        return f"{subject} grade. {policy.publisher_note()} {action}"
     if score.scope in {"policy", "provider", "transport"} or score.provisional:
         return f"{score.limitation} {action}"
     return f"Saved {score.scope} only. No domain grade. {action}"

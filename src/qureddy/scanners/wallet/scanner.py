@@ -2,8 +2,12 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Assemble a wallet scan into a ScanResult.
 
+    address -> offline evidence retained for every result
+    lookup  -> no attempt or usable data -> completed
+            -> all attempts failed       -> typed target failure and exit 2
+
 Every finding here obeys the claims contract in
-`docs/architecture/wallet-scanner-adr.md` section 4. Three rules shape the code:
+`docs/architecture/wallet-scanner-adr.md` section 4. Four rules shape the code:
 
   C1  a finding names the lane and the expression its value came from, both
       carried in `Evidence.notes` and the finding description.
@@ -35,11 +39,14 @@ from qureddy.core.contracts import (
 )
 from qureddy.core.ids import canonicalize_scan_result, scan_id
 from qureddy.core.models import (
+    SUBJECT_SCHEMES,
     ScanResult,
     ScanTarget,
 )
+from qureddy.core.status import STATUS_COMPLETED
 from qureddy.core.vocabulary import (
     WALLET_SIGNATURE_EVIDENCE,
+    FailureCategory,
     ObservationType,
     Readiness,
 )
@@ -114,8 +121,23 @@ def _record_offline(builder: Builder, decoded: btc_address.DecodedAddress) -> No
     )
 
 
+def _lookup_failure(
+    facts: indexer.ChainFacts | ethereum.AccountFacts,
+) -> FailureCategory | None:
+    """Only an attempted lookup with no usable account data fails the scan."""
+    if facts.reachable or not facts.exchanges:
+        return None
+    if any(exchange.status for exchange in facts.exchanges):
+        return FailureCategory.TARGET_SCAN_FAILED
+    return FailureCategory.TARGET_CONNECT_FAILED
+
+
 def _build_result(
-    target: ScanTarget, builder: Builder, started: datetime, protocol: str
+    target: ScanTarget,
+    builder: Builder,
+    started: datetime,
+    protocol: str,
+    failure: FailureCategory | None = None,
 ) -> ScanResult:
     return canonicalize_scan_result(
         ScanResult(
@@ -123,7 +145,7 @@ def _build_result(
                 scan_id=scan_id(target, scanner_name="wallet"),
                 started_at=started,
                 scanner_name="wallet",
-                status="completed",
+                status=failure.value if failure else STATUS_COMPLETED,
                 total_attempts=sum(1 for item in builder.evidence if item.probe_result is not None)
                 or 1,
                 completed_at=datetime.now(UTC),
@@ -134,19 +156,25 @@ def _build_result(
             evidence=tuple(builder.evidence),
             findings=tuple(builder.findings),
             summary=build_scan_summary(
-                target, builder.findings, builder.evidence, None, protocol=protocol
+                target, builder.findings, builder.evidence, failure, protocol=protocol
             ),
         )
     )
 
 
 def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
-    """Scan one wallet account. Never raises; an unreached lane reports not tested."""
+    """Reject non-wallet targets before dispatching to a chain provider."""
+    protocol = target.scheme
+    if protocol not in SUBJECT_SCHEMES:
+        msg = f"unsupported wallet scheme {protocol!r}"
+        raise ValueError(msg)
     started = datetime.now(UTC)
     subject = target.subject or ""
-    protocol = target.scheme
     if protocol == "eth":
-        decoded_eth = ethereum.decode(subject)
+        # The CLI has already normalized subject. Preserve the caller's casing
+        # only when the original input names this very account.
+        supplied = target.original_input.strip()
+        decoded_eth = ethereum.decode(supplied if supplied.lower() == subject.lower() else subject)
         subject = decoded_eth.address if decoded_eth.valid else subject
     else:
         decoded_btc = btc_address.decode(subject)
@@ -156,15 +184,13 @@ def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
     asset = build_endpoint_asset(target, asset_type=f"{protocol}.account", protocol=protocol)
     builder = Builder(asset, protocol)
 
+    facts: indexer.ChainFacts | ethereum.AccountFacts
     if protocol == "eth":
-        _scan_ethereum(builder, subject, timeout_seconds)
+        facts = _scan_ethereum(builder, decoded_eth, timeout_seconds)
     else:
         _record_offline(builder, decoded_btc)
-        record_bitcoin_chain(
-            builder,
-            indexer.fetch(subject, chain=decoded_btc.chain, timeout_seconds=timeout_seconds),
-            decoded_btc.script,
-        )
+        facts = indexer.fetch(subject, chain=decoded_btc.chain, timeout_seconds=timeout_seconds)
+        record_bitcoin_chain(builder, facts, decoded_btc.script)
 
     record_indexer_certificate(builder, target.host, target.port)
     builder.record(
@@ -174,13 +200,14 @@ def scan_wallet(target: ScanTarget, *, timeout_seconds: int = 12) -> ScanResult:
         source="this chain defines no certificate format",
         observation=ObservationType.OBSERVED,
     )
-    return _build_result(target, builder, started, protocol)
+    return _build_result(target, builder, started, protocol, _lookup_failure(facts))
 
 
-def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> None:
+def _scan_ethereum(
+    builder: Builder, decoded_eth: ethereum.AccountDecoded, timeout_seconds: int
+) -> ethereum.AccountFacts:
     """Keep the chain's signing algorithm separate from a contract's own exposure."""
-    decoded_eth = ethereum.decode(subject)
-    facts = ethereum.fetch(subject, timeout_seconds=timeout_seconds)
+    facts = ethereum.fetch(decoded_eth.address, timeout_seconds=timeout_seconds)
     is_contract = facts.reachable and facts.kind == ethereum.KIND_CONTRACT
     readiness = Readiness.NOT_APPLICABLE if is_contract else Readiness.QUANTUM_VULNERABLE
     builder.record(
@@ -203,16 +230,13 @@ def _scan_ethereum(builder: Builder, subject: str, timeout_seconds: int) -> None
     )
     builder.record(
         "address.encoding",
-        "eip-55" if decoded_eth.checksum_present else "hex",
+        "eip-55" if decoded_eth.valid and decoded_eth.checksum_present else "hex",
         lane="offline",
-        source="mixed case implies an EIP-55 checksum",
+        source="verified mixed-case checksum on the supplied address, otherwise plain hex",
         observation=ObservationType.OBSERVED,
     )
     record_ethereum(builder, facts)
-
-
-#: Schemes this collector answers for.
-_SCHEMES = frozenset({"btc", "eth"})
+    return facts
 
 
 def _target_from_source(source: ScanSource, subject: str) -> ScanTarget:
@@ -220,6 +244,9 @@ def _target_from_source(source: ScanSource, subject: str) -> ScanTarget:
     parts = urllib.parse.urlsplit(source.locator)
     if not parts.hostname or not parts.port:
         msg = f"a wallet locator is scheme://host:port, and this one is {source.locator!r}"
+        raise ValueError(msg)
+    if parts.scheme != source.protocol:
+        msg = f"wallet locator scheme {parts.scheme!r} differs from protocol {source.protocol!r}"
         raise ValueError(msg)
     return ScanTarget(
         original_input=subject,
@@ -253,10 +280,12 @@ class WalletScanner(Scanner[ScanTarget]):
         locator grammar is `scheme://host:port`. A source without a subject is
         an unsupported source, reported as such in place of an exception.
         """
-        unsupported = source.kind is not SourceKind.ENDPOINT or source.protocol not in _SCHEMES
+        unsupported = (
+            source.kind is not SourceKind.ENDPOINT or source.protocol not in SUBJECT_SCHEMES
+        )
         if unsupported:
             return self._refuse(
-                f"a wallet source is an endpoint on {sorted(_SCHEMES)}, "
+                f"a wallet source is an endpoint on {sorted(SUBJECT_SCHEMES)}, "
                 f"and this one is {source.protocol!r} of kind {source.kind.value}"
             )
         subject = source.metadata.get("subject", "")

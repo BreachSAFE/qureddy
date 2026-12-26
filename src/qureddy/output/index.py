@@ -1,16 +1,52 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Shared canonical links for Rich, SARIF and OCSF projections."""
+"""Canonical records → linked report indexes and TLS presentation order."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from qureddy.core.asset_identity import WALLET_SCHEMES
 from qureddy.core.email_scope import primary_delivery
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanResult
+
+
+def wallet_identity(result: ScanResult) -> dict[str, str]:
+    """Share the recorded account and network between CBOM and CSV projections."""
+    if result.target.scheme not in WALLET_SCHEMES:
+        return {}
+    values = {"scheme": result.target.scheme}
+    if result.target.subject:
+        values["subject"] = result.target.subject
+    for finding in result.findings:
+        if finding.finding_type in {"chain", "script.type", "address.encoding", "network"}:
+            _name, separator, value = finding.title.partition(": ")
+            if separator and value:
+                values[finding.finding_type] = value
+    return values
+
+
+def in_wire_order(result: ScanResult) -> ScanResult:
+    """Restore a presented TLS chain without moving unrelated evidence or changing IDs."""
+    if result.target.scheme != "tls":
+        return result
+    positions = [
+        (index, cert.chain.wire_index)
+        for index, item in enumerate(result.evidence)
+        if (cert := item.certificate_record) is not None and cert.chain is not None
+    ]
+    ordered = sorted(positions, key=lambda pair: pair[1])
+    if positions == ordered:
+        return result
+    # A partially parsed chain can have gaps. Never treat a wire index as an
+    # evidence offset, or detach an unreadable PEM from its original record.
+    rows = list(result.evidence)
+    for (slot, _), (source, _) in zip(positions, ordered, strict=True):
+        rows[slot] = result.evidence[source]
+    return result.model_copy(update={"evidence": tuple(rows)})
 
 
 class _Identified(Protocol):

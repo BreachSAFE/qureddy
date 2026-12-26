@@ -23,6 +23,7 @@ from qureddy.cli._options import DOCUMENT_FORMATS, FormatSelection, SelectedFile
 from qureddy.core.errors import CbomError
 from qureddy.core.models import OutputFormat, ScanResult, Severity
 from qureddy.output.cbom import build_cbom_payload, render_cbom, render_cbom_payload
+from qureddy.output.index import in_wire_order
 from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.markdown import render_cbom_markdown, render_markdown
@@ -248,7 +249,7 @@ def _render_projection_files(
 
 def _certificate_text(result: ScanResult) -> str | None:
     """Keep every observed certificate in its source order."""
-    pems = [item.certificate_pem for item in result.evidence if item.certificate_pem]
+    pems = [item.certificate_pem for item in in_wire_order(result).evidence if item.certificate_pem]
     return _join_pems(pems if result.target.scheme in {"tls", "cert"} else pems[:1])
 
 

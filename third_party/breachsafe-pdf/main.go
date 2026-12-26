@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 BreachSAFE
 // SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
-// Package main converts CBOM input into a static HTML report or a PDF on stdout.
+// Package main converts CBOM input -> HTML or PDF -> stdout or a regular report file.
 package main
 
 import (
@@ -93,6 +93,15 @@ func convert(data []byte, pdf bool) ([]byte, error) {
 
 // Keep the old report if rendering, writing or closing the new one fails.
 func saveReport(destination string, data []byte) error {
+	// An atomic rename over a device such as /dev/full could replace it
+	// instead of reporting that the destination cannot accept the report.
+	info, err := os.Lstat(destination)
+	if err == nil && !info.Mode().IsRegular() {
+		return fmt.Errorf("write report: destination must be a regular file")
+	}
+	if err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("inspect report destination: %w", err)
+	}
 	file, err := os.CreateTemp(filepath.Dir(destination), ".report-*")
 	if err != nil {
 		return err
