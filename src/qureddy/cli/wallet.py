@@ -28,6 +28,7 @@ from qureddy.core.logging import start_run_logging
 from qureddy.core.models import ScanTarget
 from qureddy.scanners.wallet import address as btc_address
 from qureddy.scanners.wallet import ethereum, indexer
+from qureddy.scanners.wallet.record import DEFAULT_TIMEOUT_SECONDS
 from qureddy.scanners.wallet.scanner import WalletScanner
 
 _SCAN_WALLET_EPILOG = _colorize_help_text(f"""\
@@ -64,6 +65,11 @@ is one indexer page, which every run states.
 \b
 QUREDDY_ESPLORA_URL and QUREDDY_ETH_RPC each replace the public defaults, so an
 internal node keeps the queried account inside your boundary.
+
+\b
+Indexer and RPC calls use a {DEFAULT_TIMEOUT_SECONDS}-second socket timeout. Each certificate
+lookup attempt uses the same limit. Multiple calls can extend the scan.
+The wallet command has no timeout or retry options.
 
 OUTPUT:
 
@@ -102,7 +108,6 @@ _ETHEREUM = "ethereum"
 _LITECOIN = "litecoin"
 _SCHEME_BY_CHAIN = {_BITCOIN: "btc", _ETHEREUM: "eth", _LITECOIN: "ltc"}
 _DEFAULT_PORT = 443
-_TIMEOUT_SECONDS = 12
 
 
 def _detect_chain(address: str) -> str:
@@ -190,7 +195,10 @@ def scan_wallet_cmd(
     scan_target = _parse_wallet_target(address, chain)
     with managed_output(output_dir, output) as stream:
         result, exit_code = _execute_scan(
-            WalletScanner(), scan_target, _TIMEOUT_SECONDS, machine_format=machine_format
+            WalletScanner(),
+            scan_target,
+            DEFAULT_TIMEOUT_SECONDS,
+            machine_format=machine_format,
         )
         _render(result, fmt, verbose, stream=stream, output_dir=output_dir)
         _commit_output(stream)

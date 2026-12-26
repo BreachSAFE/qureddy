@@ -28,7 +28,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from qureddy.scanners.wallet.record import Builder
 
 _OPENSSL_ENV = "QUREDDY_OPENSSL"
-_HTTP_TIMEOUT_SECONDS = 12
 _HTTP_OK = 200
 #: Candidates tried in order until one passes the capability gate unchanged. The
 #: gate itself is untouched: a candidate is used only when `resolve_openssl_path`
@@ -41,7 +40,7 @@ _OPENSSL_CANDIDATES: tuple[str, ...] = (
 )
 
 
-def _probe_result(exchange: HttpExchange) -> ProbeResult:
+def _probe_result(exchange: HttpExchange, timeout_seconds: int) -> ProbeResult:
     """One HTTP exchange as a ProbeResult, the structure every probe here uses.
 
     A REST call is a probe like any other: a command went out, bytes came back,
@@ -62,7 +61,7 @@ def _probe_result(exchange: HttpExchange) -> ProbeResult:
         parser_input="",
         duration_ms=exchange.duration_ms,
         attempt_number=1,
-        timeout_seconds=_HTTP_TIMEOUT_SECONDS,
+        timeout_seconds=timeout_seconds,
         failure_category=None,
     )
 
@@ -81,7 +80,7 @@ def record_exchanges(builder: Builder, exchanges: list[HttpExchange]) -> None:
             source="chain",
             protocol=builder.protocol,
             confidence=Confidence.HIGH if succeeded else Confidence.LOW,
-            probe_result=_probe_result(exchange),
+            probe_result=_probe_result(exchange, builder.timeout_seconds),
             notes=(
                 "lane=chain",
                 f"source=HTTP exchange {index} of {len(exchanges)}",
@@ -125,8 +124,8 @@ def record_indexer_certificate(builder: Builder, host: str, port: int) -> None:
     account, which the finding states. The probe needs an OpenSSL 3.5 LTS
     binary, so an unusable one yields not tested in place of a gap.
     """
-    openssl = _resolve_openssl()
-    if openssl is None:
+    path = _resolve_openssl()
+    if path is None:
         builder.not_tested(
             "indexer.certificate",
             "no OpenSSL on this host passes the capability gate; "
@@ -135,7 +134,7 @@ def record_indexer_certificate(builder: Builder, host: str, port: int) -> None:
         )
         return
     try:
-        pem = fetch_certificate_pem(openssl, host, port, host, timeout_seconds=15)
+        pem = fetch_certificate_pem(path, host, port, host, timeout_seconds=builder.timeout_seconds)
     except QureddyError as exc:
         builder.not_tested("indexer.certificate", str(exc), lane="transport")
         return
@@ -145,7 +144,7 @@ def record_indexer_certificate(builder: Builder, host: str, port: int) -> None:
         )
         return
     try:
-        certificate = parse_certificate(openssl, pem)
+        certificate = parse_certificate(path, pem)
     except (CertificateParseError, QureddyError) as exc:
         builder.not_tested(
             "indexer.certificate", f"the leaf did not parse: {exc}", lane="transport"
