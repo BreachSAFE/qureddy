@@ -299,14 +299,14 @@ def _dmarc_floor(source: str, choices: DMARCAlternatives) -> ScoreFactor | None:
 
 
 def _dmarc_publication(row: Evidence, finding: Finding, state: str) -> ScoreFactor | None:
-    """A review can be test-mode rejection. Require a positive record for any request."""
+    """policy_anchor already required a positive TXT answer for any request."""
     request = finding.dmarc_request
     if finding.dmarc_alternatives:
         if request is not None or state != "unassessed":
             raise ValueError("a resolved DMARC request cannot have alternatives")
         return _dmarc_floor(row.id, finding.dmarc_alternatives)
     if state in {"observed", "review"}:
-        if request is None or not row.dns or row.dns.status != "answer":
+        if request is None:
             return None
         if state == "review" and request == "reject":
             return None
@@ -362,23 +362,32 @@ def _route_sts(route: MailRoute) -> tuple[int, PolicyGap | None]:
     return _STS_ENFORCE, None
 
 
+def _route_policy(
+    source: str, route: MailRoute | None
+) -> tuple[list[ScoreFactor], list[PolicyGap]]:
+    """Keep recorded enforcement and peer checks independent of DNS publication."""
+    factors: list[ScoreFactor] = []
+    gaps: list[PolicyGap] = []
+    if route is None:
+        return factors, gaps
+    if route.sts_id:
+        points, gap = _route_sts(route)
+        factors.append(_factor(source, "Recorded MTA-STS route policy", points))
+        if gap:
+            gaps.append(gap)
+    if route.tlsa in {"match", "mismatch"}:
+        points = MAX_POINTS["dane"] if route.tlsa == "match" else 0
+        factors.append(_factor(source, f"Recorded TLSA {route.tlsa}", points))
+    elif route.tlsa == "unavailable" and route.dnssec not in {"insecure", "bogus"}:
+        gaps.append("email.route.tlsa_unavailable")
+    return factors, gaps
+
+
 def context_policy(
     row: Evidence, context: DeliveryContext
 ) -> tuple[list[ScoreFactor], tuple[PolicyGap, ...], DMARCAlternatives | None]:
     """Keep attempted checks and their provisional points on this receipt alone."""
-    factors: list[ScoreFactor] = []
-    gaps: list[PolicyGap] = []
-    route = context.route
-    if route and route.sts_id:
-        points, gap = _route_sts(route)
-        factors.append(_factor(row.id, "Recorded MTA-STS route policy", points))
-        if gap:
-            gaps.append(gap)
-    if route and route.tlsa in {"match", "mismatch"}:
-        points = MAX_POINTS["dane"] if route.tlsa == "match" else 0
-        factors.append(_factor(row.id, f"Recorded TLSA {route.tlsa}", points))
-    elif route and route.tlsa == "unavailable" and route.dnssec not in {"insecure", "bogus"}:
-        gaps.append("email.route.tlsa_unavailable")
+    factors, gaps = _route_policy(row.id, context.route)
     request = receipt_request(context)
     if isinstance(request, tuple):
         gaps.append("email.dmarc.unassessed")
