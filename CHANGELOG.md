@@ -133,6 +133,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS reports distinguish unsupported STARTTLS options on the OpenSSL 1.0.2
+  helper from timeouts. A missing or skipped helper no longer earns a clean
+  legacy bonus on STARTTLS. The primary runtime still runs (#941, #870).
 - TLS reports include elapsed time for each attempted legacy protocol sweep.
   Each runtime's sweep counts once, regardless of how many ciphers it accepted
   or whether it timed out (#1117).
