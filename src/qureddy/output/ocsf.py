@@ -15,7 +15,7 @@ from typing import IO, TYPE_CHECKING, Any
 
 from qureddy.core.cwe import cwe_info_for_id
 from qureddy.core.finding_identity import finding_hash
-from qureddy.core.target_models import EmailDomainTarget, is_ip_literal
+from qureddy.core.target_models import EmailDomainTarget, is_file_target, is_ip_literal
 from qureddy.output._finding_common import (
     SEVERITY_TO_OCSF,
     finding_meta,
@@ -87,7 +87,7 @@ def _ocsf_observables(result: ScanResult, finding: Finding) -> list[dict[str, An
     observables: list[dict[str, Any]] = []
 
     # OCSF 1.6 Observable.type_id distinguishes DNS names from IP literals and resource IDs.
-    if isinstance(target, EmailDomainTarget) and target.is_message:
+    if is_file_target(target):
         observables.append({"type_id": 10, "type": "Resource UID", "value": target.locator})
     elif is_ip_literal(target.host):
         observables.append({"type_id": 2, "type": "IP Address", "value": target.host})
@@ -126,11 +126,12 @@ def _target_resource(result: ScanResult) -> dict[str, Any]:
 
 def _ocsf_resources(result: ScanResult, asset: Asset) -> list[dict[str, Any]]:
     """The finding's subject is always first, followed by its parent when distinct."""
-    parent = _target_resource(result)
-    if asset.locator == parent["uid"]:
-        return [parent]
     kind = "Email Delivery" if asset.asset_type == "email.delivery" else asset.asset_type
-    return [{"type": kind, "uid": asset.locator, "name": asset.display_name}, parent]
+    subject = {"type": kind, "uid": asset.locator, "name": asset.display_name}
+    if result.target.scheme == "cert":
+        return [subject]
+    parent = _target_resource(result)
+    return [parent] if asset.locator == parent["uid"] else [subject, parent]
 
 
 # A CVSS vector can be available independently of its score. Neither implies a CVE.

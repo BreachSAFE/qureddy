@@ -19,8 +19,8 @@ from qureddy.core.models import (
     Finding,
     OpenSSLDependency,
     ScanResult,
-    ScanTarget,
 )
+from qureddy.core.target_models import CertificateTarget
 from qureddy.core.vocabulary import ObservationType
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
@@ -89,14 +89,11 @@ def _certificate_pem(openssl_path: str, data: bytes, timeout_seconds: int) -> st
     return _der_to_pem(openssl_path, data, timeout_seconds)
 
 
-def _target(path: Path) -> ScanTarget:
-    absolute = path.resolve()
-    rendered = str(absolute)
-    return ScanTarget(
+def _target(path: Path) -> CertificateTarget:
+    rendered = str(path.resolve())
+    return CertificateTarget(
         original_input=rendered,
-        host="offline",
-        port=443,
-        sni=None,
+        host=rendered,
         scheme="cert",
         locator=f"cert://{rendered}",
     )
@@ -238,7 +235,7 @@ def _collect_files(
     return evidence, findings
 
 
-def _source_asset(target: ScanTarget) -> Asset:
+def _source_asset(target: CertificateTarget) -> Asset:
     """Share one stable asset across all blocks of a file or directory."""
     return Asset(
         id=asset_id(target, protocol="cert"),
@@ -300,7 +297,7 @@ class CertificateScanner:
         """Create a scanner with an optional x509-capable OpenSSL override."""
         self._openssl_path = openssl_path
 
-    def scan(self, target: ScanTarget, *, timeout_seconds: int = 30) -> ScanResult:
+    def scan(self, target: CertificateTarget, *, timeout_seconds: int = 30) -> ScanResult:
         """Scan the path carried by a canonical ``cert`` target."""
         return scan_certificates(
             target.original_input,

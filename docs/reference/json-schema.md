@@ -93,8 +93,9 @@ and negotiated evidence to establish whether the session succeeded.
 The [DNS report model](../architecture/dns-evidence.md) uses an internal
 identifier such as `qureddy:dns:qureddy.test` for both a
 [live domain](cli.md#mail-domain-dns) and a [saved snapshot](cli.md#saved-dns-snapshots).
-Portless subjects carry no connection settings. The endpoint defaults below
-apply to connection targets.
+For `scan cert`, `original_input` and `host` carry the resolved source path.
+The locator identifies the file or directory with `cert://`. Port and SNI
+are null. The endpoint defaults below apply only to connection targets.
 
 | Field | Type | TLS | SSH | IKE |
 | --- | --- | --- | --- | --- |
