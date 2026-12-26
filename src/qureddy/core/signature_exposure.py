@@ -12,15 +12,15 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from .algorithm_profile import classify_signature_algorithm
-from .email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
-from .email_scope import observed_arc, scoped_observations
-from .vocabulary import WALLET_SIGNATURE_EVIDENCE, ObservationType
+from qureddy.core.algorithm_profile import classify_signature_algorithm
+from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
+from qureddy.core.email_scope import observed_arc, scoped_observations
+from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE, ObservationType
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
-    from .models import Evidence, Finding, ScanSummary
+    from qureddy.core.models import Evidence, Finding, ScanSummary
 
 type _Role = Literal[
     "dkim",
@@ -49,7 +49,10 @@ type _Basis = Literal["observed", "offered", "declared", "verified", "reported",
 type _Status = Literal["classical", "post_quantum", "unknown"]
 
 # IANA DNSSEC Algorithm Numbers. Exclude key agreement, private and reserved codes.
-_DNS_CLASSICAL = frozenset({1, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 23})
+_DNS_METHODS: dict[int, _Status] = dict.fromkeys(
+    (1, 3, 5, 6, 7, 8, 10, 12, 13, 14, 15, 16, 17, 23), "classical"
+)
+_DNS_METHODS.update({18: "post_quantum", 19: "post_quantum"})
 
 
 class SignatureExposure(BaseModel):
@@ -85,6 +88,14 @@ class SignatureExposure(BaseModel):
         return f"{subject}. Quantum resistance is unknown."
 
 
+def _algorithm_status(algorithm: str) -> _Status:
+    """Only a classified signature method can establish quantum resistance."""
+    profile = classify_signature_algorithm(algorithm)
+    if profile is None or profile.nist_quantum_security_level is None:
+        return "unknown"
+    return "classical" if profile.nist_quantum_security_level == 0 else "post_quantum"
+
+
 def _method(
     row: Evidence,
     role: _Role,
@@ -94,20 +105,21 @@ def _method(
     status: _Status | None = None,
     key_bits: int | None = None,
 ) -> SignatureExposure:
-    if status is None:
-        profile = classify_signature_algorithm(algorithm)
-        level = profile.nist_quantum_security_level if profile else None
-        status = "unknown"
-        if level is not None:
-            status = "classical" if level == 0 else "post_quantum"
     return SignatureExposure(
         evidence_id=row.id,
         role=role,
         algorithm=algorithm,
         key_bits=key_bits,
         basis=basis,
-        status=status,
+        status=status or _algorithm_status(algorithm),
     )
+
+
+def dkim_basis(sig: DKIMSignature, source: str) -> _Basis:
+    """A saved pass does not establish that QuReddy verified this signature."""
+    if sig.verdict != "pass":
+        return "declared"
+    return "verified" if source in {DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE} else "reported"
 
 
 def _mail(row: Evidence) -> Iterator[SignatureExposure]:
@@ -115,11 +127,9 @@ def _mail(row: Evidence) -> Iterator[SignatureExposure]:
     sig = row.email
     if isinstance(sig, DKIMSignature):
         bits = sig.public_key.bits if sig.public_key else None
-        basis: _Basis = "declared"
-        if sig.verdict == "pass":
-            local = row.source in {DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE}
-            basis = "verified" if local else "reported"
-        yield _method(row, "dkim", sig.signature_algorithm, basis, key_bits=bits)
+        yield _method(
+            row, "dkim", sig.signature_algorithm, dkim_basis(sig, row.source), key_bits=bits
+        )
     if chain := observed_arc(row):
         for item in chain.signatures:
             if item.algorithm:
@@ -138,11 +148,7 @@ def _observed(row: Evidence, *, indexer: bool) -> Iterator[SignatureExposure]:
             yield _method(row, "wallet_signing_scheme", row.negotiated_group, "inferred")
     elif row.dns:
         for sig in row.dns.details:
-            status: _Status = "unknown"
-            if sig.algorithm in _DNS_CLASSICAL:
-                status = "classical"
-            elif sig.algorithm in {18, 19}:
-                status = "post_quantum"
+            status = _DNS_METHODS.get(sig.algorithm, "unknown")
             yield _method(row, "dnssec_rrsig", sig.algorithm_name, "declared", status=status)
 
 
@@ -183,14 +189,22 @@ def _relevant(finding: Finding, exposure: SignatureExposure) -> bool:
     return finding.primitive == "signature" or finding.rule_id.startswith("ssh.hostkey")
 
 
-def explain_signatures(
-    findings: list[Finding], exposures: tuple[SignatureExposure, ...]
-) -> tuple[Finding, ...]:
-    """Keep the explanation on the associated finding without affecting its stable ID."""
+def _classical_by_evidence(
+    exposures: tuple[SignatureExposure, ...],
+) -> dict[str, list[SignatureExposure]]:
+    """Index only methods that warrant a warning on a linked finding."""
     by_id: dict[str, list[SignatureExposure]] = {}
     for item in exposures:
         if item.status == "classical":
             by_id.setdefault(item.evidence_id, []).append(item)
+    return by_id
+
+
+def explain_signatures(
+    findings: list[Finding], exposures: tuple[SignatureExposure, ...]
+) -> tuple[Finding, ...]:
+    """Keep the explanation on the associated finding without affecting its stable ID."""
+    by_id = _classical_by_evidence(exposures)
     result = []
     for finding in findings:
         additions = dict.fromkeys(
@@ -218,18 +232,20 @@ def signature_headline(methods: tuple[SignatureExposure, ...]) -> str:
     """Keep the same conclusion across brief and detailed reports."""
     if len(methods) == 1:
         return methods[0].description
-    if any(row.status == "classical" for row in methods):
+    statuses = {row.status for row in methods}
+    if "classical" in statuses:
         return "Classical signatures carry a future quantum forgery risk."
-    if any(row.status == "unknown" for row in methods):
+    if "unknown" in statuses:
         return "Quantum resistance is unknown for at least one signing method."
     return "All listed signature algorithms are post-quantum." if methods else ""
 
 
 def _advice(action: str, methods: tuple[SignatureExposure, ...]) -> str:
     """Keep urgent recommendations first. A method offer cannot establish actual use."""
-    if any(row.role in {"tls_handshake", "certificate_issuer"} for row in methods):
+    roles = {row.role for row in methods}
+    if roles.intersection({"tls_handshake", "certificate_issuer"}):
         return f"{action} Plan a signing upgrade to reduce future quantum forgery risk."
-    if any(row.role == "ssh_host_key" for row in methods):
+    if "ssh_host_key" in roles:
         return f"{action} Check which offered host keys clients use before planning migration."
     return action
 
@@ -239,19 +255,23 @@ def _with_risk(text: str, risk: str) -> str:
     return f"{text.rstrip('.')}. {risk}" if text else risk
 
 
+def _target_risks(exposures: tuple[SignatureExposure, ...]) -> tuple[SignatureExposure, ...]:
+    """An indexer's issuer cannot establish a risk for the account it serves."""
+    methods = tuple(
+        item
+        for item in exposures
+        if item.status == "classical" and item.role != "indexer_certificate_issuer"
+    )
+    return distinct_methods(methods)
+
+
 def with_signature_risk(
     summary: ScanSummary, exposures: tuple[SignatureExposure, ...]
 ) -> ScanSummary:
     """Publish the same risk to scan consumers without changing transport or grading."""
     summary = summary.model_copy(update={"signature_exposure": exposures})
     interpretation = summary.interpretation
-    methods = distinct_methods(
-        tuple(
-            item
-            for item in exposures
-            if item.status == "classical" and item.role != "indexer_certificate_issuer"
-        )
-    )
+    methods = _target_risks(exposures)
     if not interpretation or not methods:
         return summary
     display = interpretation.display

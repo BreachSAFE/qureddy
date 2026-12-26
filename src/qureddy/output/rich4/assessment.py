@@ -28,6 +28,8 @@ from qureddy.output.rich4.tables import field_table
 from qureddy.scanners.common.rollup import cwe_severities
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from rich.console import Console
 
     from qureddy.core.models import Finding, ScanResult, ScanScore, ScanSummary, Severity
@@ -56,17 +58,7 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     risk, methods = signature_assessment(summary.signature_exposure)
     if risk is not None:
         rows.append(("Signature forgery", risk))
-    if minimal:
-        rows.extend(_delivery_gaps(result))
-    if isinstance(score, CertificateScore):
-        rows.append(("Purpose", score.purpose))
-    if score is not None and summary.quscore_reason:
-        rows.append(("Limitation", styled(summary.quscore_reason, "yellow")))
-    if (policy := summary.policy_score) is not None:
-        rows.append(("Policy QuScore", _quscore_value(policy)))
-        rows.append(("Policy limitation", styled(policy.limitation, "yellow")))
-    if isinstance(score, EmailScore) and not minimal:
-        rows.extend(_mail_points(score))
+    rows.extend(_score_details(result, minimal=minimal))
     readiness = _readiness_value(summary.readiness)
     if result.target.scheme in {"cert", "email"} and interpretation is not None:
         readiness = styled(interpretation.headline, outcome_style(summary.readiness))
@@ -79,6 +71,23 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     console.print(field_table("Assessment", rows))
     if methods is not None:
         console.print(methods)
+
+
+def _score_details(result: ScanResult, *, minimal: bool) -> Iterator[tuple[str, object | None]]:
+    """Preserve the separate purpose, limitations and policy subtotal of each grade."""
+    summary = result.summary
+    score = summary.quscore
+    if minimal:
+        yield from _delivery_gaps(result)
+    if isinstance(score, CertificateScore):
+        yield "Purpose", score.purpose
+    if score is not None and summary.quscore_reason:
+        yield "Limitation", styled(summary.quscore_reason, "yellow")
+    if (policy := summary.policy_score) is not None:
+        yield "Policy QuScore", _quscore_value(policy)
+        yield "Policy limitation", styled(policy.limitation, "yellow")
+    if isinstance(score, EmailScore) and not minimal:
+        yield from _mail_points(score)
 
 
 def _non_delivery(result: ScanResult) -> bool:
@@ -108,31 +117,29 @@ def _inventory_rows(result: ScanResult, *, omit_empty: bool) -> list[tuple[str, 
     return rows
 
 
-def _mail_points(score: EmailScore) -> list[tuple[str, object | None]]:
+def _mail_points(score: EmailScore) -> Iterator[tuple[str, object | None]]:
     """Display independent components without deriving new claims from an inventory."""
-    rows: list[tuple[str, object | None]] = [("Assessment status", score.status)]
+    yield "Assessment status", score.status
     if score.transport != "unreported":
-        rows.extend(
-            (
-                ("SMTP TLS points", score.smtp_tls_points),
-                ("Peer check points", score.peer_points),
-                ("TLS peer check", score.peer_validation),
-                (
-                    "TLS signatures",
-                    f"Certificate {score.certificate_signature}, handshake {score.handshake_signature}",
-                ),
-            )
+        yield "SMTP TLS points", score.smtp_tls_points
+        yield "Peer check points", score.peer_points
+        yield "TLS peer check", score.peer_validation
+        signatures = (
+            f"Certificate {score.certificate_signature}, handshake {score.handshake_signature}"
         )
-    if score.scope == "message":
-        # Declarations and failed checks earn no verified signature or coverage credit.
-        if score.signature_points and score.dkim_points is not None:
-            rows.append(("Signature strength", f"{score.signature_points}/{SIGNATURE_MAX}"))
-            rows.append(("DKIM coverage", f"{score.dkim_points}/{DKIM_COVERAGE_MAX}"))
-    else:
-        rows.append(("Signature points", score.signature_points))
-        rows.append(("DKIM coverage points", score.dkim_points))
-    rows.append(("DKIM verdict", ", ".join(score.dkim)))
-    return rows
+        yield "TLS signatures", signatures
+    yield from _signature_points(score)
+    yield "DKIM verdict", ", ".join(score.dkim)
+
+
+def _signature_points(score: EmailScore) -> Iterator[tuple[str, object | None]]:
+    """Declarations and failed checks earn no verified signature or coverage credit."""
+    if score.scope != "message":
+        yield "Signature points", score.signature_points
+        yield "DKIM coverage points", score.dkim_points
+    elif score.signature_points and score.dkim_points is not None:
+        yield "Signature strength", f"{score.signature_points}/{SIGNATURE_MAX}"
+        yield "DKIM coverage", f"{score.dkim_points}/{DKIM_COVERAGE_MAX}"
 
 
 def _factor_basis(score: ScanScore) -> str:
