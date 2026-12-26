@@ -232,6 +232,10 @@ the same version, the negotiated penalty applies.
 
 ### Certificate (max +90)
 
+Credit requires an observed leaf on the endpoint with an evidence ID and
+a recorded issuer signature. Bare signature labels, handshake signatures
+and an unknown certificate signature earn zero certificate points.
+
 | Algorithm | Points | Standard |
 |---|---|---|
 | ML-DSA-87 | +90 | FIPS 204 category 5 |

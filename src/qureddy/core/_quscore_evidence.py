@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from ._quscore_tables import compact_label
+from qureddy.core._quscore_tables import compact_label
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -22,9 +22,9 @@ class LeafSignature:
     """Preserve issuer signature and subject key separately for attribution."""
 
     algorithm: str
-    key: str = ""
-    asset: str = ""
-    source: str | None = None
+    key: str
+    asset: str
+    source: str
 
 
 def _is_leaf(cert: Mapping[str, object]) -> bool:
@@ -45,35 +45,21 @@ def _observed_leaf(row: Mapping[str, object], asset: str) -> LeafSignature | Non
     if not isinstance(cert, dict) or not _is_leaf(cert):
         return None
     signature = cert.get("signature_algorithm")
-    if not signature:
-        return None
     source = row.get("id")
+    if not isinstance(source, str) or not source.strip():
+        return None
+    if not isinstance(signature, str) or signature.strip().upper() in {"", "UNKNOWN"}:
+        return None
     return LeafSignature(
-        str(signature),
+        signature.strip(),
         key=str(cert.get("public_key_algorithm") or ""),
         asset=asset,
-        source=str(source) if source else None,
+        source=source,
     )
 
 
-def _flat_signature(rows: Sequence[Mapping[str, object]]) -> LeafSignature | None:
-    """Support older calculation inputs that contain bare certificate factors."""
-    for row in rows:
-        if "evidence_type" in row or "observation_type" in row:
-            continue
-        signature = row.get("signature_algorithm") or row.get("cert_signature")
-        if signature:
-            return LeafSignature(str(signature))
-    return None
-
-
 def _session_assets(rows: Sequence[Mapping[str, object]]) -> set[str]:
-    """Limit a score to observations from a single endpoint.
-
-    Certificate-only scans use ``observed`` rather than ``negotiated`` since
-    no protocol handshake occurs. Include them so the cert path runs through
-    ``_observed_leaf`` instead of the legacy ``_flat_signature`` fallback.
-    """
+    """Include directly observed certificates alongside endpoint negotiations."""
     return {
         str(row["asset_id"])
         for row in rows
@@ -85,15 +71,13 @@ def _session_assets(rows: Sequence[Mapping[str, object]]) -> set[str]:
 def leaf_signature(rows: Sequence[Mapping[str, object]]) -> LeafSignature | None:
     """Withhold credit if observations disagree about the leaf or endpoint."""
     assets = _session_assets(rows)
-    if not assets:
-        return _flat_signature(rows)
     if len(assets) != 1:
         return None
     asset = assets.pop()
     leaves = [leaf for row in rows if (leaf := _observed_leaf(row, asset))]
     if len({(leaf.algorithm, leaf.key) for leaf in leaves}) != 1:
         return None
-    return min(leaves, key=lambda leaf: leaf.source or "")
+    return min(leaves, key=lambda leaf: leaf.source)
 
 
 class EligibilityGap(StrEnum):
