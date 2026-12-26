@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Canonical findings → CycloneDX annotations and subject-scoped evidence links."""
+"""Canonical finding → emitted subject → annotation and verdict properties."""
 
 from __future__ import annotations
 
@@ -25,8 +25,13 @@ if TYPE_CHECKING:
 _REPRODUCIBLE_TIMESTAMP = "1970-01-01T00:00:00+00:00"
 
 
+def emitted_subject_ref(ref: str, component_refs: set[str]) -> str:
+    """Keep observations of absent assets on the endpoint without inventing components."""
+    return ref if ref in component_refs else ENDPOINT_REF
+
+
 def finding_annotations(
-    result: ScanResult, *, reproducible: bool
+    result: ScanResult, component_refs: set[str], *, reproducible: bool
 ) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, str]]]]:
     """Build native finding annotations and finding-scoped properties (#1243)."""
     timestamp = _REPRODUCIBLE_TIMESTAMP if reproducible else result.scan.completed_at.isoformat()
@@ -43,7 +48,8 @@ def finding_annotations(
     }
     failures = {e.id: e.failure_category.value for e in result.evidence if e.failure_category}
     for finding in result.findings:
-        subject = _finding_subject_ref(finding, certificate_refs)
+        candidate = _finding_subject_ref(finding, certificate_refs)
+        subject = emitted_subject_ref(candidate, component_refs)
         base_key = finding_hash(result.target, finding)
         finding_key = _unique_key(base_key, finding_keys)
         evidence_ids = tuple(evidence_keys.get(ref, ref) for ref in finding.evidence_ids)

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""CycloneDX 1.7 final-byte patches for the pinned Python model."""
+"""CycloneDX 1.7 model → emitted component refs → native evidence and finding links."""
 
 from __future__ import annotations
 
@@ -46,16 +46,12 @@ def attach_native_findings(
     components = payload.get("components", [])
     real_refs = {ENDPOINT_REF} | {component["bom-ref"] for component in components}
     occurrences = evidence_occurrences(result, real_refs, reproducible=reproducible)
-    annotations, verdicts = finding_annotations(result, reproducible=reproducible)
+    annotations, verdicts = finding_annotations(result, real_refs, reproducible=reproducible)
     endpoint = payload.get("metadata", {}).get("component")
     if endpoint:
         _apply_native_to_component(endpoint, occurrences, verdicts)
     for component in components:
         _apply_native_to_component(component, occurrences, verdicts)
-    for annotation in annotations:
-        annotation["subjects"] = [
-            ref if ref in real_refs else ENDPOINT_REF for ref in annotation["subjects"]
-        ]
     if annotations:
         payload["annotations"] = annotations
 

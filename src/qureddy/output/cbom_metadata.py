@@ -24,7 +24,7 @@ from qureddy.output.cbom_assets import (
     ssh_compression_ref,
 )
 from qureddy.output.cbom_components import certificate_component_ref
-from qureddy.output.cbom_findings import _stable_evidence_keys
+from qureddy.output.cbom_findings import _stable_evidence_keys, emitted_subject_ref
 from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
 from qureddy.output.cbom_interpretation import add_interpretation_properties
 from qureddy.output.cbom_protocol import is_protocol_observation, protocol_cipher_name
@@ -259,7 +259,7 @@ def add_scan_target_metadata(bom: Bom, result: ScanResult, *, reproducible: bool
 def evidence_occurrences(
     result: ScanResult, component_refs: set[str], *, reproducible: bool
 ) -> dict[str, list[dict[str, str]]]:
-    """Link each observation to its component, or to the endpoint for bare failures (#326).
+    """Link each observation to its emitted component or the endpoint.
 
     Occurrence additionalContext preserves source evidence and probe provenance.
     Reproducible mode omits per-run duration (#162).
@@ -281,7 +281,8 @@ def evidence_occurrences(
             "location": result.target.locator,
             "additionalContext": encode_provenance_context(fields),
         }
-        for occurrence_ref in _occurrence_refs(evidence, ref):
+        subject = emitted_subject_ref(ref, component_refs)
+        for occurrence_ref in _occurrence_refs(evidence, subject):
             entries = occurrences.setdefault(occurrence_ref, [])
             if occurrence not in entries:
                 entries.append(occurrence)

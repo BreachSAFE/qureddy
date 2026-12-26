@@ -121,6 +121,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- CBOMs retain each runtime's verdict and evidence on the endpoint when
+  a TLS protocol was not offered (#2000).
 - SARIF reports distinguish DKIM verification outcomes from signing policy
   violations and keep each signature's details on its own result (#1996, #1997).
 - CBOM expiry findings and verdicts identify the cited certificate even
