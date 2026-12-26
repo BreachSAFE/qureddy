@@ -7,10 +7,12 @@ scan.json + scan.jsonl → findings, optional TLS suite rows, summary → record
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
+from scripts.bundle_json import read_object, same_json
+
+_SCORE_FIELDS = ("quscore", "quscore_reason", "policy_score", "delivery_scores")
 _SUMMARY_FIELDS = (
     "readiness",
     "nist_levels",
@@ -82,13 +84,7 @@ def _read_records(path: Path) -> list[dict[str, Any]]:
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
-        try:
-            record = json.loads(line)
-        except json.JSONDecodeError as exc:
-            raise ValueError(f"{path.name}:{line_number}: invalid JSONL: {exc}") from exc
-        if not isinstance(record, dict):
-            raise ValueError(f"{path.name}:{line_number}: record must be an object")
-        records.append(record)
+        records.append(read_object(line, f"{path.name}:{line_number}"))
     if not records:
         raise ValueError("scan.jsonl: no records")
     return records
@@ -114,6 +110,8 @@ def _jsonl_findings(
     _check_summary(summary, scan)
     findings = records[: _suite_start(records, canonical)]
     for record in findings:
+        if record.get("type") == "scan_summary":
+            raise ValueError("scan.jsonl: duplicate scan_summary")
         if record.get("type") == "tls13_ciphersuite":
             raise ValueError("scan.jsonl: unexpected TLS 1.3 suite row among findings")
         metadata = record.get("info", {}).get("metadata", {})
@@ -127,6 +125,11 @@ def validate_jsonl_parity(run_dir: Path, canonical: dict[str, Any]) -> int:
     summary = canonical["summary"]
     findings = canonical["findings"]
     jsonl_summary, jsonl_findings, count = _jsonl_findings(run_dir / "scan.jsonl", canonical)
+    for field in _SCORE_FIELDS:
+        if (field in summary) != (field in jsonl_summary) or not same_json(
+            summary.get(field), jsonl_summary.get(field)
+        ):
+            raise ValueError(f"scan.jsonl: summary field drift: {field}")
     for field in _SUMMARY_FIELDS:
         if jsonl_summary.get(field) != summary.get(field):
             raise ValueError(f"JSONL summary field drift: {field}")

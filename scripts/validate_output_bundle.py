@@ -13,7 +13,6 @@ exists; it is deliberately not fabricated by this tool.
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import sys
 from hashlib import sha256
@@ -23,7 +22,11 @@ from typing import Any
 # Direct script invocation needs the checkout root for both local imports.
 sys.path.insert(0, str(REPOSITORY_ROOT := Path(__file__).resolve().parents[1]))
 
+from scripts.bundle_json import read_object
 from scripts.validate_bundle_jsonl import validate_jsonl_parity
+from scripts.validate_bundle_scores import validate_markdown_scores, validate_scores
+from scripts.validate_score_cbom import validate_cbom_scores
+from scripts.validate_score_rich import validate_rich_scores
 from tests.conformance.harness import official_errors, semantic_errors
 
 _REQUIRED_ARTIFACTS = (
@@ -53,13 +56,7 @@ def _parse_args() -> argparse.Namespace:
 
 def _read_json(path: Path) -> dict[str, Any]:
     """Read one JSON object and fail with an artifact-specific message."""
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ValueError(f"{path.name}: invalid JSON: {exc}") from exc
-    if not isinstance(payload, dict):
-        raise ValueError(f"{path.name}: top level must be an object")
-    return payload
+    return read_object(path.read_bytes(), path.name)
 
 
 def _validate_manifest(run_dir: Path, optional_artifacts: frozenset[str] = frozenset()) -> None:
@@ -222,9 +219,8 @@ def _validate_cbom_summary(
             raise ValueError(f"CBOM summary field drift: {field}")
 
 
-def _validate_rich(run_dir: Path, scanner: str, findings: list[Any]) -> None:
+def _validate_rich(rich: str, scanner: str, findings: list[Any]) -> None:
     """Validate Rich4 under the stable ``scan.rich.txt`` bundle filename."""
-    rich = (run_dir / "scan.rich.txt").read_text(encoding="utf-8")
     if not rich.startswith("QuReddy"):
         raise ValueError("Rich output does not carry the QuReddy header")
     if scanner.upper() not in rich.upper():
@@ -246,41 +242,56 @@ def _validate_rich(run_dir: Path, scanner: str, findings: list[Any]) -> None:
                 raise ValueError(f"Rich output dropped finding value: {value}")
 
 
-def _validate_rich4_text(rich4: str, scanner: str, has_coverage: bool) -> None:
-    """Validate Rich4's required canonical sections and scanner identity."""
-    required_sections = [
-        "Scan identity",
-        "Assessment",
-        "Observed cryptography",
-        "Findings",
-        "Run",
-    ]
-    if has_coverage:
+def _has_observations(canonical: dict[str, Any]) -> bool:
+    """A failed attempt or a DNS policy alone does not fill a cryptography table."""
+    policy = canonical["target"].get("scheme") in {"email", "dns"}
+    for row in canonical.get("evidence", []):
+        if row.get("observation_type") not in {"observed", "negotiated", "offered", "inferred"}:
+            continue
+        if not policy or any(
+            row.get(key) for key in ("algorithm", "cipher_suite", "negotiated_group")
+        ):
+            return True
+    return False
+
+
+def _validate_rich4_text(rich4: str, scanner: str, canonical: dict[str, Any]) -> None:
+    """Validate populated sections and the visible assessment even for ungraded scans."""
+    required_sections = ["Scan identity", "Assessment", "Findings", "Run"]
+    if _has_observations(canonical):
+        required_sections.append("Observed cryptography")
+    if canonical.get("coverage"):
         required_sections.append("Collectors")
     if not rich4.startswith("QuReddy") or scanner.upper() not in rich4.upper():
         raise ValueError("Rich4 output does not identify QuReddy and the scanner")
     missing_sections = [section for section in required_sections if section not in rich4]
     if missing_sections:
         raise ValueError(f"Rich4 output missing sections: {', '.join(missing_sections)}")
+    validate_rich_scores(rich4, canonical["summary"])
 
 
-def _validate_migration_rich4(run_dir: Path, scanner: str, has_coverage: bool) -> None:
-    """Validate the duplicate Rich4 artifact retained by older bundles."""
-    path = run_dir / "scan.rich4.txt"
-    if path.is_file():
-        _validate_rich4_text(path.read_text(encoding="utf-8"), scanner, has_coverage)
+def _validate_reports(run_dir: Path, scanner: str, canonical: dict[str, Any]) -> None:
+    """Check the stable report and the additional Rich4 file in migration bundles."""
+    rich = (run_dir / "scan.rich.txt").read_text(encoding="utf-8")
+    _validate_rich(rich, scanner, canonical["findings"])
+    migration = run_dir / "scan.rich4.txt"
+    if "Scan identity" in rich or not migration.is_file():
+        _validate_rich4_text(rich, scanner, canonical)
+    if migration.is_file():
+        _validate_rich4_text(migration.read_text(encoding="utf-8"), scanner, canonical)
 
 
-def _markdown_has(path: Path, field: str, value: Any) -> bool:
+def _markdown_has(text: str, field: str, value: Any) -> bool:
     """Return whether one Markdown projection carries an exact field value."""
     marker = f"- {field}: {value}"
-    return marker in path.read_text(encoding="utf-8")
+    return marker in text
 
 
 def _validate_markdown(run_dir: Path, canonical: dict[str, Any], cbom: dict[str, Any]) -> None:
     """Validate Markdown identity and record parity against canonical JSON."""
-    scan_markdown = run_dir / "scan.md"
-    cbom_markdown = run_dir / "cbom.md"
+    scan_markdown = (run_dir / "scan.md").read_text(encoding="utf-8")
+    validate_markdown_scores(scan_markdown, canonical["summary"])
+    cbom_markdown = (run_dir / "cbom.md").read_text(encoding="utf-8")
     scan = canonical["scan"]
     target = canonical["target"]
     for field, value in (
@@ -347,16 +358,14 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     scan = canonical["scan"]
     summary = canonical["summary"]
     findings = canonical["findings"]
+    validate_scores(canonical)
     cbom = validate_cbom_file(run_dir / "scan.cdx.json")
     _validate_cbom_identity(cbom, scanner, target)
     _validate_cbom_summary(cbom, scan, summary)
+    validate_cbom_scores(cbom, summary)
     _validate_markdown(run_dir, canonical, cbom)
     jsonl_count = validate_jsonl_parity(run_dir, canonical)
-    _validate_rich(run_dir, scanner, findings)
-    rich_text = (run_dir / "scan.rich.txt").read_text(encoding="utf-8")
-    if "Scan identity" in rich_text:
-        _validate_rich4_text(rich_text, scanner, bool(canonical.get("coverage")))
-    _validate_migration_rich4(run_dir, scanner, bool(canonical.get("coverage")))
+    _validate_reports(run_dir, scanner, canonical)
     sarif_count = "not-requested"
     if sarif is not None:
         sarif_count = str(_validate_sarif(sarif, findings))
