@@ -28,7 +28,12 @@ from qureddy.core.email_provider_score import (
     provider_factors,
     receiver_factors,
 )
-from qureddy.core.email_scope import delivery_groups, delivery_priority, signing_state
+from qureddy.core.email_scope import (
+    delivery_groups,
+    delivery_priority,
+    linked_email_evidence,
+    signing_state,
+)
 from qureddy.core.email_signing_score import declared_factors, mime_factors, signature_factors
 from qureddy.core.email_transport import transport_alerts, transport_factors
 from qureddy.core.quscore import (
@@ -75,6 +80,10 @@ class EmailScore(BaseModel):
     def _points(self, categories: set[ScoreCategory]) -> int | None:
         points = [f.points for f in self.factors if f.category in categories]
         return sum(points) if points else None
+
+    def takes_precedence(self) -> bool:
+        """A failed peer check remains conclusive even without a numeric delivery grade."""
+        return self.peer_validation == "fail" or (self.scope != "policy" and self.score is not None)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -319,51 +328,47 @@ def score_email(
     assessments: Mapping[str, DKIMAssessment],
     findings: Sequence[Finding] = (),
 ) -> EmailScore:
-    """Prefer a delivery, then measured provider facts, then published policy."""
+    """Return the primary grade for a standalone observation group."""
+    return email_scores(evidence, assessments, findings)[0]
+
+
+def email_scores(
+    evidence: Sequence[Evidence],
+    assessments: Mapping[str, DKIMAssessment],
+    findings: Sequence[Finding],
+) -> tuple[EmailScore, EmailScore | None, dict[str, EmailScore]]:
+    """Build the same primary, publisher and delivery grades on capture and replay."""
     scores = delivery_scores(evidence, assessments)
-    primary = min(scores.items(), key=delivery_priority)[1] if scores else None
-    # A failed peer check remains conclusive even without enough TLS data for a grade.
-    if primary and primary.peer_validation == "fail":
-        return primary
-    if primary and primary.scope != "policy" and primary.score is not None:
-        return primary
-    return _without_delivery(primary, evidence, findings)
+    publisher = publisher_score(evidence, findings)
+    delivery = min(scores.items(), key=delivery_priority)[1] if scores else None
+    primary = _select_primary(delivery, evidence, publisher)
+    policy = None if publisher == primary else publisher
+    return primary, policy, scores if len(scores) > 1 else {}
 
 
-def _without_delivery(
-    primary: EmailScore | None, evidence: Sequence[Evidence], findings: Sequence[Finding]
+def _select_primary(
+    delivery: EmailScore | None, evidence: Sequence[Evidence], dns: EmailScore | None
 ) -> EmailScore:
-    """Prefer an actual measurement to an empty receipt, preserving its own scope."""
+    """Prefer a delivery, then measured provider facts, then published policy."""
+    if delivery and delivery.takes_precedence():
+        return delivery
     if rates := provider_factors(evidence):
         return _standalone("provider", rates)
-    if (dns := publisher_score(evidence, findings)) and dns.score is not None:
+    if dns and dns.score is not None:
         return dns
-    if primary:
-        return primary
+    if delivery:
+        return delivery
     if any(isinstance(item.email, PostmasterReport) for item in evidence):
         return _standalone("provider", [])
     return dns or _standalone("policy", [])
 
 
-def secondary_policy(
-    score: EmailScore, evidence: Sequence[Evidence], findings: Sequence[Finding]
-) -> EmailScore | None:
-    """A receipt can also have policy scope. Omit only a duplicate DNS assessment."""
-    publisher = publisher_score(evidence, findings)
-    return None if publisher == score else publisher
-
-
 def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:
-    """Use the delivery index, never an aggregate that happens to share the asset."""
+    """An absent batch index cannot authorize borrowing the report's grade (#1911)."""
     scores = result.summary.delivery_scores
     if not scores:
-        primary = result.summary.quscore
-        if isinstance(primary, EmailScore) and primary.scope not in {"provider", "policy"}:
-            return primary
-        # Single deliveries share a root with Postmaster and DNS. Only delivery
-        # contexts and their bound signatures qualify for a per-delivery score.
-        rows = [row for row in result.evidence if row.asset_id == asset_id]
-        scores = delivery_scores(rows, result.dkim_by_evidence())
+        # A single delivery can share its asset with Postmaster and DNS.
+        scores = delivery_scores(result.evidence, result.dkim_by_evidence())
     for row in result.evidence:
         if row.asset_id == asset_id and row.id in scores:
             return scores[row.id]
@@ -372,14 +377,9 @@ def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:
 
 def finding_score(result: ScanResult, finding: Finding) -> EmailScore:
     """Resolve only the linked scope, including policy or provider rows in mixed reports."""
-    refs = set(finding.evidence_ids)
-    linked = {
-        row.id: row
-        for row in result.evidence
-        if row.id in refs and row.asset_id == finding.asset_id
-    }
+    linked = linked_email_evidence(result, finding)
     primary = finding.primary_evidence(linked)
-    if len(linked) != len(refs) or primary is None:
+    if primary is None:
         return score_email((), {})
     # A signing key supports a message check without changing its assessment to policy.
     if primary.dns:

@@ -256,6 +256,17 @@ distinct run IDs. JSON reports index individual assessments by context
 evidence ID in `summary.delivery_scores`. The headline prioritizes adverse
 results. A delivery grade never establishes a domain-wide grade.
 
+Keep the entire index when storing a multi-delivery report. QuReddy
+recalculates each score from its linked evidence on replay. A missing,
+partial or inconsistent index causes validation to fail. Each delivery
+also needs a distinct asset. To recover, regenerate the report from the
+original deliveries. A single message requires no index.
+
+A DKIM finding can reference both a message signature and the domain's
+shared TXT lookup. The selector and signing domain determine the
+[key owner](https://www.rfc-editor.org/rfc/rfc6376#section-3.6.2.1).
+The grade stays with the message.
+
 - Use `domain` and `dns` for a timestamped snapshot of TXT, MX or TLSA data.
   Use `sts_policy` for a saved MTA-STS document. It can show a mismatch
   but cannot prove the document's HTTPS origin or freshness.

@@ -292,6 +292,18 @@ uv run --locked bash scripts/check-live-mail-scores.sh
 uv run --locked bash scripts/check-live-mail-trust.sh
 ```
 
+These focused checks use the same local services. The delivery check
+requires a signed message that verifies and an unsigned message among
+the first 20 MailHog sender matches for `qureddy.test`. It checks replay
+in memory. The DNS checks start temporary local services. The DMARC
+check captures fresh answers in private receipts and removes them on exit.
+
+```sh
+uv run --locked python scripts/check_live_delivery_replay.py
+uv run --locked bash scripts/check-live-mail-trust.sh --dane-routes
+uv run --locked bash scripts/check-live-dmarc.sh
+```
+
 In Rich output, use `-vvv` to compare the full TLSA digests with the
 certificate or public key. Check DNSSEC status alongside each digest.
 
