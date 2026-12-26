@@ -168,6 +168,11 @@ An offered group may earn 80% of its points. Its factor carries an
 `(offered)` label and references the offer. The highest-scoring group supplies
 the factor and points regardless of probe order.
 
+The protocol factor uses the highest-scoring negotiated version. An offer
+can supply this factor only when no negotiation establishes a version.
+Each legacy version incurs one penalty. If both observations exist for
+the same version, the negotiated penalty applies.
+
 **Legacy protocol penalties:**
 
 | Protocol | Negotiated | Offered |
@@ -226,6 +231,10 @@ the factor and points regardless of probe order.
 | AES-128-CBC | +50 |
 
 ### Certificate (max +90)
+
+Credit requires an observed leaf on the endpoint with an evidence ID and
+a recorded issuer signature. Bare signature labels, handshake signatures
+and an unknown certificate signature earn zero certificate points.
 
 | Algorithm | Points | Standard |
 |---|---|---|

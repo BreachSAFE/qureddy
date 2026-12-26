@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Bitcoin ledger facts, the signing-defect scan, and the coverage bound.
 
-`record_bitcoin_chain` was one 143-line function against a 50-line cap. It is
-four jobs: the unreachable path, the key-publication decision, the counts the
-ledger holds, and the defects plus the bound C4 requires.
+HTTP exchanges -> evidence for every attempt
+no summary     -> chain rows not tested
+summary only   -> confirmed outputs and balance, page rows not tested
+complete page  -> ledger counts and observations with the C4 coverage bound
 """
 
 from __future__ import annotations
@@ -68,15 +69,11 @@ def _scan_defects(signatures: list[Signature]) -> list[tuple[str, str, list[str]
 def record_bitcoin_chain(builder: Builder, facts: ChainFacts, script: str = "") -> None:
     """Facts only the ledger holds, and the coverage bound C4 requires."""
     record_exchanges(builder, facts.exchanges)
-    if not facts.reachable:
-        for name in (
-            "key.published",
-            "pubkeys.recovered",
-            "signatures.examined",
-            "nonce.reuse",
-            "balance",
-        ):
-            builder.not_tested(name, facts.error or "the chain lane was unreachable", lane="chain")
+    if not facts.reachable or facts.error:
+        reason = facts.error or "the chain lane was unreachable"
+        for name in ("key.published", "nonce.reuse"):
+            builder.not_tested(name, reason, lane="chain")
+        _record_ledger_counts(builder, facts)
         return
 
     _record_key_publication(builder, facts, script)
@@ -180,9 +177,15 @@ _LEDGER_COUNTS: tuple[tuple[str, Callable[[ChainFacts], str], str], ...] = (
 def _record_ledger_counts(builder: Builder, facts: ChainFacts) -> None:
     """The counts the ledger holds, each naming the expression it came from."""
     for name, read, source in _LEDGER_COUNTS:
+        from_summary = name in ("outputs.funded", "outputs.spent", "balance")
+        if not facts.reachable or (facts.error and not from_summary):
+            builder.not_tested(name, facts.error or "the chain lane was unreachable", lane="chain")
+            continue
         builder.record(
             name, read(facts), lane="chain", source=source, observation=ObservationType.OBSERVED
         )
+    if not facts.reachable or facts.error:
+        return
     for key in sorted(facts.public_keys):
         builder.record(
             "pubkey",

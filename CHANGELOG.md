@@ -118,6 +118,24 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Offline PEM reports use each certificate's recorded role. CBOM annotations
+  for weak signatures and incompatible key usage point to the certificate
+  identified by the evidence, even when certificates share an algorithm (#890, #1462).
+- Wallet reports use the address as entered for Ethereum checksum evidence.
+  The collector and direct API share a single list of wallet schemes and
+  reject mismatched protocols before lookup (#1005, #1012).
+- Wallet lookups reject invalid account statistics and impossible balances,
+  keep valid partial results and return exit 2 when every attempted lookup
+  fails (#1010, #1011, #1453).
+- QuScore requires a recorded leaf certificate and its evidence ID before
+  awarding signature points. An algorithm label alone earns none (#1450).
+- When an SMTP peer check fails without enough data for a transport grade,
+  the report names the failure and keeps the DNS score separate (#1665).
+- TLS protocol credit follows the negotiated version regardless of evidence
+  order. Duplicate observations cannot change a version's penalty. Missing
+  leaf signatures remain explicit even on zero-point protocols (#1450, #1452).
+- TLS reports and certificate bundles use the recorded wire positions when
+  evidence arrives out of order. The display keeps the leaf last (#890).
 - Email reports retain a single ungraded SMTP session when publisher policy
   earns the primary grade. Finding exports identify the separate DNS assessment.
   Policy grades exclude SMTP transport and message signatures ([#1665](https://github.com/BreachSAFE/qureddy/issues/1665)).

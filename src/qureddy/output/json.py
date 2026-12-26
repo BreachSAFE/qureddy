@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""JSON output adapter."""
+"""ScanResult → TLS wire order → native JSON with canonical finding IDs."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import sys
 from typing import IO, TYPE_CHECKING
 
 from qureddy.core.finding_identity import finding_hash
+from qureddy.output.index import in_wire_order
 from qureddy.output.tls13_suites import tls13_suite_rows
 
 if TYPE_CHECKING:
@@ -38,7 +39,7 @@ def render_json(
     original object. Resolve at call time instead.
     """
     target_stream = stream if stream is not None else sys.stdout
-    payload = result.model_dump(mode="json")
+    payload = in_wire_order(result).model_dump(mode="json")
     for serialized, finding in zip(payload["findings"], result.findings, strict=True):
         # Production scans carry the canonical hash. Legacy callers that build
         # ScanResult fixtures directly retain the pre-canonical output contract.
