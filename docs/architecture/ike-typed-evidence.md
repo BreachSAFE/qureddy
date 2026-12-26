@@ -83,8 +83,10 @@ verify packet binding, authentication or tunnel establishment.
 
 A clean response makes a mixed run `completed`. Each rejected attempt keeps
 its own NOTIFY. A rejection without a successful response yields `rejected`.
-A selected classical group produces `ike_classical_kex_selected`. An offer
-alone retains `ike_classical_kex_offered`. See the
+A rejection or experimental responder presence alone leaves both hygiene
+assessments `unknown`. A selected classical group produces
+`ike_classical_kex_selected`. An offer alone retains
+`ike_classical_kex_offered`. See the
 [confidence rules](./ike-scan-backend-adr.md#5-trust-and-claim-limits).
 
 ## Projection rules
