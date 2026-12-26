@@ -118,6 +118,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS protocol credit follows the negotiated version regardless of evidence
+  order. Duplicate observations cannot change a version's penalty. Missing
+  leaf signatures remain explicit even on zero-point protocols (#1450, #1452).
 - TLS reports and certificate bundles use the recorded wire positions when
   evidence arrives out of order. The display keeps the leaf last (#890).
 - Email reports retain a single ungraded SMTP session when publisher policy

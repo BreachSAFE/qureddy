@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Shared QuScore scale and TLS endpoint assessment."""
+"""Shared QuScore scale and TLS endpoint assessment.
+
+Successful offers and negotiations -> endpoint factors -> A+ eligibility check
+"""
 
 from __future__ import annotations
 
@@ -168,16 +171,19 @@ class _ScoreAccumulator:
 
     kex: ScoreFactor | None = None
     kex_rank: tuple[int, str, bool, str, str] | None = None
-    best_protocol: int = 0
-    legacy_penalty: int = 0
+    protocol_rank: tuple[bool, int, str] = (False, 0, "")
+    legacy_penalties: dict[str, int] = field(default_factory=dict)
     best_cipher: int = 0
     pq_groups: set[str] = field(default_factory=set)
-    protocols_neg: list[str] = field(default_factory=list)
-    protocols_off: list[str] = field(default_factory=list)
+    protocols: set[str] = field(default_factory=set)
     weak_neg: dict[str, int] = field(default_factory=dict)
     weak_off: dict[str, int] = field(default_factory=dict)
     best_offered_cipher: int = 0
-    legacy_seen: set[str] = field(default_factory=set)
+
+    @property
+    def legacy_penalty(self) -> int:
+        """Count each legacy version once across offers and negotiations."""
+        return sum(self.legacy_penalties.values())
 
 
 def _group_name(row: Mapping[str, object], obs: str) -> str:
@@ -221,19 +227,25 @@ def _process_kex(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) ->
 
 
 def _process_protocol(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) -> None:
-    """An offer can set the best version only until a negotiation has been seen."""
-    version = str(row.get("protocol_version") or "")
-    if not version or obs not in {"negotiated", "offered"}:
+    """Prefer negotiated versions even when a higher-scoring offer arrives first."""
+    if obs not in {"negotiated", "offered"}:
         return
+    reported_version = row.get("protocol_version")
+    if not reported_version and row.get("probe_role") not in (
+        "hybrid_readiness",
+        "classical_control",
+    ):
+        return
+    version = str(reported_version or "TLSv1.3")
     offered = obs == "offered"
     points, penalty = protocol_weights(version, offered=offered)
-    versions = acc.protocols_off if offered else acc.protocols_neg
-    versions.append(version)
-    if not offered or not acc.protocols_neg:
-        acc.best_protocol = max(acc.best_protocol, points)
-    if penalty and version not in acc.legacy_seen:
-        acc.legacy_seen.add(version)
-        acc.legacy_penalty += penalty
+    if offered and not reported_version:
+        # Without an explicit version, a TLS 1.3 offer earns 80% credit.
+        points = int(points * 0.8)
+    acc.protocols.add(version)
+    acc.protocol_rank = max(acc.protocol_rank, (not offered, points, version))
+    if penalty and (not offered or version not in acc.legacy_penalties):
+        acc.legacy_penalties[version] = penalty
 
 
 def _process_cipher(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) -> None:
@@ -254,33 +266,18 @@ def _process_cipher(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator)
         acc.best_cipher = max(acc.best_cipher, candidate.points)
 
 
-def _check_tls13_probes(evidence: Sequence[Mapping[str, object]], acc: _ScoreAccumulator) -> None:
-    """Check TLS 1.3 from probe results."""
-    for e in evidence:
-        if e.get("failure_category") or e.get("probe_role") not in (
-            "hybrid_readiness",
-            "classical_control",
-        ):
-            continue
-        obs = e.get("observation_type", "")
-        if obs == "negotiated" and acc.best_protocol < 140:
-            acc.best_protocol = 140
-            acc.protocols_neg.append("TLSv1.3")
-        elif obs == "offered" and not acc.protocols_neg and acc.best_protocol < 140:
-            acc.best_protocol = 112
-            acc.protocols_off.append("TLSv1.3")
-
-
 def _build_factors(acc: _ScoreAccumulator) -> list[ScoreFactor]:
     """Build factor list from accumulated scores."""
     factors: list[ScoreFactor] = []
     if acc.kex is not None:
         factors.append(acc.kex)
-    if acc.best_protocol > 0:
-        proto_name = "TLS 1.3" if acc.best_protocol >= 140 else "TLS 1.2"
+    _, points, version = acc.protocol_rank
+    if points > 0:
         factors.append(
             ScoreFactor(
-                category=ScoreCategory.PROTOCOL, factor=proto_name, points=acc.best_protocol
+                category=ScoreCategory.PROTOCOL,
+                factor=version.replace("TLSv", "TLS "),
+                points=points,
             )
         )
     if acc.legacy_penalty < 0:
@@ -342,7 +339,6 @@ def _accumulate(evidence: Sequence[Mapping[str, object]]) -> _ScoreAccumulator:
         _process_kex(e, obs, acc)
         _process_protocol(e, obs, acc)
         _process_cipher(e, obs, acc)
-    _check_tls13_probes(evidence, acc)
     acc.best_cipher = acc.best_cipher or acc.best_offered_cipher
     for family in acc.weak_neg:
         acc.weak_off.pop(family, None)
@@ -364,7 +360,8 @@ def _endpoint_factors(
                 points=weak_penalty,
             )
         )
-    algorithm, certificate_points = _certificate_factor(leaf, acc.best_protocol > 0, factors)
+    _, protocol_points, _ = acc.protocol_rank
+    algorithm, certificate_points = _certificate_factor(leaf, bool(acc.protocols), factors)
     clean_bonus = _legacy_bonus(acc.best_cipher, len(all_weak), evidence)
     if clean_bonus > 0:
         label = "Zero weak ciphers" if clean_bonus == 30 else "Few weak ciphers"
@@ -374,14 +371,14 @@ def _endpoint_factors(
     return QuScoreResult(
         method="quscore-v1",
         pq_kex_points=acc.kex.points if acc.kex else 0,
-        protocol_points=acc.best_protocol,
+        protocol_points=protocol_points,
         legacy_penalty=acc.legacy_penalty + weak_penalty,
         cipher_points=acc.best_cipher,
         certificate_points=certificate_points,
         clean_legacy_bonus=clean_bonus,
         factors=factors,
         pq_groups_accepted=sorted(acc.pq_groups),
-        protocols_offered=sorted(set(acc.protocols_neg + acc.protocols_off)),
+        protocols_offered=sorted(acc.protocols),
         weak_ciphers_found=all_weak,
         certificate_algorithm=algorithm,
     )
