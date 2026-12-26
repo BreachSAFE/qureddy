@@ -130,7 +130,7 @@ def _check_sweep_durations(coverage: list[dict[str, Any]], evidence: list[dict[s
     observed = [
         (row["runtime"], row["protocol_version"], row.get("duration_ms"))
         for row in evidence
-        if row["evidence_type"] == "tls.legacy.protocol"
+        if row["evidence_type"] == "tls.legacy.protocol" and row.get("protocol_version") is not None
     ]
     measured = []
     for receipt in coverage:
