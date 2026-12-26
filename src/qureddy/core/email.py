@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Sanitized observations from a message or a saved receipt.
 
-    saved verifier → signature evidence → key, verdict and method assessment
+    saved verifier → signatures per delivery → consistent keys per receipt → assessment
     mail logs      → one transport receipt
     Google export  → domain rates and compliance, never a per-message result
 
@@ -11,6 +11,7 @@ Raw mail stays out of these records. Local checks distinguish supplied keys from
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, StrictBool, model_validator
@@ -189,6 +190,16 @@ class DKIMAssessment(MailRecord):
         return " ".join(self.reasons) or "No conflict observed in the supplied method and size."
 
 
+def _check_key_metadata(signatures: Iterable[DKIMSignature]) -> None:
+    """Scoring and inventory must agree on each key, even across selectors."""
+    keys: dict[str, tuple[str, int]] = {}
+    for sig in signatures:
+        if key := sig.public_key:
+            material = (key.algorithm, key.bits)
+            if keys.setdefault(key.spki_sha256, material) != material:
+                raise ValueError("inconsistent metadata for the same public key")
+
+
 class MailDelivery(DeliveryContext):
     """A single object or bounded array of signatures on one message."""
 
@@ -228,7 +239,9 @@ class MailDelivery(DeliveryContext):
         ):
             raise ValueError("no saved mail observations")
         self._bind_policy(domain, has_message)
-        self._check_keys(signatures)
+        if len({sig.signature_sha256 for sig in signatures}) != len(signatures):
+            raise ValueError("duplicate signature digest")
+        _check_key_metadata(signatures)
         return self
 
     def _validate_unbound(self) -> None:
@@ -258,18 +271,6 @@ class MailDelivery(DeliveryContext):
         if len(domains) != 1 or (self.dkim is not None and len(messages) != 1):
             raise ValueError("delivery requires one author domain and one message")
         return next(iter(domains)), bool(messages)
-
-    @staticmethod
-    def _check_keys(signatures: tuple[DKIMSignature, ...]) -> None:
-        """A shared public key has one type and size across all uses."""
-        if len({sig.signature_sha256 for sig in signatures}) != len(signatures):
-            raise ValueError("duplicate signature digest")
-        keys: dict[str, tuple[str, int]] = {}
-        for sig in signatures:
-            if key := sig.public_key:
-                material = (key.algorithm, key.bits)
-                if keys.setdefault(key.spki_sha256, material) != material:
-                    raise ValueError("inconsistent metadata for the same public key")
 
     def context(self) -> DeliveryContext:
         """Bind the assessed domain to From, even when all signers are delegated."""
@@ -309,6 +310,8 @@ class EmailReceipt(MailRecord):
             raise ValueError("provide local or deliveries")
         if len({row.run_id for row in self.deliveries}) != len(self.deliveries):
             raise ValueError("duplicate delivery identifier")
+        if len(self.deliveries) > 1:
+            _check_key_metadata(sig for row in self.deliveries for sig in row.signatures)
         return self
 
     @model_validator(mode="after")

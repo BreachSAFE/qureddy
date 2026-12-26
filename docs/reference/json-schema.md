@@ -161,6 +161,7 @@ It is not a favorable or unfavorable result.
 | `email` | optional object | DKIM signature, delivery context, MTA-STS retrieval or saved Postmaster report |
 | `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Failed lookups may include numeric `ede_codes`. Raw record values and resolver error text are excluded. |
 | `dns.tlsa[]` | optional array | Each association has integer `usage`, `selector` and `matching_type` plus a lowercase hexadecimal `association_digest`. Type 1 has 64 digits (SHA-256), type 2 has 128 (SHA-512). |
+| `dns.tlsa_malformed` | optional boolean | Present and true when a positive TLSA answer contains a malformed association. A usable association in the same answer still takes precedence. |
 | `observation_type` | enum | How the fact was obtained |
 | `source` | string | Producer or observation source |
 | `protocol` | string | Observed protocol. DNS evidence uses `dns` even on an email asset. |
@@ -344,12 +345,15 @@ during [policy discovery](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.
 and any author existence checks used for `np`. If parsing stops at a
 malformed record, that owner comes first. Preserve reference order.
 Aggregate and failure reporting destinations each have their own trace.
+Both start with the policy publisher, including for inherited policies.
 
 For a missing [SMTP DANE association](https://www.rfc-editor.org/rfc/rfc7672#section-2.2),
 the factor source and CSV `evidence_id` point to a secure negative TLSA
 response. If several routes qualify, the first owner in lexical order
 supplies that reference. The full list retains the other routes. A failed
-lookup leaves the assessment unresolved and contributes no factor.
+lookup alone leaves the assessment unresolved and contributes no factor.
+A bogus or malformed MX or TLSA answer yields a zero-point factor linked
+to that answer. Adding a healthy backup route preserves the same source.
 
 For DANE, `dns.rrset_sha256` fingerprints the whole answer. Only
 [typed TLSA digests](https://www.rfc-editor.org/rfc/rfc6698.html#section-2.1)

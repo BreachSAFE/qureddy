@@ -87,7 +87,10 @@ rate samples keep the same compliance identity. The full measurements remain
 in evidence. Reports with only daily rates have no compliance assessment.
 
 Prisma CSV and Nuclei use the canonical finding hash in the policy name and
-template ID for DKIM, SMTP and Postmaster conclusions. Email CSV maps the
+template ID for DKIM, SMTP, Postmaster, message format and DANE conclusions.
+Importers may see a one-time change to the keys for `email.format` and
+`email.dane`. Repeating the same conclusion keeps the new key stable.
+Email CSV maps the
 domain asset to `Cloud Account Id` and keeps the execution ID in `scan_id`.
 Importers can distinguish a changed outcome from a repeated export.
 

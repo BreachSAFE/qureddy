@@ -242,7 +242,7 @@ def policy_anchor(finding: Finding, sources: dict[str, Evidence]) -> Evidence | 
     rows = _linked(finding, sources)
     if finding.rule_id == "email.dmarc":
         return _publisher_txt(rows, state)
-    if finding.rule_id == "email.dane" and state in {"observed", "missing", "unassessed", "review"}:
+    if finding.rule_id == "email.dane":
         return dane_anchor(rows, state)
     candidates = (row for row in rows if _usable(row, finding.rule_id, kind))
     anchor = min(candidates, key=_preference, default=None)

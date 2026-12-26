@@ -63,7 +63,8 @@ def parse_tlsa(value: str) -> TLSAAssociation | Literal["malformed", "unsupporte
         return "malformed"
 
 
-def tlsa_metadata(values: tuple[str, ...]) -> tuple[TLSAAssociation, ...]:
-    """Collapse repeated associations even if spacing or hex case differs."""
-    parsed = map(parse_tlsa, values)
-    return tuple(dict.fromkeys(item for item in parsed if isinstance(item, TLSAAssociation)))
+def tlsa_metadata(values: tuple[str, ...]) -> tuple[tuple[TLSAAssociation, ...], bool]:
+    """Retain malformed input separately from unsupported methods after redaction."""
+    parsed = tuple(map(parse_tlsa, values))
+    digests = dict.fromkeys(item for item in parsed if isinstance(item, TLSAAssociation))
+    return tuple(digests), "malformed" in parsed
