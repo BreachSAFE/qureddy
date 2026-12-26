@@ -77,6 +77,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- A [trusted local validator](docs/reference/email-profiles.md#use-a-trusted-dns-validator)
+  can now validate ordinary mail domains and hosted MX routes for both
+  `scan dns` and `scan email`. Reports distinguish a proven unsigned
+  delegation from a missing trust verdict. See #1859, #1669, #1865 and #1667.
 - Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
   QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
 - Email reports support Prisma CSV, standard bundles and the optional HTML/PDF

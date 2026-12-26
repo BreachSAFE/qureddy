@@ -40,7 +40,7 @@ to that domain. A resolver measurement would need its own endpoint identity.
 ```mermaid
 flowchart TD
     A["Email receipt or collector"] -->|validate| M["EmailReceipt"]
-    U["Mail domain"] -->|system resolver| V["TXT, MX and applicable SMTP TLSA"]
+    U["Mail domain"] -->|system resolver or trusted validator| V["TXT, MX and applicable SMTP TLSA"]
     Q["Configured .test zone"] -->|loopback DNS, pin or validator| V
     V -->|scan dns| B
     V -->|scan email adds policy TXT| M
@@ -109,6 +109,8 @@ and expanded CSV columns. Supporting key lookups earn no policy points.
 | `coverage[]` | `CoverageReceipt` reports availability for the questions supplied to that collector. |
 | `evidence[].asset_id` | Points to the subject asset. A DNS observation can belong to an email domain. |
 | `evidence[].dns` | `DNSObservation` carries `name`, `rrtype`, `status`, `dnssec`, `source`, `observed_at` and optional `ttl`. |
+| `evidence[].dns.ds_queries` | Enclosing names checked for DS during this lookup. A cached decision adds no attempt. |
+| `evidence[].dns.unsigned_delegation` | Optional child zone for an `insecure` reply. It must equal or enclose the question name. |
 | `evidence[].dns.rrset_sha256` | SHA-256 of the compact JSON array of sorted, unique record values. Only answers have this field. |
 | `evidence[].notes` | Positive answers repeat the fingerprint for text projections. Negative responses and errors have no RRset to hash. |
 | `evidence[].dns.ede_codes` | Failed lookups can carry up to 32 numeric diagnostics. The resolver's free text stays private. |
@@ -139,20 +141,29 @@ The verifier binds the response to the question and checks the signature
 at capture time. Aliases, wildcards and unproven negative answers remain
 indeterminate ([RFC 4035 §5](https://www.rfc-editor.org/rfc/rfc4035.html#section-5)).
 
-Keep `status` and `dnssec` independent. A negative answer differs from a lookup
-error. An omitted DNSSEC status defaults to `indeterminate`. A provider's
-`secure` label records its claim. Reliance on a resolver's
-AD bit requires a trusted validating resolver and secure channel
+Keep `status` and `dnssec` independent. A negative answer differs from an error.
+Omitted DNSSEC status defaults to `indeterminate`. Trusting the Authenticated
+Data (AD) bit requires a trusted validating resolver and secure channel
 ([RFC 4035 §4.9.3](https://www.rfc-editor.org/rfc/rfc4035.html#section-4.9.3)).
 
-A configured `validator_name` selects the [loopback TLS resolver](../reference/email-profiles.md#collect-an-original-from-a-test-inbox).
-The client requests the AD verdict with checking enabled
+QuReddy selects the [trusted resolver](../reference/email-profiles.md#use-a-trusted-dns-validator)
+from `dns-validator.json` for ordinary names or `test-dns.json` for lab zones.
+It requests the AD verdict with checking enabled
 ([RFC 6840 §5.7](https://www.rfc-editor.org/rfc/rfc6840.html#section-5.7)).
-It checks the TLS identity, question, completeness and response shape.
-A direct answer or enclosing SOA for a negative answer can carry a trusted
-AD assertion. A clear AD bit by itself cannot distinguish an unsigned zone
-from missing validation. The `Validating resolver` receipt counts authenticated
-answers independently of `Local chain validation`.
+QuReddy verifies the TLS identity and accepts AD only on a complete reply to
+the original question, with a direct answer or an enclosing SOA for a denial.
+A clear AD bit alone leaves trust `indeterminate`. An authenticated denial of
+the Delegation Signer (DS) record at the delegation itself can establish
+`insecure`. This conveys no DANE trust. See `Validating resolver` in coverage.
+
+When AD is clear, QuReddy asks the same validator for DS at enclosing names.
+The scan has a budget of eight distinct DS questions per resolver instance.
+An authenticated parent denial must match the delegation exactly, with NS
+present and DS and SOA absent ([RFC 6840 §4.4](https://www.rfc-editor.org/rfc/rfc6840.html#section-4.4)).
+The check accepts NSEC or an exact zero-iteration NSEC3 match. A covering
+Opt-Out interval alone leaves the verdict `indeterminate`. The optional
+`unsigned_delegation` field identifies the child. A saved observation remains
+a claim from its source.
 
 Both report paths emit `dns.dnssec.bogus` for an explicit bogus verdict or
 a failed lookup reporting [EDE 6](https://www.rfc-editor.org/rfc/rfc8914.html#section-4.7).
@@ -163,10 +174,10 @@ A generic timeout, TLS failure or SERVFAIL alone does not trigger the finding.
 
 ### Reading SMTP DANE coverage
 
-Both commands ask the system resolver for TXT, MX and `_25._tcp.<mx-host>`
-TLSA records for up to eight routes, including third-party hosts. DNSSEC
-stays `indeterminate` on this path. Configured `.test` zones restrict lookups
-to the lab. MX NODATA selects the domain itself. Null MX skips TLSA lookups.
+Both commands ask the selected resolver for TXT, MX and `_25._tcp.<mx-host>`
+TLSA records for up to eight routes, including third-party hosts. The default
+system resolver leaves DNSSEC `indeterminate`. A `.test` zone stays in the lab.
+MX NODATA selects the domain itself. Null MX skips TLSA lookups.
 A failed MX lookup or a saved TXT-only input leaves the route unknown.
 
 With a valid indicator and applicable route, live email checks request the
@@ -213,10 +224,11 @@ src/qureddy/
 │   │   ├── assets.py              Domain and endpoint asset builders
 │   │   ├── metadata.py            Use the target scheme for DNS and email run IDs
 │   │   ├── receipts.py            Shared JSON decoding and duplicate field rejection
-│   │   ├── dns_resolver.py        Select a configured loopback resolver for test zones
+│   │   ├── dns_resolver.py        Select system DNS, a trusted validator or a lab resolver
 │   │   ├── dns_routes.py          Collect MX and bounded SMTP TLSA questions
 │   │   ├── dns_query.py           Preserve status and resolver provenance
 │   │   ├── dns_validator.py       Bind delegated decisions to a trusted resolver
+│   │   ├── dns_delegation.py      Distinguish a proven zone cut from missing AD
 │   │   ├── dns_findings.py        Link DNSSEC failures to the exact question
 │   │   ├── dns_verify.py          Check a direct RRset with a pinned DNSKEY
 │   │   └── dns_evidence.py        Shared evidence and coverage projection
@@ -357,6 +369,17 @@ both processes, the private configuration and the disposable keys on exit.
 | Trusted validator | Signed negative responses establish missing SMTP TLSA publication. Local chain validation stays `not_run`. |
 | Wrong certificate name | Lookup errors carry no DNSSEC alert. |
 | Wrong DNSSEC anchor | EDE 6 produces one linked alert per question. OCSF keeps the message score off those alerts. |
+
+Two additional live checks use the same private resolver, with the public
+DNS root refused. The [hosted mail check](../../scripts/check-live-dns-validator.sh)
+publishes both certificate digests from a MailHog STARTTLS proxy and checks
+the DANE points. The [unsigned delegation check](../../scripts/check-live-unsigned-delegation.sh)
+changes only the resolver trust anchor and requires an unchanged TXT digest.
+
+```sh
+uv run --locked bash scripts/check-live-dns-validator.sh
+uv run --locked bash scripts/check-live-unsigned-delegation.sh
+```
 
 CoreDNS can express a negative answer as NODATA during online signing.
 The check accepts either NODATA or NXDOMAIN with authenticated denial.

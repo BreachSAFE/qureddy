@@ -119,9 +119,14 @@ S/MIME    Identify signed or encrypted MIME declarations and legacy digests.
 OpenPGP   Identify signed or encrypted MIME declarations and legacy digests.
 SMTP      Review saved TLS, peer checks and relay claims separately.
 DANE      Read MX and SMTP TLSA records for up to eight live delivery routes.
-DNSSEC    Use a DNSKEY pin for direct answers or validator_name for a trusted
-          loopback DNS-over-TLS resolver. Check coverage for the trust source.
+DNSSEC    System DNS leaves trust indeterminate. Check coverage for the
+          validating resolver and local chain checks separately.
 Providers Import saved Google Postmaster v2 and Exchange observations.
+
+For ordinary domains, dns-validator.json selects a trusted DNS-over-TLS
+resolver on 127.0.0.1 for policy, hosted mail routes and DKIM/ARC keys.
+Errors never fall back to system DNS. See qureddy scan dns --help for setup.
+For .test zones, use test-dns.json with a DNSKEY pin or validator_name.
 
 A live domain or inbox check may fetch an MTA-STS policy and a BIMI logo
 over HTTPS. It does not connect to SMTP. Ordinary DNS answers alone cannot

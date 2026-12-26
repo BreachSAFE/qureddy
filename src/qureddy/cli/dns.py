@@ -31,10 +31,20 @@ qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --format json -o dns-report.js
 
 INPUT:
 
-A mail domain uses the system resolver for TXT, MX and up to eight SMTP
-TLSA questions. The report includes mail routes hosted by other providers.
-No connection is made to a mail server. A DNS response alone does not
-prove DNSSEC validation.
+QuReddy requests TXT, MX and SMTP TLSA records for up to eight mail routes,
+including third-party hosts. It opens no SMTP connection. The default system
+resolver leaves DNSSEC trust indeterminate.
+
+To delegate validation, run a trusted recursive DNS-over-TLS resolver on
+127.0.0.1. Put its port and trusted certificate name in
+~/.config/qureddy/dns-validator.json or, when XDG_CONFIG_HOME is set,
+$XDG_CONFIG_HOME/qureddy/dns-validator.json. Use exactly these fields.
+
+\b
+{{"port":853,"validator_name":"resolver.example.com"}}
+
+Both scan dns and scan email use this resolver for ordinary domains.
+A failed lookup never retries through system DNS.
 
 For .test domains, configure the loopback service in test-dns.json. Use
 dnskey for direct signature checks or validator_name for a trusted local
