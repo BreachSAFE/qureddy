@@ -111,6 +111,7 @@ and expanded CSV columns. Supporting key lookups earn no policy points.
 | `evidence[].dns.rrset_sha256` | SHA-256 of the compact JSON array of sorted, unique record values. Only answers have this field. |
 | `evidence[].notes` | Positive answers repeat the fingerprint for text projections. Negative responses and errors have no RRset to hash. |
 | `evidence[].dns.ede_codes` | Failed lookups can carry up to 32 numeric diagnostics. The resolver's free text stays private. |
+| `evidence[].dns.tlsa` | Positive TLSA answers can include the individual SHA-256 or SHA-512 associations. The RRset hash identifies the entire answer. |
 | `evidence[].dns.details` | RRSIG answers carry capture-time metadata. The raw signature stays private. |
 | `findings[].dmarc_request` | Email carries the effective publisher request separately from receiver action. |
 | `findings[].evidence_ids` | Policy owns the conclusion and selects the relevant evidence. |
@@ -201,6 +202,7 @@ src/qureddy/
 │   ├── dns.py                     DNSRecord → DNSObservation, usability
 │   ├── dnssec.py                  RRSIG capture time and replay checks
 │   ├── dns_budget.py              Shared weights and standalone budget
+│   ├── dns_tlsa.py                Parse association digests and determine SMTP eligibility
 │   ├── email_routes.py            MX selection and SMTP TLSA owners
 │   ├── email_sts.py               MTA-STS retrieval outcome and applicability
 │   ├── email_dmarc.py             Select the request from DNS tags or saved policy
@@ -356,8 +358,16 @@ both processes, the private configuration and the disposable keys on exit.
 
 CoreDNS can express a negative answer as NODATA during online signing.
 The check accepts either NODATA or NXDOMAIN with authenticated denial.
-This lab does not validate the public root chain or a
-positive TLSA association.
+QuReddy requires one enclosing SOA RRset of the question's class in the
+parsed denial. An SOA at the owner contradicts NXDOMAIN for that name.
+See [RFC 2308 §3](https://www.rfc-editor.org/rfc/rfc2308.html#section-3).
+
+The [positive check](../../scripts/check-live-mail-trust.sh) uses a temporary
+NGINX STARTTLS proxy in front of MailHog. OpenSSL verifies the proxy and
+extracts its certificate. The script publishes the certificate and public
+key digests in a temporary signed zone and compares both with the reports.
+The scanner assesses publication. The lab uses its own trust anchor and
+does not exercise a public chain or establish delivery to an MX.
 
 ### Saved examples
 

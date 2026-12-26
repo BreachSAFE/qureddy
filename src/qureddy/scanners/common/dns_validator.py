@@ -60,15 +60,16 @@ def _bound_reply(
 
 
 def _authority(response: dns.message.QueryMessage) -> bool:
-    """Require an enclosing SOA to distinguish a negative answer from a referral."""
+    """Require one enclosing SOA for a negative answer (RFC 2308 §§2, 3)."""
     owner = response.question[0]
-    return any(
-        row.rdtype == dns.rdatatype.SOA
-        and row.rdclass == owner.rdclass
-        and owner.name.is_subdomain(row.name)
-        and len(row) == 1
-        for row in response.authority
-    )
+    authorities = [row for row in response.authority if row.rdtype == dns.rdatatype.SOA]
+    if len(authorities) != 1:
+        return False
+    soa = authorities[0]
+    if soa.rdclass != owner.rdclass or len(soa) != 1 or not owner.name.is_subdomain(soa.name):
+        return False
+    # An apex can lack an MX record, but its own SOA establishes that the name exists.
+    return response.rcode() != dns.rcode.NXDOMAIN or owner.name != soa.name
 
 
 def direct_response(response: dns.message.QueryMessage) -> bool:

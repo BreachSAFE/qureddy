@@ -20,7 +20,7 @@ from qureddy.core.coverage import CoverageState
 from qureddy.core.target_models import EmailDomainTarget
 from qureddy.output.rich4.assessment import print_outcome
 from qureddy.output.rich4.commands import commands_table
-from qureddy.output.rich4.domain import dns_observations
+from qureddy.output.rich4.domain import dns_observations, tlsa_publication
 from qureddy.output.rich4.email import email_tables
 from qureddy.output.rich4.errors import errors_table
 from qureddy.output.rich4.index import RenderIndex, build_index
@@ -81,6 +81,7 @@ def _print_observations(console: Console, index: RenderIndex, verbosity: int) ->
     _print_coverage(console, result, detail=detail)
     if any(item.dns is not None for item in result.evidence):
         console.print(dns_observations(result, detail=detail))
+        _print_optional_table(console, tlsa_publication(result, detail=detail))
     for table in email_tables(result, detail=detail):
         console.print(table)
     _print_optional_table(console, wallet_summary_table(result))

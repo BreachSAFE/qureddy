@@ -353,7 +353,7 @@ A receiver's actual decision remains separate.
 
 **When a policy score is provisional.** QuReddy checks whether resolving
 the gaps in `policy_gaps` could change the grade. It counts each applicable
-control once, using only its remaining points. Omitted checks and controls
+control once and compares both ends of the possible range. Omitted checks and controls
 marked inapplicable add no uncertainty. A confirmed absence earns zero.
 For example, a failed SPF lookup or an unevaluated
 [redirect](https://www.rfc-editor.org/rfc/rfc7208.html#section-6.1) leaves
@@ -363,6 +363,7 @@ For example, a failed SPF lookup or an unevaluated
 | --- | ---: | --- |
 | 325 | 100 for SPF | 325 (F). Even 425 stays in F. |
 | 625 | 125 for DANE | 625 provisional. The upper bound of 750 reaches A. |
+| 750 | MTA-STS can lose 25 or gain 100 | 750 provisional. The range of 725 to 799 spans B and A. |
 | No measured control | 100 for SPF | Insufficient evidence for a score or letter. |
 
 The upper bound uses the email cap of 799. A provisional policy assessment
@@ -374,13 +375,16 @@ shows how to trace the unresolved DANE finding.
 (150 + 100 + 50 + 25) to the base of 300. Live MTA-STS HTTPS retrieval
 requires an explicit `sts_port` for a loopback lab domain in `test-dns.json`.
 A failed fetch or an authenticated `enforce` policy with unknown MX coverage
-leaves 100 points open after the 25 indicator points. An indicator alone,
-with no retrieval attempt, earns 25 without opening that gap.
+retains 25 indicator points. Confirmed enforcement can add 100. A known
+mismatch or inactive policy removes the 25. With no retrieval attempt,
+the indicator earns 25 without opening that gap.
 
 [DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage)
 requires a DNSSEC-secure MX selection and secure, supported TLSA associations
-for every applicable SMTP route. Publication cannot establish a peer
-certificate match.
+for every applicable SMTP route. QuReddy counts usages 2 and 3 with
+selector 0 (certificate) or 1 (public key) and a SHA-256 or SHA-512 digest.
+See [RFC 7672 §3.1](https://www.rfc-editor.org/rfc/rfc7672.html#section-3.1).
+Publication cannot establish a peer certificate match.
 
 **Saved evidence.** A saved policy with reported secure DANE publication
 can earn up to 750 (A) without an authenticated MTA-STS retrieval.
