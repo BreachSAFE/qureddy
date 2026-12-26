@@ -19,7 +19,7 @@ from qureddy.core.email import (
     PostmasterReport,
 )
 from qureddy.core.email_policy import DeliveryContext
-from qureddy.core.email_scope import signature_source
+from qureddy.core.email_scope import INBOX_MESSAGE_SOURCE, signature_source
 from qureddy.core.ids import asset_id, canonicalize_scan_result
 from qureddy.core.models import (
     Asset,
@@ -101,7 +101,7 @@ def _delivery_observations(local: MailDelivery, asset: Asset, source: str) -> It
         )
     context = _session_evidence(local, asset)
     if source == DNS_DKIM_SOURCE:
-        context = context.model_copy(update={"source": "Collected inbox message"})
+        context = context.model_copy(update={"source": INBOX_MESSAGE_SOURCE})
     yield context
 
 

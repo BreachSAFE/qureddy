@@ -16,13 +16,14 @@ from typing import TYPE_CHECKING
 
 import dkim  # type: ignore[import-untyped]
 
-from qureddy.core.email_arc import MAX_ARC_SETS, ARCObservation
+from qureddy.core.email_arc import MAX_ARC_SETS, ARCObservation, ARCSignature, verification_owners
 from qureddy.core.errors import TargetParseError
 from qureddy.scanners.email.eml import dns_name
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
+    from qureddy.core.email_arc import ARCAlgorithm
     from qureddy.scanners.email.saved_key import SavedKey
 
 _AAR = b"arc-authentication-results"
@@ -31,6 +32,11 @@ _SEAL = b"arc-seal"
 _ORDER = (_AAR, _AMS, _SEAL)
 _FORBIDDEN = {*_ORDER, b"authentication-results"}
 _ALLOWED_SEAL = {b"a", b"b", b"cv", b"d", b"s", b"t"}
+_METHODS: dict[bytes, ARCAlgorithm] = {
+    b"rsa-sha256": "rsa-sha256",
+    b"ed25519-sha256": "ed25519-sha256",
+    b"rsa-sha1": "rsa-sha1",
+}
 _MAX_HEADERS = 256 * 1024
 _FOLD = re.compile(rb"\r?\n(?=[ \t])")
 type _Header = tuple[bytes, bytes]
@@ -150,10 +156,20 @@ def _collect(headers: Iterable[_Header]) -> _Sets:
     return sets
 
 
+def _declaration(position: int, name: bytes, tags: _Tags) -> ARCSignature:
+    """Keep only normalized signer facts. Unknown tag values stay outside the report."""
+    return ARCSignature(
+        instance=position,
+        role="ams" if name == _AMS else "seal",
+        owner=_owner(tags),
+        algorithm=_METHODS.get(tags[b"a"].lower()),
+    )
+
+
 def _structure(sets: _Sets) -> ARCObservation:
     """An unbroken sequence with valid cv claims still has unchecked signatures."""
     count = len(sets)
-    owners: set[str] = set()
+    declarations = []
     for position in range(1, count + 1):
         group = sets.get(position)
         if not group or group.keys() != set(_ORDER):
@@ -162,9 +178,15 @@ def _structure(sets: _Sets) -> ARCObservation:
         expected = b"none" if position == 1 else b"pass"
         if seal[b"cv"] != expected:
             return ARCObservation(sets=count, structure="invalid", reason="invalid_cv")
-        owners.add(_owner(seal))
-    owners.add(_owner(sets[count][_AMS][1]))
-    return ARCObservation(sets=count, owners=tuple(sorted(owners)), structure="complete")
+        for name in (_AMS, _SEAL):
+            declarations.append(_declaration(position, name, group[name][1]))
+    signatures = tuple(declarations)
+    return ARCObservation(
+        sets=count,
+        structure="complete",
+        signatures=signatures,
+        owners=verification_owners(signatures, count),
+    )
 
 
 def assess_arc(headers: Iterable[tuple[str, str]]) -> ARCObservation | None:
@@ -227,17 +249,58 @@ def _supported(sets: _Sets, keys: Mapping[str, SavedKey]) -> bool:
     )
 
 
-def _has_keys(owners: tuple[str, ...], keys: Mapping[str, SavedKey]) -> bool:
+def _bound_keys(arc: ARCObservation, keys: Mapping[str, SavedKey]) -> dict[str, SavedKey]:
     """A matching filename cannot substitute for the owner from the saved DNS answer."""
-    return all(name in keys and keys[name].key.owner == name for name in owners)
+    return {
+        name: saved
+        for name in arc.owners
+        if (saved := keys.get(name)) is not None and saved.key.owner == name
+    }
+
+
+def _with_keys(arc: ARCObservation, keys: Mapping[str, SavedKey]) -> ARCObservation:
+    """Rebuild key facts on every check. An earlier AMS stays a declaration only."""
+    signatures = []
+    for sig in arc.signatures:
+        saved = keys.get(sig.owner) if sig.requires_key(arc.sets) else None
+        bits = None
+        if (
+            saved
+            and sig.algorithm
+            and sig.algorithm.partition("-")[0] == saved.key.algorithm.lower()
+        ):
+            bits = saved.key.bits
+        signatures.append(sig.model_copy(update={"key_bits": bits}))
+    return arc.model_copy(
+        update={"signatures": tuple(signatures), "verification": "unchecked", "reason": None}
+    )
+
+
+def _check_signatures(
+    verifier: dkim.DKIM, sets: _Sets, arc: ARCObservation, matched: Mapping[str, SavedKey]
+) -> ARCObservation:
+    """Missing or unsupported keys leave the observed methods intact and unchecked."""
+    if len(matched) != len(arc.owners):
+        return arc.model_copy(update={"reason": "missing_keys"})
+    if not _supported(sets, matched):
+        return arc.model_copy(update={"reason": "unsupported_method"})
+    if _verify_ams(verifier, sets, matched) and _verify_seals(verifier, sets, matched):
+        return arc.model_copy(update={"verification": "pass"})
+    return _failed(arc)
+
+
+def _failed(arc: ARCObservation) -> ARCObservation:
+    """Keep the same sanitized result for verifier exceptions and signature failures."""
+    return arc.model_copy(update={"verification": "fail", "reason": "signature_failed"})
 
 
 def verify_arc(raw: bytes, arc: ARCObservation, keys: Mapping[str, SavedKey]) -> ARCObservation:
     """Verify a saved chain with exact supplied owners. Missing keys remain unchecked."""
     if arc.structure != "complete":
         return arc
-    updated = arc.model_copy(update={"verification": "unchecked", "reason": None})
-    if not _has_keys(arc.owners, keys):
+    updated = _with_keys(arc, {})
+    matched = _bound_keys(arc, keys)
+    if not matched:
         return updated.model_copy(update={"reason": "missing_keys"})
     logger = logging.Logger("email.saved_arc")
     logger.disabled = True
@@ -246,9 +309,8 @@ def verify_arc(raw: bytes, arc: ARCObservation, keys: Mapping[str, SavedKey]) ->
         sets = _collect(verifier.headers)
         if not sets or _structure(sets) != updated:
             return updated.model_copy(update={"reason": "source_mismatch"})
-        if not _supported(sets, keys):
-            return updated.model_copy(update={"reason": "unsupported_method"})
-        passed = _verify_ams(verifier, sets, keys) and _verify_seals(verifier, sets, keys)
+        updated = _with_keys(updated, matched)
+        return _check_signatures(verifier, sets, updated, matched)
     except (
         dkim.DKIMException,
         dkim.InvalidTagValueList,
@@ -259,7 +321,4 @@ def verify_arc(raw: bytes, arc: ARCObservation, keys: Mapping[str, SavedKey]) ->
         TargetParseError,
     ):
         # Parser diagnostics can include raw tags. Only a bounded classification leaves here.
-        passed = False
-    if passed:
-        return updated.model_copy(update={"verification": "pass"})
-    return updated.model_copy(update={"verification": "fail", "reason": "signature_failed"})
+        return _failed(updated)

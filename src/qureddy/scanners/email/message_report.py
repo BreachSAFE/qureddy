@@ -12,6 +12,7 @@ from qureddy.scanners.email.trace import trace_summary
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
 
+    from qureddy.core.email_arc import ARCObservation
     from qureddy.core.email_policy import DeliveryContext, MessageFormatIssue
     from qureddy.core.models import Evidence
 
@@ -60,7 +61,15 @@ _FORMATS: dict[MessageFormatIssue, tuple[str, str, Severity]] = {
 
 
 def _finding(
-    row: Evidence, kind: str, title: str, detail: str, severity: Severity, *supporting: str
+    row: Evidence,
+    kind: str,
+    title: str,
+    detail: str,
+    severity: Severity,
+    *supporting: str,
+    algorithm: str | None = None,
+    primitive: str | None = None,
+    key_size: int | None = None,
 ) -> Finding:
     return Finding(
         id=kind,
@@ -74,6 +83,9 @@ def _finding(
         confidence=Confidence.MEDIUM,
         readiness=Readiness.UNKNOWN,
         protocol="email",
+        algorithm=algorithm,
+        primitive=primitive,
+        key_size=key_size,
     )
 
 
@@ -92,20 +104,44 @@ def message_findings(
             Severity.INFO,
         )
     if arc := context.arc:
-        verdict = "invalid" if arc.structure == "invalid" else arc.verification
-        severity = Severity.MEDIUM if verdict in {"invalid", "fail"} else Severity.INFO
-        detail = (
-            f"{arc.sets} ARC sets. Structure {arc.structure}. "
-            f"Key verification {arc.verification}. Sealer trust unassessed."
-        )
-        if arc.reason:
-            detail += f" Reason {arc.reason.replace('_', ' ')}."
-        refs = (key_ids[name] for name in arc.owners if name in key_ids)
-        yield _finding(
-            row, f"email.arc.{verdict}", f"ARC chain · {verdict}", detail, severity, *refs
-        )
+        yield _arc_finding(row, arc, key_ids)
     if context.content_protection:
         yield _mime_finding(row, context.content_protection, context.declared_mime_digest)
+
+
+def _arc_finding(row: Evidence, arc: ARCObservation, key_ids: Mapping[str, str]) -> Finding:
+    """Keep one chain verdict with the latest AMS and all seals as verification scope."""
+    verdict = "invalid" if arc.structure == "invalid" else arc.verification
+    severity = Severity.MEDIUM if verdict in {"invalid", "fail"} else Severity.INFO
+    detail = (
+        f"{arc.sets} ARC sets. Structure {arc.structure}. "
+        f"Key verification {arc.verification}. Sealer trust unassessed."
+    )
+    if arc.signatures:
+        detail += _arc_methods(arc)
+    if arc.reason:
+        detail += f" Reason {arc.reason.replace('_', ' ')}."
+    refs = (key_ids[name] for name in arc.owners if name in key_ids)
+    return _finding(
+        row,
+        f"email.arc.{verdict}",
+        f"ARC chain · {verdict}",
+        detail,
+        severity,
+        *refs,
+        algorithm=arc.algorithm,
+        primitive="signature" if arc.signatures else None,
+        key_size=arc.key_bits,
+    )
+
+
+def _arc_methods(arc: ARCObservation) -> str:
+    """Display distinct declared algorithms even when the chain has no single method."""
+    methods = sorted({sig.algorithm or "unknown" for sig in arc.signatures})
+    detail = f" Declared methods {', '.join(methods)}."
+    if arc.key_bits:
+        detail += f" Latest AMS and seal keys {arc.key_bits} bits."
+    return detail
 
 
 def _mime_finding(row: Evidence, kind: str, digest: str | None) -> Finding:

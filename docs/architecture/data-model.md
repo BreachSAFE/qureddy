@@ -228,6 +228,7 @@ inheritance, import, and runtime dependency edges are outside this graph's scope
 classDiagram
 direction LR
 class ARCObservation
+class ARCSignature
 class AccountDecoded
 class AccountFacts
 class AddressProfile
@@ -448,6 +449,7 @@ class _UnsupportedSVGError
 class _Verdict
 class _VisibleText
 class _Wire
+ARCObservation *-- "*" ARCSignature
 AccountFacts *-- "*" HttpExchange
 AlgorithmFacts --> CryptoPrimitive
 AlgorithmSpec *-- AlgorithmFacts

@@ -15,6 +15,7 @@ from cyclonedx.model import Property
 
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_scope import observed_arc
 from qureddy.core.email_sts import STSObservation
 from qureddy.output.cbom_assets import add_algorithm_component, algorithm_ref
 from qureddy.output.cbom_components import signature_algorithm_properties
@@ -24,6 +25,7 @@ from qureddy.output.cbom_public_key import add_public_key_material
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
+    from qureddy.core.email_arc import ARCObservation
     from qureddy.core.models import Evidence, ScanResult
 
 
@@ -48,12 +50,10 @@ def add_email_components(
             bom.metadata.properties.add(
                 Property(name="qureddy:email.postmaster", value=data.model_dump_json())
             )
+        if arc := observed_arc(item):
+            _collect_arc_methods(arc, strengths)
         if isinstance(data, DKIMSignature):
             strengths[data.signature_algorithm].add(item.classical_security_level)
-            bom.metadata.properties.add(Property(name=f"{prefix}.source", value=item.source))
-            bom.metadata.properties.add(
-                Property(name=f"{prefix}.dkim", value=data.model_dump_json(exclude_none=True))
-            )
             if data.public_key:
                 keys.setdefault(data.public_key.spki_sha256, data)
     _add_methods(bom, strengths, provides_edges)
@@ -71,12 +71,30 @@ def _add_evidence_metadata(bom: Bom, result: ScanResult, prefix: str, item: Evid
         fields["dns"] = item.dns.model_dump_json(exclude_none=True)
     if isinstance(item.email, STSObservation):
         fields["mta_sts"] = item.email.model_dump_json(exclude_none=True)
+    if isinstance(item.email, DKIMSignature):
+        fields["source"] = item.source
+        fields["dkim"] = item.email.model_dump_json(exclude_none=True)
     if isinstance(item.email, DeliveryContext):
-        fields["context"] = item.email.model_dump_json(exclude={"contacts"}, exclude_none=True)
-        if score := result.summary.delivery_scores.get(item.id):
-            fields["delivery_score"] = score.model_dump_json()
+        fields.update(_delivery_metadata(result, item.id, item.email))
     for key, value in fields.items():
         bom.metadata.properties.add(Property(name=f"{prefix}.{key}", value=value))
+
+
+def _delivery_metadata(result: ScanResult, ref: str, data: DeliveryContext) -> dict[str, str]:
+    """Keep role, instance and signer on their delivery even when methods are shared."""
+    fields = {"context": data.model_dump_json(exclude={"contacts"}, exclude_none=True)}
+    if score := result.summary.delivery_scores.get(ref):
+        fields["delivery_score"] = score.model_dump_json()
+    return fields
+
+
+def _collect_arc_methods(arc: ARCObservation, strengths: dict[str, set[int | None]]) -> None:
+    """Historical AMS declarations identify a method without measuring its key."""
+    for signature in arc.signatures:
+        if signature.algorithm:
+            levels = strengths.setdefault(signature.algorithm, set())
+            if signature.requires_key(arc.sets):
+                levels.add(signature.classical_security_level)
 
 
 def _add_methods(
