@@ -200,12 +200,9 @@ def _hndl_exposure(
     hybrid: bool,
     pure_pq: bool,
     not_testable: bool,
-    signature_classical: bool = False,
 ) -> HndlExposure:
     """Classify future-quantum exposure without ranking present-day hygiene."""
-    by_protocol = protocol_hndl_exposure(
-        protocol=protocol, not_testable=not_testable, signature_classical=signature_classical
-    )
+    by_protocol = protocol_hndl_exposure(protocol=protocol, not_testable=not_testable)
     if by_protocol is not None:
         return by_protocol
     if hybrid:
@@ -294,7 +291,6 @@ def _statuses(
             hybrid=signals.hybrid,
             pure_pq=signals.pure_pq,
             not_testable=unresolved,
-            signature_classical=signals.authentication_classical,
         ),
         _hygiene_status(signals, not_testable=blocked, has_findings=bool(findings)),
     )

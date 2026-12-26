@@ -154,4 +154,6 @@ def test_dns_loopback_policy_bundle(tmp_path: Path) -> None:
     assert run.returncode == 0, run.stderr
     report = json.loads((bundle / "scan.json").read_bytes())
     _assessment(report)
+    if not any(row["dns"].get("details") for row in report["evidence"]):
+        assert "signature_exposure" not in report["summary"]
     _exports(bundle, report)

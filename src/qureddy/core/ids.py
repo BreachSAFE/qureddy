@@ -33,6 +33,11 @@ from qureddy.core.protocol_identifiers import (
     evidence_protocol_identifiers,
     finding_protocol_identifiers,
 )
+from qureddy.core.signature_exposure import (
+    assess_signatures,
+    explain_signatures,
+    with_signature_risk,
+)
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 if TYPE_CHECKING:
@@ -198,13 +203,14 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
         for item in result.findings
     ]
     transport = result.target.transport_fields()
-    summary = result.summary.model_copy(update=transport)
+    exposures = assess_signatures(evidence)
+    summary = with_signature_risk(result.summary.model_copy(update=transport), exposures)
     return result.model_copy(
         update={
             "scan": result.scan.model_copy(update=transport),
             "assets": assets,
             "evidence": tuple(evidence),
-            "findings": tuple(findings),
+            "findings": explain_signatures(findings, exposures),
             "summary": _resolve_summary_refs(summary, evidence_updates),
         }
     )

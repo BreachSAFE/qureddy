@@ -333,6 +333,24 @@ also remains null instead of receiving a fabricated classification.
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
+| `signature_exposure` | optional array | Signing methods linked to their original evidence, independent of exchange protection and grade |
+
+Each entry contains `evidence_id`, `role`, `algorithm`, optional `key_bits`,
+`basis`, `status` and a human-readable `description`. Use `status` for the
+algorithm class (`classical`, `post_quantum` or `unknown`). Use `basis` to
+distinguish a local verification (`verified`) from a saved result (`reported`),
+an observation (`observed`), an offer (`offered`), a header or record
+(`declared`) or a scheme inferred from an address (`inferred`).
+Read `role` for the use of the algorithm. Supported values are `tls_handshake`,
+`certificate_issuer`, `indexer_certificate_issuer`, `ssh_host_key`,
+`wallet_signing_scheme`, `dnssec_rrsig`, `dkim`, `arc_seal` and `arc_message`.
+An absent array means the scan supplied no applicable signing method.
+
+JSONL carries the array on `scan_summary`. SARIF uses the run property
+`qureddy:signature_exposure`. CycloneDX stores the array as JSON in
+`qureddy:scan.signature_exposure` and replaces evidence IDs with stable
+references such as `evidence/0000`. The Rich table combines repeated
+observations only when role, algorithm, key size, basis and status agree.
 
 For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward

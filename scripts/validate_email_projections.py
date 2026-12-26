@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Compare the delivery fixture's event and CBOM evidence fields to its native JSON."""
+"""Delivery evidence and scoped assessment → event, SARIF and CBOM parity checks."""
 
 from __future__ import annotations
 
@@ -222,7 +222,9 @@ def check_sarif(path: Path, document: Record, scan: Record, metadata: Record) ->
         "qureddy:assessment": metadata,
         "qureddy:assessment.locator": scan["target"]["locator"],
     }
-    check(run.get("properties") == expected, path, "wrong run grade")
+    if observations := scan["summary"].get("signature_exposure"):
+        expected["qureddy:signature_exposure"] = observations
+    check(run.get("properties") == expected, path, "wrong run grade or signature exposure")
     remaining = {f["id"]: f for f in scan["findings"]}
     for row in _records(path, run.get("results")):
         fields = row.get("properties")

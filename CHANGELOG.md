@@ -82,6 +82,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- Scan summaries link signing methods to evidence and report future quantum
+  forgery risk independently of traffic confidentiality. Rich compares distinct
+  signing methods. JSONL, SARIF and CBOM preserve the observations.
+
 - `scan dns` reports direct mail policy and CAA with redacted evidence.
   A complete assessment earns a `dns-policy-v1` QuScore. Partial reports
   identify unresolved controls and retain measured units (#1724, #1674).
