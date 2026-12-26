@@ -122,6 +122,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Findings backed only by unobserved checks keep `not_observed` and omit
+  algorithm strength and NIST level across reports (#2006).
 - SARIF reports link mapped rules and results to the same CWE entries so
   DefectDojo retains the assigned weaknesses on import (#889).
 - Bitcoin and Litecoin reports distinguish the transactions examined on one
