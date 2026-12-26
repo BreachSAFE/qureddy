@@ -76,6 +76,7 @@ import csv
 import json
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 root = Path(sys.argv[1])
 errors = []
@@ -92,12 +93,16 @@ def kind(event):
 
 
 def key(event):
-    return event["template-id"], event["host"], event["matched-at"]
+    # DefectDojo uses only the hostname from matched-at, even across ports.
+    matched = event["matched-at"]
+    host = urlparse(matched if "://" in matched else "//" + matched).hostname
+    return event["template-id"], event["type"], event["matcher-name"], host
 
 
 def canonical(event):
     rule = kind(event).rpartition(".")[0]
-    return event["template-id"] == f'{rule}:{event["meta"]["qureddy:finding_hash"]}'
+    digest = event["meta"]["qureddy:finding_hash"]
+    return event["template-id"] == f"{rule}:{digest}" and event["matcher-name"] == digest
 
 
 def matching(report, rule):
@@ -132,7 +137,7 @@ outcomes = [kind(e) for e in dane]
 check(
     f"same target, different keys for {outcomes}",
     outcomes == ["email.dane.unassessed", "email.dane.not_applicable"]
-    and {key(e)[1:] for e in dane} == {("keys.test", "keys.test")}
+    and {(e["host"], e["matched-at"]) for e in dane} == {("keys.test", "keys.test")}
     and len(set(map(key, dane))) == 2,
 )
 smtp = [e for port in ports for e in matching(read(port, "smtp"), "email.smtp.session")]
