@@ -107,8 +107,8 @@ FEATURES DETECTED:
 \b
 SPF       Parse v=spf1 and the fallback policy. No sender IP test.
 DMARC     Inspect policy, inheritance, rua aggregate and ruf failure reports.
-MTA-STS   Check the DNS indicator. Evaluate a saved policy or use sts_port
-          for verified HTTPS retrieval in a configured local .test zone.
+MTA-STS   Check the TXT indicator and fetch the published policy via verified
+          HTTPS when an MX route applies. Files use saved policy only.
 TLS-RPT   Validate mailto: and HTTPS destinations. No test reports are sent.
 BIMI      Inspect default._bimi and supported static SVG Tiny PS features.
 DKIM      Check RSA-SHA256 and Ed25519-SHA256 with matching public keys.
@@ -118,14 +118,15 @@ ARC       Check structure, the latest message signature and all seals
 S/MIME    Identify signed or encrypted MIME declarations and legacy digests.
 OpenPGP   Identify signed or encrypted MIME declarations and legacy digests.
 SMTP      Review saved TLS, peer checks and relay claims separately.
-DANE      Check MX and SMTP TLSA from a configured .test zone or saved records.
+DANE      Read MX and SMTP TLSA records for up to eight live delivery routes.
 DNSSEC    Use a DNSKEY pin for direct answers or validator_name for a trusted
           loopback DNS-over-TLS resolver. Check coverage for the trust source.
 Providers Import saved Google Postmaster v2 and Exchange observations.
 
-For public domains, a policy or inbox check may fetch one advertised BIMI
-logo over HTTPS. It skips MTA-STS retrieval and SMTP connections. MIME metadata
-cannot establish inner signature validity or prove successful decryption.
+A live domain or inbox check may fetch an MTA-STS policy and a BIMI logo
+over HTTPS. It does not connect to SMTP. Ordinary DNS answers alone cannot
+verify DANE. For .test domains, sts_port selects a local policy service.
+MIME metadata cannot establish signature validity or successful decryption.
 For SMTP transport testing see qureddy scan tls --help.
 
 Files and pipes require a matching saved key to verify DKIM. Use --dkim-key

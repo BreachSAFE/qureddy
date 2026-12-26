@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Route a snapshot or a configured internal domain through one DNS report."""
+"""Route a snapshot or a mail domain through one DNS report."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from qureddy.cli._render import _commit_output, _render, managed_output, protect
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import OutputFormat
-from qureddy.scanners.dns.report import check_local_dns, import_dns
+from qureddy.scanners.dns.report import check_dns, import_dns
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -25,14 +25,18 @@ _DNS_EPILOG = _colorize_help_text(f"""\
 EXAMPLES:
 
 \b
-qureddy scan dns qureddy.test -vvv
+qureddy scan dns example.org -vvv
 qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --offline -vvv
 qureddy scan dns {_SAMPLE_ROOT}/dns/snapshot.json --format json -o dns-report.json
 
 INPUT:
 
-A bare .test domain must match an internal mail domain configured for the
-loopback DNS service. No public resolver is used. In test-dns.json, use
+A mail domain uses the system resolver for TXT, MX and up to eight SMTP
+TLSA questions. The report includes mail routes hosted by other providers.
+No connection is made to a mail server. A DNS response alone does not
+prove DNSSEC validation.
+
+For .test domains, configure the loopback service in test-dns.json. Use
 dnskey for direct signature checks or validator_name for a trusted local
 DNS-over-TLS resolver. A failed TLS connection leaves the lookup unavailable.
 
@@ -58,11 +62,12 @@ def _read_input(source: str, output: Path | None, *, offline: bool) -> ScanResul
     """Existing files, dangling links and explicit paths always remain file inputs."""
     path = Path(source)
     # Path removes a leading ./, so compare the normalized name to the original argument.
-    if not offline and path.name == source and source.lower().endswith((".test", ".test.")):
+    file_input = offline or path.name != source or source.lower().endswith(".json")
+    if not file_input:
         try:
             path.lstat()
         except FileNotFoundError:
-            return check_local_dns(source)
+            return check_dns(source)
     if output is not None:
         protect_inputs(output, (path.stat(),))
     return import_dns(path)
@@ -70,14 +75,14 @@ def _read_input(source: str, output: Path | None, *, offline: bool) -> ScanResul
 
 @scan_app.command("dns", epilog=_DNS_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_dns_cmd(
-    source: Annotated[str, typer.Argument(help="Saved DNS snapshot or configured .test domain.")],
+    source: Annotated[str, typer.Argument(help="Mail domain or saved DNS snapshot.")],
     fmt: _DNSFormat = "rich4",
     output: OutputOpt = None,
     compact: Annotated[bool, typer.Option("--compact", help="Write JSON on one line.")] = False,
     offline: Annotated[bool, typer.Option("--offline", help="Read a saved file only.")] = False,
     verbose: VerboseOpt = 0,
 ) -> None:
-    """Inspect saved DNS records or query a configured loopback mail domain."""
+    """Read published mail DNS records or inspect a saved DNS snapshot."""
     try:
         result = _read_input(source, output, offline=offline)
     except TargetParseError as exc:

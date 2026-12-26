@@ -209,7 +209,7 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 | `scan ssh` | Key exchange, host key and encryption algorithms | SSH service |
 | `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
-| [`scan dns`](docs/reference/cli.md#saved-dns-snapshots) | DNS response states, reported DNSSEC and observation times | Configured loopback mail domain or local JSON snapshot |
+| [`scan dns`](docs/reference/cli.md#mail-domain-dns) | TXT, MX and SMTP TLSA observations with response and DNSSEC status | Mail domain, configured `.test` zone or local JSON snapshot |
 | [`scan email`](docs/reference/email-profiles.md) | DNS policy, DKIM, ARC, saved SMTP and provider evidence | Domain, dedicated inbox, local message, stdin or saved receipt |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
 | `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
@@ -217,6 +217,19 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 
 Assess only authorized systems. Use public wallet identifiers only.
 The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
+
+**Check your mail domain.** Replace `example.org` with the domain after `@`.
+
+```sh
+qureddy scan dns example.org -vvv
+qureddy scan email example.org -vvv
+```
+
+The first command shows DNS evidence. The second adds a policy QuScore
+and can fetch the MTA-STS policy and an advertised BIMI logo over HTTPS.
+Both use the system resolver for ordinary domains, including mail routes
+hosted by a third party. Neither opens an SMTP session. Plain DNS leaves
+DNSSEC trust indeterminate.
 
 To inspect a [saved DNS snapshot](tests/fixtures/dns/snapshot.json) from this
 checkout, run `uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
@@ -240,9 +253,7 @@ for signed mail zones. The [live checks](docs/reference/cli.md#local-mail-dns)
 compare certificate digests across reports and show how an HTTPS failure
 can leave a **750** policy subtotal without a letter grade.
 
-Run `qureddy scan email example.org` to inspect published policy. A live
-check can also fetch the advertised BIMI logo over HTTPS. To verify a
-signature, use an original message and key or a dedicated inbox.
+To verify a signature, use an original message and key or a dedicated inbox.
 [Email setup](docs/reference/email-profiles.md) explains input selection and
 [QuScore](docs/quscore.md#12-email) explains why signing and policy grades differ.
 In the [email security masterclass](docs/how-to/scan/masterclass/email-security.md),

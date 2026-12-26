@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Snapshot or local DNS questions → one asset → redacted observations and coverage.
+"""Saved or live mail DNS → one asset → redacted observations and coverage.
 
-Only an explicit internal domain can select the configured loopback service.
-File imports never query DNS. Neither route evaluates mail policy.
+Snapshot owners stay inside the supplied domain. Live delivery routes are
+bound to the recipient's MX before redaction. Neither path contacts an MX.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from qureddy.core.target_models import DNSDomainTarget
 from qureddy.scanners.common.assets import build_domain_asset
 from qureddy.scanners.common.dns_evidence import dns_collection_coverage, dns_evidence
 from qureddy.scanners.common.dns_findings import dns_findings
-from qureddy.scanners.common.dns_local import local_mail_records
+from qureddy.scanners.common.dns_routes import mail_records
 from qureddy.scanners.common.metadata import build_inventory_metadata
 from qureddy.scanners.common.receipts import decode_receipt
 from qureddy.scanners.common.rollup import highest_severity
@@ -93,28 +93,27 @@ def import_dns(path: Path) -> ScanResult:
     """A valid import completes even when every source lookup failed."""
     started = datetime.now(UTC)
     target, records = _parse_snapshot(_read_snapshot(path))
-    return _report(target, records, started, local=False)
+    return _report(target, records, started, resolved=False)
 
 
-def check_local_dns(domain: str) -> ScanResult:
-    """Ask only the configured loopback service for an exact internal mail domain."""
+def check_dns(domain: str) -> ScanResult:
+    """Keep the requested recipient as the asset even when a provider handles delivery."""
     started = datetime.now(UTC)
     target = _domain(domain)
-    records = _records_for(target.host, local_mail_records(target.host))
-    return _report(target, records, started, local=True)
+    return _report(target, mail_records(target.host), started, resolved=True)
 
 
 def _report(
-    target: DNSDomainTarget, records: tuple[DNSRecord, ...], started: datetime, *, local: bool
+    target: DNSDomainTarget, records: tuple[DNSRecord, ...], started: datetime, *, resolved: bool
 ) -> ScanResult:
-    """Preserve failed local questions without treating a valid snapshot as a failed run."""
+    """A live lookup failure and a successful import of failure evidence are distinct."""
     asset = build_domain_asset(target)
-    collector, scope = ("DNS", "Local mail records") if local else ("import", "DNS snapshot")
-    failed = local and not any(row.usable_response for row in records)
+    collector, scope = ("DNS", "Mail records") if resolved else ("import", "DNS snapshot")
+    failed = resolved and not any(row.usable_response for row in records)
     failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
-    source = "Local" if local else "Saved"
+    source = "Live" if resolved else "Saved"
     evidence = tuple(dns_evidence(records, asset))
-    findings = tuple(dns_findings(evidence, resolved=local))
+    findings = tuple(dns_findings(evidence, resolved=resolved))
     result = ScanResult(
         target=target,
         assets=(asset,),
@@ -123,7 +122,7 @@ def _report(
         evidence=evidence,
         findings=findings,
         scan=build_inventory_metadata(
-            target, started, failure, attempts=len(records) if local else 0
+            target, started, failure, attempts=len(records) if resolved else 0
         ),
         summary=ScanSummary(
             target=target.locator,
@@ -132,7 +131,7 @@ def _report(
             readiness=Readiness.UNKNOWN,
             failure_category=failure,
             quscore_reason=(
-                "No usable responses from the configured local DNS service."
+                "No usable responses from the DNS resolver."
                 if failed
                 else f"{source} DNS observations alone cannot establish a DNS grade."
             ),

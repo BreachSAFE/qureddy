@@ -116,18 +116,47 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `ssh` | Scan an SSH or SFTP endpoint |
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
 | `cert` | Inspect a PEM or DER certificate file or a directory of certificates offline |
-| `dns` | [Check local mail DNS](#local-mail-dns) or [inspect a saved snapshot](#saved-dns-snapshots) |
+| `dns` | [Inspect a mail domain](#mail-domain-dns), [use local DNS](#local-mail-dns) or [read a saved snapshot](#saved-dns-snapshots) |
 | `email` | Check published policy, collect an original from an inbox or inspect saved mail |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with bundled `cbomkit-theia` |
 | `image` | Scan a container image with bundled `cbomkit-theia` |
 
-Run `qureddy scan email --help` for the complete input and output guide.
-Both `qureddy scan email DOMAIN` and `qureddy scan DOMAIN` check published
-SPF, DMARC, MTA-STS, TLS-RPT and BIMI records when no local or inbox source
-is selected. QuReddy may retrieve one advertised logo over HTTPS. A policy
-check cannot verify a message signature or establish a negotiated SMTP session.
+### Mail domain DNS
 
+Use the domain after `@` in the email address. Replace `example.org` with
+your domain. Run from a directory without a file of that name.
+
+```sh
+qureddy scan dns example.org --format rich4 -vvv
+qureddy scan email example.org --format rich4 -vvv
+```
+
+For ordinary domains, `scan dns DOMAIN` uses the system resolver to request
+TXT and MX records and SMTP TLSA records for up to eight mail exchangers,
+including third-party hosts. Inspect `evidence[].dns` in JSON for the owner,
+record type and response status. Plain DNS leaves `dnssec` indeterminate.
+The inventory supports Rich and JSON and has no numeric grade.
+
+With no local or inbox source selected, `scan email DOMAIN` and `scan DOMAIN`
+add SPF, DMARC, MTA-STS, TLS-RPT and BIMI checks and a policy assessment.
+A valid MTA-STS indicator and applicable mail route trigger a request to
+`https://mta-sts.<domain>/.well-known/mta-sts.txt` on port 443. QuReddy
+verifies the HTTPS server certificate and rejects redirects. It may also
+fetch an advertised BIMI logo. [Configured test zones](#local-mail-dns)
+use loopback services only. A domain check opens no SMTP connection and
+cannot verify a message signature.
+
+To compare live DNS and email evidence in a source checkout, use an
+ordinary mail domain with one to eight MX hosts. The check compares
+the questions, response status and DANE finding links across both commands.
+It uses live publications and removes temporary reports on exit.
+
+```sh
+uv run --locked bash scripts/check-live-mail-domain.sh "$MAIL_DOMAIN"
+```
+
+Run `qureddy scan email --help` for the complete input and output guide.
 A pipe selects the message on stdin. Otherwise a configured directory takes
 precedence over a configured inbox. Use `--offline` with an explicit source
 to bypass both. An explicit `--inbox` requires a domain without a file,
@@ -135,7 +164,6 @@ pipe, `--dkim-key` or `--offline`. See [email profiles](email-profiles.md)
 for dedicated inbox setup, saved keys and the limits of each check.
 
 ```sh
-qureddy scan email example.org --format rich4 --vvv
 qureddy scan email qureddy.test --inbox http://127.0.0.1:8025
 qureddy scan email tests/fixtures/email/delivery.eml --offline
 ```
@@ -336,14 +364,16 @@ qureddy scan dns tests/fixtures/dns/snapshot.json --format json --compact -o dns
 ```
 
 `scan dns FILE` imports a local [snapshot](../../tests/fixtures/dns/snapshot.json).
-Existing files and explicit paths stay offline. Use `--offline` to require a file.
-Only a bare, configured `.test` zone can select the loopback service.
-Use `scan email` for email policy interpretation.
+Existing files, explicit paths and names ending in `.json` stay offline.
+Use `--offline` to require a file.
+For [live DNS](#mail-domain-dns), supply a domain alone. Only a configured
+`.test` zone can select the loopback service.
 
 The input is a UTF-8 JSON object containing exactly `domain` and `dns`, up to
 4 MiB. Supply an ASCII domain name and an array of 1–256 questions. Each
-owner must equal the domain or be a descendant on a label boundary. Each
-normalized owner and type pair must be unique.
+normalized owner and type pair must be unique. Snapshot owners must equal
+the domain or be a descendant on a label boundary. Only live collection
+can follow an MX record to a third-party host for its TLSA question.
 
 | Field | Accepted input |
 | --- | --- |
@@ -720,6 +750,7 @@ are diagnostics and must remain on a separate stream.
 | `4` | yes | yes | yes | yes | Usage or configuration error |
 | `70` | yes | process fallback | process fallback | process fallback | Internal QuReddy error |
 
+Live `scan dns` writes a report and exits 2 if every DNS response is unusable.
 Email exits 2 when inbox collection fails or mail policy DNS is unavailable.
 An individual failed signature can appear in a completed report with exit 0.
 See the [exit code reference](exit-codes.md) for branching examples.

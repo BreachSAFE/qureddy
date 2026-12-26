@@ -372,8 +372,9 @@ The [local example](how-to/scan/masterclass/email-security.md#4-check-published-
 shows how to trace the unresolved DANE finding.
 
 **Collection scope.** The four scored TXT controls can add 325 points
-(150 + 100 + 50 + 25) to the base of 300. Live MTA-STS HTTPS retrieval
-requires an explicit `sts_port` for a loopback lab domain in `test-dns.json`.
+(150 + 100 + 50 + 25) to the base of 300. For ordinary domains, a valid
+MTA-STS indicator and applicable MX route trigger verified HTTPS retrieval
+on port 443. Loopback labs require an explicit `sts_port` in `test-dns.json`.
 A failed fetch or an authenticated `enforce` policy with unknown MX coverage
 retains 25 indicator points. Confirmed enforcement can add 100. A known
 mismatch or inactive policy removes the 25. With no retrieval attempt,
@@ -384,7 +385,8 @@ requires a DNSSEC-secure MX selection and secure, supported TLSA associations
 for every applicable SMTP route. QuReddy counts usages 2 and 3 with
 selector 0 (certificate) or 1 (public key) and a SHA-256 or SHA-512 digest.
 See [RFC 7672 §3.1](https://www.rfc-editor.org/rfc/rfc7672.html#section-3.1).
-Publication cannot establish a peer certificate match.
+Plain system DNS leaves trust indeterminate, even when a TLSA answer
+contains a supported digest. Publication cannot establish a peer certificate match.
 
 **Saved evidence.** A saved policy with reported secure DANE publication
 can earn up to 750 (A) without an authenticated MTA-STS retrieval.
