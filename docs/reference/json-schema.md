@@ -334,9 +334,12 @@ One saved session cannot establish the domain's best offer or floor.
 An unresolved policy check appears in `policy_gaps` on the corresponding
 [assessment](../quscore.md#12-email). If the missing evidence could change
 the letter grade, the numeric subtotal remains, `rating` is `null` and
-`status` is `provisional`. Look up the gap in `findings[].finding_type`
-and follow `evidence_ids` to the affected observations. Flat finding metadata
-uses `quscore_policy_gaps` for the comma-separated codes when gaps exist.
+`status` is `provisional`. For domain checks, look up the gap in
+`findings[].finding_type` and follow `evidence_ids` to the affected observations.
+For a saved route, follow the delivery finding to its own `email.route` or
+`email.policy`. A failed fetch on one route leaves the domain assessment
+unchanged. Flat finding metadata uses `quscore_policy_gaps` for the
+comma-separated codes when gaps exist.
 A message keeps its own assessment even when policy is provisional.
 
 For a selected DMARC policy, `findings[].evidence_ids` lists the publisher

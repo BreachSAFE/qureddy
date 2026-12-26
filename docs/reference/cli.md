@@ -366,8 +366,9 @@ counts for populated fields so you can tell which values the message
 actually exercised.
 
 To check score separation across JSONL, CSV, CBOM, Nuclei and OCSF, keep
-the same message in MailHog and use the plaintext lab mapping. The second
-command checks the [signed lab](../architecture/dns-evidence.md#live-mail-dns-trust)
+the same message in MailHog and use the plaintext lab mapping. The route
+check records an unavailable loopback HTTPS request and verifies that
+JSON and CSV preserve its status. The last command checks the [signed lab](../architecture/dns-evidence.md#live-mail-dns-trust)
 and HTTPS policy retrieval. It requires `insecure-mailhog` and
 `qureddy-mail-test-dns` on Docker's default bridge, the two pinned CoreDNS
 and NGINX images cached locally, jq, OpenSSL and Unbound.
@@ -378,6 +379,7 @@ secure while contributing zero associations.
 
 ```sh
 uv run --locked bash scripts/check-live-mail-scores.sh
+uv run --locked python scripts/check_live_route_score.py
 uv run --locked bash scripts/check-live-mail-trust.sh
 ```
 

@@ -380,6 +380,12 @@ retains 25 indicator points. Confirmed enforcement can add 100. A known
 mismatch or inactive policy removes the 25. With no retrieval attempt,
 the indicator earns 25 without opening that gap.
 
+A saved route uses the same range when it records a failed or unavailable
+fetch, or a valid, active enforcement policy with unknown MX coverage.
+For example, a recorded reject request and an indicator total 475.
+If the fetch fails, the range becomes 450–575. Both ends fall in D, so
+the report keeps D and lists the unresolved check on that receipt.
+
 [DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage)
 requires a DNSSEC-secure MX selection and secure, supported TLSA associations
 for every applicable SMTP route. QuReddy counts usages 2 and 3 with

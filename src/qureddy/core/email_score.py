@@ -1,10 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved mail → attributable points → one explicitly scoped assessment.
+"""Saved mail → one eligible signature and exchange per context → scoped assessment.
 
-Email-v2 delivery and email-policy-v3 publication (#1581, #1670). Score one measured exchange and one eligible
-signature per context. A summary selects one complete assessment, preserving
-all attribution. Policy and provider factors never add delivery credit.
+Email-v2 delivery and email-policy-v3 publication (#1581, #1670) stay separate.
+Policy points and gaps never change a delivery's grade.
 """
 
 from __future__ import annotations
@@ -250,15 +249,15 @@ def _components(
     hop: list[ScoreFactor],
     signing: list[ScoreFactor],
     signatures: tuple[Evidence, ...],
-) -> list[ScoreFactor]:
+) -> tuple[list[ScoreFactor], tuple[PolicyGap, ...]]:
     """Only signature verification, never a declaration, can add to a delivery."""
     if scope == "message":
-        return [*(signing or declared_factors(signatures)), *mime_factors(row, context)]
+        return [*(signing or declared_factors(signatures)), *mime_factors(row, context)], ()
     if scope == "provider":
-        return receiver_factors(row, context)
+        return receiver_factors(row, context), ()
     if scope == "policy":
         return context_policy(row, context)
-    return [*hop, *signing]
+    return [*hop, *signing], ()
 
 
 def _score_delivery(
@@ -272,13 +271,14 @@ def _score_delivery(
     hop = transport_factors(row, context)
     signing = signature_factors((row, *signatures), assessments)
     scope = _scope(context, hop, signing)
-    factors = _components(row, context, scope, hop, signing, signatures)
+    factors, gaps = _components(row, context, scope, hop, signing, signatures)
     claims = [ev.email for ev in signatures if isinstance(ev.email, DKIMSignature)]
     policies = {assessments[ev.id].policy for ev in signatures if ev.id in assessments}
     return EmailScore(
         method="email-policy-v3" if scope == "policy" else "email-v2",
         scope=scope,
         factors=factors,
+        policy_gaps=gaps,
         transport=session.outcome if session else "unreported",
         transport_issues=tuple(transport_alerts(session)),
         peer_validation=(session.certificate_validation or "unknown") if session else "unreported",
