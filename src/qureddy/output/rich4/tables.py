@@ -13,7 +13,7 @@ from rich.table import Table
 from rich.text import Text
 
 from qureddy.output.rich4.email_domain import email_findings
-from qureddy.output.rich4.index import RenderIndex, semantic_ref, short_identifier
+from qureddy.output.rich4.index import semantic_ref, short_identifier
 from qureddy.output.rich4.styles import (
     coverage_style,
     observation_style,
@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from qureddy.core.certificate import CertificateDetails
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.models import Evidence, Finding, ScanResult
+    from qureddy.output.index import RenderIndex
 
 from qureddy.scanners.common.rollup import SEVERITY_ORDER
 

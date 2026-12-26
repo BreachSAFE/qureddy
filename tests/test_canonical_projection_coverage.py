@@ -40,11 +40,12 @@ from qureddy.core.vocabulary import (
 )
 from qureddy.output.cbom_ike_metadata import add_ike_probe_properties
 from qureddy.output.cbom_metadata import _add_coverage_properties, add_scan_target_metadata
+from qureddy.output.index import build_index
 from qureddy.output.jsonl_finding import finding_record
 from qureddy.output.jsonl_ike import ike_probe_records
 from qureddy.output.jsonl_summary import _interpretation_record, summary_record
 from qureddy.output.nuclei_jsonl import nuclei_event
-from qureddy.output.rich4.index import build_index, short_identifier
+from qureddy.output.rich4.index import short_identifier
 from qureddy.output.rich4.render import _dependency_label, render_rich4
 from qureddy.output.rich4.styles import outcome_style
 from qureddy.scanners.common.evaluation import derive_signals

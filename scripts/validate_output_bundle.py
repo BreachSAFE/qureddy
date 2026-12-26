@@ -6,8 +6,7 @@
 One canonical ``ScanResult`` is projected into JSON, JSONL, Rich4, Markdown, and CBOM.
 This validator checks the machine contracts, the visible Rich contract, and
 the independent CycloneDX 1.7 oracle without re-scanning or re-interpreting
-the endpoint.  SARIF is accepted as an optional artifact once a SARIF renderer
-exists; it is deliberately not fabricated by this tool.
+the endpoint. An optional SARIF artifact may come from the bundle or a sidecar.
 """
 
 from __future__ import annotations
@@ -49,7 +48,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--sarif",
         type=Path,
-        help="Optional SARIF 2.1.0 artifact to validate when a renderer exists.",
+        help="Validate the bundled SARIF 2.1.0 report or a separately supplied sidecar.",
     )
     return parser.parse_args()
 
@@ -59,7 +58,7 @@ def _read_json(path: Path) -> dict[str, Any]:
     return read_object(path.read_bytes(), path.name)
 
 
-def _validate_manifest(run_dir: Path, optional_artifacts: frozenset[str] = frozenset()) -> None:
+def _validate_manifest(run_dir: Path, sarif: Path | None = None) -> None:
     """Reject an incomplete or tampered bundle before validating projections."""
     manifest = _read_json(run_dir / "manifest.json")
     if manifest.get("schema_version") != "qureddy.output_bundle.v1":
@@ -91,10 +90,11 @@ def _validate_manifest(run_dir: Path, optional_artifacts: frozenset[str] = froze
         raise ValueError("manifest.json: duplicate artifact names")
     expected = set(_REQUIRED_ARTIFACTS) - {"manifest.json"}
     present = {
-        path.name
-        for path in run_dir.iterdir()
-        if (path.is_file() and path.name != "manifest.json" and path.name not in optional_artifacts)
+        path.name for path in run_dir.iterdir() if path.is_file() and path.name != "manifest.json"
     }
+    # Only an explicitly supplied, unlisted sidecar can sit outside the manifest.
+    if sarif and sarif.name not in listed and sarif.parent.resolve() == run_dir.resolve():
+        present.discard(sarif.name)
     if listed != present or not expected <= listed:
         raise ValueError(f"manifest.json: artifact list does not match bundle: {listed ^ present}")
 
@@ -369,8 +369,7 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     sarif_count = "not-requested"
     if sarif is not None:
         sarif_count = str(_validate_sarif(sarif, findings))
-    optional_artifacts = frozenset({sarif.name}) if sarif is not None else frozenset()
-    _validate_manifest(run_dir, optional_artifacts)
+    _validate_manifest(run_dir, sarif)
     return (
         f"status={scan['status']} findings={len(findings)} "
         f"evidence={len(canonical.get('evidence', []))} "

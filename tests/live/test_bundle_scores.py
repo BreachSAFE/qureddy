@@ -9,6 +9,7 @@ from pathlib import Path
 from shutil import copytree
 
 import pytest
+from scripts.validate_output_bundle import validate_bundle
 
 from tests.live.bundle_checks import check_bundle, rehash
 
@@ -20,6 +21,19 @@ def test_unchanged_bundle(loopback_bundle: Path) -> None:
     assert summary["quscore"]["rating"] == "A+"
     result = check_bundle(loopback_bundle)
     assert result.returncode == 0, result.stderr
+
+
+def test_manifested_sarif(loopback_bundle: Path) -> None:
+    """A SARIF report selected at scan time stays in the manifest during validation."""
+    scan = json.loads((loopback_bundle / "scan.json").read_bytes())
+    sarif = loopback_bundle / "scan.sarif"
+    (run,) = json.loads(sarif.read_bytes())["runs"]
+    props = run["properties"]
+    assert props["qureddy:target.locator"] == scan["target"]["locator"]
+    assert props["qureddy:assessment.locator"] == scan["target"]["locator"]
+    assert props["qureddy:assessment"]["quscore"] == scan["summary"]["quscore"]["score"]
+    result = validate_bundle(loopback_bundle, "tls", scan["target"]["original_input"], sarif)
+    assert f"sarif_results={len(scan['findings'])}" in result
 
 
 @pytest.mark.parametrize(

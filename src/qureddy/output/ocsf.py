@@ -21,9 +21,11 @@ from qureddy.output._finding_common import (
     SEVERITY_TO_OCSF,
     finding_meta,
 )
+from qureddy.output.index import build_index
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Finding, ScanResult
+    from qureddy.core.models import Asset, Finding, ScanResult
+    from qureddy.output.index import RenderIndex
 
 # OCSF constants
 _VULNERABILITY = 2002
@@ -109,16 +111,27 @@ def _ocsf_observables(result: ScanResult, finding: Finding) -> list[dict[str, An
     return observables
 
 
-def _ocsf_resources(result: ScanResult) -> list[dict[str, Any]]:
-    """Build OCSF resources."""
+def _target_resource(result: ScanResult) -> dict[str, Any]:
+    """The report target remains available even for findings on a child resource."""
     target = result.target
     if isinstance(target, EmailDomainTarget) and target.is_message:
-        return [{"type": "Email Message", "uid": target.locator}]
+        return {"type": "Email Message", "uid": target.locator}
     if target.port is None:
-        return [{"type": "Domain", "name": target.host, "uid": target.locator}]
-    return [
-        {"type": "Network Endpoint", "name": f"{target.host}:{target.port}", "uid": target.locator}
-    ]
+        return {"type": "Domain", "name": target.host, "uid": target.locator}
+    return {
+        "type": "Network Endpoint",
+        "name": f"{target.host}:{target.port}",
+        "uid": target.locator,
+    }
+
+
+def _ocsf_resources(result: ScanResult, asset: Asset) -> list[dict[str, Any]]:
+    """The finding's subject is always first, followed by its parent when distinct."""
+    parent = _target_resource(result)
+    if asset.locator == parent["uid"]:
+        return [parent]
+    kind = "Email Delivery" if asset.asset_type == "email.delivery" else asset.asset_type
+    return [{"type": kind, "uid": asset.locator, "name": asset.display_name}, parent]
 
 
 # A CVSS vector can be available independently of its score. Neither implies a CVE.
@@ -139,7 +152,9 @@ _ENRICHMENT_TYPES = {
 }
 
 
-def _ocsf_enrichments(result: ScanResult, finding: Finding) -> list[dict[str, Any]]:
+def _ocsf_enrichments(
+    result: ScanResult, finding: Finding, resource_uid: str
+) -> list[dict[str, Any]]:
     """OCSF v1.6 enrichment data is JSON. Preserve numeric grades on the assessed resource."""
     enrichments: list[dict[str, Any]] = []
     assessment = {}
@@ -162,7 +177,7 @@ def _ocsf_enrichments(result: ScanResult, finding: Finding) -> list[dict[str, An
         enrichments.append(
             {
                 "name": "resources[0].uid",
-                "value": result.target.locator,
+                "value": resource_uid,
                 "type": "qureddy_assessment",
                 "data": assessment,
             }
@@ -173,8 +188,10 @@ def _ocsf_enrichments(result: ScanResult, finding: Finding) -> list[dict[str, An
     return enrichments
 
 
-def _ocsf_event(result: ScanResult, finding: Finding) -> dict[str, Any]:
+def _ocsf_event(index: RenderIndex, finding: Finding) -> dict[str, Any]:
     """Derive the type UID from the class and activity before attaching scoped evidence."""
+    result = index.result
+    resources = _ocsf_resources(result, index.assets[finding.asset_id])
     metadata = _ocsf_metadata(result)
     # In OCSF 1.6, a vulnerability requires one of advisory, CVE or CWE.
     # QuReddy publishes CWE identities only. A port cannot establish one.
@@ -189,8 +206,8 @@ def _ocsf_event(result: ScanResult, finding: Finding) -> dict[str, Any]:
         "metadata": metadata,
         "finding_info": _ocsf_finding_info(finding),
         "observables": _ocsf_observables(result, finding),
-        "resources": _ocsf_resources(result),
-        "enrichments": _ocsf_enrichments(result, finding),
+        "resources": resources,
+        "enrichments": _ocsf_enrichments(result, finding, resources[0]["uid"]),
         "confidence_id": CONFIDENCE_TO_OCSF[finding.confidence],
         "status_id": STATUS_ID,
         "message": finding.description,
@@ -208,11 +225,12 @@ def render_ocsf(result: ScanResult, stream: IO[str] | None = None) -> None:
     """Render ScanResult as OCSF v1.6.0 JSONL (one event per finding)."""
     target = stream if stream is not None else sys.stdout
 
+    index = build_index(result)
     # Sort by finding_hash for determinism
     for finding in sorted(
         result.findings,
         key=lambda f: finding_hash(result.target, f),
     ):
-        event = _ocsf_event(result, finding)
+        event = _ocsf_event(index, finding)
         json.dump(event, target, ensure_ascii=True, separators=(",", ":"))
         target.write("\n")

@@ -422,11 +422,20 @@ Both the OCSF finding enrichment and SARIF result `properties` retain
 `cvss_score` and `cvss_metrics` independently when supplied. A missing score
 stays absent. A supplied zero stays numeric.
 
-When a score is available, the `qureddy_assessment` enrichment identifies the
-assessed resource. For numeric QuScores, its `data` includes method, scope,
-status, direction (`higher_is_better`) and bounds (300–850). A provisional
-policy subtotal omits `quscore_rating`. The finding retains its own severity
-and evidence IDs.
+For a batch of email deliveries, match each finding to its JSON asset by
+`asset_id`. SARIF uses that asset’s locator as the result’s artifact URI.
+OCSF puts it in `resources[0].uid` and keeps the parent domain in
+`resources[1]` for delivery findings. The `qureddy_assessment` enrichment
+points to the first resource. Its `data` gives the method, scope and status.
+Numeric scores include direction (`higher_is_better`) and bounds (300–850).
+A provisional policy subtotal omits `quscore_rating`.
+
+In SARIF, `runs[].properties` records the scan target in
+`qureddy:target.locator`. When present, `qureddy:assessment` describes the
+run assessment and `qureddy:assessment.locator` identifies what it grades.
+For example, a domain scan can select one delivery as its primary assessment.
+A run with no findings retains its assessment without creating an alert.
+OCSF emits one event per finding, so an empty result produces an empty file.
 
 ### Saved DNS snapshots
 

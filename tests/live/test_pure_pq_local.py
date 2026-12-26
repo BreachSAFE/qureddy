@@ -114,7 +114,11 @@ def run_tls_cli(
             openssl_path,
             "--timeout",
             "3",
-            *(("--output-dir", str(bundle)) if bundle else ("--format", "json")),
+            *(
+                ("--output-dir", str(bundle), "--format", "sarif")
+                if bundle
+                else ("--format", "json")
+            ),
         ],
         check=False,
         capture_output=True,
