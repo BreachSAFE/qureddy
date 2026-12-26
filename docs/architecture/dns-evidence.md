@@ -201,6 +201,12 @@ For live and saved routes, `response_for` selects the same question by owner and
 before and after redaction. A TLSA answer can exist even when its DNSSEC state
 is inconclusive. Read the response count and trust decision separately.
 
+In both DNS and email CBOMs, a usable TLSA response can identify SHA-256
+or SHA-512 through its [matching type](https://www.iana.org/assignments/dane-parameters/dane-parameters.xhtml#matching-types).
+Each distinct digest algorithm links to its source observations. This records
+publication only. The scanner's own RRset fingerprints stay in metadata.
+A policy-only scan can have DNS observations and zero cryptographic components.
+
 | Evidence for the selected SMTP route | Interpretation |
 | --- | --- |
 | No TLSA observation or a lookup error | The route remains unassessed. The report distinguishes these two cases. |

@@ -98,7 +98,7 @@ def tlsa_publication(result: ScanResult, *, detail: bool) -> Table | None:
                 Text(row.name),
                 f"{item.usage} {usage.get(item.usage, 'other')}",
                 f"{item.selector} {selectors.get(item.selector, 'other')}",
-                "1 SHA-256" if item.matching_type == 1 else "2 SHA-512",
+                f"{item.matching_type} {item.hash_algorithm}",
                 digest if detail else f"{digest[:12]}…",
             )
     return table if table.row_count else None
