@@ -76,9 +76,10 @@ For a recorded SMTP session, the rule stays `email.smtp.session`. The typed
 outcome supplies the final part of `finding_type`. Each of `encrypted`,
 `plaintext`, `starttls_unavailable`, `starttls_failed` and `unknown` is a
 different conclusion, even when there is no recorded negotiation. An absent
-session remains `email.delivery`. Times, run IDs, evidence IDs and translated
-titles do not participate in that distinction. Consumers should expect a
-one-time change to existing SMTP hashes when adopting this rule.
+session remains `email.delivery`. The hash distinguishes certificate checks
+that passed, failed, were explicitly unchecked or were never reported.
+Timestamps, connection IDs, score changes and translated titles do not
+change the peer verdict. An import may receive a new key on upgrade.
 
 For `email.postmaster`, a finding records supplied requirements, states and
 standalone verdicts with their reason codes. A changed conclusion changes
@@ -88,8 +89,10 @@ in evidence. Reports with only daily rates have no compliance assessment.
 
 Prisma CSV and Nuclei use the canonical finding hash in the policy name and
 template ID for DKIM, SMTP, Postmaster, message format and DANE conclusions.
-Importers may see a one-time change to the keys for `email.format` and
-`email.dane`. Repeating the same conclusion keeps the new key stable.
+A batch can contain several deliveries for one domain. Each delivery's
+asset locator includes its delivery run ID. That asset contributes to the hash
+even for unsigned and unexamined messages. Existing child keys may change once
+on upgrade. Reversing the input order keeps the new keys stable.
 Email CSV maps the
 domain asset to `Cloud Account Id` and keeps the execution ID in `scan_id`.
 Importers can distinguish a changed outcome from a repeated export.

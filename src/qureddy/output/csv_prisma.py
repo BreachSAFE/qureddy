@@ -28,7 +28,7 @@ from qureddy.output.csv_fields import (
 )
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Evidence, Finding, ScanResult
+    from qureddy.core.models import Asset, Evidence, Finding, ScanResult
 
 # Column order: Prisma CSPM core (13) + QuReddy Finding + Evidence + Target + Scan + Summary
 PRISMA_COLUMNS = (
@@ -214,9 +214,9 @@ def _build_description(finding: Finding, score_tags: list[str]) -> str:
     return f"{finding.description} [{' | '.join(tags)}]"
 
 
-def _policy_name(finding: Finding) -> str:
+def _policy_name(finding: Finding, assets: tuple[Asset, ...]) -> str:
     """Prisma matches on Policy Name and ignores the extended finding_hash column."""
-    if digest := email_outcome_hash(finding):
+    if digest := email_outcome_hash(finding, assets):
         return f"{finding.title} [{digest}]"
     return finding.title
 
@@ -228,7 +228,7 @@ def _finding_to_row(
     metadata = result.quscore_metadata_for(finding)
     is_email = result.target.scheme == "email"
     return {
-        "Policy Name": _policy_name(finding),
+        "Policy Name": _policy_name(finding, result.assets),
         "Policy Type": "Email" if is_email else "Network",
         "Policy Severity": finding.severity.value,
         "Resource Name": result.target.host,

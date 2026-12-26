@@ -433,8 +433,8 @@ Use the **CBOM** to trace a finding back to the affected assets.
 **[Save several formats in Docker](docs/how-to/docker.md#save-html-and-pdf-together).**
 Use `--format html --format pdf --format json -o reports` for three files
 from one scan. Use `--output-dir reports` instead of `-o reports` for the
-full bundle and manifest. The image built from this checkout includes
-the report tools. The 0.13.5 image lacks the converter.
+full bundle and manifest. Use `breachsafe/qureddy:0.14.1` or a newer
+image for the bundled HTML and PDF tools.
 See [file names and requirements](docs/reference/cli.md#10-output-formats).
 
 - **TLS, SSH, IKE, certificate, wallet and email scans** support the formats above.

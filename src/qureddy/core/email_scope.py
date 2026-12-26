@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from qureddy.core.email import DKIMAssessment
     from qureddy.core.email_arc import ARCObservation
     from qureddy.core.email_score import EmailScore
-    from qureddy.core.models import Evidence, Finding, ScanResult
+    from qureddy.core.models import Asset, Evidence, Finding, ScanResult
 
 INBOX_MESSAGE_SOURCE = "Collected inbox message"
 
@@ -64,12 +64,16 @@ def linked_email_evidence(result: ScanResult, finding: Finding) -> dict[str, Evi
     return linked if _has_shared_keys(result, finding, linked) else {}
 
 
+def is_delivery_child(finding: Finding, assets: tuple[Asset, ...]) -> bool:
+    """Child assets own their delivery even when the report target is a shared domain."""
+    return any(
+        asset.id == finding.asset_id and asset.asset_type == "email.delivery" for asset in assets
+    )
+
+
 def _has_shared_keys(result: ScanResult, finding: Finding, linked: dict[str, Evidence]) -> bool:
     """Shared key lookups support the delivery while its primary observation stays local."""
-    if not any(
-        (asset.id, asset.asset_type) == (finding.asset_id, "email.delivery")
-        for asset in result.assets
-    ):
+    if not is_delivery_child(finding, result.assets):
         return False
     match finding.evidence_ids:
         case (primary, key) if finding.rule_id == "email.dkim.signature":

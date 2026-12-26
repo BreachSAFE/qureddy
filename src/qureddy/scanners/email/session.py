@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Map session-only and message-bound transport to the same evidence and finding."""
+"""Live or saved SMTP session → connection evidence + typed peer verdict → finding."""
 
 from __future__ import annotations
 
@@ -86,6 +86,8 @@ def session_record(local: DeliveryContext, asset: Asset, evidence: Evidence) -> 
             else "One saved SMTP session"
         )
         detail = f"{origin}. {session.outcome_label}."
+        if session.certificate_validation:
+            detail += f" Peer certificate validation {session.certificate_validation}."
         if evidence.evidence_type == "tls.negotiation":
             detail += f" Key exchange group {evidence.negotiated_group or 'unreported'}."
     else:
@@ -96,6 +98,7 @@ def session_record(local: DeliveryContext, asset: Asset, evidence: Evidence) -> 
         id="mail-context",
         asset_id=asset.id,
         evidence_ids=(evidence.id,),
+        certificate_validation=session.certificate_validation if session else None,
         rule_id=rule,
         finding_type=finding_type,
         title=title,

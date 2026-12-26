@@ -184,6 +184,7 @@ def domain_findings(
         refs = _policy_refs(evidence, rule, asset.display_name, status, questions.get(rule, ()))
         if not refs:
             continue
+        dmarc = request if rule == "email.dmarc" else None
         yield Finding(
             id=kind,
             asset_id=asset.id,
@@ -191,7 +192,8 @@ def domain_findings(
             rule_id=rule,
             finding_type=kind,
             probe_identity=_failure_identity(kind, sts),
-            dmarc_request=request if rule == "email.dmarc" else None,
+            dmarc_request=dmarc if isinstance(dmarc, str) else None,
+            dmarc_alternatives=dmarc if isinstance(dmarc, tuple) else None,
             title=f"{title} · {status.replace('_', ' ')}",
             description=detail,
             severity=_severity(rule, status),

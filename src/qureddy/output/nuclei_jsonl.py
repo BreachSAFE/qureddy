@@ -31,7 +31,7 @@ from qureddy.output._finding_common import ike_metadata
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Finding, ScanResult
+    from qureddy.core.models import Asset, Finding, ScanResult
 
 
 class NucleiClassification(BaseModel):
@@ -81,14 +81,14 @@ class NucleiEvent(BaseModel):
     meta: dict[str, Any] | None = None
 
 
-def _unique_template_id(finding: Finding) -> str:
+def _unique_template_id(finding: Finding, assets: tuple[Asset, ...] = ()) -> str:
     """Build a unique template-id to prevent DefectDojo deduplication (#1318).
 
     DefectDojo deduplicates by template-id + host + matched-at. Multiple findings
     with the same rule_id (e.g., tls.legacy.protocol_offered for TLSv1 and TLSv1.1)
     collapse into one. Append the discriminator to preserve distinct findings.
     """
-    if digest := email_outcome_hash(finding):
+    if digest := email_outcome_hash(finding, assets):
         return f"{finding.rule_id}:{digest}"
     discriminator = finding.protocol_version or finding.algorithm or finding.negotiated_group
     if discriminator:
@@ -167,7 +167,7 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
     first_extracted = next(iter(extracted), None)
 
     return NucleiEvent(
-        template_id=_unique_template_id(finding),
+        template_id=_unique_template_id(finding, result.assets),
         type=_nuclei_type(target.scheme),
         host=endpoint,
         matched_at=subject,

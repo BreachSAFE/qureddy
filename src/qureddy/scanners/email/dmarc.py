@@ -13,13 +13,13 @@ import re
 from collections import Counter
 from collections.abc import Callable, Mapping
 from functools import cache
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 from urllib.parse import unquote
 
 from pydantic import TypeAdapter, ValidationError
 
 from qureddy.core.dns import MAX_DNS_NAME
-from qureddy.core.email_dmarc import effective_request, inherited_policy, policy_tag
+from qureddy.core.email_dmarc import DMARCRequest, inherited_policy, select_request
 from qureddy.core.email_policy import Disposition, ReportAddress
 
 if TYPE_CHECKING:
@@ -31,7 +31,7 @@ type _Lookup = Callable[[str], tuple[str, ...] | None]
 type _Organization = Callable[[str], str | None]
 type _Tags = dict[str, str]
 type _Finding = tuple[str, str, str]
-type _Decision = tuple[Disposition | None, _Finding]
+type _Decision = tuple[DMARCRequest | None, _Finding]
 
 _DISPOSITIONS = ("none", "quarantine", "reject")
 _VERSION = re.compile(r"[vV][ \t]*=[ \t]*DMARC1[ \t]*(?:;|$)")
@@ -135,21 +135,20 @@ def _monitoring(tag: str, detail: str) -> _Decision:
     return "none", ("review", title, f"{detail} No quarantine or rejection requested.")
 
 
-def _requested_action(key: str, tags: _Tags) -> _Decision:
+def _requested_action(key: str, tags: _Tags, request: Disposition) -> _Decision:
     """RFC 9989 §4.7. Test mode has no effect on a policy of none."""
     if key not in tags:
         return _monitoring("implicit p=none", "The omitted p tag defaults to p=none.")
-    policy = cast("Disposition", tags[key])  # _invalid_policy has checked p, sp and np.
+    policy = tags[key]
     summary = f"Published {key}={policy}."
     if policy == "none":
         if tags.get("t") == "y":
             summary += " Test mode t=y has no effect."
         return _monitoring(f"{key}=none", summary)
     if tags.get("t") == "y":
-        expected = effective_request(policy, testing=True)
         title = f"DMARC policy · {key}={policy} in test mode t=y"
-        return expected, ("review", title, f"{summary} Test mode t=y requests {expected}.")
-    return policy, ("observed", "DMARC policy", summary)
+        return request, ("review", title, f"{summary} Test mode t=y requests {request}.")
+    return request, ("observed", "DMARC policy", summary)
 
 
 def _assessment(tags: _Tags, inherited: bool, exists: bool | None) -> _Decision:
@@ -165,14 +164,20 @@ def _assessment(tags: _Tags, inherited: bool, exists: bool | None) -> _Decision:
             "DMARC policy",
             "DMARC has an invalid policy and no supported aggregate reporting URI.",
         )
-    key = policy_tag(tags, inherited=inherited, exists=exists)
-    if key is None:
-        return None, (
+    key, request = select_request(tags, inherited=inherited, exists=exists)
+    if isinstance(request, tuple):
+        return request, (
             "unassessed",
             "DMARC policy",
-            "Author existence unknown. Cannot choose np or existing-domain policy.",
+            f"Author existence unknown. Effective request is {request[0]} or {request[1]}.",
         )
-    return _requested_action(key, tags)
+    if key is None:
+        detail = f"Author existence unknown. Both inherited choices request {request}."
+        if request == "none":
+            return _monitoring("effective none", detail)
+        status = "review" if tags.get("t") == "y" else "observed"
+        return request, (status, "DMARC policy", detail)
+    return _requested_action(key, tags, request)
 
 
 def _approval(records: tuple[str, ...], host: str, tag: str) -> str:
@@ -266,7 +271,7 @@ def _policy_source(domain: str, lookup: _Lookup) -> tuple[str, str, _Tags] | Non
 
 def _policy(
     domain: str, author: tuple[DNSRecord, ...], publisher: str, tags: _Tags
-) -> tuple[Disposition | None, _Finding, PolicyQuestions]:
+) -> tuple[DMARCRequest | None, _Finding, PolicyQuestions]:
     """Only inherited np can make the author name relevant to the request."""
     inherited = inherited_policy(domain, publisher)
     support = author if inherited and "np" in tags and not _invalid_policy(tags) else ()
@@ -295,7 +300,7 @@ def _publisher_first(questions: PolicyQuestions, owner: str) -> PolicyQuestions:
 
 def assess_dmarc(
     domain: str, txt: _TXT, author: tuple[DNSRecord, ...]
-) -> tuple[dict[str, PolicyQuestions], tuple[_Finding, ...], Disposition | None]:
+) -> tuple[dict[str, PolicyQuestions], tuple[_Finding, ...], DMARCRequest | None]:
     """Lead each independent trace with the publisher used for scoring and CSV evidence."""
     searched: dict[tuple[str, str], None] = {}
     try:

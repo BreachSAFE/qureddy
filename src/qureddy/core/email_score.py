@@ -13,15 +13,9 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
+from qureddy.core import email_policy_score as grading
 from qureddy.core.email import DKIMSignature, PostmasterReport
-from qureddy.core.email_policy_score import (
-    PolicyGap,
-    context_policy,
-    pending_policy,
-    policy_factors,
-    policy_limitation,
-    policy_rating,
-)
+from qureddy.core.email_policy import DMARCAlternatives  # noqa: TC001 -- Pydantic field
 from qureddy.core.email_provider_score import (
     has_receiver_result,
     provider_factors,
@@ -65,7 +59,8 @@ class EmailScore(BaseModel):
     method: Literal["email-v2", "email-policy-v3"]
     scope: EmailScope
     factors: list[ScoreFactor]
-    policy_gaps: tuple[PolicyGap, ...] = Field(default=(), exclude_if=operator.not_)
+    policy_gaps: tuple[grading.PolicyGap, ...] = Field(default=(), exclude_if=operator.not_)
+    dmarc_alternatives: DMARCAlternatives | None = Field(default=None, exclude_if=operator.is_none)
     transport: str
     transport_issues: tuple[str, ...]
     peer_validation: str
@@ -145,7 +140,7 @@ class EmailScore(BaseModel):
         """Map only numeric grades through the shared rating bands."""
         if self.score is None:
             return None
-        return policy_rating(self.score, self.policy_gaps)
+        return grading.policy_rating(self.score, self.policy_gaps, self.dmarc_alternatives)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -179,7 +174,9 @@ class EmailScore(BaseModel):
     def limitation_for(self, policy: EmailScore | None) -> str:
         """Qualify a grade without denying a separate DNS assessment."""
         if self.scope == "policy":
-            return self._limited(policy_limitation(self.policy_gaps, self.score))
+            return self._limited(
+                grading.policy_limitation(self.policy_gaps, self.score, self.dmarc_alternatives)
+            )
         if self.score is None:
             detail = "Insufficient measurements for a numeric grade."
         elif self.scope == "provider":
@@ -249,15 +246,15 @@ def _components(
     hop: list[ScoreFactor],
     signing: list[ScoreFactor],
     signatures: tuple[Evidence, ...],
-) -> tuple[list[ScoreFactor], tuple[PolicyGap, ...]]:
+) -> tuple[list[ScoreFactor], tuple[grading.PolicyGap, ...], DMARCAlternatives | None]:
     """Only signature verification, never a declaration, can add to a delivery."""
     if scope == "message":
-        return [*(signing or declared_factors(signatures)), *mime_factors(row, context)], ()
+        return [*(signing or declared_factors(signatures)), *mime_factors(row, context)], (), None
     if scope == "provider":
-        return receiver_factors(row, context), ()
+        return receiver_factors(row, context), (), None
     if scope == "policy":
-        return context_policy(row, context)
-    return [*hop, *signing], ()
+        return grading.context_policy(row, context)
+    return [*hop, *signing], (), None
 
 
 def _score_delivery(
@@ -271,7 +268,7 @@ def _score_delivery(
     hop = transport_factors(row, context)
     signing = signature_factors((row, *signatures), assessments)
     scope = _scope(context, hop, signing)
-    factors, gaps = _components(row, context, scope, hop, signing, signatures)
+    factors, gaps, alternatives = _components(row, context, scope, hop, signing, signatures)
     claims = [ev.email for ev in signatures if isinstance(ev.email, DKIMSignature)]
     policies = {assessments[ev.id].policy for ev in signatures if ev.id in assessments}
     return EmailScore(
@@ -279,6 +276,7 @@ def _score_delivery(
         scope=scope,
         factors=factors,
         policy_gaps=gaps,
+        dmarc_alternatives=alternatives,
         transport=session.outcome if session else "unreported",
         transport_issues=tuple(transport_alerts(session)),
         peer_validation=(session.certificate_validation or "unknown") if session else "unreported",
@@ -319,8 +317,9 @@ def publisher_score(evidence: Sequence[Evidence], findings: Sequence[Finding]) -
     """Keep one domain-wide publisher assessment for DNS-only and mixed inputs."""
     if not any(row.dns for row in evidence):
         return None
-    score = _standalone("policy", policy_factors(evidence, findings))
-    return score.model_copy(update={"policy_gaps": pending_policy(evidence, findings)})
+    score = _standalone("policy", grading.policy_factors(evidence, findings))
+    gaps, alternatives = grading.publisher_uncertainty(evidence, findings)
+    return score.model_copy(update={"policy_gaps": gaps, "dmarc_alternatives": alternatives})
 
 
 def score_email(
