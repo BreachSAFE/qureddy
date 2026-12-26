@@ -39,9 +39,14 @@ from qureddy.cli._render import (
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
-from qureddy.scanners.email.detect import INPUT_HINT, resolve_input
+from qureddy.scanners.email.detect import INPUT_HINT, resolve_input, smtp_target
 from qureddy.scanners.email.profile import EmailProfile
-from qureddy.scanners.email.report import check_inbox, check_publisher, import_email
+from qureddy.scanners.email.report import (
+    check_inbox,
+    check_publisher,
+    check_submission,
+    import_email,
+)
 
 _EvidenceOpt = Annotated[
     Path | None, typer.Option("--evidence", help="Supply the input file or - instead of FILE.")
@@ -179,6 +184,10 @@ def _import_input(
 ) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
     """Keep untrusted mail and local parts out of every failure diagnostic."""
     try:
+        if endpoint := smtp_target(target):
+            if offline or key or inbox is not None or source or _has_redirected_input():
+                _fail("SMTP requires a server alone, without offline or message inputs", EXIT_USAGE)
+            return check_submission(endpoint), ()
         domain, path = resolve_input(target, source)
         bare = domain if _bare_domain(path, source) else None
         if inbox is not None:
@@ -213,7 +222,9 @@ def _report_output(output_dir: Path | None, output: Path | None) -> Iterator[IO[
 
 @scan_app.command("email", epilog=EMAIL_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_email_cmd(
-    target: Annotated[str, typer.Argument(help="Message, receipt, -, domain or mailbox.")],
+    target: Annotated[
+        str, typer.Argument(help="Message, receipt, -, domain, mailbox or SMTP HOST:PORT.")
+    ],
     file: Annotated[Path | None, typer.Argument(help="Optional .eml or JSON input.")] = None,
     evidence: _EvidenceOpt = None,
     dkim_key: _KeyOpt = None,
@@ -227,7 +238,7 @@ def scan_email_cmd(
     min_severity: MinSeverityOpt = None,
     verbose: VerboseOpt = 0,
 ) -> None:
-    """Check email domain policy, collect from a test inbox or inspect saved mail offline."""
+    """Check mail policy, verify an SMTP connection, collect from an inbox or inspect saved mail."""
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
     destination = _destination(fmt, output, output_dir)

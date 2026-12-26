@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 from qureddy.core.email import (
     DNS_DKIM_SOURCE,
@@ -33,7 +34,7 @@ from qureddy.core.models import (
     ScanSummary,
     Severity,
 )
-from qureddy.scanners.common.assets import build_domain_asset
+from qureddy.scanners.common.assets import build_domain_asset, build_endpoint_asset
 from qureddy.scanners.common.dns_evidence import dns_attempts
 from qureddy.scanners.common.dns_findings import dns_findings
 from qureddy.scanners.common.metadata import build_inventory_metadata
@@ -50,9 +51,10 @@ from qureddy.scanners.email.domain_report import domain_evidence, domain_finding
 from qureddy.scanners.email.inputs import read_email
 from qureddy.scanners.email.message_report import message_findings
 from qureddy.scanners.email.posture import assess_email_posture
-from qureddy.scanners.email.posture_facts import receiver_authentication_facts
 from qureddy.scanners.email.publisher import published_policy
+from qureddy.scanners.email.session import session_evidence, session_record
 from qureddy.scanners.email.sts_https import collect_sts, sts_coverage
+from qureddy.scanners.email.submission import connect_smtp
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
@@ -61,9 +63,8 @@ if TYPE_CHECKING:
 
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.email import MailDelivery
-    from qureddy.core.email_policy import MailPolicy, MailRoute
     from qureddy.core.email_sts import STSObservation
-    from qureddy.core.models import EmailDomainTarget
+    from qureddy.core.models import EmailDomainTarget, ReportTarget, ScanTarget
     from qureddy.scanners.email.profile import EmailProfile
 
 
@@ -100,95 +101,8 @@ def _delivery_observations(local: MailDelivery, asset: Asset, source: str) -> It
             primitive="signature",
             key_bits=sig.public_key.bits if sig.public_key else None,
         )
-    context = _session_evidence(local, asset)
-    if source == DNS_DKIM_SOURCE:
-        context = context.model_copy(update={"source": INBOX_MESSAGE_SOURCE})
-    yield context
-
-
-def _session_evidence(local: MailDelivery, asset: Asset) -> Evidence:
-    session = local.transport
-    # Keep incomplete parameters on the receipt. Promoting even a lone group
-    # to shared crypto evidence would classify it as a negotiated exchange.
-    if session and session.has_negotiation:
-        protocol, kind, observation = "tls", "tls.negotiation", ObservationType.NEGOTIATED
-        version, cipher, group = session.tls, session.cipher, session.group
-    else:
-        protocol, kind, observation = "email", "email.delivery", ObservationType.OBSERVED
-        version = cipher = group = None
-    return Evidence(
-        id="mail-delivery",
-        asset_id=asset.id,
-        protocol=protocol,
-        evidence_type=kind,
-        observation_type=observation,
-        source=local.source or ("Imported SMTP session" if session else "Imported message context"),
-        email=local.context(),
-        protocol_version=version,
-        cipher_suite=cipher,
-        negotiated_group=group,
-        notes=(f"Delivery {local.run_id}",),
-    )
-
-
-def _delivery_description(local: DeliveryContext, detail: str) -> str:
-    """Include explicit receiver claims in flat projections without inferring any pass."""
-    facts = [detail]
-    if (policy := local.policy) and policy.authserv_id:
-        facts.append(_receiver_description(policy))
-    if route := local.route:
-        facts.append(_route_description(route))
-    return " ".join(facts)
-
-
-def _receiver_description(policy: MailPolicy) -> str:
-    detail = (
-        f"Receiver {policy.authserv_id} reported SPF {policy.receiver_spf or 'unknown'}, "
-        f"DMARC {policy.receiver_dmarc or 'unknown'} and "
-        f"disposition {policy.receiver_disposition or 'unknown'}."
-    )
-
-    return " ".join((detail, *receiver_authentication_facts(policy)))
-
-
-def _route_description(route: MailRoute) -> str:
-    return (
-        f"Recorded MX {route.mx} for {route.recipient_domain}. "
-        f"MTA-STS retrieval {route.sts_fetch or 'unknown'}, "
-        f"DNSSEC {route.dnssec or 'unknown'}, TLSA {route.tlsa or 'unknown'}."
-    )
-
-
-def _session_record(local: DeliveryContext, asset: Asset, evidence: Evidence) -> Finding:
-    """Attribute transport only when this message has a saved session."""
-    session = local.transport
-    if session:
-        rule = "email.smtp.session"
-        # The finding type distinguishes outcomes with no TLS parameters.
-        finding_type = f"{rule}.{session.outcome}"
-        title = f"SMTP session · {asset.display_name} · {session.outcome_label}"
-        detail = f"One saved SMTP session. {session.outcome_label}."
-        if evidence.evidence_type == "tls.negotiation":
-            detail += f" Key exchange group {evidence.negotiated_group or 'unreported'}."
-    else:
-        rule = finding_type = "email.delivery"
-        title = f"Mail delivery · {asset.display_name}"
-        detail = "No SMTP session supplied. Transport security is unknown."
-    return Finding(
-        id="mail-context",
-        asset_id=asset.id,
-        evidence_ids=(evidence.id,),
-        rule_id=rule,
-        finding_type=finding_type,
-        title=title,
-        description=_delivery_description(local, detail),
-        severity=Severity.INFO,
-        readiness=Readiness.UNKNOWN,
-        confidence=Confidence.MEDIUM,
-        protocol=evidence.protocol,
-        protocol_version=evidence.protocol_version,
-        negotiated_group=evidence.negotiated_group,
-    )
+    origin = INBOX_MESSAGE_SOURCE if source == DNS_DKIM_SOURCE else None
+    yield session_evidence(local.context(), asset, source=origin)
 
 
 def _examination_record(asset: Asset, evidence: Evidence, data: DeliveryContext) -> Finding:
@@ -226,7 +140,7 @@ def _inventory(
             if not data.unbound_message:
                 if data.message_sha256 and data.dkim_examination != "signed":
                     yield _examination_record(asset, item, data)
-                yield _session_record(data, asset, item)
+                yield session_record(data, asset, item)
             yield from message_findings(data, item, key_ids)
         elif isinstance(data, PostmasterReport) and any(
             (data.compliance, data.verdicts, data.daily)
@@ -354,6 +268,60 @@ def _build_report(
         coverage = add_publication_coverage(coverage, findings, sts_coverage(sts, findings))
         findings += tuple(dns_findings(evidence, resolved=resolved))
     attempts = dns_attempts(receipt.dns) + int(logo is not None) + int(sts is not None)
+    return _finish(
+        target,
+        started,
+        (assets, evidence, findings),
+        coverage,
+        failure,
+        attempts=attempts if resolved else 0,
+    )
+
+
+def check_submission(target: ScanTarget) -> ScanResult:
+    """Record a single verified SMTP connection independently of deliveries or policy."""
+    started = datetime.now(UTC)
+    asset = build_endpoint_asset(target, asset_type="email.smtp", protocol="email")
+    session, coverage = connect_smtp(target)
+    findings: tuple[Finding, ...] = ()
+    if session:
+        context = DeliveryContext(
+            run_id=uuid4().hex, transport=session, dkim_examination="unexamined"
+        )
+        observation = session_evidence(context, asset, source="Live SMTP connection")
+        findings = (session_record(context, asset, observation),)
+    else:
+        observation = Evidence(
+            id="mail-connection",
+            asset_id=asset.id,
+            protocol="email",
+            source="Live SMTP connection",
+            evidence_type="email.smtp.connection",
+            observation_type=ObservationType.NOT_TESTABLE,
+            failure_category=coverage.failure_category,
+            notes=(coverage.reason,) if coverage.reason else (),
+        )
+    return _finish(
+        target,
+        started,
+        ((asset,), (observation,), findings),
+        (coverage,),
+        coverage.failure_category,
+        attempts=1,
+    )
+
+
+def _finish(
+    target: ReportTarget,
+    started: datetime,
+    inventory: tuple[tuple[Asset, ...], tuple[Evidence, ...], tuple[Finding, ...]],
+    coverage: tuple[CoverageReceipt, ...],
+    failure: FailureCategory | None,
+    *,
+    attempts: int,
+) -> ScanResult:
+    """Canonicalize source links before computing any email score or export."""
+    assets, evidence, findings = inventory
     result = ScanResult(
         target=target,
         assets=assets,
@@ -361,9 +329,7 @@ def _build_report(
         findings=findings,
         evidence=evidence,
         coverage=coverage,
-        scan=build_inventory_metadata(
-            target, started, failure, attempts=attempts if resolved else 0
-        ),
+        scan=build_inventory_metadata(target, started, failure, attempts=attempts),
         summary=ScanSummary(
             target=target.locator,
             failure_category=failure,
@@ -375,7 +341,7 @@ def _build_report(
 
 
 def _summarize(result: ScanResult) -> ScanResult:
-    """A saved session contributes inventory, never a range of offered exchanges."""
+    """A single observed session contributes only the negotiated parameters."""
     summary = build_scan_summary(
         result.target,
         list(result.findings),

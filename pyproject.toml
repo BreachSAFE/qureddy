@@ -54,6 +54,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Local SMTP service for scripts/check_live_email_submission.py only.
+smtp-lab = ["aiosmtpd==1.4.6"]
 # Enterprise-grade gates from day 0. See:
     # Contributor quality-gates documentation.
 dev = [

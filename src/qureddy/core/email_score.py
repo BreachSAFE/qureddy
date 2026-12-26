@@ -194,7 +194,7 @@ class EmailScore(BaseModel):
         elif self.raw_score != self.score:
             detail = f"Grade capped at {self.score} for incomplete or failed authentication."
         else:
-            detail = "Saved evidence."
+            detail = "One SMTP connection." if self.scope == "transport" else "Saved evidence."
         if policy is not None and policy.score is not None:
             return f"{detail} DNS policy assessed separately."
         return f"{detail} No domain grade."
@@ -360,7 +360,8 @@ def _select_primary(
         return delivery
     if any(isinstance(item.email, PostmasterReport) for item in evidence):
         return _standalone("provider", [])
-    return dns or _standalone("policy", [])
+    connection = any(row.evidence_type == "email.smtp.connection" for row in evidence)
+    return dns or _standalone("transport" if connection else "policy", [])
 
 
 def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:

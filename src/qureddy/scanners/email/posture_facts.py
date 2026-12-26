@@ -165,7 +165,8 @@ def _dkim_examination_facts(delivery: DeliveryContext) -> Iterator[str]:
 def _delivery_facts(
     item: Evidence, delivery: DeliveryContext, *, report_missing_session: bool
 ) -> Iterator[str]:
-    yield from _dkim_examination_facts(delivery)
+    if delivery.message_sha256 or delivery.author_domain:
+        yield from _dkim_examination_facts(delivery)
     if delivery.transport:
         yield from _session_facts(item, delivery.transport)
     elif report_missing_session:
@@ -270,6 +271,8 @@ def observed_email_facts(result: ScanResult) -> tuple[str, ...]:
     """Preserve the source and scope of each fact, including coverage without findings."""
     assessments = result.dkim_by_evidence()
     facts = list(_domain_facts(result))
+    if result.target.port is not None:
+        facts.extend(c.reason for c in result.coverage if c.collector == "SMTP" and c.reason)
     # DNS coverage already reports a missing session for a single message.
     report_missing = not facts or len(result.assets) > 1
     for item in result.evidence:

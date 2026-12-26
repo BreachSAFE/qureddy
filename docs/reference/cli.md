@@ -117,7 +117,7 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
 | `cert` | Inspect a PEM or DER certificate file or a directory of certificates offline |
 | `dns` | [Inspect a mail domain](#mail-domain-dns), [use local DNS](#local-mail-dns) or [read a saved snapshot](#saved-dns-snapshots) |
-| `email` | Check published policy, collect an original from an inbox or inspect saved mail |
+| `email` | Check published policy or [one SMTP connection](#smtp-server-targets), collect an original from an inbox or inspect saved mail |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with bundled `cbomkit-theia` |
 | `image` | Scan a container image with bundled `cbomkit-theia` |
@@ -179,6 +179,41 @@ for dedicated inbox setup, saved keys and the limits of each check.
 qureddy scan email qureddy.test --inbox http://127.0.0.1:8025
 qureddy scan email tests/fixtures/email/delivery.eml --offline
 ```
+
+### SMTP server targets
+
+Give `qureddy scan email` one server and port, or use an SMTP URL.
+A bare hostname still selects the [domain check](#mail-domain-dns).
+
+| Target | TLS mode | Port |
+| --- | --- | --- |
+| `HOST:PORT` | Implicit TLS on 465, mandatory STARTTLS on every other port | Required |
+| `smtp://HOST[:PORT]` | Mandatory STARTTLS | Defaults to 587 |
+| `smtps://HOST[:PORT]` | Implicit TLS | Defaults to 465 |
+
+Use a hostname, an IPv4 address or a bracketed IPv6 address. The URL
+scheme selects the TLS mode even when you specify a different port.
+Replace the example host or address with your server.
+
+```sh
+qureddy scan email smtp.example.org:587
+qureddy scan email smtp://smtp.example.org
+qureddy scan email smtps://smtp.example.org
+qureddy scan email '[2001:db8::25]:465'
+```
+
+QuReddy verifies the certificate chain and checks the supplied hostname
+or IP address against the certificate. It never falls back to plaintext.
+The client never logs in or sends mail. It stores no messages or credentials.
+It connects only to the specified server and port, without looking up MX
+records or trying other servers or ports.
+
+A successful check produces a transport QuScore for that connection only.
+Domain policy, message delivery and DKIM signatures remain unassessed.
+
+Connection, STARTTLS and TLS verification failures exit `2`. Invalid targets
+exit `4`. The command also exits `4` if you combine a server with an input
+file, a pipe, `--evidence`, `--inbox`, `--offline` or `--dkim-key`.
 
 ### Saved email evidence
 
@@ -780,7 +815,8 @@ are diagnostics and must remain on a separate stream.
 | `70` | yes | process fallback | process fallback | process fallback | Internal QuReddy error |
 
 Live `scan dns` writes a report and exits 2 if every DNS response is unusable.
-Email exits 2 when inbox collection fails or mail policy DNS is unavailable.
+Email exits 2 when an SMTP connection or TLS verification fails, inbox
+collection fails or mail policy DNS is unavailable.
 An individual failed signature can appear in a completed report with exit 0.
 See the [exit code reference](exit-codes.md) for branching examples.
 

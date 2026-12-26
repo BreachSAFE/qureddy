@@ -36,6 +36,7 @@ _ROUTE_ISSUES = {
 
 
 _NON_DELIVERY_ACTIONS = {
+    "smtp_connection_failed": "Check the server name, port, TLS mode and certificate trust.",
     "postmaster_parent_only": "Supply a Postmaster compliance report for the exact child domain.",
     "postmaster_requirement_needs_work": "Review the requirements flagged by Postmaster for this domain.",
     "postmaster_error": "Obtain the unavailable Postmaster response for the requested scope.",
@@ -59,6 +60,7 @@ _COVERAGE_ACTIONS = {
     "dkim_unchecked": "Verify this message with an independently trusted DKIM key.",
     "dkim_temporary_error": "Obtain a conclusive DKIM verifier result for this message.",
     "classical_kex_negotiated": "Review hybrid key exchange support on this SMTP route.",
+    "smtp_connection_verified": "Check the mail domain separately for published policy.",
 }
 
 
