@@ -215,9 +215,14 @@ def _quscore_tags(metadata: dict[str, str | int]) -> list[str]:
     return tags
 
 
-def _build_description(finding: Finding, score_tags: list[str]) -> str:
-    """Keep typed DKIM conclusions visible to importers that retain only Prisma fields."""
-    tags = score_tags.copy()
+def _build_description(finding: Finding, metadata: dict[str, str | int]) -> str:
+    """Keep assessment limits and DKIM conclusions visible in the standard Prisma fields."""
+    description = finding.description
+    # Keep free text outside the final, pipe-delimited tags consumed by importers.
+    reason = metadata.get("quscore_reason")
+    if isinstance(reason, str) and reason not in description:
+        description = f"{description} {reason}"
+    tags = _quscore_tags(metadata)
     if finding.rule_id:
         tags.append(f"rule:{finding.rule_id}")
     if finding.dkim:
@@ -225,7 +230,7 @@ def _build_description(finding: Finding, score_tags: list[str]) -> str:
     if finding.cwe_ids:
         tags.append(" ".join(finding.cwe_ids))
     tags.append(f"readiness:{finding.readiness.value}")
-    return f"{finding.description} [{' | '.join(tags)}]"
+    return f"{description} [{' | '.join(tags)}]"
 
 
 def _policy_name(finding: Finding, assets: tuple[Asset, ...]) -> str:
@@ -259,7 +264,7 @@ def _finding_to_row(
         # ArcherySec includes this field in its duplicate key. Keep the run ID in scan_id.
         "Cloud Account Id": finding.asset_id,
         "Region": "global",
-        "Description": _build_description(finding, _quscore_tags(metadata)),
+        "Description": _build_description(finding, metadata),
         "Recommendation": finding.remediation or "",
         "Alert Status": "Open",
         "Alert Time": result.scan.completed_at.isoformat(),
