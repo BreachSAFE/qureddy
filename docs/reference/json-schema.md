@@ -383,8 +383,15 @@ One saved session cannot establish the domain's best offer or floor.
 | --- | --- |
 | `quscore` | Primary assessment. Use `scope`, `method` and `status` to interpret `score` and `rating`. |
 | `policy_score` | Separate assessment of published controls when the primary assessment covers other evidence. |
-| `delivery_scores` | Individual assessments keyed by delivery context evidence ID in a multi-message report. |
+| `delivery_scores` | Assessments keyed by delivery context evidence ID for batches or a single delivery when another subject is primary. |
 | `quscore_reason` | Explanation when the report cannot assign a grade or needs to qualify it. |
+
+An EHLO response can advertise STARTTLS without a subsequent handshake.
+When published controls earn the primary grade, that session remains in
+`delivery_scores` with `scope: transport`, `status: insufficient` and a null
+score and rating. The SMTP finding points to its own evidence ID. When a
+single measured session earns the primary grade, the publisher assessment
+moves to `policy_score`. Neither subject borrows points from the other.
 
 An unresolved policy check appears in `policy_gaps` on the corresponding
 [assessment](../quscore.md#12-email). When a numeric policy subtotal has any

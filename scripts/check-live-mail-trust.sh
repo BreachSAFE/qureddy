@@ -181,7 +181,9 @@ check_policy() {
                 (.summary.quscore_reason|contains("725 to 799"))
             elif $pts==0 then $score.score==725 and $score.rating=="B"
             else $score.score==799 and $score.rating=="A" end;
-        if grade and ($policy|length)==1 and $policy[0].email.result==$outcome and
+        if grade and (.summary.interpretation.headline | startswith("Published email policy only."))
+           and (.summary.quscore_reason | contains("No quantum readiness inferred."))
+           and ($policy|length)==1 and $policy[0].email.result==$outcome and
             links("email.mta_sts"; $policy[0].id) and links("email.dane"; $tlsa[0].id) and
             points("DANE")==[125] and points("MTA-STS")==[$pts] and
             ($score.scope=="policy" and $score.transport=="unreported") and
@@ -319,6 +321,7 @@ start_signer
 start_validator signer/zone.key
 check_policy 8443 validated 125
 python -I "$(dirname "${BASH_SOURCE[0]}")/check_live_route_score.py"
+python -I "$(dirname "${BASH_SOURCE[0]}")/check_live_mail_assessment.py" "$(host_port 25)"
 check_policy 8444 certificate 25
 check_policy 8445 redirect 25
 check_policy 8446 validated 0

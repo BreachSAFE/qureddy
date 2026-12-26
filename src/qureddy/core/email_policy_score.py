@@ -149,15 +149,17 @@ def policy_limitation(
     gaps: tuple[PolicyGap, ...], score: int | None, alternatives: DMARCAlternatives | None
 ) -> str:
     """Keep the scope and score range visible when unresolved controls preclude a letter."""
-    boundary = "This score excludes SMTP transport and message signatures."
+    boundary = (
+        "This score excludes SMTP transport and message signatures. No quantum readiness inferred."
+    )
     if not gaps:
         if score is None:
-            return "Insufficient measurements for a numeric grade. No domain grade."
-        return f"Published controls only. {boundary} No quantum readiness inferred."
+            return f"Insufficient policy evidence. No domain grade. {boundary}"
+        return f"Published controls only. {boundary}"
     reason = " ".join(_GAP_REASON[gap] for gap in gaps)
     pending = _unresolved_points(gaps, alternatives)
     if score is None:
-        return f"No policy grade. {reason} {pending} points unresolved."
+        return f"No policy grade. {reason} {pending} points unresolved. {boundary}"
     # An inactive or mismatched policy can also remove the indicator credit.
     at_risk = MAX_POINTS["mta_sts"] if _PARTIAL_STS.intersection(gaps) else 0
     lower = max(score - at_risk, QUSCORE_MIN)

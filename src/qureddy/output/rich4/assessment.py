@@ -375,11 +375,9 @@ def score_label(score: ScanScore) -> str:
 
 def _ungraded_value(score: ScanScore) -> Text:
     """Keep an incomplete DNS policy separate from missing cryptographic evidence."""
-    if isinstance(score, DNSScore):
-        return styled("DNS policy · ungraded", "dim")
+    if score.scope in {"dns", "policy"}:
+        return styled(f"{_SCOPE_LABELS[score.scope]} · ungraded", "dim")
     state = score.status.title() if isinstance(score, EmailScore | CertificateScore) else "Unrated"
-    if score.scope == "policy":
-        return styled(f"{_SCOPE_LABELS[score.scope]} · {state} cryptographic evidence", "yellow")
     return styled(f"{state} · {_SCOPE_LABELS[score.scope]}", "yellow")
 
 
@@ -392,4 +390,6 @@ def _quscore_value(score: ScanScore | None, reason: str | None = None) -> Text:
     rating = score.rating
     style = _QUSCORE_RATING_STYLES.get(rating.value, "dim") if rating else "yellow"
     label = "" if score.scope == "endpoint" else f" · {_SCOPE_LABELS[score.scope]}"
+    if score.scope == "policy":
+        label += " only"
     return styled(f"{score_label(score)}{label}", style)

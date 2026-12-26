@@ -358,6 +358,15 @@ class ScanResult(BaseModel):
             raise ValueError("signature exposure differs from the linked evidence")
         return self
 
+    def publisher_assessment(self) -> EmailScore | None:
+        """A saved route may also have policy scope. Only DNS can supply a publisher grade."""
+        if self.summary.policy_score is not None:
+            return self.summary.policy_score
+        score = self.summary.quscore
+        if isinstance(score, EmailScore) and score.scope == "policy":
+            return score if any(item.dns for item in self.evidence) else None
+        return None
+
     def quscore_for(self, finding: Finding) -> ScanScore | None:
         """Use the relevant delivery for each finding, independent of report order."""
         if isinstance(self.summary.quscore, EmailScore):
@@ -373,7 +382,7 @@ class ScanResult(BaseModel):
         if score is self.summary.quscore:
             return self.summary.quscore_metadata()
         reason = (
-            score.limitation_for(self.summary.policy_score)
+            score.limitation_for(self.publisher_assessment())
             if isinstance(score, EmailScore)
             else None
         )

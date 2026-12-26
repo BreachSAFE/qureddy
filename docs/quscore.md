@@ -388,6 +388,17 @@ A partial SMTP record earns only the recognized parameter weights. Plaintext,
 a failed upgrade or an unavailable upgrade earns zero transport points.
 Advertising STARTTLS alone cannot establish a negotiated session.
 
+**Reading a mixed report.** With the same DNS records, the local mail lab
+gave these results. The [summary fields](reference/json-schema.md) keep
+each assessment tied to the evidence that earned it.
+
+| Recorded SMTP evidence | Primary QuScore | Separate assessment |
+| --- | --- | --- |
+| EHLO advertised STARTTLS | 750 for published policy | SMTP ungraded |
+| Verified TLS 1.3 session with X25519MLKEM768 | 705 for that connection | 750 for published policy |
+
+The two scores measure different subjects. Neither is a provider-wide grade.
+
 **Domain policy.** Begin at 300 when at least one control can be assessed.
 Add each control once. Confirmed missing or invalid controls earn zero.
 An unavailable lookup leaves the control unresolved. Compare reports with

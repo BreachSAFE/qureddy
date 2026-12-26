@@ -88,3 +88,6 @@ def _validate_email(result: ScanResult) -> None:
         raise ValueError("policy score differs from linked DNS observations")
     if summary.quscore != primary:
         raise ValueError("email score differs from its linked evidence")
+    # A standalone explanation can deny the companion publisher grade on replay.
+    if policy is not None and summary.quscore_reason != primary.limitation_for(policy):
+        raise ValueError("email assessment scope differs from its linked evidence")
