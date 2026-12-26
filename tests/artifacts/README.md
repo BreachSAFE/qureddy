@@ -20,7 +20,7 @@ Build from the repository root for the complete collection under
 uses the original examples under `/examples/email` and `/certs`.
 
 ```sh
-docker build -t qureddy:local .
+docker build --pull -t qureddy:local .
 docker run --rm --network none qureddy:local scan email /tests/artifacts/email/delivery.eml \
   --offline --dkim-key /tests/artifacts/email/delivery-key.txt --format rich4 --vvv
 docker run --rm --network none qureddy:local scan email /tests/artifacts/email/delivery.json --offline --format rich4 --vvv
@@ -121,28 +121,30 @@ JSONL, Rich and two Markdown views. The certificate run also saves the PEM.
 ```sh
 mkdir -p runs/email runs/certificates
 docker run --rm --network none -v "$PWD/runs/email:/out" qureddy:local \
-  scan email /tests/artifacts/email/delivery.json --offline --output-dir /out
+  scan email /tests/artifacts/email/delivery.json --offline --format html --format pdf --output-dir /out
 docker run --rm --network none -v "$PWD/runs/certificates:/out" qureddy:local \
   scan cert /tests/artifacts/certs/two_cert_chain.pem --output-dir /out
 ```
 
-To include a document, add `--format pdf` or `--format html` to the email
-command. The converter reads the exact bytes of `scan.cdx.json`. The manifest
-lists the resulting `report.pdf` or `report.html`. A failed conversion leaves
-the prior bundle intact. Reusing a directory retires a previous unselected
-report only if it still matches the manifest. Move an edited or unrelated
+The local image includes the report tools. The email command renders
+`report.html` and `report.pdf` from the exact bytes of `scan.cdx.json`.
+Check both files in `runs/email/manifest.json`. Omit either format to keep
+only the other document. A failed conversion leaves the prior bundle intact.
+Reusing a directory retires a previous unselected report only if it
+still matches the manifest. Move an edited or unrelated
 report to a separate location before reusing that directory.
 
-Export other formats individually. Separate invocations create new scan IDs.
-Compare finding hashes across runs. The installed CLI needs `breachsafe-pdf`
-for HTML and PDF, plus Poppler's `pdftotext` for email PDF validation. The
-prebuilt examples open without either tool.
+For selected files only, pass `-o DIR` and repeat `--format`. With the
+installed CLI and the examples from [section 3](#3-copy-the-examples),
+the following command writes `scan.nuclei.jsonl`, `scan.sarif` and
+`scan.ocsf.jsonl` from one scan. It needs no report converter.
 
 ```sh
 receipt=dist/examples/email/delivery.json
-qureddy scan email "$receipt" --offline --format html -o mail.html
-qureddy scan email "$receipt" --offline --format pdf -o mail.pdf
-qureddy scan email "$receipt" --offline --format nuclei -o mail.nuclei.jsonl
-qureddy scan email "$receipt" --offline --format sarif -o mail.sarif
-qureddy scan email "$receipt" --offline --format ocsf -o mail.ocsf.jsonl
+qureddy scan email "$receipt" --offline --format nuclei --format sarif --format ocsf -o runs/imports
 ```
+
+Use `-o FILE` to name one export. Outside Docker, HTML and PDF require
+`breachsafe-pdf`. For PDF, install its renderer and add Poppler's
+`pdftotext` to PATH for email validation. Prebuilt examples open without
+these tools.

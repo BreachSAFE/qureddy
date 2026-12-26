@@ -79,6 +79,12 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ## Unreleased
 
+### Fixed
+
+- Docker includes the tools for HTML and PDF reports. Repeat `--format` and
+  use `-o reports/` to save the selected formats from one scan. HTML and PDF
+  share the same CBOM and scan ID. See #1942 and #1943.
+
 ### Added
 
 - Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with

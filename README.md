@@ -226,44 +226,31 @@ qureddy scan dns example.org -vvv
 qureddy scan email example.org -vvv
 ```
 
-Both commands also accept a host-only URL such as `https://example.org/`.
-They use that exact domain. For email policy, `www.example.org` and
-`example.org` are different subjects.
+Both commands accept a domain or host-only URL such as `https://example.org/`.
+Use the exact domain. `www.example.org` and `example.org` are different subjects.
+`scan dns` records DNS evidence. `scan email` adds a policy QuScore and
+can retrieve MTA-STS and BIMI over HTTPS. Neither contacts SMTP.
+System DNS leaves DNSSEC indeterminate. To validate ordinary domains and
+hosted mail routes, [configure a trusted resolver](docs/reference/email-profiles.md#use-a-trusted-dns-validator).
 
-The first command shows DNS evidence. The second adds a policy QuScore
-and can fetch the MTA-STS policy and an advertised BIMI logo over HTTPS.
-Both use the system resolver by default, leaving DNSSEC trust indeterminate.
-You can [configure a trusted local validator](docs/reference/email-profiles.md#use-a-trusted-dns-validator)
-for ordinary domains and third-party mail routes. Neither command opens
-an SMTP session.
+For offline Rich or JSON output from a [saved DNS snapshot](tests/fixtures/dns/snapshot.json), run
+`uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
+The report distinguishes saved DNSSEC status from local validation.
 
-To inspect a [saved DNS snapshot](tests/fixtures/dns/snapshot.json) from this
-checkout, run `uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
-The report separates supplied DNSSEC status from local validation. This
-offline command supports Rich and JSON.
-
-For [local mail DNS](docs/reference/cli.md#local-mail-dns), use
-`qureddy scan dns qureddy.test -vvv`. To check the newest matching message
-and see its score alongside the domain policy assessment, run
+With [local DNS and MailHog](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox),
+compare `qureddy scan dns qureddy.test -vvv` with
 `qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 -vvv`.
-Both examples require your running [local services](docs/reference/email-profiles.md).
+Our [local checks](docs/reference/cli.md#local-mail-dns) scored the domain
+**625 provisional**. Four TXT controls added 325 to the base of 300.
+The 125 unresolved DANE points could change the letter grade.
+The inbox report scores the message separately and marks unmeasured
+SMTP transport **Not assessed**.
 
-In a local `qureddy scan email qureddy.test` run from this checkout,
-four TXT controls added 325 points to the base of 300. The result was
-**625 provisional**. DNS responses left 125 DANE points unresolved,
-enough to change the grade. QuReddy kept the subtotal and withheld the letter.
-The inbox report scores the message separately. With no recorded delivery
-session, it shows **SMTP transport · Not assessed**. See the
-[local DNS trust options](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox)
-for signed mail zones. The [live checks](docs/reference/cli.md#local-mail-dns)
-compare certificate digests across reports and show how an HTTPS failure
-can leave a **750** policy subtotal without a letter grade.
-
-To verify a signature, use an original message and key or a dedicated inbox.
-[Email setup](docs/reference/email-profiles.md) explains input selection and
-[QuScore](docs/quscore.md#12-email) explains why signing and policy grades differ.
-In the [email security masterclass](docs/how-to/scan/masterclass/email-security.md),
-verify a signature, change one line and trace the delivery into a CBOM.
+Use an original message and key or a dedicated inbox to verify a signature.
+[Email setup](docs/reference/email-profiles.md) covers input selection.
+[QuScore](docs/quscore.md#12-email) explains the grades.
+The [email security masterclass](docs/how-to/scan/masterclass/email-security.md)
+traces a signature through a message edit and into a CBOM.
 Run `qureddy scan email --help` for more examples.
 
 **Check one SMTP connection.** Replace `smtp.example.org` with your mail server.
@@ -287,13 +274,12 @@ uv run --locked qureddy scan email "$mail/delivery.eml" --offline --dkim-key "$m
 uv run --locked qureddy scan email "$mail/delivery.json" --offline --output-dir ./mail-run
 ```
 
-To include a PDF from the same scan, add `--format pdf` to the second command.
-The manifest includes `report.pdf` and its SHA-256 digest. Use `--format html`
-for `report.html`. Both require the [report tools](tests/artifacts/README.md#4-save-a-complete-run).
+Add `--format html --format pdf` to the second command to include both
+reports and their SHA-256 digests in the bundle. Omit `--dkim-key` from
+the first to inspect headers alone.
 
-Omit `--dkim-key` to inspect headers alone. The JSON example imports recorded outcomes.
-Open the [PDF](tests/artifacts/reports/delivery.pdf) or download the
-[HTML](tests/artifacts/reports/delivery.html). Trace the same 725 (B) delivery through
+Compare the saved [PDF](tests/artifacts/reports/delivery.pdf) and
+[HTML](tests/artifacts/reports/delivery.html) with
 [JSON](tests/artifacts/reports/delivery.json), [CSV](tests/artifacts/reports/delivery.csv),
 [CBOM](tests/artifacts/reports/delivery.cdx.json) and
 [Nuclei JSONL](tests/artifacts/reports/delivery.nuclei.jsonl).
@@ -441,14 +427,21 @@ Use the **CBOM** to trace a finding back to the affected assets.
 | `--format ocsf` | OCSF events in JSON Lines |
 | `--format cbom` | [CycloneDX 1.7 cryptographic inventory](docs/reference/cbom.md) |
 | `--format csv` | Comprehensive 140-column CSV (1:1 field mapping); ArcherySec Prisma CSPM compatible |
-| `--format pdf` | Executive PDF report (requires `breachsafe-pdf` binary) |
-| `--format html` | Standalone HTML report (requires `breachsafe-pdf` binary) |
+| `--format pdf` | Executive report in `report.pdf` |
+| `--format html` | Standalone report in `report.html` |
+
+**[Save several formats in Docker](docs/how-to/docker.md#save-html-and-pdf-together).**
+Use `--format html --format pdf --format json -o reports` for three files
+from one scan. Use `--output-dir reports` instead of `-o reports` for the
+full bundle and manifest. The image built from this checkout includes
+the report tools. The 0.13.5 image lacks the converter.
+See [file names and requirements](docs/reference/cli.md#10-output-formats).
 
 - **TLS, SSH, IKE, certificate, wallet and email scans** support the formats above.
   Email HTML and PDF preview up to three findings and label any separate
   DNS policy grade alongside the primary assessment. Use JSON for all
   findings, score factors and evidence.
-  Email PDF also requires Poppler’s `pdftotext` to check the first page.
+- **DNS scans** support `rich4`, its `rich` alias and `json`.
 - **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
   to inventory files and produce a **CycloneDX CBOM**. Source code analysis
   of cryptographic API calls requires a separate tool.
@@ -514,6 +507,7 @@ the underlying measurements. Each file in the bundle describes the same run.
 | `scan.cdx.json` and `cbom.md` | CycloneDX inventory and readable summary |
 | `scan.rich.txt` and `scan.md` | Terminal and Markdown reports |
 | `scan.jsonl` | Individual findings and scan summary |
+| `scan.csv` | Prisma CSV for import |
 | `certificate.pem` | Public certificate, when available |
 | `manifest.json` | File names and SHA-256 hashes |
 
@@ -528,7 +522,7 @@ The command requires `jq` and `shasum`.
 )
 ```
 
-Expect `OK` for each of the seven files listed in the demo manifest.
+Expect `OK` for each file listed in the demo manifest.
 
 - **Review findings** even when the [exit code is zero](docs/reference/exit-codes.md).
   Check for critical findings, skipped checks and timeouts.

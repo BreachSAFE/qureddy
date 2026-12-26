@@ -50,8 +50,10 @@ _OUTPUT_HELP_SECTION = """\
 OUTPUT:
 
 \b
---output / -o    Write the rendered document to a file instead of stdout
-                 (a path that cannot be opened exits 4).
+--format         Repeat to save selected reports from one scan.
+--output / -o    One format accepts a file or an existing directory.
+                 Multiple formats use a directory (default is the current directory).
+--output-dir     Write the full bundle plus any additional formats requested.
 --compact        Minify JSON/CBOM to one line (--format json | cbom).
 --min-severity   Rich/Rich4 only: hide findings below this severity."""
 

@@ -8,13 +8,24 @@
 # reviewed PRs and may be mirrored into BreachSAFE-controlled storage.
 ARG OPENSSL_RUNTIME_IMAGE=ghcr.io/breachsafe/qureddy-openssl-runtime@sha256:9bc1e912cf431dce74a45517021d3c2e3d7eb604c700f5c251f38daba23a24bb
 ARG PYTHON_RUNTIME_IMAGE=docker.io/library/python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
-FROM docker.io/library/golang:1.26-alpine@sha256:ce864e7223ac17b1775e6fd0b4c0db580c2eb50e7953a427916379e4b92a1628 AS theia-build
+ARG GO_BUILD_IMAGE=docker.io/library/golang:1.26-alpine@sha256:ce864e7223ac17b1775e6fd0b4c0db580c2eb50e7953a427916379e4b92a1628
+FROM ${GO_BUILD_IMAGE} AS theia-build
 WORKDIR /src
 ADD --checksum=sha256:bb2859dc623e9ba53b4eccff72f6dc0c7d18190f5efe958aa3d5d5c6d17b5bdb \
     https://github.com/cbomkit/cbomkit-theia/archive/refs/tags/v1.1.2.tar.gz /tmp/theia.tar.gz
 RUN tar -xzf /tmp/theia.tar.gz --strip-components=1 \
     && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/cbomkit-theia . \
     && rm -rf /tmp/theia.tar.gz /root/.cache/go-build
+
+# One CBOM -> Go HTML template -> HTML or a paged PDF. Compile the checked-in
+# converter on the builder's architecture, without downloading Go modules.
+FROM --platform=$BUILDPLATFORM ${GO_BUILD_IMAGE} AS report-build
+ARG TARGETARCH
+WORKDIR /src
+COPY third_party/breachsafe-pdf/ ./
+RUN --network=none sha256sum -c SHA256SUMS \
+    && CGO_ENABLED=0 GOOS=linux GOARCH="$TARGETARCH" GOTOOLCHAIN=local GOPROXY=off \
+       go build -trimpath -buildvcs=false -ldflags='-s -w' -o /out/breachsafe-pdf .
 
 # OpenSSL is produced once by Dockerfile.openssl-runtime and published as a
 # pinned multi-architecture GHCR image. Normal Qureddy builds only copy the
@@ -50,6 +61,8 @@ FROM ${PYTHON_RUNTIME_IMAGE}
 ARG QUREDDY_VERSION=0.14.0
 ARG QUREDDY_SOURCE_REVISION
 ARG IKE_SCAN_VERSION=1.9.5-2
+ARG WEASYPRINT_VERSION=62.3
+ARG POPPLER_VERSION=25.03.0
 ARG OPENSSL_VERSION=3.5.8
 ARG THEIA_VERSION=1.1.2
 LABEL org.opencontainers.image.title="QuReddy" \
@@ -74,8 +87,14 @@ COPY --from=theia-build /out/cbomkit-theia /usr/local/bin/cbomkit-theia
 # append an architecture rebuild suffix (for example, +b2), so the lock is a
 # version family rather than an amd64-only exact package string. Keep the
 # package's installed copyright and license notice with the runtime image.
+# WeasyPrint typesets static HTML without running a browser or needing extra
+# Docker capabilities. Email PDF validation uses Poppler's pdftotext.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ike-scan ca-certificates \
+        "weasyprint=${WEASYPRINT_VERSION}-*" "poppler-utils=${POPPLER_VERSION}-*" \
+        fonts-dejavu-core fonts-liberation \
+    && test -r /usr/share/doc/weasyprint/copyright \
+    && test -r /usr/share/doc/poppler-utils/copyright \
     && installed_ike_scan="$(dpkg-query -W -f='${Version}' ike-scan)" \
     && case "$installed_ike_scan" in \
          "${IKE_SCAN_VERSION}"*) ;; \
@@ -165,7 +184,10 @@ RUN chmod -R u=rwX,go=rX /tests/artifacts \
     && ln -s /tests/artifacts/certs /certs \
     && ln -s /tests/artifacts/email /examples/email
 
+COPY --from=report-build /out/breachsafe-pdf /usr/local/bin/breachsafe-pdf
+COPY --from=report-build /src/README.md /usr/share/doc/breachsafe-pdf/README.md
 USER qureddy
+RUN --network=none command -v breachsafe-pdf && weasyprint --version && pdftotext -v
 # Exercise the same default context as policy HTTPS and DNS over TLS, as the CLI user.
 RUN --network=none python - <<'PYTHON'
 import ssl

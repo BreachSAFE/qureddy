@@ -9,23 +9,63 @@ single canonical declaration of one CLI option.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from qureddy._branding import VERSION_BANNER
-from qureddy.cli._errors import EXIT_OK
+from qureddy.cli._errors import EXIT_OK, EXIT_USAGE, _fail
+from qureddy.core.logging import start_run_logging
 from qureddy.core.models import OutputFormat, Severity
 from qureddy.core.retry import MAX_RETRIES, MAX_RETRY_DELAY_SECONDS, RETRYABLE_CATEGORY_VALUES
 from qureddy.scanners.tls.connection import StartTLSMode
 
 _MAX_TIMEOUT_SECONDS = 300
 _HUMAN_OUTPUT_FORMATS = frozenset({OutputFormat.RICH, OutputFormat.RICH4})
+DOCUMENT_FORMATS = frozenset({OutputFormat.HTML, OutputFormat.PDF})
 FORMAT_CHOICES = " | ".join(f.value for f in OutputFormat)
 
 
-def is_human_output(output_dir: Path | None, output_format: OutputFormat) -> bool:
+@dataclass(frozen=True, slots=True)
+class SelectedFiles:
+    """Selected projections for a directory. None adds them to the full --output-dir bundle."""
+
+    formats: tuple[OutputFormat, ...]
+    directory: Path | None
+
+
+type FormatSelection = OutputFormat | SelectedFiles
+
+
+def select_output(
+    formats: list[OutputFormat] | None,
+    output: Path | None,
+    output_dir: Path | None,
+    *,
+    default: OutputFormat = OutputFormat.RICH,
+) -> tuple[FormatSelection, Path | None]:
+    """Choose a single stream or a set of named files before starting the scan."""
+    if output is not None and output_dir is not None:
+        _fail("--output and --output-dir cannot be used together", EXIT_USAGE)
+    requested = formats or [default]
+    if len(requested) == 1 and (output is None or not output.is_dir()):
+        return requested[0], output
+    # Repetition selects file mode even if every flag maps to the same artifact.
+    canonical = (OutputFormat.RICH4 if fmt is OutputFormat.RICH else fmt for fmt in requested)
+    selected = tuple(dict.fromkeys(canonical))
+    if output_dir is not None:
+        return SelectedFiles(selected, None), None
+    directory = output or Path()
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        _fail(f"--output (-o) requires a directory for multiple formats: {exc}", EXIT_USAGE)
+    return SelectedFiles(selected, directory), None
+
+
+def is_human_output(output_dir: Path | None, output_format: FormatSelection) -> bool:
     """Return whether a command writes a terminal report instead of a document."""
     return output_dir is None and output_format in _HUMAN_OUTPUT_FORMATS
 
@@ -37,6 +77,20 @@ def effective_quiet(quiet: bool, machine_format: bool, verbose: int) -> bool:
     lines corrupting the single-document stdout contract.
     """
     return quiet or (machine_format and verbose == 0)
+
+
+def configure_output_logging(
+    output_dir: Path | None, fmt: FormatSelection, verbose: int, quiet: bool, json_logs: bool
+) -> bool:
+    """Keep diagnostics off document streams and return the mode for failure reports."""
+    machine_format = not is_human_output(output_dir, fmt)
+    start_run_logging(
+        verbosity=verbose,
+        json_logs=json_logs,
+        quiet=effective_quiet(quiet, machine_format, verbose),
+        log=None,
+    )
+    return machine_format
 
 
 def _version_callback(value: bool) -> None:
@@ -107,20 +161,11 @@ StartTLSOpt = Annotated[
     ),
 ]
 FormatOpt = Annotated[
-    OutputFormat,
-    # Issue #266: this string had drifted out of sync with OutputFormat
-    # (which already has RICH/JSON/CBOM) — the auto-generated metavar
-    # showed "--format <rich|json|cbom>" right next to a description
-    # that only listed two of the three, contradicting itself in the
-    # same line of --help output.
-    # Issue #266 item 4: --format is single-value; passing it twice
-    # silently keeps the last one (standard Click behavior for a
-    # non-multiple Option) — documented here rather than left as a
-    # silent footgun for a scripted second --format elsewhere in a
-    # command line.
+    list[OutputFormat] | None,
     typer.Option(
         "--format",
-        help=f"Output format: {FORMAT_CHOICES} (repeat to override; last wins).",
+        help=f"Output format: {FORMAT_CHOICES}. "
+        "Repeat --format to write selected files to the current directory or -o DIR.",
         case_sensitive=False,
     ),
 ]
@@ -205,8 +250,8 @@ OutputOpt = Annotated[
     typer.Option(
         "--output",
         "-o",
-        help="Write the rendered document to a file instead of standard output "
-        "(stdout stays clean; exit codes unchanged). A path that cannot be opened exits 4.",
+        help="Write one format to a file or existing directory. "
+        "With repeated --format, create a directory for only the requested files.",
     ),
 ]
 OutputDirOpt = Annotated[
@@ -214,7 +259,8 @@ OutputDirOpt = Annotated[
     typer.Option(
         "--output-dir",
         help="Write JSON, CBOM, JSONL, CSV, Rich, Markdown and a manifest. "
-        "Add --format pdf or --format html to include that report (requires breachsafe-pdf).",
+        "Repeat --format to add reports. Docker includes breachsafe-pdf. "
+        "Local installs need it on PATH.",
     ),
 ]
 CompactOpt = Annotated[

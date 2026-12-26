@@ -50,7 +50,11 @@ configured profile first, then a configured inbox, then public policy.
 A missing configured profile is an error. Use --offline with explicit input
 to ignore both settings and disable all network access."""
 
-_NATIVE_MAIL = "./qureddy-examples/email" if _IN_IMAGE else f"{_SAMPLE_ROOT}/email"
+_REPORT_TOOLS = (
+    "Report tools are included. Mount a writable directory to keep the files."
+    if _IN_IMAGE
+    else "Install breachsafe-pdf and its PDF renderer. Email PDF also needs pdftotext."
+)
 _EXAMPLES = f"""\
 EXAMPLES:
 
@@ -90,20 +94,18 @@ qureddy scan email "$mail/profiles/exchange.test.json" --offline
 qureddy scan email "$mail/arc.eml" --offline --format rich4 --vvv
 
 \b
-# Save a run or export one view of the same receipt.
+# Save a full bundle, one file or selected formats from one scan.
 # Compare with {_SAMPLE_REPORTS}. Reports are outputs, not input receipts.
 qureddy scan email "$mail/delivery.json" --offline --output-dir ./mail-run
 qureddy scan email "$mail/delivery.json" --offline --format cbom -o mail.cdx.json
-qureddy scan email "$mail/delivery.json" --offline --format csv -o mail.csv
-qureddy scan email "$mail/delivery.json" --offline --format nuclei -o mail.nuclei.jsonl
-qureddy scan email "$mail/delivery.json" --offline --format sarif -o mail.sarif
+qureddy scan email "$mail/delivery.json" --offline --format csv --format sarif -o ./exports
 
 \b
-# Native CLI with breachsafe-pdf on PATH. PDF also needs pdftotext.
-# If using Docker, first copy /tests/artifacts to ./qureddy-examples.
-mail={_NATIVE_MAIL}
+# {_REPORT_TOOLS}
+mail={_SAMPLE_ROOT}/email
 qureddy scan email "$mail/delivery.json" --offline --format html -o mail.html
 qureddy scan email "$mail/delivery.json" --offline --format pdf -o mail.pdf
+qureddy scan email "$mail/delivery.json" --offline --format html --format pdf
 
 \b
 # Use a dedicated inbox. Replace the example sender domain with your own.
@@ -112,12 +114,10 @@ export QUREDDY_EMAIL_USER=audit@example.org
 qureddy scan email example.org --inbox imaps://mail.example.org:993 --vvv
 
 \b
-# Export one document or the standard bundle.
-qureddy scan email gmail.com --format cbom -o gmail.cdx.json
-qureddy scan email gmail.com --format sarif -o gmail.sarif
-qureddy scan email gmail.com --format csv -o gmail.csv
-qureddy scan email gmail.com --output-dir ./gmail-results
-qureddy scan email ./delivery.json --format ocsf -o findings.ocsf.jsonl"""
+# Save selected files or add exports to a complete bundle.
+qureddy scan email gmail.com --format json --format cbom --format csv -o ./reports
+qureddy scan email gmail.com --format html --format pdf --output-dir ./gmail-results
+qureddy scan email ./delivery.json --format ocsf --format nuclei -o ./imports"""
 
 _FEATURES = """\
 FEATURES DETECTED:
@@ -208,20 +208,22 @@ _EXPORTS = f"""\
 {_OUTPUT_HELP_SECTION}
 
 \b
-rich4 / rich   Terminal report. The rich alias prints a warning to stderr.
+rich4 / rich   Terminal report. Use rich4 to skip the alias warning.
 json / jsonl   Full scan or findings followed by a summary.
 cbom / csv     CycloneDX 1.7 inventory or 140-column Prisma CSV.
 nuclei / ocsf  DefectDojo Nuclei events or OCSF events in JSON Lines.
 sarif          SARIF results for code review.
 markdown       Portable report for reviews and tickets.
-html / pdf     Documents from breachsafe-pdf. PDF also needs pdftotext.
+html / pdf     Executive reports from the same CBOM.
 
-Use -o for one file. Without -o, HTML and PDF write report.html or
-report.pdf in the current directory. Use --output-dir instead of -o for
-JSON, CBOM, JSONL, CSV, Rich, two Markdown views and manifest.json.
-Add --format html or --format pdf to include that report in the bundle.
-Without either option no converter is needed. A failed conversion leaves
-the previous bundle intact. Export Nuclei, SARIF and OCSF separately.
+Repeated formats produce one file per view. Rich and Rich4 share
+scan.rich.txt. HTML and PDF use report.html and report.pdf.
+
+The full bundle includes JSON, CBOM, JSONL, CSV, Rich, two Markdown views
+and manifest.json. Add --format for HTML, PDF, SARIF, Nuclei or OCSF.
+Do not combine --output-dir with -o. A failed conversion leaves the
+previous bundle intact.
+
 HTML and PDF show up to three findings and label a separate
 DNS policy grade when available. Use JSON for all findings and factors.
 

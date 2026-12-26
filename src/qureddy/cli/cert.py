@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""The ``qureddy scan cert`` offline certificate command."""
+"""Certificate path → one scan → selected reports."""
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
-from typing import IO, Annotated, TextIO
+from typing import IO, TYPE_CHECKING, Annotated, TextIO
 
 import typer
 
@@ -25,23 +26,34 @@ from qureddy.cli._options import (
     DeprecatedReproducibleOpt,
     DeterministicOpt,
     FormatOpt,
+    FormatSelection,
     JsonLogsOpt,
     MinSeverityOpt,
     OpenSSLOpt,
     OutputDirOpt,
     OutputOpt,
     QuietOpt,
+    SelectedFiles,
     TimeoutOpt,
     VerboseOpt,
     effective_quiet,
     is_human_output,
+    select_output,
 )
-from qureddy.cli._render import _commit_output, _render, prepare_output
+from qureddy.cli._render import (
+    _commit_output,
+    _render,
+    default_report_path,
+    prepare_output,
+    protect_inputs,
+)
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import CbomError, CertificateParseError, LocalOpenSSLMissing
 from qureddy.core.logging import start_run_logging
-from qureddy.core.models import OutputFormat, ScanResult, Severity
-from qureddy.scanners.cert import scan_certificates
+from qureddy.scanners.cert.scanner import certificate_files, scan_certificates
+
+if TYPE_CHECKING:
+    from qureddy.core.models import ScanResult, Severity
 
 _CERT_EPILOG = _colorize_help_text(f"""\
 EXAMPLES:
@@ -78,7 +90,7 @@ CertPathArg = Annotated[Path, typer.Argument(help="PEM/DER certificate file or d
 def scan_cert_cmd(
     path: CertPathArg,
     openssl: OpenSSLOpt = None,
-    fmt: FormatOpt = OutputFormat.RICH,
+    formats: FormatOpt = None,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -92,6 +104,8 @@ def scan_cert_cmd(
 ) -> None:
     """Scan PEM/DER certificate files or a directory without network access."""
     _validate_path(path)
+    fmt, output = select_output(formats, output, output_dir)
+    inputs = _certificate_inputs(path, fmt, output, output_dir)
     log_stream = _start_cert_logging(verbose, json_logs, quiet, output_dir, fmt)
     output_stream = prepare_output(output_dir, output)
     try:
@@ -105,6 +119,7 @@ def scan_cert_cmd(
             compact,
             min_severity,
             deterministic or reproducible,
+            inputs,
         )
         # Issue #1513: commit output only after successful render.
         _commit_output(output_stream)
@@ -122,8 +137,30 @@ def _validate_path(path: Path) -> None:
         _fail(f"certificate path is not a file or directory: {path}", EXIT_USAGE)
 
 
+def _certificate_inputs(
+    path: Path, fmt: FormatSelection, output: Path | None, output_dir: Path | None
+) -> tuple[os.stat_result, ...]:
+    """Protect certificate files and hard links whenever an output could replace them."""
+    try:
+        directory = fmt.directory if isinstance(fmt, SelectedFiles) else None
+        directory = directory or output_dir
+        if directory is not None:
+            if not directory.exists() or not any(directory.iterdir()):
+                return ()
+        elif not isinstance(fmt, SelectedFiles):
+            output = output or default_report_path(fmt)
+            if output is None or not output.exists():
+                return ()
+        identities = tuple(source.stat() for source in certificate_files(path))
+        if output is not None:
+            protect_inputs(output, identities)
+        return identities
+    except OSError, CertificateParseError:
+        _fail("cannot read certificate input or check output path", EXIT_USAGE)
+
+
 def _start_cert_logging(
-    verbose: int, json_logs: bool, quiet: bool, output_dir: Path | None, fmt: OutputFormat
+    verbose: int, json_logs: bool, quiet: bool, output_dir: Path | None, fmt: FormatSelection
 ) -> TextIO | None:
     machine_format = not is_human_output(output_dir, fmt)
     return start_run_logging(
@@ -145,13 +182,14 @@ def _run_cert_scan(path: Path, openssl: str | None, timeout: int) -> ScanResult:
 
 def _render_cert_result(
     result: ScanResult,
-    fmt: OutputFormat,
+    fmt: FormatSelection,
     verbose: int,
     output_stream: IO[str] | None,
     output_dir: Path | None,
     compact: bool,
     min_severity: Severity | None,
     reproducible: bool,
+    inputs: tuple[os.stat_result, ...],
 ) -> None:
     try:
         _render(
@@ -163,6 +201,7 @@ def _render_cert_result(
             min_severity=min_severity,
             stream=output_stream,
             output_dir=output_dir,
+            protected_inputs=inputs,
         )
     except CbomError as exc:
         _fail(f"internal error rendering output: {exc}", EXIT_INTERNAL_ERROR)

@@ -502,18 +502,20 @@ def test_cli_wallet_command_wires_machine_render_and_propagates_scan_failure(
         "btc",
     )
     calls: list[object] = []
-    monkeypatch.setattr(wallet_cli, "_prepare_output_dir", lambda *args: calls.append("dir"))
+    monkeypatch.setattr(
+        "qureddy.cli._render._prepare_output_dir", lambda *args: calls.append("dir")
+    )
     monkeypatch.setattr(wallet_cli, "start_run_logging", lambda **kwargs: calls.append("log"))
     monkeypatch.setattr(wallet_cli, "_execute_scan", lambda *args, **kwargs: (target_result, 0))
     monkeypatch.setattr(wallet_cli, "_render", lambda *args, **kwargs: calls.append("render"))
     wallet_cli.scan_wallet_cmd(
-        "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", None, OutputFormat.JSON, None, 0
+        "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", None, [OutputFormat.JSON], None, 0
     )
     assert calls == ["log", "dir", "render"]
     monkeypatch.setattr(wallet_cli, "_execute_scan", lambda *args, **kwargs: (target_result, 2))
     with pytest.raises(typer.Exit) as exc_info:
         wallet_cli.scan_wallet_cmd(
-            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", None, OutputFormat.RICH, None, 0
+            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", None, [OutputFormat.RICH], None, 0
         )
     assert exc_info.value.exit_code == 2
 

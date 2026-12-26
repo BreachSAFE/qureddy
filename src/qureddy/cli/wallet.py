@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""The ``qureddy scan wallet`` command body."""
+"""Wallet address → one scan → selected reports."""
 
 from __future__ import annotations
 
@@ -17,13 +17,15 @@ from qureddy.cli._options import (
     FORMAT_CHOICES,
     FormatOpt,
     OutputDirOpt,
+    OutputOpt,
     VerboseOpt,
     is_human_output,
+    select_output,
 )
-from qureddy.cli._render import _prepare_output_dir, _render
+from qureddy.cli._render import _commit_output, _render, managed_output
 from qureddy.cli.main import scan_app
 from qureddy.core.logging import start_run_logging
-from qureddy.core.models import OutputFormat, ScanTarget
+from qureddy.core.models import ScanTarget
 from qureddy.scanners.wallet import address as btc_address
 from qureddy.scanners.wallet import ethereum, indexer
 from qureddy.scanners.wallet.scanner import WalletScanner
@@ -66,8 +68,9 @@ internal node keeps the queried account inside your boundary.
 OUTPUT:
 
 \b
---format         {FORMAT_CHOICES} (repeat to override; last wins).
---output-dir     Write all supported projections into one run directory.
+--format         {FORMAT_CHOICES}. Repeat to save selected reports.
+--output / -o    Write one file or a directory of selected reports.
+--output-dir     Write a full bundle plus any additional formats requested.
 
 EXIT CODES:
 
@@ -173,29 +176,23 @@ def _validate_address(address: str, chain: str) -> str:
 def scan_wallet_cmd(
     address: WalletAddressArg,
     chain: WalletChainOpt = None,
-    fmt: FormatOpt = OutputFormat.RICH,
+    formats: FormatOpt = None,
     output_dir: OutputDirOpt = None,
     verbose: VerboseOpt = 0,
+    output: OutputOpt = None,
 ) -> None:
     """Scan a cryptocurrency wallet account for published key material."""
+    fmt, output = select_output(formats, output, output_dir)
     machine_format = not is_human_output(output_dir, fmt)
     start_run_logging(
         verbosity=verbose, json_logs=False, quiet=machine_format and verbose == 0, log=None
     )
     scan_target = _parse_wallet_target(address, chain)
-    _prepare_output_dir(output_dir, None)
-    result, exit_code = _execute_scan(
-        WalletScanner(), scan_target, _TIMEOUT_SECONDS, machine_format=machine_format
-    )
-    _render(
-        result,
-        fmt,
-        verbose,
-        reproducible=False,
-        compact=False,
-        min_severity=None,
-        stream=None,
-        output_dir=output_dir,
-    )
+    with managed_output(output_dir, output) as stream:
+        result, exit_code = _execute_scan(
+            WalletScanner(), scan_target, _TIMEOUT_SECONDS, machine_format=machine_format
+        )
+        _render(result, fmt, verbose, stream=stream, output_dir=output_dir)
+        _commit_output(stream)
     if exit_code != EXIT_OK:
         raise typer.Exit(code=exit_code)

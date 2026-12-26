@@ -451,10 +451,10 @@ def test_a_large_page_states_its_transcript_bound() -> None:
 
 
 def test_help_advertises_only_options_the_command_accepts() -> None:
-    """The regression where the shared help block named three rejected options."""
+    """Wallet accepts -o for selected files but has no severity or compact switches."""
     completed = _run("scan", "wallet", "--help")
     assert completed.returncode == 0
-    for rejected in ("--output ", "--compact", "--min-severity"):
+    for rejected in ("--compact", "--min-severity"):
         assert rejected not in completed.stdout, rejected
-    for accepted in ("--type", "--format", "--output-dir"):
+    for accepted in ("--type", "--format", "--output ", "--output-dir"):
         assert accepted in completed.stdout, accepted
