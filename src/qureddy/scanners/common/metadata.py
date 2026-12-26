@@ -42,10 +42,16 @@ def build_scan_metadata(
     completed_at: datetime | None = None,
 ) -> ScanMetadata:
     """Build immutable run metadata with one version/status contract."""
+    completed_at = completed_at or datetime.now(UTC)
     return ScanMetadata(
         scan_id=scan_id,
         started_at=started_at,
-        completed_at=completed_at or datetime.now(UTC),
+        completed_at=completed_at,
+        duration_ms=(
+            max(0, int((completed_at - started_at).total_seconds() * 1000))
+            if scanner_name == "tls"
+            else None
+        ),
         scanner_name=scanner_name,
         status=status,
         total_attempts=total_attempts,

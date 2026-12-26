@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from qureddy.core.vocabulary import CoverageState as CoverageState  # noqa: TC001, PLC0414
 from qureddy.core.vocabulary import FailureCategory as FailureCategory  # noqa: TC001, PLC0414
@@ -23,3 +23,4 @@ class CoverageReceipt(BaseModel):
     state: CoverageState
     reason: str | None = None
     failure_category: FailureCategory | None = None
+    duration_ms: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)

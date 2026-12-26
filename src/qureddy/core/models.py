@@ -277,6 +277,7 @@ class ScanMetadata(BaseModel):
     transport_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)
     starttls_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)
     total_attempts: int = 1
+    duration_ms: int | None = _optional_metadata_field(ge=0)
     provenance: ScanProvenance | None = Field(default=None, exclude_if=lambda value: value is None)
 
 

@@ -133,6 +133,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS reports include elapsed time for each attempted legacy protocol sweep.
+  Each runtime's sweep counts once, regardless of how many ciphers it accepted
+  or whether it timed out (#1117).
 - TLS and STARTTLS reports now apply the same subject key usage checks as
   offline PEM reports. A usage conflict links to the certificate that
   declares it, including in the CBOM (#1462).

@@ -98,7 +98,8 @@ def coverage_table(receipts: tuple[CoverageReceipt, ...]) -> Table | None:
     if not receipts:
         return None
     columns = ("Collector", "Runtime", "Scope", "State", "Failure", "Reason")
-    table = _record_table("Collectors", columns)
+    timed = any(receipt.duration_ms is not None for receipt in receipts)
+    table = _record_table("Collectors", (*columns, "ms") if timed else columns)
     for receipt in receipts:
         table.add_row(
             receipt.collector,
@@ -107,6 +108,7 @@ def coverage_table(receipts: tuple[CoverageReceipt, ...]) -> Table | None:
             styled(receipt.state, coverage_style(receipt.state)),
             value(receipt.failure_category),
             value(receipt.reason),
+            *((value(receipt.duration_ms),) if timed else ()),
         )
     return table
 
