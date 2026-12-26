@@ -56,7 +56,11 @@ def test_unresolved_spf_keeps_subtotal_without_a_false_letter(tmp_path: Path, st
     assert summary_record(result)["quscore"]["rating"] is None
     action = result.summary.interpretation
     assert action
-    assert "SPF" in action.recommended_action
+    if state == "bogus":
+        assert "email.spf.unassessed" in action.reason_codes
+        assert "DNSSEC" in action.recommended_action
+    else:
+        assert "SPF" in action.recommended_action
     flat = result.summary.quscore_metadata()
     assert flat["quscore"] == 525
     assert "quscore_rating" not in flat

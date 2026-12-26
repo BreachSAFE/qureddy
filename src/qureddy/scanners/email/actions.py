@@ -1,10 +1,15 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Canonical email evidence reasons → one prioritized recommendation for every output."""
+"""DNSSEC findings + email evidence reasons → prioritized action → every output."""
 
 from __future__ import annotations
 
-from qureddy.core.vocabulary import AxisStatus, HygieneStatus
+from typing import TYPE_CHECKING
+
+from qureddy.core.vocabulary import AxisStatus, Confidence, HygieneStatus
+
+if TYPE_CHECKING:
+    from qureddy.core.models import Finding
 
 TRANSPORT_ISSUES = {
     "smtp_plaintext": "Require authenticated TLS for this SMTP route before sending sensitive mail.",
@@ -83,8 +88,18 @@ def _session_action(reasons: set[str], exchange: AxisStatus) -> str:
     return "Compare the saved delivery with independent records for other mail routes."
 
 
-def next_action(reasons: set[str], exchange: AxisStatus) -> tuple[HygieneStatus, str]:
-    """Prefer an observed local issue to gaps in coverage or provider evidence."""
+def next_action(
+    reasons: set[str], exchange: AxisStatus, dnssec: tuple[Finding, ...]
+) -> tuple[HygieneStatus, str]:
+    """Preserve the DNS mapper's attribution and remediation ahead of coverage advice."""
+    if dnssec:
+        # Prefer a direct check and break ties by question, independent of input order.
+        issue = min(
+            dnssec,
+            key=lambda row: (row.confidence is not Confidence.HIGH, row.probe_identity or row.id),
+        )
+        action = f"{issue.title}. {issue.remediation}" if issue.remediation else issue.title
+        return HygieneStatus.ACTION_NEEDED, action
     for code, action in (TRANSPORT_ISSUES | _ROUTE_ISSUES | _MESSAGE_ISSUES).items():
         if code in reasons:
             return HygieneStatus.ACTION_NEEDED, action

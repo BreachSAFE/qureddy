@@ -4,6 +4,7 @@
 
     Saved SMTP session → hop confidentiality and certificate check
     Message            → signing method and verifier result
+    DNSSEC finding     → source-specific reason and action, never a delivery grade
     Policy or provider → attributed observations, never a negotiated exchange
 
 The least protected recorded route sets exposure. Other observations still
@@ -15,6 +16,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.algorithm_profile import classify_key_exchange
+from qureddy.core.dnssec import DNSSEC_BOGUS_RULE
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_policy_score import pending_policy
@@ -364,9 +366,11 @@ def assess_email_posture(result: ScanResult) -> ScanInterpretation:
     """Interpret saved evidence independently of scores, inventory rollups and decoration."""
     result = result.model_copy(update={"evidence": scoped_observations(result.evidence)})
     reasons = _reasons(result)
+    dnssec = tuple(item for item in result.findings if item.rule_id == DNSSEC_BOGUS_RULE)
+    reasons.update(item.finding_type for item in dnssec)
     axes = _axes(reasons)
     exposure, risk = _exposure(axes, reasons)
-    hygiene, action = next_action(reasons, axes.key_exchange)
+    hygiene, action = next_action(reasons, axes.key_exchange, dnssec)
     display = _display(result, _protection(axes, reasons), risk, action, hygiene)
     return ScanInterpretation(
         effective=Readiness.UNKNOWN,
