@@ -33,6 +33,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
 from qureddy.core.models import ScanResult
+from qureddy.output.cbom import build_cbom_payload
 
 _PEM = serialization.Encoding.PEM
 _TARGET_FAILED = 2
@@ -214,6 +215,23 @@ def _rejected(run: subprocess.CompletedProcess[bytes], trace: _Transcript, case:
     return not trace.verbs
 
 
+def _report_consistent(payload: bytes) -> bool:
+    """Transport and the reason shown in documents must survive summary replacement."""
+    report = ScanResult.model_validate_json(payload)
+    transport = report.target.transport_fields()
+    if report.summary.transport_mode != transport["transport_mode"]:
+        return False
+    if report.summary.starttls_mode != transport.get("starttls_mode"):
+        return False
+    properties = build_cbom_payload(report)["metadata"]["properties"]
+    values = {row["name"]: row["value"] for row in properties}
+    if report.summary.failure_category:
+        reason = report.coverage[0].reason
+        return bool(reason and reason in values["qureddy:scan.quscore_reason"])
+    action = values["qureddy:scan.display.evaluation.recommended_action"]
+    return "One SMTP connection." in action and "Saved transport" not in action
+
+
 async def _check(folder: Path, case: str, expected: int) -> bool:
     context = _server_context(folder, case)
     implicit = case in {"implicit", "untrusted", "path"}
@@ -239,8 +257,8 @@ async def _check(folder: Path, case: str, expected: int) -> bool:
     print(f"{case} · exit {run.returncode} · connections {len(trace.connections)} · {tls}")
     if run.returncode != expected or len(trace.connections) != int(expected != _USAGE):
         return False
-    if expected != _USAGE:
-        ScanResult.model_validate_json(run.stdout)
+    if expected != _USAGE and not _report_consistent(run.stdout):
+        return False
     if expected:
         return _rejected(run, trace, case)
     return _verified(run.stdout, trace, port, case)

@@ -350,4 +350,11 @@ def _summarize(result: ScanResult) -> ScanResult:
         protocol="email",
         interpretation=assess_email_posture(result),
     )
-    return result.model_copy(update={"summary": summary})
+    # Rebuilding the assessment after canonicalization must preserve endpoint identity.
+    fields = result.target.transport_fields()
+    if fields and summary.failure_category:
+        for receipt in result.coverage:
+            if receipt.collector == "SMTP" and receipt.failure_category and receipt.reason:
+                fields["quscore_reason"] = f"{receipt.reason} No transport grade."
+                break
+    return result.model_copy(update={"summary": summary.model_copy(update=fields)})
