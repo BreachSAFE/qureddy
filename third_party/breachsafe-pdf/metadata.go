@@ -52,11 +52,15 @@ func (rd *ReportData) readMetadata(meta CBOMMetadata) (map[string]string, error)
 				return nil, err
 			}
 		case p.Name == "qureddy:scan.coverage":
-			rd.Coverage = append(rd.Coverage, p.Value)
+			var note CoverageNote
+			if err := json.Unmarshal([]byte(p.Value), &note); err != nil {
+				return nil, fmt.Errorf("invalid collector coverage: %w", err)
+			}
+			rd.Coverage = append(rd.Coverage, note)
 		case p.Name == "qureddy:scan.nist_quantum_security_level":
 			levels = append(levels, p.Value)
 		default:
-			if prev, ok := props[p.Name]; ok && prev != p.Value && singleton(p.Name) {
+			if prev, ok := props[p.Name]; ok && duplicateDetail(p, prev) {
 				return nil, fmt.Errorf("conflicting %s", p.Name)
 			}
 			props[p.Name] = p.Value
@@ -67,11 +71,20 @@ func (rd *ReportData) readMetadata(meta CBOMMetadata) (map[string]string, error)
 	return props, nil
 }
 
+func duplicateDetail(p Property, prev string) bool {
+	if p.Name == dnsPolicyKey || p.Name == signatureKey {
+		return true
+	}
+	return prev != p.Value && singleton(p.Name)
+}
+
 func singleton(name string) bool {
+	if strings.HasPrefix(name, "qureddy:scan.quscore_") {
+		return true
+	}
 	switch name {
 	case "qureddy:target.locator", "qureddy:scan.readiness", "qureddy:scan.quscore",
-		"qureddy:scan.quscore_rating", "qureddy:scan.quscore_reason",
-		"qureddy:scan.scanner_name", "qureddy:scan.quscore_scope", "qureddy:scan.quscore_status":
+		"qureddy:scan.scanner_name":
 		return true
 	}
 	return false

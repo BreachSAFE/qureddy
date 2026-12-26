@@ -114,6 +114,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- HTML and PDF show measured DNS policy units, collector limitations and
+  distinct signature observations. DNS CBOMs carry each control explanation
+  with its evidence reference.
 - Nuclei exports use the finding hash as `matcher-name` so DefectDojo can
   distinguish findings across runtimes, ports and certificate files. Algorithm,
   protocol and group values remain in `extracted-results`.

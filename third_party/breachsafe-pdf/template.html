@@ -24,7 +24,14 @@
     .dns-table { width: 100%; border-collapse: collapse; text-align: left; }
     .dns-table th, .dns-table td { padding: 0.35rem; border-bottom: 1px solid #e5e7eb; }
     .dns-table td:first-child { width: 44%; overflow-wrap: anywhere; }
-    .dns-table tr { break-inside: avoid; }
+    .dns-table tr, .detail-line { break-inside: avoid; }
+    .detail-line { margin-top: 0.45rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .policy-summary { display: flex; align-items: baseline; justify-content: space-between; }
+    .policy-units { color: #0f6465; font-weight: 600; }
+    .policy-table td:first-child { width: auto; }
+    .policy-table td:last-child, .policy-table th:last-child { width: 5rem; text-align: right; }
+    .findings-section h2, .policy-summary { break-after: avoid; }
+    .dns-table thead { display: table-header-group; }
 
     .header-strip { height: 6px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
 
@@ -193,6 +200,35 @@
         <p class="mt-2" style="font-size: 0.875rem; font-weight: 500; color: {{if eq .Scan.HighestSeverity "critical"}}#dc2626{{else if eq .Scan.HighestSeverity "high"}}#ea580c{{else if eq .Scan.HighestSeverity "medium"}}#b45309{{else}}#16a34a{{end}};">{{with .Scan.HighestSeverity}}{{. | title}}{{else}}No findings{{end}}</p>
       </div>
     </div>
+
+    {{with .Signatures}}
+    <section class="findings-section">
+      <h2 class="label font-mono mb-2">Signature observations</h2>
+      {{range .}}<p class="detail-line text-sm">{{.}}</p>{{end}}
+    </section>
+    {{end}}
+
+    {{with .DNSPolicy}}
+    <section class="findings-section">
+      <div class="policy-summary mb-2">
+        <h2 class="label font-mono">Measured DNS controls</h2>
+        <p class="font-mono policy-units text-sm">{{.Units}} of {{.Budget}} policy units</p>
+      </div>
+      {{with .Factors}}
+      <table class="dns-table policy-table text-xs">
+        <thead><tr><th>Published policy</th><th>Units</th></tr></thead>
+        <tbody>
+        {{range .}}
+          <tr><td>{{.Label}}</td><td class="font-mono">{{.Points}}</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+      {{end}}
+      {{range $.Coverage}}{{if .Reason}}
+      <p class="detail-line text-muted text-xs"><strong>{{.Collector}}</strong> · {{.Reason}}</p>
+      {{end}}{{end}}
+    </section>
+    {{end}}
 
     {{with .DNSObservations}}
     <section class="findings-section">
