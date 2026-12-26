@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Canonical summary → CBOM grade, DNS factors, email policy and delivery assessments.
+"""Canonical summary → CBOM grade, factor citations, email policy and delivery assessments.
 
 Read the property list before indexing. Repeated names are valid for other CycloneDX
 properties, but a repeated score or evidence link makes the assessment ambiguous.
@@ -154,6 +154,28 @@ def _dns_evidence(properties: dict[str, str], evidence: list[dict[str, Any]]) ->
         raise ValueError("scan.cdx.json: unexpected DNS evidence")
 
 
+def _check_factors(canonical: dict[str, Any], primary: str | None, dns: str | None) -> None:
+    """Direct DNS cites native IDs. Other scopes cite the corresponding CBOM occurrences."""
+    score = canonical["summary"].get("quscore") or {}
+    factors = score.get("factors")
+    if score.get("scope") == "dns":
+        raw, other = dns, primary
+    else:
+        raw, other = primary, dns
+        if factors:
+            refs = {row["id"]: f"evidence/{i:04d}" for i, row in enumerate(canonical["evidence"])}
+            factors = [
+                row | {"source": refs[row["source"]]} if row.get("source") is not None else row
+                for row in factors
+            ]
+        else:
+            factors = None
+    embedded = read_object(raw, "scan.cdx.json: score factors") if raw is not None else None
+    expected = {"factors": factors} if factors is not None else None
+    if other is not None or not same_json(embedded, expected):
+        raise ValueError("scan.cdx.json: QuScore factors differ from scan.json")
+
+
 def validate_cbom_scores(cbom: dict[str, Any], canonical: dict[str, Any]) -> None:
     """Reject score drift at the scan, publisher or individual delivery boundary."""
     summary = canonical["summary"]
@@ -164,17 +186,10 @@ def validate_cbom_scores(cbom: dict[str, Any], canonical: dict[str, Any]) -> Non
         key.removeprefix(_SCAN): value for key, value in properties.items() if key.startswith(_SCAN)
     }
     expected = _primary(summary)
+    _check_factors(canonical, actual.pop("quscore_factors", None), properties.get(_DNS_FACTORS))
     for key in sorted(expected.keys() | actual.keys()):
         if key not in expected or key not in actual or actual[key] != expected[key]:
             raise ValueError(f"scan.cdx.json: CBOM summary field drift: {key}")
-    factors = properties.get(_DNS_FACTORS)
-    embedded_factors = (
-        read_object(factors, f"scan.cdx.json: {_DNS_FACTORS}") if factors is not None else None
-    )
-    is_dns = expected.get("quscore_method") == "dns-policy-v1"
-    expected_factors = {"factors": summary["quscore"]["factors"]} if is_dns else None
-    if not same_json(embedded_factors, expected_factors):
-        raise ValueError("scan.cdx.json: DNS policy factors differ from scan.json")
     policy = properties.get(_POLICY)
     embedded = read_object(policy, f"scan.cdx.json: {_POLICY}") if policy else None
     if not same_json(embedded, summary.get("policy_score")):
