@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Projection bytes → private stage → install files → publish manifest last.
+"""Projection bytes → private stage → install files → publish optional manifest last.
 
 On failure, restore the previous files before restoring their manifest. If
 recovery fails the backup remains available and no new manifest is published.
@@ -14,10 +14,35 @@ import shutil
 import tempfile
 from contextlib import ExitStack
 from pathlib import Path
+from types import MappingProxyType
 
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_USAGE, _fail
+from qureddy.core.models import OutputFormat
 
-_OPTIONAL = ("certificate.pem", "report.pdf", "report.html")
+REPORT_NAMES = MappingProxyType(
+    {
+        OutputFormat.RICH: "scan.rich.txt",
+        OutputFormat.RICH4: "scan.rich.txt",
+        OutputFormat.JSON: "scan.json",
+        OutputFormat.CBOM: "scan.cdx.json",
+        OutputFormat.JSONL: "scan.jsonl",
+        OutputFormat.CSV: "scan.csv",
+        OutputFormat.MARKDOWN: "scan.md",
+        OutputFormat.PDF: "report.pdf",
+        OutputFormat.HTML: "report.html",
+        OutputFormat.SARIF: "scan.sarif",
+        OutputFormat.OCSF: "scan.ocsf.jsonl",
+        OutputFormat.NUCLEI: "scan.nuclei.jsonl",
+    }
+)
+_OPTIONAL = (
+    "certificate.pem",
+    REPORT_NAMES[OutputFormat.PDF],
+    REPORT_NAMES[OutputFormat.HTML],
+    REPORT_NAMES[OutputFormat.SARIF],
+    REPORT_NAMES[OutputFormat.OCSF],
+    REPORT_NAMES[OutputFormat.NUCLEI],
+)
 _MANIFEST = "manifest.json"
 _SCHEMA = "qureddy.output_bundle.v1"
 
@@ -63,16 +88,35 @@ def _check_retired_artifacts(output_dir: Path, files: dict[str, bytes]) -> None:
             )
 
 
-def publish_bundle(output_dir: Path, files: dict[str, bytes]) -> None:
-    """Publish the manifest last. Keep the backup if restoring the prior run fails."""
+def _check_standalone_files(output_dir: Path, files: dict[str, bytes]) -> None:
+    """A selection cannot silently invalidate a completed bundle's manifest."""
+    for name in files:
+        path = output_dir / name
+        if path.is_file() and _owns_artifact(path):
+            _fail("reports belong to a bundle. Use --output-dir or another directory", EXIT_USAGE)
+
+
+def publish_bundle(output_dir: Path, files: dict[str, bytes], *, manifest: bool = True) -> None:
+    """Selections replace only their named files. A bundle also owns its manifest."""
     try:
-        _check_retired_artifacts(output_dir, files)
+        if manifest:
+            _check_retired_artifacts(output_dir, files)
+        else:
+            _check_standalone_files(output_dir, files)
         with tempfile.TemporaryDirectory(
             prefix=".qureddy-bundle-", dir=output_dir, ignore_cleanup_errors=True
         ) as folder:
             stage = Path(folder)
-            _stage_bundle(stage, files)
-            _install_staged_bundle(output_dir, stage, files)
+            for name, content in files.items():
+                path = stage / name
+                if not manifest:
+                    # Match the private mkstemp mode of standalone -o reports.
+                    path.touch(mode=0o600, exist_ok=False)
+                path.write_bytes(content)
+            if manifest:
+                _stage_manifest(stage, files)
+            names = managed_names(files) if manifest else tuple(files)
+            _install_staged_bundle(output_dir, stage, files, names)
     except OSError as exc:
         _fail(
             f"cannot publish scan bundle in {output_dir}: {exc.strerror or exc}",
@@ -80,10 +124,8 @@ def publish_bundle(output_dir: Path, files: dict[str, bytes]) -> None:
         )
 
 
-def _stage_bundle(stage: Path, files: dict[str, bytes]) -> None:
-    """Write all projections and their manifest into a private stage."""
-    for name, content in files.items():
-        (stage / name).write_bytes(content)
+def _stage_manifest(stage: Path, files: dict[str, bytes]) -> None:
+    """Describe exactly the bytes already staged for this bundle."""
     manifest = {
         "schema_version": _SCHEMA,
         "status": "complete",
@@ -94,7 +136,9 @@ def _stage_bundle(stage: Path, files: dict[str, bytes]) -> None:
     )
 
 
-def _install_staged_bundle(output_dir: Path, stage: Path, files: dict[str, bytes]) -> None:
+def _install_staged_bundle(
+    output_dir: Path, stage: Path, files: dict[str, bytes], names: tuple[str, ...]
+) -> None:
     """Schedule rollback before touching the previous bundle, including on Ctrl-C."""
     backup = Path(tempfile.mkdtemp(prefix=".qureddy-backup-", dir=output_dir))
     installed: list[Path] = []
@@ -102,15 +146,16 @@ def _install_staged_bundle(output_dir: Path, stage: Path, files: dict[str, bytes
         recovery.callback(_rollback_bundle, output_dir, backup, installed)
         # Hide the old manifest first. Track each destination before its rename,
         # since a cancellation may arrive just after the system call succeeds.
-        for name in managed_names(files):
+        for name in names:
             destination = output_dir / name
             if destination.exists():
                 destination.replace(backup / name)
             if name in files:
                 installed.append(destination)
                 (stage / name).replace(destination)
-        installed.append(output_dir / _MANIFEST)
-        (stage / _MANIFEST).replace(output_dir / _MANIFEST)
+        if _MANIFEST in names:
+            installed.append(output_dir / _MANIFEST)
+            (stage / _MANIFEST).replace(output_dir / _MANIFEST)
         recovery.pop_all()
     shutil.rmtree(backup, ignore_errors=True)
 

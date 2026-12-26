@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Read PEM/DER X.509 files into the canonical certificate observation seam."""
+"""Input path → certificate file selection → canonical X.509 observations."""
 
 from __future__ import annotations
 
@@ -102,7 +102,8 @@ def _target(path: Path) -> ScanTarget:
     )
 
 
-def _files(path: Path) -> tuple[Path, ...]:
+def certificate_files(path: Path) -> tuple[Path, ...]:
+    """Share the scanner's exact input set with CLI output alias checks."""
     if path.is_file():
         return (path,)
     if not path.is_dir():
@@ -239,7 +240,7 @@ def scan_certificates(
     target = _target(source)
     started = datetime.now(UTC)
     resolved_openssl = _resolve_openssl(openssl_path)
-    files = _files(source)
+    files = certificate_files(source)
     asset = Asset(
         id=asset_id(target, protocol="cert"),
         asset_type="x509.certificate.file",

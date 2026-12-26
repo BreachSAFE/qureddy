@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""The ``qureddy scan ike`` command body."""
+"""IKE endpoint → one scan → selected reports."""
 
 from __future__ import annotations
 
@@ -29,12 +29,13 @@ from qureddy.cli._options import (
     VerboseOpt,
     effective_quiet,
     is_human_output,
+    select_output,
 )
 from qureddy.cli._render import _commit_output, _render, prepare_output
 from qureddy.cli.main import scan_app
 from qureddy.core.contracts import ScanSource, SourceKind
 from qureddy.core.logging import start_run_logging
-from qureddy.core.models import OutputFormat, ScanTarget
+from qureddy.core.models import ScanTarget
 from qureddy.core.registry import CollectorRegistry
 from qureddy.core.targets import parse_ike_target
 from qureddy.scanners.ike import IkeScanAdapter, IKEScanner
@@ -94,7 +95,7 @@ def _select_ike_scanner(
 @scan_app.command("ike", epilog=_SCAN_IKE_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_ike_cmd(
     target: IkeTargetArg,
-    fmt: FormatOpt = OutputFormat.RICH,
+    formats: FormatOpt = None,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -110,6 +111,7 @@ def scan_ike_cmd(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan an IKE endpoint with the optional stock ike-scan executable."""
+    fmt, output = select_output(formats, output, output_dir)
     machine_format = not is_human_output(output_dir, fmt)
     start_run_logging(
         verbosity=verbose,

@@ -1,17 +1,19 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Route a snapshot or a mail domain through one DNS report."""
+"""Snapshot or mail domain → DNS inventory → selected JSON and Rich reports."""
 
 from __future__ import annotations
 
+import os
+from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Literal
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
 from qureddy.cli._errors import EXIT_TARGET_FAILED, EXIT_USAGE, _fail
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _SAMPLE_ROOT, _colorize_help_text
-from qureddy.cli._options import OutputOpt, VerboseOpt  # noqa: TC001 -- Typer resolves options at runtime
+from qureddy.cli._options import OutputOpt, VerboseOpt, select_output
 from qureddy.cli._render import _commit_output, _render, managed_output, protect_inputs
 from qureddy.cli.main import scan_app
 from qureddy.core.errors import TargetParseError
@@ -67,9 +69,22 @@ window alone cannot verify a signature. Local chain validation and numeric
 grading are outside this inventory.
 """)
 
-_DNSFormat = Annotated[
-    Literal["rich4", "rich", "json"],
-    typer.Option("--format", case_sensitive=False, help="Choose a terminal report or JSON."),
+
+class _DNSFormat(StrEnum):
+    """Typer supports repeated enum options. DNS offers only these two projections."""
+
+    RICH4 = OutputFormat.RICH4.value
+    RICH = OutputFormat.RICH.value
+    JSON = OutputFormat.JSON.value
+
+
+_DNSFormats = Annotated[
+    list[_DNSFormat] | None,
+    typer.Option(
+        "--format",
+        case_sensitive=False,
+        help="Choose Rich or JSON. Repeat for both in the current directory or -o DIR.",
+    ),
 ]
 
 
@@ -85,39 +100,44 @@ def _snapshot_path(source: str, *, offline: bool) -> Path | None:
     return path
 
 
-def _read_input(source: str, output: Path | None, *, offline: bool) -> ScanResult:
+def _read_input(
+    source: str, output: Path | None, *, offline: bool
+) -> tuple[ScanResult, tuple[os.stat_result, ...]]:
     """Treat an explicit web origin as a host, never as a filesystem path."""
     if host := domain_from_origin(source):
         if offline:
             raise TargetParseError("--offline requires a saved DNS snapshot")
-        return check_dns(host)
+        return check_dns(host), ()
     path = _snapshot_path(source, offline=offline)
     if path is None:
-        return check_dns(source)
+        return check_dns(source), ()
+    inputs = (path.stat(),)
     if output is not None:
-        protect_inputs(output, (path.stat(),))
-    return import_dns(path)
+        protect_inputs(output, inputs)
+    return import_dns(path), inputs
 
 
 @scan_app.command("dns", epilog=_DNS_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_dns_cmd(
     source: Annotated[str, typer.Argument(help="Mail domain or saved DNS snapshot.")],
-    fmt: _DNSFormat = "rich4",
+    formats: _DNSFormats = None,
     output: OutputOpt = None,
     compact: Annotated[bool, typer.Option("--compact", help="Write JSON on one line.")] = False,
     offline: Annotated[bool, typer.Option("--offline", help="Read a saved file only.")] = False,
     verbose: VerboseOpt = 0,
 ) -> None:
     """Read published mail DNS records or inspect a saved DNS snapshot."""
+    requested = [OutputFormat(item.value) for item in formats or ()]
+    fmt, output = select_output(requested, output, None, default=OutputFormat.RICH4)
     try:
-        result = _read_input(source, output, offline=offline)
+        result, inputs = _read_input(source, output, offline=offline)
     except TargetParseError as exc:
         _fail(str(exc), EXIT_USAGE)
     except OSError:
         _fail("cannot read DNS input or check output path", EXIT_USAGE)
 
     with managed_output(None, output) as stream:
-        _render(result, OutputFormat(fmt), verbose, compact=compact, stream=stream)
+        _render(result, fmt, verbose, compact=compact, stream=stream, protected_inputs=inputs)
         _commit_output(stream)
     if result.summary.failure_category:
         raise typer.Exit(EXIT_TARGET_FAILED)

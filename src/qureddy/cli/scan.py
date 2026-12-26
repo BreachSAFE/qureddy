@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""The `qureddy scan tls` command body and orchestration.
+"""TLS endpoint → one scan → selected reports.
 
 The TLS scanner has a dedicated public entry point alongside `cli/ssh.py`.
 """
@@ -35,6 +35,7 @@ from qureddy.cli._options import (
     DeprecatedReproducibleOpt,
     DeterministicOpt,
     FormatOpt,
+    FormatSelection,
     JsonLogsOpt,
     LogOpt,
     MinSeverityOpt,
@@ -53,6 +54,7 @@ from qureddy.cli._options import (
     VerboseOpt,
     effective_quiet,
     is_human_output,
+    select_output,
 )
 from qureddy.cli._render import _commit_output, _render, managed_output
 from qureddy.cli.main import scan_app
@@ -60,7 +62,7 @@ from qureddy.collectors import NativeTLSCollector
 from qureddy.core.contracts import ScanCollector, ScanSource, SourceKind
 from qureddy.core.errors import CbomError, RetryConfigError
 from qureddy.core.logging import start_run_logging
-from qureddy.core.models import FailureCategory, OutputFormat, ScanResult, ScanTarget, Severity
+from qureddy.core.models import FailureCategory, ScanResult, ScanTarget, Severity
 from qureddy.core.registry import CollectorRegistry
 from qureddy.core.retry import parse_retry_on, validate_retry_args
 from qureddy.core.targets import parse_target
@@ -204,7 +206,7 @@ def _open_run_log(
 def _prepare_tls_log(
     log: Path | None,
     output_dir: Path | None,
-    output_format: OutputFormat,
+    output_format: FormatSelection,
     verbose: int,
     json_logs: bool,
     quiet: bool,
@@ -234,7 +236,7 @@ def scan_tls(
     starttls: StartTLSOpt = None,
     openssl: OpenSSLOpt = None,
     skip_legacy_openssl: SkipLegacyOpenSSLOpt = False,
-    output_format: FormatOpt = OutputFormat.RICH,
+    formats: FormatOpt = None,
     output: OutputOpt = None,
     output_dir: OutputDirOpt = None,
     compact: CompactOpt = False,
@@ -251,6 +253,7 @@ def scan_tls(
     reproducible: DeprecatedReproducibleOpt = False,
 ) -> None:
     """Scan a TLS endpoint for post-quantum readiness."""
+    output_format, output = select_output(formats, output, output_dir)
     log_stream = _prepare_tls_log(log, output_dir, output_format, verbose, json_logs, quiet)
     try:
         exit_code = _scan_and_render(
@@ -283,7 +286,7 @@ def _scan_and_render(
     starttls: StartTLSMode | None,
     openssl: str | None,
     skip_legacy_openssl: bool,
-    output_format: OutputFormat,
+    output_format: FormatSelection,
     output: Path | None,
     output_dir: Path | None,
     compact: bool,
@@ -326,7 +329,7 @@ def _scan_and_render(
         return exit_code
 
 
-def _is_machine_format(output_dir: Path | None, output_format: OutputFormat) -> bool:
+def _is_machine_format(output_dir: Path | None, output_format: FormatSelection) -> bool:
     """Return whether stdout must remain free of human-readable diagnostics."""
     # Markdown is a retrieval document, not a terminal report.  Treating it as
     # Rich lets structlog warnings land in the document when stdout/stderr are
@@ -336,7 +339,7 @@ def _is_machine_format(output_dir: Path | None, output_format: OutputFormat) -> 
 
 def _render_result(
     result: ScanResult,
-    output_format: OutputFormat,
+    output_format: FormatSelection,
     verbose: int,
     *,
     reproducible: bool,

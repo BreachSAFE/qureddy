@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""ScanResult → text projections and optional checked report → single file or bundle.
+"""ScanResult → requested projections → private stage → optional bundle manifest.
 
 Bundle reports consume the exact CBOM bytes staged alongside them (#1522).
 """
@@ -16,8 +16,9 @@ from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import IO
 
-from qureddy.cli._bundle import managed_names, publish_bundle
+from qureddy.cli._bundle import REPORT_NAMES, managed_names, publish_bundle
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_LOCAL_DEPENDENCY, EXIT_USAGE, _fail
+from qureddy.cli._options import DOCUMENT_FORMATS, FormatSelection, SelectedFiles
 from qureddy.core.models import OutputFormat, ScanResult, Severity
 from qureddy.output.cbom import build_cbom_payload, render_cbom, render_cbom_payload
 from qureddy.output.json import render_json
@@ -141,10 +142,10 @@ def managed_output(
 
 
 def _validate_destinations(
-    output_dir: Path, files: dict[str, bytes], protected_inputs: tuple[os.stat_result, ...]
+    output_dir: Path, names: tuple[str, ...], protected_inputs: tuple[os.stat_result, ...]
 ) -> None:
     """Check all replacements and stale files, including aliases of redirected stdin."""
-    for name in managed_names(files):
+    for name in names:
         dest = output_dir / name
         if dest.is_symlink() or (dest.exists() and not dest.is_file()):
             _fail(f"expected regular file for bundle output {dest}", EXIT_USAGE)
@@ -159,58 +160,93 @@ def protect_inputs(destination: Path, inputs: tuple[os.stat_result, ...]) -> Non
             _fail("output must differ from the input files", EXIT_USAGE)
 
 
-def _render_bundle(
+def _document_inventory(
     result: ScanResult,
-    output_dir: Path,
+    formats: tuple[OutputFormat, ...],
+    files: dict[str, bytes],
     *,
     reproducible: bool,
     compact: bool,
-    output_format: OutputFormat = OutputFormat.RICH4,
+) -> bytes | None:
+    """Convert the exact same CBOM for both reports, even when CBOM was requested last."""
+    if DOCUMENT_FORMATS.isdisjoint(formats):
+        return None
+    name = REPORT_NAMES[OutputFormat.CBOM]
+    if name in files:
+        return files[name]
+    with io.StringIO() as buffer:
+        render_cbom(result, buffer, reproducible=reproducible, compact=compact)
+        data = buffer.getvalue().encode("utf-8")
+    if OutputFormat.CBOM in formats:
+        files[name] = data
+    return data
+
+
+def _render_bundle(
+    result: ScanResult,
+    output_dir: Path | None,
+    *,
+    reproducible: bool,
+    compact: bool,
+    output_format: FormatSelection = OutputFormat.RICH4,
     protected_inputs: tuple[os.stat_result, ...] = (),
+    verbose: int = 0,
+    min_severity: Severity | None = None,
 ) -> None:
-    """Validate paths before staging. Publish the manifest last and roll back on failure."""
-    projections = _render_projection_files(result, reproducible=reproducible, compact=compact)
-    files = {name: text.encode("utf-8") for name, text in projections.items()}
-    _validate_destinations(output_dir, files, protected_inputs)
-    if report := default_report_path(output_format):
-        with _ReportBuffer(output_dir / report) as stream:
-            _render_document(result, output_format, stream, cbom=files["scan.cdx.json"])
-            files[report.name] = stream.content()
-    publish_bundle(output_dir, files)
+    """Only --output-dir includes the standard bundle and owns its manifest."""
+    selection = (
+        output_format
+        if isinstance(output_format, SelectedFiles)
+        else SelectedFiles((output_format,), None)
+    )
+    directory = output_dir or selection.directory
+    if directory is None:
+        _fail("missing output directory", EXIT_USAGE)
+    files: dict[str, bytes] = {}
+    if output_dir is not None:
+        core = _render_projection_files(result, reproducible=reproducible, compact=compact)
+        files = {name: text.encode("utf-8") for name, text in core.items()}
+    requested = {REPORT_NAMES[fmt]: fmt for fmt in selection.formats}
+    names = managed_names(files) if output_dir is not None else tuple(requested)
+    _validate_destinations(directory, names, protected_inputs)
+    cbom = _document_inventory(
+        result, selection.formats, files, reproducible=reproducible, compact=compact
+    )
+    for name, fmt in requested.items():
+        if name in files:
+            continue
+        with _ReportBuffer(directory / name) as stream:
+            _render_one(result, fmt, stream, verbose, min_severity, reproducible, compact, cbom)
+            files[name] = stream.content()
+    publish_bundle(directory, files, manifest=output_dir is not None)
+    if output_dir is None:
+        for name in files:
+            print(f"Writing {directory / name}", file=sys.stderr)
 
 
 def _render_projection_files(
     result: ScanResult, *, reproducible: bool, compact: bool
 ) -> dict[str, str]:
-    """Render every bundle projection from one canonical result."""
-    from qureddy.output.csv_prisma import render_prisma_csv  # noqa: PLC0415
-
-    json_stream = io.StringIO()
-    cbom_stream = io.StringIO()
-    jsonl_stream = io.StringIO()
-    rich_stream = io.StringIO()
-    markdown_stream = io.StringIO()
-    csv_stream = io.StringIO()
-    render_json(result, json_stream, compact=compact)
+    """Use one CBOM payload for both inventory views and both document formats."""
+    files: dict[str, str] = {}
+    for fmt in (
+        OutputFormat.JSON,
+        OutputFormat.JSONL,
+        OutputFormat.RICH4,
+        OutputFormat.MARKDOWN,
+        OutputFormat.CSV,
+    ):
+        with io.StringIO() as stream:
+            # The archival bundle always keeps every finding and full Rich detail.
+            _render_one(result, fmt, stream, 3, None, reproducible, compact)
+            files[REPORT_NAMES[fmt]] = stream.getvalue()
     cbom_payload = build_cbom_payload(result, reproducible=reproducible)
-    render_cbom_payload(cbom_payload, cbom_stream, compact=compact)
-    render_jsonl(result, jsonl_stream, include_summary=True)
-    # Bundles are persisted evidence, so retain the full Rich4 detail sections
-    # instead of the concise terminal view used by the default CLI invocation.
-    render_rich4(result, rich_stream, verbosity=3)
-    render_markdown(result, markdown_stream)
-    render_prisma_csv(result, csv_stream)
-    cbom_markdown = io.StringIO()
-    render_cbom_markdown(cbom_payload, cbom_markdown)
-    files = {
-        "scan.json": json_stream.getvalue(),
-        "scan.cdx.json": cbom_stream.getvalue(),
-        "scan.jsonl": jsonl_stream.getvalue(),
-        "scan.rich.txt": rich_stream.getvalue(),
-        "scan.md": markdown_stream.getvalue(),
-        "cbom.md": cbom_markdown.getvalue(),
-        "scan.csv": csv_stream.getvalue(),
-    }
+    with io.StringIO() as stream:
+        render_cbom_payload(cbom_payload, stream, compact=compact)
+        files[REPORT_NAMES[OutputFormat.CBOM]] = stream.getvalue()
+    with io.StringIO() as stream:
+        render_cbom_markdown(cbom_payload, stream)
+        files["cbom.md"] = stream.getvalue()
     certificate_pem = _certificate_text(result)
     if certificate_pem is not None:
         files["certificate.pem"] = certificate_pem
@@ -230,14 +266,14 @@ def _join_pems(pems: list[str]) -> str | None:
 
 def default_report_path(fmt: OutputFormat) -> Path | None:
     """Return the implicit file destination shared by report commands."""
-    if fmt in (OutputFormat.PDF, OutputFormat.HTML):
-        return Path(f"report.{fmt.value}")
+    if fmt in DOCUMENT_FORMATS:
+        return Path(REPORT_NAMES[fmt])
     return None
 
 
 def _render(
     result: ScanResult,
-    output_format: OutputFormat,
+    output_format: FormatSelection,
     verbose: int,
     *,
     reproducible: bool = False,
@@ -248,7 +284,7 @@ def _render(
     protected_inputs: tuple[os.stat_result, ...] = (),
 ) -> None:
     """Route one canonical report. Severity filtering applies only to terminal views."""
-    if output_dir is not None:
+    if output_dir is not None or isinstance(output_format, SelectedFiles):
         _render_bundle(
             result,
             output_dir,
@@ -256,10 +292,26 @@ def _render(
             compact=compact,
             output_format=output_format,
             protected_inputs=protected_inputs,
+            verbose=verbose,
+            min_severity=min_severity,
         )
         return
-    if output_format in (OutputFormat.PDF, OutputFormat.HTML):
-        _render_document(result, output_format, stream)
+    _render_one(result, output_format, stream, verbose, min_severity, reproducible, compact)
+
+
+def _render_one(
+    result: ScanResult,
+    output_format: OutputFormat,
+    stream: IO[str] | None,
+    verbose: int,
+    min_severity: Severity | None,
+    reproducible: bool,
+    compact: bool,
+    cbom: bytes | None = None,
+) -> None:
+    """Use identical serializers for named files, selected sets and stdout."""
+    if output_format in DOCUMENT_FORMATS:
+        _render_document(result, output_format, stream, cbom=cbom)
         return
     target = stream if stream is not None else sys.stdout
     if output_format in (OutputFormat.RICH, OutputFormat.RICH4):
