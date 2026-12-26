@@ -173,7 +173,9 @@ type ReportData struct {
 	DNSObservations []DNSObservation
 
 	// Coverage entries (multiple values allowed)
-	Coverage []string
+	Coverage   []CoverageNote
+	DNSPolicy  *DNSPolicy
+	Signatures []string
 }
 
 // ParseCBOM extracts ReportData from CBOM JSON with 1:1 mapping
@@ -197,6 +199,9 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 	}
 	rd.Scan = scanProperties(props)
 	if err := rd.Scan.checkGrade(); err != nil {
+		return nil, err
+	}
+	if err := rd.readDetails(props); err != nil {
 		return nil, err
 	}
 	rd.Target = targetProperties(props)

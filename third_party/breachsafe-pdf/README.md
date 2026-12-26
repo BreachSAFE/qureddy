@@ -27,6 +27,11 @@ without launching a browser. The Go build uses only the standard library.
 Email, DNS and certificate cards display scope and status from the scan
 metadata. DNS and certificate cards retain the limitation alongside the
 grade. The DNS table shows redacted observations even with zero findings.
+Measured DNS controls display the supplied explanations and units, including
+zeros, with collector coverage. Missing controls stay ungraded. Signature
+observations retain their basis and risk wording even when a finding falls
+outside the three shown on the first page.
+
 A provisional policy subtotal keeps its number without a letter. Only a missing numeric
 score displays as **Ungraded**. Rebuild this converter alongside QuReddy
 when the document fields change.

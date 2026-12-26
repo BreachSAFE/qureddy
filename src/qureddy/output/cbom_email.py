@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""DNS and email evidence → attributed observations and scores → shared cryptographic assets.
+"""DNS factors and email scores → domain metadata with source IDs.
+
+DNS and email evidence → redacted observations and shared cryptographic assets.
 
 A repeated algorithm can belong to deliveries with different grades. Preserve
 each score with its original context and its linked evidence IDs.
@@ -13,6 +15,7 @@ from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
+from qureddy.core.dns_score import DNSScore
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_scope import observed_arc
@@ -35,10 +38,7 @@ def add_domain_components(
     """Keep per-signature data under its evidence key, never on a shared algorithm."""
     if result.target.scheme not in {"dns", "email"}:
         return
-    if policy := result.summary.policy_score:
-        bom.metadata.properties.add(
-            Property(name="qureddy:email.policy_score", value=policy.model_dump_json())
-        )
+    _add_domain_scores(bom, result)
     refs = _stable_evidence_keys(result)
     strengths: dict[str, set[int | None]] = defaultdict(set)
     keys: dict[str, DKIMSignature] = {}
@@ -59,6 +59,17 @@ def add_domain_components(
     _add_methods(bom, strengths, provides_edges)
     for sig in keys.values():
         _add_key(bom, sig, provides_edges)
+
+
+def _add_domain_scores(bom: Bom, result: ScanResult) -> None:
+    """Preserve policy explanations and source links even when there are no findings."""
+    if isinstance(score := result.summary.quscore, DNSScore):
+        factors = score.model_dump_json(include={"factors"})
+        bom.metadata.properties.add(Property(name="qureddy:dns.policy_factors", value=factors))
+    if policy := result.summary.policy_score:
+        bom.metadata.properties.add(
+            Property(name="qureddy:email.policy_score", value=policy.model_dump_json())
+        )
 
 
 def _add_evidence_metadata(bom: Bom, result: ScanResult, prefix: str, item: Evidence) -> None:
