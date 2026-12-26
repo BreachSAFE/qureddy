@@ -4,7 +4,7 @@
 
 Data flow::
 
-    ScanResult ──▶ scan.md
+    ScanResult ──▶ scan.md (including collector coverage even without findings)
          │
          └──────▶ CBOM builder ──▶ CycloneDX payload ──▶ cbom.md
 
@@ -146,6 +146,7 @@ def render_scan_markdown(result: ScanResult, stream: IO[str]) -> None:
     _write_section(stream, "Run", payload.get("scan"))
     _write_section(stream, "Target", {**payload["target"], **result.target.transport_fields()})
     _write_records(stream, "Dependencies", payload.get("dependencies"), "Dependency")
+    _write_records(stream, "Coverage", payload.get("coverage"), "Coverage")
     _write_records(stream, "Assets", payload.get("assets"), "Asset")
     _write_records(stream, "Findings", payload.get("findings"), "Finding")
     _write_records(stream, "Evidence", payload.get("evidence"), "Evidence")

@@ -151,7 +151,7 @@ assessment and the observations together.
 
 ```sh
 qureddy scan dns qureddy.test --output-dir dns-reports -vvv
-jq '.summary.quscore | {method, status, units, gaps, score, rating}' dns-reports/scan.json
+jq '.summary.quscore | {method, publication, coverage, units, gaps, score, rating, readiness_scope}' dns-reports/scan.json
 ```
 
 Use a [configured lab zone](#local-mail-dns) for this example.

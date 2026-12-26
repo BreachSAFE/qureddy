@@ -74,6 +74,11 @@ def _email_details(score: dict[str, Any]) -> dict[str, str]:
 def _dns_details(score: dict[str, Any]) -> dict[str, str]:
     """Bind each measured control to one unit count, retaining any unresolved controls."""
     fields = {"quscore_units": str(score["units"]), "quscore_budget": str(score["budget"])}
+    fields.update(
+        quscore_publication=score["publication"],
+        quscore_coverage=score["coverage"],
+        quscore_readiness=score["readiness_scope"],
+    )
     if score["gaps"]:
         fields["quscore_gaps"] = ",".join(score["gaps"])
     for factor in score["factors"]:

@@ -33,6 +33,10 @@ _LABELS = {
 }
 
 
+# These criteria describe direct publication. The other two require a trust decision.
+_PUBLICATION = frozenset(MAX_POINTS) - {"dnssec", "dane"}
+
+
 class DNSScore(BaseModel):
     """A gap removes the grade, while leaving measured units and provenance available."""
 
@@ -85,6 +89,32 @@ class DNSScore(BaseModel):
         """Distinguish incomplete coverage from a measured zero."""
         return "insufficient" if self.gaps else "assessed"
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def publication(self) -> str:
+        """Keep a missing answer out of the denominator and avoid grading a partial subset."""
+        direct = [f for f in self.factors if f.category.value in _PUBLICATION]
+        if not direct:
+            return "No direct controls assessed"
+        earned = sum(f.points for f in direct)
+        if len(direct) < len(_PUBLICATION):
+            return f"{earned} units earned · {len(direct)}/{len(_PUBLICATION)} assessed"
+        budget = sum(MAX_POINTS[k] for k in _PUBLICATION)
+        met = sum(f.points == MAX_POINTS[f.category.value] for f in direct)
+        return f"{earned}/{budget} units · {met}/{len(direct)} criteria fully met"
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def coverage(self) -> str:
+        """Count a measured zero once, independent of the points earned."""
+        return f"{len(self.factors)}/{len(MAX_POINTS)} controls assessed"
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def readiness_scope(self) -> str:
+        """DNS policy cannot determine the cryptography negotiated on a connection."""
+        return "Outside DNS policy scope"
+
     def metadata(self) -> dict[str, str | int]:
         """Publish measured zeros, omitting any unassessed control."""
         fields: dict[str, str | int] = {
@@ -93,6 +123,9 @@ class DNSScore(BaseModel):
             "quscore_status": self.status,
             "quscore_units": self.units,
             "quscore_budget": self.budget,
+            "quscore_publication": self.publication,
+            "quscore_coverage": self.coverage,
+            "quscore_readiness": self.readiness_scope,
         }
         fields.update({f"quscore_{f.category}_units": f.points for f in self.factors})
         if self.gaps:

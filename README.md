@@ -242,8 +242,11 @@ The report distinguishes saved DNSSEC status from local validation.
 With [local DNS and MailHog](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox),
 compare `qureddy scan dns qureddy.test -vvv` with
 `qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 -vvv`.
-In our [local checks](docs/reference/cli.md#local-mail-dns), `scan dns` measured 325 units.
-DANE and DNSSEC remained unresolved, so the DNS grade was **Insufficient**.
+In our [local checks](docs/reference/cli.md#local-mail-dns), `scan dns` earned
+**325/375 direct publication units** with **5/7 controls assessed**. DNSSEC
+and DANE remained unresolved, so the overall DNS policy stayed ungraded.
+A hybrid TLS exchange describes a particular connection. It cannot fill
+either DNS gap.
 The separate email policy score was **625 provisional**. Four TXT controls
 added 325 to the email base of 300.
 The 125 unresolved DANE points could change the letter grade.

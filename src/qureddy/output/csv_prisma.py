@@ -7,8 +7,8 @@
 Schema derived from ArcherySec's prisma_cloud_csv.py parser:
 https://github.com/archerysec/archerysec/blob/master/scanners/scanner_parser/cloud_scanner/prisma_cloud_csv.py
 
-Extended with comprehensive 1:1 field mapping from ScanResult/JSON for
-full Finding, Evidence, Target, Scan, and Summary export.
+Each finding carries its scoped assessment and selected primary evidence.
+Scans without findings retain the header and no data rows.
 """
 
 from __future__ import annotations
@@ -202,6 +202,9 @@ def _quscore_tags(metadata: dict[str, str | int]) -> list[str]:
         "quscore_policy_gaps",
         "quscore_budget",
         "quscore_gaps",
+        "quscore_publication",
+        "quscore_coverage",
+        "quscore_readiness",
     ):
         if key in metadata:
             tags.append(f"{key}:{metadata[key]}")

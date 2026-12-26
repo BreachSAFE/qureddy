@@ -59,10 +59,7 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     if risk is not None:
         rows.append(("Signature forgery", risk))
     rows.extend(_score_details(result, minimal=minimal))
-    readiness = _readiness_value(summary.readiness)
-    if result.target.scheme in {"cert", "email"} and interpretation is not None:
-        readiness = styled(interpretation.headline, outcome_style(summary.readiness))
-    rows.append(("Readiness", readiness))
+    rows.append(_readiness_row(result))
     severity = _severity_value(summary.highest_severity, summary.finding_count)
     rows.append(("Highest severity", severity))
     rows.extend(_inventory_rows(result, omit_empty=minimal))
@@ -77,7 +74,10 @@ def _score_details(result: ScanResult, *, minimal: bool) -> Iterator[tuple[str, 
     """Preserve the separate purpose, limitations and policy subtotal of each grade."""
     summary = result.summary
     score = summary.quscore
-    if minimal:
+    if isinstance(score, DNSScore):
+        yield "Direct publication", score.publication
+        yield "Coverage", score.coverage
+    elif minimal:
         yield from _delivery_gaps(result)
     if isinstance(score, CertificateScore):
         yield "Purpose", score.purpose
@@ -254,8 +254,14 @@ def _print_endpoint_observations(console: Console, summary: ScanSummary) -> None
         )
 
 
-def _readiness_value(readiness: Readiness) -> Text:
-    """Render a compact operator label without changing the canonical readiness enum."""
+def _readiness_row(result: ScanResult) -> tuple[str, Text]:
+    """Use the scoped assessment before falling back to the readiness vocabulary."""
+    summary = result.summary
+    if isinstance(score := summary.quscore, DNSScore):
+        return "Quantum readiness", Text(score.readiness_scope)
+    readiness = summary.readiness
+    if result.target.scheme in {"cert", "email"} and summary.interpretation is not None:
+        return "Readiness", styled(summary.interpretation.headline, outcome_style(readiness))
     label = {
         Readiness.QUANTUM_SAFE: "Quantum Safe: OK",
         Readiness.TRANSITIONAL_HYBRID: "Hybrid: OK",
@@ -264,7 +270,7 @@ def _readiness_value(readiness: Readiness) -> Text:
         Readiness.UNKNOWN: "Unknown: REVIEW",
         Readiness.NOT_APPLICABLE: "Not applicable",
     }[readiness]
-    return styled(label, outcome_style(readiness))
+    return "Readiness", styled(label, outcome_style(readiness))
 
 
 def _severity_value(severity: Severity | None, count: int) -> Text:
@@ -367,21 +373,22 @@ def score_label(score: ScanScore) -> str:
     return f"{number} ({rating.value if rating else 'provisional'})"
 
 
+def _ungraded_value(score: ScanScore) -> Text:
+    """Keep an incomplete DNS policy separate from missing cryptographic evidence."""
+    if isinstance(score, DNSScore):
+        return styled("DNS policy · ungraded", "dim")
+    state = score.status.title() if isinstance(score, EmailScore | CertificateScore) else "Unrated"
+    if score.scope == "policy":
+        return styled(f"{_SCOPE_LABELS[score.scope]} · {state} cryptographic evidence", "yellow")
+    return styled(f"{state} · {_SCOPE_LABELS[score.scope]}", "yellow")
+
+
 def _quscore_value(score: ScanScore | None, reason: str | None = None) -> Text:
     """Use the score's own scope, independent of the target locator."""
     if score is None:
         return styled(f"— {reason}" if reason else "—", "dim")
     if score.score is None:
-        state = (
-            score.status.title()
-            if isinstance(score, EmailScore | CertificateScore | DNSScore)
-            else "Unrated"
-        )
-        if score.scope == "policy":
-            return styled(
-                f"{_SCOPE_LABELS[score.scope]} · {state} cryptographic evidence", "yellow"
-            )
-        return styled(f"{state} · {_SCOPE_LABELS[score.scope]}", "yellow")
+        return _ungraded_value(score)
     rating = score.rating
     style = _QUSCORE_RATING_STYLES.get(rating.value, "dim") if rating else "yellow"
     label = "" if score.scope == "endpoint" else f" · {_SCOPE_LABELS[score.scope]}"

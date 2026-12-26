@@ -79,8 +79,9 @@ observations. Files always stay offline. Use ./NAME for an explicit path or
 ASSESSMENT:
 
 The DNS policy QuScore covers SPF, DMARC, MTA-STS publication, TLS-RPT,
-DANE publication, CAA and DNSSEC. Incomplete evidence leaves the score
-ungraded. The report preserves measured controls and names the gaps.
+DANE publication, CAA and DNSSEC. Direct publication covers five controls
+worth 375 units. DNSSEC and DANE add 225 possible units. Only a complete
+seven-control assessment earns a QuScore. A gap leaves the grade open.
 A signature time window alone cannot verify a DNSSEC chain. The score
 does not assess SMTP transport, delivery or quantum readiness.
 

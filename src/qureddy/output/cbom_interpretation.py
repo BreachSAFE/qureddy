@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
+from qureddy.core.dns_score import DNSScore
 from qureddy.core.email_score import EmailScore
 
 if TYPE_CHECKING:
@@ -20,6 +21,11 @@ def add_interpretation_properties(bom: Bom, summary: ScanSummary) -> None:
     """Mirror the CISO evaluation and machine axes into CBOM properties."""
     interpretation = summary.interpretation
     if interpretation is None:
+        # DNSScore.method → scoped policy identity, independent of any endpoint interpretation.
+        if isinstance(score := summary.quscore, DNSScore):
+            policy, version = score.method.rsplit("-v", 1)
+            bom.metadata.properties.add(Property(name="qureddy:scan.policy_id", value=policy))
+            bom.metadata.properties.add(Property(name="qureddy:scan.policy_version", value=version))
         return
     action = interpretation.display.evaluation.recommended_action
     _project_fields(bom, interpretation, document_action(summary, action))

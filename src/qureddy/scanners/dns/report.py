@@ -129,7 +129,8 @@ def _report(
             target=target.locator,
             finding_count=len(findings),
             highest_severity=highest_severity(list(findings)),
-            readiness=Readiness.UNKNOWN,
+            # Policy publication has no endpoint key exchange to classify.
+            readiness=Readiness.NOT_APPLICABLE,
             failure_category=failure,
             quscore=score,
             quscore_reason=score.reason,

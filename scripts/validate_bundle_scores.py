@@ -240,7 +240,7 @@ def validate_markdown_scores(text: str, summary: _Row) -> None:
     if scope == "certificate":
         fields.update(("purpose", "ceiling"))
     elif scope == "dns":
-        fields.update(("units", "budget", "reason"))
+        fields.update(("units", "budget", "reason", "publication", "coverage", "readiness_scope"))
     assessments: dict[str, _Row] = {
         key: summary[key] for key in ("quscore", "policy_score") if key in summary
     }
