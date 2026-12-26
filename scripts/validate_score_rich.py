@@ -1,11 +1,13 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Native summary → expected grades by scope → visible Rich4 Assessment rows."""
+"""Native summary → expected grades by scope → visible Rich4 assessment and delivery rows."""
 
 from __future__ import annotations
 
 import re
 from typing import Any
+
+from qureddy.output.rich4.index import short_identifier
 
 # Independent of the renderer. TLS and certificate grades have no inline scope.
 _SCOPES = {
@@ -18,7 +20,7 @@ _SCOPES = {
     "provider": "Provider report",
     "policy": "Email policy",
 }
-_HEADER = re.compile(r"^ *Assessment *\n(?: *\n)*( *Field +)Value *\n *─+ *\n", re.MULTILINE)
+_DELIVERIES = "Delivery QuScores"
 _SCORE_ROW = re.compile(r"^ *(?:Policy +)?QuScore\b", re.MULTILINE | re.IGNORECASE)
 
 
@@ -41,11 +43,12 @@ def _grade(score: dict[str, Any] | None, reason: str | None = None) -> str:
     return f"{number} ({rating})" + (f" · {label}" if label else "")
 
 
-def _score_rows(rich: str) -> dict[str, list[str]]:
+def _score_rows(rich: str, title: str) -> dict[str, list[str]]:
     """Only count first-column labels. A grade in another panel cannot supply a missing row."""
-    headers = list(_HEADER.finditer(rich))
+    pattern = rf"^ *{re.escape(title)} *\n(?: *\n)*( *Field +)Value *\n *─+ *\n"
+    headers = list(re.finditer(pattern, rich, re.MULTILINE))
     if len(headers) != 1:
-        raise ValueError("Rich QuScore needs one Assessment table")
+        raise ValueError(f"Rich QuScore needs one {title} table")
     header = headers[0]
     column = len(header[1])
     rows: dict[str, list[str]] = {}
@@ -55,23 +58,19 @@ def _score_rows(rich: str) -> dict[str, list[str]]:
             break
         if label := line[:column].strip():
             active = label
-            if label in {"QuScore", "Policy QuScore"}:
+            if title == _DELIVERIES or label in {"QuScore", "Policy QuScore"}:
                 if label in rows:
                     raise ValueError(f"Rich duplicate {label} row")
                 rows[label] = []
         if active in rows:
             rows[active].append(line[column:].strip())
-    if len(_SCORE_ROW.findall(rich)) != len(rows):
+    if title == "Assessment" and len(_SCORE_ROW.findall(rich)) != len(rows):
         raise ValueError("Rich unexpected or malformed QuScore row")
     return rows
 
 
-def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
-    """Require every primary and companion value exactly once, including no-grade rows."""
-    expected = {"QuScore": _grade(summary.get("quscore"), summary.get("quscore_reason"))}
-    if (policy := summary.get("policy_score")) is not None:
-        expected["Policy QuScore"] = _grade(policy)
-    rows = _score_rows(rich)
+def _match_rows(rows: dict[str, list[str]], expected: dict[str, str]) -> None:
+    """Match visible values within their own rows, independent of table order."""
     if rows.keys() != expected.keys():
         raise ValueError("Rich missing or unexpected QuScore row")
     for label, value in expected.items():
@@ -84,3 +83,29 @@ def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
             remaining = remaining[len(piece) :].lstrip()
         if remaining:
             raise ValueError(f"Rich {label} is incomplete")
+
+
+def _delivery_grade(score: dict[str, Any]) -> str:
+    """Use the canonical status to check the renderer's treatment of missing letters."""
+    number, scope, status = score["score"], score["scope"], score["status"]
+    if status == "provisional":
+        return f"{number} (provisional) · {scope}"
+    grade = "No numeric grade" if number is None else f"{number} ({score['rating']})"
+    return f"{grade} · {scope} · {status}"
+
+
+def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
+    """Require every primary, companion and delivery value exactly once, including no-grade rows."""
+    expected = {"QuScore": _grade(summary.get("quscore"), summary.get("quscore_reason"))}
+    if (policy := summary.get("policy_score")) is not None:
+        expected["Policy QuScore"] = _grade(policy)
+    _match_rows(_score_rows(rich, "Assessment"), expected)
+    deliveries = summary.get("delivery_scores", {})
+    if not deliveries:
+        if re.search(rf"^ *{_DELIVERIES} *$", rich, re.MULTILINE):
+            raise ValueError("Rich unexpected Delivery QuScores table")
+        return
+    batch = {short_identifier(key): _delivery_grade(row) for key, row in deliveries.items()}
+    if len(batch) != len(deliveries):
+        raise ValueError("Rich ambiguous delivery identifiers")
+    _match_rows(_score_rows(rich, _DELIVERIES), batch)

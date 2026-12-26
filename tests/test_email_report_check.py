@@ -151,7 +151,8 @@ def _header(reports: Path) -> str:
     advice = scan["summary"]["interpretation"]["display"]["evaluation"]
     return (
         f"QuReddy Report v{scan['scan']['scanner_version']} TARGET email://qureddy.test "
-        f"QUSCORE™ {grade['score']} {grade['rating']} READINESS unknown NIST INVENTORY 0, 3 "
+        f"QUSCORE™ {grade['score']} {grade['rating']} Delivery · Limited "
+        "READINESS unknown NIST INVENTORY 0, 3 "
         "RECOMMENDED ACTION Saved delivery only. No domain grade. "
         f"{advice['recommended_action']} {advice['hardening']}"
     )

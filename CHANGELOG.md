@@ -113,6 +113,11 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Email HTML, PDF and Rich delivery tables keep a provisional numeric
+  score when the letter is unresolved. Document cards identify the scope
+  and assessment status. Native users should rebuild the
+  [document converter](third_party/breachsafe-pdf/README.md#build-and-run)
+  with this checkout (#1952).
 - The bundle validator checks grades against their evidence and compares JSON,
   JSONL, Markdown, Rich and CBOM scores by scope. A valid manifest alone cannot
   hide a contradictory grade. Reports with no observed cryptography can omit

@@ -45,10 +45,31 @@ func (rd *ReportData) readMetadata(meta CBOMMetadata) (map[string]string, error)
 func singleton(name string) bool {
 	switch name {
 	case "qureddy:target.locator", "qureddy:scan.readiness", "qureddy:scan.quscore",
-		"qureddy:scan.quscore_rating", "qureddy:scan.quscore_reason":
+		"qureddy:scan.quscore_rating", "qureddy:scan.quscore_reason",
+		"qureddy:scan.scanner_name", "qureddy:scan.quscore_scope", "qureddy:scan.quscore_status":
 		return true
 	}
 	return false
+}
+
+// The converter transports the supplied assessment. It never infers a grade
+// from the score, a policy subtotal in the explanation or the NIST inventory.
+func (s ScanProperties) checkGrade() error {
+	if s.ScannerName != "email" {
+		return nil
+	}
+	if s.QuScoreScope == "" || s.QuScoreStatus == "" {
+		return fmt.Errorf("missing email assessment scope or status")
+	}
+	provisional := s.QuScoreStatus == "provisional"
+	if s.QuScore == "" {
+		if s.QuScoreRating != "" || provisional {
+			return fmt.Errorf("email assessment requires a number")
+		}
+	} else if provisional != (s.QuScoreRating == "") {
+		return fmt.Errorf("inconsistent email rating and status")
+	}
+	return nil
 }
 
 func targetProperties(props map[string]string) TargetProperties {

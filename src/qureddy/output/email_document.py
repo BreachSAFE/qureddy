@@ -120,15 +120,17 @@ def _remove_assessment(result: ScanResult, header: str) -> str:
     if not isinstance(score, EmailScore) or not summary.interpretation:
         raise RuntimeError("missing email report header assessment")
     if score.rating is None:
-        # Ungraded cards display the native reason. Advice has its own property.
+        # A provisional subtotal has a number and no letter. Require it on the
+        # card itself even if the same number occurs again in the explanation.
         description = summary.quscore_reason or ""
-        grade = "Ungraded"
+        grade = "Ungraded" if score.score is None else str(score.score)
     else:
         evaluation = summary.interpretation.display.evaluation
         action = document_action(summary, evaluation.recommended_action)
         description = f"RECOMMENDED ACTION {action} {evaluation.hardening}"
         grade = f"{score.score} {score.rating.value}"
-    for field in (f"QUSCORE™ {grade}", description):
+    context = f"{score.scope.title()} · {score.status.title()}"
+    for field in (f"QUSCORE™ {grade} {context}", description):
         pattern = r" *".join(map(re.escape, field.split()))
         header, occurrences = re.subn(rf"(?<!\S){pattern}(?!\S)", " ", header)
         if not pattern or occurrences != 1:

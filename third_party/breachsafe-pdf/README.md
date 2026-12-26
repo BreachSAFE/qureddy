@@ -24,6 +24,11 @@ CBOM -> metadata and finding cards -> embedded HTML template
 The print backend uses WeasyPrint so the default container user can print
 without launching a browser. The Go build uses only the standard library.
 
+Email cards use the scope and status from the scan metadata. A provisional
+policy subtotal keeps its number without a letter. Only a missing numeric
+score displays as **Ungraded**. Rebuild this converter alongside QuReddy
+when the document fields change.
+
 ## Build and run
 
 Run these commands in this directory for a local build and a current CBOM.
