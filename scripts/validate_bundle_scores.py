@@ -149,7 +149,7 @@ def _check_totals(scanner: str, score: _Row) -> None:
 def _check_score(scanner: str, score: object) -> None:
     if not isinstance(score, dict):
         raise ValueError("scan.json: expected an assessment object")
-    scope = score.get("scope", "endpoint")
+    scope = score.get("scope")
     methods = SCORE_METHODS.get(scanner, {})
     if not isinstance(scope, str) or scope not in methods or score.get("method") != methods[scope]:
         raise ValueError("scan.json: incompatible scanner, method or scope")
