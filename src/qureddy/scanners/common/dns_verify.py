@@ -9,6 +9,7 @@ delegation chain, prove denial of existence, authenticate aliases or cache data.
 from __future__ import annotations
 
 import warnings
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Literal
 
@@ -98,11 +99,11 @@ def _zone_key(dnskey: str) -> DNSKEY:
     return key
 
 
-def _load_pin(apex: dns.name.Name, dnskey: str) -> dns.rrset.RRset:
-    """A malformed or unsupported operator pin is not evidence of a bad signature."""
+@contextmanager
+def dnssec_imports() -> Iterator[None]:
+    """Limit the optional DSA adapter warning to dnspython backend imports."""
     from cryptography.utils import CryptographyDeprecationWarning  # noqa: PLC0415
 
-    key = _zone_key(dnskey)
     with warnings.catch_warnings():
         # dnspython 2.9.2 imports its unused DSA adapter even for modern keys.
         warnings.filterwarnings(
@@ -111,6 +112,13 @@ def _load_pin(apex: dns.name.Name, dnskey: str) -> dns.rrset.RRset:
             category=CryptographyDeprecationWarning,
             module=r"^dns\.dnssecalgs\.dsa$",
         )
+        yield
+
+
+def _load_pin(apex: dns.name.Name, dnskey: str) -> dns.rrset.RRset:
+    """A malformed or unsupported operator pin is not evidence of a bad signature."""
+    key = _zone_key(dnskey)
+    with dnssec_imports():
         from dns import dnssec  # noqa: PLC0415
         from dns.dnssecalgs import get_algorithm_cls  # noqa: PLC0415
 

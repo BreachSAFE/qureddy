@@ -18,6 +18,8 @@ import dns.rcode
 import dns.rdatatype
 
 if TYPE_CHECKING:
+    from dns.rrset import RRset
+
     from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
 
@@ -35,7 +37,7 @@ def validator_reply(name: str, kind: str, local: LoopbackResolver) -> dns.messag
         raise ValueError("invalid validating resolver scope")
     # RFC 6840 §5.7 requests authenticated data. CD stays clear for validation.
     question = dns.message.make_query(
-        f"{name}.", kind, use_edns=0, flags=dns.flags.RD | dns.flags.AD
+        f"{name}.", kind, use_edns=0, flags=dns.flags.RD | dns.flags.AD, want_dnssec=kind == "DS"
     )
     response = dns.query.tls(
         question,
@@ -59,17 +61,19 @@ def _bound_reply(
     return response
 
 
-def _authority(response: dns.message.QueryMessage) -> bool:
+def negative_authority(response: dns.message.QueryMessage) -> RRset | None:
     """Require one enclosing SOA for a negative answer (RFC 2308 §§2, 3)."""
     owner = response.question[0]
     authorities = [row for row in response.authority if row.rdtype == dns.rdatatype.SOA]
     if len(authorities) != 1:
-        return False
+        return None
     soa = authorities[0]
     if soa.rdclass != owner.rdclass or len(soa) != 1 or not owner.name.is_subdomain(soa.name):
-        return False
+        return None
     # An apex can lack an MX record, but its own SOA establishes that the name exists.
-    return response.rcode() != dns.rcode.NXDOMAIN or owner.name != soa.name
+    if response.rcode() == dns.rcode.NXDOMAIN and owner.name == soa.name:
+        return None
+    return soa
 
 
 def direct_response(response: dns.message.QueryMessage) -> bool:
@@ -79,7 +83,7 @@ def direct_response(response: dns.message.QueryMessage) -> bool:
     if not response.flags & dns.flags.RA:
         return False
     if not response.answer:
-        return _authority(response)
+        return negative_authority(response) is not None
     return _direct_answer(response)
 
 

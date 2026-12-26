@@ -8,7 +8,6 @@ trust scopes. Once selected, neither can retry through the system resolver.
 
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 
@@ -17,6 +16,7 @@ import dns.resolver
 
 from qureddy.core.errors import TargetParseError
 from qureddy.core.target_models import HOSTNAME_PATTERN, MAX_PORT, MIN_PORT, is_ip_literal
+from qureddy.scanners.common.receipts import decode_receipt
 
 _MAX_CONFIG = 16384
 
@@ -32,13 +32,7 @@ def _config(filename: str) -> dict[str, object] | None:
         return None
     if len(raw) > _MAX_CONFIG:
         raise ValueError("oversized DNS configuration")
-    try:
-        zones = json.loads(raw)
-    except RecursionError as exc:
-        raise ValueError("invalid DNS configuration") from exc
-    if not isinstance(zones, dict):
-        raise ValueError("expected DNS configuration object")
-    return zones
+    return decode_receipt(raw)
 
 
 def _port(value: object) -> int:
@@ -84,6 +78,8 @@ class LoopbackResolver(dns.resolver.Resolver):
         ):
             raise ValueError("a general resolver requires a port and validator identity")
         self.zone = zone
+        # Per transaction only. Each candidate gets one attempt, even if the proof fails.
+        self.delegation_expiry: dict[str, float] = {}
         self.validator_name: str | None = None
         self.dnskey: str | None = None
         self.sts_port: int | None = None

@@ -16,6 +16,7 @@ import dns.resolver
 from dns.rdtypes.ANY.TXT import TXT
 
 from qureddy.core.dns import MAX_EDE_CODES, DNSRecord
+from qureddy.scanners.common.dns_delegation import unsigned_delegation
 from qureddy.scanners.common.dns_validator import direct_response, validator_reply
 
 if TYPE_CHECKING:
@@ -97,6 +98,18 @@ def _answer_status(response: QueryMessage) -> Literal["answer", "nodata", "nxdom
     return "nxdomain" if response.rcode() == dns.rcode.NXDOMAIN else "nodata"
 
 
+def _trust(
+    response: QueryMessage, local: LoopbackResolver
+) -> tuple[Literal["secure", "insecure", "indeterminate"], str | None]:
+    """Distinguish a verified answer from a verified break in the signing chain."""
+    if response.flags & dns.flags.AD:
+        return "secure", None
+    owner = response.question[0].name.to_text(omit_final_dot=True).lower()
+    if delegation := unsigned_delegation(owner, local):
+        return "insecure", delegation
+    return "indeterminate", None
+
+
 def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNSRecord:
     """Use the validator's AD decision only on a complete authenticated response."""
     response = validator_reply(name, kind, local)
@@ -111,13 +124,15 @@ def _validator_record(name: str, kind: Question, local: LoopbackResolver) -> DNS
             ede_codes=_diagnostics(response),
         )
     rows = response.answer[0] if response.answer else None
+    verdict, delegation = _trust(response, local)
     return DNSRecord(
         name=name,
         rrtype=kind,
         source=VALIDATOR_SOURCE,
         observed_at=observed,
         status=_answer_status(response),
-        dnssec="secure" if response.flags & dns.flags.AD else "indeterminate",
+        dnssec=verdict,
+        unsigned_delegation=delegation,
         ttl=rows.ttl if rows else None,
         values=_values(rows, kind) if rows else (),
     )

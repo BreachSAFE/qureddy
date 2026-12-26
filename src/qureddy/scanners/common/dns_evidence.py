@@ -136,7 +136,9 @@ def _validator_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
     """Count the authenticated resolver's assertions separately from local validation."""
     failed = sum(row.status == "error" for row in records)
     secure = sum(row.dnssec == "secure" for row in records)
-    state = CoverageState.COMPLETE if secure == len(records) else CoverageState.PARTIAL
+    insecure = sum(row.unsigned_delegation is not None for row in records)
+    complete = secure + insecure == len(records)
+    state = CoverageState.COMPLETE if complete else CoverageState.PARTIAL
     if failed == len(records):
         state = CoverageState.FAILED
     return CoverageReceipt(
@@ -145,7 +147,8 @@ def _validator_coverage(records: Sequence[DNSResponse]) -> CoverageReceipt:
         state=state,
         reason=(
             f"Resolver authenticated data for {secure}/{len(records)} questions. "
-            f"{failed} failed lookups. A missing AD flag leaves trust indeterminate."
+            f"{insecure} under proven unsigned delegations. {failed} failed lookups. "
+            "A missing AD flag alone leaves trust indeterminate."
         ),
     )
 

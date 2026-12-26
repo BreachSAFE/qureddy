@@ -60,11 +60,11 @@ from pathlib import Path
 
 from qureddy.core.email import EmailReceipt
 from qureddy.scanners.common.dns_query import resolve_record
-from qureddy.scanners.common.dns_resolver import LabResolver
+from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
 root = Path(sys.argv[1])
-zone = LabResolver("test", int(sys.argv[2]))
-lab = LabResolver("qureddy.test", 15553)
+zone = LoopbackResolver("test", int(sys.argv[2]))
+lab = LoopbackResolver("qureddy.test", 15553)
 
 
 def collect(domain, *questions):
