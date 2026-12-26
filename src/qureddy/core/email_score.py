@@ -33,6 +33,7 @@ from qureddy.core.quscore import (
     QuRating,
     bounded_score,
     factor_total,
+    rating_from_score,
 )
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
@@ -135,10 +136,9 @@ class EmailScore(BaseModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def rating(self) -> QuRating | None:
-        """Map only numeric grades through the shared rating bands."""
-        if self.score is None:
-            return None
-        return grading.policy_rating(self.score, self.policy_gaps, self.dmarc_alternatives)
+        """An unresolved policy subtotal cannot establish a letter, even within one band."""
+        score = self.score
+        return None if score is None or self.policy_gaps else rating_from_score(score)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -201,7 +201,7 @@ class EmailScore(BaseModel):
     def provisional(self) -> bool:
         """Distinguish incomplete DNS grades and unverified signature declarations."""
         if self.policy_gaps:
-            return self.score is not None and self.rating is None
+            return self.score is not None
         return self._points({ScoreCategory.DECLARATION}) is not None
 
     def metadata(self) -> dict[str, str | int]:

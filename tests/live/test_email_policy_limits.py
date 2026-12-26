@@ -77,6 +77,11 @@ async def _scan(root: Path, spf: str, dmarc: str, *, inherited: bool) -> ScanRes
         f"_mta-sts.{_AUTHOR}": "v=STSv1; id=one",
         f"_smtp._tls.{_AUTHOR}": "v=TLSRPTv1; rua=mailto:tls@policy.test",
     }
+    return await _query_authority(root, records)
+
+
+async def _query_authority(root: Path, records: dict[str, str]) -> ScanResult:
+    """Query the local authority and replay the same DNS evidence in reverse order."""
     with socket.socket(type=socket.SOCK_DGRAM) as server:
         server.bind(("127.0.0.1", 0))
         server.setblocking(False)
@@ -174,3 +179,30 @@ def test_author_alias_survives_terminal_nxdomain(
     (author,) = (e.dns for e in result.evidence if e.dns and e.dns.name == _AUTHOR)
     assert author.status == "nxdomain"
     assert author.alias_target_missing
+
+
+@pytest.mark.parametrize("spf", ["SERVFAIL", ""])
+def test_policy_scope_within_one_rating_band(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, spf: str
+) -> None:
+    """An unanswered question and confirmed absence can have the same subtotal (#1665)."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    records = {
+        _AUTHOR: spf,
+        f"_dmarc.{_AUTHOR}": "v=DMARC1; p=none; psd=n",
+        f"_mta-sts.{_AUTHOR}": "v=STSv1; id=one",
+    }
+    result = asyncio.run(_query_authority(tmp_path, records))
+    score = result.summary.quscore
+    assert isinstance(score, EmailScore)
+    assert (score.scope, score.score, score.transport) == ("policy", 325, "unreported")
+    assert score.smtp_tls_points is None
+    fields = result.summary.quscore_metadata()
+    if spf == "SERVFAIL":
+        assert (score.rating, score.status) == (None, "provisional")
+        assert "325 to 425" in score.limitation
+        assert "quscore_rating" not in fields
+    else:
+        assert fields["quscore_rating"] == "F"
+        assert not score.policy_gaps
+    assert "SMTP" in score.limitation

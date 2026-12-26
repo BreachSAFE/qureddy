@@ -122,11 +122,15 @@ def test_same_effective_request_scores_zero_without_claiming_author_existence(
 
 
 @pytest.mark.parametrize(
-    ("tags", "letter", "points"),
-    [("p=quarantine", "F", 100), ("p=reject; t=y", "F", 100), ("p=reject", None, 150)],
+    ("tags", "effective", "points"),
+    [
+        ("p=quarantine", "quarantine", 100),
+        ("p=reject; t=y", "quarantine", 100),
+        ("p=reject", "reject", 150),
+    ],
 )
 def test_unresolved_inheritance_is_bounded_by_effective_choices(
-    tags: str, letter: str | None, points: int
+    tags: str, effective: str, points: int
 ) -> None:
     finding, published = _published(f"{tags}; np=none", indicator=True)
     policy = MailPolicy(
@@ -136,9 +140,9 @@ def test_unresolved_inheritance_is_bounded_by_effective_choices(
         t="y" if "t=y" in tags else None,
     )
     assert finding.dmarc_request is None
-    assert finding.dmarc_alternatives == ("quarantine" if letter else "reject", "none")
+    assert finding.dmarc_alternatives == (effective, "none")
     for grade in (published, _saved(_route(), policy)):
-        assert (grade.score, grade.rating) == (325, letter)
+        assert (grade.score, grade.rating, grade.status) == (325, None, "provisional")
         assert grade.policy_gaps == ("email.dmarc.unassessed",)
         assert f"{points} points unresolved" in grade.limitation
         assert EmailScore.model_validate_json(grade.model_dump_json()) == grade

@@ -98,8 +98,8 @@ def test_unresolved_policy_cannot_change_a_delivery_grade(tmp_path: Path) -> Non
     assert ScanResult.model_validate_json(result.model_dump_json()) == result
 
 
-def test_unresolved_weight_inside_one_band_retains_the_letter(tmp_path: Path) -> None:
-    """An MTA-STS indicator earns 25. The 325 to 425 interval cannot reach D."""
+def test_unresolved_weight_inside_one_band_withholds_the_letter(tmp_path: Path) -> None:
+    """The 325 to 425 interval stays in F, but the SPF policy remains unresolved."""
     profile = json.loads(_PROFILE.read_bytes())
     rows = {row["name"]: row for row in profile["dns"] if row["rrtype"] == "TXT"}
     rows["qureddy.test"].update(status="error", values=[], dnssec="indeterminate")
@@ -109,8 +109,9 @@ def test_unresolved_weight_inside_one_band_retains_the_letter(tmp_path: Path) ->
     score = import_email(None, path).summary.quscore
     assert isinstance(score, EmailScore)
     assert score.score == 325
-    assert score.rating
-    assert score.rating.value == "F"
+    assert score.rating is None
+    assert score.status == "provisional"
+    assert "325 to 425" in score.limitation
     assert "100 points unresolved" in score.limitation
 
 

@@ -417,17 +417,20 @@ For example, quarantine or reject guarantees 100 points with 50 unresolved.
 The report preserves unknown author existence in either case.
 A receiver's actual decision remains separate.
 
-**When a policy score is provisional.** QuReddy checks whether resolving
-the gaps in `policy_gaps` could change the grade. It counts each applicable
-control once and compares both ends of the possible range. Omitted checks and controls
-marked inapplicable add no uncertainty. A confirmed absence earns zero.
+**When a policy score is provisional.** If any attempted policy check remains
+unresolved, QuReddy shows the measured subtotal and its possible range without
+a letter. This applies even when the entire range falls within a single band.
+Read `policy_gaps` to identify each unresolved control. A confirmed absence earns
+zero. Omitted and inapplicable checks add no uncertainty. SMTP transport and
+message signatures have separate assessments when evidence is available.
 For example, a failed SPF lookup or an unevaluated
 [redirect](https://www.rfc-editor.org/rfc/rfc7208.html#section-6.1) leaves
 100 points open. A definitive answer without an SPF record closes that gap.
 
 | Example subtotal | Unresolved points | Report |
 | --- | ---: | --- |
-| 325 | 100 for SPF | 325 (F). Even 425 stays in F. |
+| 325 | 100 for SPF | 325 provisional. The range is 325 to 425. |
+| 325 | None, SPF absence confirmed | 325 (F) for the published controls only. |
 | 425 | 125 for a saved TLSA peer check | 425 provisional. A mismatch keeps 425 (F), a match gives 550 (D). |
 | 625 | 125 for DANE | 625 provisional. The upper bound of 750 reaches A. |
 | 750 | MTA-STS can lose 25 or gain 100 | 750 provisional. The range of 725 to 799 spans B and A. |
@@ -450,8 +453,8 @@ the indicator earns 25 without opening that gap.
 A saved route uses the same range when it records a failed or unavailable
 fetch, or a valid, active enforcement policy with unknown MX coverage.
 For example, a recorded reject request and an indicator total 475.
-If the fetch fails, the range becomes 450–575. Both ends fall in D, so
-the report keeps D and lists the unresolved check on that receipt.
+If the fetch fails, the report shows a provisional 475 and a range of
+450 to 575. The unresolved check belongs only to that receipt.
 
 [DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage)
 requires a DNSSEC-secure MX selection and secure, supported TLSA associations
