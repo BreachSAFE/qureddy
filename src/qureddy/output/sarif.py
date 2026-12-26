@@ -13,6 +13,7 @@ import sys
 from typing import IO, TYPE_CHECKING, Any
 from uuid import NAMESPACE_URL, uuid5
 
+from qureddy.core.dnssec import DNSSEC_BOGUS_RULE
 from qureddy.core.finding_identity import finding_hash
 from qureddy.output._finding_common import SEVERITY_TO_SARIF, finding_meta
 
@@ -47,12 +48,21 @@ def _sarif_taxa(cwe_ids: tuple[str, ...]) -> list[dict[str, Any]]:
 
 
 def _sarif_rule(finding: Finding) -> dict[str, Any]:
-    """Build SARIF rule definition from finding."""
+    """Keep the DNS question and the origin of its verdict on the result."""
+    name = title = finding.title
+    description = finding.description
+    if finding.rule_id == DNSSEC_BOGUS_RULE:
+        name = "DnssecBogus"
+        title = "DNSSEC validation failure or reported diagnostic"
+        description = (
+            "A DNSSEC check failed or a resolver reported a validation problem. "
+            "An extended DNS error alone leaves the validation status indeterminate."
+        )
     rule: dict[str, Any] = {
         "id": finding.rule_id,
-        "name": finding.title,
-        "shortDescription": {"text": finding.title},
-        "fullDescription": {"text": finding.description},
+        "name": name,
+        "shortDescription": {"text": title},
+        "fullDescription": {"text": description},
         "defaultConfiguration": {"level": SEVERITY_TO_SARIF[finding.severity]},
         "properties": {"tags": [finding.rule_id, finding.protocol]},
     }
