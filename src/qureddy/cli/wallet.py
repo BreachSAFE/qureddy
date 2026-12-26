@@ -16,6 +16,7 @@ from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS, _colorize_help_text
 from qureddy.cli._options import (
     FORMAT_CHOICES,
     FormatOpt,
+    MinSeverityOpt,
     OutputDirOpt,
     OutputOpt,
     VerboseOpt,
@@ -180,6 +181,7 @@ def scan_wallet_cmd(
     output_dir: OutputDirOpt = None,
     verbose: VerboseOpt = 0,
     output: OutputOpt = None,
+    min_severity: MinSeverityOpt = None,
 ) -> None:
     """Scan a cryptocurrency wallet account for published key material."""
     fmt, output = select_output(formats, output, output_dir)
@@ -192,7 +194,9 @@ def scan_wallet_cmd(
         result, exit_code = _execute_scan(
             WalletScanner(), scan_target, _TIMEOUT_SECONDS, machine_format=machine_format
         )
-        _render(result, fmt, verbose, stream=stream, output_dir=output_dir)
+        _render(
+            result, fmt, verbose, stream=stream, output_dir=output_dir, min_severity=min_severity
+        )
         _commit_output(stream)
     if exit_code != EXIT_OK:
         raise typer.Exit(code=exit_code)
