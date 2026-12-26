@@ -165,20 +165,35 @@ def _normalize_cert_algorithm(algo: str) -> str:
     return algo
 
 
+@dataclass(frozen=True, order=True, slots=True)
+class _Credit:
+    """Rank observed use before offers, then keep the winning value and source together."""
+
+    negotiated: bool = False
+    points: int = 0
+    label: str = ""
+    source: str = ""
+
+    def factor(self, category: ScoreCategory) -> ScoreFactor:
+        """Attribute points to the one observation that earned them."""
+        return ScoreFactor(
+            category=category, factor=self.label, points=self.points, source=self.source or None
+        )
+
+
 @dataclass
 class _ScoreAccumulator:
     """Mutable state during score calculation."""
 
     kex: ScoreFactor | None = None
     kex_rank: tuple[int, str, bool, str, str] | None = None
-    protocol_rank: tuple[bool, int, str] = (False, 0, "")
+    protocol: _Credit = _Credit()
     legacy_penalties: dict[str, int] = field(default_factory=dict)
-    best_cipher: int = 0
+    cipher: _Credit = _Credit()
     pq_groups: set[str] = field(default_factory=set)
     protocols: set[str] = field(default_factory=set)
     weak_neg: dict[str, int] = field(default_factory=dict)
     weak_off: dict[str, int] = field(default_factory=dict)
-    best_offered_cipher: int = 0
 
     @property
     def legacy_penalty(self) -> int:
@@ -243,7 +258,8 @@ def _process_protocol(row: Mapping[str, object], obs: str, acc: _ScoreAccumulato
         # Without an explicit version, a TLS 1.3 offer earns 80% credit.
         points = int(points * 0.8)
     acc.protocols.add(version)
-    acc.protocol_rank = max(acc.protocol_rank, (not offered, points, version))
+    credit = _Credit(not offered, points, version.replace("TLSv", "TLS "), str(row.get("id") or ""))
+    acc.protocol = max(acc.protocol, credit)
     if penalty and (not offered or version not in acc.legacy_penalties):
         acc.legacy_penalties[version] = penalty
 
@@ -260,10 +276,9 @@ def _process_cipher(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator)
     if candidate.points < 0:
         penalties = acc.weak_off if offered else acc.weak_neg
         penalties[candidate.factor] = candidate.points
-    elif offered:
-        acc.best_offered_cipher = max(acc.best_offered_cipher, candidate.points)
     else:
-        acc.best_cipher = max(acc.best_cipher, candidate.points)
+        credit = _Credit(not offered, candidate.points, candidate.factor, str(row.get("id") or ""))
+        acc.cipher = max(acc.cipher, credit)
 
 
 def _build_factors(acc: _ScoreAccumulator) -> list[ScoreFactor]:
@@ -271,15 +286,8 @@ def _build_factors(acc: _ScoreAccumulator) -> list[ScoreFactor]:
     factors: list[ScoreFactor] = []
     if acc.kex is not None:
         factors.append(acc.kex)
-    _, points, version = acc.protocol_rank
-    if points > 0:
-        factors.append(
-            ScoreFactor(
-                category=ScoreCategory.PROTOCOL,
-                factor=version.replace("TLSv", "TLS "),
-                points=points,
-            )
-        )
+    if acc.protocol.points > 0:
+        factors.append(acc.protocol.factor(ScoreCategory.PROTOCOL))
     if acc.legacy_penalty < 0:
         factors.append(
             ScoreFactor(
@@ -288,10 +296,8 @@ def _build_factors(acc: _ScoreAccumulator) -> list[ScoreFactor]:
                 points=acc.legacy_penalty,
             )
         )
-    if acc.best_cipher > 0:
-        factors.append(
-            ScoreFactor(category=ScoreCategory.CIPHER, factor="Strong AEAD", points=acc.best_cipher)
-        )
+    if acc.cipher.points > 0:
+        factors.append(acc.cipher.factor(ScoreCategory.CIPHER))
     return factors
 
 
@@ -339,7 +345,6 @@ def _accumulate(evidence: Sequence[Mapping[str, object]]) -> _ScoreAccumulator:
         _process_kex(e, obs, acc)
         _process_protocol(e, obs, acc)
         _process_cipher(e, obs, acc)
-    acc.best_cipher = acc.best_cipher or acc.best_offered_cipher
     for family in acc.weak_neg:
         acc.weak_off.pop(family, None)
     return acc
@@ -360,9 +365,8 @@ def _endpoint_factors(
                 points=weak_penalty,
             )
         )
-    _, protocol_points, _ = acc.protocol_rank
     algorithm, certificate_points = _certificate_factor(leaf, bool(acc.protocols), factors)
-    clean_bonus = _legacy_bonus(acc.best_cipher, len(all_weak), evidence)
+    clean_bonus = _legacy_bonus(acc.cipher.points, len(all_weak), evidence)
     if clean_bonus > 0:
         label = "Zero weak ciphers" if clean_bonus == 30 else "Few weak ciphers"
         factors.append(
@@ -371,9 +375,9 @@ def _endpoint_factors(
     return QuScoreResult(
         method="quscore-v1",
         pq_kex_points=acc.kex.points if acc.kex else 0,
-        protocol_points=protocol_points,
+        protocol_points=acc.protocol.points,
         legacy_penalty=acc.legacy_penalty + weak_penalty,
-        cipher_points=acc.best_cipher,
+        cipher_points=acc.cipher.points,
         certificate_points=certificate_points,
         clean_legacy_bonus=clean_bonus,
         factors=factors,

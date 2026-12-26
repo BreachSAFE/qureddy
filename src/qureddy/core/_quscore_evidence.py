@@ -36,6 +36,12 @@ def _is_leaf(cert: Mapping[str, object]) -> bool:
     return role == "leaf"
 
 
+def _source_id(row: Mapping[str, object]) -> str | None:
+    """Require a referenceable observation for every top-grade condition."""
+    source = row.get("id")
+    return source if isinstance(source, str) and source.strip() else None
+
+
 def _observed_leaf(row: Mapping[str, object], asset: str) -> LeafSignature | None:
     """Require direct certificate evidence on the scanned endpoint."""
     identity = row.get("asset_id"), row.get("evidence_type"), row.get("observation_type")
@@ -45,8 +51,7 @@ def _observed_leaf(row: Mapping[str, object], asset: str) -> LeafSignature | Non
     if not isinstance(cert, dict) or not _is_leaf(cert):
         return None
     signature = cert.get("signature_algorithm")
-    source = row.get("id")
-    if not isinstance(source, str) or not source.strip():
+    if not (source := _source_id(row)):
         return None
     if not isinstance(signature, str) or signature.strip().upper() in {"", "UNKNOWN"}:
         return None
@@ -102,6 +107,7 @@ def _qualifying_session(row: Mapping[str, object], asset: str) -> bool:
         }:
             return (
                 endpoint == asset
+                and _source_id(row) is not None
                 and row.get("failure_category") is None
                 and compact_label(group) == "MLKEM1024"
                 and compact_label(signature) == "MLDSA87"
@@ -111,7 +117,11 @@ def _qualifying_session(row: Mapping[str, object], asset: str) -> bool:
 
 def _confirmed_rejection(row: Mapping[str, object]) -> bool:
     """A failed or unavailable legacy sweep leaves protocol support unknown."""
-    return row.get("observation_type") == "not_offered" and row.get("failure_category") is None
+    return (
+        _source_id(row) is not None
+        and row.get("observation_type") == "not_offered"
+        and row.get("failure_category") is None
+    )
 
 
 def _tls13_only(rows: Sequence[Mapping[str, object]], asset: str) -> bool:
