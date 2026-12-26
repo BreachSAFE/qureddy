@@ -65,10 +65,14 @@ def _sarif_taxa(cwe_ids: tuple[str, ...]) -> list[dict[str, Any]]:
 
 
 def _sarif_rule(finding: Finding) -> dict[str, Any]:
-    """Keep the DNS question and the origin of its verdict on the result."""
+    """Keep individual signatures and DNS questions out of shared rule descriptions."""
     name = title = finding.title
     description = finding.description
-    if finding.rule_id == DNSSEC_BOGUS_RULE:
+    if finding.dkim is not None:
+        name = "DkimSignature"
+        title = "DKIM signature assessment"
+        description = "Reports DKIM verification and policy checks for the signing method and key."
+    elif finding.rule_id == DNSSEC_BOGUS_RULE:
         name = "DnssecBogus"
         title = "DNSSEC validation failure or reported diagnostic"
         description = (
@@ -80,11 +84,13 @@ def _sarif_rule(finding: Finding) -> dict[str, Any]:
         "name": name,
         "shortDescription": {"text": title},
         "fullDescription": {"text": description},
-        "defaultConfiguration": {"level": SEVERITY_TO_SARIF[finding.severity]},
         "properties": {"tags": [finding.rule_id, finding.protocol]},
     }
-    if finding.references:
-        rule["helpUri"] = finding.references[0]
+    # A signature's method determines its references and can change its severity.
+    if finding.dkim is None:
+        rule["defaultConfiguration"] = {"level": SEVERITY_TO_SARIF[finding.severity]}
+        if finding.references:
+            rule["helpUri"] = finding.references[0]
     if finding.cwe_ids:
         rule["relationships"] = [
             {"target": taxon, "kinds": ["superset"]} for taxon in _sarif_taxa(finding.cwe_ids)
@@ -93,12 +99,23 @@ def _sarif_rule(finding: Finding) -> dict[str, Any]:
 
 
 def _sarif_result(index: RenderIndex, finding: Finding, rule_index: int) -> dict[str, Any]:
-    """Build SARIF result from finding."""
+    """SARIF 2.1.0 §3.27.9 defaults an omitted kind to fail, even at level none."""
     result = index.result
+    meta = finding_meta(result, finding)
+    level = SEVERITY_TO_SARIF[finding.severity]
+    kind = "informational"
+    if dkim := finding.dkim:
+        meta["dkim"] = dkim.model_dump(mode="json")
+        if finding.references:
+            meta["references"] = list(finding.references)
+        kind = dkim.verdict if dkim.verdict in {"pass", "fail"} else "open"
+
     sarif_result: dict[str, Any] = {
         "ruleId": finding.rule_id,
         "ruleIndex": rule_index,
-        "level": SEVERITY_TO_SARIF[finding.severity],
+        # A verified signature can still violate signing policy and require action.
+        "kind": "fail" if level != "none" else kind,
+        "level": level,
         "message": {"text": finding.description},
         "locations": [_sarif_location(result, index.assets[finding.asset_id])],
     }
@@ -107,7 +124,6 @@ def _sarif_result(index: RenderIndex, finding: Finding, rule_index: int) -> dict
     if finding.cwe_ids:
         sarif_result["taxa"] = _sarif_taxa(finding.cwe_ids)
 
-    meta = finding_meta(result, finding)
     # SARIF fixes require artifact edits. Retain prose in properties instead.
     if finding.remediation:
         meta["remediation"] = finding.remediation
