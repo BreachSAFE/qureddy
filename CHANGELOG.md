@@ -106,6 +106,15 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- [Multi-delivery reports](https://github.com/BreachSAFE/qureddy/issues/1911)
+  reject an incomplete score index on replay. A DKIM finding keeps the
+  message score when its signing key comes from the shared domain.
+- [DANE findings](https://github.com/BreachSAFE/qureddy/issues/1912) cite
+  the route with the missing association in the score and CSV, even when
+  another mail exchanger has a valid TLSA record.
+- [DMARC findings](https://github.com/BreachSAFE/qureddy/issues/1913)
+  retain the exact questions used to select a policy and keep aggregate
+  and failure report authorizations separate.
 - [DANE publication](https://github.com/BreachSAFE/qureddy/issues/1667)
   keeps certificate and public key digests separate from the DNS answer
   fingerprint. Scoring requires a usable association on each linked route.
