@@ -189,9 +189,11 @@ def _quscore_tags(metadata: dict[str, str | int]) -> list[str]:
     result, rating and any limitation also have dedicated columns.
     """
     tags = []
-    if "quscore" in metadata and "quscore_rating" in metadata:
-        tags.append(f"QuScore:{metadata['quscore']}/{metadata['quscore_rating']}")
-    for key in ("quscore_method", "quscore_scope", "quscore_status"):
+    if "quscore" in metadata:
+        # A provisional subtotal has no letter. Prisma may discard the extension columns.
+        suffix = f"/{rating}" if (rating := metadata.get("quscore_rating")) else ""
+        tags.append(f"QuScore:{metadata['quscore']}{suffix}")
+    for key in ("quscore_method", "quscore_scope", "quscore_status", "quscore_policy_gaps"):
         if key in metadata:
             tags.append(f"{key}:{metadata[key]}")
     # Keep the fixed Prisma schema. Only emit contributions measured for this row.

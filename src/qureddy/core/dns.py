@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from qureddy.core.dns_tlsa import TLSAAssociation, tlsa_metadata
 from qureddy.core.dnssec import RRSIGDetail, dnssec_metadata
 
 if TYPE_CHECKING:
@@ -90,12 +91,15 @@ class DNSObservation(DNSResponse):
     rrset_sha256: str | None = Field(
         default=None, strict=True, pattern=r"^[0-9a-f]{64}$", exclude_if=operator.not_
     )
+    tlsa: tuple[TLSAAssociation, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
     details: tuple[RRSIGDetail, ...] = Field(default=(), max_length=256, exclude_if=operator.not_)
 
     @model_validator(mode="after")
     def _matching_details(self) -> DNSObservation:
         if (self.rrset_sha256 is not None) != (self.status == "answer"):
             raise ValueError("expected an RRset digest only for DNS answers")
+        if self.tlsa and (self.rrtype != "TLSA" or self.status != "answer"):
+            raise ValueError("expected association digests only for TLSA answers")
         if bool(self.details) != (self.rrtype == "RRSIG" and self.status == "answer"):
             raise ValueError("expected signature details only for RRSIG answers")
         for detail in self.details:
@@ -131,5 +135,9 @@ class DNSRecord(DNSResponse):
         """Discard addresses, URI paths, key bytes and unrelated TXT before export."""
         return DNSObservation.model_validate(
             self.model_dump(exclude={"values"})
-            | {"rrset_sha256": self.digest, "details": dnssec_metadata(self)}
+            | {
+                "rrset_sha256": self.digest,
+                "details": dnssec_metadata(self),
+                "tlsa": tlsa_metadata(self.values) if self.rrtype == "TLSA" else (),
+            }
         )

@@ -167,6 +167,13 @@ def _policy_refs(
     return tuple(row.id for row in rows)
 
 
+def _failure_identity(kind: str, sts: STSObservation | None) -> str | None:
+    """Separate retryable HTTPS outcomes without hashing policy IDs, dates or diagnostic text."""
+    if kind == "email.mta_sts.fetch_failed" and sts:
+        return f"mta-sts.https.{sts.result}"
+    return None
+
+
 def domain_findings(
     receipt: EmailReceipt,
     asset: Asset,
@@ -195,6 +202,7 @@ def domain_findings(
             evidence_ids=refs,
             rule_id=rule,
             finding_type=kind,
+            probe_identity=_failure_identity(kind, sts),
             dmarc_request=request if rule == "email.dmarc" else None,
             title=f"{title} · {status.replace('_', ' ')}",
             description=detail,

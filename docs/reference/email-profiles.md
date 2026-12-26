@@ -137,6 +137,11 @@ For an applicable route and a valid indicator, the email collector connects
 to `127.0.0.1` on the configured port. The server must present a certificate
 trusted by the local runtime for the DNS name `mta-sts.qureddy.test`.
 It must serve the policy at `/.well-known/mta-sts.txt` with HTTP 200.
+QuReddy requires a single `Content-Type` of `text/plain` and ignores
+parameters such as `charset=utf-8`. This applies the media type guidance in
+[RFC 8461 §3.2](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.2).
+A certificate failure, redirect and invalid document have distinct finding
+identities. Each retains only the 25 provisional DNS indicator points.
 QuReddy rejects redirects and bodies over 64 KiB
 ([RFC 8461 §3.3](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.3)).
 This check records the policy at retrieval time. It keeps no persistent cache.

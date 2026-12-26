@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from http.client import HTTPException, HTTPResponse, HTTPSConnection
 from typing import TYPE_CHECKING
+from urllib.request import parse_http_list
 
 from qureddy.core.coverage import CoverageReceipt, CoverageState
 from qureddy.core.dns import response_for
@@ -43,8 +44,24 @@ class _PolicyConnection(HTTPSConnection):
             self.sock = context.wrap_socket(stream, server_hostname=self.host)
 
 
+def _plain_text(response: HTTPResponse) -> bool:
+    """RFC 8461 §3.2. Require one explicit text/plain type and ignore its parameters."""
+    values = response.headers.get_all("Content-Type", [])
+    if len(values) != 1:
+        return False
+    value = values[0].strip(" \t")
+    # Reject combined field values while allowing commas in quoted parameters.
+    return (
+        value.partition(";")[0].rstrip(" \t").lower() == "text/plain"
+        and not value.endswith(",")
+        and len(parse_http_list(value)) == 1
+    )
+
+
 def _body(response: HTTPResponse) -> bytes:
     """A partial HTTP response cannot establish a shorter valid policy."""
+    if not _plain_text(response):
+        raise ValueError("expected one text/plain policy media type")
     if response.headers.get("Content-Encoding", "identity").lower() != "identity":
         raise ValueError("unsupported policy encoding")
     lengths = response.headers.get_all("Content-Length", [])
@@ -143,7 +160,7 @@ def sts_coverage(
         )
         reason = f"HTTPS policy retrieval · {observation.result}"
     elif finding.finding_type == "email.mta_sts.indicator":
-        reason = "Indicator only. No HTTPS policy service configured."
+        reason = "Indicator only. No HTTPS policy request made."
     return CoverageReceipt(
         collector="MTA-STS", scope="MTA-STS policy retrieval", state=state, reason=reason
     )

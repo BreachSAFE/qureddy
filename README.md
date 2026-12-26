@@ -236,7 +236,9 @@ enough to change the grade. QuReddy kept the subtotal and withheld the letter.
 The inbox report scores the message separately. With no recorded delivery
 session, it shows **SMTP transport · Not assessed**. See the
 [local DNS trust options](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox)
-for signed mail zones.
+for signed mail zones. The [live checks](docs/reference/cli.md#local-mail-dns)
+compare certificate digests across reports and show how an HTTPS failure
+can leave a **750** policy subtotal without a letter grade.
 
 Run `qureddy scan email example.org` to inspect published policy. A live
 check can also fetch the advertised BIMI logo over HTTPS. To verify a

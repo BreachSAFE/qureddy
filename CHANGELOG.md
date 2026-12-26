@@ -106,6 +106,15 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- [DANE publication](https://github.com/BreachSAFE/qureddy/issues/1667)
+  keeps certificate and public key digests separate from the DNS answer
+  fingerprint. Scoring requires a usable association on each linked route.
+- [MTA-STS](https://github.com/BreachSAFE/qureddy/issues/1675) checks the
+  HTTPS policy media type and distinguishes certificate, redirect and
+  content failures when correlating findings.
+- [Email policy grades](https://github.com/BreachSAFE/qureddy/issues/1670)
+  account for scores that could fall when a check completes. Flat exports
+  retain the provisional subtotal and unresolved control codes.
 - [Email assessments](https://github.com/BreachSAFE/qureddy/issues/1665)
   identify unmeasured SMTP transport alongside message and policy scores.
 - [DNS and email](https://github.com/BreachSAFE/qureddy/issues/1669) link

@@ -404,6 +404,7 @@ class SourceKind { <<enum>> }
 class SourceRecord
 class SourceRef
 class StartTLSMode { <<enum>> }
+class TLSAAssociation
 class TLSScanner
 class TargetParseError
 class Tls12KeyExchangePolicy
@@ -480,6 +481,7 @@ CryptoCatalogSnapshot *-- "*" ProtocolEntry
 CryptoMetadata --> CryptoClassificationStatus
 DKIMSignature *-- SigningKey
 DNSObservation *-- "*" RRSIGDetail
+DNSObservation *-- "*" TLSAAssociation
 DeliveryContext *-- ARCObservation
 DeliveryContext *-- MailPolicy
 DeliveryContext *-- MailRoute

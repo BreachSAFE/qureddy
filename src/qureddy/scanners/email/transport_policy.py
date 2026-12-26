@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import ValidationError
 
+from qureddy.core.dns_tlsa import TLSAAssociation, parse_tlsa
 from qureddy.core.email_policy import MAX_STS_AGE_SECONDS, ReportDestinations
 from qureddy.core.email_routes import mx_routes, smtp_owners
 from qureddy.core.email_sts import STSObservation
@@ -27,10 +28,6 @@ if TYPE_CHECKING:
 _NULL_MX: tuple[Literal["not_applicable"], str] = (
     "not_applicable",
     "Null MX (RFC 7505 §3). The domain declares it accepts no mail.",
-)
-_OCTET_MAX = 255  # RFC 6698 §2.1, each TLSA field preceding the association is one octet.
-_TLSA = re.compile(
-    r"([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([0-9]{1,3})[ \t]+([A-Fa-f0-9][A-Fa-f0-9 \t]*)"
 )
 _EXTENSION_NAME = r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,31}"
 _EXTENSION = re.compile(_EXTENSION_NAME + r"=[\x21-\x3a\x3c\x3e-\x7e]+")
@@ -250,24 +247,6 @@ def assess_mta_sts(
         return "invalid", str(exc)
 
 
-def _association(value: str) -> str:
-    """RFC 6698 §2.2. Inspect TLSA field shape, leaving certificate validation separate."""
-    match = _TLSA.fullmatch(value.strip(" \t"))
-    if not match:
-        return "malformed"
-    usage, selector, matching = map(int, match.group(1, 2, 3))
-    if max(usage, selector, matching) > _OCTET_MAX:
-        return "malformed"
-    digest = "".join(match[4].split())
-    length = {1: 64, 2: 128}.get(matching)
-    if len(digest) % 2 or (length and len(digest) != length):
-        return "malformed"
-    # RFC 7672 §3.1.3. This profile only summarizes DANE-TA/EE digest associations.
-    if usage not in {2, 3} or selector not in {0, 1} or not length:
-        return "unsupported"
-    return "published"
-
-
 def _tlsa_state(record: DNSRecord | None) -> str:
     if not record:
         return "unavailable"
@@ -284,10 +263,10 @@ def _secure_associations(values: tuple[str, ...]) -> str:
     """RFC 7672 §2.2. A supported association takes precedence over unknown ones."""
     if not values:
         return "missing"
-    states = {_association(value) for value in values}
-    if "published" in states:
+    associations = tuple(map(parse_tlsa, values))
+    if any(isinstance(row, TLSAAssociation) and row.smtp_usable for row in associations):
         return "published"
-    return "malformed" if "malformed" in states else "unsupported"
+    return "malformed" if "malformed" in associations else "unsupported"
 
 
 # Preserve definite adverse observations on any route. A negative TLSA

@@ -280,6 +280,21 @@ scores, linked signing lookups, OCSF finding counts and CBOM DNS counts.
 It checks that only positive answers carry an RRset digest. It never sends
 mail, changes messages or reads an example file.
 
+To check score separation across JSONL, CSV, CBOM, Nuclei and OCSF, keep
+the same message in MailHog and use the plaintext lab mapping. The second
+command checks the [signed lab](../architecture/dns-evidence.md#live-mail-dns-trust)
+and HTTPS policy retrieval. It requires `insecure-mailhog` and
+`qureddy-mail-test-dns` on Docker's default bridge, the two pinned CoreDNS
+and NGINX images cached locally, jq, OpenSSL and Unbound.
+
+```sh
+uv run --locked bash scripts/check-live-mail-scores.sh
+uv run --locked bash scripts/check-live-mail-trust.sh
+```
+
+In Rich output, use `-vvv` to compare the full TLSA digests with the
+certificate or public key. Check DNSSEC status alongside each digest.
+
 If your OCSF import filters by class, include
 [Detection Finding 2004](https://schema.ocsf.io/1.6.0/classes/detection_finding)
 for email and DNS observations without a mapped CWE. These events use
