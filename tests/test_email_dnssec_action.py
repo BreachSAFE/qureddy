@@ -7,12 +7,11 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from qureddy.core.dns import DNSRecord
+from qureddy.core.dns import PINNED_SOURCE, DNSRecord
 from qureddy.core.dnssec import DNSSEC_BOGUS_RULE
 from qureddy.core.email import EmailReceipt
 from qureddy.core.vocabulary import AxisStatus, HygieneStatus, Severity
 from qureddy.output.jsonl_summary import summary_record
-from qureddy.scanners.common.dns_query import PINNED_SOURCE
 from qureddy.scanners.email.publisher import policy_target
 from qureddy.scanners.email.report import _build_report
 

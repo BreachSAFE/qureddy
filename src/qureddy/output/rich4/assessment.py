@@ -15,6 +15,7 @@ from rich.text import Text
 
 from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageState
+from qureddy.core.dns_score import DNSScore
 from qureddy.core.email_score import MESSAGE_MAX, EmailScore
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
 _SCOPE_LABELS = {
     "endpoint": "TLS",
     "certificate": "Certificate",
+    "dns": "DNS policy",
     "offered": "SSH offers",
     "message": "Email message",
     "delivery": "Email delivery",
@@ -45,7 +47,7 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     summary = result.summary
     interpretation = summary.interpretation
     score = summary.quscore
-    minimal = _non_delivery(result)
+    minimal = _non_delivery(result) or isinstance(score, DNSScore)
     rows: list[tuple[str, object | None]] = [
         ("QuScore", _quscore_value(score, summary.quscore_reason))
     ]
@@ -125,7 +127,11 @@ def _mail_points(score: EmailScore) -> list[tuple[str, object | None]]:
 
 
 def _factor_basis(score: ScanScore) -> str:
-    """Message factors use a separate scale. Other factors add directly to the base."""
+    """Show the units of the contributing factors before normalization."""
+    if isinstance(score, DNSScore):
+        if score.gaps:
+            return f"{score.units} measured units · partial coverage"
+        return f"{score.units}/{score.budget} units scaled to {QUSCORE_MIN}-{QUSCORE_MAX}"
     if score.score is None:
         return "partial evidence"
     basis = f"{QUSCORE_MIN} base points"
@@ -166,7 +172,7 @@ def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -
     """Use the reported facts for subjects without a TLS endpoint assessment."""
     _print_assessment(console, result)
     summary = result.summary
-    if result.target.scheme in {"cert", "email"}:
+    if result.target.scheme in {"cert", "dns", "email"}:
         _print_observations(console, summary)
         for score in (summary.quscore, summary.policy_score):
             _print_factors(console, score, show_sources=verbosity > 0)
@@ -345,7 +351,9 @@ def _quscore_value(score: ScanScore | None, reason: str | None = None) -> Text:
         return styled(f"— {reason}" if reason else "—", "dim")
     if score.score is None:
         state = (
-            score.status.title() if isinstance(score, EmailScore | CertificateScore) else "Unrated"
+            score.status.title()
+            if isinstance(score, EmailScore | CertificateScore | DNSScore)
+            else "Unrated"
         )
         if score.scope == "policy":
             return styled(

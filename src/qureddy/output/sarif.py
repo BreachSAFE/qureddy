@@ -139,6 +139,11 @@ def _build_sarif_log(result: ScanResult) -> dict[str, Any]:
         "results": [_sarif_result(index, f, indices[f.rule_id]) for f in ordered],
         "properties": {"qureddy:target.locator": result.target.locator},
     }
+    if result.target.scheme == "dns":
+        # An inventory can have observations without any SARIF result.
+        run["properties"]["qureddy:dns_evidence"] = [
+            item.model_dump(mode="json") for item in result.evidence
+        ]
     if assessment := result.summary.quscore_metadata():
         run["properties"]["qureddy:assessment"] = assessment
         run["properties"]["qureddy:assessment.locator"] = index.assessment_locator()

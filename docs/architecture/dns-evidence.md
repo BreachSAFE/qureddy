@@ -5,8 +5,9 @@
 [`scan dns`](../reference/cli.md#mail-domain-dns) and `scan email` share
 mail route collection and DNS evidence. The DNS command accepts a domain,
 a configured [loopback zone](../reference/cli.md#local-mail-dns) or a saved file.
-The Rich and JSON inventories separate signature verification from chain
-validation. Numeric grades belong to the applicable email assessment.
+The DNS assessment grades direct publications. Email has its own scoring
+method for policy, message or delivery evidence. Both distinguish RRset
+signature checks from validation of a chain of trust.
 
 ## Contents
 
@@ -42,7 +43,7 @@ flowchart TD
     A["Email receipt or collector"] -->|validate| M["EmailReceipt"]
     U["Mail domain"] -->|system resolver or trusted validator| V["TXT, MX and applicable SMTP TLSA"]
     Q["Configured .test zone"] -->|loopback DNS, pin or validator| V
-    V -->|scan dns| B
+    V -->|scan dns adds direct policy TXT and CAA| B
     V -->|scan email adds policy TXT| M
     M -->|live indicator and applicable route| W["MTA-STS HTTPS observation"]
     W -->|policy at capture| C
@@ -52,16 +53,18 @@ flowchart TD
     subgraph P["Inside the assessment"]
         M -->|email only| C["Email policy evaluation"]
         B -->|response states| D["dns_collection_coverage"]
-        B -->|remove values| E["dns_evidence"]
+        B -->|classify publication and remove raw values| E["dns_evidence"]
+        E -->|scan dns only| Z["assess_dns"]
         T["ReportTarget"] --> F["build_domain_asset"]
         F -->|asset.id| E
-        E -->|bogus verdict or EDE 6| Y["dns_findings"]
+        E -->|bogus verdict, EDE 6 or direct CAA| Y["dns_findings"]
         E -. email references .-> C
         E -->|exact TXT owner| X["Live DKIM and ARC signing evidence"]
     end
     subgraph R["Report boundary"]
         C -->|linked findings| G["ScanResult"]
-        Y -->|one critical finding per affected question| G
+        Y -->|linked findings| G
+        Z -->|measured units and unresolved controls| G
         X -->|message first, key lookups next| G
         E -->|redacted observations| G
         D -->|coverage receipts| G
@@ -69,10 +72,10 @@ flowchart TD
         G --> H["canonicalize_scan_result"]
         H --> I["ScanSummary with applicable assessment"]
     end
-    I --> J["JSON"]
+    I --> J["JSON, JSONL, CBOM, SARIF and document reports"]
     I --> K["Rich DNS table"]
-    H -->|email findings| L["Finding.primary_evidence"]
-    L -->|one reference plus all linked IDs| N["Email CSV"]
+    H -->|findings| L["Finding.primary_evidence"]
+    L -->|one reference plus all linked IDs| N["CSV, Nuclei and OCSF"]
     M -->|recorded policy| O["Shared DMARC selection"]
     C -->|parsed tags| O
     O -->|effective request| I
@@ -114,6 +117,8 @@ and expanded CSV columns. Supporting key lookups earn no policy points.
 | `evidence[].dns.rrset_sha256` | SHA-256 of the compact JSON array of sorted, unique record values. Only answers have this field. |
 | `evidence[].notes` | Positive answers repeat the fingerprint for text projections. Negative responses and errors have no RRset to hash. |
 | `evidence[].dns.ede_codes` | Failed lookups can carry up to 32 numeric diagnostics. The resolver's free text stays private. |
+| `evidence[].dns.publication` | Direct TXT decision or MX route selection. A digest per expected SMTP TLSA owner preserves coverage even when the route budget truncates collection. |
+| `evidence[].dns.caa` | Direct issuer and wildcard issuer sets, IODEF schemes and parsing flags. URI paths, account parameters and mailboxes stay private. |
 | `evidence[].dns.tlsa` | Positive TLSA answers can include the individual SHA-256 or SHA-512 associations. The RRset hash identifies the entire answer. |
 | `evidence[].dns.details` | RRSIG answers carry capture-time metadata. The raw signature stays private. |
 | `findings[].dmarc_request` | Email carries the effective publisher request separately from receiver action. |
@@ -152,8 +157,8 @@ It requests the AD verdict with checking enabled
 ([RFC 6840 §5.7](https://www.rfc-editor.org/rfc/rfc6840.html#section-5.7)).
 QuReddy verifies the TLS identity and accepts AD only on a complete reply to
 the original question. Negative replies require an enclosing SOA. MX and TLSA
-answers must be direct. For TXT, a complete CNAME chain in the same reply can
-point to the final TXT set ([RFC 8461 §3.1](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1)).
+answers must be direct. For TXT and CAA, a complete CNAME chain in the same reply can
+point to the final RRset ([RFC 8461 §3.1](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1)).
 QuReddy checks the resolver scope of each name, keeps the original question
 and uses the minimum TTL along the chain. The alias never changes the HTTPS
 policy host.
@@ -218,6 +223,9 @@ src/qureddy/
 │   ├── dns.py                     DNSRecord → DNSObservation, usability
 │   ├── dnssec.py                  RRSIG capture time and replay checks
 │   ├── dns_budget.py              Shared weights and standalone budget
+│   ├── dns_score.py               Score and replay the seven decisions from Evidence.dns
+│   ├── dns_publication.py         Constrain TXT and MX decisions and route identity
+│   ├── dns_caa.py                 Retain issuer names and discard sensitive parameters
 │   ├── dns_tlsa.py                Parse association digests and determine SMTP eligibility
 │   ├── email_routes.py            MX selection and SMTP TLSA owners
 │   ├── email_sts.py               MTA-STS retrieval outcome and applicability
@@ -234,7 +242,11 @@ src/qureddy/
 │   │   ├── dns_query.py           Preserve status and resolver provenance
 │   │   ├── dns_validator.py       Bind delegated decisions to a trusted resolver
 │   │   ├── dns_delegation.py      Distinguish a proven zone cut from missing AD
-│   │   ├── dns_findings.py        Link DNSSEC failures to the exact question
+│   │   ├── dns_findings.py        Link DNSSEC and CAA findings to the exact question
+│   │   ├── dns_publication.py     Classify private TXT and MX values before redaction
+│   │   ├── dmarc.py               Evaluate direct and inherited requests
+│   │   ├── spf.py                 Assess the published SPF fallback
+│   │   ├── transport_policy.py    Assess MTA-STS, TLS-RPT and DANE publication
 │   │   ├── dns_verify.py          Check a direct RRset with a pinned DNSKEY
 │   │   └── dns_evidence.py        Shared evidence and coverage projection
 │   ├── dns/report.py              Build ScanResult for live and saved inputs
@@ -244,7 +256,6 @@ src/qureddy/
 │       ├── domain_policy.py       Interpret mail policy
 │       ├── policy_https.py        Verify HTTPS for BIMI and MTA-STS
 │       ├── sts_https.py           Retrieve and validate the MTA-STS policy
-│       ├── transport_policy.py    Assess MTA-STS, TLS-RPT and DANE publication
 │       └── domain_report.py       Link policy findings to observations
 └── output/rich4/
     ├── render.py                  Select tables by available evidence
@@ -302,8 +313,10 @@ and [RFC 1982 §3.2](https://www.rfc-editor.org/rfc/rfc1982.html#section-3.2).
 ### Standalone DNS scoring budget
 
 The [`dns-policy-v1` calculation](../../src/qureddy/core/dns_budget.py) applies
-to a complete mail-domain policy assessment. The `scan dns` inventory
-does not produce the required decisions and therefore has no numeric grade.
+to a complete mail-domain policy assessment. The [evaluator](../../src/qureddy/core/dns_score.py)
+reads only public observations keyed by evidence ID. It can repeat the decision
+without the original TXT values. Each measured factor cites its source.
+`ScanResult` checks the assessment again when the evidence IDs change.
 
 | SPF | DMARC | MTA-STS indicator | TLS-RPT | DANE publication | CAA | DNSSEC | Total units |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -317,6 +330,25 @@ visible without clamping. An omitted, unresolved or inapplicable required
 control leaves the profile ungraded. Preserve its individual observations.
 A confirmed negative answer can establish zero for a particular control.
 
+SPF earns credit for a hard-fail fallback. An unresolved redirect remains
+a gap. Direct DMARC rejection earns 150 units, quarantine earns 100 and
+monitoring earns zero. MTA-STS measures publication of the indicator.
+TLS-RPT measures a supported reporting destination. The DNS assessment
+does not retrieve the HTTPS policy or walk ancestor DMARC records.
+
+CAA measures a direct `issue` restriction, including explicit denial.
+Neither `issuewild` nor `iodef` alone restricts ordinary issuance. A missing
+direct RRset leaves the [ancestor policy](https://www.rfc-editor.org/rfc/rfc8659.html#section-3)
+unknown. An unrecognized critical tag or malformed answer leaves a gap.
+
+DNSSEC needs a live trust decision for the four policy TXT questions, MX
+and CAA. A pinned key can verify a direct positive RRset. A trusted
+validator can also authenticate denials and establish an unsigned delegation.
+DANE requires a secure MX selection and a usable authenticated TLSA answer
+on every selected route for full credit. A proven unsigned MX selection earns
+zero regardless of later TLSA answers. Null MX leaves DANE inapplicable.
+Unqueried routes cannot earn DANE credit.
+
 Keep the email grade on its own scale. Only the publication weights are shared.
 Source labels cannot establish local DNSSEC validation. An authenticated
 TLSA publication alone cannot establish an SMTP certificate match. A TLS
@@ -325,7 +357,7 @@ handshake has its own endpoint and cannot supply missing DNS policy evidence.
 ## 5. Future protocols
 
 These are design constraints for [milestone 130](https://github.com/BreachSAFE/qureddy/milestone/130).
-The DNS importer accepts `TXT`, `MX`, `TLSA` and `RRSIG`. Add another typed field
+The DNS importer accepts `TXT`, `CAA`, `MX`, `TLSA` and `RRSIG`. Add another typed field
 only when it expresses a fact that the existing evidence cannot preserve.
 
 | Work | Evidence boundary | Standard |
@@ -412,7 +444,10 @@ The DNS inventory has three observations and no numeric grade. The separate
 saved email profile earns 750 (A) for published policy. Both show local
 DNSSEC validation as `not_run`.
 
-Run the relevant tests independently.
+With a configured loopback zone, run `uv run --locked pytest -q tests/live/test_dns_policy.py`.
+It checks a single live bundle from the CLI through redacted evidence, factor
+attribution and export validation. Without the local route it checks rejection
+of the reserved name instead. Run the relevant tests independently.
 
 ```sh
 uv run --locked pytest -q --reruns=0 tests/test_dns_evidence.py

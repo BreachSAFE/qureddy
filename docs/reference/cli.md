@@ -138,10 +138,23 @@ check `example.org`. Only a single trailing slash is optional. Keep ports,
 credentials, paths, queries and fragments out of the URL. The input URL is
 never fetched. Use a bare domain to bind a saved message to its author.
 
-For ordinary domains, `scan dns DOMAIN` requests TXT and MX records and SMTP
-TLSA records for up to eight mail exchangers, including third-party hosts.
-The inventory supports Rich and JSON and has no numeric grade. Inspect
-`evidence[].dns` in JSON for the owner, record type, status, source and DNSSEC verdict.
+`scan dns DOMAIN` requests TXT at the domain, `_dmarc`, `_mta-sts` and
+`_smtp._tls`. It also requests CAA and MX at the domain and SMTP TLSA for
+up to eight mail exchangers, including third-party hosts. It does not open
+an SMTP session. An HTTP(S) URL with just a hostname selects that exact domain.
+
+Inspect `evidence[].dns` for each question and `summary.quscore.factors`
+for the corresponding units and evidence IDs. The [DNS policy grade](../architecture/dns-evidence.md#standalone-dns-scoring-budget)
+requires all seven decisions. A failed lookup leaves a gap. A confirmed
+missing policy earns zero for that control. `--output-dir` saves the
+assessment and the observations together.
+
+```sh
+qureddy scan dns qureddy.test --output-dir dns-reports -vvv
+jq '.summary.quscore | {method, status, units, gaps, score, rating}' dns-reports/scan.json
+```
+
+Use a [configured lab zone](#local-mail-dns) for this example.
 
 Give `scan dns` the mail domain. A recursive resolver address such as
 `1.1.1.1` or `8.8.8.8` is invalid as the scan target. To compare providers,
@@ -330,7 +343,7 @@ qureddy scan email qureddy.test --format rich4 -vvv
 qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 -vvv
 ```
 
-The first command reads apex TXT, MX and applicable SMTP TLSA records. It
+The first command reads policy TXT, CAA, MX and applicable SMTP TLSA records. It
 returns 2 if all responses are unusable. The second evaluates mail policy.
 The third adds the latest matching original and checks its available signing
 keys. Reading an inbox does not measure SMTP. Use the MailHog HTTP port here.
@@ -458,7 +471,7 @@ can follow an MX record to a third-party host for its TLSA question.
 
 | Field | Accepted input |
 | --- | --- |
-| `name`, `rrtype` | Owner name and `TXT`, `MX`, `TLSA` or `RRSIG` |
+| `name`, `rrtype` | Owner name and `TXT`, `CAA`, `MX`, `TLSA` or `RRSIG` |
 | `source`, `observed_at` | Source label and timestamp with a UTC offset |
 | `status` | `answer` by default, or `nodata`, `nxdomain` or `error` |
 | `values` | A nonempty array of record strings for an answer. Omit or use an empty array for other states. |
@@ -471,7 +484,7 @@ can follow an MX record to a third-party host for its TLSA question.
 Rich4 is the default. `--format rich` selects the same view. `--format json`
 emits the [canonical report](json-schema.md). Use `--compact` to minify JSON
 and `-o FILE` to save it. Use `--format rich4 --format json -o dns-reports`
-to save both views from one lookup run. DNS has no `--output-dir` bundle.
+to save both views from one run. Use `--output-dir dns-reports` for a standard bundle.
 Owners, source labels and record digests remain visible. The report excludes record values and the input filename.
 
 For RRSIG answers, inspect `evidence[].dns.details[].time_state` in JSON.
@@ -760,9 +773,8 @@ rejected before the external tool runs.
 
 ## 10. Output formats
 
-TLS, SSH, IKE, certificate, wallet and email scans accept the formats below.
-DNS supports only `rich4`, `rich` and `json`. Directory and image scans
-produce a CycloneDX CBOM through Theia.
+TLS, SSH, IKE, certificate, wallet, DNS and email scans accept the formats below.
+Directory and image scans produce a CycloneDX CBOM through Theia.
 
 | Format | Standard file name | Contents |
 | --- | --- | --- |

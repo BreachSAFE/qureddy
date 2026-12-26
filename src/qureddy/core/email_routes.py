@@ -8,6 +8,7 @@ import re
 from typing import TYPE_CHECKING
 
 from qureddy.core.dns import DNSRecord
+from qureddy.core.dns_publication import SMTP_PREFIX
 from qureddy.core.dns_tlsa import tlsa_metadata
 from qureddy.core.target_models import HOSTNAME_PATTERN
 
@@ -15,7 +16,6 @@ if TYPE_CHECKING:
     from qureddy.core.dns import DNSObservation
     from qureddy.core.models import Evidence
 
-_SMTP_PREFIX = "_25._tcp."
 _MX = re.compile(r"([0-9]{1,5})[ \t]+(\S+)")
 _MAX_PREFERENCE = 65_535  # RFC 1035 §3.3.9, unsigned 16-bit MX preference.
 
@@ -53,7 +53,7 @@ def mx_routes(mx: DNSRecord | None) -> set[str] | None:
 
 def smtp_owners(hosts: set[str]) -> frozenset[str]:
     """Bind only the selected MX hosts to SMTP delivery over TCP port 25 (RFC 7672 §2.2.3)."""
-    return frozenset(f"{_SMTP_PREFIX}{host}" for host in hosts)
+    return frozenset(f"{SMTP_PREFIX}{host}" for host in hosts)
 
 
 def _secure_mx(record: DNSObservation) -> bool:
@@ -100,7 +100,7 @@ def dane_summary(states: set[str], *, mx_dnssec: str | None = None) -> str:
 
 def _smtp_source(record: DNSObservation) -> str | None:
     """Classify each SMTP route independently before selecting the decisive source."""
-    if record.rrtype != "TLSA" or not record.name.startswith(_SMTP_PREFIX):
+    if record.rrtype != "TLSA" or not record.name.startswith(SMTP_PREFIX):
         return None
     return dane_summary({smtp_tlsa_state(record)})
 

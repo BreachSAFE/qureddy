@@ -125,6 +125,10 @@ def validate_jsonl_parity(run_dir: Path, canonical: dict[str, Any]) -> int:
     summary = canonical["summary"]
     findings = canonical["findings"]
     jsonl_summary, jsonl_findings, count = _jsonl_findings(run_dir / "scan.jsonl", canonical)
+    if canonical["scan"]["scanner_name"] == "dns" and not same_json(
+        jsonl_summary.get("dns_evidence"), canonical["evidence"]
+    ):
+        raise ValueError("scan.jsonl: DNS evidence differs from scan.json")
     for field in _SCORE_FIELDS:
         if (field in summary) != (field in jsonl_summary) or not same_json(
             summary.get(field), jsonl_summary.get(field)

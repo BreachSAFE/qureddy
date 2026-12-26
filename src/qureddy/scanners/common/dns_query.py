@@ -15,7 +15,7 @@ import dns.rdatatype
 import dns.resolver
 from dns.rdtypes.ANY.TXT import TXT
 
-from qureddy.core.dns import MAX_EDE_CODES, DNSRecord
+from qureddy.core.dns import MAX_EDE_CODES, PINNED_SOURCE, VALIDATOR_SOURCE, DNSRecord
 from qureddy.scanners.common.dns_delegation import unsigned_delegation
 from qureddy.scanners.common.dns_validator import validator_answer, validator_reply
 
@@ -25,9 +25,7 @@ if TYPE_CHECKING:
 
     from qureddy.scanners.common.dns_resolver import LoopbackResolver
 
-type Question = Literal["TXT", "MX", "TLSA"]
-PINNED_SOURCE = "loopback-pinned-dnskey"
-VALIDATOR_SOURCE = "loopback-validating-resolver"
+type Question = Literal["TXT", "MX", "TLSA", "CAA"]
 
 
 def _values(rrset: RRset, kind: Question) -> tuple[str, ...]:

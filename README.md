@@ -210,7 +210,7 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 | `scan ssh` | Key exchange, host key and encryption algorithms | SSH service |
 | `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
-| [`scan dns`](docs/reference/cli.md#mail-domain-dns) | TXT, MX and SMTP TLSA observations with response and DNSSEC status | Mail domain, configured `.test` zone or local JSON snapshot |
+| [`scan dns`](docs/reference/cli.md#mail-domain-dns) | Mail policy, CAA, MX and SMTP TLSA observations with a scoped DNS grade | Mail domain, configured `.test` zone or local JSON snapshot |
 | [`scan email`](docs/reference/email-profiles.md) | DNS policy, DKIM, ARC, live or saved SMTP transport and provider evidence | Domain, SMTP server, dedicated inbox, local message, stdin or saved receipt |
 | `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
 | `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
@@ -228,20 +228,24 @@ qureddy scan email example.org -vvv
 
 Both commands accept a domain or host-only URL such as `https://example.org/`.
 Use the exact domain. `www.example.org` and `example.org` are different subjects.
-`scan dns` records DNS evidence. `scan email` adds a policy QuScore and
-can retrieve MTA-STS and BIMI over HTTPS. Neither contacts SMTP.
+`scan dns` grades [seven publication controls](docs/architecture/dns-evidence.md#standalone-dns-scoring-budget)
+when all are measurable. Use `-vvv` to trace each contribution to its DNS answer.
+`scan email` evaluates mail policy separately and can retrieve MTA-STS and
+BIMI over HTTPS. Neither domain command contacts SMTP.
 System DNS leaves DNSSEC indeterminate. To validate ordinary domains and
 hosted mail routes, [configure a trusted resolver](docs/reference/email-profiles.md#use-a-trusted-dns-validator).
 
-For offline Rich or JSON output from a [saved DNS snapshot](tests/fixtures/dns/snapshot.json), run
+For an offline report from a [saved DNS snapshot](tests/fixtures/dns/snapshot.json), run
 `uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
 The report distinguishes saved DNSSEC status from local validation.
 
 With [local DNS and MailHog](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox),
 compare `qureddy scan dns qureddy.test -vvv` with
 `qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 -vvv`.
-Our [local checks](docs/reference/cli.md#local-mail-dns) scored the domain
-**625 provisional**. Four TXT controls added 325 to the base of 300.
+In our [local checks](docs/reference/cli.md#local-mail-dns), `scan dns` measured 325 units.
+DANE and DNSSEC remained unresolved, so the DNS grade was **Insufficient**.
+The separate email policy score was **625 provisional**. Four TXT controls
+added 325 to the email base of 300.
 The 125 unresolved DANE points could change the letter grade.
 The inbox report scores the message separately and marks unmeasured
 SMTP transport **Not assessed**.
@@ -363,8 +367,8 @@ docker run --rm --network none -v ./tests/fixtures/certs:/examples:ro \
 ## 4. QuScore and TLS assessments
 
 Check the [scoring matrix](docs/quscore.md#1-overview) before comparing
-reports. TLS, SSH, certificate and email assessments each have their own
-scope. DNS, IKE, wallet, directory and image commands report inventory.
+reports. TLS, SSH, certificate, DNS and email assessments each have their own
+scope. IKE, wallet, directory and image commands report inventory.
 
 The TLS QuScore combines key exchange, protocol versions, cipher suites, certificate
 signatures and legacy support. A dash (`—`) means the assessment lacked
@@ -451,7 +455,9 @@ See [file names and requirements](docs/reference/cli.md#10-output-formats).
   Email HTML and PDF preview up to three findings and label any separate
   DNS policy grade alongside the primary assessment. Use JSON for all
   findings, score factors and evidence.
-- **DNS scans** support `rich4`, its `rich` alias and `json`.
+- **DNS scans** support the same formats. Use `--output-dir dns-reports` for
+  a bundle. JSON, JSONL, CBOM and SARIF retain observations even when
+  the scan has no findings. CSV, Nuclei and OCSF contain only real findings.
 - **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
   to inventory files and produce a **CycloneDX CBOM**. Source code analysis
   of cryptographic API calls requires a separate tool.

@@ -24,10 +24,10 @@ CBOM -> metadata and finding cards -> embedded HTML template
 The print backend uses WeasyPrint so the default container user can print
 without launching a browser. The Go build uses only the standard library.
 
-Email and certificate cards display the scope and status from the scan
-metadata. Certificate cards retain the assessment limitation alongside the
-grade. A provisional
-policy subtotal keeps its number without a letter. Only a missing numeric
+Email, DNS and certificate cards display scope and status from the scan
+metadata. DNS and certificate cards retain the limitation alongside the
+grade. The DNS table shows redacted observations even with zero findings.
+A provisional policy subtotal keeps its number without a letter. Only a missing numeric
 score displays as **Ungraded**. Rebuild this converter alongside QuReddy
 when the document fields change.
 

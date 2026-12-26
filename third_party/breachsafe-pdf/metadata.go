@@ -5,10 +5,31 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
 )
+
+// DNSObservation is the public subset of a redacted DNS evidence property.
+type DNSObservation struct {
+	Name   string `json:"name"`
+	RRType string `json:"rrtype"`
+	Status string `json:"status"`
+	DNSSEC string `json:"dnssec"`
+}
+
+func (rd *ReportData) addDNSObservation(value string) error {
+	var row DNSObservation
+	if err := json.Unmarshal([]byte(value), &row); err != nil {
+		return fmt.Errorf("invalid DNS observation: %w", err)
+	}
+	if row.Name == "" || row.RRType == "" || row.Status == "" || row.DNSSEC == "" {
+		return fmt.Errorf("incomplete DNS observation")
+	}
+	rd.DNSObservations = append(rd.DNSObservations, row)
+	return nil
+}
 
 // Preserve repeated inventory values without deriving any verdict from them.
 // Reject conflicting report identity and assessment fields in either order.
@@ -25,10 +46,14 @@ func (rd *ReportData) readMetadata(meta CBOMMetadata) (map[string]string, error)
 	props := make(map[string]string)
 	var levels []string
 	for _, p := range meta.Properties {
-		switch p.Name {
-		case "qureddy:scan.coverage":
+		switch {
+		case strings.HasPrefix(p.Name, "qureddy:dns.evidence/") && strings.HasSuffix(p.Name, ".dns"):
+			if err := rd.addDNSObservation(p.Value); err != nil {
+				return nil, err
+			}
+		case p.Name == "qureddy:scan.coverage":
 			rd.Coverage = append(rd.Coverage, p.Value)
-		case "qureddy:scan.nist_quantum_security_level":
+		case p.Name == "qureddy:scan.nist_quantum_security_level":
 			levels = append(levels, p.Value)
 		default:
 			if prev, ok := props[p.Name]; ok && prev != p.Value && singleton(p.Name) {
@@ -55,6 +80,14 @@ func singleton(name string) bool {
 // The converter transports the supplied assessment. It never infers a grade
 // from the score, a policy subtotal in the explanation or the NIST inventory.
 func (s ScanProperties) checkGrade() error {
+	if s.ScannerName == "dns" {
+		graded := s.QuScoreStatus == "assessed" && s.QuScore != "" && s.QuScoreRating != ""
+		ungraded := s.QuScoreStatus == "insufficient" && s.QuScore == "" && s.QuScoreRating == ""
+		if s.QuScoreScope != "dns" || s.QuScoreReason == "" || (!graded && !ungraded) {
+			return fmt.Errorf("inconsistent DNS policy assessment")
+		}
+		return nil
+	}
 	if s.ScannerName != "email" {
 		return nil
 	}

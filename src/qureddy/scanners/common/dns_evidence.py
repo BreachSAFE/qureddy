@@ -8,9 +8,10 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from qureddy.core.coverage import CoverageReceipt, CoverageState
+from qureddy.core.dns import PINNED_SOURCE, VALIDATOR_SOURCE
 from qureddy.core.errors import TargetParseError
 from qureddy.core.models import Evidence, ObservationType
-from qureddy.scanners.common.dns_query import PINNED_SOURCE, VALIDATOR_SOURCE
+from qureddy.scanners.common.dns_publication import publication
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -69,7 +70,8 @@ def dns_evidence(records: Sequence[DNSRecord], asset: Asset) -> Iterator[Evidenc
     """Keep the original asset and stable question IDs while excluding raw record values."""
     for record in sorted(records, key=lambda row: (row.name, row.rrtype)):
         try:
-            observation = record.observation()
+            decision = publication(asset.display_name, record) if asset.protocol == "dns" else None
+            observation = record.observation(publication=decision)
         except ValueError:
             raise TargetParseError(f"invalid {record.rrtype} record in DNS snapshot") from None
         digest = observation.rrset_sha256

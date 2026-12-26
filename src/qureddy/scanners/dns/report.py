@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from qureddy.core.dns import DNSRecord
+from qureddy.core.dns_score import score_dns
 from qureddy.core.errors import TargetParseError
 from qureddy.core.ids import canonicalize_scan_result
 from qureddy.core.models import FailureCategory, Readiness, ScanResult, ScanSummary
@@ -111,9 +112,9 @@ def _report(
     collector, scope = ("DNS", "Mail records") if resolved else ("import", "DNS snapshot")
     failed = resolved and not any(row.usable_response for row in records)
     failure = FailureCategory.TARGET_SCAN_FAILED if failed else None
-    source = "Live" if resolved else "Saved"
     evidence = tuple(dns_evidence(records, asset))
-    findings = tuple(dns_findings(evidence, resolved=resolved))
+    findings = tuple(dns_findings(evidence, resolved=resolved, recipient=target.host))
+    score = score_dns(target.host, evidence, live=resolved)
     result = ScanResult(
         target=target,
         assets=(asset,),
@@ -130,11 +131,8 @@ def _report(
             highest_severity=highest_severity(list(findings)),
             readiness=Readiness.UNKNOWN,
             failure_category=failure,
-            quscore_reason=(
-                "No usable responses from the DNS resolver."
-                if failed
-                else f"{source} DNS observations alone cannot establish a DNS grade."
-            ),
+            quscore=score,
+            quscore_reason=score.reason,
         ),
     )
     return canonicalize_scan_result(result)

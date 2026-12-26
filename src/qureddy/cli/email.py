@@ -10,37 +10,27 @@ import os
 import stat
 import sys
 import warnings
-from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
-from typing import IO, Annotated
+from typing import Annotated
 
 import typer
 
 from qureddy.cli._email_help import EMAIL_EPILOG
-from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_TARGET_FAILED, EXIT_USAGE, _fail
+from qureddy.cli._errors import EXIT_TARGET_FAILED, EXIT_USAGE, _fail
 from qureddy.cli._help import _NO_WRAP_CONTEXT_SETTINGS
 from qureddy.cli._options import (
     CompactOpt,
     DeterministicOpt,
     FormatOpt,
-    FormatSelection,
     MinSeverityOpt,
     OutputDirOpt,
     OutputOpt,
-    SelectedFiles,
     VerboseOpt,
     select_output,
 )
-from qureddy.cli._render import (
-    _commit_output,
-    _render,
-    default_report_path,
-    managed_output,
-    protect_inputs,
-)
+from qureddy.cli._render import _render, protect_inputs, report_destination, report_output
 from qureddy.cli.main import scan_app
-from qureddy.core.errors import CbomError, TargetParseError
+from qureddy.core.errors import TargetParseError
 from qureddy.core.models import OutputFormat, ScanResult
 from qureddy.scanners.email.detect import INPUT_HINT, resolve_input, smtp_target
 from qureddy.scanners.email.profile import EmailProfile
@@ -88,13 +78,6 @@ def _input_identities(path: Path | None, key: Path | None) -> tuple[os.stat_resu
     if key is not None:
         inputs.append(key.stat())
     return tuple(inputs)
-
-
-def _destination(fmt: FormatSelection, output: Path | None, directory: Path | None) -> Path | None:
-    """Bundles and report pairs check every destination before publication."""
-    if directory is not None or isinstance(fmt, SelectedFiles):
-        return output
-    return output or default_report_path(fmt)
 
 
 def _has_redirected_input() -> bool:
@@ -212,17 +195,6 @@ def _import_input(
         _fail("invalid mail domain or email receipt", EXIT_USAGE)
 
 
-@contextmanager
-def _report_output(output_dir: Path | None, output: Path | None) -> Iterator[IO[str] | None]:
-    """Commit only a completely rendered report, including a failed collection report."""
-    with managed_output(output_dir, output) as stream:
-        try:
-            yield stream
-            _commit_output(stream)
-        except CbomError as exc:
-            _fail(f"internal error rendering output: {exc}", EXIT_INTERNAL_ERROR)
-
-
 @scan_app.command("email", epilog=EMAIL_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_email_cmd(
     target: Annotated[
@@ -245,8 +217,8 @@ def scan_email_cmd(
     fmt, output = select_output(formats, output, output_dir, default=OutputFormat.RICH4)
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
-    destination = _destination(fmt, output, output_dir)
-    with _report_output(output_dir, output) as stream:
+    destination = report_destination(fmt, output, output_dir)
+    with report_output(output_dir, output) as stream:
         result, inputs = _import_input(
             target, file or evidence, destination, dkim_key, offline=offline, inbox=inbox
         )

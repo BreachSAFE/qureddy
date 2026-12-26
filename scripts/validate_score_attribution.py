@@ -24,6 +24,9 @@ from qureddy.core._quscore_tables import (
 )
 from qureddy.core.certificate import CertificateDetails
 from qureddy.core.certificate_score import assess_certificate
+from qureddy.core.dns import DNSObservation
+from qureddy.core.dns_score import assess_dns
+from qureddy.core.target_models import DNSDomainTarget
 
 type _Row = dict[str, Any]
 type _Index = dict[str, _Row]
@@ -277,6 +280,40 @@ def _certificate_only(summary: _Row, rows: _Index, started_at: str) -> None:
         raise ValueError("Certificate explanation disagrees with assessment")
 
 
+def _dns_observations(rows: _Index) -> dict[str, DNSObservation]:
+    """Keep the typed question, source and observation aligned with their evidence ID."""
+    observations = {}
+    for ref, row in rows.items():
+        dns = DNSObservation.model_validate(row["dns"])
+        if not same_json(dns.model_dump(mode="json"), row["dns"]):
+            raise ValueError("DNS observation contains noncanonical fields or types")
+        if (
+            row.get("evidence_type") != f"dns.{dns.rrtype.lower()}"
+            or row.get("source") != dns.source
+            or row.get("observation_type") != "observed"
+        ):
+            raise ValueError("DNS assessment requires matching DNS questions")
+        observations[ref] = dns
+    return observations
+
+
+def _dns(canonical: _Row, rows: _Index) -> None:
+    """Replay DNS decisions from redacted observations, keeping imports untrusted."""
+    target = DNSDomainTarget.model_validate(canonical["target"])
+    summary = canonical["summary"]
+    if target.locator != summary["target"] or target.locator != canonical["assets"][0]["locator"]:
+        raise ValueError("DNS assessment must describe the scanned domain")
+    collectors = [item["collector"] for item in canonical["coverage"]]
+    sources = [collector for collector in collectors if collector in ("DNS", "import")]
+    if len(sources) != 1 or not rows:
+        raise ValueError("DNS assessment requires one collector and its observations")
+    expected = assess_dns(target.host, _dns_observations(rows), live=sources[0] == "DNS")
+    if not same_json(summary["quscore"], expected.model_dump(mode="json")):
+        raise ValueError("DNS assessment disagrees with observed evidence")
+    if summary.get("quscore_reason") != expected.reason:
+        raise ValueError("DNS explanation disagrees with assessment")
+
+
 def _tls(score: _Row, rows: _Index) -> None:
     """Only endpoint observations can support a negotiation or protocol grade."""
     sessions = [
@@ -304,7 +341,7 @@ def _validate(canonical: _Row) -> None:
     scanner = canonical["scan"]["scanner_name"]
     rows = _index(canonical["evidence"])
     assets = _index(canonical["assets"])
-    if scanner in ("tls", "cert", "ssh") and (
+    if scanner in ("tls", "cert", "dns", "ssh") and (
         len(assets) != 1
         or any(asset.get("protocol") != scanner for asset in assets.values())
         or any(
@@ -318,6 +355,8 @@ def _validate(canonical: _Row) -> None:
         _tls(score, rows)
     elif scanner == "cert":
         _certificate_only(summary, rows, canonical["scan"]["started_at"])
+    elif scanner == "dns":
+        _dns(canonical, rows)
     elif scanner == "email":
         if policy := summary.get("policy_score"):
             _citations(scanner, policy, rows)

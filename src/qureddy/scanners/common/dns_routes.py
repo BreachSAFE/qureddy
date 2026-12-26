@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from qureddy.core.dns import MAX_DNS_NAME
+from qureddy.core.dns import MAX_DNS_NAME, dmarc_owner, transport_owners
 from qureddy.core.email_routes import mx_routes, smtp_owners
 from qureddy.core.errors import TargetParseError
 from qureddy.core.target_models import is_fqdn
@@ -61,4 +61,9 @@ def mail_records(host: str) -> tuple[DNSRecord, ...]:
     resolver = mail_resolver(host)
     if resolver is not None and not resolver.allows_routes(host):
         raise TargetParseError("expected an exact configured .test mail domain")
-    return (resolve_record(host, "TXT", resolver), *mail_routes(host, resolver))
+    owners = (host, dmarc_owner(host), *transport_owners(host))
+    return (
+        *(resolve_record(name, "TXT", resolver) for name in owners if len(name) <= MAX_DNS_NAME),
+        resolve_record(host, "CAA", resolver),
+        *mail_routes(host, resolver),
+    )

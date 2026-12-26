@@ -39,6 +39,13 @@ if TYPE_CHECKING:
 class ScoreCategory(StrEnum):
     """Independent scoring pillars."""
 
+    SPF = "spf"
+    DMARC = "dmarc"
+    MTA_STS = "mta_sts"
+    TLS_RPT = "tls_rpt"
+    DANE = "dane"
+    CAA = "caa"
+    DNSSEC = "dnssec"
     PQ_KEX = "pq_kex"
     PROTOCOL = "protocol"
     CIPHER = "cipher"

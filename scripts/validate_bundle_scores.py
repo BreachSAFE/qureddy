@@ -10,10 +10,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from scripts.bundle_json import same_json
 from scripts.validate_score_attribution import validate_score_attribution
 
 from qureddy.core._quscore_evidence import EligibilityGap
+from qureddy.core.dns_budget import dns_policy_score
 from qureddy.core.email_score import MESSAGE_MAX
+from qureddy.core.models import ScanSummary
 from qureddy.core.quscore import (
     QUSCORE_MAX,
     QUSCORE_MIN,
@@ -96,12 +99,17 @@ def _ceiling(scanner: str, score: _Row) -> int:
         if score["scope"] in {"transport", "delivery"} and score.get("peer_validation") == "fail":
             return RATING_C_MIN - 1
         return RATING_A_PLUS_MIN - 1
-    return QUSCORE_MAX if scanner == "ssh" else _endpoint_ceiling(score)
+    return QUSCORE_MAX if scanner in ("ssh", "dns") else _endpoint_ceiling(score)
 
 
 def _raw_total(score: _Row) -> int | None:
-    """Only message evidence uses a normalized subtotal. Zero points are measurable."""
+    """Normalize DNS and message budgets. A measured zero differs from missing evidence."""
     factors = score["factors"]
+    if score.get("scope") == "dns":
+        controls = {factor["category"]: factor["points"] for factor in factors}
+        if len(controls) != len(factors):
+            raise ValueError("scan.json: repeated DNS control")
+        return dns_policy_score(controls)
     if score.get("scope") == "message":
         points = [f["points"] for f in factors if f["category"] in _MESSAGE]
         if not points:
@@ -119,7 +127,7 @@ def _raw_total(score: _Row) -> int | None:
 def _check_totals(scanner: str, score: _Row) -> None:
     if not {"raw_score", "score", "rating"} <= score.keys():
         raise ValueError("scan.json: missing raw_score, score or rating")
-    # Even insufficient certificates can retain individual measured factors.
+    # An incomplete assessment can still retain individual measured factors.
     ceiling = _ceiling(scanner, score)
     raw = _raw_total(score)
     if raw is None:
@@ -158,9 +166,9 @@ def _check_score(scanner: str, score: object) -> None:
 
 
 def _requires_assessment(canonical: _Row) -> bool:
-    """Certificate and email reports carry an assessment even without an endpoint grade."""
+    """Require an assessment even when the collected evidence yields no numeric grade."""
     scanner = canonical["scan"]["scanner_name"]
-    if scanner in ("cert", "email"):
+    if scanner in ("cert", "dns", "email"):
         return True
     if scanner != "tls" or not canonical["summary"].get("interpretation"):
         return False
@@ -205,10 +213,16 @@ def validate_scores(canonical: _Row) -> None:
     validate_score_attribution(canonical)
 
 
-def _certificate_attribution_lines(summary: _Row) -> list[str]:
+def _attribution_lines(summary: _Row) -> list[str]:
     """Require each point value, role and source on the same indexed Markdown factor."""
     expected = [f"- quscore_reason: {summary['quscore_reason']}"]
-    factors = summary["quscore"]["factors"]
+    score = summary["quscore"]
+    if score["scope"] == "dns":
+        if not score["gaps"]:
+            expected.append("- quscore.gaps: []")
+        for index, gap in enumerate(score["gaps"]):
+            expected.append(f"- quscore.gaps[{index}]: {gap}")
+    factors = score["factors"]
     if not factors:
         expected.append("- quscore.factors: []")
     for index, factor in enumerate(factors):
@@ -221,9 +235,12 @@ def _certificate_attribution_lines(summary: _Row) -> list[str]:
 def validate_markdown_scores(text: str, summary: _Row) -> None:
     """Match entire grade lines. Prefixes, duplicates and invented grades must fail."""
     fields = {"scope", "method", "score", "raw_score", "rating", "status"}
-    certificate = summary.get("quscore", {}).get("scope") == "certificate"
-    if certificate:
+    scope = summary.get("quscore", {}).get("scope")
+    attributed = scope in ("certificate", "dns")
+    if scope == "certificate":
         fields.update(("purpose", "ceiling"))
+    elif scope == "dns":
+        fields.update(("units", "budget", "reason"))
     assessments: dict[str, _Row] = {
         key: summary[key] for key in ("quscore", "policy_score") if key in summary
     }
@@ -235,15 +252,29 @@ def validate_markdown_scores(text: str, summary: _Row) -> None:
         for field, value in grade.items()
         if field in fields
     ]
-    if certificate:
-        expected.extend(_certificate_attribution_lines(summary))
+    if attributed:
+        expected.extend(_attribution_lines(summary))
     lines = [
         line
         for line in text.splitlines()
         if line.startswith(
             ("- quscore.", "- quscore_reason:", "- policy_score.", "- delivery_scores.")
         )
-        and (certificate or line.partition(":")[0].rsplit(".", 1)[-1] in fields)
+        and (attributed or line.partition(":")[0].rsplit(".", 1)[-1] in fields)
     ]
     if sorted(lines) != sorted(expected):
         raise ValueError("scan.md: assessment differs from scan.json")
+
+
+def validate_dns_sarif(runs: list[_Row], canonical: _Row) -> None:
+    """A single SARIF run retains the full inventory and assessment even without findings."""
+    props = runs[0].get("properties")
+    if len(runs) != 1 or not isinstance(props, dict):
+        raise ValueError("SARIF requires one DNS assessment")
+    if not same_json(props.get("qureddy:dns_evidence"), canonical["evidence"]):
+        raise ValueError("SARIF DNS evidence differs from scan.json")
+    expected = ScanSummary.model_validate(canonical["summary"]).quscore_metadata()
+    if not same_json(props.get("qureddy:assessment"), expected):
+        raise ValueError("SARIF DNS assessment differs from scan.json")
+    if props.get("qureddy:assessment.locator") != canonical["target"]["locator"]:
+        raise ValueError("SARIF DNS assessment target differs from scan.json")

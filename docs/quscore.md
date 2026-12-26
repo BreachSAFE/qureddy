@@ -29,7 +29,7 @@ same scope and method. A missing grade carries no penalty.
 | [`scan ssh`](#11-ssh-offers) | Offered algorithms, `ssh-offers-v1` | Classifiable key exchange and host key offers on one server, including an exchange with an assigned category. |
 | [`scan cert`](#13-offline-certificates) | One certificate, `certificate-v2` | Subject key, issuer signature, permitted use and validity. Directories and bundles retain their inventory. |
 | [`scan email`](#12-email) | Published policy, `email-policy-v3`, or message, transport, delivery or provider evidence, `email-v2` | A domain policy cannot establish a delivery. Check the scope and unresolved controls on each assessment. |
-| `scan dns` | DNS observations, including DNSSEC status | The inventory lacks a complete set of decisions for the [DNS policy budget](../src/qureddy/core/dns_budget.py). |
+| `scan dns` | Direct mail-domain publications, `dns-policy-v1` | All [seven controls](architecture/dns-evidence.md#standalone-dns-scoring-budget) must be measurable. The report names unresolved controls and preserves measured contributions. |
 | `scan ike` | Reported exchange mode and transforms | The available observations cannot establish an authenticated tunnel grade. |
 | `scan wallet` | Public account and signing evidence | An address or balance cannot establish custody or how a key was used. |
 | `scan dir` | Cryptographic assets in files | Theia returns the original CycloneDX inventory. Assess individual certificates with `scan cert`. |

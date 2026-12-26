@@ -12,6 +12,7 @@ from qureddy.output.rich4.index import short_identifier
 # Independent of the renderer. Only TLS endpoint grades omit the inline scope.
 _SCOPES = {
     "endpoint": "",
+    "dns": "DNS policy",
     "certificate": "Certificate",
     "offered": "SSH offers",
     "delivery": "Email delivery",

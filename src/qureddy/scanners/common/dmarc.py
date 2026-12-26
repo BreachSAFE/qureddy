@@ -333,3 +333,15 @@ def assess_dmarc(
                 findings.append(_report_finding(tag, tags, publisher, _tracked(txt, consulted)))
                 questions[f"email.dmarc.{tag}"] = _publisher_first(tuple(consulted), owner)
     return questions, tuple(findings), request
+
+
+def direct_dmarc(values: tuple[str, ...]) -> str:
+    """Assess only a directly published author policy, including testing mode."""
+    try:
+        tags = _at(values)
+        if not tags:
+            return "missing"
+        request, _ = _assessment(tags, inherited=False, exists=True)
+    except ValueError:
+        return "invalid"
+    return request if isinstance(request, str) else "invalid"

@@ -12,13 +12,15 @@ import os
 import shutil
 import sys
 import tempfile
-from contextlib import AbstractContextManager, nullcontext
+from collections.abc import Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from pathlib import Path
 from typing import IO
 
 from qureddy.cli._bundle import REPORT_NAMES, managed_names, publish_bundle
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_LOCAL_DEPENDENCY, EXIT_USAGE, _fail
 from qureddy.cli._options import DOCUMENT_FORMATS, FormatSelection, SelectedFiles
+from qureddy.core.errors import CbomError
 from qureddy.core.models import OutputFormat, ScanResult, Severity
 from qureddy.output.cbom import build_cbom_payload, render_cbom, render_cbom_payload
 from qureddy.output.json import render_json
@@ -53,16 +55,7 @@ class _ReportBuffer(io.StringIO):
 
 
 def _open_output_file(output: Path | None) -> _ReportBuffer | None:
-    """Open the ``--output`` destination for writing; return None when unset.
-
-    A path that cannot be opened is a usage error (exit 4), reported before any
-    scan work — the same failure contract as ``--log`` in ``scan.py``. The
-    caller owns the returned stream and closes it.
-
-    Issue #1513: return a StringIO buffer instead of truncating the file. The
-    caller writes to the buffer; ``_commit_output`` atomically replaces the
-    destination only after a successful render.
-    """
+    """Check writability before scanning and buffer output until atomic publication (#1513)."""
     if output is None:
         return None
     # Validate the destination is writable without truncating.
@@ -269,6 +262,26 @@ def default_report_path(fmt: OutputFormat) -> Path | None:
     if fmt in DOCUMENT_FORMATS:
         return Path(REPORT_NAMES[fmt])
     return None
+
+
+def report_destination(
+    fmt: FormatSelection, output: Path | None, directory: Path | None
+) -> Path | None:
+    """Bundles and report pairs check every destination before publication."""
+    if directory is not None or isinstance(fmt, SelectedFiles):
+        return output
+    return output or default_report_path(fmt)
+
+
+@contextmanager
+def report_output(output_dir: Path | None, output: Path | None) -> Iterator[IO[str] | None]:
+    """Commit only a completely rendered report, including a failed collection report."""
+    with managed_output(output_dir, output) as stream:
+        try:
+            yield stream
+            _commit_output(stream)
+        except CbomError as exc:
+            _fail(f"internal error rendering output: {exc}", EXIT_INTERNAL_ERROR)
 
 
 def _render(

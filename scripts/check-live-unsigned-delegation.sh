@@ -128,9 +128,14 @@ check_report() {
     jq -er --arg verdict "$verdict" --arg name "$zone" '
         [.evidence[].dns | select(.)] as $rows |
         [$rows[] | select(.name==$name and (.rrtype|IN("TXT","MX")))] as $apex |
+        [.evidence[] | select(.dns.rrtype=="MX") | .id] as $mx |
+        [.summary.quscore.factors[] | select(.category=="dane")] as $dane |
         (if all($rows[]; .dnssec=="insecure") then "complete" else "partial" end) as $coverage |
         if ([$rows[].ds_queries[]?]==[$name]) and .scan.total_attempts==(($rows|length)+1) and
             ($apex|length)==2 and
+            (if $verdict=="insecure" then
+                [$dane[].source]==$mx and [$dane[].points]==[0]
+             else ($dane|length)==0 and .summary.quscore.score==null end) and
             any($apex[]; .rrtype=="TXT" and .status=="answer" and (.rrset_sha256|test("^[0-9a-f]{64}$"))) and
             any($apex[]; .rrtype=="MX" and .status=="nodata" and .rrset_sha256==null) and
             all($apex[]; .source=="loopback-validating-resolver" and .dnssec==$verdict and
@@ -175,6 +180,6 @@ if [[ ${1:-} == --proof-only ]]; then exit 0; fi
 check_report insecure
 check_email
 jq -ers '
-    def txt: .evidence[].dns | select(.rrtype=="TXT") | .rrset_sha256;
+    def txt: [.evidence[].dns | select(.rrtype=="TXT") | [.name,.rrset_sha256]] | sort;
     if (.[0]|txt) == (.[1]|txt) then "Live TXT RRset digest unchanged"
     else error("Mail TXT digest changed with resolver trust") end' "$lab/indeterminate" "$lab/insecure"
