@@ -119,6 +119,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Certificate scans keep valid results when files with the same name in
+  different directories or multiple PEM blocks in one file fail to parse (#1982).
 - CycloneDX preserves the factors behind a primary QuScore and links each
   cited contribution to its evidence in the same report (#1649).
 - TLS scores now include `scope: "endpoint"` in JSON and JSONL, matching
