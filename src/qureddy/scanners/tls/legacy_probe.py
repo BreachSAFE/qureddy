@@ -126,6 +126,7 @@ class LegacyProtocolResult:
     result: `offered=False` alone doesn't distinguish "we asked and the
     answer was no" from "we don't know, the probe never finished."
     """
+    duration_ms: int | None = None
 
 
 def _run_openssl(
@@ -269,6 +270,7 @@ def probe_legacy_protocol(
     in accepted-cipher-count rounds, not candidate-count rounds.
     """
     _log.info("legacy_probe.protocol.start", protocol=protocol_version)
+    started = time.monotonic()
     accepted, incomplete, had_candidates = _enumerate_ciphers(
         openssl_path,
         host,
@@ -294,14 +296,13 @@ def probe_legacy_protocol(
             if observation[0] not in accepted_names
         )
         incomplete = incomplete or native_incomplete
-    result = _legacy_protocol_result(protocol_flag, protocol_version, accepted, incomplete)
-    _log.info(
-        "legacy_probe.protocol.complete",
-        protocol=protocol_version,
-        offered=result.offered,
-        incomplete=result.probe_incomplete,
+    return _legacy_protocol_result(
+        protocol_flag,
+        protocol_version,
+        accepted,
+        incomplete,
+        duration_ms=int((time.monotonic() - started) * 1000),
     )
-    return result
 
 
 def _normalize_cipher_observations(
@@ -459,13 +460,25 @@ def _legacy_protocol_result(
     protocol_version: str,
     accepted: Sequence[tuple[str, int | None] | str],
     incomplete: bool,
+    *,
+    duration_ms: int,
 ) -> LegacyProtocolResult:
-    observations = [item if isinstance(item, tuple) else (item, None) for item in accepted]
-    return LegacyProtocolResult(
+    """Record the outcome and elapsed time once, even when the sweep timed out."""
+    observations = _normalize_cipher_observations(accepted)
+    result = LegacyProtocolResult(
         protocol_flag=protocol_flag,
         protocol_version=protocol_version,
         offered=bool(observations),
         accepted_ciphers=tuple(cipher for cipher, _bits in observations),
         accepted_cipher_bits=tuple(observations),
         probe_incomplete=incomplete,
+        duration_ms=duration_ms,
     )
+    _log.info(
+        "legacy_probe.protocol.complete",
+        protocol=protocol_version,
+        offered=result.offered,
+        incomplete=result.probe_incomplete,
+        duration_ms=duration_ms,
+    )
+    return result

@@ -21,7 +21,7 @@ from typing import Any
 # Direct script invocation needs the checkout root for both local imports.
 sys.path.insert(0, str(REPOSITORY_ROOT := Path(__file__).resolve().parents[1]))
 
-from scripts.bundle_json import read_object
+from scripts.bundle_json import read_object, same_json
 from scripts.validate_bundle_jsonl import validate_jsonl_parity
 from scripts.validate_bundle_scores import (
     validate_dns_sarif,
@@ -194,6 +194,29 @@ def _cbom_property_values(cbom: dict[str, Any], name: str) -> list[str]:
         and item.get("name") == name
         and isinstance(item.get("value"), str)
     ]
+
+
+def _validate_tls_timing(cbom: dict[str, Any], canonical: dict[str, Any]) -> None:
+    """Reproducible CBOMs must omit run and sweep timings, others must match JSON."""
+    per_run = bool(_cbom_property_values(cbom, "qureddy:scan.id"))
+    for key in ("duration_ms", "total_attempts"):
+        expected = [str(canonical["scan"].get(key))] if per_run else []
+        if _cbom_property_values(cbom, f"qureddy:scan.{key}") != expected:
+            raise ValueError(f"scan.cdx.json: missing or inconsistent TLS {key}")
+    receipts = _cbom_property_values(cbom, "qureddy:scan.coverage")
+    actual = [read_object(value, "scan.cdx.json coverage") for value in receipts]
+    expected_timings = _sweep_timings(canonical.get("coverage", [])) if per_run else []
+    if not same_json(_sweep_timings(actual), expected_timings):
+        raise ValueError("scan.cdx.json: inconsistent TLS sweep durations")
+
+
+def _sweep_timings(receipts: list[dict[str, Any]]) -> list[tuple[str, str, int]]:
+    """CBOM properties have no ordering. Match elapsed times by runtime and scope."""
+    return sorted(
+        (row["runtime"], row["scope"], row["duration_ms"])
+        for row in receipts
+        if "duration_ms" in row
+    )
 
 
 def _validate_cbom_summary(
@@ -370,6 +393,8 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     cbom = validate_cbom_file(run_dir / "scan.cdx.json")
     _validate_cbom_identity(cbom, scanner, target)
     _validate_cbom_summary(cbom, scan, summary)
+    if scanner == "tls":
+        _validate_tls_timing(cbom, canonical)
     validate_cbom_scores(cbom, canonical)
     validate_signature_exposure(cbom, canonical)
     _validate_markdown(run_dir, canonical, cbom)
