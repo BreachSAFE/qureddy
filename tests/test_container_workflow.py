@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Contract tests for the container publication safety boundary."""
+"""Contract tests for the container publication safety boundary.
+
+Workflow and Dockerfile -> publication checks
+Repository README -> Docker Hub overview -> link, command and byte checks
+"""
 
 from __future__ import annotations
 
@@ -175,6 +179,10 @@ def test_hub_overview_uses_the_repository_readme() -> None:
     assert len(hub.encode("utf-8")) <= 25_000
     assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#contents" in hub
     assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#11-plan-the-migration" in hub
+    assert (
+        "https://github.com/BreachSAFE/qureddy/blob/main/README.md"
+        "#supported-protocols-assets-and-scan-types" in hub
+    )
     assert source.split("```")[1::2] == hub.split("```")[1::2]
     assert (
         "https://raw.githubusercontent.com/BreachSAFE/qureddy/main/docs/images/docker-tls-rich.png"

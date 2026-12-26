@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Render the repository README for Docker Hub without a second maintained copy."""
+"""Render the repository README for Docker Hub without a second maintained copy.
+
+README.md -> link long sections -> resolve URLs outside commands -> enforce Hub byte limit
+"""
 
 from __future__ import annotations
 
@@ -16,6 +19,7 @@ _MAX_BYTES = 25_000
 # Keep the quick start, command examples and licensing on Hub. Link longer
 # background sections by heading so edits cannot silently cut off a command.
 _LINK_ONLY = {
+    "supported-protocols-assets-and-scan-types",
     "1-harvest-now-decrypt-later",
     "11-plan-the-migration",
     "31-tls-coverage",
