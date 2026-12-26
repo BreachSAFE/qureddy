@@ -38,6 +38,7 @@ QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#21-ss
 | --- | --- | --- |
 | QuReddy | Builds and installs the Python wheel from the release source | CLI, scan processing and reports |
 | OpenSSL 3.5.x and 1.0.2u | Copies the pinned OpenSSL runtime and isolated legacy helper | TLS and certificate processing, including legacy TLS coverage |
+| Trusted CA certificates | Uses Debian’s `ca-certificates` bundle | Certificate verification for HTTPS mail policies and DNS over TLS |
 | dkimpy, dnspython and idna | Installs pinned wheels from [third_party/email](../../third_party/email/) | DKIM verification, DNS lookups and internationalized domain names |
 | `ike-scan` | Installs the Debian package in the final image at `/usr/bin/ike-scan` | IKE evidence |
 | CBOMkit Theia 1.1.2 | Builds the helper from a checksum-verified archive and copies it into the image | Directory and container image inventories |
@@ -45,6 +46,11 @@ QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#21-ss
 See the [third-party notices](../../NOTICE), [Theia license](../../LICENSES/Apache-2.0.txt),
 [`ike-scan` copyright and exceptions](../../third_party/ike-scan/copyright)
 and the [Debian source package](https://packages.debian.org/trixie/ike-scan).
+
+Python uses `/etc/ssl/certs/ca-certificates.crt` by default. For a private CA,
+mount a PEM bundle read-only and set `SSL_CERT_FILE` to its path inside the
+container. That file replaces the default bundle. Include the public roots
+you still need.
 
 Docker Hub includes a software bill of materials (SBOM) for each architecture.
 Check the installed `ike-scan` package version for your architecture.
