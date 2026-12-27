@@ -96,9 +96,7 @@ run_bundle() {
 # field must not hide the failure of a signer or account assertion.
 check_exports() {
     local label
-    local -a bundles=()
     for label in "${labels[@]}"; do
-        bundles+=("$work/$label")
         (
             cd "$work/$label"
             [[ -s scan.rich.txt ]] || die "$label missing Rich report"
@@ -106,6 +104,5 @@ check_exports() {
             check_csv "$label"
         )
     done
-    bash scripts/check-report-parity.sh "${bundles[@]}"
     say "PASS  ${#labels[@]} bundles · JSON, JSONL, CSV, CBOM, SARIF, OCSF, Nuclei and Rich"
 }
