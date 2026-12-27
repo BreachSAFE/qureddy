@@ -122,6 +122,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS scoring uses stable evidence IDs to break ties. Repeated observations now
+  retain the same citations and deterministic CBOM digest (#2023).
 - SARIF results keep their own certificate details and protocol versions.
   Reordering findings no longer changes the shared rule description (#2012).
 - Findings backed only by unobserved checks keep `not_observed` and omit
