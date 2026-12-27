@@ -447,7 +447,7 @@ Use the **CBOM** to trace a finding back to the affected assets.
 | `--format rich4` | Detailed terminal report. Email defaults to `rich4` and accepts `rich` as an alias. |
 | `--format markdown` | Reviews, tickets and pull requests |
 | `--format json` | Complete [scan document](docs/reference/json-schema.md) |
-| `--format jsonl` | One record per finding and a final scan summary |
+| `--format jsonl` | Findings, any explicit TLS 1.3 suite probes and a final scan summary |
 | `--format nuclei` | DefectDojo's Nuclei importer |
 | `--format sarif` | SARIF rules and results |
 | `--format ocsf` | OCSF events in JSON Lines |

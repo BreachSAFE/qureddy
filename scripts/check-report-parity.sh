@@ -6,8 +6,27 @@ set -euo pipefail
 umask 077
 [[ $# -gt 0 ]] || { echo "Usage: bash $0 BUNDLE [BUNDLE ...]" >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
-csv=$(mktemp "${TMPDIR:-/tmp}/qureddy-parity.XXXXXXXX")
-trap 'rm -- "$csv"' EXIT
+work=$(mktemp -d "${TMPDIR:-/tmp}/qureddy-parity.XXXXXXXX")
+trap 'rm -f -- "$work/csv" "$work/rebuilt"; rmdir -- "$work"' EXIT
+
+# Supply the public document alone. Keep validation errors from echoing raw input.
+rebuild_cbom() {
+    uv run --locked --offline --no-sync --directory "$here/.." python -Es -c '
+import json
+import sys
+
+from scripts.bundle_json import read_object, validated_scan
+from qureddy.core.errors import CbomError
+from qureddy.output.cbom import build_cbom_payload
+from qureddy.output.tls13_suites import tls13_suite_rows
+
+try:
+    result = validated_scan(read_object(sys.stdin.buffer.read(), "scan.json"))
+    json.dump({"cbom": build_cbom_payload(result), "suites": tls13_suite_rows(result)}, sys.stdout)
+except (ValueError, CbomError, KeyError, AttributeError) as error:
+    raise SystemExit(f"Cannot replay scan.json ({type(error).__name__})") from None
+'
+}
 
 # Read multiline fields with a CSV parser. Keep only the columns under test.
 csv_projection() {
@@ -31,12 +50,14 @@ csv_projection() {
 
 rc=0
 for bundle in "$@"; do
-    csv_projection "$bundle/scan.csv" >"$csv" || exit 2
-    summary=$(jq -c -s --slurpfile csv "$csv" --slurpfile lines "$bundle/scan.jsonl" \
+    csv_projection "$bundle/scan.csv" >"$work/csv" || exit 2
+    rebuild_cbom <"$bundle/scan.json" >"$work/rebuilt" || exit 2
+    summary=$(jq -ce -s --slurpfile csv "$work/csv" --slurpfile lines "$bundle/scan.jsonl" \
         --slurpfile nuclei "$bundle/scan.nuclei.jsonl" \
         --slurpfile sarif "$bundle/scan.sarif" \
         --slurpfile ocsf "$bundle/scan.ocsf.jsonl" \
         --slurpfile bom "$bundle/scan.cdx.json" \
+        --slurpfile rebuilt "$work/rebuilt" \
         -f "$here/cli-regressions/parity.jq" "$bundle/scan.json") || exit 2
     printf '%s\n' "$summary"
     jq -e '.differences == {}' <<<"$summary" >/dev/null || rc=1

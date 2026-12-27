@@ -39,6 +39,12 @@ The order of nested object fields is not a consumer contract. Standard output
 remains parseable on successful and typed failed scans. Use the process exit
 code to distinguish completion from failure.
 
+Reload the complete document with `ScanResult.model_validate_json`. TLS 1.3
+suite probes live in `evidence`. The earlier renderer added an undeclared
+top-level `tls13_ciphersuites` array that the strict v1 model rejects.
+Current reports omit that duplicate. For a table of probes, use the
+[JSONL projection](#13-jsonl-projection) or Rich.
+
 ## 2. Top-level fields
 
 | Field | Type | Meaning |
@@ -655,8 +661,10 @@ not a captured current posture for the target.
 
 ## 13. JSONL projection
 
-`--format jsonl` projects the same canonical `ScanResult` into one compact legacy
-QuReddy JSON object per finding, followed by a `scan_summary` object. The
+`--format jsonl` emits one compact record per finding, followed by any
+`tls13_ciphersuite` rows and a final `scan_summary` object. Each suite
+row carries the `evidence_id` of the explicit probe, including failed or
+declined attempts. The
 summary repeats TLS `transport_mode` and preserves a null `starttls_mode`
 for direct TLS. It keeps zero-finding failures visible. IKE summaries include typed probe
 and dependency rows. The separate `--format nuclei` adapter emits strict Nuclei

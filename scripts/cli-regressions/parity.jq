@@ -90,7 +90,52 @@ def compare_cbom($doc):
     (if $doc.target.scheme == "dns" or $doc.target.scheme == "email"
      then compare_domain($doc; $props) else {} end);
 
-(if length != 1 or ($bom|length) != 1 or ($sarif|length) != 1
+# Until #2059, only the original capture can supply these fields. Report
+# their exact owners without printing file paths or key identifiers. Never
+# exempt a duplicate or a property attached to another kind of component.
+def capture_only:
+    [((.components // []) | to_entries[]) as $c |
+     $c.value | select(.cryptoProperties.assetType == "certificate") |
+     .["bom-ref"] as $ref |
+     ((.cryptoProperties.certificateProperties.fingerprint |
+       select(.alg == "SHA-256" and (.content | type == "string" and test("^[a-f0-9]{64}$"))) |
+       {field:"fingerprint", path:["cryptoProperties","certificateProperties","fingerprint"]}),
+      ((.properties // []) | to_entries[] |
+       select(.value.value | type == "string" and length > 0) |
+       select(.value.name == "qureddy:certificate.source" or .value.name == "qureddy:issuer.keyid"
+              or (.value.name == "qureddy:pubkey.sha256" and (.value.value | test("^[a-f0-9]{64}$")))) |
+       {field:.value.name, path:["properties",.key]})) |
+     {field,ref:$ref,path:(["components",$c.key] + .path)}]
+    | group_by(.ref,.field) | map(select(length == 1) | .[0]);
+
+def sort_array: if type == "array" then sort else . end;
+
+# Keep each observation, grade, NIST level and annotation tied to its owner.
+# Sorting preserves multiplicity, unlike indexing by a possibly damaged ref.
+# Only the document UUID and emission time change on every invocation.
+def replay_graph:
+    [.metadata.component, .components[]?] as $assets |
+    {
+        header: del(.serialNumber,.metadata.timestamp,.metadata.properties,
+                    .metadata.component.properties,.metadata.component.evidence,
+                    .components,.dependencies,.annotations),
+        components: ([.components[]? | del(.cryptoProperties,.evidence,.properties)] | sort),
+        crypto_properties: ([$assets[] | select(has("cryptoProperties")) |
+                             [.["bom-ref"],.cryptoProperties]] | sort),
+        evidence: ([$assets[] | select(has("evidence")) |
+                    [.["bom-ref"],(.evidence | .occurrences |= sort_array)]] | sort),
+        properties: ([(.metadata,$assets[]) | .["bom-ref"] as $ref |
+                      .properties[]? | [$ref,.]] | sort),
+        dependencies: ([.dependencies[]? | (.dependsOn,.provides) |= sort_array] | sort),
+        annotations: ([.annotations[]? | .subjects |= sort_array] | sort)
+    };
+
+def compare_replay($capture):
+    ($rebuilt[0].cbom | replay_graph) as $expected |
+    $bom[0] | delpaths($capture | map(.path)) | replay_graph |
+    [to_entries[] | select(.value != $expected[.key]) | .key] | counts;
+
+(if length != 1 or ($bom|length) != 1 or ($rebuilt|length) != 1 or ($sarif|length) != 1
     or ($sarif[0].runs|length) != 1 or $lines[-1].type != "scan_summary"
     or ([$lines[] | select(.type == "scan_summary")]|length) != 1
     or .[0].summary.finding_count != (.[0].findings|length)
@@ -98,6 +143,14 @@ def compare_cbom($doc):
     or (.[0].findings | map(.id) | unique | length) != (.[0].findings|length)
 then error("Expected a single scan with unique findings and a matching JSONL summary")
 else .[0] end) as $doc |
-(events | with_entries(.value = compare_events($doc; .key; .value))) + {cbom:compare_cbom($doc)} |
+($bom[0] | capture_only) as $capture |
+# Suite rows must follow the findings in the order derived from native evidence.
+[$rebuilt[0].suites[] | . + {type:"tls13_ciphersuite"}] as $suites |
+(events | with_entries(.value = compare_events($doc; .key; .value))) +
+{cbom:(compare_cbom($doc) + compare_replay($capture))} |
+if $lines[($doc.findings|length):-1] == $suites then .
+else .jsonl.tls13_ciphersuites = 1 end |
 {scan:$doc.scan.scan_id, scanner:$doc.target.scheme, findings:($doc.findings|length),
- evidence:($doc.evidence|length), differences:with_entries(select(.value != {}))}
+ evidence:($doc.evidence|length),
+ capture_only:($capture | group_by(.field) | map({field:.[0].field,count:length,refs:map(.ref)})),
+ differences:with_entries(select(.value != {}))}
