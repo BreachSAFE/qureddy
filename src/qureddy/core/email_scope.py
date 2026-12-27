@@ -283,12 +283,21 @@ def has_bound_negotiation(row: Evidence) -> bool:
     )
 
 
+def has_verified_smtp_negotiation(row: Evidence) -> bool:
+    """The live socket verifies the peer independently of leaf inventory."""
+    if row.source != LIVE_SMTP_SOURCE or not isinstance(row.email, DeliveryContext):
+        return False
+    session = row.email.transport
+    return (
+        session is not None
+        and session.certificate_validation == "pass"
+        and has_bound_negotiation(row)
+    )
+
+
 def verified_smtp_leaf(row: Evidence, evidence: Sequence[Evidence]) -> Evidence | None:
     """Bind scoring and interpretation to the same verified SMTP leaf."""
-    if row.source != LIVE_SMTP_SOURCE or not isinstance(row.email, DeliveryContext):
-        return None
-    session = row.email.transport
-    if not session or session.certificate_validation != "pass" or not has_bound_negotiation(row):
+    if not has_verified_smtp_negotiation(row):
         return None
     leaves = [
         item
@@ -320,13 +329,23 @@ def _issuer_leaf(leaf: Evidence) -> Evidence | None:
     return leaf
 
 
-def interpretation_refs(result: ScanResult) -> tuple[str, ...]:
-    """Cite a verified SMTP issuer once alongside its endpoint's negotiation."""
-    endpoints = {
+def smtp_endpoint_id(result: ScanResult) -> str | None:
+    """Only a single SMTP asset at the requested endpoint can own the connection."""
+    if result.target.scheme != "email" or result.target.port is None:
+        return None
+    endpoints = [
         asset.id
         for asset in result.assets
-        if asset.asset_type == "email.smtp" and asset.locator == result.target.locator
-    }
+        if asset.asset_type == "email.smtp"
+        and asset.protocol == "email"
+        and asset.locator == result.target.locator
+    ]
+    return endpoints[0] if len(endpoints) == 1 else None
+
+
+def interpretation_refs(result: ScanResult) -> tuple[str, ...]:
+    """Cite a verified SMTP issuer once alongside its endpoint's negotiation."""
+    endpoint = smtp_endpoint_id(result)
     refs: list[str] = []
     for item in result.evidence:
         if (
@@ -335,7 +354,7 @@ def interpretation_refs(result: ScanResult) -> tuple[str, ...]:
             or item.evidence_type == "email.smtp.connection"
         ):
             refs.append(item.id)
-        if item.asset_id in endpoints and (leaf := verified_smtp_leaf(item, result.evidence)):
+        if item.asset_id == endpoint and (leaf := verified_smtp_leaf(item, result.evidence)):
             refs.append(leaf.id)
     return tuple(dict.fromkeys(refs))
 

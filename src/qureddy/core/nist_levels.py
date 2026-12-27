@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Evidence-scoped NIST quantum-security category rollups."""
+"""Canonical exchange evidence → NIST categories by measurement basis.
+
+TLS, SSH and IKE probes → observed range and any primary TLS negotiation
+One verified SMTP connection → negotiated category only
+"""
 
 from __future__ import annotations
 
@@ -9,6 +13,8 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_scope import has_verified_smtp_negotiation
 from qureddy.core.vocabulary import ObservationType, ProbeRole
 
 if TYPE_CHECKING:
@@ -41,7 +47,7 @@ _POSITIVE_OBSERVATIONS = frozenset(
 def _is_positive_kex(item: Evidence) -> bool:
     """Exclude failed probes and non-exchange categories before aggregation."""
     return (
-        # A saved SMTP hop has inventory but establishes no endpoint offer range.
+        # Neither a saved nor a live SMTP hop establishes an endpoint offer range.
         item.email is None
         and item.evidence_type in KEX_EVIDENCE_TYPES
         and item.observation_type in _POSITIVE_OBSERVATIONS
@@ -57,19 +63,37 @@ def _is_primary(item: Evidence) -> bool:
     )
 
 
-def nist_levels(evidence: Sequence[Evidence]) -> NistLevels | None:
+def _smtp_levels(evidence: Sequence[Evidence], asset_id: str) -> NistLevels | None:
+    """Reject ambiguous sessions before filtering by verification or category."""
+    sessions = [row for row in evidence if isinstance(row.email, DeliveryContext)]
+    if len(sessions) != 1:
+        return None
+    row = sessions[0]
+    if row.asset_id != asset_id or not has_verified_smtp_negotiation(row):
+        return None
+    if not row.negotiated_group or row.nist_quantum_security_level is None:
+        return None
+    return NistLevels(negotiated=row.nist_quantum_security_level)
+
+
+def nist_levels(
+    evidence: Sequence[Evidence], *, smtp_asset_id: str | None = None
+) -> NistLevels | None:
     """Roll up classified KEX evidence without mixing observation meanings.
 
-    ``negotiated`` comes only from the primary TLS hybrid-readiness result.
+    A verified SMTP hop supplies only its own negotiated category.
+    For TLS probes only the primary hybrid-readiness result sets ``negotiated``.
     Classical controls stay in ``floor`` because they are downgrade-path
     probes. SSH KEXINIT offers contribute capability and floor values while
     remaining outside ``negotiated``.
 
-    ``best_offered`` and ``floor`` include every successful classified KEX
+    ``best_offered`` and ``floor`` include every successful classified endpoint KEX
     observation, including negotiated, offered, and observed records. A level
     of zero remains a known classical category. An empty or unclassified KEX
     set returns ``None`` so unknown remains distinct from zero.
     """
+    if smtp_asset_id is not None:
+        return _smtp_levels(evidence, smtp_asset_id)
     classified = [
         (item, item.nist_quantum_security_level)
         for item in evidence

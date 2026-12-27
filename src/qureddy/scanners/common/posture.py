@@ -372,6 +372,7 @@ def build_scan_summary(
     protocol: str,
     assessed_at: datetime | None = None,
     interpretation: ScanInterpretation | None = None,
+    smtp_asset_id: str | None = None,
 ) -> ScanSummary:
     """Use one scoring and inventory boundary even for pre-interpreted saved evidence."""
     if interpretation is None:
@@ -386,7 +387,7 @@ def build_scan_summary(
         finding_count=len(findings),
         highest_severity=highest_severity(findings),
         readiness=interpretation.effective,
-        nist_levels=scoped_nist_levels(measured),
+        nist_levels=scoped_nist_levels(measured, smtp_asset_id=smtp_asset_id),
         nist_quantum_security_levels=categories,
         nist_quantum_security_level_max=max(categories) if categories is not None else None,
         failure_category=failure_category,
