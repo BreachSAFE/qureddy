@@ -28,11 +28,13 @@ from typing import IO, TYPE_CHECKING, Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from qureddy.core.finding_identity import email_outcome_hash
-from qureddy.output._finding_common import finding_meta
+from qureddy.output._finding_common import event_index, finding_meta
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
+from qureddy.output.index import build_index
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Finding, ScanResult
+    from qureddy.output.index import RenderIndex
 
 
 class NucleiClassification(BaseModel):
@@ -79,7 +81,7 @@ class NucleiEvent(BaseModel):
     matcher_status: Annotated[bool | None, Field(alias="matcher-status")] = None
     extracted_results: Annotated[list[str] | None, Field(alias="extracted-results")] = None
     info: NucleiInfo
-    meta: dict[str, Any] | None = None
+    meta: dict[str, Any] | None = Field(default=None, repr=False)
 
 
 def _unique_template_id(finding: Finding, assets: tuple[Asset, ...] = ()) -> str:
@@ -126,11 +128,11 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
     )
 
 
-def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
+def _nuclei_meta(index: RenderIndex, finding: Finding) -> dict[str, Any]:
     """Keep DKIM verification and method policy independent of matcher-status."""
-    fields = finding_meta(result, finding, omit_nested_nulls=True)
+    fields = finding_meta(index, finding, omit_nested_nulls=True)
     # Keep the primary measurement on its session event, separate from issuer findings.
-    levels = result.summary.nist_levels
+    levels = index.result.summary.nist_levels
     if finding.rule_id == "email.smtp.session" and levels and levels.negotiated is not None:
         fields["nist_levels_negotiated"] = levels.negotiated
     # Preserve the Nuclei array even when the canonical model omits an empty list.
@@ -142,7 +144,9 @@ def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
     }
 
 
-def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
+def nuclei_event(
+    result: ScanResult, finding: Finding, *, index: RenderIndex | None = None
+) -> NucleiEvent:
     """Build a typed NucleiEvent from a QuReddy finding."""
     target = result.target
 
@@ -152,7 +156,7 @@ def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:
     extracted = _extracted_results(finding)
     # DefectDojo groups on matcher-name before import and then uses it as
     # component_name. Both steps discard meta and can ignore the target port.
-    meta = _nuclei_meta(result, finding)
+    meta = _nuclei_meta(event_index(result, index), finding)
 
     return NucleiEvent(
         template_id=_unique_template_id(finding, result.assets),
@@ -181,7 +185,8 @@ def render_nuclei_jsonl(result: ScanResult, stream: IO[str] | None = None) -> No
     """
     target = stream if stream is not None else sys.stdout
 
-    events = [nuclei_event(result, finding) for finding in result.findings]
+    index = build_index(result)
+    events = [nuclei_event(result, finding, index=index) for finding in result.findings]
     # Sort by finding_hash for deterministic output
     for event in sorted(
         events, key=lambda e: e.meta.get("qureddy:finding_hash", "") if e.meta else ""

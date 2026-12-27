@@ -39,12 +39,10 @@ def wallet_identity(result: ScanResult) -> dict[str, str]:
 
 def in_wire_order(result: ScanResult) -> ScanResult:
     """Restore a presented TLS chain without moving unrelated evidence or changing IDs."""
-    if result.target.scheme != "tls":
-        return result
     positions = [
         (index, cert.chain.wire_index)
         for index, item in enumerate(result.evidence)
-        if (cert := item.certificate_record) is not None and cert.chain is not None
+        if (cert := item.certificate) is not None and cert.chain is not None
     ]
     ordered = sorted(positions, key=lambda pair: pair[1])
     if positions == ordered:

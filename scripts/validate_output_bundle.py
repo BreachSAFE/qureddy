@@ -22,7 +22,7 @@ from typing import Any
 sys.path.insert(0, str(REPOSITORY_ROOT := Path(__file__).resolve().parents[1]))
 
 from scripts.bundle_json import read_object, same_json, validated_scan
-from scripts.validate_bundle_jsonl import validate_jsonl_parity
+from scripts.validate_bundle_jsonl import validate_event_certificates, validate_jsonl_parity
 from scripts.validate_bundle_scores import (
     validate_dns_sarif,
     validate_markdown_scores,
@@ -139,6 +139,8 @@ def _validate_sarif(path: Path, canonical: dict[str, Any]) -> int:
     )
     if sorted(result_rule_ids) != expected_rule_ids:
         raise ValueError("SARIF finding identity drift")
+    properties = (row.get("properties", {}) for run in runs for row in run.get("results", []))
+    validate_event_certificates(path.name, canonical, properties)
     return result_count
 
 
@@ -408,8 +410,9 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     jsonl_count = validate_jsonl_parity(run_dir, canonical, result)
     _validate_reports(run_dir, scanner, canonical)
     sarif_count = "not-requested"
-    if sarif is not None:
-        sarif_count = str(_validate_sarif(sarif, canonical))
+    bundled = run_dir / "scan.sarif"
+    if sarif is not None or bundled.is_file():
+        sarif_count = str(_validate_sarif(sarif or bundled, canonical))
     _validate_manifest(run_dir, sarif)
     return (
         f"status={scan['status']} findings={len(canonical['findings'])} "
@@ -426,6 +429,9 @@ def main() -> int:
         print(validate_bundle(args.run_dir, args.scanner, args.target, args.sarif))
     except (OSError, ValueError) as exc:
         print(f"FAIL {exc}", file=sys.stderr)
+        return 1
+    except AttributeError, KeyError, TypeError:
+        print("FAIL malformed bundle record", file=sys.stderr)
         return 1
     return 0
 

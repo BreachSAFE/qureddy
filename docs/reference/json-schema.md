@@ -247,8 +247,8 @@ The JSONL bundle summary preserves the same failed-collection context in
 `ike_dependency_status`. Strict Nuclei JSONL remains finding-only and does not
 invent a scan summary when no finding exists.
 
-The `certificate` object describes a TLS chain member, the leaf from a
-verified SMTP connection or a certificate read by `scan cert`.
+The `certificate` object describes a TLS or wallet provider chain member,
+the leaf from a verified SMTP connection or a certificate read by `scan cert`.
 Each parsed certificate has its own evidence record. The issuer signature
 and subject public key occupy separate fields.
 
@@ -259,6 +259,10 @@ and subject public key occupy separate fields.
 | `not_valid_before` | RFC 3339 string or null | Validity start; null when OpenSSL text is unparseable |
 | `not_valid_after` | RFC 3339 string or null | Validity end; null when OpenSSL text is unparseable |
 | `serial_number` | string | Certificate serial number |
+| `pem` | optional string | One validated public X.509 certificate, with LF line breaks |
+| `sha256_fingerprint` | optional string | Lowercase SHA-256 of the certificate DER |
+| `public_key_sha256` | optional string | Lowercase SHA-256 of the DER SubjectPublicKeyInfo |
+| `authority_key_identifier` | optional string | Issuer key identifier from the extension, when present |
 | `source_id` | optional string | File and PEM block identifier for offline CBOM references |
 | `signature_algorithm` | string | Issuer signature algorithm over the certificate |
 | `public_key_algorithm` | string or null | Subject public key algorithm |
@@ -270,9 +274,17 @@ The CBOM renderer reads the same certificate details from a live result or
 saved JSON. For files, `source_id` contains the first 16 lowercase hex
 characters of SHA-256 over the UTF-8 source path. PEM blocks after the first
 append `-block-N` using the zero-based index. The exporter rejects offline
-certificates without this field. The ID identifies a source location. For content
-identity, keep the fingerprint from the [original CBOM](cbom.md#12-certificate-fields)
-when available. Saved scan JSON omits the certificate bytes.
+certificates without this field. Use the evidence ID for the occurrence,
+the fingerprint for certificate identity and the public key digest for key reuse.
+The [CBOM](cbom.md#12-certificate-fields) uses the same source ID. The original
+file target and scanner notes may disclose paths. Review them before sharing.
+
+Reload the original JSON with `ScanResult.model_validate_json`. Public PEMs
+travel with the observations. Replay checks their identity without opening
+the source or reading a sidecar. Private keys, extra blocks and conflicting
+identity fields are rejected. JSONL, SARIF, OCSF and Nuclei associate public
+certificates with finding evidence IDs via `certificate_pem_by_evidence`.
+JSONL escapes the line breaks. Rich, Markdown, HTML and PDF preserve them.
 
 ## 8. Probe result
 

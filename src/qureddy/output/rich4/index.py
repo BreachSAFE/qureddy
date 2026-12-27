@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Compact labels and identifiers for Rich4 tables."""
+"""Canonical identifiers → compact Rich4 table links and certificate headings."""
 
 from __future__ import annotations
 
@@ -23,3 +23,8 @@ def short_identifier(value: str | None) -> str:
     if len(value) <= _COMPACT_IDENTIFIER_LENGTH:
         return value
     return f"{value[:18]}…{value[-10:]}"
+
+
+def certificate_pem_heading(evidence_id: str) -> str:
+    """Link findings and the PEM appendix by occurrence, including repeated certificates."""
+    return f"Certificate PEM · {short_identifier(evidence_id)}"

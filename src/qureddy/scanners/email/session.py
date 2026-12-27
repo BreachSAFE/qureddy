@@ -162,6 +162,8 @@ def _certificate_inventory(
     rows, findings = presented_chain(
         asset, [(cert, pem)], runtime="Python-ssl", source=LIVE_SMTP_SOURCE, now=now
     )
+    if rows[0].certificate is None:
+        return (), (), _unavailable("Could not validate peer certificate details."), dependency
     coverage = CoverageReceipt(
         collector="SMTP",
         runtime=dependency.name,

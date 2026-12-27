@@ -7,14 +7,18 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from qureddy.core.finding_identity import finding_hash
+from qureddy.output._finding_common import event_index
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 from qureddy.output.jsonl_metadata import finding_classification, finding_metadata
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
+    from qureddy.output.index import RenderIndex
 
 
-def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
+def finding_record(
+    result: ScanResult, finding: Finding, *, index: RenderIndex | None = None
+) -> dict[str, Any]:
     """Project one domain finding into the QuReddy JSONL contract."""
     extracted = _extracted_values(finding)
     # Wallet scans identify by subject (account), not the indexer endpoint.
@@ -38,7 +42,7 @@ def finding_record(result: ScanResult, finding: Finding) -> dict[str, Any]:
             "description": finding.description,
             "tags": ["pqc", result.scan.scanner_name, finding.finding_type],
             "classification": finding_classification(finding),
-            "metadata": finding_metadata(result, finding),
+            "metadata": finding_metadata(event_index(result, index), finding),
         },
     }
     optional = _optional_fields(result, finding, extracted)
