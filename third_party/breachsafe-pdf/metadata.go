@@ -85,7 +85,9 @@ func singleton(name string) bool {
 	switch name {
 	case "qureddy:target.locator", "qureddy:target.subject", "qureddy:target.scheme",
 		"qureddy:scan.readiness", "qureddy:scan.quscore",
-		"qureddy:scan.scanner_name":
+		"qureddy:scan.scanner_name", "qureddy:scan.nist.negotiated",
+		"qureddy:email.smtp.negotiated_group", "qureddy:email.smtp.issuer_algorithm",
+		"qureddy:email.smtp.issuer_level":
 		return true
 	}
 	return false

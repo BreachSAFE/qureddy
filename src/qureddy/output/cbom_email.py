@@ -18,7 +18,12 @@ from cyclonedx.model import Property
 from qureddy.core.dns_score import DNSScore
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
-from qureddy.core.email_scope import observed_arc
+from qureddy.core.email_scope import (
+    observed_arc,
+    smtp_endpoint_id,
+    verified_smtp_leaf,
+    verified_smtp_session,
+)
 from qureddy.core.email_sts import STSObservation
 from qureddy.output.cbom_assets import add_algorithm_component, algorithm_ref
 from qureddy.output.cbom_cipher import hash_algorithm_properties
@@ -40,6 +45,8 @@ def add_domain_components(
     if result.target.scheme not in {"dns", "email"}:
         return
     _add_domain_scores(bom, result)
+    for field, value in smtp_algorithms(result).items():
+        bom.metadata.properties.add(Property(name=f"qureddy:email.smtp.{field}", value=value))
     refs = _stable_evidence_keys(result)
     strengths: dict[str, set[int | None]] = defaultdict(set)
     keys: dict[str, DKIMSignature] = {}
@@ -61,6 +68,22 @@ def add_domain_components(
     _add_methods(bom, strengths, provides_edges)
     for sig in keys.values():
         _add_key(bom, sig, provides_edges)
+
+
+def smtp_algorithms(result: ScanResult) -> dict[str, str]:
+    """Label the exchange and issuer independently for the document converter."""
+    session = verified_smtp_session(result.evidence, smtp_endpoint_id(result))
+    if session is None or result.summary.failure_category is not None:
+        return {}
+    fields = {}
+    if session.negotiated_group:
+        fields["negotiated_group"] = session.negotiated_group
+    issuer = verified_smtp_leaf(session, result.evidence)
+    if issuer and issuer.algorithm:
+        fields["issuer_algorithm"] = issuer.algorithm
+        if issuer.nist_quantum_security_level is not None:
+            fields["issuer_level"] = str(issuer.nist_quantum_security_level)
+    return fields
 
 
 def _add_domain_scores(bom: Bom, result: ScanResult) -> None:

@@ -129,6 +129,10 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
 def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
     """Keep DKIM verification and method policy independent of matcher-status."""
     fields = finding_meta(result, finding, omit_nested_nulls=True)
+    # Keep the primary measurement on its session event, separate from issuer findings.
+    levels = result.summary.nist_levels
+    if finding.rule_id == "email.smtp.session" and levels and levels.negotiated is not None:
+        fields["nist_levels_negotiated"] = levels.negotiated
     # Preserve the Nuclei array even when the canonical model omits an empty list.
     fields.setdefault("protocol_identifiers", [])
     return {

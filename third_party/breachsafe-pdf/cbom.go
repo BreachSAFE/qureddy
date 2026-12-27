@@ -75,6 +75,10 @@ type ScanProperties struct {
 
 	// NIST levels
 	NISTQuantumSecurityLevelMax string `prop:"qureddy:scan.nist_quantum_security_level_max"`
+	NISTNegotiated              string `prop:"qureddy:scan.nist.negotiated"`
+	SMTPGroup                   string `prop:"qureddy:email.smtp.negotiated_group"`
+	SMTPIssuer                  string `prop:"qureddy:email.smtp.issuer_algorithm"`
+	SMTPIssuerLevel             string `prop:"qureddy:email.smtp.issuer_level"`
 
 	// Finding summary
 	FindingCount    string `prop:"qureddy:scan.finding_count"`
@@ -230,6 +234,10 @@ func scanProperties(propMap map[string]string) ScanProperties {
 		QuScoreScope:                propMap["qureddy:scan.quscore_scope"],
 		QuScoreStatus:               propMap["qureddy:scan.quscore_status"],
 		NISTQuantumSecurityLevelMax: propMap["qureddy:scan.nist_quantum_security_level_max"],
+		NISTNegotiated:              propMap["qureddy:scan.nist.negotiated"],
+		SMTPGroup:                   propMap["qureddy:email.smtp.negotiated_group"],
+		SMTPIssuer:                  propMap["qureddy:email.smtp.issuer_algorithm"],
+		SMTPIssuerLevel:             propMap["qureddy:email.smtp.issuer_level"],
 		FindingCount:                propMap["qureddy:scan.finding_count"],
 		HighestSeverity:             propMap["qureddy:scan.highest_severity"],
 		Readiness:                   propMap["qureddy:scan.readiness"],

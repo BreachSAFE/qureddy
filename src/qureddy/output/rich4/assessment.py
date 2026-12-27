@@ -333,13 +333,18 @@ def _axis_value(field: str, axis: AxisStatus | HygieneStatus) -> Text:
 def _nist_rows(result: ScanResult) -> list[tuple[str, Text]]:
     """Keep signature-only summaries distinct from the three exchange measurements."""
     levels = result.summary.nist_levels
+    inventory = result.summary.nist_quantum_security_levels
+    email = result.target.scheme == "email"
     if levels is None and result.target.scheme != "tls":
-        label = "NIST inventory" if result.target.scheme == "email" else "NIST levels"
-        return [(label, _nist_levels(result.summary.nist_quantum_security_levels))]
+        return [("NIST inventory" if email else "NIST levels", _nist_levels(inventory))]
     rows = []
     for basis in ("negotiated", "best_offered", "floor"):
         level = getattr(levels, basis) if levels is not None else None
+        if email and level is None:
+            continue
         rows.append((f"NIST {basis.replace('_', ' ')}", styled(level, nist_level_style(level))))
+    if email:
+        rows.append(("NIST inventory", _nist_levels(inventory)))
     return rows
 
 
