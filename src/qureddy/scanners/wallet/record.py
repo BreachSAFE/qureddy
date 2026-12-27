@@ -34,9 +34,12 @@ NOT_TESTED = "not tested"
 DEFAULT_TIMEOUT_SECONDS = 12
 
 
-def _note(lane: str, source: str) -> tuple[str, ...]:
-    """C1: the lane that produced a value and the expression it came from."""
-    return (f"lane={lane}", f"source={source}")
+def _note(lane: str, source: str, value: str | None = None) -> tuple[str, ...]:
+    """C1: retain the source and any exact measurement before display rounding."""
+    notes = (f"lane={lane}", f"source={source}")
+    if value is not None:
+        return (*notes, f"value={value}")
+    return notes
 
 
 class Builder:
@@ -60,6 +63,7 @@ class Builder:
         lane: str,
         source: str,
         observation: ObservationType,
+        evidence_value: str | None = None,
         signature_algorithm: str | None = None,
         negotiated_group: str | None = None,
         public_key: str | None = None,
@@ -70,11 +74,10 @@ class Builder:
         description: str = "",
     ) -> None:
         """Add one observation and the finding that reports it."""
-        notes = _note(lane, source)
-        # Ledger values in finding text alone cannot distinguish two measurements.
-        # Public keys already contribute to evidence identity through their own field.
-        if lane == "chain" and observation is ObservationType.OBSERVED and public_key is None:
-            notes += (f"value={value}",)
+        # Chain values are exact. Public keys already have their own field.
+        if lane == "chain" and public_key is None and evidence_value is None:
+            evidence_value = value
+        observed = observation is ObservationType.OBSERVED
         item = Evidence(
             id=new_id("evidence"),
             asset_id=self.asset.id,
@@ -89,7 +92,7 @@ class Builder:
             primitive=PRIMITIVE if signature_algorithm else None,
             nist_quantum_security_level=NIST_LEVEL_SECP256K1 if signature_algorithm else None,
             confidence=confidence,
-            notes=notes,
+            notes=_note(lane, source, evidence_value if observed else None),
         )
         self.evidence.append(item)
         self.findings.append(

@@ -58,9 +58,11 @@ def _record_account_state(builder: Builder, facts: ethereum.AccountFacts) -> Non
         builder.not_tested("account.nonce", facts.error, lane="rpc")
         builder.not_tested("balance", facts.error, lane="rpc")
         return
+    nonce = str(facts.nonce)
     builder.record(
         "account.nonce",
-        str(facts.nonce),
+        nonce,
+        evidence_value=nonce,
         lane="rpc",
         source="eth_getTransactionCount, hexadecimal to integer",
         observation=ObservationType.OBSERVED,
@@ -71,6 +73,7 @@ def _record_account_state(builder: Builder, facts: ethereum.AccountFacts) -> Non
         builder.record(
             "balance",
             f"{facts.balance_ether} ETH",
+            evidence_value=f"{facts.balance_wei} wei",
             lane="rpc",
             source="eth_getBalance, wei divided by 1e18",
             observation=ObservationType.OBSERVED,
