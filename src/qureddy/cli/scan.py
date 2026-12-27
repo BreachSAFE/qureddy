@@ -173,50 +173,18 @@ Project: {PROJECT_URL}
 def _open_run_log(
     *, log: Path | None, machine_format: bool, verbose: int, json_logs: bool, quiet: bool
 ) -> TextIO | None:
-    """Configure logging for one scan run; return the log-file stream (caller closes it).
-
-    With ``--log`` set, machine-format auto-quiet does not apply and the level is floored at
-    INFO so a clean run still records its story (otherwise a successful machine-format scan
-    writes an empty WARNING-level log). The log file is an explicit diagnostic destination,
-    so ``--quiet`` does not suppress its INFO records. A ``--log`` path that cannot be opened
-    is a usage error (exit 4), reported before any scan work.
-    """
-    if log is not None:
-        computed_quiet = False
-        log_verbosity = max(verbose, 1)
-    else:
-        # JSON/CBOM stdout is a single machine-parsed document. The #15 fd-snapshot
-        # fix only guards in-process stream rebinding (CliRunner, etc.); it cannot
-        # protect real shell `2>&1` (the OS merged fd 1/2 before Python started —
-        # #194), so a WARNING+ log line would corrupt that document for any real
-        # `| jq` consumer. Default to quiet in these formats so the common case is
-        # safe; an explicit -v/-vv/-vvv still wins (the user then accepts they must
-        # keep stdout/stderr genuinely separate, not `2>&1`, to keep clean JSON).
-        computed_quiet = effective_quiet(quiet, machine_format, verbose)
-        log_verbosity = verbose
+    """Report a log path failure as a usage error before starting the scan."""
+    # Keep documents clean under 2>&1 (#194, #1076). The shared logger owns
+    # the INFO floor for explicit log files, including runs with --quiet.
     try:
         return start_run_logging(
-            verbosity=log_verbosity, json_logs=json_logs, quiet=computed_quiet, log=log
+            verbosity=verbose,
+            json_logs=json_logs,
+            quiet=effective_quiet(quiet, machine_format, verbose),
+            log=log,
         )
     except OSError as exc:
         _fail(f"cannot write --log file {log}: {exc.strerror or exc}", EXIT_USAGE)
-
-
-def _prepare_tls_log(
-    log: Path | None,
-    output_dir: Path | None,
-    output_format: FormatSelection,
-    verbose: int,
-    json_logs: bool,
-    quiet: bool,
-) -> TextIO | None:
-    return _open_run_log(
-        log=log,
-        machine_format=_is_machine_format(output_dir, output_format),
-        verbose=verbose,
-        json_logs=json_logs,
-        quiet=quiet,
-    )
 
 
 @scan_app.command(
@@ -253,7 +221,10 @@ def scan_tls(
 ) -> None:
     """Scan a TLS endpoint for post-quantum readiness."""
     output_format, output = select_output(formats, output, output_dir)
-    log_stream = _prepare_tls_log(log, output_dir, output_format, verbose, json_logs, quiet)
+    machine_format = not is_human_output(output_dir, output_format)
+    log_stream = _open_run_log(
+        log=log, machine_format=machine_format, verbose=verbose, json_logs=json_logs, quiet=quiet
+    )
     try:
         exit_code = _scan_and_render(
             target=target,
@@ -262,6 +233,7 @@ def scan_tls(
             openssl=openssl,
             skip_legacy_openssl=skip_legacy_openssl,
             output_format=output_format,
+            machine_format=machine_format,
             output=output,
             output_dir=output_dir,
             compact=compact,
@@ -275,7 +247,7 @@ def scan_tls(
         )
         raise typer.Exit(code=exit_code)
     finally:
-        _finish_run(log_stream)
+        cleanup_run_context(log_stream)
 
 
 def _scan_and_render(
@@ -286,6 +258,7 @@ def _scan_and_render(
     openssl: str | None,
     skip_legacy_openssl: bool,
     output_format: FormatSelection,
+    machine_format: bool,
     output: Path | None,
     output_dir: Path | None,
     compact: bool,
@@ -297,7 +270,6 @@ def _scan_and_render(
     verbose: int,
     reproducible: bool,
 ) -> int:
-    machine_format = _is_machine_format(output_dir, output_format)
     with managed_output(output_dir, output) as output_stream:
         retry_set = _parse_retry_args(retry_on, retries, retry_delay)
         scan_target = _parse_cli_target(target, sni, starttls)
@@ -326,14 +298,6 @@ def _scan_and_render(
         # Issue #1513: commit output only after successful render.
         _commit_output(output_stream)
         return exit_code
-
-
-def _is_machine_format(output_dir: Path | None, output_format: FormatSelection) -> bool:
-    """Return whether stdout must remain free of human-readable diagnostics."""
-    # Markdown is a retrieval document, not a terminal report.  Treating it as
-    # Rich lets structlog warnings land in the document when stdout/stderr are
-    # redirected together (issue #1076).
-    return not is_human_output(output_dir, output_format)
 
 
 def _render_result(
@@ -390,11 +354,6 @@ def _select_tls_scanner(scanner: TLSScanner, target: ScanTarget) -> ScanCollecto
     return CollectorRegistry([NativeTLSCollector(scanner)]).select_scanner(
         ScanSource(kind=SourceKind.ENDPOINT, protocol="tls", locator=target.locator)
     )
-
-
-def _finish_run(log_stream: TextIO | None) -> None:
-    """Clear per-run context and close the owned diagnostic stream."""
-    cleanup_run_context(log_stream)
 
 
 def _parse_retry_args(
