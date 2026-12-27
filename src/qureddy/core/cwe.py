@@ -57,12 +57,16 @@ DEFAULT_CRYPTO_IMPACT = (
 )
 
 
-def impact_for_cwe(cwe_id: str) -> str | None:
-    """Return impact statement for a CWE, or None if unmapped.
+def description_for_cwe(cwe_id: str) -> str | None:
+    """Return description for a CWE, or None if unmapped.
 
-    Note: For rule-specific impacts, use rules.impact_for_rule(rule_id) instead.
+    Note: For rule-specific descriptions, use rules.description_for_rule(rule_id) instead.
     This function is kept for backward compatibility.
     """
     data = _rules._load_rules()
     cwe = data.get("cwe", {}).get(cwe_id)
-    return cwe.get("impact") if cwe else None
+    return cwe.get("description") if cwe else None
+
+
+# Keep backward-compatible alias
+impact_for_cwe = description_for_cwe
