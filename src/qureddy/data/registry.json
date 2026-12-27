@@ -73,7 +73,33 @@
     "email.smtp.session": {"impact": "SMTP session details recorded for cryptographic inventory. NIST recommends TLS 1.2+ for SMTP per SP 800-52 Rev 2 with STARTTLS or implicit TLS. NIST recommends planning for PQ-safe SMTP when ecosystem support matures."},
     "email.route.tlsa_unavailable": {"impact": "DANE TLSA record unavailable for mail route, requiring fallback to opportunistic TLS. NIST recommends DANE deployment per SP 800-177 Rev 1 for authenticated SMTP. Consider MTA-STS as supplementary transport security mechanism."},
     "email.format": {"impact": "Email format observation recorded for infrastructure inventory. Email formatting affects deliverability and authentication chain validation. Verify message structure supports DKIM signature coverage requirements."},
-    "cert.key_usage.incompatible": {"impact": "Certificate key usage extensions conflict with intended purpose; strict validators will reject, causing interoperability failures or fallback to insecure paths. NIST recommends consistent key usage per SP 800-57 Part 3 Rev 1. NIST recommends clean key usage for smooth ML-DSA certificate transition per FIPS 204."}
+    "cert.key_usage.incompatible": {"impact": "Certificate key usage extensions conflict with intended purpose; strict validators will reject, causing interoperability failures or fallback to insecure paths. NIST recommends consistent key usage per SP 800-57 Part 3 Rev 1. NIST recommends clean key usage for smooth ML-DSA certificate transition per FIPS 204."},
+    "wallet.algorithm": {"cwe": "CWE-1240", "impact": "ECDSA secp256k1 signatures are vulnerable to Shor's algorithm; a cryptographically relevant quantum computer recovers the private key from any published public key in polynomial time. NIST IR 8547 recommends transitioning away from ECC by 2035. No quantum-safe signature scheme exists yet for Bitcoin or Ethereum transaction signing."},
+    "wallet.nist.quantum_security_level": {"cwe": "CWE-1240", "impact": "secp256k1 meets no NIST post-quantum security category (level 0); Shor's algorithm reduces the discrete logarithm problem from exponential to polynomial time. NIST IR 8547 recommends hybrid or pure PQ algorithms for long-term confidentiality. Blockchain protocols require ecosystem-wide migration to quantum-safe signatures."},
+    "wallet.key.published": {"cwe": "CWE-1240", "impact": "Public key exposure on a public ledger enables Shor's algorithm to derive the private key once a cryptographically relevant quantum computer exists. NIST IR 8547 identifies ECDSA/ECC as quantum-vulnerable. Funds at addresses with published keys face theft risk upon CRQC availability; unspent P2PKH addresses with unpublished keys retain some protection."},
+    "wallet.nonce.reuse": {"cwe": "CWE-330", "impact": "ECDSA nonce reuse enables immediate private key recovery through simple algebra without any quantum computer. This is a classical cryptographic failure exploitable today. NIST recommends deterministic nonce generation (RFC 6979) to prevent catastrophic signing failures."},
+    "wallet.nonce.low_entropy": {"cwe": "CWE-330", "impact": "Low-entropy ECDSA nonces enable brute-force private key recovery in hours to days on commodity hardware. This is a classical cryptographic failure exploitable today. NIST recommends cryptographically secure random number generation per SP 800-90A."},
+    "wallet.pubkey": {"impact": "Public key bytes recovered from transaction witness data. Once a public key is on-chain, Shor's algorithm can derive the private key given a cryptographically relevant quantum computer. NIST IR 8547 recommends migrating away from ECC signatures for systems requiring long-term security."},
+    "wallet.balance": {"impact": "Account balance observed for cryptographic inventory purposes. Accounts with significant value and published public keys face elevated risk from future quantum attacks. Consider migration planning for high-value addresses."},
+    "wallet.account.kind": {"impact": "Ethereum account type observed (EOA, contract, or delegated). Contract accounts hold no externally owned key at this address; owner and upgrade keys reside elsewhere. EOAs with transactions have published public keys recoverable via ecrecover."},
+    "wallet.account.nonce": {"impact": "Transaction count observed for account activity assessment. A nonce greater than zero indicates the account has broadcast transactions, which publish the public key and expose it to future Shor's algorithm attacks."},
+    "wallet.account.delegate": {"impact": "EIP-7702 delegation target observed; this account delegates signing authority to another address. The delegation was set by a signed authorization, publishing the public key. Shor's algorithm can recover the private key given a CRQC."},
+    "wallet.script.type": {"impact": "Bitcoin script type observed for cryptographic inventory. P2PKH and P2SH addresses protect the public key until spent. P2PK and bare multisig expose the public key in unspent outputs. Taproot (P2TR) exposes the key-spend path public key."},
+    "wallet.chain": {"impact": "Blockchain network identifier observed for cryptographic inventory. Each chain has independent upgrade governance affecting quantum migration timelines. NIST IR 8547 recommends crypto-agility planning across all deployed chains."},
+    "wallet.network": {"impact": "Network environment (mainnet/testnet) observed for scope assessment. Mainnet addresses carry real value and represent production cryptographic exposure. Testnet findings inform migration planning without direct financial risk."},
+    "wallet.address.encoding": {"impact": "Address encoding scheme observed (bech32, base58, EIP-55). Encoding affects checksum validation but not cryptographic security. All encoding schemes use the same underlying secp256k1 curve vulnerable to Shor's algorithm."},
+    "wallet.scan.coverage": {"impact": "Partial transaction history examined due to indexer pagination limits. Nonce reuse and key publication findings apply only to the examined sample. Full history analysis may reveal additional defects."},
+    "wallet.key.p2pk_sibling": {"impact": "Limitation: P2PK outputs paying the same key carry no address field, so address-based queries cannot detect them. A key reported as unpublished may have a P2PK sibling exposing it on-chain. Full UTXO set analysis required for definitive key publication status."},
+    "wallet.owner.keys": {"impact": "Contract owner, upgrade, and signer keys reside off this contract address and were not tested. These keys control contract behavior and may hold significant authority. Recommend separate scans of externally owned accounts controlling this contract."},
+    "wallet.chain.pki": {"impact": "This blockchain defines no certificate format for account authentication. Trust is established through cryptographic signatures rather than PKI. Indexer TLS certificates were assessed separately for transport security."},
+    "wallet.pubkeys.recovered": {"impact": "Public key count recovered from on-chain transaction witness data. Each recovered key is exposed to future Shor's algorithm attacks. NIST IR 8547 recommends cryptographic agility planning for systems with published ECC keys."},
+    "wallet.outputs.funded": {"impact": "Total funding output count observed for account activity assessment. Funding outputs without subsequent spends retain public key protection in hash-addressed scripts (P2PKH, P2SH)."},
+    "wallet.outputs.spent": {"impact": "Total spent output count observed. Each spend publishes the public key in witness data, exposing it to future Shor's algorithm attacks. Zero spent outputs indicates the public key may still be protected."},
+    "wallet.transactions.examined": {"impact": "Transaction sample coverage for defect analysis. Nonce reuse and key publication findings apply only to the examined sample. Full history requires paginated indexer queries."},
+    "wallet.transactions.confirmed": {"impact": "Confirmed transaction count in examined sample. Confirmed transactions have been mined and their signatures are permanently visible on the public ledger."},
+    "wallet.transactions.mempool": {"impact": "Unconfirmed mempool transaction count. Mempool transactions may be replaced or dropped before confirmation. Signatures from replaced transactions still expose public keys."},
+    "wallet.inputs.from_this_address": {"impact": "Input count from the scanned address in examined transactions. Each input signs with the address's private key, publishing the public key in witness data."},
+    "wallet.signatures.examined": {"impact": "ECDSA signature count parsed from witness data for defect analysis. Each signature's nonce (k value) must be unique; reuse enables immediate private key recovery."}
   },
   "cwe": {
     "CWE-200": {
@@ -124,6 +150,20 @@
       "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
       "impact": "Active MITM can force protocol downgrade to exploit weaker ciphers, as demonstrated by POODLE, FREAK, and DROWN attacks. NIST recommends TLS 1.2 minimum with legacy protocols disabled per SP 800-52 Rev 2.",
       "mitre_attack": ["T1557", "T1562.010"]
+    },
+    "CWE-330": {
+      "name": "Use of Insufficiently Random Values",
+      "cvss_score": 9.8,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "impact": "ECDSA nonce reuse or low-entropy nonces enable private key recovery through simple algebra, without any quantum computer. This is immediately exploitable. NIST recommends deterministic nonce generation (RFC 6979) or CSPRNG per SP 800-90A.",
+      "mitre_attack": ["T1552.004", "T1600"]
+    },
+    "CWE-1240": {
+      "name": "Use of a Cryptographic Primitive with a Risky Implementation",
+      "cvss_score": 7.5,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "impact": "ECDSA and other elliptic curve cryptography are vulnerable to Shor's algorithm; a cryptographically relevant quantum computer (CRQC) recovers private keys from published public keys in polynomial time. NIST IR 8547 recommends transitioning away from ECC by 2035.",
+      "mitre_attack": ["T1552.004", "T1040"]
     }
   },
   "mitre_attack": {
