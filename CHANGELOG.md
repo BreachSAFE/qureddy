@@ -96,6 +96,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Changed
 
+- CBOM writers share one path for TLS suite components and preserve the
+  original names of unrecognized suites (#1909, #1537, #1538).
 - XMPP connection arguments and legacy coverage reports now use one rule for
   deciding when the server name requires `-xmpphost` (#1978).
 - DNS reports distinguish direct publication units, assessment coverage
