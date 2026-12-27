@@ -453,8 +453,8 @@ absent from SSH CBOMs and from any scan where the OpenSSL capability check faile
 | `tool/openssl` property | Presence | Value |
 | --- | --- | --- |
 | `qureddy:collector.role` | when the OpenSSL collector is present | always `local-probe-runtime` |
-| `qureddy:openssl.supports_tls13_groups` | when the OpenSSL collector is present | `true` or `false` |
-| `qureddy:openssl.supports_x25519mlkem768` | when the OpenSSL collector is present | `true` or `false` |
+| `qureddy:openssl.supports_tls13_groups` | when the collector checked TLS groups | `true` or `false` |
+| `qureddy:openssl.supports_x25519mlkem768` | when the collector checked TLS groups | `true` or `false` |
 | `qureddy:openssl.path` | when the collector is present, per-run | executable basename only; absolute local paths are never emitted (#1230) |
 
 The three verdict properties on subject components

@@ -90,7 +90,8 @@ The JSON response uses schema `qureddy.capabilities.v1`:
 
 When local inspection fails, `status` is `failed`, `openssl.failure_category`
 identifies the typed local failure, and both `scanner` inventories are `null`.
-This marks the inventories unavailable without making a support claim.
+The two OpenSSL support flags are absent when group inspection did not run.
+Only a completed group check can report `true` or `false`.
 
 Examples:
 
