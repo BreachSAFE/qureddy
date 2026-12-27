@@ -170,6 +170,20 @@ that Bitcoin pagination is absent. They do not exercise a Bitcoin indexer.
 Missing prerequisites and mismatches exit nonzero. Set
 `QUREDDY_KEEP_SMOKE_ARTIFACTS=1` to retain the report directory printed at exit.
 
+### Check field loss across reports
+
+Generate a standard bundle with `--output-dir`, adding `--format nuclei`,
+`--format sarif` and `--format ocsf`. Keep ordinary run IDs. Then run
+`bash scripts/check-report-parity.sh BUNDLE [BUNDLE ...]`. Each line reports
+one scan and counts missing or changed fields against its own `scan.json`.
+The check compares finding IDs, evidence links and selected cryptographic
+fields in JSONL, CSV, Nuclei, SARIF and OCSF. CSV has no nested DKIM object.
+For DNS and email it also resolves CBOM evidence links and score sources.
+It excludes Theia inventories, which contain no native findings.
+
+This diagnostic exits 1 for differences, including known omissions, and 2
+for invalid inputs. A zero exit covers the fields checked only.
+
 ## 7. Dependencies
 
 Adding a runtime dependency requires PR justification per Rule 13.1:
