@@ -19,8 +19,8 @@ from qureddy.core.email_scope import (
     linked_email_evidence,
     primary_delivery,
     signing_state,
-    smtp_leaf_signature,
     ungraded_scope,
+    verified_smtp_leaf,
 )
 from qureddy.core.email_signing_score import declared_factors, mime_factors, signature_factors
 from qureddy.core.email_transport import transport_alerts, transport_factors
@@ -290,8 +290,8 @@ def delivery_scores(
         if row.id in scores:
             raise ValueError("duplicate delivery evidence ID")
         score = _score_delivery(row, context, signatures, assessments)
-        if score.peer_validation == "pass" and (algorithm := smtp_leaf_signature(row, evidence)):
-            score = score.model_copy(update={"certificate_signature": algorithm})
+        if leaf := verified_smtp_leaf(row, evidence):
+            score = score.model_copy(update={"certificate_signature": leaf.algorithm})
         scores[row.id] = score
     return scores
 

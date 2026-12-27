@@ -283,9 +283,12 @@ def has_bound_negotiation(row: Evidence) -> bool:
     )
 
 
-def smtp_leaf_signature(row: Evidence, evidence: Sequence[Evidence]) -> str | None:
-    """Bind one directly observed issuer signature to its live SMTP exchange."""
-    if row.source != LIVE_SMTP_SOURCE or not has_bound_negotiation(row):
+def verified_smtp_leaf(row: Evidence, evidence: Sequence[Evidence]) -> Evidence | None:
+    """Bind scoring and interpretation to the same verified SMTP leaf."""
+    if row.source != LIVE_SMTP_SOURCE or not isinstance(row.email, DeliveryContext):
+        return None
+    session = row.email.transport
+    if not session or session.certificate_validation != "pass" or not has_bound_negotiation(row):
         return None
     leaves = [
         item
@@ -297,10 +300,10 @@ def smtp_leaf_signature(row: Evidence, evidence: Sequence[Evidence]) -> str | No
         and item.observation_type is ObservationType.OBSERVED
         and item.failure_category is None
     ]
-    return _peer_signature(leaves[0]) if len(leaves) == 1 else None
+    return _issuer_leaf(leaves[0]) if len(leaves) == 1 else None
 
 
-def _peer_signature(leaf: Evidence) -> str | None:
+def _issuer_leaf(leaf: Evidence) -> Evidence | None:
     """Use the issuer signature only when the certificate corroborates the row."""
     algorithm = leaf.algorithm
     if not algorithm or algorithm.strip().upper() in {"", "UNKNOWN"}:
@@ -314,7 +317,27 @@ def _peer_signature(leaf: Evidence) -> str | None:
         return None
     if certificate.chain and certificate.chain.wire_index:
         return None
-    return algorithm
+    return leaf
+
+
+def interpretation_refs(result: ScanResult) -> tuple[str, ...]:
+    """Cite a verified SMTP issuer once alongside its endpoint's negotiation."""
+    endpoints = {
+        asset.id
+        for asset in result.assets
+        if asset.asset_type == "email.smtp" and asset.locator == result.target.locator
+    }
+    refs: list[str] = []
+    for item in result.evidence:
+        if (
+            item.email is not None
+            or item.dns is not None
+            or item.evidence_type == "email.smtp.connection"
+        ):
+            refs.append(item.id)
+        if item.asset_id in endpoints and (leaf := verified_smtp_leaf(item, result.evidence)):
+            refs.append(leaf.id)
+    return tuple(dict.fromkeys(refs))
 
 
 def scoped_observations(evidence: Sequence[Evidence]) -> tuple[Evidence, ...]:

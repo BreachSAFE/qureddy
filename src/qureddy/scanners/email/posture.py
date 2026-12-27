@@ -21,7 +21,12 @@ from qureddy.core.dnssec import DNSSEC_BOGUS_RULE
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_policy_score import pending_policy
-from qureddy.core.email_scope import has_bound_negotiation, has_null_mx, scoped_observations
+from qureddy.core.email_scope import (
+    has_bound_negotiation,
+    has_null_mx,
+    interpretation_refs,
+    scoped_observations,
+)
 from qureddy.core.email_transport import transport_alerts
 from qureddy.core.evaluation import (
     InterpretationDisplay,
@@ -386,13 +391,7 @@ def assess_email_posture(result: ScanResult) -> ScanInterpretation:
         hygiene_status=hygiene,
         axes=axes,
         reason_codes=tuple(sorted(reasons)),
-        evidence_refs=tuple(
-            item.id
-            for item in result.evidence
-            if item.email is not None
-            or item.dns is not None
-            or item.evidence_type == "email.smtp.connection"
-        ),
+        evidence_refs=interpretation_refs(result),
         policy_id=POLICY_ID,
         policy_version=POLICY_VERSION,
     )
