@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Render sanitized mail policy findings and their limitations."""
+"""Mail findings → summary rows alongside the signature and provider panels."""
 
 from __future__ import annotations
 
@@ -26,9 +26,9 @@ def email_findings(result: ScanResult, findings: Sequence[Finding], *, detail: b
     table.add_column("Assessment", overflow="fold")
     for item in findings:
         description = Text(item.title, style="bold")
-        # Signature and provider summaries have their own panels. At -vvv each
-        # visible finding receives a dedicated section with the full description.
-        if not detail and item.dkim is None and item.postmaster is None:
+        # A rates-only report has its own panel even without a compliance
+        # assessment. At -vvv every finding has a full description below.
+        if not detail and item.dkim is None and item.rule_id != "email.postmaster":
             description.append(f"\n{item.description}", style="not bold")
         table.add_row(styled(item.severity, severity_style(item.severity)), description)
     return table
