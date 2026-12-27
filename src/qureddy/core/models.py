@@ -18,7 +18,7 @@ from qureddy.core import email_policy  # noqa: TC001 -- typed verdicts for Pydan
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
 from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
-from qureddy.core.cwe import cwe_ids_for_rule
+from qureddy.core.cwe import cvss_for_cwe, cwe_ids_for_rule
 from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.dns_score import DNSScore
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
@@ -245,10 +245,17 @@ class Finding(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _derive_cwe_ids(cls, values: dict[str, object]) -> dict[str, object]:
-        """Derive the persisted CWE projection from the canonical rule ID."""
+    def _derive_cwe_and_cvss(cls, values: dict[str, object]) -> dict[str, object]:
+        """Derive CWE IDs and CVSS from the canonical rule ID."""
         normalized = values.copy()
-        normalized["cwe_ids"] = cwe_ids_for_rule(str(normalized.get("rule_id", "")))
+        cwe_ids = cwe_ids_for_rule(str(normalized.get("rule_id", "")))
+        normalized["cwe_ids"] = cwe_ids
+        # Hydrate CVSS from the first CWE if not already set
+        if normalized.get("cvss_score") is None and cwe_ids:
+            cvss = cvss_for_cwe(cwe_ids[0])
+            if cvss is not None:
+                normalized["cvss_score"] = cvss[0]
+                normalized["cvss_metrics"] = cvss[1]
         return normalized
 
 
