@@ -139,14 +139,15 @@ Per `docs/contributors/coding-rules.md` Section 9:
 ### Local CLI regression tests
 
 From the repository root, run `just test-cli-regressions` or use Bash directly.
-Each run invokes `uv run --locked qureddy` from your checkout. The full suite
+Each run invokes `uv run --locked qureddy` from your checkout. The default suite
 performs ten scans and prints the results in the terminal.
 
 ```bash
-bash scripts/test-cli-regressions.sh           # All ten scans
+bash scripts/test-cli-regressions.sh           # Ten certificate, TLS and wallet scans
 bash scripts/test-cli-regressions.sh cert      # RSA signer size and shared ML-DSA roles
 bash scripts/test-cli-regressions.sh tls       # Local TLS server, score sources and coverage
 bash scripts/test-cli-regressions.sh wallet    # Exact wei, nonce, account identity and repeat
+bash scripts/test-cli-regressions.sh theia     # Directory, daemon, archives and local registry
 ```
 
 Use Bash, jq 1.6+, Ruby with CSV and JSON, and GNU `timeout` or `gtimeout`.
@@ -154,6 +155,14 @@ Certificate and TLS tests need the supported OpenSSL 3.5.x. Set
 `QUREDDY_OPENSSL` to its absolute path if needed. TLS and wallet tests need
 `lsof`. The wallet test also needs curl and Foundry Anvil (tested with 1.7.1).
 Set `ANVIL_BIN` to the executable path if Anvil is outside `PATH`.
+
+Run `theia` separately with OpenSSL, cbomkit-theia, the CycloneDX CLI, curl,
+and a local Docker daemon with `registry:2` already available. Docker's image
+export must include an OCI layout. The test publishes a disposable image
+containing one public certificate to a temporary loopback registry. It checks
+the certificate path and public key in each CBOM and confirms registry reads
+by tag and digest. Theia reports paths inside the image. Keep `sources.tsv`
+with the CBOMs to trace each report back to its input.
 
 The suite generates fresh certificates and starts its own loopback services.
 The one-wei transfer uses disposable Anvil accounts. Ethereum checks assert

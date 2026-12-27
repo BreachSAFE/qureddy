@@ -64,19 +64,23 @@ find_openssl() {
 
 source scripts/cli-regressions/bundle.sh
 source scripts/cli-regressions/cert.sh
+source scripts/cli-regressions/theia.sh
 source scripts/cli-regressions/tls.sh
 source scripts/cli-regressions/wallet.sh
 
 suite=${1:-all}
 case "$suite" in
-    cert|wallet|tls|all) ;;
-    *) die "Usage: $0 [cert|wallet|tls|all]" ;;
+    cert|wallet|tls|theia|all) ;;
+    *) die "Usage: $0 [cert|wallet|tls|theia|all]" ;;
 esac
 [[ $# -le 1 ]] || die 'Select a single suite or all'
-for tool in uv jq ruby; do require_tool "$tool"; done
-ruby -rcsv -rjson -e '' || die 'Ruby CSV and JSON libraries are required'
+for tool in uv jq; do require_tool "$tool"; done
+if [[ "$suite" != theia ]]; then
+    require_tool ruby
+    ruby -rcsv -rjson -e '' || die 'Ruby CSV and JSON libraries are required'
+fi
 timeout_cmd=$(command -v timeout || command -v gtimeout) || die 'Install timeout or gtimeout'
-if [[ "$suite" != cert ]]; then require_tool lsof; fi
+if [[ "$suite" != cert && "$suite" != theia ]]; then require_tool lsof; fi
 anvil=${ANVIL_BIN:-anvil}
 if [[ "$suite" == all || "$suite" == wallet ]]; then
     require_tool curl
@@ -95,6 +99,8 @@ trap 'exit 143' TERM
 trap 'exit 129' HUP
 mkdir "$work/keys"
 uv run --locked qureddy --version
+# Explicit opt-in because this suite starts Docker and pushes to its own registry.
+if [[ "$suite" == theia ]]; then test_theia; exit 0; fi
 if [[ "$suite" == all || "$suite" == cert ]]; then test_cert; fi
 if [[ "$suite" == all || "$suite" == tls ]]; then test_tls; stop_service; fi
 if [[ "$suite" == all || "$suite" == wallet ]]; then test_wallet; stop_service; fi
