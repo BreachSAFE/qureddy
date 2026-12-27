@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
-from qureddy.core.crypto_oids import algorithm_oid
+from qureddy.core.crypto_oids import certificate_algorithm_matches
 from qureddy.core.signatures import classify_pqc_signature
 
 # RFC 7468 §5. The evidence field holds exactly one certificate, never a PEM bundle.
@@ -114,12 +114,12 @@ def _extensions(parsed: x509.Certificate) -> dict[str, object]:
 def _check_algorithms(parsed: x509.Certificate, values: dict[str, object]) -> None:
     """Check reported names against known OIDs without deriving issuer strength from the key."""
     signature = str(values.get("signature_algorithm", ""))
-    algorithm = str(values.get("public_key_algorithm", ""))
+    algorithm = values.get("public_key_algorithm")
     signature_oid = parsed.signature_algorithm_oid.dotted_string
     key_oid = parsed.public_key_algorithm_oid.dotted_string
-    if (oid := algorithm_oid(signature)) and oid != signature_oid:
+    if signature != "UNKNOWN" and not certificate_algorithm_matches(signature, signature_oid):
         raise ValueError("issuer signature differs from certificate")
-    if (oid := algorithm_oid(algorithm)) and oid != key_oid:
+    if isinstance(algorithm, str) and not certificate_algorithm_matches(algorithm, key_oid):
         raise ValueError("subject algorithm differs from certificate")
     if values.get("is_post_quantum_signature") != bool(classify_pqc_signature(signature_oid)):
         raise ValueError("signature classification differs from certificate")

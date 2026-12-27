@@ -99,9 +99,9 @@ class CertificateDetails(BaseModel):
     )
     signature_algorithm: str
     public_key_algorithm: str | None = None
-    public_key_bits: int | None = None
-    is_self_signed: bool | None
-    is_post_quantum_signature: bool
+    public_key_bits: int | None = Field(default=None, strict=True, gt=0)
+    is_self_signed: bool | None = Field(strict=True)
+    is_post_quantum_signature: bool = Field(strict=True)
     certificate_role: str | None = Field(default=None, exclude_if=lambda value: value is None)
     chain: ChainPosition | None = Field(default=None, exclude_if=lambda value: value is None)
     is_ca: bool | None = Field(default=None, exclude_if=is_none)
@@ -121,7 +121,7 @@ class CertificateDetails(BaseModel):
     @property
     def verified_signer_bits(self) -> int | None:
         """Preserve signer attribution on serialized input."""
-        return self.public_key_bits if self.is_self_signed is True else None
+        return self.public_key_bits if self.pem and self.is_self_signed is True else None
 
 
 class CertificateObservation(BaseModel):

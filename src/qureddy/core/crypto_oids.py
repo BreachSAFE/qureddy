@@ -41,9 +41,6 @@ _ALGORITHM_OIDS = MappingProxyType(
         "aes-256-gcm": "2.16.840.1.101.3.4.1.46",
         # RFC 3279, RFC 5480, RFC 8410, and SEC 2.
         "rsaencryption": "1.2.840.113549.1.1.1",
-        "id-ecpublickey": "1.2.840.10045.2.1",
-        "sha1withrsaencryption": "1.2.840.113549.1.1.5",
-        "md5withrsaencryption": "1.2.840.113549.1.1.4",
         "ecdsa-with-sha1": "1.2.840.10045.4.1",
         "ecdsa-with-sha256": "1.2.840.10045.4.3.2",
         "ecdsa-with-sha384": "1.2.840.10045.4.3.3",
@@ -105,3 +102,25 @@ def algorithm_oid(name: str) -> str | None:
         digest = normalized.removeprefix("hmac-sha2-").split("-", 1)[0]
         normalized = f"hmac-sha{digest}"
     return pqc_signature_oid(name) or _ALGORITHM_OIDS.get(normalized)
+
+
+def certificate_algorithm_matches(name: str, oid: str) -> bool:
+    """Compare an X.509 algorithm name or dotted identifier with its encoded OID."""
+    if name[:1].isdigit():
+        return name == oid
+    # Parameterized certificate identifiers describe the encoded algorithm only.
+    certificate_names = {
+        "id-ecpublickey": "1.2.840.10045.2.1",
+        "rsassapss": "1.2.840.113549.1.1.10",
+        "sha1withrsaencryption": "1.2.840.113549.1.1.5",
+        "md5withrsaencryption": "1.2.840.113549.1.1.4",
+    }
+    known = algorithm_oid(name) or certificate_names.get(name.casefold())
+    if known:
+        return known == oid
+    # Keep unfamiliar names only for algorithms outside the current vocabulary.
+    return not (
+        oid in _ALGORITHM_OIDS.values()
+        or oid in certificate_names.values()
+        or pqc_signature_oid(oid)
+    )
