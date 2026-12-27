@@ -143,7 +143,7 @@ def _certificate_evidence(asset: Asset, certificate: CertificateObservation, pem
     kind = "directory" if asset.asset_type == "x509.certificate.directory" else "file"
     certificate = certificate.model_copy(update={"input_kind": kind})
     return evidence_from_certificate(
-        asset, certificate, pem=pem, runtime="openssl/offline"
+        asset, certificate.public_details(pem), runtime="openssl/offline"
     ).model_copy(
         update={
             "protocol": "cert",

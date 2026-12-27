@@ -91,7 +91,7 @@ def certificate_hygiene_findings(
 
 
 def evidence_from_certificate(
-    asset: Asset, certificate: CertificateInfo | None, *, pem: str, runtime: str | None = None
+    asset: Asset, certificate: CertificateDetails | None, *, runtime: str | None = None
 ) -> Evidence:
     """One Evidence record for the cert axis — present even when the fetch failed.
 
@@ -110,8 +110,7 @@ def evidence_from_certificate(
             runtime=runtime,
             notes=("certificate not fetched or unparseable",),
         )
-    details = certificate.public_details(pem)
-    profile = classify_signature_algorithm(details.signature_algorithm) or AlgorithmProfile(
+    profile = classify_signature_algorithm(certificate.signature_algorithm) or AlgorithmProfile(
         "signature", None
     )
     return Evidence(
@@ -125,9 +124,9 @@ def evidence_from_certificate(
         primitive=profile.primitive,
         parameter_set_identifier=profile.parameter_set_identifier,
         nist_quantum_security_level=profile.nist_quantum_security_level,
-        key_bits=details.verified_signer_bits,
+        key_bits=certificate.verified_signer_bits,
         notes=(f"signature algorithm: {certificate.signature_algorithm}",),
-        certificate=details,
+        certificate=certificate,
     )
 
 

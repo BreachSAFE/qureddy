@@ -32,9 +32,15 @@ def parse_presented_certificates(
     return records
 
 
-def _observed_root(cert: CertificateObservation | None) -> bool:
-    """A matching DN by itself cannot establish a self-signed CA."""
-    return bool(cert and cert.is_self_signed and cert.is_ca)
+def _member(
+    asset: Asset, cert: CertificateObservation | None, pem: str, runtime: str | None
+) -> Evidence:
+    """An unreadable block occupies its wire slot without contributing raw bytes."""
+    try:
+        details = cert.public_details(pem) if cert else None
+    except ValueError:
+        details = None
+    return evidence_from_certificate(asset, details, runtime=runtime)
 
 
 def presented_chain(
@@ -47,31 +53,29 @@ def presented_chain(
     include_findings: bool = True,
 ) -> tuple[list[Evidence], tuple[Finding, ...]]:
     """Preserve the wire order and count one fetch even when parsing several PEMs."""
-    if not records:
-        missing = evidence_from_certificate(asset, None, pem="", runtime=runtime)
-        if source is not None:
-            missing = missing.model_copy(update={"source": source})
-        return [missing], ()
-    root_seen = _observed_root(records[-1][0])
-    evidence: list[Evidence] = []
+    records = records or [(None, "")]
+    evidence = [_member(asset, cert, pem, runtime) for cert, pem in records]
+    last = evidence[-1].certificate
+    root_seen = last and last.is_self_signed and last.is_ca
     findings: list[Finding] = []
-    for index, (parsed, pem) in enumerate(records):
-        cert = parsed
-        if cert is not None and len(records) > 1:
+    for index, (observed, _) in enumerate(records):
+        cert = observed
+        item = evidence[index]
+        if source:
+            item = item.model_copy(update={"source": source})
+        if item.certificate is None or cert is None:
+            evidence[index] = item
+            continue
+        if len(records) > 1:
             chain = ChainPosition(
                 wire_index=index,
                 display_index=len(records) - index - 1,
                 root_status="observed" if root_seen else "not_observed",
             )
             cert = cert.model_copy(update={"chain": chain})
-        try:
-            item = evidence_from_certificate(asset, cert, pem=pem, runtime=runtime)
-        except ValueError:
-            cert = None
-            item = evidence_from_certificate(asset, None, pem="", runtime=runtime)
-        if source:
-            item = item.model_copy(update={"source": source})
-        evidence.append(item)
+            details = item.certificate.model_copy(update={"chain": chain})
+            item = item.model_copy(update={"certificate": details})
+        evidence[index] = item
         if include_findings:
             findings.extend(findings_from_certificate(asset, item, cert, now=now))
     return evidence, tuple(findings)
