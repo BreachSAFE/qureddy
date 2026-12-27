@@ -26,6 +26,7 @@ from qureddy.cli._options import (
     OutputDirOpt,
     OutputOpt,
     VerboseOpt,
+    configure_output_logging,
     select_output,
 )
 from qureddy.cli._render import _render, protect_inputs, report_destination, report_output
@@ -215,6 +216,7 @@ def scan_email_cmd(
 ) -> None:
     """Check mail policy, verify an SMTP connection, collect from an inbox or inspect saved mail."""
     fmt, output = select_output(formats, output, output_dir, default=OutputFormat.RICH4)
+    configure_output_logging(output_dir, fmt, verbose, quiet=False, json_logs=False)
     if file and evidence:
         _fail("supply only one input file", EXIT_USAGE)
     destination = report_destination(fmt, output, output_dir)

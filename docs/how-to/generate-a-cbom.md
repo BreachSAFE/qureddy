@@ -22,6 +22,18 @@ TLS scanning requires a supported OpenSSL 3.5.x LTS binary (minimum 3.5.8):
 qureddy scan tls example.com --format cbom > example-tls.cbom.json
 ```
 
+For one verified SMTP connection, use the current source build and replace
+the example host with your server. Use a fresh directory.
+
+```sh
+qureddy scan email smtp.example.org:587 --output-dir ./smtp-run
+```
+
+Open `smtp-run/scan.cdx.json` in your CycloneDX viewer. Use
+`smtp-run/scan.json` to check session and certificate coverage. The
+[SMTP walkthrough](scan/masterclass/email-security.md#check-a-live-smtp-connection)
+shows how to follow the public key and issuer signature references.
+
 ## 2. SSH endpoint
 
 SSH scanning has no OpenSSL dependency:

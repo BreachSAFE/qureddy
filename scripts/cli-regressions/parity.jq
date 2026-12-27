@@ -1,0 +1,103 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+# Compare typed fields by finding identity. Prose containing a key size cannot
+# substitute for a number. A reported zero is a value, including NIST level 0.
+def compact_object:
+    walk(if type == "object" then with_entries(select(.value != null)) else . end);
+
+def events:
+    {
+        csv: $csv,
+        jsonl: [$lines[] | select(.type != "scan_summary" and .type != "tls13_ciphersuite")
+                | .info.metadata + {consumer_hash:.finding_hash}],
+        nuclei: [$nuclei[] | (.meta | with_entries(.key |= ltrimstr("qureddy:")))
+                 + {consumer_hash:."matcher-name"}],
+        sarif: [$sarif[0].runs[].results[] | .properties + {consumer_hash:.fingerprints.finding_hash}],
+        ocsf: [$ocsf[] | {finding_id:.finding_info.uid} + ([.enrichments[].data] | add)]
+    };
+
+def counts: group_by(.) | map({key:.[0], value:length}) | from_entries;
+
+def compare_events($doc; $format; $rows):
+    ($doc.findings | map(.id) | sort) as $expected |
+    if ($rows | map(.finding_id) | sort) != $expected then {finding_set:1}
+    else
+        INDEX($rows[]; .finding_id) as $index |
+        [ $doc.findings[] as $f |
+          $index[$f.id] as $actual |
+          ($f + {scan_id:$doc.scan.scan_id,consumer_hash:$f.finding_hash}) as $source |
+          ("scan_id","finding_hash","consumer_hash","asset_id","evidence_ids","algorithm","confidence",
+           "primitive","key_size","nist_quantum_security_level","dkim") as $key |
+          select($key != "consumer_hash" or ($format != "csv" and $format != "ocsf")) |
+          select($key != "dkim" or $format != "csv") |
+          select(($actual[$key] | compact_object) != ($source[$key] | compact_object)) |
+          if $actual[$key] == null then "missing."+$key
+          elif $source[$key] == null then "extra."+$key
+          else "changed."+$key end ] | counts
+    end;
+
+# A hash can have several annotations. Read properties on the exact subject,
+# using the disambiguated annotation reference, then compare as a multiset.
+def links_match($doc; $ids):
+    INDEX(($bom[0].metadata.component, $bom[0].components[]?); .["bom-ref"]) as $subjects |
+    [$bom[0].annotations[]? |
+     (.["bom-ref"] | ltrimstr("annotation/finding/")) as $key |
+     ("qureddy:finding."+$key+".") as $name |
+     [$subjects[.subjects[0]].properties[]? | select(.name|startswith($name))] as $fields |
+     [($key|split("-")[0]),
+      ($fields | map(select(.name == $name+"confidence").value)),
+      ([$fields[] | select(.name == $name+"evidence_id") | $ids[.value]] | sort)]
+    ] as $links |
+    ($links|sort) == ([$doc.findings[] | [.finding_hash,[.confidence],(.evidence_ids|sort)]] | sort);
+
+# The CBOM uses stable evidence aliases. Resolve those before comparing a
+# policy's source links or a delivery, rather than relying on list order.
+def compare_domain($doc; $props):
+    ("qureddy:" + $doc.target.scheme + ".") as $prefix |
+    [$props | to_entries[] | select(.key | startswith($prefix+"evidence/") and endswith(".id"))
+        | {key:(.key | ltrimstr($prefix) | rtrimstr(".id")), value:.value}] as $pairs |
+    ($pairs | from_entries) as $ids |
+    ($ids | to_entries | map({key:.value,value:.key}) | from_entries) as $aliases |
+    ($doc.summary.quscore.factors // []) as $expected |
+    (if $doc.target.scheme == "dns" then
+         ($props["qureddy:dns.policy_factors"] // "{}" | fromjson | .factors // [])
+     else
+         ($props["qureddy:scan.quscore_factors"] // "{}" | fromjson | .factors // [])
+         | map(if .source == null then . else .source = $ids[.source] end)
+     end) as $factors |
+    [ if ($pairs | map(.value) | sort) != ($doc.evidence | map(.id) | sort)
+      then "evidence_ids" else empty end,
+      if links_match($doc; $ids) then empty else "finding_links" end,
+      if $props["qureddy:scan.quscore_scope"] != $doc.summary.quscore.scope
+      then "scope" else empty end,
+      if $expected != $factors then "score_factors" else empty end,
+      ($doc.evidence[] as $ev |
+       (if $ev.dns then ["dns",$ev.dns]
+        elif $ev.evidence_type == "email.dkim.signature" then ["dkim",$ev.email]
+        elif $ev.email.run_id then ["context",($ev.email|del(.contacts))]
+        else empty end) as $field |
+       ($prefix + $aliases[$ev.id] + "." + $field[0]) as $name |
+       select(($props[$name] // "null" | fromjson) != ($field[1] | compact_object)) |
+       $field[0]) ] | counts;
+
+def compare_cbom($doc):
+    ($bom[0].metadata.properties | map({key:.name,value}) | from_entries) as $props |
+    [$bom[0].annotations[]?.text | split("\n")[] | select(startswith("Finding hash: "))
+       | ltrimstr("Finding hash: ")] as $hashes |
+    (if ($hashes|sort) == ($doc.findings|map(.finding_hash)|sort)
+     then {} else {finding_set:1} end) +
+    (if $props["qureddy:scan.id"] == $doc.scan.scan_id then {} else {scan_id:1} end) +
+    (if $doc.target.scheme == "dns" or $doc.target.scheme == "email"
+     then compare_domain($doc; $props) else {} end);
+
+(if length != 1 or ($bom|length) != 1 or ($sarif|length) != 1
+    or ($sarif[0].runs|length) != 1 or $lines[-1].type != "scan_summary"
+    or ([$lines[] | select(.type == "scan_summary")]|length) != 1
+    or .[0].summary.finding_count != (.[0].findings|length)
+    or $lines[-1].scan_id != .[0].scan.scan_id or (.[0].scan.scan_id|type) != "string"
+    or (.[0].findings | map(.id) | unique | length) != (.[0].findings|length)
+then error("Expected a single scan with unique findings and a matching JSONL summary")
+else .[0] end) as $doc |
+(events | with_entries(.value = compare_events($doc; .key; .value))) + {cbom:compare_cbom($doc)} |
+{scan:$doc.scan.scan_id, scanner:$doc.target.scheme, findings:($doc.findings|length),
+ evidence:($doc.evidence|length), differences:with_entries(select(.value != {}))}

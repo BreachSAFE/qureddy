@@ -96,6 +96,10 @@ smoke-cbom-live:
 smoke-tls-rich:
     bash scripts/smoke_tls_rich.sh
 
+# Run the locked CLI with generated certificates, loopback TLS and disposable Anvil.
+test-cli-regressions suite="all":
+    bash scripts/test-cli-regressions.sh {{quote(suite)}}
+
 starttls-matrix:
     bash scripts/run-starttls-matrix.sh
 

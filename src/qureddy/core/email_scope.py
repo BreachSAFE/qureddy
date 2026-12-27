@@ -9,22 +9,24 @@ projection and the saved SMTP receipt must also describe the same exchange.
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from qureddy.core.email import DNS_DKIM_SOURCE, DKIMSignature
 from qureddy.core.email_policy import DeliveryContext
+from qureddy.core.email_provider_score import has_receiver_result
 from qureddy.core.quscore import QUSCORE_MAX
-from qureddy.core.vocabulary import ObservationType
+from qureddy.core.vocabulary import FailureCategory, ObservationType
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
 
     from qureddy.core.email import DKIMAssessment
     from qureddy.core.email_arc import ARCObservation
-    from qureddy.core.email_score import EmailScore
+    from qureddy.core.email_score import EmailScope, EmailScore
     from qureddy.core.models import Asset, Evidence, Finding, ScanResult
 
 INBOX_MESSAGE_SOURCE = "Collected inbox message"
+LIVE_SMTP_SOURCE = "Live SMTP connection"
 
 
 def observed_arc(row: Evidence) -> ARCObservation | None:
@@ -183,6 +185,37 @@ def delivery_groups(
             yield row, row.email, tuple(signatures.get(key, ())) if key else ()
 
 
+def delivery_scope(
+    context: DeliveryContext, *, complete_tls: bool, signing_factors: bool
+) -> EmailScope:
+    """A complete SMTP measurement and a message together establish delivery scope."""
+    if complete_tls:
+        return "delivery" if context.message_sha256 else "transport"
+    if context.message_sha256:
+        if signing_factors:
+            return "message"
+        if has_receiver_result(context):
+            return "provider"
+        if not context.transport or context.dkim_examination == "signed":
+            return "message"
+    return "transport" if context.transport else "policy"
+
+
+def ungraded_scope(
+    evidence: Sequence[Evidence],
+) -> tuple[
+    EmailScope, Literal["fail", "unreported"], Literal["starttls_unavailable", "unreported"]
+]:
+    """Keep the peer check and observed SMTP outcome independent of a delivery grade."""
+    for row in evidence:
+        if row.evidence_type == "email.smtp.connection":
+            if row.failure_category is FailureCategory.SMTP_STARTTLS_NOT_ADVERTISED:
+                return "transport", "unreported", "starttls_unavailable"
+            failed = row.failure_category is FailureCategory.TLS_CERTIFICATE_VERIFICATION_FAILED
+            return "transport", "fail" if failed else "unreported", "unreported"
+    return "policy", "unreported", "unreported"
+
+
 def primary_delivery(scores: Mapping[str, EmailScore]) -> tuple[str, EmailScore] | None:
     """Keep the source evidence ID alongside the delivery selected for the run."""
     return min(scores.items(), key=delivery_priority, default=None)
@@ -248,6 +281,63 @@ def has_bound_negotiation(row: Evidence) -> bool:
             projection == (session.tls, session.cipher, session.group),
         )
     )
+
+
+def verified_smtp_leaf(row: Evidence, evidence: Sequence[Evidence]) -> Evidence | None:
+    """Bind scoring and interpretation to the same verified SMTP leaf."""
+    if row.source != LIVE_SMTP_SOURCE or not isinstance(row.email, DeliveryContext):
+        return None
+    session = row.email.transport
+    if not session or session.certificate_validation != "pass" or not has_bound_negotiation(row):
+        return None
+    leaves = [
+        item
+        for item in evidence
+        if item.asset_id == row.asset_id
+        and item.source == LIVE_SMTP_SOURCE
+        and item.protocol == "tls"
+        and item.evidence_type == "tls.cert.signature"
+        and item.observation_type is ObservationType.OBSERVED
+        and item.failure_category is None
+    ]
+    return _issuer_leaf(leaves[0]) if len(leaves) == 1 else None
+
+
+def _issuer_leaf(leaf: Evidence) -> Evidence | None:
+    """Use the issuer signature only when the certificate corroborates the row."""
+    algorithm = leaf.algorithm
+    if not algorithm or algorithm.strip().upper() in {"", "UNKNOWN"}:
+        return None
+    certificate = leaf.certificate
+    if not certificate or certificate.signature_algorithm != algorithm:
+        return None
+    # The verified peer socket supplies the leaf even when Basic Constraints
+    # are absent. Never attribute a CA or later chain member to that position.
+    if certificate.is_ca or certificate.certificate_role not in {None, "leaf"}:
+        return None
+    if certificate.chain and certificate.chain.wire_index:
+        return None
+    return leaf
+
+
+def interpretation_refs(result: ScanResult) -> tuple[str, ...]:
+    """Cite a verified SMTP issuer once alongside its endpoint's negotiation."""
+    endpoints = {
+        asset.id
+        for asset in result.assets
+        if asset.asset_type == "email.smtp" and asset.locator == result.target.locator
+    }
+    refs: list[str] = []
+    for item in result.evidence:
+        if (
+            item.email is not None
+            or item.dns is not None
+            or item.evidence_type == "email.smtp.connection"
+        ):
+            refs.append(item.id)
+        if item.asset_id in endpoints and (leaf := verified_smtp_leaf(item, result.evidence)):
+            refs.append(leaf.id)
+    return tuple(dict.fromkeys(refs))
 
 
 def scoped_observations(evidence: Sequence[Evidence]) -> tuple[Evidence, ...]:

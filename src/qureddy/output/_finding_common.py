@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Shared Finding extraction helpers for SARIF, OCSF, and Nuclei output formats.
+"""Shared finding metadata for JSONL, SARIF, OCSF and Nuclei.
 
-Finding identity + canonical scoped assessment → shared output metadata
+Finding identity + selected facts + scoped assessment → shared metadata
+    → JSONL metadata, SARIF properties, OCSF enrichments and namespaced Nuclei meta
 """
 
 from __future__ import annotations
@@ -33,65 +34,54 @@ SEVERITY_TO_OCSF: dict[Severity, int] = {
     Severity.INFO: 1,
 }
 
-# Optional Finding fields to extract
-OPTIONAL_FIELDS = (
-    "algorithm",
+# These fields occupy fixed slots in JSONL, even for unmeasured parameters.
+# Keep raw observations and delivery contacts outside the finding exports.
+FINDING_FIELDS = (
+    "finding_hash",
+    "asset_id",
+    "evidence_ids",
+    "finding_type",
+    "readiness",
+    "confidence",
     "primitive",
-    "parameter_set_identifier",
-    "key_size",
+    "algorithm",
     "protocol",
     "protocol_version",
+    "runtime",
     "negotiated_group",
-    "bom_ref",
-    "oid",
     "nist_quantum_security_level",
     "classical_security_level",
     "classification_status",
-    "runtime",
-    "cvss_score",
-    "cvss_metrics",
+    "key_size",
+    "parameter_set_identifier",
+    "oid",
+    "protocol_identifiers",
+    "ike_exchange_mode",
+    "ike_exchange_modes",
+    "transport",
+    "probe_state",
+    "attempt_number",
+    "return_code",
+    "duration_ms",
+    "probe_identity",
+    "bom_ref",
 )
 
 
-def ike_metadata(finding: Finding) -> dict[str, Any]:
-    """Extract IKE-specific fields from a Finding."""
-    return finding.model_dump(
+def finding_meta(
+    result: ScanResult, finding: Finding, *, omit_nested_nulls: bool = False
+) -> dict[str, Any]:
+    """Keep typed finding values, including zero, and the assessment for this subject."""
+    # SARIF preserves a null DKIM fingerprint when no key was available.
+    # Nuclei omits absent fields even inside the signature assessment.
+    meta = finding.model_dump(
         mode="json",
-        include={
-            "ike_exchange_mode",
-            "ike_exchange_modes",
-            "transport",
-            "probe_state",
-            "attempt_number",
-            "return_code",
-            "duration_ms",
-            "probe_identity",
-        },
-        exclude_none=True,
+        include={*FINDING_FIELDS, "dkim", "cvss_score", "cvss_metrics"},
+        exclude_none=omit_nested_nulls,
     )
-
-
-def finding_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
-    """Extract all Finding fields as flat dict for SARIF properties / OCSF enrichments."""
-    meta: dict[str, Any] = {
-        "finding_id": finding.id,
-        "finding_type": finding.finding_type,
-        "finding_hash": finding.finding_hash or finding_hash(result.target, finding),
-        "asset_id": finding.asset_id,
-        "evidence_ids": list(finding.evidence_ids),
-        "scan_id": result.scan.scan_id,
-        "readiness": finding.readiness.value,
-        "confidence": finding.confidence.value,
-    }
-
-    meta.update(
-        finding.model_dump(
-            mode="json", include={*OPTIONAL_FIELDS, "protocol_identifiers"}, exclude_none=True
-        )
-    )
-
-    # IKE-specific fields
-    meta.update(ike_metadata(finding))
+    meta["finding_id"] = finding.id
+    meta["finding_hash"] = finding_hash(result.target, finding)
+    meta["scan_id"] = result.scan.scan_id
 
     # Target subject (for wallet scans)
     if result.target.subject:

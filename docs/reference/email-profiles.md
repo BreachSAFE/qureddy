@@ -22,6 +22,13 @@ unassessed. The [policy QuScore](../quscore.md#12-email) grades the
 published controls. A combined inbox scan keeps this grade separate from
 the message QuScore.
 
+To check one SMTP connection, use `qureddy scan email smtp.example.org:587`
+with your server name. An [explicit server](cli.md#smtp-server-targets)
+bypasses configured evidence directories and inboxes. In a MailHog lab,
+port 1025 usually accepts SMTP, while `--inbox http://127.0.0.1:8025`
+reads one matching message from the HTTP API. The two checks answer
+different questions.
+
 Live domain and inbox checks query `default._bimi.<domain>`. If a logo is
 advertised, QuReddy can resolve its hostname and request one public HTTPS
 image on port 443. The logo host can see this request. Redirects, private

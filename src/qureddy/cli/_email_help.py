@@ -68,7 +68,7 @@ qureddy scan email gmail.com --min-severity critical
 
 \b
 # Check one SMTP connection. Replace the example host with your server.
-qureddy scan email smtp.example.org:587
+qureddy scan email smtp.example.org:587 --output-dir ./smtp-run
 qureddy scan email smtp://smtp.example.org
 qureddy scan email smtps://smtp.example.org
 
@@ -196,6 +196,11 @@ provider   Receiver results or saved Postmaster measurements.
 
 Read the scope with the grade. A declaration alone can earn provisional
 points. An insufficient result means no numeric grade could be justified.
+For a live server, missing required STARTTLS or failed peer verification
+is adverse. An unreachable server is insufficient. Both exit 2 without a
+grade. If the peer passes but the issuer signature is unreported, check
+SMTP peer certificate coverage for a local OpenSSL problem.
+
 TXT controls alone can earn up to 625 (300 base plus 325 policy points).
 Unresolved policy checks leave a provisional subtotal without a letter.
 The limitation shows the possible range. SMTP and signatures are separate.

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved mail → one eligible signature and exchange per context → scoped assessment."""
+"""Saved mail or live SMTP evidence → bound exchange and signature → scoped assessment."""
 
 from __future__ import annotations
 
@@ -12,16 +12,15 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 from qureddy.core import email_policy_score as grading
 from qureddy.core.email import DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DMARCAlternatives  # noqa: TC001 -- Pydantic field
-from qureddy.core.email_provider_score import (
-    has_receiver_result,
-    provider_factors,
-    receiver_factors,
-)
+from qureddy.core.email_provider_score import provider_factors, receiver_factors
 from qureddy.core.email_scope import (
     delivery_groups,
+    delivery_scope,
     linked_email_evidence,
     primary_delivery,
     signing_state,
+    ungraded_scope,
+    verified_smtp_leaf,
 )
 from qureddy.core.email_signing_score import declared_factors, mime_factors, signature_factors
 from qureddy.core.email_transport import transport_alerts, transport_factors
@@ -68,8 +67,8 @@ class EmailScore(BaseModel):
     dkim: tuple[str, ...]
     signature_methods: tuple[str, ...]
     signature_policies: tuple[str, ...]
-    # A receipt only reports peer validation. Neither signature follows from that claim.
-    certificate_signature: Literal["unreported"] = "unreported"
+    # A live leaf identifies the issuer signature. Peer validation alone proves neither.
+    certificate_signature: str = "unreported"
     handshake_signature: Literal["unreported"] = "unreported"
 
     def _points(self, categories: set[ScoreCategory]) -> int | None:
@@ -234,21 +233,6 @@ class EmailScore(BaseModel):
         return fields
 
 
-def _scope(
-    context: DeliveryContext, hop: list[ScoreFactor], signing: list[ScoreFactor]
-) -> EmailScope:
-    if _TLS.issubset({f.category for f in hop}):
-        return "delivery" if context.message_sha256 else "transport"
-    if context.message_sha256:
-        if signing:
-            return "message"
-        if has_receiver_result(context):
-            return "provider"
-        if not context.transport or context.dkim_examination == "signed":
-            return "message"
-    return "transport" if context.transport else "policy"
-
-
 def _components(
     row: Evidence,
     context: DeliveryContext,
@@ -277,7 +261,8 @@ def _score_delivery(
     session = context.transport
     hop = transport_factors(row, context)
     signing = signature_factors((row, *signatures), assessments)
-    scope = _scope(context, hop, signing)
+    complete_tls = _TLS.issubset({f.category for f in hop})
+    scope = delivery_scope(context, complete_tls=complete_tls, signing_factors=bool(signing))
     factors, gaps, alternatives = _components(row, context, scope, hop, signing, signatures)
     claims = [ev.email for ev in signatures if isinstance(ev.email, DKIMSignature)]
     policies = {assessments[ev.id].policy for ev in signatures if ev.id in assessments}
@@ -304,19 +289,28 @@ def delivery_scores(
     for row, context, signatures in delivery_groups(evidence):
         if row.id in scores:
             raise ValueError("duplicate delivery evidence ID")
-        scores[row.id] = _score_delivery(row, context, signatures, assessments)
+        score = _score_delivery(row, context, signatures, assessments)
+        if leaf := verified_smtp_leaf(row, evidence):
+            score = score.model_copy(update={"certificate_signature": leaf.algorithm})
+        scores[row.id] = score
     return scores
 
 
-def _standalone(scope: EmailScope, factors: list[ScoreFactor]) -> EmailScore:
-    """Publication and provider measurements cannot earn delivery points."""
+def _standalone(
+    scope: EmailScope,
+    factors: list[ScoreFactor],
+    *,
+    peer_validation: str = "unreported",
+    transport: str = "unreported",
+) -> EmailScore:
+    """No delivery points follow from a publication, provider or failed connection."""
     return EmailScore(
         method="email-policy-v3" if scope == "policy" else "email-v2",
         scope=scope,
         factors=factors,
-        transport="unreported",
+        transport=transport,
         transport_issues=(),
-        peer_validation="unreported",
+        peer_validation=peer_validation,
         dkim=("unreported",),
         signature_methods=(),
         signature_policies=(),
@@ -372,8 +366,8 @@ def _select_primary(
         return delivery
     if any(isinstance(item.email, PostmasterReport) for item in evidence):
         return _standalone("provider", [])
-    connection = any(row.evidence_type == "email.smtp.connection" for row in evidence)
-    return dns or _standalone("transport" if connection else "policy", [])
+    scope, peer, transport = ungraded_scope(evidence)
+    return dns or _standalone(scope, [], peer_validation=peer, transport=transport)
 
 
 def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:
@@ -399,4 +393,11 @@ def finding_score(result: ScanResult, finding: Finding) -> EmailScore:
         return result.publisher_assessment() or score_email((), {})
     if isinstance(primary.email, PostmasterReport):
         return score_email(tuple(linked.values()), {})
+    if primary.evidence_type == "email.smtp.connection":
+        # A failed attempt has no delivery. Keep the collector's exact coverage
+        # reason on the finding when the attempt is the whole report.
+        grade = result.summary.quscore
+        if len(result.evidence) == 1 and isinstance(grade, EmailScore):
+            return grade
+        return score_email((primary,), {})
     return _delivery_for_asset(result, finding.asset_id)

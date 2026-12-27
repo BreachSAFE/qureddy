@@ -7,7 +7,8 @@ key exchange. Change one line of the message and see which guarantee breaks.
 The [offline lab](#2-verify-a-message-and-change-one-line) uses QuReddy 0.12.0 and
 needs no mail server, account or DNS setup. The [inbox exercise](#5-collect-an-original-from-an-inbox)
 shows how to collect evidence automatically. Use the current checkout for
-the [local policy example](#4-check-published-policy).
+the [live SMTP check](#check-a-live-smtp-connection) and the
+[local policy example](#4-check-published-policy).
 
 [Documentation index](../../../README.md) · [Email inputs](../../../reference/email-profiles.md) · [Scoring rules](../../../quscore.md#12-email)
 
@@ -38,7 +39,7 @@ explains how a strong transport result can coexist with a classical signature.
 
 Start with the question an operator needs to answer. A domain alone is enough
 to check published policy. A signature check needs the original message bytes.
-A transport assessment needs a record of the connection.
+For transport, check a server directly or inspect a recorded session.
 
 ```mermaid
 flowchart LR
@@ -48,6 +49,7 @@ flowchart LR
     Original --> DKIM[DKIM verification]
     Key[DNS or saved public key] --> DKIM
     DKIM --> Message[Message QuScore]
+    Server[SMTP host and port] --> Session[Verified TLS session] --> Hop[Transport QuScore]
     Receipt[Saved delivery] --> Transport[Recorded SMTP and signing results]
     Transport --> Delivery[Delivery QuScore]
 ```
@@ -60,6 +62,7 @@ domain in the visible `From` address to check a sender’s policy.
 | Input to `qureddy scan email` | What you can learn | What still needs evidence |
 | --- | --- | --- |
 | Domain | Published controls and reporting destinations | A receiver verdict and a record of the delivery path |
+| SMTP server and port | Negotiated TLS, peer identity and available certificate details | Domain policy and signatures on an actual message |
 | Original message | Signing domain, selector and declared algorithm | A matching public key to verify the signature |
 | Domain with `--inbox` | Policy and a matching message, including DNS key checks | The negotiated SMTP session |
 | Delivery receipt | Recorded signing and transport outcomes | Other routes, server alternatives and omitted checks |
@@ -166,6 +169,46 @@ RSA signing key remains classical. The record supplies no peer validation
 result, handshake signature or evidence of end-to-end encryption. It cannot
 show how another hop protected the same message.
 
+### Check a live SMTP connection
+
+Use the CLI from the current checkout and a fresh output directory.
+Replace `smtp.example.org` with the hostname on your server certificate.
+This command requires STARTTLS. For implicit TLS, use `smtps://smtp.example.org`
+on its default port 465. Neither check logs in or sends a message.
+
+```sh
+qureddy scan email smtp://smtp.example.org:587 --output-dir ./smtp-run
+```
+
+Open `smtp-run/scan.rich.txt` or use `jq` to compare the connection with
+its certificate inventory from the same run.
+
+```sh
+jq '.summary.quscore | {scope, status, score, rating, transport,
+    peer_validation, certificate_signature, handshake_signature}' smtp-run/scan.json
+jq '.components[] | select(.cryptoProperties.assetType == "certificate")
+    | .cryptoProperties.certificateProperties
+    | {subjectName, subjectPublicKeyRef, signatureAlgorithmRef}' smtp-run/scan.cdx.json
+```
+
+**705 (B), transport.** On 27 December 2026 our local SMTP server negotiated
+X25519MLKEM768, TLS 1.3 and AES-256-GCM. That earned 300 base points plus
+125 + 140 + 110 for TLS and 30 for peer verification. The saved delivery
+above earned 50 signing points instead of the 30 peer points. A server
+check has no message to verify.
+
+The [CycloneDX inventory](../../../reference/cbom.md#12-certificate-fields)
+contained seven components. Follow the two references from `CN=localhost`
+to the server's `EC-256` public key and the issuer's `sha384WithRSAEncryption`
+signature. The hybrid exchange reduces future decryption risk on this hop.
+The classical issuer signature still carries future forgery risk.
+The TLS handshake signature remained `unreported`.
+
+If the peer passed but no certificate appears, check **SMTP peer certificate**
+under coverage. The local OpenSSL parser can fail after the client verified
+the connection. For an ungraded report, check the
+[SMTP outcome](../../../reference/cli.md#smtp-server-targets) before acting.
+
 ## 4. Check published policy
 
 Replace `example.org` with the domain after the `@` in your address. In a
@@ -237,8 +280,9 @@ The report keeps `score` at 625 and sets `rating` to `null`. The
 In the current source build, the HTML and PDF cards show **625** with
 **Policy · Provisional**. A letter could change as more evidence arrives.
 An **Ungraded** card means there is no numeric score for that scope. For
-example, an SMTP server without STARTTLS cannot supply a TLS negotiation.
-The policy subtotal still describes the published controls.
+example, when a server omits required STARTTLS from its EHLO response,
+the live transport result is adverse and ungraded. A separate domain
+check can still measure published controls.
 
 This run observed only the MTA-STS indicator. A loopback lab needs an
 explicit `sts_port` for HTTPS policy retrieval. Public domain

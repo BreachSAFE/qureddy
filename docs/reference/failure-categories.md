@@ -34,16 +34,21 @@ the process exit code. TLS retries accept a strict subset.
 | `ike_output_limit` | `2` | no | Combined `ike-scan` output exceeded the configured byte limit |
 | `ike_output_malformed` | `2` | no | Completed `ike-scan` output could not be interpreted safely |
 | `target_scan_failed` | `2` | no | The scanner caught a typed target failure without a more specific category |
-| `target_connect_failed` | `2` | yes for TLS | DNS, TCP connection, route, refusal, or timeout failure |
-| `tls_handshake_failed` | `2` | yes | TLS handshake failed without a more specific classification |
+| `target_connect_failed` | `2` | yes for `scan tls` | DNS, TCP connection, route, refusal, or timeout failure |
+| `tls_handshake_failed` | `2` | yes for `scan tls` | TLS handshake failed without a more specific classification |
+| `tls_certificate_verification_failed` | `2` | no | SMTP certificate trust or server identity check failed |
+| `smtp_starttls_not_advertised` | `2` | no | The SMTP server omitted required STARTTLS from EHLO |
+| `smtp_protocol_failed` | `2` | no | SMTP protocol error, including rejection of an advertised upgrade |
 | `sni_required_or_wrong` | `2` | no | Target rejected missing or incorrect SNI |
 | `middlebox_or_mtu_failure` | `2` | yes | Connection reset, premature close, broken pipe, or MTU related failure |
 | `parse_no_group` | `2` | yes | Successful OpenSSL output omitted a parseable group |
 | `parse_ambiguous` | `2` | no | Response contained conflicting group evidence or a malformed SSH KEXINIT |
 | `unexpected_group` | `2` | no | TLS selected a group other than the requested group |
 
-The `local_openssl_*` categories apply only to TLS. The `local_ike_scan_*` and
-`ike_*` categories apply only to IKE. SSH does not resolve or run either executable.
+An [SMTP server check](cli.md#smtp-server-targets) makes one attempt. A
+failed leaf inventory can appear in coverage after a successful connection
+without changing the scan's exit code. The `local_ike_scan_*` and
+`ike_*` categories apply only to IKE. SSH uses neither OpenSSL nor `ike-scan`.
 
 ## 2. SSH failure mapping
 
@@ -89,6 +94,7 @@ JSON can contain a category in:
 
 - `scan.status`;
 - `summary.failure_category`;
+- `coverage[].failure_category`;
 - `dependencies[].failure_category`;
 - `evidence[].failure_category`;
 - `evidence[].probe_result.failure_category`.
