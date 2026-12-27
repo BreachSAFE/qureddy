@@ -295,6 +295,17 @@ def has_verified_smtp_negotiation(row: Evidence) -> bool:
     )
 
 
+def verified_smtp_session(evidence: Sequence[Evidence], asset_id: str | None) -> Evidence | None:
+    """Reject ambiguous sessions before filtering by verification or category."""
+    if asset_id is None:
+        return None
+    sessions = [row for row in evidence if isinstance(row.email, DeliveryContext)]
+    if len(sessions) != 1:
+        return None
+    row = sessions[0]
+    return row if row.asset_id == asset_id and has_verified_smtp_negotiation(row) else None
+
+
 def verified_smtp_leaf(row: Evidence, evidence: Sequence[Evidence]) -> Evidence | None:
     """Bind scoring and interpretation to the same verified SMTP leaf."""
     if not has_verified_smtp_negotiation(row):

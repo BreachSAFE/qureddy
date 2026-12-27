@@ -17,6 +17,7 @@ from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
 from qureddy.core.email_score import EmailScore
+from qureddy.output.cbom_email import smtp_algorithms
 from qureddy.output.cbom_interpretation import document_action
 
 if TYPE_CHECKING:
@@ -50,7 +51,8 @@ _HIDDEN_STYLE = re.compile(
 _CARD_END = re.compile(r"(?<!\S)(?:CWE EXPOSURE|HIGHEST SEVERITY|FINDINGS)\b", re.IGNORECASE)
 _FINDINGS = re.compile(r"(?<!\S)FINDINGS\b", re.IGNORECASE)
 _EXTRA_CARD = re.compile(
-    r"(?<!\S)(?:QuReddy Report|TARGET|QUSCORE(?:™|TM)?|READINESS|NIST INVENTORY)(?!\S)",
+    r"(?<!\S)(?:QuReddy Report|TARGET|QUSCORE(?:™|TM)?|READINESS|NIST INVENTORY|"
+    r"NEGOTIATED KEX|ISSUER SIGNATURE)(?!\S)",
     re.IGNORECASE,
 )
 _CONTRADICTORY = re.compile(
@@ -138,6 +140,20 @@ def _remove_assessment(result: ScanResult, header: str) -> str:
     return header
 
 
+def _smtp_fields(result: ScanResult) -> tuple[str, ...]:
+    """Require each reported algorithm with its own category, including zero."""
+    fields = smtp_algorithms(result)
+    levels = result.summary.nist_levels
+    rows = []
+    if group := fields.get("negotiated_group"):
+        level = levels.negotiated if levels else None
+        rows.append(f"NEGOTIATED KEX {group}" + (f" · NIST {level}" if level is not None else ""))
+    if issuer := fields.get("issuer_algorithm"):
+        category = fields.get("issuer_level")
+        rows.append(f"ISSUER SIGNATURE {issuer}" + (f" · NIST {category}" if category else ""))
+    return tuple(rows)
+
+
 def validate_report_header(result: ScanResult, text: str) -> None:
     """Accept each exact field once, in either column order, without additional grades."""
     header = _remove_assessment(result, report_header(text))
@@ -145,6 +161,7 @@ def validate_report_header(result: ScanResult, text: str) -> None:
     inventory = ", ".join(map(str, levels)) or "Unreported"
     fields = (
         f"NIST INVENTORY {inventory}",
+        *_smtp_fields(result),
         f"QuReddy Report v{result.scan.scanner_version}",
         f"TARGET {result.target.locator}",
         "READINESS unknown",

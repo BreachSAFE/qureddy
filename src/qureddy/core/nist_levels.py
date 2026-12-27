@@ -13,8 +13,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from qureddy.core.email_policy import DeliveryContext
-from qureddy.core.email_scope import has_verified_smtp_negotiation
+from qureddy.core.email_scope import verified_smtp_session
 from qureddy.core.vocabulary import ObservationType, ProbeRole
 
 if TYPE_CHECKING:
@@ -64,14 +63,9 @@ def _is_primary(item: Evidence) -> bool:
 
 
 def _smtp_levels(evidence: Sequence[Evidence], asset_id: str) -> NistLevels | None:
-    """Reject ambiguous sessions before filtering by verification or category."""
-    sessions = [row for row in evidence if isinstance(row.email, DeliveryContext)]
-    if len(sessions) != 1:
-        return None
-    row = sessions[0]
-    if row.asset_id != asset_id or not has_verified_smtp_negotiation(row):
-        return None
-    if not row.negotiated_group or row.nist_quantum_security_level is None:
+    """Require a classified group even when the session has a known cipher."""
+    row = verified_smtp_session(evidence, asset_id)
+    if not row or not row.negotiated_group or row.nist_quantum_security_level is None:
         return None
     return NistLevels(negotiated=row.nist_quantum_security_level)
 
