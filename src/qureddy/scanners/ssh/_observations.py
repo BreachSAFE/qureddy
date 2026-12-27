@@ -1,8 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""SSH observation and finding builders used by the scanner orchestrator."""
+"""SSH offers -> evidence records -> findings linked to the relevant records."""
 
 from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from qureddy.core.ids import new_id
 from qureddy.core.models import (
@@ -15,6 +17,9 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.scanners.ssh import classify
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 def ssh_offered_evidence(
@@ -69,6 +74,36 @@ def ssh_weak_finding(
         confidence=Confidence.HIGH,
         protocol="ssh",
     )
+
+
+def collect_weak_observations(
+    asset: Asset,
+    rows: Iterable[tuple[Evidence, bool]],
+    *,
+    rule_id: str,
+    title_prefix: str,
+    description: str,
+) -> tuple[list[Evidence], Finding | None]:
+    """Keep all named offers in order and link only the rows flagged by the caller."""
+    evidence: list[Evidence] = []
+    linked: list[Evidence] = []
+    for record, is_weak in rows:
+        evidence.append(record)
+        if is_weak:
+            linked.append(record)
+    if not linked:
+        return evidence, None
+    # The title and links must retain the same order, including repeated offers.
+    names = ", ".join(row.algorithm for row in linked if row.algorithm is not None)
+    finding = ssh_weak_finding(
+        asset,
+        rule_id=rule_id,
+        finding_type=rule_id,
+        title=f"{title_prefix} ({names})",
+        description=description,
+        evidence_ids=tuple(row.id for row in linked),
+    )
+    return evidence, finding
 
 
 def weak_kex_finding_from_evidence(
