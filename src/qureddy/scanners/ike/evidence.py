@@ -57,6 +57,11 @@ class _IkeProbeFields(NamedTuple):
     duration_ms: int
     probe_identity: str
 
+    @property
+    def context_notes(self) -> tuple[str, str]:
+        """Keep the note order and spelling aligned with the typed evidence fields."""
+        return f"exchange_mode={self.ike_exchange_mode.value}", f"transport={self.transport.value}"
+
 
 def _probe_fields(
     response: ParsedIKEResponse,
@@ -122,10 +127,7 @@ def _mode_evidence(
         return_code=probe.return_code,
         duration_ms=probe.duration_ms,
         probe_identity=probe.probe_identity,
-        notes=(
-            f"exchange_mode={response.mode.value}",
-            f"transport={'nat_t' if nat_t else 'udp'}",
-        ),
+        notes=probe.context_notes,
     )
 
 
@@ -186,8 +188,7 @@ def _algorithm_evidence(
                 "Main Mode policy selection before authentication"
                 if selected
                 else "tool-reported transform identifier",
-                f"exchange_mode={response.mode.value}",
-                f"transport={'nat_t' if nat_t else 'udp'}",
+                *probe.context_notes,
             ),
         )
         for evidence_type, group_id, name in _reported_transforms(response)
@@ -229,10 +230,7 @@ def _notify_evidence(
         return_code=probe.return_code,
         duration_ms=probe.duration_ms,
         probe_identity=probe.probe_identity,
-        notes=(
-            f"exchange_mode={response.mode.value}",
-            f"transport={'nat_t' if nat_t else 'udp'}",
-        ),
+        notes=probe.context_notes,
     )
 
 
@@ -244,7 +242,7 @@ def _exposure_record(
     probe_result: ProbeResult,
     nat_t: bool,
     evidence_type: str,
-    notes: tuple[str, ...],
+    note: str,
 ) -> Evidence:
     probe = _probe_fields(
         response,
@@ -269,7 +267,7 @@ def _exposure_record(
         return_code=probe.return_code,
         duration_ms=probe.duration_ms,
         probe_identity=probe.probe_identity,
-        notes=notes,
+        notes=(note, *probe.context_notes),
     )
 
 
@@ -283,8 +281,6 @@ def _exposure_evidence(
     psk_hash_exposed: bool,
 ) -> list[Evidence]:
     """Emit exposure facts without retaining identity or HASH_R material."""
-    transport = f"transport={'nat_t' if nat_t else 'udp'}"
-    mode = f"exchange_mode={response.mode.value}"
     records: list[Evidence] = []
     if response.identity_exposed:
         records.append(
@@ -295,11 +291,7 @@ def _exposure_evidence(
                 probe_result=probe_result,
                 nat_t=nat_t,
                 evidence_type="ike.identity_exposed",
-                notes=(
-                    "key exchange, nonce, and identity payloads observed before authentication",
-                    mode,
-                    transport,
-                ),
+                note="key exchange, nonce, and identity payloads observed before authentication",
             )
         )
     if psk_hash_exposed:
@@ -311,11 +303,7 @@ def _exposure_evidence(
                 probe_result=probe_result,
                 nat_t=nat_t,
                 evidence_type="ike.psk_hash_exposed",
-                notes=(
-                    "offline PSK-cracking parameters observed; values omitted",
-                    mode,
-                    transport,
-                ),
+                note="offline PSK-cracking parameters observed; values omitted",
             )
         )
     return records
