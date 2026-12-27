@@ -128,6 +128,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   lists one suite per protocol version and retains both runtime observations (#2025).
 - TLS scoring uses stable evidence IDs to break ties. Repeated observations now
   retain the same citations and deterministic CBOM digest (#2023).
+- TLS reports keep explicitly skipped legacy OpenSSL coverage visible without
+  listing the unchecked runtime as a missing dependency (#2032).
 - SARIF results keep their own certificate details and protocol versions.
   Reordering findings no longer changes the shared rule description (#2012).
 - Findings backed only by unobserved checks keep `not_observed` and omit
