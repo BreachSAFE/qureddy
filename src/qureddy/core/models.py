@@ -17,6 +17,7 @@ from qureddy.core.certificate import CertificateDetails  # noqa: TC001
 from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cvss_for_cwe, cwe_ids_for_rule
+from qureddy.core.rules import description_for_rule
 from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.dns_score import DNSScore
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
@@ -251,9 +252,10 @@ class Finding(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _derive_cwe_and_cvss(cls, values: dict[str, object]) -> dict[str, object]:
-        """Derive CWE IDs and CVSS from the canonical rule ID."""
+        """Derive CWE IDs, CVSS, and synthesized description from the canonical rule ID."""
         normalized = values.copy()
-        cwe_ids = cwe_ids_for_rule(str(normalized.get("rule_id", "")))
+        rule_id = str(normalized.get("rule_id", ""))
+        cwe_ids = cwe_ids_for_rule(rule_id)
         normalized["cwe_ids"] = cwe_ids
         # Hydrate CVSS from the first CWE if not already set
         if normalized.get("cvss_score") is None and cwe_ids:
@@ -261,6 +263,10 @@ class Finding(BaseModel):
             if cvss is not None:
                 normalized["cvss_score"] = cvss[0]
                 normalized["cvss_metrics"] = cvss[1]
+        # Synthesize description: observation + registry description
+        if normalized.get("description"):
+            registry_desc = description_for_rule(rule_id)
+            normalized["description"] = f"{normalized['description']} {registry_desc}"
         return normalized
 
 

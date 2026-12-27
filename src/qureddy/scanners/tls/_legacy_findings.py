@@ -171,7 +171,7 @@ def _not_offered_finding(
         finding_type=FINDING_TYPE_LEGACY_PROTOCOL_NOT_OFFERED,
         title=f"{result.protocol_version} not offered",
         description=(
-            f"{result.protocol_version} is deprecated per PCI-DSS/NIST SP 800-52 "
+            f"{result.protocol_version} is deprecated per NIST SP 800-52 "
             f"and was confirmed not offered by this endpoint."
         ),
         severity=Severity.INFO,
@@ -196,7 +196,7 @@ def finding_from_legacy_result(
 
     For OFFERED protocols:
 
-    TLS 1.0/1.1 are themselves deprecated (PCI-DSS/NIST SP 800-52) —
+    TLS 1.0/1.1 are themselves deprecated (NIST SP 800-52) —
     always a finding when offered, regardless of cipher.
 
     TLS 1.2 is *not* deprecated (NIST SP 800-52 Rev. 2 still allows it
@@ -299,7 +299,7 @@ def _legacy_protocol_finding(
         finding_type=FINDING_TYPE_LEGACY_PROTOCOL_OFFERED,
         title=f"{result.protocol_version} offered",
         description=(
-            f"{result.protocol_version} is deprecated per PCI-DSS/NIST SP 800-52. "
+            f"{result.protocol_version} is deprecated per NIST SP 800-52. "
             f"Accepted ciphers: {cipher_list}."
         ),
         severity=Severity.MEDIUM,
@@ -310,7 +310,6 @@ def _legacy_protocol_finding(
         algorithm=result.accepted_ciphers[0] if result.accepted_ciphers else None,
         references=(
             "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
-            "https://www.pcisecuritystandards.org/document_library/",
         ),
         remediation=(
             f"Disable {result.protocol_version}. Configure minimum protocol version to TLS 1.2 or TLS 1.3."
@@ -344,7 +343,10 @@ def _weak_cipher_findings(
             rule_id=FINDING_TYPE_WEAK_TRANSPORT,
             finding_type=FINDING_TYPE_WEAK_TRANSPORT,
             title=f"{result.protocol_version} accepts known-weak cipher {cipher}",
-            description=(f"Accepted weak cipher: {cipher}. All accepted ciphers: {cipher_list}."),
+            description=(
+                f"Accepted weak cipher: {cipher}."
+                + (f" All accepted ciphers: {cipher_list}." if cipher_list != cipher else "")
+            ),
             severity=Severity.CRITICAL if deprecated_protocol else Severity.HIGH,
             readiness=Readiness.CLASSICALLY_WEAK,
             confidence=Confidence.HIGH,

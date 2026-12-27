@@ -392,7 +392,7 @@ def _certificate_role_finding(primary: Finding, certificate: CertificateInfo) ->
         rule_id=f"tls.cert.role.{role}",
         finding_type=FINDING_TYPE_CERTIFICATE_ROLE,
         title=f"Certificate role: {role}",
-        description=f"Certificate subject={certificate.subject!r} is classified as a {role} certificate.",
+        description=f"Certificate subject={certificate.subject!r} classified as {role}.",
         severity=Severity.INFO,
         readiness=Readiness.NOT_APPLICABLE,
     )
