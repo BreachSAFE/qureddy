@@ -183,6 +183,7 @@ class Evidence(BaseModel):
             or self.observation_type is not ObservationType.OBSERVED
             or self.failure_category is not None
             or self.algorithm != public.signature_algorithm
+            or self.key_bits != public.verified_signer_bits
         ):
             raise ValueError("certificate signature differs from the linked observation")
         return self

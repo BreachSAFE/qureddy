@@ -110,7 +110,8 @@ def evidence_from_certificate(
             runtime=runtime,
             notes=("certificate not fetched or unparseable",),
         )
-    profile = classify_signature_algorithm(certificate.signature_algorithm) or AlgorithmProfile(
+    details = certificate.public_details(pem)
+    profile = classify_signature_algorithm(details.signature_algorithm) or AlgorithmProfile(
         "signature", None
     )
     return Evidence(
@@ -124,9 +125,9 @@ def evidence_from_certificate(
         primitive=profile.primitive,
         parameter_set_identifier=profile.parameter_set_identifier,
         nist_quantum_security_level=profile.nist_quantum_security_level,
-        key_bits=certificate.verified_signer_bits,
+        key_bits=details.verified_signer_bits,
         notes=(f"signature algorithm: {certificate.signature_algorithm}",),
-        certificate=certificate.public_details(pem),
+        certificate=details,
     )
 
 

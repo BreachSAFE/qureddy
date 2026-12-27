@@ -41,6 +41,9 @@ _ALGORITHM_OIDS = MappingProxyType(
         "aes-256-gcm": "2.16.840.1.101.3.4.1.46",
         # RFC 3279, RFC 5480, RFC 8410, and SEC 2.
         "rsaencryption": "1.2.840.113549.1.1.1",
+        "id-ecpublickey": "1.2.840.10045.2.1",
+        "sha1withrsaencryption": "1.2.840.113549.1.1.5",
+        "md5withrsaencryption": "1.2.840.113549.1.1.4",
         "ecdsa-with-sha1": "1.2.840.10045.4.1",
         "ecdsa-with-sha256": "1.2.840.10045.4.3.2",
         "ecdsa-with-sha384": "1.2.840.10045.4.3.3",

@@ -23,7 +23,7 @@ def usage_finding(asset: Asset, row: Evidence) -> Finding | None:
     if state != "fail":
         return None
     finding = copy_finding(
-        finding_seed(asset, row, row.certificate),
+        finding_seed(asset, row, observed),
         rule_id="cert.key_usage.incompatible",
         finding_type="cert.key_usage.incompatible",
         title="Incompatible certificate key usage",

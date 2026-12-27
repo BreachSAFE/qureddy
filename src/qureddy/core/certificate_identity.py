@@ -9,8 +9,9 @@ import hashlib
 import re
 
 from cryptography import x509
-from cryptography.exceptions import UnsupportedAlgorithm
+from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from qureddy.core.crypto_oids import algorithm_oid
@@ -99,7 +100,15 @@ def _extensions(parsed: x509.Certificate) -> dict[str, object]:
         x509.InvalidVersion,
         x509.UnsupportedGeneralNameType,
     ):
-        return {"usage_readable": False}
+        return {
+            "usage_readable": False,
+            "authority_key_identifier": None,
+            "key_usage": None,
+            "extended_key_usage": None,
+            "is_ca": None,
+            "basic_constraints_critical": None,
+            "path_length_constraint": None,
+        }
 
 
 def _check_algorithms(parsed: x509.Certificate, values: dict[str, object]) -> None:
@@ -118,13 +127,35 @@ def _check_algorithms(parsed: x509.Certificate, values: dict[str, object]) -> No
 
 def _check_identity(parsed: x509.Certificate, values: dict[str, object]) -> None:
     """Compare OpenSSL's hex serial and UTC dates with the exact certificate bytes."""
-    if int(str(values.get("serial_number")), 16) != parsed.serial_number:
+    serial = str(values.get("serial_number"))
+    if not re.fullmatch(r"-?[0-9A-Fa-f]+", serial) or int(serial, 16) != parsed.serial_number:
         raise ValueError("serial number differs from certificate")
     if values.get("not_valid_before") not in (None, parsed.not_valid_before_utc.isoformat()):
         raise ValueError("start date differs from certificate")
     if values.get("not_valid_after") not in (None, parsed.not_valid_after_utc.isoformat()):
         raise ValueError("end date differs from certificate")
     _check_algorithms(parsed, values)
+    if values.get("is_self_signed") is True:
+        _check_self_signature(parsed)
+
+
+def _check_self_signature(parsed: x509.Certificate) -> None:
+    """Verify a recorded self-signature independently of trust and the current date."""
+    if parsed.subject != parsed.issuer:
+        raise ValueError("self-signature requires matching subject and issuer")
+    try:
+        key = parsed.public_key()
+        if isinstance(key, rsa.RSAPublicKey):
+            # The path verifier rejects SHA-1 by policy even on an observed legacy root.
+            params = parsed.signature_algorithm_parameters
+            digest = parsed.signature_hash_algorithm
+            if not isinstance(params, padding.PKCS1v15 | padding.PSS) or digest is None:
+                raise ValueError("inconsistent RSA signature parameters")
+            key.verify(parsed.signature, parsed.tbs_certificate_bytes, params, digest)
+        else:
+            parsed.verify_directly_issued_by(parsed)
+    except InvalidSignature, ValueError, TypeError, UnsupportedAlgorithm:
+        raise ValueError("unconfirmed self-signature") from None
 
 
 def certificate_fields(values: dict[str, object], pem: str) -> dict[str, object]:
@@ -132,6 +163,8 @@ def certificate_fields(values: dict[str, object], pem: str) -> dict[str, object]
     parsed = parse_public_certificate(pem)
     _check_identity(parsed, values)
     fields = {
+        "subject": ", ".join(rdn.rfc4514_string() for rdn in parsed.subject.rdns),
+        "issuer": ", ".join(rdn.rfc4514_string() for rdn in parsed.issuer.rdns),
         "sha256_fingerprint": parsed.fingerprint(hashes.SHA256()).hex(),
         "public_key_oid": parsed.public_key_algorithm_oid.dotted_string,
         "signature_hash": _signature_hash(parsed),
@@ -149,6 +182,6 @@ def certificate_fields(values: dict[str, object], pem: str) -> dict[str, object]
         value = values.get(field, expected)
         if isinstance(value, list):
             value = tuple(value)
-        if value != expected:
+        if type(value) is not type(expected) or value != expected:
             raise ValueError(f"{field} differs from certificate")
     return {**values, **fields, "pem": parsed.public_bytes(Encoding.PEM).decode("ascii").rstrip()}

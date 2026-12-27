@@ -5,11 +5,12 @@
 from __future__ import annotations
 
 import os
-import tempfile
-from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from cryptography import x509
+from cryptography.hazmat.primitives.serialization import Encoding
 
 from qureddy.core.errors import CertificateParseError, LocalOpenSSLMissing
 from qureddy.core.ids import asset_id, canonicalize_scan_result, new_id, scan_id
@@ -27,7 +28,6 @@ from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
 from qureddy.scanners.tls.cert_probe import certificate_blocks, parse_certificate
 from qureddy.scanners.tls.openssl_probe.capability import probe_version, raise_if_unusable
-from qureddy.scanners.tls.openssl_probe.executor import raise_for_launch, run_openssl
 
 if TYPE_CHECKING:
     from qureddy.core.certificate import CertificateObservation
@@ -52,32 +52,8 @@ def _openssl_version(openssl_path: str, timeout_seconds: int) -> str:
     return banner
 
 
-def _der_to_pem(openssl_path: str, data: bytes, timeout_seconds: int) -> str:
-    """Convert DER through a temporary input file because the process boundary is text-only."""
-    path: str | None = None
-    try:
-        with tempfile.NamedTemporaryFile(suffix=".der", delete=False) as handle:
-            handle.write(data)
-            path = handle.name
-        outcome = run_openssl(
-            [openssl_path, "x509", "-inform", "DER", "-in", path, "-outform", "PEM"],
-            timeout_seconds=timeout_seconds,
-        )
-        raise_for_launch(outcome, openssl_path)
-        if (
-            outcome.timed_out
-            or outcome.returncode != 0
-            or "BEGIN CERTIFICATE" not in outcome.stdout
-        ):
-            raise CertificateParseError("OpenSSL could not decode the DER certificate")
-        return outcome.stdout.strip()
-    finally:
-        if path is not None:
-            with suppress(OSError):
-                Path(path).unlink()
-
-
-def _certificate_pem(openssl_path: str, data: bytes, timeout_seconds: int) -> str:
+def _certificate_pem(data: bytes) -> str:
+    """Decode precisely one DER certificate or a text-only certificate inventory."""
     if b"-----BEGIN CERTIFICATE-----" in data:
         try:
             pem = data.decode("ascii")
@@ -86,7 +62,10 @@ def _certificate_pem(openssl_path: str, data: bytes, timeout_seconds: int) -> st
         if "-----END CERTIFICATE-----" not in pem:
             raise CertificateParseError("certificate PEM is missing its end marker")
         return pem
-    return _der_to_pem(openssl_path, data, timeout_seconds)
+    try:
+        return x509.load_der_x509_certificate(data).public_bytes(Encoding.PEM).decode("ascii")
+    except ValueError, OverflowError, x509.InvalidVersion:
+        raise CertificateParseError("invalid DER certificate") from None
 
 
 def _target(path: Path) -> CertificateTarget:
@@ -128,15 +107,13 @@ def _invalid_evidence(asset: Asset, path: Path, error: str) -> Evidence:
 
 def _read_certificate_blocks(
     certificate_path: Path,
-    openssl_path: str,
-    timeout_seconds: int,
 ) -> tuple[tuple[str, ...], str | None]:
     """Read one file and return only its PEM certificate blocks."""
     try:
         data = certificate_path.read_bytes()
         if len(data) > _MAX_FILE_BYTES:
             raise CertificateParseError("certificate file exceeds the 10 MiB limit")
-        text = _certificate_pem(openssl_path, data, timeout_seconds)
+        text = _certificate_pem(data)
         pems = tuple(certificate_blocks(text))
         if "".join(text.split()) != "".join("".join(pems).split()):
             raise CertificateParseError("expected only public certificate blocks")
@@ -227,7 +204,7 @@ def _collect_files(
     evidence: list[Evidence] = []
     findings: list[Finding] = []
     for certificate_path in files:
-        pems, error = _read_certificate_blocks(certificate_path, openssl_path, timeout_seconds)
+        pems, error = _read_certificate_blocks(certificate_path)
         if error is not None:
             evidence.append(_invalid_evidence(asset, certificate_path, error))
             continue

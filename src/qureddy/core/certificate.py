@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Internal typed certificate observation shared by scanners and renderers."""
+"""Transient scanner observations and the public X.509 contract of ScanResult."""
 
 from __future__ import annotations
 
@@ -66,8 +66,8 @@ class ChainPosition(BaseModel):
     root_status: Literal["observed", "not_observed"]
 
 
-class _CertificateUsage(BaseModel):
-    """Extension and algorithm facts shared by the captured and serialized certificate."""
+class CertificateDetails(BaseModel):
+    """Validated public certificate facts for one source or wire occurrence."""
 
     model_config = _FROZEN
 
@@ -81,16 +81,7 @@ class _CertificateUsage(BaseModel):
     path_length_constraint: int | None = Field(default=None, ge=0, exclude_if=is_none)
     signature_hash: str | None = Field(default=None, exclude_if=is_none)
 
-
-def _verified_signer_bits(cert: CertificateDetails | CertificateObservation) -> int | None:
-    """Only a verified self-signature binds this subject key to the issuer signature."""
-    return cert.public_key_bits if cert.is_self_signed is True else None
-
-
-class CertificateDetails(_CertificateUsage):
-    """Stable public certificate facts emitted by ``qureddy.scan.v1``."""
-
-    pem: str | None = Field(default=None, repr=False, exclude_if=is_none)
+    pem: str | None = Field(default=None, strict=True, repr=False, exclude_if=is_none)
     sha256_fingerprint: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{64}$", exclude_if=is_none
     )
@@ -118,23 +109,26 @@ class CertificateDetails(_CertificateUsage):
     @model_validator(mode="before")
     @classmethod
     def _verify_identity(cls, data: object) -> object:
-        if isinstance(data, dict) and isinstance(pem := data.get("pem"), str):
+        if not isinstance(data, dict):
+            return data
+        if isinstance(pem := data.get("pem"), str):
             return certificate_fields(data, pem)
+        identity = ("sha256_fingerprint", "public_key_sha256", "authority_key_identifier")
+        if any(data.get(name) is not None for name in identity):
+            raise ValueError("certificate identity requires a public certificate")
         return data
 
     @property
     def verified_signer_bits(self) -> int | None:
         """Preserve signer attribution on serialized input."""
-        return _verified_signer_bits(self)
+        return self.public_key_bits if self.is_self_signed is True else None
 
 
-class CertificateObservation(_CertificateUsage):
-    """Certificate facts captured by the scan's single certificate probe.
+class CertificateObservation(BaseModel):
+    """OpenSSL parsing state before normalization into a public certificate."""
 
-    This typed observation lets alternate renderers reuse the exact
-    bytes-derived result without performing another network fetch.
-    """
-
+    model_config = _FROZEN
+    input_kind: Literal["file", "directory"] | None = None
     subject: str
     issuer: str
     not_before: str
@@ -156,11 +150,6 @@ class CertificateObservation(_CertificateUsage):
     # Offline PEM order is provenance, independent of any TLS wire order.
     source_block: int = Field(default=0, ge=0, exclude=True, repr=False)
 
-    @property
-    def verified_signer_bits(self) -> int | None:
-        """Only verified self-signatures bind this subject key to the issuer signature."""
-        return _verified_signer_bits(self)
-
     def _source_id(self) -> str | None:
         """Keep the offline path hash and PEM block identity across a JSON round trip."""
         if self.source_path is None:
@@ -172,20 +161,20 @@ class CertificateObservation(_CertificateUsage):
         """Project the internal observation onto the stable JSON contract."""
         not_before = parse_openssl_date(self.not_before)
         not_after = parse_openssl_date(self.not_after)
-        return CertificateDetails(
-            pem=pem,
-            subject=self.subject,
-            issuer=self.issuer,
-            not_valid_before=not_before.isoformat() if not_before is not None else None,
-            not_valid_after=not_after.isoformat() if not_after is not None else None,
-            serial_number=self.serial,
-            source_id=self._source_id(),
-            signature_algorithm=self.signature_algorithm,
-            public_key_algorithm=self.public_key_algorithm,
-            public_key_bits=self.public_key_bits,
-            is_self_signed=self.is_self_signed,
-            is_post_quantum_signature=self.is_post_quantum_signature,
-            certificate_role=self.certificate_role,
-            chain=self.chain,
-            input_kind=self.input_kind,
+        return CertificateDetails.model_validate(
+            {
+                "pem": pem,
+                "not_valid_before": not_before.isoformat() if not_before is not None else None,
+                "not_valid_after": not_after.isoformat() if not_after is not None else None,
+                "serial_number": self.serial,
+                "source_id": self._source_id(),
+                "signature_algorithm": self.signature_algorithm,
+                "public_key_algorithm": self.public_key_algorithm,
+                "public_key_bits": self.public_key_bits,
+                "is_self_signed": self.is_self_signed,
+                "is_post_quantum_signature": self.is_post_quantum_signature,
+                "certificate_role": self.certificate_role,
+                "chain": self.chain,
+                "input_kind": self.input_kind,
+            }
         )
