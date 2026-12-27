@@ -3,7 +3,7 @@
 """OCSF v1.6.0 Detection and Vulnerability Finding events.
 
 Finding → event severity
-Finding UID → stable hash, provenance, optional CVSS and ordered evidence references
+Finding UID → stable hash, provenance, optional CVSS and DKIM, ordered evidence references
 Report assessment → resource enrichment with the canonical scale and direction
 """
 
@@ -135,8 +135,9 @@ def _ocsf_resources(result: ScanResult, asset: Asset) -> list[dict[str, Any]]:
 
 
 # A CVSS vector can be available independently of its score. Neither implies a CVE.
+# DKIM belongs to the individual finding because a delivery can have several signatures.
 _FINDING_FIELDS = frozenset(
-    {"finding_hash", "asset_id", "evidence_ids", "scan_id", "cvss_score", "cvss_metrics"}
+    {"finding_hash", "asset_id", "evidence_ids", "scan_id", "cvss_score", "cvss_metrics", "dkim"}
 )
 
 _ENRICHMENT_TYPES = {
