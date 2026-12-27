@@ -12,77 +12,78 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 ## Contents
 
 1. [Unreleased](#unreleased)
-2. [0.15.5](#0155---2026-12-26)
-3. [0.15.4](#0154---2026-12-26)
-4. [0.15.3](#0153---2026-12-26)
-5. [0.15.2](#0152---2026-12-26)
-6. [0.15.1](#0151---2026-12-26)
-7. [0.15.0](#0150---2026-12-26)
-8. [0.14.1](#0141---2026-12-26)
-9. [0.14.0](#0140---2026-12-26)
-10. [0.13.5](#0135---2026-12-25)
-11. [0.13.4](#0134---2026-12-25)
-12. [0.13.3](#0133---2026-12-25)
-13. [0.13.2](#0132---2026-12-25)
-14. [0.13.1](#0131---2026-12-25)
-15. [0.13.0](#0130---2026-12-25)
-16. [0.12.1](#0121---2026-12-25)
-17. [0.12.0](#0120---2026-12-25)
-18. [0.11.7](#0117---2026-12-24)
-19. [0.11.6](#0116---2026-12-24)
-20. [0.11.5](#0115---2026-12-24)
-21. [0.11.4](#0114---2026-12-24)
-22. [0.11.3](#0113---2026-12-24)
-23. [0.11.2](#0112---2026-12-23)
-24. [0.11.1](#0111---2026-12-22)
-25. [0.11.0](#0110---2026-12-21)
-26. [0.10.3](#0103---2026-12-20)
-27. [0.10.2](#0102---2026-12-20)
-28. [0.10.1](#0101---2026-12-20)
-29. [0.9.39](#0939---2026-12-20)
-30. [0.9.38](#0938---2026-12-20)
-31. [0.9.37](#0937---2026-12-19)
-32. [0.9.36](#0936---2026-12-19)
-33. [0.9.35](#0935---2026-12-12)
-34. [0.9.34](#0934---2026-12-12)
-35. [0.9.33](#0933---2026-12-08)
-36. [0.9.32](#0932---2026-10-24)
-37. [0.9.31](#0931---2026-09-13)
-38. [0.9.30](#0930---2026-09-12)
-39. [0.9.24](#0924---2026-09-10)
-40. [0.9.23](#0923---2026-09-09)
-41. [0.9.22](#0922---2026-09-08)
-42. [0.9.21](#0921---2026-09-08)
-43. [0.9.20](#0920---2026-09-07)
-44. [0.9.19](#0919---2026-09-07)
-45. [0.9.18](#0918---2026-09-07)
-46. [0.9.17](#0917---2026-09-07)
-47. [0.9.16](#0916---2026-09-07)
-48. [0.9.15](#0915---2026-09-07)
-49. [0.9.13](#0913---2026-09-06)
-50. [0.9.12](#0912---2026-09-06)
-51. [0.9.11](#0911---2026-09-06)
-52. [0.9.10](#0910---2026-09-06)
-53. [0.9.9](#099---2026-09-04)
-54. [0.9.8](#098---2026-09-02)
-55. [0.9.7](#097---2026-09-02)
-56. [0.9.6](#096---2026-09-02)
-57. [0.9.5](#095---2026-09-02)
-58. [0.9.4](#094---2026-09-02)
-59. [0.9.3](#093---2026-09-01)
-60. [0.9.2](#092---2026-09-01)
-61. [0.9.1](#091---2026-08-31)
-62. [0.9.0.10](#09010---2026-08-30)
-63. [0.9.0.9](#0909---2026-08-26)
-64. [0.9.0.8](#0908---2026-08-26)
-65. [0.9.0.7](#0907---2026-08-26)
-66. [0.9.0.6](#0906---2026-08-26)
-67. [0.9.0.5](#0905---2026-08-26)
-68. [0.9.0.4](#0904---2026-08-26)
-69. [0.9.0.3](#0903---2026-08-25)
-70. [0.9.0.2](#0902---2026-08-25)
-71. [0.9.0.1](#0901---2026-08-24)
-72. [0.9.0.0](#0900---2026-08-24)
+2. [0.15.6](#0156---2026-12-26)
+3. [0.15.5](#0155---2026-12-26)
+4. [0.15.4](#0154---2026-12-26)
+5. [0.15.3](#0153---2026-12-26)
+6. [0.15.2](#0152---2026-12-26)
+7. [0.15.1](#0151---2026-12-26)
+8. [0.15.0](#0150---2026-12-26)
+9. [0.14.1](#0141---2026-12-26)
+10. [0.14.0](#0140---2026-12-26)
+11. [0.13.5](#0135---2026-12-25)
+12. [0.13.4](#0134---2026-12-25)
+13. [0.13.3](#0133---2026-12-25)
+14. [0.13.2](#0132---2026-12-25)
+15. [0.13.1](#0131---2026-12-25)
+16. [0.13.0](#0130---2026-12-25)
+17. [0.12.1](#0121---2026-12-25)
+18. [0.12.0](#0120---2026-12-25)
+19. [0.11.7](#0117---2026-12-24)
+20. [0.11.6](#0116---2026-12-24)
+21. [0.11.5](#0115---2026-12-24)
+22. [0.11.4](#0114---2026-12-24)
+23. [0.11.3](#0113---2026-12-24)
+24. [0.11.2](#0112---2026-12-23)
+25. [0.11.1](#0111---2026-12-22)
+26. [0.11.0](#0110---2026-12-21)
+27. [0.10.3](#0103---2026-12-20)
+28. [0.10.2](#0102---2026-12-20)
+29. [0.10.1](#0101---2026-12-20)
+30. [0.9.39](#0939---2026-12-20)
+31. [0.9.38](#0938---2026-12-20)
+32. [0.9.37](#0937---2026-12-19)
+33. [0.9.36](#0936---2026-12-19)
+34. [0.9.35](#0935---2026-12-12)
+35. [0.9.34](#0934---2026-12-12)
+36. [0.9.33](#0933---2026-12-08)
+37. [0.9.32](#0932---2026-10-24)
+38. [0.9.31](#0931---2026-09-13)
+39. [0.9.30](#0930---2026-09-12)
+40. [0.9.24](#0924---2026-09-10)
+41. [0.9.23](#0923---2026-09-09)
+42. [0.9.22](#0922---2026-09-08)
+43. [0.9.21](#0921---2026-09-08)
+44. [0.9.20](#0920---2026-09-07)
+45. [0.9.19](#0919---2026-09-07)
+46. [0.9.18](#0918---2026-09-07)
+47. [0.9.17](#0917---2026-09-07)
+48. [0.9.16](#0916---2026-09-07)
+49. [0.9.15](#0915---2026-09-07)
+50. [0.9.13](#0913---2026-09-06)
+51. [0.9.12](#0912---2026-09-06)
+52. [0.9.11](#0911---2026-09-06)
+53. [0.9.10](#0910---2026-09-06)
+54. [0.9.9](#099---2026-09-04)
+55. [0.9.8](#098---2026-09-02)
+56. [0.9.7](#097---2026-09-02)
+57. [0.9.6](#096---2026-09-02)
+58. [0.9.5](#095---2026-09-02)
+59. [0.9.4](#094---2026-09-02)
+60. [0.9.3](#093---2026-09-01)
+61. [0.9.2](#092---2026-09-01)
+62. [0.9.1](#091---2026-08-31)
+63. [0.9.0.10](#09010---2026-08-30)
+64. [0.9.0.9](#0909---2026-08-26)
+65. [0.9.0.8](#0908---2026-08-26)
+66. [0.9.0.7](#0907---2026-08-26)
+67. [0.9.0.6](#0906---2026-08-26)
+68. [0.9.0.5](#0905---2026-08-26)
+69. [0.9.0.4](#0904---2026-08-26)
+70. [0.9.0.3](#0903---2026-08-25)
+71. [0.9.0.2](#0902---2026-08-25)
+72. [0.9.0.1](#0901---2026-08-24)
+73. [0.9.0.0](#0900---2026-08-24)
 
 ## Unreleased
 
@@ -96,10 +97,6 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Changed
 
-- CBOM writers share one path for TLS suite components and preserve the
-  original names of unrecognized suites (#1909, #1537, #1538).
-- XMPP connection arguments and legacy coverage reports now use one rule for
-  deciding when the server name requires `-xmpphost` (#1978).
 - DNS reports distinguish direct publication units, assessment coverage
   and the full DNS grade. Quantum readiness is outside DNS policy scope.
   CBOMs identify the DNS scoring policy and Markdown includes collector coverage.
@@ -126,6 +123,38 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- SARIF reports link mapped rules and results to the same CWE entries so
+  DefectDojo retains the assigned weaknesses on import (#889).
+- Bitcoin and Litecoin reports distinguish the transactions examined on one
+  page from the address's confirmed output totals and balance (#950).
+- CBOMs retain TLS cipher observations on the protocol when a suite is split
+  into its constituent algorithms. Each occurrence keeps the suite name,
+  evidence ID and recorded runtime (#1988).
+- Prisma CSV descriptions retain the reason for a limited or missing QuScore
+  when importers discard the extra QuReddy columns (#1650).
+- DNS and email CBOMs inventory SHA-256 and SHA-512 when declared by TLSA
+  records. Each hash links to its source observation independently of any
+  SMTP certificate check.
+- HTML and PDF show measured DNS policy units, collector limitations and
+  distinct signature observations. DNS CBOMs carry each control explanation
+  with its evidence reference.
+- Nuclei exports use the finding hash as `matcher-name` so DefectDojo can
+  distinguish findings across runtimes, ports and certificate files. Algorithm,
+  protocol and group values remain in `extracted-results`.
+
+## [0.15.6] - 2026-12-26
+
+### Changed
+
+- CBOM writers share one path for TLS suite components and preserve the
+  original names of unrecognized suites (#1909, #1537, #1538).
+- XMPP connection arguments and legacy coverage reports now use one rule for
+  deciding when the server name requires `-xmpphost` (#1978).
+- TLS uses the shared file logging policy. TLS, SSH and IKE use the same
+  formatter to build and validate endpoint locators (#1905, #1908).
+
+### Fixed
+
 - Ethereum account evidence preserves the exact nonce and balance in wei,
   including changes below the displayed ETH precision (#2038).
 - TLS attempt totals count timed-out sweeps and exclude coverage gaps
@@ -145,10 +174,6 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   PEM order (#2039).
 - Findings backed only by unobserved checks keep `not_observed` and omit
   algorithm strength and NIST level across reports (#2006).
-- SARIF reports link mapped rules and results to the same CWE entries so
-  DefectDojo retains the assigned weaknesses on import (#889).
-- Bitcoin and Litecoin reports distinguish the transactions examined on one
-  page from the address's confirmed output totals and balance (#950).
 - Bitcoin and Litecoin ledger evidence includes the measured value. Different
   transaction counts, output counts and balances on the same address have
   distinct evidence IDs (#2028, #2031).
@@ -156,20 +181,6 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   observations and their findings carry the signing algorithm and strength (#2007).
 - Wallet CBOMs omit address hashes when the witness program does not
   identify a supported script (#2010).
-- CBOMs retain TLS cipher observations on the protocol when a suite is split
-  into its constituent algorithms. Each occurrence keeps the suite name,
-  evidence ID and recorded runtime (#1988).
-- Prisma CSV descriptions retain the reason for a limited or missing QuScore
-  when importers discard the extra QuReddy columns (#1650).
-- DNS and email CBOMs inventory SHA-256 and SHA-512 when declared by TLSA
-  records. Each hash links to its source observation independently of any
-  SMTP certificate check.
-- HTML and PDF show measured DNS policy units, collector limitations and
-  distinct signature observations. DNS CBOMs carry each control explanation
-  with its evidence reference.
-- Nuclei exports use the finding hash as `matcher-name` so DefectDojo can
-  distinguish findings across runtimes, ports and certificate files. Algorithm,
-  protocol and group values remain in `extracted-results`.
 
 ## [0.15.5] - 2026-12-26
 
