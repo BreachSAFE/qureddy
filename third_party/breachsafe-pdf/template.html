@@ -191,6 +191,16 @@
         <p style="font-size: 1.25rem; font-weight: 600;">{{or .Scan.Readiness "unknown"}}</p>
         <p class="font-mono text-xs mt-1">NIST INVENTORY</p>
         <p class="font-mono">{{or .InventoryLevels "Unreported"}}</p>
+        {{if eq .Scan.ScannerName "email"}}
+        {{with .Scan.SMTPGroup}}
+        <p class="font-mono text-xs mt-1">NEGOTIATED KEX</p>
+        <p class="font-mono text-sm">{{.}}{{with $.Scan.NISTNegotiated}} · NIST {{.}}{{end}}</p>
+        {{end}}
+        {{with .Scan.SMTPIssuer}}
+        <p class="font-mono text-xs mt-1">ISSUER SIGNATURE</p>
+        <p class="font-mono text-sm">{{.}}{{with $.Scan.SMTPIssuerLevel}} · NIST {{.}}{{end}}</p>
+        {{end}}
+        {{end}}
       </div>
       {{end}}
     </div>

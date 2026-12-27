@@ -129,6 +129,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - TLS JSON reloads directly into `ScanResult`. The renderer no longer adds
   the undeclared `tls13_ciphersuites` array. Rich and JSONL still report
   each suite from its recorded evidence (#2055).
+- Verified SMTP connections report the negotiated NIST category, including
+  classical zero, separately from the issuer signature and inventory. A single
+  connection leaves the endpoint's best offer and floor unknown (#2053).
 - Rebuilding a CBOM from saved scan JSON preserves certificate assets,
   their links and the findings that cite them (#2048).
 - Missing required STARTTLS produces an adverse, ungraded SMTP result

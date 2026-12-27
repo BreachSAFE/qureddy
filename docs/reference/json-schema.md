@@ -485,7 +485,7 @@ measurements. The JSONL summary carries the same object.
 
 | Field | Evidence used | Example |
 | --- | --- | --- |
-| `negotiated` | Primary `hybrid_readiness` handshake only. Null if it did not establish a classified exchange | 3 |
+| `negotiated` | Classified exchange from the primary TLS `hybrid_readiness` probe or a single verified live SMTP connection to the target | 3 |
 | `best_offered` | Highest classified exchange observed across successful probes and offers | 5 |
 | `floor` | Lowest such category, including any successful `classical_control` | 0 |
 
@@ -495,6 +495,13 @@ a known classical category. A missing object means no usable classification
 was established. An SSH offer alone leaves `negotiated` null. These fields
 describe observed capability and do not establish certification or prove
 that an attacker could force a downgrade.
+
+For live SMTP, `best_offered` and `floor` stay null. The negotiated group can
+have category 3 while the certificate issuer signature has level 0. Both
+appear in the inventory. If the local certificate parser is unavailable,
+the verified exchange keeps its own category. Saved SMTP receipts contribute
+to inventory only. Nuclei puts `qureddy:nist_levels_negotiated` on the live
+session event and keeps each finding's own `qureddy:nist_quantum_security_level`.
 
 `summary.interpretation` contains the legacy `effective` readiness plus two
 independent risk windows:

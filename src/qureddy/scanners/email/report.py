@@ -20,7 +20,12 @@ from qureddy.core.email import (
     PostmasterReport,
 )
 from qureddy.core.email_policy import DeliveryContext
-from qureddy.core.email_scope import INBOX_MESSAGE_SOURCE, LIVE_SMTP_SOURCE, signature_source
+from qureddy.core.email_scope import (
+    INBOX_MESSAGE_SOURCE,
+    LIVE_SMTP_SOURCE,
+    signature_source,
+    smtp_endpoint_id,
+)
 from qureddy.core.ids import asset_id, canonicalize_scan_result
 from qureddy.core.models import (
     Asset,
@@ -377,6 +382,7 @@ def _summarize(result: ScanResult) -> ScanResult:
         result.summary.failure_category,
         protocol="email",
         interpretation=assess_email_posture(result),
+        smtp_asset_id=smtp_endpoint_id(result) if result.summary.failure_category is None else None,
     )
     # Rebuilding the assessment after canonicalization must preserve endpoint identity.
     fields = result.target.transport_fields()
