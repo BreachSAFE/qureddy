@@ -132,7 +132,13 @@ SniOpt = Annotated[
 ]
 OpenSSLOpt = Annotated[
     str | None,
-    typer.Option("--openssl", help=f"Path to OpenSSL 3.5.x LTS (minimum {MIN_OPENSSL_VERSION})."),
+    typer.Option(
+        "--openssl",
+        help=(
+            f"Path to a supported OpenSSL release (minimum {MIN_OPENSSL_VERSION}). "
+            "Check runtime readiness with qureddy capabilities."
+        ),
+    ),
 ]
 SkipLegacyOpenSSLOpt = Annotated[
     bool,
@@ -145,9 +151,8 @@ StartTLSOpt = Annotated[
     StartTLSMode | None,
     typer.Option(
         "--starttls",
-        # #931/#906: describe the supported LTS series, not a stale patch-level
-        # pin. The option selects acquisition metadata; it does not assert that
-        # a remote service accepts the upgrade:
+        # The mode records the requested upgrade. Only endpoint evidence can
+        # establish whether the service accepts it.
         #
         #   CLI mode -> ScanTarget.starttls_mode -> shared OpenSSL argv
         #            -> canonical ScanResult -> Rich | JSON | JSONL | CBOM
@@ -157,7 +162,7 @@ StartTLSOpt = Annotated[
         help=(
             "Upgrade from the service's cleartext port before TLS "
             "(for example SMTP 587, not implicit TLS 465); "
-            "handled by OpenSSL 3.5.x LTS."
+            "handled by the selected OpenSSL runtime."
         ),
         case_sensitive=False,
     ),

@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""OpenSSL probe constants."""
+"""OpenSSL release windows and inventory constants.
+
+Build pin -> reviewed LTS floor -> local runtime check
+Supported newer releases -> capability check with a confidence note
+"""
 
 from __future__ import annotations
 
@@ -8,17 +12,21 @@ from packaging.version import Version
 
 DEFAULT_TIMEOUT_SECONDS = 30
 PINNED_OPENSSL_VERSION = Version("3.5.8")
-# The public minimum and the executable/library gate share one 3.5 LTS floor.
 MIN_OPENSSL_VERSION = PINNED_OPENSSL_VERSION
-OPENSSL_LTS_SERIES = (3, 5)
-OPENSSL_LTS_LABEL = ".".join(str(part) for part in OPENSSL_LTS_SERIES)
+OPENSSL_LTS_LABEL = f"{MIN_OPENSSL_VERSION.major}.{MIN_OPENSSL_VERSION.minor}"
 OPENSSL_LTS_FORMULA = f"openssl@{OPENSSL_LTS_LABEL}"
 
-
-def is_supported_series(version: Version) -> bool:
-    """Return whether ``version`` is a supported OpenSSL LTS release."""
-    return (version.major, version.minor) == OPENSSL_LTS_SERIES
-
+# Exclusive ceilings keep the reviewed LTS line separate from newer supported
+# releases. Recheck https://openssl-library.org/source/ before extending either
+# window. The December 2026 list excludes 3.6 and covers 4.0 and 4.1.
+OPENSSL_REVIEWED_UPPER_BOUND = Version("3.6.0")
+# The first 4.x release with recorded compatibility evidence is 4.0.1 (#939).
+OPENSSL_COMPATIBLE_MIN = Version("4.0.1")
+OPENSSL_COMPATIBLE_UPPER_BOUND = Version("4.2.0")
+SUPPORTED_OPENSSL_RELEASES = (
+    f"stable OpenSSL {OPENSSL_LTS_LABEL}.x LTS (minimum {MIN_OPENSSL_VERSION}) "
+    f"or stable OpenSSL >= {OPENSSL_COMPATIBLE_MIN} and < {OPENSSL_COMPATIBLE_UPPER_BOUND}"
+)
 
 HYBRID_GROUP = "X25519MLKEM768"
 # #337: the standardized PQ hybrid TLS groups (draft-ietf-tls-ecdhe-mlkem / RFC 9370 era),

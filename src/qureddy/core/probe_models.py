@@ -1,8 +1,14 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Runtime dependencies, commands and recorded probe results."""
+"""Runtime dependencies, commands and recorded probe results.
+
+Local checks -> OpenSSLDependency -> capability output and scan provenance
+Command execution -> ProbeResult -> recorded evidence
+"""
 
 from __future__ import annotations
+
+from operator import is_none
 
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
@@ -23,6 +29,7 @@ class OpenSSLDependency(BaseModel):
     supports_tls13_groups: bool = False
     supports_x25519mlkem768: bool = False
     failure_category: FailureCategory | None = None
+    confidence_note: str | None = Field(default=None, exclude_if=is_none)
 
     # Keep the return type static. A runtime dict annotation replaces the model's JSON schema.
     @model_serializer(mode="wrap")

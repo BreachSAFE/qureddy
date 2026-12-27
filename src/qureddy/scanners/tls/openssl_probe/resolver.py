@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Cross-platform discovery of a usable OpenSSL 3.5.x binary.
+"""Cross-platform discovery of a usable OpenSSL binary.
+
+Explicit override or platform candidates -> capability check -> usable runtime
 
 Discovery only supplies candidates.  Every candidate, including an explicit
 override, is probed through the scanner's single subprocess boundary before
@@ -192,7 +194,7 @@ def resolve_openssl_with_capability(
         except QureddyError:
             continue
     raise LocalOpenSSLMissing(
-        f"no working OpenSSL {OPENSSL_LTS_LABEL} LTS (with {HYBRID_GROUP}) found. {_install_guidance()}",
+        f"no supported OpenSSL with {HYBRID_GROUP} found. {_install_guidance()}",
         dependency=_missing_dependency(None),
     )
 

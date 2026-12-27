@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Local OpenSSL path, version, and TLS-group capability detection."""
+"""Local OpenSSL path, version, and TLS-group capability detection.
+
+Executable and reported library -> shared version check -> dependency metadata
+Eligible dependency -> required group check -> readiness or typed failure
+"""
 
 from __future__ import annotations
 
@@ -29,9 +33,12 @@ from qureddy.scanners.tls.openssl_probe._constants import (
     DEFAULT_TIMEOUT_SECONDS,
     ENV_OVERRIDE,
     HYBRID_GROUP,
+    MIN_OPENSSL_VERSION,
+    OPENSSL_COMPATIBLE_MIN,
+    OPENSSL_COMPATIBLE_UPPER_BOUND,
     OPENSSL_LTS_LABEL,
-    PINNED_OPENSSL_VERSION,
-    is_supported_series,
+    OPENSSL_REVIEWED_UPPER_BOUND,
+    SUPPORTED_OPENSSL_RELEASES,
 )
 from qureddy.scanners.tls.openssl_probe.resolver import (
     resolve_openssl_path,
@@ -40,7 +47,7 @@ from qureddy.scanners.tls.openssl_probe.resolver import (
 
 _INSTALL_GUIDANCE = (
     f"pip installs QuReddy, not OpenSSL. Install a checksum-verified OpenSSL {OPENSSL_LTS_LABEL} "  # noqa: S608  # nosec B608 -- operator guidance, not SQL
-    f"LTS build separately (minimum: {PINNED_OPENSSL_VERSION}), then pass "
+    f"LTS build separately (minimum: {MIN_OPENSSL_VERSION}), then pass "
     "--openssl PATH or set QUREDDY_OPENSSL. macOS: the Homebrew openssl@3.5 formula is "
     "a moving channel; select it only after `openssl version` reports a supported 3.5.x "
     "release for the executable and any explicitly reported linked library. Linux: install "
@@ -85,6 +92,7 @@ def probe_capability(
         update={
             "supports_tls13_groups": bool(groups),
             "supports_x25519mlkem768": hybrid,
+            "confidence_note": dependency.confidence_note if hybrid else None,
             "failure_category": None if hybrid else FailureCategory.LOCAL_OPENSSL_LACKS_GROUP,
         }
     )
@@ -124,33 +132,46 @@ def probe_version(openssl_path: str, *, timeout_seconds: int) -> tuple[str, Open
     library_version = extract_library_version(version_text)
     libressl_version = extract_libressl_version(version_text)
     failure: FailureCategory | None
+    confidence_note = None
     if libressl_version is not None:
         failure = FailureCategory.LOCAL_OPENSSL_IS_LIBRESSL
     elif version is None or ("(Library:" in version_text and library_version is None):
         failure = FailureCategory.LOCAL_OPENSSL_VERSION_UNREADABLE
     else:
-        failure = _version_failure_category(version)
-        if failure is None and library_version is not None:
-            failure = _version_failure_category(library_version)
+        failure, confidence_note = _version_policy(version, library_version)
     return version_text, OpenSSLDependency(
         path=openssl_path,
         version=_render_version(version, library_version) or libressl_version,
+        confidence_note=confidence_note,
         failure_category=failure,
     )
 
 
-def _version_failure_category(version: Version) -> FailureCategory | None:
-    """Classify one executable or linked-library version.
+def _version_policy(
+    executable: Version, library: Version | None
+) -> tuple[FailureCategory | None, str | None]:
+    """Return the first failure or a confidence note for a newer runtime.
 
-    ``PINNED_OPENSSL_VERSION`` is the validated runtime floor. Applying this
-    predicate to both values prevents a binary with an older linked libcrypto
-    from passing merely because its executable reports a newer patch.
+    A newer executable cannot mask an older library. Check prereleases
+    explicitly because they can sort inside a supported version window.
     """
-    if version < PINNED_OPENSSL_VERSION:
-        return FailureCategory.LOCAL_OPENSSL_TOO_OLD
-    if not is_supported_series(version):
-        return FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH
-    return None
+    confidence_note = None
+    for version in (executable, library):
+        if version is None:
+            continue
+        if version < MIN_OPENSSL_VERSION:
+            return FailureCategory.LOCAL_OPENSSL_TOO_OLD, None
+        if version.is_prerelease:
+            return FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH, None
+        if version < OPENSSL_REVIEWED_UPPER_BOUND:
+            continue
+        if not OPENSSL_COMPATIBLE_MIN <= version < OPENSSL_COMPATIBLE_UPPER_BOUND:
+            return FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH, None
+        confidence_note = (
+            "Lower confidence in results because the local runtime is outside "
+            f"the reviewed OpenSSL {OPENSSL_LTS_LABEL}.x LTS series."
+        )
+    return None, confidence_note
 
 
 def _render_version(version: Version | None, library_version: Version | None) -> str | None:
@@ -170,22 +191,22 @@ def raise_if_unusable(dep: OpenSSLDependency) -> None:
     if category is FailureCategory.LOCAL_OPENSSL_VERSION_UNREADABLE:
         message = (
             f"OpenSSL at {dep.path} has unparseable version output "
-            f"(required: OpenSSL {OPENSSL_LTS_LABEL}.x LTS; minimum: "
-            f"{PINNED_OPENSSL_VERSION})"
+            f"(required: {SUPPORTED_OPENSSL_RELEASES})"
         )
         raise LocalOpenSSLVersionUnreadable(message, dependency=dep)
     if category is FailureCategory.LOCAL_OPENSSL_IS_LIBRESSL:
         raise LocalOpenSSLIsLibreSSL(_libressl_guidance(dep), dependency=dep)
     if category is FailureCategory.LOCAL_OPENSSL_TOO_OLD:
         raise LocalOpenSSLTooOld(
-            f"OpenSSL {dep.version} is below the required minimum {PINNED_OPENSSL_VERSION} "
+            f"OpenSSL {dep.version} is below the required minimum {MIN_OPENSSL_VERSION} "
             f"for {OPENSSL_LTS_LABEL}.x LTS. "
             f"{_INSTALL_GUIDANCE}",
             dependency=dep,
         )
     if category is FailureCategory.LOCAL_OPENSSL_VERSION_MISMATCH:
         raise LocalOpenSSLVersionMismatch(
-            f"OpenSSL {dep.version} is outside the required {OPENSSL_LTS_LABEL}.x LTS series. "
+            f"OpenSSL {dep.version} is unsupported. Use {SUPPORTED_OPENSSL_RELEASES} "
+            "for the executable and any reported linked library. "
             f"{_INSTALL_GUIDANCE}",
             dependency=dep,
         )

@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Target-free local runtime and dependency capability reporting."""
+"""Target-free local runtime and dependency capability reporting.
+
+OpenSSLDependency + local inventory -> capability document -> text or JSON
+"""
 
 from __future__ import annotations
 
@@ -96,6 +99,8 @@ def _emit_text(payload: dict[str, object]) -> None:
     typer.echo(f"{qureddy['name']} {qureddy['version']}")
     typer.echo(f"OpenSSL: {openssl['version'] or 'unavailable'}")
     typer.echo(f"Path: {openssl['path'] or 'unavailable'}")
+    if "confidence_note" in openssl:
+        typer.echo(openssl["confidence_note"])
     for label, field in (
         ("TLS 1.3 groups", "supports_tls13_groups"),
         ("X25519MLKEM768", "supports_x25519mlkem768"),

@@ -154,7 +154,7 @@ EXIT CODES:
 \b
 {EXIT_OK}   scan succeeded
 {EXIT_TARGET_FAILED}   target scan failed (handshake, parse, etc.)
-{EXIT_LOCAL_DEPENDENCY}   local dependency missing or unsupported (requires OpenSSL 3.5.x LTS)
+{EXIT_LOCAL_DEPENDENCY}   local OpenSSL dependency missing or unsupported (see --openssl)
 {EXIT_USAGE}   usage / configuration error
 {EXIT_INTERNAL_ERROR}  internal qureddy error (BSD sysexits.h EX_SOFTWARE)
 
@@ -162,7 +162,7 @@ ENVIRONMENT:
 
 \b
 NO_COLOR                Disable ANSI color (https://no-color.org).
-QUREDDY_OPENSSL         Path to OpenSSL 3.5.x LTS. --openssl takes priority.
+QUREDDY_OPENSSL         Path to OpenSSL. --openssl takes priority.
 QUREDDY_LEGACY_OPENSSL  Path to OpenSSL 1.0.2u (EOL) for compatibility
                         evidence only. --skip-legacy-openssl disables it.
 
