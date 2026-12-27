@@ -249,7 +249,11 @@ def _render_projection_files(
 
 def _certificate_text(result: ScanResult) -> str | None:
     """Keep every observed certificate in its source order."""
-    pems = [item.certificate_pem for item in in_wire_order(result).evidence if item.certificate_pem]
+    pems = [
+        cert.pem
+        for item in in_wire_order(result).evidence
+        if (cert := item.certificate) and cert.pem
+    ]
     return _join_pems(pems if result.target.scheme in {"tls", "cert"} else pems[:1])
 
 

@@ -31,7 +31,7 @@ def presented_chain(
 ) -> tuple[list[Evidence], tuple[Finding, ...]]:
     """Preserve the wire order and count one fetch even when parsing several PEMs."""
     if not records:
-        missing = evidence_from_certificate(asset, None, runtime=runtime)
+        missing = evidence_from_certificate(asset, None, pem="", runtime=runtime)
         if source is not None:
             missing = missing.model_copy(update={"source": source})
         return [missing], ()
@@ -47,8 +47,13 @@ def presented_chain(
                 root_status="observed" if root_seen else "not_observed",
             )
             cert = cert.model_copy(update={"chain": chain})
-        item = evidence_from_certificate(asset, cert, runtime=runtime)
-        item = item.model_copy(update={"certificate_pem": pem, "source": source or item.source})
+        try:
+            item = evidence_from_certificate(asset, cert, pem=pem, runtime=runtime)
+        except ValueError:
+            cert = None
+            item = evidence_from_certificate(asset, None, pem="", runtime=runtime)
+        if source:
+            item = item.model_copy(update={"source": source})
         evidence.append(item)
         findings.extend(findings_from_certificate(asset, item, cert, now=now))
     return evidence, tuple(findings)

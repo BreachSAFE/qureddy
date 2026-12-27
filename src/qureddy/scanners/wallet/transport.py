@@ -14,12 +14,16 @@ import os
 import shutil
 from typing import TYPE_CHECKING
 
-from qureddy.core.errors import CertificateParseError, QureddyError
+from qureddy.core.errors import QureddyError
 from qureddy.core.ids import new_id
 from qureddy.core.models import Evidence, ProbeResult
 from qureddy.core.vocabulary import Confidence, ObservationType
 from qureddy.scanners.tls._cert_findings import evidence_from_certificate
-from qureddy.scanners.tls.cert_probe import fetch_certificate_pem, parse_certificate
+from qureddy.scanners.tls.cert_probe import (
+    certificate_blocks,
+    fetch_certificate_pem,
+    parse_certificate,
+)
 from qureddy.scanners.tls.openssl_probe import resolve_openssl_path
 from qureddy.scanners.tls.openssl_probe._results import build_probe_result
 from qureddy.scanners.wallet.record import _note
@@ -119,7 +123,7 @@ def record_indexer_certificate(builder: Builder, host: str, port: int) -> None:
 
     The endpoint contacted is an ordinary TLS server, so `fetch_certificate_pem`
     and `parse_certificate` apply unchanged and `evidence_from_certificate`
-    builds the record. Setting `certificate_pem` makes the bundle renderer add
+    builds the record. The validated public certificate supplies
     `certificate.pem` to its staged artifact map.
 
     This certificate authenticates the API host and says nothing about the
@@ -146,20 +150,20 @@ def record_indexer_certificate(builder: Builder, host: str, port: int) -> None:
         )
         return
     try:
-        certificate = parse_certificate(path, pem)
-    except (CertificateParseError, QureddyError) as exc:
+        leaf = certificate_blocks(pem)[0]
+        certificate = parse_certificate(path, leaf, timeout_seconds=builder.timeout_seconds)
+        record = evidence_from_certificate(builder.asset, certificate, pem=leaf)
+    except (ValueError, QureddyError) as exc:
         builder.not_tested(
             "indexer.certificate", f"the leaf did not parse: {exc}", lane="transport"
         )
         return
 
-    record = evidence_from_certificate(builder.asset, certificate)
     # The TLS builder writes its own note and knows nothing of C1, so the lane
     # and source join it rather than replace it.
     builder.evidence.append(
         record.model_copy(
             update={
-                "certificate_pem": pem,
                 "notes": (*record.notes, *_note("transport", "openssl s_client leaf")),
             }
         )

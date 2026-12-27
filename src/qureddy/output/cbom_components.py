@@ -71,10 +71,11 @@ from qureddy.output.tls13_suites import is_accepted_tls13_suite, is_tls13_suite_
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
-    from qureddy.core.certificate import CertificateDetails, CertificateObservation
+    from qureddy.core.certificate import CertificateDetails
     from qureddy.core.models import Evidence, ScanResult
 
 CERTIFICATE_REF = "crypto/certificate/leaf"
+CERTIFICATE_PEM_PROPERTY = "qureddy:certificate.pem"
 SELF_SIGNED_PROPERTY = "qureddy:certificate.is_self_signed"
 PUBLIC_KEY_SHA256_PROPERTY = "qureddy:pubkey.sha256"
 ISSUER_KEY_ID_PROPERTY = "qureddy:issuer.keyid"
@@ -293,9 +294,7 @@ def _add_signature_algorithm_component(
     )
 
 
-def _certificate_component_properties(
-    certificate: CertificateDetails, captured: CertificateObservation | None
-) -> list[Property]:
+def _certificate_component_properties(certificate: CertificateDetails) -> list[Property]:
     """Build namespaced certificate properties without extending CycloneDX models."""
     properties = [
         Property(
@@ -316,18 +315,14 @@ def _certificate_component_properties(
         properties.append(
             Property(name=CERTIFICATE_ROLE_PROPERTY, value=certificate.certificate_role)
         )
-    if captured is None:
-        return properties
-    if captured.source_path is not None:
-        properties.append(Property(name=CERTIFICATE_SOURCE_PROPERTY, value=captured.source_path))
-    if captured.public_key_sha256 is not None:
-        properties.append(
-            Property(name=PUBLIC_KEY_SHA256_PROPERTY, value=captured.public_key_sha256)
-        )
-    if captured.authority_key_identifier is not None:
-        properties.append(
-            Property(name=ISSUER_KEY_ID_PROPERTY, value=captured.authority_key_identifier)
-        )
+    for name, value in (
+        (CERTIFICATE_SOURCE_PROPERTY, certificate.source_id),
+        (PUBLIC_KEY_SHA256_PROPERTY, certificate.public_key_sha256),
+        (ISSUER_KEY_ID_PROPERTY, certificate.authority_key_identifier),
+        (CERTIFICATE_PEM_PROPERTY, certificate.pem),
+    ):
+        if value is not None:
+            properties.append(Property(name=name, value=value))
     return properties
 
 
@@ -379,7 +374,7 @@ def add_certificate_component(
                     subject_public_key_ref=subject_key_ref,
                 ),
             ),
-            properties=_certificate_component_properties(certificate, row.certificate_record),
+            properties=_certificate_component_properties(certificate),
         )
     )
     add_provides_edge(provides_edges, ref)

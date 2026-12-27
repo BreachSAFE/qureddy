@@ -17,7 +17,6 @@ import csv
 import sys
 from typing import IO, TYPE_CHECKING
 
-from qureddy.core.certificate import certificate_sha256
 from qureddy.core.finding_identity import email_outcome_hash
 from qureddy.output.csv_fields import (
     evidence_fields,
@@ -289,9 +288,7 @@ def render_prisma_csv(result: ScanResult, stream: IO[str] | None = None) -> None
     certificates: dict[str, dict[str, str]] = {}
     if result.target.scheme == "cert":
         for item in result.evidence:
-            if (cert := item.certificate_record) and (
-                digest := certificate_sha256(item.certificate_pem)
-            ):
+            if (cert := item.certificate) and (digest := cert.sha256_fingerprint):
                 certificates[item.id] = {
                     "Resource Name": cert.subject,
                     "Resource ID": f"cert:sha256:{digest}",

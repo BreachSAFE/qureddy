@@ -136,7 +136,10 @@ def _read_certificate_blocks(
         data = certificate_path.read_bytes()
         if len(data) > _MAX_FILE_BYTES:
             raise CertificateParseError("certificate file exceeds the 10 MiB limit")
-        pems = tuple(certificate_blocks(_certificate_pem(openssl_path, data, timeout_seconds)))
+        text = _certificate_pem(openssl_path, data, timeout_seconds)
+        pems = tuple(certificate_blocks(text))
+        if "".join(text.split()) != "".join("".join(pems).split()):
+            raise CertificateParseError("expected only public certificate blocks")
     except (CertificateParseError, OSError, ValueError) as exc:
         return (), str(exc)
     return pems, None
@@ -162,10 +165,11 @@ def _certificate_evidence(asset: Asset, certificate: CertificateObservation, pem
     """Preserve the original block and source alongside the typed certificate facts."""
     kind = "directory" if asset.asset_type == "x509.certificate.directory" else "file"
     certificate = certificate.model_copy(update={"input_kind": kind})
-    return evidence_from_certificate(asset, certificate, runtime="openssl/offline").model_copy(
+    return evidence_from_certificate(
+        asset, certificate, pem=pem, runtime="openssl/offline"
+    ).model_copy(
         update={
             "protocol": "cert",
-            "certificate_pem": pem,
             "notes": (
                 "offline certificate file",
                 f"path: {certificate.source_path}",
@@ -193,6 +197,7 @@ def _parse_certificate_blocks(
             certificate = _parse_certificate_block(
                 certificate_path, pem, block_index, openssl_path, timeout_seconds
             )
+            record = _certificate_evidence(asset, certificate, pem)
         except (CertificateParseError, OSError, ValueError) as exc:
             evidence.append(
                 _invalid_evidence(
@@ -202,7 +207,6 @@ def _parse_certificate_blocks(
                 )
             )
             continue
-        record = _certificate_evidence(asset, certificate, pem)
         evidence.append(record)
         findings.extend(
             item.model_copy(update={"protocol": "cert"})
@@ -263,7 +267,7 @@ def scan_certificates(
     files = certificate_files(source)
     asset = _source_asset(target)
     evidence, findings = _collect_files(files, asset, openssl, timeout_seconds, assessed_at=started)
-    if not any(item.certificate_record is not None for item in evidence):
+    if not any(item.certificate is not None for item in evidence):
         raise CertificateParseError(f"no readable X.509 certificate found under {path}")
     dependency = OpenSSLDependency(path=openssl, version=version)
     summary = build_scan_summary(

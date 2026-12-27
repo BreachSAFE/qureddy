@@ -30,7 +30,7 @@ def _observations(evidence: list[Evidence]) -> tuple[str, ...]:
     for item in evidence:
         if item.failure_category or item.observation_type is not ObservationType.OBSERVED:
             continue
-        if cert := item.certificate_record:
+        if cert := item.certificate:
             key = cert.public_key_algorithm or "unreported"
             facts.append(
                 f"Issuer signature: {cert.signature_algorithm}. Subject public key: {key}."

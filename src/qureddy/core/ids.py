@@ -26,7 +26,6 @@ from qureddy.core.asset_identity import WALLET_SCHEMES, asset_identity_hash
 from qureddy.core.asset_identity import (
     canonical_asset_identity as canonical_asset_identity,  # noqa: PLC0414 -- public identity API
 )
-from qureddy.core.certificate import certificate_sha256
 from qureddy.core.crypto_metadata import finding_observation_type, resolve_crypto_metadata
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature
 from qureddy.core.models import Evidence, Finding
@@ -108,11 +107,7 @@ def _shared_identity_fields(
     }
     # Distinguish certificates on one asset without hashing PEM wrapping or evidence IDs.
     source = record if isinstance(record, Evidence) else primary
-    if (
-        source
-        and source.certificate_record
-        and (fingerprint := certificate_sha256(source.certificate_pem))
-    ):
+    if source and source.certificate and (fingerprint := source.certificate.sha256_fingerprint):
         fields["certificate_sha256"] = fingerprint
     return fields
 

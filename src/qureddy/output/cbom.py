@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 import sys
 import warnings
-from typing import IO, TYPE_CHECKING, Any, cast
+from typing import IO, Any, cast
 
 from cyclonedx.model import Property
 from cyclonedx.model.bom import Bom
@@ -36,7 +36,6 @@ from cyclonedx.model.component import Component, ComponentType
 from cyclonedx.model.tool import ToolRepository
 from cyclonedx.output.json import JsonV1Dot7
 
-from qureddy.core.errors import CbomError
 from qureddy.core.models import ObservationType, OpenSSLDependency, ScanResult
 from qureddy.core.registry_identifiers import format_registry_identifiers
 from qureddy.output.cbom_assets import ENDPOINT_REF
@@ -81,8 +80,6 @@ _patch_native_crypto_fields = patch_native_crypto_fields
 _patch_tls_group_fields = patch_tls_group_fields
 _patch_protocol_related_assets = patch_protocol_related_assets
 
-if TYPE_CHECKING:
-    from qureddy.core.certificate import CertificateObservation
 
 _QUREDDY_TOOL_REF = "tool/qureddy"
 
@@ -164,7 +161,7 @@ def build_cbom_payload(
 def _add_observed_components(
     bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
 ) -> tuple[tuple[str, str, str | None], ...]:
-    """Add observed assets and pair each certificate reference with its serial and optional PEM."""
+    """Add observed assets and pair each certificate reference with its serial and fingerprint."""
     algorithm_refs = add_algorithm_components(bom, result, provides_edges)
     add_domain_components(bom, result, provides_edges)
     add_ssh_host_key_components(bom, result, provides_edges)
@@ -184,27 +181,8 @@ def _add_observed_components(
         if certificate is None:
             continue
         reference = add_certificate_component(bom, row, certificate, provides_edges)
-        certificates.append((reference, certificate.serial_number, row.certificate_pem))
+        certificates.append((reference, certificate.serial_number, certificate.sha256_fingerprint))
     return tuple(certificates)
-
-
-def _observed_certificates(result: ScanResult) -> list[CertificateObservation]:
-    """Certificates captured by OBSERVED evidence, in evidence order."""
-    return [
-        evidence.certificate_record
-        for evidence in result.evidence
-        if evidence.observation_type is ObservationType.OBSERVED
-        and evidence.certificate_record is not None
-    ]
-
-
-def _captured_certificate(result: ScanResult) -> CertificateObservation | None:
-    """Return the certificate already captured by the scan, never refetch it."""
-    observations = _observed_certificates(result)
-    if len(observations) > 1:
-        msg = f"expected at most one captured leaf certificate, got {len(observations)}"
-        raise CbomError(msg)
-    return observations[0] if observations else None
 
 
 def _build_endpoint_component(result: ScanResult) -> Component:

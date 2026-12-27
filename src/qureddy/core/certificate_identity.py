@@ -1,0 +1,154 @@
+# SPDX-FileCopyrightText: 2026 BreachSAFE
+# SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+"""Validate a single public X.509 occurrence at the ScanResult boundary."""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import re
+
+from cryptography import x509
+from cryptography.exceptions import UnsupportedAlgorithm
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+from qureddy.core.crypto_oids import algorithm_oid
+from qureddy.core.signatures import classify_pqc_signature
+
+# RFC 7468 §5. The evidence field holds exactly one certificate, never a PEM bundle.
+_CERTIFICATE = re.compile(
+    r"-----BEGIN CERTIFICATE-----\r?\n([A-Za-z0-9+/=\r\n]+)\r?\n-----END CERTIFICATE-----\r?\n?"
+)
+
+
+def parse_public_certificate(pem: str) -> x509.Certificate:
+    """Reject extra blocks, trailing DER and invalid X.509 without disclosing the input."""
+    match = _CERTIFICATE.fullmatch(pem)
+    if match is None:
+        raise ValueError("expected one public CERTIFICATE block")
+    try:
+        body = "".join(match[1].splitlines())
+        der = base64.b64decode(body, validate=True)
+        if base64.b64encode(der).decode("ascii") != body:
+            raise ValueError("invalid certificate encoding")
+        return x509.load_der_x509_certificate(der)
+    except ValueError, OverflowError, x509.InvalidVersion:
+        raise ValueError("invalid public certificate") from None
+
+
+def _extension[T: x509.ExtensionType](
+    extensions: x509.Extensions, kind: type[T]
+) -> x509.Extension[T] | None:
+    """Absence is meaningful. Other decoding failures belong to the whole observation."""
+    try:
+        return extensions.get_extension_for_class(kind)
+    except x509.ExtensionNotFound:
+        return None
+
+
+def _usage_names(bits: x509.KeyUsage) -> tuple[str, ...]:
+    """Use RFC 5280 §4.2.1.3 bit names and avoid undefined direction accessors."""
+    enabled = {
+        "digitalSignature": bits.digital_signature,
+        "nonRepudiation": bits.content_commitment,
+        "keyEncipherment": bits.key_encipherment,
+        "dataEncipherment": bits.data_encipherment,
+        "keyAgreement": bits.key_agreement,
+        "keyCertSign": bits.key_cert_sign,
+        "cRLSign": bits.crl_sign,
+        "encipherOnly": bits.key_agreement and bits.encipher_only,
+        "decipherOnly": bits.key_agreement and bits.decipher_only,
+    }
+    return tuple(name for name, present in enabled.items() if present)
+
+
+def _signature_hash(parsed: x509.Certificate) -> str | None:
+    """Read the digest from issuer signature parameters, including RSASSA-PSS."""
+    try:
+        digest = parsed.signature_hash_algorithm
+    except UnsupportedAlgorithm, ValueError:
+        return None
+    return digest.name if digest else None
+
+
+def _extensions(parsed: x509.Certificate) -> dict[str, object]:
+    """Keep an unreadable extension set distinct from absent extensions."""
+    try:
+        extensions = parsed.extensions
+        ku = _extension(extensions, x509.KeyUsage)
+        eku = _extension(extensions, x509.ExtendedKeyUsage)
+        basic = _extension(extensions, x509.BasicConstraints)
+        authority = _extension(extensions, x509.AuthorityKeyIdentifier)
+        identifier = authority.value.key_identifier if authority else None
+        return {
+            "usage_readable": True,
+            "authority_key_identifier": identifier.hex(":").upper() if identifier else None,
+            "key_usage": _usage_names(ku.value) if ku else None,
+            "extended_key_usage": tuple(x.dotted_string for x in eku.value) if eku else None,
+            "is_ca": basic.value.ca if basic else None,
+            "basic_constraints_critical": basic.critical if basic else None,
+            "path_length_constraint": basic.value.path_length if basic else None,
+        }
+    except (
+        ValueError,
+        OverflowError,
+        TypeError,
+        UnsupportedAlgorithm,
+        x509.DuplicateExtension,
+        x509.InvalidVersion,
+        x509.UnsupportedGeneralNameType,
+    ):
+        return {"usage_readable": False}
+
+
+def _check_algorithms(parsed: x509.Certificate, values: dict[str, object]) -> None:
+    """Check reported names against known OIDs without deriving issuer strength from the key."""
+    signature = str(values.get("signature_algorithm", ""))
+    algorithm = str(values.get("public_key_algorithm", ""))
+    signature_oid = parsed.signature_algorithm_oid.dotted_string
+    key_oid = parsed.public_key_algorithm_oid.dotted_string
+    if (oid := algorithm_oid(signature)) and oid != signature_oid:
+        raise ValueError("issuer signature differs from certificate")
+    if (oid := algorithm_oid(algorithm)) and oid != key_oid:
+        raise ValueError("subject algorithm differs from certificate")
+    if values.get("is_post_quantum_signature") != bool(classify_pqc_signature(signature_oid)):
+        raise ValueError("signature classification differs from certificate")
+
+
+def _check_identity(parsed: x509.Certificate, values: dict[str, object]) -> None:
+    """Compare OpenSSL's hex serial and UTC dates with the exact certificate bytes."""
+    if int(str(values.get("serial_number")), 16) != parsed.serial_number:
+        raise ValueError("serial number differs from certificate")
+    if values.get("not_valid_before") not in (None, parsed.not_valid_before_utc.isoformat()):
+        raise ValueError("start date differs from certificate")
+    if values.get("not_valid_after") not in (None, parsed.not_valid_after_utc.isoformat()):
+        raise ValueError("end date differs from certificate")
+    _check_algorithms(parsed, values)
+
+
+def certificate_fields(values: dict[str, object], pem: str) -> dict[str, object]:
+    """Derive public properties once during capture and check them again on strict replay."""
+    parsed = parse_public_certificate(pem)
+    _check_identity(parsed, values)
+    fields = {
+        "sha256_fingerprint": parsed.fingerprint(hashes.SHA256()).hex(),
+        "public_key_oid": parsed.public_key_algorithm_oid.dotted_string,
+        "signature_hash": _signature_hash(parsed),
+        **_extensions(parsed),
+    }
+    try:
+        key = parsed.public_key()
+        spki = key.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+        fields["public_key_sha256"] = hashlib.sha256(spki).hexdigest()
+        if hasattr(key, "key_size") and values.get("public_key_bits") not in (None, key.key_size):
+            raise ValueError("subject key size differs from certificate")
+    except UnsupportedAlgorithm:
+        fields["public_key_sha256"] = None
+    for field, expected in fields.items():
+        value = values.get(field, expected)
+        if isinstance(value, list):
+            value = tuple(value)
+        if value != expected:
+            raise ValueError(f"{field} differs from certificate")
+    return {**values, **fields, "pem": parsed.public_bytes(Encoding.PEM).decode("ascii").rstrip()}

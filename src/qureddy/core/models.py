@@ -10,10 +10,10 @@ from __future__ import annotations
 import operator
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from qureddy.core import email_policy  # noqa: TC001 -- typed verdicts for Pydantic
-from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
+from qureddy.core.certificate import CertificateDetails  # noqa: TC001
 from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cvss_for_cwe, cwe_ids_for_rule
@@ -80,7 +80,7 @@ from qureddy.core.vocabulary import Readiness as Readiness  # noqa: PLC0414
 from qureddy.core.vocabulary import Severity as Severity  # noqa: PLC0414
 from qureddy.core.vocabulary import StartTLSMode as StartTLSMode  # noqa: PLC0414
 
-FROZEN = ConfigDict(frozen=True, extra="forbid")
+FROZEN = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
 
 
 def _optional_metadata_field(*, ge: int | None = None) -> Any:
@@ -171,23 +171,13 @@ class Evidence(BaseModel):
     notes: tuple[str, ...] = Field(default_factory=tuple)
     dns: DNSObservation | None = _optional_metadata_field()
     email: EmailObservation | None = Field(default=None, exclude_if=lambda value: value is None)
-    certificate_record: CertificateObservation | None = Field(
-        default=None, exclude=True, repr=False
-    )
-    certificate_pem: str | None = Field(default=None, exclude=True, repr=False)
-    # Replayed reports contain public facts only. Keep one output field without
-    # synthesizing the original certificate bytes or replacing a live observation.
-    public_certificate: CertificateDetails | None = Field(
-        default=None, validation_alias="certificate", exclude=True, repr=False
-    )
+    certificate: CertificateDetails | None = Field(default=None, exclude_if=operator.is_none)
 
     @model_validator(mode="after")
-    def _certificate_source(self) -> Evidence:
-        public = self.public_certificate
+    def _validate_certificate(self) -> Evidence:
+        public = self.certificate
         if public is None:
             return self
-        if self.certificate_record is not None or self.certificate_pem is not None:
-            raise ValueError("conflicting public and collected certificate evidence")
         if (
             self.evidence_type != "tls.cert.signature"
             or self.observation_type is not ObservationType.OBSERVED
@@ -196,13 +186,6 @@ class Evidence(BaseModel):
         ):
             raise ValueError("certificate signature differs from the linked observation")
         return self
-
-    @computed_field(exclude_if=lambda value: value is None)  # type: ignore[prop-decorator]
-    @property
-    def certificate(self) -> CertificateDetails | None:
-        """Use the same public details for collected and reloaded evidence."""
-        observed = self.certificate_record
-        return observed.public_details() if observed is not None else self.public_certificate
 
 
 class Finding(BaseModel):
