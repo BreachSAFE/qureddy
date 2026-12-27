@@ -12,14 +12,13 @@ duplicate bom-refs, wrong spec versions, and secret-like material.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tests.conformance.harness import official_errors, semantic_errors  # noqa: E402
+from scripts.validate_output_bundle import validate_cbom_file  # noqa: E402
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -32,22 +31,9 @@ def main() -> int:
     """Validate one CBOM and return 0 only when every gate is clean."""
     args = _parser().parse_args()
     try:
-        payload = json.loads(args.input.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        print(f"FAIL input: {error}", file=sys.stderr)
-        return 1
-    if not isinstance(payload, dict):
-        print("FAIL input: CBOM root must be a JSON object", file=sys.stderr)
-        return 1
-
-    schema_failures = official_errors(payload)
-    semantic_failures = semantic_errors(payload)
-    failures = [("schema", item) for item in schema_failures] + [
-        ("semantic", item) for item in semantic_failures
-    ]
-    if failures:
-        for category, message in failures:
-            print(f"FAIL {category}: {message}")
+        validate_cbom_file(args.input)
+    except (OSError, ValueError) as error:
+        print(f"FAIL {error}", file=sys.stderr)
         return 1
     print("PASS CycloneDX 1.7.2 schema + QuReddy semantic gate")
     return 0
