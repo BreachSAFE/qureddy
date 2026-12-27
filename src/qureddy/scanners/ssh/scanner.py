@@ -40,16 +40,34 @@ if TYPE_CHECKING:
 _DEFAULT_SSH_PORT = 22
 
 
-class _KexClassification(TypedDict):
+class _KexFindingFields(TypedDict):
+    id: str
+    asset_id: str
+    evidence_ids: tuple[str, ...]
+    protocol: str
+    confidence: Confidence
+    algorithm: str | None
     primitive: str | None
     parameter_set_identifier: str | None
     nist_quantum_security_level: int | None
 
 
-def _kex_classification(name: str) -> _KexClassification:
-    """Return Finding fields derived from the shared KEX classifier."""
-    profile = classify.classify_kex(name)
+def _kex_finding_fields(
+    asset: Asset,
+    evidence_ids: tuple[str, ...],
+    *,
+    algorithm: str | None = None,
+    confidence: Confidence = Confidence.HIGH,
+) -> _KexFindingFields:
+    """Share SSH evidence links and classify only a named exchange."""
+    profile = classify.classify_kex(algorithm) if algorithm is not None else None
     return {
+        "id": new_id("finding"),
+        "asset_id": asset.id,
+        "evidence_ids": evidence_ids,
+        "protocol": "ssh",
+        "confidence": confidence,
+        "algorithm": algorithm,
         "primitive": profile.primitive if profile is not None else None,
         "parameter_set_identifier": (
             profile.parameter_set_identifier if profile is not None else None
@@ -108,36 +126,26 @@ def _hybrid_kex_finding(
 ) -> Finding:
     """Verdict finding when a PQ-hybrid KEX is offered."""
     return Finding(
-        id=new_id("finding"),
-        asset_id=asset.id,
-        evidence_ids=evidence_ids,
+        **_kex_finding_fields(asset, evidence_ids, algorithm=pq[0]),
         rule_id="ssh.kex.hybrid_offered",
         finding_type="ssh.kex.hybrid_offered",
         title=f"SSH offers post-quantum hybrid key exchange ({pq[0]})",
         description="The server advertised a hybrid group. The selected exchange is unknown.",
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
-        confidence=Confidence.HIGH,
-        algorithm=pq[0],
-        **_kex_classification(pq[0]),
-        protocol="ssh",
     )
 
 
 def _classical_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Finding:
     """Verdict finding when confirmed classical KEX is offered without PQ hybrid."""
     return Finding(
-        id=new_id("finding"),
-        asset_id=asset.id,
-        evidence_ids=evidence_ids,
+        **_kex_finding_fields(asset, evidence_ids),
         rule_id="ssh.kex.classical_only",
         finding_type="ssh.kex.classical_offered",
         title="SSH offers classical key exchange only",
         description="No PQ hybrid KEX offered; exposed to harvest-now-decrypt-later.",
         severity=Severity.LOW,
         readiness=Readiness.QUANTUM_VULNERABLE,
-        confidence=Confidence.HIGH,
-        protocol="ssh",
     )
 
 
@@ -148,17 +156,13 @@ def _unrecognized_kex_finding(asset: Asset, evidence_ids: tuple[str, ...]) -> Fi
     high-confidence classical-only verdict. Use UNKNOWN with LOW confidence.
     """
     return Finding(
-        id=new_id("finding"),
-        asset_id=asset.id,
-        evidence_ids=evidence_ids,
+        **_kex_finding_fields(asset, evidence_ids, confidence=Confidence.LOW),
         rule_id="ssh.kex.unrecognized",
         finding_type="ssh.kex.unrecognized",
         title="SSH key exchange algorithm not recognized",
         description="No PQ hybrid or recognized classical KEX was offered; posture unknown.",
         severity=Severity.INFO,
         readiness=Readiness.UNKNOWN,
-        confidence=Confidence.LOW,
-        protocol="ssh",
     )
 
 
@@ -176,9 +180,7 @@ def _classical_alternative_finding(
 ) -> Finding:
     """Record classical KEX offered alongside a PQ hybrid downgrade path."""
     return Finding(
-        id=new_id("finding"),
-        asset_id=asset.id,
-        evidence_ids=evidence_ids,
+        **_kex_finding_fields(asset, evidence_ids, algorithm=first_classical),
         rule_id="ssh.kex.classical_alternative_offered",
         finding_type="ssh.kex.classical_offered",
         title="SSH also offers classical key exchange alongside the PQ hybrid",
@@ -189,10 +191,6 @@ def _classical_alternative_finding(
         ),
         severity=Severity.LOW,
         readiness=Readiness.UNKNOWN,
-        confidence=Confidence.HIGH,
-        algorithm=first_classical,
-        **_kex_classification(first_classical),
-        protocol="ssh",
     )
 
 
