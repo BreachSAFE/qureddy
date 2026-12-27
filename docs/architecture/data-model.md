@@ -308,6 +308,7 @@ class IkeProbeState { <<enum>> }
 class IkeScanAdapter
 class IkeTransport { <<enum>> }
 class InterpretationDisplay
+class InvalidEsploraResponse
 class LaunchStatus { <<enum>> }
 class LeafSignature
 class LegacyProtocolResult
@@ -424,14 +425,16 @@ class _BoundedCapture
 class _CertificateUsage
 class _Compliance
 class _ComplianceData
+class _Credit
 class _Date
 class _Deliverability
 class _Export
+class _FindingEvidence
 class _Identified
 class _IkeProbeFields
 class _Inbox
 class _InvalidSVGError
-class _KexClassification
+class _KexFindingFields
 class _LocalOpenSSLProblem
 class _Metric
 class _NativeEndpointCollector
@@ -620,9 +623,11 @@ _ComplianceData *-- _Deliverability
 _ComplianceData *-- "*" _Row
 _ComplianceData *-- _Verdict
 _Deliverability *-- _Status
+_FindingEvidence --> Confidence
 _IkeProbeFields --> IkeExchangeMode
 _IkeProbeFields --> IkeProbeState
 _IkeProbeFields --> IkeTransport
+_KexFindingFields --> Confidence
 _OptionalAxisContext *-- Asset
 _OptionalAxisContext *-- ScanTarget
 _OptionalAxisContext *-- TLSScanner
@@ -632,6 +637,7 @@ _Request *-- "*" _Metric
 _Request *-- _TimeQuery
 _Row *-- _Status
 _ScoreAccumulator *-- ScoreFactor
+_ScoreAccumulator *-- _Credit
 _Stat *-- _Date
 _TimeQuery *-- "*" _Date
 _TimeQuery *-- "*" _Range
