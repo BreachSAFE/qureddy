@@ -295,6 +295,7 @@ class ScanSummary(BaseModel):
 
     target: str
     finding_count: int
+    truncated: bool | None = _optional_metadata_field()
     highest_severity: Severity | None = None
     readiness: Readiness
     transport_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)

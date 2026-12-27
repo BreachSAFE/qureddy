@@ -343,6 +343,7 @@ also remains null instead of receiving a fabricated classification.
 | --- | --- | --- |
 | `target` | string | Canonical target locator |
 | `finding_count` | integer | Number of findings |
+| `truncated` | optional boolean | For a measured Bitcoin or Litecoin transaction page, `true` means the address summary reports more transactions than the page contains. JSON and the JSONL `scan_summary` omit this field when the page is unavailable or inapplicable. |
 | `highest_severity` | enum or null | Highest finding severity |
 | `readiness` | enum | Rolled-up readiness |
 | `transport_mode`, `starttls_mode` | optional strings | Same TLS transport fields as `scan`, independent of the port |
