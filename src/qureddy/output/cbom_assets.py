@@ -247,7 +247,9 @@ def add_algorithm_component(
     Components with the same bom-ref made cyclonedx rename one to a random ref at
     serialization, orphaning a component and breaking --deterministic.
     """
-    if any(existing.bom_ref.value == ref for existing in bom.components):
+    existing = next((item for item in bom.components if item.bom_ref.value == ref), None)
+    if existing is not None:
+        _merge_signature_roles(bom, existing, algorithm_properties, properties)
         return BomRef(value=ref)
     component_properties = [*properties, *_nist_ir_8547_properties(name, algorithm_properties)]
     bom.components.add(
@@ -265,6 +267,33 @@ def add_algorithm_component(
     )
     add_provides_edge(provides_edges, ref)
     return BomRef(value=ref)
+
+
+def _merge_signature_roles(
+    bom: Bom,
+    component: Component,
+    incoming: AlgorithmProperties | None,
+    properties: Sequence[Property],
+) -> None:
+    """Keep a subject key's verdict and an issuer signature's functions in either order."""
+    crypto = component.crypto_properties
+    current = crypto.algorithm_properties if crypto is not None else None
+    if (
+        current is None
+        or incoming is None
+        or not (current.primitive == incoming.primitive == CryptoPrimitive.SIGNATURE)
+    ):
+        return
+    names = {prop.name for prop in component.properties}
+    additions = [prop for prop in properties if prop.name not in names]
+    functions = incoming.crypto_functions - current.crypto_functions
+    if not additions and not functions:
+        return
+    # Both collections affect the component's hash in the BOM's sorted set.
+    bom.components.remove(component)
+    component.properties.update(additions)
+    current.crypto_functions.update(functions)
+    bom.components.add(component)
 
 
 def _nist_ir_8547_properties(
