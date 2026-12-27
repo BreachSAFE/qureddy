@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Transport evidence: HTTP transcripts and the indexer's TLS certificate.
 
-A REST call is a probe like any other, so it travels as a `ProbeResult` beside
-every subprocess probe. The certificate describes the endpoint that served the
-chain data; the chain itself defines none.
+HTTP status → wallet.http evidence + ProbeResult → report provenance
+
+The certificate describes the endpoint that served the chain data. The chain
+itself defines none.
 """
 
 from __future__ import annotations
@@ -28,7 +29,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from qureddy.scanners.wallet.record import Builder
 
 _OPENSSL_ENV = "QUREDDY_OPENSSL"
-_HTTP_OK = 200
 #: Candidates tried in order until one passes the capability gate unchanged. The
 #: gate itself is untouched: a candidate is used only when `resolve_openssl_path`
 #: accepts it. PATH alone is unreliable, because a box can carry LibreSSL at
@@ -69,17 +69,19 @@ def _probe_result(exchange: HttpExchange, timeout_seconds: int) -> ProbeResult:
 def record_exchanges(builder: Builder, exchanges: list[HttpExchange]) -> None:
     """Attach every HTTP round trip as its own evidence record."""
     for index, exchange in enumerate(exchanges, start=1):
-        succeeded = exchange.status == _HTTP_OK and not exchange.error
+        # An HTTP error proves a reply. The account recorder decides which data is usable.
+        responded = bool(exchange.status)
         item = Evidence(
             id=new_id("evidence"),
             asset_id=builder.asset.id,
             evidence_type="wallet.http",
             observation_type=(
-                ObservationType.OBSERVED if succeeded else ObservationType.NO_RESPONSE
+                ObservationType.OBSERVED if responded else ObservationType.NO_RESPONSE
             ),
             source="chain",
             protocol=builder.protocol,
-            confidence=Confidence.HIGH if succeeded else Confidence.LOW,
+            confidence=Confidence.HIGH if responded else Confidence.LOW,
+            return_code=exchange.status or None,
             probe_result=_probe_result(exchange, builder.timeout_seconds),
             notes=(
                 "lane=chain",
