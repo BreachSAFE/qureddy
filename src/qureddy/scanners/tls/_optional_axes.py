@@ -129,9 +129,12 @@ def _merge_results(
         evidence.extend(compatibility_evidence)
         findings.extend(compatibility_findings)
         coverage.extend(compatibility_receipts)
-    # Count each runtime's protocol sweep once. It can yield many cipher rows.
-    # The separate certificate fetch counts once regardless of chain length.
-    attempts = 1 + sum(row.evidence_type == "tls.legacy.protocol" for row in evidence)
+    # Count one certificate fetch and one attempt per versioned sweep.
+    # Timeouts retain their version. A coverage gap has none, wherever it was merged.
+    attempts = 1 + sum(
+        row.evidence_type == "tls.legacy.protocol" and row.protocol_version is not None
+        for row in evidence
+    )
     if compatibility_coverage is not None:
         coverage.append(compatibility_coverage)
     cert_evidence, cert_findings = cert_result
