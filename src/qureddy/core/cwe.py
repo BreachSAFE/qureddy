@@ -25,6 +25,7 @@ class CWEInfo:
 
     identifier: str
     name: str
+    impact: str | None = None
 
 
 _CWE_BY_RULE_ID = MappingProxyType(
@@ -49,10 +50,38 @@ _CWE_BY_RULE_ID = MappingProxyType(
 _CWE_INFO_BY_ID = MappingProxyType(
     {
         "CWE-298": CWEInfo("CWE-298", "Improper Validation of Certificate Expiration"),
-        "CWE-326": CWEInfo("CWE-326", "Inadequate Encryption Strength"),
-        "CWE-327": CWEInfo("CWE-327", "Use of a Broken or Risky Cryptographic Algorithm"),
-        "CWE-328": CWEInfo("CWE-328", "Reversible One-Way Hash"),
-        "CWE-757": CWEInfo("CWE-757", "Selection of Less-Secure Algorithm During Negotiation"),
+        "CWE-326": CWEInfo(
+            "CWE-326",
+            "Inadequate Encryption Strength",
+            "Insufficient key strength may not resist sustained cryptanalytic or brute-force "
+            "attacks over the data's protection lifetime. NIST SP 800-57 recommends minimum "
+            "key sizes based on security strength requirements. Consider crypto-agile key "
+            "management to accommodate future strength requirements.",
+        ),
+        "CWE-327": CWEInfo(
+            "CWE-327",
+            "Use of a Broken or Risky Cryptographic Algorithm",
+            "Attackers may exploit known cryptographic weaknesses to decrypt sensitive "
+            "communications or forge authentication. NIST IR 8547 and SP 800-131A have "
+            "deprecated or disallowed these algorithms. Adopt crypto-agile architectures "
+            "to enable seamless migration as standards evolve.",
+        ),
+        "CWE-328": CWEInfo(
+            "CWE-328",
+            "Reversible One-Way Hash",
+            "Weak hash algorithms may enable signature forgery or certificate impersonation. "
+            "NIST has deprecated SHA-1 for digital signatures and plans full retirement by "
+            "2030. Transition to approved algorithms (SHA-256+) with crypto-agile certificate "
+            "practices to maintain trust chain integrity.",
+        ),
+        "CWE-757": CWEInfo(
+            "CWE-757",
+            "Selection of Less-Secure Algorithm During Negotiation",
+            "Protocol downgrade allows attackers to force weaker cryptography than the server "
+            "supports, bypassing intended security controls. Per NIST guidance on algorithm "
+            "negotiation, systems should enforce minimum cryptographic baselines and implement "
+            "crypto-agile configurations that prioritize stronger alternatives.",
+        ),
     }
 )
 
@@ -85,3 +114,17 @@ def cwe_ids_for_rule(rule_id: str) -> tuple[str, ...]:
 def cwe_info_for_id(cwe_id: str) -> CWEInfo | None:
     """Return display metadata for a known CWE ID."""
     return _CWE_INFO_BY_ID.get(cwe_id)
+
+
+# Default impact statement for informational findings without a CWE classification.
+DEFAULT_CRYPTO_IMPACT = (
+    "Cryptographic configuration observations may indicate readiness gaps as NIST "
+    "accelerates post-quantum migration timelines (IR 8547). Crypto-agile architectures "
+    "simplify future transitions and reduce remediation urgency."
+)
+
+
+def impact_for_cwe(cwe_id: str) -> str | None:
+    """Return impact statement for a CWE, or None if unmapped."""
+    info = _CWE_INFO_BY_ID.get(cwe_id)
+    return info.impact if info else None

@@ -27,6 +27,7 @@ from typing import IO, TYPE_CHECKING, Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from qureddy.core.cwe import DEFAULT_CRYPTO_IMPACT, impact_for_cwe
 from qureddy.core.finding_identity import email_outcome_hash
 from qureddy.output._finding_common import event_index, finding_meta
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
@@ -117,11 +118,18 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
     if result.target.scheme == "email" and finding.evidence_ids:
         # The DefectDojo Nuclei importer retains descriptions but drops event.meta.
         description += "\nEvidence IDs: " + ", ".join(finding.evidence_ids)
+    # Append CWE-specific impact or generic crypto impact for DefectDojo visibility.
+    impact = None
+    if finding.cwe_ids:
+        impact = impact_for_cwe(finding.cwe_ids[0])
+    if impact is None:
+        impact = DEFAULT_CRYPTO_IMPACT
+    description += f"\n\nImpact: {impact}"
     return NucleiInfo(
         name=finding.title,
         severity=finding.severity.value,
         description=description,
-        tags=["pqc", result.scan.scanner_name, finding.finding_type],
+        tags=["BreachSAFE", "QuReddy", "pqc", result.scan.scanner_name, finding.finding_type],
         reference=list(finding.references) if finding.references else None,
         remediation=finding.remediation,
         classification=classification if classification_data else None,
