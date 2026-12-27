@@ -16,6 +16,7 @@ from qureddy.core.vocabulary import CoverageState, StartTLSMode
 from qureddy.scanners.tls._collection import collect_cipher_suite_evidence
 from qureddy.scanners.tls._legacy_findings import starttls_gap_evidence
 from qureddy.scanners.tls._scan_failures import target_appears_unreachable
+from qureddy.scanners.tls.connection import requires_xmpp_host
 from qureddy.scanners.tls.legacy_probe import (
     INDIVIDUAL_SWEEP_BUDGET_SECONDS,
     MAX_INDIVIDUAL_PROBE_WORKERS,
@@ -375,8 +376,8 @@ def _legacy_coverage_gap(
     ):
         return None
     elif mode is StartTLSMode.XMPP:
-        # The shared builder adds -xmpphost for a named XMPP peer. 1.0.2 lacks that option.
-        if not sni:
+        # OpenSSL 1.0.2 supports the XMPP upgrade but lacks -xmpphost.
+        if not requires_xmpp_host(mode, sni):
             return None
         scope = f"starttls:{mode.value}"
         reason = "xmpphost_unsupported_by_runtime"
