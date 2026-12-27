@@ -6,7 +6,8 @@
 package main
 
 import (
-	"crypto/x509"
+	"crypto/sha256"
+	"encoding/asn1"
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
@@ -32,14 +33,50 @@ func (c *Component) validatePEM() (bool, error) {
 			strings.TrimSuffix(string(pem.EncodeToMemory(block)), "\n") != property.Value {
 			return false, fmt.Errorf("expected one canonical public certificate")
 		}
-		// Check only certificate syntax. The scanner owns algorithm labels,
-		// strength and trust, including algorithms unknown to Go.
-		if _, err := x509.ParseCertificate(block.Bytes); err != nil {
-			return false, fmt.Errorf("invalid X.509 certificate")
+		if !certificateEnvelope(block.Bytes) || !c.matchesFingerprint(block.Bytes) {
+			return false, fmt.Errorf("invalid or mismatched public certificate")
 		}
 		found = true
 	}
 	return found, nil
+}
+
+// RFC 5280 §4.1 defines the signed envelope and mandatory TBSCertificate
+// fields. Reject relabelled keys without asking Go to support the scanner's
+// public key algorithms (for example secp256k1).
+func certificateEnvelope(der []byte) bool {
+	var envelope, tbs []asn1.RawValue
+	rest, err := asn1.Unmarshal(der, &envelope)
+	if err != nil || len(rest) != 0 || len(envelope) != 3 ||
+		envelope[0].Tag != asn1.TagSequence || envelope[1].Tag != asn1.TagSequence ||
+		envelope[2].Tag != asn1.TagBitString {
+		return false
+	}
+	if _, err := asn1.Unmarshal(envelope[0].FullBytes, &tbs); err != nil || len(tbs) == 0 {
+		return false
+	}
+	if tbs[0].Class == asn1.ClassContextSpecific && tbs[0].Tag == 0 {
+		tbs = tbs[1:] // Optional explicit version precedes the serial number.
+	}
+	if len(tbs) < 6 || tbs[0].Tag != asn1.TagInteger {
+		return false
+	}
+	for _, field := range tbs[1:6] {
+		if field.Class != asn1.ClassUniversal || field.Tag != asn1.TagSequence {
+			return false
+		}
+	}
+	return true
+}
+
+// Match the DER against this component's native fingerprint, never the
+// subject key digest or a certificate that shares the same name.
+func (c *Component) matchesFingerprint(der []byte) bool {
+	var properties map[string]json.RawMessage
+	var fingerprint map[string]string
+	return json.Unmarshal(c.CryptoProperties["certificateProperties"], &properties) == nil &&
+		json.Unmarshal(properties["fingerprint"], &fingerprint) == nil &&
+		fingerprint["alg"] == "SHA-256" && fingerprint["content"] == fmt.Sprintf("%x", sha256.Sum256(der))
 }
 
 // Index the original components by occurrence. Fingerprints and names can
