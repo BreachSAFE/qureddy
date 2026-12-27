@@ -48,7 +48,7 @@ def _signature_hash(parsed: x509.Certificate) -> str | None:
     """Read the digest from issuer signature parameters, including RSASSA-PSS."""
     try:
         digest = parsed.signature_hash_algorithm
-    except UnsupportedAlgorithm, ValueError:
+    except (UnsupportedAlgorithm, ValueError):
         return None
     return digest.name if digest else None
 

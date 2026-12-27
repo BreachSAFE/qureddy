@@ -27,7 +27,6 @@ from typing import IO, TYPE_CHECKING, Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from qureddy.core.finding_identity import email_outcome_hash, finding_hash
-from qureddy.core.rules import description_for_rule
 from qureddy.output._finding_common import ike_metadata
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
@@ -97,29 +96,12 @@ def _unique_template_id(finding: Finding, assets: tuple[Asset, ...] = ()) -> str
 
 
 def _extracted_results(finding: Finding) -> list[str]:
+    return []  # Disable Results section - info already in description
     return [
         value
         for value in (finding.algorithm, finding.protocol_version, finding.negotiated_group)
         if value is not None
     ]
-
-
-def _synthesize_description(result: ScanResult, finding: Finding) -> str:
-    """Synthesize an intelligent description combining observation and registry description.
-
-    DefectDojo's Impact field is read-only, so we write a concise, high-signal
-    description that integrates the what (observation) and why (consequence).
-
-    Description text is loaded from data/registry.json via the rules loader.
-    """
-    desc = finding.description
-    if result.target.scheme == "email" and finding.evidence_ids:
-        desc += " Evidence: " + ", ".join(finding.evidence_ids)
-
-    # Get description from registry.json (rule-specific → CWE fallback → default)
-    description_suffix = description_for_rule(finding.rule_id)
-
-    return f"{desc} {description_suffix}"
 
 
 def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
@@ -129,11 +111,14 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
         cvss_score=finding.cvss_score,
     )
     classification_data = classification.model_dump(by_alias=True, exclude_none=True)
-    description = _synthesize_description(result, finding)
+    # Description already synthesized in Finding model_validator
+    desc = finding.description
+    if result.target.scheme == "email" and finding.evidence_ids:
+        desc += " Evidence: " + ", ".join(finding.evidence_ids)
     return NucleiInfo(
         name=finding.title,
         severity=finding.severity.value,
-        description=description,
+        description=desc,
         tags=["BreachSAFE", "QuReddy", "pqc", result.scan.scanner_name, finding.finding_type],
         reference=list(finding.references) if finding.references else None,
         remediation=finding.remediation,
