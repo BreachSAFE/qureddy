@@ -1,5 +1,5 @@
 {
-  "$schema": "https://breachsafe.io/schemas/qureddy-rules-v1.json",
+  "$schema": "https://breachsafe.io/schemas/qureddy-registry-v1.json",
   "version": "1.0.0",
   "rules": {
     "tls.transport.weak": {"cwe": "CWE-327"},
