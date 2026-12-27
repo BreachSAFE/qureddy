@@ -1,0 +1,84 @@
+{
+  "$schema": "https://breachsafe.io/schemas/qureddy-rules-v1.json",
+  "version": "1.0.0",
+  "rules": {
+    "tls.transport.weak": {"cwe": "CWE-327"},
+    "tls.legacy.protocol_offered": {"cwe": "CWE-757", "impact": "TLS 1.0/1.1 prohibited per NIST SP 800-52 Rev 2 and RFC 8996; known BEAST/POODLE vulnerabilities."},
+    "tls.classical.protocol_offered": {"cwe": "CWE-757", "impact": "Lacks quantum-resistant key exchange; encrypted data subject to future compromise per NIST IR 8547 timeline."},
+    "tls.cert.weak_signature_algorithm": {"cwe": "CWE-328"},
+    "tls.cert.signature_algorithm": {},
+    "tls.cert.malformed": {"impact": "Certificate parsing failure may disrupt TLS handshake or bypass validation."},
+    "tls.cert.not_yet_valid": {"cwe": "CWE-298"},
+    "tls.cert.weak_key": {"cwe": "CWE-326"},
+    "tls.cert.unsafe_ca_constraints": {"impact": "Absent Basic Constraints permits unauthorized subordinate CA; chain-of-trust compromise."},
+    "tls.cert.chain_mismatch": {"impact": "Incomplete chain may cause client rejection; availability impact."},
+    "tls.cert.observed": {},
+    "tls.hybrid.downgraded_to_classical": {"cwe": "CWE-757", "impact": "Hybrid-to-classical downgrade negates quantum resistance; defense-in-depth violation."},
+    "tls.hybrid.negotiated_pq": {},
+    "tls.hybrid.not_testable": {},
+    "tls.hybrid.probe_failed": {"impact": "Post-quantum negotiation unsuccessful; long-lived data remains harvest-vulnerable."},
+    "tls.classical.negotiated_x25519": {"impact": "ECDH provides no post-quantum forward secrecy; intercepted ciphertext decryptable by CRQC."},
+    "ssh.kex.weak": {"cwe": "CWE-327"},
+    "ssh.kex.hybrid_offered": {},
+    "ssh.kex.classical_only": {"impact": "No PQ-resistant algorithms; administrative sessions vulnerable to harvest-now-decrypt-later."},
+    "ssh.kex.unrecognized": {},
+    "ssh.kex.classical_alternative_offered": {"cwe": "CWE-757", "impact": "Classical algorithm alongside hybrid enables active downgrade."},
+    "ssh.hostkey.weak": {"cwe": "CWE-327", "impact": "Forgeable host key enables undetected machine-in-the-middle."},
+    "ssh.transport.weak": {"cwe": "CWE-327"},
+    "ssh.terrapin.posture": {},
+    "ike.v1.present": {"cwe": "CWE-327", "impact": "IKEv1 obsolete per NIST SP 800-77 Rev 1 and RFC 9395; migrate to IKEv2."},
+    "ike.v2.tool_reported": {},
+    "ike.v1.aggressive.identity_exposed": {"cwe": "CWE-200", "impact": "Responder identity disclosed pre-authentication; reconnaissance enabler."},
+    "ike.v1.aggressive.psk_hash_exposed": {"cwe": "CWE-327", "impact": "PSK hash trivially recoverable offline; enables full VPN impersonation."},
+    "ike.transport.prohibited": {"cwe": "CWE-327"},
+    "ike.transport.legacy_3des": {"cwe": "CWE-327", "impact": "3DES disallowed per NIST SP 800-131A Rev 2 (post-2023); Sweet32 vulnerable."},
+    "ike.dh.weak": {"cwe": "CWE-326", "impact": "DH groups 1, 2, 5 not NIST-approved per SP 800-77 Rev 1; precomputed attack feasible."},
+    "ike.pq.transform_reported": {},
+    "ike.kex.classical": {"impact": "Classical DH only; VPN traffic subject to harvest-now-decrypt-later."},
+    "ike.proposal.rejected": {},
+    "email.postmaster": {},
+    "email.dkim.signature": {},
+    "cert.key_usage.incompatible": {"impact": "Key usage extension conflict; interoperability or validation failure risk."}
+  },
+  "cwe": {
+    "CWE-200": {
+      "name": "Exposure of Sensitive Information",
+      "cvss_score": 5.3,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "impact": "Sensitive data disclosed to unauthorized parties; reconnaissance or credential theft enabler."
+    },
+    "CWE-298": {
+      "name": "Improper Validation of Certificate Expiration",
+      "cvss_score": 4.3,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N",
+      "impact": "Expired or not-yet-valid certificate accepted; PKI trust model undermined."
+    },
+    "CWE-326": {
+      "name": "Inadequate Encryption Strength",
+      "cvss_score": 5.3,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "impact": "Key length below NIST SP 800-131A minimums; brute-force or precomputation attack feasible."
+    },
+    "CWE-327": {
+      "name": "Use of a Broken or Risky Cryptographic Algorithm",
+      "cvss_score": 6.2,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "impact": "Known cryptanalytic weakness; ciphertext recoverable with moderate effort."
+    },
+    "CWE-328": {
+      "name": "Reversible One-Way Hash",
+      "cvss_score": 5.3,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+      "impact": "Collision or preimage attack enables forgery; signature trust compromised."
+    },
+    "CWE-757": {
+      "name": "Selection of Less-Secure Algorithm During Negotiation",
+      "cvss_score": 5.7,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
+      "impact": "An active attacker forces weaker cipher suite; confidentiality or integrity degraded."
+    }
+  },
+  "default": {
+    "impact": "Cryptographic configuration observed; suggested to review against organizational PQ migration plan."
+  }
+}
