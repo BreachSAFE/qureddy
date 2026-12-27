@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """The evidence and finding accumulator every wallet recorder writes through.
 
-    Lane + source + observed ledger value → Evidence → linked Finding
+    Lane + source + observed ledger value → Evidence → shared links and confidence → Finding
 
 One place builds an `Evidence` and its `Finding` together, so a recorder names
 a lane and a source expression (C1) and cannot emit one without the other.
@@ -21,6 +21,7 @@ from qureddy.core.vocabulary import (
     Readiness,
     Severity,
 )
+from qureddy.scanners.common.metadata import finding_evidence_fields
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from qureddy.core.models import Asset
@@ -121,8 +122,7 @@ class Builder:
         """The finding that reports one observation, C1 source line included."""
         return Finding(
             id=new_id("finding"),
-            asset_id=evidence.asset_id,
-            evidence_ids=(evidence.id,),
+            **finding_evidence_fields(evidence.asset_id, (evidence,)),
             rule_id=f"wallet.{name}",
             finding_type=name,
             title=f"{name}: {value}",
@@ -130,7 +130,6 @@ class Builder:
             or f"{value}. Read by the {evidence.source} lane from {source}.",
             severity=severity,
             readiness=readiness,
-            confidence=evidence.confidence,
             protocol=evidence.protocol,
             algorithm=evidence.algorithm,
             primitive=evidence.primitive,

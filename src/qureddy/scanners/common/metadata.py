@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Shared construction of run metadata for every scanner path."""
+"""Build scanner metadata from run context and selected observations.
+
+Run context -> ScanMetadata
+Asset ID + ordered evidence -> Finding references and confidence
+"""
 
 from __future__ import annotations
 
@@ -9,11 +13,34 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from qureddy.core.ids import scan_id
-from qureddy.core.models import ScanMetadata, ScanProvenance
+from qureddy.core.models import Confidence, ScanMetadata, ScanProvenance
 
 if TYPE_CHECKING:
-    from qureddy.core.models import FailureCategory
+    from typing import TypedDict
+
+    from qureddy.core.models import Evidence, FailureCategory
     from qureddy.core.target_models import ReportTarget
+
+    class _FindingEvidence(TypedDict):
+        asset_id: str
+        evidence_ids: tuple[str, ...]
+        confidence: Confidence
+
+
+def finding_evidence_fields(asset_id: str, records: tuple[Evidence, ...]) -> _FindingEvidence:
+    """Link a finding to the scanner's asset and nonempty selection of observations.
+
+    Keep the primary citation first. Confidence is bounded by the least certain
+    observation, so a single citation retains its own confidence.
+    """
+    return {
+        "asset_id": asset_id,
+        "evidence_ids": tuple(record.id for record in records),
+        "confidence": min(
+            (record.confidence for record in records),
+            key=(Confidence.LOW, Confidence.MEDIUM, Confidence.HIGH).index,
+        ),
+    }
 
 
 def _provenance_from_environment() -> ScanProvenance:
