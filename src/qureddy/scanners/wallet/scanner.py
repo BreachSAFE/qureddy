@@ -49,7 +49,7 @@ from qureddy.core.vocabulary import (
     ObservationType,
     Readiness,
 )
-from qureddy.scanners.common.assets import build_endpoint_asset
+from qureddy.scanners.common.assets import build_wallet_asset
 from qureddy.scanners.common.metadata import build_scan_metadata
 from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.wallet import address as btc_address
@@ -205,12 +205,14 @@ def scan_wallet(
         supplied = target.original_input.strip()
         decoded_eth = ethereum.decode(supplied if supplied.lower() == subject.lower() else subject)
         subject = decoded_eth.address if decoded_eth.valid else subject
+        network = None
     else:
         decoded_btc = btc_address.decode(subject)
         subject = decoded_btc.address if decoded_btc.valid else subject
+        network = decoded_btc.network
     if target.subject != subject:
         target = target.model_copy(update={"subject": subject})
-    asset = build_endpoint_asset(target, asset_type=f"{protocol}.account", protocol=protocol)
+    asset = build_wallet_asset(target, network)
     builder = Builder(asset, protocol, timeout_seconds=timeout_seconds)
 
     facts: indexer.ChainFacts | ethereum.AccountFacts

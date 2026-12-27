@@ -26,6 +26,20 @@ def build_domain_asset(target: DNSDomainTarget | EmailDomainTarget) -> Asset:
     )
 
 
+def build_wallet_asset(target: ScanTarget, network: str | None) -> Asset:
+    """Use the normalized account for the asset and keep the provider on the target."""
+    if not target.subject:
+        raise ValueError("a wallet asset requires an account")
+    namespace = f"{target.scheme}:{network}" if network else target.scheme
+    return Asset(
+        id=asset_id(target),
+        asset_type=f"{target.scheme}.account",
+        locator=f"{namespace}:{target.subject}",
+        display_name=f"{namespace} {target.subject}",
+        protocol=target.scheme,
+    )
+
+
 def build_endpoint_asset(target: ScanTarget, *, asset_type: str, protocol: str = "tls") -> Asset:
     """Build the single endpoint ``Asset`` for one scan.
 

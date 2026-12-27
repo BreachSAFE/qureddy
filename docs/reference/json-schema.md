@@ -155,8 +155,8 @@ carry OpenSSL capability fields.
 | --- | --- | --- |
 | `id` | string | Per-run asset identifier |
 | `asset_type` | string | Examples include `tls.endpoint`, `ssh.endpoint`, `ike.endpoint`, `dns.domain` and `email.domain` |
-| `locator` | string | Canonical target locator |
-| `display_name` | string | Endpoint display name |
+| `locator` | string | Canonical asset locator. Wallets identify the account, for example `btc:mainnet:<address>` or `eth:<address>`. The provider remains in `target.locator`. |
+| `display_name` | string | Asset display name, including the account for wallets |
 | `protocol` | string | Protocol, including `tls`, `ssh`, `ike` and `email` |
 | `protocol_version` | string or null | Observed version when assigned at asset level |
 | `algorithm` | string or null | Algorithm name when assigned at asset level |
