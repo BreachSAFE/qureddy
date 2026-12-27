@@ -4,11 +4,12 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
 from qureddy.core.vocabulary import FailureCategory  # noqa: TC001
 
 FROZEN = ConfigDict(frozen=True, extra="forbid")
+OPENSSL_SUPPORT_FIELDS = frozenset({"supports_tls13_groups", "supports_x25519mlkem768"})
 
 
 class OpenSSLDependency(BaseModel):
@@ -22,6 +23,15 @@ class OpenSSLDependency(BaseModel):
     supports_tls13_groups: bool = False
     supports_x25519mlkem768: bool = False
     failure_category: FailureCategory | None = None
+
+    # Keep the return type static. A runtime dict annotation replaces the model's JSON schema.
+    @model_serializer(mode="wrap")
+    def _measured_support(self, handler: SerializerFunctionWrapHandler):  # type: (...) -> dict[str, object]
+        """Only an explicit group check supplies evidence for a negative support claim."""
+        record: dict[str, object] = handler(self)
+        for field in OPENSSL_SUPPORT_FIELDS - self.model_fields_set:
+            record.pop(field, None)
+        return record
 
 
 class ExternalToolDependency(BaseModel):

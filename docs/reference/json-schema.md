@@ -109,16 +109,17 @@ are null. The endpoint defaults below apply only to connection targets.
 
 ## 5. Dependencies
 
-TLS emits one local OpenSSL dependency record. IKE emits one external-tool record for
-`ike-scan`. SSH emits an empty array.
+TLS records the primary OpenSSL runtime and the legacy helper when applicable.
+Certificate imports record the local executable without inspecting TLS groups.
+IKE records `ike-scan`. SSH emits an empty array.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | `openssl` |
+| `name` | string | `openssl` or `openssl-legacy` |
 | `path` | string or null | Resolved local executable |
 | `version` | string or null | Parsed OpenSSL version |
-| `supports_tls13_groups` | boolean | Capability command returned a TLS 1.3 group list |
-| `supports_x25519mlkem768` | boolean | Required hybrid group appeared in the list |
+| `supports_tls13_groups` | optional boolean | Whether group inspection returned a nonempty list. Omitted if unmeasured. |
+| `supports_x25519mlkem768` | optional boolean | Whether the required group appeared in the list. Omitted if unmeasured. |
 | `failure_category` | string or null | Local capability failure |
 
 This record describes the scanner host. It is not the remote endpoint's TLS

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
 
+from qureddy.core.probe_models import OPENSSL_SUPPORT_FIELDS
 from qureddy.core.registry_identifiers import RegistryIdentifier, format_registry_identifiers
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
@@ -54,17 +55,10 @@ def openssl_tool_properties(
     Only the executable basename is emitted. Absolute local paths are host-specific
     and disclose filesystem layout (#1230); reproducible mode omits it entirely.
     """
-    properties = [
-        Property(name="qureddy:collector.role", value="local-probe-runtime"),
-        Property(
-            name="qureddy:openssl.supports_tls13_groups",
-            value=str(dependency.supports_tls13_groups).lower(),
-        ),
-        Property(
-            name="qureddy:openssl.supports_x25519mlkem768",
-            value=str(dependency.supports_x25519mlkem768).lower(),
-        ),
-    ]
+    properties = [Property(name="qureddy:collector.role", value="local-probe-runtime")]
+    measured = dependency.model_dump(mode="json", include=set(OPENSSL_SUPPORT_FIELDS))
+    for name, value in measured.items():
+        properties.append(Property(name=f"qureddy:openssl.{name}", value=str(value).lower()))
     if dependency.path is not None and not reproducible:
         properties.append(
             Property(name="qureddy:openssl.path", value=_local_executable_name(dependency.path))
