@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Pinned TLS cipher-suite identity mapping for CBOM protocol assets.
 
+Observed spelling -> registry lookup -> common name and observed identifiers.
+
 The table is keyed by the IANA two-byte codepoint. Names and aliases were
 checked against the pinned IANA TLS parameters snapshot used by the project;
 OpenSSL spellings are aliases only and never become the CycloneDX common name.
@@ -38,7 +40,10 @@ _IANA_BY_CODEPOINT = MappingProxyType(
         "0x00,0x13": ("TLS_DHE_DSS_WITH_3DES_EDE_CBC_SHA", ()),
         "0x00,0x14": ("TLS_DHE_RSA_EXPORT_WITH_DES40_CBC_SHA", ()),
         "0x00,0x15": ("TLS_DHE_RSA_WITH_DES_CBC_SHA", ()),
-        "0x00,0x16": ("TLS_DHE_RSA_WITH_3DES_EDE_CBC_SHA", ()),
+        "0x00,0x16": (
+            "TLS_DHE_RSA_WITH_3DES_EDE_CBC_SHA",
+            ("DHE-RSA-DES-CBC3-SHA", "EDH-RSA-DES-CBC3-SHA"),
+        ),
         "0x00,0x17": ("TLS_DH_anon_EXPORT_WITH_RC4_40_MD5", ()),
         "0x00,0x18": ("TLS_DH_anon_WITH_RC4_128_MD5", ()),
         "0x00,0x19": ("TLS_DH_anon_EXPORT_WITH_DES40_CBC_SHA", ()),
