@@ -57,10 +57,10 @@ _EXCHANGE_REASON = {
 }
 _DKIM_KEY_REASONS = {DNS_DKIM_SOURCE: "dkim_dns_key", OFFLINE_DKIM_SOURCE: "dkim_supplied_key"}
 _SESSION_OUTCOMES = {
-    "smtp_connection_failed": "No verified SMTP session was established.",
     "smtp_plaintext": "This SMTP hop carried plaintext.",
     "smtp_starttls_unavailable": "STARTTLS was unavailable. Delivery after this attempt is unknown.",
     "smtp_starttls_failed": "STARTTLS failed. Delivery after this attempt is unknown.",
+    "smtp_connection_failed": "No verified SMTP session was established.",
     "smtp_unknown": "Encryption of this SMTP hop is unknown.",
 }
 

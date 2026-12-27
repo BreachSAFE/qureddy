@@ -203,13 +203,17 @@ def delivery_scope(
 
 def ungraded_scope(
     evidence: Sequence[Evidence],
-) -> tuple[EmailScope, Literal["fail", "unreported"]]:
-    """A failed SMTP attempt can establish a peer verdict without a delivery or grade."""
+) -> tuple[
+    EmailScope, Literal["fail", "unreported"], Literal["starttls_unavailable", "unreported"]
+]:
+    """Keep the peer check and observed SMTP outcome independent of a delivery grade."""
     for row in evidence:
         if row.evidence_type == "email.smtp.connection":
+            if row.failure_category is FailureCategory.SMTP_STARTTLS_NOT_ADVERTISED:
+                return "transport", "unreported", "starttls_unavailable"
             failed = row.failure_category is FailureCategory.TLS_CERTIFICATE_VERIFICATION_FAILED
-            return "transport", "fail" if failed else "unreported"
-    return "policy", "unreported"
+            return "transport", "fail" if failed else "unreported", "unreported"
+    return "policy", "unreported", "unreported"
 
 
 def primary_delivery(scores: Mapping[str, EmailScore]) -> tuple[str, EmailScore] | None:

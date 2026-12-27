@@ -297,14 +297,18 @@ def delivery_scores(
 
 
 def _standalone(
-    scope: EmailScope, factors: list[ScoreFactor], *, peer_validation: str = "unreported"
+    scope: EmailScope,
+    factors: list[ScoreFactor],
+    *,
+    peer_validation: str = "unreported",
+    transport: str = "unreported",
 ) -> EmailScore:
     """No delivery points follow from a publication, provider or failed connection."""
     return EmailScore(
         method="email-policy-v3" if scope == "policy" else "email-v2",
         scope=scope,
         factors=factors,
-        transport="unreported",
+        transport=transport,
         transport_issues=(),
         peer_validation=peer_validation,
         dkim=("unreported",),
@@ -362,8 +366,8 @@ def _select_primary(
         return delivery
     if any(isinstance(item.email, PostmasterReport) for item in evidence):
         return _standalone("provider", [])
-    scope, peer = ungraded_scope(evidence)
-    return dns or _standalone(scope, [], peer_validation=peer)
+    scope, peer, transport = ungraded_scope(evidence)
+    return dns or _standalone(scope, [], peer_validation=peer, transport=transport)
 
 
 def _delivery_for_asset(result: ScanResult, asset_id: str) -> EmailScore:
