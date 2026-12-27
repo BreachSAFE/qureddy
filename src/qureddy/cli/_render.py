@@ -23,8 +23,8 @@ from qureddy.cli._options import DOCUMENT_FORMATS, FormatSelection, SelectedFile
 from qureddy.core.errors import CbomError
 from qureddy.core.models import OutputFormat, ScanResult, Severity
 from qureddy.output.cbom import build_cbom_payload, render_cbom, render_cbom_payload
-from qureddy.output.csv_prisma import certificate_evidence_csv, render_prisma_csv
-from qureddy.output.index import in_wire_order
+from qureddy.output.certificate_files import certificate_artifacts
+from qureddy.output.csv_prisma import render_prisma_csv
 from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.markdown import render_cbom_markdown, render_markdown
@@ -242,21 +242,8 @@ def _render_projection_files(
     with io.StringIO() as stream:
         render_cbom_markdown(cbom_payload, stream)
         files["cbom.md"] = stream.getvalue()
-    certificate_pem = _certificate_text(result)
-    if certificate_pem is not None:
-        files["certificate.pem"] = certificate_pem
-        files["evidence.csv"] = certificate_evidence_csv(result)
+    files.update(certificate_artifacts(result))
     return files
-
-
-def _certificate_text(result: ScanResult) -> str | None:
-    """Keep every observed certificate in its source order."""
-    pems = [
-        cert.pem
-        for item in in_wire_order(result).evidence
-        if (cert := item.certificate) and cert.pem
-    ]
-    return "\n".join(pems) + "\n" if pems else None
 
 
 def default_report_path(fmt: OutputFormat) -> Path | None:
