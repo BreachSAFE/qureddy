@@ -42,7 +42,7 @@ from qureddy.scanners.tls._collection import (
 )
 from qureddy.scanners.tls._evidence import build_asset
 from qureddy.scanners.tls._optional_axes import collect_optional_axes
-from qureddy.scanners.tls._presented_chain import presented_chain
+from qureddy.scanners.tls._presented_chain import parse_presented_certificates, presented_chain
 from qureddy.scanners.tls._scan_failures import (
     build_capability_failure_result,
     build_scan_failure_result,
@@ -53,34 +53,18 @@ from qureddy.scanners.tls._summary import (
     scan_status,
     summary_failure_category,
 )
-from qureddy.scanners.tls.cert_probe import (
-    certificate_blocks,
-    fetch_certificate_pem,
-    parse_certificate,
-)
+from qureddy.scanners.tls.cert_probe import fetch_certificate_pem
 from qureddy.scanners.tls.openssl_probe import DEFAULT_TIMEOUT_SECONDS
 from qureddy.scanners.tls.openssl_probe.capability import resolve_openssl_with_capability
 from qureddy.scanners.tls.openssl_probe.resolver import resolve_legacy_openssl
 
 if TYPE_CHECKING:
-    from qureddy.core.certificate import CertificateObservation
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.scanners.tls.connection import StartTLSMode
 
 _build_summary = build_summary
 _scan_readiness = scan_readiness
 _summary_failure_category = summary_failure_category
-
-
-def _parse_presented_certificate(
-    openssl_path: str, pem: str, timeout_seconds: int
-) -> CertificateObservation | None:
-    """Preserve adjacent wire positions if a single member cannot be read."""
-    try:
-        certificate = parse_certificate(openssl_path, pem, timeout_seconds=timeout_seconds)
-    except (LocalOpenSSLMissing, ValueError):  # fmt: skip
-        return None
-    return certificate if certificate.serial else None
 
 
 def _runtime_label(dependency: OpenSSLDependency) -> str:
@@ -322,10 +306,7 @@ class TLSScanner(Scanner[ScanTarget]):
             )
         except (LocalOpenSSLMissing, ValueError):  # fmt: skip
             pem = ""
-        records = [
-            (_parse_presented_certificate(openssl_path, block, timeout_seconds), block)
-            for block in certificate_blocks(pem)
-        ]
+        records = parse_presented_certificates(openssl_path, pem, timeout_seconds)
         evidence, findings = presented_chain(asset, records, runtime=runtime, now=now)
         duration_ms = int((time.monotonic() - started) * 1000)
         # One fetch can produce a chain or a single unavailable observation.

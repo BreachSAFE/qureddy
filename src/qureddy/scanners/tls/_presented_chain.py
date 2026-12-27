@@ -7,13 +7,29 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.certificate import ChainPosition
+from qureddy.core.errors import LocalOpenSSLMissing
 from qureddy.scanners.tls._cert_findings import evidence_from_certificate, findings_from_certificate
+from qureddy.scanners.tls.cert_probe import certificate_blocks, parse_certificate
 
 if TYPE_CHECKING:
     from datetime import datetime
 
     from qureddy.core.certificate import CertificateObservation
     from qureddy.core.models import Asset, Evidence, Finding
+
+
+def parse_presented_certificates(
+    openssl_path: str, pem: str, timeout_seconds: int
+) -> list[tuple[CertificateObservation | None, str]]:
+    """Keep every wire slot when a single member cannot be read."""
+    records = []
+    for block in certificate_blocks(pem):
+        try:
+            cert = parse_certificate(openssl_path, block, timeout_seconds=timeout_seconds)
+        except LocalOpenSSLMissing, ValueError:
+            cert = None
+        records.append((cert if cert and cert.serial else None, block))
+    return records
 
 
 def _observed_root(cert: CertificateObservation | None) -> bool:
@@ -25,9 +41,10 @@ def presented_chain(
     asset: Asset,
     records: list[tuple[CertificateObservation | None, str]],
     *,
-    runtime: str,
+    runtime: str | None,
     now: datetime | None,
     source: str | None = None,
+    include_findings: bool = True,
 ) -> tuple[list[Evidence], tuple[Finding, ...]]:
     """Preserve the wire order and count one fetch even when parsing several PEMs."""
     if not records:
@@ -55,5 +72,6 @@ def presented_chain(
         if source:
             item = item.model_copy(update={"source": source})
         evidence.append(item)
-        findings.extend(findings_from_certificate(asset, item, cert, now=now))
+        if include_findings:
+            findings.extend(findings_from_certificate(asset, item, cert, now=now))
     return evidence, tuple(findings)

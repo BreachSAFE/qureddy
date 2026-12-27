@@ -18,12 +18,8 @@ from qureddy.core.errors import QureddyError
 from qureddy.core.ids import new_id
 from qureddy.core.models import Evidence, ProbeResult
 from qureddy.core.vocabulary import Confidence, ObservationType
-from qureddy.scanners.tls._cert_findings import evidence_from_certificate
-from qureddy.scanners.tls.cert_probe import (
-    certificate_blocks,
-    fetch_certificate_pem,
-    parse_certificate,
-)
+from qureddy.scanners.tls._presented_chain import parse_presented_certificates, presented_chain
+from qureddy.scanners.tls.cert_probe import fetch_certificate_pem
 from qureddy.scanners.tls.openssl_probe import resolve_openssl_path
 from qureddy.scanners.tls.openssl_probe._results import build_probe_result
 from qureddy.scanners.wallet.record import _note
@@ -119,17 +115,7 @@ def _resolve_openssl() -> str | None:
 
 
 def record_indexer_certificate(builder: Builder, host: str, port: int) -> None:
-    """Record the indexer's TLS certificate, reusing the TLS lane's own probe.
-
-    The endpoint contacted is an ordinary TLS server, so `fetch_certificate_pem`
-    and `parse_certificate` apply unchanged and `evidence_from_certificate`
-    builds the record. The validated public certificate supplies
-    `certificate.pem` to its staged artifact map.
-
-    This certificate authenticates the API host and says nothing about the
-    account, which the finding states. The probe needs an OpenSSL 3.5 LTS
-    binary, so an unusable one yields not tested in place of a gap.
-    """
+    """Record the provider's presented chain without assessing the wallet as a TLS endpoint."""
     path = _resolve_openssl()
     if path is None:
         builder.not_tested(
@@ -149,34 +135,35 @@ def record_indexer_certificate(builder: Builder, host: str, port: int) -> None:
             "indexer.certificate", "the handshake returned no leaf", lane="transport"
         )
         return
-    try:
-        leaf = certificate_blocks(pem)[0]
-        certificate = parse_certificate(path, leaf, timeout_seconds=builder.timeout_seconds)
-        record = evidence_from_certificate(builder.asset, certificate, pem=leaf)
-    except (ValueError, QureddyError) as exc:
-        builder.not_tested(
-            "indexer.certificate", f"the leaf did not parse: {exc}", lane="transport"
-        )
-        return
+    records = parse_presented_certificates(path, pem, builder.timeout_seconds)
+    rows, _ = presented_chain(
+        builder.asset, records, runtime=None, now=None, include_findings=False
+    )
+    for index, row in enumerate(rows):
+        label = f"chain[{index}]" if index else "leaf"
+        notes = (*row.notes, *_note("transport", f"openssl s_client {label}"))
+        builder.evidence.append(row.model_copy(update={"notes": notes}))
+    _record_provider_finding(builder, rows)
 
-    # The TLS builder writes its own note and knows nothing of C1, so the lane
-    # and source join it rather than replace it.
-    builder.evidence.append(
-        record.model_copy(
-            update={
-                "notes": (*record.notes, *_note("transport", "openssl s_client leaf")),
-            }
+
+def _record_provider_finding(builder: Builder, rows: list[Evidence]) -> None:
+    """Keep the provider observation primary and cite each presented member after it."""
+    leaf = rows[0].certificate
+    if leaf is None:
+        builder.not_tested("indexer.certificate", "the leaf did not parse", lane="transport")
+    else:
+        builder.record(
+            "indexer.certificate",
+            leaf.subject,
+            lane="transport",
+            source="openssl s_client leaf, parsed with openssl x509",
+            observation=ObservationType.OBSERVED,
+            description=(
+                f"Issued by {leaf.issuer}, valid to {leaf.not_valid_after}, "
+                f"signed with {leaf.signature_algorithm}. This authenticates the "
+                f"API host and carries no statement about the account."
+            ),
         )
-    )
-    builder.record(
-        "indexer.certificate",
-        str(certificate.subject),
-        lane="transport",
-        source="openssl s_client leaf, parsed with openssl x509",
-        observation=ObservationType.OBSERVED,
-        description=(
-            f"Issued by {certificate.issuer}, valid to {certificate.not_after}, "
-            f"signed with {certificate.signature_algorithm}. This authenticates the "
-            f"API host and carries no statement about the account."
-        ),
-    )
+    provider = builder.findings[-1]
+    refs = (*provider.evidence_ids, *(row.id for row in rows))
+    builder.findings[-1] = provider.model_copy(update={"evidence_ids": refs})
