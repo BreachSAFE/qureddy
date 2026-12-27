@@ -27,8 +27,8 @@ from qureddy.scanners.common.posture import build_scan_summary
 from qureddy.scanners.ssh import classify
 from qureddy.scanners.ssh._identity import server_identity_observations
 from qureddy.scanners.ssh._observations import (
+    collect_weak_observations,
     ssh_offered_evidence,
-    ssh_weak_finding,
     terrapin_observation,
     weak_kex_finding_from_evidence,
 )
@@ -271,29 +271,17 @@ def _host_key_observations(
     asset: Asset, algorithms: tuple[str, ...]
 ) -> tuple[list[Evidence], Finding | None]:
     """Evidence for every offered host key, plus a weak finding if any are weak."""
-    evidence: list[Evidence] = []
-    weak_ids: list[str] = []
-    for algorithm in algorithms:
-        record, is_weak = _host_key_evidence(asset, algorithm)
-        evidence.append(record)
-        if is_weak:
-            weak_ids.append(record.id)
-    if not weak_ids:
-        return evidence, None
-    weak = classify.weak_host_keys(algorithms)
-    finding = ssh_weak_finding(
+    return collect_weak_observations(
         asset,
+        (_host_key_evidence(asset, algorithm) for algorithm in algorithms),
         rule_id="ssh.hostkey.weak",
-        finding_type="ssh.hostkey.weak",
-        title=f"Weak SSH host-key algorithm offered ({', '.join(weak)})",
+        title_prefix="Weak SSH host-key algorithm offered",
         description=(
             "Deprecated or SHA-1 host-key algorithms offered. DSA keys are fixed at "
             "1024-bit; ssh-rsa signs with SHA-1 (RFC 8332). Both are disabled by "
             "default in modern OpenSSH."
         ),
-        evidence_ids=tuple(weak_ids),
     )
-    return evidence, finding
 
 
 def _cipher_mac_observations(
@@ -305,9 +293,7 @@ def _cipher_mac_observations(
     evidence carrying its own name in ``algorithm`` so the CBOM emits the full inventory
     (previously ciphers/MACs were never collected past the host-key name-list).
     """
-    evidence: list[Evidence] = []
-    weak_ids: list[str] = []
-    weak_names: list[str] = []
+    rows: list[tuple[Evidence, bool]] = []
     items = (
         *(("ssh.cipher", "cipher", name, classify.weak_cipher_note(name)) for name in ciphers),
         *(("ssh.mac", "MAC", name, classify.weak_mac_note(name)) for name in macs),
@@ -315,25 +301,18 @@ def _cipher_mac_observations(
     for evidence_type, label, name, note in items:
         notes = (f"{name}: {note}",) if note else (f"{label} offered: {name}",)
         record = ssh_offered_evidence(asset, evidence_type=evidence_type, name=name, notes=notes)
-        evidence.append(record)
-        if note is not None:
-            weak_ids.append(record.id)
-            weak_names.append(name)
-    if not weak_ids:
-        return evidence, None
-    finding = ssh_weak_finding(
+        rows.append((record, note is not None))
+    return collect_weak_observations(
         asset,
+        rows,
         rule_id="ssh.transport.weak",
-        finding_type="ssh.transport.weak",
-        title=f"Weak SSH cipher or MAC offered ({', '.join(weak_names)})",
+        title_prefix="Weak SSH cipher or MAC offered",
         description=(
             "Deprecated transport algorithms offered. RC4/arcfour and HMAC-MD5 are "
             "broken; 3DES-CBC uses a 64-bit block (SWEET32); HMAC-SHA1 and CBC ciphers "
             "are deprecated in modern OpenSSH."
         ),
-        evidence_ids=tuple(weak_ids),
     )
-    return evidence, finding
 
 
 def _compression_observations(asset: Asset, compressions: tuple[str, ...]) -> list[Evidence]:
