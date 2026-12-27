@@ -23,6 +23,7 @@ from qureddy.cli._options import DOCUMENT_FORMATS, FormatSelection, SelectedFile
 from qureddy.core.errors import CbomError
 from qureddy.core.models import OutputFormat, ScanResult, Severity
 from qureddy.output.cbom import build_cbom_payload, render_cbom, render_cbom_payload
+from qureddy.output.csv_prisma import certificate_evidence_csv, render_prisma_csv
 from qureddy.output.index import in_wire_order
 from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
@@ -244,6 +245,7 @@ def _render_projection_files(
     certificate_pem = _certificate_text(result)
     if certificate_pem is not None:
         files["certificate.pem"] = certificate_pem
+        files["evidence.csv"] = certificate_evidence_csv(result)
     return files
 
 
@@ -356,8 +358,6 @@ def _render_data(
     elif output_format is OutputFormat.MARKDOWN:
         render_markdown(result, target)
     elif output_format is OutputFormat.CSV:
-        from qureddy.output.csv_prisma import render_prisma_csv  # noqa: PLC0415
-
         render_prisma_csv(result, target)
     elif output_format is OutputFormat.SARIF:
         render_sarif(result, target)
