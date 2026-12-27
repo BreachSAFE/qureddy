@@ -128,18 +128,15 @@ def _warn_if_legacy_coverage_is_missing(
     """Make incomplete legacy-cipher coverage visible without failing the scan."""
     if machine_format:
         return
-    dependency = next(
-        (item for item in result.dependencies if item.name == "openssl-legacy"),
-        None,
-    )
-    if (
-        dependency is None
-        or dependency.failure_category is not FailureCategory.LOCAL_OPENSSL_MISSING
+    skipped = getattr(scanner, "skip_legacy_openssl", False)
+    if not skipped and not any(
+        item.name == "openssl-legacy"
+        and item.failure_category is FailureCategory.LOCAL_OPENSSL_MISSING
+        for item in result.dependencies
     ):
         return
     _echo_operator_diagnostic(
-        _legacy_coverage_warning(skipped=getattr(scanner, "skip_legacy_openssl", False)),
-        machine_format=machine_format,
+        _legacy_coverage_warning(skipped=skipped), machine_format=machine_format
     )
 
 

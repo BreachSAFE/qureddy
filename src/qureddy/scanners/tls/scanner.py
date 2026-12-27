@@ -101,7 +101,7 @@ def _completed_scan_result(
     target: ScanTarget,
     asset: Asset,
     dependency: OpenSSLDependency,
-    legacy_dependency: OpenSSLDependency,
+    legacy_dependency: OpenSSLDependency | None,
     evidence: list[Evidence],
     findings: list[Finding],
     scan_id: str,
@@ -131,7 +131,9 @@ def _completed_scan_result(
         ScanResult(
             scan=scan,
             target=target,
-            dependencies=(dependency, legacy_dependency),
+            dependencies=(dependency,)
+            if legacy_dependency is None
+            else (dependency, legacy_dependency),
             coverage=coverage,
             assets=assets,
             evidence=tuple(evidence),
@@ -178,7 +180,8 @@ def _run_tls_scan(
         target,
         asset,
         dependency,
-        legacy_dependency,
+        # An explicit skip records coverage without checking for a local runtime.
+        None if scanner.skip_legacy_openssl else legacy_dependency,
         evidence,
         findings,
         scan_id,
