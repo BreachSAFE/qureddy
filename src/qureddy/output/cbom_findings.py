@@ -12,6 +12,7 @@ from qureddy.output.cbom_assets import ENDPOINT_REF, algorithm_ref, protocol_ref
 from qureddy.output.cbom_cipher import decompose_cipher_suite
 from qureddy.output.cbom_components import certificate_component_ref, certificate_signature_ref
 from qureddy.scanners.common.finding_types import (
+    FINDING_TYPE_CERTIFICATE_ROLE,
     FINDING_TYPE_EXPIRED_CERTIFICATE,
     FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE,
 )
@@ -41,7 +42,7 @@ def finding_annotations(
     evidence_keys = _stable_evidence_keys(result)
     sources = {row.id: row for row in result.evidence}
     for finding in result.findings:
-        candidate = _certificate_subject_ref(result.target.scheme, finding, sources)
+        candidate = _certificate_subject_ref(finding, sources)
         subject = emitted_subject_ref(candidate or _finding_subject_ref(finding), component_refs)
         base_key = finding_hash(result.target, finding)
         finding_key = _unique_key(base_key, finding_keys)
@@ -111,9 +112,8 @@ def _finding_annotation(
     return {
         "bom-ref": f"annotation/finding/{finding_key}",
         "subjects": [subject],
-        "annotator": {
-            "component": {"bom-ref": "tool/qureddy", "name": "qureddy", "type": "application"}
-        },
+        # metadata.tools owns the tool's unique bom-ref. The annotator is inline.
+        "annotator": {"component": {"name": "qureddy", "type": "application"}},
         "timestamp": timestamp,
         "text": (
             f"{finding.title}\n{finding.description}"
@@ -141,19 +141,22 @@ def _finding_failure_categories(sources: dict[str, Evidence], finding: Finding) 
     return tuple(sorted(failures))
 
 
-def _certificate_subject_ref(
-    scheme: str, finding: Finding, sources: dict[str, Evidence]
-) -> str | None:
+def _certificate_subject_ref(finding: Finding, sources: dict[str, Evidence]) -> str | None:
     """Only one observed certificate can bind a finding to a particular signer."""
-    if scheme not in {"cert", "tls"} or len(finding.evidence_ids) != 1:
+    if len(finding.evidence_ids) != 1:
         return None
     row = finding.primary_evidence(sources)
-    if row is None or row.observation_type is not ObservationType.OBSERVED:
+    if (
+        row is None
+        or row.evidence_type != "tls.cert.signature"
+        or row.observation_type is not ObservationType.OBSERVED
+    ):
         return None
-    cert = row.certificate_record
+    cert = row.certificate
     if cert is None:
         return None
     if finding.finding_type in {
+        FINDING_TYPE_CERTIFICATE_ROLE,
         FINDING_TYPE_EXPIRED_CERTIFICATE,
         FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE,
         "cert.key_usage.incompatible",

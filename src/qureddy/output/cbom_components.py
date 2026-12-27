@@ -31,8 +31,8 @@ Unknown cipher classification remains a CBOM component. Unrated strength leaves
 
 from __future__ import annotations
 
-import hashlib
 from collections.abc import Callable
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from cyclonedx.model import Property
@@ -48,8 +48,8 @@ from cyclonedx.model.crypto import (
 )
 
 from qureddy.core.algorithm_profile import classify_key_exchange, classify_signature_algorithm
-from qureddy.core.certificate import parse_openssl_date
 from qureddy.core.crypto_strength import classical_security_level_for_kex
+from qureddy.core.errors import CbomError
 from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
 from qureddy.output.cbom_assets import (
     add_algorithm_assets,
@@ -71,7 +71,7 @@ from qureddy.output.tls13_suites import is_accepted_tls13_suite, is_tls13_suite_
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
 
-    from qureddy.core.certificate import CertificateObservation
+    from qureddy.core.certificate import CertificateDetails, CertificateObservation
     from qureddy.core.models import Evidence, ScanResult
 
 CERTIFICATE_REF = "crypto/certificate/leaf"
@@ -255,7 +255,7 @@ def signature_algorithm_properties(
     )
 
 
-def certificate_signature_ref(certificate: CertificateObservation) -> str:
+def certificate_signature_ref(certificate: CertificateDetails) -> str:
     """Keep signer-dependent properties separate when a scheme has multiple uses.
 
     Only verified signer sizes may qualify a reference. PQ parameter sets
@@ -270,7 +270,7 @@ def certificate_signature_ref(certificate: CertificateObservation) -> str:
 
 def _add_signature_algorithm_component(
     bom: Bom,
-    certificate: CertificateObservation,
+    certificate: CertificateDetails,
     provides_edges: dict[str, list[str]],
 ) -> BomRef | None:
     """Link the certificate to its issuer signature, omitting the probe placeholder."""
@@ -293,7 +293,9 @@ def _add_signature_algorithm_component(
     )
 
 
-def _certificate_component_properties(certificate: CertificateObservation) -> list[Property]:
+def _certificate_component_properties(
+    certificate: CertificateDetails, captured: CertificateObservation | None
+) -> list[Property]:
     """Build namespaced certificate properties without extending CycloneDX models."""
     properties = [
         Property(
@@ -314,38 +316,48 @@ def _certificate_component_properties(certificate: CertificateObservation) -> li
         properties.append(
             Property(name=CERTIFICATE_ROLE_PROPERTY, value=certificate.certificate_role)
         )
-    if certificate.source_path is not None:
-        properties.append(Property(name=CERTIFICATE_SOURCE_PROPERTY, value=certificate.source_path))
-    if certificate.public_key_sha256 is not None:
+    if captured is None:
+        return properties
+    if captured.source_path is not None:
+        properties.append(Property(name=CERTIFICATE_SOURCE_PROPERTY, value=captured.source_path))
+    if captured.public_key_sha256 is not None:
         properties.append(
-            Property(name=PUBLIC_KEY_SHA256_PROPERTY, value=certificate.public_key_sha256)
+            Property(name=PUBLIC_KEY_SHA256_PROPERTY, value=captured.public_key_sha256)
         )
-    if certificate.authority_key_identifier is not None:
+    if captured.authority_key_identifier is not None:
         properties.append(
-            Property(name=ISSUER_KEY_ID_PROPERTY, value=certificate.authority_key_identifier)
+            Property(name=ISSUER_KEY_ID_PROPERTY, value=captured.authority_key_identifier)
         )
     return properties
 
 
+def _certificate_date(value: str | None) -> datetime | None:
+    """Omit missing or unusable recorded dates without inventing a time zone."""
+    if not value:
+        return None
+    try:
+        date = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return date if date.tzinfo is not None else None
+
+
 def add_certificate_component(
     bom: Bom,
-    certificate: CertificateObservation,
+    row: Evidence,
+    certificate: CertificateDetails,
     provides_edges: dict[str, list[str]],
-    *,
-    certificate_ref: str | None = None,
-) -> None:
-    """One certificate component from a real fetched+parsed cert (cert_probe.py).
+) -> str:
+    """Emit the observed certificate and return its component reference.
 
-    Emits two linked algorithm assets: the CA/issuer signature *over* the cert
-    (``signatureAlgorithmRef``) and the cert's own subject public key
-    (``subjectPublicKeyRef``, #313) — the quantum-relevant leaf key, classified via the
-    shared protocol-agnostic ``add_public_key_component`` (which SSH host keys reuse in
-    #291). Either ref stays unset when its algorithm is unclassifiable rather than pointing
-    at a fabricated component. The installed library model does not expose CycloneDX 1.7's
-    native ``certificateProperties.serialNumber`` field, so the final-byte patch adds it
-    after typed serialization.
+    Certificate → issuer signature and subject key are separate links.
+    Use the same public details for direct export and replay. Only a live record
+    can supply capture-specific properties. The serializer adds the native
+    serial number after the library has produced its JSON.
     """
-    ref = certificate_ref or certificate_component_ref(certificate)
+    if certificate.source_id is None and (row.protocol == "cert" or certificate.input_kind):
+        raise CbomError("offline certificate evidence is missing source_id")
+    ref = certificate_component_ref(certificate)
     subject_key_ref = add_public_key_component(
         bom, certificate.public_key_algorithm, certificate.public_key_bits, provides_edges
     )
@@ -361,26 +373,24 @@ def add_certificate_component(
                     subject_name=certificate.subject,
                     issuer_name=certificate.issuer,
                     certificate_format="X.509",
-                    not_valid_before=parse_openssl_date(certificate.not_before),
-                    not_valid_after=parse_openssl_date(certificate.not_after),
+                    not_valid_before=_certificate_date(certificate.not_valid_before),
+                    not_valid_after=_certificate_date(certificate.not_valid_after),
                     signature_algorithm_ref=sig_alg_ref,
                     subject_public_key_ref=subject_key_ref,
                 ),
             ),
-            properties=_certificate_component_properties(certificate),
+            properties=_certificate_component_properties(certificate, row.certificate_record),
         )
     )
     add_provides_edge(provides_edges, ref)
+    return ref
 
 
-def certificate_component_ref(certificate: CertificateObservation) -> str:
-    """Return a stable ref, retaining the live TLS leaf ref for compatibility."""
+def certificate_component_ref(certificate: CertificateDetails) -> str:
+    """Share certificate identity across components, finding subjects and provenance."""
     if certificate.chain and certificate.chain.wire_index:
         return f"crypto/certificate/chain-{certificate.chain.wire_index}"
-    if certificate.source_path is None:
+    if certificate.source_id is None:
         return CERTIFICATE_REF
     role = certificate.certificate_role or "certificate"
-    digest = hashlib.sha256(certificate.source_path.encode("utf-8")).hexdigest()[:16]
-    # Block zero retains the existing identity of all single-certificate files.
-    suffix = f"-block-{certificate.source_block}" if certificate.source_block else ""
-    return f"crypto/certificate/{role}-{digest}{suffix}"
+    return f"crypto/certificate/{role}-{certificate.source_id}"

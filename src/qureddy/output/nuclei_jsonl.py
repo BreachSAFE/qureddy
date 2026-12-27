@@ -5,7 +5,8 @@
 Pydantic-typed adapter for Nuclei's ResultEvent contract:
 https://pkg.go.dev/github.com/projectdiscovery/nuclei/v3/pkg/output
 
-Canonical finding → template-id and meta → one Nuclei JSONL event
+Canonical finding → template-id and matcher-name → one Nuclei JSONL event
+Shared finding metadata → qureddy:* fields under event.meta
 
 Critical contract rules:
 - port is a string
@@ -26,8 +27,8 @@ from typing import IO, TYPE_CHECKING, Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from qureddy.core.finding_identity import email_outcome_hash, finding_hash
-from qureddy.output._finding_common import ike_metadata
+from qureddy.core.finding_identity import email_outcome_hash
+from qureddy.output._finding_common import finding_meta
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
 if TYPE_CHECKING:
@@ -126,33 +127,15 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
 
 
 def _nuclei_meta(result: ScanResult, finding: Finding) -> dict[str, Any]:
-    meta: dict[str, Any] = {
-        "qureddy:finding_id": finding.id,
-        "qureddy:finding_hash": finding.finding_hash or finding_hash(result.target, finding),
-        "qureddy:asset_id": finding.asset_id,
-        "qureddy:evidence_ids": list(finding.evidence_ids),
-        "qureddy:scan_id": result.scan.scan_id,
-        "qureddy:readiness": finding.readiness.value,
-        "qureddy:protocol_identifiers": [
-            identifier.model_dump(mode="json") for identifier in finding.protocol_identifiers
-        ],
+    """Keep DKIM verification and method policy independent of matcher-status."""
+    fields = finding_meta(result, finding, omit_nested_nulls=True)
+    # Preserve the Nuclei array even when the canonical model omits an empty list.
+    fields.setdefault("protocol_identifiers", [])
+    return {
+        f"qureddy:{key}": value
+        for key, value in fields.items()
+        if key not in {"cvss_score", "cvss_metrics"}  # Already in info.classification.
     }
-    if finding.classical_security_level is not None:
-        meta["qureddy:classical_security_level"] = finding.classical_security_level
-    if finding.classification_status is not None:
-        meta["qureddy:classification_status"] = finding.classification_status.value
-    if finding.dkim is not None:
-        # matcher-status describes the event. The verifier verdict and method
-        # policy belong to the signature and can disagree even on a successful match.
-        meta["qureddy:dkim"] = finding.dkim.model_dump(mode="json", exclude_none=True)
-    # Keep the scoped assessment separate from event severity and template identity.
-    for key, value in (ike_metadata(finding) | result.quscore_metadata_for(finding)).items():
-        meta[f"qureddy:{key}"] = value
-    if finding.algorithm:
-        meta["qureddy:algorithm"] = finding.algorithm
-    if result.target.subject:
-        meta["qureddy:target_subject"] = result.target.subject
-    return meta
 
 
 def nuclei_event(result: ScanResult, finding: Finding) -> NucleiEvent:

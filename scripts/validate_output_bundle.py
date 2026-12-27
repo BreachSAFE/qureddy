@@ -36,6 +36,9 @@ from scripts.validate_signature_exposure import (
 )
 from tests.conformance.harness import official_errors, semantic_errors
 
+from qureddy.core.errors import CbomError
+from qureddy.output.cbom_semantics import validate_cbom_semantics
+
 _REQUIRED_ARTIFACTS = (
     "scan.json",
     "scan.cdx.json",
@@ -164,11 +167,14 @@ def _load_canonical(run_dir: Path, scanner: str, target: str) -> dict[str, Any]:
 def validate_cbom_file(path: Path) -> dict[str, Any]:
     """Validate CBOM bytes with the pinned schema and semantic oracle."""
     cbom = _read_json(path)
-    errors = official_errors(cbom) + semantic_errors(cbom)
+    errors = official_errors(cbom) or semantic_errors(cbom)
     if errors:
         raise ValueError(f"{path.name}: {' | '.join(errors)}")
-    if cbom.get("bomFormat") != "CycloneDX" or cbom.get("specVersion") != "1.7":
-        raise ValueError(f"{path.name}: expected CycloneDX 1.7")
+    # The pinned schema cannot enforce document-wide IDs or resolve graph edges.
+    try:
+        validate_cbom_semantics(cbom)
+    except CbomError as exc:
+        raise ValueError(f"{path.name}: {exc}") from exc
     return cbom
 
 

@@ -89,6 +89,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- Check a single SMTP connection with `scan email HOST:PORT`, `smtp://`
+  or `smtps://`. The report separates transport from domain policy and
+  message signatures (#2047).
 - Issue #113: `--format csv` outputs Prisma CSPM CSV for ArcherySec import with
   QuScore, rule_id, CWE, and readiness embedded in the Description suffix.
 - Email reports support Prisma CSV, standard bundles and the optional HTML/PDF
@@ -123,6 +126,11 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Rebuilding a CBOM from saved scan JSON preserves certificate assets,
+  their links and the findings that cite them (#2048).
+- Missing required STARTTLS produces an adverse, ungraded SMTP result
+  (#2049). Issuer signature warnings cite the observed peer certificate
+  alongside the negotiation (#2050).
 - SARIF reports link mapped rules and results to the same CWE entries so
   DefectDojo retains the assigned weaknesses on import (#889).
 - Bitcoin and Litecoin reports distinguish the transactions examined on one

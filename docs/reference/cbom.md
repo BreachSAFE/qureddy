@@ -165,8 +165,8 @@ verdict that concern them, in native CycloneDX fields:
   probe provenance in the occurrence `additionalContext` string.
 - `qureddy:observation` component `property` — the strongest observation type seen
   for the asset (`negotiated`, `offered`, or `observed`).
-- `qureddy:readiness`, `qureddy:severity`, `qureddy:rule_id` component
-  `properties` — the machine verdict for the finding whose subject is this asset.
+- [Finding-scoped properties](#finding-scoped-verdict-properties) associate
+  each verdict and its evidence IDs with the subject component.
 
 Findings themselves are top-level `annotations` that link back to the asset by
 `bom-ref`. See [findings, evidence, and verdicts](#7-findings-evidence-and-verdicts).
@@ -213,10 +213,9 @@ The classical-level convention is source-specific and is recorded in the
 classifier comments: NIST SP 800-57 Part 1 Rev. 5 Table 2 supplies the listed
 AES/3DES and standard NIST-curve values; RFC 7748 sections 1 and 7 supply the
 Curve25519/Curve448 values of 128/224 bits; RFC 4253 and RFC 4344 supply the
-reviewed SSH cipher key lengths. For a certificate signature, the value is
-inherited from its linked subject public-key component when that key has a
-reviewed table entry. A signature name without a key-size observation remains
-unrated.
+reviewed SSH cipher key lengths. QuReddy uses the subject key size for the
+issuer signature only when it verifies a self-signature. For example, an EC
+leaf signed by an RSA issuer tells you nothing about the issuer's RSA key size.
 
 When a registry Object Identifier is known for an algorithm, it belongs at
 `component.cryptoProperties.oid`, as defined by CycloneDX 1.7. It is not placed
@@ -293,16 +292,19 @@ IKE produces protocol components for the responder modes observed by stock
 
 ### Certificate
 
-When the TLS certificate probe captures and parses a leaf certificate, the
-CBOM contains:
+For a parsed leaf from a TLS probe or a
+[verified SMTP connection](cli.md#smtp-server-targets), look for this component.
 
 ```text
 bom-ref: crypto/certificate/leaf
 cryptoProperties.assetType: certificate
 ```
 
-See [certificate fields](#12-certificate-fields) for the populated properties and
-limits.
+Additional certificates observed on the wire use
+`crypto/certificate/chain-N` with the wire index. Offline certificates use
+`crypto/certificate/<role>-<source_id>`. The [source ID](json-schema.md#7-evidence)
+distinguishes files and PEM blocks. See [certificate fields](#12-certificate-fields)
+for the details preserved when rebuilding a CBOM.
 
 ### Illustrative capture: breachsafe.io
 
@@ -334,7 +336,7 @@ shows a leaf certificate asset and a negotiated hybrid post-quantum key exchange
   "bom-ref": "crypto/algorithm/x25519mlkem768",
   "cryptoProperties": {
     "algorithmProperties": {
-      "primitive": "kem",
+      "primitive": "combiner",
       "parameterSetIdentifier": "ML-KEM-768",
       "nistQuantumSecurityLevel": 3,
       "cryptoFunctions": ["decapsulate", "encapsulate", "keygen"]
@@ -343,16 +345,15 @@ shows a leaf certificate asset and a negotiated hybrid post-quantum key exchange
   },
   "name": "X25519MLKEM768",
   "properties": [
-    { "name": "qureddy:observation", "value": "negotiated" },
-    { "name": "qureddy:readiness", "value": "transitional_hybrid" }
+    { "name": "qureddy:observation", "value": "negotiated" }
   ],
   "type": "cryptographic-asset"
 }
 ```
 
-The `transitional_hybrid` readiness records that a hybrid post-quantum group was negotiated. The
-same scan still reports the accepted classical alternative and the certificate-chain signature, so
-the endpoint is protected today with a classical downgrade path that remains.
+The `negotiated` observation records the hybrid group on one connection.
+Read the other findings separately for accepted classical alternatives and
+the certificate-chain signature.
 
 ## 7. Findings, evidence, and verdicts
 
@@ -376,7 +377,7 @@ Each finding is a top-level CycloneDX `annotation`:
 | Field | Contract |
 | --- | --- |
 | `subjects` | `bom-ref` of the crypto asset the finding concerns |
-| `annotator` | the QuReddy tool component (`tool/qureddy`) |
+| `annotator` | Inline application named `qureddy`. Only the tool in `metadata.tools` declares `tool/qureddy`. |
 | `timestamp` | the real scan completion time (`completed_at`); pinned to `1970-01-01T00:00:00+00:00` under `--deterministic` |
 | `text` | the finding ID/hash, rule, title, description, readiness, severity, runtime, evidence IDs, confidence, failure category when present, and standards citations |
 
@@ -392,8 +393,9 @@ finding hash, for example `qureddy:finding.<hash>.readiness`,
 `qureddy:finding.<hash>.runtime`, and one `qureddy:finding.<hash>.evidence_id` per cited
 evidence record. This prevents incompatible assessments from being merged onto a deduplicated
 algorithm asset (#1243) while keeping runtime and evidence traceability queryable (#1164).
-Intrinsic asset properties emitted by the algorithm adapter remain separate from finding
-assessments.
+If several findings share a hash, the first uses the hash alone. Subsequent
+keys append `-01`, `-02` and so on. Intrinsic asset properties remain separate
+from finding assessments.
 
 ### Run-level provenance
 
@@ -403,7 +405,7 @@ per-run are omitted under `--deterministic` so the document is content-addressab
 
 | `metadata.properties` key | Presence | Value |
 | --- | --- | --- |
-| `qureddy:scan.scanner_name` | always | `tls`, `ssh`, or `ike` |
+| `qureddy:scan.scanner_name` | always | Scanner name, such as `email`, `tls` or `cert` |
 | `qureddy:scan.status` | always | `completed` or the top-level failure category (see [scan status](#9-scan-status)) |
 | `qureddy:scan.readiness` | always | run-level readiness verdict |
 | `qureddy:scan.nist_quantum_security_level` | one per category, when established | Distinct [levels](../quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `0` denotes known classical evidence |
@@ -435,10 +437,11 @@ per-run are omitted under `--deterministic` so the document is content-addressab
 | `qureddy:scan.started_at` | per-run | ISO 8601 scan start time |
 | `qureddy:scan.completed_at` | per-run | ISO 8601 scan completion time |
 | `qureddy:target.original_input` | always | target exactly as given on the command line |
-| `qureddy:target.host` | always | resolved host |
-| `qureddy:target.port` | always | Endpoint port; TCP for TLS/SSH and UDP for IKE |
-| `qureddy:target.scheme` | always | target scheme (`tls`, `ssh`, or `ike`) |
-| `qureddy:target.locator` | always | normalized `host:port` locator |
+| `qureddy:target.host` | always | Host or source recorded on the target |
+| `qureddy:target.port` | when present | Endpoint port, including an explicit SMTP server's port |
+| `qureddy:target.scheme` | always | Target scheme. SMTP server checks use `email` |
+| `qureddy:target.locator` | always | Normalized locator, such as `smtp://host:587` or `smtps://host:465` |
+| `qureddy:target.starttls_mode` | when an upgrade is requested | Requested mode, such as `smtp`, even if the upgrade failed. Absent for implicit TLS |
 | `qureddy:target.subject` | wallet targets | canonical wallet subject under assessment |
 | `qureddy:target.sni` | when SNI is set | Server Name Indication used for the TLS probe |
 
@@ -456,12 +459,6 @@ absent from SSH CBOMs and from any scan where the OpenSSL capability check faile
 | `qureddy:openssl.supports_tls13_groups` | when the collector checked TLS groups | `true` or `false` |
 | `qureddy:openssl.supports_x25519mlkem768` | when the collector checked TLS groups | `true` or `false` |
 | `qureddy:openssl.path` | when the collector is present, per-run | executable basename only; absolute local paths are never emitted (#1230) |
-
-The three verdict properties on subject components
-(`qureddy:readiness`, `qureddy:severity`, `qureddy:rule_id`) and the
-`qureddy:observation` property on asset components are documented in
-[cryptographic assets](#6-cryptographic-assets) and
-[finding-scoped verdict properties](#finding-scoped-verdict-properties).
 
 Releases through 0.2.22 instead carried findings and evidence as flat
 `qureddy:finding.NN.*` / `qureddy:evidence.NN.*` `metadata.properties`; a consumer
@@ -565,6 +562,17 @@ adding a non-CycloneDX field to the schema-closed `certificateProperties` object
 When available, the certificate also carries `qureddy:pubkey.sha256`, the SHA-256
 digest of the DER SubjectPublicKeyInfo. This permits key-reuse searches across
 certificates without placing non-standard data in `certificateProperties`.
+
+**Rebuilding from saved JSON.** Both direct export and replay use the
+certificate details in [scan evidence](json-schema.md#7-evidence). The certificate,
+subject key and issuer signature keep their component references, evidence
+occurrences, finding subjects and endpoint links. The serial number and
+available validity dates also survive replay.
+
+Keep the original `scan.cdx.json` for the viewer. Saved `scan.json` omits
+the certificate bytes and some capture details. Rebuilding from that file
+cannot restore `certificateProperties.fingerprint`, `qureddy:pubkey.sha256`,
+`qureddy:issuer.keyid` or `qureddy:certificate.source`.
 
 ## 13. Reproducibility
 

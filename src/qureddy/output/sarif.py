@@ -4,6 +4,7 @@
 
 ScanSummary → independent signature observations and score in the run property bag
 Actual findings → SARIF results with stable rule IDs and fingerprints
+Shared DKIM assessment → result properties and verdict-specific kind
 """
 
 from __future__ import annotations
@@ -143,7 +144,6 @@ def _sarif_result(index: RenderIndex, finding: Finding, rule_index: int) -> dict
     level = SEVERITY_TO_SARIF[finding.severity]
     kind = "informational"
     if dkim := finding.dkim:
-        meta["dkim"] = dkim.model_dump(mode="json")
         kind = dkim.verdict if dkim.verdict in {"pass", "fail"} else "open"
 
     sarif_result: dict[str, Any] = {

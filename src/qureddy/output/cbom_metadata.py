@@ -321,7 +321,7 @@ def _occurrence_refs(evidence: Evidence, default_ref: str) -> tuple[str, ...]:
     if evidence.dns:
         # Retain the original domain observation and link each distinct matching method.
         return (default_ref, *(algorithm_ref(name) for name in evidence.dns.tlsa_algorithms))
-    certificate = evidence.certificate_record
+    certificate = evidence.certificate
     if certificate is None:
         return (default_ref,)
     refs = [certificate_component_ref(certificate)]

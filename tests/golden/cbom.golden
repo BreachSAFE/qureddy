@@ -4,7 +4,6 @@
     {
       "annotator": {
         "component": {
-          "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application"
         }
@@ -19,7 +18,6 @@
     {
       "annotator": {
         "component": {
-          "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application"
         }

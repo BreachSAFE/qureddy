@@ -200,7 +200,7 @@ It is not a favorable or unfavorable result.
 | `handshake_signature` | string or null | Live TLS CertificateVerify signature algorithm |
 | `handshake_hash` | string or null | Hash reported for the live TLS CertificateVerify signature |
 | `key_bits` | positive integer or null | Observed ephemeral public-key size |
-| `certificate` | object or absent | Typed leaf-certificate facts for observed `tls.cert.signature` evidence |
+| `certificate` | object or absent | Parsed certificate facts for observed `tls.cert.signature` evidence |
 | `probe_role` | string or null | `hybrid_readiness`, `classical_control`, or `ciphersuite_coverage` for relevant TLS probes |
 | `expected_group` | string or null | Group requested by a TLS probe |
 | `ike_exchange_mode` | enum or absent | `ikev1_main`, `ikev1_aggressive`, or `ikev2` |
@@ -241,26 +241,32 @@ The JSONL bundle summary preserves the same failed-collection context in
 `ike_dependency_status`. Strict Nuclei JSONL remains finding-only and does not
 invent a scan summary when no finding exists.
 
-The `certificate` object describes a certificate observed during a TLS
-probe or read by `scan cert`. Each parsed certificate has its own evidence
-record. The issuer signature and subject public key occupy separate fields.
+The `certificate` object describes a TLS chain member, the leaf from a
+verified SMTP connection or a certificate read by `scan cert`.
+Each parsed certificate has its own evidence record. The issuer signature
+and subject public key occupy separate fields.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `subject` | string | Leaf certificate subject distinguished name |
+| `subject` | string | Certificate subject distinguished name |
 | `issuer` | string | Issuer distinguished name |
 | `not_valid_before` | RFC 3339 string or null | Validity start; null when OpenSSL text is unparseable |
 | `not_valid_after` | RFC 3339 string or null | Validity end; null when OpenSSL text is unparseable |
 | `serial_number` | string | Certificate serial number |
-| `signature_algorithm` | string | Issuer signature algorithm over the leaf certificate |
-| `public_key_algorithm` | string or null | Leaf subject-public-key algorithm |
-| `public_key_bits` | positive integer or null | Leaf subject-public-key size |
+| `source_id` | optional string | File and PEM block identifier for offline CBOM references |
+| `signature_algorithm` | string | Issuer signature algorithm over the certificate |
+| `public_key_algorithm` | string or null | Subject public key algorithm |
+| `public_key_bits` | positive integer or null | Subject public key size |
 | `is_self_signed` | boolean or null | Verified self-signature state; null means the check was unavailable |
 | `is_post_quantum_signature` | boolean | Whether the issuer signature is a recognized PQ signature |
 
-QuReddy derives this public object from its internal certificate observation.
-The CBOM renderer consumes the same observation, so JSON and CycloneDX fields
-have one acquisition source.
+The CBOM renderer reads the same certificate details from a live result or
+saved JSON. For files, `source_id` contains the first 16 lowercase hex
+characters of SHA-256 over the UTF-8 source path. PEM blocks after the first
+append `-block-N` using the zero-based index. The exporter rejects offline
+certificates without this field. The ID identifies a source location. For content
+identity, keep the fingerprint from the [original CBOM](cbom.md#12-certificate-fields)
+when available. Saved scan JSON omits the certificate bytes.
 
 ## 8. Probe result
 
@@ -410,7 +416,15 @@ One saved session cannot establish the domain's best offer or floor.
 | `delivery_scores` | Assessments keyed by delivery context evidence ID for batches or a single delivery when another subject is primary. |
 | `quscore_reason` | Explanation when the report cannot assign a grade or needs to qualify it. |
 
-An EHLO response can advertise STARTTLS without a subsequent handshake.
+For a verified SMTP connection, follow `summary.interpretation.evidence_refs`
+to `evidence[].id`. The `tls.negotiation` entry describes the session. When
+available, `tls.cert.signature` identifies its leaf. The issuer entry in
+`summary.signature_exposure[].evidence_id` cites that leaf.
+`summary.quscore.certificate_signature` names the issuer's algorithm.
+`handshake_signature` stays `unreported` on this path. In native JSONL, read
+`interpretation.evidence_refs` on the final `scan_summary` record.
+
+A saved EHLO response can advertise STARTTLS without a subsequent handshake.
 When published controls earn the primary grade, that session remains in
 `delivery_scores` with `scope: transport`, `status: insufficient` and a null
 score and rating. The SMTP finding points to its own evidence ID. When a

@@ -20,7 +20,7 @@ from qureddy.core.email import (
     PostmasterReport,
 )
 from qureddy.core.email_policy import DeliveryContext
-from qureddy.core.email_scope import INBOX_MESSAGE_SOURCE, signature_source
+from qureddy.core.email_scope import INBOX_MESSAGE_SOURCE, LIVE_SMTP_SOURCE, signature_source
 from qureddy.core.ids import asset_id, canonicalize_scan_result
 from qureddy.core.models import (
     Asset,
@@ -54,9 +54,14 @@ from qureddy.scanners.email.message_report import message_findings
 from qureddy.scanners.email.posture import assess_email_posture
 from qureddy.scanners.email.posture_facts import postmaster_rate_facts
 from qureddy.scanners.email.publisher import published_policy
-from qureddy.scanners.email.session import session_evidence, session_record
+from qureddy.scanners.email.session import (
+    session_evidence,
+    session_record,
+    smtp_certificate,
+    submission_failure_finding,
+)
 from qureddy.scanners.email.sts_https import collect_sts, sts_coverage
-from qureddy.scanners.email.submission import connect_smtp
+from qureddy.scanners.email.submission import SMTP_TIMEOUT_SECONDS, connect_smtp
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
@@ -66,7 +71,7 @@ if TYPE_CHECKING:
     from qureddy.core.coverage import CoverageReceipt
     from qureddy.core.email import MailDelivery
     from qureddy.core.email_sts import STSObservation
-    from qureddy.core.models import EmailDomainTarget, ReportTarget, ScanTarget
+    from qureddy.core.models import EmailDomainTarget, ReportTarget, RuntimeDependency, ScanTarget
     from qureddy.scanners.email.profile import EmailProfile
 
 
@@ -287,29 +292,46 @@ def check_submission(target: ScanTarget) -> ScanResult:
     """Record a single verified SMTP connection independently of deliveries or policy."""
     started = datetime.now(UTC)
     asset = build_endpoint_asset(target, asset_type="email.smtp", protocol="email")
-    session, coverage = connect_smtp(target)
-    findings: tuple[Finding, ...] = ()
-    if session:
-        context = DeliveryContext(
-            run_id=uuid4().hex, transport=session, dkim_examination="unexamined"
-        )
-        observation = session_evidence(context, asset, source="Live SMTP connection")
-        findings = (session_record(context, asset, observation),)
-    else:
-        observation = Evidence(
-            id="mail-connection",
-            asset_id=asset.id,
-            protocol="email",
-            source="Live SMTP connection",
-            evidence_type="email.smtp.connection",
-            observation_type=ObservationType.NOT_TESTABLE,
-            failure_category=coverage.failure_category,
-            notes=(coverage.reason,) if coverage.reason else (),
-        )
+    connection, coverage = connect_smtp(target)
+    if connection is None:
+        return _failed_submission(target, asset, started, coverage)
+    session, der = connection
+    context = DeliveryContext(run_id=uuid4().hex, transport=session, dkim_examination="unexamined")
+    negotiation = session_evidence(context, asset, source=LIVE_SMTP_SOURCE)
+    leaves, findings, inventory, dependency = smtp_certificate(
+        asset, der, now=started, timeout_seconds=SMTP_TIMEOUT_SECONDS
+    )
+    session_finding = session_record(context, asset, negotiation)
     return _finish(
         target,
         started,
-        ((asset,), (observation,), findings),
+        ((asset,), (negotiation, *leaves), (session_finding, *findings)),
+        (coverage, inventory),
+        None,
+        attempts=1,
+        dependencies=(dependency,) if dependency else (),
+    )
+
+
+def _failed_submission(
+    target: ScanTarget, asset: Asset, started: datetime, coverage: CoverageReceipt
+) -> ScanResult:
+    """Retain only what the failed attempt established about this endpoint."""
+    observation = Evidence(
+        id="mail-connection",
+        asset_id=asset.id,
+        protocol="email",
+        source=LIVE_SMTP_SOURCE,
+        evidence_type="email.smtp.connection",
+        observation_type=ObservationType.NOT_TESTABLE,
+        failure_category=coverage.failure_category,
+        notes=(coverage.reason,) if coverage.reason else (),
+    )
+    finding = submission_failure_finding(observation)
+    return _finish(
+        target,
+        started,
+        ((asset,), (observation,), (finding,) if finding else ()),
         (coverage,),
         coverage.failure_category,
         attempts=1,
@@ -324,13 +346,14 @@ def _finish(
     failure: FailureCategory | None,
     *,
     attempts: int,
+    dependencies: tuple[RuntimeDependency, ...] = (),
 ) -> ScanResult:
     """Canonicalize source links before computing any email score or export."""
     assets, evidence, findings = inventory
     result = ScanResult(
         target=target,
         assets=assets,
-        dependencies=(),
+        dependencies=dependencies,
         findings=findings,
         evidence=evidence,
         coverage=coverage,
