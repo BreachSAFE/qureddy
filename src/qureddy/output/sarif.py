@@ -137,7 +137,7 @@ def _sarif_rule(rule_id: str, findings: list[Finding]) -> dict[str, Any]:
 def _sarif_result(index: RenderIndex, finding: Finding, rule_index: int) -> dict[str, Any]:
     """SARIF 2.1.0 §3.27.9 defaults an omitted kind to fail, even at level none."""
     result = index.result
-    meta = finding_meta(result, finding)
+    meta = finding_meta(index, finding)
     meta["title"] = finding.title
     if finding.references:
         meta["references"] = list(finding.references)

@@ -7,6 +7,7 @@ scan.json + scan.jsonl → findings, optional TLS suite rows, summary → record
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -72,14 +73,12 @@ def _suite_start(records: list[dict[str, Any]], result: ScanResult) -> int:
 
 
 def _read_records(path: Path) -> list[dict[str, Any]]:
-    """Read a nonempty JSONL stream with line-specific diagnostics."""
+    """Read JSONL records with line-specific diagnostics."""
     records: list[dict[str, Any]] = []
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
         records.append(read_object(line, f"{path.name}:{line_number}"))
-    if not records:
-        raise ValueError("scan.jsonl: no records")
     return records
 
 
@@ -141,6 +140,8 @@ def _jsonl_findings(
     """Validate the finding, TLS suite and summary sections of one JSONL stream."""
     scan = canonical["scan"]
     records = _read_records(path)
+    if not records:
+        raise ValueError("scan.jsonl: no records")
     summary = records[-1]
     _check_summary(summary, scan)
     if scan["scanner_name"] == "tls":
@@ -157,6 +158,59 @@ def _jsonl_findings(
     return summary, findings, len(records)
 
 
+def validate_event_certificates(
+    source: str, canonical: dict[str, Any], events: Iterable[dict[str, Any]], *, prefix: str = ""
+) -> None:
+    """Require the exact public PEM on each linked finding, even for repeated certificates."""
+    pems = {
+        row["id"]: pem
+        for row in canonical["evidence"]
+        if (pem := (row.get("certificate") or {}).get("pem")) is not None
+    }
+    linked = {
+        row["id"]: row["evidence_ids"]
+        for row in canonical["findings"]
+        if any(ref in pems for ref in row["evidence_ids"])
+    }
+    key = prefix + "certificate_pem_by_evidence"
+    for fields in events:
+        refs = linked.pop(fields.get(prefix + "finding_id"), None)
+        if refs is None and key not in fields:
+            continue
+        if not refs or fields.get(prefix + "evidence_ids") != refs:
+            raise ValueError(f"{source}: certificate evidence owner differs from scan.json")
+        expected = {ref: pems[ref] for ref in refs if ref in pems}
+        if fields.get(key) != expected:
+            raise ValueError(f"{source}: certificate PEM differs from scan.json")
+    if linked:
+        raise ValueError(f"{source}: missing certificate findings")
+
+
+def _ocsf_links(event: dict[str, Any]) -> dict[str, Any]:
+    """Verify that the enrichment names the event's own finding."""
+    uid = event["finding_info"]["uid"]
+    links = [row for row in event["enrichments"] if row["name"] == "finding_info.uid"]
+    if len(links) != 1 or links[0]["value"] != uid:
+        raise ValueError("scan.ocsf.jsonl: invalid finding enrichment")
+    return {**links[0]["data"], "finding_id": uid}
+
+
+def _validate_event_streams(
+    run_dir: Path, canonical: dict[str, Any], findings: list[dict[str, Any]]
+) -> None:
+    """Check the mandatory native stream and the requested finding-only exports."""
+    native = (row["info"]["metadata"] for row in findings)
+    validate_event_certificates("scan.jsonl", canonical, native)
+    nuclei = run_dir / "scan.nuclei.jsonl"
+    if nuclei.is_file():
+        metadata = (row["meta"] for row in _read_records(nuclei))
+        validate_event_certificates(nuclei.name, canonical, metadata, prefix="qureddy:")
+    ocsf = run_dir / "scan.ocsf.jsonl"
+    if ocsf.is_file():
+        links = (_ocsf_links(row) for row in _read_records(ocsf))
+        validate_event_certificates(ocsf.name, canonical, links)
+
+
 def validate_jsonl_parity(run_dir: Path, canonical: dict[str, Any], result: ScanResult) -> int:
     """Validate JSONL correlation and parity with native JSON findings."""
     summary = canonical["summary"]
@@ -164,10 +218,19 @@ def validate_jsonl_parity(run_dir: Path, canonical: dict[str, Any], result: Scan
     jsonl_summary, jsonl_findings, count = _jsonl_findings(
         run_dir / "scan.jsonl", canonical, result
     )
-    if canonical["scan"]["scanner_name"] == "dns" and not same_json(
-        jsonl_summary.get("dns_evidence"), canonical["evidence"]
+    scanner = canonical["scan"]["scanner_name"]
+    if scanner in {"cert", "dns", "email"} and not same_json(
+        jsonl_summary.get(f"{scanner}_evidence"), canonical["evidence"]
     ):
-        raise ValueError("scan.jsonl: DNS evidence differs from scan.json")
+        raise ValueError(f"scan.jsonl: {scanner} evidence differs from scan.json")
+    chain = [
+        cert
+        for row in canonical["evidence"]
+        if (cert := row.get("certificate")) and cert.get("chain")
+    ]
+    if not same_json(jsonl_summary.get("certificate_chain", []), chain):
+        raise ValueError("scan.jsonl: certificate chain differs from scan.json")
+    _validate_event_streams(run_dir, canonical, jsonl_findings)
     for field in _OPTIONAL_FIELDS:
         if (field in summary) != (field in jsonl_summary) or not same_json(
             summary.get(field), jsonl_summary.get(field)

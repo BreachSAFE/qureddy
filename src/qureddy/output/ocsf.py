@@ -146,7 +146,16 @@ def _ocsf_resources(result: ScanResult, asset: Asset) -> list[dict[str, Any]]:
 # A CVSS vector can be available independently of its score. Neither implies a CVE.
 # DKIM belongs to the individual finding because a delivery can have several signatures.
 _FINDING_FIELDS = frozenset(
-    {"finding_hash", "asset_id", "evidence_ids", "scan_id", "cvss_score", "cvss_metrics", "dkim"}
+    {
+        "finding_hash",
+        "asset_id",
+        "evidence_ids",
+        "certificate_pem_by_evidence",
+        "scan_id",
+        "cvss_score",
+        "cvss_metrics",
+        "dkim",
+    }
 )
 
 _ENRICHMENT_TYPES = {
@@ -163,13 +172,13 @@ _ENRICHMENT_TYPES = {
 
 
 def _ocsf_enrichments(
-    result: ScanResult, finding: Finding, resource_uid: str
+    index: RenderIndex, finding: Finding, resource_uid: str
 ) -> list[dict[str, Any]]:
     """OCSF v1.6 enrichment data is JSON. Preserve numeric grades on the assessed resource."""
     enrichments: list[dict[str, Any]] = []
     assessment = {}
     links = finding.model_dump(mode="json", include={"cwe_ids", "references"})
-    for key, value in finding_meta(result, finding).items():
+    for key, value in finding_meta(index, finding).items():
         if key.startswith("quscore"):
             assessment[key] = value
         elif key in _FINDING_FIELDS:
@@ -217,7 +226,7 @@ def _ocsf_event(index: RenderIndex, finding: Finding) -> dict[str, Any]:
         "finding_info": _ocsf_finding_info(finding),
         "observables": _ocsf_observables(result, finding),
         "resources": resources,
-        "enrichments": _ocsf_enrichments(result, finding, resources[0]["uid"]),
+        "enrichments": _ocsf_enrichments(index, finding, resources[0]["uid"]),
         "status_id": STATUS_ID,
         "message": finding.description,
     }

@@ -12,9 +12,11 @@ from typing import TYPE_CHECKING, Any
 
 from qureddy.core.finding_identity import finding_hash
 from qureddy.core.vocabulary import Severity
+from qureddy.output.index import build_index
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
+    from qureddy.output.index import RenderIndex
 
 # SARIF 2.1.0 level mapping
 SEVERITY_TO_SARIF: dict[Severity, str] = {
@@ -68,10 +70,18 @@ FINDING_FIELDS = (
 )
 
 
+def event_index(result: ScanResult, index: RenderIndex | None) -> RenderIndex:
+    """Reuse a stream's index only for events from the same scan."""
+    if index is not None and index.result is not result:
+        raise ValueError("Finding evidence index belongs to another scan")
+    return index or build_index(result)
+
+
 def finding_meta(
-    result: ScanResult, finding: Finding, *, omit_nested_nulls: bool = False
+    index: RenderIndex, finding: Finding, *, omit_nested_nulls: bool = False
 ) -> dict[str, Any]:
     """Keep typed finding values, including zero, and the assessment for this subject."""
+    result = index.result
     # SARIF preserves a null DKIM fingerprint when no key was available.
     # Nuclei omits absent fields even inside the signature assessment.
     meta = finding.model_dump(
@@ -82,6 +92,16 @@ def finding_meta(
     meta["finding_id"] = finding.id
     meta["finding_hash"] = finding_hash(result.target, finding)
     meta["scan_id"] = result.scan.scan_id
+
+    # A shared certificate can occur at more than one file or chain position.
+    # Bind each public block to the referenced occurrence, never to its digest.
+    pems = {
+        ref: cert.pem
+        for ref in finding.evidence_ids
+        if (cert := index.evidence[ref].certificate) is not None and cert.pem is not None
+    }
+    if pems:
+        meta["certificate_pem_by_evidence"] = pems
 
     # Target subject (for wallet scans)
     if result.target.subject:
