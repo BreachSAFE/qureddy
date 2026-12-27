@@ -88,16 +88,27 @@ def _rule_text(rule_id: str, findings: list[Finding], *, is_dkim: bool) -> tuple
     return name, title, f"{title}. Each result identifies the observation and its evidence."
 
 
+def _rule_properties(tags: list[str], scores: set[float | None]) -> dict[str, object]:
+    """Publish a positive CVSS score only when every result supplies that score."""
+    if len(scores) == 1:
+        (score,) = scores
+        if score is not None and score > 0:
+            return {"tags": [*tags, "security"], "security-severity": str(score)}
+    return {"tags": tags}
+
+
 def _sarif_rule(rule_id: str, findings: list[Finding]) -> dict[str, Any]:
-    """Publish a default level or help link only when it applies to the whole rule."""
+    """Keep only shared finding attributes on the rule descriptor."""
     protocols = set()
     levels = set()
     links = set()
+    scores = set()
     is_dkim = False
     for item in findings:
         protocols.add(item.protocol)
         levels.add(SEVERITY_TO_SARIF[item.severity])
         links.add(item.references[0] if item.references else None)
+        scores.add(item.cvss_score)
         is_dkim |= item.dkim is not None
 
     name, title, description = _rule_text(rule_id, findings, is_dkim=is_dkim)
@@ -106,7 +117,7 @@ def _sarif_rule(rule_id: str, findings: list[Finding]) -> dict[str, Any]:
         "name": name,
         "shortDescription": {"text": title},
         "fullDescription": {"text": description},
-        "properties": {"tags": [rule_id, *sorted(protocols)]},
+        "properties": _rule_properties([rule_id, *sorted(protocols)], scores),
     }
     # A signature's method determines its references and can change its severity.
     if not is_dkim:
