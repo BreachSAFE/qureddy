@@ -475,7 +475,8 @@ Restated from Rule 8.7 because of how often this gets violated.
 - 4: usage/configuration error
 - 70: internal qureddy error (BSD `sysexits.h` `EX_SOFTWARE`)
 
-The current policy does not emit code 1 because its maximum severity is `low`. Adding a high-severity policy rule may enable exit 1.
+The CLI currently leaves exit code `1` unused. A wallet scan can exit `0`
+even when `summary.highest_severity` is `high`.
 
 Code 70 is reserved for internal qureddy bugs (an unhandled exception
 escaping `main()`'s last-resort catch). It is distinct from code 2 so

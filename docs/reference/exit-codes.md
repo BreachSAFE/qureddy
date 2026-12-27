@@ -19,11 +19,14 @@ Exit 3 applies to `scan tls` when OpenSSL is unusable and to `scan ike` when
 `ike-scan` is unusable. `scan ssh` uses exits 0, 2, and 4; exit 70 remains the
 process-wide last-resort internal-error code.
 
+`scan wallet` exits `2` when every attempted chain lookup fails to return
+usable account data. The report can still contain findings.
+
 ## 2. The codes
 
 | Code | Name | Meaning | When it fires |
 |---|---|---|---|
-| **0** | `EXIT_OK` | Scan succeeded | The scan produced a canonical result. IKE silence and explicit rejection also exit `0` with unknown posture because neither is a process failure. |
+| **0** | `EXIT_OK` | Scan succeeded | A completed wallet scan exits `0` regardless of finding severity. IKE silence and explicit rejection also exit `0` with unknown posture because neither is a process failure. |
 | **2** | `EXIT_TARGET_FAILED` | Target scan failed | A target probe timed out, failed, or produced malformed or over-limit output. |
 | **3** | `EXIT_LOCAL_DEPENDENCY` | Required local executable is missing or unsupported | TLS and certificate scans require OpenSSL 3.5.x LTS (minimum 3.5.8). IKE requires a usable stock `ike-scan` executable. |
 | **4** | `EXIT_USAGE` | Usage or configuration error | Bad flag value (e.g. `--format yaml`), unknown retry category, `--retries` without `--retry-on`, malformed target string. |
