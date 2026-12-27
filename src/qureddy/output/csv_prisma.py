@@ -27,7 +27,7 @@ from qureddy.output.csv_fields import (
     summary_fields,
     target_fields,
 )
-from qureddy.output.index import wallet_identity
+from qureddy.output.index import wallet_account
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanResult
@@ -242,10 +242,8 @@ def _policy_name(finding: Finding, assets: tuple[Asset, ...]) -> str:
 
 def _resource_fields(result: ScanResult) -> dict[str, str]:
     """Keep the provider in target_locator and identify a wallet by its account."""
-    wallet = wallet_identity(result)
-    if address := wallet.get("subject"):
-        network = ":".join(wallet[key] for key in ("scheme", "network") if key in wallet)
-        return {"Resource Name": f"{network} {address}", "Resource ID": f"{network}:{address}"}
+    if account := wallet_account(result):
+        return {"Resource Name": account.display_name, "Resource ID": account.locator}
     return {"Resource Name": result.target.host, "Resource ID": result.target.locator}
 
 

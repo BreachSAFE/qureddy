@@ -14,8 +14,16 @@ if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanResult
 
 
+def wallet_account(result: ScanResult) -> Asset | None:
+    """A wallet scan assesses its single account and records the provider separately."""
+    if result.target.subject is None:
+        return None
+    (account,) = result.assets
+    return account
+
+
 def wallet_identity(result: ScanResult) -> dict[str, str]:
-    """Share the recorded account and network between CBOM and CSV projections."""
+    """Collect the recorded account and address properties for CBOM projection."""
     if result.target.scheme not in WALLET_SCHEMES:
         return {}
     values = {"scheme": result.target.scheme}
@@ -65,7 +73,9 @@ class RenderIndex:
     findings: dict[str, Finding]
 
     def assessment_locator(self) -> str:
-        """Resolve the selected delivery after serialization, including tied grades."""
+        """Resolve the assessed account, selected delivery or scan target."""
+        if account := wallet_account(self.result):
+            return account.locator
         summary = self.result.summary
         chosen = primary_delivery(summary.delivery_scores)
         if chosen is None or chosen[1] != summary.quscore:
