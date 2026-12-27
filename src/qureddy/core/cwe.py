@@ -56,6 +56,26 @@ _CWE_INFO_BY_ID = MappingProxyType(
     }
 )
 
+# CVSS 3.1 scores mapped to CWE IDs for automatic hydration.
+# These are conservative base scores for cryptographic weaknesses.
+_CVSS_BY_CWE_ID = MappingProxyType(
+    {
+        # CWE-327: Use of Broken Crypto - High confidentiality impact (read all data)
+        "CWE-327": (6.2, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"),
+        # CWE-757: Downgrade - Medium confidentiality+integrity impact
+        "CWE-757": (5.7, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N"),
+        # CWE-326: Inadequate Encryption Strength - Medium confidentiality impact
+        "CWE-326": (5.3, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"),
+        # CWE-328: Weak Hash - Medium integrity impact
+        "CWE-328": (5.3, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"),
+    }
+)
+
+
+def cvss_for_cwe(cwe_id: str) -> tuple[float, str] | None:
+    """Return (cvss_score, cvss_metrics) tuple for a CWE, or None if unmapped."""
+    return _CVSS_BY_CWE_ID.get(cwe_id)
+
 
 def cwe_ids_for_rule(rule_id: str) -> tuple[str, ...]:
     """Return authoritative CWE IDs for a rule, or empty for no mapping."""

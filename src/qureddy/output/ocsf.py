@@ -78,6 +78,15 @@ def _ocsf_vulnerability(finding: Finding, cwe_id: str) -> dict[str, Any]:
         vuln["references"] = list(finding.references)
     if finding.remediation:
         vuln["remediation"] = {"desc": finding.remediation}
+    # OCSF 1.6 cvss is an array of CVSS objects with version, base_score, vector_string
+    if finding.cvss_score is not None:
+        cvss_entry: dict[str, Any] = {
+            "version": "3.1",
+            "base_score": finding.cvss_score,
+        }
+        if finding.cvss_metrics:
+            cvss_entry["vector_string"] = finding.cvss_metrics
+        vuln["cvss"] = [cvss_entry]
     return vuln
 
 
