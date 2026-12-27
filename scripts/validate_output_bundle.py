@@ -14,14 +14,20 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
 # Direct script invocation needs the checkout root for both local imports.
 sys.path.insert(0, str(REPOSITORY_ROOT := Path(__file__).resolve().parents[1]))
 
-from scripts.bundle_json import read_object, same_json, validated_scan
+from scripts.bundle_json import (
+    REQUIRED_ARTIFACTS,
+    certificate_differences,
+    read_object,
+    same_json,
+    validate_manifest,
+    validated_scan,
+)
 from scripts.validate_bundle_jsonl import validate_event_certificates, validate_jsonl_parity
 from scripts.validate_bundle_scores import (
     validate_dns_sarif,
@@ -38,16 +44,6 @@ from tests.conformance.harness import official_errors, semantic_errors
 
 from qureddy.core.errors import CbomError
 from qureddy.output.cbom_semantics import validate_cbom_semantics
-
-_REQUIRED_ARTIFACTS = (
-    "scan.json",
-    "scan.cdx.json",
-    "scan.jsonl",
-    "scan.rich.txt",
-    "scan.md",
-    "cbom.md",
-    "manifest.json",
-)
 
 
 def _parse_args() -> argparse.Namespace:
@@ -67,47 +63,6 @@ def _parse_args() -> argparse.Namespace:
 def _read_json(path: Path) -> dict[str, Any]:
     """Read one JSON object and fail with an artifact-specific message."""
     return read_object(path.read_bytes(), path.name)
-
-
-def _validate_manifest(run_dir: Path, sarif: Path | None = None) -> None:
-    """Reject an incomplete or tampered bundle before validating projections."""
-    manifest = _read_json(run_dir / "manifest.json")
-    if manifest.get("schema_version") != "qureddy.output_bundle.v1":
-        raise ValueError("manifest.json: unsupported schema_version")
-    if manifest.get("status") != "complete":
-        raise ValueError("manifest.json: bundle is not complete")
-    artifacts = manifest.get("artifacts")
-    if not isinstance(artifacts, list):
-        raise ValueError("manifest.json: artifacts must be an array")
-    names: list[str] = []
-    for artifact in artifacts:
-        if not isinstance(artifact, dict) or not isinstance(artifact.get("name"), str):
-            raise ValueError("manifest.json: malformed artifact entry")
-        name = artifact["name"]
-        if Path(name).name != name:
-            raise ValueError(f"manifest.json: invalid artifact name: {name}")
-        names.append(name)
-        path = run_dir / name
-        try:
-            data = path.read_bytes()
-        except OSError as exc:
-            raise ValueError(f"manifest.json: cannot read artifact {name}: {exc}") from exc
-        if artifact.get("size") != len(data):
-            raise ValueError(f"manifest.json: size mismatch for {path.name}")
-        if artifact.get("sha256") != sha256(data).hexdigest():
-            raise ValueError(f"manifest.json: digest mismatch for {path.name}")
-    listed = set(names)
-    if len(listed) != len(names):
-        raise ValueError("manifest.json: duplicate artifact names")
-    expected = set(_REQUIRED_ARTIFACTS) - {"manifest.json"}
-    present = {
-        path.name for path in run_dir.iterdir() if path.is_file() and path.name != "manifest.json"
-    }
-    # Only an explicitly supplied, unlisted sidecar can sit outside the manifest.
-    if sarif and sarif.name not in listed and sarif.parent.resolve() == run_dir.resolve():
-        present.discard(sarif.name)
-    if listed != present or not expected <= listed:
-        raise ValueError(f"manifest.json: artifact list does not match bundle: {listed ^ present}")
 
 
 def _validate_sarif(path: Path, canonical: dict[str, Any]) -> int:
@@ -390,12 +345,14 @@ def _rich_contains_value(compact_rich: str, value: str) -> bool:
 
 def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None = None) -> str:
     """Validate all supported projections from one scan bundle."""
-    missing = [name for name in _REQUIRED_ARTIFACTS if not (run_dir / name).is_file()]
+    missing = [name for name in REQUIRED_ARTIFACTS if not (run_dir / name).is_file()]
     if missing:
         raise ValueError(f"missing artifacts: {', '.join(missing)}")
 
     canonical = _load_canonical(run_dir, scanner, target)
     result = validated_scan(canonical)
+    if differences := certificate_differences(result, run_dir):
+        raise ValueError(f"certificate evidence differs from scan.json in {', '.join(differences)}")
     scan = canonical["scan"]
     summary = canonical["summary"]
     validate_scores(canonical)
@@ -413,7 +370,7 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     bundled = run_dir / "scan.sarif"
     if sarif is not None or bundled.is_file():
         sarif_count = str(_validate_sarif(sarif or bundled, canonical))
-    _validate_manifest(run_dir, sarif)
+    validate_manifest(run_dir, sarif)
     return (
         f"status={scan['status']} findings={len(canonical['findings'])} "
         f"evidence={len(canonical.get('evidence', []))} "

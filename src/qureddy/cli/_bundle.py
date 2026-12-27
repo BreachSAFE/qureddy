@@ -18,6 +18,7 @@ from types import MappingProxyType
 
 from qureddy.cli._errors import EXIT_INTERNAL_ERROR, EXIT_USAGE, _fail
 from qureddy.core.models import OutputFormat
+from qureddy.output.certificate_files import CERTIFICATE_FILES
 
 REPORT_NAMES = MappingProxyType(
     {
@@ -36,8 +37,7 @@ REPORT_NAMES = MappingProxyType(
     }
 )
 _OPTIONAL = (
-    "certificate.pem",
-    "evidence.csv",
+    *CERTIFICATE_FILES,
     REPORT_NAMES[OutputFormat.PDF],
     REPORT_NAMES[OutputFormat.HTML],
     REPORT_NAMES[OutputFormat.SARIF],
