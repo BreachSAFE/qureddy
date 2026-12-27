@@ -122,6 +122,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- SARIF results keep their own certificate details and protocol versions.
+  Reordering findings no longer changes the shared rule description (#2012).
 - Findings backed only by unobserved checks keep `not_observed` and omit
   algorithm strength and NIST level across reports (#2006).
 - SARIF reports link mapped rules and results to the same CWE entries so
