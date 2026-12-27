@@ -9,8 +9,9 @@ from types import MappingProxyType
 from typing import Any
 
 from qureddy.core.ids import new_id
-from qureddy.core.models import Asset, Confidence, Evidence, Finding, Readiness, Severity
+from qureddy.core.models import Asset, Evidence, Finding, Readiness, Severity
 from qureddy.core.vocabulary import ObservationType
+from qureddy.scanners.common.metadata import finding_evidence_fields
 
 _PROHIBITED_ALGORITHMS = frozenset(
     {
@@ -58,9 +59,8 @@ def _finding(
 ) -> Finding:
     """Build one finding that can only cite supplied evidence records.
 
-    evidence records ──▶ unanimous shared fields ──▶ canonical Finding
-          │                         ├─▶ protocol / algorithm / runtime
-          └─ evidence_ids ──────────┴─▶ every output renderer
+    Ordered records ─┬─▶ shared evidence links and confidence ─┐
+                     └─▶ unanimous IKE context ────────────────┴─▶ Finding
 
     A field that differs across cited records stays ``None``; selecting the
     first record would turn a multi-observation finding into a false claim.
@@ -71,18 +71,13 @@ def _finding(
     runtimes = {record.runtime or record.source for record in records}
     return Finding(
         id=new_id("finding"),
-        asset_id=asset.id,
-        evidence_ids=tuple(record.id for record in records),
+        **finding_evidence_fields(asset.id, records),
         rule_id=rule_id,
         finding_type=finding_type,
         title=title,
         description=description,
         severity=severity,
         readiness=readiness,
-        confidence=min(
-            (record.confidence for record in records),
-            key=(Confidence.LOW, Confidence.MEDIUM, Confidence.HIGH).index,
-        ),
         protocol="ike",
         protocol_version=_unanimous_value(records, "protocol_version"),
         # A named rejection is an endpoint fact. Keep its label on the NOTIFY
