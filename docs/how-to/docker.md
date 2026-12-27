@@ -362,6 +362,10 @@ MailHog API and [local DNS mapping](../reference/email-profiles.md#collect-an-or
 This example assumes MailHog on port 8025 and a signing key published in
 your `qureddy.test` zone. The sender domain selects the original. The
 inbox URL identifies where to read it. No SMTP session is opened.
+To check the SMTP listener itself, follow the
+[live SMTP walkthrough](scan/masterclass/email-security.md#check-a-live-smtp-connection)
+using the current source build. The walkthrough uses the server's SMTP
+port, which is commonly 1025 in a MailHog lab.
 
 ```sh
 docker run --rm --network host -e XDG_CONFIG_HOME=/config \

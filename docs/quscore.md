@@ -362,8 +362,11 @@ The RFCs define protocol behavior. BreachSAFE assigns the weights and caps.
 Use the locator to identify the domain, message or SMTP server.
 A [live SMTP check](reference/cli.md#smtp-server-targets) grades only the
 verified connection. It cannot establish domain readiness or DKIM coverage.
-If the connection or peer verification fails, the report gives the reason
-and leaves the transport score unset.
+If the server omits required STARTTLS or its certificate fails verification,
+the result is `adverse`. A connection failure gives `insufficient`. Both
+leave the score and letter unset. A peer can pass verification even if the
+local parser cannot inventory the leaf. See the
+[live example](how-to/scan/masterclass/email-security.md#check-a-live-smtp-connection).
 
 | Component | Available points | Required evidence |
 | --- | ---: | --- |
@@ -373,8 +376,9 @@ and leaves the transport score unset.
 | DKIM coverage | 30 | The same signature earns 20 for an exact signed From domain match and 10 for a complete canonicalized body without `l=`. |
 
 Start a delivery or transport grade at 300. Add the measured factors, including
-negative TLS penalties. A failed peer check caps that grade at 599. Saved
-evidence cannot earn A+. Neither the TLS handshake signature nor the issuer
+negative TLS penalties. In a saved negotiation, a failed peer check caps
+that grade at 599. Saved evidence cannot earn A+.
+Neither the TLS handshake signature nor the issuer
 signature follows from a peer check. The [SMTP hop](https://www.rfc-editor.org/rfc/rfc3207.html#section-6)
 can protect just one connection.
 
@@ -393,7 +397,7 @@ earns zero signing points. A declared MD5 or SHA-1 MIME digest earns no
 credit and remains unverified. Zero observed points yields **300**.
 An unexamined message with no usable evidence stays insufficient.
 
-A partial SMTP record earns only the recognized parameter weights. Plaintext,
+A partial saved SMTP record earns only the recognized parameter weights. Plaintext,
 a failed upgrade or an unavailable upgrade earns zero transport points.
 Advertising STARTTLS alone cannot establish a negotiated session.
 
@@ -502,7 +506,7 @@ coverage facts in `summary.interpretation.display.evaluation.observed_facts`.
 | --- | --- |
 | DNS policy | The count includes confirmed missing controls. An unresolved SPF redirect or MTA-STS indicator alone leaves that control incomplete. Null MX excludes both inbound controls. |
 | DNSSEC | The counts describe source labels for individual DNS questions. Local chain validation has its own coverage status. |
-| SMTP transport | A recorded exchange describes that session. Without one, transport stays unassessed. A declared Null MX makes inbound transport inapplicable. |
+| SMTP transport | A live or recorded exchange describes that session. A domain check alone leaves transport unassessed. A declared Null MX makes inbound transport inapplicable. |
 
 **Provider reports.** Add the lowest reported daily TLS encryption fraction
 times 550, rounded down. Without a measured rate, an explicit encryption

@@ -59,10 +59,10 @@ separate flat `qureddy:` findings/evidence dump.
    component, `timestamp` is the real scan completion time, and `text` is the
    finding title plus its full description, including any standards citations.
 
-4. Verdict as component properties. Each finding's machine verdict rides on its
-   subject component as `qureddy:readiness`, `qureddy:severity`, and
-   `qureddy:rule_id` properties, so a consumer reads the verdict as queryable
-   fields instead of parsing prose.
+4. Verdict as component properties. Each finding has a
+   [distinct key](../reference/cbom.md#finding-scoped-verdict-properties)
+   on its subject component. Read `qureddy:finding.<key>.readiness` alongside
+   the severity, rule ID and evidence IDs under the same key.
 
 5. Provenance layer. Scan, target, and tool provenance
    (`qureddy:scan.*`, `qureddy:target.*`, `qureddy:openssl.*`, including the

@@ -19,6 +19,12 @@ Exit 3 applies to `scan tls` when OpenSSL is unusable and to `scan ike` when
 `ike-scan` is unusable. `scan ssh` uses exits 0, 2, and 4; exit 70 remains the
 process-wide last-resort internal-error code.
 
+For [live SMTP](cli.md#smtp-server-targets), a verified session exits `0`
+even if local OpenSSL cannot inventory the peer certificate. Check both
+coverage entries. Missing required STARTTLS, a failed peer check or an
+unreachable server produces a report and exits `2`. Read
+`summary.failure_category` to distinguish them.
+
 ## 2. The codes
 
 | Code | Name | Meaning | When it fires |
