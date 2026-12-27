@@ -37,6 +37,7 @@ REPORT_NAMES = MappingProxyType(
 )
 _OPTIONAL = (
     "certificate.pem",
+    "evidence.csv",
     REPORT_NAMES[OutputFormat.PDF],
     REPORT_NAMES[OutputFormat.HTML],
     REPORT_NAMES[OutputFormat.SARIF],

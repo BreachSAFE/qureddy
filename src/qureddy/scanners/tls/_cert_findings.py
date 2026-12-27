@@ -58,23 +58,27 @@ from qureddy.scanners.tls._cert_usage import usage_finding
 from qureddy.scanners.tls.cert_sig import pqc_signature_standard
 
 if TYPE_CHECKING:
+    from qureddy.core.certificate import CertificateDetails
     from qureddy.scanners.tls.cert_probe import CertificateInfo
 
 
 def certificate_hygiene_findings(
     primary: Finding,
-    _evidence: Evidence,
+    evidence: Evidence,
     certificate: CertificateInfo,
     *,
     now: datetime | None,
 ) -> tuple[Finding, ...]:
     """Build all secondary findings for one safely parsed certificate."""
     findings: list[Finding] = []
-    weak = _weak_signature_finding(primary, certificate, certificate.signature_algorithm.lower())
+    details = evidence.certificate
+    if details is None:
+        return ()
+    weak = _weak_signature_finding(primary, certificate, details.signature_hash)
     if weak is not None:
         findings.append(weak)
     findings.extend(_validity_findings(primary, certificate, now=now))
-    weak_key = _weak_key_finding(primary, certificate)
+    weak_key = _weak_key_finding(primary, details)
     if weak_key is not None:
         findings.append(weak_key)
     ca_constraints = _unsafe_ca_constraints_finding(primary, certificate)
@@ -86,12 +90,8 @@ def certificate_hygiene_findings(
     return tuple(findings)
 
 
-# Named once here (the module that owns these finding_type values) so
-# Rich4's lookup can import them instead of re-typing the literal
-# strings in a second place, where they could silently drift out of
-# sync with a rename here.
 def evidence_from_certificate(
-    asset: Asset, certificate: CertificateInfo | None, *, runtime: str | None = None
+    asset: Asset, certificate: CertificateDetails | None, *, runtime: str | None = None
 ) -> Evidence:
     """One Evidence record for the cert axis — present even when the fetch failed.
 
@@ -126,7 +126,7 @@ def evidence_from_certificate(
         nist_quantum_security_level=profile.nist_quantum_security_level,
         key_bits=certificate.verified_signer_bits,
         notes=(f"signature algorithm: {certificate.signature_algorithm}",),
-        certificate_record=certificate,
+        certificate=certificate,
     )
 
 
@@ -249,10 +249,10 @@ def malformed_certificate_finding(asset: Asset, evidence: Evidence, reason: str)
 
 
 def _weak_signature_finding(
-    primary: Finding, certificate: CertificateInfo, signature: str
+    primary: Finding, certificate: CertificateInfo, digest: str | None
 ) -> Finding | None:
     """Build a hygiene finding for a deprecated or broken issuer signature."""
-    if not weak_signature_digest(signature, certificate.signature_hash):
+    if not weak_signature_digest(certificate.signature_algorithm, digest):
         return None
     return copy_finding(
         primary,
@@ -265,7 +265,9 @@ def _weak_signature_finding(
             "for certificate issuer signatures. Replace the certificate chain with a "
             "SHA-2-or-stronger signature algorithm."
         ),
-        severity=Severity.CRITICAL if "md5" in signature else Severity.HIGH,
+        severity=Severity.CRITICAL
+        if "md5" in (digest or certificate.signature_algorithm).lower()
+        else Severity.HIGH,
         readiness=Readiness.CLASSICALLY_WEAK,
     )
 
@@ -335,7 +337,7 @@ def _validity_findings(
     return tuple(findings)
 
 
-def _weak_key_finding(primary: Finding, certificate: CertificateInfo) -> Finding | None:
+def _weak_key_finding(primary: Finding, certificate: CertificateDetails) -> Finding | None:
     """Build a finding for asymmetric keys below conservative public-key floors."""
     algorithm = (certificate.public_key_algorithm or "").casefold()
     bits = certificate.public_key_bits

@@ -14,10 +14,10 @@ Scans without findings retain the header and no data rows.
 from __future__ import annotations
 
 import csv
+import io
 import sys
 from typing import IO, TYPE_CHECKING
 
-from qureddy.core.certificate import certificate_sha256
 from qureddy.core.finding_identity import email_outcome_hash
 from qureddy.output.csv_fields import (
     evidence_fields,
@@ -27,7 +27,7 @@ from qureddy.output.csv_fields import (
     summary_fields,
     target_fields,
 )
-from qureddy.output.index import wallet_account
+from qureddy.output.index import in_wire_order, wallet_account
 
 if TYPE_CHECKING:
     from qureddy.core.models import Asset, Evidence, Finding, ScanResult
@@ -272,6 +272,42 @@ def _finding_to_row(
     }
 
 
+def certificate_evidence_csv(result: ScanResult) -> str:
+    """Preserve multiline PEMs by occurrence without changing Prisma's finding schema."""
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream, quoting=csv.QUOTE_ALL)
+    writer.writerow(
+        (
+            "scan_id",
+            "asset_id",
+            "evidence_id",
+            "source_id",
+            "wire_index",
+            "sha256_fingerprint",
+            "public_key_sha256",
+            "authority_key_identifier",
+            "certificate_pem",
+        )
+    )
+    for item in in_wire_order(result).evidence:
+        cert = item.certificate
+        if cert and cert.pem:
+            writer.writerow(
+                (
+                    result.scan.scan_id,
+                    item.asset_id,
+                    item.id,
+                    cert.source_id,
+                    cert.chain.wire_index if cert.chain else None,
+                    cert.sha256_fingerprint,
+                    cert.public_key_sha256,
+                    cert.authority_key_identifier,
+                    cert.pem,
+                )
+            )
+    return stream.getvalue()
+
+
 def render_prisma_csv(result: ScanResult, stream: IO[str] | None = None) -> None:
     """Write the 140-column header even when there are no findings."""
     target = stream if stream is not None else sys.stdout
@@ -289,9 +325,7 @@ def render_prisma_csv(result: ScanResult, stream: IO[str] | None = None) -> None
     certificates: dict[str, dict[str, str]] = {}
     if result.target.scheme == "cert":
         for item in result.evidence:
-            if (cert := item.certificate_record) and (
-                digest := certificate_sha256(item.certificate_pem)
-            ):
+            if (cert := item.certificate) and (digest := cert.sha256_fingerprint):
                 certificates[item.id] = {
                     "Resource Name": cert.subject,
                     "Resource ID": f"cert:sha256:{digest}",

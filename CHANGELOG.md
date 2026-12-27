@@ -129,6 +129,10 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 - TLS JSON reloads directly into `ScanResult`. The renderer no longer adds
   the undeclared `tls13_ciphersuites` array. Rich and JSONL still report
   each suite from its recorded evidence (#2055).
+- Public X.509 certificates, fingerprints, issuer identifiers and occurrence
+  references survive offline JSON replay. Wallet transport retains the
+  presented chain. Bundles keep the 140-column findings CSV and add quoted
+  public certificates in `evidence.csv` when captured (#2059).
 - Verified SMTP connections report the negotiated NIST category, including
   classical zero, separately from the issuer signature and inventory. A single
   connection leaves the endpoint's best offer and floor unknown (#2053).

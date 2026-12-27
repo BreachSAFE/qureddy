@@ -536,7 +536,8 @@ the underlying measurements. Each file in the bundle describes the same run.
 | `scan.rich.txt` and `scan.md` | Terminal and Markdown reports |
 | `scan.jsonl` | Individual findings and scan summary |
 | `scan.csv` | Prisma CSV for import |
-| `certificate.pem` | Public certificate, when available |
+| `certificate.pem` | Validated public certificates in file or wire order, including repeated occurrences |
+| `evidence.csv` | One row per captured certificate with its evidence ID, hashes and quoted public PEM |
 | `manifest.json` | File names and SHA-256 hashes |
 
 Keep a protected copy of `manifest.json`. To verify the files listed in

@@ -29,15 +29,12 @@ from __future__ import annotations
 
 import re
 import tempfile
-from base64 import b64decode
 from contextlib import suppress
-from hashlib import sha256
 from pathlib import Path
 
 from qureddy.core.certificate import CertificateObservation
 from qureddy.core.errors import CertificateParseError
 from qureddy.core.logging import get_logger
-from qureddy.scanners.tls._cert_usage import read_usage
 from qureddy.scanners.tls.cert_sig import parse_certificate_signature
 from qureddy.scanners.tls.connection import StartTLSMode, build_s_client_args
 from qureddy.scanners.tls.openssl_probe.executor import LaunchStatus, raise_for_launch
@@ -92,8 +89,8 @@ def _run_openssl(
     _log.info(
         f"{event_prefix}.complete",
         return_code=outcome.returncode,
-        stdout=outcome.stdout,
-        stderr=outcome.stderr,
+        stdout_length=len(outcome.stdout),
+        stderr_length=len(outcome.stderr),
     )
     return outcome.stdout
 
@@ -272,15 +269,6 @@ _PUBLIC_KEY_BITS = re.compile(
     r"^[^\S\r\n]*Public-Key:[^\S\r\n]*\((?P<bits>\d+)[^\S\r\n]*bit\)[^\S\r\n]*$",
     re.MULTILINE,
 )
-_PUBLIC_KEY_PEM = re.compile(
-    r"-----BEGIN PUBLIC KEY-----(?P<body>.*?)-----END PUBLIC KEY-----",
-    re.DOTALL,
-)
-_AUTHORITY_KEY_IDENTIFIER = re.compile(
-    r"^[^\S\r\n]*X509v3 Authority Key Identifier:(?:[ ]+critical)?[^\S\r\n]*$"
-    r"\n^[^\S\r\n]*(?:keyid:[ ]*)?(?P<keyid>[0-9A-Fa-f:]+)[^\S\r\n]*$",
-    re.MULTILINE,
-)
 _BASIC_CONSTRAINTS = re.compile(
     r"^[^\S\r\n]*X509v3 Basic Constraints:(?:[ ]+critical)?[^\S\r\n]*$"
     r"\n^[^\S\r\n]*(?P<value>[^\r\n]+)$",
@@ -290,12 +278,11 @@ _BASIC_CONSTRAINTS = re.compile(
 
 def _certificate_text_details(
     openssl_path: str, pem: str, timeout_seconds: int
-) -> tuple[str, str, bool, str | None, int | None, str | None]:
+) -> tuple[str, str, bool, str | None, int | None]:
     """Read signature and public-key details from the x509 text output.
 
     Returns the CA/issuer signature algorithm, the free-text public-key summary line, the
-    PQ-signature flag, (#313) the structured subject public key algorithm + size in bits,
-    and the X.509 Authority Key Identifier. Optional fields stay None when the ``-text``
+    PQ-signature flag, (#313) the structured subject public key algorithm + size in bits. Optional fields stay None when the ``-text``
     output has no matching line rather than guessing.
     """
     text = _x509(openssl_path, pem, "-text", timeout_seconds=timeout_seconds)
@@ -307,14 +294,12 @@ def _certificate_text_details(
     )
     algorithm_match = _PUBLIC_KEY_ALGORITHM.search(text)
     bits_match = _PUBLIC_KEY_BITS.search(text)
-    authority_key_match = _AUTHORITY_KEY_IDENTIFIER.search(text)
     return (
         cert_sig.raw_algorithm or "UNKNOWN",
         public_key_line.strip() or "UNKNOWN",
         cert_sig.is_post_quantum,
         algorithm_match.group("alg") if algorithm_match else None,
         int(bits_match.group("bits")) if bits_match else None,
-        authority_key_match.group("keyid").upper() if authority_key_match else None,
     )
 
 
@@ -343,19 +328,6 @@ def _certificate_role(
     if subject == issuer or is_self_signed is True:
         return "ca"
     return "intermediate"
-
-
-def _public_key_sha256(openssl_path: str, pem: str, timeout_seconds: int) -> str | None:
-    """Hash the certificate's DER SubjectPublicKeyInfo, not the certificate."""
-    public_key = _x509(openssl_path, pem, "-pubkey", timeout_seconds=timeout_seconds)
-    match = _PUBLIC_KEY_PEM.search(public_key)
-    if match is None:
-        return None
-    try:
-        der = b64decode("".join(match.group("body").split()), validate=True)
-    except ValueError:
-        return None
-    return sha256(der).hexdigest()
 
 
 def parse_certificate(
@@ -391,14 +363,12 @@ def parse_certificate(
         is_post_quantum,
         pubkey_algorithm,
         pubkey_bits,
-        authority_key_identifier,
     ) = _certificate_text_details(openssl_path, pem, timeout_seconds)
     is_ca = _certificate_is_ca(openssl_path, pem, timeout_seconds)
-    public_key_sha256 = _public_key_sha256(openssl_path, pem, timeout_seconds)
     is_self_signed = _is_self_signed(
         openssl_path, pem, subject, issuer, timeout_seconds=timeout_seconds
     )
-    certificate = CertificateInfo(
+    return CertificateInfo(
         subject=subject,
         issuer=issuer,
         not_before=not_before,
@@ -408,8 +378,6 @@ def parse_certificate(
         public_key_summary=pubkey_summary,
         public_key_algorithm=pubkey_algorithm,
         public_key_bits=pubkey_bits,
-        public_key_sha256=public_key_sha256,
-        authority_key_identifier=authority_key_identifier,
         certificate_role=_certificate_role(
             subject=subject, issuer=issuer, is_self_signed=is_self_signed, is_ca=is_ca
         ),
@@ -422,4 +390,3 @@ def parse_certificate(
         # _is_self_signed's own `if not subject` precondition.
         is_self_signed=is_self_signed,
     )
-    return read_usage(certificate, pem)

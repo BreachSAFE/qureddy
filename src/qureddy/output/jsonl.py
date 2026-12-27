@@ -14,6 +14,7 @@ import json
 import sys
 from typing import IO, TYPE_CHECKING
 
+from qureddy.output.index import build_index
 from qureddy.output.jsonl_finding import finding_record
 from qureddy.output.jsonl_summary import summary_record
 from qureddy.output.tls13_suites import tls13_suite_rows
@@ -32,7 +33,8 @@ def render_jsonl(
     which never emits a summary record (#1311).
     """
     target = stream if stream is not None else sys.stdout
-    records = [finding_record(result, finding) for finding in result.findings]
+    index = build_index(result)
+    records = [finding_record(result, finding, index=index) for finding in result.findings]
     for record in sorted(records, key=lambda r: r.get("finding_hash", "")):
         json.dump(record, target, ensure_ascii=True, separators=(",", ":"))
         target.write("\n")

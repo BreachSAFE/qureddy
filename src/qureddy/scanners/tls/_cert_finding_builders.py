@@ -15,6 +15,7 @@ from qureddy.core.signatures import classify_pqc_signature
 from qureddy.scanners.common.finding_types import FINDING_TYPE_CERTIFICATE_CHAIN_MISMATCH
 
 if TYPE_CHECKING:
+    from qureddy.core.certificate import CertificateDetails
     from qureddy.scanners.tls.cert_probe import CertificateInfo
 
 
@@ -44,7 +45,9 @@ def chain_link_findings(
     return tuple(findings)
 
 
-def finding_seed(asset: Asset, evidence: Evidence, certificate: CertificateInfo | None) -> Finding:
+def finding_seed(
+    asset: Asset, evidence: Evidence, certificate: CertificateInfo | CertificateDetails | None
+) -> Finding:
     """Create a minimal finding template while preserving the evidence contract."""
     return Finding(
         id=new_id("finding"),
@@ -91,7 +94,7 @@ def copy_finding(
     )
 
 
-def subject_finding(finding: Finding, cert: CertificateInfo) -> Finding:
+def subject_finding(finding: Finding, cert: CertificateDetails) -> Finding:
     """Replace issuer metadata with the subject key before canonical classification."""
     pq = classify_pqc_signature(cert.public_key_oid or "")
     kem = cert.public_key_oid in ML_KEM_LEVELS

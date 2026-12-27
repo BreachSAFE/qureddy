@@ -9,18 +9,21 @@ from typing import TYPE_CHECKING, Any
 from qureddy.output._finding_common import FINDING_FIELDS, finding_meta
 
 if TYPE_CHECKING:
-    from qureddy.core.models import Finding, ScanResult
+    from qureddy.core.models import Finding
+    from qureddy.output.index import RenderIndex
 
 
-def finding_metadata(result: ScanResult, finding: Finding) -> dict[str, Any]:
+def finding_metadata(index: RenderIndex, finding: Finding) -> dict[str, Any]:
     """Preserve JSONL's null scalars, empty arrays and delivery-specific grades."""
-    meta = finding_meta(result, finding)
+    result = index.result
+    meta = finding_meta(index, finding)
     fields = {"finding_id": meta["finding_id"]}
     # Only mail can have distinct grades per finding in one report.
     if result.target.scheme == "email":
         fields.update((key, value) for key, value in meta.items() if key.startswith("quscore"))
-    if "dkim" in meta:
-        fields["dkim"] = meta["dkim"]
+    for key in ("dkim", "certificate_pem_by_evidence"):
+        if key in meta:
+            fields[key] = meta[key]
     meta.setdefault("protocol_identifiers", [])
     meta.setdefault("ike_exchange_modes", [])
     fields.update((key, meta.get(key)) for key in FINDING_FIELDS)

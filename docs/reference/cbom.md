@@ -569,10 +569,13 @@ subject key and issuer signature keep their component references, evidence
 occurrences, finding subjects and endpoint links. The serial number and
 available validity dates also survive replay.
 
-Keep the original `scan.cdx.json` for the viewer. Saved `scan.json` omits
-the certificate bytes and some capture details. Rebuilding from that file
-cannot restore `certificateProperties.fingerprint`, `qureddy:pubkey.sha256`,
-`qureddy:issuer.keyid` or `qureddy:certificate.source`.
+When captured, the public certificate travels in the component property
+`qureddy:certificate.pem`. Its DER SHA-256 digest is the native
+`certificateProperties.fingerprint`. Direct and rebuilt components retain
+`qureddy:pubkey.sha256` and the available `qureddy:issuer.keyid`.
+For files, `qureddy:certificate.source` contains the path digest and
+block suffix from `source_id`. The original scan target may still name
+a local path. Repeated certificates retain separate occurrence references.
 
 ## 13. Reproducibility
 
