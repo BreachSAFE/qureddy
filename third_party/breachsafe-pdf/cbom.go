@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 BreachSAFE
 // SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
-// CycloneDX metadata and annotations -> report fields and finding cards.
+// CycloneDX metadata, components and annotations -> report fields, findings and evidence.
 package main
 
 import (
@@ -15,6 +15,7 @@ type CBOM struct {
 	BOMFormat   string       `json:"bomFormat"`
 	SpecVersion string       `json:"specVersion"`
 	Metadata    CBOMMetadata `json:"metadata"`
+	Components  []Component  `json:"components"`
 	Annotations []Annotation `json:"annotations"`
 }
 
@@ -30,11 +31,13 @@ type CBOMMetadata struct {
 }
 
 type Component struct {
-	Version  string   `json:"version"`
-	BOMRef   string   `json:"bom-ref"`
-	Name     string   `json:"name"`
-	Type     string   `json:"type"`
-	Evidence Evidence `json:"evidence"`
+	Version          string                     `json:"version"`
+	BOMRef           string                     `json:"bom-ref"`
+	Name             string                     `json:"name"`
+	Type             string                     `json:"type"`
+	Evidence         Evidence                   `json:"evidence"`
+	Properties       []Property                 `json:"properties"`
+	CryptoProperties map[string]json.RawMessage `json:"cryptoProperties"`
 }
 
 type Evidence struct {
@@ -141,18 +144,19 @@ type Finding struct {
 	BOMRef string
 
 	// Parsed from text (1:1 mapping)
-	Title       string
-	Description string
-	FindingRef  string
-	FindingHash string
-	RuleID      string
-	FindingType string
-	Readiness   string
-	Severity    string
-	Runtime     string
-	EvidenceIDs string
-	Confidence  string
-	CWE         string // optional
+	Title           string
+	Description     string
+	FindingRef      string
+	FindingHash     string
+	RuleID          string
+	FindingType     string
+	Readiness       string
+	Severity        string
+	Runtime         string
+	EvidenceIDs     string
+	CertificateRefs []string
+	Confidence      string
+	CWE             string // optional
 }
 
 // ReportData is the complete extracted data from CBOM
@@ -173,8 +177,9 @@ type ReportData struct {
 	Target TargetProperties
 
 	// Findings
-	Findings        []Finding
-	DNSObservations []DNSObservation
+	Findings              []Finding
+	CertificateByEvidence map[string]*Component
+	DNSObservations       []DNSObservation
 
 	// Coverage entries (multiple values allowed)
 	Coverage   []CoverageNote
@@ -209,6 +214,9 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 		return nil, err
 	}
 	rd.Target = targetProperties(props)
+	if err := rd.indexCertificates(cbom.Components); err != nil {
+		return nil, err
+	}
 	// Parse findings from annotations
 	for _, ann := range cbom.Annotations {
 		if !strings.HasPrefix(ann.BOMRef, "annotation/finding/") {
@@ -216,6 +224,13 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 		}
 
 		f := parseFindingAnnotation(ann)
+		// A signature finding can name the algorithm as its subject. Its
+		// evidence references still identify the exact certificate occurrence.
+		for ref := range strings.SplitSeq(f.EvidenceIDs, ", ") {
+			if rd.CertificateByEvidence[ref] != nil {
+				f.CertificateRefs = append(f.CertificateRefs, ref)
+			}
+		}
 		rd.Findings = append(rd.Findings, f)
 	}
 

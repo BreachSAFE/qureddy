@@ -1,16 +1,84 @@
 // SPDX-FileCopyrightText: 2026 BreachSAFE
 // SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
-// Canonical report properties -> measured controls and distinct signature observations.
+// Canonical properties and occurrences -> measured controls, signatures and certificate links.
 // Only the scanner decides points, eligibility and the meaning of an algorithm.
 package main
 
 import (
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"strconv"
 	"strings"
 )
+
+const certificatePEM = "qureddy:certificate.pem"
+
+// The converter also accepts CBOMs on stdin. A property name alone cannot
+// establish that the entire value is one public certificate (RFC 7468 §5).
+func (c *Component) validatePEM() (bool, error) {
+	found := false
+	for _, property := range c.Properties {
+		if property.Name != certificatePEM {
+			continue
+		}
+		if found || c.Type != "cryptographic-asset" || string(c.CryptoProperties["assetType"]) != `"certificate"` {
+			return false, fmt.Errorf("duplicate or misplaced public certificate")
+		}
+		block, rest := pem.Decode([]byte(property.Value))
+		if block == nil || block.Type != "CERTIFICATE" || len(block.Headers) != 0 || len(rest) != 0 ||
+			strings.TrimSuffix(string(pem.EncodeToMemory(block)), "\n") != property.Value {
+			return false, fmt.Errorf("expected one canonical public certificate")
+		}
+		// Check only certificate syntax. The scanner owns algorithm labels,
+		// strength and trust, including algorithms unknown to Go.
+		if _, err := x509.ParseCertificate(block.Bytes); err != nil {
+			return false, fmt.Errorf("invalid X.509 certificate")
+		}
+		found = true
+	}
+	return found, nil
+}
+
+// Index the original components by occurrence. Fingerprints and names can
+// repeat at different wire positions or in different input blocks.
+func (rd *ReportData) indexCertificates(components []Component) error {
+	rd.CertificateByEvidence = make(map[string]*Component)
+	for i := range components {
+		component := &components[i]
+		present, err := component.validatePEM()
+		if err != nil {
+			return err
+		}
+		if !present {
+			continue
+		}
+		if len(component.Evidence.Occurrences) == 0 {
+			return fmt.Errorf("missing certificate occurrence")
+		}
+		for _, occurrence := range component.Evidence.Occurrences {
+			ref := occurrence.evidenceID()
+			if ref == "" || rd.CertificateByEvidence[ref] != nil {
+				return fmt.Errorf("missing or ambiguous certificate evidence reference")
+			}
+			rd.CertificateByEvidence[ref] = component
+		}
+	}
+	return nil
+}
+
+// The v1 provenance codec escapes semicolons within values. Read only the
+// stable evidence key, keeping paths and other occurrence data out of print.
+func (o Occurrence) evidenceID() string {
+	for field := range strings.SplitSeq(o.AdditionalContext, "; ") {
+		if ref, ok := strings.CutPrefix(field, "evidence_id="); ok {
+			return ref
+		}
+	}
+	return ""
+}
 
 const (
 	dnsPolicyKey = "qureddy:dns.policy_factors"
