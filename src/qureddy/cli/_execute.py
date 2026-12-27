@@ -52,6 +52,7 @@ from qureddy.core.models import (
     OpenSSLDependency,
 )
 from qureddy.core.status import STATUS_COMPLETED
+from qureddy.output.rich4.render import legacy_coverage_warning
 from qureddy.scanners.tls.scanner import (
     build_capability_failure_result,
     build_scan_failure_result,
@@ -109,19 +110,6 @@ def _handle_scan_failure(
     )
 
 
-def _legacy_coverage_warning(*, skipped: bool) -> str:
-    if skipped:
-        return (
-            "legacy OpenSSL compatibility-cipher coverage was skipped by request; "
-            "RC4/3DES/DES/EXPORT coverage is incomplete"
-        )
-    return (
-        "OpenSSL 1.0.2u compatibility-cipher coverage was unavailable; "
-        "RC4/3DES/DES/EXPORT coverage is incomplete. Provision the managed "
-        "legacy runtime or set QUREDDY_LEGACY_OPENSSL"
-    )
-
-
 def _warn_if_legacy_coverage_is_missing(
     result: ScanResult, scanner: ScanCollector, *, machine_format: bool
 ) -> None:
@@ -136,7 +124,7 @@ def _warn_if_legacy_coverage_is_missing(
     ):
         return
     _echo_operator_diagnostic(
-        _legacy_coverage_warning(skipped=skipped), machine_format=machine_format
+        legacy_coverage_warning(skipped=skipped), machine_format=machine_format
     )
 
 
