@@ -26,8 +26,8 @@ from typing import IO, TYPE_CHECKING, Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from qureddy.core.cwe import impact_for_cwe  # noqa: F401 - used in tests
 from qureddy.core.finding_identity import email_outcome_hash, finding_hash
+from qureddy.core.rules import impact_for_rule
 from qureddy.output._finding_common import ike_metadata
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 
@@ -109,25 +109,15 @@ def _synthesize_description(result: ScanResult, finding: Finding) -> str:
 
     DefectDojo's Impact field is read-only, so we write a concise, high-signal
     description that integrates the what (observation) and why (consequence).
+
+    Impact text is loaded from data/rules.json via the rules loader.
     """
     desc = finding.description
     if result.target.scheme == "email" and finding.evidence_ids:
         desc += " Evidence: " + ", ".join(finding.evidence_ids)
 
-    # Map CWE to concise impact statement
-    impact_suffix = ""
-    if finding.cwe_ids:
-        cwe = finding.cwe_ids[0]
-        if cwe == "CWE-327":
-            impact_suffix = "Enables decryption of sensitive data."
-        elif cwe == "CWE-757":
-            impact_suffix = "Allows downgrade to weaker cryptography."
-        elif cwe == "CWE-326":
-            impact_suffix = "Insufficient strength against modern attacks."
-        elif cwe == "CWE-328":
-            impact_suffix = "Enables signature forgery."
-    if not impact_suffix:
-        impact_suffix = "Review for crypto-agility gaps."
+    # Get impact from rules.json (rule-specific → CWE fallback → default)
+    impact_suffix = impact_for_rule(finding.rule_id)
 
     return f"{desc} {impact_suffix}"
 
