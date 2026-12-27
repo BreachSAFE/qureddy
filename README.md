@@ -260,18 +260,27 @@ The [email security masterclass](docs/how-to/scan/masterclass/email-security.md)
 traces a signature through a message edit and into a CBOM.
 Run `qureddy scan email --help` for more examples.
 
-**Check one SMTP connection.** Replace `smtp.example.org` with your mail server.
+**Check one SMTP connection.** Use the current source build. Replace
+`smtp.example.org` with the name on your server certificate and choose a
+fresh output directory.
 
 ```sh
-qureddy scan email smtp.example.org:587
+qureddy scan email smtp.example.org:587 --output-dir ./smtp-run
 qureddy scan email smtps://smtp.example.org
 ```
 
 The first command requires STARTTLS. The second starts TLS immediately on
 port 465. Both verify the server certificate and hostname. QuReddy never
 falls back to plaintext, logs in or sends mail. The transport QuScore
-covers only that connection. See [SMTP server targets](docs/reference/cli.md#smtp-server-targets)
-for port defaults and address formats.
+covers only that connection. A bare hostname selects the domain check.
+
+For the first command, open `smtp-run/scan.rich.txt` to read the verdict.
+Follow the [live SMTP walkthrough](docs/how-to/scan/masterclass/email-security.md#check-a-live-smtp-connection)
+to trace the peer certificate into `scan.cdx.json`. If required STARTTLS is
+missing, the report records an adverse result and the command exits `2`.
+See [SMTP server targets](docs/reference/cli.md#smtp-server-targets) for
+other outcomes. To check TLS versions, groups and ciphers separately, use
+`qureddy scan tls smtp.example.org:587 --starttls smtp`.
 
 **Try the offline email example** from the repository root.
 
@@ -443,7 +452,7 @@ Use the **CBOM** to trace a finding back to the affected assets.
 | `--format sarif` | SARIF rules and results |
 | `--format ocsf` | OCSF events in JSON Lines |
 | `--format cbom` | [CycloneDX 1.7 cryptographic inventory](docs/reference/cbom.md) |
-| `--format csv` | Comprehensive 140-column CSV (1:1 field mapping); ArcherySec Prisma CSPM compatible |
+| `--format csv` | 140-column Prisma CSPM CSV for ArcherySec with one row per finding |
 | `--format pdf` | Executive report in `report.pdf` |
 | `--format html` | Standalone report in `report.html` |
 

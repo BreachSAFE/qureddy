@@ -230,8 +230,19 @@ records or trying other servers or ports.
 A successful check produces a transport QuScore for that connection only.
 Domain policy, message delivery and DKIM signatures remain unassessed.
 
-Connection, STARTTLS and TLS verification failures exit `2`. Invalid targets
-exit `4`. The command also exits `4` if you combine a server with an input
+| Live SMTP outcome | Exit | What to look for in `scan.json` |
+| --- | --- | --- |
+| Verified connection | `0` | `summary.quscore.peer_validation` is `pass`. Check `SMTP peer certificate` in `coverage` for leaf inventory. |
+| Required STARTTLS absent from EHLO | `2` | `adverse`, `starttls_unavailable`. QuReddy stopped before sending any mail. |
+| Certificate trust or server identity failed | `2` | `adverse`, peer validation `fail` |
+| Connection failed or the advertised upgrade was rejected | `2` | `insufficient`. Check `summary.failure_category` for the cause. |
+
+Both `adverse` and `insufficient` leave the live score and rating null.
+An unavailable local OpenSSL parser can leave the issuer signature
+`unreported` even after peer verification succeeds. See the
+[live SMTP walkthrough](../how-to/scan/masterclass/email-security.md#check-a-live-smtp-connection).
+
+Invalid targets exit `4`. The command also exits `4` if you combine a server with an input
 file, a pipe, `--evidence`, `--inbox`, `--offline` or `--dkim-key`.
 
 ### Saved email evidence
