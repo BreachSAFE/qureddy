@@ -91,13 +91,11 @@ _MAX_DIRECT_PUSH = 75
 
 @dataclass
 class HttpExchange:
-    """One HTTP round trip, kept whole so a reader can check the scan after the fact.
+    """Keep the attempted request, received response and timing in one record.
 
-    This is the REST lane's equivalent of `openssl s_client -msg`: the request
-    line and headers sent, the status line and headers received, the timing, and
-    the body that was parsed. It travels as a `ProbeResult` on the evidence, so
-    it uses the same structure every subprocess probe in this engine already
-    uses.
+    A received status establishes that the provider replied even if the body
+    was unusable. Zero means no HTTP status was captured. Both the REST and
+    JSON-RPC lanes project the exchange into the same `ProbeResult`.
     """
 
     method: str
@@ -131,17 +129,18 @@ class HttpExchange:
         return (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
 
     def transcript(self) -> str:
-        """Curl -v shaped: `>` lines sent, `<` lines received, `|` body."""
-        lines = [f"* {self.method} {self.url}", f"* Connected to {self.host}"]
+        """Show the attempted request and only the response details actually received."""
+        lines = [f"* {self.method} {self.url}"]
         lines.extend((f"> {self.method} {self.path} HTTP/1.1", f"> Host: {self.host}"))
         lines += [f"> {name}: {value}" for name, value in self.request_headers.items()]
         lines.append(">")
         if self.request_body:
             lines.extend(f"| {line}" for line in self.request_body.splitlines())
+        if self.status:
+            lines.append(f"< HTTP {self.status} {self.reason}".rstrip())
         if self.error:
             lines.append(f"* FAILED {self.error}")
             return "\n".join(lines)
-        lines.append(f"< HTTP/1.1 {self.status} {self.reason}".rstrip())
         lines += [f"< {name}: {value}" for name, value in self.response_headers.items()]
         lines.extend(("<", f"* received {self.response_bytes} bytes in {self.duration_ms}ms"))
         if self.body_text:
@@ -210,10 +209,11 @@ def read_response(response: Any, exchange: HttpExchange) -> bytes | None:
     A refused body returns None and the caller treats it as no answer, so an
     oversized response never reaches the JSON decoder or a chain value.
     """
-    raw: bytes = response.read(_MAX_RESPONSE_BYTES + 1)
+    # A body read can fail after the provider has already returned a status.
     exchange.status = getattr(response, "status", 0) or 0
     exchange.reason = getattr(response, "reason", "") or ""
     exchange.response_headers = dict(response.headers.items())
+    raw: bytes = response.read(_MAX_RESPONSE_BYTES + 1)
     exchange.response_bytes = len(raw)
     if len(raw) > _MAX_RESPONSE_BYTES:
         exchange.error = (

@@ -122,6 +122,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Wallet HTTP evidence distinguishes error responses from unanswered requests.
+  Recorded status codes now contribute to the evidence identity (#2027).
 - TLS reports recognize both OpenSSL spellings of suite `0x00,0x16`. The CBOM
   lists one suite per protocol version and retains both runtime observations (#2025).
 - TLS scoring uses stable evidence IDs to break ties. Repeated observations now
