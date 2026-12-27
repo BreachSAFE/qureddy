@@ -96,8 +96,10 @@ def _emit_text(payload: dict[str, object]) -> None:
     typer.echo(f"{qureddy['name']} {qureddy['version']}")
     typer.echo(f"OpenSSL: {openssl['version'] or 'unavailable'}")
     typer.echo(f"Path: {openssl['path'] or 'unavailable'}")
-    typer.echo(f"TLS 1.3 groups: {'yes' if openssl['supports_tls13_groups'] else 'no'}")
-    typer.echo(f"X25519MLKEM768: {'yes' if openssl['supports_x25519mlkem768'] else 'no'}")
+    # Earlier failures leave both support flags at their defaults without checking groups.
+    if openssl["failure_category"] in (None, FailureCategory.LOCAL_OPENSSL_LACKS_GROUP.value):
+        typer.echo(f"TLS 1.3 groups: {'yes' if openssl['supports_tls13_groups'] else 'no'}")
+        typer.echo(f"X25519MLKEM768: {'yes' if openssl['supports_x25519mlkem768'] else 'no'}")
     typer.echo(f"KEX groups: {', '.join(kex_groups) if kex_groups else 'unavailable'}")
     typer.echo(
         "Signature algorithms: "
