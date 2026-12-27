@@ -58,8 +58,8 @@ def render_rich4(
     console.print(Rule(Text(f"QuReddy Rich4: {result.target.locator}")))
     _print_identity(console, index)
     print_outcome(console, result, verbosity=verbosity)
-    if stream is not None:
-        _print_saved_legacy_warning(console, result.coverage)
+    if warning := _legacy_coverage_note(result.coverage, saved=stream is not None):
+        console.print(Text(warning, style="yellow"))
     _print_observations(console, index, verbosity)
     shown_findings = _filter_by_min_severity(result.findings, min_severity)
     # A DNS inventory can have observations alone. Preserve the count when a filter hides rows.
@@ -105,18 +105,28 @@ def legacy_coverage_warning(*, skipped: bool) -> str:
     )
 
 
-def _print_saved_legacy_warning(console: Console, receipts: tuple[CoverageReceipt, ...]) -> None:
-    """Keep the coverage limit with saved reports that travel separately from stderr."""
+def _legacy_coverage_note(receipts: tuple[CoverageReceipt, ...], *, saved: bool) -> str | None:
+    """Distinguish an interrupted sweep from a helper that never ran."""
+    incomplete = False
     for row in receipts:
-        if (
-            row.collector == "tls.legacy_cipher_sweep"
-            and row.scope == "runtime"
+        if row.collector != "tls.legacy_cipher_sweep":
+            continue
+        if row.state in (CoverageState.PARTIAL, CoverageState.FAILED):
+            incomplete = True
+        elif (
+            row.scope == "runtime"
             and row.state == CoverageState.NOT_RUN
             and row.reason in ("runtime_unavailable", "skipped_by_request")
         ):
-            message = legacy_coverage_warning(skipped=row.reason == "skipped_by_request")
-            console.print(Text(message, style="yellow"))
-            return
+            # Direct terminal output already has this advisory on stderr.
+            skipped = row.reason == "skipped_by_request"
+            return legacy_coverage_warning(skipped=skipped) if saved else None
+    if incomplete:
+        return (
+            "Legacy cipher coverage is incomplete. "
+            "Any weak-cipher count refers only to observed ciphers."
+        )
+    return None
 
 
 def _print_coverage(console: Console, result: ScanResult, *, detail: bool) -> None:
