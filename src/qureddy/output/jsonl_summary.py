@@ -117,6 +117,8 @@ def summary_record(result: ScanResult) -> dict[str, Any]:
     }
     if result.scan.duration_ms is not None:
         record["duration_ms"] = result.scan.duration_ms
+    # Untimed runs can record zero attempts. An unset count defaults to one.
+    if "total_attempts" in result.scan.model_fields_set:
         record["total_attempts"] = result.scan.total_attempts
     record.update(_assessment_fields(result))
     record.update(_scope_fields(result))
