@@ -195,7 +195,6 @@ code.
 | Local crypto config | Planned | COL-019 |
 | Source code | Planned | COL-020 |
 | eBPF passive observer | Planned | COL-021 |
-| Wallet/blockchain | Planned | COL-022 |
 
 ## 5. Operational constraints
 
@@ -203,10 +202,15 @@ code.
 
 | Constraint | Default | Configurable |
 | --- | --- | --- |
-| Scan timeout | 30 seconds | `--timeout` |
+| TLS timeout per probe | 30 seconds | `--timeout` |
+| TLS retry count | 0 | `--retries` with `--retry-on` |
 | Subprocess output limit | 256 KB | Per adapter |
-| Retry count | 0 | `--retries` |
 | Concurrent probes | Sequential | Not configurable |
+
+[`qureddy scan wallet`](cli.md#6-qureddy-scan-wallet) uses a fixed 12-second
+socket timeout for indexer and RPC calls. Each certificate lookup attempt has
+the same limit. The full scan can take longer. The wallet command has no
+timeout or retry options.
 
 ### 5.2 Output bounds
 
