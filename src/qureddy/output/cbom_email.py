@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """DNS factors and email scores → domain metadata with source IDs.
 
+Selected delivery → assessment locator alongside the domain target.
 DNS and email evidence → redacted observations and shared cryptographic assets.
 
 A repeated algorithm can belong to deliveries with different grades. Preserve
@@ -25,6 +26,7 @@ from qureddy.output.cbom_cipher import hash_algorithm_properties
 from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.cbom_findings import _stable_evidence_keys
 from qureddy.output.cbom_public_key import add_public_key_material
+from qureddy.output.index import build_index
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -63,11 +65,21 @@ def add_domain_components(
         _add_key(bom, sig, provides_edges)
 
 
+def assessed_delivery_locator(result: ScanResult) -> str | None:
+    """Identify a graded child even when two receipts earned the same points."""
+    if not result.summary.delivery_scores:
+        return None
+    locator = build_index(result).assessment_locator()
+    return locator if locator != result.target.locator else None
+
+
 def _add_domain_scores(bom: Bom, result: ScanResult) -> None:
     """Preserve policy explanations and source links even when there are no findings."""
     if isinstance(score := result.summary.quscore, DNSScore):
         factors = score.model_dump_json(include={"factors"})
         bom.metadata.properties.add(Property(name="qureddy:dns.policy_factors", value=factors))
+    if locator := assessed_delivery_locator(result):
+        bom.metadata.properties.add(Property(name="qureddy:assessment.locator", value=locator))
     if policy := result.summary.policy_score:
         bom.metadata.properties.add(
             Property(name="qureddy:email.policy_score", value=policy.model_dump_json())

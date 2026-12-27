@@ -3,7 +3,7 @@
 """Guard the email converter contract before a report reaches the caller (#1590).
 
     HTML → visible card text ┐
-    PDF  → first page text  ┴→ exact identity, grade and scope → write or reject
+    PDF  → first page text  ┴→ target, assessed delivery, grade and scope → write or reject
 
 A domain in the findings cannot repair an empty target. Inventory levels cannot
 supply a domain verdict, even when a signature or session received a rating.
@@ -17,6 +17,7 @@ from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
 from qureddy.core.email_score import EmailScore
+from qureddy.output.cbom_email import assessed_delivery_locator
 from qureddy.output.cbom_interpretation import document_action
 
 if TYPE_CHECKING:
@@ -50,7 +51,8 @@ _HIDDEN_STYLE = re.compile(
 _CARD_END = re.compile(r"(?<!\S)(?:CWE EXPOSURE|HIGHEST SEVERITY|FINDINGS)\b", re.IGNORECASE)
 _FINDINGS = re.compile(r"(?<!\S)FINDINGS\b", re.IGNORECASE)
 _EXTRA_CARD = re.compile(
-    r"(?<!\S)(?:QuReddy Report|TARGET|QUSCORE(?:™|TM)?|READINESS|NIST INVENTORY)(?!\S)",
+    r"(?<!\S)(?:QuReddy Report|TARGET|ASSESSED DELIVERY|QUSCORE(?:™|TM)?|"
+    r"READINESS|NIST INVENTORY)(?!\S)",
     re.IGNORECASE,
 )
 _CONTRADICTORY = re.compile(
@@ -140,15 +142,21 @@ def _remove_assessment(result: ScanResult, header: str) -> str:
 
 def validate_report_header(result: ScanResult, text: str) -> None:
     """Accept each exact field once, in either column order, without additional grades."""
+    delivery = assessed_delivery_locator(result)
+    if delivery:
+        # Poppler wraps long locators. Rejoin only line breaks within the exact identity.
+        text = re.sub(r"\n?".join(map(re.escape, delivery)), lambda _: delivery, text)
     header = _remove_assessment(result, report_header(text))
     levels = sorted(result.summary.nist_quantum_security_levels or ())
     inventory = ", ".join(map(str, levels)) or "Unreported"
-    fields = (
+    fields = [
         f"NIST INVENTORY {inventory}",
         f"QuReddy Report v{result.scan.scanner_version}",
         f"TARGET {result.target.locator}",
         "READINESS unknown",
-    )
+    ]
+    if delivery:
+        fields.append(f"ASSESSED DELIVERY {delivery}")
     for field in fields:
         header, occurrences = re.subn(rf"(?<!\S){re.escape(field)}(?!\S)", " ", header)
         if occurrences != 1:

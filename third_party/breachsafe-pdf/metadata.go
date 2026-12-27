@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 BreachSAFE
 // SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
-// Tool and target properties -> one consistent report identity and inventory.
+// Tool, target and assessment properties -> one consistent report identity and inventory.
 package main
 
 import (
@@ -84,7 +84,7 @@ func singleton(name string) bool {
 	}
 	switch name {
 	case "qureddy:target.locator", "qureddy:target.subject", "qureddy:target.scheme",
-		"qureddy:scan.readiness", "qureddy:scan.quscore",
+		"qureddy:assessment.locator", "qureddy:scan.readiness", "qureddy:scan.quscore",
 		"qureddy:scan.scanner_name":
 		return true
 	}

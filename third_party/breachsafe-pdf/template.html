@@ -136,7 +136,7 @@
       </div>
     </header>
 
-    <!-- Target metadata -> endpoint, or account and provider for a wallet. -->
+    <!-- Target and assessment metadata -> scan target and any separately graded delivery. -->
     <div class="quscore-card quscore-card-{{.Scan.QuScoreRating | lower}}{{if .DNSPolicy}} dns-card{{end}}">
       <div>
         {{if .IsWallet}}
@@ -147,6 +147,10 @@
         {{else}}
         <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em;">TARGET</p>
         <p class="font-mono mt-1 score-{{.Scan.QuScoreRating | lower}}" style="font-size: 1rem;">{{or .Target.Locator "Unavailable"}}</p>
+        {{with .AssessmentLocator}}
+        <p class="font-mono text-xs text-muted mt-2">ASSESSED DELIVERY</p>
+        <p class="font-mono text-sm mt-1">{{.}}</p>
+        {{end}}
         {{end}}
         <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em; margin-top: 1.5rem;">QUSCORE™</p>
         {{if .Scan.QuScore}}

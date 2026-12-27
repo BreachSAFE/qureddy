@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 BreachSAFE
 // SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
-// CycloneDX metadata and annotations -> report fields and finding cards.
+// CycloneDX target, assessed delivery and annotations -> report fields and finding cards.
 package main
 
 import (
@@ -165,8 +165,9 @@ type ReportData struct {
 	InventoryLevels string
 
 	// Extracted properties
-	Scan   ScanProperties
-	Target TargetProperties
+	Scan              ScanProperties
+	Target            TargetProperties
+	AssessmentLocator string
 
 	// Findings
 	Findings        []Finding
@@ -205,6 +206,9 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 		return nil, err
 	}
 	rd.Target = targetProperties(props)
+	if rd.Scan.ScannerName == "email" {
+		rd.AssessmentLocator = props["qureddy:assessment.locator"]
+	}
 	// Parse findings from annotations
 	for _, ann := range cbom.Annotations {
 		if !strings.HasPrefix(ann.BOMRef, "annotation/finding/") {
