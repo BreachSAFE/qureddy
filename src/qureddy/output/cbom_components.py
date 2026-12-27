@@ -255,29 +255,39 @@ def signature_algorithm_properties(
     )
 
 
+def certificate_signature_ref(certificate: CertificateObservation) -> str:
+    """Keep signer-dependent properties separate when a scheme has multiple uses.
+
+    Only verified signer sizes may qualify a reference. PQ parameter sets
+    already identify their algorithm and can share the subject key asset (#343).
+    """
+    ref = algorithm_ref(certificate.signature_algorithm)
+    bits = certificate.verified_signer_bits
+    if bits is None or certificate.is_post_quantum_signature:
+        return ref
+    return f"{ref}/signer-{bits}"
+
+
 def _add_signature_algorithm_component(
     bom: Bom,
-    signature_algorithm: str,
+    certificate: CertificateObservation,
     provides_edges: dict[str, list[str]],
-    classical_security_level: int | None = None,
 ) -> BomRef | None:
-    """One cryptographic-asset component for the certificate's signature algorithm.
-
-    Mirrors `add_algorithm_components`'s per-negotiated-group pattern —
-    same reasoning: `signature_algorithm_ref` on `CertificateProperties`
-    is typed `Optional[BomRef]`, a reference to a separate component, not
-    a free-text string (confirmed via `inspect.signature`). Returns None
-    for the "UNKNOWN" placeholder `cert_probe.py` emits when the `-text`
-    output has no matching line, rather than emitting a fake component.
-    """
-    if signature_algorithm == "UNKNOWN":
+    """Link the certificate to its issuer signature, omitting the probe placeholder."""
+    if certificate.signature_algorithm == "UNKNOWN":
         return None
+    signer = (
+        classify_public_key(certificate.public_key_algorithm, certificate.verified_signer_bits)
+        if certificate.verified_signer_bits is not None
+        else None
+    )
     return add_algorithm_component(
         bom,
-        name=signature_algorithm,
-        ref=algorithm_ref(signature_algorithm),
+        name=certificate.signature_algorithm,
+        ref=certificate_signature_ref(certificate),
         algorithm_properties=signature_algorithm_properties(
-            signature_algorithm, classical_security_level
+            certificate.signature_algorithm,
+            signer.properties.classical_security_level if signer is not None else None,
         ),
         provides_edges=provides_edges,
     )
@@ -342,17 +352,7 @@ def add_certificate_component(
     subject_key_ref = add_public_key_component(
         bom, certificate.public_key_algorithm, certificate.public_key_bits, provides_edges
     )
-    signer = (
-        classify_public_key(certificate.public_key_algorithm, certificate.verified_signer_bits)
-        if certificate.verified_signer_bits is not None
-        else None
-    )
-    sig_alg_ref = _add_signature_algorithm_component(
-        bom,
-        certificate.signature_algorithm,
-        provides_edges,
-        signer.properties.classical_security_level if signer is not None else None,
-    )
+    sig_alg_ref = _add_signature_algorithm_component(bom, certificate, provides_edges)
     bom.components.add(
         Component(
             name=certificate.subject,

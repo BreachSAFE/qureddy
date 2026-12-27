@@ -181,6 +181,12 @@ bom-ref: crypto/algorithm/<lowercase-observed-name>
 cryptoProperties.assetType: algorithm
 ```
 
+Classical certificate signatures with a verified signer key size append
+`/signer-<bits>` to the algorithm reference. For example, two certificates
+using `sha256WithRSAEncryption` with verified 2048-bit signers share
+`crypto/algorithm/sha256withrsaencryption/signer-2048`. A different signer
+size or an unknown size cannot inherit that component's strength.
+
 The signature used by the live TLS CertificateVerify message is a separate
 algorithm observation from the CA signature over the leaf certificate. It
 carries `qureddy:signature.role=tls.handshake.certificate_verify` and the
