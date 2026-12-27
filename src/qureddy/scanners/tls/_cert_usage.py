@@ -11,7 +11,7 @@ from cryptography.exceptions import UnsupportedAlgorithm
 
 from qureddy.core.certificate_usage import usage_assessment
 from qureddy.core.vocabulary import Readiness, Severity
-from qureddy.scanners.tls._cert_chain_findings import _finding_copy, _finding_seed, subject_finding
+from qureddy.scanners.tls._cert_finding_builders import copy_finding, finding_seed, subject_finding
 
 if TYPE_CHECKING:
     from qureddy.core.certificate import CertificateObservation
@@ -97,8 +97,8 @@ def usage_finding(asset: Asset, row: Evidence) -> Finding | None:
     purpose, state, detail = usage_assessment(observed.public_details())
     if state != "fail":
         return None
-    finding = _finding_copy(
-        _finding_seed(asset, row, row.certificate_record),
+    finding = copy_finding(
+        finding_seed(asset, row, row.certificate_record),
         rule_id="cert.key_usage.incompatible",
         finding_type="cert.key_usage.incompatible",
         title="Incompatible certificate key usage",

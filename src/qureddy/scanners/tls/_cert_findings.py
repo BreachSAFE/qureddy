@@ -48,10 +48,10 @@ from qureddy.scanners.common.finding_types import (
     FINDING_TYPE_WEAK_CERTIFICATE_KEY,
     FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE,
 )
-from qureddy.scanners.tls._cert_chain_findings import (
-    _finding_copy,
-    _finding_seed,
+from qureddy.scanners.tls._cert_finding_builders import (
     chain_link_findings,
+    copy_finding,
+    finding_seed,
     subject_finding,
 )
 from qureddy.scanners.tls._cert_usage import usage_finding
@@ -237,8 +237,8 @@ def findings_from_certificate_chain(
 
 def malformed_certificate_finding(asset: Asset, evidence: Evidence, reason: str) -> Finding:
     """Build a finding for a certificate file that could not produce metadata."""
-    return _finding_copy(
-        _finding_seed(asset, evidence, None),
+    return copy_finding(
+        finding_seed(asset, evidence, None),
         rule_id="tls.cert.malformed",
         finding_type=FINDING_TYPE_MALFORMED_CERTIFICATE,
         title="Malformed certificate",
@@ -254,7 +254,7 @@ def _weak_signature_finding(
     """Build a hygiene finding for a deprecated or broken issuer signature."""
     if not weak_signature_digest(signature, certificate.signature_hash):
         return None
-    return _finding_copy(
+    return copy_finding(
         primary,
         rule_id="tls.cert.weak_signature_algorithm",
         finding_type=FINDING_TYPE_WEAK_CERTIFICATE_SIGNATURE,
@@ -302,7 +302,7 @@ def _validity_findings(
     not_after = parse_openssl_date(certificate.not_after)
     if not_before is None or not_after is None:
         return (
-            _finding_copy(
+            copy_finding(
                 primary,
                 rule_id="tls.cert.malformed",
                 finding_type=FINDING_TYPE_MALFORMED_CERTIFICATE,
@@ -319,7 +319,7 @@ def _validity_findings(
         findings.append(expired)
     if not_before > comparison_time:
         findings.append(
-            _finding_copy(
+            copy_finding(
                 primary,
                 rule_id="tls.cert.not_yet_valid",
                 finding_type=FINDING_TYPE_NOT_YET_VALID_CERTIFICATE,
@@ -341,7 +341,7 @@ def _weak_key_finding(primary: Finding, certificate: CertificateInfo) -> Finding
     bits = certificate.public_key_bits
     if not weak_certificate_key(algorithm, bits):
         return None
-    return _finding_copy(
+    return copy_finding(
         subject_finding(primary, certificate),
         rule_id="tls.cert.weak_key",
         finding_type=FINDING_TYPE_WEAK_CERTIFICATE_KEY,
@@ -364,7 +364,7 @@ def _unsafe_ca_constraints_finding(
     expected_ca = role in {"ca", "root", "intermediate"}
     if certificate.is_ca is None or not role or certificate.is_ca == expected_ca:
         return None
-    return _finding_copy(
+    return copy_finding(
         primary,
         rule_id="tls.cert.unsafe_ca_constraints",
         finding_type=FINDING_TYPE_UNSAFE_CA_CONSTRAINTS,
@@ -385,7 +385,7 @@ def _certificate_role_finding(primary: Finding, certificate: CertificateInfo) ->
         role = "root"
     if role not in {"leaf", "intermediate", "ca", "root"}:
         return None
-    return _finding_copy(
+    return copy_finding(
         primary,
         rule_id=f"tls.cert.role.{role}",
         finding_type=FINDING_TYPE_CERTIFICATE_ROLE,
