@@ -80,7 +80,9 @@ Different tools have different strengths:
 
 **OpenSSL 3.5** (required): The only tool that can probe ML-KEM hybrid key
 exchange (X25519MLKEM768, SecP256r1MLKEM768). Essential for PQC readiness
-assessment. QuReddy requires OpenSSL 3.5+ with hybrid group support.
+assessment. QuReddy requires OpenSSL 3.5.x LTS with hybrid group support.
+The executable and any linked library it reports must each be in that
+series and at least version 3.5.8.
 
 **OpenSSL 1.0.2u** (bundled): Can negotiate legacy ciphers that OpenSSL 3.x
 refuses. Bundled for macOS; built at container image time for Docker; manual
@@ -160,14 +162,14 @@ preserving provenance.
 
 ### Input
 
-Each adapter produces a list of observations:
+This example illustrates the planned reconciliation of two adapters' observations.
 
 ```python
 # From OpenSSL 3.5
 [
-    Observation(algorithm="X25519MLKEM768", source="openssl/3.5.7"),
-    Observation(algorithm="X25519", source="openssl/3.5.7"),
-    Observation(algorithm="TLS_AES_256_GCM_SHA384", source="openssl/3.5.7"),
+    Observation(algorithm="X25519MLKEM768", source="openssl/3.5.8"),
+    Observation(algorithm="X25519", source="openssl/3.5.8"),
+    Observation(algorithm="TLS_AES_256_GCM_SHA384", source="openssl/3.5.8"),
 ]
 
 # From nmap
@@ -191,7 +193,7 @@ The reconciler:
 @dataclass
 class ReconciledObservation:
     canonical_name: str           # "TLS_AES_256_GCM_SHA384"
-    observed_by: frozenset[str]   # {"openssl/3.5.7", "nmap/7.95"}
+    observed_by: frozenset[str]   # {"openssl/3.5.8", "nmap/7.95"}
     confidence: Confidence        # HIGH (N > 1)
     raw_names: frozenset[str]     # original tool-specific names
     evidence_ids: tuple[str, ...] # links to raw Evidence records
@@ -203,9 +205,9 @@ The reconciled observations include:
 
 | Algorithm | Observed by | Confidence |
 | --- | --- | --- |
-| X25519MLKEM768 | {openssl/3.5.7} | MEDIUM |
-| X25519 | {openssl/3.5.7} | MEDIUM |
-| TLS_AES_256_GCM_SHA384 | {openssl/3.5.7, nmap/7.95} | HIGH |
+| X25519MLKEM768 | {openssl/3.5.8} | MEDIUM |
+| X25519 | {openssl/3.5.8} | MEDIUM |
+| TLS_AES_256_GCM_SHA384 | {openssl/3.5.8, nmap/7.95} | HIGH |
 | TLS_RSA_WITH_RC4_128_SHA | {nmap/7.95} | MEDIUM |
 | TLS_RSA_WITH_AES_256_GCM_SHA384 | {nmap/7.95} | MEDIUM |
 
