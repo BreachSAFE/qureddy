@@ -64,36 +64,60 @@ def _sarif_taxa(cwe_ids: tuple[str, ...]) -> list[dict[str, Any]]:
     ]
 
 
-def _sarif_rule(finding: Finding) -> dict[str, Any]:
-    """Keep individual signatures and DNS questions out of shared rule descriptions."""
-    name = title = finding.title
-    description = finding.description
-    if finding.dkim is not None:
-        name = "DkimSignature"
-        title = "DKIM signature assessment"
-        description = "Reports DKIM verification and policy checks for the signing method and key."
-    elif finding.rule_id == DNSSEC_BOGUS_RULE:
-        name = "DnssecBogus"
-        title = "DNSSEC validation failure or reported diagnostic"
-        description = (
-            "A DNSSEC check failed or a resolver reported a validation problem. "
-            "An extended DNS error alone leaves the validation status indeterminate."
+def _rule_text(rule_id: str, findings: list[Finding], *, is_dkim: bool) -> tuple[str, str, str]:
+    """Keep observation-specific text on results sharing a descriptor (§3.49)."""
+    if is_dkim:
+        return (
+            "DkimSignature",
+            "DKIM signature assessment",
+            "Reports DKIM verification and policy checks for the signing method and key.",
         )
+    if rule_id == DNSSEC_BOGUS_RULE:
+        return (
+            "DnssecBogus",
+            "DNSSEC validation failure or reported diagnostic",
+            "A DNSSEC check failed or a resolver reported a validation problem. "
+            "An extended DNS error alone leaves the validation status indeterminate.",
+        )
+    if len(findings) == 1:
+        (finding,) = findings
+        return finding.title, finding.title, finding.description
+    words = rule_id.replace("_", ".").split(".")
+    name = "".join(word.capitalize() for word in words)
+    title = " ".join((words[0].upper(), *words[1:]))
+    return name, title, f"{title}. Each result identifies the observation and its evidence."
+
+
+def _sarif_rule(rule_id: str, findings: list[Finding]) -> dict[str, Any]:
+    """Publish a default level or help link only when it applies to the whole rule."""
+    protocols = set()
+    levels = set()
+    links = set()
+    is_dkim = False
+    for item in findings:
+        protocols.add(item.protocol)
+        levels.add(SEVERITY_TO_SARIF[item.severity])
+        links.add(item.references[0] if item.references else None)
+        is_dkim |= item.dkim is not None
+
+    name, title, description = _rule_text(rule_id, findings, is_dkim=is_dkim)
     rule: dict[str, Any] = {
-        "id": finding.rule_id,
+        "id": rule_id,
         "name": name,
         "shortDescription": {"text": title},
         "fullDescription": {"text": description},
-        "properties": {"tags": [finding.rule_id, finding.protocol]},
+        "properties": {"tags": [rule_id, *sorted(protocols)]},
     }
     # A signature's method determines its references and can change its severity.
-    if finding.dkim is None:
-        rule["defaultConfiguration"] = {"level": SEVERITY_TO_SARIF[finding.severity]}
-        if finding.references:
-            rule["helpUri"] = finding.references[0]
-    if finding.cwe_ids:
+    if not is_dkim:
+        if len(levels) == 1:
+            rule["defaultConfiguration"] = {"level": levels.pop()}
+        if len(links) == 1 and (link := links.pop()):
+            rule["helpUri"] = link
+    # Finding derives CWE IDs from the rule ID alone.
+    if cwe_ids := findings[0].cwe_ids:
         rule["relationships"] = [
-            {"target": taxon, "kinds": ["superset"]} for taxon in _sarif_taxa(finding.cwe_ids)
+            {"target": taxon, "kinds": ["superset"]} for taxon in _sarif_taxa(cwe_ids)
         ]
     return rule
 
@@ -102,12 +126,13 @@ def _sarif_result(index: RenderIndex, finding: Finding, rule_index: int) -> dict
     """SARIF 2.1.0 §3.27.9 defaults an omitted kind to fail, even at level none."""
     result = index.result
     meta = finding_meta(result, finding)
+    meta["title"] = finding.title
+    if finding.references:
+        meta["references"] = list(finding.references)
     level = SEVERITY_TO_SARIF[finding.severity]
     kind = "informational"
     if dkim := finding.dkim:
         meta["dkim"] = dkim.model_dump(mode="json")
-        if finding.references:
-            meta["references"] = list(finding.references)
         kind = dkim.verdict if dkim.verdict in {"pass", "fail"} else "open"
 
     sarif_result: dict[str, Any] = {
@@ -148,15 +173,14 @@ def _sarif_tool(result: ScanResult, rules: list[dict[str, Any]]) -> dict[str, An
 def _build_sarif_log(result: ScanResult) -> dict[str, Any]:
     """Retain the run assessment even when no finding produced an alert."""
     index = build_index(result)
-    rules_by_id: dict[str, dict[str, Any]] = {}
+    by_rule: dict[str, list[Finding]] = {}
     cwe_ids: set[str] = set()
     for finding in result.findings:
-        if finding.rule_id not in rules_by_id:
-            rules_by_id[finding.rule_id] = _sarif_rule(finding)
-            cwe_ids.update(finding.cwe_ids)
+        by_rule.setdefault(finding.rule_id, []).append(finding)
+        cwe_ids.update(finding.cwe_ids)
 
-    rules = list(rules_by_id.values())
-    indices = {rule["id"]: idx for idx, rule in enumerate(rules)}
+    rules = [_sarif_rule(key, group) for key, group in by_rule.items()]
+    indices = {key: idx for idx, key in enumerate(by_rule)}
     ordered = sorted(result.findings, key=lambda f: finding_hash(result.target, f))
     run: dict[str, Any] = {
         "tool": _sarif_tool(result, rules),
