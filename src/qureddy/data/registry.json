@@ -85,7 +85,6 @@
       ]
     },
     "tls.cert.expired": {
-      "cwe": "CWE-298",
       "description": "A certificate past notAfter can interrupt authentication for every service that depends on its validation path. An expired intermediate can affect many otherwise current leaf certificates. NIST SP 1800-16B §§5.1.8 and 5.1.12 cover automation and proactive renewal. Expiration and revocation are separate checks.",
       "remediation": "Identify the expired certificate and its owner. Replace the affected leaf or obtain a current issuer chain from the CA. Deploy it across all service instances and verify the path and expiry dates from representative clients. Automate renewal, installation checks and alerts before the next expiry.",
       "references": [
