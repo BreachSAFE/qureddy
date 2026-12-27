@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """TLS scanner orchestrator.
 
-Composes the capability check, probe runners, parser, policy, and
-summary rollup. Evidence-record construction lives in `_evidence.py`;
-summary rollup helpers live in `_summary.py`.
+    Probe rows + findings → canonical inventory → TLS summary → scan context
+
+Evidence construction lives in `_evidence.py`. The summary in `_summary.py`
+selects its sources only after the completed scan has stable evidence IDs.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ import structlog
 
 from qureddy.core.contracts import Scanner
 from qureddy.core.errors import LocalOpenSSLMissing
-from qureddy.core.ids import canonicalize_scan_result, scan_id
+from qureddy.core.ids import apply_scan_context, canonicalize_inventory, scan_id
 from qureddy.core.logging import get_logger
 from qureddy.core.models import (
     Asset,
@@ -109,6 +110,8 @@ def _completed_scan_result(
     coverage: tuple[CoverageReceipt, ...] = (),
 ) -> ScanResult:
     completed = datetime.now(UTC)
+    # Tied score factors use the evidence ID to choose which observation to cite.
+    assets, evidence, findings, _ = canonicalize_inventory(target, (asset,), evidence, findings)
     summary = build_summary(target, findings, evidence)
     scan = build_scan_metadata(
         scan_id=scan_id,
@@ -124,13 +127,13 @@ def _completed_scan_result(
         finding_count=len(findings),
         readiness=summary.readiness.value,
     )
-    return canonicalize_scan_result(
+    return apply_scan_context(
         ScanResult(
             scan=scan,
             target=target,
             dependencies=(dependency, legacy_dependency),
             coverage=coverage,
-            assets=(asset,),
+            assets=assets,
             evidence=tuple(evidence),
             findings=tuple(findings),
             summary=summary,
