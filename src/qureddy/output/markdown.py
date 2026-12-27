@@ -8,9 +8,8 @@ Data flow::
          │
          └──────▶ CBOM builder ──▶ CycloneDX payload ──▶ cbom.md
 
-Both projections flatten structured values into stable, retrieval-friendly
-bullets.  The renderer owns presentation only; scan policy and CBOM semantics
-remain in the typed model and the CycloneDX builder.
+Both projections flatten fields into stable bullets. A public certificate PEM
+keeps its line breaks in a fenced block under its evidence or component.
 """
 
 from __future__ import annotations
@@ -21,6 +20,10 @@ import sys
 import unicodedata
 from collections.abc import Mapping, Sequence
 from typing import IO, TYPE_CHECKING, cast
+
+from qureddy.core.certificate_identity import parse_public_certificate
+from qureddy.output.cbom_components import CERTIFICATE_PEM_PROPERTY
+from qureddy.output.index import in_wire_order
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -95,11 +98,20 @@ def _path_for_key(prefix: str, key: str) -> str:
 
 def _write_mapping(stream: IO[str], value: Mapping[str, JsonValue], prefix: str = "") -> None:
     """Flatten mappings and sequences into deterministic field/value bullets."""
-    for key in value:
+    for key, item in value.items():
         if not isinstance(key, str):
             raise TypeError(f"mapping keys must be strings, got {type(key).__name__}")
         path = _path_for_key(prefix, key)
-        _write_value(stream, path, value[key])
+        cbom_pem = key == "value" and value.get("name") == CERTIFICATE_PEM_PROPERTY
+        if cbom_pem:
+            # A raw CBOM mapping does not carry the typed certificate's validation.
+            if not isinstance(item, str):
+                raise TypeError("expected a certificate PEM string")
+            parse_public_certificate(item)
+        if isinstance(item, str) and (path == "certificate.pem" or cbom_pem):
+            stream.write(f"- {path}:\n\n```pem\n{item.rstrip('\r\n')}\n```\n\n")
+        else:
+            _write_value(stream, path, item)
 
 
 def _write_section(stream: IO[str], heading: str, value: JsonValue) -> None:
@@ -138,7 +150,7 @@ def _write_records(stream: IO[str], heading: str, records: JsonValue, label: str
 
 def render_scan_markdown(result: ScanResult, stream: IO[str]) -> None:
     """Write the complete typed scan result as retrieval-friendly Markdown."""
-    payload = result.model_dump(mode="json")
+    payload = in_wire_order(result).model_dump(mode="json")
     stream.write("# QuReddy Scan\n\n")
     stream.write("- document_type: qureddy_scan_markdown\n")
     stream.write(f"- projection_version: {SCAN_MARKDOWN_PROJECTION_VERSION}\n")

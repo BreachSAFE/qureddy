@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""ScanResult → identity and assessment → scoped observations → traceability."""
+"""ScanResult → assessment → observations and findings → run → certificate PEMs."""
 
 from __future__ import annotations
 
@@ -18,12 +18,13 @@ from rich.text import Text
 from qureddy._branding import HEADER
 from qureddy.core.coverage import CoverageState
 from qureddy.core.target_models import is_file_target
-from qureddy.output.index import RenderIndex, build_index
+from qureddy.output.index import RenderIndex, build_index, in_wire_order
 from qureddy.output.rich4.assessment import print_outcome
 from qureddy.output.rich4.commands import commands_table
 from qureddy.output.rich4.domain import dns_observations, tlsa_publication
 from qureddy.output.rich4.email import email_tables
 from qureddy.output.rich4.errors import errors_table
+from qureddy.output.rich4.index import certificate_pem_heading
 from qureddy.output.rich4.tables import (
     certificate_panel,
     coverage_table,
@@ -71,9 +72,22 @@ def render_rich4(
         detail = verbosity >= _FULL_DETAIL_VERBOSITY
         console.print(finding_table(index, findings=shown_findings, detail=detail))
     _print_run_details(console, index, verbosity, shown_findings)
+    _print_certificate_pems(console, result)
 
 
 _FULL_DETAIL_VERBOSITY = 3
+
+
+def _print_certificate_pems(console: Console, result: ScanResult) -> None:
+    """Keep each occurrence in capture order, even when the chain table shows the CA first."""
+    for row in in_wire_order(result).evidence:
+        cert = row.certificate
+        if cert is None or not cert.pem:
+            continue
+        console.print(Text(certificate_pem_heading(row.id), style="bold cyan"))
+        # Keep the full ID and the copyable PEM outside Rich's fixed-width tables.
+        console.print(Text(row.id), soft_wrap=True)
+        console.print(Text(cert.pem.rstrip("\r\n")), soft_wrap=True)
 
 
 def _print_observations(console: Console, index: RenderIndex, verbosity: int) -> None:

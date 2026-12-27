@@ -268,7 +268,7 @@ def finding_table(
         key=lambda item: (-SEVERITY_ORDER[item.severity], item.id),
     )
     if index.result.target.scheme == "email":
-        return email_findings(index.result, ordered, detail=detail)
+        return email_findings(index, ordered, detail=detail)
     fields = ("Severity", "Protocol", "Runtime", "NIST", "CWE", "Rule", "Crypto")
     table = _record_table("Findings", (*fields, "Evidence", "Finding ID", "Title"))
     for item in ordered:
