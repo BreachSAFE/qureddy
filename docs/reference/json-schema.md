@@ -392,6 +392,14 @@ factor cites its evidence ID. Inspect `evidence[].certificate` for
 `extended_key_usage` and any basic constraints. When `usage_readable` is true,
 an omitted usage extension means it was absent.
 
+For file captures, `evidence[].certificate.source_id` preserves the offline
+CBOM reference across JSON replay. It contains the first 16 lowercase hex
+characters of SHA-256 over the UTF-8 source path. PEM blocks after the first
+append `-block-N` using the zero-based block index. This identifies a source
+location. Use the certificate fingerprint for certificate content identity.
+The CBOM exporter requires this field for offline certificates. It rejects a
+missing source ID so two file observations cannot silently become one TLS leaf.
+
 Read `raw_score` before the `ceiling`, then `score` and `rating` after it.
 `status` is `assessed`, `limited`, `adverse` or `insufficient`. Insufficient
 assessments have null numeric scores and rating. A directory or bundle

@@ -112,6 +112,9 @@ class CertificateDetails(_CertificateUsage):
     not_valid_before: str | None
     not_valid_after: str | None
     serial_number: str
+    source_id: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{16}(-block-[1-9][0-9]{0,9})?$", exclude_if=is_none
+    )
     signature_algorithm: str
     public_key_algorithm: str | None = None
     public_key_bits: int | None = None
@@ -163,6 +166,13 @@ class CertificateObservation(_CertificateUsage):
         """Only verified self-signatures bind this subject key to the issuer signature."""
         return _verified_signer_bits(self)
 
+    def _source_id(self) -> str | None:
+        """Keep the offline path hash and PEM block identity across a JSON round trip."""
+        if self.source_path is None:
+            return None
+        digest = hashlib.sha256(self.source_path.encode("utf-8")).hexdigest()[:16]
+        return f"{digest}-block-{self.source_block}" if self.source_block else digest
+
     def public_details(self) -> CertificateDetails:
         """Project the internal observation onto the stable JSON contract."""
         not_before = parse_openssl_date(self.not_before)
@@ -173,6 +183,7 @@ class CertificateObservation(_CertificateUsage):
             not_valid_before=not_before.isoformat() if not_before is not None else None,
             not_valid_after=not_after.isoformat() if not_after is not None else None,
             serial_number=self.serial,
+            source_id=self._source_id(),
             signature_algorithm=self.signature_algorithm,
             signature_hash=self.signature_hash,
             public_key_algorithm=self.public_key_algorithm,

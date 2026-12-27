@@ -152,7 +152,7 @@ def _certificate_subject_ref(finding: Finding, sources: dict[str, Evidence]) -> 
         or row.observation_type is not ObservationType.OBSERVED
     ):
         return None
-    cert = row.certificate_record
+    cert = row.certificate
     if cert is None:
         return None
     if finding.finding_type in {
