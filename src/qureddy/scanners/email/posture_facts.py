@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Imported email evidence → attributed observations for the canonical evaluation.
+"""Imported email evidence → attributed observations for findings and evaluation.
 
 A receiver result belongs to one message. A route belongs to one MX. Provider
 measurements retain their own domain, dates and filters even in a mixed report.
@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from qureddy.core.coverage import CoverageReceipt
-    from qureddy.core.email import DailyRate, DKIMAssessment
+    from qureddy.core.email import DKIMAssessment
     from qureddy.core.email_policy import MailPolicy, MailRoute, MailSession
     from qureddy.core.models import Evidence, ScanResult
 
@@ -184,15 +184,16 @@ def _provider_facts(
     yield f"Postmaster v2 for {report.domain}. {postmaster_description(report, coverage)}"
     if report.parent_only:
         yield f"Compliance covers only parent {report.parent_only}. No child compliance result."
-    yield from _rate_facts(report.daily or ())
+    yield from postmaster_rate_facts(report)
     yield (
         "Provider aggregates cannot establish the TLS version, negotiated group, "
         "peer identity, signing key or DKIM verification for one message."
     )
 
 
-def _rate_facts(rows: tuple[DailyRate, ...]) -> Iterator[str]:
-    rates = sorted(rows, key=lambda row: (row.day, row.series))
+def postmaster_rate_facts(report: PostmasterReport) -> Iterator[str]:
+    """Preview only measured rows so an absent rate never appears as a measured zero."""
+    rates = sorted(report.daily or (), key=lambda row: (row.day, row.series))
     for row in rates[:_RATE_PREVIEW]:
         metric = f"{row.kind} {row.filter}".rstrip()
         yield f"Postmaster {row.day} {metric} measured {row.percent}."

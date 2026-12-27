@@ -52,6 +52,7 @@ from qureddy.scanners.email.domain_report import domain_evidence, domain_finding
 from qureddy.scanners.email.inputs import read_email
 from qureddy.scanners.email.message_report import message_findings
 from qureddy.scanners.email.posture import assess_email_posture
+from qureddy.scanners.email.posture_facts import postmaster_rate_facts
 from qureddy.scanners.email.publisher import published_policy
 from qureddy.scanners.email.session import session_evidence, session_record
 from qureddy.scanners.email.sts_https import collect_sts, sts_coverage
@@ -146,6 +147,9 @@ def _inventory(
         elif isinstance(data, PostmasterReport) and any(
             (data.compliance, data.verdicts, data.daily)
         ):
+            # Finding-only exports lack the evidence table. Keep the measured
+            # values beside their coverage without changing compliance identity.
+            description = postmaster_description(data, coverage)
             yield Finding(
                 id="postmaster-report",
                 asset_id=asset.id,
@@ -154,7 +158,7 @@ def _inventory(
                 finding_type="email.postmaster",
                 postmaster=data.assessment,
                 title=f"Postmaster report · {data.domain}",
-                description=postmaster_description(data, coverage),
+                description=" ".join((description, *postmaster_rate_facts(data))),
                 severity=Severity.INFO,
                 readiness=Readiness.UNKNOWN,
                 confidence=Confidence.MEDIUM,
