@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterator
 from typing import Any
 
@@ -47,7 +48,7 @@ def _check_bom_ref_integrity(declared_refs: list[str]) -> None:
 
 def _duplicate_refs(declared_refs: list[str]) -> list[str]:
     """Return the sorted set of bom-refs that appear more than once."""
-    return sorted({ref for ref in declared_refs if declared_refs.count(ref) > 1})
+    return sorted(ref for ref, count in Counter(declared_refs).items() if count > 1)
 
 
 def _auto_generated_refs(declared_refs: list[str]) -> list[str]:
@@ -65,7 +66,7 @@ def validate_cbom_semantics(payload: dict[str, Any]) -> None:
     _check_positive_nist_claims(payload)
 
     graph_refs = _graph_refs(payload)
-    _check_bom_ref_integrity(_declared_refs(payload, graph_refs))
+    _check_bom_ref_integrity(list(_declared_refs(payload)))
 
     known_refs = _known_refs(graph_refs)
     dangling = _dangling_refs(payload, known_refs)
@@ -146,14 +147,17 @@ def _graph_refs(payload: dict[str, Any]) -> list[Any]:
     return graph_refs
 
 
-def _declared_refs(payload: dict[str, Any], graph_refs: list[Any]) -> list[str]:
-    """Collect every declared bom-ref (graph nodes + tool + annotation refs) as strings."""
-    tool_refs = [
-        tool.get("bom-ref")
-        for tool in payload.get("metadata", {}).get("tools", {}).get("components", [])
-    ]
-    annotation_refs = [annotation.get("bom-ref") for annotation in payload.get("annotations", [])]
-    return [ref for ref in (*graph_refs, *tool_refs, *annotation_refs) if isinstance(ref, str)]
+def _declared_refs(value: object) -> Iterator[str]:
+    """Check document-wide identity, including components embedded in annotations."""
+    if isinstance(value, dict):
+        ref = value.get("bom-ref")
+        if isinstance(ref, str):
+            yield ref
+        for child in value.values():
+            yield from _declared_refs(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _declared_refs(child)
 
 
 def _dangling_refs(payload: dict[str, Any], known_refs: set[str]) -> set[str]:

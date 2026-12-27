@@ -376,7 +376,7 @@ Each finding is a top-level CycloneDX `annotation`:
 | Field | Contract |
 | --- | --- |
 | `subjects` | `bom-ref` of the crypto asset the finding concerns |
-| `annotator` | the QuReddy tool component (`tool/qureddy`) |
+| `annotator` | Inline application named `qureddy`. Only the tool in `metadata.tools` declares `tool/qureddy`. |
 | `timestamp` | the real scan completion time (`completed_at`); pinned to `1970-01-01T00:00:00+00:00` under `--deterministic` |
 | `text` | the finding ID/hash, rule, title, description, readiness, severity, runtime, evidence IDs, confidence, failure category when present, and standards citations |
 

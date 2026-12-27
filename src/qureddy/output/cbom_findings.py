@@ -112,9 +112,8 @@ def _finding_annotation(
     return {
         "bom-ref": f"annotation/finding/{finding_key}",
         "subjects": [subject],
-        "annotator": {
-            "component": {"bom-ref": "tool/qureddy", "name": "qureddy", "type": "application"}
-        },
+        # metadata.tools owns the tool's unique bom-ref. The annotator is inline.
+        "annotator": {"component": {"name": "qureddy", "type": "application"}},
         "timestamp": timestamp,
         "text": (
             f"{finding.title}\n{finding.description}"
