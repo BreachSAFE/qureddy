@@ -17,8 +17,8 @@ from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
 from qureddy.core.email_score import EmailScore
-from qureddy.output.cbom_email import assessed_delivery_locator
 from qureddy.output.cbom_interpretation import document_action
+from qureddy.output.index import assessed_delivery_locator
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult

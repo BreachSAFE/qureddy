@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """ScanResult → Rich4 assessment with separate grades for each measured subject.
 
-Primary score → grade, limitation and attributed factors
+Primary score → grade, assessed delivery, limitation and attributed factors
 Signature observations → inline forgery risk and a table for distinct methods
 Additional DNS evidence → separate policy grade, limitation and factors
 Message points → display the scale supplied by the email scoring model
@@ -22,6 +22,7 @@ from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN
 from qureddy.core.target_models import EmailDomainTarget
 from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS
+from qureddy.output.index import assessed_delivery_locator
 from qureddy.output.rich4.signature import signature_assessment
 from qureddy.output.rich4.styles import nist_level_style, outcome_style, severity_style, styled
 from qureddy.output.rich4.tables import field_table
@@ -55,6 +56,8 @@ def _print_assessment(console: Console, result: ScanResult) -> None:
     minimal = _non_delivery(result) or isinstance(score, DNSScore)
     grade = _quscore_value(score, summary.quscore_reason)
     rows: list[tuple[str, object | None]] = [("QuScore", grade)]
+    if locator := assessed_delivery_locator(result):
+        rows.append(("Assessed delivery", locator))
     risk, methods = signature_assessment(summary.signature_exposure)
     if risk is not None:
         rows.append(("Signature forgery", risk))

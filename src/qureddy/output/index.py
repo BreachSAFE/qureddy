@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Canonical records → linked report indexes and TLS presentation order."""
+"""Canonical records → linked report indexes, assessment identity and TLS presentation order."""
 
 from __future__ import annotations
 
@@ -84,6 +84,14 @@ class RenderIndex:
         if source is None:
             raise ValueError("Run assessment references missing delivery evidence")
         return self.assets[source.asset_id].locator
+
+
+def assessed_delivery_locator(result: ScanResult) -> str | None:
+    """Identify a graded child even when two receipts earned the same points."""
+    if not result.summary.delivery_scores:
+        return None
+    locator = build_index(result).assessment_locator()
+    return locator if locator != result.target.locator else None
 
 
 def build_index(result: ScanResult) -> RenderIndex:

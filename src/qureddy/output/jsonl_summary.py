@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Canonical summary and coverage → one trailing native JSONL record."""
+"""Canonical summary, assessment identity and coverage → one trailing native JSONL record."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from qureddy.output.index import in_wire_order
+from qureddy.output.index import assessed_delivery_locator, in_wire_order
 from qureddy.output.jsonl_ike import ike_dependency_status, ike_probe_records
 
 if TYPE_CHECKING:
@@ -57,12 +57,12 @@ def _certificate_chain(result: ScanResult) -> list[dict[str, Any]]:
 
 
 def _assessment_fields(result: ScanResult) -> dict[str, Any]:
-    """A scoped score can carry a limitation alongside the attributed factors."""
-    fields = result.summary.model_dump(mode="json", include={"delivery_scores", "policy_score"})
-    if result.summary.quscore is not None:
-        fields["quscore"] = result.summary.quscore.model_dump(mode="json")
-    if result.summary.quscore_reason is not None:
-        fields["quscore_reason"] = result.summary.quscore_reason
+    """Keep a child delivery's grade distinct from the domain in the target field."""
+    fields = result.summary.model_dump(
+        mode="json", include={"quscore", "policy_score", "delivery_scores", "quscore_reason"}
+    )
+    if locator := assessed_delivery_locator(result):
+        fields["assessment_locator"] = locator
     return fields
 
 
