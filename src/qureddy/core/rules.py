@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Rule metadata loader for externalized CWE, CVSS, and impact mappings.
+"""Rule metadata loader for externalized CWE, CVSS, and description mappings.
 
 Loads registry.json once and caches it. Lookup chain:
-  rules[rule_id].impact → cwe[rules[rule_id].cwe].impact → default.impact
+  rules[rule_id].description → cwe[rules[rule_id].cwe].description → default.description
 """
 
 from __future__ import annotations
@@ -39,26 +39,30 @@ def cvss_for_cwe(cwe_id: str) -> tuple[float, str] | None:
     return None
 
 
-def impact_for_rule(rule_id: str) -> str:
-    """Return impact statement for a rule, with fallback chain.
+def description_for_rule(rule_id: str) -> str:
+    """Return description for a rule, with fallback chain.
 
-    Lookup: rules[rule_id].impact → cwe[cwe_id].impact → default.impact
+    Lookup: rules[rule_id].description → cwe[cwe_id].description → default.description
     """
     data = _load_rules()
     rule = data.get("rules", {}).get(rule_id)
 
-    # 1. Rule-specific impact
-    if rule and rule.get("impact"):
-        return rule["impact"]
+    # 1. Rule-specific description
+    if rule and rule.get("description"):
+        return rule["description"]
 
-    # 2. CWE-level impact
+    # 2. CWE-level description
     if rule and rule.get("cwe"):
         cwe = data.get("cwe", {}).get(rule["cwe"])
-        if cwe and cwe.get("impact"):
-            return cwe["impact"]
+        if cwe and cwe.get("description"):
+            return cwe["description"]
 
-    # 3. Default impact
-    return data.get("default", {}).get("impact", "Review for crypto-agility gaps.")
+    # 3. Default description
+    return data.get("default", {}).get("description", "Review for crypto-agility gaps.")
+
+
+# Keep backward-compatible alias
+impact_for_rule = description_for_rule
 
 
 def cwe_name(cwe_id: str) -> str | None:

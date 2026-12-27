@@ -28,7 +28,7 @@ from typing import IO, TYPE_CHECKING, Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from qureddy.core.finding_identity import email_outcome_hash
-from qureddy.core.rules import impact_for_rule
+from qureddy.core.rules import description_for_rule
 from qureddy.output._finding_common import event_index, finding_meta
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
 from qureddy.output.index import build_index
@@ -108,21 +108,21 @@ def _extracted_results(finding: Finding) -> list[str]:
 
 
 def _synthesize_description(result: ScanResult, finding: Finding) -> str:
-    """Synthesize an intelligent description combining observation and impact.
+    """Synthesize an intelligent description combining observation and registry description.
 
     DefectDojo's Impact field is read-only, so we write a concise, high-signal
     description that integrates the what (observation) and why (consequence).
 
-    Impact text is loaded from data/rules.json via the rules loader.
+    Description text is loaded from data/registry.json via the rules loader.
     """
     desc = finding.description
     if result.target.scheme == "email" and finding.evidence_ids:
         desc += " Evidence: " + ", ".join(finding.evidence_ids)
 
-    # Get impact from rules.json (rule-specific → CWE fallback → default)
-    impact_suffix = impact_for_rule(finding.rule_id)
+    # Get description from registry.json (rule-specific → CWE fallback → default)
+    description_suffix = description_for_rule(finding.rule_id)
 
-    return f"{desc} {impact_suffix}"
+    return f"{desc} {description_suffix}"
 
 
 def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
