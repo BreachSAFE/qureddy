@@ -126,6 +126,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- Ethereum account evidence preserves the exact nonce and balance in wei,
+  including changes below the displayed ETH precision (#2038).
 - TLS attempt totals count timed-out sweeps and exclude coverage gaps
   regardless of the order in which evidence is merged (#1977).
 - Wallet HTTP evidence distinguishes error responses from unanswered requests.
