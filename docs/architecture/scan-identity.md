@@ -99,8 +99,10 @@ A batch can contain several deliveries for one domain. Each delivery's
 asset locator includes its delivery run ID. That asset contributes to the hash
 even for unsigned and unexamined messages. Existing child keys may change once
 on upgrade. Reversing the input order keeps the new keys stable.
-Email CSV maps the
-domain asset to `Cloud Account Id` and keeps the execution ID in `scan_id`.
+
+Email CSV writes each finding’s `asset_id` to `Cloud Account Id`. In a batch,
+use this ID to match the row’s grade to a delivery or the domain.
+`target_locator` identifies the domain and `scan_id` identifies the run.
 Importers can distinguish a changed outcome from a repeated export.
 
 ## Pressure test
