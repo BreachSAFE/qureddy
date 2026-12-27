@@ -5,6 +5,7 @@
     ReportTarget ──▶ canonical identity ──▶ stable asset digest
          │                    └─────────▶ readable bounded slug
          └────────────────────▶ run hint + high-entropy scan ID
+    Observations + conclusions → canonical inventory → assessment → scan context
 
 Asset identity excludes execution state. Scan identity includes execution time
 and a cryptographically random suffix. Evidence and finding identities use the
@@ -42,6 +43,8 @@ from qureddy.core.signature_exposure import (
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from qureddy.core.models import Asset, ObservationType, ReportTarget, ScanResult, ScanSummary
 
 _ASSET_DIGEST_HEX_LEN = 20
@@ -197,13 +200,35 @@ def _asset_fingerprint(asset: Asset) -> str:
 
 def canonicalize_scan_result(result: ScanResult) -> ScanResult:
     """Assign stable evidence/finding identities and repair their references."""
-    assets = tuple(_canonical_asset(asset, result.target) for asset in result.assets)
+    assets, evidence, findings, updates = canonicalize_inventory(
+        result.target, result.assets, result.evidence, result.findings
+    )
+    return apply_scan_context(
+        result.model_copy(
+            update={
+                "assets": assets,
+                "evidence": tuple(evidence),
+                "findings": tuple(findings),
+                "summary": _resolve_summary_refs(result.summary, updates),
+            }
+        )
+    )
+
+
+def canonicalize_inventory(
+    target: ReportTarget,
+    assets: tuple[Asset, ...],
+    observations: Sequence[Evidence],
+    conclusions: Sequence[Finding],
+) -> tuple[tuple[Asset, ...], list[Evidence], list[Finding], dict[str, str]]:
+    """Resolve identities before assessment. Existing summaries also need the ID map."""
+    assets = tuple(_canonical_asset(asset, target) for asset in assets)
     asset_by_id = {asset.id: asset for asset in assets}
     evidence_updates: dict[str, str] = {}
     evidence: list[Evidence] = []
     evidence_ids: set[str] = set()
-    for item in result.evidence:
-        old_id, canonical = _canonical_evidence(item, result.target, asset_by_id, evidence_ids)
+    for item in observations:
+        old_id, canonical = _canonical_evidence(item, target, asset_by_id, evidence_ids)
         if old_id in evidence_updates:
             raise ValueError("duplicate temporary evidence identifier")
         evidence_updates[old_id] = canonical.id
@@ -212,18 +237,20 @@ def canonicalize_scan_result(result: ScanResult) -> ScanResult:
     evidence_by_id = {item.id: item for item in evidence}
     findings = [
         _canonical_finding(item, asset_by_id, evidence_by_id, evidence_updates, finding_ids)
-        for item in result.findings
+        for item in conclusions
     ]
+    return assets, evidence, findings, evidence_updates
+
+
+def apply_scan_context(result: ScanResult) -> ScanResult:
+    """Attach transport and signature explanations to a report with stable references."""
     transport = result.target.transport_fields()
-    exposures = assess_signatures(evidence)
-    summary = with_signature_risk(result.summary.model_copy(update=transport), exposures)
+    exposures = assess_signatures(result.evidence)
     return result.model_copy(
         update={
             "scan": result.scan.model_copy(update=transport),
-            "assets": assets,
-            "evidence": tuple(evidence),
-            "findings": explain_signatures(findings, exposures),
-            "summary": _resolve_summary_refs(summary, evidence_updates),
+            "findings": explain_signatures(list(result.findings), exposures),
+            "summary": with_signature_risk(result.summary.model_copy(update=transport), exposures),
         }
     )
 
