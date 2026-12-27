@@ -26,7 +26,7 @@ from typing import IO, TYPE_CHECKING, Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from qureddy.core.cwe import DEFAULT_CRYPTO_IMPACT, impact_for_cwe
+from qureddy.core.cwe import impact_for_cwe  # noqa: F401 - used in tests
 from qureddy.core.finding_identity import email_outcome_hash, finding_hash
 from qureddy.output._finding_common import ike_metadata
 from qureddy.output._nuclei_common import _ip_or_none, _nuclei_type
@@ -104,6 +104,34 @@ def _extracted_results(finding: Finding) -> list[str]:
     ]
 
 
+def _synthesize_description(result: ScanResult, finding: Finding) -> str:
+    """Synthesize an intelligent description combining observation and impact.
+
+    DefectDojo's Impact field is read-only, so we write a concise, high-signal
+    description that integrates the what (observation) and why (consequence).
+    """
+    desc = finding.description
+    if result.target.scheme == "email" and finding.evidence_ids:
+        desc += " Evidence: " + ", ".join(finding.evidence_ids)
+
+    # Map CWE to concise impact statement
+    impact_suffix = ""
+    if finding.cwe_ids:
+        cwe = finding.cwe_ids[0]
+        if cwe == "CWE-327":
+            impact_suffix = "Enables decryption of sensitive data."
+        elif cwe == "CWE-757":
+            impact_suffix = "Allows downgrade to weaker cryptography."
+        elif cwe == "CWE-326":
+            impact_suffix = "Insufficient strength against modern attacks."
+        elif cwe == "CWE-328":
+            impact_suffix = "Enables signature forgery."
+    if not impact_suffix:
+        impact_suffix = "Review for crypto-agility gaps."
+
+    return f"{desc} {impact_suffix}"
+
+
 def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
     classification = NucleiClassification(
         cwe_id=list(finding.cwe_ids) if finding.cwe_ids else None,
@@ -111,17 +139,7 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
         cvss_score=finding.cvss_score,
     )
     classification_data = classification.model_dump(by_alias=True, exclude_none=True)
-    description = finding.description
-    if result.target.scheme == "email" and finding.evidence_ids:
-        # The DefectDojo Nuclei importer retains descriptions but drops event.meta.
-        description += "\nEvidence IDs: " + ", ".join(finding.evidence_ids)
-    # Append CWE-specific impact or generic crypto impact for DefectDojo visibility.
-    impact = None
-    if finding.cwe_ids:
-        impact = impact_for_cwe(finding.cwe_ids[0])
-    if impact is None:
-        impact = DEFAULT_CRYPTO_IMPACT
-    description += f"\n\nImpact: {impact}"
+    description = _synthesize_description(result, finding)
     return NucleiInfo(
         name=finding.title,
         severity=finding.severity.value,
