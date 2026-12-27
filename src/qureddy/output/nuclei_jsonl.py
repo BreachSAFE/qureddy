@@ -99,7 +99,6 @@ def _unique_template_id(finding: Finding, assets: tuple[Asset, ...] = ()) -> str
 
 
 def _extracted_results(finding: Finding) -> list[str]:
-    return []  # Disable Results section - info already in description
     return [
         value
         for value in (finding.algorithm, finding.protocol_version, finding.negotiated_group)
@@ -114,7 +113,6 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
         cvss_score=finding.cvss_score,
     )
     classification_data = classification.model_dump(by_alias=True, exclude_none=True)
-    # Description already synthesized in Finding model_validator
     desc = finding.description
     if result.target.scheme == "email" and finding.evidence_ids:
         desc += " Evidence: " + ", ".join(finding.evidence_ids)
