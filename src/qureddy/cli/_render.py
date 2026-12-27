@@ -254,11 +254,6 @@ def _certificate_text(result: ScanResult) -> str | None:
         for item in in_wire_order(result).evidence
         if (cert := item.certificate) and cert.pem
     ]
-    return _join_pems(pems if result.target.scheme in {"tls", "cert"} else pems[:1])
-
-
-def _join_pems(pems: list[str]) -> str | None:
-    """Separate presented certificate blocks with exactly one newline."""
     return "\n".join(pems) + "\n" if pems else None
 
 
