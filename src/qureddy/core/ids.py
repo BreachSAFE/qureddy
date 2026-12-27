@@ -34,6 +34,7 @@ from qureddy.core.protocol_identifiers import (
     evidence_protocol_identifiers,
     finding_protocol_identifiers,
 )
+from qureddy.core.rules import guidance_fields
 from qureddy.core.signature_exposure import (
     assess_signatures,
     explain_signatures,
@@ -337,8 +338,10 @@ def _canonical_finding(
         f"finding {item.id!r}", item.evidence_ids, evidence_updates
     )
     item = item.model_copy(update={"evidence_ids": resolved_evidence_ids})
+    observation = finding_observation_type(item, evidence)
     item = item.model_copy(
-        update=_metadata_update(item, finding_observation_type(item, evidence))
+        update=_metadata_update(item, observation)
+        | guidance_fields(item, observation)
         | {"protocol_identifiers": finding_protocol_identifiers(item, evidence)}
     )
     identity_hash = finding_identity_hash(item, primary=item.primary_evidence(evidence))

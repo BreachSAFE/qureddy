@@ -12,7 +12,7 @@ unclassified instead of receiving a speculative CWE.
                                       ├─▶ Rich
                                       └─▶ CBOM annotation text
 
-Rule metadata is externalized in data/rules.json and loaded by core/rules.py.
+Rule metadata is externalized in data/registry.json and loaded by core/rules.py.
 """
 
 from __future__ import annotations
@@ -47,13 +47,3 @@ def cwe_info_for_id(cwe_id: str) -> CWEInfo | None:
     if name is None:
         return None
     return CWEInfo(identifier=cwe_id, name=name)
-
-
-# Default impact statement for informational findings without a CWE classification.
-DEFAULT_CRYPTO_IMPACT = (
-    "Cryptographic configuration observations may indicate readiness gaps as NIST "
-    "accelerates post-quantum migration timelines (IR 8547). Crypto-agile architectures "
-    "simplify future transitions and reduce remediation urgency."
-)
-
-

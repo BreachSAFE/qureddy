@@ -17,7 +17,6 @@ from qureddy.core.certificate import CertificateDetails  # noqa: TC001
 from qureddy.core.certificate_score import CertificateScore
 from qureddy.core.coverage import CoverageReceipt  # noqa: TC001
 from qureddy.core.cwe import cvss_for_cwe, cwe_ids_for_rule
-from qureddy.core.rules import description_for_rule
 from qureddy.core.dns import DNSObservation  # noqa: TC001 -- runtime field
 from qureddy.core.dns_score import DNSScore
 from qureddy.core.email import DKIMAssessment, EmailObservation  # noqa: TC001 -- runtime fields
@@ -38,6 +37,7 @@ from qureddy.core.probe_models import ScanMetadata as ScanMetadata  # noqa: TC00
 from qureddy.core.probe_models import ScanProvenance as ScanProvenance  # noqa: PLC0414 -- public API
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
+from qureddy.core.rules import description_for_rule
 from qureddy.core.score_policy import validate_assessment
 from qureddy.core.signature_exposure import SignatureExposure, assess_signatures
 from qureddy.core.ssh_score import SSHScore
@@ -263,8 +263,9 @@ class Finding(BaseModel):
             if cvss is not None:
                 normalized["cvss_score"] = cvss[0]
                 normalized["cvss_metrics"] = cvss[1]
-        # Synthesize description: observation + registry description
-        if normalized.get("description"):
+        # A canonical report already carries the explanation it was issued with.
+        # Only compose fresh text. CWE, CVSS and field validation still run on replay.
+        if not normalized.get("finding_hash") and normalized.get("description"):
             registry_desc = description_for_rule(rule_id)
             normalized["description"] = f"{normalized['description']} {registry_desc}"
         return normalized
