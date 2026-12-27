@@ -8,7 +8,7 @@ import ipaddress
 import re
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from qureddy.core.errors import TargetParseError
 from qureddy.core.vocabulary import StartTLSMode
@@ -68,6 +68,12 @@ def is_ip_literal(value: str) -> bool:
     except ValueError:
         return False
     return True
+
+
+def _endpoint_locator(scheme: str, host: str, port: int) -> str:
+    """Bracket IPv6 so the last address segment cannot be mistaken for a port (#236)."""
+    rendered_host = f"[{host}]" if ":" in host else host
+    return f"{scheme}://{rendered_host}:{port}"
 
 
 class ScanTarget(BaseModel):
@@ -152,7 +158,6 @@ class ScanTarget(BaseModel):
 
     @model_validator(mode="after")
     def _locator_matches_endpoint(self) -> ScanTarget:
-        rendered_host = f"[{self.host}]" if ":" in self.host else self.host
         scheme = self.scheme
         if scheme == "email":
             if self.starttls_mode not in {None, StartTLSMode.SMTP}:
@@ -161,7 +166,7 @@ class ScanTarget(BaseModel):
             if self.sni != expected_sni:
                 raise ValueError("SMTP certificate identity must match the requested host")
             scheme = "smtp" if self.starttls_mode else "smtps"
-        expected = f"{scheme}://{rendered_host}:{self.port}"
+        expected = _endpoint_locator(scheme, self.host, self.port)
         if self.locator != expected:
             msg = f"locator {self.locator!r} does not match host/port/scheme {expected!r}"
             raise ValueError(msg)
@@ -178,6 +183,34 @@ class ScanTarget(BaseModel):
             msg = "subject cannot be empty or whitespace-only"
             raise ValueError(msg)
         return self
+
+
+def build_scan_target(
+    *,
+    original_input: str,
+    host: str,
+    port: int,
+    sni: str | None = None,
+    scheme: str = "tls",
+) -> ScanTarget:
+    """Build a parsed TLS, SSH or IKE target and preserve the parser's error contract.
+
+    Inputs that pass string-level checks can still fail a model validator. Surface
+    those failures as ``TargetParseError`` so the CLI reports invalid input.
+    """
+    try:
+        return ScanTarget(
+            original_input=original_input,
+            host=host,
+            port=port,
+            sni=sni,
+            scheme=scheme,
+            locator=_endpoint_locator(scheme, host, port),
+        )
+    except ValidationError as exc:
+        errors = exc.errors()
+        detail = errors[0].get("msg", "invalid target") if errors else "invalid target"
+        raise TargetParseError(f"invalid target: {detail}") from exc
 
 
 class _PortlessTarget[Scheme: str](BaseModel):
