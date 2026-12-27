@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Certificate chain-link finding builders."""
+"""Shared finding builders for certificate metadata, usage and chain links."""
 
 from __future__ import annotations
 
@@ -22,14 +22,14 @@ def chain_link_findings(
     asset: Asset,
     records: Sequence[tuple[Evidence, CertificateInfo]],
 ) -> tuple[Finding, ...]:
-    """Return per-certificate findings plus link findings for an ordered chain."""
+    """Report issuer mismatches between adjacent certificates in presentation order."""
     findings: list[Finding] = []
     for (child_evidence, child), (_parent_evidence, parent) in pairwise(records):
         if child.issuer == parent.subject:
             continue
         findings.append(
-            _finding_copy(
-                _finding_seed(asset, child_evidence, child),
+            copy_finding(
+                finding_seed(asset, child_evidence, child),
                 rule_id="tls.cert.chain_mismatch",
                 finding_type=FINDING_TYPE_CERTIFICATE_CHAIN_MISMATCH,
                 title="Certificate chain issuer mismatch",
@@ -44,20 +44,7 @@ def chain_link_findings(
     return tuple(findings)
 
 
-def malformed_certificate_finding(asset: Asset, evidence: Evidence, reason: str) -> Finding:
-    """Build a finding for a certificate file that could not produce metadata."""
-    return _finding_copy(
-        _finding_seed(asset, evidence, None),
-        rule_id="tls.cert.malformed",
-        finding_type="tls.cert.malformed",
-        title="Malformed certificate",
-        description=f"The certificate could not be safely classified: {reason}.",
-        severity=Severity.HIGH,
-        readiness=Readiness.UNKNOWN,
-    )
-
-
-def _finding_seed(asset: Asset, evidence: Evidence, certificate: CertificateInfo | None) -> Finding:
+def finding_seed(asset: Asset, evidence: Evidence, certificate: CertificateInfo | None) -> Finding:
     """Create a minimal finding template while preserving the evidence contract."""
     return Finding(
         id=new_id("finding"),
@@ -78,7 +65,7 @@ def _finding_seed(asset: Asset, evidence: Evidence, certificate: CertificateInfo
     )
 
 
-def _finding_copy(
+def copy_finding(
     template: Finding,
     *,
     rule_id: str,
