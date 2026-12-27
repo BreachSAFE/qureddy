@@ -43,18 +43,11 @@ def add_protocol_components(
     provides_edges: dict[str, list[str]],
 ) -> None:
     """Add one protocol asset per unique observed protocol and version."""
-    positive_evidence = [item for item in result.evidence if is_protocol_observation(item)]
-    protocol_versions = {
-        (evidence.protocol, evidence.protocol_version)
-        for evidence in positive_evidence
-        if evidence.protocol_version is not None
-    }
-    for protocol, protocol_version in sorted(protocol_versions):
-        matching = [
-            evidence
-            for evidence in positive_evidence
-            if (evidence.protocol, evidence.protocol_version) == (protocol, protocol_version)
-        ]
+    by_version: dict[tuple[str, str], list[Evidence]] = {}
+    for item in result.evidence:
+        if item.protocol_version is not None and is_protocol_observation(item):
+            by_version.setdefault((item.protocol, item.protocol_version), []).append(item)
+    for (protocol, protocol_version), matching in sorted(by_version.items()):
         ref = protocol_ref(protocol, protocol_version)
         bom.components.add(
             _protocol_component(
@@ -93,9 +86,8 @@ def _protocol_cipher_suites(
         # Opaque components are keyed by their observed spelling.
         for ref in _constituent_refs(observed, algorithm_refs):
             suite.algorithms.add(BomRef(value=ref))
-        # Legacy rows repeat the packed suite name in negotiated_group.
         group = item.negotiated_group
-        if group and group != observed and group in algorithm_refs:
+        if group and group in algorithm_refs:
             suite.algorithms.add(BomRef(value=algorithm_refs[group]))
     return [suites[name] for name in sorted(suites)]
 
