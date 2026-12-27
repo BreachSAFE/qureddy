@@ -133,6 +133,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   references survive offline JSON replay. Wallet transport retains the
   presented chain. Bundles keep the 140-column findings CSV and add quoted
   public certificates in `evidence.csv` when captured (#2059).
+- Bundle checks compare the ordered public chain and evidence CSV with
+  `scan.json` even when the manifest matches an incomplete export (#1409).
 - Verified SMTP connections report the negotiated NIST category, including
   classical zero, separately from the issuer signature and inventory. A single
   connection leaves the endpoint's best offer and floor unknown (#2053).

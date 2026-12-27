@@ -128,7 +128,7 @@ else .[0] end) as $doc |
 # Suite rows must follow the findings in the order derived from native evidence.
 [$rebuilt[0].suites[] | . + {type:"tls13_ciphersuite"}] as $suites |
 (events | with_entries(.value = compare_events($doc; .key; .value))) +
-{cbom:(compare_cbom($doc) + compare_replay)} |
+{cbom:(compare_cbom($doc) + compare_replay), bundle:$rebuilt[0].bundle} |
 if $lines[($doc.findings|length):-1] == $suites then .
 else .jsonl.tls13_ciphersuites = 1 end |
 {scan:$doc.scan.scan_id, scanner:$doc.target.scheme, findings:($doc.findings|length),
