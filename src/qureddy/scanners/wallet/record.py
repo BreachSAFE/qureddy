@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """The evidence and finding accumulator every wallet recorder writes through.
 
+    Lane + source + transaction count → Evidence → linked Finding
+
 One place builds an `Evidence` and its `Finding` together, so a recorder names
 a lane and a source expression (C1) and cannot emit one without the other.
 """
@@ -68,6 +70,10 @@ class Builder:
         description: str = "",
     ) -> None:
         """Add one observation and the finding that reports it."""
+        notes = _note(lane, source)
+        # Evidence identity includes notes, but not the count printed in the finding.
+        if observation is ObservationType.OBSERVED and name.startswith("transactions."):
+            notes += (f"value={value}",)
         item = Evidence(
             id=new_id("evidence"),
             asset_id=self.asset.id,
@@ -82,7 +88,7 @@ class Builder:
             primitive=PRIMITIVE if signature_algorithm else None,
             nist_quantum_security_level=NIST_LEVEL_SECP256K1 if signature_algorithm else None,
             confidence=confidence,
-            notes=_note(lane, source),
+            notes=notes,
         )
         self.evidence.append(item)
         self.findings.append(
