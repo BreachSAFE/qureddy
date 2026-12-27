@@ -136,8 +136,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   DefectDojo retains the assigned weaknesses on import (#889).
 - Bitcoin and Litecoin reports distinguish the transactions examined on one
   page from the address's confirmed output totals and balance (#950).
-- Bitcoin and Litecoin transaction evidence now includes the measured count.
-  Different counts on the same address have distinct evidence IDs (#2028).
+- Bitcoin and Litecoin ledger evidence includes the measured value. Different
+  transaction counts, output counts and balances on the same address have
+  distinct evidence IDs (#2028, #2031).
 - Wallet reports use Schnorr for Taproot and ECDSA for P2PKH. Only signing
   observations and their findings carry the signing algorithm and strength (#2007).
 - Wallet CBOMs omit address hashes when the witness program does not
