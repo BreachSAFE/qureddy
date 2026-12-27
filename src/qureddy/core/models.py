@@ -8,12 +8,10 @@ Evidence + rule verdicts + mapped CWE IDs → Finding → canonical identity and
 from __future__ import annotations
 
 import operator
-from datetime import datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
-from qureddy import __version__ as _version
 from qureddy.core import email_policy  # noqa: TC001 -- typed verdicts for Pydantic
 from qureddy.core.certificate import CertificateDetails, CertificateObservation  # noqa: TC001
 from qureddy.core.certificate_score import CertificateScore
@@ -35,6 +33,8 @@ from qureddy.core.probe_models import OpenSSLDependency as OpenSSLDependency  # 
 from qureddy.core.probe_models import ProbeCommand as ProbeCommand  # noqa: PLC0414
 from qureddy.core.probe_models import ProbeResult as ProbeResult  # noqa: TC001, PLC0414
 from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # noqa: TC001, PLC0414
+from qureddy.core.probe_models import ScanMetadata as ScanMetadata  # noqa: TC001, PLC0414 -- public API
+from qureddy.core.probe_models import ScanProvenance as ScanProvenance  # noqa: PLC0414 -- public API
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.score_policy import validate_assessment
@@ -175,13 +175,34 @@ class Evidence(BaseModel):
         default=None, exclude=True, repr=False
     )
     certificate_pem: str | None = Field(default=None, exclude=True, repr=False)
+    # Replayed reports contain public facts only. Keep one output field without
+    # synthesizing the original certificate bytes or replacing a live observation.
+    public_certificate: CertificateDetails | None = Field(
+        default=None, validation_alias="certificate", exclude=True, repr=False
+    )
+
+    @model_validator(mode="after")
+    def _certificate_source(self) -> Evidence:
+        public = self.public_certificate
+        if public is None:
+            return self
+        if self.certificate_record is not None or self.certificate_pem is not None:
+            raise ValueError("conflicting public and collected certificate evidence")
+        if (
+            self.evidence_type != "tls.cert.signature"
+            or self.observation_type is not ObservationType.OBSERVED
+            or self.failure_category is not None
+            or self.algorithm != public.signature_algorithm
+        ):
+            raise ValueError("certificate signature differs from the linked observation")
+        return self
 
     @computed_field(exclude_if=lambda value: value is None)  # type: ignore[prop-decorator]
     @property
     def certificate(self) -> CertificateDetails | None:
-        """Return the stable public projection of an internal certificate observation."""
+        """Use the same public details for collected and reloaded evidence."""
         observed = self.certificate_record
-        return observed.public_details() if observed is not None else None
+        return observed.public_details() if observed is not None else self.public_certificate
 
 
 class Finding(BaseModel):
@@ -250,35 +271,6 @@ class Finding(BaseModel):
         normalized = values.copy()
         normalized["cwe_ids"] = cwe_ids_for_rule(str(normalized.get("rule_id", "")))
         return normalized
-
-
-class ScanProvenance(BaseModel):
-    """Advisory build identity; absent context remains explicitly null."""
-
-    model_config = FROZEN
-
-    distribution: str
-    source_revision: str | None = None
-    source_dirty: bool | None = None
-    container_digest: str | None = None
-
-
-class ScanMetadata(BaseModel):
-    """Run-level metadata. Built once at end-of-scan."""
-
-    model_config = FROZEN
-
-    scan_id: str
-    started_at: datetime
-    completed_at: datetime
-    scanner_name: str = "tls"
-    scanner_version: str = _version
-    status: str
-    transport_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)
-    starttls_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)
-    total_attempts: int = 1
-    duration_ms: int | None = _optional_metadata_field(ge=0)
-    provenance: ScanProvenance | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 type ScanScore = SSHScore | QuScoreResult | EmailScore | CertificateScore | DNSScore

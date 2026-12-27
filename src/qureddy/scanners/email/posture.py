@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from qureddy.core.algorithm_profile import classify_key_exchange
+from qureddy.core.coverage import FailureCategory
 from qureddy.core.dnssec import DNSSEC_BOGUS_RULE
 from qureddy.core.email import DNS_DKIM_SOURCE, OFFLINE_DKIM_SOURCE, DKIMSignature, PostmasterReport
 from qureddy.core.email_policy import DeliveryContext
@@ -157,8 +158,12 @@ def _policy_reasons(result: ScanResult) -> set[str]:
 def _connection_reasons(result: ScanResult) -> Iterator[str]:
     """A DNS policy or imported message cannot establish a direct SMTP connection."""
     if result.target.port is not None:
-        failed = bool(result.summary.failure_category)
-        yield "smtp_connection_failed" if failed else "smtp_connection_verified"
+        failure = result.summary.failure_category
+        yield "smtp_connection_failed" if failure else "smtp_connection_verified"
+        if failure is FailureCategory.TLS_CERTIFICATE_VERIFICATION_FAILED:
+            yield "smtp_certificate_fail"
+        elif failure is FailureCategory.SMTP_STARTTLS_NOT_ADVERTISED:
+            yield "smtp_starttls_unavailable"
 
 
 def _reasons(result: ScanResult) -> set[str]:
@@ -195,6 +200,7 @@ def _exchange_axes(reasons: set[str]) -> tuple[AxisStatus, PqcSupport]:
 
 def _axes(reasons: set[str]) -> PostureAxes:
     exchange, support = _exchange_axes(reasons)
+    transport_issue = bool(reasons.intersection(TRANSPORT_ISSUES))
     authentication = AxisStatus.UNKNOWN
     if "classical_dkim_method" in reasons:
         authentication = AxisStatus.CLASSICAL
@@ -205,11 +211,7 @@ def _axes(reasons: set[str]) -> PostureAxes:
         key_exchange=exchange,
         authentication=authentication,
         downgrade_resistance=AxisStatus.UNKNOWN,
-        protocol_hygiene=(
-            AxisStatus.ACTION_NEEDED
-            if reasons.intersection(TRANSPORT_ISSUES)
-            else AxisStatus.UNKNOWN
-        ),
+        protocol_hygiene=AxisStatus.ACTION_NEEDED if transport_issue else AxisStatus.UNKNOWN,
     )
 
 

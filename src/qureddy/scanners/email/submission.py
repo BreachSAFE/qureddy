@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""One explicit SMTP client connection → verified MailSession or a coverage failure.
+"""One SMTP connection → verified MailSession and peer DER, or a coverage failure.
 
 No mail, authentication, capability inventory or plaintext retry. The server's
 free-form replies never enter a report. A new EHLO follows the TLS boundary.
@@ -21,9 +21,10 @@ from qureddy.core.email_policy import MailSession
 if TYPE_CHECKING:
     from qureddy.core.models import ScanTarget
 
-_TIMEOUT_SECONDS = 8
+SMTP_TIMEOUT_SECONDS = 8
 _EHLO_OK = 250  # RFC 5321 §4.1.1.1
 _LIVE_SOURCE = "Verified SMTP connection"
+type _VerifiedSession = tuple[MailSession, bytes | None]
 
 
 def _connect(target: ScanTarget, context: ssl.SSLContext) -> smtplib.SMTP:
@@ -33,11 +34,11 @@ def _connect(target: ScanTarget, context: ssl.SSLContext) -> smtplib.SMTP:
             target.host,
             target.port,
             local_hostname="localhost",
-            timeout=_TIMEOUT_SECONDS,
+            timeout=SMTP_TIMEOUT_SECONDS,
             context=context,
         )
     return smtplib.SMTP(
-        target.host, target.port, local_hostname="localhost", timeout=_TIMEOUT_SECONDS
+        target.host, target.port, local_hostname="localhost", timeout=SMTP_TIMEOUT_SECONDS
     )
 
 
@@ -52,14 +53,17 @@ def _greet(client: smtplib.SMTP) -> None:
         raise smtplib.SMTPHeloError(code, "EHLO failed")
 
 
-def _session(target: ScanTarget, client: smtplib.SMTP) -> MailSession:
+def _session(target: ScanTarget, client: smtplib.SMTP) -> _VerifiedSession:
     """Record the negotiated values, never infer a KEX group from the cipher."""
     sock = client.sock
-    if not isinstance(sock, ssl.SSLSocket) or not (cipher := sock.cipher()) or not sock.version():
+    if not isinstance(sock, ssl.SSLSocket):
         raise ssl.SSLError("TLS session unavailable")
+    cipher, version = sock.cipher(), sock.version()
+    if not cipher or not version:
+        raise ssl.SSLError("TLS parameters unavailable")
     source, peer = sock.getsockname(), sock.getpeername()
     checked = datetime.now(UTC)
-    return MailSession(
+    session = MailSession(
         utc=checked,
         client_ip=ip_address(source[0]),
         client_port=source[1],
@@ -69,16 +73,18 @@ def _session(target: ScanTarget, client: smtplib.SMTP) -> MailSession:
         role="submission" if target.port in {465, 587} else None,
         mode="starttls" if target.starttls_mode else "implicit",
         starttls_advertised=True if target.starttls_mode else None,
-        tls=sock.version(),
+        tls=version,
         cipher=cipher[0],
         group=sock.group(),
         certificate_validation="pass",
         certificate_validator="Python-ssl",
         certificate_validated_at=checked,
     )
+    # A second connection could return a different certificate.
+    return session, sock.getpeercert(binary_form=True)
 
 
-def _verified_session(target: ScanTarget) -> MailSession:
+def _verified_session(target: ScanTarget) -> _VerifiedSession:
     """RFC 3207 §4.2 resets SMTP state. RFC 8314 §3.3 permits either TLS mode."""
     context = ssl.create_default_context()
     context.hostname_checks_common_name = False
@@ -87,29 +93,36 @@ def _verified_session(target: ScanTarget) -> MailSession:
             _greet(client)
             client.starttls(context=context)
         _greet(client)
-        session = _session(target, client)
+        connection = _session(target, client)
         # A peer closing during QUIT cannot undo the completed TLS and EHLO.
         with suppress(OSError):
             client.quit()
-        return session
+        return connection
 
 
-def connect_smtp(target: ScanTarget) -> tuple[MailSession | None, CoverageReceipt]:
+def connect_smtp(target: ScanTarget) -> tuple[_VerifiedSession | None, CoverageReceipt]:
     """Keep connection failures scoped to the client attempt, outside numeric scoring."""
     try:
-        session = _verified_session(target)
+        connection = _verified_session(target)
     except ssl.SSLCertVerificationError:
+        category = FailureCategory.TLS_CERTIFICATE_VERIFICATION_FAILED
         reason = "SMTP certificate or server identity could not be verified."
     except smtplib.SMTPNotSupportedError:
-        reason = "STARTTLS was unavailable. No plaintext fallback."
+        # Only starttls() can raise this here. A rejected STARTTLS command
+        # after advertisement is an SMTP response error instead.
+        category = FailureCategory.SMTP_STARTTLS_NOT_ADVERTISED
+        reason = "The SMTP EHLO response did not advertise STARTTLS. No plaintext fallback."
     except ssl.SSLError:
+        category = FailureCategory.TLS_HANDSHAKE_FAILED
         reason = "SMTP TLS negotiation failed."
     except smtplib.SMTPException:
+        category = FailureCategory.SMTP_PROTOCOL_FAILED
         reason = "SMTP session could not be established."
     except OSError:
+        category = FailureCategory.TARGET_CONNECT_FAILED
         reason = "Could not connect to the SMTP service."
     else:
-        return session, CoverageReceipt(
+        return connection, CoverageReceipt(
             collector="SMTP",
             scope="SMTP session",
             state=CoverageState.COMPLETE,
@@ -119,6 +132,6 @@ def connect_smtp(target: ScanTarget) -> tuple[MailSession | None, CoverageReceip
         collector="SMTP",
         scope="SMTP session",
         state=CoverageState.FAILED,
-        failure_category=FailureCategory.TARGET_CONNECT_FAILED,
+        failure_category=category,
         reason=reason,
     )

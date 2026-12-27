@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Stable protocol-neutral vocabulary shared by QuReddy models and policy."""
+"""Collector observations and failures → typed model values → policy and reports."""
 
 from __future__ import annotations
 
@@ -176,7 +176,10 @@ class FailureCategory(str, Enum):
     LOCAL_IKE_SCAN_BROKEN = "local_ike_scan_broken"
     TARGET_SCAN_FAILED = "target_scan_failed"
     TARGET_CONNECT_FAILED = "target_connect_failed"
+    TLS_CERTIFICATE_VERIFICATION_FAILED = "tls_certificate_verification_failed"
     TLS_HANDSHAKE_FAILED = "tls_handshake_failed"
+    SMTP_STARTTLS_NOT_ADVERTISED = "smtp_starttls_not_advertised"
+    SMTP_PROTOCOL_FAILED = "smtp_protocol_failed"
     SNI_REQUIRED_OR_WRONG = "sni_required_or_wrong"
     MIDDLEBOX_OR_MTU_FAILURE = "middlebox_or_mtu_failure"
     PARSE_NO_GROUP = "parse_no_group"

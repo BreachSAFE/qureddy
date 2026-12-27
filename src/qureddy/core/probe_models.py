@@ -1,11 +1,17 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Runtime dependencies, commands and recorded probe results."""
+"""Runtime dependencies and commands → probe results.
+
+Build provenance and scan timing → run metadata shared by all reports.
+"""
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
+from qureddy import __version__ as _version
 from qureddy.core.vocabulary import FailureCategory  # noqa: TC001
 
 FROZEN = ConfigDict(frozen=True, extra="forbid")
@@ -74,3 +80,32 @@ class ProbeResult(BaseModel):
     duration_ms: int
     attempt_number: int = 1
     failure_category: FailureCategory | None = None
+
+
+class ScanProvenance(BaseModel):
+    """Advisory build identity; absent context remains explicitly null."""
+
+    model_config = FROZEN
+
+    distribution: str
+    source_revision: str | None = None
+    source_dirty: bool | None = None
+    container_digest: str | None = None
+
+
+class ScanMetadata(BaseModel):
+    """Run-level metadata. Built once at end-of-scan."""
+
+    model_config = FROZEN
+
+    scan_id: str
+    started_at: datetime
+    completed_at: datetime
+    scanner_name: str = "tls"
+    scanner_version: str = _version
+    status: str
+    transport_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    starttls_mode: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    total_attempts: int = 1
+    duration_ms: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
+    provenance: ScanProvenance | None = Field(default=None, exclude_if=lambda value: value is None)
