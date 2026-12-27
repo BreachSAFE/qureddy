@@ -42,7 +42,7 @@
   },
   "cwe": {
     "CWE-200": {
-      "name": "Exposure of Sensitive Information",
+      "name": "Exposure of Sensitive Information to an Unauthorized Actor",
       "cvss_score": 5.3,
       "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
       "impact": "Sensitive data disclosed to unauthorized parties; reconnaissance or credential theft enabler."
@@ -66,7 +66,7 @@
       "impact": "Known cryptanalytic weakness; ciphertext recoverable with moderate effort."
     },
     "CWE-328": {
-      "name": "Reversible One-Way Hash",
+      "name": "Use of Weak Hash",
       "cvss_score": 5.3,
       "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
       "impact": "Collision or preimage attack enables forgery; signature trust compromised."
