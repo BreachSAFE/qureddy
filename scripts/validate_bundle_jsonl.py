@@ -8,9 +8,14 @@ scan.json + scan.jsonl → findings, optional TLS suite rows, summary → record
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from scripts.bundle_json import read_object, same_json
+
+from qureddy.output.tls13_suites import tls13_suite_rows
+
+if TYPE_CHECKING:
+    from qureddy.core.models import ScanResult
 
 _OPTIONAL_FIELDS = (
     "quscore",
@@ -57,30 +62,12 @@ def _jsonl_key(record: dict[str, Any]) -> tuple[Any, ...]:
     )
 
 
-def _check_suite_evidence(suites: list[dict[str, Any]], canonical: dict[str, Any]) -> None:
-    """Require a matching canonical evidence item for every suite."""
-    evidence_ids = {
-        item["id"]
-        for item in canonical.get("evidence", [])
-        if isinstance(item, dict) and isinstance(item.get("id"), str)
-    }
-    for row in suites:
-        ref = row.get("evidence_id")
-        if not isinstance(ref, str) or not ref or ref not in evidence_ids:
-            raise ValueError("scan.json: TLS 1.3 suite has no matching evidence")
-
-
-def _suite_start(records: list[dict[str, Any]], canonical: dict[str, Any]) -> int:
-    """Check the suite rows between the findings and the final scan summary."""
-    suites = canonical.get("tls13_ciphersuites", [])
-    if not isinstance(suites, list) or any(not isinstance(row, dict) for row in suites):
-        raise ValueError("scan.json: invalid TLS 1.3 suite list")
-    boundary = len(records) - 1 - len(suites)
-    if boundary < 0 or records[boundary:-1] != [
-        {**row, "type": "tls13_ciphersuite"} for row in suites
-    ]:
-        raise ValueError("scan.jsonl: TLS 1.3 suite rows differ from scan.json")
-    _check_suite_evidence(suites, canonical)
+def _suite_start(records: list[dict[str, Any]], result: ScanResult) -> int:
+    """Match each suite row to its canonical observation, including failed probes."""
+    expected = [{"type": "tls13_ciphersuite", **row} for row in tls13_suite_rows(result)]
+    boundary = len(records) - 1 - len(expected)
+    if boundary < 0 or not same_json(records[boundary:-1], expected):
+        raise ValueError("scan.jsonl: TLS 1.3 suite rows differ from scan.json evidence")
     return boundary
 
 
@@ -149,7 +136,7 @@ def _check_sweep_durations(coverage: list[dict[str, Any]], evidence: list[dict[s
 
 
 def _jsonl_findings(
-    path: Path, canonical: dict[str, Any]
+    path: Path, canonical: dict[str, Any], result: ScanResult
 ) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
     """Validate the finding, TLS suite and summary sections of one JSONL stream."""
     scan = canonical["scan"]
@@ -158,7 +145,7 @@ def _jsonl_findings(
     _check_summary(summary, scan)
     if scan["scanner_name"] == "tls":
         _check_tls_timing(summary, canonical)
-    findings = records[: _suite_start(records, canonical)]
+    findings = records[: _suite_start(records, result)]
     for record in findings:
         if record.get("type") == "scan_summary":
             raise ValueError("scan.jsonl: duplicate scan_summary")
@@ -170,11 +157,13 @@ def _jsonl_findings(
     return summary, findings, len(records)
 
 
-def validate_jsonl_parity(run_dir: Path, canonical: dict[str, Any]) -> int:
+def validate_jsonl_parity(run_dir: Path, canonical: dict[str, Any], result: ScanResult) -> int:
     """Validate JSONL correlation and parity with native JSON findings."""
     summary = canonical["summary"]
     findings = canonical["findings"]
-    jsonl_summary, jsonl_findings, count = _jsonl_findings(run_dir / "scan.jsonl", canonical)
+    jsonl_summary, jsonl_findings, count = _jsonl_findings(
+        run_dir / "scan.jsonl", canonical, result
+    )
     if canonical["scan"]["scanner_name"] == "dns" and not same_json(
         jsonl_summary.get("dns_evidence"), canonical["evidence"]
     ):

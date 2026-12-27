@@ -21,7 +21,7 @@ from typing import Any
 # Direct script invocation needs the checkout root for both local imports.
 sys.path.insert(0, str(REPOSITORY_ROOT := Path(__file__).resolve().parents[1]))
 
-from scripts.bundle_json import read_object, same_json
+from scripts.bundle_json import read_object, same_json, validated_scan
 from scripts.validate_bundle_jsonl import validate_jsonl_parity
 from scripts.validate_bundle_scores import (
     validate_dns_sarif,
@@ -393,6 +393,7 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
         raise ValueError(f"missing artifacts: {', '.join(missing)}")
 
     canonical = _load_canonical(run_dir, scanner, target)
+    result = validated_scan(canonical)
     scan = canonical["scan"]
     summary = canonical["summary"]
     validate_scores(canonical)
@@ -404,7 +405,7 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     validate_cbom_scores(cbom, canonical)
     validate_signature_exposure(cbom, canonical)
     _validate_markdown(run_dir, canonical, cbom)
-    jsonl_count = validate_jsonl_parity(run_dir, canonical)
+    jsonl_count = validate_jsonl_parity(run_dir, canonical, result)
     _validate_reports(run_dir, scanner, canonical)
     sarif_count = "not-requested"
     if sarif is not None:
