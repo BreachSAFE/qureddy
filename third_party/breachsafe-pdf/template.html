@@ -161,6 +161,12 @@
         <p class="font-mono mt-1">DNS policy · {{if .Scan.QuScore}}Assessed{{else}}Incomplete coverage{{end}}</p>
         {{else if or (eq .Scan.ScannerName "email") (eq .Scan.QuScoreScope "certificate")}}
         <p class="font-mono mt-1">{{.Scan.QuScoreScope | title}} · {{.Scan.QuScoreStatus | title}}</p>
+        {{else if eq .Scan.ScannerName "tls"}}
+          {{- range .Coverage}}
+            {{- if and (eq .Collector "tls.legacy_cipher_sweep") (eq .Reason "runtime_unavailable" "skipped_by_request")}}
+        <p class="detail-line text-sm"><strong>Legacy OpenSSL did not run</strong> ({{.Reason}}). Legacy cipher coverage is incomplete.</p>
+            {{- end}}
+          {{- end -}}
         {{end}}
         {{if and (or (not .Scan.QuScoreRating) (eq .Scan.QuScoreScope "certificate" "dns")) .Scan.QuScoreReason}}
         <p class="text-sm text-muted mt-1">{{.Scan.QuScoreReason}}</p>
