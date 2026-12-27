@@ -96,6 +96,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Changed
 
+- XMPP connection arguments and legacy coverage reports now use one rule for
+  deciding when the server name requires `-xmpphost` (#1978).
 - DNS reports distinguish direct publication units, assessment coverage
   and the full DNS grade. Quantum readiness is outside DNS policy scope.
   CBOMs identify the DNS scoring policy and Markdown includes collector coverage.
