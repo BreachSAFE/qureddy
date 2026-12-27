@@ -9,30 +9,16 @@ Loads registry.json once and caches it. Lookup chain:
 from __future__ import annotations
 
 import json
+import re
 from functools import cache
 from importlib import resources
 from typing import TYPE_CHECKING, Any
 
-from qureddy.core.vocabulary import ObservationType, Readiness
-
 if TYPE_CHECKING:
     from qureddy.core.models import Finding
 
-# SMTP findings can carry TLS evidence. Scope by the final rule, never by protocol.
-_GUIDED_RULES = (
-    "tls.classical.",
-    "tls.hybrid.",
-    "tls.legacy.",
-    "tls.pq.",
-    "tls.transport.",
-    "ike.",
-    "ssh.",
-    "wallet.",
-)
-_CERTIFICATE_RULES = frozenset({"wallet.chain.pki", "wallet.indexer.certificate"})
-_WALLET_COVERAGE = frozenset(
-    {"wallet.scan.coverage", "wallet.key.p2pk_sibling", "wallet.owner.keys"}
-)
+# DNS and email own their guidance, including certificates on SMTP assets.
+_SCANNER_OWNED = frozenset({"dns", "email"})
 
 
 @cache
@@ -77,26 +63,27 @@ def description_for_rule(rule_id: str) -> str:
     return str(data.get("default", {}).get("description", "Review for crypto-agility gaps."))
 
 
-def _action_applies(finding: Finding, observation: ObservationType) -> bool:
-    """Keep wallet advice tied to the original assessment, including unmeasured outcomes."""
-    if not finding.rule_id.startswith("wallet."):
-        return True
-    if observation in {ObservationType.NOT_TESTABLE, ObservationType.NO_RESPONSE}:
-        return finding.rule_id in _WALLET_COVERAGE
-    if finding.rule_id == "wallet.key.published":
-        return finding.readiness is Readiness.QUANTUM_VULNERABLE
-    if finding.rule_id == "wallet.nonce.reuse":
-        return finding.readiness is Readiness.CLASSICALLY_WEAK
-    # The network is decoded locally. The provider-specific action requires another source.
-    return finding.rule_id != "wallet.network"
+def _merge_text(observed: str | None, guidance: str) -> str:
+    """Keep scanner detail intact and append only distinct registry sentences."""
+    if not observed:
+        return guidance
+    boundary = r"(?<=[.!?])\s+(?=[A-Z])"
+    seen = {" ".join(part.split()) for part in re.split(boundary, observed.strip())}
+    parts = [observed]
+    for sentence in re.split(boundary, guidance.strip()):
+        key = " ".join(sentence.split())
+        if key and key not in seen:
+            parts.append(sentence)
+            seen.add(key)
+    return " ".join(parts)
 
 
-def guidance_fields(finding: Finding, observation: ObservationType) -> dict[str, object]:
-    """Merge citations in order and fill absent guidance once the final rule is known."""
+def guidance_fields(finding: Finding, *, asset_protocol: str) -> dict[str, object]:
+    """Attach the final rule's text and citations once. Preserve issued reports on replay."""
     key = finding.rule_id
-    if finding.finding_hash or key in _CERTIFICATE_RULES:
+    if finding.finding_hash or key.partition(".")[0] in _SCANNER_OWNED:
         return {}
-    if not key.startswith(_GUIDED_RULES):
+    if asset_protocol in _SCANNER_OWNED:
         return {}
     rule = _load_rules()["rules"].get(key)
     if rule is None:
@@ -106,13 +93,14 @@ def guidance_fields(finding: Finding, observation: ObservationType) -> dict[str,
         raise ValueError(f"Missing references for {key}")
     if not all(isinstance(link, str) and link.strip() for link in links):
         raise ValueError(f"Invalid references for {key}")
-    fields: dict[str, object] = {"references": tuple(dict.fromkeys((*finding.references, *links)))}
-    if not finding.remediation and _action_applies(finding, observation):
-        action = rule.get("remediation")
-        if not isinstance(action, str) or not action.strip():
-            raise ValueError(f"Invalid remediation for {key}")
-        fields["remediation"] = action
-    return fields
+    action = rule.get("remediation")
+    if not isinstance(action, str) or not action.strip():
+        raise ValueError(f"Invalid remediation for {key}")
+    return {
+        "description": _merge_text(finding.description, description_for_rule(key)),
+        "references": tuple(dict.fromkeys(link.strip() for link in (*finding.references, *links))),
+        "remediation": _merge_text(finding.remediation, action),
+    }
 
 
 def cwe_name(cwe_id: str) -> str | None:

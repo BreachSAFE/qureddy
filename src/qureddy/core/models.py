@@ -37,7 +37,6 @@ from qureddy.core.probe_models import ScanMetadata as ScanMetadata  # noqa: TC00
 from qureddy.core.probe_models import ScanProvenance as ScanProvenance  # noqa: PLC0414 -- public API
 from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
-from qureddy.core.rules import description_for_rule
 from qureddy.core.score_policy import validate_assessment
 from qureddy.core.signature_exposure import SignatureExposure, assess_signatures
 from qureddy.core.ssh_score import SSHScore
@@ -252,10 +251,9 @@ class Finding(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _derive_cwe_and_cvss(cls, values: dict[str, object]) -> dict[str, object]:
-        """Derive CWE IDs, CVSS, and synthesized description from the canonical rule ID."""
+        """Derive CWE IDs and CVSS from the canonical rule ID."""
         normalized = values.copy()
-        rule_id = str(normalized.get("rule_id", ""))
-        cwe_ids = cwe_ids_for_rule(rule_id)
+        cwe_ids = cwe_ids_for_rule(str(normalized.get("rule_id", "")))
         normalized["cwe_ids"] = cwe_ids
         # Hydrate CVSS from the first CWE if not already set
         if normalized.get("cvss_score") is None and cwe_ids:
@@ -263,11 +261,6 @@ class Finding(BaseModel):
             if cvss is not None:
                 normalized["cvss_score"] = cvss[0]
                 normalized["cvss_metrics"] = cvss[1]
-        # A canonical report already carries the explanation it was issued with.
-        # Only compose fresh text. CWE, CVSS and field validation still run on replay.
-        if not normalized.get("finding_hash") and normalized.get("description"):
-            registry_desc = description_for_rule(rule_id)
-            normalized["description"] = f"{normalized['description']} {registry_desc}"
         return normalized
 
 
