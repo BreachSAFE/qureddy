@@ -327,12 +327,13 @@ def _render_one(
     if output_format in DOCUMENT_FORMATS:
         _render_document(result, output_format, stream, cbom=cbom)
         return
-    target = stream if stream is not None else sys.stdout
     if output_format in (OutputFormat.RICH, OutputFormat.RICH4):
         if output_format is OutputFormat.RICH:
             print("warning: --format rich is an alias for --format rich4", file=sys.stderr)
-        render_rich4(result, target, verbosity=verbose, min_severity=min_severity)
+        # Preserve the direct CLI destination. Saved reports must carry their own advisories.
+        render_rich4(result, stream, verbosity=verbose, min_severity=min_severity)
     else:
+        target = stream if stream is not None else sys.stdout
         _render_data(result, output_format, target, reproducible=reproducible, compact=compact)
 
 

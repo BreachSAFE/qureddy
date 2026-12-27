@@ -58,6 +58,8 @@ def render_rich4(
     console.print(Rule(Text(f"QuReddy Rich4: {result.target.locator}")))
     _print_identity(console, index)
     print_outcome(console, result, verbosity=verbosity)
+    if stream is not None:
+        _print_saved_legacy_warning(console, result.coverage)
     _print_observations(console, index, verbosity)
     shown_findings = _filter_by_min_severity(result.findings, min_severity)
     # A DNS inventory can have observations alone. Preserve the count when a filter hides rows.
@@ -90,6 +92,31 @@ def _print_observations(console: Console, index: RenderIndex, verbosity: int) ->
     certificate = certificate_panel(result)
     if certificate is not None:
         console.print(certificate)
+
+
+def legacy_coverage_warning(*, skipped: bool) -> str:
+    """Explain the same coverage limit in terminal diagnostics and saved Rich reports."""
+    consequence = "RC4/3DES/DES/EXPORT coverage is incomplete"
+    if skipped:
+        return f"legacy OpenSSL compatibility-cipher coverage was skipped by request; {consequence}"
+    return (
+        f"OpenSSL 1.0.2u compatibility-cipher coverage was unavailable; {consequence}. "
+        "Provision the managed legacy runtime or set QUREDDY_LEGACY_OPENSSL"
+    )
+
+
+def _print_saved_legacy_warning(console: Console, receipts: tuple[CoverageReceipt, ...]) -> None:
+    """Keep the coverage limit with saved reports that travel separately from stderr."""
+    for row in receipts:
+        if (
+            row.collector == "tls.legacy_cipher_sweep"
+            and row.scope == "runtime"
+            and row.state == CoverageState.NOT_RUN
+            and row.reason in ("runtime_unavailable", "skipped_by_request")
+        ):
+            message = legacy_coverage_warning(skipped=row.reason == "skipped_by_request")
+            console.print(Text(message, style="yellow"))
+            return
 
 
 def _print_coverage(console: Console, result: ScanResult, *, detail: bool) -> None:
