@@ -62,6 +62,7 @@ from qureddy.output.cbom_cipher import (
     cipher_algorithm_properties,
     decompose_cipher_suite,
     hash_algorithm_properties,
+    select_suite_role,
 )
 from qureddy.output.cbom_protocol import _bare_protocol_version  # noqa: F401
 from qureddy.output.cbom_public_key import add_public_key_component, classify_public_key
@@ -121,46 +122,6 @@ def add_algorithm_components(
     )
 
 
-def add_cipher_suite_components(
-    bom: Bom, result: ScanResult, provides_edges: dict[str, list[str]]
-) -> dict[str, str]:
-    """Emit the constituent algorithms packed into each observed TLS suite (#806).
-
-    A packed suite is not itself a primitive. Emit its key-exchange,
-    authentication, bulk-cipher, and digest constituents so consumers can
-    classify each primitive independently. Unknown suites remain opaque and
-    lossless. The returned map lets protocol ``cipherSuites[].algorithms``
-    point at the same constituent components.
-    """
-    refs: dict[str, str] = {}
-    roles = (
-        ("key_exchange", lambda name: _suite_key_exchange_properties_for_result(name, result)),
-        ("authentication", signature_algorithm_properties),
-        ("cipher", cipher_algorithm_properties),
-        ("digest", hash_algorithm_properties),
-    )
-    for role, properties in roles:
-        refs.update(
-            add_algorithm_assets(
-                bom,
-                result,
-                provides_edges,
-                select=_select_suite_role(role),
-                algorithm_properties=properties,
-            )
-        )
-    refs.update(
-        add_algorithm_assets(
-            bom,
-            result,
-            provides_edges,
-            select=_opaque_suite,
-            algorithm_properties=cipher_algorithm_properties,
-        )
-    )
-    return refs
-
-
 def _suite_name(evidence: Evidence) -> str | None:
     """Return a suite spelling from TLS evidence, excluding legacy cipher assets."""
     if evidence.evidence_type == "tls.legacy.cipher":
@@ -170,24 +131,42 @@ def _suite_name(evidence: Evidence) -> str | None:
     return evidence.cipher_suite
 
 
-def _suite_part(evidence: Evidence, role: str) -> str | None:
-    suite = _suite_name(evidence)
-    if suite is None:
-        return None
-    parts = decompose_cipher_suite(suite)
-    return parts.for_role(role) if parts is not None else None
+def add_cipher_suite_components(
+    bom: Bom,
+    result: ScanResult,
+    provides_edges: dict[str, list[str]],
+    *,
+    suite_name: Callable[[Evidence], str | None] = _suite_name,
+    cipher_verdict: Callable[[str], list[Property]] | None = None,
+) -> dict[str, str]:
+    """Emit each observed suite's constituents and preserve unknown suites (#806).
 
-
-def _select_suite_role(role: str) -> Callable[[Evidence], str | None]:
-    """Return a typed selector for one decomposed suite role."""
-    return lambda evidence: _suite_part(evidence, role)
-
-
-def _opaque_suite(evidence: Evidence) -> str | None:
-    suite = _suite_name(evidence)
-    if suite is None or decompose_cipher_suite(suite) is not None:
-        return None
-    return suite
+    The caller selects eligible names. Only bulk ciphers and opaque suites
+    carry legacy verdicts. Keep the opaque pass last to preserve reference order.
+    """
+    refs: dict[str, str] = {}
+    for role, properties, extra in (
+        (
+            "key_exchange",
+            lambda name: _suite_key_exchange_properties_for_result(name, result),
+            None,
+        ),
+        ("authentication", signature_algorithm_properties, None),
+        ("cipher", cipher_algorithm_properties, cipher_verdict),
+        ("digest", hash_algorithm_properties, None),
+        (None, cipher_algorithm_properties, cipher_verdict),
+    ):
+        refs.update(
+            add_algorithm_assets(
+                bom,
+                result,
+                provides_edges,
+                select=select_suite_role(suite_name, role),
+                algorithm_properties=properties,
+                extra_properties=extra,
+            )
+        )
+    return refs
 
 
 def _suite_key_exchange_properties(

@@ -9,7 +9,9 @@ CycloneDX enum adapter used by TLS, legacy TLS, and SSH emitters.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from cyclonedx.model.crypto import AlgorithmProperties, CryptoFunction, CryptoPrimitive
 
@@ -18,6 +20,9 @@ from qureddy.core.ciphers import cipher_primitive as classify_cipher_primitive
 from qureddy.core.crypto_strength import hash_collision_bits
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 
+if TYPE_CHECKING:
+    from qureddy.core.models import Evidence
+
 __all__ = [
     "cipher_algorithm_properties",
     "cipher_classical_bits",
@@ -25,6 +30,7 @@ __all__ = [
     "decompose_cipher_suite",
     "hash_algorithm_properties",
     "mac_algorithm_properties",
+    "select_suite_role",
 ]
 
 _PRIMITIVE_FUNCTIONS = {
@@ -160,6 +166,23 @@ def decompose_cipher_suite(name: str) -> CipherSuiteParts | None:
         cipher=_cipher_name(cipher_token),
         digest=digest,
     )
+
+
+def select_suite_role(
+    suite_name: Callable[[Evidence], str | None], role: str | None
+) -> Callable[[Evidence], str | None]:
+    """Select one constituent, reserving the final role-less pass for opaque suites."""
+
+    def select(evidence: Evidence) -> str | None:
+        name = suite_name(evidence)
+        if name is None:
+            return None
+        parts = decompose_cipher_suite(name)
+        if role is None:
+            return name if parts is None else None
+        return parts.for_role(role) if parts is not None else None
+
+    return select
 
 
 def mac_algorithm_properties(name: str) -> AlgorithmProperties:
