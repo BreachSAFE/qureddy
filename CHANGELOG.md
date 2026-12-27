@@ -140,6 +140,9 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
   listing the unchecked runtime as a missing dependency (#2032).
 - SARIF results keep their own certificate details and protocol versions.
   Reordering findings no longer changes the shared rule description (#2012).
+- CBOMs keep signature strength and transition guidance tied to the verified
+  signer size when certificates share a signature algorithm, regardless of
+  PEM order (#2039).
 - Findings backed only by unobserved checks keep `not_observed` and omit
   algorithm strength and NIST level across reports (#2006).
 - SARIF reports link mapped rules and results to the same CWE entries so
