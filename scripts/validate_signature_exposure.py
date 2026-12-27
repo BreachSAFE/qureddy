@@ -16,15 +16,11 @@ _PROPERTY = "qureddy:scan.signature_exposure"
 
 
 def _public_evidence(row: object) -> Evidence:
-    """The computed certificate is output-only. Its issuer algorithm is on the evidence."""
-    if not isinstance(row, dict):
-        raise ValueError("scan.json: invalid signature evidence")
-    public = row.copy()
-    public.pop("certificate", None)
+    """Validate signatures against the complete public certificate observation."""
     try:
-        return Evidence.model_validate(public)
-    except ValueError as exc:
-        raise ValueError("scan.json: invalid signature evidence") from exc
+        return Evidence.model_validate(row)
+    except ValueError:
+        raise ValueError("scan.json: invalid signature evidence") from None
 
 
 def _check_rows(source: str, fields: _Row, name: str, expected: list[_Row]) -> None:
