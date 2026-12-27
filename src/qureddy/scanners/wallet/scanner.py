@@ -161,8 +161,15 @@ def _build_result(
     builder: Builder,
     started: datetime,
     protocol: str,
-    failure: FailureCategory | None = None,
+    facts: indexer.ChainFacts | ethereum.AccountFacts,
 ) -> ScanResult:
+    failure = _lookup_failure(facts)
+    summary = build_scan_summary(
+        target, builder.findings, builder.evidence, failure, protocol=protocol
+    )
+    # C3 reserves false for a measured page. An address summary alone cannot establish coverage.
+    if isinstance(facts, indexer.ChainFacts) and facts.reachable and not facts.error:
+        summary = summary.model_copy(update={"truncated": facts.truncated})
     return canonicalize_scan_result(
         ScanResult(
             scan=build_scan_metadata(
@@ -179,9 +186,7 @@ def _build_result(
             assets=(builder.asset,),
             evidence=tuple(builder.evidence),
             findings=tuple(builder.findings),
-            summary=build_scan_summary(
-                target, builder.findings, builder.evidence, failure, protocol=protocol
-            ),
+            summary=summary,
         )
     )
 
@@ -231,7 +236,7 @@ def scan_wallet(
         source="this chain defines no certificate format",
         observation=ObservationType.OBSERVED,
     )
-    return _build_result(target, builder, started, protocol, _lookup_failure(facts))
+    return _build_result(target, builder, started, protocol, facts)
 
 
 def _scan_ethereum(
