@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""CycloneDX protocol-asset projection for observed CBOM protocols."""
+"""CycloneDX protocol-asset projection for observed CBOM protocols.
+
+Positive evidence -> protocol and version -> suites with identifiers and algorithm refs.
+"""
 
 from __future__ import annotations
 
@@ -77,43 +80,24 @@ def is_protocol_observation(evidence: Evidence) -> bool:
 def _protocol_cipher_suites(
     evidence: list[Evidence], algorithm_refs: dict[str, str]
 ) -> list[ProtocolPropertiesCipherSuite]:
-    """Build deterministic cipher-suite entries for one protocol version."""
-    observed_names = sorted(
-        {
-            observed_name
-            for item in evidence
-            if (observed_name := protocol_cipher_name(item)) is not None
-        }
-    )
-    return [
-        _protocol_cipher_suite(observed_name, evidence, algorithm_refs)
-        for observed_name in observed_names
-    ]
-
-
-def _protocol_cipher_suite(
-    observed_name: str,
-    evidence: list[Evidence],
-    algorithm_refs: dict[str, str],
-) -> ProtocolPropertiesCipherSuite:
-    cipher_suite, identifiers = cipher_suite_identity(observed_name)
-    group_refs = sorted(
-        {
-            algorithm_refs[item.negotiated_group]
-            for item in evidence
-            if protocol_cipher_name(item) == observed_name
-            and item.negotiated_group in algorithm_refs
-        }
-    )
-    constituent_refs = _constituent_refs(observed_name, algorithm_refs)
-    return ProtocolPropertiesCipherSuite(
-        name=cipher_suite,
-        algorithms=[
-            *(BomRef(value=ref) for ref in constituent_refs),
-            *(BomRef(value=ref) for ref in group_refs),
-        ],
-        identifiers=identifiers,
-    )
+    """Merge runtime spellings of each suite within one protocol version."""
+    suites: dict[str, ProtocolPropertiesCipherSuite] = {}
+    for item in evidence:
+        if (observed := protocol_cipher_name(item)) is None:
+            continue
+        name, identifiers = cipher_suite_identity(observed)
+        if name not in suites:
+            suites[name] = ProtocolPropertiesCipherSuite(name=name)
+        suite = suites[name]
+        suite.identifiers.update(identifiers)
+        # Opaque components are keyed by their observed spelling.
+        for ref in _constituent_refs(observed, algorithm_refs):
+            suite.algorithms.add(BomRef(value=ref))
+        # Legacy rows repeat the packed suite name in negotiated_group.
+        group = item.negotiated_group
+        if group and group != observed and group in algorithm_refs:
+            suite.algorithms.add(BomRef(value=algorithm_refs[group]))
+    return [suites[name] for name in sorted(suites)]
 
 
 def _constituent_refs(observed_name: str, algorithm_refs: dict[str, str]) -> list[str]:

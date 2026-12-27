@@ -122,6 +122,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS reports recognize both OpenSSL spellings of suite `0x00,0x16`. The CBOM
+  lists one suite per protocol version and retains both runtime observations (#2025).
 - TLS scoring uses stable evidence IDs to break ties. Repeated observations now
   retain the same citations and deterministic CBOM digest (#2023).
 - SARIF results keep their own certificate details and protocol versions.
