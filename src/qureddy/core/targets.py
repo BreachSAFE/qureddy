@@ -8,48 +8,15 @@ import ipaddress
 import re
 from urllib.parse import ParseResult, urlparse
 
-from pydantic import ValidationError
-
 from qureddy.core.errors import TargetParseError
 from qureddy.core.target_models import (
     HOSTNAME_PATTERN,
     MAX_PORT,
     MIN_PORT,
     ScanTarget,
+    build_scan_target,
     is_ip_literal,
 )
-
-
-def _build_scan_target(
-    *,
-    original_input: str,
-    host: str,
-    port: int,
-    locator: str,
-    sni: str | None = None,
-    scheme: str = "tls",
-) -> ScanTarget:
-    """Build a ``ScanTarget``, converting pydantic errors to ``TargetParseError``.
-
-    The parsers promise to raise only ``TargetParseError`` (never a pydantic
-    error). A host that clears the string-level checks but still trips a
-    ``ScanTarget`` field validator (e.g. a bracket-bearing IPv6-ish value, found
-    by the SSH-target fuzz harness) must surface as ``TargetParseError``, not a
-    leaked ``ValidationError``.
-    """
-    try:
-        return ScanTarget(
-            original_input=original_input,
-            host=host,
-            port=port,
-            sni=sni,
-            scheme=scheme,
-            locator=locator,
-        )
-    except ValidationError as exc:
-        detail = exc.errors()[0].get("msg", "invalid target") if exc.errors() else "invalid target"
-        raise TargetParseError(f"invalid target: {detail}") from exc
-
 
 DEFAULT_PORT = 443
 
@@ -101,19 +68,7 @@ def parse_target(
     )
     _reject_internal_target(host, block_internal=block_internal)
     sni = _resolve_sni(host, sni_override, is_ip=is_ip)
-
-    # Issue #236: an unbracketed IPv6 host glued directly to ":{port}" in
-    # the locator is the same ambiguous shape #223 rejects on the input
-    # side — ScanTarget's own locator_matches_endpoint validator now
-    # requires the bracketed form, which this was silently not producing.
-    rendered_host = f"[{host}]" if ":" in host else host
-    return _build_scan_target(
-        original_input=input_str,
-        host=host,
-        port=port,
-        sni=sni,
-        locator=f"tls://{rendered_host}:{port}",
-    )
+    return build_scan_target(original_input=input_str, host=host, port=port, sni=sni)
 
 
 def _validate_and_classify_host(host: str, *, invalid_prefix: str) -> tuple[str, bool]:
@@ -351,18 +306,10 @@ def parse_ssh_target(input_str: str, *, block_internal: bool = False) -> ScanTar
     if "://" in cleaned:
         host, port = _parse_ssh_uri(cleaned)
     else:
-        host, port = _parse_raw_ssh_endpoint(cleaned)
+        host, port = _parse_raw_endpoint(cleaned, default_port=DEFAULT_SSH_PORT, label="SSH")
     host, _ = _validate_and_classify_host(host, invalid_prefix="invalid SSH host")
     _reject_internal_target(host, block_internal=block_internal)
-    rendered = f"[{host}]" if ":" in host else host
-    return _build_scan_target(
-        original_input=input_str,
-        host=host,
-        port=port,
-        sni=None,
-        scheme="ssh",
-        locator=f"ssh://{rendered}:{port}",
-    )
+    return build_scan_target(original_input=input_str, host=host, port=port, scheme="ssh")
 
 
 def _parse_ssh_uri(cleaned: str) -> tuple[str, int]:
@@ -393,11 +340,6 @@ def _reject_ssh_uri_extras(parsed: ParseResult) -> None:
         raise TargetParseError("SSH target URI must not contain a path, query, or fragment")
 
 
-def _parse_raw_ssh_endpoint(cleaned: str) -> tuple[str, int]:
-    """Parse a raw SSH host, host:port, or bracketed IPv6 endpoint."""
-    return _parse_raw_endpoint(cleaned, default_port=DEFAULT_SSH_PORT, label="SSH")
-
-
 def parse_ike_target(input_str: str, *, block_internal: bool = False) -> ScanTarget:
     """Parse an endpoint-only IKE target with UDP/500 as the default port."""
     if not isinstance(input_str, str):
@@ -411,15 +353,7 @@ def parse_ike_target(input_str: str, *, block_internal: bool = False) -> ScanTar
         host, port = _parse_raw_endpoint(cleaned, default_port=DEFAULT_IKE_PORT, label="IKE")
     host, _ = _validate_and_classify_host(host, invalid_prefix="invalid IKE host")
     _reject_internal_target(host, block_internal=block_internal)
-    rendered = f"[{host}]" if ":" in host else host
-    return _build_scan_target(
-        original_input=input_str,
-        host=host,
-        port=port,
-        sni=None,
-        scheme="ike",
-        locator=f"ike://{rendered}:{port}",
-    )
+    return build_scan_target(original_input=input_str, host=host, port=port, scheme="ike")
 
 
 def _parse_ike_uri(cleaned: str) -> tuple[str, int]:
