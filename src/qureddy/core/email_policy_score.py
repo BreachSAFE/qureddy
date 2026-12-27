@@ -13,16 +13,17 @@ from typing import TYPE_CHECKING, Literal
 from qureddy.core.dns import response_for
 from qureddy.core.dns_budget import DMARC_POINTS, MAX_POINTS
 from qureddy.core.email_dmarc import receipt_request
+from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_routes import dane_anchor
 from qureddy.core.email_sts import STSObservation
 from qureddy.core.quscore import QUSCORE_MIN, RATING_A_PLUS_MIN
 from qureddy.core.quscore_factors import ScoreCategory, ScoreFactor
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     from qureddy.core.dns import DNSObservation
-    from qureddy.core.email_policy import DeliveryContext, Disposition, DMARCAlternatives, MailRoute
+    from qureddy.core.email_policy import Disposition, DMARCAlternatives, MailRoute
     from qureddy.core.models import Evidence, Finding
 
 # BreachSAFE weights, independent of the RFCs defining the underlying checks.
@@ -146,15 +147,21 @@ def _unresolved_points(gaps: tuple[PolicyGap, ...], alternatives: DMARCAlternati
 
 
 def policy_limitation(
-    gaps: tuple[PolicyGap, ...], score: int | None, alternatives: DMARCAlternatives | None
+    gaps: tuple[PolicyGap, ...],
+    score: int | None,
+    alternatives: DMARCAlternatives | None,
+    sources: Iterable[Evidence],
 ) -> str:
     """Keep the scope and score range visible when unresolved controls preclude a letter."""
     boundary = (
         "This score excludes SMTP transport and message signatures. No quantum readiness inferred."
     )
+    saved = any(isinstance(row.email, DeliveryContext) for row in sources)
     if not gaps:
         if score is None:
             return f"Insufficient policy evidence. No domain grade. {boundary}"
+        if saved:
+            return f"Published controls only as recorded in this receipt. {boundary}"
         return f"Published controls only. {boundary}"
     reason = " ".join(_GAP_REASON[gap] for gap in gaps)
     pending = _unresolved_points(gaps, alternatives)
@@ -164,7 +171,9 @@ def policy_limitation(
     at_risk = MAX_POINTS["mta_sts"] if _PARTIAL_STS.intersection(gaps) else 0
     lower = max(score - at_risk, QUSCORE_MIN)
     upper = min(score + pending, RATING_A_PLUS_MIN - 1)
-    subject = "saved route" if "email.route.tlsa_unavailable" in gaps else "published controls only"
+    subject = "saved receipt" if saved else "published controls only"
+    if "email.route.tlsa_unavailable" in gaps:
+        subject = "saved route"
     return (
         f"Provisional subtotal {score} for {subject}. {reason} {pending} points unresolved. "
         f"Possible policy score {lower} to {upper}. {boundary}"

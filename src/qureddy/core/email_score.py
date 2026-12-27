@@ -176,11 +176,16 @@ class EmailScore(BaseModel):
             grade = f"{self.score} ({self.rating.value if self.rating else 'provisional'})"
         return f"DNS policy {grade} assessed separately."
 
-    def limitation_for(self, policy: EmailScore | None) -> str:
+    def limitation_for(self, policy: EmailScore | None, evidence: Sequence[Evidence] = ()) -> str:
         """Qualify a grade without denying a separate DNS assessment."""
         if self.scope == "policy":
+            # A receipt and the publisher can earn the same score in one report.
+            sources = {factor.source for factor in self.factors}
+            linked = (row for row in evidence if row.id in sources)
             return self._limited(
-                grading.policy_limitation(self.policy_gaps, self.score, self.dmarc_alternatives)
+                grading.policy_limitation(
+                    self.policy_gaps, self.score, self.dmarc_alternatives, linked
+                )
             )
         # Ungraded report cards display this explanation instead of the action.
         # A recorded peer failure is conclusive even without a numeric hop score.

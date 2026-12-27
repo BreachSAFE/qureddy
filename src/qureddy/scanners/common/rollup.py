@@ -95,7 +95,7 @@ def scan_quscore(
         mail, policy, deliveries = email_scores(
             evidence, dkim_by_evidence(findings, evidence), findings
         )
-        return mail, mail.limitation_for(policy), policy, deliveries
+        return mail, mail.limitation_for(policy, evidence), policy, deliveries
     if protocol == "cert":
         certificate = score_certificate(evidence, assessed_at or datetime.now(UTC))
         return certificate, certificate.reason, None, {}

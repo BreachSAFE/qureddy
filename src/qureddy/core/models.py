@@ -384,7 +384,7 @@ class ScanResult(BaseModel):
         if score is self.summary.quscore:
             return self.summary.quscore_metadata()
         reason = (
-            score.limitation_for(self.publisher_assessment())
+            score.limitation_for(self.publisher_assessment(), self.evidence)
             if isinstance(score, EmailScore)
             else None
         )

@@ -44,7 +44,7 @@ def document_action(summary: ScanSummary, action: str) -> str:
         subject = f"Provisional {score.scope}" if score.provisional else score.scope.capitalize()
         return f"{subject} grade. {policy.publisher_note()} {action}"
     if score.scope in {"policy", "provider", "transport"} or score.provisional:
-        return f"{score.limitation} {action}"
+        return f"{summary.quscore_reason} {action}"
     return f"Saved {score.scope} only. No domain grade. {action}"
 
 
