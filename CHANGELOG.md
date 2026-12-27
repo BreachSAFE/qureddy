@@ -122,6 +122,8 @@ versions follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Fixed
 
+- TLS attempt totals count timed-out sweeps and exclude coverage gaps
+  regardless of the order in which evidence is merged (#1977).
 - Wallet HTTP evidence distinguishes error responses from unanswered requests.
   Recorded status codes now contribute to the evidence identity (#2027).
 - TLS reports recognize both OpenSSL spellings of suite `0x00,0x16`. The CBOM
