@@ -124,8 +124,8 @@ for the version and architectures available for each image. The source,
 Python package and container can have different release dates.
 
 The [email security masterclass](../how-to/scan/masterclass/email-security.md)
-uses the signed message and delivery record from
-[QuReddy 0.12.0](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.0).
+uses the signed message and delivery record from the
+[packaged examples](../../tests/artifacts/README.md).
 It compares message, policy and delivery scores and follows a CBOM into CRYPT.
 
 Track active work on GitHub.
