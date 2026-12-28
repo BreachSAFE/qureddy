@@ -14,28 +14,25 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Masterclasses](README.md)
 
-**A reviewer opens a ticket for BadSSL.** It says the server accepted
-`DES-CBC3-SHA`. Which connection proved that? Where did the mitigation
-come from? How many other findings share the same weakness?
+QuReddy turns a measurement into a record that an engineer, a remediation
+owner and an auditor can inspect independently. The engineer needs the
+listener and cipher. The remediation owner needs the fix and supporting
+guidance. The auditor needs a path back to the observation.
 
-QuReddy records what each collector established and links conclusions to
-those observations. A service owner needs the exact listener and cipher.
-A remediation owner needs the action and references. An inventory owner
-needs the relationships between certificates, algorithms and protocols.
-The architecture lets them follow the same finding back to its source.
-
-[![Recorded Rich report for the BadSSL TLS endpoint](../images/badssl-rich.png)](../images/badssl-rich.png)
-
-*Recorded example.* The BadSSL screenshots come from separate runs.
-Use them to read the views. For an exact comparison, follow the
-[single-capture exercise](#5-compare-the-same-finding).
+Follow a recorded example through the system. A TLS probe of
+`badssl.com:443` accepted `DES-CBC3-SHA`. The finding reached DefectDojo.
+A related inventory in KRYPTONITE shows how several findings can point
+to the same weakness.
 
 ## Contents
 
 1. [From input to report](#1-from-input-to-report)
+   - [BadSSL through eight stages](#badssl-through-eight-stages)
 2. [Choose the subject of the assessment](#2-choose-the-subject-of-the-assessment)
 3. [Read the ScanResult graph](#3-read-the-scanresult-graph)
 4. [Follow a BadSSL finding](#4-follow-a-badssl-finding)
+   - [One sweep, two kinds of evidence](#one-sweep-two-kinds-of-evidence)
+   - [Where the six references came from](#where-the-six-references-came-from)
 5. [Compare the same finding](#5-compare-the-same-finding)
 6. [Follow the certificate into CycloneDX](#6-follow-the-certificate-into-cyclonedx)
 7. [Find the first missing field](#7-find-the-first-missing-field)
@@ -47,39 +44,63 @@ Seven native commands produce a [`ScanResult`](../../src/qureddy/core/models.py)
 One invocation can render several reports without repeating the measurement.
 Two software inventory commands return CycloneDX directly.
 
-```mermaid
-flowchart TD
-    accTitle: All nine scan commands and their output paths
-    accDescr: Endpoint, file, wallet and mail inputs feed seven native scanners. Their result supplies reports, findings and a CBOM. Directory and image inputs go to Theia for a separate inventory.
-    U["CLI · target and options"]:::focus
-    U --> A["Endpoint<br/>tls · ssh · ike"]
-    U --> B["File or account<br/>cert · wallet"]
-    U --> C["Domain, mail or SMTP<br/>dns · email"]
-    U --> D["Software<br/>dir · image"]
-    A --> N["Collect observations<br/>and assess their scope"]
-    B --> N
-    C --> N
-    N --> R["ScanResult"]:::focus
-    R --> J["JSON · JSONL<br/>Rich4 · Markdown"]
-    R --> F["CSV · Nuclei<br/>SARIF · OCSF"]
-    R --> X["QuReddy CBOM"]:::result
-    X --> P["HTML · PDF<br/>CBOM Markdown"]
-    D --> T["CBOMkit Theia"]
-    T --> Y["File inventory CBOM"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+[![Eight stages of QuReddy architecture. Seven native scanners share ScanResult. Theia sends directory and image inventories directly to CycloneDX.](../images/qureddy-architecture.svg)](../images/qureddy-architecture.svg)
+
+[Open the full-size diagram](../images/qureddy-architecture.svg) ·
+[Explore the result model](../architecture/README.md#2-find-the-owner-of-a-decision) ·
+[Follow the Python calls](../contributors/application-deep-dive.md#3-runtime-call-graph)
+
+<details>
+<summary>Read the architecture as a text tree</summary>
+
+```text
+qureddy scan <scanner> <target> [options]
+|
++-- Native assessments
+|   +-- Collector registry     tls, ssh, ike
+|   +-- Direct dispatch        cert, wallet, dns, email
+|   |
+|   +-- Collection and assessment
+|       +-- Observations, source and coverage
+|       +-- Classification, stable IDs and rule guidance
+|       +-- Findings, risk interpretation and eligible scores
+|       |
+|       +-- ScanResult
+|           +-- Native reports      JSON, JSONL, Rich4, Markdown
+|           +-- Finding exports     CSV, Nuclei, SARIF, OCSF
+|           +-- Public certificates certificate.pem, evidence.csv
+|           +-- CycloneDX inventory
+|               +-- scan.cdx.json, cbom.md
+|               +-- Document conversion to HTML and PDF
+|
++-- File inventories           dir, image
+    +-- CBOMkit Theia
+        +-- CycloneDX CBOM
 ```
 
-The arrows describe **data flow**. The [import rules](../../pyproject.toml)
-answer a different question. The CLI can call a scanner and pass its
-result to a renderer. The core model can validate a certificate without
-importing either the CLI or a renderer.
+</details>
 
-The [command map](../contributors/application-deep-dive.md#2-repository-map)
-links every handler to its implementation. TLS, SSH and IKE use the
-[collector registry](../reference/scan-contract.md) to choose a scanner.
-Other commands dispatch directly. They can still share the same result
-contract.
+### BadSSL through eight stages
+
+The stages describe **who owns each decision**. Individual scanners
+can assemble records in different orders. The [TLS scanner](../../src/qureddy/scanners/tls/scanner.py)
+assigns stable IDs before computing its summary. An
+[offline certificate scan](../../src/qureddy/scanners/cert/scanner.py)
+can build the summary first and update its references during assembly.
+
+| Stage | What happens in the BadSSL example | Where to look |
+| --- | --- | --- |
+| 01 · Input | The subject is the TLS service at `badssl.com:443`. | `target.host`, `target.port`, `target.scheme` |
+| 02 · Routing | The TLS handler selects a collector. The recorded connection used direct TLS. | [TLS command](../../src/qureddy/cli/scan.py) and `scan.transport_mode` |
+| 03 · Acquisition | A TLS 1.0 sweep records an accepted 3DES cipher. | [Protocol and cipher records](../../src/qureddy/scanners/tls/_collection.py) |
+| 04 · Classification | QuReddy identifies a weak suite. The rule maps `tls.transport.weak` to CWE-327. | [Cipher classification](../../src/qureddy/core/ciphers.py) and [rule data](../../src/qureddy/data/registry.json) |
+| 05 · Assessment | Acceptance under a deprecated version makes this finding critical. The endpoint grade uses the wider set of measurements. | [Finding severity](../../src/qureddy/scanners/tls/_legacy_findings.py) and [QuScore](../quscore.md) |
+| 06 · Canonical result | The finding identifies the endpoint, cites its evidence and carries the merged guidance. | `assets`, `evidence`, `findings` and `summary` in [`scan.json`](../reference/json-schema.md) |
+| 07 · Output | The Nuclei writer exports one event per finding. The CBOM builder represents cryptographic components and their relationships. | [Nuclei](../../src/qureddy/output/nuclei_jsonl.py) and [CycloneDX](../../src/qureddy/output/cbom.py) |
+| 08 · Consumers | A reviewer sees the mitigation in DefectDojo. An inventory owner follows CWE paths in KRYPTONITE. | [Saved finding](../images/badssl-defectdojo-finding.png) and [inventory graph](../images/badssl-kryptonite-graph.png) |
+
+The BadSSL views come from separate recorded runs. They illustrate the
+path. For a field-by-field comparison use the [single-capture exercise](#5-compare-the-same-finding).
 
 ## 2. Choose the subject of the assessment
 
@@ -98,20 +119,22 @@ determine which claim the evidence supports.
 | [`dir`](../reference/cli.md#7-qureddy-scan-dir) | Local directory through Theia. | Cryptographic material found in files. |
 | [`image`](../reference/cli.md#8-qureddy-scan-image) | Container image reference through Theia. | Cryptographic material in that image. A deployed service may load a different key. |
 
-### Four questions about one mail domain
+### How input changes the claim
 
-| Question | Command shape | Evidence to inspect |
-| --- | --- | --- |
-| What did DNS publish? | `scan dns example.org` | MX, TXT and TLSA answers and their trust source |
-| How does the domain handle mail? | `scan email example.org` | Publisher policy unless a message source was selected |
-| Can a client verify this connection? | `scan email smtp.example.org:587` | STARTTLS session and peer checks on one connection |
-| Which TLS options can clients negotiate? | `scan tls smtp.example.org:587 --starttls smtp` | Protocol, suite and group probes after the upgrade |
+Three commands can encounter the same certificate. In a directory,
+`scan dir` can locate the file. With `scan cert`, QuReddy examines the
+certificate's signing properties. In a live `scan tls` report, the peer
+presented the certificate on a particular connection. To connect those
+observations, compare certificate fingerprints and keep the source of
+each occurrence.
 
-A signed message adds a different subject. The
-[recorded delivery](../../tests/artifacts/reports/delivery.json) shows
-a hybrid key exchange on a hop and an RSA DKIM signature on the message.
-Reading recorded traffic and forging a signature are different risks.
-Follow the [two assessments](../explanation/hndl.md) separately.
+A strong result on one axis can coexist with a limitation on another.
+The [saved PostgreSQL comparison](../images/badssl-kryptonite-comparison.png)
+shows that hybrid negotiation can coexist with classical fallback.
+The [recorded delivery](../../tests/artifacts/reports/delivery.json)
+shows hybrid transport and an RSA DKIM signature. Use the
+[mail input guide](../reference/email-profiles.md) for the separate
+domain, SMTP, message and inbox routes.
 
 ## 3. Read the ScanResult graph
 
@@ -153,9 +176,42 @@ and `summary.quscore_reason` before interpreting an absent grade.
 ## 4. Follow a BadSSL finding
 
 In the recorded DefectDojo import, a TLS 1.0 probe accepted `DES-CBC3-SHA`.
-The protocol and suite came from the scanner. The rule `tls.transport.weak`
-supplied shared guidance. A recommendation to retire a cipher is useful
-only if an operator can identify the listener that accepted it.
+Read the protocol and cipher together. The same cipher on a different
+protocol version would be a different observation.
+
+[![Rich report for the BadSSL TLS endpoint showing its grade and findings](../images/badssl-rich.png)](../images/badssl-rich.png)
+
+### One sweep, two kinds of evidence
+
+[`collect_legacy_lane`](../../src/qureddy/scanners/tls/_collection.py)
+creates one record per protocol sweep and a separate record per
+accepted cipher. The distinction matters when following a ticket
+into the inventory.
+
+```mermaid
+flowchart TD
+    accTitle: Two records explain one accepted cipher
+    accDescr: The TLS sweep supplies protocol evidence for a weak cipher finding and separate cipher evidence for the inventory. The finding carries the algorithm and cites the sweep. The registry supplies guidance and the CWE.
+    Sweep["TLS 1.0 sweep<br/>DES-CBC3-SHA accepted"]:::focus
+    Sweep --> P["tls.legacy.protocol<br/>Version and accepted list"]
+    Sweep --> C["tls.legacy.cipher<br/>Suite and algorithm"]
+    P -->|Cited by evidence_ids| F["tls.transport.weak<br/>algorithm = DES-CBC3-SHA"]
+    G["Rule registry<br/>CWE-327 and guidance"] --> F
+    F --> Event["Nuclei event<br/>DefectDojo import"]:::out
+    C --> B["CBOM component"]:::out
+    F --> A["CBOM finding annotation"]:::out
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef out fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+The [weak-cipher finding](../../src/qureddy/scanners/tls/_legacy_findings.py)
+names the suite in `algorithm` and cites the protocol record.
+A [CSV row](../../src/qureddy/output/csv_prisma.py) can therefore show
+`DES-CBC3-SHA` under `algorithm` while `cipher_suite` on its primary
+evidence is empty. Check the matching `tls.legacy.cipher` observation
+before concluding the collector dropped the suite.
+
+### How the finding reaches a ticket
 
 ```mermaid
 sequenceDiagram
@@ -178,11 +234,11 @@ sequenceDiagram
 
 ### Where the six references came from
 
-The scanner supplied a SWEET32 reference. The [rule registry](../../src/qureddy/data/registry.json)
-supplied five more. [`guidance_fields`](../../src/qureddy/core/rules.py)
-merges unique links before export. It preserves protocol and cipher
-details. DNS and email assets keep their scanner-specific wording and
-still receive references.
+The scanner supplied SWEET32 and NIST SP 800-131A. The
+[rule registry](../../src/qureddy/data/registry.json) supplied five links,
+including the same NIST publication. [`guidance_fields`](../../src/qureddy/core/rules.py)
+keeps the first occurrence of each URL. Two plus five, less one duplicate,
+leaves six references on the finding before any exporter runs.
 
 | Native finding | Nuclei event | What to look for in DefectDojo |
 | --- | --- | --- |

@@ -71,7 +71,7 @@ or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
    - [2.1 SSH, STARTTLS and public wallets](#21-ssh-starttls-and-public-wallets)
    - [2.2 Offline certificate](#22-offline-certificate)
 3. [**Scan coverage and STARTTLS modes**](#3-scan-coverage-and-starttls-modes)
-   - [Choose a scanner](#choose-a-scanner) · [Choose DNS, email or SMTP](#choose-dns-email-or-smtp)
+   - [Choose a scanner](#choose-a-scanner) · [How evidence informs decisions](#how-evidence-informs-decisions) · [Choose DNS, email or SMTP](#choose-dns-email-or-smtp)
    - [3.1 TLS coverage](#31-tls-coverage)
    - [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes)
    - [3.3 PostgreSQL before and after](#33-postgresql-before-and-after)
@@ -268,6 +268,43 @@ Assess only authorized systems. SSH records offers before negotiation.
 IKE replies describe only the proposals tested. Native directory and image scans require CBOMkit
 Theia, which the [Docker image](docs/how-to/docker.md#5-run-an-artifact-scan)
 includes. Save their inventories with `--output`.
+
+#### How evidence informs decisions
+
+A service can negotiate a hybrid key exchange and still accept an older
+cipher from another client. QuReddy keeps both observations. Engineers can
+locate the weak configuration while auditors can see which connection
+used the hybrid exchange and which checks remain open.
+
+<!-- markdownlint-disable-next-line MD048 -->
+~~~mermaid
+flowchart TD
+    accTitle: How QuReddy turns cryptographic observations into decisions
+    accDescr: Native scanners collect evidence and record coverage. Classification draws on the measured algorithms. Exposure, quantum risk and measurement gaps feed one result. Engineers, security teams and auditors use different projections.
+    Input["Service · domain · certificate<br/>message · public account"]:::focus
+    Input --> Observe["Observe<br/>Offers, negotiations and signatures"]
+    Observe --> Classify["Classify<br/>Protocol, algorithm and key role"]
+    Classify --> Today["Current exposure<br/>Weak cipher or protocol"]
+    Classify --> Future["Quantum risk<br/>Decryption or forgery"]
+    Observe --> Gaps["Coverage<br/>Failed or skipped checks"]
+    Today --> Result["ScanResult<br/>Findings, evidence and scoped assessment"]:::focus
+    Future --> Result
+    Gaps --> Result
+    Result --> Fix["Engineering<br/>Locate the setting<br/>Rich · JSON"]:::out
+    Result --> Track["Security operations<br/>Track remediation<br/>Nuclei · SARIF · OCSF"]:::out
+    Result --> Review["Inventory and audit<br/>Trace dependencies<br/>CBOM · HTML · PDF"]:::out
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef out fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+~~~
+
+A [QuScore](docs/quscore.md#1-overview) applies when the scanner has a
+scoring method and enough evidence. IKE and wallet reports retain their
+observations without a grade. Directory and image scans return a separate
+Theia inventory.
+
+[Explore the architecture](docs/architecture/README.md) ·
+[Trace the BadSSL finding](docs/masterclasses/architecture.md#4-follow-a-badssl-finding) ·
+[Compare all report formats](#5-output-formats-defectdojo-and-cboms)
 
 ### Choose DNS, email or SMTP
 
@@ -554,9 +591,10 @@ explains where to retire the suite and how to verify the change.
 
 ![DefectDojo shows badssl.com on port 443, the accepted DES-CBC3-SHA cipher under TLSv1 and its mitigation](docs/images/badssl-defectdojo-finding.png)
 
-The **References** panel combines the scanner’s SWEET32 link with five citations from
-the [finding registry](#54-finding-registry-and-cwe-mappings), including
-NIST guidance, RFC 9325 and BreachSAFE migration resources.
+The **References** panel shows six distinct links. The scanner supplied
+SWEET32 and NIST SP 800-131A. The [registry](#54-finding-registry-and-cwe-mappings)
+supplied five links, including the same NIST document. QuReddy kept that
+link once and included both BreachSAFE migration resources.
 
 ![Six references in DefectDojo, including breachsafe.io/crypto101 and breachsafe.io/pqc-migration](docs/images/badssl-defectdojo-references.png)
 

@@ -11,16 +11,15 @@
 
 [![Maintainer reference](https://img.shields.io/badge/QuReddy-maintainer%20reference-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy)
 
-Why can two reports for the same mail server have different grades?
-`scan tls` with `--starttls smtp` measures endpoint capabilities.
-`scan email` with a server and port checks one SMTP connection.
-The distinction starts in the command parser and follows the evidence
-all the way to the exported finding. A TLS endpoint score describes the
-server's measured options. An email transport score describes the verified
-session. The two probes can even see different certificates behind a load balancer.
+A TLS scan can produce both a weak-cipher finding and a cryptographic
+inventory from the same exchange. The scanner records what the server
+accepted. The shared core links observations to assets and findings, and
+the CLI passes the resulting `ScanResult` to the report writers.
+Directory and container image scans follow a separate inventory path.
 
-For a hands-on exercise, [trace a certificate through a complete bundle](../masterclasses/architecture.md).
-Use this page to find the code that owns a field.
+Use the [repository map](#2-repository-map) to find a command handler or
+[trace the BadSSL finding](#6-tls-pipeline) to see which code supplies
+each field. For a hands-on exercise, [compare reports from one certificate scan](../masterclasses/architecture.md#5-compare-the-same-finding).
 
 ## Contents
 
@@ -52,7 +51,36 @@ See the [CLI reference](../reference/cli.md) for arguments, the
 
 ## 2. Repository map
 
-[`pyproject.toml`](../../pyproject.toml) installs `qureddy.cli:main`.
+Paths start at [`src/qureddy/`](../../src/qureddy/). The arrows show
+runtime data flow. A native scanner assembles a [`ScanResult`](../../src/qureddy/core/models.py)
+and returns it to the command handler. The CLI passes that same result to
+the requested [report renderers](#9-output-projections). Directory and
+image scans return Theia's inventory directly.
+
+```mermaid
+flowchart TD
+    accTitle: QuReddy packages and the two report paths
+    accDescr: The CLI routes native scans to scanners. Shared core code supplies identities and registry guidance. Scanners return a ScanResult to the CLI for rendering. Directory and image commands write Theia's CBOM directly.
+    CLI["cli/main.py<br/>Route the command"]:::focus
+    CLI -->|Native scan| Scan["scanners/<br/>Collect and assess evidence"]
+    Data["data/registry.json"] -->|Guidance and CWE mappings| Core["core/rules.py · core/ids.py<br/>Merge guidance and assign IDs"]
+    Core -->|Linked findings| Result["core/models.py<br/>ScanResult"]:::focus
+    Scan -->|Assemble| Result
+    Result -->|Return to CLI| Render["cli/_render.py<br/>Dispatch requested formats"]
+    Render -->|Same result| Reports["output/<br/>Render each report"]:::result
+    CLI -->|dir or image| Adapter["scanners/artifact/adapter.py<br/>Run Theia"]
+    Adapter -->|artifact_cbom| Inventory["cli/artifact.py<br/>Write the CBOM"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+The [import contract in `pyproject.toml`](../../pyproject.toml) sets
+`cli > output > scanners > core`. A package can import any layer below it.
+For example, [Rich4](../../src/qureddy/output/rich4/render.py) imports
+`SEVERITY_ORDER` from [`scanners/common/rollup.py`](../../src/qureddy/scanners/common/rollup.py).
+Scanners cannot import Rich4. The CLI owns the call to the renderer.
+
+The installed entry point is [`qureddy.cli:main`](../../src/qureddy/cli/main.py).
 Importing [`cli/__init__.py`](../../src/qureddy/cli/__init__.py) registers
 the commands on Typer's `scan_app`. Follow a handler to its first decision.
 
@@ -70,33 +98,17 @@ the commands on Typer's `scan_app`. Follow a handler to its first decision.
 
 ## 3. Runtime call graph
 
-The [import contract](../../pyproject.toml) orders packages from `cli` through
-`output` and `scanners` to `core`. A lower layer cannot import a higher one.
-At runtime the CLI can call a scanner directly, receive its result and pass
-that result to a renderer. Following the import order as a sequence of calls
-would put rendering before collection.
-
 [`_RootGroup.parse_args`](../../src/qureddy/cli/main.py) routes a domain,
 web origin or `.eml` immediately after `scan` to `scan email`. For example,
 `qureddy scan example.org` and `qureddy --email example.org` reach the same parser.
 
-```mermaid
-flowchart TD
-    accTitle: Which commands reach the report renderers
-    accDescr: TLS, IKE and wallet use the shared executor. SSH, certificates, DNS and email build results through command-specific paths. Directory and image scans return Theia CBOM bytes directly.
-    shared["TLS, IKE, wallet"] --> run["_execute_scan"]
-    run --> report["ScanResult"]:::focus
-    other["SSH, cert, DNS, email"] --> report
-    report --> render["_render"]:::result
-    files["Directory or image"] --> theia["cbomkit-theia"]
-    theia --> bytes["Theia CBOM"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-[`_execute_scan`](../../src/qureddy/cli/_execute.py) calls `scanner.scan` and
-returns a result and exit code. SSH handles exceptions in `_run_ssh_probe`.
-All seven handlers pass their result to [`_render`](../../src/qureddy/cli/_render.py).
+TLS, IKE and wallet use [`_execute_scan`](../../src/qureddy/cli/_execute.py).
+It calls `scanner.scan` and returns a result and exit code. For TLS,
+[`NativeTLSCollector`](../../src/qureddy/collectors/native.py) forwards the
+parsed target and timeout to [`TLSScanner.scan`](../../src/qureddy/scanners/tls/scanner.py).
+SSH handles exceptions in [`_run_ssh_probe`](../../src/qureddy/cli/ssh.py).
+Certificate, DNS and email handlers call their own report builders.
+All seven handlers pass the result to [`_render`](../../src/qureddy/cli/_render.py).
 
 For `dir` and `image`, [`_scan_artifact`](../../src/qureddy/cli/artifact.py)
 calls [`CbomkitTheiaAdapter.run`](../../src/qureddy/scanners/artifact/adapter.py).
@@ -150,7 +162,8 @@ with the finding's claim.
   and remediation sentences. `Finding` derives CWE IDs from the rule
   and fills missing CVSS from the first mapped CWE when available.
 
-TLS rule conditions live in [`core/policy.py`](../../src/qureddy/core/policy.py).
+[`core/policy.py`](../../src/qureddy/core/policy.py) classifies TLS key
+exchange probes. The [legacy cipher rules](#6-tls-pipeline) run separately.
 The [registry guide](../reference/crypto-registry.md) separates guidance,
 algorithm metadata and eligibility for a grade.
 
@@ -174,6 +187,23 @@ the presented certificate chain. STARTTLS leaves the direct TLS selector
 unavailable because OpenSSL owns the upgraded socket. Check coverage for
 `native_selector_requires_direct_tls` or a skipped legacy helper before
 attributing a missing cipher measurement to the server.
+
+The [recorded BadSSL example](../masterclasses/architecture.md#4-follow-a-badssl-finding)
+shows why a finding and an inventory component can cite different evidence.
+
+1. [`collect_legacy_lane`](../../src/qureddy/scanners/tls/_collection.py)
+   records the TLS 1.0 sweep as `tls.legacy.protocol` and each accepted suite
+   as a separate `tls.legacy.cipher` observation.
+2. [`weak_ciphers`](../../src/qureddy/core/ciphers.py) recognizes
+   `DES-CBC3-SHA` as 3DES. [`_weak_cipher_findings`](../../src/qureddy/scanners/tls/_legacy_findings.py)
+   sets `algorithm` to the observed name and `rule_id` to `tls.transport.weak`.
+   The finding links to the protocol sweep through `evidence_ids`. The
+   [registry](#5-collection-contracts-and-registry) supplies `CWE-327`
+   and remediation guidance.
+3. The [CSV writer](../../src/qureddy/output/csv_fields.py) takes `algorithm`
+   from the finding and `cipher_suite` from its primary evidence. The sweep
+   has no single suite, so that cell stays empty. The [CBOM builder](../../src/qureddy/output/cbom_legacy.py)
+   reads the individual cipher observations to inventory the accepted suites.
 
 ## 7. SSH and IKE pipelines
 
