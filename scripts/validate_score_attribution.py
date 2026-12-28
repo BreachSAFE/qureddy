@@ -37,7 +37,6 @@ _SSH_ROLES = {
     "Cipher": ("cipher", "ssh.cipher"),
     "MAC": ("mac", "ssh.mac"),
 }
-_LEGACY = frozenset(("TLSv1", "TLSv1.1", "TLSv1.2"))
 
 
 def _index(rows: list[_Row]) -> _Index:

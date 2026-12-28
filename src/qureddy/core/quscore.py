@@ -13,6 +13,7 @@ from qureddy.core._quscore_evidence import endpoint_leaf, issuer_points, selecte
 from qureddy.core._quscore_tables import compact_label
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.ciphers import weak_cipher_family
+from qureddy.core.pqc import is_pq_kem
 from qureddy.core.quscore_factors import ScoreCategory as ScoreCategory  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import ScoreFactor as ScoreFactor  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import group_name
@@ -267,7 +268,11 @@ def _inventory(
             ObservationType.OFFERED,
         }:
             continue
-        if row.observation_type is ObservationType.NEGOTIATED and row.negotiated_group:
+        if (
+            row.observation_type is ObservationType.NEGOTIATED
+            and row.negotiated_group
+            and is_pq_kem(row.negotiated_group)
+        ):
             groups.add(group_name(row.negotiated_group))
         if row.protocol_version:
             protocols.add(row.protocol_version)

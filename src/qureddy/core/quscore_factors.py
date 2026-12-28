@@ -3,7 +3,7 @@
 """Shared TLS factor weights and evidence attribution.
 
     One negotiated row → exchange, protocol and cipher factors → scoped assessment
-    Endpoint records   → same weights → endpoint selection and sweep policy in quscore
+    Endpoint records   → selected path, observed leaf and eligibility checks in quscore
 
 One negotiation cannot establish an offered range, certificate result or clean sweep.
 """

@@ -208,8 +208,11 @@ QuReddy selects one path in this order.
    The exchange earns zero points because the collector did not measure it.
 
 Only the selected path contributes transport points and penalties.
-`pq_groups_accepted`, `protocols_offered` and `weak_ciphers_found` retain
-observations across probes. A B+ session can coexist with critical findings.
+`pq_groups_accepted` lists negotiated pure and hybrid PQ groups across probes.
+For example, a server accepting both X25519MLKEM768 and X25519 lists only
+X25519MLKEM768 there. Both negotiations remain in `evidence`.
+`protocols_offered` and `weak_ciphers_found` span all successful probes.
+A B+ session can coexist with critical findings.
 Check the full endpoint findings before making an acceptance decision.
 Legacy coverage affects A+ eligibility and earns no bonus.
 
