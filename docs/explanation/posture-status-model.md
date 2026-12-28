@@ -328,11 +328,15 @@ evidence links.
 
 ### 7.10 Worked example
 
-A TLS 1.3 probe negotiates `X25519MLKEM768`. A second probe negotiates
-`X25519`. With only these two findings, **Assessment** shows `Hybrid: OK`
-and a highest severity of `low`. The inventory includes NIST levels 3
-and 0. The classical control explains why the same result records
-`protected_defeasible` under `summary.interpretation.hndl_exposure`.
+The [hybrid PostgreSQL report](../samples/tls/postgres-after.cdx.json)
+from the [local scoring build](../quscore.md#1-overview) earned **795 (A)**.
+The TLS 1.3 handshake used `X25519MLKEM768` and a separate control
+negotiated `X25519`. The exchange levels were 3 and 0 respectively.
+The ML-DSA-87 issuer signature added category 5 to the inventory.
+
+The report shows `Hybrid: OK` with a highest severity of `low`.
+The classical fallback explains why `summary.interpretation.hndl_exposure`
+is `protected_defeasible` even with an A grade.
 
 ### 7.11 Source map
 

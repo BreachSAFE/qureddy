@@ -254,17 +254,18 @@ uv run --locked qureddy scan email exchange.test -vvv
 unset QUREDDY_EMAIL_DIR
 ```
 
-| Sample | Evidence and expected interpretation |
-| --- | --- |
-| [qureddy.test](../../tests/fixtures/email/profiles/qureddy.test.json) | Saved DNS and MTA-STS policy. Inspect SPF, DMARC, reporting and the MX summary. DNSSEC is producer-reported. TLSA publication alone cannot prove a certificate match. |
-| [sender.test](../../tests/fixtures/email/profiles/sender.test.json) | A Microsoft receiver reports DKIM pass and DMARC fail. Its composite authentication result is independent of both. |
-| [exchange.test](../../tests/fixtures/email/profiles/exchange.test.json) | A sanitized Exchange Server 15.x session advertises STARTTLS. The log has no negotiated cipher. |
+| Saved profile | Scope | QuScore | Evidence |
+| --- | --- | --- | --- |
+| [qureddy.test](../../tests/fixtures/email/profiles/qureddy.test.json) | `policy` | **750 (A)** | SPF, DMARC, TLS reporting, an MTA-STS indicator and producer-reported secure SMTP TLSA records. |
+| [sender.test](../../tests/fixtures/email/profiles/sender.test.json) | `provider` | **400 (F)** | A Microsoft receiver reported a DKIM pass (+100) and a DMARC failure. Its composite authentication result is separate. |
+| [exchange.test](../../tests/fixtures/email/profiles/exchange.test.json) | `transport` | **Ungraded** | The server advertised STARTTLS. The saved log lacks a negotiated cipher, so the status is `insufficient`. |
 
-In the saved policy profile, the matching MTA-STS document earns only the
-25 indicator points because the HTTPS origin is unknown. The receiver profile
-scores 400 (F) for its reported DKIM pass alone.
-The STARTTLS advertisement supplies no
-measured cryptography. To verify a signed message with a saved key, run
+The [policy breakdown](../how-to/scan/masterclass/email-security.md#4-check-published-policy)
+shows why the MTA-STS indicator earned 25 points. The saved document
+cannot establish its HTTPS origin. The SMTP TLSA records describe
+publication. A certificate match requires a connection to the server.
+
+To verify a signed message with a saved key, run
 `bash scripts/test-email-profiles.sh`. The script requires Bash, uv and jq.
 
 With local MailHog listening on SMTP port 1025 and HTTP port 8025, run
@@ -358,14 +359,18 @@ Neither declaration earns SMTP or signature points.
 
 Use `local` for one delivery or `deliveries` for up to 64 deliveries with
 distinct run IDs. JSON reports index individual assessments by context
-evidence ID in `summary.delivery_scores`. The headline prioritizes adverse
-results. A delivery grade never establishes a domain-wide grade.
+evidence ID in `summary.delivery_scores`. The primary assessment prefers
+measured deliveries over provider and policy results. Within a group it
+prioritizes adverse outcomes. Read `summary.quscore.scope` to identify
+the subject of the displayed grade.
 
 Keep the entire index when storing a multi-delivery report. QuReddy
 recalculates each score from its linked evidence on replay. A missing,
 partial or inconsistent index causes validation to fail. Each delivery
 also needs a distinct asset. To recover, regenerate the report from the
-original deliveries. A single message requires no index.
+original deliveries. When a single delivery supplies the primary grade,
+QuReddy omits the index. When policy or provider evidence takes precedence,
+the index retains the individual delivery assessment.
 
 A DKIM finding can reference both a message signature and the domain's
 shared TXT lookup. The selector and signing domain determine the

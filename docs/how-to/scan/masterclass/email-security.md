@@ -50,23 +50,26 @@ Start with the question an operator needs to answer. A domain alone is enough
 to check published policy. A signature check needs the original message bytes.
 For transport, check a server directly or inspect a recorded session.
 
-[![Domain policy, signature verification, SMTP transport and a recorded delivery each have their own scope. A message and key let QuReddy check DKIM.](../../../diagrams/masterclasses/email-inputs.svg)](../../../diagrams/masterclasses/email-inputs.svg)
+[![Five email QuScore scopes cover published policy, an original message, an SMTP connection, a recorded delivery and provider data.](../../../diagrams/masterclasses/email-inputs.svg)](../../../diagrams/masterclasses/email-inputs.svg)
 
 <details>
 <summary>Choose a command by input and trace each email score</summary>
 
 ```mermaid
-flowchart TD
-    accTitle: Four ways to check mail security
-    accDescr: A domain supports DNS publication and mail policy checks. A server and port let you inspect a connection. A message supplies the signed bytes.
+flowchart LR
+    accTitle: Choose the command for the evidence
+    accDescr: Use scan dns for DNS-only checks. Use scan email for mail policy, a server connection, an original message, a delivery receipt or a provider report.
     Q{"What do you have?"}:::focus
     Q --> D["Domain"]
-    Q --> S["Server and port"]
-    Q --> M["Original message"]
-    D --> P["DNSSEC and TLSA<br/>scan dns"]:::result
+    Q --> S["SMTP server and port"]
+    Q --> M["Message or inbox"]
+    Q --> R["Saved JSON"]
+    D --> P["DNS inventory<br/>scan dns"]:::result
     D --> E["Mail policy<br/>scan email"]:::result
-    S --> T["One SMTP connection<br/>scan email"]:::result
-    M --> A["Signature evidence<br/>scan email"]:::result
+    S --> T["One connection<br/>scan email"]:::result
+    M --> A["Signature check<br/>scan email"]:::result
+    R --> B["Delivery receipt<br/>scan email"]:::result
+    R --> C["Provider report<br/>scan email"]:::result
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
@@ -74,13 +77,14 @@ flowchart TD
 ```mermaid
 flowchart LR
     accTitle: Which email input answers each question
-    accDescr: Domain policy, signature verification, SMTP transport and a recorded delivery each have their own scope. A message and key let QuReddy check DKIM.
+    accDescr: The five scopes are policy, message, transport, delivery and provider. An inbox can supply message evidence alongside a domain policy assessment.
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-    class Domain,Inbox,File,Server,Receipt focus
-    class Policy,Message,Hop,Delivery result
+    class Domain,Inbox,File,Server,Receipt,Report focus
+    class Policy,Message,Hop,Delivery,Provider result
     Domain[From domain] --> DNS[Published controls] --> Policy[Policy QuScore]
     Inbox[Dedicated inbox] --> Original[Original message]
+    Inbox --> DNS
     File[Saved .eml] --> Original
     Original --> DKIM[DKIM verification]
     Key[DNS or saved public key] --> DKIM
@@ -88,6 +92,7 @@ flowchart LR
     Server[SMTP host and port] --> Session[Verified TLS session] --> Hop[Transport QuScore]
     Receipt[Saved delivery] --> Transport[Recorded SMTP and signing results]
     Transport --> Delivery[Delivery QuScore]
+    Report[Provider export] --> Data[Receiver results or TLS rates] --> Provider[Provider QuScore]
 ```
 
 </details>
@@ -104,7 +109,7 @@ domain in the visible `From` address to check a sender’s policy.
 | Original message | Signing domain, selector and declared algorithm | A matching public key to verify the signature |
 | Domain with `--inbox` | Policy and a matching message, including DNS key checks | The negotiated SMTP session |
 | Delivery receipt | Recorded signing and transport outcomes | Other routes, server alternatives and omitted checks |
-| Provider export | Results for the recorded population and time window | Individual message bytes and sessions |
+| [Provider export](../../../reference/email-profiles.md#try-the-sample-profiles) | Receiver authentication results or provider metrics for a reporting period | Original message bytes and individual SMTP sessions |
 
 ## 2. Verify a message and change one line
 
@@ -128,10 +133,10 @@ docker run --rm --pull=always --network none --entrypoint tar \
 qureddy scan email "$lab/delivery.eml" --offline --format rich
 ```
 
-**361 (F), unchecked signature.** The header declares `rsa-sha256`, signing domain
-`qureddy.test` and selector `delivery`. Anyone can write a header. The method
-alone earns 10 provisional points. Supply the saved public DNS answer to
-check whether the signature actually verifies.
+**361 (F), unchecked signature.** The message status is `limited`.
+The header declares `rsa-sha256`, signing domain `qureddy.test` and selector `delivery`. QuReddy awards 10 of the 90
+message points for this declaration, giving `300 + round(550 × 10 / 90) = 361`.
+Supply the saved public DNS answer to verify the signature.
 
 ```sh
 qureddy scan email "$lab/delivery.eml" --offline \
@@ -159,7 +164,7 @@ and [RFC 8301 §3](https://www.rfc-editor.org/rfc/rfc8301.html#section-3).
 
 | Original message · 606 (C) | Changed body · 300 (F) |
 | --- | --- |
-| [![The original passes the supplied key check](../../../images/dkim-pass.png)](../../../images/dkim-pass.png) | [![The edited body fails the same check](../../../images/dkim-fail.png)](../../../images/dkim-fail.png) |
+| [![Original message verified with the supplied key, 606 (C)](../../../images/dkim-pass.png)](../../../images/dkim-pass.png) | [![Edited message failed verification, 300 (F)](../../../images/dkim-fail.png)](../../../images/dkim-fail.png) |
 
 Both scans exit with code 0 because both produce reports. Check
 the verification row before treating a message as verified. Compare the
@@ -170,9 +175,9 @@ printf 'From: sender@qureddy.test\r\nSubject: Test unsigned mail\r\n\r\nTest\r\n
   qureddy scan email - --offline --format rich
 ```
 
-The unsigned message also scores **300 (F)**. One message lacks a signature.
-The other carries a signature that failed verification. The appropriate
-next steps differ even when the scores match.
+The unsigned message also scores **300 (F)**. Check the sender’s DKIM
+configuration for unsigned mail. For a failed signature, compare the signed
+and received bytes and check which public key the verifier used.
 
 ## 3. Read the SMTP session
 
@@ -193,10 +198,11 @@ against the message itself.
 | DKIM signature and coverage | 50 | The same 20 + 20 + 10 as above |
 | Total | **725** | 300 + 375 transport points + 50 signing points |
 
-The message grade scales signing evidence on its own. The delivery grade
-adds the raw signing points to the transport points. **Do not add the two
-grades or read the difference as an improvement.** The [email scoring
-rules](../../../quscore.md#12-email) explain the weights and caps.
+**Why does the same DKIM pass contribute 50 points here?** For a message,
+QuReddy scales the signing result across the full 550-point range above
+the base. For a delivery, the [email scoring rules](../../../quscore.md#12-email)
+add the 50 signing points directly to the 375 transport points. Compare
+results with the same `scope` to measure a change.
 
 See the [delivery and inventory screenshots](#8-follow-the-cbom-into-crypt-and-kryptonite) together.
 
@@ -296,7 +302,7 @@ qureddy scan email qureddy.test --format rich
 
 | Saved profile · 750 (A) | Local DNS · 625 provisional |
 | --- | --- |
-| [![Saved policy including 125 points for DANE](../../../images/email-saved-policy.png)](../../../images/email-saved-policy.png) | [![Local policy with 125 DANE points unresolved and a possible range of 625 to 750](../../../images/email-policy.png)](../../../images/email-policy.png) |
+| [![Saved policy scored 750 (A), including 125 points for DANE](../../../images/email-saved-policy.png)](../../../images/email-saved-policy.png) | [![Local policy with 125 DANE points unresolved and a possible range of 625 to 750](../../../images/email-policy.png)](../../../images/email-policy.png) |
 
 Both assessments earned 325 points for four controls plus the 300 base points.
 
@@ -430,7 +436,7 @@ exchange. Neither result certifies the domain or establishes NIST approval.
 
 | QuReddy delivery assessment | Local CBOM policy check |
 | --- | --- |
-| [![QuReddy awards 725 for delivery with 375 transport, 20 signature and 30 coverage points](../../../images/email-delivery.png)](../../../images/email-delivery.png) | [![The CBOM viewer lists six assets and reports Not compliant](../../../images/email-cbom-viewer.png)](../../../images/email-cbom-viewer.png) |
+| [![Delivery scored 725 (B) from the 300 base, 375 transport, 20 signature and 30 DKIM coverage points](../../../images/email-delivery.png)](../../../images/email-delivery.png) | [![The CBOM viewer lists six assets and reports Not compliant](../../../images/email-cbom-viewer.png)](../../../images/email-cbom-viewer.png) |
 
 **Check the saved revision.** With access to a CRYPT instance,
 [save the CBOM](../../sample-output.md#4-save-a-cbom-in-crypt) under
@@ -438,7 +444,7 @@ exchange. Neither result certifies the domain or establishes NIST approval.
 local run retained the same six components, two findings and score of 725.
 The downloaded CBOM contained the same JSON values and scan ID.
 
-![CRYPT Reporting showing the six components, NIST levels from 0 to 3 and the saved email grade](../../../images/email-crypt.png)
+![CRYPT Reporting shows six components, NIST levels 0 and 3 and a delivery QuScore of 725](../../../images/email-crypt.png)
 
 **Trace a finding.** Select **Explore in KRYPTONITE**, open **Explore** and
 choose **All relationships**. Follow the first finding to `rsa-sha256` and

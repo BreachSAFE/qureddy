@@ -105,8 +105,10 @@ jq '{target: .target.locator, status: .scan.status,
      findings: [.findings[] | {rule_id, severity}]}' scan.json
 ```
 
-The sample has an `assessed` certificate grade and two informational
-findings. Client trust and live TLS connections are outside its scope.
+The sample scored **850 (A+)** for the ML-DSA-87 certificate. Its status
+is `assessed` and both findings are informational. The grade covers the
+[certificate](../quscore.md#13-offline-certificates) at scan time. A live
+service needs its own TLS assessment.
 
 This example policy requires one completed report with an assessed
 certificate grade and accepts only informational, low and medium findings.

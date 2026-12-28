@@ -112,10 +112,24 @@ Select a mode to inspect its CycloneDX evidence.
 | [`ldap`](../samples/starttls/ldap.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
 | [`telnet`](../samples/starttls/telnet.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
 
-GreenMail presented an RSA certificate without a recorded leaf role.
-QuReddy attributed zero certificate points to those three sessions.
-MySQL and the loopback fixtures earned 20 points for RSA-2048. The
-PostgreSQL server earned 90 for its ML-DSA-87 leaf signature.
+All 14 runs earned **550 points** from the base (300), TLS 1.3 (140)
+and AES-256-GCM (110). Three measurements explain the rest.
+
+| Configuration | Key exchange | Leaf issuer signature | Legacy bonus | Total |
+| --- | ---: | ---: | ---: | ---: |
+| GreenMail | +40 | 0 | 0 | **590 (D)** |
+| MySQL | +35 | +20 | 0 | **605 (C)** |
+| Loopback fixtures | +125 | +20 | 0 | **695 (C)** |
+| PostgreSQL with hybrid exchange | +125 | +90 | +30 | **795 (A)** |
+
+GreenMail presented an RSA certificate without a recorded leaf role or
+chain position. QuReddy could not attribute a leaf signature to the
+endpoint. MySQL and the loopback fixtures supplied an RSA-2048 issuer
+key. PostgreSQL supplied an ML-DSA-87 leaf signature.
+
+The other 13 scans accepted TLS 1.2 and had gaps in the legacy checks.
+Only PostgreSQL met the [coverage rule](#5-failure-and-coverage-states)
+for a 30-point bonus.
 
 For a new run, read `qureddy:target.starttls_mode` in the
 [CBOM metadata](cbom.md#3-metadata). A graded result includes
@@ -124,9 +138,8 @@ TLS versions from the [protocol components](cbom.md#protocols).
 
 ### 3.2 PostgreSQL comparison
 
-We used a local build of QuReddy with the
-[STARTTLS coverage rule](../quscore.md#clean-legacy-bonus-max-30).
-On one PostgreSQL 19 listener, we changed only [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS).
+We ran the [local scoring build](../quscore.md#1-overview) against one
+PostgreSQL 19 listener and changed only [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS).
 Both scans used `--starttls postgres` and the same ML-DSA-87 server
 certificate. The TLS version and cipher suite stayed fixed.
 
@@ -146,24 +159,28 @@ certificate. The TLS version and cipher suite stayed fixed.
 | Key exchange | +40 | +125 |
 | **QuScore** | **710 (B)** | **795 (A)** |
 
-**What changed by 85 points?** ML-DSA-87 authenticated the server in both
-runs. Adding ML-KEM-768 to the key exchange raised its contribution from
-40 to 125 points. A separate probe confirmed that the listener still
-accepted X25519 alone.
+**The entire 85-point increase came from key exchange.** ML-DSA-87
+authenticated the server in both runs. Adding ML-KEM-768 raised the exchange
+contribution from 40 to 125 points. A separate probe confirmed that the
+listener still accepted X25519 alone.
 
-We then set `ssl_groups` to `MLKEM1024`. That exchange earned 180 points,
-bringing the [third assessment](../samples/tls/postgres-pure.cdx.json)
-to **850 (A+)**. This configuration requires a client that supports ML-KEM-1024.
+Setting `ssl_groups` to `MLKEM1024` raised the exchange contribution to 180.
+The [third assessment](../samples/tls/postgres-pure.cdx.json) reached
+**850 (A+)**. One TLS 1.3 handshake combined ML-KEM-1024, AES-256-GCM
+and ML-DSA-87. The same listener supplied the required leaf key and issuer
+signature and rejected TLS 1.0 through 1.2. This configuration requires a
+client that supports ML-KEM-1024.
 
-From the repository root, read both sets of factors directly from the CBOMs.
+From the repository root, compare all three CBOMs. Each row identifies
+the file, factor and points.
 
 ```bash
 jq -r '
   .metadata.properties[]
   | select(.name == "qureddy:scan.quscore_factors")
   | .value | fromjson | .factors[]
-  | [.factor, .points] | @tsv
-' docs/samples/tls/postgres-before.cdx.json docs/samples/tls/postgres-after.cdx.json
+  | [input_filename, .factor, .points] | @tsv
+' docs/samples/tls/postgres-*.cdx.json
 ```
 
 [Compare the two handshakes](../images/postgres-comparison.png) ·
@@ -246,11 +263,13 @@ or incompatible helper, the
 [collector](../../src/qureddy/scanners/tls/_optional_axes.py) records a
 `not_testable` observation for `tls.legacy.protocol`.
 
-The [clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) stays at
-zero for a missing or disabled helper. In the PostgreSQL lab the helper
-reported `starttls_unsupported_by_runtime`. The primary runtime completed
-the upgrade and confirmed rejection of TLS 1.0, 1.1 and 1.2 on that same
-listener. Each run earned 30 points for zero weak cipher families.
+A missing or disabled helper leaves the
+[legacy bonus](../quscore.md#clean-legacy-bonus-max-30) at zero. In the
+PostgreSQL lab, the only gap was `starttls_unsupported_by_runtime`.
+The primary OpenSSL runtime negotiated TLS 1.3 and confirmed rejection of
+TLS 1.0, 1.1 and 1.2 using the same STARTTLS mode on the same listener.
+That evidence ruled out older protocols. Each run earned 30 points for
+zero weak cipher families.
 
 A failed OpenSSL invocation alone cannot establish a server refusal.
 Check the [failure category](failure-categories.md#1-category-table) and

@@ -36,7 +36,7 @@ the **TLS 1.3** connection.
 
 | [Download HTML](../../tests/artifacts/reports/delivery.html) | [Open PDF](../../tests/artifacts/reports/delivery.pdf) |
 | --- | --- |
-| [![HTML delivery report with a QuScore of 725 (B)](../images/delivery-html.png)](../images/delivery-html.png) | [![PDF showing the same scan ID, delivery grade and two findings](../images/delivery-pdf.png)](../images/delivery-pdf.png) |
+| [![HTML delivery report with a QuScore of 725 (B)](../images/delivery-html.png)](../images/delivery-html.png) | [![PDF showing the same scan ID, delivery QuScore of 725 (B) and two findings](../images/delivery-pdf.png)](../images/delivery-pdf.png) |
 
 ## 2. Generate the report locally
 

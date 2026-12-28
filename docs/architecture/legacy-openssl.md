@@ -90,6 +90,10 @@ jq -r '.coverage[] | select(.collector == "tls.legacy_cipher_sweep") |
   `xmpphost_unsupported_by_runtime`. The primary runtime handles the
   remaining [STARTTLS profiles](../reference/starttls-profiles.md#5-failure-and-coverage-states),
   including LDAP, PostgreSQL and MySQL.
+- **PostgreSQL coverage.** The [source build used in the lab](../quscore.md#clean-legacy-bonus-max-30)
+  counted three conclusive rejections from the primary runtime. The legacy
+  helper’s `starttls_unsupported_by_runtime` marker applied only to the
+  upgrade. All three configurations earned the 30-point bonus.
 
 ## Provenance
 

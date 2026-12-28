@@ -492,6 +492,8 @@ vulnerability requires independent evidence.
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
+| `quscore` | optional object | Primary assessment. Read `method` and `scope` before comparing numeric scores or letter ratings. |
+| `quscore_reason` | optional string | Explains a limitation or why the scanner withheld a grade. |
 | `signature_exposure` | optional array | Signing methods linked to their original evidence, independent of exchange protection and grade |
 
 Each entry contains `evidence_id`, `role`, `algorithm`, optional `key_bits`,
@@ -512,8 +514,19 @@ references such as `evidence/0000`. The Rich table combines repeated
 observations only when role, algorithm, key size, basis and status agree.
 
 For TLS, `summary.quscore` has method `quscore-v1` and scope `endpoint`.
-The JSONL `scan_summary` record carries the same `quscore` object, including
-the rating and the factors that contributed to the score.
+It requires an offered or negotiated suite with an observed protocol version.
+Read `raw_score` before the [A+ eligibility check](../quscore.md#3-score-range-and-qurating),
+then `score` and `rating`. A zero-point factor can explain a cap at 799 (A).
+The JSONL `scan_summary` record carries the same assessment and factors.
+
+For [SSH](../how-to/scan-ssh.md#4-read-the-verdict), method `ssh-offers-v1`
+and scope `offered` describe the algorithms advertised by one server.
+Use each factor’s `source`, when present, to find its `evidence[].id`.
+A hybrid offer can earn points while readiness stays `unknown`.
+
+IKE and wallet reports omit `quscore`. Their `quscore_reason` explains
+the limits of the observations. A missing assessment differs from an
+assessment with a null score, such as an incomplete DNS policy.
 
 For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward
