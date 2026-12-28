@@ -14,9 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Follow a scan from the first handshake to the final report. The map shows
-where QuReddy collects evidence, which scans produce a **QuScore** and how
-each result reaches a report or an external tool.
+Follow a scan from the first handshake to the final report. The
+[system architecture](architecture.md) shows where QuReddy collects
+evidence and calculates **QuScore**. The [application deep dive](application-deep-dive.md)
+traces the calls from the CLI to the report writers.
 
 ## Contents
 
@@ -27,7 +28,8 @@ each result reaches a report or an external tool.
 
 Seven native scanners return a `ScanResult`. Directory and container image
 scans return a CycloneDX cryptography bill of materials (CBOM) directly.
-The three gauges compare [recorded TLS QuScores](../../README.md#41-breachsafe-cbom-visualizer).
+The gauges compare [three recorded TLS assessments](../../README.md#41-breachsafe-cbom-visualizer)
+across the 300–850 QuScore range.
 
 [![Recorded TLS QuScores for BadSSL 453 (D), example.com 715 (B) and the PQC lab 850 (A+). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
 
@@ -42,9 +44,14 @@ The three gauges compare [recorded TLS QuScores](../../README.md#41-breachsafe-c
 | Which scanner handles a target, and what can it score? | [Nine scan types](architecture.md#scan-types-and-scoring-scope) · [Runtime boundaries](architecture.md#runtime-boundaries) |
 | Which functions run after I enter a command? | [Application deep dive](application-deep-dive.md#3-runtime-call-graph) · [Repository map](application-deep-dive.md#2-repository-map) |
 | Why did a PostgreSQL endpoint gain 85 points? | [QuScore before and after hybrid key exchange](architecture.md#how-quscore-measures-the-change) |
+| Which pre-login offers determine an SSH grade? | [SSH call trace](application-deep-dive.md#ssh) · [QuScore factors](../quscore.md#11-ssh-offers) |
 | What evidence supports a verdict? | [The result tree](data-model.md#2-the-result-tree) · [Verdict calculation](data-model.md#3-how-a-verdict-is-built) |
 | How do I match the same finding in two reports? | [Scan and asset identity](scan-identity.md) · [Finding identifiers](architecture.md#match-a-finding-across-exports) |
-| Which TLS checks depend on the legacy helper? | [OpenSSL runtimes](legacy-openssl.md) · [PostgreSQL and SMTP handshakes](architecture.md#postgresql-and-smtp-on-the-wire) |
+| Which TLS checks depend on the legacy helper? | [OpenSSL runtimes](legacy-openssl.md) · [Partial and skipped sweeps](legacy-openssl.md#coverage-and-limits) |
+| Why does a DNS report show earned units without a grade? | [Seven DNS controls](dns-evidence.md#standalone-dns-scoring-budget) |
 | What can DNS records tell me about a mail delivery? | [DNS and email evidence](dns-evidence.md) · [Email source selection](application-deep-dive.md#email-routing-and-score-scopes) |
 | Which wallet observations belong to the provider? | [Wallet accounts and provider evidence](../explanation/wallet-evidence.md) |
-| Which exports include the underlying evidence? | [Report formats](architecture.md#choose-a-report-format) · [Diagram library](../diagrams/README.md) |
+| Which exports include the underlying evidence? | [Report formats](architecture.md#choose-a-report-format) · [Zero findings across three exports](data-model.md#31-the-projection-boundary) |
+
+[Browse the diagram library](../diagrams/README.md) ·
+[Explore illustrated guides](../diagrams/guides.md)
