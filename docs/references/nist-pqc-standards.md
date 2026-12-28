@@ -1,5 +1,9 @@
 # NIST Post-Quantum Cryptography Standards: FIPS 203, 204, 205
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Sources](README.md)
+
 Source: <https://qramm.org/learn/nist-pqc-standards.html>
 Retrieved: 2026-12-12
 
@@ -23,6 +27,19 @@ standards addressing key exchange and digital signatures.
 | FIPS 203 | ML-KEM | Key Encapsulation | CRYSTALS-Kyber |
 | FIPS 204 | ML-DSA | Digital Signatures | CRYSTALS-Dilithium |
 | FIPS 205 | SLH-DSA | Digital Signatures | SPHINCS+ |
+
+```mermaid
+flowchart TD
+    accTitle: Which standard defines each post-quantum operation
+    accDescr: For key encapsulation, consult FIPS 203. The signature standards distinguish lattice-based ML-DSA in FIPS 204 from hash-based SLH-DSA in FIPS 205.
+    Role{"Cryptographic operation"}:::focus -->|Key encapsulation| KEM["ML-KEM"]
+    Role -->|Digital signature| Basis{"Signature family"}
+    KEM --> Encapsulation["FIPS 203"]:::result
+    Basis -->|Lattice| Lattice["ML-DSA under FIPS 204"]:::result
+    Basis -->|Hash| Hash["SLH-DSA under FIPS 205"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 2. FIPS 203: ML-KEM
 

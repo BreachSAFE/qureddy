@@ -1,5 +1,9 @@
 # Code Examples — Good vs Bad
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
 Side-by-side examples for the highest-frequency QuReddy code patterns. Read this **before writing the first file in a new module**. The first 5 files in any module set the precedent for everything that follows; this doc anchors that precedent.
@@ -89,6 +93,22 @@ class scan_record(BaseModel):  # wrong case (Rule 3.4)
 ---
 
 ## 2. pytest tests
+
+```mermaid
+flowchart TD
+    accTitle: Test the TLS target parser with specific assertions
+    accDescr: The examples cover hostname and port normalization, IP addresses with and without an explicit server name, and malformed inputs that raise TargetParseError.
+    Input["Target parser examples"]:::focus
+    Input --> Host["Hostname"]
+    Input --> IP["IP address"]
+    Input --> Invalid["Malformed target"]
+    Host --> Defaults["Check port and SNI"]:::result
+    IP --> Default["SNI absent by default"]:::result
+    IP --> Override["Check SNI override"]:::result
+    Invalid --> Error["Expect TargetParseError"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ### Good
 

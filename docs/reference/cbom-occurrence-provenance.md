@@ -1,5 +1,9 @@
 # CBOM occurrence provenance grammar
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 Each CycloneDX crypto-asset component in a QuReddy CBOM attaches its observations as
@@ -43,6 +47,21 @@ def parse(context: str) -> dict[str, str]:
 ```
 
 No value contains `"; "` or `"="`, so this split never loses data.
+
+```mermaid
+flowchart TD
+    accTitle: Reading occurrence provenance
+    accDescr: Separate the pairs and split each at its first equals sign. Decode percent escapes only in versioned values before matching the evidence ID.
+    Context["additionalContext"]:::focus --> Split["Split into pairs"]
+    Split --> Keys["Separate keys and values"]
+    Keys --> Version{"Version 1 marker?"}
+    Version -->|Yes| Decode["Percent-decode values"]
+    Version -->|Unversioned| Literal["Keep literal values"]
+    Decode --> ID["Match evidence_id to a finding"]:::result
+    Literal --> ID
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 2. Fields
 

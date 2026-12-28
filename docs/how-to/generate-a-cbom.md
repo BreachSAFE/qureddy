@@ -1,5 +1,9 @@
 # How to generate a CBOM
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
 Use `--format cbom` with a scanner to write a CycloneDX Cryptography
@@ -67,6 +71,20 @@ bytes against the pinned CycloneDX 1.7.2 conformance schemas, `cyclonedx-cli`
 `1.7`; 1.7.2 identifies the pinned conformance revision and assets. See the
 [CBOM conformance procedure](../contributors/cbom-conformance.md) for the
 reproducible validator commands and pinned digests.
+
+```mermaid
+flowchart TD
+    accTitle: Check an exported CBOM before interpreting it
+    accDescr: Test the saved file for valid JSON and CycloneDX 1.7 conformance. Handle file errors separately from scan status and the observations in a valid document.
+    File["Saved CBOM"]:::focus --> Parse{"Valid JSON?"}
+    Parse -->|No| Stream["Check stdout and logs"]
+    Parse -->|Yes| Schema{"Valid CycloneDX 1.7?"}
+    Schema -->|No| Details["Read validator errors"]
+    Schema -->|Yes| Status["Check the scan status"]
+    Status --> Scope["Review observed assets and limits"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 Check JSON syntax with Python:
 

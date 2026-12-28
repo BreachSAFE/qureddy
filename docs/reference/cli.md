@@ -1,5 +1,9 @@
 # CLI reference
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 This page records the installed `qureddy` command surface. Option names,
@@ -836,6 +840,21 @@ QuReddy writes each format once, even if requested twice. The `rich` and
 | `--output-dir DIR` | Standard bundle, requested extras and a manifest with SHA-256 hashes. Use a fresh directory per run. |
 
 Use either `-o` (`--output`) or `--output-dir`. Combining them exits 4.
+
+```mermaid
+flowchart TD
+    accTitle: Choosing a destination for multiple formats
+    accDescr: With repeated format flags, QuReddy saves the requested files in the current directory or the directory named by -o. The output directory option adds the standard bundle and a manifest.
+    Formats["Repeat --format"]:::focus --> Choice{"Destination"}
+    Choice -->|None| Current["Current directory"]
+    Choice -->|"-o DIR"| Selected["Named directory"]
+    Current --> Files["Requested files only"]:::result
+    Selected --> Files
+    Choice -->|"--output-dir DIR"| Bundle["Standard bundle and extras"]
+    Bundle --> Manifest["SHA-256 manifest"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 The [Docker build](../how-to/docker.md#save-html-and-pdf-together) includes
 the report tools. For a native install, build

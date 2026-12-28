@@ -1,5 +1,9 @@
 # QuScore™ for TLS endpoints, SSH offers, email and certificates
 
+![BreachSAFE QuReddy](images/qureddy-header.svg)
+
+[QuReddy](../README.md) › [Documentation](README.md) › [Example reports](how-to/sample-output.md)
+
 ## Contents
 
 1. [Overview](#1-overview)
@@ -22,6 +26,20 @@ Read the **subject** before comparing numbers. An 850 for a certificate
 describes the key and its permitted use. The same server can earn a lower TLS
 grade because it also accepts older protocols. Compare results within the
 same scope and method. A missing grade carries no penalty.
+
+```mermaid
+flowchart TD
+    accTitle: Read a score in context
+    accDescr: Identify the subject and the evidence first. Compare grades only for the same scope and method. For an ungraded scan, separate incomplete evidence from an inventory.
+    Report["Read the subject and scope"]:::focus --> Type{"Does this scope have a grade?"}
+    Type -->|Inventory only| Inventory["Review assets and observations"]
+    Type -->|Yes| Evidence{"Required evidence present?"}
+    Evidence -->|No| Gap["Check unresolved controls and coverage"]:::result
+    Evidence -->|Yes| Breakdown["Trace each factor to evidence"]
+    Breakdown --> Compare["Compare the same scope and method"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | Command | What the assessment covers | Eligibility or limit |
 | --- | --- | --- |

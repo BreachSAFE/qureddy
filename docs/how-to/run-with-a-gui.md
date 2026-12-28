@@ -3,6 +3,10 @@
 
 # Run QuReddy with a GUI
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
 Use a BreachSAFE reference host when you want a browser UI for
@@ -48,6 +52,21 @@ The evidence badge answers: “is this CBOM structurally valid CycloneDX 1.7?”
 The readiness banner answers: “what posture did the scan observe?” These are
 independent. A valid CBOM can report `quantum_vulnerable`, and an unavailable or
 failed scan must remain unknown rather than becoming safe.
+
+```mermaid
+flowchart TD
+    accTitle: Interpret two independent indicators in the browser
+    accDescr: The host checks the structure of the CBOM and reads the observed posture separately. A valid document can describe a quantum-vulnerable service.
+    Report["Example scan CBOM"]:::focus
+    Report --> Structure["Check CycloneDX structure"]
+    Report --> Posture["Read observed readiness"]
+    Structure --> Badge["Evidence badge"]
+    Posture --> Banner["Readiness banner"]
+    Badge --> Valid["Valid CycloneDX 1.7"]:::result
+    Banner --> Finding["quantum_vulnerable"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 For the underlying fields and exit behavior, see the
 [host integration reference](../reference/host-integration.md).

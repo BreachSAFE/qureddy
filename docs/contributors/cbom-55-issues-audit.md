@@ -1,5 +1,9 @@
 # Complete CBOM Issue Audit: 55 Issues × 12 Blocking + 43 Non-Blocking
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 **Reference:** QuReddy GitHub `/BreachSAFE/qureddy` CBOM label
 **Date:** 2026-12-12
 **Scope:** CycloneDX 1.7 CBOM emission audit (55 total, 12 CRITICAL blockers + 43 feature/test/doc)
@@ -19,6 +23,20 @@
 ---
 
 ## At a Glance
+
+```mermaid
+flowchart TD
+    accTitle: How the 12 December 2026 audit grouped the issues
+    accDescr: The audit classified 12 of 55 issues as blockers. Of the remaining 43, it counted 28 feature requests, 10 test issues and 5 documentation issues.
+    Audit["55 issues on 12 Dec 2026"]:::focus
+    Audit --> Blockers["12 blockers"]:::result
+    Audit --> Other["43 other issues"]
+    Other --> Features["28 features"]
+    Other --> Tests["10 test issues"]
+    Other --> Docs["5 documentation issues"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | Category | Count | Status | Action |
 |----------|-------|--------|--------|

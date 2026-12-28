@@ -1,5 +1,9 @@
 # CycloneDX conformance gate
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
 QuReddy validates the final JSON bytes emitted by an installed `qureddy`
@@ -15,6 +19,23 @@ The same bytes must pass three independent layers:
 3. BreachSAFE semantic checks for exact `specVersion`, duplicate and dangling
    references (including annotation `bom-ref` uniqueness and every annotation
    `subjects` entry resolving to a component), and secret-like prohibited material.
+
+```mermaid
+flowchart TD
+    accTitle: Three checks on the same exported CBOM
+    accDescr: The installed command emits the final JSON. The schema validator, CycloneDX CLI and BreachSAFE semantic checks all inspect those bytes. Conformance requires all three checks to pass.
+    Bytes["Final JSON from the installed CLI"]:::focus
+    Bytes --> Schemas["Pinned JSON schemas"]
+    Bytes --> Tool["CycloneDX CLI"]
+    Bytes --> Semantics["BreachSAFE semantic checks"]
+    Schemas --> Check{"All three passed?"}
+    Tool --> Check
+    Semantics --> Check
+    Check -->|No| Stop["Investigate the rejection"]
+    Check -->|Yes| Pass["CBOM meets the gate"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 `rfc3339-validator` is an explicit development dependency. The conformance check first
 proves that malformed `date-time` values are rejected; missing format support

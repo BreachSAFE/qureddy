@@ -1,5 +1,9 @@
 # Known limitations
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 This page documents known limitations, coverage gaps, and constraints of the
@@ -52,6 +56,19 @@ The legacy probe uses iterative exclusion (same method as testssl.sh) to
 enumerate all accepted ciphers in O(accepted_count) handshakes per protocol.
 
 ### Remaining gaps
+
+```mermaid
+flowchart TD
+    accTitle: Interpreting missing legacy cipher results
+    accDescr: Inspect legacy sweep coverage before drawing conclusions. A missing runtime or an incomplete sweep leaves gaps. A complete sweep describes only the tested candidates.
+    Absent["No weak cipher reported"]:::focus --> Runtime{"Legacy probe ran?"}
+    Runtime -->|No| Local["Check runtime availability"]
+    Runtime -->|Yes| Sweep{"Sweep complete?"}
+    Sweep -->|No| Gaps["Review skipped or failed probes"]
+    Sweep -->|Yes| Measured["Limit conclusions to tested suites"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | Platform | Legacy coverage | Notes |
 | --- | --- | --- |

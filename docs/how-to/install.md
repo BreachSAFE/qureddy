@@ -1,5 +1,9 @@
 # Install and troubleshoot QuReddy
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
 Install the latest signed `breachsafe-qureddy` wheel with pipx or a Python
@@ -65,6 +69,21 @@ from an independently trusted copy of the annotated release tag. In a trusted
 checkout with that tag, run `git tag -n10 -l "$tag"`. The downloaded public
 key alone cannot establish who signed the files. Stop if either hash is
 unavailable or differs. Stop if any command fails.
+
+```mermaid
+flowchart TD
+    accTitle: Verify the release before installing its wheel
+    accDescr: Match the public key and checksum manifest to the trusted tag. Verify the manifest signature, wheel checksum and wheel signature. Stop if any check fails.
+    Tag["Independently trusted tag"]:::focus --> Match{"Key and manifest hashes match?"}
+    Match -->|No| Stop["Stop installation"]
+    Match -->|Yes| Manifest["Verify the manifest signature"]
+    Manifest --> Wheel["Check wheel hash and signature"]
+    Wheel --> Checks{"All checks passed?"}
+    Checks -->|No| Stop
+    Checks -->|Yes| Install["Install the verified wheel"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ```bash
 (

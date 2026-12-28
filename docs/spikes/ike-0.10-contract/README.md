@@ -2,6 +2,10 @@
 
 # IKE 0.10 contract spike: evidence and handoff
 
+![BreachSAFE QuReddy](../../images/qureddy-header.svg)
+
+[QuReddy](../../../README.md) › [Documentation](../../README.md) › [Architecture](../../explanation/architecture.md)
+
 Spike evidence for the 0.10.0 IKE contract freeze. **This directory contains no
 production code.** Everything here is a generator, a generated artifact, or a
 packet capture, retained so a reviewer can re-derive a claim without re-running
@@ -18,6 +22,23 @@ the lab.
 ## 1. What is settled
 
 Four findings, each with a citation or a captured packet behind it.
+
+```mermaid
+flowchart TD
+    accTitle: Review the historical IKE contract
+    accDescr: The spike combined registry status and RFC requirements with packet evidence interpreted separately for each IKE version.
+    Catalog["Algorithm catalog"]:::focus --> Iana["IANA status"]
+    Catalog --> Rfc["RFC requirements"]
+    Capture["Lab capture"]:::focus --> Version{"Which IKE version?"}
+    Version -->|v1| Cookie["Check cookies"]
+    Version -->|v2| SPI["Check SPIs"]
+    Iana --> Review["Review the contract evidence"]:::result
+    Rfc --> Review
+    Cookie --> Review
+    SPI --> Review
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ### 1.1 IANA status and RFC 8247 requirement are independent axes
 

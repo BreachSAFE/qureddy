@@ -1,5 +1,9 @@
 # Changelog
 
+![BreachSAFE QuReddy](docs/images/qureddy-header.svg)
+
+[QuReddy](README.md) › [Documentation](docs/README.md) › [Contributors](docs/contributors/README.md)
+
 [![Status: Alpha](https://img.shields.io/badge/status-alpha-blue?style=flat-square)](https://github.com/BreachSAFE/qureddy)
 [![Latest release](https://img.shields.io/github/v/release/BreachSAFE/qureddy?display_name=tag&style=flat-square)](https://github.com/BreachSAFE/qureddy/releases/latest)
 [![Keep a Changelog](https://img.shields.io/badge/keep%20a%20changelog-1.1.0-orange?style=flat-square)](https://keepachangelog.com/en/1.1.0/)
@@ -8,6 +12,23 @@
 All notable user-visible changes to QuReddy are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and package
 versions follow [PEP 440](https://peps.python.org/pep-0440/).
+
+<details>
+<summary>Find the changes that apply to your installation</summary>
+
+```mermaid
+flowchart TD
+    accTitle: Find the changes that apply to your installation
+    accDescr: Use the version printed by the CLI to find the corresponding release section. Unreleased changes are tracked separately.
+    Need{"What changed?"}:::focus
+    Need -->|Installed build| Version["qureddy --version"]
+    Version --> Release["Read the matching release entry"]:::result
+    Need -->|Work in progress| Unreleased["Read Unreleased"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+</details>
 
 ## Contents
 

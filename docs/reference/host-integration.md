@@ -3,6 +3,10 @@
 
 # Host integration reference
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 This page documents the contract used by a BreachSAFE host application to run
@@ -51,6 +55,22 @@ stderr; a successful machine-format scan does not mix human text into stdout.
 Do not pass `--output`/`-o` when the host is capturing stdout: that option writes
 the document to a file and intentionally leaves stdout empty. The host descriptor
 uses `artifact_from: stdout` and names the resulting artifact `cbom.json`.
+
+```mermaid
+sequenceDiagram
+    accTitle: Capturing a CBOM in a host application
+    accDescr: The host starts a QuReddy process. It captures stdout as the CBOM, keeps diagnostics separate and checks the exit code before interpreting the document.
+    participant Host as Host application
+    participant CLI as QuReddy CLI
+    Host->>CLI: Run scan with --format cbom
+    opt Diagnostics available
+        CLI-->>Host: stderr for logs
+    end
+    CLI-->>Host: stdout with CycloneDX JSON
+    CLI-->>Host: Process exit code
+    Host->>Host: Check execution status
+    Host->>Host: Inspect CBOM validity and readiness
+```
 
 ## 4. Exit-code contract
 

@@ -1,5 +1,9 @@
 # CycloneDX CBOM Format: Technical Guide
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Sources](README.md)
+
 Source: <https://www.qcecuring.com/blog/cyclonedx-cbom-format-guide>
 Retrieved: 2026-12-12
 
@@ -104,6 +108,20 @@ automated risk assessment.
 | CI/CD | Pipeline integration with validation and policy checks |
 
 ## 6. Validation approaches
+
+```mermaid
+flowchart TD
+    accTitle: Three separate CBOM validation questions
+    accDescr: A schema check covers document structure. Semantic checks cover relationships and consistency. A policy review applies the organization’s requirements to the inventory.
+    Inventory["CycloneDX CBOM"]:::focus --> Schema["Schema validation"]
+    Inventory --> Semantics["Semantic validation"]
+    Inventory --> Policy["Policy validation"]
+    Schema --> Shape["Valid structure?"]:::result
+    Semantics --> Links["References resolve?"]:::result
+    Policy --> Rules["Algorithms permitted?"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | Type | Description |
 |------|-------------|

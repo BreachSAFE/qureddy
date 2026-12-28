@@ -1,5 +1,9 @@
 # How-to guides
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md)
+
 Goal-oriented recipes ([Diátaxis](https://diataxis.fr/how-to-guides/)): each page solves one
 specific task. Return to [the documentation index](../README.md).
 
@@ -8,6 +12,20 @@ specific task. Return to [the documentation index](../README.md).
 1. [Guides](#guides)
 
 ## Guides
+
+```mermaid
+flowchart TD
+    accTitle: Choose a report for the next task
+    accDescr: A native scan can supply full JSON evidence for automation, a CycloneDX inventory for asset review and Nuclei events for a finding tracker.
+    Scan["One native scan"]:::focus --> Review["Automate a check"]
+    Scan --> Assets["Inventory assets"]
+    Scan --> Track["Track findings"]
+    Review --> JSON["Native JSON"]:::result
+    Assets --> CBOM["CycloneDX CBOM"]:::result
+    Track --> Nuclei["Nuclei JSONL"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 1. [Run QuReddy with Docker](docker.md)
 2. [Install and troubleshoot QuReddy](install.md)

@@ -3,6 +3,10 @@
 <!-- SPDX-FileCopyrightText: 2026 BreachSAFE -->
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 ## Contents
 
 1. [Overview](#overview)
@@ -59,6 +63,20 @@ Real-time audit loop monitoring agent performance on 12 CBOM conformance blocker
 - ❌ FAILED: Needs manual intervention or redesign
 
 ## Performance Metrics
+
+```mermaid
+flowchart TD
+    accTitle: Initial state in the archived tracking sheet
+    accDescr: The initial sheet listed twelve pending blockers with zero started or completed. It had no recorded test or live validation pass rates.
+    Sheet["Archived opening snapshot"]:::focus
+    Sheet --> Pending["12 pending blockers"]
+    Sheet --> Evidence["Recorded measurements"]
+    Pending --> Work["0 started and 0 completed"]:::result
+    Evidence --> Tests["Test pass rate unrecorded"]
+    Evidence --> Live["Live pass rate unrecorded"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | Metric | Target | Actual | Status |
 |---|---|---|---|

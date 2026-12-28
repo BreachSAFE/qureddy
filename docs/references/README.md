@@ -1,5 +1,9 @@
 # References
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md)
+
 Authoritative sources for QuReddy's data model and CBOM implementation.
 
 ## Contents
@@ -9,6 +13,20 @@ Authoritative sources for QuReddy's data model and CBOM implementation.
 3. [Retrieval dates](#3-retrieval-dates)
 
 ## 1. Standards documents
+
+```mermaid
+flowchart TD
+    accTitle: Which sources explain an algorithm in a CBOM
+    accDescr: The CycloneDX material describes the asset fields. The algorithm standard identifies the parameter set and its role. Use both when interpreting an inventory entry.
+    Entry["CBOM algorithm entry"]:::focus -->|Structure| CDX["CycloneDX guide"]
+    Entry -->|Algorithm| NIST["NIST standard"]
+    CDX --> Field["Asset type and primitive"]
+    NIST --> Role["Parameter set and purpose"]
+    Field --> Review["Interpret the recorded algorithm"]:::result
+    Role --> Review
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | Document | Source | Covers |
 |----------|--------|--------|

@@ -1,5 +1,9 @@
 # Audit: CBOM 12-Blocker Fix Workstream
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 **Date:** 2026-12-12
 **Scope:** Complete CBOM conformance blocker handoff (specs, tests, code changes, GitHub issues)
 **Status:** ✅ READY FOR NEXT AGENT
@@ -920,6 +924,21 @@ Hypothesis: [edge case or interaction you suspect]
 ---
 
 ## 4. Cross-Verification Audit
+
+```mermaid
+flowchart TD
+    accTitle: Scope of the 12 December 2026 handoff audit
+    accDescr: The audit compared nine proposed schema changes with citations, tests and JSON examples. It also mapped twelve test classes to issue templates before reviewing the handoff.
+    Audit["Handoff audit on 12 Dec 2026"]:::focus
+    Audit --> Changes["9 proposed schema changes"]
+    Audit --> Tests["12 blocker test classes"]
+    Changes --> Examples["Citations and JSON examples"]
+    Tests --> Templates["Failure templates and scenarios"]
+    Examples --> Review["Handoff completeness review"]:::result
+    Templates --> Review
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ### 4.1 Spec Quotes vs Code Changes
 

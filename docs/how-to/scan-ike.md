@@ -2,6 +2,10 @@
 
 # Scan an IKE endpoint
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 Use the optional stock `ike-scan` executable to collect lower-trust IKE discovery evidence from
 an endpoint you are authorized to test.
 
@@ -82,6 +86,20 @@ Use `--output-dir` when all projections must share the same scan and evidence id
 
 Read each exchange separately. A `completed` scan can include rejected attempts.
 A NOTIFY applies only to its own probe. Silence leaves support unknown.
+
+```mermaid
+flowchart TD
+    accTitle: Interpret one IKE probe at a time
+    accDescr: Silence leaves support unknown. A rejection applies to that probe. A matching Main Mode selection describes Phase 1 policy, while other reported transforms count as offers.
+    Probe["One IKE probe"]:::focus
+    Probe -->|Silence| Unknown["Support unknown"]
+    Probe -->|Rejection| Notify["Record the NOTIFY"]
+    Probe -->|Transforms| Mode{"Matching Main Mode SA?"}
+    Mode -->|Yes| Selected["Phase 1 policy selection"]:::result
+    Mode -->|No| Offered["Reported offers"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 Confidence is high for responder presence and named rejections. A matching
 Main Mode SA is a medium-confidence `negotiated` selection of Phase 1 policy.
