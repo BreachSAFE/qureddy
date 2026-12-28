@@ -12,7 +12,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
 A [wallet scan](../reference/cli.md#6-qureddy-scan-wallet) has two identities.
 `target.subject` names the public account. `target.locator` names the

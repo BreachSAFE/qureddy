@@ -7,7 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../engineering/README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
 [![Maintainer reference](https://img.shields.io/badge/QuReddy-maintainer%20reference-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy)
 
@@ -17,6 +17,7 @@ accepted. The shared core links observations to assets and findings, and
 the CLI passes the resulting `ScanResult` to the report writers.
 Directory and container image scans follow a separate inventory path.
 
+Start with the [system architecture](architecture.md) for the runtime boundaries.
 Use the [repository map](#2-repository-map) to find a command handler or
 [trace the BadSSL finding](#6-tls-pipeline) to see which code supplies
 each field. For a hands-on exercise, [compare reports from one certificate scan](../masterclasses/architecture.md#5-compare-the-same-finding).
@@ -53,7 +54,7 @@ See the [CLI reference](../reference/cli.md) for arguments, the
 
 ## 2. Repository map
 
-[Match an input to its collector](README.md#scanner-and-service-map)
+[Match an input to its collector](architecture.md#scan-types-and-scoring-scope)
 before following the calls below. Paths start at [`src/qureddy/`](../../src/qureddy/).
 The arrows show runtime data flow. A native scanner assembles a
 [`ScanResult`](../../src/qureddy/core/models.py)

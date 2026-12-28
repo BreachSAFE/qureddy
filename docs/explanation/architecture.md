@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
-# Architecture
+# How scanner evidence reaches a report
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -37,7 +37,8 @@ and email commands invoke their own scanners directly. Both paths produce a
 shared `ScanResult`. The [scanner contract](../reference/scan-contract.md)
 describes how the CLI calls each scanner.
 
-[Follow all nine commands and 14 upgrade modes on the scanner map](../architecture/README.md#scanner-and-service-map).
+The [system architecture](../architecture/architecture.md) maps the components
+and the [service map](../architecture/README.md#scanner-and-service-map) shows all nine commands.
 The example below follows one directory through two different commands.
 
 ```mermaid

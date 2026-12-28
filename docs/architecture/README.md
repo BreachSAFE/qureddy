@@ -14,317 +14,39 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Enabling hybrid key exchange raised our [PostgreSQL lab’s QuScore](../reference/starttls-profiles.md#32-postgresql-comparison)
-**from 590 (D) to 675 (C)**. The server negotiated `X25519MLKEM768`.
-A separate probe showed that it still accepted classical `X25519`.
-
-QuReddy connects cryptographic discovery, risk assessment and remediation
-through a common evidence model. Each native scan produces one `ScanResult`
-that can supply [11 report formats](#choose-a-report-format). From one TLS
-scan, you can trace a grade to a handshake, export findings for DefectDojo
-and build a CycloneDX cryptography bill of materials (CBOM).
+Start with the **[system architecture](architecture.md)** for the components,
+runtime dependencies and data flow. The **[application deep dive](application-deep-dive.md)**
+follows the same paths through the Python packages and function calls.
 
 ## Contents
 
-1. [Follow the data](#1-follow-the-data)
-   - [Scanner and service map](#scanner-and-service-map)
-   - [How QuScore measures the change](#how-quscore-measures-the-change)
-   - [Scan types and scoring scope](#scan-types-and-scoring-scope)
-   - [PostgreSQL and SMTP on the wire](#postgresql-and-smtp-on-the-wire)
-2. [Trace a finding to its evidence](#2-trace-a-finding-to-its-evidence)
-   - [From a BadSSL handshake to DefectDojo](#from-a-badssl-handshake-to-defectdojo)
-3. [Investigate a report](#3-investigate-a-report)
-   - [Choose a report format](#choose-a-report-format)
-   - [Match a finding across exports](#match-a-finding-across-exports)
-   - [Resolve missing evidence](#resolve-missing-evidence)
+1. [Architecture guides](#architecture-guides)
+2. [Scanner and service map](#scanner-and-service-map)
 
-## 1. Follow the data
+## Architecture guides
 
-In the PostgreSQL lab, QuReddy recorded the negotiated group and the
-accepted fallback as separate observations. The scoring engine used the
-first to award key exchange points. The second established the weakest
-exchange the scanner confirmed. Both observations remain in the report.
+| Guide | What it explains |
+| --- | --- |
+| [System architecture](architecture.md) | How the CLI selects a scanner, where evidence crosses process boundaries and how QuReddy publishes reports |
+| [Application deep dive](application-deep-dive.md) | Command handlers, collector selection, scanner calls, error handling and report writers |
+| [Data model](data-model.md) | How assets, evidence, findings and assessments fit together in `ScanResult` |
+| [Scan and asset identity](scan-identity.md) | Which identifiers change on every run and how to match the same asset or finding across runs |
+| [OpenSSL runtimes](legacy-openssl.md) | How the two OpenSSL executables share TLS work and what happens when the legacy helper is missing |
+| [DNS and email evidence](dns-evidence.md) | How DNS observations support separate assessments of published policy and message delivery |
+| [Wallet scanner](wallet-scanner-views.md) | Which data goes to an indexer and why the provider’s certificate belongs to a separate connection |
 
-### Scanner and service map
+## Scanner and service map
 
-The three gauges compare [recorded TLS assessments](../../README.md#41-breachsafe-cbom-visualizer).
-Follow the seven native scanners through `ScanResult` to their reports. Directory
-and image scans take a separate path through CBOMkit Theia, which returns
-a CycloneDX CBOM directly.
+Seven native scanners return a `ScanResult`. Directory and container image
+scans return a CycloneDX cryptography bill of materials (CBOM) directly.
+The three gauges compare [recorded TLS QuScores](../../README.md#41-breachsafe-cbom-visualizer).
+
+[Compare the nine commands](architecture.md#scan-types-and-scoring-scope) ·
+[Find a STARTTLS service](architecture.md#postgresql-and-smtp-on-the-wire) ·
+[Choose a report format](architecture.md#choose-a-report-format)
 
 [![Recorded TLS QuScores for BadSSL 453 (D), example.com 715 (B) and the PQC lab 850 (A+). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../images/scanner-service-map.svg)](../images/scanner-service-map.svg)
 
-[Open the scanner map](../images/scanner-service-map.svg) ·
-[Compare all nine inputs and outputs](../images/scan-routes.svg)
-
-### How QuScore measures the change
-
-All **85 additional points** in the PostgreSQL lab came from key exchange.
-Both runs used TLS 1.3, `TLS_AES_256_GCM_SHA384` and the same ML-DSA-87
-certificate. QuReddy could not determine the leaf signature in either
-run, so both received zero certificate points.
-
-| [TLS scoring factor](../quscore.md#6-point-tables) | Before | After |
-| --- | ---: | ---: |
-| Negotiated group | `X25519` | `X25519MLKEM768` |
-| Key exchange | 40 | 125 |
-| Base + TLS version + cipher suite | 300 + 140 + 110 | 300 + 140 + 110 |
-| **QuScore** | **590 (D)** | **675 (C)** |
-
-The second report separates [what the client negotiated from what the server accepted](../quscore.md#5-negotiated-vs-offered).
-
-- **Negotiated 3.** The handshake used a hybrid group whose ML-KEM-768
-  component has [NIST category 3](../quscore.md#2-nist-categories-and-quscore).
-- **Floor 0.** The server still accepted classical `X25519` alone. A policy
-  requiring hybrid exchange on every connection would still need a change
-  to the listener’s allowed groups.
-
-### Scan types and scoring scope
-
-Five of the [nine scan commands](../reference/cli.md#2-qureddy-scan) can
-produce a QuScore. Compare grades within the same scope. For example,
-a certificate can earn an A+ while the service presenting it still
-accepts legacy TLS versions.
-
-| Command | Evidence collected | QuScore scope or output |
-| --- | --- | --- |
-| [`scan tls`](../../src/qureddy/cli/scan.py) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [Endpoint](../quscore.md#1-overview) with a measured version and accepted suite |
-| [`scan ssh`](../../src/qureddy/cli/ssh.py) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../quscore.md#11-ssh-offers) with a classifiable host key and exchange |
-| [`scan ike`](../../src/qureddy/cli/ike.py) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), ungraded |
-| [`scan cert`](../../src/qureddy/cli/cert.py) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../quscore.md#13-offline-certificates) per grade. Bundles and directories yield inventories. |
-| [`scan wallet`](../../src/qureddy/cli/wallet.py) | Public account and signing evidence, plus the provider’s TLS connection | [Account and provider findings](../masterclasses/architecture.md#certificate-and-wallet-identities), ungraded |
-| [`scan dns`](../../src/qureddy/cli/dns.py) | Live DNS answers or a saved snapshot, including DNSSEC and DANE | [Domain policy](../quscore.md#14-standalone-dns) when all seven controls are measurable |
-| [`scan email`](../../src/qureddy/cli/email.py) | Publisher records, SMTP sessions, signed messages and provider reports | [Policy, transport, message, delivery or provider](../quscore.md#12-email), according to the input |
-| [`scan dir`](../../src/qureddy/cli/artifact.py) | Cryptographic files in a source tree or build directory | Theia CBOM of files on disk |
-| [`scan image`](../../src/qureddy/cli/artifact.py) | Cryptographic files packaged in an OCI image | Theia CBOM of files shipped |
-
-[Compare the two file inventories](../masterclasses/architecture.md#how-input-changes-the-claim)
-to see which certificates, keys and OpenSSL configurations shipped. Use
-`scan cert` to inspect a certificate offline and `scan tls` to check which
-chain the service presents.
-
-<details>
-<summary>Where each scanner starts in the code</summary>
-
-The [CLI](../../src/qureddy/cli/main.py) calls
-[`CollectorRegistry.select_scanner`](../../src/qureddy/core/registry.py)
-for TLS, SSH and IKE. Four handlers call their scanners directly.
-The [report writers](../../src/qureddy/cli/_render.py) read the resulting
-[`ScanResult`](../../src/qureddy/core/models.py).
-
-- **TLS** starts in [`_run_tls_scan`](../../src/qureddy/scanners/tls/scanner.py).
-- **SSH** reads the server’s pre-login offer with [`read_kexinit_offer`](../../src/qureddy/scanners/ssh/probe.py).
-- **IKE** uses [`IKEScanner`](../../src/qureddy/scanners/ike/scanner.py).
-  With `--nat-t`, each mode tries UDP 4500 first.
-- **Certificates** use [`scan_certificates`](../../src/qureddy/scanners/cert/scanner.py).
-- **Wallets** use [`scan_wallet`](../../src/qureddy/scanners/wallet/scanner.py) with an indexer for
-  Bitcoin and Litecoin and JSON-RPC for Ethereum.
-- **DNS** uses [`check_dns` or `import_dns`](../../src/qureddy/scanners/dns/report.py).
-- For **email**, [`_import_input`](../../src/qureddy/cli/email.py) selects the
-  [source of evidence](../masterclasses/architecture.md#dns-answers-and-email-evidence).
-- **Directories and images** call [`CbomkitTheiaAdapter.run`](../../src/qureddy/scanners/artifact/adapter.py)
-  and return the inventory directly.
-
-</details>
-
-### PostgreSQL and SMTP on the wire
-
-The port tells QuReddy where to connect. The listener mode determines
-what it sends first. Direct TLS starts with a ClientHello. For an upgrade,
-specify both the service and its port. The default port for `scan tls`
-remains 443 even with `--starttls`.
-
-| Scan | First exchange | What the result establishes |
-| --- | --- | --- |
-| [PostgreSQL](../reference/starttls-profiles.md#32-postgresql-comparison) | The server answers [`SSLRequest`](https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-SSL) with `S` to allow TLS. | Which groups the database negotiates and which fallbacks it accepts. |
-| [SMTP over STARTTLS](../reference/starttls-profiles.md#33-smtp-handshake) | The server advertises STARTTLS after EHLO and answers the upgrade request with [`220`](https://www.rfc-editor.org/rfc/rfc3207.html#section-4). | Which versions, groups and suites the mail server accepts across probes. |
-| [Email submission](../../src/qureddy/scanners/email/submission.py) | QuReddy requires STARTTLS on port 587 and checks the certificate and hostname. | Whether one SMTP connection succeeded and what it negotiated. |
-
-To try these examples, install QuReddy and replace the example hostnames
-and ports with authorized listeners you can reach from your network.
-
-```sh
-qureddy scan tls db.example.org:5432 --starttls postgres
-qureddy scan tls smtp.example.org:587 --starttls smtp
-qureddy scan email smtp.example.org:587
-```
-
-The [TLS connection builder](../../src/qureddy/scanners/tls/connection.py)
-passes the selected mode to OpenSSL. The [email scanner](../../src/qureddy/scanners/email/submission.py)
-opens its own SMTP connection and starts TLS immediately on port 465.
-If the upgrade fails on port 587, the report can contain a finding
-without a negotiated cipher.
-
-The [14 upgrade modes](../reference/starttls-profiles.md#3-profile-catalog)
-select the exchange before each TLS handshake.
-
-- **Databases** — `postgres`, `mysql`
-- **Mail and news** — `smtp`, `lmtp`, `imap`, `pop3`, `sieve`, `nntp`
-- **Messaging** — `xmpp`, `xmpp-server`, `irc`
-- **File transfer, directory and terminal services** — `ftp`, `ldap`, `telnet`
-
-The [two OpenSSL runtimes in Docker](legacy-openssl.md) provide
-[179 candidate cipher suites](../../README.md#31-tls-coverage).
-The accepted list comes from successful handshakes. Check `dependencies[]`
-for the runtimes used and `coverage[]` for gaps in the sweep.
-
-<details>
-<summary>Expand the eight stages, every input and the 15 TLS listener modes</summary>
-
-Start at **01 Input**. Read across a row to see which command handles the
-target and what it collects. The green routes feed `ScanResult`. The
-purple routes end at the Theia inventory. Below **08 Consumers** each
-TLS card shows an example port and the first exchange for that mode.
-
-[![QuReddy scan routes from inputs to commands, evidence and reports. Directory and image scans return a CBOM directly. The final panel shows direct TLS and fourteen service upgrades.](../images/qureddy-architecture.svg)](../images/qureddy-architecture.svg)
-
-</details>
-
-[Open the full scanner map](../images/qureddy-architecture.svg) ·
-[Read the text tree](../masterclasses/architecture.md#1-from-input-to-report) ·
-[Look up a listener](../reference/starttls-profiles.md#3-profile-catalog)
-
-## 2. Trace a finding to its evidence
-
-A finding identifies the affected asset and cites the observations that
-support it. In [`scan.json`](../reference/json-schema.md), follow
-`evidence_ids` to inspect what the scanner observed. Check `coverage[]`
-to see how much of the planned work it completed.
-
-[![Inside ScanResult. Each finding cites one or more observations. Resolve the affected asset and each observation’s asset independently. The summary carries the assessment and its scope.](../images/scan-result.svg)](../images/scan-result.svg)
-
-### From a BadSSL handshake to DefectDojo
-
-In a saved scan of `badssl.com:443`, the server accepted `DES-CBC3-SHA`
-over TLS 1.0. The probe then timed out. The handshake confirmed **3DES
-support** even though the full list of accepted suites remained incomplete.
-
-[![BadSSL scan. The weak-cipher finding cites the TLS 1.0 protocol sweep. A separate record captures the accepted cipher for the inventory. Both observations identify the same asset.](../images/badssl-evidence.svg)](../images/badssl-evidence.svg)
-
-1. **Handshake.** The `tls.legacy.protocol` observation records the TLS 1.0
-   sweep. A separate `tls.legacy.cipher` observation supplies the inventory
-   entry for `DES-CBC3-SHA`.
-2. **Finding.** The [scanner](../../src/qureddy/scanners/tls/_legacy_findings.py)
-   records `DES-CBC3-SHA` in `algorithm` and cites the protocol sweep.
-   The [registry](../../src/qureddy/data/registry.json) maps
-   `tls.transport.weak` to **CWE-327**.
-3. **Remediation.** The Nuclei exporter writes the finding’s full
-   `finding_hash` to `matcher-name`. Import `scan.nuclei.jsonl` with
-   DefectDojo’s [Nuclei Scan parser](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/).
-   The [saved finding](../masterclasses/architecture.md#from-nuclei-to-defectdojo)
-   shows the affected endpoint, protocol, suite and mitigation.
-
-[Follow the BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding)
-or use these fields to trace a finding in your own report.
-
-| Start with | Match it to | What you learn |
-| --- | --- | --- |
-| `findings[].asset_id` | `assets[].id` | Which asset the finding concerns. |
-| Each value in `findings[].evidence_ids` | `evidence[].id` | Which observations support the finding. |
-| `evidence[].asset_id` | `assets[].id` | Which asset supplied that observation. It can differ from the affected asset. |
-| `findings[].rule_id` | [Finding registry](../../src/qureddy/data/registry.json) | Which rule supplies guidance and weakness mappings. |
-
-For an ungraded result, read `summary.quscore_reason` alongside the
-[scoring policy](../../src/qureddy/core/score_policy.py). A
-[coverage gap](../../src/qureddy/core/coverage.py) can leave a check
-unresolved even when the scanner reports no findings.
-
-<details>
-<summary>How QuReddy assigns IDs, adds guidance and links related evidence</summary>
-
-During assembly, QuReddy [assigns IDs and updates evidence links](../../src/qureddy/core/ids.py).
-It [merges references](../../src/qureddy/core/rules.py) from the scanner
-and the [rule registry](../reference/crypto-registry.md#1-trace-a-report-field),
-keeping each URL once. DNS and email retain their scanner wording.
-For other registered rules, new findings also inherit description and
-remediation text. Exporters read the assembled finding. Use `finding_hash`
-to compare it across reports that carry the hash.
-
-| Question | Start here |
-| --- | --- |
-| Where does a new field belong? | [Data model](data-model.md) and [native JSON](../reference/json-schema.md) |
-| Why did two observations get different IDs? | [Scan identity](scan-identity.md) and [CBOM occurrence provenance](../reference/cbom-occurrence-provenance.md) |
-| Where did the mitigation or CWE come from? | [Finding registry](../reference/crypto-registry.md) |
-| What makes a result eligible for a grade? | [QuScore](../quscore.md) and [posture and status](../explanation/posture-status-model.md) |
-| Did DNS prove a policy or a peer identity? | [DNS evidence and DANE](dns-evidence.md) and [email security](../how-to/scan/masterclass/email-security.md) |
-| Which TLS checks used the compatibility helper? | [Legacy OpenSSL](legacy-openssl.md) and [STARTTLS profiles](../reference/starttls-profiles.md) |
-| Did an IKE responder accept the proposal? | [IKE exchange walkthrough](../masterclasses/ike.md) |
-| Whose public key or certificate did a wallet scan find? | [Account and provider evidence](wallet-scanner-views.md) |
-
-</details>
-
-## 3. Investigate a report
-
-An engineer can inspect the handshake
-in JSON, a vulnerability manager can import the finding into DefectDojo,
-and an auditor can review the same scan in a PDF. The
-[report writers](../../src/qureddy/cli/_render.py) reuse the collected
-evidence without contacting the service again.
-
-### Choose a report format
-
-[![Native reports and findings come from ScanResult. The document converter reads the CBOM. Public certificate occurrences produce two extra files. The manifest is published last.](../images/report-outputs.svg)](../images/report-outputs.svg)
-
-The filenames below apply to a QuReddy bundle. The linked formats open
-[saved examples](../../tests/artifacts/reports) from a single email delivery.
-
-| Task | Format and bundle file | What to look for |
-| --- | --- | --- |
-| Review the scan in a terminal | **Rich** · `scan.rich.txt` | QuScore factors, coverage and findings |
-| Summarize a change in a ticket | **Markdown** · `scan.md` | Human-readable assessment and supporting observations |
-| Investigate a finding | [**JSON**](../../tests/artifacts/reports/delivery.json) · `scan.json` | All assets, observations, findings and the assessment |
-| Process the scan as a stream | [**JSONL**](../../tests/artifacts/reports/delivery.jsonl) · `scan.jsonl` | Findings, explicit TLS 1.3 suite probes and a final summary |
-| Filter findings in a spreadsheet | [**CSV**](../../tests/artifacts/reports/delivery.csv) · `scan.csv` | One row per finding with evidence IDs |
-| Import into DefectDojo | [**Nuclei JSONL**](../../tests/artifacts/reports/delivery.nuclei.jsonl) · `scan.nuclei.jsonl` | One event per finding, keyed by `matcher-name` |
-| Review results in a code scanning tool | [**SARIF**](../../tests/artifacts/reports/delivery.sarif) · `scan.sarif` | Rules, results and finding fingerprints |
-| Feed a security event pipeline | [**OCSF JSONL**](../../tests/artifacts/reports/delivery.ocsf.jsonl) · `scan.ocsf.jsonl` | Finding events with linked evidence IDs |
-| Inventory cryptography | [**CycloneDX CBOM**](../../tests/artifacts/reports/delivery.cdx.json) · `scan.cdx.json` | Algorithms, certificates, relationships and annotations |
-| Review the inventory in a browser | [**HTML**](../../tests/artifacts/reports/delivery.html) · `report.html` | Standalone report generated from the CBOM |
-| Share a printable assessment | [**PDF**](../../tests/artifacts/reports/delivery.pdf) · `report.pdf` | The same CBOM rendered for distribution |
-
-- **Standard bundle.** [`--output-dir`](../reference/cli.md#10-output-formats)
-  writes Rich, Markdown, JSON, JSONL, CSV and CBOM, plus `cbom.md`,
-  a Markdown view of the inventory.
-- **Additional formats.** Request Nuclei, SARIF, OCSF, HTML and PDF
-  explicitly with `--format`. The [document converter](../../src/qureddy/output/document.py)
-  uses `breachsafe-pdf` to produce HTML and PDF from the same CBOM bytes.
-
-The [bundle writer](../../src/qureddy/cli/_bundle.py) publishes
-`manifest.json` last. It records the name, size and SHA-256 digest of
-each file. [Save all eleven formats](../../README.md#6-audit-evidence)
-to keep the reports together.
-
-### Match a finding across exports
-
-The [saved delivery scored 725 (B)](../masterclasses/architecture.md#trace-a-score-to-its-observations).
-The assessment was limited because the evidence left SMTP peer validation
-unknown. The report contains two findings, one for the DKIM signature
-and one for the SMTP session. Each appears once in the Nuclei export.
-
-To follow the DKIM signature from the message to the inventory, use the
-finding hash from the same run.
-
-1. In [`delivery.json`](../../tests/artifacts/reports/delivery.json), find
-   `email.dkim.signature`. Its `finding_hash` starts with `544e2350eb`.
-2. In [`delivery.nuclei.jsonl`](../../tests/artifacts/reports/delivery.nuclei.jsonl),
-   match the **full hash** to `matcher-name`. The event’s
-   `meta["qureddy:evidence_ids"]` points to the same observation.
-3. In [`delivery.cdx.json`](../../tests/artifacts/reports/delivery.cdx.json),
-   search the annotations for that hash. The annotation’s `subjects`
-   array identifies `crypto/algorithm/rsa-sha256`.
-
-[Compare the fields in every export](../explanation/architecture.md#which-fields-survive-each-export)
-or [inspect the scanner and renderer functions](application-deep-dive.md).
-
-### Resolve missing evidence
-
-- **Missing certificate.** Check `evidence[].certificate` in the native
-  JSON, then find its [CBOM component](../reference/cbom.md) and compare
-  the [two Markdown views](../explanation/markdown-output-architecture.md).
-  When the bundle includes public PEM, [`evidence.csv`](../../src/qureddy/output/certificate_files.py)
-  links each block in `certificate.pem` to its source observation.
-- **Missing DefectDojo finding.** Only findings generate Nuclei events.
-  Check `findings[]` in `scan.json` and match the hash in `scan.nuclei.jsonl`. If
-  the event is present, review the import in DefectDojo. The native
-  [`scan.jsonl` stream](../how-to/sample-output.md#2-compare-jsonl-formats)
-  uses a different schema.
+[Open the full-size map](../images/scanner-service-map.svg) ·
+[Trace a BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding) ·
+[Compare exported fields](../explanation/architecture.md#which-fields-survive-each-export)

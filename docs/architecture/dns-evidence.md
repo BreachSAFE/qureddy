@@ -9,7 +9,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
 Use [`scan dns`](../reference/cli.md#mail-domain-dns) for a mail domain's
 publications. It shares DNS collection with [`scan email`](../reference/email-profiles.md#live-domain-checks).

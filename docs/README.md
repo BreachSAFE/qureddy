@@ -87,7 +87,9 @@ Browse [all how-to guides](how-to/),
 
 ## 3. How QuReddy works
 
-- **Trace a scan.** Find the collector for each command in the [architecture map](architecture/README.md).
+- **Explore the [architecture guides](architecture/README.md).** Start with the
+  [system architecture](architecture/architecture.md) for the components, data flow
+  and boundaries between QuReddy and external tools.
 - **Understand a finding.** Follow a result through the [data model](architecture/data-model.md) or trace a [DNS policy decision](architecture/dns-evidence.md).
 - **Follow the code.** The [application deep dive](architecture/application-deep-dive.md) maps command handlers to collectors, scoring and report writers.
 

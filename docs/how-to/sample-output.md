@@ -56,7 +56,7 @@ in its summary.
 - transport_mode: direct
 ```
 
-The [finding and evidence map](../architecture/README.md#2-trace-a-finding-to-its-evidence)
+The [finding and evidence map](../architecture/architecture.md#from-a-badssl-handshake-to-defectdojo)
 shows why the TLS 1.0 finding cites the protocol sweep and where the
 inventory gets its separate 3DES observation.
 

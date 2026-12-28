@@ -54,7 +54,7 @@ Two software inventory commands return CycloneDX directly.
 [Open the full scanner map](../images/qureddy-architecture.svg) and start at
 **01 Input**. Follow `badssl.com:443` across the TLS row, then down to
 **08 Consumers**. The panel below the eight stages expands `scan tls`.
-Compare [PostgreSQL and SMTP](../architecture/README.md#postgresql-and-smtp-on-the-wire)
+Compare [PostgreSQL and SMTP](../architecture/architecture.md#postgresql-and-smtp-on-the-wire)
 to see how the same collector starts a connection on two different services.
 
 <details>
@@ -334,7 +334,7 @@ protocol version would be a different observation.
 
 [`collect_legacy_lane`](../../src/qureddy/scanners/tls/_collection.py)
 creates one record per protocol sweep and a separate record per
-accepted cipher. The [recorded sweep](../architecture/README.md#2-trace-a-finding-to-its-evidence)
+accepted cipher. The [recorded sweep](../architecture/architecture.md#from-a-badssl-handshake-to-defectdojo)
 accepted 3DES before timing out. Its partial coverage limits what we
 can say about the remaining suites.
 

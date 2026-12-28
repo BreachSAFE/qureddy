@@ -11,7 +11,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
 Use [`ScanResult`](../../src/qureddy/core/models.py) to trace a finding
 to the observations that support it. The [enum table](#6-every-enum)
