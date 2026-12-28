@@ -35,10 +35,11 @@ chain a service presents to a client.
 
 In the [saved certificate comparison](../../how-to/sample-output.md#5-compare-certificate-and-tls-results),
 the two certificates have different subject keys and the same issuer
-signature algorithm. Compare these fields in [native JSON](../../reference/json-schema.md).
+signature algorithm. In [native JSON](../../reference/json-schema.md),
+open `evidence[].certificate` and compare the two fields.
 
-- `evidence[].certificate.public_key_algorithm` identifies the subject’s key algorithm.
-- `evidence[].certificate.signature_algorithm` identifies the algorithm used to sign the certificate.
+- `public_key_algorithm` identifies the subject’s key algorithm.
+- `signature_algorithm` identifies the algorithm used to sign the certificate.
 
 [Review the scoring factors](../../reporting/quscore.md#13-offline-certificates) ·
 [Trace a certificate into CycloneDX](../../masterclasses/architecture.md#6-follow-the-certificate-into-cyclonedx)
