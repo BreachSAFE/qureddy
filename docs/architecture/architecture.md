@@ -43,7 +43,18 @@ in an image with the cryptography a running service accepts.
 
 ## 1. Components and data flow
 
-[![The CLI selects a native scanner. Core assigns evidence IDs and merges registry guidance. The CLI sends the resulting ScanResult to the report writers. Directory and image commands run Theia and return a CBOM directly.](../diagrams/architecture/application-packages.svg)](../diagrams/architecture/application-packages.svg)
+Seven native scanners each produce one result per run. Follow a scan down
+the map to see what QuReddy measured, how it scored the subject and where
+the evidence appears in the reports.
+
+[Scan types](#scan-types-and-scoring-scope) ·
+[Evidence](#2-evidence-and-assessment) ·
+[QuScore](#how-quscore-measures-the-change) ·
+[Reports](#choose-a-report-format)
+
+[![QuScore examples lead into the seven native scanners, their evidence and findings, one ScanResult and 11 report formats. Theia produces a CycloneDX CBOM directly for directories and container images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
+
+[Open the full-size map](../diagrams/architecture/scanner-service-map.svg)
 
 | Component | Responsibility | What crosses the boundary |
 | --- | --- | --- |

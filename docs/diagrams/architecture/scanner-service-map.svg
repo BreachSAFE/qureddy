@@ -203,7 +203,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect x="38.4" y="30.3" width="9.2" height="25.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
 <rect x="40" y="32" width="6" height="22" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
 <text x="64" y="49" font-size="23" text-anchor="start" letter-spacing="1.8" fill="#78dacc" >NETWORK COLLECTORS</text>
-<text x="1240" y="49" font-size="21" text-anchor="end" letter-spacing="0.1" fill="#a3b5c7" >CollectorRegistry.select_scanner()</text>
+<text x="1240" y="49" font-size="21" text-anchor="end" letter-spacing="0.1" fill="#a3b5c7" >TLS, SSH and IKE endpoints</text>
 <path d="M40,69L1240,69" fill="none" stroke="#334251" stroke-width="1.4"/>
 
 <g id="registry-calls">
@@ -1987,9 +1987,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <g id="report-details">
 <path d="M40,2172L1240,2172" fill="none" stroke="#344655" stroke-width="1.6"/>
 <text class="copy" x="40" y="2226" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">Review score factors and coverage.</text>
-<text x="40" y="2266" font-size="20" text-anchor="start" letter-spacing="0" fill="#a3b5c7" >evidence_ids[]  →  evidence[].id</text>
+<text x="40" y="2266" font-size="20" text-anchor="start" letter-spacing="0" fill="#a3b5c7" >Trace findings to observations.</text>
 <text class="copy" x="458" y="2226" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">Import Nuclei JSONL into DefectDojo.</text>
-<text x="458" y="2266" font-size="20" text-anchor="start" letter-spacing="0" fill="#a3b5c7" >finding_hash  →  matcher-name</text>
+<text x="458" y="2266" font-size="20" text-anchor="start" letter-spacing="0" fill="#a3b5c7" >Match findings across reports.</text>
 <text class="copy" x="868" y="2226" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">Explore linked algorithms in the</text>
 <text class="copy" x="868" y="2266" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">BreachSAFE CBOM Visualizer.</text>
 </g>
@@ -1998,7 +1998,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect x="38.4" y="1688.3" width="9.2" height="25.4" rx="4" fill="#b8a2ff" stroke="none" stroke-width="0" opacity="0.18"/>
 <rect x="40" y="1690" width="6" height="22" rx="2" fill="#b8a2ff" stroke="none" stroke-width="1"/>
 <text x="64" y="1707" font-size="23" text-anchor="start" letter-spacing="1.8" fill="#b8a2ff" >CBOMkit Theia  /  FILE INVENTORIES</text>
-<text x="1240" y="1707" font-size="21" text-anchor="end" letter-spacing="0.1" fill="#a3b5c7" >CbomkitTheiaAdapter.run()</text>
+<text x="1240" y="1707" font-size="21" text-anchor="end" letter-spacing="0.1" fill="#a3b5c7" >Direct CycloneDX export</text>
 <path d="M40,1727L1240,1727" fill="none" stroke="#334251" stroke-width="1.4"/>
 
 <g id="file-links">

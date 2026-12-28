@@ -42,7 +42,7 @@ across the 300–850 QuScore range.
 | What do you want to trace? | Where to start |
 | --- | --- |
 | Which scanner handles a target, and what can it score? | [Nine scan types](architecture.md#scan-types-and-scoring-scope) · [Runtime boundaries](architecture.md#runtime-boundaries) |
-| Which functions run after I enter a command? | [Application deep dive](application-deep-dive.md#3-runtime-call-graph) · [Repository map](application-deep-dive.md#2-repository-map) |
+| Which functions run after I enter a command? | [Application deep dive](application-deep-dive.md#3-runtime-call-graph) · [Command handlers](application-deep-dive.md#command-handlers-and-packages) |
 | Why did a PostgreSQL endpoint gain 85 points? | [QuScore before and after hybrid key exchange](architecture.md#how-quscore-measures-the-change) |
 | Which pre-login offers determine an SSH grade? | [SSH call trace](application-deep-dive.md#ssh) · [QuScore factors](../quscore.md#11-ssh-offers) |
 | What evidence supports a verdict? | [The result tree](data-model.md#2-the-result-tree) · [Verdict calculation](data-model.md#3-how-a-verdict-is-built) |

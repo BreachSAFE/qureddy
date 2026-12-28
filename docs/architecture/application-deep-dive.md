@@ -18,14 +18,15 @@ the CLI passes the resulting `ScanResult` to the report writers.
 Directory and container image scans follow a separate inventory path.
 
 Start with the [system architecture](architecture.md) for the runtime boundaries.
-Use the [repository map](#2-repository-map) to find a command handler or
+Use the [command table](#command-handlers-and-packages) to find a handler or
 [trace the BadSSL finding](#6-tls-pipeline) to see which code supplies
 each field. For a hands-on exercise, [compare reports from one certificate scan](../masterclasses/architecture.md#5-compare-the-same-finding).
 
 ## Contents
 
 1. [Scope and source of truth](#1-scope-and-source-of-truth)
-2. [Repository map](#2-repository-map)
+2. [Scan capabilities and report flow](#2-scan-capabilities-and-report-flow)
+   - [Command handlers and packages](#command-handlers-and-packages)
 3. [Runtime call graph](#3-runtime-call-graph)
 4. [Canonical data model](#4-canonical-data-model)
 5. [Collection contracts and registry](#5-collection-contracts-and-registry)
@@ -52,43 +53,25 @@ See the [CLI reference](../reference/cli.md) for arguments, the
 [JSON contract](../reference/json-schema.md) for serialized records and
 [QuScore](../quscore.md) for grading rules.
 
-## 2. Repository map
+## 2. Scan capabilities and report flow
+
+Start with the service or asset you want to assess. Follow the scan to
+its evidence, QuScore and available reports. Directory and image
+inventories go straight to CycloneDX.
+
+[TLS](#6-tls-pipeline) ·
+[SSH and IKE](#7-ssh-and-ike-pipelines) ·
+[Scoring](#8-evaluation-and-policy) ·
+[Reports](#9-output-projections)
+
+[![QuScore examples lead into the seven native scanners, their evidence and findings, one ScanResult and 11 report formats. Theia produces a CycloneDX CBOM directly for directories and container images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
+
+[Open the full-size map](../diagrams/architecture/scanner-service-map.svg)
+
+### Command handlers and packages
 
 [Match an input to its collector](architecture.md#scan-types-and-scoring-scope)
 before following the calls below. Paths start at [`src/qureddy/`](../../src/qureddy/).
-The arrows show runtime data flow. A native scanner assembles a
-[`ScanResult`](../../src/qureddy/core/models.py)
-and returns it to the command handler. The CLI passes that same result to
-the requested [report renderers](#9-output-projections). Directory and
-image scans return Theia's inventory directly.
-
-[![The CLI routes seven commands to native scanners. Core assigns IDs and merges rule guidance. The CLI renders ScanResult, while directory and image scans return a CBOM directly from Theia.](../diagrams/architecture/application-packages.svg)](../diagrams/architecture/application-packages.svg)
-
-<details>
-<summary>Trace the calls between packages in Mermaid</summary>
-
-```mermaid
-flowchart TD
-    accTitle: QuReddy packages and the two report paths
-    accDescr: The CLI routes native scans to scanners. Shared core code supplies identities and registry guidance. Scanners return a ScanResult to the CLI for rendering. Directory and image commands write Theia's CBOM directly.
-    CLI["cli/main.py<br/>Route the command"]:::focus
-    CLI -->|Native scan| Scan["scanners/<br/>Collect and assess evidence"]
-    Data["data/registry.json"] --> Rules["core/rules.py<br/>Merge guidance"]
-    Rules -->|Rule metadata| Result["core/models.py<br/>ScanResult"]:::focus
-    IDs["core/ids.py"] -->|Assign IDs and link evidence| Result
-    Scan -->|Assemble| Result
-    Result -->|Return to CLI| Render["cli/_render.py<br/>Dispatch requested formats"]
-    Render -->|Same result| Reports["output/<br/>Render each report"]:::result
-    CLI --> Dir["scan dir"]
-    CLI --> Image["scan image"]
-    Dir --> Adapter["scanners/artifact/adapter.py<br/>Run Theia"]
-    Image --> Adapter
-    Adapter -->|artifact_cbom| Inventory["cli/artifact.py<br/>Write the CBOM"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-</details>
 
 The [import contract in `pyproject.toml`](../../pyproject.toml) sets
 `cli > output > scanners > core`. A package can import any layer below it.
@@ -131,6 +114,32 @@ calls [`CbomkitTheiaAdapter.run`](../../src/qureddy/scanners/artifact/adapter.py
 The adapter checks the returned JSON for a CycloneDX document. `--output`
 writes `CollectionResult.artifact_cbom` byte for byte. Standard output adds
 a trailing newline if needed. These commands bypass scoring and bundling.
+
+<details>
+<summary>Trace the calls between packages in Mermaid</summary>
+
+```mermaid
+flowchart TD
+    accTitle: QuReddy packages and the two report paths
+    accDescr: The CLI routes native scans to scanners. Shared core code supplies identities and registry guidance. Scanners return a ScanResult to the CLI for rendering. Directory and image commands write Theia's CBOM directly.
+    CLI["cli/main.py<br/>Route the command"]:::focus
+    CLI -->|Native scan| Scan["scanners/<br/>Collect and assess evidence"]
+    Data["data/registry.json"] --> Rules["core/rules.py<br/>Merge guidance"]
+    Rules -->|Rule metadata| Result["core/models.py<br/>ScanResult"]:::focus
+    IDs["core/ids.py"] -->|Assign IDs and link evidence| Result
+    Scan -->|Assemble| Result
+    Result -->|Return to CLI| Render["cli/_render.py<br/>Dispatch requested formats"]
+    Render -->|Same result| Reports["output/<br/>Render each report"]:::result
+    CLI --> Dir["scan dir"]
+    CLI --> Image["scan image"]
+    Dir --> Adapter["scanners/artifact/adapter.py<br/>Run Theia"]
+    Image --> Adapter
+    Adapter -->|artifact_cbom| Inventory["cli/artifact.py<br/>Write the CBOM"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+</details>
 
 ## 4. Canonical data model
 
