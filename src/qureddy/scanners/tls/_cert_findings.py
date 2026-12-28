@@ -280,19 +280,17 @@ def _expired_certificate_finding(
     comparison_time = now or datetime.now(UTC)
     if not_after is None or not_after >= comparison_time:
         return None
-    return primary.model_copy(
-        update={
-            "id": new_id("finding"),
-            "rule_id": "tls.cert.expired",
-            "finding_type": FINDING_TYPE_EXPIRED_CERTIFICATE,
-            "title": "Expired TLS certificate",
-            "description": (
-                f"{_certificate_label(certificate)} subject={certificate.subject!r} expired at "
-                f"{not_after.isoformat()}. Replace it before relying on this endpoint."
-            ),
-            "severity": Severity.HIGH,
-            "readiness": Readiness.CLASSICALLY_WEAK,
-        }
+    return copy_finding(
+        primary,
+        rule_id="tls.cert.expired",
+        finding_type=FINDING_TYPE_EXPIRED_CERTIFICATE,
+        title="Expired TLS certificate",
+        description=(
+            f"{_certificate_label(certificate)} subject={certificate.subject!r} expired at "
+            f"{not_after.isoformat()}. Replace it before relying on this endpoint."
+        ),
+        severity=Severity.HIGH,
+        readiness=Readiness.CLASSICALLY_WEAK,
     )
 
 
@@ -392,7 +390,7 @@ def _certificate_role_finding(primary: Finding, certificate: CertificateInfo) ->
         rule_id=f"tls.cert.role.{role}",
         finding_type=FINDING_TYPE_CERTIFICATE_ROLE,
         title=f"Certificate role: {role}",
-        description=f"Certificate subject={certificate.subject!r} is classified as a {role} certificate.",
+        description=f"Certificate subject={certificate.subject!r} classified as {role}.",
         severity=Severity.INFO,
         readiness=Readiness.NOT_APPLICABLE,
     )

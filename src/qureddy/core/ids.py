@@ -34,6 +34,7 @@ from qureddy.core.protocol_identifiers import (
     evidence_protocol_identifiers,
     finding_protocol_identifiers,
 )
+from qureddy.core.rules import guidance_fields
 from qureddy.core.signature_exposure import (
     assess_signatures,
     explain_signatures,
@@ -337,14 +338,15 @@ def _canonical_finding(
         f"finding {item.id!r}", item.evidence_ids, evidence_updates
     )
     item = item.model_copy(update={"evidence_ids": resolved_evidence_ids})
+    asset = assets.get(item.asset_id)
     item = item.model_copy(
         update=_metadata_update(item, finding_observation_type(item, evidence))
+        | guidance_fields(item, asset_protocol=asset.protocol if asset else item.protocol)
         | {"protocol_identifiers": finding_protocol_identifiers(item, evidence)}
     )
     identity_hash = finding_identity_hash(item, primary=item.primary_evidence(evidence))
     if item.finding_hash and item.finding_hash != identity_hash:
         raise ValueError(f"finding {item.id!r} has a conflicting finding_hash")
-    asset = assets.get(item.asset_id)
     fingerprint = _asset_fingerprint(asset) if asset else item.asset_id
     semantic = _slug(
         "-".join(

@@ -113,15 +113,14 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
         cvss_score=finding.cvss_score,
     )
     classification_data = classification.model_dump(by_alias=True, exclude_none=True)
-    description = finding.description
+    desc = finding.description
     if result.target.scheme == "email" and finding.evidence_ids:
-        # The DefectDojo Nuclei importer retains descriptions but drops event.meta.
-        description += "\nEvidence IDs: " + ", ".join(finding.evidence_ids)
+        desc += " Evidence: " + ", ".join(finding.evidence_ids)
     return NucleiInfo(
         name=finding.title,
         severity=finding.severity.value,
-        description=description,
-        tags=["pqc", result.scan.scanner_name, finding.finding_type],
+        description=desc,
+        tags=["BreachSAFE", "QuReddy", "pqc", result.scan.scanner_name, finding.finding_type],
         reference=list(finding.references) if finding.references else None,
         remediation=finding.remediation,
         classification=classification if classification_data else None,

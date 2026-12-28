@@ -1,0 +1,1138 @@
+{
+  "$schema": "https://breachsafe.io/schemas/qureddy-registry-v1.json",
+  "version": "1.0.0",
+  "rules": {
+    "tls.transport.weak": {
+      "cwe": "CWE-327",
+      "description": "The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 §2, Table 1 disallows three-key TDEA for new encryption after 2023.",
+      "remediation": "Remove the identified weak suites from every TLS termination point. Prefer approved authenticated encryption such as AES-GCM. Check client compatibility and verify that application servers, reverse proxies and load balancers reject the retired suites.",
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final",
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://www.rfc-editor.org/rfc/rfc9325.html#section-4",
+        "https://breachsafe.io/crypto101",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.legacy.protocol_offered": {
+      "cwe": "CWE-757",
+      "description": "The endpoint accepts a deprecated TLS version. A single legacy client population can keep an obsolete protocol in service for years and delay adoption of quantum-resistant key establishment. RFC 8996 §§4–5 prohibit negotiation of TLS 1.0 and TLS 1.1. NIST SP 800-52 Rev. 2 §3.1 covers TLS server version support.",
+      "remediation": "Disable TLS 1.0 and TLS 1.1 and prioritize TLS 1.3. Where existing clients require TLS 1.2, document the dependency and its retirement date. Confirm that every TLS termination point rejects the deprecated versions.",
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://www.rfc-editor.org/rfc/rfc8996.html#section-4",
+        "https://www.rfc-editor.org/rfc/rfc8996.html#section-5",
+        "https://breachsafe.io/crypto101",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.classical.protocol_offered": {
+      "cwe": "CWE-757",
+      "description": "Clients can establish a session on this path using classical key exchange. An adversary could record encrypted traffic today and decrypt it with a future cryptographically relevant quantum computer. Medical records, intellectual property and government communications may remain sensitive for decades. NIST IR 8547 §3.1.3 calls for considering harvest-now-decrypt-later exposure when setting migration timelines.",
+      "remediation": "Identify which clients still use the classical path. Compare the confidentiality lifetime of their data with the time needed to upgrade both peers. Prioritize TLS 1.3 hybrid key establishment for long-lived secrets and verify the group negotiated by production clients.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://www.rfc-editor.org/rfc/rfc10024.html",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.cert.weak_signature_algorithm": {
+      "cwe": "CWE-328",
+      "description": "A weak digest in the issuer signature can cause clients to reject the certificate and disrupt access to dependent services. NIST SP 800-131A Rev. 2 §9 distinguishes restrictions on generating SHA-1 signatures from legacy verification. Replacing the digest addresses a current weakness. An issuer that continues to use RSA or ECDSA still faces future quantum signature-forgery risk.",
+      "remediation": "Identify the issuing CA and every affected chain. Reissue affected certificates with an approved signature algorithm and a suitable digest such as SHA-256 or SHA-384 for RSA or ECDSA. Deploy the replacements and verify each path from representative clients. Schedule issuer key migration separately.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.1.2",
+        "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/204/final",
+        "https://breachsafe.io/crypto101",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.cert.signature_algorithm": {
+      "description": "Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 §§2.2.4 and 3 describe the PKI changes and coordination required for digital signature migration.",
+      "remediation": "Inventory certificate authorities, signing algorithms, trust stores and dependent applications. Identify systems that must authenticate throughout the transition. Plan migration of affected signing keys to ML-DSA or another approved post-quantum signature scheme. Verify issuance, distribution, chain validation and client interoperability before production rollout.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.1.3",
+        "https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.2",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/204/final",
+        "https://csrc.nist.gov/pubs/fips/205/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.cert.malformed": {
+      "description": "An unreadable certificate or inconsistent metadata can prevent clients from establishing trust and leave inventory records incomplete. RFC 5280 §4 defines the certificate structure. A parser error alone cannot establish whether the issuer signature is valid or whether the key meets policy.",
+      "remediation": "Compare the captured bytes with the issuing CA's copy. Check the encoding, validity fields and algorithm identifiers with a parser that supports the declared algorithms. Correct export or deployment errors, request reissuance if the certificate itself is defective, then verify parsing and path validation.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.3",
+        "https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.1",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "tls.cert.not_yet_valid": {
+      "cwe": "CWE-298",
+      "description": "Clients evaluating a certificate before its notBefore time can reject a new deployment, interrupting sign-in, API calls or service-to-service authentication. RFC 5280 §§4.1.2.5 and 6.1.3 define the validity check. Early activation and clock skew can produce the same observation.",
+      "remediation": "Compare the scanner and client clocks with a trusted time source and check the recorded activation time in UTC. Keep a currently valid chain in service until the new certificate becomes valid, or request corrected dates from the CA. Verify the rollout from each client group.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.2.5",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.3",
+        "https://csrc.nist.gov/pubs/sp/1800/16/final",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "tls.cert.expired": {
+      "description": "A certificate past notAfter can interrupt authentication for every service that depends on its validation path. An expired intermediate can affect many otherwise current leaf certificates. NIST SP 1800-16B §§5.1.8 and 5.1.12 cover automation and proactive renewal. Expiration and revocation are separate checks.",
+      "remediation": "Identify the expired certificate and its owner. Replace the affected leaf or obtain a current issuer chain from the CA. Deploy it across all service instances and verify the path and expiry dates from representative clients. Automate renewal, installation checks and alerts before the next expiry.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.2.5",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.3",
+        "https://csrc.nist.gov/pubs/sp/1800/16/final",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "tls.cert.weak_key": {
+      "cwe": "CWE-326",
+      "description": "Insufficient subject key strength reduces the security margin for the operations that key authorizes. A compromised signing key can enable impersonation or unauthorized issuance. NIST SP 800-57 Part 1 Rev. 5 §5.6.1.1 compares classical key strengths. Larger RSA or elliptic-curve signing keys still face future quantum signature-forgery risk.",
+      "remediation": "Generate a fresh key that meets the approved strength and purpose for this workload. Reissue the certificate and verify the deployed public key, permitted uses and client compatibility. Retire the old key and plan post-quantum replacement for signing keys that must remain trusted through the transition.",
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final",
+        "https://csrc.nist.gov/pubs/sp/800/131/a/r2/final",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://breachsafe.io/crypto101",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.cert.unsafe_ca_constraints": {
+      "description": "The observed certificate role conflicts with its Basic Constraints. A mismatch can prevent clients from accepting a required issuing CA or grant broader authority than intended when other path checks also permit issuance. RFC 5280 §§4.2.1.9 and 6.1.4 define CA constraints and their use during path validation.",
+      "remediation": "Confirm the intended role with the issuing CA. Check cA, pathLenConstraint and keyCertSign together against the approved hierarchy. Correct the issuance profile and replace affected certificates. Verify that clients accept intended chains and reject unauthorized subordinate CAs.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.9",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.3",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.4",
+        "https://csrc.nist.gov/pubs/sp/800/57/pt3/r1/final",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "tls.cert.chain_mismatch": {
+      "description": "The issuer name on one certificate differs from the subject of the next certificate presented. Clients with cached intermediates or alternate paths may succeed while newly provisioned devices fail. RFC 9846 §4.5.1 specifies leaf-first presentation and recommends that each following certificate certify its predecessor.",
+      "remediation": "Compare the presented chain with the CA's published intermediates. Verify each issuer signature, place the leaf first and supply the intended intermediate path. Test with supported trust stores and empty intermediate caches. Confirm clients can validate the path without downloading missing issuers.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9846.html#section-4.5.1",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.3",
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "tls.cert.observed": {
+      "description": "A certificate inventory connects key material and issuer dependencies to the business services that depend on them. NIST SP 1800-16B §§5.1.1 and 5.1.2 cover inventory and ownership. Recording the subject key and issuer signature separately helps identify which part of a trust path needs migration.",
+      "remediation": "Record the certificate fingerprint, issuer, subject key, signature algorithm, validity period, service owner and deployment locations. Reconcile the inventory with CA records and active installations. Confirm each renewal has an owner and review remaining classical signing dependencies.",
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/1800/16/final",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "tls.cert.role.leaf": {
+      "description": "A leaf certificate binds a public key to an end entity. Its intended purpose, identity and issuer path determine where clients can use it. A post-quantum issuer signature can coexist with a classical leaf key, so the two algorithms require independent assessment. For services with long replacement cycles, plan for future impersonation risk while classical authentication keys remain trusted.",
+      "remediation": "Match the certificate to its service or device owner. For TLS, verify the expected service identity, key usage, server authentication purpose and chain with representative clients. Track the leaf key and issuer signature separately when planning replacement.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.3",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.12",
+        "https://www.rfc-editor.org/rfc/rfc9525.html#section-6",
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "tls.cert.role.intermediate": {
+      "description": "An intermediate CA can support many applications and devices. Its expiry, rollover or loss of trust can interrupt all dependent paths. Classical issuer keys that remain trusted during a quantum transition carry future signature-forgery risk. NIST IR 8547 §2.2.4 covers updates to issuance and certificate validation infrastructure.",
+      "remediation": "Map subordinate certificates and dependent trust stores. Check CA authorization, key usage, path length and any name constraints. Stage replacement intermediates before retiring the old chain. Verify client path building and revocation checks across deployed software and embedded devices.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.9",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.10",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.4",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.cert.role.ca": {
+      "description": "A CA certificate identifies a potential issuer. Its effective authority depends on the trust path and applicable constraints. Future forgery of signatures under a trusted classical CA key could enable fraudulent identities across multiple services. NIST IR 8547 §2.2.4 identifies PKI components that must support post-quantum issuance and validation.",
+      "remediation": "Confirm the CA owner, authorized namespaces and issuance scope. Verify signing permissions, key protection and revocation procedures. Inventory relying parties and test issuance, renewal and path validation with approved replacement algorithms before changing production CA keys.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.3",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.9",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.cert.role.root": {
+      "description": "A root certificate becomes a trust anchor through local trust configuration. Future quantum forgery of signatures under a trusted classical root key could threaten every identity within its issuance scope. Roots may remain installed for decades on embedded devices and industrial systems. Infrequent firmware updates can make replacement a multiyear project. RFC 5280 §6.1.1 defines trust anchor information as an input to validation.",
+      "remediation": "Locate the root fingerprint in maintained and embedded trust stores. Identify owners, update mechanisms and devices that cannot accept new anchors. Stage an approved replacement, verify paths on each client population and retire the old anchor only after its dependents have migrated.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-6.1.1",
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/sp/800/57/pt3/r1/final",
+        "https://breachsafe.io/cryptographic-inventory",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.legacy.protocol_not_offered": {
+      "description": "The assessed connection rejected a deprecated TLS version. RFC 8996 §§4–5 prohibit negotiation of TLS 1.0 and TLS 1.1. This result covers the tested path and version. The remaining cipher suites, key exchanges and authentication signatures have their own migration requirements.",
+      "remediation": "Keep the protocol restriction in the deployment baseline. Verify equivalent settings on redundant endpoints, disaster recovery systems and replacement infrastructure.",
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://www.rfc-editor.org/rfc/rfc8996.html#section-4",
+        "https://www.rfc-editor.org/rfc/rfc8996.html#section-5",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "tls.hybrid.downgraded_to_classical": {
+      "cwe": "CWE-757",
+      "description": "The session used a classical group instead of the requested hybrid group. Captured traffic on this path may remain valuable long enough for future quantum decryption. Client preferences, TLS termination policies and intermediary capabilities can all affect group selection. The result alone cannot establish active interference. NIST IR 8547 §§3.1.3 and 3.2.1 cover confidentiality risk and hybrid migration.",
+      "remediation": "Compare the requested and selected groups at each TLS termination point. Define which services require quantum-resistant key establishment. Verify the negotiated group for each supported client population and investigate every unexpected classical fallback on those services.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/203/final",
+        "https://www.rfc-editor.org/rfc/rfc10024.html",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.hybrid.negotiated_pq": {
+      "description": "The observed TLS session negotiated hybrid post-quantum key establishment, reducing harvest-now-decrypt-later exposure for this connection. The certificate issuer and server may still rely on classical signatures that face future forgery risk. NIST IR 8547 §§3.1.2–3.1.3 distinguishes authentication from the key establishment that protects recorded traffic.",
+      "remediation": "Track the proportion of production sessions using the intended hybrid groups. Review fallback paths, certificate issuer signatures and TLS handshake signatures separately. Verify that other client populations receive the same confidentiality protection.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/203/final",
+        "https://www.rfc-editor.org/rfc/rfc10024.html",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.hybrid.not_testable": {
+      "description": "The available TLS implementation could not assess the requested hybrid group. This leaves a gap in the inventory of connections protecting long-lived information. A local capability limitation cannot establish which groups the service supports.",
+      "remediation": "Check the installed TLS provider, enabled groups and runtime policy. Repeat the assessment with a compatible implementation. Keep the dependency unassessed until a completed handshake identifies the selected group.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.39.pdf",
+        "https://www.rfc-editor.org/rfc/rfc10024.html",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "tls.hybrid.probe_failed": {
+      "description": "The assessment could not establish whether this path supports hybrid key exchange. Connection, handshake or parsing failures can obscure which protection clients receive. For information with a long confidentiality lifetime, each unresolved path leaves uncertainty about exposure to future decryption.",
+      "remediation": "Resolve the recorded connection, handshake or parsing failure before changing server policy. Repeat the assessment and record the negotiated protocol and group. Prioritize paths carrying information that must remain confidential for years.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://www.rfc-editor.org/rfc/rfc10024.html",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.pq.negotiated_pure": {
+      "description": "The session negotiated a post-quantum key exchange without a classical component. Its assurance depends on the selected algorithm, implementation and peer support. NIST IR 8547 §3.2.1 discusses the trade-offs of hybrid key establishment during migration. Authentication signatures remain an independent dependency.",
+      "remediation": "Confirm that the selected mechanism meets the service's cryptographic policy. Validate client interoperability, failure handling and the ability to replace the algorithm. Review the certificate and handshake signatures separately.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.39.pdf",
+        "https://breachsafe.io/crypto101",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.classical.negotiated_x25519": {
+      "description": "The observed TLS session used X25519. Classical forward secrecy protects past sessions against later disclosure of the server's long-term key. A future cryptographically relevant quantum computer could still expose traffic recorded today. NIST IR 8547 §3.1.3 identifies this risk as a factor in migration timing. A later upgrade cannot protect copies already collected.",
+      "remediation": "Identify data whose confidentiality lifetime extends beyond the planned migration. Enable TLS 1.3 hybrid key agreement such as X25519MLKEM768 where both peers support it. Validate client interoperability and verify the selected group on production paths.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/203/final",
+        "https://www.rfc-editor.org/rfc/rfc10024.html",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.classical.negotiated_ecdh": {
+      "description": "The connection used classical elliptic-curve key establishment. A larger classical curve alone cannot provide post-quantum confidentiality. Traffic recorded today may remain sensitive when quantum decryption becomes feasible. NIST IR 8547 §§3.1.3 and 4.1.2 address the migration of network key establishment.",
+      "remediation": "Evaluate mutually supported TLS 1.3 hybrid groups, such as SecP256r1MLKEM768 or SecP384r1MLKEM1024. Identify client, provider and hardware dependencies. Verify successful hybrid negotiation after rollout, including on alternate service paths.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/203/final",
+        "https://www.rfc-editor.org/rfc/rfc10024.html",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "tls.classical.control_rejected": {
+      "description": "The endpoint rejected the classical control handshake. This may reflect a deliberate restriction or a compatibility issue. Only a completed hybrid handshake establishes which post-quantum group the peers selected.",
+      "remediation": "Compare the rejection with the intended group policy. Confirm that authorized clients can complete the required handshakes and document deliberate compatibility restrictions.",
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.39.pdf",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "dns.dnssec.bogus": {
+      "cwe": "CWE-345",
+      "description": "A DNSSEC validation failure can interrupt service discovery and prevent clients from authenticating DNS data. A resolver's diagnostic describes its own result. Where local validation remains indeterminate, the diagnostic alone cannot establish a broken delegation or an attack. NIST SP 800-81 Rev. 3 §§4.2.5–4.2.6 covers resolver validation and trust-anchor maintenance.",
+      "remediation": "Check the affected name and record type, the parent DS record, DNSKEY records, signature validity and resolver trust anchors. Verify the corrected response through the intended validating resolver. Monitor key rollovers and signature expiration.",
+      "references": [
+        "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+        "https://www.rfc-editor.org/rfc/rfc4035.html#section-5",
+        "https://www.rfc-editor.org/rfc/rfc8914.html#section-4.7",
+        "https://www.rfc-editor.org/rfc/rfc8914.html#section-6",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "dns.caa.nodata": {
+      "description": "The assessed name returned no CAA records directly. An ancestor may still restrict certificate issuance under RFC 8659 §3. Without an effective restriction, the organization has less control over which public certification authorities can issue certificates for its domains. Provider changes can affect both renewal and migration plans.",
+      "remediation": "Determine the effective CAA policy across the applicable domain hierarchy. Where restrictions are required, authorize the approved issuers and review wildcard issuance separately. Confirm that future provider changes preserve the intended policy.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8659.html#section-3",
+        "https://www.rfc-editor.org/rfc/rfc8659.html#section-4.3",
+        "https://csrc.nist.gov/pubs/sp/1800/16/final",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "dns.caa.malformed": {
+      "description": "Malformed CAA properties can prevent an intended issuer from renewing a certificate. Under RFC 8659 §4.2, an invalid issue value is treated as an empty issuer domain. The effective policy depends on the full applicable record set. An error can surface only when automated issuance or renewal runs.",
+      "remediation": "Correct the property syntax and issuer values. Validate the complete CAA record set, including issuewild where applicable. Confirm authorized issuance and renewal before the current certificate expires.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8659.html#section-4.1",
+        "https://www.rfc-editor.org/rfc/rfc8659.html#section-4.2",
+        "https://www.rfc-editor.org/rfc/rfc8659.html#section-4.3",
+        "https://csrc.nist.gov/pubs/sp/1800/16/final",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "dns.caa.unknown_critical": {
+      "description": "QuReddy encountered an unfamiliar critical CAA property. RFC 8659 requires an issuer that does not understand a critical property in the applicable record set to refuse issuance. An issuer may support a property that QuReddy does not recognize. A provider change can therefore interrupt issuance or renewal.",
+      "remediation": "Confirm support for the critical property with every authorized issuer. Correct unintended properties while retaining the required restrictions. Verify renewal with the intended provider.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8659.html#section-4.1",
+        "https://www.rfc-editor.org/rfc/rfc8659.html#section-4.5",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "ssh.kex.weak": {
+      "cwe": "CWE-327",
+      "description": "The SSH service offers deprecated key exchange methods. Small Diffie-Hellman groups and exchanges that depend on SHA-1 fall short of modern security recommendations. The risk to a session depends on the method selected by both peers. NIST SP 800-57 Part 3 Rev. 1 §10.2.1.2 addresses SSH key exchange and the minimum size for Diffie-Hellman group exchange.",
+      "remediation": "Retire the listed legacy methods from clients and servers. Require at least 2048 bits for finite-field Diffie-Hellman group exchange. Prefer hybrid post-quantum key exchange for sensitive connections and verify the selected method on each client type.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57Pt3r1.pdf#page=72",
+        "https://www.rfc-editor.org/rfc/rfc9142.html#section-4",
+        "https://www.rfc-editor.org/rfc/rfc10042.html#section-2.1",
+        "https://breachsafe.io/crypto101",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "ssh.kex.hybrid_offered": {
+      "description": "The SSH service advertises a hybrid method that combines classical and post-quantum key exchange. This can protect recorded sessions against future quantum decryption when both peers select it. Host authentication uses a separate signature algorithm.",
+      "remediation": "Confirm that administrative clients, bastion hosts and automation actually negotiate a hybrid method. Track clients that still select classical key exchange and review host signature algorithms separately.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf#page=17",
+        "https://www.rfc-editor.org/rfc/rfc4253.html#section-7.1",
+        "https://www.rfc-editor.org/rfc/rfc10042.html#section-2.1",
+        "https://www.rfc-editor.org/rfc/rfc9941.html#section-3",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "ssh.kex.classical_only": {
+      "description": "The SSH service advertises classical key exchange methods without a recognized post-quantum alternative. Administrative sessions can carry sensitive commands, infrastructure configuration, source code, credentials and operational information with considerable long-term value. Recorded sessions relying exclusively on classical key establishment may become exposed to future quantum decryption. NIST IR 8547 §3.1.3 calls for factoring the confidentiality lifetime of network traffic into migration timing.",
+      "remediation": "Upgrade SSH clients and servers to implementations supporting hybrid post-quantum key exchange. Prioritize privileged access systems, bastion hosts, backup infrastructure, managed file transfers and automated deployment services. Confirm successful hybrid negotiation throughout the administrative environment.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf#page=16",
+        "https://www.rfc-editor.org/rfc/rfc10042.html#section-2.1",
+        "https://www.rfc-editor.org/rfc/rfc9941.html#section-3",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "ssh.kex.unrecognized": {
+      "description": "The available SSH offer does not identify a key exchange method that QuReddy can classify. An empty list, a vendor-specific name or a newer method can leave both classical strength and post-quantum readiness unresolved.",
+      "remediation": "Review the advertised names against the SSH registry and the implementation documentation. Confirm the selected method from an authorized client connection before assigning a security rating or changing server policy.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc4253.html#section-7.1",
+        "https://www.iana.org/assignments/ssh-parameters",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "ssh.kex.classical_alternative_offered": {
+      "cwe": "CWE-757",
+      "description": "The SSH service offers both hybrid and classical key exchange. A client can select a classical method even when the server supports hybrid exchange. Sessions using the classical option may expose long-lived data to future quantum decryption. The offer alone does not establish a downgrade.",
+      "remediation": "Prefer hybrid methods on managed clients and servers. Identify which clients still select classical methods, upgrade them and verify interoperability before retiring fallback support on sensitive systems.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf#page=17",
+        "https://www.rfc-editor.org/rfc/rfc4253.html#section-7.1",
+        "https://www.rfc-editor.org/rfc/rfc10042.html#section-2.1",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "ssh.hostkey.weak": {
+      "cwe": "CWE-327",
+      "description": "The SSH service advertises a legacy host signature algorithm. Host signatures authenticate the server to clients. A weak signature can undermine that assurance even when the session uses strong key exchange. An algorithm name alone does not establish the size of an RSA key. Even after retiring SHA-1, classical host signatures face future quantum forgery risk. Plan host-key migration independently of session key exchange.",
+      "remediation": "Retire DSA and SHA-1 host signatures. Use RSA with SHA-2 where existing RSA keys meet policy, or deploy a supported replacement key. Distribute any new host fingerprints through a trusted channel and verify client trust before retiring old keys.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57Pt3r1.pdf#page=72",
+        "https://www.rfc-editor.org/rfc/rfc8332.html#section-3.1",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://breachsafe.io/crypto101",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "ssh.transport.weak": {
+      "cwe": "CWE-327",
+      "description": "The SSH service offers a legacy cipher or message authentication code. These algorithms protect the confidentiality and integrity of SSH traffic after key exchange. Even a hybrid key exchange cannot correct a weak transport algorithm selected for a session. NIST SP 800-57 Part 3 Rev. 1 §§10.2.1.4–5 distinguishes SSH encryption from message authentication. For 3DES, the later TDEA retirement rules apply.",
+      "remediation": "Remove the flagged ciphers or MACs from client and server policy. Prefer authenticated encryption such as AES-GCM. Where separate MACs remain necessary, prefer HMAC-SHA-2. Confirm the selected protection in both traffic directions.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57Pt3r1.pdf#page=73",
+        "https://www.rfc-editor.org/rfc/rfc8758.html#section-2",
+        "https://www.rfc-editor.org/rfc/rfc6668.html#section-2",
+        "https://csrc.nist.gov/News/2023/nist-to-withdraw-sp-800-67-rev-2",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "ssh.terrapin.posture": {
+      "description": "Strict key exchange helps protect the opening SSH exchange against message truncation. Protection depends on both peers and their selected transport algorithms. The advertised capabilities alone cannot establish whether a session is vulnerable to Terrapin.",
+      "remediation": "Keep clients and servers current and verify that both negotiate strict key exchange. Review connections involving older clients or servers with the vendor guidance for CVE-2023-48795. Assess hybrid key exchange separately.",
+      "references": [
+        "https://www.openssh.org/txt/release-9.6",
+        "https://datatracker.ietf.org/doc/html/draft-ietf-sshm-strict-kex-03#section-3",
+        "https://www.cve.org/CVERecord?id=CVE-2023-48795",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "ike.v1.present": {
+      "cwe": "CWE-327",
+      "description": "The VPN gateway responded using IKEv1. RFC 9395 moved IKEv1 to Historic status. Keeping this protocol available can prolong dependence on older authentication methods and cryptographic proposals across remote access and site-to-site VPNs. NIST SP 800-77 Rev. 1 §3.9 recommends moving existing deployments to IKEv2.",
+      "remediation": "Migrate VPN gateways, clients and partner tunnels to IKEv2. Update the proposals on both peers, confirm authentication and rekeying, then disable IKEv1. Verify that remote users and scheduled connections no longer require it.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=50",
+        "https://www.rfc-editor.org/rfc/rfc9395.html#section-3",
+        "https://breachsafe.io/pqc-migration",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "ike.v2.tool_reported": {
+      "description": "The gateway responded to an IKEv2 proposal. A response establishes protocol presence. It leaves peer authentication, the algorithms protecting user traffic and post-quantum readiness unresolved.",
+      "remediation": "Review an authenticated connection on both gateways. Record the IKE security association and the IPsec child security associations separately, including their negotiated algorithms and rekey behavior.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=39",
+        "https://www.rfc-editor.org/rfc/rfc7296.html#section-1.2",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "ike.v1.aggressive.identity_exposed": {
+      "cwe": "CWE-200",
+      "description": "IKEv1 Aggressive Mode can reveal a responder identity before peer authentication. An exposed identifier can disclose organizational or gateway information even if the VPN tunnel never completes. NIST SP 800-77 Rev. 1 §7.2.6 advises against Aggressive Mode.",
+      "remediation": "Disable Aggressive Mode and migrate both peers to IKEv2. Review the identities configured on affected gateways, restrict unnecessary identifiers and verify peer authentication after migration.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=93",
+        "https://www.rfc-editor.org/rfc/rfc9395.html#section-3",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "ike.v1.aggressive.psk_hash_exposed": {
+      "cwe": "CWE-327",
+      "description": "IKEv1 Aggressive Mode can expose authentication data that puts weak or reused pre-shared keys at risk. Reusing one key across connections can extend the impact to multiple VPN peers. This observation does not establish that a key was recovered.",
+      "remediation": "Disable Aggressive Mode, rotate affected pre-shared keys and migrate to IKEv2. Prefer certificate-based peer authentication. Where pre-shared keys remain necessary, assign a unique, randomly generated secret to each peer relationship.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=93",
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=45",
+        "https://www.rfc-editor.org/rfc/rfc9395.html#section-3",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "ike.transport.prohibited": {
+      "cwe": "CWE-327",
+      "description": "The reported IKE transform falls under an IKEv2 prohibition for encryption, integrity protection or pseudorandom functions. These functions protect the VPN control channel and its keying material. The reported transform alone does not identify the algorithms protecting IPsec traffic.",
+      "remediation": "Remove the flagged transform from both peers. Select approved replacements for the affected function, such as AES-GCM for encryption or HMAC-SHA-2 for a pseudorandom function. Verify the negotiated IKE and IPsec algorithms independently.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=50",
+        "https://www.rfc-editor.org/rfc/rfc8247.html#section-2.1",
+        "https://www.rfc-editor.org/rfc/rfc8247.html#section-2.2",
+        "https://www.rfc-editor.org/rfc/rfc8247.html#section-2.3",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "ike.transport.legacy_3des": {
+      "cwe": "CWE-327",
+      "description": "The gateway reported 3DES, whose 64-bit block size limits the amount of data that can safely be protected under one key. NIST SP 800-131A Rev. 2 §2 disallows new three-key 3DES encryption after 2023. Legacy decryption of previously protected data remains permitted.",
+      "remediation": "Remove 3DES from IKE and IPsec proposals on both peers. Prefer AES-GCM where supported. Reestablish the tunnel and verify the negotiated IKE and IPsec encryption algorithms independently.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-131Ar2.pdf#page=13",
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=50",
+        "https://www.rfc-editor.org/rfc/rfc8247.html#section-2.1",
+        "https://csrc.nist.gov/News/2023/nist-to-withdraw-sp-800-67-rev-2",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "ike.dh.weak": {
+      "cwe": "CWE-326",
+      "description": "The gateway reported a Diffie-Hellman group that falls below current recommendations. Weak key establishment can limit the confidentiality of a VPN even when the traffic cipher is strong. A reported group alone does not establish which group protected an authenticated tunnel.",
+      "remediation": "Remove the flagged groups from both peers. For IKEv2, select a mutually supported group appropriate to the required security strength, such as ECP group 19 or 20. Check the group selected during initial setup and rekeying. Plan post-quantum migration separately.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=93",
+        "https://www.rfc-editor.org/rfc/rfc8247.html#section-2.4",
+        "https://www.rfc-editor.org/rfc/rfc9395.html#section-7",
+        "https://breachsafe.io/crypto101",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "ike.pq.transform_reported": {
+      "description": "The gateway reported an ML-KEM transform identifier. This is evidence of a post-quantum capability to investigate. The identifier alone cannot confirm that the peers completed an additional key exchange or that VPN traffic received post-quantum protection.",
+      "remediation": "Confirm support for the same mechanism on both VPN peers. Review authenticated session and rekey records to verify which exchanges completed and which security associations used the resulting key material.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf#page=27",
+        "https://www.rfc-editor.org/rfc/rfc9370.html#section-2",
+        "https://datatracker.ietf.org/doc/html/draft-ietf-ipsecme-ikev2-mlkem-09#section-2",
+        "https://csrc.nist.gov/pubs/fips/203/final",
+        "https://breachsafe.io/pqc-migration",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "ike.kex.classical": {
+      "description": "The gateway reported classical Diffie-Hellman key exchange. Recorded VPN traffic may become vulnerable to future quantum decryption if the tunnel relies exclusively on classical key establishment. The response leaves any additional exchanges and the final tunnel configuration unresolved. Site-to-site tunnels can concentrate years of business communications on one path. NIST IR 8547 §3.1.3 addresses how that exposure affects migration timing.",
+      "remediation": "Prioritize VPNs carrying long-lived financial, research, backup or administrative data. Assess post-quantum key exchange support on both peers. Verify the completed exchanges for initial connections and rekeying before claiming protection.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf#page=27",
+        "https://www.rfc-editor.org/rfc/rfc9370.html#section-2",
+        "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf#page=16",
+        "https://breachsafe.io/hndl",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "ike.proposal.rejected": {
+      "description": "The gateway rejected the submitted proposal. This confirms a response but leaves the accepted algorithms and the security of an authenticated tunnel unknown. A restricted gateway policy can also cause rejection.",
+      "remediation": "Compare the proposal with the approved settings on both peers and review the gateway diagnostic. Verify the algorithms selected by an authorized connection. Keep the security policy intact when resolving compatibility problems.",
+      "references": [
+        "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-77r1.pdf#page=39",
+        "https://www.rfc-editor.org/rfc/rfc7296.html#section-2.7",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "email.postmaster": {
+      "description": "Postmaster mailbox availability recorded for RFC 5321 compliance verification. NIST recommends postmaster address per SP 800-177 Rev 1 for abuse reporting. Email infrastructure inventory supports planning for PQ-signed DKIM migration.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5321.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dkim.signature": {
+      "description": "DKIM signature algorithm and key observed for cryptographic inventory. NIST recommends RSA-2048+ or Ed25519 DKIM keys per SP 800-177 Rev 1. NIST recommends planning for ML-DSA DKIM signatures per FIPS 204 when ecosystem support matures.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6376.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final",
+        "https://csrc.nist.gov/pubs/fips/204/final"
+      ]
+    },
+    "email.dane": {
+      "description": "DANE TLSA record status observed for cryptographic inventory. NIST recommends DANE for authenticated SMTP per SP 800-177 Rev 1 to prevent MITM on mail delivery. NIST recommends preparing DANE infrastructure for PQ certificate hashes.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6698.html",
+        "https://www.rfc-editor.org/rfc/rfc7671.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dane.observed": {
+      "description": "DANE TLSA record published and validated for MX host, providing DNSSEC-authenticated TLS for mail delivery. NIST recommends DANE deployment per SP 800-177 Rev 1. NIST recommends DANE validation infrastructure ready for PQ certificate hashes.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6698.html",
+        "https://www.rfc-editor.org/rfc/rfc7671.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dane.missing": {
+      "description": "No DANE TLSA records published for MX host; SMTP connections cannot be authenticated via DNSSEC, leaving mail delivery vulnerable to MITM. NIST recommends DANE for authenticated SMTP per SP 800-177 Rev 1. NIST recommends preparing DANE infrastructure for PQ certificate transitions.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6698.html",
+        "https://www.rfc-editor.org/rfc/rfc7671.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dane.invalid": {
+      "description": "DANE TLSA records present but malformed or mismatched; strict validators will reject mail delivery. NIST recommends correct TLSA record publication per SP 800-177 Rev 1. NIST recommends DANE validation infrastructure ready for PQ certificate hashes.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6698.html",
+        "https://www.rfc-editor.org/rfc/rfc7671.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dane.not_applicable": {
+      "description": "DANE not applicable for this mail configuration; MX hosts may use alternative SMTP security mechanisms. NIST recommends evaluating DANE applicability per SP 800-177 Rev 1. Consider MTA-STS as supplementary transport security.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6698.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dane.review": {
+      "description": "DANE TLSA records require manual review due to complex configuration or partial deployment. NIST recommends complete DANE coverage per SP 800-177 Rev 1 for authenticated SMTP. Consider engaging DNS administrator for TLSA record validation.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6698.html",
+        "https://www.rfc-editor.org/rfc/rfc7671.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dane.unassessed": {
+      "description": "DANE TLSA status could not be assessed due to DNS resolution or connectivity limitations. NIST recommends verifying DANE deployment through direct DNS queries per SP 800-177 Rev 1. Retry assessment with DNSSEC-validating resolver.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6698.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dmarc": {
+      "description": "DMARC policy observed for cryptographic inventory purposes. NIST recommends DMARC with p=reject per SP 800-177 Rev 1 for spoofing protection. DMARC alignment with PQ-signed DKIM ensures future-proof email authentication.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7489.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dmarc.missing": {
+      "description": "No DMARC policy published; domain is vulnerable to email spoofing and phishing impersonation attacks. NIST recommends DMARC with p=reject per SP 800-177 Rev 1. NIST recommends DMARC alignment with PQ-signed DKIM for future-proof authentication.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7489.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dmarc.invalid": {
+      "description": "DMARC policy malformed or unparseable; receivers will fall back to default handling, negating spoofing protection. NIST recommends valid DMARC syntax per RFC 7489. NIST recommends DMARC policy validation tools for PQ migration readiness.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7489.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dmarc.unassessed": {
+      "description": "DMARC policy could not be assessed due to DNS resolution or connectivity limitations. NIST recommends verifying DMARC deployment through direct DNS queries per SP 800-177 Rev 1. Retry assessment with standard resolver.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7489.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.dmarc.rua": {
+      "description": "DMARC aggregate reporting (rua) address observed for email authentication monitoring. NIST recommends aggregate reporting per RFC 7489 for DMARC policy tuning. Reporting enables visibility into authentication failures and gradual policy enforcement.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7489.html"
+      ]
+    },
+    "email.dmarc.ruf": {
+      "description": "DMARC forensic reporting (ruf) address observed for detailed failure analysis. NIST recommends forensic reporting per RFC 7489 for incident investigation. Consider privacy implications of forensic report content.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7489.html"
+      ]
+    },
+    "email.spf": {
+      "description": "SPF record observed for cryptographic inventory purposes. NIST recommends SPF publication per SP 800-177 Rev 1 to authorize sending hosts. SPF provides baseline sender verification complementing DKIM and DMARC.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7208.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.spf.missing": {
+      "description": "No SPF record published; receivers cannot verify authorized sending hosts, enabling mail spoofing from any IP. NIST recommends SPF publication per SP 800-177 Rev 1. NIST recommends SPF as baseline with DKIM+DMARC for defense-in-depth.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7208.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.spf.invalid": {
+      "description": "SPF record malformed or contains syntax errors; receivers may reject or mishandle mail from the domain. NIST recommends valid SPF syntax per RFC 7208. NIST recommends SPF validation as part of email security baseline.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7208.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.spf.unassessed": {
+      "description": "SPF record could not be assessed due to DNS resolution or connectivity limitations. NIST recommends verifying SPF deployment through direct DNS queries per SP 800-177 Rev 1. Retry assessment with standard resolver.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7208.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.spf.delegated": {
+      "description": "SPF record delegates to third-party provider via include mechanism. NIST recommends auditing delegated SPF includes per SP 800-177 Rev 1 to ensure authorized senders only. Verify third-party SPF policies align with organizational security requirements.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc7208.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.mta_sts": {
+      "description": "MTA-STS policy observed for cryptographic inventory purposes. NIST recommends MTA-STS for enforced TLS on inbound mail per SP 800-177 Rev 1. MTA-STS prevents opportunistic TLS downgrade attacks on SMTP delivery.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8461.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.mta_sts.indicator": {
+      "description": "MTA-STS DNS indicator (_mta-sts TXT record) observed, signaling policy availability. NIST recommends MTA-STS deployment per RFC 8461 for authenticated SMTP transport. Verify corresponding HTTPS policy file availability.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8461.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.mta_sts.unassessed": {
+      "description": "MTA-STS policy could not be assessed due to DNS or HTTPS connectivity limitations. NIST recommends verifying MTA-STS deployment through direct queries per SP 800-177 Rev 1. Retry assessment with standard resolver and HTTPS access.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8461.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.mta_sts.fetch_failed": {
+      "description": "MTA-STS policy retrieval failed; sending MTAs cannot enforce TLS requirements, leaving mail vulnerable to downgrade attacks. NIST recommends MTA-STS policy availability per SP 800-177 Rev 1. NIST recommends MTA-STS infrastructure supporting PQ certificate validation.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8461.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.mta_sts.mx_unknown": {
+      "description": "MTA-STS policy does not cover all MX hosts; uncovered hosts bypass TLS enforcement. NIST recommends complete MX coverage in MTA-STS per RFC 8461. NIST recommends MTA-STS policy updates for PQ certificate rollout.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8461.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.tls_rpt": {
+      "description": "TLS-RPT reporting address observed for SMTP TLS failure monitoring. NIST recommends TLS-RPT per RFC 8460 for visibility into MTA-STS and DANE enforcement failures. TLS-RPT enables proactive detection of downgrade attacks and misconfigurations.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8460.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.tls_rpt.unassessed": {
+      "description": "TLS-RPT configuration could not be assessed due to DNS resolution limitations. NIST recommends verifying TLS-RPT deployment through direct DNS queries per RFC 8460. Retry assessment with standard resolver.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8460.html"
+      ]
+    },
+    "email.bimi": {
+      "description": "BIMI (Brand Indicators for Message Identification) status observed for email authentication inventory. BIMI requires validated DMARC enforcement and provides visual sender verification in supporting clients. BIMI signals mature email authentication posture."
+    },
+    "email.bimi.logo": {
+      "description": "BIMI logo retrieved successfully, indicating complete BIMI deployment with VMC certificate validation. BIMI provides visual brand verification in supporting email clients. BIMI deployment requires DMARC p=reject or p=quarantine enforcement."
+    },
+    "email.smtp.session": {
+      "description": "SMTP session details recorded for cryptographic inventory. NIST recommends TLS 1.2+ for SMTP per SP 800-52 Rev 2 with STARTTLS or implicit TLS. NIST recommends planning for PQ-safe SMTP when ecosystem support matures.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc3207.html",
+        "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.route.tlsa_unavailable": {
+      "description": "DANE TLSA record unavailable for mail route, requiring fallback to opportunistic TLS. NIST recommends DANE deployment per SP 800-177 Rev 1 for authenticated SMTP. Consider MTA-STS as supplementary transport security mechanism.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6698.html",
+        "https://www.rfc-editor.org/rfc/rfc7671.html",
+        "https://csrc.nist.gov/pubs/sp/800/177/r1/final"
+      ]
+    },
+    "email.format": {
+      "description": "Email format observation recorded for infrastructure inventory. Email formatting affects deliverability and authentication chain validation. Verify message structure supports DKIM signature coverage requirements."
+    },
+    "cert.key_usage.incompatible": {
+      "description": "Conflicting key usage, extended key usage or algorithm restrictions can prevent a client from using an otherwise valid certificate. RFC 5280 §§4.2.1.3 and 4.2.1.12 govern permitted purposes. When Key Usage is present, ML-KEM requires keyEncipherment alone, while ML-DSA and SLH-DSA permit signature-related uses.",
+      "remediation": "Identify the required operation and subject public-key algorithm. Correct the CA template so Key Usage, Extended Key Usage and CA constraints permit only the intended operations. Reissue the certificate and verify both the intended use and rejection of prohibited uses with the relying application.",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.3",
+        "https://www.rfc-editor.org/rfc/rfc5280.html#section-4.2.1.12",
+        "https://www.rfc-editor.org/rfc/rfc9935.html#section-5",
+        "https://www.rfc-editor.org/rfc/rfc9881.html#section-5",
+        "https://www.rfc-editor.org/rfc/rfc9909.html#section-6",
+        "https://csrc.nist.gov/pubs/sp/800/57/pt3/r1/final",
+        "https://breachsafe.io/crypto101",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "wallet.algorithm": {
+      "cwe": "CWE-1240",
+      "description": "The signing algorithm determines how the network authenticates transactions. Classical elliptic-curve signatures face future forgery risk from a sufficiently capable quantum computer. A signature transition can require coordinated changes to network consensus rules, custody providers, hardware devices and wallet software. NIST IR 8547 §4.1.1 covers digital signature transitions.",
+      "remediation": "Inventory the algorithms protecting accounts and contracts. Assign a migration owner and track network, custody and device support for post-quantum signatures before replacement becomes urgent.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://bips.dev/340/",
+        "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.39.pdf",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "wallet.nist.quantum_security_level": {
+      "cwe": "CWE-1240",
+      "description": "NIST IR 8547 Table 1 defines post-quantum security categories 1 through 5. QuReddy uses zero when no category is met. An unknown result means the algorithm was not classified. An active classical signing authority may outlive the protection its signatures provide.",
+      "remediation": "Verify the recorded algorithm and parameters. Prioritize accounts with long-lived authorization responsibilities, privileged contract permissions and difficult replacement dependencies.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://csrc.nist.gov/pubs/fips/204/final",
+        "https://breachsafe.io/pqc-migration"
+      ]
+    },
+    "wallet.key.published": {
+      "cwe": "CWE-1240",
+      "description": "A published classical public key can remain visible for the lifetime of the ledger. Future signature forgery matters while that key can still authorize transactions. An urgent migration can depend on network changes outside the account owner's control.",
+      "remediation": "Verify the publication evidence and record the key's remaining authority and lifetime. Coordinate migration and recovery plans with the responsible custody team.",
+      "references": [
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.39.pdf",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.nonce.reuse": {
+      "cwe": "CWE-330",
+      "description": "Reusing an ECDSA signing nonce across distinct messages under one key can compromise that key today. A negative check covers only the sample. An unassessed result leaves reuse unknown.",
+      "remediation": "For confirmed reuse, follow the cryptographic incident response procedure, involve the signer owner and suspend affected signing where appropriate. Otherwise document the scope of the check and any gaps.",
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/186-5/final",
+        "https://www.rfc-editor.org/rfc/rfc6979.html",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "wallet.nonce.low_entropy": {
+      "cwe": "CWE-330",
+      "description": "If confirmed, predictable ECDSA signing nonces can compromise transaction authenticity. A negative result covers only the examined signatures. An unassessed result provides no assurance. NIST FIPS 186-5 §6.3 specifies randomized and deterministic ECDSA signing procedures.",
+      "remediation": "If the check flags a problem, review nonce generation with the signer owner. Verify the implementation uses an appropriate random or deterministic method.",
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/186-5/final",
+        "https://csrc.nist.gov/pubs/sp/800/90/a/r1/final",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "wallet.pubkey": {
+      "description": "A public key identified in transaction data documents publication. Its presence alone does not establish that the private key was compromised.",
+      "remediation": "Link the key to the observed transaction and the signing authority in the inventory.",
+      "references": [
+        "https://developer.bitcoin.org/devguide/transactions.html",
+        "https://bips.dev/141/",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.balance": {
+      "description": "A balance is a snapshot of account state and can change after collection. It provides no evidence about signing key strength.",
+      "remediation": "Record the network, unit and observation time. Consider the account's business impact alongside its signing authority when prioritizing migration.",
+      "references": [
+        "https://ethereum.org/developers/docs/accounts/",
+        "https://github.com/Blockstream/esplora/blob/master/API.md",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.account.kind": {
+      "description": "The account type helps distinguish direct signing from authorization governed by contract or delegated code. Account type alone cannot identify all controllers.",
+      "remediation": "Verify the current account type and document who controls signing, recovery and upgrades.",
+      "references": [
+        "https://ethereum.org/developers/docs/accounts/",
+        "https://eips.ethereum.org/EIPS/eip-7702",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.account.nonce": {
+      "description": "An Ethereum account nonce can advance when a delegation authorization is processed. The count alone cannot establish outgoing transaction history or signing nonce quality.",
+      "remediation": "Check the account state and authorization history before interpreting this count.",
+      "references": [
+        "https://eips.ethereum.org/EIPS/eip-7702",
+        "https://ethereum.org/developers/docs/accounts/",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "wallet.account.delegate": {
+      "description": "An EIP-7702 delegation points to code that can execute in the account's context. Changes to that code can affect how the account authorizes actions.",
+      "remediation": "Confirm the delegate address and its effective code match the approved configuration.",
+      "references": [
+        "https://eips.ethereum.org/EIPS/eip-7702",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.script.type": {
+      "description": "A Bitcoin output script determines what a spend must satisfy. P2PKH commits to a key hash, while Taproot publishes an output key that may differ from the internal key.",
+      "remediation": "Verify the output script and record which public keys are actually visible.",
+      "references": [
+        "https://bips.dev/381/",
+        "https://bips.dev/341/",
+        "https://breachsafe.io/bitcoin-scanner"
+      ]
+    },
+    "wallet.chain": {
+      "description": "The blockchain determines which signature schemes and account rules apply. Support for new signing schemes can differ between chains.",
+      "remediation": "Record the chain alongside the address and verify its supported signing schemes.",
+      "references": [
+        "https://eips.ethereum.org/EIPS/eip-155",
+        "https://bips.dev/340/",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.network": {
+      "description": "An address or account can appear in multiple network environments. Combining records across networks can misattribute activity.",
+      "remediation": "Verify the network reported by the provider before joining records from different sources.",
+      "references": [
+        "https://eips.ethereum.org/EIPS/eip-155",
+        "https://ethereum.org/developers/docs/apis/json-rpc/",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.address.encoding": {
+      "description": "Address encoding defines how an address is represented and checked for transcription errors. It cannot establish the strength of the signing key.",
+      "remediation": "Validate the address format and checksum against the intended network.",
+      "references": [
+        "https://eips.ethereum.org/EIPS/eip-55",
+        "https://bips.dev/350/",
+        "https://breachsafe.io/crypto101"
+      ]
+    },
+    "wallet.scan.coverage": {
+      "description": "The scope of the transaction sample limits conclusions about key publication and signing behavior. A partial history can omit relevant activity.",
+      "remediation": "Compare examined records with the provider's reported totals. Document any missing pages or time ranges.",
+      "references": [
+        "https://github.com/Blockstream/esplora/blob/master/API.md",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.key.p2pk_sibling": {
+      "description": "A Bitcoin pay-to-public-key output can publish the same key used in a separate pay-to-public-key-hash output. An address-only history may omit that publication.",
+      "remediation": "Record the script types covered and leave publication outside that scope unknown.",
+      "references": [
+        "https://bips.dev/381/",
+        "https://github.com/Blockstream/esplora/blob/master/API.md",
+        "https://breachsafe.io/bitcoin-scanner"
+      ]
+    },
+    "wallet.owner.keys": {
+      "description": "Contract administrators, upgrade authorities and recovery signers can control critical operations independently of the contract address. Future forgery of classical signatures could threaten those privileges while the keys remain authorized.",
+      "remediation": "Inventory each privileged role, its current signers and recovery arrangements. Verify how each authority can be replaced and who can approve migration.",
+      "references": [
+        "https://ethereum.org/developers/docs/accounts/",
+        "https://csrc.nist.gov/pubs/ir/8547/final",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.chain.pki": {
+      "description": "Account authorization and the TLS connection to a data provider have separate trust requirements. A provider certificate cannot establish the account's signing strength.",
+      "remediation": "Track account signing keys and provider certificates separately in the cryptographic inventory.",
+      "references": [
+        "https://ethereum.org/developers/docs/accounts/",
+        "https://developer.bitcoin.org/devguide/transactions.html",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.pubkeys.recovered": {
+      "description": "The public key count covers the records examined. A zero count cannot establish that no key has been published elsewhere.",
+      "remediation": "Reconcile observed keys with the signer inventory and document gaps in transaction coverage.",
+      "references": [
+        "https://developer.bitcoin.org/devguide/transactions.html",
+        "https://bips.dev/141/",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.outputs.funded": {
+      "description": "The funding count describes Bitcoin outputs attributed to the address. Whether an output discloses a key depends on its script.",
+      "remediation": "Record the output types alongside the count before assessing public key visibility.",
+      "references": [
+        "https://bips.dev/381/",
+        "https://bips.dev/341/",
+        "https://breachsafe.io/bitcoin-scanner"
+      ]
+    },
+    "wallet.outputs.spent": {
+      "description": "The spent output count measures activity. What a spend reveals about signing keys depends on the script and spending path.",
+      "remediation": "Verify key publication against the available transaction evidence for each relevant script type.",
+      "references": [
+        "https://developer.bitcoin.org/devguide/transactions.html",
+        "https://bips.dev/141/",
+        "https://bips.dev/341/",
+        "https://breachsafe.io/bitcoin-scanner"
+      ]
+    },
+    "wallet.transactions.examined": {
+      "description": "The number of transactions examined sets the scope of this assessment. It may differ from the total history reported by the provider.",
+      "remediation": "Record the sample size and any collection limits when comparing assessments.",
+      "references": [
+        "https://github.com/Blockstream/esplora/blob/master/API.md",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.transactions.confirmed": {
+      "description": "The confirmed count reflects the chain state reported at collection time. It excludes activity still pending in the mempool. Historical transactions may retain public key and signature information for the lifetime of the ledger.",
+      "remediation": "Record the observation time and distinguish provider totals from transactions actually examined.",
+      "references": [
+        "https://github.com/Blockstream/esplora/blob/master/API.md",
+        "https://developer.bitcoin.org/devguide/transactions.html",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.transactions.mempool": {
+      "description": "Pending transactions can change before confirmation. A mempool count reflects the provider's view at collection time.",
+      "remediation": "Keep pending activity separate from confirmed history and record when it was observed.",
+      "references": [
+        "https://github.com/Blockstream/esplora/blob/master/API.md",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    },
+    "wallet.inputs.from_this_address": {
+      "description": "A Bitcoin input references a previous output. Its association with an address alone does not identify every signer or reveal every public key.",
+      "remediation": "Check the referenced outputs and script types before attributing inputs to signing keys.",
+      "references": [
+        "https://developer.bitcoin.org/devguide/transactions.html",
+        "https://bips.dev/141/",
+        "https://breachsafe.io/bitcoin-scanner"
+      ]
+    },
+    "wallet.signatures.examined": {
+      "description": "A signature count measures coverage. It cannot establish nonce quality or the security of signatures outside the sample.",
+      "remediation": "Record the signature schemes and the number of signatures examined. Identify any checks that could not run.",
+      "references": [
+        "https://csrc.nist.gov/pubs/fips/186-5/final",
+        "https://bips.dev/340/",
+        "https://breachsafe.io/cryptographic-inventory"
+      ]
+    }
+  },
+  "cwe": {
+    "CWE-200": {
+      "name": "Exposure of Sensitive Information to an Unauthorized Actor",
+      "cvss_score": 5.3,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "mitre_attack": [
+        "T1590",
+        "T1592"
+      ],
+      "description": "Disclosure to an unauthorized party can expose sensitive identities, infrastructure details or business information. The impact can outlast the affected system when the disclosed information remains useful for years."
+    },
+    "CWE-298": {
+      "name": "Improper Validation of Certificate Expiration",
+      "cvss_score": 4.3,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:L/A:N",
+      "mitre_attack": [
+        "T1588.004"
+      ],
+      "description": "A verifier that mishandles certificate validity dates may continue to rely on an identity outside its authorized lifetime. Distinguish the dates on a presented certificate from evidence of how a client validated them."
+    },
+    "CWE-326": {
+      "name": "Inadequate Encryption Strength",
+      "cvss_score": 5.3,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+      "mitre_attack": [
+        "T1552.004",
+        "T1600"
+      ],
+      "description": "Insufficient cryptographic strength erodes the margin protecting sensitive information. Advances in computing and cryptographic research can reduce that margin further over the lifetime of a deployed system."
+    },
+    "CWE-327": {
+      "name": "Use of a Broken or Risky Cryptographic Algorithm",
+      "cvss_score": 6.2,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "mitre_attack": [
+        "T1557",
+        "T1040",
+        "T1600"
+      ],
+      "description": "A broken, obsolete or risky cryptographic algorithm can undermine confidentiality, integrity or authentication. A single legacy dependency can delay retirement of that algorithm across interconnected systems."
+    },
+    "CWE-328": {
+      "name": "Use of Weak Hash",
+      "cvss_score": 5.3,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N",
+      "mitre_attack": [
+        "T1557",
+        "T1588.004"
+      ],
+      "description": "A weak hash function can undermine integrity and signature assurance when its security properties no longer meet the requirements of the operation. The impact depends on how the application uses the digest."
+    },
+    "CWE-345": {
+      "name": "Insufficient Verification of Data Authenticity",
+      "cvss_score": 5.9,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:N",
+      "mitre_attack": [
+        "T1584.002"
+      ],
+      "description": "When an application cannot verify the origin or integrity of data, a trust decision may rely on unauthenticated information. Distinguish failed validation from a failure to enforce validation."
+    },
+    "CWE-757": {
+      "name": "Selection of Less-Secure Algorithm During Negotiation",
+      "cvss_score": 6.2,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
+      "mitre_attack": [
+        "T1557",
+        "T1689"
+      ],
+      "description": "Negotiation can select a less secure mechanism than the connection requires. Determine which method the peers selected and how that choice affected the intended protection."
+    },
+    "CWE-330": {
+      "name": "Use of Insufficiently Random Values",
+      "cvss_score": 9.8,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+      "mitre_attack": [
+        "T1552.004",
+        "T1600"
+      ],
+      "description": "Insufficient randomness can undermine cryptographic operations that depend on unpredictable secret values. The impact depends on the affected operation and how the implementation generates and uses those values."
+    },
+    "CWE-1240": {
+      "name": "Use of a Cryptographic Primitive with a Risky Implementation",
+      "cvss_score": 7.5,
+      "cvss_metrics": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+      "mitre_attack": [
+        "T1552.004",
+        "T1040"
+      ],
+      "description": "Implementation defects can undermine the security properties expected from a cryptographic primitive. Assess the implementation independently of the algorithm's long-term suitability and the ability to migrate it."
+    }
+  },
+  "mitre_attack": {
+    "T1040": {
+      "name": "Network Sniffing",
+      "tactic": "Credential Access, Discovery"
+    },
+    "T1552.004": {
+      "name": "Unsecured Credentials: Private Keys",
+      "tactic": "Credential Access"
+    },
+    "T1557": {
+      "name": "Adversary-in-the-Middle",
+      "tactic": "Credential Access, Collection"
+    },
+    "T1557.002": {
+      "name": "ARP Cache Poisoning",
+      "tactic": "Credential Access, Collection"
+    },
+    "T1689": {
+      "name": "Downgrade Attack",
+      "tactic": "Defense Impairment"
+    },
+    "T1584.002": {
+      "name": "Compromise Infrastructure: DNS Server",
+      "tactic": "Resource Development"
+    },
+    "T1588.004": {
+      "name": "Obtain Capabilities: Digital Certificates",
+      "tactic": "Resource Development"
+    },
+    "T1590": {
+      "name": "Gather Victim Network Information",
+      "tactic": "Reconnaissance"
+    },
+    "T1592": {
+      "name": "Gather Victim Host Information",
+      "tactic": "Reconnaissance"
+    },
+    "T1600": {
+      "name": "Weaken Encryption",
+      "tactic": "Defense Impairment"
+    }
+  },
+  "default": {
+    "description": "A cryptographic dependency was identified within the assessed system. Algorithms, key strengths and implementation requirements evolve throughout the system's operational lifetime. A mechanism considered secure today may become unsuitable while the information it protects remains sensitive or while an identity is still trusted. Compare the required protection period with the time needed to replace the dependency.",
+    "remediation": "Record the dependency, its business owner, security purpose, information sensitivity and remaining operational lifetime. Identify dependent systems and how long replacement will take. Compare the mechanism with current cryptographic standards and set a migration and verification date.",
+    "references": [
+      "https://csrc.nist.gov/pubs/ir/8547/final",
+      "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.39.pdf",
+      "https://breachsafe.io/crypto101",
+      "https://breachsafe.io/cryptographic-inventory",
+      "https://breachsafe.io/pqc-migration"
+    ]
+  }
+}
