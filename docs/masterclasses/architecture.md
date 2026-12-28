@@ -517,6 +517,11 @@ findings and three cryptographic components**. The scanner recorded one
 certificate. The CBOM represented its public key algorithm and issuer
 signature algorithm separately. Each count answers a different question.
 
+[![ISRG Root X1 supports issuer signature and root role findings. Its CBOM certificate references a subject key algorithm and a signature algorithm.](../diagrams/masterclasses/certificate-relationships.svg)](../diagrams/masterclasses/certificate-relationships.svg)
+
+<details>
+<summary>One observation can supply multiple findings and components</summary>
+
 ```mermaid
 flowchart TD
     accTitle: One observation can supply multiple findings and components
@@ -531,6 +536,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 Resolve the two references to find the algorithm names.
 
