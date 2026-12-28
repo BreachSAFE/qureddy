@@ -3,7 +3,12 @@
 <!-- SPDX-FileCopyrightText: 2026 BreachSAFE -->
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
-![BreachSAFE QuReddy](../images/qureddy-header.svg)
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
 
