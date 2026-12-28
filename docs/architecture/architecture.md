@@ -111,7 +111,7 @@ accepts legacy TLS versions.
 
 [Scanner and service map](README.md#scanner-and-service-map) ·
 [All nine inputs and outputs](../images/scan-routes.svg) ·
-[Compare source and image inventories](../masterclasses/architecture.md#how-input-changes-the-claim)
+[Trace a certificate from image to endpoint](../masterclasses/architecture.md#trace-a-certificate-from-image-to-endpoint)
 
 <details>
 <summary>Where each scanner starts in the code</summary>

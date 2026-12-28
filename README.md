@@ -52,7 +52,7 @@ poses a separate risk to certificates, software and signed mail.
   issuer signatures and expiry dates.
 - **Public wallets** — Review public keys and signatures on Bitcoin, Litecoin and Ethereum.
 - **Directories** — Inventory certificates, keys and OpenSSL configurations in
-  source repositories and build outputs. [See what a directory scan can detect](#scanning-source-trees-and-container-images).
+  source repositories and build outputs. [Inspect a CA directory](#scan-directories-and-container-images).
 - **Container images** — Find cryptographic files packaged in image layers.
 
 Each measured TLS or STARTTLS endpoint receives a **[QuScore™](#4-quscore-and-tls-assessments)**
@@ -72,7 +72,7 @@ or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
    - [2.2 Offline certificate](#22-offline-certificate)
 3. [**Scan coverage and STARTTLS modes**](#3-scan-coverage-and-starttls-modes)
    - [Choose a scanner](#choose-a-scanner) · [From TLS handshake to report](#from-tls-handshake-to-report)
-   - [Scanning source trees and container images](#scanning-source-trees-and-container-images)
+   - [Scan directories and container images](#scan-directories-and-container-images)
    - [Choose DNS, email or SMTP](#choose-dns-email-or-smtp)
    - [3.1 TLS coverage](#31-tls-coverage)
    - [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes)
@@ -294,32 +294,26 @@ Theia inventory.
 [Trace the BadSSL finding](docs/masterclasses/architecture.md#4-follow-a-badssl-finding) ·
 [Compare all report formats](#5-output-formats-defectdojo-and-cboms)
 
-#### Scanning source trees and container images
+#### Scan directories and container images
 
-What cryptographic files ship with your application? Point `scan dir`
-at the source tree or build output, then use `scan image` on the packaged
-image. With QuReddy and CBOMkit Theia installed, run these examples
-from the QuReddy checkout with the Nginx image available to Docker.
+Use `scan dir` to inventory a certificate store or build directory.
+This command saves a **CycloneDX CBOM** of the Mozilla CA certificates
+inside the QuReddy image.
 
 <!-- markdownlint-disable-next-line MD048 -->
 ~~~sh
-qureddy scan dir ./src --output source.cdx.json
-qureddy scan image nginx:latest --timeout 300 --output nginx.cdx.json
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan dir /usr/share/ca-certificates/mozilla > mozilla.cdx.json
 ~~~
 
-The source scan found **zero components** even though
-[`core/ids.py`](src/qureddy/core/ids.py) calls `hashlib.sha256`.
-Theia inventories files such as certificates and OpenSSL configurations.
-It does not trace cryptographic API calls in source code.
+Use `scan image` to see which certificates, keys and OpenSSL configurations
+ship in a container. In the Nginx image, **ISRG Root X1** appears at
+**12 paths**, including its own PEM file and the system CA bundle.
 
-[![QuReddy source returned zero components. The CA directory returned 888, the Nginx image 10,663 and the QuReddy image 10,713.](docs/images/artifact-inventories.svg)](docs/images/artifact-inventories.svg)
+[![QuReddy found 148 certificate records in the Mozilla CA directory, 1,776 in Nginx and 1,782 in the QuReddy image. The Nginx CBOM links ISRG Root X1 to 12 paths.](docs/images/artifact-inventories.svg)](docs/images/artifact-inventories.svg)
 
-The Nginx CBOM contained **1,776 certificate records**. ISRG Root X1
-appeared at 12 paths. Counting records alone overstates how many
-different certificates shipped.
-
-[Reproduce the four inventories](docs/how-to/sample-output.md#6-compare-a-source-tree-and-container-images) ·
-[Run with Docker](docs/how-to/docker.md#5-run-an-artifact-scan)
+[Trace a certificate to its files](docs/how-to/sample-output.md#6-trace-certificates-in-container-images) ·
+[Scan an image with Docker](docs/how-to/docker.md#scan-a-container-image)
 
 ### Choose DNS, email or SMTP
 
@@ -587,11 +581,10 @@ See [file names and requirements](docs/reference/cli.md#10-output-formats).
   DNS policy grade alongside the primary assessment. Use JSON for all
   findings, score factors and evidence.
 - **DNS scans** support the same formats. Use `--output-dir dns-reports` for
-  a bundle. JSON, JSONL, CBOM and SARIF retain observations even when
-  the scan has no findings. CSV, Nuclei and OCSF contain only real findings.
+  a bundle. Review DNS observations in JSON, JSONL, CBOM or SARIF.
+  CSV, Nuclei and OCSF export one record per finding.
 - **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia)
-  to inventory files and produce a **CycloneDX CBOM**. Source code analysis
-  of cryptographic API calls requires a separate tool.
+  to inventory files and produce a **CycloneDX CBOM**.
 
 [Compare the two JSONL formats](docs/how-to/sample-output.md#2-compare-jsonl-formats) or [export the Docker demo](docs/how-to/sample-output.md#3-create-files-for-import).
 

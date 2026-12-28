@@ -69,10 +69,10 @@ flowchart TD
 and keeps the individual observations when the input contains several.
 `scan dir` and `scan image` ask CBOMkit Theia to inventory cryptographic
 files. Those commands return Theia's CycloneDX cryptographic bill of materials
-(CBOM) directly on standard output or save it with `--output`. The inventory
-has no overall grade. In the [recorded Nginx image](../how-to/sample-output.md#6-compare-a-source-tree-and-container-images),
-ISRG Root X1 appeared at 12 paths. Only a connection to a running
-listener can show which chain it presents to that client.
+(CBOM) directly on standard output or save it with `--output`. In the
+[recorded Nginx image](../how-to/sample-output.md#6-trace-certificates-in-container-images),
+ISRG Root X1 appeared at 12 paths. Use `scan tls` on the deployed service
+to see which certificate chain it presents to a client.
 
 ## 2. What endpoint probes measure
 
