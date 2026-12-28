@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="3064" viewBox="0 0 1280 3064" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">QuReddy scanner and service map</title>
-<desc id="d">QuScore ranges from 300 to 850. Seven native commands collect evidence for one ScanResult per run. TLS, SSH and IKE use the collector registry. The Docker runtimes provide 179 candidate suites. TLS supports direct connections and 14 upgrade modes. Certificates, wallets, DNS and email use direct scanner calls. Eligible observations support a scoped QuScore. The TLS scores from separate runs are BadSSL 453 D, example.com 685 C and the PQC lab 850 A+. In a PostgreSQL lab, enabling hybrid key exchange raised the TLS score from 680 C to 765 A. On BadSSL the TLS 1.0 sweep found 3DES, mapped to CWE-327. One native result can produce 11 formats. Rich, Markdown, JSON and JSONL are scan reports. CSV, Nuclei, SARIF and OCSF support finding review. The CycloneDX CBOM supplies HTML and PDF. The two file scanners use CBOMkit Theia to return a separate CycloneDX CBOM directly.</desc>
+<desc id="d">QuScore ranges from 300 to 850. Seven native commands collect evidence for one ScanResult per run. TLS, SSH and IKE use the collector registry. The Docker runtimes provide 179 candidate suites. TLS supports direct connections and 14 upgrade modes. Certificates, wallets, DNS and email use direct scanner calls. Eligible observations support a scoped QuScore. The TLS scores from separate runs are BadSSL 453 D, example.com 685 C and the PQC lab 850 A+. In a PostgreSQL lab, enabling hybrid key exchange raised the TLS score from 710 B to 795 A. On BadSSL the TLS 1.0 sweep found 3DES, mapped to CWE-327. One native result can produce 11 formats. Rich, Markdown, JSON and JSONL are scan reports. CSV, Nuclei, SARIF and OCSF support finding review. The CycloneDX CBOM supplies HTML and PDF. The two file scanners use CBOMkit Theia to return a separate CycloneDX CBOM directly.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -1143,13 +1143,13 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text class="copy" x="788" y="1092" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">SSH offers, certificates, DNS and email.</text>
 <text class="copy" x="788" y="1153" font-size="22" text-anchor="start" font-weight="600" fill="#f0ba69">PostgreSQL lab  /  Key exchange</text>
 <text x="788" y="1205" font-size="23" text-anchor="start" letter-spacing="0" fill="#eef6ff" >X25519</text>
-<text x="1240" y="1205" font-size="24" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >680 C</text>
+<text x="1240" y="1205" font-size="24" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >710 B</text>
 <rect x="788" y="1220" width="452" height="6" rx="3" fill="#283644" stroke="none" stroke-width="1"/>
-<rect x="788" y="1220" width="312" height="6" rx="3" fill="#ff917f" stroke="none" stroke-width="1"/>
+<rect x="788" y="1220" width="337" height="6" rx="3" fill="#f0ba69" stroke="none" stroke-width="1"/>
 <text x="788" y="1268" font-size="23" text-anchor="start" letter-spacing="0" fill="#eef6ff" >X25519MLKEM768</text>
-<text x="1240" y="1268" font-size="24" text-anchor="end" letter-spacing="0" fill="#78dacc" >765 A</text>
+<text x="1240" y="1268" font-size="24" text-anchor="end" letter-spacing="0" fill="#78dacc" >795 A</text>
 <rect x="788" y="1283" width="452" height="6" rx="3" fill="#283644" stroke="none" stroke-width="1"/>
-<rect x="788" y="1283" width="382" height="6" rx="3" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="788" y="1283" width="407" height="6" rx="3" fill="#78dacc" stroke="none" stroke-width="1"/>
 <text class="copy" x="788" y="1336" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">The listener still accepted classical X25519.</text>
 </g>
 

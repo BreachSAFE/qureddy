@@ -103,7 +103,7 @@ Select a mode to inspect its CycloneDX evidence.
 | [`pop3`](../samples/starttls/pop3.cdx.json) | GreenMail | 1.2, 1.3 | `X25519` | **590 (D)** |
 | [`sieve`](../samples/starttls/sieve.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
 | [`nntp`](../samples/starttls/nntp.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
-| [`postgres`](../samples/tls/postgres-after.cdx.json) | PostgreSQL | 1.3 | `X25519MLKEM768` | **765 (A)** |
+| [`postgres`](../samples/tls/postgres-after.cdx.json) | PostgreSQL | 1.3 | `X25519MLKEM768` | **795 (A)** |
 | [`mysql`](../samples/starttls/mysql.cdx.json) | MySQL | 1.2, 1.3 | `secp256r1` | **605 (C)** |
 | [`xmpp`](../samples/starttls/xmpp.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
 | [`xmpp-server`](../samples/starttls/xmpp-server.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
@@ -124,13 +124,15 @@ TLS versions from the [protocol components](cbom.md#protocols).
 
 ### 3.2 PostgreSQL comparison
 
+We used a local build of QuReddy with the
+[STARTTLS coverage rule](../quscore.md#clean-legacy-bonus-max-30).
 On one PostgreSQL 19 listener, we changed only [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS).
 Both scans used `--starttls postgres` and the same ML-DSA-87 server
 certificate. The TLS version and cipher suite stayed fixed.
 
 | Before · X25519 | After · X25519MLKEM768 |
 | :---: | :---: |
-| [![QuScore 680 C with all four factors](../images/postgres-before.png)](../images/postgres-before.png) | [![QuScore 765 A with all four factors](../images/postgres-after.png)](../images/postgres-after.png) |
+| [![QuScore 710 B with all five factors](../images/postgres-before.png)](../images/postgres-before.png) | [![QuScore 795 A with all five factors](../images/postgres-after.png)](../images/postgres-after.png) |
 | [Download the original CBOM](../samples/tls/postgres-before.cdx.json) | [Download the hybrid CBOM](../samples/tls/postgres-after.cdx.json) |
 
 | Measurement | Before | After |
@@ -140,13 +142,18 @@ certificate. The TLS version and cipher suite stayed fixed.
 | TLS 1.3 | +140 | +140 |
 | `TLS_AES_256_GCM_SHA384` | +110 | +110 |
 | ML-DSA-87 leaf signature | +90 | +90 |
+| Clean legacy bonus | +30 | +30 |
 | Key exchange | +40 | +125 |
-| **QuScore** | **680 (C)** | **765 (A)** |
+| **QuScore** | **710 (B)** | **795 (A)** |
 
-**Why the first connection earned a C.** ML-DSA-87 authenticated the
-server. Classical X25519 established the session keys. Adding ML-KEM-768
-to the exchange raised its contribution from 40 to 125 points. A second
-probe confirmed that the listener still accepted X25519 alone.
+**What changed by 85 points?** ML-DSA-87 authenticated the server in both
+runs. Adding ML-KEM-768 to the key exchange raised its contribution from
+40 to 125 points. A separate probe confirmed that the listener still
+accepted X25519 alone.
+
+We then set `ssl_groups` to `MLKEM1024`. That exchange earned 180 points,
+bringing the [third assessment](../samples/tls/postgres-pure.cdx.json)
+to **850 (A+)**. This configuration requires a client that supports ML-KEM-1024.
 
 From the repository root, read both sets of factors directly from the CBOMs.
 
@@ -237,8 +244,13 @@ is absent. When the primary probes reach the service, the primary runtime
 can continue even if QuReddy skips the helper. For a missing, disabled
 or incompatible helper, the
 [collector](../../src/qureddy/scanners/tls/_optional_axes.py) records a
-`not_testable` observation for `tls.legacy.protocol`. This leaves the
-[clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) at zero.
+`not_testable` observation for `tls.legacy.protocol`.
+
+The [clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) stays at
+zero for a missing or disabled helper. In the PostgreSQL lab the helper
+reported `starttls_unsupported_by_runtime`. The primary runtime completed
+the upgrade and confirmed rejection of TLS 1.0, 1.1 and 1.2 on that same
+listener. Each run earned 30 points for zero weak cipher families.
 
 A failed OpenSSL invocation alone cannot establish a server refusal.
 Check the [failure category](failure-categories.md#1-category-table) and

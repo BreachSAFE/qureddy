@@ -276,11 +276,13 @@ earns no certificate points. The certificate must also be identified as
 a leaf. A certificate marked `CA:TRUE` cannot earn the 90 points shown
 in the [PostgreSQL lab](reference/starttls-profiles.md#32-postgresql-comparison).
 
-**RSA key sizes.** The [scorer](../src/qureddy/core/quscore.py) assigns
-the RSA-2048 weight when an RSA signature label omits the key size.
-For example, `sha256WithRSAEncryption` can receive 20 points even when
-the signing key has 3,072 bits. Check the issuer’s public key for its
-measured size.
+**RSA and ECDSA signing keys.** QuReddy verifies the leaf signature with
+a certificate captured from the same endpoint. A verified RSA-3072 signer
+earns 25 points even when the leaf has a P-256 subject key. The SHA-256 in
+`sha256WithRSAEncryption` identifies the digest. If the signing key cannot
+be verified, the factor shows `issuer size unknown` and earns zero points.
+This check establishes which key signed the leaf. Trust policy and certificate
+validity are separate checks.
 
 | Algorithm | Points | Standard |
 |---|---|---|
@@ -315,9 +317,20 @@ IDEA-CBC-SHA incurs a penalty and prevents the full bonus.
 The [BadSSL report](samples/badssl/scan.json) lists 12 findings for 3DES.
 They count as one weak family. The score includes a 15-point penalty for
 the offered family and a 15-point bonus for finding one to three families.
-The [PostgreSQL comparison](reference/starttls-profiles.md#32-postgresql-comparison)
-earned zero bonus points in both runs because the legacy OpenSSL helper
-cannot perform PostgreSQL STARTTLS.
+
+**When the helper cannot perform STARTTLS.** The
+[PostgreSQL lab](reference/starttls-profiles.md#32-postgresql-comparison)
+used a local source build. All three runs earned 30 points. The primary
+OpenSSL runtime negotiated TLS 1.3 and recorded separate rejections for
+TLS 1.0, 1.1 and 1.2 on the same endpoint using the same STARTTLS mode.
+The legacy helper recorded `starttls_unsupported_by_runtime` because it
+lacks the PostgreSQL upgrade mode.
+
+With those three confirmed rejections, the scorer can award the bonus
+and evaluate [A+ eligibility](#3-score-range-and-qurating). A timeout,
+a missing rejection or evidence that the server accepted an older version
+blocks this exception. A missing or disabled helper also leaves the
+STARTTLS bonus at zero.
 
 ## 7. Example scores
 
