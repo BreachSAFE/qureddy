@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from qureddy.core.certificate import CertificateObservation
+from qureddy.core.certificate import CertificateDetails, CertificateObservation, parse_openssl_date
 from qureddy.core.models import Asset, Evidence, ObservationType
 from qureddy.scanners.tls._cert_findings import (
     findings_from_certificate,
@@ -29,7 +29,31 @@ def _asset() -> Asset:
     )
 
 
-def _evidence(identifier: str = "evidence-cert") -> Evidence:
+def _fixture_details(certificate: CertificateObservation) -> CertificateDetails:
+    """Model parser output for malformed dates and signatures absent from the PEM fixtures."""
+    start = parse_openssl_date(certificate.not_before)
+    end = parse_openssl_date(certificate.not_after)
+    return CertificateDetails(
+        subject=certificate.subject,
+        issuer=certificate.issuer,
+        not_valid_before=start.isoformat() if start else None,
+        not_valid_after=end.isoformat() if end else None,
+        serial_number=certificate.serial,
+        signature_algorithm=certificate.signature_algorithm,
+        public_key_algorithm=certificate.public_key_algorithm,
+        public_key_bits=certificate.public_key_bits,
+        is_self_signed=certificate.is_self_signed,
+        is_post_quantum_signature=certificate.is_post_quantum_signature,
+        certificate_role=certificate.certificate_role,
+        is_ca=certificate.is_ca,
+    )
+
+
+def _evidence(
+    identifier: str = "evidence-cert", *, certificate: CertificateObservation | None = None
+) -> Evidence:
+    """Pair each parsed observation with the public facts consumed by hygiene rules."""
+    details = _fixture_details(certificate) if certificate else None
     return Evidence(
         id=identifier,
         asset_id="asset-cert",
@@ -37,6 +61,8 @@ def _evidence(identifier: str = "evidence-cert") -> Evidence:
         observation_type=ObservationType.OBSERVED,
         source="fixture",
         protocol="cert",
+        algorithm=details.signature_algorithm if details else None,
+        certificate=details,
     )
 
 
@@ -57,7 +83,7 @@ def _certificate(**updates: object) -> CertificateObservation:
         "is_ca": False,
     }
     values.update(updates)
-    return CertificateObservation(**values)
+    return CertificateObservation.model_validate(values)
 
 
 @pytest.mark.parametrize(
@@ -77,7 +103,10 @@ def _certificate(**updates: object) -> CertificateObservation:
 def test_certificate_hygiene_matrix_emits_stable_rule_ids(
     updates: dict[str, object], rule_id: str
 ) -> None:
-    findings = findings_from_certificate(_asset(), _evidence(), _certificate(**updates), now=_NOW)
+    certificate = _certificate(**updates)
+    findings = findings_from_certificate(
+        _asset(), _evidence(certificate=certificate), certificate, now=_NOW
+    )
 
     matched = [finding for finding in findings if finding.rule_id == rule_id]
     assert len(matched) == 1
@@ -98,34 +127,28 @@ def test_certificate_hygiene_matrix_emits_stable_rule_ids(
 def test_certificate_role_classification_is_explicit(
     role: str, self_signed: bool, expected_rule: str
 ) -> None:
+    certificate = _certificate(
+        certificate_role=role, is_self_signed=self_signed, is_ca=role != "leaf"
+    )
     findings = findings_from_certificate(
-        _asset(),
-        _evidence(),
-        _certificate(certificate_role=role, is_self_signed=self_signed, is_ca=role != "leaf"),
-        now=_NOW,
+        _asset(), _evidence(certificate=certificate), certificate, now=_NOW
     )
 
     assert expected_rule in {finding.rule_id for finding in findings}
 
 
 def test_chain_mismatch_is_attached_to_the_child_certificate() -> None:
-    leaf_evidence = _evidence("evidence-leaf")
-    parent_evidence = _evidence("evidence-parent")
+    leaf = _certificate(issuer="CN=Missing Intermediate", source_path="/pki/leaf.pem")
+    parent = _certificate(
+        subject="CN=Actual Intermediate",
+        issuer="CN=Root",
+        certificate_role="intermediate",
+        is_ca=True,
+        source_path="/pki/intermediate.pem",
+    )
     records = (
-        (
-            leaf_evidence,
-            _certificate(issuer="CN=Missing Intermediate", source_path="/pki/leaf.pem"),
-        ),
-        (
-            parent_evidence,
-            _certificate(
-                subject="CN=Actual Intermediate",
-                issuer="CN=Root",
-                certificate_role="intermediate",
-                is_ca=True,
-                source_path="/pki/intermediate.pem",
-            ),
-        ),
+        (_evidence("evidence-leaf", certificate=leaf), leaf),
+        (_evidence("evidence-parent", certificate=parent), parent),
     )
 
     findings = findings_from_certificate_chain(_asset(), records, now=_NOW)

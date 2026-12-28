@@ -11,7 +11,6 @@ from cyclonedx.model.bom import Bom
 
 from qureddy.cli._render import _render
 from qureddy.core.algorithm_profile import classify_signature_algorithm
-from qureddy.core.certificate import CertificateObservation
 from qureddy.core.coverage import CoverageReceipt
 from qureddy.core.crypto_metadata import _key_size_strength
 from qureddy.core.ids import (
@@ -52,25 +51,12 @@ from qureddy.scanners.common.posture import _ciso_text, _downgrade_axis, build_i
 from qureddy.scanners.tls._collection import _legacy_coverage
 from qureddy.scanners.tls.legacy_probe import LegacyProtocolResult
 from qureddy.scanners.wallet import scanner as wallet_scanner
+from tests.test_console_panels import _certificate_evidence
 from tests.test_output import _build_result
 
 
 def _rich4_result():
     result = _build_result()
-    certificate = CertificateObservation(
-        subject="CN=example.com",
-        issuer="CN=Example CA",
-        not_before="Jan 01 00:00:00 2026 GMT",
-        not_after="Jan 01 00:00:00 2027 GMT",
-        serial="01",
-        signature_algorithm="ecdsa-with-SHA256",
-        public_key_summary="id-ecPublicKey (256 bits)",
-        public_key_algorithm="id-ecPublicKey",
-        public_key_bits=256,
-        is_self_signed=False,
-        is_post_quantum_signature=False,
-    )
-    certificate_evidence = result.evidence[0].model_copy(update={"certificate_record": certificate})
     additional = (
         Evidence(
             id="ev-offered",
@@ -119,7 +105,7 @@ def _rich4_result():
                     reason="skipped_by_request",
                 ),
             ),
-            "evidence": (certificate_evidence, *result.evidence[1:], *additional),
+            "evidence": (*result.evidence, _certificate_evidence(), *additional),
             "summary": result.summary.model_copy(update={"interpretation": interpretation}),
         }
     )
@@ -267,7 +253,7 @@ def test_cbom_and_console_preserve_coverage_and_ike_probe_metadata() -> None:
     ike_result = result.model_copy(update={"evidence": (ike,)})
     bom = Bom()
     add_scan_target_metadata(bom, result)
-    _add_coverage_properties(bom, result)
+    _add_coverage_properties(bom, result, reproducible=False)
     add_ike_probe_properties(bom, ike_result, reproducible=False)
     properties = {item.name for item in bom.metadata.properties}
     assert "qureddy:scan.coverage" in properties
@@ -382,7 +368,11 @@ def test_remaining_projection_guardrails_and_posture_branches(
         == "not_applicable"
     )
 
-    monkeypatch.setattr(wallet_scanner, "_scan_ethereum", lambda builder, subject, timeout: None)
+    monkeypatch.setattr(
+        wallet_scanner.ethereum,
+        "fetch",
+        lambda address, **kwargs: wallet_scanner.ethereum.AccountFacts(reachable=True),
+    )
     monkeypatch.setattr(
         wallet_scanner, "record_indexer_certificate", lambda builder, host, port: None
     )
@@ -390,4 +380,5 @@ def test_remaining_projection_guardrails_and_posture_branches(
         update={"scheme": "eth", "subject": "0x" + "a" * 40, "locator": "eth://example.com:443"}
     )
     normalized = wallet_scanner.scan_wallet(target)
+    assert normalized.target.subject == wallet_scanner.ethereum.decode(target.subject).address
     assert normalized.target.subject != target.subject

@@ -121,14 +121,20 @@ class TestNucleiEvent:
         assert not hasattr(event.info, "metadata")
 
     def test_classification_only_has_standard_fields(self) -> None:
-        finding = _finding(cwe_ids=("CWE-327",), cvss_score=7.5, cvss_metrics="CVSS:3.1/AV:N")
         result = _build_result()
+        finding = _finding(
+            asset_id=result.findings[0].asset_id,
+            evidence_ids=result.findings[0].evidence_ids,
+            cwe_ids=("CWE-327",),
+            cvss_score=7.5,
+            cvss_metrics="CVSS:3.1/AV:N",
+        )
         result = result.model_copy(update={"findings": (finding,)})
         event = nuclei_event(result, finding)
         assert event.info.classification is not None
         data = event.info.classification.model_dump(by_alias=True, exclude_none=True)
         # Only standard Nuclei fields
-        assert set(data.keys()) <= {"cwe-id", "cvss-score", "cvss-metrics"}
+        assert data == {"cwe-id": ["CWE-327"], "cvss-score": 7.5, "cvss-metrics": "CVSS:3.1/AV:N"}
         # No custom fields like oid, nist-quantum-security-level
         assert "oid" not in data
         assert "nist-quantum-security-level" not in data
