@@ -398,6 +398,11 @@ does not identify the server’s TLS library.
 
 ### From Nuclei to DefectDojo
 
+[![The scanner contributes evidence. Core merges registry guidance. JSON and Nuclei read that result. A separate import sends Nuclei to DefectDojo.](../diagrams/masterclasses/defectdojo-import.svg)](../diagrams/masterclasses/defectdojo-import.svg)
+
+<details>
+<summary>How a TLS finding reaches DefectDojo</summary>
+
 ```mermaid
 sequenceDiagram
     accTitle: How a TLS finding reaches DefectDojo
@@ -414,6 +419,8 @@ sequenceDiagram
     R->>R: Write JSON and Nuclei
     R-->>D: Operator imports Nuclei JSONL
 ```
+
+</details>
 
 [![DefectDojo finding for DES-CBC3-SHA under TLS 1.0 on badssl.com](../images/badssl-defectdojo-finding.png)](../images/badssl-defectdojo-finding.png)
 
