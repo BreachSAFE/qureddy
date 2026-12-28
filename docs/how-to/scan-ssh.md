@@ -11,9 +11,10 @@
 
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
-`qureddy scan ssh` checks an SSH endpoint's post-quantum readiness. This is the
-scanner for SFTP file-transfer endpoints; the harvest-now-decrypt-later
-exposure for data moving over SSH.
+Use `qureddy scan ssh` to see which algorithms an SSH or SFTP server
+offers before login. The **SSH offer QuScore** shows how the strongest
+exchange and the weakest alternatives affect the grade. To identify the
+algorithm a specific transfer used, check the client or server session log.
 
 ## Contents
 
@@ -38,12 +39,11 @@ qureddy scan ssh sftp.vendor.example.com:2222
 
 ## 2. OpenSSL is not required
 
-Unlike `scan tls`, the SSH scanner needs no OpenSSL binary. SSH transmits its
-offered algorithms in the cleartext handshake, so QuReddy reads them with a
-plain socket. The LibreSSL-on-macOS problem that affects `scan tls` does not
-apply here.
+QuReddy reads the identification string and the server’s `KEXINIT` packet
+over a TCP socket. The server advertises its algorithms before encryption
+starts, so this scan runs without OpenSSL.
 
-[![QuReddy exchanges identification strings with the server, reads the server KEXINIT packet and closes the connection. The report describes offered algorithms.](../diagrams/scanners/ssh-before-login.svg)](../diagrams/scanners/ssh-before-login.svg)
+[![QuReddy reads the KEXINIT algorithm lists, closes the connection before login and grades the server’s offers.](../diagrams/scanners/ssh-before-login.svg)](../diagrams/scanners/ssh-before-login.svg)
 
 <details>
 <summary>What the SSH scanner reads before login</summary>
@@ -51,7 +51,7 @@ apply here.
 ```mermaid
 sequenceDiagram
     accTitle: What the SSH scanner reads before login
-    accDescr: QuReddy exchanges identification strings with the server, reads the server KEXINIT packet and closes the connection. The report describes offered algorithms.
+    accDescr: QuReddy reads the KEXINIT algorithm lists, closes the connection before login and grades the server’s offers.
     participant Q as QuReddy
     participant S as SSH or SFTP server
     Q->>S: Open TCP connection
@@ -59,7 +59,7 @@ sequenceDiagram
     Q->>S: Client identification
     S-->>Q: KEXINIT algorithm lists
     Q->>S: Close connection before login
-    Note over Q,S: Evidence covers the server offer
+    Note over Q,S: QuScore covers the server’s offers
 ```
 
 </details>
@@ -67,30 +67,49 @@ sequenceDiagram
 ## 3. Machine output
 
 ```bash
-qureddy scan ssh github.com --format json > github-ssh.json
-qureddy scan ssh github.com --format cbom > github-ssh.cbom.json
+qureddy scan ssh github.com:22 --output-dir github-ssh
+```
+
+Read the grade and its evidence references from the same scan. The
+[CycloneDX inventory](../reference/cbom.md#3-metadata) is in
+`github-ssh/scan.cdx.json`.
+
+```sh
+jq '.summary | {readiness, quscore_reason,
+    offer: (.quscore | {scope, score, rating, factors})}' github-ssh/scan.json
 ```
 
 ## 4. Read the verdict
 
-| Readiness | Meaning |
-|---|---|
-| `transitional_hybrid` | PQ hybrid KEX offered (`mlkem768x25519` / `sntrup761x25519`); current best practice |
-| `quantum_vulnerable` | classical KEX only; harvest-now-decrypt-later exposure |
-| `classically_weak` | a deprecated/weak host key (e.g. `ssh-dss`) is offered; fix first |
+**An SSH offer can earn a B while readiness stays `unknown`.** The
+[offer grade](../quscore.md#11-ssh-offers) measures the server’s choices.
+The scan stops before the client selects one.
 
-The [SSH offer score](../quscore.md#11-ssh-offers) also considers ciphers
-and message authentication codes (MACs). Check which algorithms lower each
-factor. The client disconnects before login, so an offered hybrid exchange
-cannot establish what a particular SFTP transfer used.
+In this [controlled comparison](../../tests/test_quscore_ssh.py), only
+the key exchange list changed. Each server offered `ssh-ed25519` (+75),
+`aes128-ctr` (+100) and `hmac-sha2-256` (+50). With the 300-point base,
+those three factors account for 525 points.
+
+| Key exchanges offered | Best | Weakest | QuScore | Readiness |
+| --- | ---: | ---: | ---: | --- |
+| `curve25519-sha256` | +50 | +50 | **625 (C)** | `quantum_vulnerable` |
+| Both exchanges | +125 | +50 | **700 (B)** | `unknown` |
+| `mlkem768x25519-sha256` | +125 | +125 | **775 (A)** | `unknown` |
+
+Adding a hybrid exchange raised the best offer by 75 points. Removing the
+classical fallback raised the weakest offer by another 75. Check client
+support before removing any exchange.
+
+- **`classically_weak`** indicates a weak offer. Follow each finding’s
+  `evidence_ids` to the exchange, host key, cipher or MAC that triggered it.
+- **No grade** means the scan lacked a qualifying set of offers. Check
+  `summary.quscore_reason` and the [evidence requirements](../quscore.md#11-ssh-offers).
 
 ## 5. Scan an allowlisted endpoint
 
-Vendor SFTP endpoints are usually IP-allowlisted; the far end only accepts
-connections from your known addresses, and your inbound SFTP server only
-accepts the vendor's. Run `qureddy scan ssh` **from inside your allowlisted
-network** (a jump host / an allowlisted source IP), not from the public
-internet, or the connection will be filtered.
+If a vendor limits SFTP access by source IP, run QuReddy from an
+approved network or jump host. A filtered connection cannot supply
+the server’s offer list.
 
 ## 6. Related documentation
 

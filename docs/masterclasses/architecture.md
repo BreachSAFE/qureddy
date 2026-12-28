@@ -197,12 +197,12 @@ determine which claim the evidence supports.
 
 ### SSH offers and IKE replies
 
-If an SSH server lists both a hybrid and a classical exchange, which did
-the client use? The [SSH probe](../../src/qureddy/scanners/ssh/probe.py)
-stops at the server’s `KEXINIT` lists. Each `ssh.kex` record names an
-offer in `algorithm`. The [offer grade](../../src/qureddy/core/ssh_score.py)
-accounts for both the best and the weakest classified exchange. The
-client’s eventual choice remains unknown.
+The [SSH probe](../../src/qureddy/scanners/ssh/probe.py) reads the
+server’s `KEXINIT` lists. Each `ssh.kex` record names one offer in
+`algorithm`. In the [controlled SSH comparison](../how-to/scan-ssh.md#4-read-the-verdict),
+a hybrid exchange and a classical alternative scored **700 (B)** together.
+The hybrid earned 125 points for the best exchange. The classical option
+set the floor at 50. The client’s choice remains unknown.
 
 [![SSH and SFTP share a banner and KEXINIT probe. IKEv1 Main, Aggressive and IKEv2 produce distinct observations. A rejection can still carry a notification.](../images/ssh-ike.svg)](../images/ssh-ike.svg)
 
@@ -290,7 +290,7 @@ finding, follow **every** evidence reference, then check each observation's
 asset. One finding can depend on several records. One observation can
 explain several findings.
 
-[![Inside ScanResult. Match each evidence ID to an observation, then resolve the asset ID on both sides. Scan metadata and coverage describe the run. The summary carries the assessment.](../images/scan-result.svg)](../images/scan-result.svg)
+[![Inside ScanResult. Evidence IDs connect findings to observations. Each asset ID identifies the subject. The summary carries QuScore and any explanation for the grade.](../images/scan-result.svg)](../images/scan-result.svg)
 
 | Identifier | What it answers | Common mistake |
 | --- | --- | --- |
@@ -334,7 +334,7 @@ In the recorded DefectDojo import, a TLS 1.0 probe accepted `DES-CBC3-SHA`.
 Read the protocol and cipher together. The same cipher on a different
 protocol version would be a different observation.
 
-[![Rich report for the BadSSL TLS endpoint showing its grade and findings](../images/badssl-rich.png)](../images/badssl-rich.png)
+[![BadSSL TLS assessment scored 453 (D) with 22 findings](../images/badssl-rich.png)](../images/badssl-rich.png)
 
 ### One sweep, two kinds of evidence
 
@@ -570,10 +570,11 @@ jq -r 'INDEX(.components[]; ."bom-ref") as $byRef
 ```
 
 The recorded pair was `RSA-4096` and `sha256WithRSAEncryption`. The
-certificate grade was **690 (C)**. The [certificate policy](../../src/qureddy/core/certificate_score.py)
-started at 300 and added 110 for the subject key, 80 for the issuer
-signature, 100 for usage and 100 for validity. The run assessed signing.
-It did not make a TLS connection or evaluate a client's trust store.
+[certificate policy](../../src/qureddy/core/certificate_score.py) assessed
+certificate signing and awarded **690 (C)**. The score includes the 300-point base,
+110 for the subject key, 80 for the issuer signature, 100 for usage and
+100 for validity. A TLS endpoint using this
+certificate would need a separate handshake assessment.
 
 Read the [occurrence grammar](../reference/cbom-occurrence-provenance.md)
 before matching CBOM records to native evidence. An occurrence can carry

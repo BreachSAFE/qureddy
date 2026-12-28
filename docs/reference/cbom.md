@@ -79,9 +79,16 @@ generation time unless [deterministic output](#13-reproducibility) is
 selected.
 
 Read `qureddy:scan.quscore_method` and `qureddy:scan.quscore_scope`
-alongside the primary `qureddy:scan.quscore`. A method can report a
-coverage gap without a score. A provisional email policy subtotal can
-appear without a letter rating. See [QuScore](../quscore.md#1-overview).
+alongside `qureddy:scan.quscore` and `qureddy:scan.quscore_rating`.
+For example, the [PostgreSQL CBOM](../samples/tls/postgres-after.cdx.json)
+records **795 (A)** for method `quscore-v1` and scope `endpoint`. Its
+[five factors](starttls-profiles.md#32-postgresql-comparison) total
+495 points above the 300-point base.
+
+Check `qureddy:scan.quscore_status` before interpreting a missing value.
+An incomplete DNS assessment can omit the numeric score. A provisional
+[mail policy](../how-to/scan/masterclass/email-security.md#4-check-published-policy)
+can retain its subtotal while omitting the letter rating.
 
 Three optional metadata properties record measured key exchange categories.
 `qureddy:scan.nist.negotiated`, `qureddy:scan.nist.best_offered`, and

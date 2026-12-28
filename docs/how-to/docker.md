@@ -393,12 +393,13 @@ both checks can run offline using the downloaded copy.
 image=docker.io/breachsafe/qureddy:latest
 docker pull "$image"
 docker run --rm --pull=never --network none --read-only "$image" scan email /tests/artifacts/email/delivery.eml \
-  --offline --dkim-key /tests/artifacts/email/delivery-key.txt --format rich4 --vvv
+  --offline --dkim-key /tests/artifacts/email/delivery-key.txt --format rich --vvv
 docker run --rm --pull=never --network none --read-only "$image" scan email /tests/artifacts/email/delivery.json \
-  --offline --format rich4 --vvv
+  --offline --format rich --vvv
 ```
 
-Our run scored **606 (C)** for the verified message and **725 (B)** for the delivery.
+The first command verifies the message signature and scores **606 (C)**.
+The receipt scores **725 (B)** for one delivery, including its SMTP session.
 The [email security masterclass](scan/masterclass/email-security.md) explains
 the points and shows how to export the inventory.
 

@@ -472,8 +472,11 @@ qureddy scan ssh [OPTIONS] TARGET
 | `--deterministic` | flag | off | Omit per-run CBOM identity and timing. Native JSON keeps its scan ID and timestamps |
 | `-h`, `--help` | flag | n/a | Print SSH help and exit |
 
-The SSH scanner reads the server identification and KEXINIT offer through a
-direct socket. It does not run OpenSSL, authenticate, or open an SSH session.
+The SSH scanner reads the server identification and KEXINIT offer over
+a TCP socket, then closes the connection before login. The
+[offer QuScore](../how-to/scan-ssh.md#4-read-the-verdict) uses the algorithms
+advertised by that server. A hybrid offer can earn a grade while
+`summary.readiness` stays `unknown`.
 
 Examples:
 
@@ -518,6 +521,10 @@ qureddy scan tls [OPTIONS] TARGET
 
 `--timeout` applies to each capability, handshake, legacy protocol, and
 certificate probe. Total wall time can exceed the option value.
+
+The [endpoint QuScore](../quscore.md#4-scoring-pillars) requires a successful
+offer or negotiation that identifies the TLS version and cipher suite.
+Use `summary.quscore.factors` to [compare the measured contributions](../how-to/sample-output.md#compare-saved-reports).
 
 Examples:
 
@@ -607,8 +614,10 @@ qureddy scan wallet 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa --output-dir ./run
 The wallet scanner queries a configured public indexer or RPC endpoint for the
 address. It never accepts a private key, signs a transaction, proves ownership,
 or infers a balance from a hard-coded value. Bitcoin, Litecoin, and Ethereum
-accounts use classical secp256k1 signatures and therefore report NIST level 0;
-the scan separately records whether public key material was observed.
+accounts use classical secp256k1 signatures and therefore report NIST level 0.
+The scan records whether it observed public key material. Wallet reports
+omit QuScore because public evidence cannot establish key custody or signing
+practice. See `summary.quscore_reason`.
 
 Indexer and RPC calls use a fixed 12-second socket timeout. Each provider
 certificate lookup attempt uses the same limit. Multiple calls

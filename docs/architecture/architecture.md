@@ -100,7 +100,7 @@ accepts legacy TLS versions.
 | Command | Evidence collected | QuScore scope or output |
 | --- | --- | --- |
 | [`scan tls`](../../src/qureddy/cli/scan.py) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [Endpoint](../quscore.md#1-overview) with a measured version and accepted suite |
-| [`scan ssh`](../../src/qureddy/cli/ssh.py) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../quscore.md#11-ssh-offers) with a classifiable host key and exchange |
+| [`scan ssh`](../../src/qureddy/cli/ssh.py) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../quscore.md#11-ssh-offers) with a classified host key and at least one exchange with a recorded level |
 | [`scan ike`](../../src/qureddy/cli/ike.py) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), ungraded |
 | [`scan cert`](../../src/qureddy/cli/cert.py) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../quscore.md#13-offline-certificates) per grade. Bundles and directories yield inventories. |
 | [`scan wallet`](../../src/qureddy/cli/wallet.py) | Public account and signing evidence, plus the provider’s TLS connection | [Account and provider findings](../masterclasses/architecture.md#certificate-and-wallet-identities), ungraded |
@@ -214,7 +214,7 @@ use `findings[].finding_hash` to locate the same conclusion.
 
 ### How QuScore measures the change
 
-We used a local source build to measure the
+We used the [local scoring build](../quscore.md#1-overview) to measure the
 [same PostgreSQL listener](../reference/starttls-profiles.md#32-postgresql-comparison)
 before and after enabling hybrid key exchange. The negotiated group changed from
 `X25519` to `X25519MLKEM768`. That change accounted for all **85 additional
@@ -253,6 +253,11 @@ The second report separates [what the client negotiated from what the server acc
 - **Offered floor 0.** The server still accepted classical `X25519` alone. A policy
   requiring hybrid exchange on every connection would still need a change
   to the listener’s allowed groups.
+
+In the [third run](../samples/tls/postgres-pure.cdx.json), the listener
+allowed only ML-KEM-1024. Key exchange earned 180 points, 55 more
+than the hybrid configuration. The listener met all three [A+ requirements](../quscore.md#3-score-range-and-qurating).
+The final result was **850 (A+)**.
 
 ### From a BadSSL handshake to DefectDojo
 

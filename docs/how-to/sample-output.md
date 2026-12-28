@@ -47,6 +47,13 @@ appear under `summary`.
 }
 ```
 
+In the [saved JSON](../samples/badssl/scan.json), `summary.quscore.factors`
+shows where the points came from. TLS 1.2 earned 70 points, the
+offered AES-256-GCM suite earned 88 and the RSA-2048 issuer signature
+earned 20. TLS 1.0 and 1.1 cost 25 points together. Accepting 3DES
+cost 15 points and reduced the legacy bonus from 30 to 15.
+[Compare the breakdown with example.com](#compare-saved-reports).
+
 For a ticket or review, `--format markdown` includes the following lines
 in its summary.
 
@@ -185,7 +192,7 @@ For a [full evidence bundle](../../README.md#71-generate-a-complete-evidence-pac
 `--format cbom -o /reports/caddy` with `--output-dir /reports/bundle`.
 Keep `--format nuclei` to include the DefectDojo export in the same run.
 
-[![One ScanResult supplies the terminal report, finding exports and CycloneDX inventory. HTML and PDF use that inventory.](../images/qureddy-report-flow.svg)](../images/qureddy-report-flow.svg)
+[![Seven native scans produce a ScanResult. TLS, SSH, certificate, DNS and email can include QuScore. HTML and PDF read the CycloneDX inventory. Theia returns directory and image inventories directly.](../images/qureddy-report-flow.svg)](../images/qureddy-report-flow.svg)
 
 ## 4. Save a CBOM in CRYPT
 
@@ -281,14 +288,30 @@ also accepted classical `X25519`. The saved report includes these
 | `qureddy:scan.hndl_exposure` | `protected_defeasible` |
 | `qureddy:scan.hygiene_status` | `weak` |
 
-The hybrid handshake earned 125 points. The endpoint also accepted
-TLS 1.0, TLS 1.1 and 3DES. Those findings cost 40 points. The ECDSA
-signature earned 35 points and the legacy bonus was 15.
+The saved example.com report earned **232 more points than BadSSL**.
+The two services incurred the same deductions for TLS 1.0, TLS 1.1 and
+3DES. The difference came from the four measurements below.
+
+| QuScore contribution | [BadSSL](../samples/badssl/scan.cdx.json) | [example.com](../samples/tls/example.com.cdx.json) |
+| --- | ---: | ---: |
+| Base | 300 | 300 |
+| Key exchange | 0 | +125 |
+| Protocol | +70 | +140 |
+| AES-256-GCM | +88 offered | +110 negotiated |
+| Leaf issuer signature | +20 RSA-2048 | +35 ECDSA-256 |
+| Legacy protocol penalty | −25 | −25 |
+| 3DES penalty | −15 | −15 |
+| Legacy bonus | +15 | +15 |
+| **QuScore** | **453 (D)** | **685 (C)** |
+
+[Compare negotiated and offered evidence](../quscore.md#5-negotiated-vs-offered)
+to see why the same cipher earned different points.
 
 ### PostgreSQL over STARTTLS
 
-A local source build of QuReddy measured three key exchanges on one
-PostgreSQL listener. Each run earned **670 points before key exchange**.
+We used the [local scoring build](../quscore.md#1-overview) to compare three
+key exchange configurations on one PostgreSQL listener.
+Each run earned **670 points before key exchange**.
 The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110,
 the ML-DSA-87 certificate signature added 90 and the
 [clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) added 30.
@@ -299,7 +322,7 @@ the ML-DSA-87 certificate signature added 90 and the
 | [X25519MLKEM768](../samples/tls/postgres-after.cdx.json) | 125 | +85 | **795 (A)** |
 | [ML-KEM-1024 only](../samples/tls/postgres-pure.cdx.json) | 180 | +140 | **850 (A+)** |
 
-![PostgreSQL STARTTLS with ML-KEM-1024 and an ML-DSA-87 leaf, 850 A+](../images/postgres-starttls.png)
+![PostgreSQL STARTTLS scored 850 (A+) with ML-KEM-1024 and an ML-DSA-87 leaf](../images/postgres-starttls.png)
 
 **How the last run earned A+.** One TLS 1.3 handshake used ML-KEM-1024,
 AES-256-GCM and an ML-DSA-87 signature. The certificate probe confirmed

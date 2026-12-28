@@ -31,22 +31,24 @@ latest image before each run. The scanner itself runs without network access.
 ```sh
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
   scan email /tests/artifacts/email/delivery.eml \
-  --offline --dkim-key /tests/artifacts/email/delivery-key.txt --format rich4 --vvv
+  --offline --dkim-key /tests/artifacts/email/delivery-key.txt --format rich --vvv
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
-  scan email /tests/artifacts/email/delivery.json --offline --format rich4 --vvv
+  scan email /tests/artifacts/email/delivery.json --offline --format rich --vvv
 ```
 
 For a disconnected lab, run `docker pull docker.io/breachsafe/qureddy:latest`
 while online. After disconnecting, replace `--pull=always` with `--pull=never`
 and keep `--network none` in each command.
 
-The verified message earns **606 (C)**. The saved delivery earns **725 (B)**
-because it also records the SMTP negotiation. The
+The message earns **606 (C)** for its DKIM evidence. The delivery earns
+**725 (B)** for a recorded SMTP hop and signature. These are separate
+scopes with different point budgets. The
 [email masterclass](https://github.com/BreachSAFE/qureddy/blob/main/docs/how-to/scan/masterclass/email-security.md)
 explains how to interpret each grade.
 
 The example DNS snapshot contains three saved responses. The DNSSEC labels
-come from the file. Check that the report shows local validation as `not_run`.
+come from the file. The report shows local validation as `not_run`. Six
+controls remain unresolved, so the result is `insufficient` with no grade.
 
 ```sh
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
@@ -60,7 +62,7 @@ profile lookup and leave the chain unchecked.
 ```sh
 docker run --rm --pull=always --network none \
   -e QUREDDY_EMAIL_DIR=/tests/artifacts/email/profiles \
-  docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/arc.eml --format rich4 --vvv
+  docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/arc.eml --format rich --vvv
 ```
 
 The two ARC sets verify. The original message lacks DKIM, so the message
@@ -77,8 +79,9 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
   scan email /tests/artifacts/email/profiles/exchange.test.json --offline
 ```
 
-Compare three certificate workflows. Use `scan cert` for assessment and
-QuScore. Use `scan dir` for a Theia inventory of the files in the folder.
+The single ML-DSA-87 certificate earned **850 (A+)** at scan time. The
+two-certificate chain retains both records with no shared grade. Use
+`scan dir` for a Theia inventory of the files in the folder.
 
 ```sh
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
@@ -137,7 +140,7 @@ mkdir -p dist/examples
 docker run --rm --pull=always --network none --entrypoint tar \
   docker.io/breachsafe/qureddy:latest -C /tests/artifacts -cf - . |
   tar -xf - -C dist/examples
-qureddy scan email dist/examples/email/delivery.json --offline --format rich4
+qureddy scan email dist/examples/email/delivery.json --offline --format rich
 ```
 
 ## 4. Save a complete run

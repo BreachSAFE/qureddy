@@ -33,8 +33,8 @@ of an endpoint’s cryptographic exposure in minutes.** Discover legacy encrypti
 identify exposure to harvest-now-decrypt-later attacks, measure post-quantum
 readiness and verify the impact of configuration changes.
 
-Get a **QuScore™ from 300 to 850**, with a letter grade, supporting evidence
-and a breakdown of the cryptographic factors behind the assessment.
+**QuScore™ grades TLS endpoints, SSH offers, certificates, DNS and email**
+on a 300–850 scale. Follow each score back to the evidence that earned it.
 
 | 🔍 Discovery | 🔐 Cryptography | 📊 Assessment | 📦 Reporting |
 | :---: | :---: | :---: | :---: |
@@ -86,11 +86,9 @@ and a breakdown of the cryptographic factors behind the assessment.
 
 ## 1. See QuReddy in action
 
-Two services can negotiate TLS 1.3 with the same cipher suite and have
-significantly different exposure to future quantum attacks.
-
-QuReddy examines the negotiated connection, alternative key exchanges,
-certificate signatures and older protocols that the endpoint continues to accept.
+PostgreSQL and example.com both negotiated TLS 1.3 with the same hybrid
+key exchange and AES-256-GCM. PostgreSQL earned **795 (A)** and
+example.com earned **685 (C)**.
 
 ### 1.1 Compare cryptographic exposure
 
@@ -122,13 +120,11 @@ classical, hybrid and post-quantum configurations. Select any diagram to enlarge
 The PostgreSQL results use a local source build with the
 [updated STARTTLS scoring rule](docs/quscore.md#clean-legacy-bonus-max-30).*
 
-**Why did PostgreSQL score 110 points above example.com?** Both servers
-negotiated hybrid key exchange and accepted classical X25519. Three
-differences account for the gap.
+Three differences explain PostgreSQL’s **110-point advantage** over example.com.
 
-- **55 points for authentication.** PostgreSQL used ML-DSA-87. The website used ECDSA.
+- **55 points for the leaf signature.** ML-DSA-87 earned 90 points and ECDSA-256 earned 35.
 - **40 points in penalties.** The website accepted TLS 1.0, TLS 1.1 and 3DES.
-- **15 points in bonus credit.** PostgreSQL earned 30 points for zero weak cipher families. The website earned 15.
+- **15 points in bonus credit.** PostgreSQL rejected older TLS versions and earned 30 points with no weak cipher families. The website earned 15 with one.
 
 Inspect the CycloneDX evidence for the [PQC lab](docs/samples/tls/pqc.cdx.json),
 [PostgreSQL](docs/samples/tls/postgres-after.cdx.json),
@@ -348,8 +344,8 @@ links to all 14 lab CBOMs, including the PostgreSQL, MySQL and GreenMail results
 
 #### SSH and SFTP
 
-Inspect the algorithms a server advertises before authentication.
-QuReddy evaluates five areas when calculating the SSH QuScore.
+QuReddy grades the server’s offers before login. The client selects no
+algorithm during this check, so negotiated readiness stays unknown.
 
 - Best available key exchange
 - Weakest supported key exchange
@@ -495,11 +491,12 @@ separately to inspect its negotiated key exchange and fallback behavior.
 
 ## 4. Understanding QuScore
 
-**QuScore™ is BreachSAFE’s evidence-based measure of cryptographic security
-and post-quantum readiness.** It combines measured cryptographic properties
-into a numerical score and letter grade.
+**Check the assessment scope before comparing grades.** An 850 for a
+certificate describes the file. An 850 for a TLS endpoint also requires
+a qualifying handshake and confirmed rejection of older TLS versions.
 
-The report identifies the algorithms, observations and scoring factors behind the result.
+The same letter bands apply to all graded results. A provisional subtotal
+has no letter grade.
 
 | Grade | QuScore |
 | :---: | ---: |
@@ -512,17 +509,20 @@ The report identifies the algorithms, observations and scoring factors behind th
 
 ### 4.1 What contributes to a TLS QuScore?
 
-| Factor | What QuReddy examines |
-| --- | --- |
-| **Key exchange** | Classical, hybrid and post-quantum key establishment |
-| **Protocol support** | Accepted TLS versions |
-| **Cipher suites** | Encryption algorithms and supported alternatives |
-| **Certificate signatures** | Authentication and future signature-forgery exposure |
-| **Legacy support** | Continued acceptance of deprecated cryptography |
+Start at **300 points**. The five factors can add up to 550 points.
 
-QuReddy evaluates both the strongest observed configuration and the weaker
-alternatives available to clients. A TLS endpoint that misses an
-[A+ requirement](docs/quscore.md#3-score-range-and-qurating) receives at most 799.
+| TLS factor | Maximum | Evidence |
+| --- | ---: | --- |
+| **Key exchange** | +180 | Best credited group and whether the server negotiated or offered it |
+| **Protocol** | +140 | Negotiated TLS version or a supported offer |
+| **Cipher** | +110 | Negotiated suite or a supported offer |
+| **Certificate** | +90 | Issuer signature on the observed leaf |
+| **Legacy bonus** | +30 | Weak cipher families and coverage of older protocols |
+
+Subtract the [penalties for older protocols and weak cipher families](docs/quscore.md#5-negotiated-vs-offered).
+The [A+ eligibility checks](docs/quscore.md#3-score-range-and-qurating)
+cap the result at 799 if any requirement is unmet. The [PostgreSQL
+comparison](#12-measure-a-configuration-change) shows the full calculation.
 
 ### 4.2 NIST security categories
 
@@ -564,8 +564,9 @@ defines the QuScore calculation and grade thresholds.
 | Directory and image | CycloneDX inventory |
 
 IKE, wallet, directory and image results provide evidence without a numerical
-grade. For an ungraded TLS assessment, check `summary.quscore_reason`
-and the collector outcomes in `coverage[]`.
+grade. A TLS grade requires a successful offer or negotiation that records both
+a protocol version and a cipher suite. If the grade is missing, inspect
+`scan.status`, `coverage[]` and `evidence[]`.
 
 [Complete QuScore methodology and point tables](docs/quscore.md)
 
@@ -677,13 +678,12 @@ The server presented an **RSA-2048** leaf certificate and accepted
 and **1.2**. Disabling the two older protocols alone would leave 3DES
 available under TLS 1.2.
 
-The [QuScore of 453 (D)](docs/images/badssl-quscore.png) reflects the
-observed weaknesses. QuReddy marked harvest-now-decrypt-later exposure
-as **unknown** because it could not confirm post-quantum key exchange.
+The [453 (D) result](docs/images/badssl-quscore.png) includes one 3DES
+deduction across all suites. The scan could not confirm post-quantum key
+exchange, so harvest-now-decrypt-later exposure remains **unknown**.
 
-**To follow the example offline**, use the [saved assessment](docs/samples/badssl/scan.json)
-and the matching downloads below.
-A live assessment reflects the endpoint configuration at the time you run it.
+The screenshot replays the [saved BadSSL evidence](docs/samples/badssl/scan.json)
+with the updated Rich renderer. [Check the arithmetic](docs/how-to/sample-output.md#1-read-quscore-and-findings).
 
 ### 6.3 DefectDojo vulnerability management
 
