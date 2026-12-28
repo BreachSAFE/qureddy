@@ -2,12 +2,12 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../../../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../../../README.md) › [Documentation](../../../README.md) › [How-to guides](../../README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Masterclasses](README.md)
 
 **How can one email earn 606 for its signature evidence and 725 for delivery?**
 The sender signed the message with RSA. The recorded SMTP hop used hybrid
@@ -19,7 +19,7 @@ It needs no mail server, account or DNS setup. For live measurements,
 [check a server](#check-a-live-smtp-connection), [inspect domain policy](#4-check-published-policy)
 or [collect a message from an inbox](#5-collect-an-original-from-an-inbox).
 
-[Email inputs](../../../reference/email-profiles.md) · [Scoring rules](../../../quscore.md#12-email)
+[Email inputs](../scanners/email/profiles.md) · [Scoring rules](../reporting/quscore.md#12-email)
 
 ## Contents
 
@@ -34,7 +34,7 @@ or [collect a message from an inbox](#5-collect-an-original-from-an-inbox).
 
 ## 1. Choose the evidence
 
-**Try it in one command.** The [release image](../../docker.md#10-read-a-saved-email-receipt)
+**Try it in one command.** The [release image](../how-to/docker.md#10-read-a-saved-email-receipt)
 includes a saved delivery. Docker needs network access to pull the image.
 The scan itself runs offline.
 
@@ -69,7 +69,7 @@ flowchart LR
     Transport --> Delivery[Delivery QuScore]
 ```
 
-The [recorded Gmail submission handshake](../../../reference/starttls-profiles.md#33-smtp-handshake)
+The [recorded Gmail submission handshake](../reference/starttls-profiles.md#33-smtp-handshake)
 illustrates the distinction. TLS 1.3 and X25519MLKEM768 describe a connection
 to `smtp.gmail.com:587`. A submission server can serve many customers. Use the
 domain in the visible `From` address to check a sender’s policy.
@@ -85,16 +85,16 @@ domain in the visible `From` address to check a sender’s policy.
 
 ## 2. Verify a message and change one line
 
-Use Bash or Zsh, Docker, `tar`, `sed` and the [QuReddy CLI](../../install.md).
+Use Bash or Zsh, Docker, `tar`, `sed` and the [QuReddy CLI](../how-to/install.md).
 The first command group copies the message, its public key and the delivery
 receipt from the latest image to a fresh directory. The image pull needs
 network access. All three scans of the signed message run offline.
 Keep the same shell open for later exercises.
 
-To examine the results first, open the [delivery PDF](../../../../tests/artifacts/reports/delivery.pdf)
-and [compare nine exports](../../../../tests/artifacts/README.md#2-compare-the-reports)
+To examine the results first, open the [delivery PDF](../../tests/artifacts/reports/delivery.pdf)
+and [compare nine exports](../../tests/artifacts/README.md#2-compare-the-reports)
 from one recorded assessment. The image also includes a
-[two-seal ARC example](../../../../tests/artifacts/README.md#1-try-the-built-image).
+[two-seal ARC example](../../tests/artifacts/README.md#1-try-the-built-image).
 
 ```sh
 lab=$(mktemp -d)
@@ -136,7 +136,7 @@ and [RFC 8301 §3](https://www.rfc-editor.org/rfc/rfc8301.html#section-3).
 
 | Original message | Changed body |
 | --- | --- |
-| [![The original passes the supplied key check](../../../images/dkim-pass.png)](../../../images/dkim-pass.png) | [![The edited body fails the same check](../../../images/dkim-fail.png)](../../../images/dkim-fail.png) |
+| [![The original passes the supplied key check](../images/screenshots/dkim-pass.png)](../images/screenshots/dkim-pass.png) | [![The edited body fails the same check](../images/screenshots/dkim-fail.png)](../images/screenshots/dkim-fail.png) |
 
 Both scans exit with code 0 because both produce reports. Check
 the verification row before treating a message as verified. Compare the
@@ -173,7 +173,7 @@ against the message itself.
 The message grade scales signing evidence on its own. The delivery grade
 adds the raw signing points to the transport points. **Do not add the two
 grades or read the difference as an improvement.** The [email scoring
-rules](../../../quscore.md#12-email) explain the weights and caps.
+rules](../reporting/quscore.md#12-email) explain the weights and caps.
 
 See the [delivery and inventory screenshots](#8-follow-the-cbom-into-crypt-and-kryptonite) together.
 
@@ -186,7 +186,7 @@ show how another hop protected the same message.
 
 ### Check a live SMTP connection
 
-Use the [installed CLI](../../install.md) and a fresh output directory.
+Use the [installed CLI](../how-to/install.md) and a fresh output directory.
 Replace `smtp.example.org` with the hostname on your server certificate.
 This command requires STARTTLS. For implicit TLS, use `smtps://smtp.example.org`
 on its default port 465. Neither check logs in or sends a message.
@@ -212,7 +212,7 @@ X25519MLKEM768, TLS 1.3 and AES-256-GCM. That earned 300 base points plus
 above earned 50 signing points instead of the 30 peer points. A server
 check has no message to verify.
 
-The [CycloneDX inventory](../../../reference/cbom.md#12-certificate-fields)
+The [CycloneDX inventory](../reference/cbom.md#12-certificate-fields)
 contained seven components. Follow the two references from `CN=localhost`
 to the server's `EC-256` public key and the issuer's `sha384WithRSAEncryption`
 signature. The hybrid exchange reduces future decryption risk on this hop.
@@ -222,7 +222,7 @@ The TLS handshake signature remained `unreported`.
 If the peer passed but no certificate appears, check **SMTP peer certificate**
 under coverage. The local OpenSSL parser can fail after the client verified
 the connection. For an ungraded report, check the
-[SMTP outcome](../../../reference/cli.md#smtp-server-targets) before acting.
+[SMTP outcome](../reference/cli.md#smtp-server-targets) before acting.
 
 ## 4. Check published policy
 
@@ -240,7 +240,7 @@ Start with the MX answer. Both commands request SMTP TLSA records at
 Compare the response status with the DNSSEC column. The default system
 resolver leaves trust `indeterminate`, so DANE publication remains unresolved.
 
-With a [trusted DNS validator](../../../reference/email-profiles.md#use-a-trusted-dns-validator),
+With a [trusted DNS validator](../scanners/email/profiles.md#use-a-trusted-dns-validator),
 look for `secure` on both the MX and TLSA responses. A proven unsigned
 delegation or a verified NSEC3 Opt-Out span can yield `insecure`. Neither
 establishes DANE trust. Even a
@@ -259,9 +259,9 @@ zero to the 300 base points. The grade covers these published controls only.
 It cannot establish how Gmail handled a message, which key signed it or
 whether the delivery used hybrid TLS. DNS answers can change.
 
-![Gmail policy check showing 375 and the limits of a DNS-only assessment](../../../images/email-gmail-policy.png)
+![Gmail policy check showing 375 and the limits of a DNS-only assessment](../images/screenshots/email-gmail-policy.png)
 
-Compare it with a [local test zone](../../../reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+Compare it with a [local test zone](../scanners/email/profiles.md#collect-an-original-from-a-test-inbox).
 This example requires a running DNS service and an explicit loopback mapping
 for `qureddy.test`. A domain policy check needs no inbox.
 
@@ -290,7 +290,7 @@ both ends of the range would earn the same grade.
 In JSON, look for `email.dane.unassessed` in `summary.quscore.policy_gaps`
 and follow the matching finding’s `evidence_ids` to those two DNS responses.
 The report keeps `score` at 625 and sets `rating` to `null`. The
-[scoring rules](../../../quscore.md#12-email) explain when a policy earns a letter.
+[scoring rules](../reporting/quscore.md#12-email) explain when a policy earns a letter.
 
 The recorded HTML and PDF cards show **625** with
 **Policy · Provisional**. A letter could change as more evidence arrives.
@@ -320,7 +320,7 @@ report destinations, which may be third parties.
 A domain cannot supply the signed bytes. Give QuReddy a dedicated receiving
 inbox containing a message from the sender. In the local lab, MailHog
 serves the original over its HTTP API and local DNS publishes the key.
-Use the [inbox setup](../../../reference/email-profiles.md#collect-an-original-from-a-test-inbox)
+Use the [inbox setup](../scanners/email/profiles.md#collect-an-original-from-a-test-inbox)
 for prerequisites or a read-only IMAPS session.
 
 ```sh
@@ -335,11 +335,11 @@ the signature’s selector and signing domain to look up its public key.
 The inbox connection tells you nothing about the sender’s earlier SMTP
 negotiation.
 
-![MailHog original with a DNS-verified signature scoring 606 and a separate domain policy score of 625](../../../images/email-mailhog.png)
+![MailHog original with a DNS-verified signature scoring 606 and a separate domain policy score of 625](../images/screenshots/email-mailhog.png)
 
 For an exported message, preserve the original bytes. Forwarding or saving
 through an editor can change them. For a provider view, use a saved
-[Google Postmaster or Microsoft Exchange export](../../../reference/email-profiles.md#interpret-combined-receipts).
+[Google Postmaster or Microsoft Exchange export](../scanners/email/profiles.md#interpret-combined-receipts).
 A domain lookup cannot access private provider data.
 
 ## 6. Decide what to fix
@@ -374,8 +374,8 @@ results such as `Receiver DMARC` with state `not_run`.
 
 The bundle includes a hash manifest. Read `scan.md` for the summary and
 `scan.cdx.json` for the cryptographic inventory. The Nuclei export
-`scan.nuclei.jsonl` contains two informational findings. The [native JSONL](../../sample-output.md#2-compare-jsonl-formats)
-adds a final summary. See the [CLI reference](../../../reference/cli.md#saved-email-evidence)
+`scan.nuclei.jsonl` contains two informational findings. The [native JSONL](../how-to/sample-output.md#2-compare-jsonl-formats)
+adds a final summary. See the [CLI reference](../reference/cli.md#saved-email-evidence)
 for SARIF, OCSF, CSV and optional HTML and PDF exports.
 
 Review identifiers, addresses, IPs and fingerprints before sharing reports.
@@ -404,15 +404,15 @@ exchange. Neither result certifies the domain or establishes NIST approval.
 
 | QuReddy delivery assessment | Local CBOM policy check |
 | --- | --- |
-| [![QuReddy awards 725 for delivery with 375 transport, 20 signature and 30 coverage points](../../../images/email-delivery.png)](../../../images/email-delivery.png) | [![The CBOM viewer lists six assets and reports Not compliant](../../../images/email-cbom-viewer.png)](../../../images/email-cbom-viewer.png) |
+| [![QuReddy awards 725 for delivery with 375 transport, 20 signature and 30 coverage points](../images/screenshots/email-delivery.png)](../images/screenshots/email-delivery.png) | [![The CBOM viewer lists six assets and reports Not compliant](../images/screenshots/email-cbom-viewer.png)](../images/screenshots/email-cbom-viewer.png) |
 
 **Check the saved revision.** With access to a CRYPT instance,
-[save the CBOM](../../sample-output.md#4-save-a-cbom-in-crypt) under
+[save the CBOM](../how-to/sample-output.md#4-save-a-cbom-in-crypt) under
 `email://qureddy.test`. In **Reporting**, open the saved revision. The
 local run retained the same six components, two findings and score of 725.
 The downloaded JSON matched the submitted document.
 
-![CRYPT Reporting showing the six components, NIST levels from 0 to 3 and the saved email grade](../../../images/email-crypt.png)
+![CRYPT Reporting showing the six components, NIST levels from 0 to 3 and the saved email grade](../images/screenshots/email-crypt.png)
 
 **Trace a finding.** Select **Explore in KRYPTONITE**, open **Explore** and
 choose **All relationships**. Follow the first finding to `rsa-sha256` and
@@ -420,6 +420,6 @@ the signing key, then the second to `X25519MLKEM768`. The graph has nine
 nodes because it includes the assessment and two findings alongside the
 six components. These viewers run separately from the CLI.
 
-![KRYPTONITE graph for qureddy.test with nine nodes, 22 links and 62 RDF triples](../../../images/email-kryptonite.png)
+![KRYPTONITE graph for qureddy.test with nine nodes, 22 links and 62 RDF triples](../images/screenshots/email-kryptonite.png)
 
 Remove the temporary lab directory after saving any reports you need.

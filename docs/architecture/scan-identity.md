@@ -2,12 +2,12 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/scan-evidence.md)
 
 Use `scan.scan_id` to group reports from one execution. Use
 `assets[].identity_hash` to recognize the same asset on a later run and

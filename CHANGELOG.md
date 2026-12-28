@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="docs/images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="docs/images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -470,7 +470,7 @@ flowchart TD
 - Mail domain inputs accept the same host in bare form or as a host-only
   HTTP(S) URL. Trusted DNS lookups accept complete TXT alias chains, including
   delegated MTA-STS policies.
-- A [trusted local validator](docs/reference/email-profiles.md#use-a-trusted-dns-validator)
+- A [trusted local validator](docs/scanners/email/profiles.md#use-a-trusted-dns-validator)
   can now validate ordinary mail domains and hosted MX routes for both
   `scan dns` and `scan email`. Reports distinguish a proven unsigned
   delegation from a missing trust verdict. See #1859, #1669, #1865 and #1667.
@@ -580,7 +580,7 @@ flowchart TD
   and a certificate chain. Compare nine reports from one recorded delivery.
 - Run `scripts/package-examples.sh` with a local image to package the examples
   and two fresh, validated runs. See the [Docker guide](docs/how-to/docker.md).
-- Follow the [email security masterclass](docs/how-to/scan/masterclass/email-security.md)
+- Follow the [email security masterclass](docs/masterclasses/email-security.md)
   from a verified message to its cryptographic inventory.
 
 ### Fixed
@@ -598,7 +598,7 @@ flowchart TD
   published mail policy via DNS when no message or profile is supplied.
   [Issue #1658](https://github.com/BreachSAFE/qureddy/issues/1658) tracks
   live policy support. File input and `--offline` remain local.
-- Domain and inbox checks now look up the [default BIMI assertion](docs/reference/email-profiles.md)
+- Domain and inbox checks now look up the [default BIMI assertion](docs/scanners/email/profiles.md)
   and can retrieve one public HTTPS logo for static SVG Tiny PS checks.
   Branding does not affect QuScore.
 - DKIM findings identify prohibited RSA-SHA1 and short RSA keys separately.
@@ -607,19 +607,19 @@ flowchart TD
 - `qureddy scan email example.org --inbox imaps://mail.example.org:993`
   collects one matching original from a dedicated inbox, retrieves DKIM
   and ARC keys through DNS and reports the message alongside the domain
-  policy. [MailHog and IMAPS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
-- [Email QuScore v2](docs/quscore.md#12-email) separates publisher controls,
+  policy. [MailHog and IMAPS setup](docs/scanners/email/profiles.md#collect-an-original-from-a-test-inbox).
+- [Email QuScore v2](docs/reporting/quscore.md#12-email) separates publisher controls,
   message signing, transport and provider measurements. Confirmed zero points
   now produce a numeric result. Unverified declarations remain provisional.
 - Email policy and signature checks can use a loopback DNS server for
-  configured `.test` domains. See the [local DNS setup](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+  configured `.test` domains. See the [local DNS setup](docs/scanners/email/profiles.md#collect-an-original-from-a-test-inbox).
 - Saved messages now report deprecated MD5 declarations in signed MIME and
   summarize relay protocol claims separately from measured SMTP transport.
 - Standalone email files report unusable authors, NULs in headers, malformed
   DKIM signatures, overlong header lines and binary content indicators.
   An examined unsigned message raises a medium finding. Saved Null MX
   policies mark inbound delivery controls as inapplicable.
-- [Email profiles](docs/reference/email-profiles.md) select saved evidence
+- [Email profiles](docs/scanners/email/profiles.md) select saved evidence
   by domain. Review individual delivery grades, recorded mail policies,
   Microsoft receiver exports and offline ARC verification in
   [PR #1655](https://github.com/BreachSAFE/qureddy/pull/1655).
@@ -767,7 +767,7 @@ flowchart TD
 
 ### Added
 
-- The [NIST category reference](docs/quscore.md#2-nist-categories-and-quscore)
+- The [NIST category reference](docs/reporting/quscore.md#2-nist-categories-and-quscore)
   shows how two different TLS configurations produce the same summary.
 - Run `just test-quscore` to replay the grade controls and write a JUnit report.
 

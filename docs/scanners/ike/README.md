@@ -4,12 +4,12 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+[QuReddy](../../../README.md) › [Documentation](../../README.md) › [Scanners](../README.md)
 
 Use the optional stock `ike-scan` executable to collect lower-trust IKE discovery evidence from
 an endpoint you are authorized to test.
@@ -106,12 +106,12 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-**Why is QuScore blank?** The [scoring policy](../../src/qureddy/core/score_policy.py)
+**Why is QuScore blank?** The [scoring policy](../../../src/qureddy/core/score_policy.py)
 leaves IKE ungraded even when the responder selects a transform. An
 algorithm category describes that observation. A tunnel assessment would
 also need evidence of authentication and the traffic protection in use.
 
-Follow [three strongSwan rejections](../masterclasses/ike.md#2-reconstruct-a-rejection)
+Follow [three strongSwan rejections](../../masterclasses/ike.md#2-reconstruct-a-rejection)
 from six evidence records to one finding. The saved report explains
 why `summary.quscore` is absent in `summary.quscore_reason`.
 
@@ -159,7 +159,7 @@ tools or an incompatible responder fail the suite.
 
 ## 8. Related documentation
 
-- [CLI reference](../reference/cli.md)
-- [Failure categories](../reference/failure-categories.md)
-- [Generate a CBOM](generate-a-cbom.md)
-- [How QuReddy assigns IKE probe states](../../src/qureddy/scanners/ike/evidence.py)
+- [CLI reference](../../reference/cli.md)
+- [Failure categories](../../reference/failure-categories.md)
+- [Generate a CBOM](../../how-to/generate-a-cbom.md)
+- [How QuReddy assigns IKE probe states](../../../src/qureddy/scanners/ike/evidence.py)

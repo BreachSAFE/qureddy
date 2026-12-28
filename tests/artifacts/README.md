@@ -42,7 +42,7 @@ and keep `--network none` in each command.
 
 The verified message earns **606 (C)**. The saved delivery earns **725 (B)**
 because it also records the SMTP negotiation. The
-[email masterclass](https://github.com/BreachSAFE/qureddy/blob/main/docs/how-to/scan/masterclass/email-security.md)
+[email masterclass](https://github.com/BreachSAFE/qureddy/blob/main/docs/masterclasses/email-security.md)
 explains how to interpret each grade.
 
 The example DNS snapshot contains three saved responses. The DNSSEC labels

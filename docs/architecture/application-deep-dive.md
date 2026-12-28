@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -49,7 +49,7 @@ a CycloneDX cryptography bill of materials (CBOM) from Theia directly.
 
 See the [CLI reference](../reference/cli.md) for arguments, the
 [JSON contract](../reference/json-schema.md) for serialized records and
-[QuScore](../quscore.md) for grading rules.
+[QuScore](../reporting/quscore.md) for grading rules.
 
 ## 2. Repository map
 
@@ -308,7 +308,7 @@ records at `_25._tcp.<mx>` for every selected route. Missing routes leave a
 gap. Null MX makes SMTP DANE inapplicable. Publication alone cannot establish
 a certificate match with an SMTP peer.
 
-A [snapshot import](dns-evidence.md) can succeed even if
+A [snapshot import](../scanners/dns/evidence.md) can succeed even if
 every saved lookup failed. Saved claims cannot earn DNSSEC or DANE credit.
 
 ### Email routing and score scopes
@@ -333,7 +333,7 @@ flowchart TD
 ```
 
 `--inbox` selects [MailHog or IMAPS](../../src/qureddy/scanners/email/inbox.py).
-`QUREDDY_EMAIL_DIR` and `QUREDDY_EMAIL_INBOX` supply the [configured sources](../reference/email-profiles.md).
+`QUREDDY_EMAIL_DIR` and `QUREDDY_EMAIL_INBOX` supply the [configured sources](../scanners/email/profiles.md).
 [Publisher checks](../../src/qureddy/scanners/email/publisher.py) can add
 HTTPS evidence for MTA-STS and BIMI without opening SMTP. Inbox checks
 also support [DKIM and ARC key lookups](../../src/qureddy/scanners/email/signing_dns.py).
@@ -365,8 +365,8 @@ the publisher policy earned one. Copying `summary.quscore` into every
 
 ## 9. Output projections
 
-Use the [report diagram](../images/report-outputs.svg) to identify the writer.
-For a specific finding, [compare IDs in the output files](../explanation/architecture.md#which-fields-survive-each-export)
+Use the [report diagram](../diagrams/reporting/report-outputs.svg) to identify the writer.
+For a specific finding, [compare IDs in the output files](../explanation/scan-evidence.md#which-fields-survive-each-export)
 before investigating how a downstream tool imported them.
 
 [`select_output`](../../src/qureddy/cli/_options.py) chooses a destination.

@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -74,10 +74,10 @@ qureddy scan ike vpn.example.org --nat-t --format cbom -o reports/ike.cdx.json
 qureddy scan email smtp.example.org:587 --output-dir reports/smtp
 ```
 
-- [TLS](scan-tls.md) records negotiated groups and suites across separate probes.
-- [SSH](scan-ssh.md) records the server's algorithm offers before login.
-- [IKE](scan-ike.md#5-interpret-the-result) records responder evidence. Silence or rejection can accompany exit `0`. A Phase 1 selection cannot establish tunnel protection.
-- [SMTP](scan/masterclass/email-security.md#check-a-live-smtp-connection) checks one connection. Compare session and certificate coverage in `reports/smtp/scan.json` before interpreting `reports/smtp/scan.cdx.json`.
+- [TLS](../scanners/tls/README.md) records negotiated groups and suites across separate probes.
+- [SSH](../scanners/ssh/README.md) records the server's algorithm offers before login.
+- [IKE](../scanners/ike/README.md#5-interpret-the-result) records responder evidence. Silence or rejection can accompany exit `0`. A Phase 1 selection cannot establish tunnel protection.
+- [SMTP](../masterclasses/email-security.md#check-a-live-smtp-connection) checks one connection. Compare session and certificate coverage in `reports/smtp/scan.json` before interpreting `reports/smtp/scan.cdx.json`.
 
 ## 4. Validate the final bytes
 

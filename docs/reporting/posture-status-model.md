@@ -4,16 +4,16 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reporting](README.md)
 
 A TLS report can show hybrid readiness and a serious weakness at the same
 time. Readiness describes the cryptography observed, severity belongs to
-a finding, and [HNDL exposure](hndl.md) describes future confidentiality
+a finding, and [HNDL exposure](../explanation/hndl.md) describes future confidentiality
 risk within the measured scope.
 
 ## Contents
@@ -75,7 +75,7 @@ Check the evidence for each probe before extending a verdict to other clients.
 The stock IKE collector records proposals and responses. A matching
 Main Mode selection describes Phase 1 policy. A rejection applies to one
 proposal. Silence leaves support unknown. See the
-[IKE examples](../how-to/scan-ike.md#5-interpret-the-result).
+[IKE examples](../scanners/ike/README.md#5-interpret-the-result).
 
 A finding can carry `quantum_vulnerable` readiness while
 `summary.interpretation.hndl_exposure` stays
@@ -317,4 +317,4 @@ and 0. The classical control explains why the same result records
 | Posture evaluation | [`scanners/common/posture.py`](../../src/qureddy/scanners/common/posture.py) |
 | Assessment panel | [`output/rich4/assessment.py`](../../src/qureddy/output/rich4/assessment.py) |
 | Developer class graph | [Data model](../architecture/data-model.md) |
-| TLS scan guidance | [Scan a TLS endpoint](../how-to/scan-tls.md) |
+| TLS scan guidance | [Scan a TLS endpoint](../scanners/tls/README.md) |

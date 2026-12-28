@@ -7,12 +7,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reporting](README.md)
 
 Open **`scan.md`** to trace a finding back to the observation.
 Open **`cbom.md`** to see which cryptographic components carry that
@@ -95,5 +95,5 @@ its signature and role. The CBOM contained **three components** and
 The default bundle includes both Markdown files, `scan.json`, `scan.jsonl`,
 `scan.csv`, `scan.rich.txt`, `scan.cdx.json` and `manifest.json`. With public
 PEM, `certificate.pem` and `evidence.csv` preserve certificate occurrences.
-`scan.csv` lists findings. See the [output map](architecture.md#6-report-publication)
+`scan.csv` lists findings. See the [output map](../explanation/scan-evidence.md#6-report-publication)
 for optional formats and how to investigate missing fields.

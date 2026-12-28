@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -35,7 +35,7 @@ protocol exchange that upgrades the connection to TLS. Select the mode
 explicitly. For example, use `postgres` when the database expects a
 PostgreSQL SSLRequest before the TLS handshake.
 
-[![Direct TLS begins with a ClientHello. PostgreSQL first requires an SSLRequest. SMTP uses EHLO and STARTTLS. Each route produces a ScanResult for the requested exports.](../images/tls-scan-reports.svg)](../images/tls-scan-reports.svg)
+[![Direct TLS begins with a ClientHello. PostgreSQL first requires an SSLRequest. SMTP uses EHLO and STARTTLS. Each route produces a ScanResult for the requested exports.](../diagrams/reporting/tls-scan-reports.svg)](../diagrams/reporting/tls-scan-reports.svg)
 
 The server must accept an upgrade before TLS can begin. A PostgreSQL
 [`SSLRequest`](https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-SSL)
@@ -126,7 +126,7 @@ certificate stayed the same.
 
 | Before · X25519 | After · X25519MLKEM768 |
 | --- | --- |
-| [![QuScore 590 D before the change](../images/postgres-before.png)](../images/postgres-before.png) | [![QuScore 675 C after the change](../images/postgres-after.png)](../images/postgres-after.png) |
+| [![QuScore 590 D before the change](../images/screenshots/postgres-before.png)](../images/screenshots/postgres-before.png) | [![QuScore 675 C after the change](../images/screenshots/postgres-after.png)](../images/screenshots/postgres-after.png) |
 
 | Scoring factor | Before | After |
 | --- | ---: | ---: |
@@ -170,7 +170,7 @@ can retain `starttls_mode = smtp` even when the connection fails.
 | `dependencies[]` | Local OpenSSL executables and versions |
 | `evidence[]` | Per-probe observations, including the negotiated version, group and cipher when available |
 | `coverage[]` | Which checks ran and the reason for each gap |
-| `summary.quscore.factors` | Contributions to a [TLS endpoint grade](../quscore.md#4-scoring-pillars) when assessed |
+| `summary.quscore.factors` | Contributions to a [TLS endpoint grade](../reporting/quscore.md#4-scoring-pillars) when assessed |
 
 For example, to review a saved `scan.json`, compare the requested mode
 with the negotiated records and the checks that did not run.
@@ -218,7 +218,7 @@ can continue even if QuReddy skips the helper. For a missing, disabled
 or incompatible helper, the
 [collector](../../src/qureddy/scanners/tls/_optional_axes.py) records a
 `not_testable` observation for `tls.legacy.protocol`. This leaves the
-[clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) at zero.
+[clean legacy bonus](../reporting/quscore.md#clean-legacy-bonus-max-30) at zero.
 
 A failed OpenSSL invocation alone cannot establish a server refusal.
 Check the [failure category](failure-categories.md#1-category-table) and

@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -20,12 +20,12 @@ Start with the [threat model](threat-model.md) to see which conclusions a scan s
 
 | Question | Explanation |
 | --- | --- |
-| Where do observations come from? | [Scanner architecture](architecture.md) and [legacy OpenSSL coverage](../architecture/legacy-openssl.md) |
-| Why can a DNS policy be ungraded? | [DNSSEC, DANE and publication evidence](../architecture/dns-evidence.md) |
-| What changes when a signed message is available? | [Mail policy, signatures and transport](../how-to/scan/masterclass/email-security.md#1-choose-the-evidence) |
+| Where do observations come from? | [How scanner evidence reaches a report](scan-evidence.md) and [legacy OpenSSL coverage](../scanners/tls/openssl-runtimes.md) |
+| Why can a DNS policy be ungraded? | [DNSSEC, DANE and publication evidence](../scanners/dns/evidence.md) |
+| What changes when a signed message is available? | [Mail policy, signatures and transport](../masterclasses/email-security.md#1-choose-the-evidence) |
 | How do fallback paths affect a TLS result? | [Harvest now, decrypt later](hndl.md) and [hybrid key exchange](why-hybrid-pq.md) |
-| How does evidence become an assessment? | [Posture and status](posture-status-model.md) and [scoring methods](../quscore.md) |
-| How does a report preserve evidence? | [CBOM design](cbom-design.md) and [Markdown report design](markdown-output-architecture.md) |
+| How does evidence become an assessment? | [Posture and status](../reporting/posture-status-model.md) and [scoring methods](../reporting/quscore.md) |
+| How does a report preserve evidence? | [CBOM design](../reporting/cbom-design.md) and [Markdown report design](../reporting/markdown.md) |
 
 ## From observation to decision
 

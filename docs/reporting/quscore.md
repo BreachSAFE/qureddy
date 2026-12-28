@@ -2,12 +2,12 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../README.md) › [Documentation](README.md) › [Example reports](how-to/sample-output.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reporting](README.md) › [Example reports](../how-to/sample-output.md)
 
 ## Contents
 
@@ -54,7 +54,7 @@ flowchart TD
 | [`scan cert`](#13-offline-certificates) | One certificate, `certificate-v2` | Subject key, issuer signature, permitted use and validity. Directories and bundles retain their inventory. |
 | [`scan email`](#12-email) | Published policy, `email-policy-v3`, or message, transport, delivery or provider evidence, `email-v2` | A domain policy cannot establish a delivery. Check the scope and unresolved controls on each assessment. |
 | [`scan dns`](#14-standalone-dns) | Direct mail-domain publications, `dns-policy-v1` | All seven controls must be measurable. A saved snapshot can establish at most five. |
-| [`scan ike`](how-to/scan-ike.md#5-interpret-the-result) | Reported exchange mode, replies and transforms | Ungraded. Read `summary.quscore_reason` alongside the per-probe findings. |
+| [`scan ike`](../scanners/ike/README.md#5-interpret-the-result) | Reported exchange mode, replies and transforms | Ungraded. Read `summary.quscore_reason` alongside the per-probe findings. |
 | `scan wallet` | Public account and signing evidence | An address or balance cannot establish custody or how a key was used. |
 | `scan dir` | Cryptographic assets in files | Theia returns the original CycloneDX inventory. Assess individual certificates with `scan cert`. |
 | `scan image` | Cryptographic assets in a container image | An inventory cannot establish which algorithms a running service negotiates. |
@@ -105,13 +105,13 @@ Both loopback scans reached category 5. In the first, the signature reached
 | ML-KEM-768 (3) | ML-DSA-87 (5) | `[3, 5]` | 5 |
 | ML-KEM-1024 (5) | ML-DSA-65 (3) | `[3, 5]` | 5 |
 
-In [JSON](reference/json-schema.md), read `nist_quantum_security_level` on each
+In [JSON](../reference/json-schema.md), read `nist_quantum_security_level` on each
 evidence record. Check `negotiated_group` on `tls.negotiation` and
 `certificate.signature_algorithm` on `tls.cert.signature`. The latter identifies
 the issuer's signature on the leaf. For a hybrid group, the category applies
 to its post-quantum component.
 
-The [CBOM](reference/cbom.md) scan properties and JSON summary collect distinct
+The [CBOM](../reference/cbom.md) scan properties and JSON summary collect distinct
 levels across recognized key exchanges and signatures. A [CycloneDX level](https://cyclonedx.org/docs/1.7/json/)
 of `0` means no category is met. QuReddy uses it for
 known classical observations in this summary. NIST's post-quantum categories
@@ -293,7 +293,7 @@ and an unknown certificate signature earn zero certificate points.
 | 1-3 | +15 |
 | 4+ | +0 |
 
-The scorer and scanner use the [same weak cipher classifier](../src/qureddy/core/ciphers.py).
+The scorer and scanner use the [same weak cipher classifier](../../src/qureddy/core/ciphers.py).
 A negotiated weakness supersedes the offer of the same family. For example,
 IDEA-CBC-SHA incurs a penalty and prevents the full bonus.
 
@@ -327,15 +327,15 @@ The assessment displays the published score and rating together, such as
 ## 10. Integration
 
 `build_scan_summary` calls `scan_quscore` in
-[`scanners/common/rollup.py`](../src/qureddy/scanners/common/rollup.py).
-The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py),
-[certificate assessment](../src/qureddy/core/certificate_score.py),
-[SSH offer scoring](../src/qureddy/core/ssh_score.py) or
-[email scoring](../src/qureddy/core/email_score.py).
-The [DNS report](../src/qureddy/scanners/dns/report.py) calls
-[DNS scoring](../src/qureddy/core/dns_score.py) with the source of the
+[`scanners/common/rollup.py`](../../src/qureddy/scanners/common/rollup.py).
+The rollup selects [TLS endpoint scoring](../../src/qureddy/core/quscore.py),
+[certificate assessment](../../src/qureddy/core/certificate_score.py),
+[SSH offer scoring](../../src/qureddy/core/ssh_score.py) or
+[email scoring](../../src/qureddy/core/email_score.py).
+The [DNS report](../../src/qureddy/scanners/dns/report.py) calls
+[DNS scoring](../../src/qureddy/core/dns_score.py) with the source of the
 observations, live or imported. The
-[scope matrix](../src/qureddy/core/score_policy.py) checks the selected
+[scope matrix](../../src/qureddy/core/score_policy.py) checks the selected
 method against the scanner when constructing `ScanResult`. It also drives
 the CLI scoring summary and bundle validation. Adding a command requires an
 explicit decision about which subjects it can grade.
@@ -398,13 +398,13 @@ BreachSAFE uses `email-policy-v3` for publication assessments. Delivery,
 transport, message and provider assessments retain their `email-v2` weights.
 The RFCs define protocol behavior. BreachSAFE assigns the weights and caps.
 Use the locator to identify the domain, message or SMTP server.
-A [live SMTP check](reference/cli.md#smtp-server-targets) grades only the
+A [live SMTP check](../reference/cli.md#smtp-server-targets) grades only the
 verified connection. It cannot establish domain readiness or DKIM coverage.
 If the server omits required STARTTLS or its certificate fails verification,
 the result is `adverse`. A connection failure gives `insufficient`. Both
 leave the score and letter unset. A peer can pass verification even if the
 local parser cannot inventory the leaf. See the
-[live example](how-to/scan/masterclass/email-security.md#check-a-live-smtp-connection).
+[live example](../masterclasses/email-security.md#check-a-live-smtp-connection).
 
 | Component | Available points | Required evidence |
 | --- | ---: | --- |
@@ -440,7 +440,7 @@ a failed upgrade or an unavailable upgrade earns zero transport points.
 Advertising STARTTLS alone cannot establish a negotiated session.
 
 **Reading a mixed report.** With the same DNS records, the local mail lab
-gave these results. The [summary fields](reference/json-schema.md) keep
+gave these results. The [summary fields](../reference/json-schema.md) keep
 each assessment tied to the evidence that earned it.
 
 | Recorded SMTP evidence | Primary QuScore | Separate assessment |
@@ -500,7 +500,7 @@ For example, a failed SPF lookup or an unevaluated
 
 The upper bound uses the email cap of 799. A provisional policy assessment
 keeps `score`, sets `rating` to `null` and sets `status` to `provisional`.
-The [local example](how-to/scan/masterclass/email-security.md#4-check-published-policy)
+The [local example](../masterclasses/email-security.md#4-check-published-policy)
 shows how to trace the unresolved DANE finding.
 
 **Collection scope.** The four scored TXT controls can add 325 points
@@ -518,7 +518,7 @@ For example, a recorded reject request and an indicator total 475.
 If the fetch fails, the report shows a provisional 475 and a range of
 450 to 575. The unresolved check belongs only to that receipt.
 
-[DANE publication](architecture/dns-evidence.md#reading-smtp-dane-coverage)
+[DANE publication](../scanners/dns/evidence.md#reading-smtp-dane-coverage)
 requires a DNSSEC-secure MX selection and secure, supported TLSA associations
 for every applicable SMTP route. QuReddy counts usages 2 and 3 with
 selector 0 (certificate) or 1 (public key) and a SHA-256 or SHA-512 digest.
@@ -572,8 +572,8 @@ path, revocation status, service identity or a live TLS handshake.
 ### Where the points come from
 
 Start at 300. Add the four measured contributions. BreachSAFE defines the
-[weights](../src/qureddy/core/certificate_strength.py) and
-[limits](../src/qureddy/core/certificate_score.py). The RFCs define the
+[weights](../../src/qureddy/core/certificate_strength.py) and
+[limits](../../src/qureddy/core/certificate_score.py). The RFCs define the
 certificate fields and permitted uses.
 
 | Factor | Maximum | How it earns credit |
@@ -634,13 +634,13 @@ qureddy scan cert certificate.pem --openssl "$(command -v openssl)" --format jso
 ## 14. Standalone DNS
 
 Read `summary.quscore.publication` and `coverage` together. A
-[saved snapshot](reference/cli.md#saved-dns-snapshots) can earn all **375**
+[saved snapshot](../reference/cli.md#saved-dns-snapshots) can earn all **375**
 publication units across SPF, DMARC, the MTA-STS indicator, TLS reporting
-and CAA. That covers five of the [seven controls](architecture/dns-evidence.md#standalone-dns-scoring-budget).
+and CAA. That covers five of the [seven controls](../scanners/dns/evidence.md#standalone-dns-scoring-budget).
 Imported DNSSEC labels leave `dnssec` and `dane` in `gaps`. While any gap
 remains, `status` is `insufficient` and the score and rating are null.
 
-A [live validation check](reference/email-profiles.md#use-a-trusted-dns-validator)
+A [live validation check](../scanners/email/profiles.md#use-a-trusted-dns-validator)
 can establish DNSSEC for the five publication questions and MX (100 units),
 and DANE for the selected SMTP routes (125 units). A proven unsigned
 delegation can establish a measured zero. A missing authenticated data
@@ -652,4 +652,4 @@ TLSA record. DANE earns zero and coverage is **7/7**. QuReddy scales the
 475 units against the full 600, rounding once to the nearest point with
 ties up. `300 + round(550 × 475 / 600)` gives **735 (B)**. This grade
 describes publication. Checking the SMTP peer requires a separate
-[server scan](reference/cli.md#smtp-server-targets).
+[server scan](../reference/cli.md#smtp-server-targets).

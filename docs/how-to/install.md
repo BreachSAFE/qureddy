@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -294,7 +294,7 @@ qureddy scan ike --help
 qureddy scan email --help
 ```
 
-To test the CLI locally, run the [email verification lab](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line).
+To test the CLI locally, run the [email verification lab](../masterclasses/email-security.md#2-verify-a-message-and-change-one-line).
 It uses the packaged examples and runs without a mail server.
 
 The first network check uses SSH and needs outbound TCP port 22:
@@ -410,6 +410,6 @@ error empty.
 - [Your first scan](../tutorials/your-first-scan.md)
 - [CLI reference](../reference/cli.md)
 - [Exit codes](../reference/exit-codes.md)
-- [Scan SSH or SFTP](scan-ssh.md)
-- [Scan an IKE endpoint](scan-ike.md)
+- [Scan SSH or SFTP](../scanners/ssh/README.md)
+- [Scan an IKE endpoint](../scanners/ike/README.md)
 - [Generate and validate a CBOM](generate-a-cbom.md)

@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -59,7 +59,7 @@ An [SMTP server check](cli.md#smtp-server-targets) makes one attempt. A
 failed leaf inventory can appear in coverage after a successful connection
 without changing the scan's exit code.
 
-For [IKE](../how-to/scan-ike.md#5-interpret-the-result), silence alone yields
+For [IKE](../scanners/ike/README.md#5-interpret-the-result), silence alone yields
 `scan.status = no_response`. A rejection notification without an accepted
 exchange or scan failure yields `rejected`. Both exit `0` with
 `summary.failure_category = null` and `unknown` readiness. A subprocess

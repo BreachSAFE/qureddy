@@ -7,12 +7,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../../docs/images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../docs/images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Architecture](../../docs/explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Architecture](../../docs/explanation/scan-evidence.md)
 
 ## Contents
 

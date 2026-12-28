@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -104,13 +104,13 @@ omits the traffic interpretation altogether.
    confidential. Account for the time needed to update clients, proxies and
    partner gateways. A hardware forecast cannot supply that business deadline.
 2. **Measure each path.** [Check one SMTP connection](../reference/cli.md#smtp-server-targets)
-   for peer verification. [Check TLS after STARTTLS](../how-to/scan-tls.md)
+   for peer verification. [Check TLS after STARTTLS](../scanners/tls/README.md)
    to look for fallback paths. An SSH offer alone cannot establish what a
    particular client selected.
 3. **Separate the fixes.** Track key exchange migration and signing key
    replacement separately. Verify client compatibility before withdrawing a
    fallback. Compare the same targets and coverage after the change.
 
-Continue with the [email security masterclass](../how-to/scan/masterclass/email-security.md),
-the [posture fields](posture-status-model.md#5-output-contract) or
+Continue with the [email security masterclass](../masterclasses/email-security.md),
+the [posture fields](../reporting/posture-status-model.md#5-output-contract) or
 [NIST’s migration project](https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc).

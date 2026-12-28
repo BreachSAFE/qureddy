@@ -7,8 +7,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -19,9 +19,9 @@ Follow a target from the command line to a report. Seven of the
 in a shared `ScanResult`. The other two inventory a directory or container
 image and return a CycloneDX cryptography bill of materials (CBOM) directly.
 
-[All scan routes](../images/qureddy-architecture.svg) ·
-[Inside ScanResult](../images/scan-result.svg) ·
-[Report formats](../images/report-outputs.svg) ·
+[All scan routes](../diagrams/architecture/qureddy-architecture.svg) ·
+[Inside ScanResult](../diagrams/architecture/scan-result.svg) ·
+[Report formats](../diagrams/reporting/report-outputs.svg) ·
 [Worked example on BadSSL](../masterclasses/architecture.md#4-follow-a-badssl-finding)
 
 ## Contents
@@ -37,7 +37,7 @@ image and return a CycloneDX cryptography bill of materials (CBOM) directly.
 
 ### Scanner and service map
 
-[![Nine scan commands. TLS, SSH, IKE, certificate, wallet, DNS and email scans produce a ScanResult. Directory and image inventories return a CBOM from Theia.](../images/scan-routes.svg)](../images/scan-routes.svg)
+[![Nine scan commands. TLS, SSH, IKE, certificate, wallet, DNS and email scans produce a ScanResult. Directory and image inventories return a CBOM from Theia.](../diagrams/architecture/scan-routes.svg)](../diagrams/architecture/scan-routes.svg)
 
 | Commands | Diagram and walkthrough |
 | --- | --- |
@@ -55,11 +55,11 @@ target and what it collects. The green routes feed `ScanResult`. The
 purple routes end at the Theia inventory. Below **08 Consumers** each
 TLS card shows an example port and the first exchange for that mode.
 
-[![QuReddy scan routes from inputs to commands, evidence and reports. Directory and image scans return a CBOM directly. The final panel shows direct TLS and fourteen service upgrades.](../images/qureddy-architecture.svg)](../images/qureddy-architecture.svg)
+[![QuReddy scan routes from inputs to commands, evidence and reports. Directory and image scans return a CBOM directly. The final panel shows direct TLS and fourteen service upgrades.](../diagrams/architecture/qureddy-architecture.svg)](../diagrams/architecture/qureddy-architecture.svg)
 
 </details>
 
-[Open the full scanner map](../images/qureddy-architecture.svg) ·
+[Open the full scanner map](../diagrams/architecture/qureddy-architecture.svg) ·
 [Read the text tree](../masterclasses/architecture.md#1-from-input-to-report) ·
 [Look up a listener](../reference/starttls-profiles.md#3-profile-catalog)
 
@@ -113,14 +113,14 @@ immediately. A failed upgrade can produce a finding without a negotiated cipher.
 
 ## 2. Trace a finding to its evidence
 
-[![Inside ScanResult. Each finding cites one or more observations. Resolve the affected asset and each observation’s asset independently. The summary carries the assessment and its scope.](../images/scan-result.svg)](../images/scan-result.svg)
+[![Inside ScanResult. Each finding cites one or more observations. Resolve the affected asset and each observation’s asset independently. The summary carries the assessment and its scope.](../diagrams/architecture/scan-result.svg)](../diagrams/architecture/scan-result.svg)
 
 In a saved `badssl.com:443` scan, the server accepted `DES-CBC3-SHA`
 over TLS 1.0. The probe timed out before it finished checking the other
 candidates. That leaves the full list incomplete. The successful 3DES
 handshake still supports a `tls.transport.weak` finding.
 
-[![BadSSL scan. The weak-cipher finding cites the TLS 1.0 protocol sweep. A separate record captures the accepted cipher for the inventory. Both observations identify the same asset.](../images/badssl-evidence.svg)](../images/badssl-evidence.svg)
+[![BadSSL scan. The weak-cipher finding cites the TLS 1.0 protocol sweep. A separate record captures the accepted cipher for the inventory. Both observations identify the same asset.](../diagrams/reporting/badssl-evidence.svg)](../diagrams/reporting/badssl-evidence.svg)
 
 Open [`scan.json`](../reference/json-schema.md) and follow the IDs.
 
@@ -154,19 +154,19 @@ to compare it across reports that carry the hash.
 | Where does a new field belong? | [Data model](data-model.md) and [native JSON](../reference/json-schema.md) |
 | Why did two observations get different IDs? | [Scan identity](scan-identity.md) and [CBOM occurrence provenance](../reference/cbom-occurrence-provenance.md) |
 | Where did the mitigation or CWE come from? | [Finding registry](../reference/crypto-registry.md) |
-| What makes a result eligible for a grade? | [QuScore](../quscore.md) and [posture and status](../explanation/posture-status-model.md) |
-| Did DNS prove a policy or a peer identity? | [DNS evidence and DANE](dns-evidence.md) and [email security](../how-to/scan/masterclass/email-security.md) |
-| Which TLS checks used the compatibility helper? | [Legacy OpenSSL](legacy-openssl.md) and [STARTTLS profiles](../reference/starttls-profiles.md) |
+| What makes a result eligible for a grade? | [QuScore](../reporting/quscore.md) and [posture and status](../reporting/posture-status-model.md) |
+| Did DNS prove a policy or a peer identity? | [DNS evidence and DANE](../scanners/dns/evidence.md) and [email security](../masterclasses/email-security.md) |
+| Which TLS checks used the compatibility helper? | [Legacy OpenSSL](../scanners/tls/openssl-runtimes.md) and [STARTTLS profiles](../reference/starttls-profiles.md) |
 | Did an IKE responder accept the proposal? | [IKE exchange walkthrough](../masterclasses/ike.md) |
-| Whose public key or certificate did a wallet scan find? | [Account and provider evidence](wallet-scanner-views.md) |
+| Whose public key or certificate did a wallet scan find? | [Account and provider evidence](../scanners/wallet/evidence.md) |
 
 ## 3. Investigate a report
 
-[![Native reports and findings come from ScanResult. The document converter reads the CBOM. Public certificate occurrences produce two extra files. The manifest is published last.](../images/report-outputs.svg)](../images/report-outputs.svg)
+[![Native reports and findings come from ScanResult. The document converter reads the CBOM. Public certificate occurrences produce two extra files. The manifest is published last.](../diagrams/reporting/report-outputs.svg)](../diagrams/reporting/report-outputs.svg)
 
 For a missing certificate, first check `evidence[].certificate` in the
 native JSON. Then find its [CBOM component](../reference/cbom.md) and
-compare the [two Markdown views](../explanation/markdown-output-architecture.md).
+compare the [two Markdown views](../reporting/markdown.md).
 If the [bundle](../../src/qureddy/cli/_render.py)
 includes public PEM, [`evidence.csv`](../../src/qureddy/output/certificate_files.py)
 links each block in `certificate.pem` to its source observation.
@@ -176,5 +176,5 @@ For a missing DefectDojo finding, match `findings[].finding_hash` to
 the separate import in DefectDojo. An inventory component alone does
 not produce a Nuclei event.
 
-[Trace a field through every report](../explanation/architecture.md#which-fields-survive-each-export)
+[Trace a field through every report](../explanation/scan-evidence.md#which-fields-survive-each-export)
 or [find the scanner and renderer functions](application-deep-dive.md).

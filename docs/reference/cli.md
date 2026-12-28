@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -141,7 +141,7 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
 | `cert` | [Inspect a PEM or DER file or directory offline](#offline-certificates) |
 | `dns` | [Inspect a mail domain](#mail-domain-dns), [use local DNS](#local-mail-dns) or [read a saved snapshot](#saved-dns-snapshots) |
-| `email` | Check [published policy](#mail-domain-dns) or [one SMTP connection](#smtp-server-targets), [collect from an inbox](email-profiles.md#collect-an-original-from-a-test-inbox) or [inspect saved mail](#saved-email-evidence) |
+| `email` | Check [published policy](#mail-domain-dns) or [one SMTP connection](#smtp-server-targets), [collect from an inbox](../scanners/email/profiles.md#collect-an-original-from-a-test-inbox) or [inspect saved mail](#saved-email-evidence) |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with `cbomkit-theia` |
 | `image` | Scan a container image with `cbomkit-theia` |
@@ -172,7 +172,7 @@ ending in `.pem`, `.crt`, `.cer`, `.der` or `.cert`.
 qureddy scan cert certificate.pem --openssl "$(command -v openssl)" --format json
 ```
 
-[One certificate](../quscore.md#13-offline-certificates) can earn a grade
+[One certificate](../reporting/quscore.md#13-offline-certificates) can earn a grade
 for its subject key, issuer signature, usage and validity. Directories and
 multi-certificate files retain the inventory. No trust path is validated.
 Reports include local paths. Review them before sharing.
@@ -197,7 +197,7 @@ for the DNS-only assessment.
 | `--offline` | Both | Require saved input. For email this also disables configured profiles and automatic key lookup. |
 | `--evidence FILE` | Email | Supply a message or receipt in place of the second positional argument. Use `-` for stdin. |
 | `--dkim-key FILE` | Email | Verify a matching signature with a [saved TXT response](#saved-email-evidence). |
-| `--inbox URL` | Email | Collect one original from a [dedicated inbox](email-profiles.md#collect-an-original-from-a-test-inbox). Requires a domain alone. |
+| `--inbox URL` | Email | Collect one original from a [dedicated inbox](../scanners/email/profiles.md#collect-an-original-from-a-test-inbox). Requires a domain alone. |
 | `--format`, `--output` (`-o`), `--output-dir` | Both | Choose [formats and destinations](#10-output-formats). The default is `rich4` on stdout. |
 | `--compact`, `--deterministic`, `--min-severity` | Both | Minify JSON or CBOM, omit per-run CBOM identity or filter Rich findings. |
 | `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | Both | Increase detail. Repeat `--verbose` for higher levels. |
@@ -205,7 +205,7 @@ for the DNS-only assessment.
 ### Mail domain DNS
 
 Use the domain after `@` in the address. Run these examples with your own
-domain and no [configured email input](email-profiles.md#choose-the-input).
+domain and no [configured email input](../scanners/email/profiles.md#choose-the-input).
 
 ```sh
 qureddy scan dns example.org --format rich4 -vvv
@@ -215,7 +215,7 @@ qureddy scan email example.org --format rich4 -vvv
 | Command | Live checks | Other connections |
 | --- | --- | --- |
 | `scan dns DOMAIN` | Direct TXT for SPF, DMARC, MTA-STS and TLS reporting, plus CAA, MX and SMTP TLSA | DNS only |
-| `scan email DOMAIN` or `scan DOMAIN` | Mail policy including DMARC inheritance, BIMI, MX and SMTP TLSA | May fetch an [MTA-STS policy or BIMI logo](email-profiles.md#live-domain-checks) over HTTPS |
+| `scan email DOMAIN` or `scan DOMAIN` | Mail policy including DMARC inheritance, BIMI, MX and SMTP TLSA | May fetch an [MTA-STS policy or BIMI logo](../scanners/email/profiles.md#live-domain-checks) over HTTPS |
 
 Both query SMTP TLSA for up to eight mail exchangers, which can include
 third-party hosts. Neither command opens an SMTP session. To verify a
@@ -227,7 +227,7 @@ queries and fragments. QuReddy never fetches the input URL. Use this form
 for live DNS if a [local file](#saved-dns-snapshots) shares the domain name.
 
 Inspect `evidence[].dns` for each question and `summary.quscore.factors`
-for the corresponding units and evidence IDs. The [DNS policy grade](../quscore.md#14-standalone-dns)
+for the corresponding units and evidence IDs. The [DNS policy grade](../reporting/quscore.md#14-standalone-dns)
 requires all seven decisions. A failed lookup can leave a gap. A confirmed
 missing policy can earn zero. Use a [configured lab zone](#local-mail-dns)
 for the following example.
@@ -243,11 +243,11 @@ change the upstream forwarder in your local validating resolver and keep
 the target domain the same.
 
 Ordinary domains default to the system resolver, which leaves `dnssec` indeterminate.
-For DNS over TLS, [configure a trusted validator](email-profiles.md#use-a-trusted-dns-validator).
+For DNS over TLS, [configure a trusted validator](../scanners/email/profiles.md#use-a-trusted-dns-validator).
 Look for `loopback-validating-resolver` in `source`. When this resolver
 fails, QuReddy never retries the lookup through system DNS.
 
-For `scan email`, [input selection](email-profiles.md#choose-the-input)
+For `scan email`, [input selection](../scanners/email/profiles.md#choose-the-input)
 determines whether the command reads stored evidence, contacts an inbox
 or checks published policy. Use `--offline` with an explicit file or stdin
 to bypass both configured profiles and automatic key lookup.
@@ -255,7 +255,7 @@ to bypass both configured profiles and automatic key lookup.
 ### SMTP server targets
 
 Give `qureddy scan email` one server and port, or use an SMTP URL.
-A bare hostname follows [domain input selection](email-profiles.md#choose-the-input).
+A bare hostname follows [domain input selection](../scanners/email/profiles.md#choose-the-input).
 A server and port bypass the configured profile and inbox.
 
 | Target | TLS mode | Port |
@@ -294,7 +294,7 @@ Domain policy, message delivery and DKIM signatures remain unassessed.
 Both `adverse` and `insufficient` leave the live score and rating null.
 An unavailable local OpenSSL parser can leave the issuer signature
 `unreported` even after peer verification succeeds. See the
-[live SMTP walkthrough](../how-to/scan/masterclass/email-security.md#check-a-live-smtp-connection).
+[live SMTP walkthrough](../masterclasses/email-security.md#check-a-live-smtp-connection).
 
 Invalid targets exit `4`. The command also exits `4` if you combine a server with an input
 file, a pipe, `--evidence`, `--inbox`, `--offline` or `--dkim-key`.
@@ -375,7 +375,7 @@ spam rates. A domain, day and metric may have only one value per filter.
 
 ### Local mail DNS
 
-Set up a [loopback mail zone](email-profiles.md#configure-a-loopback-mail-zone)
+Set up a [loopback mail zone](../scanners/email/profiles.md#configure-a-loopback-mail-zone)
 in `test-dns.json`. For `scan dns`, use the exact configured apex. With
 `scan email`, subdomains use the closest matching zone for policy and key
 lookups. Only the apex gets MX and SMTP TLSA checks. A failed local DNS
@@ -391,12 +391,12 @@ Run the first two commands without a saved file or configured email input.
 The third requires a matching original in MailHog and its HTTP API port.
 It adds the message and signing key checks to the policy assessment.
 
-Review [SMTP DANE publication](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
+Review [SMTP DANE publication](../scanners/dns/evidence.md#reading-smtp-dane-coverage)
 and DNS collection separately. An authenticated negative answer can be
 secure while supplying no TLSA associations. An unsigned negative answer
 can leave publication unresolved. In Rich output, `-vvv` shows full TLSA
 digests. For the signed lab and HTTPS retrieval checks, see
-[live mail DNS trust](../architecture/dns-evidence.md#live-mail-dns-trust).
+[live mail DNS trust](../scanners/dns/evidence.md#live-mail-dns-trust).
 
 ### Saved DNS snapshots
 
@@ -445,7 +445,7 @@ are omitted from the report.
 A successful import returns 0 even when the original lookup failed. Check
 `coverage` for availability and `evidence[].dns.status` for each response.
 Invalid input or an output that aliases the input exits 4. Chain validation
-is `not_run`. The [DNS report](../architecture/dns-evidence.md) explains
+is `not_run`. The [DNS report](../scanners/dns/evidence.md) explains
 why a saved snapshot alone has no numeric QuScore.
 
 ## 3. `qureddy scan ssh`
@@ -922,7 +922,7 @@ errors (`70`), see the [exit code reference](exit-codes.md#2-the-codes).
 | `QUREDDY_EMAIL_DIR` | Email | Directory containing domain profiles and optional public keys |
 | `QUREDDY_EMAIL_INBOX` | Email | MailHog or IMAPS URL for a dedicated inbox |
 | `QUREDDY_EMAIL_USER` | Email | IMAPS login. Enter the app password at the terminal prompt. |
-| `XDG_CONFIG_HOME` | DNS and email | Base directory for [resolver configuration](email-profiles.md#use-a-trusted-dns-validator), normally `~/.config` |
+| `XDG_CONFIG_HOME` | DNS and email | Base directory for [resolver configuration](../scanners/email/profiles.md#use-a-trusted-dns-validator), normally `~/.config` |
 | `QUREDDY_OPENSSL` | TLS, capabilities and email | OpenSSL path when there is no explicit override. Wallet certificate checks try this path first. |
 | `QUREDDY_LEGACY_OPENSSL` | TLS | Override discovery of the optional OpenSSL 1.0.2 compatibility helper |
 | `QUREDDY_RUNTIME_DIR` | TLS | Set the managed runtime root, normally `~/.cache/qureddy` |
@@ -949,7 +949,7 @@ managed locations and finally native installations such as Homebrew.
 ## 14. Related documentation
 
 - [Install and troubleshoot](../how-to/install.md)
-- [Scan an IKE endpoint](../how-to/scan-ike.md)
+- [Scan an IKE endpoint](../scanners/ike/README.md)
 - [Exit codes](exit-codes.md)
 - [Failure categories](failure-categories.md)
 - [JSON output](json-schema.md)

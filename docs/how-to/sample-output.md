@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -30,8 +30,8 @@ with the separate, self-contained Docker example.
 
 ## 1. Read QuScore and findings
 
-The [Rich terminal report](../images/badssl-rich.png) gives this TLS endpoint
-a [QuScore](../quscore.md) of 453 (D). In `--format json`, the same values
+The [Rich terminal report](../images/screenshots/badssl-rich.png) gives this TLS endpoint
+a [QuScore](../reporting/quscore.md) of 453 (D). In `--format json`, the same values
 appear under `summary`.
 
 ```json
@@ -83,12 +83,12 @@ gets its title, severity and CWE mapping.
 }
 ```
 
-The [multi-endpoint DefectDojo import](../images/badssl-defectdojo.png) shows 180 findings from 16 public
+The [multi-endpoint DefectDojo import](../images/screenshots/badssl-defectdojo.png) shows 180 findings from 16 public
 endpoints including BadSSL variants, GitHub, GitLab, Bitbucket, Google and Cloudflare PQ
 research servers. Findings carry CWE identifiers such as CWE-327 (weak cipher) and CWE-757
 (deprecated protocol). Counts vary with parser version, minimum severity and deduplication.
 
-For an offline comparison, try the [email security masterclass](scan/masterclass/email-security.md).
+For an offline comparison, try the [email security masterclass](../masterclasses/email-security.md).
 The saved delivery produces two findings in Nuclei JSONL. Native JSONL adds
 a third line with the scan summary and email evidence.
 
@@ -194,7 +194,7 @@ The BreachSAFE CRYSP console stores QuReddy reports in CRYPT.
    the original after parsing. The store can change whitespace. Preserve
    the original bytes for signature and file hash checks.
 
-The [saved BadSSL report](../images/badssl-crypt.png) retained QuScore 453
+The [saved BadSSL report](../images/screenshots/badssl-crypt.png) retained QuScore 453
 (D), 14 findings and both CWE identifiers. It has 23 top-level components.
 The asset table expands these into 29 entries. The downloaded document
 matched the input after parsing.
@@ -204,11 +204,11 @@ graph contains 40 nodes and 157 links. Its nodes include the assessment,
 finding annotations and CWEs as well as cryptographic components. Select
 **CWE paths** to [trace the seven findings with citations](../../README.md#53-cbom-visualization).
 
-![KRYPTONITE graph of badssl.com showing certificates, algorithms, protocols and two CWEs connected by the saved evidence](../images/badssl-kryptonite-graph.png)
+![KRYPTONITE graph of badssl.com showing certificates, algorithms, protocols and two CWEs connected by the saved evidence](../images/screenshots/badssl-kryptonite-graph.png)
 
 For a worked email example, [compare nine exports of one delivery](../../tests/artifacts/README.md#2-compare-the-reports).
 Match the two CSV finding hashes to the CBOM annotation references. Then
-[follow the six-component CBOM into CRYPT and KRYPTONITE](scan/masterclass/email-security.md#8-follow-the-cbom-into-crypt-and-kryptonite).
+[follow the six-component CBOM into CRYPT and KRYPTONITE](../masterclasses/email-security.md#8-follow-the-cbom-into-crypt-and-kryptonite).
 
 Your CRYSP deployment and permissions determine whether you can explore
 the graph or send findings directly to DefectDojo.
@@ -219,7 +219,7 @@ The [BadSSL visualization](../../README.md#53-cbom-visualization) shows
 how a database can connect evidence from one CycloneDX CBOM. The comparison
 below uses two reports.
 
-![Comparison of BreachSAFE certificate evidence and the BadSSL assessment with CWE citations](../images/crypt-comparison.png)
+![Comparison of BreachSAFE certificate evidence and the BadSSL assessment with CWE citations](../images/screenshots/crypt-comparison.png)
 
 The left panel shows two public certificates read from disk. The
 `offline:443` label identifies the file scan. The right panel shows
@@ -230,7 +230,7 @@ the recorded BadSSL TLS result.
 | Digital signature | ML-DSA-87 | ML-DSA-87 |
 | Key encapsulation | ML-KEM-1024 | ML-DSA-87 |
 
-![QuReddy certificate tables showing each public key and the shared signature algorithm](../images/pqc-certificate.png)
+![QuReddy certificate tables showing each public key and the shared signature algorithm](../images/screenshots/pqc-certificate.png)
 
 The certificate report recorded NIST category 5 and four informational findings.
 Each certificate contributed a leaf role and an ML-DSA-87 issuer signature.
@@ -241,20 +241,20 @@ key from the issuer's signature. [Try the bundled ML-DSA-87 example](../../READM
 
 ### A measured TLS grade
 
-![Local TLS result of 850 A+ and the BadSSL result of 453 D](../images/tls-comparison.png)
+![Local TLS result of 850 A+ and the BadSSL result of 453 D](../images/screenshots/tls-comparison.png)
 
 The recorded loopback test earned **850 (A+)**. The local server used
 a short-lived `localhost` certificate.
 The saved evidence includes TLS 1.3, ML-KEM-1024 and
 an ML-DSA-87 certificate. The best observed category and floor were both
 5. The dash for **NIST negotiated** means the primary handshake category
-was unrecorded. The [scoring rules](../quscore.md) explain the grade.
+was unrecorded. The [scoring rules](../reporting/quscore.md) explain the grade.
 
-![QuReddy loopback TLS assessment with QuScore 850 A+, NIST best offered 5 and floor 5](../images/quscore-850.png)
+![QuReddy loopback TLS assessment with QuScore 850 A+, NIST best offered 5 and floor 5](../images/screenshots/quscore-850.png)
 
 ### Compare saved reports
 
-![Saved example.com assessment at 715 B with hybrid key exchange](../images/example-quscore.png)
+![Saved example.com assessment at 715 B with hybrid key exchange](../images/screenshots/example-quscore.png)
 
 The primary connection negotiated hybrid `X25519MLKEM768`. The same endpoint
 also accepted classical `X25519`. The saved report includes these
@@ -281,7 +281,7 @@ scored **799 (A)**. The CBOM records `postgres` in
 `qureddy:target.starttls_mode`. The following report comes from a
 different database on port 55432.
 
-![Saved PostgreSQL STARTTLS report showing 850 A+](../images/postgres-starttls.png)
+![Saved PostgreSQL STARTTLS report showing 850 A+](../images/screenshots/postgres-starttls.png)
 
 The PostgreSQL lab used `--starttls postgres`. The original scan recorded
 **850 (A+)**. A later scoring revision gave the same saved evidence
@@ -308,7 +308,7 @@ cryptographic files. The image also includes files from the base system
 and installed packages. Both `scan dir` and `scan image` return the
 [Theia inventory](../../src/qureddy/cli/artifact.py) directly.
 
-[![Recorded directory and image inventories, including the breakdown of 10,663 Nginx components.](../images/artifact-inventories.svg)](../images/artifact-inventories.svg)
+[![Recorded directory and image inventories, including the breakdown of 10,663 Nginx components.](../diagrams/scanners/artifact-inventories.svg)](../diagrams/scanners/artifact-inventories.svg)
 
 ### Collect four inventories
 
@@ -393,4 +393,4 @@ We found 12 paths, including `/etc/ssl/certs/ISRG_Root_X1.pem` and
 `/etc/ssl/certs/ca-certificates.crt`. Several paths can expose the same
 material. Different certificates can also share a subject name. To
 establish certificate identity, compare DER fingerprints. To establish
-what a running server presents, inspect a [TLS capture](scan-tls.md).
+what a running server presents, inspect a [TLS capture](../scanners/tls/README.md).

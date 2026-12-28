@@ -2,12 +2,12 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+[QuReddy](../../../README.md) › [Documentation](../../README.md) › [Scanners](../README.md)
 
 Use `qureddy scan email DOMAIN` to check published policy, collect one
 original from a dedicated inbox or read saved evidence. Check the input
@@ -27,7 +27,7 @@ selection below before running the command on a networked host.
 ## Choose the input
 
 For a domain, `qureddy scan DOMAIN` is shorthand for `qureddy scan email DOMAIN`.
-An [explicit SMTP endpoint](cli.md#smtp-server-targets) checks only the
+An [explicit SMTP endpoint](../../reference/cli.md#smtp-server-targets) checks only the
 named server and port. It bypasses the configured inbox and profile.
 
 | Input after `scan email` | What QuReddy reads | Network access |
@@ -67,7 +67,7 @@ A DNS error leaves the affected policy unassessed. If every mail policy
 and route lookup fails, a domain check still writes a report and exits 2,
 even if BIMI was available. Plain DNS establishes no DNSSEC trust. A domain
 check leaves the sending IP, SMTP session and mail server certificate
-unassessed. The [policy QuScore](../quscore.md#12-email) grades the
+unassessed. The [policy QuScore](../../reporting/quscore.md#12-email) grades the
 published controls. A combined inbox scan keeps this grade separate from
 the message QuScore.
 
@@ -123,7 +123,7 @@ The [lab setup](#configure-a-loopback-mail-zone) uses a separate
 
 Check **Validating resolver** in coverage. The resolver validates the chain,
 so **Local chain validation** stays `not_run`. See
-[DNS evidence](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
+[DNS evidence](../dns/evidence.md#reading-smtp-dane-coverage)
 for the difference between a lookup result and a trusted mail route.
 
 ## Collect an original from a test inbox
@@ -193,7 +193,7 @@ For a signed zone, replace that number with an object containing `port`
 and `dnskey`. Set `dnskey` to the public signing key's DNSKEY record data
 (flags, protocol, algorithm and base64 key) from the zone administrator.
 Only direct positive answers signed by that key can earn `secure`.
-Check [coverage](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
+Check [coverage](../dns/evidence.md#reading-smtp-dane-coverage)
 separately for delegation, negative answers and peer validation.
 
 For delegated validation, use `validator_name` with the TLS port of a
@@ -213,7 +213,7 @@ Both [validator configurations](#use-a-trusted-dns-validator) reject failed
 TLS checks and incomplete replies without a plaintext retry. TXT, CAA and
 TLSA answers may include a complete chain of aliases within the selected
 resolver's scope. The original policy or SMTP service name stays in evidence.
-See [SMTP DANE coverage](../architecture/dns-evidence.md#reading-smtp-dane-coverage).
+See [SMTP DANE coverage](../dns/evidence.md#reading-smtp-dane-coverage).
 
 To check a running local HTTPS policy service, add the optional `sts_port`
 to the same object. For example, a DNS server on port 15553 and a policy
@@ -256,9 +256,9 @@ unset QUREDDY_EMAIL_DIR
 
 | Sample | Evidence and expected interpretation |
 | --- | --- |
-| [qureddy.test](../../tests/fixtures/email/profiles/qureddy.test.json) | Saved DNS and MTA-STS policy. Inspect SPF, DMARC, reporting and the MX summary. DNSSEC is producer-reported. TLSA publication alone cannot prove a certificate match. |
-| [sender.test](../../tests/fixtures/email/profiles/sender.test.json) | A Microsoft receiver reports DKIM pass and DMARC fail. Its composite authentication result is independent of both. |
-| [exchange.test](../../tests/fixtures/email/profiles/exchange.test.json) | A sanitized Exchange Server 15.x session advertises STARTTLS. The log has no negotiated cipher. |
+| [qureddy.test](../../../tests/fixtures/email/profiles/qureddy.test.json) | Saved DNS and MTA-STS policy. Inspect SPF, DMARC, reporting and the MX summary. DNSSEC is producer-reported. TLSA publication alone cannot prove a certificate match. |
+| [sender.test](../../../tests/fixtures/email/profiles/sender.test.json) | A Microsoft receiver reports DKIM pass and DMARC fail. Its composite authentication result is independent of both. |
+| [exchange.test](../../../tests/fixtures/email/profiles/exchange.test.json) | A sanitized Exchange Server 15.x session advertises STARTTLS. The log has no negotiated cipher. |
 
 In the saved policy profile, the matching MTA-STS document earns only the
 25 indicator points because the HTTPS origin is unknown. The receiver profile
@@ -299,7 +299,7 @@ remains independent.
 
 Save public DNS responses under `keys/SELECTOR._domainkey.SIGNER.txt` or
 `.wire` inside the configured directory. Use the complete DNS response in
-[the fixture format](../../tests/fixtures/email/delivery-key.txt). A key
+[the fixture format](../../../tests/fixtures/email/delivery-key.txt). A key
 must match its signing owner. Keep private keys out of this directory.
 
 ```sh

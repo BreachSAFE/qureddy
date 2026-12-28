@@ -190,11 +190,13 @@ def test_hub_overview_uses_the_repository_readme() -> None:
     )
     assert source.split("```")[1::2] == hub.split("```")[1::2]
     assert (
-        "https://raw.githubusercontent.com/BreachSAFE/qureddy/main/docs/images/docker-tls-rich.png"
-        in hub
+        "https://raw.githubusercontent.com/BreachSAFE/qureddy/main/docs/images/"
+        "screenshots/docker-tls-rich.png" in hub
     )
     assert "https://github.com/BreachSAFE/qureddy/blob/main/LICENSE)" in hub
-    assert "https://github.com/BreachSAFE/qureddy/blob/main/docs/quscore.md#12-email" in hub
+    assert (
+        "https://github.com/BreachSAFE/qureddy/blob/main/docs/reporting/quscore.md#12-email" in hub
+    )
     assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#2-docker-quick-start" in hub
     assert "scan email /tests/artifacts/email/delivery.json" in hub
     assert 'src="docs/' not in hub

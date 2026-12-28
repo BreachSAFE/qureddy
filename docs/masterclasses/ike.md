@@ -7,8 +7,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -34,7 +34,7 @@ IKE_AUTH authenticates the parties and normally creates the first Child
 SA. The Child SA determines how user traffic is protected. Discovery
 observes only part of this process.
 
-[The IKE guide](../how-to/scan-ike.md) covers collection. This lesson
+[The IKE guide](../scanners/ike/README.md) covers collection. This lesson
 starts with the resulting `scan.json`. Read the three exchange modes
 separately. IKEv1 Main and Aggressive Mode describe legacy behavior.
 [RFC 9395](https://www.rfc-editor.org/rfc/rfc9395.html) deprecated IKEv1.

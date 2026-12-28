@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -161,7 +161,7 @@ jq -s 'map({
 
 The chain has high-severity findings, including `tls.cert.expired`.
 Its grade status is `insufficient` and its score is `null` because
-[certificate grading](../quscore.md#13-offline-certificates) requires a
+[certificate grading](../reporting/quscore.md#13-offline-certificates) requires a
 single certificate. Keep the findings and supply one certificate per
 file for individual grades. The [example policy](#4-read-fields-with-jq)
 returns `false` for `scans/two_cert_chain.json`.

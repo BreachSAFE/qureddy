@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
-# Architecture
+# How scanner evidence reaches a report
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -78,7 +78,7 @@ between an offer and a negotiated choice matters when comparing servers.
 | `scan ike` | A [bounded adapter](../../src/qureddy/scanners/ike/adapter.py) runs `ike-scan` and parses replies to specific proposals. | Replies can identify modes, transforms or rejections. Discovery leaves peer identity and tunnel establishment unverified. |
 
 The TLS scanner checks its local OpenSSL capabilities before attempting a
-handshake. A missing [legacy OpenSSL helper](../architecture/legacy-openssl.md)
+handshake. A missing [legacy OpenSSL helper](../scanners/tls/openssl-runtimes.md)
 can limit coverage of older ciphers. The versions in `dependencies` identify
 the local tools. Those versions cannot identify the server’s TLS library.
 
@@ -100,11 +100,11 @@ alone cannot prove that a server presents a matching certificate. Likewise,
 a successful SMTP check applies only to the [specified server and port](../reference/cli.md#smtp-server-targets).
 
 QuReddy records `indeterminate` for DNSSEC when using the system resolver. With a
-[trusted validating resolver](../reference/email-profiles.md#use-a-trusted-dns-validator),
+[trusted validating resolver](../scanners/email/profiles.md#use-a-trusted-dns-validator),
 the resolver validates the chain. QuReddy records that source and leaves
 local chain validation marked `not_run`. If that resolver fails,
 QuReddy leaves a gap without retrying through system DNS. The
-[DNS evidence model](../architecture/dns-evidence.md) explains how these
+[DNS evidence model](../scanners/dns/evidence.md) explains how these
 observations support separate DNS publication and email policy assessments.
 
 ## 4. How findings link to evidence
@@ -117,7 +117,7 @@ to see what the scanner measured.
 
 For example, a wallet scan can inspect a public address and query an indexer.
 `target.subject` identifies the account and `target.locator` identifies the
-configured primary provider. The [certificate probe](../architecture/wallet-scanner-views.md#1-collection-sequence)
+configured primary provider. The [certificate probe](../scanners/wallet/evidence.md#1-collection-sequence)
 checks that primary host even if a fallback provider answered the account query.
 
 ## 5. Coverage and completion
@@ -141,7 +141,7 @@ For seven native commands the [renderer](../../src/qureddy/cli/_render.py)
 receives a `ScanResult`. It can write several formats from one capture.
 Directory and image inventories follow the [Theia path](#1-how-a-scan-reaches-a-report).
 
-[![One native result supplies the standard reports, individual finding exports and the CBOM. HTML and PDF read the same CBOM. Captured PEM adds certificate and evidence files. The manifest is published last.](../images/report-outputs.svg)](../images/report-outputs.svg)
+[![One native result supplies the standard reports, individual finding exports and the CBOM. HTML and PDF read the same CBOM. Captured PEM adds certificate and evidence files. The manifest is published last.](../diagrams/reporting/report-outputs.svg)](../diagrams/reporting/report-outputs.svg)
 
 ### Which fields survive each export
 
@@ -172,8 +172,8 @@ For the human-readable reports, check the input to each writer.
 
 | Report | Source and limits |
 | --- | --- |
-| [Rich4](posture-status-model.md#7-rich4-translation-guide) | Sections depend on evidence and verbosity. The bundle saves full detail in `scan.rich.txt`. |
-| [Markdown](markdown-output-architecture.md) | `scan.md` follows native field paths. `cbom.md` presents the inventory. A DNS policy can have observations and zero cryptographic components. |
+| [Rich4](../reporting/posture-status-model.md#7-rich4-translation-guide) | Sections depend on evidence and verbosity. The bundle saves full detail in `scan.rich.txt`. |
+| [Markdown](../reporting/markdown.md) | `scan.md` follows native field paths. `cbom.md` presents the inventory. A DNS policy can have observations and zero cryptographic components. |
 | [HTML and PDF](../../src/qureddy/output/document.py) | The converter reads the exact bytes of `scan.cdx.json` to produce `report.html` and `report.pdf` in a bundle. |
 
 ### Trace a missing field
@@ -188,7 +188,7 @@ use the same [bundle](../reference/cli.md#10-output-formats) throughout.
    If the component is missing here, inspect the [CBOM builder](../../src/qureddy/output/cbom.py).
    Schema validation alone cannot tell whether the inventory is complete.
 3. **Check presentation.** If the component is present in the CBOM and
-   [`cbom.md`](markdown-output-architecture.md#3-cbom-document), compare
+   [`cbom.md`](../reporting/markdown.md#3-cbom-document), compare
    the requested HTML or PDF with that component. For email reports the
    [document checks](../../src/qureddy/output/email_document.py) also compare
    identity and assessment fields.

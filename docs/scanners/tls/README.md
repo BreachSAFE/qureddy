@@ -4,12 +4,12 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+[QuReddy](../../../README.md) › [Documentation](../../README.md) › [Scanners](../README.md)
 
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
@@ -31,7 +31,7 @@ with a service you are authorized to test.
 
 ## 1. Prerequisites
 
-[Install QuReddy](install.md) and OpenSSL 3.5.x LTS (minimum 3.5.8).
+[Install QuReddy](../../how-to/install.md) and OpenSSL 3.5.x LTS (minimum 3.5.8).
 Check the local executable before contacting a target.
 
 ```sh
@@ -41,7 +41,7 @@ qureddy capabilities
 
 Confirm that the selected OpenSSL supports `X25519MLKEM768`. Set
 `QUREDDY_OPENSSL` to the absolute executable path if the wrong build
-is selected. A [capability check](../reference/cli.md#qureddy-capabilities)
+is selected. A [capability check](../../reference/cli.md#qureddy-capabilities)
 only reports what the local installation can test.
 
 ## 2. Scan a direct TLS endpoint
@@ -87,16 +87,16 @@ flowchart TD
 
 `scan.starttls_mode` records the requested upgrade. Check for a
 negotiated TLS session in `evidence[]` before concluding it worked.
-The [STARTTLS catalog](../reference/starttls-profiles.md#3-profile-catalog)
-lists all 14 modes. Some [cipher checks require direct TLS](../reference/starttls-profiles.md#5-failure-and-coverage-states).
+The [STARTTLS catalog](../../reference/starttls-profiles.md#3-profile-catalog)
+lists all 14 modes. Some [cipher checks require direct TLS](../../reference/starttls-profiles.md#5-failure-and-coverage-states).
 
 For SMTP, use `scan tls` with `--starttls smtp` to examine TLS options.
 To check one connection with peer verification, follow the
-[SMTP walkthrough](scan/masterclass/email-security.md#check-a-live-smtp-connection).
+[SMTP walkthrough](../../masterclasses/email-security.md#check-a-live-smtp-connection).
 
 ## 4. Machine output
 
-To compare reports from the same scan, write a [bundle](../reference/cli.md#10-output-formats)
+To compare reports from the same scan, write a [bundle](../../reference/cli.md#10-output-formats)
 to a fresh directory. Save the exit status before inspecting the files.
 
 ```sh
@@ -127,16 +127,16 @@ still have missing checks. Read the fields in this order.
 
 For example, a successful `X25519MLKEM768` probe and a separate successful
 `X25519` control can produce `transitional_hybrid` readiness and
-`protected_defeasible` exposure. The [posture guide](../explanation/posture-status-model.md#3-many-to-many-examples)
+`protected_defeasible` exposure. The [posture guide](../../reporting/posture-status-model.md#3-many-to-many-examples)
 explains how the two observations contribute to the result.
 
 ## 6. Troubleshoot
 
-For [exit 2](../reference/exit-codes.md#2-the-codes), check the host, port,
-connection mode and [failure category](../reference/failure-categories.md).
+For [exit 2](../../reference/exit-codes.md#2-the-codes), check the host, port,
+connection mode and [failure category](../../reference/failure-categories.md).
 For exit `3`, repeat the local capability check. For exit `4`, check the
 target syntax, options and output path. Use `-vv` for diagnostic logs on
-stderr. The [timeout](../reference/cli.md#4-qureddy-scan-tls) applies to
+stderr. The [timeout](../../reference/cli.md#4-qureddy-scan-tls) applies to
 each probe, so the entire scan can take longer.
 
 ## 7. Custom SNI
@@ -148,12 +148,12 @@ Server Name Indication (SNI). The connection still goes to the IP address.
 qureddy scan tls 192.0.2.10:443 --sni www.example.org
 ```
 
-[Check the requested name and response](scan-ip-with-sni.md) separately.
+[Check the requested name and response](custom-sni.md) separately.
 The command line alone cannot establish which virtual host replied.
 
 ## 8. Related documentation
 
-- [Compare evidence across scans](use-cases.md)
-- [Read JSON in CI](json-output-for-ci.md)
-- [Generate a CBOM](generate-a-cbom.md)
-- [CLI reference](../reference/cli.md#4-qureddy-scan-tls)
+- [Compare evidence across scans](../../how-to/use-cases.md)
+- [Read JSON in CI](../../how-to/json-output-for-ci.md)
+- [Generate a CBOM](../../how-to/generate-a-cbom.md)
+- [CLI reference](../../reference/cli.md#4-qureddy-scan-tls)

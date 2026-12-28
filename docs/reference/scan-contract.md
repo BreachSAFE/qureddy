@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -104,8 +104,8 @@ the other two outcomes. A scan with incomplete coverage can still carry a
 | [Email](../../src/qureddy/cli/email.py) | The input selects `check_publisher()`, `check_inbox()`, `check_submission()` or `import_email()`. Each returns a `ScanResult`. |
 | [Directory and image](../../src/qureddy/cli/artifact.py) | `CbomkitTheiaAdapter.run()` returns a `CollectionResult`. On success the CLI writes `artifact_cbom` directly to stdout or the `--output` file. |
 
-DNS and email reuse [DNS observations](../architecture/dns-evidence.md)
-and assess them separately. See [architecture](../explanation/architecture.md)
+DNS and email reuse [DNS observations](../scanners/dns/evidence.md)
+and assess them separately. See [architecture](../explanation/scan-evidence.md)
 for the scope of each scan and the [application deep dive](../architecture/application-deep-dive.md)
 for the call paths.
 

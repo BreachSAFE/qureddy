@@ -2,12 +2,12 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+[QuReddy](../../../README.md) › [Documentation](../../README.md) › [Scanners](../README.md)
 
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
@@ -24,7 +24,7 @@ listener which service you want.
 
 ## 1. Run the scan
 
-Check the [TLS prerequisites](scan-tls.md#1-prerequisites). Replace the
+Check the [TLS prerequisites](README.md#1-prerequisites). Replace the
 documentation address and name with an authorized listener and its DNS
 hostname. Supply only the name to `--sni`. Use a fresh output directory.
 
@@ -39,7 +39,7 @@ The listener may return a default certificate or reject the handshake.
 
 ## 2. Verify the normalized target
 
-Save the [exit code](../reference/exit-codes.md) before inspecting the
+Save the [exit code](../../reference/exit-codes.md) before inspecting the
 report. If the scan produced JSON, use `jq` to check the request.
 
 ```sh
@@ -73,6 +73,6 @@ supplied. To establish which name reached the server, check the
 listener's TLS logs for the corresponding connection.
 
 If you see `sni_required_or_wrong`, check the configured name and the
-[reported failure category](../reference/failure-categories.md) before
-retrying. The [TLS scan guide](scan-tls.md#5-read-the-verdict) explains
+[reported failure category](../../reference/failure-categories.md) before
+retrying. The [TLS scan guide](README.md#5-read-the-verdict) explains
 how to interpret the negotiated groups and coverage.

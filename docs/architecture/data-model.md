@@ -6,12 +6,12 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/scan-evidence.md)
 
 Use [`ScanResult`](../../src/qureddy/core/models.py) to trace a finding
 to the observations that support it. The [enum table](#6-every-enum)
@@ -44,7 +44,7 @@ domain without becoming the subject of the assessment.
 | `DNSDomainTarget` | Live domain or saved DNS snapshot | Published DNS records. The summary carries a `DNSScore` and sets readiness to `not_applicable`. |
 | `EmailDomainTarget` | Mail domain, original message, inbox or saved receipt | The supplied policy, message, delivery or provider evidence. |
 
-[DNS and email](dns-evidence.md) share DNS observations and use separate
+[DNS and email](../scanners/dns/evidence.md) share DNS observations and use separate
 scoring methods. Both domain checks leave SMTP untested. A combined email
 report can have a primary `summary.quscore`, a separate `summary.policy_score`
 and `summary.delivery_scores` keyed by delivery context evidence ID. See
@@ -56,7 +56,7 @@ chooses the primary assessment.
 Native scans share one `ScanResult`. Directory and container image scans
 use Theia’s separate [inventory path](../../README.md#5-output-formats-defectdojo-and-cboms).
 
-[![A ScanResult groups the run context, evidence, findings, assets and summary. Resolve each evidence reference, then follow the two independent asset IDs.](../images/scan-result.svg)](../images/scan-result.svg)
+[![A ScanResult groups the run context, evidence, findings, assets and summary. Resolve each evidence reference, then follow the two independent asset IDs.](../diagrams/architecture/scan-result.svg)](../diagrams/architecture/scan-result.svg)
 
 The [output index](../../src/qureddy/output/index.py) rejects duplicate
 IDs within a collection and unresolved links when it builds the lookup
@@ -155,7 +155,7 @@ rendering.
 The [output guide](../../README.md#5-output-formats-defectdojo-and-cboms)
 lists filenames and bundle options. A finding export can be empty while
 the JSON document still contains observations and coverage. Use the
-[export field map](../explanation/architecture.md#which-fields-survive-each-export)
+[export field map](../explanation/scan-evidence.md#which-fields-survive-each-export)
 to locate a finding and its sources in each file.
 
 ## 4. The crypto catalog and TLS probe plans

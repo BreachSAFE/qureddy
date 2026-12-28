@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -46,13 +46,13 @@ flowchart TD
 
 ## 2. What the TLS and SSH scans establish
 
-The [TLS scanner](../how-to/scan-tls.md) requests `X25519MLKEM768` in
+The [TLS scanner](../scanners/tls/README.md) requests `X25519MLKEM768` in
 its primary readiness probe. The [probe plan](../../src/qureddy/scanners/tls/_collection.py)
 also tests other hybrid groups, pure ML-KEM groups and a classical
 X25519 control. A negotiated group identifies the choice for one
 connection. It cannot establish a remote module's FIPS validation.
 
-The [SSH scanner](../how-to/scan-ssh.md) reads the server's advertised
+The [SSH scanner](../scanners/ssh/README.md) reads the server's advertised
 algorithm lists. A hybrid offer describes an option available to clients.
 The scanner stops before it can observe a client's selection.
 
@@ -63,7 +63,7 @@ The result can show `transitional_hybrid` readiness alongside
 `protected_defeasible` exposure because clients can still take the
 classical path. See the [TLS fallback examples](hndl.md#3-interpret-a-tls-fallback).
 
-The [posture model](posture-status-model.md#1-the-status-circuit) gives
+The [posture model](../reporting/posture-status-model.md#1-the-status-circuit) gives
 a hybrid finding backed by negotiated or observed evidence priority
 over a separate classical weakness. With only an advertised hybrid
 option, a `classically_weak` finding takes priority. In both cases the

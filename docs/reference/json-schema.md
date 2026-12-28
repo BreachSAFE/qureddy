@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -136,7 +136,7 @@ and `starttls_mode: smtp`. For `smtps://host:465`, both use
 the requested mode, even when a connection fails. Check the SMTP coverage
 and negotiated evidence to establish whether the session succeeded.
 
-The [DNS report model](../architecture/dns-evidence.md) uses an internal
+The [DNS report model](../scanners/dns/evidence.md) uses an internal
 identifier such as `qureddy:dns:qureddy.test` for both a
 [live domain](cli.md#mail-domain-dns) and a [saved snapshot](cli.md#saved-dns-snapshots).
 For `scan cert`, `original_input` and `host` carry the resolved source path.
@@ -481,7 +481,7 @@ vulnerability requires independent evidence.
 | `readiness` | enum | Rolled-up readiness |
 | `transport_mode`, `starttls_mode` | optional strings | Same TLS transport fields as `scan`, independent of the port |
 | `nist_levels` | optional object | Key exchange categories by measurement basis |
-| `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
+| `nist_quantum_security_levels` | array of integers `0..5` or null | Sorted, distinct [levels](../reporting/quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `null` if none is known |
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
@@ -512,10 +512,10 @@ For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward
 `units` out of a `budget` of 600. When `gaps` is empty, `status` is `assessed`.
 Otherwise `status` is `insufficient`, and `score`, `raw_score` and `rating` are
-null. See [standalone DNS scoring](../quscore.md#14-standalone-dns) for
+null. See [standalone DNS scoring](../reporting/quscore.md#14-standalone-dns) for
 the effect of live and imported evidence on the grade.
 
-For [offline certificates](../quscore.md#13-offline-certificates),
+For [offline certificates](../reporting/quscore.md#13-offline-certificates),
 `summary.quscore.method` is `certificate-v2` and `scope` is `certificate`.
 `purpose` describes the subject key. The four factor categories are
 `subject_key`, `issuer_signature`, `key_usage` and `validity`. Each measured
@@ -558,7 +558,7 @@ single measured session earns the primary grade, the publisher assessment
 moves to `policy_score`. Neither subject borrows points from the other.
 
 An unresolved policy check appears in `policy_gaps` on the corresponding
-[assessment](../quscore.md#12-email). When a numeric policy subtotal has any
+[assessment](../reporting/quscore.md#12-email). When a numeric policy subtotal has any
 unresolved control, `rating` is `null` and `status` is `provisional`.
 The limitation explains the possible range, even within one rating band. For domain checks, look up the gap in
 `findings[].finding_type` and follow `evidence_ids` to the affected observations.
@@ -686,7 +686,7 @@ Failure values are listed in the
 Follow `ev-example` from the advertised key exchange to the finding.
 This example uses fixed IDs and timestamps. The hybrid has no assigned
 NIST category, and there is no host key offer. The
-[SSH grading requirements](../quscore.md#11-ssh-offers) remain unmet.
+[SSH grading requirements](../reporting/quscore.md#11-ssh-offers) remain unmet.
 
 ```json
 {

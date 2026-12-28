@@ -4,20 +4,20 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../../README.md) › [Documentation](../../README.md) › [Scanners](../README.md)
 
-Use [`scan dns`](../reference/cli.md#mail-domain-dns) for a mail domain's
-publications. It shares DNS collection with [`scan email`](../reference/email-profiles.md#live-domain-checks).
+Use [`scan dns`](../../reference/cli.md#mail-domain-dns) for a mail domain's
+publications. It shares DNS collection with [`scan email`](../email/profiles.md#live-domain-checks).
 Email adds its own policy checks and can also assess messages, individual
 SMTP connections, deliveries and provider reports.
 
 **DNSSEC is part of the DNS evidence.** Read the response and the trust
-decision separately. Start with the [resolver setup](../reference/email-profiles.md#use-a-trusted-dns-validator)
+decision separately. Start with the [resolver setup](../email/profiles.md#use-a-trusted-dns-validator)
 if all trust decisions are `indeterminate`.
 
 ## Contents
@@ -120,7 +120,7 @@ flowchart TD
 
 </details>
 
-The [DNS importer](../../src/qureddy/scanners/dns/report.py) validates the
+The [DNS importer](../../../src/qureddy/scanners/dns/report.py) validates the
 file and binds every owner to its domain. It delegates to the same coverage
 and observation functions as email. Import success is separate from how
 many original lookups succeeded.
@@ -193,7 +193,7 @@ Omitted DNSSEC status defaults to `indeterminate`. Trusting the Authenticated
 Data (AD) bit requires a trusted validating resolver and secure channel
 ([RFC 4035 §4.9.3](https://www.rfc-editor.org/rfc/rfc4035.html#section-4.9.3)).
 
-QuReddy selects the [trusted resolver](../reference/email-profiles.md#use-a-trusted-dns-validator)
+QuReddy selects the [trusted resolver](../email/profiles.md#use-a-trusted-dns-validator)
 from `dns-validator.json` for ordinary names or `test-dns.json` for lab zones.
 It requests the AD verdict with checking enabled
 ([RFC 6840 §5.7](https://www.rfc-editor.org/rfc/rfc6840.html#section-5.7)).
@@ -266,7 +266,7 @@ MTA-STS policy over verified HTTPS on port 443. Test zones require a loopback
 `sts_port`. The finding links the indicator, MX and `STSObservation` on
 `Evidence.email`. A validated policy adds a digest, mode, lifetime and MX
 match to the retrieval time, domain and outcome. Saved documents use the
-same parser without an HTTPS request. Neither domain check opens an SMTP session. Use an [explicit server and port](../reference/cli.md#smtp-server-targets) for a connection check.
+same parser without an HTTPS request. Neither domain check opens an SMTP session. Use an [explicit server and port](../../reference/cli.md#smtp-server-targets) for a connection check.
 
 For live and saved routes, `response_for` selects the same question by owner and type
 before and after redaction. A TLSA answer can exist even when its DNSSEC state
@@ -287,7 +287,7 @@ A policy-only scan can have DNS observations and zero cryptographic components.
 
 Here, secure means the source reported that state. See the
 [SMTP DANE route rules](https://www.rfc-editor.org/rfc/rfc7672.html#section-2.2)
-and the [saved-route regressions](../../tests/test_email_dane_coverage.py).
+and the [saved-route regressions](../../../tests/test_email_dane_coverage.py).
 
 ## 4. Code ownership
 
@@ -341,14 +341,14 @@ src/qureddy/
     └── email_domain.py            Email policy table
 ```
 
-The [shared projection](../../src/qureddy/scanners/common/dns_evidence.py)
+The [shared projection](../../../src/qureddy/scanners/common/dns_evidence.py)
 accepts a sequence of records and the caller's asset. Email supplies both.
 
 ```python
 yield from dns_evidence(receipt.dns, asset)
 ```
 
-The [renderer](../../src/qureddy/output/rich4/render.py) selects the table once.
+The [renderer](../../../src/qureddy/output/rich4/render.py) selects the table once.
 
 ```python
 if any(item.dns is not None for item in result.evidence):
@@ -362,13 +362,13 @@ before combining such snapshots. Never silently overwrite a response.
 
 ### One policy decision across inputs and outputs
 
-The [DMARC selector](../../src/qureddy/core/email_dmarc.py) compares the author
+The [DMARC selector](../../../src/qureddy/core/email_dmarc.py) compares the author
 and policy domains case-insensitively, selects the applicable tag and applies
 test mode once. For example, a saved `p=reject; t=y` policy and a TXT record
-requesting quarantine each earn 100 points. See the [email score rules](../quscore.md#12-email).
+requesting quarantine each earn 100 points. See the [email score rules](../../reporting/quscore.md#12-email).
 
-The [policy scorer](../../src/qureddy/core/email_policy_score.py) and
-[`Finding.primary_evidence`](../../src/qureddy/core/models.py) use the same
+The [policy scorer](../../../src/qureddy/core/email_policy_score.py) and
+[`Finding.primary_evidence`](../../../src/qureddy/core/models.py) use the same
 `policy_anchor` function. For a DANE publication covering two mail exchangers,
 the score and CSV cite the same TLSA observation. The finding keeps both
 associations and their MX evidence in `evidence_ids`. An unrelated observation
@@ -390,8 +390,8 @@ and [RFC 1982 §3.2](https://www.rfc-editor.org/rfc/rfc1982.html#section-3.2).
 
 ### Standalone DNS scoring budget
 
-The [`dns-policy-v1` calculation](../../src/qureddy/core/dns_budget.py) applies
-to a complete mail-domain policy assessment. The [evaluator](../../src/qureddy/core/dns_score.py)
+The [`dns-policy-v1` calculation](../../../src/qureddy/core/dns_budget.py) applies
+to a complete mail-domain policy assessment. The [evaluator](../../../src/qureddy/core/dns_score.py)
 reads only public observations keyed by evidence ID. It can repeat the decision
 without the original TXT values. Each measured factor cites its source.
 `ScanResult` checks the assessment again when the evidence IDs change.
@@ -443,7 +443,7 @@ handshake has its own endpoint and cannot supply missing DNS policy evidence.
 
 ## 5. Check a result
 
-Run the [domain command](../reference/cli.md#mail-domain-dns) with
+Run the [domain command](../../reference/cli.md#mail-domain-dns) with
 `--output-dir dns-reports`. Inspect the trust decisions and the effect on
 the score in the same report.
 
@@ -455,14 +455,14 @@ jq '.summary.quscore | {publication, coverage, gaps, score, rating}' dns-reports
 
 If a TLSA answer is present but DANE remains unresolved, check the MX
 decision first. Then check each TLSA owner for a usable authenticated
-association. If the input came from a [saved snapshot](../reference/cli.md#saved-dns-snapshots),
+association. If the input came from a [saved snapshot](../../reference/cli.md#saved-dns-snapshots),
 the imported trust labels alone cannot complete the assessment.
-[Compare a worked grade](../quscore.md#14-standalone-dns) with a case
+[Compare a worked grade](../../reporting/quscore.md#14-standalone-dns) with a case
 where a policy earns a measured zero.
 
 ### Live mail DNS trust
 
-The [trust check](../../scripts/check-live-dnssec-trust.sh) reads the running
+The [trust check](../../../scripts/check-live-dnssec-trust.sh) reads the running
 `qureddy-mail-test-dns` container on Docker's default bridge. It expects the
 `qureddy.test` mapping on loopback port 15553, an existing matching MailHog
 message on port 8025 and no published SMTP TLSA record. It uses jq, OpenSSL,
@@ -491,10 +491,10 @@ both processes, the private configuration and the disposable keys on exit.
 | Wrong DNSSEC anchor | EDE 6 produces one linked alert per question. OCSF keeps the message score off those alerts. |
 
 Two additional live checks use the same private resolver, with the public
-DNS root refused. The [hosted mail check](../../scripts/check-live-dns-validator.sh)
+DNS root refused. The [hosted mail check](../../../scripts/check-live-dns-validator.sh)
 publishes two digests of a live MailHog STARTTLS proxy certificate behind
 a CNAME. It checks the MX owner, TTL, DANE points and both CBOM algorithms.
-A second alias ends at a name without TLSA data. The [unsigned delegation check](../../scripts/check-live-unsigned-delegation.sh)
+A second alias ends at a name without TLSA data. The [unsigned delegation check](../../../scripts/check-live-unsigned-delegation.sh)
 changes only the resolver trust anchor and requires an unchanged TXT digest.
 
 ```sh
@@ -509,7 +509,7 @@ QuReddy requires one enclosing SOA RRset of the question's class in the
 parsed denial. An SOA at the owner contradicts NXDOMAIN for that name.
 See [RFC 2308 §3](https://www.rfc-editor.org/rfc/rfc2308.html#section-3).
 
-The [positive check](../../scripts/check-live-mail-trust.sh) uses a temporary
+The [positive check](../../../scripts/check-live-mail-trust.sh) uses a temporary
 NGINX STARTTLS proxy in front of MailHog. OpenSSL verifies the proxy and
 extracts its certificate. The script publishes the certificate and public
 key digests in a temporary signed zone and compares both with the reports.

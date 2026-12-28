@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -37,7 +37,7 @@ see [Contributing to QuReddy](../../CONTRIBUTING.md).
 
 ## 1. Before you contribute
 
-1. Read the [product overview](../../README.md) and [architecture](../explanation/architecture.md).
+1. Read the [product overview](../../README.md) and [architecture](../explanation/scan-evidence.md).
 2. Review the [engineering standards](coding-rules.md) before changing code.
 3. Check the [code examples](examples.md) before starting a new module.
 4. Confirm [review and release authority](../../MAINTAINERS.md).

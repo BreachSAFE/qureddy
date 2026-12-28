@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="docs/images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="docs/images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -29,7 +29,7 @@ or [inspect your own certificate](#22-offline-certificate).
 
 **Why act now?** An adversary can [store encrypted traffic today](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
 for future decryption. Upgrading a service tomorrow cannot protect those
-recordings. [Signature forgery](docs/quscore.md#how-to-read-signature-risk)
+recordings. [Signature forgery](docs/reporting/quscore.md#how-to-read-signature-risk)
 poses a separate risk to certificates, software and signed mail.
 
 [Quick start](#2-docker-quick-start) · [Report gallery](#55-report-gallery) · [Latest release](https://github.com/BreachSAFE/qureddy/releases/latest) · [Documentation](docs/README.md)
@@ -40,12 +40,12 @@ poses a separate risk to certificates, software and signed mail.
   Compare the negotiated key exchange with the alternatives the server accepts.
 - **STARTTLS** — Assess TLS upgrades in [**14 modes**](#32-all-14-starttls-modes),
   including SMTP, IMAP, PostgreSQL, MySQL and LDAP.
-- **DNS** — Assess [seven DNS controls](docs/architecture/dns-evidence.md#standalone-dns-scoring-budget),
+- **DNS** — Assess [seven DNS controls](docs/scanners/dns/evidence.md#standalone-dns-scoring-budget),
   including DNSSEC, DANE and CAA. Review the answers behind each result.
-- **Email** — Review [domain policy](docs/quscore.md#12-email), verify a signed
+- **Email** — Review [domain policy](docs/reporting/quscore.md#12-email), verify a signed
   message, check one SMTP connection or inspect a recorded delivery.
   Each grade identifies its scope.
-- **SSH** — Get a [QuScore for the server’s advertised algorithms](docs/quscore.md#11-ssh-offers).
+- **SSH** — Get a [QuScore for the server’s advertised algorithms](docs/reporting/quscore.md#11-ssh-offers).
   Review key exchange, host keys, ciphers and message authentication codes (MACs).
 - **IKE** — Record the versions and transforms observed in VPN gateway replies.
 - **Certificates** — Inspect PEM and DER files for certificate chains, public keys,
@@ -109,8 +109,8 @@ remain until a sufficiently powerful quantum computer becomes available.
 <p align="center">
   <a href="https://breachsafe.io/hndl">
     <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/harvest-now-decrypt-later.png">
-      <img src="docs/images/harvest-now-decrypt-later.svg" width="840" alt="An optical tap copies encrypted traffic between two servers into an archive for possible future decryption by a quantum computer.">
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/screenshots/harvest-now-decrypt-later.png">
+      <img src="docs/diagrams/scanners/harvest-now-decrypt-later.svg" width="840" alt="An optical tap copies encrypted traffic between two servers into an archive for possible future decryption by a quantum computer.">
     </picture>
   </a>
 </p>
@@ -168,7 +168,7 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 | Signed message | 606 (C) | Verified RSA-2048 DKIM signature |
 | Recorded delivery | 725 (B) | DKIM result and recorded SMTP TLS session |
 
-The [delivery grade](docs/quscore.md#12-email) adds SMTP transport evidence to the reported signature result. Scores can change as certificates expire and criteria evolve.
+The [delivery grade](docs/reporting/quscore.md#12-email) adds SMTP transport evidence to the reported signature result. Scores can change as certificates expire and criteria evolve.
 [Explore the examples](tests/artifacts/README.md) or
 [download the latest collection](#71-verify-a-signed-release).
 
@@ -193,7 +193,7 @@ Our run scored **710 (B)**. The server negotiated **X25519MLKEM768**
 and also accepted **X25519**. One legacy TLS 1.1 check timed out.
 [See what the coverage fields mean](#31-tls-coverage).
 
-![QuReddy on Caddy, 710 B, negotiated category 3 with a classical fallback and category 0 floor](docs/images/docker-tls-rich.png)
+![QuReddy on Caddy, 710 B, negotiated category 3 with a classical fallback and category 0 floor](docs/images/screenshots/docker-tls-rich.png)
 
 ### 2.1 SSH, STARTTLS and public wallets
 
@@ -240,7 +240,7 @@ docker run --rm --pull=always --network none \
   docker.io/breachsafe/qureddy:latest scan cert /input/server.pem --format rich4
 ```
 
-Check the [subject key, issuer signature, permitted use and validity](docs/quscore.md#13-offline-certificates).
+Check the [subject key, issuer signature, permitted use and validity](docs/reporting/quscore.md#13-offline-certificates).
 A file alone cannot show which key exchange a server negotiates or whether
 a client trusts the certificate.
 
@@ -262,11 +262,11 @@ Follow a target across to its collector, then down to its reports.
 | `qureddy scan tls smtp.example.org:587 --starttls smtp` | TLS capabilities after the service upgrades the connection |
 | `qureddy scan tls db.example.org:5432 --starttls postgres` | TLS capabilities after PostgreSQL accepts an SSLRequest |
 | `qureddy scan email smtp.example.org:587` | One SMTP connection with mandatory STARTTLS and peer verification |
-| `qureddy scan ssh ssh.example.org:22` | [Advertised algorithms](docs/how-to/scan-ssh.md) before login |
-| `qureddy scan ike vpn.example.org` | [VPN gateway replies](docs/how-to/scan-ike.md) and observed transforms |
+| `qureddy scan ssh ssh.example.org:22` | [Advertised algorithms](docs/scanners/ssh/README.md) before login |
+| `qureddy scan ike vpn.example.org` | [VPN gateway replies](docs/scanners/ike/README.md) and observed transforms |
 | `qureddy scan cert ./server.pem` | Public keys, usage, expiry and issuer signatures in PEM or DER |
 | `qureddy scan dns example.org` | [DNS publications](docs/reference/cli.md#mail-domain-dns), DNSSEC, CAA and SMTP TLSA observations |
-| `qureddy scan email example.org` | [Mail policy](docs/reference/email-profiles.md), with separate inputs for SMTP, messages and saved receipts |
+| `qureddy scan email example.org` | [Mail policy](docs/scanners/email/profiles.md), with separate inputs for SMTP, messages and saved receipts |
 | `qureddy scan wallet "$PUBLIC_ADDRESS"` | [Public keys and signatures](docs/reference/cli.md#6-qureddy-scan-wallet). Online lookups send the address to an indexer |
 | `qureddy scan dir ./artifacts --output files.cdx.json` | [Certificates, keys and OpenSSL configurations](docs/reference/cli.md#7-qureddy-scan-dir) in a directory |
 | `qureddy scan image registry.example.org/team/app:latest --output image.cdx.json` | [Cryptographic files](docs/reference/cli.md#8-qureddy-scan-image) in container layers |
@@ -283,9 +283,9 @@ the server accepted 3DES over TLS 1.0 before the probe timed out. The
 successful handshake established weak-cipher support. The timeout left
 the rest of that sweep incomplete. The same report preserved both facts.
 
-[![Direct TLS, PostgreSQL and SMTP feed the TLS collector. A single ScanResult supplies native JSON, a Nuclei finding export and a CycloneDX inventory.](docs/images/tls-scan-reports.svg)](docs/images/tls-scan-reports.svg)
+[![Direct TLS, PostgreSQL and SMTP feed the TLS collector. A single ScanResult supplies native JSON, a Nuclei finding export and a CycloneDX inventory.](docs/diagrams/reporting/tls-scan-reports.svg)](docs/diagrams/reporting/tls-scan-reports.svg)
 
-A [QuScore](docs/quscore.md#1-overview) applies when the scanner has a
+A [QuScore](docs/reporting/quscore.md#1-overview) applies when the scanner has a
 scoring method and enough evidence. IKE and wallet reports retain their
 observations without a grade. Directory and image scans return a separate
 Theia inventory.
@@ -312,7 +312,7 @@ The source scan found **zero components** even though
 Theia inventories files such as certificates and OpenSSL configurations.
 It does not trace cryptographic API calls in source code.
 
-[![QuReddy source returned zero components. The CA directory returned 888, the Nginx image 10,663 and the QuReddy image 10,713.](docs/images/artifact-inventories.svg)](docs/images/artifact-inventories.svg)
+[![QuReddy source returned zero components. The CA directory returned 888, the Nginx image 10,663 and the QuReddy image 10,713.](docs/diagrams/scanners/artifact-inventories.svg)](docs/diagrams/scanners/artifact-inventories.svg)
 
 The Nginx CBOM contained **1,776 certificate records**. ISRG Root X1
 appeared at 12 paths. Counting records alone overstates how many
@@ -333,12 +333,12 @@ qureddy scan email example.org -vvv
 `qureddy scan example.org` selects email. Choose `scan dns` explicitly for
 DNSSEC. Both accept a domain or a host-only URL such as `https://example.org/`.
 The exact hostname matters.
-`scan dns` grades [seven publication controls](docs/architecture/dns-evidence.md#standalone-dns-scoring-budget)
+`scan dns` grades [seven publication controls](docs/scanners/dns/evidence.md#standalone-dns-scoring-budget)
 when all are measurable. Use `-vvv` to trace each contribution to its DNS answer.
 `scan email` evaluates mail policy separately and can retrieve MTA-STS and
 BIMI over HTTPS. Neither domain command contacts SMTP.
 System DNS alone leaves DNSSEC indeterminate. To validate ordinary domains and
-hosted mail routes, [configure a trusted resolver](docs/reference/email-profiles.md#use-a-trusted-dns-validator).
+hosted mail routes, [configure a trusted resolver](docs/scanners/email/profiles.md#use-a-trusted-dns-validator).
 
 To inspect a [saved DNS snapshot](tests/fixtures/dns/snapshot.json)
 without network access, run
@@ -348,7 +348,7 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
   scan dns /tests/artifacts/dns/snapshot.json --format rich4 -vvv
 ```
 
-With [local DNS and MailHog](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox),
+With [local DNS and MailHog](docs/scanners/email/profiles.md#collect-an-original-from-a-test-inbox),
 compare `qureddy scan dns qureddy.test -vvv` with
 `qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 -vvv`.
 The [recorded local check](docs/reference/cli.md#local-mail-dns) measured
@@ -356,7 +356,7 @@ five of seven DNS controls. DNSSEC and DANE remained unresolved, so DNS
 stayed ungraded. A hybrid TLS connection cannot resolve either DNS question.
 
 For message verification, use an original message and key or a dedicated
-inbox. The [email security masterclass](docs/how-to/scan/masterclass/email-security.md)
+inbox. The [email security masterclass](docs/masterclasses/email-security.md)
 traces a signature through a message edit and into a CBOM.
 Run `qureddy scan email --help` for more examples.
 
@@ -375,7 +375,7 @@ falls back to plaintext, logs in or sends mail. The transport QuScore
 covers only that connection. A bare hostname selects the domain check.
 
 For the first command, open `smtp-run/scan.rich.txt` to read the verdict.
-Follow the [live SMTP walkthrough](docs/how-to/scan/masterclass/email-security.md#check-a-live-smtp-connection)
+Follow the [live SMTP walkthrough](docs/masterclasses/email-security.md#check-a-live-smtp-connection)
 to trace the peer certificate into `scan.cdx.json`. If required STARTTLS is
 missing, the report records an adverse result and the command exits `2`.
 See [SMTP server targets](docs/reference/cli.md#smtp-server-targets) for
@@ -404,7 +404,7 @@ distinct suites** across TLS 1.2 and 1.3. The [JSON report](docs/reference/json-
 recorded **six complete coverage checks** and one timeout. One coverage entry can
 represent many suites tested with the same protocol and runtime.
 
-A [separate TLS lab](docs/images/local-tls-rich.png) completed all seven
+A [separate TLS lab](docs/images/screenshots/local-tls-rich.png) completed all seven
 checks and scored **705 (B)**. Coverage tells you how much QuReddy measured.
 QuScore reflects the cryptography the service offered.
 
@@ -412,7 +412,7 @@ QuScore reflects the cryptography the service offered.
 
 Use the port of your listener. The examples below use `HOST` as a placeholder.
 [Each service has a different exchange before TLS](docs/reference/starttls-profiles.md#3-profile-catalog).
-The [architecture map](docs/images/qureddy-architecture.svg) shows how they
+The [architecture map](docs/diagrams/architecture/qureddy-architecture.svg) shows how they
 reach the same collector. Omitting the port keeps the TLS default of 443.
 
 | Service | Example command |
@@ -445,7 +445,7 @@ and the same ML-DSA-87 certificate.
 
 | Before · X25519 · 590 (D) | After · X25519MLKEM768 · 675 (C) |
 | --- | --- |
-| [![Local PostgreSQL assessment before enabling hybrid key exchange](docs/images/postgres-before.png)](docs/images/postgres-before.png) | [![Local PostgreSQL assessment with hybrid key exchange](docs/images/postgres-after.png)](docs/images/postgres-after.png) |
+| [![Local PostgreSQL assessment before enabling hybrid key exchange](docs/images/screenshots/postgres-before.png)](docs/images/screenshots/postgres-before.png) | [![Local PostgreSQL assessment with hybrid key exchange](docs/images/screenshots/postgres-after.png)](docs/images/screenshots/postgres-after.png) |
 
 The server still accepted classical X25519. The second report shows
 **NIST negotiated 3** for the hybrid connection and **NIST floor 0**
@@ -459,7 +459,7 @@ Compare it with the [RSA root](#22-offline-certificate). Here both the
 public key and the certificate signature use **ML-DSA-87**.
 
 A currently valid, compatible ML-DSA-87 leaf with an ML-DSA-87 issuer can
-earn **850 (A+)** under [certificate-v2](docs/quscore.md#13-offline-certificates).
+earn **850 (A+)** under [certificate-v2](docs/reporting/quscore.md#13-offline-certificates).
 The 300 base gains 200 for the subject key, 150 for the issuer signature,
 100 for compatible usage and 100 for validity.
 
@@ -470,9 +470,9 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 
 ## 4. QuScore and TLS assessments
 
-Check the [scoring matrix](docs/quscore.md#1-overview) before comparing
+Check the [scoring matrix](docs/reporting/quscore.md#1-overview) before comparing
 reports. TLS, SSH, certificate, DNS and email assessments each have their own
-scope. [IKE](docs/how-to/scan-ike.md#5-interpret-the-result) reports
+scope. [IKE](docs/scanners/ike/README.md#5-interpret-the-result) reports
 responder evidence and findings. Public wallets, directories and images
 also provide inventory without a numeric grade.
 
@@ -485,8 +485,8 @@ check the handshake status and coverage before repeating the assessment.
 | --- | --- | --- | --- | --- | --- | --- |
 | QuScore | 800–850 | 750–799 | 700–749 | 600–699 | 450–599 | 300–449 |
 
-BreachSAFE sets the [scoring rules](docs/quscore.md). If a TLS endpoint misses any
-[A+ requirement](docs/quscore.md#3-score-range-and-qurating), its score is capped at **799**.
+BreachSAFE sets the [scoring rules](docs/reporting/quscore.md). If a TLS endpoint misses any
+[A+ requirement](docs/reporting/quscore.md#3-score-range-and-qurating), its score is capped at **799**.
 
 **NIST security categories** describe individual algorithm parameter sets.
 [ML-KEM-768](https://csrc.nist.gov/pubs/fips/203/final) is category 3 and
@@ -505,16 +505,16 @@ comes from a separate PostgreSQL deployment. Select any diagram to enlarge it.
       <th width="50%" align="center">PostgreSQL STARTTLS · 799 (A)</th>
     </tr>
     <tr>
-      <td><a href="docs/images/lab-quscore.png"><img src="docs/images/lab-quscore.png" alt="Local lab, 850 A+, ML-KEM-1024 and ML-DSA-87"></a></td>
-      <td><a href="docs/images/postgres-quscore.png"><img src="docs/images/postgres-quscore.png" alt="PostgreSQL, 799 A, X25519MLKEM768 and ML-DSA-87"></a></td>
+      <td><a href="docs/images/screenshots/lab-quscore.png"><img src="docs/images/screenshots/lab-quscore.png" alt="Local lab, 850 A+, ML-KEM-1024 and ML-DSA-87"></a></td>
+      <td><a href="docs/images/screenshots/postgres-quscore.png"><img src="docs/images/screenshots/postgres-quscore.png" alt="PostgreSQL, 799 A, X25519MLKEM768 and ML-DSA-87"></a></td>
     </tr>
     <tr>
       <th align="center">example.com · 715 (B)</th>
       <th align="center">badssl.com · 453 (D)</th>
     </tr>
     <tr>
-      <td><a href="docs/images/example-quscore.png"><img src="docs/images/example-quscore.png" alt="example.com, 715 B, X25519MLKEM768 and ECDSA"></a></td>
-      <td><a href="docs/images/badssl-quscore.png"><img src="docs/images/badssl-quscore.png" alt="BadSSL, 453 D, RSA-2048 and seven CWE citations"></a></td>
+      <td><a href="docs/images/screenshots/example-quscore.png"><img src="docs/images/screenshots/example-quscore.png" alt="example.com, 715 B, X25519MLKEM768 and ECDSA"></a></td>
+      <td><a href="docs/images/screenshots/badssl-quscore.png"><img src="docs/images/screenshots/badssl-quscore.png" alt="BadSSL, 453 D, RSA-2048 and seven CWE citations"></a></td>
     </tr>
   </tbody>
 </table>
@@ -536,7 +536,7 @@ The two [certificate scans](#2-docker-quick-start) earned the same usage
 and validity points. Their public keys and signatures explain the entire
 160-point difference.
 
-| [Certificate factor](docs/quscore.md#13-offline-certificates) | ISRG Root X1 | [ML-DSA-87 example](#34-offline-ml-dsa-87-example) |
+| [Certificate factor](docs/reporting/quscore.md#13-offline-certificates) | ISRG Root X1 | [ML-DSA-87 example](#34-offline-ml-dsa-87-example) |
 | --- | ---: | ---: |
 | Base | 300 | 300 |
 | Subject key | 110 | 200 |
@@ -601,7 +601,7 @@ See [file names and requirements](docs/reference/cli.md#10-output-formats).
 QuReddy links findings to evidence in one `ScanResult`. HTML and PDF use the
 CycloneDX inventory. Directory and image scans take the separate Theia path.
 
-![The scanner collects evidence once. Reports and exports share one result. Theia produces a separate file inventory.](docs/images/qureddy-report-flow.svg)
+![The scanner collects evidence once. Reports and exports share one result. Theia produces a separate file inventory.](docs/diagrams/reporting/qureddy-report-flow.svg)
 
 </details>
 
@@ -618,14 +618,14 @@ In this saved BadSSL import, the endpoint accepted `DES-CBC3-SHA` under
 TLS 1.0. **Description** names the observed cipher and protocol. **Mitigation**
 explains where to retire the suite and how to verify the change.
 
-![DefectDojo shows badssl.com on port 443, the accepted DES-CBC3-SHA cipher under TLSv1 and its mitigation](docs/images/badssl-defectdojo-finding.png)
+![DefectDojo shows badssl.com on port 443, the accepted DES-CBC3-SHA cipher under TLSv1 and its mitigation](docs/images/screenshots/badssl-defectdojo-finding.png)
 
 The **References** panel shows six distinct links. The scanner supplied
 SWEET32 and NIST SP 800-131A. The [registry](#54-finding-registry-and-cwe-mappings)
 supplied five links, including the same NIST document. QuReddy kept that
 link once and included both BreachSAFE migration resources.
 
-![Six references in DefectDojo, including breachsafe.io/crypto101 and breachsafe.io/pqc-migration](docs/images/badssl-defectdojo-references.png)
+![Six references in DefectDojo, including breachsafe.io/crypto101 and breachsafe.io/pqc-migration](docs/images/screenshots/badssl-defectdojo-references.png)
 
 ### 5.2 ArcherySec integration
 
@@ -644,14 +644,14 @@ The CBOM and DefectDojo examples come from separate runs.
 3DES and legacy TLS. The PostgreSQL lab scored **799 (A)** with hybrid
 X25519MLKEM768, an ML-DSA-87 signature and a classical fallback.
 
-![KRYPTONITE compares BadSSL with the hybrid PostgreSQL lab, including key exchange, certificate signatures and fallback](docs/images/badssl-kryptonite-comparison.png)
+![KRYPTONITE compares BadSSL with the hybrid PostgreSQL lab, including key exchange, certificate signatures and fallback](docs/images/screenshots/badssl-kryptonite-comparison.png)
 
 Under **Explore → CWE paths**, seven of the 14 saved BadSSL findings
 cite a weakness. Three link 3DES to CWE-327. Four link TLS 1.0 or 1.1 to
 CWE-757. [Explore the full graph](docs/how-to/sample-output.md#4-save-a-cbom-in-crypt)
 to see the other algorithms and certificates.
 
-![KRYPTONITE connects three 3DES findings to CWE-327 and four legacy TLS findings to CWE-757](docs/images/badssl-kryptonite-cwe.png)
+![KRYPTONITE connects three 3DES findings to CWE-327 and four legacy TLS findings to CWE-757](docs/images/screenshots/badssl-kryptonite-cwe.png)
 
 ### 5.4 Finding registry and CWE mappings
 
@@ -661,7 +661,7 @@ The [registry](src/qureddy/data/registry.json) added the rationale,
 remediation and citations for `tls.transport.weak`. The DefectDojo finding
 shows the evidence and six combined references.
 
-[![The TLS scanner contributed two URLs and the registry contributed five. One shared NIST URL left six distinct references on the finding before export.](docs/images/badssl-registry.svg)](docs/images/badssl-registry.svg)
+[![The TLS scanner contributed two URLs and the registry contributed five. One shared NIST URL left six distinct references on the finding before export.](docs/diagrams/reporting/badssl-registry.svg)](docs/diagrams/reporting/badssl-registry.svg)
 
 Match `finding_hash` to `matcher-name` to check that you imported the same
 finding. **CWE** identifies the kind of weakness. **CVSS** describes its
@@ -692,7 +692,7 @@ BadSSL screenshots above come from separate TLS scans.
 
 | [Download HTML](tests/artifacts/reports/delivery.html) | [Open PDF](tests/artifacts/reports/delivery.pdf) |
 | --- | --- |
-| [![The HTML report shows the delivery grade and the scope of the SMTP and DKIM assessment.](docs/images/delivery-html.png)](tests/artifacts/reports/delivery.html) | [![The PDF records the same delivery assessment and both findings.](docs/images/delivery-pdf.png)](tests/artifacts/reports/delivery.pdf) |
+| [![The HTML report shows the delivery grade and the scope of the SMTP and DKIM assessment.](docs/images/screenshots/delivery-html.png)](tests/artifacts/reports/delivery.html) | [![The PDF records the same delivery assessment and both findings.](docs/images/screenshots/delivery-pdf.png)](tests/artifacts/reports/delivery.pdf) |
 
 On GitHub, use **Download raw file** to save the HTML and open it locally.
 
@@ -701,14 +701,14 @@ with a comma delimiter. The preview shows selected columns out of 140.
 Compare the RSA-2048 signature in the first row with the hybrid SMTP
 exchange in the second. They protect different parts of the delivery.
 
-![Excel shows the DKIM signature at category 0 and the X25519MLKEM768 exchange at category 3.](docs/images/delivery-csv.png)
+![Excel shows the DKIM signature at category 0 and the X25519MLKEM768 exchange at category 3.](docs/images/screenshots/delivery-csv.png)
 
 **[SARIF](tests/artifacts/reports/delivery.sarif).** Select the SMTP result
 in a [SARIF viewer](https://github.com/glogai/glog-sarif-viewer) to inspect the
 session. Use the [native JSON](tests/artifacts/reports/delivery.json) to
 trace its evidence or [compare all nine downloads](tests/artifacts/README.md#2-compare-the-reports).
 
-![A SARIF viewer lists both email results and displays the selected SMTP session.](docs/images/delivery-sarif.png)
+![A SARIF viewer lists both email results and displays the selected SMTP session.](docs/images/screenshots/delivery-sarif.png)
 
 ## 6. Audit evidence
 
@@ -782,7 +782,7 @@ Expect `OK` for each file listed in the demo manifest.
 | --- | --- |
 | Docker cannot read the input | Check the host file exists, the mount is readable and the command uses the path inside the container. |
 | A report exists but the command failed | Keep stderr. Check the [exit code](docs/reference/exit-codes.md#2-the-codes) and `summary.failure_category` before consuming the report. |
-| The grade is missing | Read `summary.quscore_reason` and check [coverage and scope](docs/quscore.md#1-overview). A certificate chain produces an inventory. |
+| The grade is missing | Read `summary.quscore_reason` and check [coverage and scope](docs/reporting/quscore.md#1-overview). A certificate chain produces an inventory. |
 | DefectDojo shows no results | Select **Nuclei Scan**, supply `scan.nuclei.jsonl` and compare its row count with `summary.finding_count` in `scan.json`. |
 
 For CI, separate collection success from the decision to accept a build.
@@ -825,6 +825,6 @@ The Docker image includes [CBOMkit Theia](LICENSES/Apache-2.0.txt) and
 ## 8. Documentation and support
 
 - **Get started** · [Documentation](docs/README.md) · [Installation](docs/how-to/install.md) · [CLI options](docs/reference/cli.md)
-- **Read a report** · [QuScore calculation](docs/quscore.md) · [CBOM fields](docs/reference/cbom.md) · [Sample reports](docs/how-to/sample-output.md)
+- **Read a report** · [QuScore calculation](docs/reporting/quscore.md) · [CBOM fields](docs/reference/cbom.md) · [Sample reports](docs/how-to/sample-output.md)
 - **Automate** · [JSON in CI](docs/how-to/json-output-for-ci.md) · [Exit codes](docs/reference/exit-codes.md)
 - **Get help** · [Report a bug](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)

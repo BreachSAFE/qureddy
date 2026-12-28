@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -20,13 +20,13 @@ Use the [CLI reference](cli.md) for commands and the [JSON schema](json-schema.m
 
 | Question | Reference |
 | --- | --- |
-| Which flags and inputs are supported? | [Commands](cli.md#2-qureddy-scan), [STARTTLS modes](starttls-profiles.md), [mail inputs](email-profiles.md) |
-| What did DNS establish? | [DNSSEC and route evidence](../architecture/dns-evidence.md#reading-smtp-dane-coverage), [trusted validators](email-profiles.md#use-a-trusted-dns-validator) |
-| Why is the result ungraded? | [QuScore eligibility](../quscore.md#1-overview), [NIST categories](../quscore.md#2-nist-categories-and-quscore), [coverage limits](known-limitations.md) |
+| Which flags and inputs are supported? | [Commands](cli.md#2-qureddy-scan), [STARTTLS modes](starttls-profiles.md), [mail inputs](../scanners/email/profiles.md) |
+| What did DNS establish? | [DNSSEC and route evidence](../scanners/dns/evidence.md#reading-smtp-dane-coverage), [trusted validators](../scanners/email/profiles.md#use-a-trusted-dns-validator) |
+| Why is the result ungraded? | [QuScore eligibility](../reporting/quscore.md#1-overview), [NIST categories](../reporting/quscore.md#2-nist-categories-and-quscore), [coverage limits](known-limitations.md) |
 | What produced a finding? | [Evidence](json-schema.md#7-evidence), [registry guidance](json-schema.md#finding-registry), [scanner contract](scan-contract.md) |
 | What survives an export? | [Output formats](cli.md#10-output-formats), [CycloneDX CBOM](cbom.md), [occurrence provenance](cbom-occurrence-provenance.md) |
 | What should automation check? | [Exit codes](exit-codes.md), [failure categories](failure-categories.md), [host integration](host-integration.md) |
-| Where is the underlying standard? | [Standards by protocol and report field](../references/README.md) |
+| Where is the underlying standard? | [Standards by protocol and report field](standards.md) |
 | Where is a change tracked? | [Releases and milestones](milestones.md) |
 
 ## Investigate a scan

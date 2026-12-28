@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -394,7 +394,7 @@ docker run --rm --pull=never --network none --read-only "$image" scan email /tes
 ```
 
 Our run scored **606 (C)** for the verified message and **725 (B)** for the delivery.
-The [email security masterclass](scan/masterclass/email-security.md) explains
+The [email security masterclass](../masterclasses/email-security.md) explains
 the points and shows how to export the inventory.
 
 To export a bundle, save your receipt as `mail.json` and mount it read-only.
@@ -409,12 +409,12 @@ docker run --rm --pull=never --network none --read-only \
 ```
 
 **Local MailHog inbox.** With host networking available, use your existing
-MailHog API and [local DNS mapping](../reference/email-profiles.md#collect-an-original-from-a-test-inbox).
+MailHog API and [local DNS mapping](../scanners/email/profiles.md#collect-an-original-from-a-test-inbox).
 This example assumes MailHog on port 8025 and a signing key published in
 your `qureddy.test` zone. The sender domain selects the original. The
 inbox URL identifies where to read it. No SMTP session is opened.
 To check the SMTP listener itself, follow the
-[live SMTP walkthrough](scan/masterclass/email-security.md#check-a-live-smtp-connection)
+[live SMTP walkthrough](../masterclasses/email-security.md#check-a-live-smtp-connection)
 using the server's SMTP port, commonly 1025 in a MailHog lab.
 
 ```sh

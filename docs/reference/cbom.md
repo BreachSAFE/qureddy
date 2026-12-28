@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -12,7 +12,7 @@
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 `--format cbom` emits one CycloneDX 1.7 JSON Cryptography Bill of Materials
-(CBOM). This reference covers QuReddy’s [projection of a scan result](../explanation/cbom-design.md).
+(CBOM). This reference covers QuReddy’s [projection of a scan result](../reporting/cbom-design.md).
 Directory and image scans return [Theia’s CBOM](cli.md#7-qureddy-scan-dir) directly.
 
 ## Contents
@@ -81,7 +81,7 @@ selected.
 Read `qureddy:scan.quscore_method` and `qureddy:scan.quscore_scope`
 alongside the primary `qureddy:scan.quscore`. A method can report a
 coverage gap without a score. A provisional email policy subtotal can
-appear without a letter rating. See [QuScore](../quscore.md#1-overview).
+appear without a letter rating. See [QuScore](../reporting/quscore.md#1-overview).
 
 Three optional metadata properties record measured key exchange categories.
 `qureddy:scan.nist.negotiated`, `qureddy:scan.nist.best_offered`, and
@@ -119,7 +119,7 @@ Use the original IDs in `.id` to resolve the factor sources in
 `qureddy:email.policy_score` for a separate email policy assessment.
 Both are JSON objects. The former contains the factor list. The latter
 contains the policy assessment alongside the primary grade. A batch can
-share a signing algorithm and retain [distinct delivery grades](../explanation/cbom-design.md#4-decision-native-structures-settled).
+share a signing algorithm and retain [distinct delivery grades](../reporting/cbom-design.md#4-decision-native-structures-settled).
 
 | Source | What can appear in the inventory |
 | --- | --- |
@@ -471,7 +471,7 @@ fields, see [metadata](#3-metadata).
 | `qureddy:provenance.source_revision`, `qureddy:provenance.source_dirty` | when supplied | Source revision and whether the source had local changes |
 | `qureddy:provenance.container_digest` | when supplied | Recorded container digest |
 | `qureddy:scan.readiness` | always | run-level readiness verdict |
-| `qureddy:scan.nist_quantum_security_level` | one per category, when established | Distinct [levels](../quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `0` denotes known classical evidence |
+| `qureddy:scan.nist_quantum_security_level` | one per category, when established | Distinct [levels](../reporting/quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `0` denotes known classical evidence |
 | `qureddy:scan.nist_quantum_security_level_max` | when established | Largest reported level across those algorithms. Omitted when none is known |
 | `qureddy:scan.effective_readiness` | when interpretation is present | Effective readiness from the interpretation |
 | `qureddy:scan.policy_id`, `qureddy:scan.policy_version` | when interpretation or a standalone DNS score is present | Assessment policy identity |

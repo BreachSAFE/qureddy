@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -53,7 +53,7 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 
 Look for `CN=ISRG Root X1` in the subject and `4096` in `public_key_bits`.
 The public key size and the issuer’s signature algorithm describe different
-properties. See the [certificate score](../quscore.md#13-offline-certificates)
+properties. See the [certificate score](../reporting/quscore.md#13-offline-certificates)
 to trace their contributions.
 
 ## 3. Choose a live check
@@ -71,8 +71,8 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-For an authorized endpoint, follow the [TLS](../how-to/scan-tls.md) or
-[SSH](../how-to/scan-ssh.md) guide. For a mail service, compare
+For an authorized endpoint, follow the [TLS](../scanners/tls/README.md) or
+[SSH](../scanners/ssh/README.md) guide. For a mail service, compare
 [published domain policy](../reference/cli.md#mail-domain-dns) with
 [one SMTP session](../reference/cli.md#smtp-server-targets).
 See the [Docker guide](../how-to/docker.md) for networking options or

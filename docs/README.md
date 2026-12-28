@@ -2,8 +2,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -22,6 +22,8 @@ For a local installation, follow the [Docker guide](how-to/docker.md) or
 3. [How QuReddy works](#3-how-qureddy-works)
 
 ## 1. Choose a scan
+
+[Browse all nine scanners](scanners/README.md) · [Compare reports](reporting/README.md) · [Open the diagrams](diagrams/README.md)
 
 For mail, choose the question first. A domain can publish a strong policy
 even when an individual server fails its certificate check.
@@ -48,19 +50,19 @@ from the directory containing your evidence.
 | Question | Command and guide |
 | --- | --- |
 | Which DNS controls are published? | [`qureddy scan dns example.org -vvv`](reference/cli.md#mail-domain-dns) |
-| How does the mail domain handle policy? | [`qureddy scan email example.org`](how-to/scan/masterclass/email-security.md#4-check-published-policy) |
+| How does the mail domain handle policy? | [`qureddy scan email example.org`](masterclasses/email-security.md#4-check-published-policy) |
 | Does this SMTP server negotiate verified TLS? | [`qureddy scan email smtp.example.org:587`](reference/cli.md#smtp-server-targets) |
-| What TLS options does it offer after STARTTLS? | [`qureddy scan tls smtp.example.org:587 --starttls smtp`](how-to/scan-tls.md) |
-| What did the sender sign? | [`qureddy scan email ./message.eml`](how-to/scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line) |
+| What TLS options does it offer after STARTTLS? | [`qureddy scan tls smtp.example.org:587 --starttls smtp`](scanners/tls/README.md) |
+| What did the sender sign? | [`qureddy scan email ./message.eml`](masterclasses/email-security.md#2-verify-a-message-and-change-one-line) |
 
-If DNSSEC reads `indeterminate`, check the [resolver configuration](reference/email-profiles.md#use-a-trusted-dns-validator)
-before judging the domain. Follow the [DANE walkthrough](architecture/dns-evidence.md#reading-smtp-dane-coverage)
+If DNSSEC reads `indeterminate`, check the [resolver configuration](scanners/email/profiles.md#use-a-trusted-dns-validator)
+before judging the domain. Follow the [DANE walkthrough](scanners/dns/evidence.md#reading-smtp-dane-coverage)
 to distinguish a published TLSA record from an authenticated one.
 
 | Other targets | Where to start |
 | --- | --- |
-| Network services | [TLS](how-to/scan-tls.md), [IP with SNI](how-to/scan-ip-with-sni.md), [SSH and SFTP](how-to/scan-ssh.md), [IKE](how-to/scan-ike.md) |
-| Certificates | [Compare an offline certificate with a live TLS report](how-to/sample-output.md#5-compare-certificate-and-tls-results) |
+| Network services | [TLS](scanners/tls/README.md), [IP with SNI](scanners/tls/custom-sni.md), [SSH and SFTP](scanners/ssh/README.md), [IKE](scanners/ike/README.md) |
+| Certificates | [Compare an offline certificate with the chain a service presents](scanners/certificates/README.md) |
 | Public wallet addresses | [Wallet inputs and indexer options](reference/cli.md#6-qureddy-scan-wallet) |
 | Software inventory | [Directory](reference/cli.md#7-qureddy-scan-dir) or [container image](reference/cli.md#8-qureddy-scan-image) |
 
@@ -68,8 +70,8 @@ to distinguish a published TLSA record from an authenticated one.
 
 - **Assess future decryption risk.** [Harvest now, decrypt later](explanation/hndl.md)
   uses one delivery to explain how hybrid transport and an RSA signature can coexist.
-- **Interpret a grade.** Check [what QuScore measures](quscore.md), the
-  [DNS scoring budget](architecture/dns-evidence.md#standalone-dns-scoring-budget)
+- **Interpret a grade.** Check [what QuScore measures](reporting/quscore.md), the
+  [DNS scoring budget](scanners/dns/evidence.md#standalone-dns-scoring-budget)
   and [why a scan can be ungraded](reference/known-limitations.md).
 - **Trace a finding.** Look up [registry guidance and CWE mappings](reference/json-schema.md#finding-registry),
   then follow the evidence IDs in [native JSON](reference/json-schema.md).
@@ -88,7 +90,7 @@ Browse [all how-to guides](how-to/),
 ## 3. How QuReddy works
 
 - **Trace a scan.** Find the collector for each command in the [architecture map](architecture/README.md).
-- **Understand a finding.** Follow a result through the [data model](architecture/data-model.md) or trace a [DNS policy decision](architecture/dns-evidence.md).
+- **Understand a finding.** Follow a result through the [data model](architecture/data-model.md) or trace a [DNS policy decision](scanners/dns/evidence.md).
 - **Follow the code.** The [application deep dive](architecture/application-deep-dive.md) maps command handlers to collectors, scoring and report writers.
 
 For bug reports and suggestions, see [Contributing to QuReddy](../CONTRIBUTING.md).

@@ -5,8 +5,8 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="docs/images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="docs/images/branding/qureddy-header-light.png">
   </picture>
 </a>
 

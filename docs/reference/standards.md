@@ -7,12 +7,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Report fields](../reference/README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
 Start with the role an algorithm played. A TLS session can use hybrid key
 agreement while the server's certificate carries a classical signature.
@@ -50,7 +50,7 @@ flowchart TD
 
 The ML-KEM parameter sets 512, 768 and 1024 correspond to NIST security
 categories 1, 3 and 5 respectively. A category describes a cryptographic
-primitive. [QuScore](../quscore.md#2-nist-categories-and-quscore) describes
+primitive. [QuScore](../reporting/quscore.md#2-nist-categories-and-quscore) describes
 a specific assessment. A category on one observation cannot determine
 the grade of an entire service.
 
@@ -58,8 +58,8 @@ the grade of an entire service.
 
 | Question | Specification | QuReddy evidence |
 | --- | --- | --- |
-| Did the mail domain pass the applicable DMARC checks? | [RFC 9989](https://www.rfc-editor.org/rfc/rfc9989.html) supersedes RFCs 7489 and 9091. | [Published policy and message evidence](../how-to/scan/masterclass/email-security.md) answer different questions. |
-| Is a mail route authenticated? | [SMTP DANE](https://www.rfc-editor.org/rfc/rfc7672.html) and [MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html) | [DNS trust and route selection](../architecture/dns-evidence.md) precede a claim about a TLSA record. A policy indicator alone leaves the HTTPS policy contents unknown. |
+| Did the mail domain pass the applicable DMARC checks? | [RFC 9989](https://www.rfc-editor.org/rfc/rfc9989.html) supersedes RFCs 7489 and 9091. | [Published policy and message evidence](../masterclasses/email-security.md) answer different questions. |
+| Is a mail route authenticated? | [SMTP DANE](https://www.rfc-editor.org/rfc/rfc7672.html) and [MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html) | [DNS trust and route selection](../scanners/dns/evidence.md) precede a claim about a TLSA record. A policy indicator alone leaves the HTTPS policy contents unknown. |
 | Did a gateway establish an authenticated tunnel? | [IKEv2](https://www.rfc-editor.org/rfc/rfc7296.html), [multiple key exchanges](https://www.rfc-editor.org/rfc/rfc9370.html) and [IKEv1 deprecation](https://www.rfc-editor.org/rfc/rfc9395.html) | [IKE discovery](../masterclasses/ike.md) can identify a rejection or transform. Authenticated session evidence is separate. |
 
 Check a document's status before quoting a migration deadline. For example,
@@ -75,7 +75,7 @@ can contain several components for one observation.
 
 Follow the [certificate example](../masterclasses/architecture.md#6-follow-the-certificate-into-cyclonedx)
 to resolve the public key and signature references. For an exported document,
-use the [field guide](../reference/cbom.md), [occurrence grammar](../reference/cbom-occurrence-provenance.md)
+use the [field guide](cbom.md), [occurrence grammar](cbom-occurrence-provenance.md)
 and [conformance procedure](../engineering/cbom-conformance.md) together.
 A schema can check the document's structure. Completeness requires the
 original observations.

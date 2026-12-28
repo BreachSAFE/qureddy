@@ -7,8 +7,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../images/branding/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/branding/qureddy-header-light.png">
   </picture>
 </a>
 
@@ -42,19 +42,19 @@ flowchart TD
 | Course | Question to answer | Material |
 | --- | --- | --- |
 | [Product architecture](architecture.md) | Where did a finding's six references come from? | BadSSL screenshots, a certificate bundle and field-level comparisons |
-| [Email security](../how-to/scan/masterclass/email-security.md) | Can a message have a classical signature and hybrid transport? | Message, DKIM key, delivery evidence and [saved exports](../../tests/artifacts/reports/) |
+| [Email security](email-security.md) | Can a message have a classical signature and hybrid transport? | Message, DKIM key, delivery evidence and [saved exports](../../tests/artifacts/reports/) |
 | [IKE and IPsec](ike.md) | How do three replies become one finding and no tunnel grade? | A strongSwan capture explained by mode, notification and confidence |
 
 ## 2. Continue by protocol
 
 | Topic | Current guide |
 | --- | --- |
-| TLS versions, ciphers and hybrid negotiation | [TLS collection](../how-to/scan-tls.md) and [harvest now, decrypt later](../explanation/hndl.md) |
-| DNSSEC, DANE and mail policy | [DNS evidence](../architecture/dns-evidence.md) and [mail input profiles](../reference/email-profiles.md) |
-| SSH key exchange and host keys | [Read server offers](../how-to/scan-ssh.md) |
-| X.509 and signature risk | [First certificate scan](../tutorials/your-first-scan.md) and [signing risk](../quscore.md#how-to-read-signature-risk) |
+| TLS versions, ciphers and hybrid negotiation | [TLS collection](../scanners/tls/README.md) and [harvest now, decrypt later](../explanation/hndl.md) |
+| DNSSEC, DANE and mail policy | [DNS evidence](../scanners/dns/evidence.md) and [mail input profiles](../scanners/email/profiles.md) |
+| SSH key exchange and host keys | [Read server offers](../scanners/ssh/README.md) |
+| X.509 and signature risk | [First certificate scan](../tutorials/your-first-scan.md) and [signing risk](../reporting/quscore.md#how-to-read-signature-risk) |
 
-Use the [standards index](../references/README.md) for the underlying
+Use the [standards index](../reference/standards.md) for the underlying
 specifications and the [CLI reference](../reference/cli.md) for supported
 commands.
 
