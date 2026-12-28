@@ -37,7 +37,9 @@ image and return a CycloneDX cryptography bill of materials (CBOM) directly.
 
 ### Scanner and service map
 
-[![Nine scan commands. TLS, SSH, IKE, certificate, wallet, DNS and email scans produce a ScanResult. Directory and image inventories return a CBOM from Theia.](../images/scan-routes.svg)](../images/scan-routes.svg)
+[![TLS, SSH, IKE, DNS, certificate, email and wallet scans produce a ScanResult. Theia returns a CycloneDX CBOM for directory and container image scans.](../images/scanner-service-map.svg)](../images/scanner-service-map.svg)
+
+[Compare inputs and outputs for all nine commands](../images/scan-routes.svg)
 
 | Commands | Diagram and walkthrough |
 | --- | --- |
