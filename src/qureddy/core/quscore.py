@@ -94,9 +94,15 @@ class QuScoreResult(BaseModel):
     @property
     def limitation(self) -> str | None:
         """Surface an incomplete certificate or a grade limit to all renderers."""
-        return (
-            self.rating_description if self.rating is None or self.raw_score > self.score else None
-        )
+        return self.rating_description if self.status != "assessed" else None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def status(self) -> Literal["provisional", "limited", "assessed"]:
+        """Distinguish an ungraded subtotal from a graded path capped by policy."""
+        if self.rating is None:
+            return "provisional"
+        return "limited" if self.raw_score > self.score else "assessed"
 
     @computed_field  # type: ignore[prop-decorator]
     @property

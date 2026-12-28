@@ -1,12 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""ScanResult → Rich4 assessment with separate grades for each measured subject.
-
-Primary score → grade, limitation and attributed factors
-Signature observations → inline forgery risk and a table for distinct methods
-Additional DNS evidence → separate policy grade, limitation and factors
-Message points → display the scale supplied by the email scoring model
-"""
+"""Render each ScanResult grade with its subject, limitations and evidence sources."""
 
 from __future__ import annotations
 

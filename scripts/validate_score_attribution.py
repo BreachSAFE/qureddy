@@ -16,12 +16,13 @@ from typing import Any
 from scripts.bundle_json import same_json
 
 from qureddy.core._quscore_evidence import issuer_points
-from qureddy.core._quscore_tables import compact_label
+from qureddy.core._quscore_tables import CERTIFICATE_POINTS, compact_label
 from qureddy.core.certificate import CertificateDetails
 from qureddy.core.certificate_score import assess_certificate
 from qureddy.core.dns import DNSObservation
 from qureddy.core.dns_score import assess_dns
 from qureddy.core.quscore_factors import parameter_factors
+from qureddy.core.signatures import classify_pqc_signature
 from qureddy.core.target_models import DNSDomainTarget
 
 type _Row = dict[str, Any]
@@ -96,16 +97,17 @@ def _leaf(row: _Row) -> _Row | None:
         or row.get("failure_category") is not None
         or not isinstance(cert, dict)
         or cert.get("is_ca")
+        or cert.get("usage_readable") is False
+        or cert.get("certificate_role") != "leaf"
         or cert.get("input_kind")
         or not cert.get("signature_algorithm")
     ):
         return None
     chain = cert.get("chain")
-    role = cert.get("certificate_role")
     if chain is None:
-        return cert if role == "leaf" else None
+        return cert
     index = chain.get("wire_index") if isinstance(chain, dict) else None
-    return cert if type(index) is int and index == 0 and role in (None, "leaf") else None
+    return cert if type(index) is int and index == 0 else None
 
 
 def _certificate(score: _Row, rows: _Index) -> _Row:
@@ -122,7 +124,11 @@ def _certificate(score: _Row, rows: _Index) -> _Row:
     leaf = leaves.get(factor.get("source") or "")
     if not leaf or algorithm != leaf["signature_algorithm"]:
         raise ValueError("QuScore certificate source disagrees with the endpoint leaf")
-    if factor["points"] != issuer_points(CertificateDetails.model_validate(leaf)):
+    # Check the registry key independently so a casing mismatch cannot pass as zero.
+    if pq := classify_pqc_signature(algorithm):
+        if factor["points"] != CERTIFICATE_POINTS.get(pq[0].upper()):
+            raise ValueError("QuScore signature credit disagrees with its registered parameter set")
+    elif factor["points"] != issuer_points(CertificateDetails.model_validate(leaf)):
         raise ValueError("QuScore certificate weight differs from the observed issuer")
     return leaf
 

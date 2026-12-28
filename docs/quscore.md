@@ -143,6 +143,7 @@ environment to a [NIST CMVP record](https://csrc.nist.gov/projects/cryptographic
 | `score` | `int` | Published value after limits and the A+ eligibility check |
 | `rating` | `QuRating` or `null` | A+ / A / B+ / B / C / D / F, or a provisional subtotal |
 | `rating_description` | `str` | Human-readable meaning |
+| `status` | `str` | `assessed`, `limited` when capped, or `provisional` when the leaf is unresolved |
 | `factors` | `list[ScoreFactor]` | Itemized breakdown by pillar |
 
 ## 3. Score range and QuRating
@@ -177,6 +178,11 @@ the top of the eligible band. `raw_score` preserves the arithmetic and
 | Certificate | +90 | Issuer signature on the separately observed endpoint leaf |
 
 Each factor cites an evidence ID. Check the certificate source separately.
+An observed, registered group without a policy weight contributes zero
+exchange points. The measured protocol and cipher still count. The
+endpoint certificate requires an explicit leaf role even if the server
+sends other certificates. A local cipher enumeration failure leaves
+older protocol support undetermined and cannot establish A+ eligibility.
 The leaf fetch can use a different connection to the same asset.
 
 ## 5. Negotiated vs offered

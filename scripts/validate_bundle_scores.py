@@ -119,10 +119,14 @@ def _check_totals(scanner: str, score: _Row) -> None:
     if type(score["score"]) is not int or score["score"] != bounded:
         raise ValueError("scan.json: QuScore differs from bounded factor total")
     provisional = score.get("status") == "provisional"
-    if provisional and (score.get("scope") != "policy" or not score.get("policy_gaps")):
-        raise ValueError("scan.json: provisional grade requires unresolved policy checks")
     if scanner == "tls":
-        provisional = not score.get("certificate_algorithm")
+        expected = "limited" if raw > bounded else "assessed"
+        if not score.get("certificate_algorithm"):
+            expected = "provisional"
+        if score.get("status") != expected:
+            raise ValueError("scan.json: TLS assessment status disagrees with leaf or ceiling")
+    elif provisional and (score.get("scope") != "policy" or not score.get("policy_gaps")):
+        raise ValueError("scan.json: provisional grade requires unresolved policy checks")
     if score["rating"] != (
         None if provisional else rating_from_score(bounded, tls=scanner == "tls")
     ):

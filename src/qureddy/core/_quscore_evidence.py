@@ -53,26 +53,29 @@ def selected_path(rows: Sequence[Evidence]) -> tuple[Evidence, tuple[ScoreFactor
     return source, selected
 
 
-def _observed_leaf(row: Evidence, cert: CertificateDetails) -> bool:
-    """Reject a root in position zero and certificates from an offline inventory."""
-    if cert.is_ca or cert.input_kind or not cert.signature_algorithm.strip():
-        return False
-    if (
-        not row.id
-        or row.failure_category
-        or row.evidence_type != "tls.cert.signature"
-        or row.observation_type is not ObservationType.OBSERVED
-    ):
-        return False
-    if cert.chain:
-        return cert.chain.wire_index == 0 and cert.certificate_role in (None, "leaf")
-    return cert.certificate_role == "leaf"
+def _observed_leaf(cert: CertificateDetails) -> bool:
+    """A certificate in the first wire position still needs an explicit leaf role."""
+    return (
+        cert.certificate_role == "leaf"
+        and not cert.is_ca
+        and cert.usage_readable is not False
+        and cert.input_kind is None
+        and bool(cert.signature_algorithm.strip())
+        and (cert.chain is None or cert.chain.wire_index == 0)
+    )
 
 
 def endpoint_leaf(rows: Sequence[Evidence]) -> tuple[CertificateDetails, str] | None:
     """An independent fetch only supports credit for one unambiguous leaf."""
     leaves = [
-        (cert, row.id) for row in rows if (cert := row.certificate) and _observed_leaf(row, cert)
+        (cert, row.id)
+        for row in rows
+        if row.id
+        and not row.failure_category
+        and row.evidence_type == "tls.cert.signature"
+        and row.observation_type is ObservationType.OBSERVED
+        and (cert := row.certificate)
+        and _observed_leaf(cert)
     ]
     if len({cert for cert, _ in leaves}) != 1:
         return None

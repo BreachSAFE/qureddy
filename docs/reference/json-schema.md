@@ -12,7 +12,7 @@
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 TLS, SSH, IKE, certificate, wallet, DNS and email scans use
-`--format json` for the `qureddy.scan.v1` document. Each scanner supplies
+`--format json` for the `qureddy.scan.v2` document. Each scanner supplies
 its own evidence and coverage. See the [finding registry](#finding-registry)
 for rule guidance, weakness mappings and exported identifiers.
 
@@ -59,7 +59,7 @@ separate rows in the [JSONL projection](#13-jsonl-projection).
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `schema_version` | string | Always `qureddy.scan.v1` |
+| `schema_version` | string | Always `qureddy.scan.v2` |
 | `scan` | object | Run identity, timing, producer, and status |
 | `target` | object | Report subject, including endpoints, domains and saved messages |
 | `dependencies` | array | Local collector dependencies; empty for SSH |
@@ -517,7 +517,11 @@ negotiation or `tls_offer` for a legacy suite observation.
 Read signed point contributions from `factors[]`. Each transport factor
 cites a single common evidence ID. The endpoint leaf has its own source.
 The [TLS grade bands](../quscore.md#3-score-range-and-qurating) include B+.
-An unresolved leaf leaves `rating` null with a numeric transport subtotal.
+An unresolved leaf leaves `rating` null with a numeric transport subtotal
+and `status: provisional`. A cap that reduces a graded score sets
+`status: limited`. Other graded TLS paths use `status: assessed`.
+Finding exports include this score only when the finding cites the
+transport evidence that earned it.
 The JSONL `scan_summary` record carries the same `quscore` object, including
 the rating and the factors that contributed to the score.
 
@@ -613,7 +617,7 @@ can support publication points on replay. Raw certificate and key bytes
 are excluded. Reimporting a positive answer with these extra fields can
 change its evidence ID. Resolve links within the same report.
 
-The additive `qureddy.scan.v1` field `summary.nist_levels` separates three
+The `qureddy.scan.v2` field `summary.nist_levels` separates three
 measurements. The JSONL summary carries the same object.
 
 | Field | Evidence used | Example |
@@ -703,7 +707,7 @@ NIST category, and there is no host key offer. The
 
 ```json
 {
-  "schema_version": "qureddy.scan.v1",
+  "schema_version": "qureddy.scan.v2",
   "scan": {
     "scan_id": "scan-example",
     "started_at": "2026-07-27T00:00:00Z",
@@ -826,7 +830,11 @@ finding IDs, or `--format cbom` for the cryptographic inventory.
 
 ## 14. Stability rules
 
-Breaking changes require a new `schema_version`. Version 1 may add optional
+Version 2 replaces the six TLS point subtotals with signed entries in
+`summary.quscore.factors` and publishes the ceiling, scope and status.
+The strict reader requires the current document version.
+
+Breaking changes require a new `schema_version`. Version 2 may add optional
 nested fields. Consumers must:
 
 - select fields by name;

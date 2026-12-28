@@ -103,7 +103,7 @@ def _endpoint_grade(
         return score, None if score else reason
     if protocol == "tls":
         tls = calculate_quscore(evidence)
-        return tls, tls.limitation if tls else None
+        return tls, tls.limitation if tls else "No eligible TLS negotiation or accepted suite."
     if protocol == "ike":
         return None, "IKE observations do not establish an authenticated tunnel grade."
     if protocol in SIGNATURE_ONLY_PROTOCOLS:

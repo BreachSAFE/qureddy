@@ -46,15 +46,13 @@ def _reject_secondary(summary: ScanSummary, reason: str) -> None:
 
 
 def validate_assessment(result: ScanResult) -> None:
-    """Check method ownership and reproducible certificate and email assessments."""
+    """Check method ownership and evidence before accepting an assessment."""
     scanner = result.scan.scanner_name
     score = result.summary.quscore
     if score is not None and SCORE_METHODS.get(scanner, {}).get(score.scope) != score.method:
         raise ValueError("incompatible scanner, method or scope")
-    if scanner == "tls" and (score is not None or result.summary.interpretation is not None):
-        tls = calculate_quscore(result.evidence)
-        if score != tls or (tls and result.summary.quscore_reason != tls.limitation):
-            raise ValueError("TLS assessment differs from the observed path or endpoint leaf")
+    if scanner == "tls":
+        _validate_tls(result)
     if scanner == "cert" and score is not None:
         expected = score_certificate(result.evidence, result.scan.started_at)
         if score != expected or result.summary.quscore_reason != expected.reason:
@@ -62,6 +60,15 @@ def validate_assessment(result: ScanResult) -> None:
     if scanner == "dns" or result.target.scheme == "dns":
         _validate_dns(result)
     _validate_email(result)
+
+
+def _validate_tls(result: ScanResult) -> None:
+    """A completed negotiation still requires its score if both derived fields are missing."""
+    expected = calculate_quscore(result.evidence)
+    if result.summary.quscore != expected or (
+        expected is not None and result.summary.quscore_reason != expected.limitation
+    ):
+        raise ValueError("TLS assessment differs from the observed path or endpoint leaf")
 
 
 def _validate_dns(result: ScanResult) -> None:

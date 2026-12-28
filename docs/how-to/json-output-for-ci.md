@@ -116,7 +116,7 @@ your policy.
 ```bash
 jq -se '
   length == 1 and (.[0] |
-    .schema_version == "qureddy.scan.v1" and
+    .schema_version == "qureddy.scan.v2" and
     .scan.scanner_name == "cert" and .scan.status == "completed" and
     .summary.failure_category == null and
     .summary.quscore.scope == "certificate" and

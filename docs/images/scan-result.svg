@@ -148,7 +148,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect x="38.4" y="158.3" width="9.2" height="25.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
 <rect x="40" y="160" width="6" height="22" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
 <text x="64" y="177" font-size="23" text-anchor="start" letter-spacing="1.8" fill="#78dacc" >RUN CONTEXT</text>
-<text x="1240" y="177" font-size="21" text-anchor="end" letter-spacing="0.1" fill="#a3b5c7" >schema_version · qureddy.scan.v1</text>
+<text x="1240" y="177" font-size="21" text-anchor="end" letter-spacing="0.1" fill="#a3b5c7" >schema_version · qureddy.scan.v2</text>
 <path d="M40,197L1240,197" fill="none" stroke="#334251" stroke-width="1.4"/>
 
 <g id="context-0">

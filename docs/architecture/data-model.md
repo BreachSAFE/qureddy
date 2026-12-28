@@ -251,7 +251,6 @@ example, a reported `"not_testable"` maps to `AxisStatus.NOT_TESTABLE`.
 | `CryptoClassificationStatus` | `core.vocabulary` | `CLASSIFIED = "classified"`, `UNCLASSIFIED = "unclassified"`, `NOT_APPLICABLE_COMPOSITE = "not_applicable_composite"`, `NOT_OBSERVED = "not_observed"` |
 | `CryptoPrimitive` | `core.crypto_catalog.models` | `AE = "ae"`, `BLOCK_CIPHER = "block-cipher"`, `COMBINER = "combiner"`, `DRBG = "drbg"`, `HASH = "hash"`, `KDF = "kdf"`, `KEM = "kem"`, `KEY_AGREE = "key-agree"`, `KEY_WRAP = "key-wrap"`, `MAC = "mac"`, `PKE = "pke"`, `SIGNATURE = "signature"`, `STREAM_CIPHER = "stream-cipher"`, `XOF = "xof"`, `OTHER = "other"`, `UNKNOWN = "unknown"` |
 | `DigestScope` | `core.crypto_catalog.models` | `CANONICAL_DEFINITION = "canonical_definition"`, `PUBLISHED_BYTES = "published_bytes"` |
-| `EligibilityGap` | `core._quscore_evidence` | `LEAF = "A+ requires an observed ML-DSA-87 leaf key and issuer signature"`, `SESSION = "A+ requires ML-KEM-1024, AES-256-GCM and ML-DSA-87 in one TLS 1.3 negotiation"`, `PROTOCOL = "A+ requires confirmed rejection of TLS 1.0, TLS 1.1 and TLS 1.2"` |
 | `EntryKind` | `core.crypto_catalog.models` | `CIPHER_SUITE = "cipher_suite"`, `KEY_EXCHANGE = "key_exchange"`, `HOST_KEY = "host_key"`, `CIPHER = "cipher"`, `MAC = "mac"`, `PUBLIC_KEY = "public_key"`, `PRF = "prf"`, `INTEGRITY = "integrity"` |
 | `FailureCategory` | `core.vocabulary` | `LOCAL_OPENSSL_MISSING = "local_openssl_missing"`, `LOCAL_OPENSSL_BROKEN = "local_openssl_broken"`, `LOCAL_OPENSSL_VERSION_UNREADABLE = "local_openssl_version_unreadable"`, `LOCAL_OPENSSL_IS_LIBRESSL = "local_openssl_is_libressl"`, `LOCAL_OPENSSL_TOO_OLD = "local_openssl_too_old"`, `LOCAL_OPENSSL_VERSION_MISMATCH = "local_openssl_version_mismatch"`, `LOCAL_OPENSSL_LACKS_CIPHERSUITE = "local_openssl_lacks_ciphersuite"`, `LOCAL_OPENSSL_LACKS_GROUP = "local_openssl_lacks_group"`, `LOCAL_IKE_SCAN_MISSING = "local_ike_scan_missing"`, `LOCAL_IKE_SCAN_BROKEN = "local_ike_scan_broken"`, `TARGET_SCAN_FAILED = "target_scan_failed"`, `TARGET_CONNECT_FAILED = "target_connect_failed"`, `TLS_CERTIFICATE_VERIFICATION_FAILED = "tls_certificate_verification_failed"`, `TLS_HANDSHAKE_FAILED = "tls_handshake_failed"`, `SMTP_STARTTLS_NOT_ADVERTISED = "smtp_starttls_not_advertised"`, `SMTP_PROTOCOL_FAILED = "smtp_protocol_failed"`, `SNI_REQUIRED_OR_WRONG = "sni_required_or_wrong"`, `MIDDLEBOX_OR_MTU_FAILURE = "middlebox_or_mtu_failure"`, `PARSE_NO_GROUP = "parse_no_group"`, `PARSE_AMBIGUOUS = "parse_ambiguous"`, `UNEXPECTED_GROUP = "unexpected_group"`, `IKE_PROBE_TIMEOUT = "ike_probe_timeout"`, `IKE_TARGET_NO_RESPONSE = "ike_target_no_response"`, `IKE_OUTPUT_LIMIT = "ike_output_limit"`, `IKE_OUTPUT_MALFORMED = "ike_output_malformed"` |
 | `HndlExposure` | `core.vocabulary` | `PROTECTED = "protected"`, `PROTECTED_DEFEASIBLE = "protected_defeasible"`, `AT_RISK = "at_risk"`, `UNKNOWN = "unknown"` |
@@ -270,12 +269,12 @@ example, a reported `"not_testable"` maps to `AxisStatus.NOT_TESTABLE`.
 | `ProbeOutcome` | `core.probe_plan` | `OFFERED = "offered"`, `NOT_OFFERED = "not_offered"`, `NOT_TESTABLE = "not_testable"`, `AMBIGUOUS = "ambiguous"`, `NOT_ATTEMPTED = "not_attempted"` |
 | `ProbeRole` | `core.vocabulary` | `HYBRID_READINESS = "hybrid_readiness"`, `CLASSICAL_CONTROL = "classical_control"`, `HYBRID_COVERAGE = "hybrid_coverage"`, `PURE_PQ_COVERAGE = "pure_pq_coverage"`, `CIPHERSUITE_COVERAGE = "ciphersuite_coverage"` |
 | `Protocol` | `core.crypto_catalog.models` | `TLS = "tls"`, `SSH = "ssh"`, `IKE = "ike"`, `CERTIFICATE = "certificate"` |
-| `QuRating` | `core.quscore` | `A_PLUS = "A+"`, `A = "A"`, `B = "B"`, `C = "C"`, `D = "D"`, `F = "F"` |
+| `QuRating` | `core.quscore` | `A_PLUS = "A+"`, `A = "A"`, `B_PLUS = "B+"`, `B = "B"`, `C = "C"`, `D = "D"`, `F = "F"` |
 | `RatingAxis` | `core.crypto_catalog.models` | `CLASSICAL = "classical"`, `QUANTUM = "quantum"`, `DEPLOYMENT = "deployment"` |
 | `RatingVerdict` | `core.crypto_catalog.models` | `CLASSICALLY_WEAK = "classically_weak"`, `QUANTUM_VULNERABLE = "quantum_vulnerable"`, `QUANTUM_SAFE = "quantum_safe"`, `DISCOURAGED = "discouraged"`, `PROHIBITED = "prohibited"`, `UNKNOWN = "unknown"` |
 | `Readiness` | `core.vocabulary` | `QUANTUM_VULNERABLE = "quantum_vulnerable"`, `CLASSICALLY_WEAK = "classically_weak"`, `TRANSITIONAL_HYBRID = "transitional_hybrid"`, `QUANTUM_SAFE = "quantum_safe"`, `UNKNOWN = "unknown"`, `NOT_APPLICABLE = "not_applicable"` |
 | `RuleField` | `core.policy` | `NEGOTIATED_GROUP = "negotiated_group"`, `OBSERVATION_TYPE = "observation_type"`, `FAILURE_CATEGORY = "failure_category"`, `PROBE_ROLE = "probe_role"`, `TLS13_NEGOTIATION = "tls13_negotiation"` |
-| `ScoreCategory` | `core.quscore_factors` | `SPF = "spf"`, `DMARC = "dmarc"`, `MTA_STS = "mta_sts"`, `TLS_RPT = "tls_rpt"`, `DANE = "dane"`, `CAA = "caa"`, `DNSSEC = "dnssec"`, `PQ_KEX = "pq_kex"`, `PROTOCOL = "protocol"`, `CIPHER = "cipher"`, `SIGNATURE = "signature"`, `DKIM = "dkim"`, `PEER = "peer"`, `PROVIDER = "provider"`, `POLICY = "policy"`, `DECLARATION = "declaration"`, `TRANSPORT = "transport"`, `HOST_KEY = "host_key"`, `MAC = "mac"`, `CERTIFICATE = "certificate"`, `SUBJECT_KEY = "subject_key"`, `ISSUER_SIGNATURE = "issuer_signature"`, `KEY_USAGE = "key_usage"`, `VALIDITY = "validity"`, `LEGACY_CLEAN = "legacy_clean"` |
+| `ScoreCategory` | `core.quscore_factors` | `SPF = "spf"`, `DMARC = "dmarc"`, `MTA_STS = "mta_sts"`, `TLS_RPT = "tls_rpt"`, `DANE = "dane"`, `CAA = "caa"`, `DNSSEC = "dnssec"`, `PQ_KEX = "pq_kex"`, `PROTOCOL = "protocol"`, `CIPHER = "cipher"`, `SIGNATURE = "signature"`, `DKIM = "dkim"`, `PEER = "peer"`, `PROVIDER = "provider"`, `POLICY = "policy"`, `DECLARATION = "declaration"`, `TRANSPORT = "transport"`, `HOST_KEY = "host_key"`, `MAC = "mac"`, `CERTIFICATE = "certificate"`, `SUBJECT_KEY = "subject_key"`, `ISSUER_SIGNATURE = "issuer_signature"`, `KEY_USAGE = "key_usage"`, `VALIDITY = "validity"` |
 | `SemanticSignal` | `core.signals` | `HYBRID_PQC = "kex.hybrid_pqc"`, `PURE_PQC = "kex.pure_pqc"`, `CLASSICAL_KEX = "kex.classical"`, `HYBRID_PROBE_FAILED = "kex.hybrid_probe_failed"`, `DOWNGRADE_ACTION_NEEDED = "downgrade.action_needed"`, `AUTHENTICATION_CLASSICAL = "authentication.classical"`, `AUTHENTICATION_PQ = "authentication.pq"`, `CLASSICAL_CERTIFICATE = "certificate.signature.classical"`, `LEGACY_PROTOCOL = "protocol.legacy"`, `WEAK_ALGORITHM = "algorithm.weak"`, `PROTOCOL_ACTION_NEEDED = "protocol.action_needed"`, `HYGIENE_WEAK = "hygiene.weak"` |
 | `Severity` | `core.vocabulary` | `CRITICAL = "critical"`, `HIGH = "high"`, `MEDIUM = "medium"`, `LOW = "low"`, `INFO = "info"` |
 | `SourceKind` | `core.contracts` | `ENDPOINT = "endpoint"`, `SSH_PUBLIC_KEY = "ssh_public_key"`, `SSH_CONFIG = "ssh_config"`, `CERTIFICATE = "certificate"`, `STATIC_INVENTORY = "static_inventory"`, `CONTAINER_IMAGE = "container_image"`, `FILESYSTEM_DIRECTORY = "filesystem_directory"` |
@@ -382,7 +381,6 @@ class DailyRate
 class DecodedAddress
 class DeliveryContext
 class DigestScope { <<enum>> }
-class EligibilityGap { <<enum>> }
 class EmailDomainTarget
 class EmailProfile
 class EmailReceipt
@@ -407,7 +405,6 @@ class IkeTransport { <<enum>> }
 class InterpretationDisplay
 class InvalidEsploraResponse
 class LaunchStatus { <<enum>> }
-class LeafSignature
 class LegacyProtocolResult
 class LocalOpenSSLBroken
 class LocalOpenSSLIsLibreSSL
@@ -521,7 +518,6 @@ class _AlgorithmFields
 class _BoundedCapture
 class _Compliance
 class _ComplianceData
-class _Credit
 class _Date
 class _Deliverability
 class _Export
@@ -544,7 +540,6 @@ class _ReportBuffer
 class _Request
 class _RootGroup
 class _Row
-class _ScoreAccumulator
 class _Server
 class _Stat
 class _StaticProfile
@@ -732,8 +727,6 @@ _Range *-- _Date
 _Request *-- "*" _Metric
 _Request *-- _TimeQuery
 _Row *-- _Status
-_ScoreAccumulator *-- ScoreFactor
-_ScoreAccumulator *-- _Credit
 _Stat *-- _Date
 _TimeQuery *-- "*" _Date
 _TimeQuery *-- "*" _Range

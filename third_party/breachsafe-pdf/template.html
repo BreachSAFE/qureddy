@@ -146,7 +146,6 @@
     {{- $grade := .Scan.QuScoreRating -}}
     {{- $tone := lower $grade -}}
     {{- if eq $grade "A+" }}{{ $tone = "a" }}{{ else if eq $grade "B+" }}{{ $tone = "b" }}{{ end -}}
-    {{- $good := or (eq $tone "a") (eq $tone "b") -}}
     <div class="quscore-card quscore-card-{{$tone}}{{if .DNSPolicy}} dns-card{{end}}">
       <div>
         {{if .IsWallet}}
@@ -175,6 +174,7 @@
           {{if eq .Scan.QuScoreScope "session"}}<p class="font-mono mt-1">TLS session</p>
           {{else if eq .Scan.QuScoreScope "tls_probe"}}<p class="font-mono mt-1">Alternate TLS probe</p>
           {{else if eq .Scan.QuScoreScope "tls_offer"}}<p class="font-mono mt-1">TLS offer</p>{{end}}
+          {{if eq .Scan.QuScoreStatus "provisional"}}<p class="font-mono mt-1">Provisional</p>{{end}}
           {{- range .Coverage}}
             {{- if and (eq .Collector "tls.legacy_cipher_sweep") (eq .Reason "runtime_unavailable" "skipped_by_request")}}
         <p class="detail-line text-sm"><strong>Legacy OpenSSL did not run</strong> ({{.Reason}}). Legacy cipher coverage is incomplete.</p>
@@ -218,11 +218,15 @@
       {{end}}
     </div>
 
-    {{if and .Scan.QuScoreRating .Scan.DisplayEvaluationRecommendedAction}}
-    <!-- Status Card: scan.display.evaluation.recommended_action, scan.display.current_hygiene -->
-    <div class="status-card {{if $good}}status-card-good{{else if eq .Scan.QuScoreRating "C"}}status-card-mixed{{else}}status-card-bad{{end}}">
-      <div class="status-icon {{if $good}}status-icon-good{{else if eq .Scan.QuScoreRating "C"}}status-icon-mixed{{else}}status-icon-bad{{end}}">
-        {{if $good}}
+    {{if and .Scan.DisplayEvaluationRecommendedAction (or .Scan.QuScoreRating (eq .Scan.ScannerName "tls"))}}
+    {{/* TLS grades describe one path. An endpoint action reflects hygiene across paths. */}}
+    {{- $action := "mixed" -}}
+    {{- if eq .Scan.ScannerName "tls" -}}
+      {{- if eq .Scan.HygieneStatus "ok" }}{{ $action = "good" }}{{ else if eq .Scan.HygieneStatus "weak" }}{{ $action = "bad" }}{{ end -}}
+    {{- else if eq $tone "a" "b" }}{{ $action = "good" }}{{ else if ne $tone "c" }}{{ $action = "bad" }}{{ end -}}
+    <div class="status-card status-card-{{$action}}">
+      <div class="status-icon status-icon-{{$action}}">
+        {{if eq $action "good"}}
         <svg viewBox="0 0 20 20" fill="white"><path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
         {{else}}
         <svg viewBox="0 0 20 20" fill="white"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
@@ -230,7 +234,7 @@
       </div>
       <div>
         <p class="label font-mono mb-2">RECOMMENDED ACTION</p>
-        <p class="text-sm" style="color: {{if $good}}#15803d{{else if eq .Scan.QuScoreRating "C"}}#92400e{{else}}#b91c1c{{end}}; font-weight: 500;">{{.Scan.DisplayEvaluationRecommendedAction}}</p>
+        <p class="text-sm" style="color: {{if eq $action "good"}}#15803d{{else if eq $action "mixed"}}#92400e{{else}}#b91c1c{{end}}; font-weight: 500;">{{.Scan.DisplayEvaluationRecommendedAction}}</p>
         <p class="text-muted text-sm mt-1">{{.Scan.DisplayCurrentHygiene}}</p>
       </div>
     </div>

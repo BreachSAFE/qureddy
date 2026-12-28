@@ -82,7 +82,7 @@ CERTIFICATE_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
             f"SLH-DSA-{hash_name}-{bits}{variant}": weight
             for hash_name in ("SHA2", "SHAKE")
             for bits, weight in ((128, 45), (192, 60), (256, 75))
-            for variant in ("s", "f")
+            for variant in ("S", "F")
         },
         "ML-DSA-65": 65,
         "ML-DSA-44": 50,

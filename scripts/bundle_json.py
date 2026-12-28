@@ -45,9 +45,7 @@ def validated_scan(canonical: dict[str, Any]) -> ScanResult:
         result = ScanResult.model_validate(canonical)
     except AttributeError, TypeError, ValueError:
         raise ValueError("scan.json: invalid ScanResult") from None
-    if result.schema_version != "qureddy.scan.v1" or not same_json(
-        canonical, result.model_dump(mode="json")
-    ):
+    if not same_json(canonical, result.model_dump(mode="json")):
         raise ValueError("scan.json: document differs from its canonical ScanResult")
     return result
 

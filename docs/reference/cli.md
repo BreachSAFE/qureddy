@@ -726,7 +726,7 @@ Directory and image scans produce a CycloneDX CBOM through Theia.
 | Format | Standard file name | Contents |
 | --- | --- | --- |
 | `rich4`, `rich` | `scan.rich.txt` | Terminal report with coverage, findings and evidence |
-| `json` | `scan.json` | Full scan with schema version `qureddy.scan.v1` |
+| `json` | `scan.json` | Full scan with schema version `qureddy.scan.v2` |
 | `cbom` | `scan.cdx.json` | CycloneDX 1.7 cryptographic inventory |
 | `jsonl` | `scan.jsonl` | Findings, explicit TLS 1.3 suite probes when present and a final scan summary |
 | `nuclei` | `scan.nuclei.jsonl` | Nuclei events for DefectDojo and compatible parsers |

@@ -29,6 +29,7 @@ from qureddy.core._quscore_tables import (
 )
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.ciphers import weak_cipher_family
+from qureddy.core.protocol_identifiers import tls_group_name
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 from qureddy.core.vocabulary import ObservationType
 
@@ -83,14 +84,18 @@ def group_name(observed: object) -> str:
 
 
 def exchange_factor(group: str, source: str | None) -> ScoreFactor | None:
-    """Only a measured exchange can earn group points."""
-    points = PQ_KEX_POINTS.get(group)
-    if points is None:
+    """Keep registered TLS groups observable even when the rubric assigns no weight."""
+    registered = tls_group_name(group)
+    if not registered and group.upper() not in GROUP_EXACT and not classify_key_exchange(group):
+        return None
+    name = group_name(registered or group)
+    points = PQ_KEX_POINTS.get(name)
+    if points is None and not registered:
         return None
     return ScoreFactor(
         category=ScoreCategory.PQ_KEX,
-        factor=group,
-        points=points,
+        factor=name if points is not None else f"{name} (unweighted)",
+        points=points or 0,
         source=source,
     )
 
@@ -162,13 +167,7 @@ def parameter_factors(
 ) -> tuple[ScoreFactor, ...]:
     """One weight table for a bound negotiation and explicitly partial email reports."""
     factors = []
-    # Check the reported spelling before removing delimiters for the weight lookup.
-    if (
-        not offered
-        and group
-        and (group.upper() in GROUP_EXACT or classify_key_exchange(group))
-        and (exchange := exchange_factor(group_name(group), source))
-    ):
+    if not offered and group and (exchange := exchange_factor(group, source)):
         factors.append(exchange)
     version = version or ""
     points, penalty = protocol_weights(version, offered=offered)
