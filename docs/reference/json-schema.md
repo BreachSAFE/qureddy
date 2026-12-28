@@ -519,9 +519,10 @@ negotiation or `tls_offer` for a legacy suite observation.
 Read `raw_score` before applying `ceiling` and `score` after it.
 Read signed point contributions from `factors[]`. Each transport factor
 cites a single common evidence ID. The endpoint leaf has its own source.
-An `exposure` factor cites the separate suite that triggered the 75-point
-Triple DES deduction. If the selected cipher was Triple DES, the `cipher`
-factor carries the deduction instead. Both cases produce one deduction.
+Each [confirmed exposure category](../quscore.md#5-negotiated-vs-offered)
+contributes at most one deduction. An existing negative factor for that
+category carries the deduction. Otherwise an `exposure` factor cites the
+supporting observation. Read every `exposure` entry in `factors[]`.
 The [TLS grade bands](../quscore.md#3-score-range-and-qurating) include B+.
 An unresolved leaf leaves `rating` null with a numeric transport subtotal
 and `status: provisional`. A cap that reduces a graded score sets

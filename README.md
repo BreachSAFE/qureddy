@@ -527,10 +527,10 @@ points. A leaf signed by a verified RSA-2048 key adds 20 for **695 (B+)**.
 If the leaf is identifiable but the RSA issuer size is unknown, the
 result is **675 (B)**. Without an identifiable leaf, 675 remains provisional.
 
-A confirmed Triple DES (3DES) suite costs **75 points once per endpoint**.
-For example, a 710-point hybrid session becomes **635 (C)** when a
-separate TLS probe confirms 3DES. Other [transport penalties](docs/quscore.md#5-negotiated-vs-offered)
-apply to the selected path. Confirmed rejection of TLS 1.0, 1.1 and 1.2 is required for
+QuReddy deducts points once per [confirmed exposure category](docs/quscore.md#5-negotiated-vs-offered).
+A 710-point hybrid session becomes **630 (C)** if the endpoint also accepts
+TLS 1.0, Triple DES and static RSA key exchange under TLS 1.2.
+Confirmed rejection of TLS 1.0, 1.1 and 1.2 is required for
 [A+](docs/quscore.md#3-score-range-and-qurating).
 
 ### 4.2 NIST security categories
