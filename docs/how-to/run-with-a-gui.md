@@ -63,6 +63,11 @@ In the saved example, `summary.quscore.status` is `limited` because the
 receipt lacks a peer certificate check. A grade for one recorded hop
 cannot establish protection across the entire delivery route.
 
+[![The delivery scan supplies both native JSON and a CycloneDX inventory. The HTML converter reads that inventory. Use the native JSON to review the full evidence.](../diagrams/guides/browser-report.svg)](../diagrams/guides/browser-report.svg)
+
+<details>
+<summary>Trace a browser report to the same scan</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Trace a browser report to the same scan
@@ -75,6 +80,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 For an inventory view, [open the CBOM in CRYPT](sample-output.md#4-save-a-cbom-in-crypt).
 Check report contents before sharing them with another service.
