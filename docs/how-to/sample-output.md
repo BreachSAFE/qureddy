@@ -84,10 +84,14 @@ gets its title, severity and CWE mapping.
 }
 ```
 
-The [multi-endpoint DefectDojo import](../images/badssl-defectdojo.png) shows 180 findings from 16 public
-endpoints including BadSSL variants, GitHub, GitLab, Bitbucket, Google and Cloudflare PQ
-research servers. Findings carry CWE identifiers such as CWE-327 (weak cipher) and CWE-757
-(deprecated protocol). Counts vary with parser version, minimum severity and deduplication.
+Compare two saved DefectDojo views.
+
+- **One BadSSL test.** A separate [Nuclei Scan test](../images/badssl-defectdojo-engagement.png)
+  lists 13 findings. Open the [critical 3DES finding](../images/badssl-defectdojo-finding.png)
+  to see the endpoint, TLS version, accepted cipher and mitigation.
+- **Multiple endpoints.** The [combined import](../images/badssl-defectdojo.png)
+  shows 180 findings across 16 endpoints. Use the individual test to
+  compare its findings with the Nuclei file for that run.
 
 For an offline comparison, try the [email security masterclass](scan/masterclass/email-security.md).
 The saved delivery produces two findings in Nuclei JSONL. Native JSONL adds

@@ -675,15 +675,24 @@ Import QuReddy findings using the [Nuclei Scan parser](https://docs.defectdojo.c
 5. Upload `delivery.nuclei.jsonl` from the example above or `scan.nuclei.jsonl`
    from an [evidence package](#71-generate-a-complete-evidence-package).
 
-The following recorded BadSSL finding identifies acceptance of 3DES over
-TLS 1.0, with supporting evidence and remediation guidance.
+**BadSSL in DefectDojo.** A QuReddy TLS assessment of `badssl.com:443`
+produced **13 findings** in one Nuclei Scan test. The six rows below
+show the critical, medium and low findings. [Open the full test](docs/images/badssl-defectdojo-engagement.png)
+to see the seven informational findings as well.
 
-![DefectDojo shows the accepted DES-CBC3-SHA cipher under TLS 1.0 and its mitigation](docs/images/badssl-defectdojo-finding.png)
+[![DefectDojo shows one critical, four medium, one low and seven informational findings. The first six rows include QuReddy rule tags, CWE identifiers and status.](docs/images/badssl-defectdojo-findings.png)](docs/images/badssl-defectdojo-engagement.png)
+
+**From finding to fix.** Open the critical **CWE-327** finding.
+Under **Description**, the recorded handshake shows `DES-CBC3-SHA`
+over TLS 1.0. **Mitigation** identifies where to disable 3DES and
+how to verify the change.
+
+[![DefectDojo shows badssl.com:443, the accepted 3DES suite, TLS version and mitigation.](docs/images/badssl-defectdojo-finding.png)](docs/images/badssl-defectdojo-finding.png)
 
 Match `matcher-name` in the Nuclei event to `finding_hash` in the JSON
 report to trace the finding back to its original QuReddy observation.
 
-[Download sample Nuclei findings](tests/artifacts/reports/delivery.nuclei.jsonl)
+[Download the email example](tests/artifacts/reports/delivery.nuclei.jsonl) · [Trace the BadSSL import](docs/masterclasses/architecture.md#from-nuclei-to-defectdojo)
 
 #### ArcherySec
 
@@ -725,7 +734,8 @@ between cryptographic assets.*
 QuReddy associates applicable findings with Common Weakness Enumeration
 (CWE) identifiers, remediation guidance and supporting references.
 
-In the recorded BadSSL assessment, seven findings mapped to two weakness categories.
+The [BadSSL CBOM](#63-cyclonedx-cbom-visualization) comes from a separate
+assessment. Seven of its 14 findings mapped to two weakness categories.
 
 | Weakness | Observed exposure | Findings |
 | --- | --- | ---: |

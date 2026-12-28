@@ -427,6 +427,17 @@ sequenceDiagram
 
 </details>
 
+The **QuReddy PQC TLS Scan** engagement includes a separate BadSSL
+assessment. Its **Nuclei Scan** test lists **13 findings** for
+`badssl.com:443`. In your test, use **Column visibility** to show
+**Severity**, **Name**, **CWE** and **Status** together.
+
+[![The QuReddy engagement shows a Nuclei Scan test with all 13 BadSSL findings, from the critical 3DES finding to the certificate observations.](../images/badssl-defectdojo-engagement.png)](../images/badssl-defectdojo-engagement.png)
+
+The first row pairs QuReddy’s `tls.transport.weak` rule with **CWE-327**.
+Open the finding to see which endpoint accepted `DES-CBC3-SHA` and
+how to disable 3DES.
+
 [![DefectDojo finding for DES-CBC3-SHA under TLS 1.0 on badssl.com](../images/badssl-defectdojo-finding.png)](../images/badssl-defectdojo-finding.png)
 
 ### Where the six references came from
