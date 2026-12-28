@@ -34,6 +34,7 @@ The maps below trace a scan through the application and into a report.
 - [JSON, JSONL and Nuclei with zero findings](architecture/zero-findings.svg)
 - [Posture evaluation](architecture/posture-evaluation.svg)
 - [Catalog and probe plan](architecture/probe-plan.svg)
+- [Coverage states for a legacy cipher sweep](architecture/tls-coverage.svg)
 - [Scan and asset identity](architecture/scan-asset-identity.svg)
 - [From inputs to consumers](../images/qureddy-architecture.svg)
 - [Nine commands and their outputs](../images/scan-routes.svg)
