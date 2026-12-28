@@ -61,6 +61,11 @@ when checking a TLS configuration change. Save each run separately.
 Compare the [asset identity and finding hashes](../architecture/scan-identity.md)
 and check whether the same probes completed.
 
+[![Repeat the same scan after changing the service. Compare probe coverage before attributing a difference in key exchange, protocols or ciphers to the change.](../diagrams/guides/compare-tls.svg)](../diagrams/guides/compare-tls.svg)
+
+<details>
+<summary>Compare endpoint evidence before and after a TLS change</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Compare endpoint evidence before and after a TLS change
@@ -74,6 +79,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 If a weak cipher disappears from the findings, check the sweep that
 previously detected it. A timeout leaves support unresolved. A completed
