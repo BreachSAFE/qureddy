@@ -14,7 +14,7 @@
 `qureddy scan tls` accepts direct TLS and 14 explicit upgrade modes.
 Choose the [listener’s mode](#3-profile-catalog), then check the
 [negotiated evidence](#4-evidence-contract). The [recorded results](#31-recorded-starttls-results)
-describe earlier runs.
+include a CBOM for every mode.
 
 ## Contents
 
@@ -41,7 +41,7 @@ The server must accept an upgrade before TLS can begin. A PostgreSQL
 [`SSLRequest`](https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-SSL)
 expects `S` for acceptance. SMTP uses a [`220` response to STARTTLS](https://www.rfc-editor.org/rfc/rfc3207.html#section-4).
 Inspect the [evidence and coverage](#4-evidence-contract) to see which
-probes completed. The saved scores below describe earlier configurations.
+probes completed. The saved scores below describe the lab configurations.
 
 ## 2. Select the connection mode
 
@@ -90,27 +90,32 @@ immediately, including implicit FTPS or a direct TLS PostgreSQL service.
 
 ### 3.1 Recorded STARTTLS results
 
-The eight loopback results used QuReddy 0.9.41. The six service results
-used 0.10.3. Each grade applies to the endpoint configuration at the
-time of that run. The original CBOMs and their manifest are absent from
-this repository, so the values below cannot be independently checked here.
+The PostgreSQL, MySQL and GreenMail rows use local servers. Nine
+loopback fixtures perform the protocol upgrade and then use the same
+TLS configuration. Their scores describe that shared configuration.
+Select a mode to inspect its CycloneDX evidence.
 
-| `--starttls` | Evidence | TLS versions | QuScore |
-| --- | --- | --- | --- |
-| `smtp` | Saved service report | 1.0, 1.1, 1.2, 1.3 | **725 (B)** |
-| `lmtp` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `imap` | Saved service report | 1.2, 1.3 | **610 (C)** |
-| `pop3` | Saved service report | 1.2, 1.3 | **610 (C)** |
-| `sieve` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `nntp` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `postgres` | Development database | 1.3 | **799 (A)** |
-| `mysql` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `xmpp` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `xmpp-server` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `irc` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `ftp` | Saved service report | 1.2, 1.3 | **635 (C)** |
-| `ldap` | Saved service report | 1.2, 1.3 | **695 (C)** |
-| `telnet` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
+| Mode and CBOM | Server | TLS versions | Key exchange | QuScore |
+| --- | --- | --- | --- | ---: |
+| [`smtp`](../samples/starttls/smtp.cdx.json) | GreenMail | 1.2, 1.3 | `X25519` | **590 (D)** |
+| [`lmtp`](../samples/starttls/lmtp.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`imap`](../samples/starttls/imap.cdx.json) | GreenMail | 1.2, 1.3 | `X25519` | **590 (D)** |
+| [`pop3`](../samples/starttls/pop3.cdx.json) | GreenMail | 1.2, 1.3 | `X25519` | **590 (D)** |
+| [`sieve`](../samples/starttls/sieve.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`nntp`](../samples/starttls/nntp.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`postgres`](../samples/tls/postgres-after.cdx.json) | PostgreSQL | 1.3 | `X25519MLKEM768` | **765 (A)** |
+| [`mysql`](../samples/starttls/mysql.cdx.json) | MySQL | 1.2, 1.3 | `secp256r1` | **605 (C)** |
+| [`xmpp`](../samples/starttls/xmpp.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`xmpp-server`](../samples/starttls/xmpp-server.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`irc`](../samples/starttls/irc.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`ftp`](../samples/starttls/ftp.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`ldap`](../samples/starttls/ldap.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`telnet`](../samples/starttls/telnet.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+
+GreenMail presented an RSA certificate without a recorded leaf role.
+QuReddy attributed zero certificate points to those three sessions.
+MySQL and the loopback fixtures earned 20 points for RSA-2048. The
+PostgreSQL server earned 90 for its ML-DSA-87 leaf signature.
 
 For a new run, read `qureddy:target.starttls_mode` in the
 [CBOM metadata](cbom.md#3-metadata). A graded result includes
@@ -119,33 +124,48 @@ TLS versions from the [protocol components](cbom.md#protocols).
 
 ### 3.2 PostgreSQL comparison
 
-We added `X25519MLKEM768` to [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS)
-in a separate PostgreSQL 19 lab. The same QuReddy build measured the
-same listener twice. TLS 1.3, `TLS_AES_256_GCM_SHA384` and the ML-DSA-87
-certificate stayed the same.
+On one PostgreSQL 19 listener, we changed only [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS).
+Both scans used `--starttls postgres` and the same ML-DSA-87 server
+certificate. The TLS version and cipher suite stayed fixed.
 
 | Before · X25519 | After · X25519MLKEM768 |
-| --- | --- |
-| [![QuScore 590 D before the change](../images/postgres-before.png)](../images/postgres-before.png) | [![QuScore 675 C after the change](../images/postgres-after.png)](../images/postgres-after.png) |
+| :---: | :---: |
+| [![QuScore 680 C with all four factors](../images/postgres-before.png)](../images/postgres-before.png) | [![QuScore 765 A with all four factors](../images/postgres-after.png)](../images/postgres-after.png) |
+| [Download the original CBOM](../samples/tls/postgres-before.cdx.json) | [Download the hybrid CBOM](../samples/tls/postgres-after.cdx.json) |
 
-| Scoring factor | Before | After |
-| --- | ---: | ---: |
+| Measurement | Before | After |
+| --- | --- | --- |
+| `ssl_groups` | `X25519:prime256v1` | `X25519MLKEM768:X25519:prime256v1` |
 | Base | 300 | 300 |
-| Key exchange | 40 | 125 |
-| TLS version | 140 | 140 |
-| Cipher suite | 110 | 110 |
-| Certificate | 0 | 0 |
-| **QuScore** | **590 (D)** | **675 (C)** |
+| TLS 1.3 | +140 | +140 |
+| `TLS_AES_256_GCM_SHA384` | +110 | +110 |
+| ML-DSA-87 leaf signature | +90 | +90 |
+| Key exchange | +40 | +125 |
+| **QuScore** | **680 (C)** | **765 (A)** |
 
-Both runs saved the same certificate. The scoring output reported
-`Leaf certificate signature unavailable` in both runs and awarded zero
-certificate points. The entire 85-point change came from key exchange.
+**Why the first connection earned a C.** ML-DSA-87 authenticated the
+server. Classical X25519 established the session keys. Adding ML-KEM-768
+to the exchange raised its contribution from 40 to 125 points. A second
+probe confirmed that the listener still accepted X25519 alone.
+
+From the repository root, read both sets of factors directly from the CBOMs.
+
+```bash
+jq -r '
+  .metadata.properties[]
+  | select(.name == "qureddy:scan.quscore_factors")
+  | .value | fromjson | .factors[]
+  | [.factor, .points] | @tsv
+' docs/samples/tls/postgres-before.cdx.json docs/samples/tls/postgres-after.cdx.json
+```
+
+[Compare the two handshakes](../images/postgres-comparison.png) ·
+[See the ML-KEM-1024 run](../how-to/sample-output.md#postgresql-over-starttls)
 
 ### 3.3 SMTP handshake
 
-This saved OpenSSL excerpt records a verified connection to
-`smtp.gmail.com:587`. The SMTP grade in §3.1 comes from a separate
-QuReddy report.
+This separate OpenSSL example shows a verified connection to
+`smtp.gmail.com:587`. The SMTP row in §3.1 uses a local GreenMail server.
 
 ```text
 Protocol version: TLSv1.3

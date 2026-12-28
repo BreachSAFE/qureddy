@@ -219,11 +219,12 @@ After we enabled hybrid key exchange, the negotiated group changed from
 `X25519` to `X25519MLKEM768`. That change accounted for all **85 additional
 points**.
 
-[![PostgreSQL QuScore rose from 590 (D) to 675 (C). The key exchange earned 125 points instead of 40. A separate probe confirmed that the listener still accepted X25519 alone.](../diagrams/architecture/postgres-quscore.svg)](../diagrams/architecture/postgres-quscore.svg)
+[![PostgreSQL QuScore rose from 680 (C) to 765 (A). The key exchange earned 125 points instead of 40. A separate probe confirmed that the listener still accepted X25519 alone.](../diagrams/architecture/postgres-quscore.svg)](../diagrams/architecture/postgres-quscore.svg)
 
 Both runs used TLS 1.3, `TLS_AES_256_GCM_SHA384` and the same ML-DSA-87
-certificate. QuReddy could not determine the leaf signature in either
-run, so both received zero certificate points.
+certificate. In both runs the certificate factor references a
+`tls.cert.signature` observation with `certificate_role = leaf`.
+The ML-DSA-87 issuer signature earned 90 points each time.
 
 <details>
 <summary>Check the point totals for both runs</summary>
@@ -233,7 +234,8 @@ run, so both received zero certificate points.
 | Negotiated group | `X25519` | `X25519MLKEM768` |
 | Key exchange | 40 | 125 |
 | Base + TLS version + cipher suite | 300 + 140 + 110 | 300 + 140 + 110 |
-| **QuScore** | **590 (D)** | **675 (C)** |
+| Certificate | 90 | 90 |
+| **QuScore** | **680 (C)** | **765 (A)** |
 
 </details>
 
@@ -247,9 +249,9 @@ The second report separates [what the client negotiated from what the server acc
 
 ### From a BadSSL handshake to DefectDojo
 
-In a saved scan of `badssl.com:443`, the server accepted `DES-CBC3-SHA`
-over TLS 1.0. The probe then timed out. The handshake confirmed **3DES
-support** even though the full list of accepted suites remained incomplete.
+In the [saved BadSSL assessment](../samples/badssl/scan.json), both
+OpenSSL runtimes recorded `DES-CBC3-SHA` under TLS 1.0. The diagram
+follows the OpenSSL 1.0.2u observation.
 
 [![BadSSL scan. The weak-cipher finding cites the TLS 1.0 protocol sweep. A separate record captures the accepted cipher for the inventory. Both observations identify the same asset.](../images/badssl-evidence.svg)](../images/badssl-evidence.svg)
 
@@ -302,9 +304,9 @@ to compare it across reports that carry the hash.
 
 ### Coverage and failure handling
 
-The BadSSL timeout left part of the sweep unresolved. The successful
-handshake still justified the finding. Three records describe the outcome
-of a native scan at different levels.
+All seven coverage records in the [BadSSL report](../samples/badssl/scan.json)
+show `complete`. If a sweep times out, its earlier successful handshakes
+still count as observations. Check these three fields before using a report.
 
 | Record | Meaning |
 | --- | --- |

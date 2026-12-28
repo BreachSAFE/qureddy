@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>BreachSAFE Executive Readiness</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f8f9fa; color: #1a1a1a; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+     
+    @page { size: A4; margin: 0; }
+    .page { width: 210mm; min-height: 297mm; margin: 0 auto; padding-bottom: 4rem; background: white; position: relative; }
+    @media print { html { font-size: 15px; } body { background: white; } }
+    .quscore-card > div:first-child { width: 65%; min-width: 0; overflow-wrap: anywhere; }
+    .quscore-card, .info-grid, .finding-card, .status-card { break-inside: avoid; }
+    .finding-card .gap-2 svg { flex: none; margin-right: 0.5rem; }
+    .finding-card .gap-2 { width: 80%; min-width: 0; overflow-wrap: anywhere; }
+    .finding-card .gap-2 > span:first-of-type { flex: auto; }
+    .status-card > div:last-child { max-width: 90%; }
+
+    .dns-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .dns-table th, .dns-table td { padding: 0.35rem; border-bottom: 1px solid #e5e7eb; }
+    .dns-table td:first-child { width: 44%; overflow-wrap: anywhere; }
+    .dns-table tr, .detail-line { break-inside: avoid; }
+    .detail-line { margin-top: 0.45rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .policy-summary { display: flex; align-items: baseline; justify-content: space-between; }
+    .quscore-card.dns-card { padding: 1.25rem 2.5rem; }
+    .dns-scope { width: 35%; padding: 0.75rem; overflow-wrap: anywhere; line-height: 1.35; }
+    .policy-units { color: #0f6465; font-weight: 600; }
+    .policy-table td:first-child { width: auto; }
+    .policy-table td:last-child, .policy-table th:last-child { width: 5rem; text-align: right; }
+    .findings-section h2, .policy-summary { break-after: avoid; }
+    .dns-table thead { display: table-header-group; }
+
+    .header-strip { height: 6px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
+
+    header { padding: 1.5rem 3rem; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #e5e7eb; }
+
+     
+    .quscore-card {
+      margin: 1.5rem 2rem;
+      padding: 2rem 2.5rem;
+      border-radius: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .quscore-card-a { background: linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 50%, white 100%); border: 1px solid #a7f3d0; }
+    .quscore-card-b { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, white 100%); border: 1px solid #86efac; }
+    .quscore-card-c { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, white 100%); border: 1px solid #fcd34d; }
+    .quscore-card-d { background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 50%, white 100%); border: 1px solid #fecaca; }
+
+    .score-container { white-space: nowrap; }
+    .score-number { font-size: 5rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+    .score-grade { font-size: 3.5rem; font-weight: 600; line-height: 1; margin-left: 1rem; }
+
+    .score-d { color: #dc2626; }
+    .score-c { color: #f59e0b; }
+    .score-b { color: #22c55e; }
+    .score-a { color: #009da6; }
+
+    .nist-box { flex: none; text-align: center; padding: 1.25rem 1.75rem; border-radius: 12px; }
+    .nist-box-good { background: #f0fdfa; border: 1px solid #99f6e4; }
+    .nist-box-bad { background: white; border: 1px solid #fecaca; }
+
+    .info-grid { margin: 0 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .info-card { padding: 1rem 1.25rem; background: #f8f9fa; border-radius: 10px; border: 1px solid #e5e7eb; }
+
+    .findings-section { margin: 1.5rem 2rem; }
+    @page certificate { size: A4; margin: 16mm; }
+    .certificate { page: certificate; break-before: page; background: white; }
+    .certificate h2, .certificate p { break-after: avoid; overflow-wrap: anywhere; }
+    .certificate pre { white-space: pre; font-size: 0.84rem; line-height: 1.25; font-variant-ligatures: none; }
+    .certificate-link { color: #0f6465; }
+    @media screen { .certificate { max-width: 210mm; margin: 1rem auto; padding: 2rem; overflow-x: auto; } }
+    .finding-card { padding: 1rem 1.25rem; background: white; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 0.75rem; border-left: 4px solid; }
+
+    .finding-critical { border-left-color: #dc2626; background: linear-gradient(90deg, #fef2f2 0%, white 30%); }
+    .finding-high { border-left-color: #ea580c; background: linear-gradient(90deg, #fff7ed 0%, white 30%); }
+    .finding-medium { border-left-color: #f59e0b; background: linear-gradient(90deg, #fffbeb 0%, white 30%); }
+    .finding-low { border-left-color: #22c55e; background: linear-gradient(90deg, #f0fdf4 0%, white 30%); }
+    .finding-info { border-left-color: #22c55e; background: linear-gradient(90deg, #f0fdf4 0%, white 30%); }
+
+    .severity-badge { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.25rem 0.5rem; border-radius: 4px; }
+    .severity-critical { background: #fef2f2; color: #dc2626; }
+    .severity-high { background: #fff7ed; color: #ea580c; }
+    .severity-medium { background: #fffbeb; color: #b45309; }
+    .severity-low { background: #f0fdf4; color: #16a34a; }
+    .severity-info { background: #f0fdf4; color: #16a34a; }
+
+    .cwe-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.5rem; background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%); color: white; font-size: 0.7rem; border-radius: 4px; margin-left: 0.5rem; }
+
+    .status-card { margin: 1.5rem 2rem; padding: 1.5rem 1.75rem; border-radius: 12px; display: flex; align-items: flex-start; }
+    .status-card-good { background: linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 100%); border: 1px solid #a7f3d0; }
+    .status-card-mixed { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 1px solid #fcd34d; }
+    .status-card-bad { background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 100%); border: 1px solid #fecaca; }
+
+    .status-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 1rem; }
+    .status-icon-good { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); }
+    .status-icon-mixed { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+    .status-icon-bad { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+    .status-icon svg { width: 20px; height: 20px; }
+
+    footer { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, white 0%, #f8fafb 100%); border-top: 1px solid #e5e7eb; }
+    .footer-inner { padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .footer-links { white-space: nowrap; }
+    .footer-link { display: inline-block; margin-right: 1rem; color: #6b7280; text-decoration: none; font-size: 0.7rem; }
+    .footer-link:hover { color: #009da6; }
+    .footer-link svg { vertical-align: middle; }
+    .footer-strip { height: 3px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
+
+    .label { font-size: 0.7rem; color: #6b7280; letter-spacing: 0.08em; text-transform: uppercase; }
+    .text-muted { color: #6b7280; }
+    .text-teal { color: #009da6; }
+    .text-sm { font-size: 0.875rem; }
+    .text-xs { font-size: 0.75rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .flex { display: flex; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header-strip"></div>
+
+    
+    <header>
+      <div>
+        <h1 class="font-mono" style="font-size: 1.1rem; font-weight: 600; letter-spacing: 0.1em; color: #1e293b;">BREACHSAFE</h1>
+        <p class="font-mono text-xs text-muted mt-1">QuReddy Report v0.15.8</p>
+      </div>
+      <div style="text-align: right;">
+        <p class="font-mono text-xs text-muted">2026-12-28 18:24 UTC</p>
+        <p class="font-mono mt-1" style="font-size: 0.6rem; color: #9ca3af;">qr-scan-tls-badssl-com-443-20261228T182411Z-8f972e81a663bd4da62b</p>
+      </div>
+    </header>
+
+    
+    <div class="quscore-card quscore-card-d">
+      <div>
+        
+        <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em;">TARGET</p>
+        <p class="font-mono mt-1 score-d" style="font-size: 1rem;">tls://badssl.com:443</p>
+        
+        <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em; margin-top: 1.5rem;">QUSCORE™</p>
+        
+        <div class="score-container" style="margin-top: 0.5rem;">
+          <span class="score-number score-d">453</span>
+          <span class="score-grade score-d">D</span>
+        </div>
+        
+        
+        
+      </div>
+      
+      <div class="nist-box" style="background: #f1f5f9; color: #334155;">
+        <p class="font-mono text-xs">READINESS</p>
+        <p style="font-size: 1.25rem; font-weight: 600;">classically_weak</p>
+        <p class="font-mono text-xs mt-1">NIST INVENTORY</p>
+        <p class="font-mono">0</p>
+        
+      </div>
+      
+    </div>
+
+    
+    
+    <div class="status-card status-card-bad">
+      <div class="status-icon status-icon-bad">
+        
+        <svg viewBox="0 0 20 20" fill="white"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+        
+      </div>
+      <div>
+        <p class="label font-mono mb-2">RECOMMENDED ACTION</p>
+        <p class="text-sm" style="color: #b91c1c; font-weight: 500;">Resolve probe limitations and re-run the assessment. Plan a signing upgrade to reduce future quantum forgery risk.</p>
+        <p class="text-muted text-sm mt-1">Weak cryptography requires remediation</p>
+      </div>
+    </div>
+
+    
+    
+    <div class="info-grid">
+      <div class="info-card">
+        <p class="label font-mono">CWE EXPOSURE</p>
+        <div class="flex gap-2 mt-2" style="flex-wrap: wrap;">
+          
+          <span class="cwe-badge font-mono">CWE-327 ×12</span>
+          
+          <span class="cwe-badge font-mono">CWE-757 ×4</span>
+          
+        </div>
+      </div>
+      <div class="info-card">
+        <p class="label font-mono">HIGHEST SEVERITY</p>
+        <p class="mt-2" style="font-size: 0.875rem; font-weight: 500; color: #dc2626;">Critical</p>
+      </div>
+    </div>
+
+    
+    <section class="findings-section">
+      <h2 class="label font-mono mb-2">Signature observations</h2>
+      <p class="detail-line text-sm">Certificate issuer · sha256WithRSAEncryption · observed. Future quantum signature forgery risk.</p>
+    </section>
+    
+
+    
+
+    
+
+    
+    
+    <div class="findings-section">
+      <p class="label font-mono mb-3">FINDINGS</p>
+
+      
+      <div class="finding-card finding-critical">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="#dc2626"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+            
+            <span class="font-mono text-sm" style="color: #b91c1c; font-weight: 500;">tls.transport.weak</span>
+            <span class="cwe-badge font-mono">CWE-327</span>
+          </div>
+          <span class="severity-badge severity-critical font-mono">Critical</span>
+        </div>
+        <p class="text-muted text-sm mt-2">TLSv1 accepts known-weak cipher DES-CBC3-SHA</p>
+        
+      </div>
+      
+      <div class="finding-card finding-critical">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="#dc2626"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+            
+            <span class="font-mono text-sm" style="color: #b91c1c; font-weight: 500;">tls.transport.weak</span>
+            <span class="cwe-badge font-mono">CWE-327</span>
+          </div>
+          <span class="severity-badge severity-critical font-mono">Critical</span>
+        </div>
+        <p class="text-muted text-sm mt-2">TLSv1 accepts known-weak cipher ECDHE-RSA-DES-CBC3-SHA</p>
+        
+      </div>
+      
+      <div class="finding-card finding-critical">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="#dc2626"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+            
+            <span class="font-mono text-sm" style="color: #b91c1c; font-weight: 500;">tls.transport.weak</span>
+            <span class="cwe-badge font-mono">CWE-327</span>
+          </div>
+          <span class="severity-badge severity-critical font-mono">Critical</span>
+        </div>
+        <p class="text-muted text-sm mt-2">TLSv1 accepts known-weak cipher DES-CBC3-SHA</p>
+        
+      </div>
+      
+
+      
+      <p class="font-mono text-xs text-muted" style="padding-left: 1.5rem;">+ 19 more findings</p>
+      
+    </div>
+
+    
+
+    
+    <footer>
+      <div class="footer-inner">
+        <div class="footer-links">
+          <a href="mailto:secure@breachsafe.io" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
+            secure@breachsafe.io
+          </a>
+          <a href="https://breachsafe.io" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clip-rule="evenodd"/></svg>
+            breachsafe.io
+          </a>
+          <a href="https://github.com/BreachSAFE/qureddy" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+            GitHub
+          </a>
+          <a href="https://hub.docker.com/r/breachsafe/qureddy" class="footer-link font-mono">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.186m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></svg>
+            Docker
+          </a>
+        </div>
+        <strong class="font-mono">BreachSAFE</strong>
+      </div>
+      <div class="footer-strip"></div>
+    </footer>
+  </div>
+  
+  <section class="certificate" id="certificate-evidence/0109">
+    <h2 class="text-teal text-sm font-mono">Public certificate · evidence/0109</h2>
+    <p class="detail-line text-sm">CN=*.badssl.com</p>
+    <p class="detail-line text-muted text-xs font-mono">crypto/certificate/leaf</p>
+    
+    <pre class="font-mono mt-2">-----BEGIN CERTIFICATE-----
+MIIFCzCCA/OgAwIBAgISBetfJ3xYtglUOJwIHl5XqjT6MA0GCSqGSIb3DQEBCwUA
+MDMxCzAJBgNVBAYTAlVTMRYwFAYDVQQKEw1MZXQncyBFbmNyeXB0MQwwCgYDVQQD
+EwNZUjIwHhcNMjYxMjAxMjAwMjUzWhcNMjcwMzAxMjAwMjUyWjAXMRUwEwYDVQQD
+DAwqLmJhZHNzbC5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC5
+0FzevsCwcDQk7WBMVCNK6uZtmOOrA9G8Zed4Nr0lsnmwQAmtnsWjNYbBWW8J3ANL
+Rehcc7bYLXnpwzNVyfnk0Gw1vgaUCF9ztFt/ToWcpkp2&#43;klEmUJogdXMJrWfuhCI
+jm5gLG0OhAdPZfTgZmjbMbljAxYMXROs01JxcX6sDWiDswBoQoHyjHzj01m8NbDR
+EYFPdJr/fDXOe0mUeDX&#43;Dv00sSOoHOrQN66cD92dQEm7cp3tmdJk1EfIr8QF1j6u
+PdXTfwCgVTVPuSxcsieKOckgG0bbUdTc7qwLDlHKHQ2lm4Evd8ekIive0WWjZf6m
+IE/xP1u22gJiGoybUFjfAgMBAAGjggIzMIICLzAOBgNVHQ8BAf8EBAMCBaAwEwYD
+VR0lBAwwCgYIKwYBBQUHAwEwDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQUnW8Inp6A
+B5&#43;zTG3XyAKpagb0u4owHwYDVR0jBBgwFoAUQBUtJnntMiCe35pyHdYyH4EMgQww
+MwYIKwYBBQUHAQEEJzAlMCMGCCsGAQUFBzAChhdodHRwOi8veXIyLmkubGVuY3Iu
+b3JnLzAjBgNVHREEHDAaggwqLmJhZHNzbC5jb22CCmJhZHNzbC5jb20wEwYDVR0g
+BAwwCjAIBgZngQwBAgEwLwYDVR0fBCgwJjAkoCKgIIYeaHR0cDovL3lyMi5jLmxl
+bmNyLm9yZy8xMjMuY3JsMIIBGAYKKwYBBAHWeQIEAgSCAQgEggEEAQIAfwBZbmwz
+hpSyWXKiVsig6N2QSnboCD3ahzsBCDgoFDzuWQAAAaIzaYiZAAgAAAUANyPsSwQD
+AEgwRgIhAMqc/zvkX9gowvQ1SL&#43;osvQZu&#43;6dvucmnTUuEnT6lRLtAiEAi49xPzBL
+1OcLcq18HkZr24Jq5U1CvHlYmjUbQWQHNuMAfwCigQAYc04Xbh1H4JVA84G6VGaX
+zWOoQ1BxbrgJTtrxDQAAAaIzaYrjAAgAAAUAWwJ5pgQDAEgwRgIhAPi1WRpc8Njk
+W6VK1e4JhWWLyC97pxp3E6XpH2shvsU2AiEAxNfoXGHWGoCiUPwDd&#43;3fJX1WgbG1
+YVQI7sUdFAP4a1swDQYJKoZIhvcNAQELBQADggEBAD3dsWYVyYxjZ&#43;bu92jDMVgh
+lHcvnI9ULgmXt9v&#43;b4v3W&#43;&#43;X0zvE6fbmedfhHIMkqyRJzFd0hkL/AtnwPhSE58JG
+E7mAqfUnc&#43;4bc1Uzj&#43;ATtTUeN4bOZS5XjJjgAiic3fG79RwShQJbBZc69gHWPgUI
+qao2ITsbbby7By8DpD0pIV&#43;V2xtjwjQztlfjDKZRNlZjBPHoSxAgZxjzVaXzRjLe
+1fHtm78ngfg9L2iUOSfd0OmKZi/txuNU/W7XOTCDGxyJM2UHv9E50k&#43;VV8ycGcyW
+7gyGXtGZ3gnNBGRMKa1isY0dzbBwHDVKilAL9TogeI&#43;DyR0foJ7m1ov23g0h15s=
+-----END CERTIFICATE-----</pre>
+    
+  </section>
+  
+  <section class="certificate" id="certificate-evidence/0110">
+    <h2 class="text-teal text-sm font-mono">Public certificate · evidence/0110</h2>
+    <p class="detail-line text-sm">C=US, O=Let&#39;s Encrypt, CN=YR2</p>
+    <p class="detail-line text-muted text-xs font-mono">crypto/certificate/chain-1</p>
+    
+    <pre class="font-mono mt-2">-----BEGIN CERTIFICATE-----
+MIIE2jCCAsKgAwIBAgIQTr0klH4k05SALYSlL9WzGTANBgkqhkiG9w0BAQsFADAu
+MQswCQYDVQQGEwJVUzENMAsGA1UEChMESVNSRzEQMA4GA1UEAxMHUm9vdCBZUjAe
+Fw0yNTA5MDMwMDAwMDBaFw0yODA5MDIyMzU5NTlaMDMxCzAJBgNVBAYTAlVTMRYw
+FAYDVQQKEw1MZXQncyBFbmNyeXB0MQwwCgYDVQQDEwNZUjIwggEiMA0GCSqGSIb3
+DQEBAQUAA4IBDwAwggEKAoIBAQDZ0LxwBppqh84luqMerV/eeL/fXQ7mLQQv1Lnp
+WKZbyvGpx6wh6AfnslAnF6ewTkcHA&#43;gSOoBvm3Dfm06AuGiF&#43;KRut4fAcowqnAQQ
+CW98&#43;QPP/eOv/wug7Iyk4NkOxf2I6g2f55T6nJoOTLFcukeRq80JGQEYan&#43;dPFr9
+OGUgQK2hGKgNkW87pappsOAuUJcroYhRt5uUis4qaZireiseu32gzDJNBAiKtsvd
+6HX4v25bpkRNcS/B/Gtc9kVbUpD&#43;2PLPxdei3Tim55k4tfAEXwD2qyiPTxrTNq6l
+N&#43;AMr5g2c1dNqkOTwjxeV6L5lpP1rGiYvLnRaPlOqyZRPW&#43;5AgMBAAGjge4wgesw
+DgYDVR0PAQH/BAQDAgGGMBMGA1UdJQQMMAoGCCsGAQUFBwMBMBIGA1UdEwEB/wQI
+MAYBAf8CAQAwHQYDVR0OBBYEFEAVLSZ57TIgnt&#43;ach3WMh&#43;BDIEMMB8GA1UdIwQY
+MBaAFN7nW2DQIm1AKH0/DQH&#43;pLVStFGUMDIGCCsGAQUFBwEBBCYwJDAiBggrBgEF
+BQcwAoYWaHR0cDovL3lyLmkubGVuY3Iub3JnLzATBgNVHSAEDDAKMAgGBmeBDAEC
+ATAnBgNVHR8EIDAeMBygGqAYhhZodHRwOi8veXIuYy5sZW5jci5vcmcvMA0GCSqG
+SIb3DQEBCwUAA4ICAQB0ZUQWZ9/Yn9COEpo&#43;JfecMnB0h0vwDm/M66IqXqw3LoaL
+mx9lZvRTeDIS67PUeI3yCA2W6PKRD0/FE/G57lOmS&#43;Xy5AaaL00ICGOqjNcCaMWW
+8o8nevHOd4i4lqgtznE/28QwlcdJyF8yBiWHpnyjhEpmNWJURgOCOg2xpwRMBCsj
+MScqYPtOhBeuYQvSwAEeTML2Ukh6uGuX4E14q65Ja8cdjF5bAldnP1eE4FBaAwsZ
+G2fOqqrKV03Y85Nw2btedP1AtliQuJZs/Jo/gXxXdc7LrH3McgnpnbTiAncX7yES
+hP6kzQejllqMCIt52HOjxDGWafS7Xw&#43;DKwqmH&#43;Eqy8dcbOuag/1AYlQoKNVK3F5q
+Hh6tEDiMqQcLIibGKteE6iHo4A/bIScbzrhXUYuism42ZYzmc48FMVIH3qy4L84E
+TdAH2gtxw0PAhvRVXp8HP7wfngpzsN/8xOTpeRSbM4&#43;Qbc56G6&#43;Bifmv6sk1ieQb
+NA3wJdl4DDUuQSV8hBgx6zoI1ZSGORprDFux7c6rhc77QZMSRrEgomBeklervEve
+86ylWmZ3WWHV6RLMi8xNvjd71r4EPIGgY7BZU/VPBkq&#43;uA7Gb6mbJnFgV43uh3xy
+LRFgxIAphIukwTGSMZZR&#43;AI&#43;Qnp0BYTWovHXozOf3H8r6hozEoT02JHn0AeTfA==
+-----END CERTIFICATE-----</pre>
+    
+  </section>
+  
+  <section class="certificate" id="certificate-evidence/0111">
+    <h2 class="text-teal text-sm font-mono">Public certificate · evidence/0111</h2>
+    <p class="detail-line text-sm">C=US, O=ISRG, CN=Root YR</p>
+    <p class="detail-line text-muted text-xs font-mono">crypto/certificate/chain-2</p>
+    
+    <pre class="font-mono mt-2">-----BEGIN CERTIFICATE-----
+MIIF9DCCA9ygAwIBAgIRAPJLbRf52a18scn&#43;p4eCaZ8wDQYJKoZIhvcNAQELBQAw
+TzELMAkGA1UEBhMCVVMxKTAnBgNVBAoTIEludGVybmV0IFNlY3VyaXR5IFJlc2Vh
+cmNoIEdyb3VwMRUwEwYDVQQDEwxJU1JHIFJvb3QgWDEwHhcNMjYwNTEzMDAwMDAw
+WhcNMzIwOTAyMjM1OTU5WjAuMQswCQYDVQQGEwJVUzENMAsGA1UEChMESVNSRzEQ
+MA4GA1UEAxMHUm9vdCBZUjCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIB
+ANvGJnN78CTJdWL3&#43;eGfsLN5TrNBJs&#43;VH9hRXqRbwxu9sGNiB0BD1fcOxbSUQCJI
+M1xE13Db&#43;5Cw1w0s0EBYsvuIP/6joF0w8cuImbgR1OGgYbSQ4OpzI&#43;DG8SGuTlcE
+873OCS&#43;kh3srlo6vl43M5OJg4Aeo1sfHp6kTJDoIiFBNJAY&#43;OKfX/FUvYKuhjT&#43;n
+o49lmqmupSBI5PkBQiqrEGtWU5uxU/cQWHGu8jSjFBznZqvbNPLMXMLFxCb3WTfr
+JBXXjqvWG&#43;v4bjzxjjeAtOlU7qarRDvNOyAuQYLln904M&#43;faKx8hnLCpJ15ZqaEg
+cNlY&#43;9MMWcC5yvL2A2j3l9&#43;2buggZX&#43;dOE91zYmIdawTvSZuVvlbRrAlLxIB6pwM
+BjneXCjYQ8&#43;3BCCjssbSNpZU3hTcBDdhfAlEDlYr6pEatnMdmDT5BqnKC92bd0Eh
+M1fbLHioLccLCuievT8ZkPhZrq7Mii7gNXAcUEAR8&#43;lzYal&#43;9zTg7C5DALyVOeG/
+CqfRAMn1KSHCR0NSA6P8tn/mGRlnCct5rtVCLnVySVpU6H1qGg3DgTOuskf8eahT
+MiYbI5ezPJmO5ertalskQ1utp74&#43;eDy92PI4ftHKTbq9IWhH4YZKh3WnJEIt&#43;oQv
+lYZbY8tpEroKrFB6PFGzrJIDRyts4HqvuH52RFj2zv/BAgMBAAGjgeswgegwDgYD
+VR0PAQH/BAQDAgEGMBMGA1UdJQQMMAoGCCsGAQUFBwMBMA8GA1UdEwEB/wQFMAMB
+Af8wHQYDVR0OBBYEFN7nW2DQIm1AKH0/DQH&#43;pLVStFGUMB8GA1UdIwQYMBaAFHm0
+WeZ7tuXkAXOACIjIGlj26ZtuMDIGCCsGAQUFBwEBBCYwJDAiBggrBgEFBQcwAoYW
+aHR0cDovL3gxLmkubGVuY3Iub3JnLzATBgNVHSAEDDAKMAgGBmeBDAECATAnBgNV
+HR8EIDAeMBygGqAYhhZodHRwOi8veDEuYy5sZW5jci5vcmcvMA0GCSqGSIb3DQEB
+CwUAA4ICAQA8spSI95KKfn2W6GMmDpHBJSPaLbsS3W93cijJCRCYAc1fsJgL1FIL
+7C0C9ecPOdcwB2fi0Dk2p94j9iTJCxmt5CFSKLRWwnXT2MMSXexVxqoVB79BdWPx
+VXETkVme/qYSAuKVHh5Ps&#43;5BixgmwS1JkjSAc&#43;MfrUbNssVEEnH0aEiAh&#43;rotXAV
+JSP/Ye7LJPEwD9DWG72vVWbhAcuOf5OLjz57Ctk7MgQHynZ7&#43;PlHJtajroCaIbtC
+r6tcZZaAwUQm&#43;jQyeWdV&#43;2hv9deOYFmKeQyjjcSrN5Nadrw&#43;L9DZJLbA1HqeNvLh
+BgqpP0fvJq2N6EtD574N6eMI7uMsJTnji2UDz9el5XLSv9fqJMuDQtYVb2oTNoKp
+oUqhxPVC0aq4eG5MESaIdn8b5ZGSSeAJLMHXljEdlNza&#43;ncfkviXk1POLnnFdvx8
+/gk6M374WbLWFXw8N141B/Rl/tINGfl1TxOIiqtiMYkL02RSGb1kq34BL9NPP27z
+RGMuHGnzS3hFIrRTfKxrzUZ9RzQWzEG3K6fJ3r2nqSltkeytis9DIBoFY9VmVyjL
+M71DMi&#43;y1&#43;TRSJVClEMwvA4yL&#43;&#43;7q9XZx5r5wBRWB4kQTKH5qyoZnDw7iiuh1lID
+yDFx8r7i9vIJU5HS3moZLkYWAOilMaV9N56A9Bgb6dNcHkvg3NoaYA==
+-----END CERTIFICATE-----</pre>
+    
+  </section>
+  
+</body>
+</html>

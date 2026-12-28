@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="3064" viewBox="0 0 1280 3064" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">QuReddy scanner and service map</title>
-<desc id="d">QuScore ranges from 300 to 850. Seven native commands collect evidence for one ScanResult per run. TLS, SSH and IKE use the collector registry. The Docker runtimes provide 179 candidate suites. TLS supports direct connections and 14 upgrade modes. Certificates, wallets, DNS and email use direct scanner calls. Eligible observations support a scoped QuScore. The TLS scores from separate runs are BadSSL 453 D, example.com 715 B and the PQC lab 850 A+. In a PostgreSQL lab, enabling hybrid key exchange raised the TLS score from 590 D to 675 C. On BadSSL the TLS 1.0 sweep found 3DES, mapped to CWE-327. One native result can produce 11 formats. Rich, Markdown, JSON and JSONL are scan reports. CSV, Nuclei, SARIF and OCSF support finding review. The CycloneDX CBOM supplies HTML and PDF. The two file scanners use CBOMkit Theia to return a separate CycloneDX CBOM directly.</desc>
+<desc id="d">QuScore ranges from 300 to 850. Seven native commands collect evidence for one ScanResult per run. TLS, SSH and IKE use the collector registry. The Docker runtimes provide 179 candidate suites. TLS supports direct connections and 14 upgrade modes. Certificates, wallets, DNS and email use direct scanner calls. Eligible observations support a scoped QuScore. The TLS scores from separate runs are BadSSL 453 D, example.com 685 C and the PQC lab 850 A+. In a PostgreSQL lab, enabling hybrid key exchange raised the TLS score from 680 C to 765 A. On BadSSL the TLS 1.0 sweep found 3DES, mapped to CWE-327. One native result can produce 11 formats. Rich, Markdown, JSON and JSONL are scan reports. CSV, Nuclei, SARIF and OCSF support finding review. The CycloneDX CBOM supplies HTML and PDF. The two file scanners use CBOMkit Theia to return a separate CycloneDX CBOM directly.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -124,9 +124,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <ellipse cx="0" cy="0" rx="65" ry="65" fill="none" stroke="#304154" stroke-width="1.3"/>
 <ellipse cx="0" cy="0" rx="63" ry="63" fill="#ffcb72" stroke="none" stroke-width="0" opacity="0.035"/>
 <path d="M-46.92,34.09 A58 58 0 1 1 46.92,34.09" fill="none" stroke="#304054" stroke-width="7.6" opacity="1"/>
-<path d="M-46.92,34.09 A58 58 0 1 1 52.19,-25.29" fill="none" stroke="#ffcb72" stroke-width="22" opacity="0.07"/>
-<path d="M-46.92,34.09 A58 58 0 1 1 52.19,-25.29" fill="none" stroke="#ffcb72" stroke-width="14" opacity="0.18"/>
-<path d="M-46.92,34.09 A58 58 0 1 1 52.19,-25.29" fill="none" stroke="#ffcb72" stroke-width="7" opacity="1"/>
+<path d="M-46.92,34.09 A58 58 0 0 1 44.69,-36.97" fill="none" stroke="#ffcb72" stroke-width="22" opacity="0.07"/>
+<path d="M-46.92,34.09 A58 58 0 0 1 44.69,-36.97" fill="none" stroke="#ffcb72" stroke-width="14" opacity="0.18"/>
+<path d="M-46.92,34.09 A58 58 0 0 1 44.69,-36.97" fill="none" stroke="#ffcb72" stroke-width="7" opacity="1"/>
 <path d="M-37.21,27.04L-40.45,29.39" fill="none" stroke="#ffcb72" stroke-width="1.7"/>
 <path d="M-44.57,20.36L-45.48,20.77" fill="none" stroke="#ffcb72" stroke-width="1.7"/>
 <path d="M-44.8,10.42L-48.7,11.32" fill="none" stroke="#ffcb72" stroke-width="1.7"/>
@@ -143,17 +143,17 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M19.07,-45.14L19.46,-46.06" fill="none" stroke="#ffcb72" stroke-width="1.7"/>
 <path d="M25.96,-37.97L28.22,-41.27" fill="none" stroke="#ffcb72" stroke-width="1.7"/>
 <path d="M35.14,-34.15L35.86,-34.85" fill="none" stroke="#ffcb72" stroke-width="1.7"/>
-<path d="M38.7,-24.87L42.06,-27.03" fill="none" stroke="#ffcb72" stroke-width="1.7"/>
+<path d="M38.7,-24.87L42.06,-27.03" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M45.66,-17.78L46.59,-18.14" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M45.33,-7.84L49.27,-8.53" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M48.98,1.4L49.98,1.43" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M44.8,10.42L48.7,11.32" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M44.57,20.36L45.48,20.77" fill="none" stroke="#475d6f" stroke-width="1.7"/>
 <path d="M37.21,27.04L40.45,29.39" fill="none" stroke="#475d6f" stroke-width="1.7"/>
-<ellipse cx="52.19" cy="-25.29" rx="8" ry="8" fill="#ffcb72" stroke="none" stroke-width="0" opacity="0.32"/>
-<ellipse cx="52.19" cy="-25.29" rx="4.3" ry="4.3" fill="#edfff9" stroke="none" stroke-width="0"/>
-<text x="0" y="10" font-size="37" text-anchor="middle" letter-spacing="-0.9" fill="#eef6ff" >715</text>
-<text x="0" y="46" font-size="27" text-anchor="middle" letter-spacing="0" fill="#ffcb72" >B</text>
+<ellipse cx="44.69" cy="-36.97" rx="8" ry="8" fill="#ffcb72" stroke="none" stroke-width="0" opacity="0.32"/>
+<ellipse cx="44.69" cy="-36.97" rx="4.3" ry="4.3" fill="#edfff9" stroke="none" stroke-width="0"/>
+<text x="0" y="10" font-size="37" text-anchor="middle" letter-spacing="-0.9" fill="#eef6ff" >685</text>
+<text x="0" y="46" font-size="27" text-anchor="middle" letter-spacing="0" fill="#ffcb72" >C</text>
 <text class="copy" x="0" y="97" font-size="21" text-anchor="middle" font-weight="600" fill="#eef6ff">example.com</text>
 </g>
 </g>
@@ -1143,13 +1143,13 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text class="copy" x="788" y="1092" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">SSH offers, certificates, DNS and email.</text>
 <text class="copy" x="788" y="1153" font-size="22" text-anchor="start" font-weight="600" fill="#f0ba69">PostgreSQL lab  /  Key exchange</text>
 <text x="788" y="1205" font-size="23" text-anchor="start" letter-spacing="0" fill="#eef6ff" >X25519</text>
-<text x="1240" y="1205" font-size="24" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >590 D</text>
+<text x="1240" y="1205" font-size="24" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >680 C</text>
 <rect x="788" y="1220" width="452" height="6" rx="3" fill="#283644" stroke="none" stroke-width="1"/>
-<rect x="788" y="1220" width="238" height="6" rx="3" fill="#ff917f" stroke="none" stroke-width="1"/>
+<rect x="788" y="1220" width="312" height="6" rx="3" fill="#ff917f" stroke="none" stroke-width="1"/>
 <text x="788" y="1268" font-size="23" text-anchor="start" letter-spacing="0" fill="#eef6ff" >X25519MLKEM768</text>
-<text x="1240" y="1268" font-size="24" text-anchor="end" letter-spacing="0" fill="#78dacc" >675 C</text>
+<text x="1240" y="1268" font-size="24" text-anchor="end" letter-spacing="0" fill="#78dacc" >765 A</text>
 <rect x="788" y="1283" width="452" height="6" rx="3" fill="#283644" stroke="none" stroke-width="1"/>
-<rect x="788" y="1283" width="308" height="6" rx="3" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="788" y="1283" width="382" height="6" rx="3" fill="#78dacc" stroke="none" stroke-width="1"/>
 <text class="copy" x="788" y="1336" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">The listener still accepted classical X25519.</text>
 </g>
 

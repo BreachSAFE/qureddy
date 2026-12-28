@@ -64,10 +64,10 @@ flowchart TD
 
 ## Coverage and limits
 
-In the [recorded BadSSL scan](architecture.md#from-a-badssl-handshake-to-defectdojo),
-the server accepted 3DES before the probe timed out. That acceptance
-supports a finding. The sweep remains **partial** because the collector
-ran out of time to try the remaining suites.
+Both OpenSSL runtimes completed the
+[BadSSL TLS 1.0 sweep](architecture.md#from-a-badssl-handshake-to-defectdojo).
+If a sweep times out after accepting a suite, the finding still identifies
+that suite. **Partial** means the collector did not finish trying the others.
 
 [![A complete sweep finished. A partial sweep timed out after an acceptance. A failed sweep timed out before an acceptance. A skipped sweep records not_run and a reason.](../diagrams/architecture/tls-coverage.svg)](../diagrams/architecture/tls-coverage.svg)
 

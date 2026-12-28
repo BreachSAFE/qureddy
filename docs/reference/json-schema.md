@@ -470,7 +470,7 @@ in `scan.json` to check what the scanner observed.
 | `cwe_ids` | `info.classification.cwe-id` | Weakness classification |
 | `cvss_score`, `cvss_metrics` | `info.classification.cvss-score`, `info.classification.cvss-metrics` | Optional severity score and vector |
 
-For the [recorded BadSSL import](../../README.md#62-defectdojo-and-archerysec),
+For the [recorded BadSSL import](../../README.md#63-defectdojo-vulnerability-management),
 the scanner identified the accepted cipher and the protocol. The rule
 `tls.transport.weak` supplied CWE-327 and guidance. DefectDojo displayed
 the extracted values under **Results** and the six combined links under

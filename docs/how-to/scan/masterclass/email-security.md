@@ -40,7 +40,7 @@ The scan itself runs offline.
 
 ```sh
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
-  scan email /tests/artifacts/email/delivery.json --offline --format rich4 --vvv
+  scan email /tests/artifacts/email/delivery.json --offline --format rich
 ```
 
 Look for **725 (B) · Email delivery**. The [breakdown](#3-read-the-smtp-session)
@@ -125,17 +125,17 @@ docker run --rm --pull=always --network none --entrypoint tar \
   docker.io/breachsafe/qureddy:latest \
   -C /tests/artifacts/email -cf - delivery.eml delivery-key.txt delivery.json |
   tar -xf - -C "$lab"
-qureddy scan email "$lab/delivery.eml" --offline --format rich4 --vvv
+qureddy scan email "$lab/delivery.eml" --offline --format rich
 ```
 
-**361 (F), provisional.** The header declares `rsa-sha256`, signing domain
+**361 (F), unchecked signature.** The header declares `rsa-sha256`, signing domain
 `qureddy.test` and selector `delivery`. Anyone can write a header. The method
 alone earns 10 provisional points. Supply the saved public DNS answer to
 check whether the signature actually verifies.
 
 ```sh
 qureddy scan email "$lab/delivery.eml" --offline \
-  --dkim-key "$lab/delivery-key.txt" --format rich4 --vvv
+  --dkim-key "$lab/delivery-key.txt" --format rich
 ```
 
 **606 (C), verified against the supplied key.** Look for **Supplied key check
@@ -149,7 +149,7 @@ Change the body in a pipe. The original file stays intact.
 
 ```sh
 sed 's/One local delivery/One changed delivery/' "$lab/delivery.eml" |
-  qureddy scan email - --offline --dkim-key "$lab/delivery-key.txt" --format rich4 --vvv
+  qureddy scan email - --offline --dkim-key "$lab/delivery-key.txt" --format rich
 ```
 
 **300 (F), verification failed.** The changed body no longer matches the
@@ -157,7 +157,7 @@ signed hash. The key size and algorithm are identical. A suitable signing
 algorithm can still produce a failed check. See [RFC 6376 §6.1](https://www.rfc-editor.org/rfc/rfc6376.html#section-6.1)
 and [RFC 8301 §3](https://www.rfc-editor.org/rfc/rfc8301.html#section-3).
 
-| Original message | Changed body |
+| Original message · 606 (C) | Changed body · 300 (F) |
 | --- | --- |
 | [![The original passes the supplied key check](../../../images/dkim-pass.png)](../../../images/dkim-pass.png) | [![The edited body fails the same check](../../../images/dkim-fail.png)](../../../images/dkim-fail.png) |
 
@@ -167,7 +167,7 @@ failure above with an unsigned message.
 
 ```sh
 printf 'From: sender@qureddy.test\r\nSubject: Test unsigned mail\r\n\r\nTest\r\n' |
-  qureddy scan email - --offline --format rich4 --vvv
+  qureddy scan email - --offline --format rich
 ```
 
 The unsigned message also scores **300 (F)**. One message lacks a signature.
@@ -177,7 +177,7 @@ next steps differ even when the scores match.
 ## 3. Read the SMTP session
 
 ```sh
-qureddy scan email "$lab/delivery.json" --offline --format rich4 --vvv
+qureddy scan email "$lab/delivery.json" --offline --format rich
 ```
 
 **725 (B), delivery.** The receipt records a DKIM pass by the original
@@ -229,15 +229,17 @@ jq '.components[] | select(.cryptoProperties.assetType == "certificate")
     | {subjectName, subjectPublicKeyRef, signatureAlgorithmRef}' smtp-run/scan.cdx.json
 ```
 
-**705 (B), transport.** On 27 December 2026 our local SMTP server negotiated
+**705 (B), transport.** Our local SMTP server negotiated
 X25519MLKEM768, TLS 1.3 and AES-256-GCM. That earned 300 base points plus
 125 + 140 + 110 for TLS and 30 for peer verification. The saved delivery
-above earned 50 signing points instead of the 30 peer points. A server
-check has no message to verify.
+above included 50 signing points and lacked a peer check. This connection
+verified the peer and carried no message.
+
+[![SMTP transport scored 705 (B) with 375 TLS points and 30 for the peer check.](../../../images/email-smtp.png)](../../../images/email-smtp.png)
 
 The [CycloneDX inventory](../../../reference/cbom.md#12-certificate-fields)
 contained seven components. Follow the two references from `CN=localhost`
-to the server's `EC-256` public key and the issuer's `sha384WithRSAEncryption`
+to the server's `EC-256` public key and the issuer's `ecdsa-with-SHA256`
 signature. The hybrid exchange reduces future decryption risk on this hop.
 The classical issuer signature still carries future forgery risk.
 The TLS handshake signature remained `unreported`.
@@ -254,8 +256,8 @@ fresh terminal with no pipe, saved profile or configured inbox, compare
 the DNS inventory with the email policy assessment.
 
 ```sh
-qureddy scan dns example.org --format rich4 --vvv
-qureddy scan email example.org --format rich4 --vvv
+qureddy scan dns example.org --format rich
+qureddy scan email example.org --format rich
 ```
 
 Start with the MX answer. Both commands request SMTP TLSA records at
@@ -275,25 +277,28 @@ the policy from `mta-sts.<domain>` over verified HTTPS on port 443.
 Read the MTA-STS finding to see whether the policy covers the advertised
 mail exchangers. This checks the route requirements without opening SMTP.
 
-**Earlier Gmail result.** A TXT-only check on 25 December 2026 gave
-**375 (F)**. The rubric awarded 25 points for an MTA-STS indicator and 50 for a
-TLS reporting destination. SPF and DMARC both returned `review` and added
-zero to the 300 base points. The grade covers these published controls only.
-It cannot establish how Gmail handled a message, which key signed it or
-whether the delivery used hybrid TLS. DNS answers can change.
-
-![Gmail policy check showing 375 and the limits of a DNS-only assessment](../../../images/email-gmail-policy.png)
-
-Compare it with a [local test zone](../../../reference/email-profiles.md#collect-an-original-from-a-test-inbox).
-This example requires a running DNS service and an explicit loopback mapping
-for `qureddy.test`. A domain policy check needs no inbox.
+**Try the saved policy offline.** The bundled profile reports secure
+SMTP TLSA records. Those associations earn 125 DANE points, bringing the
+policy score to **750 (A)**. The profile describes DNS publication.
+A certificate match requires a connection to the mail server.
 
 ```sh
-qureddy scan email qureddy.test --format rich4 --vvv
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/profiles/qureddy.test.json --offline --format rich
 ```
 
-The local run on 25 December 2026 returned **625 provisional**. These four
-published controls added 325 points to the same 300 base points.
+**Check a live test zone.** With the [loopback resolver](../../../reference/email-profiles.md#configure-a-loopback-mail-zone)
+configured for `qureddy.test`, run the same policy check against local DNS.
+
+```sh
+qureddy scan email qureddy.test --format rich
+```
+
+| Saved profile · 750 (A) | Local DNS · 625 provisional |
+| --- | --- |
+| [![Saved policy including 125 points for DANE](../../../images/email-saved-policy.png)](../../../images/email-saved-policy.png) | [![Local policy with 125 DANE points unresolved and a possible range of 625 to 750](../../../images/email-policy.png)](../../../images/email-policy.png) |
+
+Both assessments earned 325 points for four controls plus the 300 base points.
 
 | Published control | Points | Question left open |
 | --- | ---: | --- |
@@ -315,8 +320,7 @@ and follow the matching finding’s `evidence_ids` to those two DNS responses.
 The report keeps `score` at 625 and sets `rating` to `null`. The
 [scoring rules](../../../quscore.md#12-email) explain when a policy earns a letter.
 
-The recorded HTML and PDF cards show **625** with
-**Policy · Provisional**. A letter could change as more evidence arrives.
+The HTML and PDF cards label that subtotal **Policy · Provisional**.
 An **Ungraded** card means there is no numeric score for that scope. For
 example, when a server omits required STARTTLS from its EHLO response,
 the live transport result is adverse and ungraded. A separate domain
@@ -347,18 +351,17 @@ Use the [inbox setup](../../../reference/email-profiles.md#collect-an-original-f
 for prerequisites or a read-only IMAPS session.
 
 ```sh
-qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 --vvv
+qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich
 ```
 
-The earlier lab screenshot shows **606 (C)** for the message and **625 (C)**
-for published policy. Unresolved policy checks can withhold the policy
-letter independently of the message grade.
-QuReddy selects one matching original and uses
-the signature’s selector and signing domain to look up its public key.
-To check the original SMTP negotiation, inspect the delivery’s saved
-session details.
+QuReddy selects the newest matching original. Our test inbox contained
+only the signed `delivery.eml` from the offline lab. The TXT record at
+`delivery._domainkey.qureddy.test` supplied its verification key.
+The signature passed and the message earned **606 (C)**. The separate
+policy score remained **625 provisional** because DANE publication was
+unresolved. Use the saved delivery receipt to check the SMTP negotiation.
 
-![MailHog original with a DNS-verified signature scoring 606 and a separate domain policy score of 625](../../../images/email-mailhog.png)
+![MailHog original with a DNS-verified signature scoring 606 and a separate provisional domain policy score of 625](../../../images/email-mailhog.png)
 
 For an exported message, preserve the original bytes. Forwarding or saving
 through an editor can change them. For a provider view, use a saved
@@ -433,7 +436,7 @@ exchange. Neither result certifies the domain or establishes NIST approval.
 [save the CBOM](../../sample-output.md#4-save-a-cbom-in-crypt) under
 `email://qureddy.test`. In **Reporting**, open the saved revision. The
 local run retained the same six components, two findings and score of 725.
-The downloaded JSON matched the submitted document.
+The downloaded CBOM contained the same JSON values and scan ID.
 
 ![CRYPT Reporting showing the six components, NIST levels from 0 to 3 and the saved email grade](../../../images/email-crypt.png)
 

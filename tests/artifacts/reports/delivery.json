@@ -1,17 +1,17 @@
 {
   "schema_version": "qureddy.scan.v1",
   "scan": {
-    "scan_id": "qr-scan-email-qureddy-test-20261228T015511Z-f8579c49aec8ffc98531",
-    "started_at": "2026-12-28T01:55:11.393968Z",
-    "completed_at": "2026-12-28T01:55:11.395621Z",
+    "scan_id": "qr-scan-email-qureddy-test-20261228T182432Z-41ad8aefd58a0d18b376",
+    "started_at": "2026-12-28T18:24:32.692998Z",
+    "completed_at": "2026-12-28T18:24:32.694898Z",
     "scanner_name": "email",
-    "scanner_version": "0.15.8",
+    "scanner_version": "0.15.9",
     "status": "completed",
     "total_attempts": 0,
     "provenance": {
-      "distribution": "container",
-      "source_revision": "e9c3ec99fcd5348861865751e9259c2d03c3a5e3",
-      "source_dirty": false,
+      "distribution": "unknown",
+      "source_revision": null,
+      "source_dirty": null,
       "container_digest": null
     }
   },
