@@ -384,6 +384,11 @@ the certificate-chain signature.
 One annotation identifies a verdict. Follow its subject to the finding
 properties, then look up the evidence references across the whole document.
 
+[![Use the annotation subject and finding key to select verdict properties on the root or an asset. Match the cited evidence references to occurrences from both places.](../diagrams/reference/cbom-finding-join.svg)](../diagrams/reference/cbom-finding-join.svg)
+
+<details>
+<summary>Joining a finding to its supporting evidence</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Joining a finding to its supporting evidence
@@ -397,6 +402,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ### Evidence as occurrences
 

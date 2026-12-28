@@ -48,6 +48,11 @@ See the [code examples](examples.md) for short excerpts and the
 
 ## Section 1 — Scope and Discipline
 
+[![Separate unrelated work from the requested change. Keep mechanical formatting apart from behavior changes and review a focused diff with its tests.](../diagrams/engineering/scope-a-change.svg)](../diagrams/engineering/scope-a-change.svg)
+
+<details>
+<summary>Decide what belongs in one pull request</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Decide what belongs in one pull request
@@ -61,6 +66,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 **Rule 1.1 — Keep the change in scope.** Build only what the task requests.
 Preserve unrelated work.

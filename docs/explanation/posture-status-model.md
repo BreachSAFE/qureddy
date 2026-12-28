@@ -136,6 +136,11 @@ how to save the terminal report alongside the underlying JSON.
 
 ### 7.1 The translation path
 
+[![Observations and findings determine the interpretation. Findings also determine the highest severity. The summary carries both to Rich4.](../diagrams/reporting/tls-assessment.svg)](../diagrams/reporting/tls-assessment.svg)
+
+<details>
+<summary>How evidence contributes to a TLS assessment</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How evidence contributes to a TLS assessment
@@ -150,6 +155,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ### 7.2 Canonical status families
 
@@ -178,6 +185,11 @@ Readiness answers what posture was observed. Severity answers how urgently a par
 should be handled. The same protocol version can therefore appear in findings with different
 readiness and severity values.
 
+[![The hybrid probe records transitional_hybrid at info severity. The classical control records quantum_vulnerable at low severity. Each finding retains both values.](../diagrams/reporting/tls-control-probes.svg)](../diagrams/reporting/tls-control-probes.svg)
+
+<details>
+<summary>Readiness and severity for two TLS 1.3 probes</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Readiness and severity for two TLS 1.3 probes
@@ -193,6 +205,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 | Finding | Readiness | Severity | Interpretation |
 |---|---|---|---|
@@ -218,6 +232,11 @@ weak cipher on that version can produce both rows in the same report.
 | `not_testable` | Not testable | The scanner could not perform the test |
 | `no_response` | No response | The endpoint did not provide a usable response |
 
+[![Negotiated records a protocol selection. A capability check distinguishes an offer from an explicit rejection. Other facts can be observed or inferred. A check that could not run or got no reply remains unresolved.](../diagrams/reporting/evidence-states.svg)](../diagrams/reporting/evidence-states.svg)
+
+<details>
+<summary>How to read the seven evidence states</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How to read the seven evidence states
@@ -237,6 +256,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ### 7.6 Assessment panel
 
@@ -278,6 +299,11 @@ when those hashes change.
 
 ### 7.9 Cross-format contract
 
+[![Rich4 serves terminal users, JSON and native JSONL serve machine consumers, Nuclei JSONL feeds DefectDojo and the visualizer reads the CycloneDX inventory.](../diagrams/reporting/report-consumers.svg)](../diagrams/reporting/report-consumers.svg)
+
+<details>
+<summary>Who consumes each report format</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Who consumes each report format
@@ -293,6 +319,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 Projections expose different subsets of the result. For example, native JSONL
 includes a final summary, while Nuclei JSONL emits findings only. Keep the

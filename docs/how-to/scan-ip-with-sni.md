@@ -51,6 +51,11 @@ For the example above, expect `host` to be `192.0.2.10`, `port` to be
 configuration. Check the returned certificate and handshake evidence to
 see how the listener responded.
 
+[![The target IP and port determine the connection destination. The DNS name supplies the server name argument. The handshake result and any certificate provide separate response evidence.](../diagrams/scanners/sni-routing.svg)](../diagrams/scanners/sni-routing.svg)
+
+<details>
+<summary>Distinguish a TLS request from its response</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Distinguish a TLS request from its response
@@ -63,6 +68,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 3. Inspect the OpenSSL arguments
 

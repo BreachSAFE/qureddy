@@ -40,6 +40,11 @@ checks the registry for updates before starting the container. The host
 needs registry access even when the container uses `--network none`.
 For a disconnected run, [pull before going offline](#10-read-a-saved-email-receipt).
 
+[![The Docker host can check the registry at launch or pull the image in advance. Both paths let QuReddy inspect bundled files with container networking disabled.](../diagrams/guides/docker-offline.svg)](../diagrams/guides/docker-offline.svg)
+
+<details>
+<summary>Run an offline scan with the Docker image</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Run an offline scan with the Docker image
@@ -54,6 +59,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ```bash
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest --version

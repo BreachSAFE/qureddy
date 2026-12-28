@@ -31,7 +31,7 @@ only against targets you are authorized to test.
 | What protected a delivery? | [Read the recorded SMTP session](scan/masterclass/email-security.md#3-read-the-smtp-session) or [verify the original message](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line) | Check transport and signature evidence separately. |
 | Which algorithms can an SFTP client choose? | [Read the SSH offer](scan-ssh.md#4-read-the-verdict) | Evidence ends before login and session negotiation. |
 | Did a VPN gateway respond? | [Interpret the IKE probes](scan-ike.md#5-interpret-the-result) | Rejection indicates a response. Silence leaves support unknown. |
-| Has a public wallet key been observed? | [Choose a provider](../reference/cli.md#6-qureddy-scan-wallet) and [check account evidence](../architecture/wallet-scanner-views.md#2-account-evidence-and-coverage) | Online lookups disclose the address. Inferred publication differs from observed key bytes. |
+| Has a public wallet key been observed? | [Choose a provider](../reference/cli.md#6-qureddy-scan-wallet) and [check account evidence](../explanation/wallet-evidence.md#2-account-evidence-and-coverage) | Online lookups disclose the address. Inferred publication differs from observed key bytes. |
 | Which certificates or algorithms are present? | [Inspect certificates](../reference/cli.md#offline-certificates), [a directory](../reference/cli.md#7-qureddy-scan-dir) or [an image](../reference/cli.md#8-qureddy-scan-image) | Files alone cannot establish live use. Theia returns an inventory for directories and images. |
 
 ## 2. Read the result
@@ -61,6 +61,11 @@ when checking a TLS configuration change. Save each run separately.
 Compare the [asset identity and finding hashes](../architecture/scan-identity.md)
 and check whether the same probes completed.
 
+[![Repeat the same scan after changing the service. Compare probe coverage before attributing a difference in key exchange, protocols or ciphers to the change.](../diagrams/guides/compare-tls.svg)](../diagrams/guides/compare-tls.svg)
+
+<details>
+<summary>Compare endpoint evidence before and after a TLS change</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Compare endpoint evidence before and after a TLS change
@@ -74,6 +79,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 If a weak cipher disappears from the findings, check the sweep that
 previously detected it. A timeout leaves support unresolved. A completed

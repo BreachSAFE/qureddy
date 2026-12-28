@@ -32,6 +32,11 @@ The goal is to preserve the session secret if either contribution remains
 secure. [RFC 10024, sections 2–4](https://www.rfc-editor.org/rfc/rfc10024.html#section-2)
 explain the choice of groups and how TLS 1.3 combines the contributions.
 
+[![X25519 and ML-KEM-768 contribute to the same hybrid group. A separate certificate observation records the issuer signature algorithm.](../diagrams/explanation/hybrid-session.svg)](../diagrams/explanation/hybrid-session.svg)
+
+<details>
+<summary>Key establishment and certificate signatures in a hybrid TLS session</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Key establishment and certificate signatures in a hybrid TLS session
@@ -43,6 +48,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 2. What the TLS and SSH scans establish
 

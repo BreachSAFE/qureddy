@@ -39,6 +39,11 @@ Before an authorized release from `main`, match the candidate commit to the
 results, [changelog](../../../CHANGELOG.md) and release notes. Hold publication
 if the evidence is incomplete or authorization is missing.
 
+[![Check the candidate artifacts, release notes and CI results. A maintainer authorizes publication. Verify the resulting files separately.](../../diagrams/engineering/publication-review.svg)](../../diagrams/engineering/publication-review.svg)
+
+<details>
+<summary>Review release readiness and publication authority</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Review release readiness and publication authority
@@ -56,6 +61,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 The [package workflow](../../../.github/workflows/release.yml) builds new
 archives. A manual dispatch exercises the build and attestation steps.

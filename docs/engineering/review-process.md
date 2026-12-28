@@ -36,6 +36,11 @@ describe the checks to confirm before merge.
    CI, release workflows or security policy. Record a reviewer assessment
    for documentation changes too.
 
+[![The author submits a focused change and its checks. A reviewer assesses the evidence. The author addresses open findings before a maintainer checks approval and merge requirements.](../diagrams/engineering/pull-request-review.svg)](../diagrams/engineering/pull-request-review.svg)
+
+<details>
+<summary>Review one pull request against its evidence</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Review one pull request against its evidence
@@ -53,6 +58,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 2. Check the evidence
 

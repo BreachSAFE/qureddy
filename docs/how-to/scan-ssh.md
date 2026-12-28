@@ -43,6 +43,11 @@ offered algorithms in the cleartext handshake, so QuReddy reads them with a
 plain socket. The LibreSSL-on-macOS problem that affects `scan tls` does not
 apply here.
 
+[![QuReddy exchanges identification strings with the server, reads the server KEXINIT packet and closes the connection. The report describes offered algorithms.](../diagrams/scanners/ssh-before-login.svg)](../diagrams/scanners/ssh-before-login.svg)
+
+<details>
+<summary>What the SSH scanner reads before login</summary>
+
 ```mermaid
 sequenceDiagram
     accTitle: What the SSH scanner reads before login
@@ -56,6 +61,8 @@ sequenceDiagram
     Q->>S: Close connection before login
     Note over Q,S: Evidence covers the server offer
 ```
+
+</details>
 
 ## 3. Machine output
 

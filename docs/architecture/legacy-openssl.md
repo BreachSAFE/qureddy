@@ -1,4 +1,4 @@
-# Legacy OpenSSL compatibility helper
+# How QuReddy combines two OpenSSL runtimes
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -7,43 +7,41 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
-QuReddy keeps OpenSSL 1.0.2u as an isolated compatibility helper for the
-default legacy-cipher and STARTTLS evidence collection lane. It is not the
-production TLS implementation and is not placed on `PATH`.
+A server can negotiate TLS 1.3 and still accept 3DES from an older client.
+QuReddy uses **OpenSSL 3.5.x** for its primary TLS checks and an isolated
+**OpenSSL 1.0.2u** helper to check older cipher suites. The Docker image
+includes both runtimes.
 
 ## Contents
 
-1. [Provenance](#provenance)
+1. [How the scan works](#how-the-scan-works)
 2. [Coverage and limits](#coverage-and-limits)
+3. [Provenance](#provenance)
 
-## Provenance
+## How the scan works
 
-- Source: <https://www.openssl.org/source/old/1.0.2/openssl-1.0.2u.tar.gz>
-- SHA-256: `ecd0c6ffb493dd06707d38b14bb4d8c2288bb7033735606569d8f90f89669d16`
-- Release: 20 December 2019; OpenSSL 1.0.2 is end-of-life.
+[![QuReddy checks one TLS endpoint through two paths. Teal shows the primary OpenSSL 3.5.x runtime and amber shows the isolated OpenSSL 1.0.2u helper.](../diagrams/scanners/dual-openssl.svg)](../diagrams/scanners/dual-openssl.svg)
 
-`Dockerfile.openssl-runtime` compiles this source once per target architecture
-and publishes the verified multi-architecture runtime as
-`ghcr.io/breachsafe/qureddy-openssl-runtime:3.5.8-1.0.2u`. The normal
-Qureddy image copies that pinned runtime; it does not compile OpenSSL. The
-legacy binary is exposed at `/opt/openssl-legacy/bin/openssl` through
-`QUREDDY_LEGACY_OPENSSL`, while `QUREDDY_OPENSSL` remains the supported
-OpenSSL 3.5.x LTS series (minimum 3.5.8).
+The [Docker build](../../README.md#31-tls-coverage) provides **179 candidate
+suites** across TLS 1.0–1.2 (176) and TLS 1.3 (3). The number a given
+server accepts depends on the listener and the client it sees.
 
-On macOS, the architecture-matched helper is shipped from the Qureddy
-repository under `openssl-legacy/1.0.2u/` and is included in the wheel under
-`qureddy/_vendor/openssl-legacy/`. The same binaries are published as
-SHA-256-pinned Qureddy release assets for offline installation. QuReddy checks
-the packaged/source-tree helper before optional machine-level locations. Set
-`QUREDDY_LEGACY_OPENSSL` to select a specific executable.
+1. **Collect in parallel.** After the primary probes reach the service,
+   [`collect_optional_axes`](../../src/qureddy/scanners/tls/_optional_axes.py)
+   schedules the primary runtime’s legacy sweep, certificate collection,
+   TLS 1.3 suite checks and, when available, a separate compatibility sweep.
+2. **Record each outcome.** [`collect_legacy_lane`](../../src/qureddy/scanners/tls/_collection.py)
+   records a `tls.legacy.protocol` observation for each version tested and
+   a `tls.legacy.cipher` observation for each accepted suite.
+3. **Merge in a fixed order.** `_merge_results` appends primary sweep
+   results, compatibility results, certificate evidence and TLS 1.3 suite
+   evidence in that order, regardless of which task finished first.
+   The [report writers](architecture.md#choose-a-report-format) share the result.
 
-During a scan, the modern legacy-protocol lane, the OpenSSL 1.0.2u
-compatibility lane, and certificate collection execute concurrently. Results
-are merged in deterministic order so JSON, JSONL, CBOM, and Rich projections
-remain reproducible while the network probes do not unnecessarily wait on one
-another.
+<details>
+<summary>Trace the scan when the legacy helper is unavailable</summary>
 
 ```mermaid
 flowchart TD
@@ -62,15 +60,54 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
+</details>
+
 ## Coverage and limits
 
-The helper exposes legacy SSLv3/TLS 1.0–1.2 cipher names, including RC4, DES,
-3DES, export, NULL, IDEA, SEED, GOST, and SRP families. Its `s_client`
-STARTTLS support is limited to SMTP, POP3, IMAP, FTP, and XMPP. It does not
-implement the LDAP, PostgreSQL, or MySQL STARTTLS modes used by newer QuReddy
-probes.
+In the [recorded BadSSL scan](architecture.md#from-a-badssl-handshake-to-defectdojo),
+the server accepted 3DES before the probe timed out. That acceptance
+supports a finding. The sweep remains **partial** because the collector
+ran out of time to try the remaining suites.
 
-Use its output as compatibility evidence only. Do not use it as a cryptographic
-library, and do not infer that a failed legacy handshake proves a protocol is
-safe. If the helper is unavailable, the scan continues but warns that legacy
-cipher coverage is incomplete.
+[![A complete sweep finished. A partial sweep timed out after an acceptance. A failed sweep timed out before an acceptance. A skipped sweep records not_run and a reason.](../diagrams/architecture/tls-coverage.svg)](../diagrams/architecture/tls-coverage.svg)
+
+To compare the two runtimes in a [saved TLS report](../how-to/scan-tls.md),
+run this command alongside `scan.json` with [jq](https://jqlang.org/).
+
+```sh
+jq -r '.coverage[] | select(.collector == "tls.legacy_cipher_sweep") |
+  [.runtime, .scope, .state, .reason] | @tsv' scan.json
+```
+
+- **Missing or disabled helper.** QuReddy continues with the primary
+  runtime. Look for `runtime_unavailable` or `skipped_by_request` in
+  `coverage[]`. Incomplete legacy coverage leaves the
+  [clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) at zero.
+- **Legacy ciphers.** The helper recognizes SSLv3 and TLS 1.0–1.2 cipher
+  names from the RC4, DES, 3DES, export, NULL, IDEA, SEED, GOST and SRP families.
+- **STARTTLS.** The helper supports SMTP, POP3, IMAP and FTP. XMPP works
+  without SNI. When XMPP needs `-xmpphost`, QuReddy records
+  `xmpphost_unsupported_by_runtime`. The primary runtime handles the
+  remaining [STARTTLS profiles](../reference/starttls-profiles.md#5-failure-and-coverage-states),
+  including LDAP, PostgreSQL and MySQL.
+
+## Provenance
+
+The helper uses the [OpenSSL 1.0.2u source archive](https://www.openssl.org/source/old/1.0.2/openssl-1.0.2u.tar.gz)
+released on 20 December 2019. The runtime build verifies its SHA-256 digest
+`ecd0c6ffb493dd06707d38b14bb4d8c2288bb7033735606569d8f90f89669d16`.
+
+[Dockerfile.openssl-runtime](../../Dockerfile.openssl-runtime) builds the
+runtimes for each target architecture. The [QuReddy image](../../Dockerfile)
+copies both from a digest-pinned image. Only the primary runtime is on `PATH`.
+
+| Runtime | Docker executable | Environment variable |
+| --- | --- | --- |
+| OpenSSL 3.5.x LTS (minimum 3.5.8) | `/opt/openssl/bin/openssl` | `QUREDDY_OPENSSL` |
+| OpenSSL 1.0.2u | `/opt/openssl-legacy/bin/openssl` | `QUREDDY_LEGACY_OPENSSL` |
+
+On macOS, the [resolver](../../src/qureddy/scanners/tls/openssl_probe/resolver.py)
+looks for an architecture-specific helper in the wheel or
+[source tree](../../openssl-legacy/1.0.2u/) before checking other local
+installations. Set `QUREDDY_LEGACY_OPENSSL` to select a specific executable.
+Use this end-of-life version only for compatibility checks.

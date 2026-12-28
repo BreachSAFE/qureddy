@@ -58,6 +58,11 @@ to trace their contributions.
 
 ## 3. Choose a live check
 
+[![Certificate evidence describes a file. To learn about a service, use a TLS endpoint, an SSH server or a mail domain as the next input.](../diagrams/guides/first-live-scan.svg)](../diagrams/guides/first-live-scan.svg)
+
+<details>
+<summary>Choose a scan for the next question</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Choose a scan for the next question
@@ -70,6 +75,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 For an authorized endpoint, follow the [TLS](../how-to/scan-tls.md) or
 [SSH](../how-to/scan-ssh.md) guide. For a mail service, compare

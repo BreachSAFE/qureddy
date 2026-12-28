@@ -43,6 +43,11 @@ A single observation can support a finding and contribute to a score.
 Follow the evidence links for each separately. A rule can have a
 recommendation without a CWE or a score.
 
+[![A finding cites evidence by ID and links to guidance by rule ID. A score factor can cite an observation independently. The observation carries protocol identifiers and algorithm properties.](../diagrams/reference/registry-lookup.svg)](../diagrams/reference/registry-lookup.svg)
+
+<details>
+<summary>Tracing a finding and a score to evidence</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Tracing a finding and a score to evidence
@@ -55,6 +60,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 2. Read a protocol identifier
 

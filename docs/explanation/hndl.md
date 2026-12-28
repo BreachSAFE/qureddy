@@ -58,6 +58,11 @@ jq '{
 | HNDL exposure | `protected` | QuReddy observed protection on that hop. Other relays and mailbox storage remain outside the measurement. |
 | DKIM signing | `rsa-sha256`, 2048 bits | The saved verification passed. Future signature forgery remains a separate concern. |
 
+[![The recorded SMTP hop used hybrid key exchange. An RSA signature passed verification. The report cannot establish the protection of other relays.](../diagrams/explanation/delivery-risks.svg)](../diagrams/explanation/delivery-risks.svg)
+
+<details>
+<summary>One delivery has separate transport and signing evidence</summary>
+
 ```mermaid
 flowchart TD
     accTitle: One delivery has separate transport and signing evidence
@@ -72,6 +77,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 DKIM authenticates signed message content. Replacing a signing key cannot
 change an earlier TLS exchange. NIST specifies key establishment in

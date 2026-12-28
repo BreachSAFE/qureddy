@@ -11,7 +11,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
 Use [`ScanResult`](../../src/qureddy/core/models.py) to trace a finding
 to the observations that support it. The [enum table](#6-every-enum)
@@ -23,6 +23,7 @@ shows which models refer to one another.
 1. [Report subjects and assessments](#1-report-subjects-and-assessments)
 2. [The result tree](#2-the-result-tree)
 3. [How a verdict is built](#3-how-a-verdict-is-built)
+   - [The projection boundary](#31-the-projection-boundary)
 4. [The crypto catalog and TLS probe plans](#4-the-crypto-catalog-and-tls-probe-plans)
 5. [Catalog ratings and scan readiness](#5-catalog-ratings-and-scan-readiness)
 6. [Every enum](#6-every-enum)
@@ -113,6 +114,11 @@ uses findings, observations and failure information. It tracks five
 dimensions in `PostureAxes` — `pqc_support`, `key_exchange`,
 `downgrade_resistance`, `authentication` and `protocol_hygiene`.
 
+[![Findings and evidence supply posture signals and facts. The five axes and the policy evaluation feed ScanInterpretation and the final summary.](../diagrams/architecture/posture-evaluation.svg)](../diagrams/architecture/posture-evaluation.svg)
+
+<details>
+<summary>Trace each input to the posture calculation</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How endpoint observations inform the posture assessment
@@ -129,6 +135,8 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
+</details>
+
 A TLS endpoint can negotiate a hybrid key exchange and still present a
 certificate with a classical signature. The interpretation keeps key
 exchange and authentication separate. It also records the policy version,
@@ -140,6 +148,12 @@ The [report writers](../../src/qureddy/cli/_render.py) read the same frozen
 `ScanResult` for each requested format. The finding model derives
 `cwe_ids` from the [rule mapping](../../src/qureddy/core/cwe.py) before
 rendering.
+
+Consider a run that collected TLS observations and raised **zero findings**.
+The Nuclei file is empty. Open `scan.json` to see the measurements, or
+read the last line of `scan.jsonl` for the summary.
+
+[![A ScanResult with evidence and zero findings produces a full JSON document, a JSONL stream ending in scan_summary and no Nuclei events.](../diagrams/architecture/zero-findings.svg)](../diagrams/architecture/zero-findings.svg)
 
 | Format | Contents |
 | --- | --- |
@@ -153,8 +167,7 @@ rendering.
 | `html`, `pdf` | The document converter reads the serialized CycloneDX inventory. |
 
 The [output guide](../../README.md#5-output-formats-defectdojo-and-cboms)
-lists filenames and bundle options. A finding export can be empty while
-the JSON document still contains observations and coverage. Use the
+lists filenames and bundle options. Use the
 [export field map](../explanation/architecture.md#which-fields-survive-each-export)
 to locate a finding and its sources in each file.
 
@@ -165,6 +178,11 @@ checks references in a `CatalogDefinition` and builds an immutable
 `CryptoCatalogSnapshot`. Its `CatalogReceipt` records the registry ID,
 version, SHA-256 digest and whether that digest covers the canonical
 definition or published bytes.
+
+[![The catalog snapshot binds a receipt and valid entry IDs to the probe plan. The probe receipt records one outcome for each candidate in plan order.](../diagrams/architecture/probe-plan.svg)](../diagrams/architecture/probe-plan.svg)
+
+<details>
+<summary>Follow the catalog and receipt references</summary>
 
 ```mermaid
 flowchart TD
@@ -180,6 +198,8 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
+</details>
+
 The [offline TLS probe plan](../../src/qureddy/core/probe_plan.py) uses
 `ProbePlan.from_catalog()` to bind a plan to that receipt. Validation
 rejects a mismatched receipt, duplicate candidates and unknown protocol
@@ -193,11 +213,24 @@ plan order, including `not_attempted` when no probe ran. See the
 in the catalog. `Readiness` and `AxisStatus` describe the assessment of
 observed evidence. The live endpoint scanners calculate posture from
 the scan's findings and evidence independently of the offline catalog.
-An entry in a plan alone cannot establish that a server offered an algorithm.
+
+For example, to check whether a TLS server accepted `DES-CBC3-SHA`, trace
+the [BadSSL measurement](architecture.md#from-a-badssl-handshake-to-defectdojo).
+
+| Question | Record to inspect |
+| --- | --- |
+| Did the catalog include the algorithm? | The catalog snapshot and its entry IDs |
+| Did the server accept the suite? | The `tls.legacy.cipher` observation for that endpoint and protocol version |
+| Why did QuReddy flag it? | The `tls.transport.weak` finding and the `tls.legacy.protocol` sweep it cites |
+| How did it affect the overall assessment? | The [posture axes and policy decision](#3-how-a-verdict-is-built) for that run |
 
 ## 6. Every enum
 
-The generated table shows both Python member names and serialized values.
+Match JSON strings to the serialized values in the right column. For
+example, a reported `"not_testable"` maps to `AxisStatus.NOT_TESTABLE`.
+
+<details>
+<summary>Look up every enum by module, Python member and serialized value</summary>
 
 <!-- BEGIN GENERATED: enum-table -->
 | Enum | Module | Members and serialized values |
@@ -244,6 +277,8 @@ The generated table shows both Python member names and serialized values.
 | `ToolPolicy` | `core.contracts` | `AUTO = "auto"`, `NATIVE = "native"`, `OPENSSL = "openssl"`, `SSH_AUDIT = "ssh-audit"`, `IKE_SCAN = "ike-scan"` |
 <!-- END GENERATED: enum-table -->
 
+</details>
+
 ## 7. Every class and annotated-field relationship
 
 The generator reads names in class-level type annotations. A diamond
@@ -252,6 +287,11 @@ enum reference. A star marks a collection. The generator skips function
 calls, imports and inheritance. It also leaves type aliases unexpanded,
 so the [result tree](#2-the-result-tree) shows target types that have no
 direct edge from `ScanResult` in the generated graph.
+
+[![ScanResult contains Evidence and Finding records. Both reference Confidence. Evidence also uses ObservationType and Finding uses Severity.](../diagrams/architecture/model-relationships.svg)](../diagrams/architecture/model-relationships.svg)
+
+<details>
+<summary>View the ownership and enum relationships in Mermaid</summary>
 
 ```mermaid
 flowchart TD
@@ -266,6 +306,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 <details>
 <summary>Expand the full generated graph of class relationships and enum references</summary>
@@ -705,5 +747,5 @@ uv run --locked python scripts/gen_data_model.py --write
 uv run --locked python scripts/gen_data_model.py --check
 ```
 
-The unit suite runs `--check`, so a source-model change that does not regenerate this document
-fails CI.
+The unit suite also runs `--check`. Commit the updated table and class
+graph alongside the model changes.

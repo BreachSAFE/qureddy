@@ -75,6 +75,11 @@ checkout with that tag, run `git tag -n10 -l "$tag"`. The downloaded public
 key alone cannot establish who signed the files. Stop if either hash is
 unavailable or differs. Stop if any command fails.
 
+[![Match the public key and checksum manifest to the trusted tag. Verify the manifest signature, wheel checksum and wheel signature. Stop if any check fails.](../diagrams/guides/verify-wheel.svg)](../diagrams/guides/verify-wheel.svg)
+
+<details>
+<summary>Verify the release before installing its wheel</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Verify the release before installing its wheel
@@ -89,6 +94,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ```bash
 (

@@ -25,6 +25,11 @@ Compare it with the [changelog](../../CHANGELOG.md) and the [CLI reference](cli.
 For Docker, include the image digest in a bug report. The `latest` tag
 can point to a different build on a later run.
 
+[![Check the input and coverage before the saved JSON. A missing observation goes to the scanner. A wrong grade with the right evidence belongs to scoring. A difference confined to one output belongs to that format.](../diagrams/reference/locate-a-regression.svg)](../diagrams/reference/locate-a-regression.svg)
+
+<details>
+<summary>Find the first place a result differs</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Find the first place a result differs
@@ -37,6 +42,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 2. Find the affected component
 
