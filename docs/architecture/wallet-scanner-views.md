@@ -34,6 +34,11 @@ For Bitcoin, the [scanner](../../src/qureddy/scanners/wallet/scanner.py)
 requests a summary and then one transaction page from the first indexer
 that returns a usable summary.
 
+[![The indexer receives the validated Bitcoin address. A separate connection to the primary host collects certificate evidence, even when a different provider supplied the account data.](../images/wallet-provider.svg)](../images/wallet-provider.svg)
+
+<details>
+<summary>Follow the requests and responses in sequence</summary>
+
 ```mermaid
 sequenceDiagram
     accTitle: Bitcoin address lookup and separate certificate probe
@@ -58,6 +63,8 @@ sequenceDiagram
     end
     Q-->>User: Report with observations and gaps
 ```
+
+</details>
 
 The [certificate probe](../../src/qureddy/scanners/wallet/transport.py)
 uses the primary host and port even after a fallback. The

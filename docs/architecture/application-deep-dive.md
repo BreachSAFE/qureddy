@@ -61,6 +61,11 @@ and returns it to the command handler. The CLI passes that same result to
 the requested [report renderers](#9-output-projections). Directory and
 image scans return Theia's inventory directly.
 
+[![The CLI routes seven commands to native scanners. Core assigns IDs and merges rule guidance. The CLI renders ScanResult, while directory and image scans return a CBOM directly from Theia.](../images/application-packages.svg)](../images/application-packages.svg)
+
+<details>
+<summary>Trace the calls between packages in Mermaid</summary>
+
 ```mermaid
 flowchart TD
     accTitle: QuReddy packages and the two report paths
@@ -81,6 +86,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 The [import contract in `pyproject.toml`](../../pyproject.toml) sets
 `cli > output > scanners > core`. A package can import any layer below it.
@@ -314,8 +321,15 @@ every saved lookup failed. Saved claims cannot earn DNSSEC or DANE credit.
 ### Email routing and score scopes
 
 [`_import_input`](../../src/qureddy/cli/email.py) selects a source for the
-[email report builder](../../src/qureddy/scanners/email/report.py). A domain
-alone follows this path when live collection is allowed.
+[email report builder](../../src/qureddy/scanners/email/report.py). For a bare domain with live checks
+enabled, QuReddy uses the first configured source in the order below.
+If a local profile is configured, [a missing or ambiguous domain file](../../src/qureddy/scanners/email/profile.py)
+stops the scan before it contacts an inbox or checks publisher policy.
+
+[![Bare domain source order. An explicit inbox takes priority, then a local directory, then a configured inbox. Without a configured source QuReddy checks publisher policy.](../images/email-source-selection.svg)](../images/email-source-selection.svg)
+
+<details>
+<summary>Follow each branch of the email source decision</summary>
 
 ```mermaid
 flowchart TD
@@ -331,6 +345,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 `--inbox` selects [MailHog or IMAPS](../../src/qureddy/scanners/email/inbox.py).
 `QUREDDY_EMAIL_DIR` and `QUREDDY_EMAIL_INBOX` supply the [configured sources](../reference/email-profiles.md).

@@ -38,6 +38,11 @@ directly and have no QuReddy scan ID.
 | `evidence[].id` | An occurrence of an observed fact or failed check | Resolve each entry in `findings[].evidence_ids`. |
 | `findings[].id` | An occurrence of a rule conclusion | Locate the finding within the run. |
 
+[![Two runs of the same service have distinct scan IDs and share one logical asset ID.](../images/scan-asset-identity.svg)](../images/scan-asset-identity.svg)
+
+<details>
+<summary>Compare the two scan IDs with the shared asset ID</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Two scans of the same logical asset
@@ -51,6 +56,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## Decision
 

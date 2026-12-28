@@ -53,6 +53,11 @@ to that domain. A resolver measurement would need its own endpoint identity.
 
 ## 2. Data flow
 
+[![Live responses, snapshots and email receipts share the DNSRecord model. DNS publication and email policy assessments use different parts of that evidence.](../images/dns-assessment.svg)](../images/dns-assessment.svg)
+
+<details>
+<summary>Follow the DNS and email assessment paths</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Shared DNS evidence and separate assessments
@@ -69,6 +74,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 <details>
 <summary>Expand the DNS and email flow through policy checks, coverage and report formats</summary>
