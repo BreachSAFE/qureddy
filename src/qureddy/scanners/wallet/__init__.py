@@ -2,14 +2,12 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Wallet scanner: account exposure on secp256k1 chains.
 
-Both supported chains sign with secp256k1, which meets no NIST post-quantum
+The supported chains sign with secp256k1, which meets no NIST post-quantum
 category, so every account carries `nistQuantumSecurityLevel` 0. That value is
 constant across the chain. What a scan measures is whether the public key has
 been published, because publication is the input Shor's algorithm requires.
 
-The claims contract governing every finding this package emits lives in
-`docs/architecture/wallet-scanner-adr.md` section 4. Two rules shape the module
-boundaries here:
+Two evidence rules govern wallet findings:
 
   An `OBSERVED` finding requires that the scanner read the bytes it reports. A
   conclusion drawn from protocol rules is `INFERRED`. The Ethereum lane reads

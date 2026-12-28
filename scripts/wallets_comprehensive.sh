@@ -7,9 +7,8 @@
 # --output-dir is passed, so what you read is what the run produced. To keep
 # the artefacts, run one address with --output-dir separately.
 #
-# Each address and the claim it carries live in
-# src/qureddy/scanners/wallet/profiles.py; the grounding for each is section 12
-# of docs/architecture/wallet-scanner-adr.md.
+# See src/qureddy/scanners/wallet/profiles.py for each address and its source.
+# tests/test_wallet_profiles.py checks the derivations offline.
 
 set -uo pipefail
 

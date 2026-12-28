@@ -2,11 +2,9 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Grounding for every address compiled into the wallet scanner.
 
-This module is the data form of `docs/architecture/wallet-scanner-adr.md`
-section 12, and it exists to satisfy claims-contract rule C6: every address
-compiled into the source carries a re-runnable check that establishes what it
-is. Acceptance gate G2 is `tests/test_wallet_profiles.py`, which recomputes each
-grounding offline from the constants below instead of comparing strings.
+Each built-in address has a reproducible derivation. The checks in
+`tests/test_wallet_profiles.py` recompute each address offline from the
+constants below.
 
 The rule has a history. The prototype that preceded this scanner shipped six
 demo addresses: five were recalled from model memory and one was an arbitrary
