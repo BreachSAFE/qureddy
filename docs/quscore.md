@@ -1,4 +1,4 @@
-# QuScore™ for TLS endpoints, SSH offers, email and certificates
+# QuScore™ for TLS endpoints, SSH offers, email, certificates and DNS
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -24,6 +24,7 @@
 11. [SSH offers](#11-ssh-offers)
 12. [Email](#12-email)
 13. [Offline certificates](#13-offline-certificates)
+14. [Standalone DNS](#14-standalone-dns)
 
 ## 1. Overview
 
@@ -49,10 +50,10 @@ flowchart TD
 | Command | What the assessment covers | Eligibility or limit |
 | --- | --- | --- |
 | `scan tls` | Endpoint, `quscore-v1` | A measured version and accepted suite. The endpoint sweep determines A+ eligibility. |
-| [`scan ssh`](#11-ssh-offers) | Offered algorithms, `ssh-offers-v1` | Classifiable key exchange and host key offers on one server, including an exchange with an assigned category. |
+| [`scan ssh`](#11-ssh-offers) | Offered algorithms, `ssh-offers-v1` | One server must offer a classifiable host key and at least one exchange with a recorded level, including classical level 0. |
 | [`scan cert`](#13-offline-certificates) | One certificate, `certificate-v2` | Subject key, issuer signature, permitted use and validity. Directories and bundles retain their inventory. |
 | [`scan email`](#12-email) | Published policy, `email-policy-v3`, or message, transport, delivery or provider evidence, `email-v2` | A domain policy cannot establish a delivery. Check the scope and unresolved controls on each assessment. |
-| `scan dns` | Direct mail-domain publications, `dns-policy-v1` | All [seven controls](architecture/dns-evidence.md#standalone-dns-scoring-budget) must be measurable. The report names unresolved controls and preserves measured contributions. |
+| [`scan dns`](#14-standalone-dns) | Direct mail-domain publications, `dns-policy-v1` | All seven controls must be measurable. A saved snapshot can establish at most five. |
 | [`scan ike`](how-to/scan-ike.md#5-interpret-the-result) | Reported exchange mode, replies and transforms | Ungraded. Read `summary.quscore_reason` alongside the per-probe findings. |
 | `scan wallet` | Public account and signing evidence | An address or balance cannot establish custody or how a key was used. |
 | `scan dir` | Cryptographic assets in files | Theia returns the original CycloneDX inventory. Assess individual certificates with `scan cert`. |
@@ -160,14 +161,17 @@ The handshake and certificate probes can use different sessions on the same
 endpoint. For a session-specific review, compare their evidence IDs and
 check which certificate the client received.
 
-| Rating | Range | Description |
-|---|---|---|
-| A+ | 800-850 | Meets all three QuScore eligibility checks |
-| A | 750-799 | Includes high raw totals with an unmet A+ requirement |
-| B | 700-749 | Below the A threshold, inspect the scoring factors |
-| C | 600-699 | Classical-secure, PQ upgrade needed |
-| D | 450-599 | Weak ciphers or protocols present |
-| F | 300-449 | Broken crypto, immediate action required |
+| Rating | Published score |
+| --- | --- |
+| A+ | 800–850 |
+| A | 750–799 |
+| B | 700–749 |
+| C | 600–699 |
+| D | 450–599 |
+| F | 300–449 |
+
+Use the factors and findings to identify the cause of a low grade. Different
+combinations of protocols, ciphers and keys can yield the same total.
 
 ## 4. Scoring pillars
 
@@ -189,7 +193,9 @@ check which certificate the client received.
 `pq_groups_accepted` lists each negotiated group once in lexical order.
 An offered group may earn 80% of its points. Its factor carries an
 `(offered)` label and references the offer. The highest-scoring group supplies
-the factor and points regardless of probe order.
+the factor and points regardless of probe order. For ciphers, a negotiated
+suite takes priority over an offer. An offered suite earns 80% of its
+positive weight, rounded down.
 
 The protocol factor uses the highest-scoring negotiated version. An offer
 can supply this factor only when no negotiation establishes a version.
@@ -211,8 +217,10 @@ the same version, the negotiated penalty applies.
 | NULL | -60 | -40 |
 | EXPORT | -60 | -40 |
 | RC4 | -50 | -25 |
+| Anonymous (ANON, ADH or AECDH) | -50 | -25 |
 | DES | -40 | -20 |
 | 3DES | -30 | -15 |
+| Other recognized weak families, including IDEA | -20 | -10 |
 
 ## 6. Point tables
 
@@ -323,7 +331,10 @@ The assessment displays the published score and rating together, such as
 The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py),
 [certificate assessment](../src/qureddy/core/certificate_score.py),
 [SSH offer scoring](../src/qureddy/core/ssh_score.py) or
-[email scoring](../src/qureddy/core/email_score.py). The
+[email scoring](../src/qureddy/core/email_score.py).
+The [DNS report](../src/qureddy/scanners/dns/report.py) calls
+[DNS scoring](../src/qureddy/core/dns_score.py) with the source of the
+observations, live or imported. The
 [scope matrix](../src/qureddy/core/score_policy.py) checks the selected
 method against the scanner when constructing `ScanResult`. It also drives
 the CLI scoring summary and bundle validation. Adding a command requires an
@@ -350,15 +361,16 @@ from `certificate.signature_algorithm` and the subject key type from
 
 ## 11. SSH offers
 
-QuReddy needs a classified key exchange and host key from the same SSH offer.
-The grade describes the advertised configuration. The client’s selection
-remains unknown.
+The grade describes algorithms advertised by one server. The client’s
+selection remains unknown. QuReddy needs a classifiable host key and at
+least one `ssh.kex` record with a non-null `nist_quantum_security_level`.
+QuReddy uses `0` for a classical exchange.
 
-Start at **300** and add these draft BreachSAFE weights.
+Start at **300** and add the five factors below.
 
 | Factor | Points |
 | --- | --- |
-| Best key exchange | 125 for a positive PQ category, 50 for classical |
+| Best key exchange | 125 for a positive PQ category or a recognized hybrid, 50 for classical |
 | Lowest-rated key exchange | Same scale as the best exchange |
 | Lowest-rated host key | 150 for a positive PQ category, 75 for classical |
 | Lowest-rated cipher | 100 |
@@ -368,8 +380,11 @@ A linked `classically_weak` finding gives that offer zero points. Repeated
 names count once per role. Missing cipher or MAC evidence earns zero.
 Unknown algorithms earn no credit and stay outside the ranked offers.
 
-For example, a mixed exchange list with a classified PQ option and a
-classical option, a classical host key and full transport credit earns
+For example, `sntrup761x25519-sha512` is a recognized hybrid without a
+NIST category. As the only exchange it leaves the scan ungraded. If the
+server also offers `curve25519-sha256`, the classical exchange satisfies
+the level requirement and sets the floor at 50. The hybrid earns 125.
+With `ssh-ed25519`, `aes128-ctr` and `hmac-sha2-256`, the result is
 **700 (B)** from `300 + 125 + 50 + 75 + 100 + 50`.
 
 JSON and JSONL expose `method` (`ssh-offers-v1`), `scope` (`offered`) and
@@ -615,3 +630,26 @@ From a TLS output bundle, inspect its captured public leaf with OpenSSL
 qureddy scan cert certificate.pem --openssl "$(command -v openssl)" --format json |
   jq '{id: .evidence[0].id, reason: .summary.quscore_reason, assessment: .summary.quscore}'
 ```
+
+## 14. Standalone DNS
+
+Read `summary.quscore.publication` and `coverage` together. A
+[saved snapshot](reference/cli.md#saved-dns-snapshots) can earn all **375**
+publication units across SPF, DMARC, the MTA-STS indicator, TLS reporting
+and CAA. That covers five of the [seven controls](architecture/dns-evidence.md#standalone-dns-scoring-budget).
+Imported DNSSEC labels leave `dnssec` and `dane` in `gaps`. While any gap
+remains, `status` is `insufficient` and the score and rating are null.
+
+A [live validation check](reference/email-profiles.md#use-a-trusted-dns-validator)
+can establish DNSSEC for the five publication questions and MX (100 units),
+and DANE for the selected SMTP routes (125 units). A proven unsigned
+delegation can establish a measured zero. A missing authenticated data
+flag alone leaves the result unresolved.
+
+For example, suppose all five publications earn full credit, DNSSEC earns
+100 and authenticated answers establish that the selected route has no
+TLSA record. DANE earns zero and coverage is **7/7**. QuReddy scales the
+475 units against the full 600, rounding once to the nearest point with
+ties up. `300 + round(550 × 475 / 600)` gives **735 (B)**. This grade
+describes publication. Checking the SMTP peer requires a separate
+[server scan](reference/cli.md#smtp-server-targets).

@@ -9,9 +9,49 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-Run `qureddy scan email example.org` or `qureddy scan example.org` to read
-published mail policy. No profile is necessary. With no input files, pipe
-or configured inbox or directory, QuReddy uses the system DNS resolver by default. It checks
+Use `qureddy scan email DOMAIN` to check published policy, collect one
+original from a dedicated inbox or read saved evidence. Check the input
+selection below before running the command on a networked host.
+
+## Contents
+
+1. [Choose the input](#choose-the-input)
+2. [Live domain checks](#live-domain-checks)
+3. [Use a trusted DNS validator](#use-a-trusted-dns-validator)
+4. [Collect an original from a test inbox](#collect-an-original-from-a-test-inbox)
+5. [Try the sample profiles](#try-the-sample-profiles)
+6. [Select a domain or message](#select-a-domain-or-message)
+7. [Interpret combined receipts](#interpret-combined-receipts)
+8. [Review an Exchange export](#review-an-exchange-export)
+
+## Choose the input
+
+For a domain, `qureddy scan DOMAIN` is shorthand for `qureddy scan email DOMAIN`.
+An [explicit SMTP endpoint](cli.md#smtp-server-targets) checks only the
+named server and port. It bypasses the configured inbox and profile.
+
+| Input after `scan email` | What QuReddy reads | Network access |
+| --- | --- | --- |
+| `FILE` or `DOMAIN FILE` | The named message or receipt, even if stdin is redirected | None |
+| `-`, `DOMAIN -` or `DOMAIN` with a pipe or file on stdin | The original message on stdin. An empty pipe still selects this route. | None |
+| `DOMAIN --inbox URL` | One matching original from the specified inbox | Inbox, signing keys and [live policy](#live-domain-checks) |
+| `DOMAIN` with `QUREDDY_EMAIL_DIR` | One matching `.eml` or `.json` profile. A missing profile exits 4. | None |
+| `DOMAIN` with only `QUREDDY_EMAIL_INBOX` configured | One matching original from that inbox | Inbox, signing keys and live policy |
+| `DOMAIN` alone | Published policy and mail routes | DNS and applicable HTTPS requests |
+
+An explicit `--inbox` overrides both environment settings. Use it with a
+domain alone. Combining it with a file, pipe, `--dkim-key` or `--offline`
+exits 4. For local inputs, `--offline` disables the profile directory,
+including automatic key selection. Supply a file or stdin. A bare domain
+alone with `--offline` exits 4.
+
+Keep `QUREDDY_EMAIL_DIR` under administrator control. Anyone who can
+supply a receipt can assert a delivery outcome.
+
+## Live domain checks
+
+With no configured resolver, QuReddy uses the system resolver for ordinary
+domains. It checks
 [SPF](https://www.rfc-editor.org/rfc/rfc7208.html#section-3.3),
 [DMARC](https://www.rfc-editor.org/rfc/rfc9989.html#section-4.10),
 [MTA-STS](https://www.rfc-editor.org/rfc/rfc8461.html#section-3.1),
@@ -31,12 +71,13 @@ unassessed. The [policy QuScore](../quscore.md#12-email) grades the
 published controls. A combined inbox scan keeps this grade separate from
 the message QuScore.
 
-To check one SMTP connection, use `qureddy scan email smtp.example.org:587`
-with your server name. An [explicit server](cli.md#smtp-server-targets)
-bypasses configured evidence directories and inboxes. In a MailHog lab,
-port 1025 usually accepts SMTP, while `--inbox http://127.0.0.1:8025`
-reads one matching message from the HTTP API. The two checks answer
-different questions.
+For an ordinary domain with a valid MTA-STS indicator and an applicable
+mail route, QuReddy requests `https://mta-sts.<domain>/.well-known/mta-sts.txt`
+on port 443. It requires a public address, verifies the HTTPS server
+certificate and rejects redirects. Check **MTA-STS policy retrieval** in
+coverage, then read the mode, lifetime and MX match for a validated policy.
+The result describes the policy at retrieval time. Configured `.test`
+zones use only the [loopback service](#configure-a-loopback-mail-zone).
 
 Live domain and inbox checks query `default._bimi.<domain>`. If a logo is
 advertised, QuReddy can resolve its hostname and request one public HTTPS
@@ -58,19 +99,6 @@ findings when supplied. DKIM findings distinguish prohibited RSA-SHA1 and
 RSA below 1024 bits from a 1024–2047-bit key below the
 [RFC 8301 recommendation](https://www.rfc-editor.org/rfc/rfc8301.html#section-3.2).
 
-A profile selects saved evidence by domain and disables automatic DNS.
-Keep the profile directory under administrator control. A saved receipt can
-assert a delivery outcome. Files and piped messages always stay offline.
-
-## Contents
-
-1. [Use a trusted DNS validator](#use-a-trusted-dns-validator)
-2. [Collect an original from a test inbox](#collect-an-original-from-a-test-inbox)
-3. [Try the sample profiles](#try-the-sample-profiles)
-4. [Select a domain or message](#select-a-domain-or-message)
-5. [Interpret combined receipts](#interpret-combined-receipts)
-6. [Review an Exchange export](#review-an-exchange-export)
-
 ## Use a trusted DNS validator
 
 If you run a trusted recursive resolver that validates DNSSEC and serves
@@ -90,7 +118,7 @@ For ordinary domains, `scan dns` and `scan email` use this resolver for mail
 DNS, including hosted MX routes and their SMTP TLSA records. Live inbox
 checks also use it for DKIM and ARC keys. Errors never trigger a retry
 through the system resolver. HTTPS requests and offline inputs are unchanged.
-The [lab setup](#collect-an-original-from-a-test-inbox) uses a separate
+The [lab setup](#configure-a-loopback-mail-zone) uses a separate
 `test-dns.json` for `.test` zones.
 
 Check **Validating resolver** in coverage. The resolver validates the chain,
@@ -125,7 +153,24 @@ use its HTTP API port. No SMTP connection or manual export is needed.
 qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 --vvv
 ```
 
-MailHog stores messages. A DNS server must publish the signing key under
+IMAPS checks the latest 20 inbox entries. MailHog checks one page of up
+to 20 sender matches and requires the envelope sender domain to match too.
+The entire MailHog API response must fit within 8 MiB.
+The scanner takes the newest usable original up to 4 MiB with the exact
+author domain. No matching message or an unavailable inbox exits with
+code 2 and leaves the previous output intact.
+
+The report combines policy and route evidence with the original message.
+QuReddy looks up public keys for up to eight distinct DKIM and ARC signing
+owners from that message. See [RFC 6376 §6.1](https://www.rfc-editor.org/rfc/rfc6376.html#section-6.1).
+The report excludes the body, app password, raw records and public key
+bytes. A missing key, a revoked key and a temporary DNS error are separate
+outcomes. The message QuScore cannot establish SMTP transport or grade
+the whole domain. S/MIME and OpenPGP observations describe outer declarations.
+
+### Configure a loopback mail zone
+
+A DNS server must publish the signing key under
 `<selector>._domainkey.<signing-domain>` for DKIM verification. If your
 lab DNS server listens on `127.0.0.1:15553`, put this mapping in
 `~/.config/qureddy/test-dns.json` or under `$XDG_CONFIG_HOME/qureddy/`
@@ -135,10 +180,11 @@ when that variable is set.
 {"qureddy.test": 15553}
 ```
 
-Only named `.test` zones and their subdomains use the local port. The most
-specific zone wins. A live inbox check keeps the DMARC walk and signing
-queries inside the selected zone and skips external logo downloads.
-At the zone apex, both email modes and `scan dns` ask for MX records and
+For `scan email`, the most specific configured `.test` zone wins.
+For `scan dns`, supply the exact configured apex. A live inbox check keeps
+the DMARC walk and signing queries inside the selected zone and skips
+external logo downloads.
+At the apex, both email modes and `scan dns` ask for MX records and
 up to eight in-zone SMTP TLSA owners. Null MX stops route collection.
 A successful empty MX reply selects the domain itself as the implicit MX.
 
@@ -195,25 +241,6 @@ A local timeout is a DNS error and never falls back to the system resolver.
 To check policy alone, run `qureddy scan email qureddy.test --vvv` without
 an inbox or profile configured.
 
-IMAPS checks the latest 20 inbox entries. MailHog checks one page of up
-to 20 sender matches and requires the envelope sender domain to match too.
-The entire MailHog API response must fit within 8 MiB.
-The scanner takes the newest usable original up to 4 MiB with the exact
-author domain. No matching message or an unavailable inbox exits with
-code 2 and leaves the previous output intact.
-
-The report combines policy and route evidence with the original message.
-QuReddy looks up public keys for up to eight distinct DKIM and ARC signing
-owners from that message. See [RFC 6376 §6.1](https://www.rfc-editor.org/rfc/rfc6376.html#section-6.1).
-The report excludes the body, app password, raw records and public key
-bytes. A missing key, a revoked key and a temporary DNS error are separate
-outcomes. The message QuScore cannot establish SMTP transport or grade
-the whole domain. S/MIME and OpenPGP observations describe outer declarations.
-
-An explicit `--inbox` overrides the configured profile. Without that option,
-a profile takes precedence over `QUREDDY_EMAIL_INBOX`. Files, piped input
-and `--offline` disable automatic collection.
-
 ## Try the sample profiles
 
 Run these commands from a development checkout with the locked environment
@@ -247,18 +274,10 @@ in MailHog. A message alone cannot establish which SMTP transport was used.
 
 ## Select a domain or message
 
-For an ordinary domain with a valid MTA-STS indicator and an applicable
-mail route, QuReddy requests `https://mta-sts.<domain>/.well-known/mta-sts.txt`
-on port 443. It requires a public address, verifies the HTTPS server
-certificate and rejects redirects. Check **MTA-STS policy retrieval** in
-coverage, then read the mode, lifetime and MX match for a validated policy.
-The result describes the policy at retrieval time. Configured `.test`
-zones use only the [loopback service](#collect-an-original-from-a-test-inbox).
-
 Store one lowercase `DOMAIN.json` or `DOMAIN.eml` per domain in
 `QUREDDY_EMAIL_DIR`. A domain must match the message author or receipt.
-Piped mail takes precedence. Explicit file paths select that file.
-A missing, ambiguous or mismatched source exits with code 4.
+Use `./NAME` to select a file whose name looks like a domain or mailbox.
+A missing, ambiguous or mismatched profile exits with code 4.
 
 For a standalone `.eml` with missing or ambiguous `From` or a NUL in the
 headers, QuReddy reports the format problem under `email:message:<run_id>`.
@@ -268,9 +287,10 @@ piped input still requires a usable author.
 
 A standalone `.eml` reports malformed DKIM headers. When valid and malformed
 signatures appear together, both files and pipes preserve the valid signatures
-at their original positions. A pipe with only malformed signatures exits 4. QuReddy also reports physical header
-lines over 998 octets and binary content indicators. A binary indicator
-alone says nothing about an attachment's safety.
+at their original positions. A pipe with only malformed signatures exits 4.
+QuReddy also reports physical header lines over 998 octets and binary
+content indicators. A binary indicator alone says nothing about an
+attachment's safety.
 
 An MX answer containing only `0 .` declares that the domain accepts no
 inbound mail under [RFC 7505 §3](https://www.rfc-editor.org/rfc/rfc7505.html#section-3).
@@ -287,22 +307,23 @@ uv run --locked qureddy scan email tests/fixtures/email/delivery.eml \
   --offline --dkim-key tests/fixtures/email/delivery-key.txt
 ```
 
-`--offline` ignores the configured directory. An explicit DKIM key takes
-precedence over automatic DKIM selection. If no supported signature matches the
-explicit key, QuReddy exits 4. With no explicit key, a missing saved key
-leaves the corresponding signature unchecked.
+An explicit DKIM key takes precedence over automatic key selection.
+If no supported signature matches the explicit key, QuReddy exits 4.
+With no explicit key, a missing saved key leaves the signature unchecked.
 
 ```mermaid
 flowchart TD
     accTitle: How a saved DKIM key affects an offline message check
-    accDescr: For one supported signature, a matching saved key allows verification. An unmatched explicit key causes exit 4. A missing automatic key leaves the signature unchecked.
+    accDescr: For one supported signature, an unmatched explicit key causes exit 4. Automatic lookup needs an enabled profile and a matching key. Otherwise the signature stays unchecked.
     Signature["One supported DKIM signature"]:::focus --> Key{"Explicit key?"}
     Key -->|Yes| Supplied{"Owner matches?"}
     Supplied -->|Yes| Verify["Verify the signature"]:::result
     Supplied -->|No| Error["Exit 4"]
-    Key -->|No| Saved{"Matching saved key?"}
+    Key -->|No| Profile{"Profile enabled?"}
+    Profile -->|Yes| Saved{"Matching saved key?"}
+    Profile -->|No| Unknown["Signature unchecked"]
     Saved -->|Yes| Verify
-    Saved -->|No| Unknown["Signature unchecked"]
+    Saved -->|No| Unknown
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```

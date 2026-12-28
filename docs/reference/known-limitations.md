@@ -9,264 +9,83 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
 
-[![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
-
-This page documents known limitations, coverage gaps, and constraints of the
-QuReddy collector. Each limitation includes severity, affected scope, and
-planned resolution.
+Before treating an empty field as a clean result, check the target, what
+the collector reached and which evidence the [scoring method](../quscore.md#1-overview)
+requires. A completed command can report a gap.
 
 ## Contents
 
 1. [OpenSSL 3.x cipher coverage](#1-openssl-3x-cipher-coverage)
-2. [Knowledge base structure](#2-knowledge-base-structure)
-3. [Policy engine](#3-policy-engine)
-4. [Protocol coverage](#4-protocol-coverage)
-5. [Operational constraints](#5-operational-constraints)
-6. [Severity definitions](#6-severity-definitions)
+2. [DNS and mail](#2-dns-and-mail)
+3. [What each scan can establish](#3-what-each-scan-can-establish)
+4. [Missing results in an export](#4-missing-results-in-an-export)
 
 ## 1. OpenSSL 3.x cipher coverage
 
-| Attribute | Value |
-| --- | --- |
-| Severity | P2 (Medium) |
-| Tags | `coverage-gap`, `weak-cipher` |
-| Affected | TLS scan on non-macOS platforms without legacy OpenSSL |
-| Tracking | — |
+An OpenSSL build can only offer the suites it supports. A modern client may
+miss a legacy suite that the server still accepts. QuReddy runs bounded probes
+in parallel and combines the results. If the compatibility helper is unavailable,
+the report warns that legacy coverage is incomplete.
 
-### Description
+The [container](../how-to/docker.md) includes both runtimes. For a native
+installation with a separate helper, point `QUREDDY_LEGACY_OPENSSL` at its
+executable. Keep `QUREDDY_OPENSSL` for the modern runtime.
 
-OpenSSL 3.x refuses to negotiate weak and deprecated cipher suites including:
+```sh
+QUREDDY_LEGACY_OPENSSL=/opt/openssl-legacy/bin/openssl   qureddy scan tls www.example.org:443 --format rich4 -vvv
+```
 
-- RC4 (all variants)
-- 3DES / DES
-- NULL ciphers
-- EXPORT ciphers
-- Anonymous key exchange (ADH, AECDH)
-- MD5-based cipher suites
+The [legacy helper](../architecture/legacy-openssl.md#coverage-and-limits)
+also supports fewer STARTTLS modes. A successful modern handshake cannot
+rule out every legacy option.
 
-This is by design in OpenSSL 3.x to enforce modern security defaults.
-
-### Current coverage
-
-QuReddy ships bundled OpenSSL 1.0.2u binaries for macOS (arm64 and x86_64) in
-`_vendor/openssl-legacy/1.0.2u/`. The `legacy_probe.py` module automatically:
-
-1. Discovers the bundled binary via `_packaged_legacy_candidates()`
-2. Falls back to managed paths (`~/.cache/qureddy/openssl-legacy/`)
-3. Falls back to native paths (`/opt/openssl-legacy/`, Homebrew `openssl@1.0`)
-4. Runs parallel sweeps with modern OpenSSL 3.5 and legacy 1.0.2u
-5. Merges findings from both runtimes
-
-The legacy probe uses iterative exclusion (same method as testssl.sh) to
-enumerate all accepted ciphers in O(accepted_count) handshakes per protocol.
-
-### Remaining gaps
+## 2. DNS and mail
 
 ```mermaid
 flowchart TD
-    accTitle: Interpreting missing legacy cipher results
-    accDescr: Inspect legacy sweep coverage before drawing conclusions. A missing runtime or an incomplete sweep leaves gaps. A complete sweep describes only the tested candidates.
-    Absent["No weak cipher reported"]:::focus --> Runtime{"Legacy probe ran?"}
-    Runtime -->|No| Local["Check runtime availability"]
-    Runtime -->|Yes| Sweep{"Sweep complete?"}
-    Sweep -->|No| Gaps["Review skipped or failed probes"]
-    Sweep -->|Yes| Measured["Limit conclusions to tested suites"]:::result
+    accTitle: How to investigate an ungraded DNS report
+    accDescr: A missing answer can result from a failed lookup. An answer can lack authenticated provenance. Look for a trust decision and whether each control applies before interpreting a grade.
+    U["Ungraded DNS policy"]:::focus --> Q{"Which control is unresolved?"}
+    Q --> L["Lookup error"]
+    Q --> T["DNSSEC indeterminate"]
+    Q --> N["Null MX"]
+    L --> R["Check resolver access"]:::result
+    T --> V["Check the trust source"]:::result
+    N --> D["No SMTP route to assess"]:::result
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-| Platform | Legacy coverage | Notes |
-| --- | --- | --- |
-| macOS | ✅ Bundled | arm64 + x86_64 binaries shipped |
-| Linux container | ✅ Built | Dockerfile builds 1.0.2u at image time |
-| Linux native | ⚠ Manual | User must install and set `QUREDDY_LEGACY_OPENSSL` |
-| Windows | ⚠ Manual | User must install and set `QUREDDY_LEGACY_OPENSSL` |
-
-### Workaround (Linux/Windows native)
-
-Set the environment variable or CLI flag:
-
-```bash
-export QUREDDY_LEGACY_OPENSSL=/path/to/openssl-1.0.2u/bin/openssl
-qureddy scan example.com
-```
-
-Or pass explicitly:
-
-```bash
-qureddy scan --legacy-openssl /path/to/openssl example.com
-```
-
-### Planned enhancements
-
-COL-012 (nmap adapter) and COL-013 (testssl adapter) would provide redundant
-weak-cipher coverage plus vulnerability checks (Heartbleed, ROBOT, POODLE).
-These are P2 enhancements, not P1 coverage gaps, since the bundled 1.0.2u
-already closes the primary weak-cipher detection gap on supported platforms.
-
-## 2. Knowledge base structure
-
-| Attribute | Value |
+| What you see | What to check next |
 | --- | --- |
-| Severity | P2 (Medium) |
-| Tags | `maintainability`, `architecture` |
-| Affected | Algorithm classification accuracy, maintenance burden |
-| Tracking | COL-016, COL-017 |
+| SPF or DMARC missing | Check the DNS question and response in `evidence[].dns`. A confirmed absence can earn zero. A lookup error leaves a gap. |
+| DNSSEC `indeterminate` | The default resolver path supplies no trusted verdict. [Configure a trusted validator](email-profiles.md#use-a-trusted-dns-validator) before concluding that a zone is unsigned. |
+| TLSA records with no DANE credit | Check [MX selection and TLSA trust](../architecture/dns-evidence.md#reading-smtp-dane-coverage) for each selected route. Publication alone cannot prove that a server presented a matching certificate. |
+| Units earned without a grade | Read `summary.quscore.gaps`. The [DNS method](../architecture/dns-evidence.md#standalone-dns-scoring-budget) needs seven measurable controls. A null MX leaves DANE inapplicable. |
+| A domain grade with no SMTP session | Domain scans leave the server connection untested. [Give a server and port](cli.md#smtp-server-targets) to check one connection. |
+| No DKIM verdict from a domain | A signature check needs the original signed bytes. Use [an inbox](email-profiles.md#collect-an-original-from-a-test-inbox) or [an original message](cli.md#saved-email-evidence). |
 
-### Description
+An SMTP server that omits required STARTTLS and one that never answers
+can both produce exit `2`. Inspect the [SMTP outcome](cli.md#smtp-server-targets).
+The former is direct adverse evidence. The latter leaves the connection unassessed.
 
-The knowledge base (algorithm name → primitive → OID → NIST quantum security
-level → classical security bits) is currently scattered across multiple modules:
+## 3. What each scan can establish
 
-- `core/pqc.py` — PQ KEM classification
-- `core/algorithm_profile.py` — Full algorithm profiles
-- `core/crypto_catalog/` — CycloneDX registry integration
-- `core/crypto_strength.py` — Classical strength tables
-- `core/signatures.py` — PQC signature classification
-- `core/ssh_algorithms.py` — SSH-specific tables
-- `core/tls_cipher_suites.py` — TLS cipher mappings
-
-### Impact
-
-- No single source of truth for algorithm metadata
-- Some strength tables are duplicated
-- OID mappings are incomplete for some primitives
-- Adding a new algorithm requires changes in multiple files
-
-### Workaround
-
-None. The current structure works correctly but increases maintenance burden.
-
-### Planned fix
-
-COL-016 and COL-017 will consolidate the knowledge base into a single `kb/`
-module with JSON-based registry that can be updated without code changes.
-
-## 3. Policy engine
-
-| Attribute | Value |
+| Scan | Limit on interpretation |
 | --- | --- |
-| Severity | P3 (Low) |
-| Tags | `extensibility`, `enterprise` |
-| Affected | Custom policy rules |
-| Tracking | COL-018 |
+| [TLS](../how-to/scan-tls.md) | A negotiated hybrid exchange describes that connection. Check the other accepted versions and suites for fallback paths. |
+| [SSH](../how-to/scan-ssh.md) | The server advertises algorithms before login. The scanner cannot say which one a user's session selected. |
+| [IKE](../how-to/scan-ike.md#5-interpret-the-result) | A rejection can establish responder presence. The scan does not authenticate a tunnel or assign it a grade. |
+| [Certificate](../quscore.md#13-offline-certificates) | A single certificate can earn a grade. Bundles and directories provide an inventory. Offline input cannot establish deployment. |
+| [Wallet](cli.md#6-qureddy-scan-wallet) | Public signing evidence cannot establish who controls the keys. Online queries disclose the address to the indexer. |
+| [Directory](cli.md#7-qureddy-scan-dir) and [image](cli.md#8-qureddy-scan-image) | Theia identifies cryptographic assets in files. A library or configuration file alone cannot establish a negotiated protocol. |
 
-### Description
+## 4. Missing results in an export
 
-Policy rules are Python-hardcoded in `core/policy.py` as a tuple of
-`PolicyRule` dataclasses. The current implementation has approximately 15 rules
-covering TLS hybrid/classical classification.
-
-### Impact
-
-- Adding or modifying a rule requires a code change
-- Rules cannot be customized per-deployment without forking
-- No hot-reload capability
-
-### Workaround
-
-None for end users. Contributors can modify `MVP_POLICY` in `core/policy.py`.
-
-### Planned fix
-
-COL-018 will optionally migrate policy evaluation to Rego/OPA, keeping Python
-as a fallback for environments without OPA. This makes rules data instead of
-code.
-
-## 4. Protocol coverage
-
-### 4.1 TLS coverage
-
-| Feature | Status | Notes |
-| --- | --- | --- |
-| TLS 1.3 key exchange | ✓ Shipped | Hybrid PQ and classical groups |
-| TLS 1.2 cipher suites | ✓ Shipped | Via legacy probe |
-| TLS 1.1 / 1.0 | ✓ Shipped | Via legacy probe |
-| Certificate signatures | ✓ Shipped | Leaf certificate |
-| Certificate chain | ✓ Shipped | Presented chain, no validation |
-| STARTTLS (SMTP, IMAP, etc.) | ✓ Shipped | `--starttls` flag |
-| Client certificate auth | ✗ Not supported | Scan is unauthenticated |
-| Weak cipher enumeration | ⚠ Partial | See §1 |
-
-### 4.2 SSH coverage
-
-| Feature | Status | Notes |
-| --- | --- | --- |
-| Key exchange algorithms | ✓ Shipped | KEXINIT observation |
-| Host key algorithms | ✓ Shipped | KEXINIT observation |
-| Encryption algorithms | ✓ Shipped | KEXINIT observation |
-| MAC algorithms | ✓ Shipped | KEXINIT observation |
-| Compression algorithms | ✓ Shipped | KEXINIT observation |
-| Authenticated session | ✗ Not supported | Scan closes before auth |
-
-### 4.3 IKE coverage
-
-| Feature | Status | Notes |
-| --- | --- | --- |
-| IKEv1 Main Mode | ✓ Shipped | Via ike-scan adapter |
-| IKEv1 Aggressive Mode | ✓ Shipped | Via ike-scan adapter |
-| IKEv2 | ✓ Shipped | Via ike-scan adapter |
-| Transform enumeration | ✓ Shipped | SA payload parsing |
-| PSK hash exposure | ✓ Shipped | Aggressive mode detection |
-| IKE_AUTH | ✗ Not supported | No authenticated negotiation |
-
-### 4.4 Planned modalities
-
-| Modality | Status | Tracking |
-| --- | --- | --- |
-| Local crypto config | Planned | COL-019 |
-| Source code | Planned | COL-020 |
-| eBPF passive observer | Planned | COL-021 |
-| Wallet/blockchain | Planned | COL-022 |
-
-## 5. Operational constraints
-
-### 5.1 Resource bounds
-
-| Constraint | Default | Configurable |
-| --- | --- | --- |
-| Scan timeout | 30 seconds | `--timeout` |
-| Subprocess output limit | 256 KB | Per adapter |
-| Retry count | 0 | `--retries` |
-| Concurrent probes | Sequential | Not configurable |
-
-### 5.2 Output bounds
-
-| Constraint | Limit | Notes |
-| --- | --- | --- |
-| CBOM size | No hard limit | Typically < 100 KB |
-| JSON output | No hard limit | Typically < 50 KB |
-| Finding count | No hard limit | Typically < 50 |
-
-### 5.3 External dependencies
-
-| Dependency | Required | Optional | Notes |
-| --- | --- | --- | --- |
-| OpenSSL 3.5+ | Yes | — | TLS probes |
-| OpenSSL 1.1.x | — | Yes | Legacy cipher probe |
-| ike-scan | — | Yes | IKE probes |
-| nmap | — | Planned | Weak cipher detection |
-| testssl.sh | — | Planned | Vulnerability detection |
-
-### 5.4 Network requirements
-
-- Outbound TCP to target port (default 443 for TLS, 22 for SSH, 500 for IKE)
-- Outbound UDP for IKE (port 500, optionally 4500 for NAT-T)
-- No inbound connections required
-- DNS resolution for hostname targets
-
-## 6. Severity definitions
-
-| Severity | Priority | Description |
-| --- | --- | --- |
-| Critical | P0 | Blocks release, compliance, or security. Requires immediate fix. |
-| High | P1 | Significant impact on coverage or accuracy. Planned for next milestone. |
-| Medium | P2 | Affects maintainability or usability. Scheduled for future work. |
-| Low | P3 | Minor impact. Nice-to-have improvement. |
-
-## Related documentation
-
-- [Milestones](milestones.md)
-- [Failure categories](failure-categories.md)
-- [Architecture](../explanation/architecture.md)
-- [CLI reference](cli.md)
+Compare reports from the same [output bundle](../how-to/sample-output.md).
+Start with coverage, evidence and findings in `scan.json`. A policy record
+can support a finding without identifying a cryptographic asset. A
+[CBOM](cbom.md) with zero components can therefore be consistent with a
+DNS report that contains observations. If the JSON itself lacks an
+expected observation, check the [failure category](failure-categories.md)
+before investigating the exporter.
