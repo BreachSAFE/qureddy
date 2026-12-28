@@ -2,10 +2,10 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1570"
-     viewBox="0 0 1080 1570" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="3527"
+     viewBox="0 0 1080 3527" role="img" aria-labelledby="title desc">
   <title id="title">BreachSAFE QuReddy product architecture</title>
-  <desc id="desc">Eight stages lead from input to a reader or integration. TLS, SSH, IKE,
+  <desc id="desc">Choose one source per scan. Each TLS card shows a sample port, the CLI selector and the exchange before TLS. Follow a row from its input through the command to the evidence. TLS, SSH, IKE,
     certificate, wallet, DNS and email scanners collect observations. Shared identities,
     rules and assessments connect assets, evidence and findings in ScanResult. Reports,
     security events and a CycloneDX inventory come from this result. HTML and PDF use
@@ -31,6 +31,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
       .mint { fill:#7ff0d5 }
       .center { text-anchor:middle }
       .note { font-size:17px; fill:#405c70 }
+      .cmd { font-family: "SFMono-Regular", Consolas, monospace; font-weight:600; font-size:19px; fill:#fff; text-anchor:middle }
+      .port { font-family: "SFMono-Regular", Consolas, monospace; font-weight:600; font-size:18px; fill:#0c5c59; text-anchor:end }
+      .wire { stroke:#60a5a2; stroke-width:2; fill:none }
+      .join { fill:#087b77 }
+      .inv { fill:#f0ecfd; stroke:#bab6dd; stroke-width:1.5 }
+      .purple { fill:#574288 }
     </style>
     <marker id="tip" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="8" refY="5"
             orient="auto" markerUnits="userSpaceOnUse">
@@ -40,10 +46,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
       <circle cx="3" cy="3" r="1.3" fill="#769baa" opacity=".38"/>
     </pattern>
     <circle id="node" r="19" fill="#0b706c"/>
-    <path id="rule" d="M0 0H660" stroke="#deeaee" stroke-width="1.5"/>
+
   </defs>
 
-  <rect width="1080" height="1570" rx="18" fill="#f3f7f9"/>
+  <rect width="1080" height="3527" rx="18" fill="#f3f7f9"/>
   <path d="M0 18Q0 0 18 0H1062Q1080 0 1080 18V112H0Z" fill="#102a43"/>
   <g transform="translate(29 16)" aria-hidden="true">
     <path d="M29 0 37 5 35 20Q53 28 54 44L49 56 50 64 36 79 37 54 46 48 47 42 33 48 32 58 29 62 26 58 25 48 11 42 12 48 21 54 22 79 8 64 9 56 4 44Q5 28 23 20L21 5Z" fill="#81e9d8"/>
@@ -67,86 +73,477 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <circle cx="924" cy="76" r="6" fill="#71e3d2"/>
   </g>
 
-  <path class="rail" d="M42 154V1418"/>
-  <g aria-label="1. Inputs">
-    <use href="#node" x="42" y="154"/><text x="42" y="160" class="no">01</text>
-    <text x="82" y="162" class="step">Inputs</text>
-    <text x="781" y="162" class="tag">FILE INVENTORY</text>
-    <rect x="82" y="181" width="666" height="78" rx="11" class="paper"/>
-    <path d="M286 197V243M519 197V243" stroke="#cadce4" stroke-width="1.6"/>
-    <text x="100" y="213" class="head">Network</text>
-    <text x="100" y="241" class="sub">Host · IP · port</text>
-    <text x="307" y="213" class="head">Domain and mail</text>
-    <text x="307" y="241" class="sub">DNS · SMTP · EML</text>
-    <text x="538" y="213" class="head">Files and accounts</text>
-    <text x="538" y="241" class="sub">PEM · DER · address</text>
-    <rect x="778" y="181" width="274" height="78" rx="11" class="soft"/>
-    <text x="798" y="213" class="head teal">Software</text>
-    <text x="798" y="241" class="sub">Directory · OCI image</text>
-  </g>
-
-  <g aria-label="2. Command routing">
-    <use href="#node" x="42" y="296"/><text x="42" y="302" class="no">02</text>
-    <text x="82" y="304" class="step">Command routing</text>
-    <path d="M415 259V321" class="flow"/><path d="M915 259V321" class="flow"/>
-    <rect x="82" y="325" width="666" height="78" rx="11" class="paper"/>
-    <text x="101" y="357" class="code">qureddy scan &lt;scanner&gt; &lt;target&gt; [options]</text>
-    <text x="101" y="385" class="sub">Parse the target and select the collector or command handler.</text>
-    <rect x="778" y="325" width="274" height="78" rx="11" class="soft"/>
-    <text x="797" y="357" class="code">scan dir · scan image</text>
-    <text x="797" y="385" class="sub">Validate the reference.</text>
-  </g>
-
-  <g aria-label="3. Acquisition">
-    <use href="#node" x="42" y="442"/><text x="42" y="448" class="no">03</text>
-    <text x="82" y="450" class="step">Acquisition</text>
-    <path d="M415 403V464" class="flow"/><path d="M915 403V464" class="flow"/>
-    <rect x="82" y="468" width="666" height="276" rx="11" class="paper"/>
-    <text x="101" y="496" class="tag">SCANNER</text>
-    <text x="225" y="496" class="tag">SOURCE</text>
-    <text x="476" y="496" class="tag">EVIDENCE</text>
-    <use href="#rule" x="85" y="509"/>
-    <rect x="84" y="542" width="662" height="33" fill="#f1f7fa"/>
-    <rect x="84" y="608" width="662" height="33" fill="#f1f7fa"/>
-    <rect x="84" y="674" width="662" height="33" fill="#f1f7fa"/>
-    <text x="101" y="532" class="code">tls</text>
-    <text x="225" y="532" class="sub">OpenSSL · native probes</text>
-    <text x="476" y="532" class="sub">Groups, suites, chain</text>
-    <text x="101" y="565" class="code">ssh</text>
-    <text x="225" y="565" class="sub">Banner and KEXINIT</text>
-    <text x="476" y="565" class="sub">Server offers</text>
-    <text x="101" y="598" class="code">ike</text>
-    <text x="225" y="598" class="sub">ike-scan</text>
-    <text x="476" y="598" class="sub">Modes, replies, transforms</text>
-    <text x="101" y="631" class="code">cert</text>
-    <text x="225" y="631" class="sub">X.509 parser</text>
-    <text x="476" y="631" class="sub">Public key and signature</text>
-    <text x="101" y="664" class="code">wallet</text>
-    <text x="225" y="664" class="sub">Address · indexer · RPC</text>
-    <text x="476" y="664" class="sub">Account and provider</text>
-    <text x="101" y="697" class="code">dns</text>
-    <text x="225" y="697" class="sub">Resolver or saved data</text>
-    <text x="476" y="697" class="sub">Answers and trust source</text>
-    <text x="101" y="730" class="code">email</text>
-    <text x="225" y="730" class="sub">Domain · SMTP · message</text>
-    <text x="476" y="730" class="sub">Policy, transport, signer</text>
-
-    <rect x="778" y="468" width="274" height="276" rx="11" class="soft"/>
-    <g class="icon" transform="translate(896 491)">
-      <path d="M1 10 19 0 37 10V30L19 40 1 30ZM1 10 19 20 37 10M19 20V40M10 5 28 15"/>
+  <g aria-label="Direct TLS and all fourteen explicit upgrades">
+    <text x="30" y="157" class="step">TLS listeners</text>
+    <text x="1050" y="155" class="tag teal" text-anchor="end">1 DIRECT  /  14 UPGRADES</text>
+    <text x="30" y="188" class="sub">Choose one listener. Ports are examples. The TLS command defaults to 443 even when you select an upgrade.</text>
+    <rect x="30" y="206" width="1020" height="51" rx="10" fill="#143354" />
+    <text x="540" y="239" class="cmd">qureddy scan tls HOST:PORT [--starttls MODE]</text>
+    <g aria-label="Direct TLS">
+    <rect x="30" y="284" width="328" height="99" rx="10" class="soft" />
+    <text x="46" y="311" class="head">Direct TLS</text>
+    <text x="341" y="311" class="port">:443</text>
+    <text x="46" y="339" class="code">Omit --starttls</text>
+    <text x="46" y="366" class="sub">Begin with ClientHello</text>
     </g>
-    <text x="915" y="565" class="head center teal">CBOMkit Theia</text>
-    <text x="915" y="592" class="sub center">Inspect packaged files.</text>
-    <path class="flow" d="M915 608V638"/>
-    <text x="915" y="671" class="head center teal">CycloneDX CBOM</text>
-    <text x="915" y="699" class="sub center">Direct inventory output</text>
-    <text x="915" y="725" class="sub center">No native assessment</text>
+    <g aria-label="PostgreSQL">
+    <rect x="376" y="284" width="328" height="99" rx="10" class="paper" />
+    <text x="392" y="311" class="head">PostgreSQL</text>
+    <text x="687" y="311" class="port">:5432</text>
+    <text x="392" y="339" class="code">--starttls postgres</text>
+    <text x="392" y="366" class="sub">Send SSLRequest</text>
+    </g>
+    <g aria-label="SMTP">
+    <rect x="722" y="284" width="328" height="99" rx="10" class="paper" />
+    <text x="738" y="311" class="head">SMTP</text>
+    <text x="1033" y="311" class="port">:25 / :587</text>
+    <text x="738" y="339" class="code">--starttls smtp</text>
+    <text x="738" y="366" class="sub">EHLO then STARTTLS</text>
+    </g>
+    <g aria-label="MySQL">
+    <rect x="30" y="396" width="328" height="99" rx="10" class="paper" />
+    <text x="46" y="423" class="head">MySQL</text>
+    <text x="341" y="423" class="port">:3306</text>
+    <text x="46" y="451" class="code">--starttls mysql</text>
+    <text x="46" y="478" class="sub">Request CLIENT_SSL</text>
+    </g>
+    <g aria-label="LDAP">
+    <rect x="376" y="396" width="328" height="99" rx="10" class="paper" />
+    <text x="392" y="423" class="head">LDAP</text>
+    <text x="687" y="423" class="port">:389</text>
+    <text x="392" y="451" class="code">--starttls ldap</text>
+    <text x="392" y="478" class="sub">StartTLS extended request</text>
+    </g>
+    <g aria-label="FTP">
+    <rect x="722" y="396" width="328" height="99" rx="10" class="paper" />
+    <text x="738" y="423" class="head">FTP</text>
+    <text x="1033" y="423" class="port">:21</text>
+    <text x="738" y="451" class="code">--starttls ftp</text>
+    <text x="738" y="478" class="sub">AUTH TLS on control channel</text>
+    </g>
+    <g aria-label="LMTP">
+    <rect x="30" y="508" width="328" height="99" rx="10" class="paper" />
+    <text x="46" y="535" class="head">LMTP</text>
+    <text x="341" y="535" class="port">:2524</text>
+    <text x="46" y="563" class="code">--starttls lmtp</text>
+    <text x="46" y="590" class="sub">LHLO then STARTTLS</text>
+    </g>
+    <g aria-label="IMAP">
+    <rect x="376" y="508" width="328" height="99" rx="10" class="paper" />
+    <text x="392" y="535" class="head">IMAP</text>
+    <text x="687" y="535" class="port">:143</text>
+    <text x="392" y="563" class="code">--starttls imap</text>
+    <text x="392" y="590" class="sub">Tagged STARTTLS command</text>
+    </g>
+    <g aria-label="POP3">
+    <rect x="722" y="508" width="328" height="99" rx="10" class="paper" />
+    <text x="738" y="535" class="head">POP3</text>
+    <text x="1033" y="535" class="port">:110</text>
+    <text x="738" y="563" class="code">--starttls pop3</text>
+    <text x="738" y="590" class="sub">Issue STLS</text>
+    </g>
+    <g aria-label="ManageSieve">
+    <rect x="30" y="620" width="328" height="99" rx="10" class="paper" />
+    <text x="46" y="647" class="head">ManageSieve</text>
+    <text x="341" y="647" class="port">:4190</text>
+    <text x="46" y="675" class="code">--starttls sieve</text>
+    <text x="46" y="702" class="sub">Read capabilities, start TLS</text>
+    </g>
+    <g aria-label="NNTP">
+    <rect x="376" y="620" width="328" height="99" rx="10" class="paper" />
+    <text x="392" y="647" class="head">NNTP</text>
+    <text x="687" y="647" class="port">:119</text>
+    <text x="392" y="675" class="code">--starttls nntp</text>
+    <text x="392" y="702" class="sub">Request STARTTLS</text>
+    </g>
+    <g aria-label="Telnet">
+    <rect x="722" y="620" width="328" height="99" rx="10" class="paper" />
+    <text x="738" y="647" class="head">Telnet</text>
+    <text x="1033" y="647" class="port">:23</text>
+    <text x="738" y="675" class="code">--starttls telnet</text>
+    <text x="738" y="702" class="sub">Negotiate TLS option</text>
+    </g>
+    <g aria-label="XMPP client">
+    <rect x="30" y="732" width="328" height="99" rx="10" class="paper" />
+    <text x="46" y="759" class="head">XMPP client</text>
+    <text x="341" y="759" class="port">:5222</text>
+    <text x="46" y="787" class="code">--starttls xmpp</text>
+    <text x="46" y="814" class="sub">Client stream upgrade</text>
+    </g>
+    <g aria-label="XMPP federation">
+    <rect x="376" y="732" width="328" height="99" rx="10" class="paper" />
+    <text x="392" y="759" class="head">XMPP federation</text>
+    <text x="687" y="759" class="port">:5269</text>
+    <text x="392" y="787" class="code">--starttls xmpp-server</text>
+    <text x="392" y="814" class="sub">Server stream upgrade</text>
+    </g>
+    <g aria-label="IRC">
+    <rect x="722" y="732" width="328" height="99" rx="10" class="paper" />
+    <text x="738" y="759" class="head">IRC</text>
+    <text x="1033" y="759" class="port">:6667</text>
+    <text x="738" y="787" class="code">--starttls irc</text>
+    <text x="738" y="814" class="sub">Issue STARTTLS</text>
+    </g>
+    <path d="M194 257V280M540 257V280M886 257V280" class="wire"/>
+    <path d="M194 831V852H886V831M540 831V852" class="wire"/>
+    <circle cx="540" cy="852" r="4" class="join"/>
+    <path d="M540 852V873" class="flow"/>
+    <rect x="30" y="877" width="1020" height="54" rx="10" class="soft" />
+    <text x="540" y="911" class="head center teal">The TLS collector passes the selected mode to OpenSSL for each probe.</text>
   </g>
 
+  <g aria-label="Read each row from the selected input to its collector and evidence">
+    <use href="#node" x="49" y="979"/><text x="49" y="985" class="no">01</text>
+    <text x="80" y="987" class="step">Input</text>
+    <use href="#node" x="386" y="979"/><text x="386" y="985" class="no">02</text>
+    <text x="417" y="987" class="step">Command</text>
+    <use href="#node" x="638" y="979"/><text x="638" y="985" class="no">03</text>
+    <text x="669" y="987" class="step">Acquisition</text>
+    <text x="1010" y="985" class="tag" text-anchor="end">ONE ROUTE PER RUN</text>
+    <text x="30" y="1036" class="tag">FILE INVENTORIES  /  THEIA RETURNS A CBOM DIRECTLY</text>
+    <rect x="30" y="1051" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1077" class="sub">Artifact directory</text>
+    <path d="M302 1070H345" class="flow"/>
+    <rect x="349" y="1051" width="236" height="38" rx="10" fill="#574288" />
+    <text x="467" y="1077" class="cmd">scan dir</text>
+    <path d="M585 1070H625" class="flow"/>
+    <rect x="629" y="1051" width="385" height="38" rx="10" class="inv" />
+    <text x="642" y="1077" class="sub purple">Theia  →  directory CBOM</text>
+    <rect x="30" y="1096" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1122" class="sub">Container image</text>
+    <path d="M302 1115H345" class="flow"/>
+    <rect x="349" y="1096" width="236" height="38" rx="10" fill="#574288" />
+    <text x="467" y="1122" class="cmd">scan image</text>
+    <path d="M585 1115H625" class="flow"/>
+    <rect x="629" y="1096" width="385" height="38" rx="10" class="inv" />
+    <text x="642" y="1122" class="sub purple">Theia  →  image CBOM</text>
+    <text x="30" y="1175" class="tag">NATIVE SCANS  /  COLLECTOR REGISTRY</text>
+    <g aria-label="scan tls">
+    <rect x="30" y="1190" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1215.5" class="sub">TLS host or IP + port</text>
+    <path d="M302 1209H323" class="wire"/>
+    <path d="M323 1209H345" class="flow"/>
+    <rect x="349" y="1190" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="1216" class="cmd">scan tls</text>
+    <rect x="629" y="1190" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1215.5" class="sub teal">Protocols, suites, groups and chain</text>
+    <path d="M607 1209H625" class="flow"/>
+    <path d="M585 1209H607" class="wire"/>
+    </g>
+    <g aria-label="scan ssh">
+    <rect x="30" y="1244" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1269.5" class="sub">SSH host · TCP 22</text>
+    <rect x="30" y="1288" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1313.5" class="sub">SFTP endpoint</text>
+    <path d="M323 1263V1307" class="wire"/>
+    <path d="M302 1263H323" class="wire"/>
+    <path d="M302 1307H323" class="wire"/>
+    <path d="M323 1285H345" class="flow"/>
+    <rect x="349" y="1266" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="1292" class="cmd">scan ssh</text>
+    <rect x="629" y="1266" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1291.5" class="sub teal">Server banner and KEXINIT offers</text>
+    <path d="M607 1285H625" class="flow"/>
+    <path d="M585 1285H607" class="wire"/>
+    </g>
+    <g aria-label="scan ike">
+    <rect x="30" y="1353" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1378.5" class="sub">IKE host · UDP 500</text>
+    <rect x="30" y="1419" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1444.5" class="sub">--nat-t · UDP 4500 first</text>
+    <path d="M323 1372V1438" class="wire"/>
+    <path d="M302 1372H323" class="wire"/>
+    <path d="M302 1438H323" class="wire"/>
+    <path d="M323 1405H345" class="flow"/>
+    <rect x="349" y="1386" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="1412" class="cmd">scan ike</text>
+    <rect x="629" y="1342" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1367.5" class="sub teal">IKEv1 Main Mode replies</text>
+    <rect x="629" y="1386" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1411.5" class="sub teal">IKEv1 Aggressive Mode replies</text>
+    <rect x="629" y="1430" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1455.5" class="sub teal">IKEv2 discovery replies</text>
+    <path d="M607 1361V1449" class="wire"/>
+    <path d="M607 1361H625" class="flow"/>
+    <path d="M607 1405H625" class="flow"/>
+    <path d="M607 1449H625" class="flow"/>
+    <path d="M585 1405H607" class="wire"/>
+    </g>
+    <text x="30" y="1506" class="tag">NATIVE SCANS  /  DIRECT SCANNER CALLS</text>
+    <g aria-label="scan cert">
+    <rect x="30" y="1521" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1546.5" class="sub">PEM file or chain</text>
+    <rect x="30" y="1565" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1590.5" class="sub">DER certificate</text>
+    <rect x="30" y="1609" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1634.5" class="sub">Certificate directory</text>
+    <path d="M323 1540V1628" class="wire"/>
+    <path d="M302 1540H323" class="wire"/>
+    <path d="M302 1584H323" class="wire"/>
+    <path d="M302 1628H323" class="wire"/>
+    <path d="M323 1584H345" class="flow"/>
+    <rect x="349" y="1565" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="1591" class="cmd">scan cert</text>
+    <rect x="629" y="1532" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1557.5" class="sub teal">X.509 subject key and issuer signature</text>
+    <rect x="629" y="1598" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1623.5" class="sub teal">Validity, usage and file occurrence</text>
+    <path d="M607 1551V1617" class="wire"/>
+    <path d="M607 1551H625" class="flow"/>
+    <path d="M607 1617H625" class="flow"/>
+    <path d="M585 1584H607" class="wire"/>
+    </g>
+    <g aria-label="scan wallet">
+    <rect x="30" y="1663" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1688.5" class="sub">Bitcoin address</text>
+    <path d="M302 1682H323" class="wire"/>
+    <path d="M323 1682H345" class="flow"/>
+    <rect x="349" y="1663" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="1689" class="cmd">scan wallet</text>
+    <rect x="629" y="1663" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1688.5" class="sub teal">Bitcoin indexer observations</text>
+    <path d="M607 1682H625" class="flow"/>
+    <path d="M585 1682H607" class="wire"/>
+    </g>
+    <g aria-label="scan wallet">
+    <rect x="30" y="1708" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1733.5" class="sub">Litecoin address</text>
+    <path d="M302 1727H323" class="wire"/>
+    <path d="M323 1727H345" class="flow"/>
+    <rect x="349" y="1708" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="1734" class="cmd">scan wallet</text>
+    <rect x="629" y="1708" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1733.5" class="sub teal">Litecoin indexer observations</text>
+    <path d="M607 1727H625" class="flow"/>
+    <path d="M585 1727H607" class="wire"/>
+    </g>
+    <g aria-label="scan wallet">
+    <rect x="30" y="1753" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1778.5" class="sub">Ethereum address</text>
+    <path d="M302 1772H323" class="wire"/>
+    <path d="M323 1772H345" class="flow"/>
+    <rect x="349" y="1753" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="1779" class="cmd">scan wallet</text>
+    <rect x="629" y="1753" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1778.5" class="sub teal">Ethereum JSON-RPC observations</text>
+    <path d="M607 1772H625" class="flow"/>
+    <path d="M585 1772H607" class="wire"/>
+    </g>
+    <g aria-label="scan dns">
+    <rect x="30" y="1807" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1832.5" class="sub">DNS domain</text>
+    <path d="M302 1826H323" class="wire"/>
+    <path d="M323 1826H345" class="flow"/>
+    <rect x="349" y="1807" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="1833" class="cmd">scan dns</text>
+    <rect x="629" y="1807" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1832.5" class="sub teal">DNS records, DNSSEC and DANE checks</text>
+    <path d="M607 1826H625" class="flow"/>
+    <path d="M585 1826H607" class="wire"/>
+    </g>
+    <g aria-label="scan dns">
+    <rect x="30" y="1852" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1877.5" class="sub">Web origin</text>
+    <path d="M302 1871H323" class="wire"/>
+    <path d="M323 1871H345" class="flow"/>
+    <rect x="349" y="1852" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="1878" class="cmd">scan dns</text>
+    <rect x="629" y="1852" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1877.5" class="sub teal">DNS checks on the exact hostname</text>
+    <path d="M607 1871H625" class="flow"/>
+    <path d="M585 1871H607" class="wire"/>
+    </g>
+    <g aria-label="scan dns">
+    <rect x="30" y="1897" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="1922.5" class="sub">DNS snapshot · JSON</text>
+    <path d="M302 1916H323" class="wire"/>
+    <path d="M323 1916H345" class="flow"/>
+    <rect x="349" y="1897" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="1923" class="cmd">scan dns</text>
+    <rect x="629" y="1897" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="1922.5" class="sub teal">Saved records and reported trust state</text>
+    <path d="M607 1916H625" class="flow"/>
+    <path d="M585 1916H607" class="wire"/>
+    </g>
+    <text x="30" y="1973" class="tag">EMAIL  /  SELECT BY TARGET AND OPTIONS</text>
+    <g aria-label="scan email">
+    <rect x="30" y="1988" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="2013.5" class="sub">Mail domain</text>
+    <path d="M302 2007H323" class="wire"/>
+    <path d="M323 2007H345" class="flow"/>
+    <rect x="349" y="1988" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="2014" class="cmd">scan email</text>
+    <rect x="629" y="1988" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="2013.5" class="sub teal">Published mail controls</text>
+    <path d="M607 2007H625" class="flow"/>
+    <path d="M585 2007H607" class="wire"/>
+    </g>
+    <g aria-label="scan email">
+    <rect x="30" y="2033" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="2058.5" class="sub">Host-only web URL</text>
+    <path d="M302 2052H323" class="wire"/>
+    <path d="M323 2052H345" class="flow"/>
+    <rect x="349" y="2033" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="2059" class="cmd">scan email</text>
+    <rect x="629" y="2033" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="2058.5" class="sub teal">Mail policy for the exact hostname</text>
+    <path d="M607 2052H625" class="flow"/>
+    <path d="M585 2052H607" class="wire"/>
+    </g>
+    <g aria-label="scan email">
+    <rect x="30" y="2078" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="2103.5" class="sub">Mailbox address</text>
+    <path d="M302 2097H323" class="wire"/>
+    <path d="M323 2097H345" class="flow"/>
+    <rect x="349" y="2078" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="2104" class="cmd">scan email</text>
+    <rect x="629" y="2078" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="2103.5" class="sub teal">Domain policy for the mailbox domain</text>
+    <path d="M607 2097H625" class="flow"/>
+    <path d="M585 2097H607" class="wire"/>
+    </g>
+    <g aria-label="scan email">
+    <rect x="30" y="2123" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="2148.5" class="sub">SMTP · host:587</text>
+    <path d="M302 2142H323" class="wire"/>
+    <path d="M323 2142H345" class="flow"/>
+    <rect x="349" y="2123" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="2149" class="cmd">scan email</text>
+    <rect x="629" y="2123" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="2148.5" class="sub teal">One SMTP session after STARTTLS</text>
+    <path d="M607 2142H625" class="flow"/>
+    <path d="M585 2142H607" class="wire"/>
+    </g>
+    <g aria-label="scan email">
+    <rect x="30" y="2168" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="2193.5" class="sub">Implicit TLS · host:465</text>
+    <path d="M302 2187H323" class="wire"/>
+    <path d="M323 2187H345" class="flow"/>
+    <rect x="349" y="2168" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="2194" class="cmd">scan email</text>
+    <rect x="629" y="2168" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="2193.5" class="sub teal">One SMTP session over implicit TLS</text>
+    <path d="M607 2187H625" class="flow"/>
+    <path d="M585 2187H607" class="wire"/>
+    </g>
+    <g aria-label="scan email">
+    <rect x="30" y="2213" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="2238.5" class="sub">MailHog · --inbox · 8025</text>
+    <path d="M302 2232H323" class="wire"/>
+    <path d="M323 2232H345" class="flow"/>
+    <rect x="349" y="2213" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="2239" class="cmd">scan email</text>
+    <rect x="629" y="2213" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="2238.5" class="sub teal">One original from the MailHog API</text>
+    <path d="M607 2232H625" class="flow"/>
+    <path d="M585 2232H607" class="wire"/>
+    </g>
+    <g aria-label="scan email">
+    <rect x="30" y="2258" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="2283.5" class="sub">IMAPS · --inbox · 993</text>
+    <path d="M302 2277H323" class="wire"/>
+    <path d="M323 2277H345" class="flow"/>
+    <rect x="349" y="2258" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="2284" class="cmd">scan email</text>
+    <rect x="629" y="2258" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="2283.5" class="sub teal">One original from an IMAPS mailbox</text>
+    <path d="M607 2277H625" class="flow"/>
+    <path d="M585 2277H607" class="wire"/>
+    </g>
+    <g aria-label="scan email">
+    <rect x="30" y="2303" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="2328.5" class="sub">Message file · .eml</text>
+    <path d="M302 2322H323" class="wire"/>
+    <path d="M323 2322H345" class="flow"/>
+    <rect x="349" y="2303" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="2329" class="cmd">scan email</text>
+    <rect x="629" y="2303" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="2328.5" class="sub teal">Message headers and signature evidence</text>
+    <path d="M607 2322H625" class="flow"/>
+    <path d="M585 2322H607" class="wire"/>
+    </g>
+    <g aria-label="scan email">
+    <rect x="30" y="2348" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="2373.5" class="sub">Original message · stdin</text>
+    <path d="M302 2367H323" class="wire"/>
+    <path d="M323 2367H345" class="flow"/>
+    <rect x="349" y="2348" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="2374" class="cmd">scan email</text>
+    <rect x="629" y="2348" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="2373.5" class="sub teal">Message evidence read from the pipe</text>
+    <path d="M607 2367H625" class="flow"/>
+    <path d="M585 2367H607" class="wire"/>
+    </g>
+    <g aria-label="scan email">
+    <rect x="30" y="2393" width="272" height="38" rx="10" class="paper" />
+    <text x="43" y="2418.5" class="sub">Saved receipt · JSON</text>
+    <path d="M302 2412H323" class="wire"/>
+    <path d="M323 2412H345" class="flow"/>
+    <rect x="349" y="2393" width="236" height="38" rx="10" fill="#143354" />
+    <text x="467" y="2419" class="cmd">scan email</text>
+    <rect x="629" y="2393" width="385" height="38" rx="10" class="soft" />
+    <text x="642" y="2418.5" class="sub teal">Imported delivery and verifier results</text>
+    <path d="M607 2412H625" class="flow"/>
+    <path d="M585 2412H607" class="wire"/>
+    </g>
+    <path d="M1040 1209V2455H567V2475" class="wire"/>
+    <path d="M1014 1209H1040" class="wire"/>
+    <circle cx="1040" cy="1209" r="4" class="join"/>
+    <path d="M1014 1285H1040" class="wire"/>
+    <circle cx="1040" cy="1285" r="4" class="join"/>
+    <path d="M1014 1361H1040" class="wire"/>
+    <circle cx="1040" cy="1361" r="4" class="join"/>
+    <path d="M1014 1405H1040" class="wire"/>
+    <circle cx="1040" cy="1405" r="4" class="join"/>
+    <path d="M1014 1449H1040" class="wire"/>
+    <circle cx="1040" cy="1449" r="4" class="join"/>
+    <path d="M1014 1551H1040" class="wire"/>
+    <circle cx="1040" cy="1551" r="4" class="join"/>
+    <path d="M1014 1617H1040" class="wire"/>
+    <circle cx="1040" cy="1617" r="4" class="join"/>
+    <path d="M1014 1682H1040" class="wire"/>
+    <circle cx="1040" cy="1682" r="4" class="join"/>
+    <path d="M1014 1727H1040" class="wire"/>
+    <circle cx="1040" cy="1727" r="4" class="join"/>
+    <path d="M1014 1772H1040" class="wire"/>
+    <circle cx="1040" cy="1772" r="4" class="join"/>
+    <path d="M1014 1826H1040" class="wire"/>
+    <circle cx="1040" cy="1826" r="4" class="join"/>
+    <path d="M1014 1871H1040" class="wire"/>
+    <circle cx="1040" cy="1871" r="4" class="join"/>
+    <path d="M1014 1916H1040" class="wire"/>
+    <circle cx="1040" cy="1916" r="4" class="join"/>
+    <path d="M1014 2007H1040" class="wire"/>
+    <circle cx="1040" cy="2007" r="4" class="join"/>
+    <path d="M1014 2052H1040" class="wire"/>
+    <circle cx="1040" cy="2052" r="4" class="join"/>
+    <path d="M1014 2097H1040" class="wire"/>
+    <circle cx="1040" cy="2097" r="4" class="join"/>
+    <path d="M1014 2142H1040" class="wire"/>
+    <circle cx="1040" cy="2142" r="4" class="join"/>
+    <path d="M1014 2187H1040" class="wire"/>
+    <circle cx="1040" cy="2187" r="4" class="join"/>
+    <path d="M1014 2232H1040" class="wire"/>
+    <circle cx="1040" cy="2232" r="4" class="join"/>
+    <path d="M1014 2277H1040" class="wire"/>
+    <circle cx="1040" cy="2277" r="4" class="join"/>
+    <path d="M1014 2322H1040" class="wire"/>
+    <circle cx="1040" cy="2322" r="4" class="join"/>
+    <path d="M1014 2367H1040" class="wire"/>
+    <circle cx="1040" cy="2367" r="4" class="join"/>
+    <path d="M1014 2412H1040" class="wire"/>
+    <circle cx="1040" cy="2412" r="4" class="join"/>
+    <path d="M567 2455V2484" class="flow"/>
+    <rect x="30" y="2488" width="1020" height="53" rx="10" fill="#143354" />
+    <text x="540" y="2522" class="cmd">Selected native scan  /  observations and coverage</text>
+  </g>
+
+  <g transform="translate(0 1797)">
+    <path d="M42 785V1418" class="rail"/>
   <g aria-label="4. Shared classification and rules">
     <use href="#node" x="42" y="785"/><text x="42" y="791" class="no">04</text>
     <text x="82" y="793" class="step">Shared classification</text>
-    <path class="flow" d="M415 744V805"/>
+    <path class="flow" d="M567 744V805"/>
     <text x="1030" y="792" class="tag" text-anchor="end">NATIVE SCANS</text>
     <rect x="82" y="809" width="970" height="93" rx="11" class="paper"/>
     <path d="M393 826V885M722 826V885" stroke="#cadce4" stroke-width="1.6"/>
@@ -196,42 +593,63 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="884" y="1192" class="code mint">summary</text>
   </g>
 
-  <g aria-label="7. Report projections">
+
+  <g aria-label="7. Report formats">
     <use href="#node" x="42" y="1260"/><text x="42" y="1266" class="no">07</text>
     <text x="82" y="1268" class="step">Report formats</text>
-    <path d="M567 1221V1241H909V1278" class="flow"/>
+    <path d="M567 1221V1241H899V1278" class="flow"/>
     <path d="M567 1241V1278" class="flow"/>
-    <path d="M567 1241H303V1278" class="flow"/>
-    <rect x="82" y="1282" width="304" height="91" rx="11" class="paper"/>
-    <rect x="400" y="1282" width="333" height="91" rx="11" class="paper"/>
-    <rect x="747" y="1282" width="305" height="91" rx="11" class="paper"/>
-    <text x="102" y="1313" class="head">Reports and data</text>
-    <text x="102" y="1340" class="sub">Rich4 · Markdown</text>
-    <text x="102" y="1362" class="sub">JSON · JSONL</text>
-    <text x="420" y="1313" class="head">Finding exports</text>
-    <text x="420" y="1340" class="sub">Nuclei · CSV</text>
-    <text x="420" y="1362" class="sub">SARIF · OCSF</text>
-    <text x="766" y="1313" class="head">CycloneDX CBOM</text>
-    <text x="766" y="1340" class="sub">CBOM Markdown</text>
-    <text x="766" y="1362" class="sub">CBOM to HTML and PDF</text>
+    <path d="M567 1241H306V1278" class="flow"/>
+    <rect x="82" y="1282" width="314" height="40" rx="10" fill="#143354" />
+    <text x="239" y="1309" class="cmd">Report views</text>
+    <rect x="82" y="1330" width="314" height="34" rx="10" class="paper" />
+    <text x="239" y="1353" class="sub center">Rich4</text>
+    <rect x="82" y="1369" width="314" height="34" rx="10" class="paper" />
+    <text x="239" y="1392" class="sub center">Markdown</text>
+    <rect x="82" y="1408" width="314" height="34" rx="10" class="paper" />
+    <text x="239" y="1431" class="sub center">JSON</text>
+    <rect x="82" y="1447" width="314" height="34" rx="10" class="paper" />
+    <text x="239" y="1470" class="sub center">JSONL</text>
+    <rect x="410" y="1282" width="314" height="40" rx="10" fill="#143354" />
+    <text x="567" y="1309" class="cmd">Finding exports</text>
+    <rect x="410" y="1330" width="314" height="34" rx="10" class="paper" />
+    <text x="567" y="1353" class="sub center">CSV</text>
+    <rect x="410" y="1369" width="314" height="34" rx="10" class="paper" />
+    <text x="567" y="1392" class="sub center">Nuclei JSONL</text>
+    <rect x="410" y="1408" width="314" height="34" rx="10" class="paper" />
+    <text x="567" y="1431" class="sub center">SARIF</text>
+    <rect x="410" y="1447" width="314" height="34" rx="10" class="paper" />
+    <text x="567" y="1470" class="sub center">OCSF JSONL</text>
+    <rect x="738" y="1282" width="314" height="40" rx="10" fill="#143354" />
+    <text x="895" y="1309" class="cmd">CycloneDX CBOM</text>
+    <rect x="738" y="1330" width="314" height="34" rx="10" class="paper" />
+    <text x="895" y="1353" class="code center">scan.cdx.json</text>
+    <rect x="738" y="1369" width="314" height="34" rx="10" class="paper" />
+    <text x="895" y="1392" class="sub center">cbom.md</text>
+    <rect x="738" y="1408" width="314" height="34" rx="10" class="paper" />
+    <text x="895" y="1431" class="sub center">HTML from CBOM</text>
+    <rect x="738" y="1447" width="314" height="34" rx="10" class="paper" />
+    <text x="895" y="1470" class="sub center">PDF from CBOM</text>
   </g>
-
-  <g aria-label="8. Consumers">
-    <use href="#node" x="42" y="1418"/><text x="42" y="1424" class="no">08</text>
-    <text x="82" y="1426" class="step">Consumers</text>
-    <path d="M234 1373V1441" class="flow"/>
-    <path d="M567 1373V1441" class="flow"/>
-    <path d="M900 1373V1441" class="flow"/>
-    <rect x="82" y="1445" width="304" height="72" rx="11" class="soft"/>
-    <rect x="400" y="1445" width="333" height="72" rx="11" class="soft"/>
-    <rect x="747" y="1445" width="305" height="72" rx="11" class="soft"/>
-    <text x="102" y="1476" class="head teal">Engineering</text>
-    <text x="102" y="1501" class="sub">Review evidence · CI jobs</text>
-    <text x="420" y="1476" class="head teal">Security operations</text>
-    <text x="420" y="1501" class="sub">DefectDojo · ArcherySec · SIEM</text>
-    <text x="766" y="1476" class="head teal">Inventory and audit</text>
-    <text x="766" y="1501" class="sub">CRYPT · KRYPTONITE</text>
+  <g aria-label="8. Readers and integrations">
+    <path d="M42 1418V1525" class="rail"/>
+    <use href="#node" x="42" y="1525"/><text x="42" y="1531" class="no">08</text>
+    <text x="82" y="1533" class="step">Consumers</text>
+    <path d="M239 1481V1550" class="flow"/>
+    <rect x="82" y="1554" width="314" height="80" rx="10" class="soft" />
+    <text x="239" y="1586" class="head center teal">Engineering</text>
+    <text x="239" y="1614" class="sub center">Review evidence and CI runs</text>
+    <path d="M567 1481V1550" class="flow"/>
+    <rect x="410" y="1554" width="314" height="80" rx="10" class="soft" />
+    <text x="567" y="1586" class="head center teal">Security operations</text>
+    <text x="567" y="1614" class="sub center">DefectDojo, ArcherySec, SIEM</text>
+    <path d="M895 1481V1550" class="flow"/>
+    <rect x="738" y="1554" width="314" height="80" rx="10" class="soft" />
+    <text x="895" y="1586" class="head center teal">Inventory and audit</text>
+    <text x="895" y="1614" class="sub center">CRYPT and KRYPTONITE</text>
+    <text x="82" y="1673" class="note">With public certificates, the bundle also includes certificate.pem and evidence.csv.</text>
+    <text x="82" y="1702" class="note">Import files into downstream tools separately.</text>
+    <text x="1050" y="1702" class="tag teal" text-anchor="end">BREACHSAFE.IO</text>
   </g>
-  <text x="82" y="1550" class="note">File exports require a separate import into downstream tools.</text>
-  <text x="1050" y="1550" class="tag teal" text-anchor="end">BREACHSAFE.IO</text>
+  </g>
 </svg>

@@ -14,11 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Two commands can inspect the same directory and answer different questions.
-[`scan cert`](../../src/qureddy/scanners/cert/scanner.py) assesses certificates
-and records the evidence behind each finding. [`scan dir`](../../src/qureddy/cli/artifact.py)
-asks Theia to inventory cryptographic files and returns its CycloneDX
-cryptography bill of materials (CBOM).
+Follow a target from the command line to a report. The [nine scan commands](../reference/cli.md#2-qureddy-scan)
+accept different kinds of evidence. For TLS alone, the same collector can
+start a handshake immediately or speak one of **14 application protocols**
+before the handshake.
 
 [Open the full architecture diagram](../images/qureddy-architecture.svg) ·
 [Follow a BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding) ·
@@ -27,42 +26,89 @@ cryptography bill of materials (CBOM).
 ## Contents
 
 1. [Follow the data](#1-follow-the-data)
+   - [Scanner and service map](#scanner-and-service-map)
+   - [PostgreSQL and SMTP on the wire](#postgresql-and-smtp-on-the-wire)
+   - [Which routes share a result](#which-routes-share-a-result)
 2. [Find the owner of a decision](#2-find-the-owner-of-a-decision)
 3. [Investigate a report](#3-investigate-a-report)
 
 ## 1. Follow the data
 
-The [CLI](../../src/qureddy/cli/main.py) uses the command and target to
-choose one scan path. Seven native commands produce a [`ScanResult`](../../src/qureddy/core/models.py).
-The [report writers](../../src/qureddy/cli/_render.py) reuse that result
-for every requested format. Directory and image inventories bypass native
-scoring and reporting.
+### Scanner and service map
+
+For TLS, start with a listener card. For every other scan, start at **01 Input**.
+Follow one row across to the command and the evidence it can collect.
+The green routes feed `ScanResult`. The two purple routes deliver their
+own CycloneDX cryptography bill of materials (CBOM).
+
+[![QuReddy scan routes. Direct TLS and fourteen service upgrades lead to the TLS collector. Each input has a route to its command and evidence. Native results flow into reports. Directory and image inventories go directly to CycloneDX.](../images/qureddy-architecture.svg)](../images/qureddy-architecture.svg)
+
+[Open at full size](../images/qureddy-architecture.svg) ·
+[Read the text tree](../masterclasses/architecture.md#1-from-input-to-report) ·
+[Look up a listener](../reference/starttls-profiles.md#3-profile-catalog)
+
+### PostgreSQL and SMTP on the wire
+
+The service port tells QuReddy **where to connect**. The mode tells it
+**what to send first**. `scan tls` defaults to port 443 even when you
+specify `--starttls`. Use the actual port of the listener.
+
+```sh
+qureddy scan tls db.example.org:5432 --starttls postgres
+qureddy scan tls smtp.example.org:587 --starttls smtp
+qureddy scan email smtp.example.org:587
+```
 
 ```mermaid
 flowchart TD
-    accTitle: How the nine QuReddy scan commands produce reports
-    accDescr: Seven commands share a ScanResult for scan reports, finding exports and a CycloneDX inventory. HTML and PDF use that inventory. Directory and image scans return a separate Theia CBOM.
-    Input["Endpoint · domain · wallet address<br/>file · inbox · directory · image"]
-    Input --> CLI["qureddy scan<br/>Select command and target"]:::focus
-    CLI -->|Collector registry| Endpoints["tls · ssh · ike"]
-    CLI -->|Direct calls| Other["cert · wallet · dns · email"]
-    CLI -->|Theia adapter| Files["dir · image"]
-    Endpoints --> R["ScanResult"]:::focus
-    Other --> R
-    Files --> T["Theia CBOM<br/>File inventory"]:::result
-    R -->|Review| Human["Rich4 · scan.md"]:::result
-    R -->|Automate| Data["JSON · JSONL"]:::result
-    R -->|Findings| Events["CSV · Nuclei JSONL<br/>SARIF · OCSF"]:::result
-    R -->|Inventory| B["CycloneDX 1.7 CBOM"]
-    B -->|Bundle| Views["scan.cdx.json · cbom.md"]:::result
-    B -->|Convert JSON| Docs["HTML · PDF"]:::result
+    accTitle: PostgreSQL and SMTP entry points to TLS
+    accDescr: The PostgreSQL and SMTP capability scans use different upgrades to reach the same TLS probes. The email command measures a single SMTP connection and checks peer identity.
+    PG["PostgreSQL · 5432"] --> P["scan tls<br/>--starttls postgres"]
+    S["SMTP · 587"] --> T["scan tls<br/>--starttls smtp"]
+    S --> M["scan email"]
+    P --> PR["SSLRequest"]
+    T --> TR["EHLO then STARTTLS"]
+    M --> MR["EHLO then STARTTLS"]
+    PR -->|Accepted| Cap["TLS capability probes"]:::focus
+    TR -->|Accepted| Cap
+    MR -->|Accepted| Peer["One SMTP session<br/>Check peer identity"]:::focus
+    Cap --> A["Endpoint assessment"]:::result
+    Peer --> B["Transport assessment"]:::result
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-For TLS, SSH and IKE, the [collector registry](../../src/qureddy/core/registry.py)
-selects a collector. The [command handler](../reference/scan-contract.md)
-then runs it.
+The [TLS collector](../../src/qureddy/scanners/tls/connection.py) passes the
+selected mode to OpenSSL. It can try several handshakes to learn which
+versions, groups and suites work. The [SMTP check](../../src/qureddy/scanners/email/submission.py)
+requires STARTTLS on the example port and checks the certificate and hostname
+for one session. A bare `HOST:465` starts TLS immediately. If an upgrade
+fails, the report can record the failure without claiming a negotiated cipher.
+
+### Which routes share a result
+
+The [CLI](../../src/qureddy/cli/main.py) asks the
+[collector registry](../../src/qureddy/core/registry.py) to select a
+collector for TLS, SSH and IKE. The other four native handlers call
+their scanners directly. All seven pass a [`ScanResult`](../../src/qureddy/core/models.py)
+to the [report writers](../../src/qureddy/cli/_render.py), which reuse it for
+every requested format.
+
+| Command | Who collects the evidence? |
+| --- | --- |
+| [`scan tls`](../../src/qureddy/cli/scan.py) | [`NativeTLSCollector`](../../src/qureddy/collectors/native.py) handles direct TLS and every upgrade mode. |
+| [`scan ssh`](../../src/qureddy/cli/ssh.py) | [`NativeSSHCollector`](../../src/qureddy/collectors/native.py) reads the banner and server offers for SSH and SFTP endpoints. |
+| [`scan ike`](../../src/qureddy/cli/ike.py) | [`IKEScanner`](../../src/qureddy/scanners/ike/scanner.py) uses `ike-scan` for IKEv1 Main Mode, IKEv1 Aggressive Mode and IKEv2 discovery. |
+| [`scan cert`](../../src/qureddy/cli/cert.py) | The certificate scanner examines X.509 files, chains or directories offline. |
+| [`scan wallet`](../../src/qureddy/cli/wallet.py) | The address selects Bitcoin, Litecoin or Ethereum. The report separates the account from the provider. |
+| [`scan dns`](../../src/qureddy/cli/dns.py) | Live lookups or saved records supply evidence for publication, DNSSEC and DANE checks. |
+| [`scan email`](../../src/qureddy/cli/email.py) | The target and options select domain policy, an SMTP connection, an original message or a saved receipt. |
+
+A directory can follow either of two routes. `scan cert` reads certificates
+into native evidence. [`scan dir`](../../src/qureddy/cli/artifact.py) asks
+Theia to inventory cryptographic files. [`scan image`](../../src/qureddy/scanners/artifact/adapter.py)
+runs Theia against the container image. Both Theia commands return their
+inventory directly.
 
 The [document converter](../../src/qureddy/output/document.py) reads the
 native CBOM JSON. When QuReddy captures public PEM certificates, the

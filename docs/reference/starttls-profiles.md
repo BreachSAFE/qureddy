@@ -70,6 +70,9 @@ inventory alone cannot establish trust or a hostname match.
 
 ## 3. Profile catalog
 
+[See all 14 upgrades on the architecture map](../architecture/README.md#scanner-and-service-map)
+or [choose a command with an example port](../../README.md#32-all-14-starttls-modes).
+
 Use the [`StartTLSMode`](../../src/qureddy/core/vocabulary.py) value
 for the listener. Omit `--starttls` for a listener that expects TLS
 immediately, including implicit FTPS or a direct TLS PostgreSQL service.

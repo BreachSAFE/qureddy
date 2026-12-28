@@ -37,22 +37,26 @@ and email commands invoke their own scanners directly. Both paths produce a
 shared `ScanResult`. The [scanner contract](../reference/scan-contract.md)
 describes how the CLI calls each scanner.
 
+[Follow all nine commands and 14 upgrade modes on the scanner map](../architecture/README.md#scanner-and-service-map).
+The example below follows one directory through two different commands.
+
 ```mermaid
 flowchart TD
-    accTitle: How scan commands produce reports and inventories
-    accDescr: TLS, SSH and IKE use the collector registry. Certificate, wallet, DNS and email scanners also produce a shared scan result. Directory and image commands return a separate inventory from Theia.
-    Input["Command and input"]:::focus -->|TLS, SSH, IKE| Endpoint["Registry selects a collector"]
-    Input -->|Certificate, wallet, DNS, email| Direct["Scanner reads its input"]
-    Endpoint --> Result["ScanResult"]:::result
-    Direct --> Result
-    Result --> Reports["Reports and exports"]
-    Input -->|Directory or image| Theia["CBOMkit Theia"]
-    Theia --> Inventory["Artifact CBOM"]:::result
+    accTitle: How the same directory can produce two different inventories
+    accDescr: The certificate scanner builds native evidence and a ScanResult. The directory scanner delegates to Theia, which produces a standalone CBOM.
+    Path["Directory of certificates"]:::focus
+    Path --> Cert["scan cert"]
+    Path --> Dir["scan dir"]
+    Cert --> Parse["Read X.509 certificates"]
+    Parse --> Result["ScanResult"]:::focus
+    Result --> Native["Native reports"]:::result
+    Result --> CBOM["Native CBOM"]:::result
+    Dir --> Theia["CBOMkit Theia"]
+    Theia --> Inventory["Directory CBOM"]:::result
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-A directory of certificates illustrates why the command matters.
 `scan cert` reads PEM or DER files offline. It can grade a single certificate
 and keeps the individual observations when the input contains several.
 `scan dir` and `scan image` ask CBOMkit Theia to inventory cryptographic

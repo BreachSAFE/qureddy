@@ -30,6 +30,8 @@ each field. For a hands-on exercise, [compare reports from one certificate scan]
 5. [Collection contracts and registry](#5-collection-contracts-and-registry)
 6. [TLS pipeline](#6-tls-pipeline)
 7. [SSH and IKE pipelines](#7-ssh-and-ike-pipelines)
+   - [SSH](#ssh)
+   - [IKE](#ike)
 8. [Evaluation and policy](#8-evaluation-and-policy)
    - [Certificate capture and replay](#certificate-capture-and-replay)
    - [Wallet inventory](#wallet-inventory)
@@ -51,8 +53,10 @@ See the [CLI reference](../reference/cli.md) for arguments, the
 
 ## 2. Repository map
 
-Paths start at [`src/qureddy/`](../../src/qureddy/). The arrows show
-runtime data flow. A native scanner assembles a [`ScanResult`](../../src/qureddy/core/models.py)
+[Match an input to its collector](../architecture/README.md#scanner-and-service-map)
+before following the calls below. Paths start at [`src/qureddy/`](../../src/qureddy/).
+The arrows show runtime data flow. A native scanner assembles a
+[`ScanResult`](../../src/qureddy/core/models.py)
 and returns it to the command handler. The CLI passes that same result to
 the requested [report renderers](#9-output-projections). Directory and
 image scans return Theia's inventory directly.
@@ -63,12 +67,16 @@ flowchart TD
     accDescr: The CLI routes native scans to scanners. Shared core code supplies identities and registry guidance. Scanners return a ScanResult to the CLI for rendering. Directory and image commands write Theia's CBOM directly.
     CLI["cli/main.py<br/>Route the command"]:::focus
     CLI -->|Native scan| Scan["scanners/<br/>Collect and assess evidence"]
-    Data["data/registry.json"] -->|Guidance and CWE mappings| Core["core/rules.py · core/ids.py<br/>Merge guidance and assign IDs"]
-    Core -->|Linked findings| Result["core/models.py<br/>ScanResult"]:::focus
+    Data["data/registry.json"] --> Rules["core/rules.py<br/>Merge guidance"]
+    Rules -->|Rule metadata| Result["core/models.py<br/>ScanResult"]:::focus
+    IDs["core/ids.py"] -->|Assign IDs and link evidence| Result
     Scan -->|Assemble| Result
     Result -->|Return to CLI| Render["cli/_render.py<br/>Dispatch requested formats"]
     Render -->|Same result| Reports["output/<br/>Render each report"]:::result
-    CLI -->|dir or image| Adapter["scanners/artifact/adapter.py<br/>Run Theia"]
+    CLI --> Dir["scan dir"]
+    CLI --> Image["scan image"]
+    Dir --> Adapter["scanners/artifact/adapter.py<br/>Run Theia"]
+    Image --> Adapter
     Adapter -->|artifact_cbom| Inventory["cli/artifact.py<br/>Write the CBOM"]:::result
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px

@@ -29,10 +29,13 @@ to the same weakness.
 1. [From input to report](#1-from-input-to-report)
    - [BadSSL through eight stages](#badssl-through-eight-stages)
 2. [Choose the subject of the assessment](#2-choose-the-subject-of-the-assessment)
+   - [How input changes the claim](#how-input-changes-the-claim)
 3. [Read the ScanResult graph](#3-read-the-scanresult-graph)
 4. [Follow a BadSSL finding](#4-follow-a-badssl-finding)
    - [One sweep, two kinds of evidence](#one-sweep-two-kinds-of-evidence)
+   - [How the finding reaches a ticket](#how-the-finding-reaches-a-ticket)
    - [Where the six references came from](#where-the-six-references-came-from)
+   - [What the inventory adds](#what-the-inventory-adds)
 5. [Compare the same finding](#5-compare-the-same-finding)
 6. [Follow the certificate into CycloneDX](#6-follow-the-certificate-into-cyclonedx)
 7. [Find the first missing field](#7-find-the-first-missing-field)
@@ -43,6 +46,11 @@ to the same weakness.
 Seven native commands produce a [`ScanResult`](../../src/qureddy/core/models.py).
 One invocation can render several reports without repeating the measurement.
 Two software inventory commands return CycloneDX directly.
+
+Start at the listener cards for TLS. For a different command, go straight
+to **01 Input**. Read across one row, then follow the native evidence
+down to its reports. The ports are examples. [PostgreSQL and SMTP](../architecture/README.md#postgresql-and-smtp-on-the-wire)
+illustrate how two services reach the same collector.
 
 [![Eight stages of QuReddy architecture. Seven native scanners share ScanResult. Theia sends directory and image inventories directly to CycloneDX.](../images/qureddy-architecture.svg)](../images/qureddy-architecture.svg)
 
@@ -56,26 +64,83 @@ Two software inventory commands return CycloneDX directly.
 ```text
 qureddy scan <scanner> <target> [options]
 |
-+-- Native assessments
-|   +-- Collector registry     tls, ssh, ike
-|   +-- Direct dispatch        cert, wallet, dns, email
++-- Native scans
 |   |
-|   +-- Collection and assessment
-|       +-- Observations, source and coverage
+|   +-- Collector registry
+|   |   +-- tls HOST:PORT
+|   |   |   +-- Direct TLS                   ClientHello
+|   |   |   +-- --starttls postgres          PostgreSQL SSLRequest
+|   |   |   +-- --starttls mysql             MySQL CLIENT_SSL
+|   |   |   +-- --starttls smtp              SMTP EHLO and STARTTLS
+|   |   |   +-- --starttls lmtp              LMTP LHLO and STARTTLS
+|   |   |   +-- --starttls imap              IMAP STARTTLS
+|   |   |   +-- --starttls pop3              POP3 STLS
+|   |   |   +-- --starttls sieve             ManageSieve
+|   |   |   +-- --starttls nntp              Network news
+|   |   |   +-- --starttls xmpp              Client stream
+|   |   |   +-- --starttls xmpp-server       Federation stream
+|   |   |   +-- --starttls irc               IRC STARTTLS
+|   |   |   +-- --starttls ftp               FTP AUTH TLS
+|   |   |   +-- --starttls ldap              LDAP extended request
+|   |   |   +-- --starttls telnet            Telnet TLS option
+|   |   +-- ssh HOST:PORT
+|   |   |   +-- SSH                          Server algorithm offers
+|   |   |   +-- SFTP                         Same SSH transport
+|   |   +-- ike HOST:PORT
+|   |       +-- IKEv1 Main Mode
+|   |       +-- IKEv1 Aggressive Mode
+|   |       +-- IKEv2 discovery
+|   |
+|   +-- Direct scanner calls
+|   |   +-- cert
+|   |   |   +-- PEM file or chain
+|   |   |   +-- DER file
+|   |   |   +-- Certificate directory
+|   |   +-- wallet
+|   |   |   +-- Bitcoin address              Indexer
+|   |   |   +-- Litecoin address             Indexer
+|   |   |   +-- Ethereum address             JSON-RPC
+|   |   +-- dns
+|   |   |   +-- Domain                       Live publication checks
+|   |   |   +-- Web origin                   Exact hostname
+|   |   |   +-- Saved snapshot               Offline assessment
+|   |   +-- email
+|   |       +-- Domain                       Published mail controls
+|   |       +-- Web origin                   Exact hostname
+|   |       +-- Mailbox address              Domain only
+|   |       +-- smtp://HOST                  Mandatory STARTTLS
+|   |       +-- smtps://HOST                 Implicit TLS
+|   |       +-- --inbox HTTP(S) URL          MailHog original
+|   |       +-- --inbox IMAPS URL            IMAPS original
+|   |       +-- .eml                         Saved original
+|   |       +-- -                            Original on stdin
+|   |       +-- JSON receipt                 Saved delivery evidence
+|   |
+|   +-- Native result assembly
+|       +-- Observations, sources and coverage
 |       +-- Classification, stable IDs and rule guidance
 |       +-- Findings, risk interpretation and eligible scores
-|       |
 |       +-- ScanResult
-|           +-- Native reports      JSON, JSONL, Rich4, Markdown
-|           +-- Finding exports     CSV, Nuclei, SARIF, OCSF
-|           +-- Public certificates certificate.pem, evidence.csv
+|           +-- Rich4
+|           +-- Markdown
+|           +-- JSON
+|           +-- JSONL
+|           +-- CSV
+|           +-- Nuclei JSONL
+|           +-- SARIF
+|           +-- OCSF JSONL
+|           +-- Public certificates when captured
+|           |   +-- certificate.pem
+|           |   +-- evidence.csv
 |           +-- CycloneDX inventory
-|               +-- scan.cdx.json, cbom.md
-|               +-- Document conversion to HTML and PDF
+|               +-- cbom.md
+|               +-- scan.cdx.json
+|                   +-- HTML
+|                   +-- PDF
 |
-+-- File inventories           dir, image
-    +-- CBOMkit Theia
-        +-- CycloneDX CBOM
++-- Theia inventories
+    +-- dir PATH                             Directory CBOM
+    +-- image REFERENCE                      Container image CBOM
 ```
 
 </details>

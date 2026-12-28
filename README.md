@@ -251,10 +251,15 @@ wallet address with your own. STARTTLS uses `scan tls` with `--starttls`.
 
 ### Choose a scanner
 
+[See all nine commands and 14 STARTTLS modes on the architecture map](docs/architecture/README.md#scanner-and-service-map).
+Follow a target across to its collector, then down to its reports.
+
 | Command | What to check |
 | --- | --- |
 | `qureddy scan tls www.example.org:443` | Protocols, ciphers, key exchange and certificate chain |
 | `qureddy scan tls smtp.example.org:587 --starttls smtp` | TLS capabilities after the service upgrades the connection |
+| `qureddy scan tls db.example.org:5432 --starttls postgres` | TLS capabilities after PostgreSQL accepts an SSLRequest |
+| `qureddy scan email smtp.example.org:587` | One SMTP connection with mandatory STARTTLS and peer verification |
 | `qureddy scan ssh ssh.example.org:22` | [Advertised algorithms](docs/how-to/scan-ssh.md) before login |
 | `qureddy scan ike vpn.example.org` | [VPN gateway replies](docs/how-to/scan-ike.md) and observed transforms |
 | `qureddy scan cert ./server.pem` | Public keys, usage, expiry and issuer signatures in PEM or DER |
@@ -265,7 +270,7 @@ wallet address with your own. STARTTLS uses `scan tls` with `--starttls`.
 | `qureddy scan image registry.example.org/team/app:latest --output image.cdx.json` | [Cryptographic files](docs/reference/cli.md#8-qureddy-scan-image) in container layers |
 
 Assess only authorized systems. SSH records offers before negotiation.
-IKE replies describe only the proposals tested. Native directory and image scans require CBOMkit
+IKE replies describe only the proposals tested. Directory and image scans require CBOMkit
 Theia, which the [Docker image](docs/how-to/docker.md#5-run-an-artifact-scan)
 includes. Save their inventories with `--output`.
 
@@ -280,19 +285,22 @@ used the hybrid exchange and which checks remain open.
 ~~~mermaid
 flowchart TD
     accTitle: How QuReddy turns cryptographic observations into decisions
-    accDescr: Native scanners collect evidence and record coverage. Classification draws on the measured algorithms. Exposure, quantum risk and measurement gaps feed one result. Engineers, security teams and auditors use different projections.
-    Input["Service · domain · certificate<br/>message · public account"]:::focus
-    Input --> Observe["Observe<br/>Offers, negotiations and signatures"]
+    accDescr: Direct TLS, PostgreSQL and SMTP each reach TLS probes through their own connection mode. Exposure, quantum risk and coverage feed one result. Teams use different reports from that result.
+    Web["Direct TLS<br/>443"]:::focus --> Observe["TLS probes"]
+    DB["PostgreSQL<br/>5432"]:::focus --> Upgrade["SSLRequest"]
+    Mail["SMTP<br/>587"]:::focus --> Start["EHLO and STARTTLS"]
+    Upgrade -->|Accepted| Observe
+    Start -->|Accepted| Observe
     Observe --> Classify["Classify<br/>Protocol, algorithm and key role"]
     Classify --> Today["Current exposure<br/>Weak cipher or protocol"]
     Classify --> Future["Quantum risk<br/>Decryption or forgery"]
     Observe --> Gaps["Coverage<br/>Failed or skipped checks"]
-    Today --> Result["ScanResult<br/>Findings, evidence and scoped assessment"]:::focus
+    Today --> Result["ScanResult"]:::focus
     Future --> Result
     Gaps --> Result
-    Result --> Fix["Engineering<br/>Locate the setting<br/>Rich · JSON"]:::out
-    Result --> Track["Security operations<br/>Track remediation<br/>Nuclei · SARIF · OCSF"]:::out
-    Result --> Review["Inventory and audit<br/>Trace dependencies<br/>CBOM · HTML · PDF"]:::out
+    Result --> Fix["Engineering<br/>Locate the setting"]:::out
+    Result --> Track["Security operations<br/>Track remediation"]:::out
+    Result --> Review["Inventory and audit<br/>Trace dependencies"]:::out
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef out fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ~~~
@@ -302,7 +310,7 @@ scoring method and enough evidence. IKE and wallet reports retain their
 observations without a grade. Directory and image scans return a separate
 Theia inventory.
 
-[Explore the architecture](docs/architecture/README.md) ·
+[Explore all scan routes](docs/architecture/README.md#scanner-and-service-map) ·
 [Trace the BadSSL finding](docs/masterclasses/architecture.md#4-follow-a-badssl-finding) ·
 [Compare all report formats](#5-output-formats-defectdojo-and-cboms)
 
@@ -395,13 +403,27 @@ QuScore reflects the cryptography the service offered.
 
 ### 3.2 All 14 STARTTLS modes
 
-| Service | Values for `--starttls` |
+Use the port of your listener. The examples below use `HOST` as a placeholder.
+[Each service has a different exchange before TLS](docs/reference/starttls-profiles.md#3-profile-catalog).
+The [architecture map](docs/images/qureddy-architecture.svg) shows how they
+reach the same collector. Omitting the port keeps the TLS default of 443.
+
+| Service | Example command |
 | --- | --- |
-| Mail delivery and retrieval | `smtp`, `lmtp`, `imap`, `pop3` |
-| Mail filtering and news | `sieve` (ManageSieve), `nntp` |
-| Databases | `postgres` (PostgreSQL), `mysql` |
-| Messaging | `xmpp` (client to server), `xmpp-server` (server to server), `irc` |
-| File transfer, directories and remote terminals | `ftp`, `ldap`, `telnet` |
+| PostgreSQL | `qureddy scan tls HOST:5432 --starttls postgres` |
+| MySQL | `qureddy scan tls HOST:3306 --starttls mysql` |
+| SMTP | `qureddy scan tls HOST:587 --starttls smtp` |
+| LMTP | `qureddy scan tls HOST:2524 --starttls lmtp` |
+| IMAP | `qureddy scan tls HOST:143 --starttls imap` |
+| POP3 | `qureddy scan tls HOST:110 --starttls pop3` |
+| ManageSieve | `qureddy scan tls HOST:4190 --starttls sieve` |
+| NNTP | `qureddy scan tls HOST:119 --starttls nntp` |
+| XMPP client | `qureddy scan tls HOST:5222 --starttls xmpp` |
+| XMPP federation | `qureddy scan tls HOST:5269 --starttls xmpp-server` |
+| IRC | `qureddy scan tls HOST:6667 --starttls irc` |
+| FTP | `qureddy scan tls HOST:21 --starttls ftp` |
+| LDAP | `qureddy scan tls HOST:389 --starttls ldap` |
+| Telnet | `qureddy scan tls HOST:23 --starttls telnet` |
 
 [Compare TLS versions and grades for all 14 modes](docs/reference/starttls-profiles.md#31-recorded-starttls-results).
 Six results come from service reports and eight from loopback tests.
