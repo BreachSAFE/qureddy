@@ -35,7 +35,11 @@ from tests._fake_openssl import fake_openssl
 
 # Resolved once to a full path so subprocess calls below satisfy Bandit's
 # S607 (partial executable path), matching tests/test_cli.py.
-_QUREDDY_BIN = shutil.which("qureddy") or "qureddy"
+_QUREDDY_BIN = (
+    shutil.which("qureddy", path=str(Path(sys.executable).parent))
+    or shutil.which("qureddy")
+    or "qureddy"
+)
 _SUBPROCESS_INJECT_DIR = Path(__file__).parent.parent / "subprocess_inject"
 # Generous ceiling: every scenario here fails fast (fake openssl binary or
 # refused loopback connect); the timeout only guards against a hang.
@@ -49,13 +53,7 @@ def _raise_probe_failure() -> bool:
 
 
 def _without_document_identity(output: str) -> str:
-    """Normalize the per-run document-identity values allowed to vary.
-
-    Besides the CycloneDX serialNumber and emission timestamp, the CBOM carries the
-    scan id and scan start/finish times (#152) and per-probe wall-clock durations
-    (evidence.NN.duration_ms) — all run-identity/timing, not content — so they are
-    normalized here to keep the final-bytes-repeatable contract meaningful (#176/#208).
-    """
+    """Normalize document identity and measured scan and probe durations (#176, #208)."""
     output = re.sub(
         r'("serialNumber": )"urn:uuid:[^"]+"',
         r'\1"<document-serial>"',
@@ -71,10 +69,12 @@ def _without_document_identity(output: str) -> str:
         r'\1"<run-identity>"',
         output,
     )
-    # Per-probe duration_ms is wall-clock timing — non-deterministic run to run
-    # (the flaky field behind #176/#208). Since #307 it rides in the occurrence
-    # additionalContext k=v grammar as "duration_ms=<n>" (previously a flat
-    # qureddy:evidence.NN.duration_ms property); normalize it in that location.
+    output = re.sub(
+        r'("name": "qureddy:scan\.duration_ms",\s*"value": )"\d+"',
+        r'\1"<duration>"',
+        output,
+    )
+    # Probe timings are encoded in the occurrence's additionalContext.
     return re.sub(r"duration_ms=\d+", "duration_ms=<duration>", output)
 
 
@@ -132,7 +132,14 @@ def test_installed_cbom_final_bytes_are_repeatable() -> None:
         )
         assert result.returncode == 2
         assert result.stderr == ""
-        assert json.loads(result.stdout)["specVersion"] == "1.7"
+        payload = json.loads(result.stdout)
+        assert payload["specVersion"] == "1.7"
+        (duration,) = (
+            item["value"]
+            for item in payload["metadata"]["properties"]
+            if item["name"] == "qureddy:scan.duration_ms"
+        )
+        assert duration.isdecimal()
         outputs.append(result.stdout)
 
     assert _without_document_identity(outputs[0]) == _without_document_identity(outputs[1])

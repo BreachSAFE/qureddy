@@ -11,13 +11,14 @@ import shutil
 import subprocess
 from hashlib import sha256
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
 from qureddy.cli._render import _render_bundle
-from qureddy.core.certificate import CertificateObservation
+from qureddy.core.certificate import CertificateDetails
 from qureddy.core.errors import CertificateParseError
-from qureddy.core.models import ObservationType
+from qureddy.core.models import Evidence, ObservationType
 from qureddy.output.cbom import render_cbom
 from qureddy.output.json import render_json
 from qureddy.output.nuclei_jsonl import render_nuclei_jsonl
@@ -31,8 +32,7 @@ _CHAIN_FIXTURE = Path(__file__).parent / "fixtures" / "certs" / "two_cert_chain.
 
 def _openssl() -> str:
     path = shutil.which("openssl") or shutil.which("openssl3")
-    if path is None:
-        pytest.skip("OpenSSL is required for the certificate fixture")
+    assert path is not None, "OpenSSL is required for the certificate fixture"
     return path
 
 
@@ -43,43 +43,21 @@ def test_certificate_resolver_defaults_to_pinned_runtime(monkeypatch: pytest.Mon
     assert scanner_module._resolve_openssl(None) == PINNED_OPENSSL_PATH  # noqa: SLF001
 
 
-def test_certificate_scan_uses_explicit_openssl_injection(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_certificate_scan_uses_explicit_openssl_injection() -> None:
+    """Both version discovery and the X.509 parser must receive the injected binary."""
     injected = _openssl()
-    seen: list[str] = []
-    certificate = CertificateObservation(
-        subject="CN=Injected",
-        issuer="CN=Injected",
-        not_before="Jan 1 00:00:00 2026 GMT",
-        not_after="Jan 1 00:00:00 2030 GMT",
-        serial="01",
-        signature_algorithm="sha256WithRSAEncryption",
-        public_key_summary="Public-Key: (2048 bit)",
-        is_self_signed=True,
-        is_post_quantum_signature=False,
-        certificate_role="ca",
-    )
-    monkeypatch.setattr(
-        scanner_module,
-        "_certificate_pem",
-        lambda openssl, _data, _timeout: seen.append(openssl) or "fixture pem",
-    )
-    monkeypatch.setattr(
-        scanner_module,
-        "parse_certificate",
-        lambda openssl, _pem, timeout_seconds: seen.append(openssl) or certificate,
-    )
-    monkeypatch.setattr(
-        scanner_module,
-        "_openssl_version",
-        lambda openssl, _timeout: seen.append(openssl) or "injected",
-    )
+    with (
+        patch.object(
+            scanner_module, "probe_version", wraps=scanner_module.probe_version
+        ) as version,
+        patch.object(
+            scanner_module, "parse_certificate", wraps=scanner_module.parse_certificate
+        ) as parse,
+    ):
+        result = scan_certificates(_CERT_FIXTURE, openssl_path=injected, timeout_seconds=5)
 
-    result = scan_certificates(_CERT_FIXTURE, openssl_path=injected, timeout_seconds=5)
-
-    assert seen
-    assert set(seen) == {injected}
+    version.assert_called_once_with(injected, timeout_seconds=5)
+    parse.assert_called_once_with(injected, _CERT_FIXTURE.read_text().strip(), timeout_seconds=5)
     assert result.dependencies[0].path == injected
 
 
@@ -90,7 +68,7 @@ def test_scan_cert_reads_pem_without_network_claims() -> None:
     assert result.target.scheme == "cert"
     assert result.target.locator.startswith("cert://")
     assert result.assets[0].protocol == "cert"
-    observed = [item for item in result.evidence if item.certificate_record is not None]
+    observed = [item for item in result.evidence if item.certificate is not None]
     assert len(observed) == 1
     assert observed[0].protocol == "cert"
     assert observed[0].certificate is not None
@@ -141,12 +119,10 @@ def test_scan_cert_directory_reads_der_and_pem(tmp_path: Path) -> None:
 
     result = scan_certificates(tmp_path, openssl_path=_openssl(), timeout_seconds=5)
 
-    assert len([item for item in result.evidence if item.certificate_record is not None]) == 2
-    assert {
-        item.certificate_record.certificate_role
-        for item in result.evidence
-        if item.certificate_record
-    } == {"ca"}
+    assert len([item for item in result.evidence if item.certificate is not None]) == 2
+    assert {item.certificate.certificate_role for item in result.evidence if item.certificate} == {
+        "ca"
+    }
 
 
 def test_scan_cert_concatenated_pem_keeps_each_certificate_and_bundle_artifact(
@@ -154,11 +130,11 @@ def test_scan_cert_concatenated_pem_keeps_each_certificate_and_bundle_artifact(
 ) -> None:
     result = scan_certificates(_CHAIN_FIXTURE, openssl_path=_openssl(), timeout_seconds=5)
 
-    observed = [item for item in result.evidence if item.certificate_record is not None]
+    observed = [item for item in result.evidence if item.certificate is not None]
     assert len(observed) == 2
     # OpenSSL and LibreSSL format distinguished names differently. The ordered
     # serial numbers identify these certificates independently of presentation.
-    assert [item.certificate_record.serial for item in observed if item.certificate_record] == [
+    assert [item.certificate.serial_number for item in observed if item.certificate] == [
         "BE004269D7587957103C04E7AA4ED8B2",
         "6EBAF08F7983FA9DE1B26F96FC6E98BF",
     ]
@@ -195,7 +171,7 @@ def test_scan_cert_directory_keeps_each_certificate_in_bundle(tmp_path: Path) ->
         )
 
     result = scan_certificates(source, openssl_path=_openssl(), timeout_seconds=5)
-    observed = [item for item in result.evidence if item.certificate_record is not None]
+    observed = [item for item in result.evidence if item.certificate is not None]
     assert len(observed) == 2
 
     run_dir = tmp_path / "bundle"
@@ -217,11 +193,22 @@ def test_scan_cert_bundle_excludes_non_certificate_pem_bytes(tmp_path: Path) -> 
     ).stdout
     wrapped.write_bytes(b"prefix\n" + key + _CHAIN_FIXTURE.read_bytes() + b"suffix\n")
 
-    result = scan_certificates(wrapped, openssl_path=_openssl(), timeout_seconds=5)
+    with pytest.raises(CertificateParseError, match=r"no readable X\.509 certificate"):
+        scan_certificates(wrapped, openssl_path=_openssl(), timeout_seconds=5)
+
+    # A rejected file can still appear beside a readable one in a directory scan.
+    public = tmp_path / "public.pem"
+    public.write_bytes(_CERT_FIXTURE.read_bytes())
+    result = scan_certificates(tmp_path, openssl_path=_openssl(), timeout_seconds=5)
+    assert len(result.evidence) == 2
+    (rejected,) = [item for item in result.evidence if item.certificate is None]
+    assert rejected.observation_type is ObservationType.NOT_TESTABLE
+    assert "expected only public certificate blocks" in " ".join(rejected.notes)
     run_dir = tmp_path / "bundle"
     run_dir.mkdir()
     _render_bundle(result, run_dir, reproducible=True, compact=False)
     exported = (run_dir / "certificate.pem").read_text(encoding="ascii")
+    assert exported.strip() == public.read_text(encoding="ascii").strip()
     assert "PRIVATE KEY" not in exported
     assert "prefix" not in exported
     assert "suffix" not in exported
@@ -246,49 +233,51 @@ def test_scan_cert_keeps_valid_blocks_after_a_malformed_block(tmp_path: Path) ->
     )
 
     result = scan_certificates(source, openssl_path=_openssl(), timeout_seconds=5)
-    observed = [item for item in result.evidence if item.certificate_record is not None]
-    unreadable = [item for item in result.evidence if item.certificate_record is None]
+    observed = [item for item in result.evidence if item.certificate is not None]
+    unreadable = [item for item in result.evidence if item.certificate is None]
     assert len(observed) == 2
     assert len(unreadable) == 1
-    assert all(item.certificate_record for item in observed)
+    assert all(item.certificate for item in observed)
 
 
 def test_cbom_emits_each_offline_certificate_with_role_and_serial() -> None:
-    first = CertificateObservation(
+    first = CertificateDetails(
         subject="CN=Root",
         issuer="CN=Root",
-        not_before="Jan 1 00:00:00 2026 GMT",
-        not_after="Jan 1 00:00:00 2030 GMT",
-        serial="01",
+        not_valid_before="2026-01-01T00:00:00+00:00",
+        not_valid_after="2030-01-01T00:00:00+00:00",
+        serial_number="01",
         signature_algorithm="sha256WithRSAEncryption",
-        public_key_summary="Public-Key: (2048 bit)",
+        public_key_algorithm="rsaEncryption",
+        public_key_bits=2048,
         is_self_signed=True,
         is_post_quantum_signature=False,
         certificate_role="ca",
-        source_path="/certs/root.pem",
+        input_kind="directory",
+        source_id=sha256(b"/certs/root.pem").hexdigest()[:16],
     )
     second = first.model_copy(
         update={
             "subject": "CN=Intermediate",
-            "issuer": "CN=Root",
-            "serial": "02",
+            "serial_number": "02",
+            "source_id": sha256(b"/certs/intermediate.der").hexdigest()[:16],
             "certificate_role": "intermediate",
-            "source_path": "/certs/intermediate.der",
             "is_self_signed": False,
         }
     )
     base = _build_result()
     evidence = tuple(
-        base.evidence[0].model_copy(
-            update={
-                "id": f"ev-{serial}",
-                "observation_type": ObservationType.OBSERVED,
-                "evidence_type": "tls.cert.signature",
-                "certificate_record": certificate,
-                "notes": (f"path: {certificate.source_path}",),
-            }
+        Evidence(
+            id=f"ev-{cert.serial_number}",
+            asset_id=base.assets[0].id,
+            protocol="cert",
+            observation_type=ObservationType.OBSERVED,
+            evidence_type="tls.cert.signature",
+            source="qureddy.scanners.cert",
+            algorithm=cert.signature_algorithm,
+            certificate=cert,
         )
-        for serial, certificate in (("root", first), ("intermediate", second))
+        for cert in (first, second)
     )
     result = base.model_copy(update={"evidence": evidence, "findings": ()})
 

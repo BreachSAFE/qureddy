@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Saved DNS observations → domain-scoped evidence without network or policy evaluation."""
+"""Saved DNS observations → domain-scoped evidence with offline publication scoring."""
 
 from __future__ import annotations
 
@@ -36,11 +36,13 @@ def test_snapshot_canonicalizes_once_and_redacts_raw_data(tmp_path: Path) -> Non
     assert result.target.locator == "qureddy:dns:qureddy.test"
     assert result.scan.scanner_name == "dns"
     assert result.scan.total_attempts == 0
-    assert result.summary.readiness == Readiness.UNKNOWN
+    assert result.summary.readiness == Readiness.NOT_APPLICABLE
     assert result.summary.quscore is not None
     assert result.summary.quscore.scope == "dns"
     assert result.summary.quscore.score is None
     assert result.summary.quscore.rating is None
+    assert result.summary.quscore.status == "insufficient"
+    assert result.summary.quscore.gaps == ("dane", "caa", "dnssec")
     assert result.summary.quscore_reason
     assert result.findings == ()
     assert result.summary.finding_count == 0

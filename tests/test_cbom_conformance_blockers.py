@@ -18,12 +18,13 @@ from pathlib import Path
 
 from qureddy.core.finding_identity import finding_hash
 from qureddy.core.models import ObservationType
-from qureddy.core.vocabulary import WALLET_SIGNATURE_EVIDENCE
+from qureddy.output.cbom import render_cbom
 from qureddy.output.cbom_components import signature_algorithm_properties
 from qureddy.output.json import render_json
 from tests._cbom_fixtures import _build_result, _render
 from tests.conformance.harness import official_errors, semantic_errors
 from tests.test_cbom_tls_handshake import _result_with_handshake_details
+from tests.test_cbom_wallet import _wallet_script_result
 
 
 def test_1166_hybrid_kex_carries_nist_quantum_level() -> None:
@@ -194,27 +195,13 @@ def test_1054_ike_transform_occurrence_is_attached_to_transform_asset() -> None:
 
 
 def test_959_wallet_hash_and_signature_metadata_use_legal_native_fields() -> None:
-    base = _build_result()
-    target = base.target.model_copy(
-        update={
-            "scheme": "btc",
-            "locator": "btc://example.com:443",
-            "subject": "1BoatSLRHtKNngkdXEeobR76b53LETtpyT",
-        }
-    )
-    signature = base.evidence[0].model_copy(
-        update={
-            "evidence_type": WALLET_SIGNATURE_EVIDENCE,
-            "negotiated_group": "ECDSA-secp256k1",
-            "cipher_suite": None,
-        }
-    )
-    payload = _render(base.model_copy(update={"target": target, "evidence": (signature,)}))
+    """Use an observed P2PKH script to establish both address and checksum hashes."""
+    payload = _render(_wallet_script_result("p2pkh"))
     components = {item["name"]: item for item in payload["components"]}
     signature_properties = components["ECDSA-secp256k1"]["cryptoProperties"]["algorithmProperties"]
     assert signature_properties["algorithmFamily"] == "ECDSA"
     assert signature_properties["ellipticCurve"] == "secg/secp256k1"
-    for name, strength in (("SHA-256", 128), ("RIPEMD-160", 80)):
+    for name, strength in (("SHA-256", 128), ("RIPEMD-160", 80), ("SHA-256d", 128)):
         properties = components[name]["cryptoProperties"]["algorithmProperties"]
         assert properties["primitive"] == "hash"
         assert properties["classicalSecurityLevel"] == strength
@@ -331,14 +318,31 @@ def test_finding_subjects_fall_back_to_protocol_when_no_algorithm_exists() -> No
     assert payload["annotations"][0]["subjects"] == ["crypto/protocol/tls-tlsv1.3"]
 
 
-def test_965_offline_172_conformance_gate_validates_fixture() -> None:
+def test_965_offline_172_conformance_gate_validates_fixture(tmp_path: Path) -> None:
+    """Validate hybrid output and reject the historic misclassification as a standalone KEM."""
     gate = Path("scripts/cbom-schema-validator.py")
-    artifact = Path("tests/conformance/fixtures/positive/p1-hybrid-tls.cbom.json")
-    completed = subprocess.run(  # noqa: S603 - paths are repository-controlled test fixtures.
-        [sys.executable, str(gate), str(artifact)], check=False, capture_output=True, text=True
+    artifact = tmp_path / "hybrid-tls.cdx.json"
+    with artifact.open("w", encoding="utf-8") as stream:
+        render_cbom(_build_result(), stream)
+    command = [sys.executable, str(gate), str(artifact)]
+    completed = subprocess.run(  # noqa: S603 - only the repository gate and local fixture.
+        command, check=False, capture_output=True, text=True, timeout=30
     )
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert "CycloneDX 1.7.2" in completed.stdout
+
+    payload = json.loads(artifact.read_text(encoding="utf-8"))
+    hybrid = next(item for item in payload["components"] if item["name"] == "X25519MLKEM768")
+    properties = hybrid["cryptoProperties"]["algorithmProperties"]
+    assert properties["primitive"] == "combiner"
+    properties["primitive"] = "kem"
+    artifact.write_text(json.dumps(payload), encoding="utf-8")
+    rejected = subprocess.run(  # noqa: S603 - only the repository gate and local fixture.
+        command, check=False, capture_output=True, text=True, timeout=30
+    )
+    assert rejected.returncode == 1
+    assert "key-establishment CBOM fields disagree" in rejected.stderr
+    assert "X25519MLKEM768" in rejected.stderr
 
 
 def test_798_live_regression_coverage_exists() -> None:

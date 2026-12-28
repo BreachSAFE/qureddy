@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from datetime import timedelta
 from hashlib import sha256
 from pathlib import Path
 
@@ -14,15 +15,27 @@ import typer
 from scripts.validate_output_bundle import _rich_contains_value, validate_bundle
 
 from qureddy.cli._render import _render_bundle
-from tests._cbom_fixtures import _build_result
+from qureddy.scanners.tls._cert_findings import evidence_from_certificate
+from tests._cbom_fixtures import _build_result, _rsa_certificates
 
 
 def _write_bundle(directory: Path, result=None) -> None:
     """Emit all supported projections from the canonical test ScanResult."""
     result = result or _build_result()
     finding = result.findings[0].model_copy(update={"runtime": "openssl"})
+    scan = result.scan.model_copy(
+        update={
+            "completed_at": result.scan.started_at + timedelta(milliseconds=50),
+            "duration_ms": 50,
+            "total_attempts": 1,
+        }
+    )
+    probe, *extra = result.evidence
+    probe = probe.model_copy(update={"duration_ms": 42})
     _render_bundle(
-        result.model_copy(update={"findings": (finding,)}),
+        result.model_copy(
+            update={"scan": scan, "findings": (finding,), "evidence": (probe, *extra)}
+        ),
         directory,
         reproducible=True,
         compact=False,
@@ -66,11 +79,9 @@ def test_suite_parity_is_checked_before_manifest(tmp_path: Path, mutation: str) 
     elif mutation == "duplicate":
         records.insert(1, records[1])
     else:
-        canonical = tmp_path / "scan.json"
-        data = json.loads(canonical.read_text())
-        data["tls13_ciphersuites"][0]["evidence_id"] = "orphan"
+        canonical = json.loads((tmp_path / "scan.json").read_text())
+        assert records[1]["evidence_id"] == canonical["evidence"][0]["id"]
         records[1]["evidence_id"] = "orphan"
-        canonical.write_text(json.dumps(data))
     path.write_text("".join(json.dumps(row) + "\n" for row in records))
     with pytest.raises(ValueError, match=r"TLS 1\.3 suite"):
         validate_bundle(tmp_path, "tls", "example.com")
@@ -89,16 +100,16 @@ def test_suite_rows_do_not_exempt_findings_from_scan_id_check(tmp_path: Path) ->
 def test_bundle_with_certificate_publishes_each_artifact_once(tmp_path: Path) -> None:
     """Certificate evidence must not make the atomic bundle commit repeat a file."""
     result = _build_result()
-    evidence = result.evidence[0].model_copy(
-        update={"certificate_pem": "-----BEGIN CERTIFICATE-----\nleaf"}
-    )
+    (leaf,) = _rsa_certificates(self_signed=True)
+    evidence = evidence_from_certificate(result.assets[0], leaf)
 
-    _write_bundle(tmp_path, result.model_copy(update={"evidence": (evidence,)}))
+    _write_bundle(tmp_path, result.model_copy(update={"evidence": (*result.evidence, evidence)}))
 
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
     names = [artifact["name"] for artifact in manifest["artifacts"]]
     assert names.count("certificate.pem") == 1
-    assert (tmp_path / "certificate.pem").is_file()
+    assert names.count("evidence.csv") == 1
+    assert (tmp_path / "certificate.pem").read_text(encoding="ascii") == f"{leaf.pem}\n"
 
 
 def test_bundle_validator_rejects_manifest_that_omits_artifacts(tmp_path: Path) -> None:
