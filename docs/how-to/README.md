@@ -9,14 +9,29 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Goal-oriented recipes ([Diátaxis](https://diataxis.fr/how-to-guides/)): each page solves one
-specific task. Return to [the documentation index](../README.md).
+[Install the CLI](install.md) or [run it with Docker](docker.md). For a guided first run, start with [one certificate](../tutorials/your-first-scan.md).
 
 ## Contents
 
 1. [Guides](#guides)
+2. [Choose a report](#choose-a-report)
 
 ## Guides
+
+| Task | Guide |
+| --- | --- |
+| Audit a mail domain | [Check DNS policy](../reference/cli.md#mail-domain-dns), [configure DNSSEC validation](../reference/email-profiles.md#use-a-trusted-dns-validator) and [interpret TLSA](../architecture/dns-evidence.md#reading-smtp-dane-coverage) |
+| Investigate a delivery | [Read the original message](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line), [collect mail from an inbox](scan/masterclass/email-security.md#5-collect-an-original-from-an-inbox) or [check one SMTP connection](scan/masterclass/email-security.md#check-a-live-smtp-connection) |
+| Examine a service | [TLS and STARTTLS](scan-tls.md), [IP with a custom SNI](scan-ip-with-sni.md), [SSH and SFTP](scan-ssh.md) or [IKE](scan-ike.md) |
+| Inventory files | [Certificate examples](sample-output.md#5-compare-certificate-and-tls-results), [directories](../reference/cli.md#7-qureddy-scan-dir) and [container images](../reference/cli.md#8-qureddy-scan-image) |
+| Check a public wallet | [Choose an address and an indexer](../reference/cli.md#6-qureddy-scan-wallet) |
+| Automate a scan | [Read JSON in CI](json-output-for-ci.md) or [generate a CBOM](generate-a-cbom.md) |
+| Review and share results | [Read sample output](sample-output.md), [use a GUI](run-with-a-gui.md) or [compare examples](use-cases.md) |
+
+For a complete mail investigation, the [email security masterclass](scan/masterclass/email-security.md)
+follows a signed message through verification, reporting and import.
+
+## Choose a report
 
 ```mermaid
 flowchart TD
@@ -31,16 +46,3 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
-
-1. [Run QuReddy with Docker](docker.md)
-2. [Install and troubleshoot QuReddy](install.md)
-3. [How to scan a TLS endpoint](scan-tls.md)
-4. [How to scan an SSH / SFTP endpoint](scan-ssh.md)
-5. [Scan an IKE endpoint](scan-ike.md)
-6. [Scan an IP target with a custom SNI](scan-ip-with-sni.md)
-7. [How to generate a CBOM](generate-a-cbom.md)
-8. [Use cases and live examples](use-cases.md)
-9. [Capture machine-readable output for CI](json-output-for-ci.md)
-10. [Run QuReddy with a GUI](run-with-a-gui.md)
-11. [Read sample output and create files for import](sample-output.md)
-12. [Email security masterclass](scan/masterclass/email-security.md)

@@ -62,14 +62,14 @@ flowchart TD
 
 ## 2. Project state
 
-QuReddy ships TLS, SSH, and stock `ike-scan` backed IKE scanners with Rich,
-JSON, JSONL, and CycloneDX 1.7 CBOM output. Certificate signature observation
-and legacy TLS enumeration are part of the TLS scan. IKE observations are
-lower-trust discovery evidence and do not prove an authenticated tunnel. Full
-certificate chain analysis, config scanning, source scanning, hosted operation,
-and remediation are not shipped.
+The [scan reference](docs/reference/cli.md#2-qureddy-scan) covers the nine
+commands. TLS, SSH, IKE, certificate, wallet, DNS and email scans produce
+a shared [scan result](docs/architecture/data-model.md). Directory and
+image scans return a CycloneDX inventory from Theia.
 
-The current milestone is named in [`docs/reference/milestones.md`](docs/reference/milestones.md).
+For a reporting issue, identify the first missing observation, decision or
+output field. Use the [milestone guide](docs/reference/milestones.md)
+to find related work before filing a new issue.
 
 ## 3. Set up a development environment
 

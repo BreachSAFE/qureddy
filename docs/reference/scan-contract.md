@@ -11,147 +11,110 @@
 
 [![Architecture contract](https://img.shields.io/badge/QuReddy-architecture%20contract-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy/blob/main/docs/reference/scan-contract.md)
 
+TLS, SSH and IKE use `ScanSource` to select a collector. The CLI then calls
+`scan()` with the parsed `ScanTarget` and receives a `ScanResult`. The
+separate `collect()` method accepts a source and returns a `CollectionResult`.
+
 ## Contents
 
-1. [Current collection contract](#1-current-collection-contract)
-2. [Dependency boundary](#2-dependency-boundary)
-3. [Extension boundary](#3-extension-boundary)
-4. [Result lifecycle](#4-result-lifecycle)
-5. [Extension checklist](#5-extension-checklist)
+1. [Endpoint commands](#1-endpoint-commands)
+2. [Registry selection](#2-registry-selection)
+3. [Collection results](#3-collection-results)
+4. [Commands outside the registry](#4-commands-outside-the-registry)
+5. [Contract tests](#5-contract-tests)
 
-## 1. Current collection contract
+## 1. Endpoint commands
 
-QuReddy routes TLS, SSH, and IKE through a capability-based collector registry:
-
-```text
-CLI -> ScanSource -> CollectorRegistry
-                       ├── NativeTLSCollector -> TLSScanner
-                       ├── NativeSSHCollector -> SSHScanner
-                       └── IKEScanner -> IkeScanAdapter -> ike-scan
-                                      |
-                                      v
-                              CollectionResult
-                                      |
-                              semantic evaluation
-                                      |
-                         Rich / JSON / CBOM / JSONL
-                                      |
-                         Qurum / mint-oscal -> OSCAL
-```
-
-```mermaid
-flowchart TD
-    accTitle: Route TLS, SSH and IKE through the collector registry
-    accDescr: The CLI passes a ScanSource to the registry. Native collectors call the TLS or SSH scanner. IKE reaches stock ike-scan through its adapter. Each path yields a CollectionResult for evaluation and rendering.
-    cli["CLI"] --> source["ScanSource"]
-    source --> registry["CollectorRegistry"]:::focus
-    registry --> tls["NativeTLSCollector"]
-    registry --> ssh["NativeSSHCollector"]
-    registry --> ike["IKEScanner"]
-    tls --> tls_scan["TLSScanner"]
-    ssh --> ssh_scan["SSHScanner"]
-    ike --> ike_adapter["IkeScanAdapter"]
-    ike_adapter --> ike_tool["Stock ike-scan"]
-    tls_scan --> result["CollectionResult"]:::result
-    ssh_scan --> result
-    ike_tool -->|Parsed evidence| result
-    result --> evaluation["Semantic evaluation"]
-    evaluation --> rich["Rich"]
-    evaluation --> json["JSON and JSONL"]
-    evaluation --> cbom["CycloneDX CBOM"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
-
-`Collector` owns acquisition: a validated `ScanSource` enters and a
-`CollectionResult` leaves. The result carries findings, evidence, provenance,
-and a typed failure state. Semantic evaluation and output rendering stay
-downstream. New output code must consume canonical core models and neutral
-semantic facts rather than importing protocol-private scanner modules.
-
-## 2. Dependency boundary
-
-```text
-Protocol adapter -> canonical core models -> posture/output adapters
-       |                       |
-       +-- owns protocol        +-- owns neutral semantic facts
-           vocabulary
-```
-
-Protocol adapters own protocol vocabulary and raw collection. Shared policy and
-outputs consume canonical models and neutral semantic facts. Output adapters do
-not open sockets, invoke OpenSSL, or import protocol-private scanner modules.
-
-## 3. Extension boundary
-
-The registry is the extension point. Add a collector only for an approved source.
-TLS/OpenSSL group names remain TLS-owned, SSH algorithm names remain SSH-owned,
-IKE transform identifiers remain IKE-owned, and only protocol-neutral facts
-belong in the shared layer.
-
-External tools belong behind a collector-owned adapter. They do not introduce a
-new output path or a second posture model.
-
-`scan_ssh` remains as a compatibility function. `SSHScanner` is a thin adapter
-over that implementation, while `TLSScanner` implements the same seam directly.
-The adapter is intentionally small and contains no scanning logic.
-
-`IKEScanner` owns orchestration and normalized result assembly. `IkeScanAdapter`
-owns the bounded external process and translates tool output into canonical
-evidence. Raw `ike-scan` text never enters evaluation or output renderers.
-
-## 4. Result lifecycle
+Each endpoint command builds a registry with one configured collector.
+The CLI keeps the original parsed target for execution, including options
+such as the TLS server name.
 
 ```mermaid
 sequenceDiagram
-    accTitle: Select a collector and acquire evidence
-    accDescr: The registry returns a matching collector. The collector calls a scanner or tool adapter and returns a CollectionResult containing observations or a typed failure.
+    accTitle: Endpoint selection and execution in the CLI
+    accDescr: The CLI selects a collector using the source descriptor. It passes the parsed target and timeout to scan. The collector returns the scan result used for all requested reports.
     participant CLI
     participant R as Registry
     participant C as Collector
-    participant S as Scanner or<br/>tool adapter
-    CLI->>R: select(ScanSource)
-    R-->>CLI: Collector
-    CLI->>C: collect(source)
-    C->>S: Execute acquisition
-    S-->>C: Observations or<br/>typed failure
-    C-->>CLI: CollectionResult
+    participant O as Reports
+    CLI->>R: select_scanner(source)
+    R-->>CLI: ScanCollector
+    CLI->>C: scan(target, timeout_seconds=timeout)
+    C-->>CLI: ScanResult
+    CLI->>O: Render requested formats
 ```
 
-```mermaid
-sequenceDiagram
-    accTitle: Evaluate the collection and render the scan
-    accDescr: The evaluator converts the CollectionResult into one canonical ScanResult. The output projection reads that ScanResult for every requested format.
-    participant CLI
-    participant E as Evaluator
-    participant O as Output projection
-    CLI->>E: evaluate(result)
-    E-->>CLI: Canonical ScanResult
-    CLI->>O: render(scan_result)
-    O-->>CLI: Rich, JSON, JSONL or CBOM
-```
-
-The lifecycle has one canonical result. `--output-dir` invokes the projections
-against that result without repeating collection.
-
-Email builds the same `ScanResult` from a receipt through its own assembler.
-[Shared DNS evidence](../architecture/dns-evidence.md) attaches observations
-to the caller's asset before identity reconciliation. Reuse this projection
-for another consumer. Keep its policy and assessment with that consumer.
-The [DNS report](../../src/qureddy/scanners/dns/report.py) uses this
-same projection for a `dns.domain` asset. `scan dns DOMAIN` and `scan email DOMAIN`
-share MX and SMTP TLSA collection. `scan dns FILE` imports a local snapshot
-and reports zero network attempts.
-
-## 5. Extension checklist
-
-| Change | Required location | Required proof |
+| Command | Selected collector | Execution |
 | --- | --- | --- |
-| New source kind | `core/contracts.py`, registry registration | deterministic selection and unsupported-source tests |
-| New native collector | `collectors/` | typed failures, provenance, real CLI test |
-| External tool | collector-owned adapter | version/timeout/exit-status capture, parser-negative tests, and a live real-tool test |
-| New output format | `output/` and CLI format registry | parity with canonical findings and stream contract |
-| New policy fact | protocol policy module | unit tests plus Rich/JSON/CBOM parity |
+| [TLS](../../src/qureddy/cli/scan.py) | `NativeTLSCollector` | Delegates to the configured `TLSScanner`. |
+| [SSH](../../src/qureddy/cli/ssh.py) | `NativeSSHCollector` | Delegates to `SSHScanner`. The CLI handles SSH probe errors in `_run_ssh_probe`. |
+| [IKE](../../src/qureddy/cli/ike.py) | `IKEScanner` | Combines `IkeProbeResult` records from [the adapter](../../src/qureddy/scanners/ike/adapter.py) across probe modes into one scan. |
 
-Do not add a source-specific output path. Do not make renderers import scanner
-modules. Do not make a collector mutate another collector's result.
+TLS and IKE use [`_execute_scan`](../../src/qureddy/cli/_execute.py).
+The CLI maps execution failures to [exit codes](exit-codes.md). When a
+report is available, [the renderer](../../src/qureddy/cli/_render.py)
+reads the same result for every requested format.
+
+## 2. Registry selection
+
+[`CollectorRegistry`](../../src/qureddy/core/registry.py) selects a collector
+without running a probe. The [protocol definitions](../../src/qureddy/core/contracts.py)
+distinguish a collector that implements `collect()` from a `ScanCollector`,
+which also implements `scan()` and supplies `scanner_name`.
+
+- `register()` rejects a duplicate collector name with `ValueError`.
+- `select()` maps the source kind or endpoint protocol
+  to a capability. It returns the first registered match allowed by the
+  tool policy. `AUTO` imposes no name filter. `NATIVE` requires a
+  `native-` prefix. Other policies require an exact name match.
+- `select_scanner()` checks the selected object against `ScanCollector`.
+  An incompatible first match raises `CollectorSelectionError`, even if a
+  later match could run. An unsupported source or an empty candidate list
+  also raises `CollectorSelectionError`.
+
+## 3. Collection results
+
+When a caller invokes `collect(source, *, timeout_seconds)`, the
+[native collectors](../../src/qureddy/collectors/native.py) and the
+[IKE collector](../../src/qureddy/scanners/ike/scanner.py) check the source
+kind and protocol before parsing the locator. A mismatch returns
+`UNSUPPORTED` without calling the scanner. For a valid endpoint, the
+collector parses the locator, calls `scan()` and wraps the returned result.
+
+A `CollectionResult` identifies the collector and its version. Its constructor
+requires exactly one of these fields to have a value.
+
+| Field | Value |
+| --- | --- |
+| `scan_result` | A [`ScanResult`](../../src/qureddy/core/models.py) containing the evidence, findings, coverage and summary. |
+| `artifact_cbom` | CycloneDX document bytes from an artifact scan. |
+| `failure` | A `CollectionFailure` with a kind, message and retryable flag. |
+
+The `authoritative_result` property returns `scan_result` and is `None` for
+the other two outcomes. A scan with incomplete coverage can still carry a
+`scan_result`. Its observations remain available for review.
+
+## 4. Commands outside the registry
+
+| Command | Entry point and result |
+| --- | --- |
+| [Certificate](../../src/qureddy/cli/cert.py) | `scan_certificates()` reads local files and returns a `ScanResult`. |
+| [Wallet](../../src/qureddy/cli/wallet.py) | `_execute_scan` calls `WalletScanner.scan()` directly. |
+| [DNS](../../src/qureddy/scanners/dns/report.py) | `check_dns()` queries a domain. `import_dns()` builds the same result type from a saved snapshot with zero network attempts. |
+| [Email](../../src/qureddy/cli/email.py) | The input selects `check_publisher()`, `check_inbox()`, `check_submission()` or `import_email()`. Each returns a `ScanResult`. |
+| [Directory and image](../../src/qureddy/cli/artifact.py) | `CbomkitTheiaAdapter.run()` returns a `CollectionResult`. On success the CLI writes `artifact_cbom` directly to stdout or the `--output` file. |
+
+DNS and email reuse [DNS observations](../architecture/dns-evidence.md)
+and assess them separately. See [architecture](../explanation/architecture.md)
+for the scope of each scan and the [application deep dive](../contributors/application-deep-dive.md)
+for the call paths.
+
+## 5. Contract tests
+
+| Behavior | Test source |
+| --- | --- |
+| Selection order, tool policy and scanner compatibility | [Registry](../../tests/test_registry.py) |
+| One payload per collection result | [Contracts](../../tests/test_contracts.py) |
+| Parsed target, timeout forwarding and unsupported sources | [Native collectors](../../tests/test_native_collectors.py) |
+| Mode observations and aggregate IKE scan | [IKE adapter](../../tests/test_ike_adapter.py) and [IKE scanner](../../tests/test_ike_scanner.py) |
+| Direct CBOM output and file bytes | [Artifact CLI](../../tests/test_artifact_cli.py) |
