@@ -70,6 +70,11 @@ fi
 Use the [exit code table](../reference/exit-codes.md#2-the-codes) to
 identify the next action. A report can exist after a failed scan.
 
+[![Preserve a failed command status. After a successful scan, require one complete report, an assessed certificate grade and only permitted finding severities.](../diagrams/guides/certificate-ci-policy.svg)](../diagrams/guides/certificate-ci-policy.svg)
+
+<details>
+<summary>Decide whether a certificate report passes the example CI policy</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Decide whether a certificate report passes the example CI policy
@@ -86,6 +91,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 4. Read fields with jq
 
