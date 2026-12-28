@@ -214,17 +214,23 @@ use `findings[].finding_hash` to locate the same conclusion.
 
 ### How QuScore measures the change
 
-We measured the [same PostgreSQL listener twice](../reference/starttls-profiles.md#32-postgresql-comparison).
-After we enabled hybrid key exchange, the negotiated group changed from
+We used a local source build to measure the
+[same PostgreSQL listener](../reference/starttls-profiles.md#32-postgresql-comparison)
+before and after enabling hybrid key exchange. The negotiated group changed from
 `X25519` to `X25519MLKEM768`. That change accounted for all **85 additional
 points**.
 
-[![PostgreSQL QuScore rose from 680 (C) to 765 (A). The key exchange earned 125 points instead of 40. A separate probe confirmed that the listener still accepted X25519 alone.](../diagrams/architecture/postgres-quscore.svg)](../diagrams/architecture/postgres-quscore.svg)
+[![PostgreSQL QuScore rose from 710 (B) to 795 (A). The key exchange earned 125 points instead of 40. A separate probe confirmed that the listener still accepted X25519 alone.](../diagrams/architecture/postgres-quscore.svg)](../diagrams/architecture/postgres-quscore.svg)
 
 Both runs used TLS 1.3, `TLS_AES_256_GCM_SHA384` and the same ML-DSA-87
 certificate. In both runs the certificate factor references a
 `tls.cert.signature` observation with `certificate_role = leaf`.
 The ML-DSA-87 issuer signature earned 90 points each time.
+
+The primary OpenSSL runtime recorded a `not_offered` observation for
+each of TLS 1.0, 1.1 and 1.2. Those three records support the
+[30-point bonus](../quscore.md#clean-legacy-bonus-max-30) even though the
+optional helper cannot perform PostgreSQL STARTTLS.
 
 <details>
 <summary>Check the point totals for both runs</summary>
@@ -235,7 +241,8 @@ The ML-DSA-87 issuer signature earned 90 points each time.
 | Key exchange | 40 | 125 |
 | Base + TLS version + cipher suite | 300 + 140 + 110 | 300 + 140 + 110 |
 | Certificate | 90 | 90 |
-| **QuScore** | **680 (C)** | **765 (A)** |
+| Clean legacy bonus | 30 | 30 |
+| **QuScore** | **710 (B)** | **795 (A)** |
 
 </details>
 

@@ -287,23 +287,25 @@ signature earned 35 points and the legacy bonus was 15.
 
 ### PostgreSQL over STARTTLS
 
-We tested three group settings on the same PostgreSQL listener.
-The TLS 1.3 cipher and ML-DSA-87 leaf certificate stayed fixed.
+A local source build of QuReddy measured three key exchanges on one
+PostgreSQL listener. Each run earned **670 points before key exchange**.
+The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110,
+the ML-DSA-87 certificate signature added 90 and the
+[clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) added 30.
 
-| Key exchange | Exchange points | Raw total | QuScore |
+| Key exchange | Exchange points | Change from X25519 | QuScore |
 | --- | ---: | ---: | ---: |
-| [X25519](../samples/tls/postgres-before.cdx.json) | 40 | 680 | **680 (C)** |
-| [X25519MLKEM768](../samples/tls/postgres-after.cdx.json) | 125 | 765 | **765 (A)** |
-| [ML-KEM-1024 only](../samples/tls/postgres-pure.cdx.json) | 180 | 820 | **799 (A)** |
+| [X25519](../samples/tls/postgres-before.cdx.json) | 40 | — | **710 (B)** |
+| [X25519MLKEM768](../samples/tls/postgres-after.cdx.json) | 125 | +85 | **795 (A)** |
+| [ML-KEM-1024 only](../samples/tls/postgres-pure.cdx.json) | 180 | +140 | **850 (A+)** |
 
-![PostgreSQL STARTTLS with ML-KEM-1024 and an ML-DSA-87 leaf, 799 A](../images/postgres-starttls.png)
+![PostgreSQL STARTTLS with ML-KEM-1024 and an ML-DSA-87 leaf, 850 A+](../images/postgres-starttls.png)
 
-**Why did 820 become 799?** The [A+ rules](../quscore.md#3-score-range-and-qurating)
-require complete evidence that the endpoint rejected TLS 1.0 through 1.2.
-Modern OpenSSL observed all three rejections. The legacy OpenSSL helper
-cannot perform the PostgreSQL upgrade, so QuReddy recorded
-`starttls_unsupported_by_runtime`. That gap withheld the 30-point bonus
-and capped the published grade at A.
+**How the last run earned A+.** One TLS 1.3 handshake used ML-KEM-1024,
+AES-256-GCM and an ML-DSA-87 signature. The certificate probe confirmed
+an ML-DSA-87 leaf key and issuer signature. The primary OpenSSL runtime
+confirmed that the listener rejected TLS 1.0, 1.1 and 1.2, satisfying the
+[final A+ requirement](../quscore.md#3-score-range-and-qurating).
 
 [Review the PostgreSQL settings and CLI reports](../reference/starttls-profiles.md#32-postgresql-comparison)
 

@@ -101,11 +101,11 @@ classical, hybrid and post-quantum configurations. Select any diagram to enlarge
   <tbody>
     <tr>
       <th width="50%" align="center">🟢 Local PQC lab · 850 (A+)</th>
-      <th width="50%" align="center">🟢 PostgreSQL STARTTLS · 765 (A)</th>
+      <th width="50%" align="center">🟢 PostgreSQL STARTTLS · 795 (A)</th>
     </tr>
     <tr>
       <td><a href="docs/images/lab-quscore.png"><img src="docs/images/lab-quscore.png" alt="Local lab, 850 A+, ML-KEM-1024 and ML-DSA-87"></a></td>
-      <td><a href="docs/images/postgres-quscore.png"><img src="docs/images/postgres-quscore.png" alt="PostgreSQL, 765 A, X25519MLKEM768 and ML-DSA-87"></a></td>
+      <td><a href="docs/images/postgres-quscore.png"><img src="docs/images/postgres-quscore.png" alt="PostgreSQL, 795 A, X25519MLKEM768 and ML-DSA-87"></a></td>
     </tr>
     <tr>
       <th align="center">🟠 example.com · 685 (C)</th>
@@ -118,12 +118,17 @@ classical, hybrid and post-quantum configurations. Select any diagram to enlarge
   </tbody>
 </table>
 
-*Visualizations from the proprietary BreachSAFE CBOM Visualizer using QuReddy CycloneDX exports.*
+*The proprietary BreachSAFE CBOM Visualizer shows four QuReddy CycloneDX exports.
+The PostgreSQL results use a local source build with the
+[updated STARTTLS scoring rule](docs/quscore.md#clean-legacy-bonus-max-30).*
 
-**Why did PostgreSQL score 80 points above example.com?** Both negotiated
-hybrid key exchange and accepted classical X25519. The PostgreSQL server
-earned 55 more points for its ML-DSA-87 certificate signature. The remaining
-25 points came from legacy protocol and cipher checks on `example.com`.
+**Why did PostgreSQL score 110 points above example.com?** Both servers
+negotiated hybrid key exchange and accepted classical X25519. Three
+differences account for the gap.
+
+- **55 points for authentication.** PostgreSQL used ML-DSA-87. The website used ECDSA.
+- **40 points in penalties.** The website accepted TLS 1.0, TLS 1.1 and 3DES.
+- **15 points in bonus credit.** PostgreSQL earned 30 points for zero weak cipher families. The website earned 15.
 
 Inspect the CycloneDX evidence for the [PQC lab](docs/samples/tls/pqc.cdx.json),
 [PostgreSQL](docs/samples/tls/postgres-after.cdx.json),
@@ -132,12 +137,13 @@ Inspect the CycloneDX evidence for the [PQC lab](docs/samples/tls/pqc.cdx.json),
 
 ### 1.2 Measure a configuration change
 
-**Adding hybrid key exchange raised PostgreSQL’s QuScore from 680 (C) to
-765 (A).** We added `X25519MLKEM768` to the server’s allowed groups and
-rescanned the same listener. Both connections used TLS 1.3, AES-256-GCM
-and the same ML-DSA-87 server certificate.
+**Adding hybrid key exchange raised PostgreSQL’s QuScore from 710 (B) to
+795 (A).** We scanned the same listener before and after adding
+`X25519MLKEM768` to PostgreSQL’s allowed groups.
+Both connections used TLS 1.3, AES-256-GCM and the same ML-DSA-87 server
+certificate.
 
-[![PostgreSQL before and after enabling hybrid key exchange. X25519 scored 680 (C) and X25519MLKEM768 scored 765 (A).](docs/diagrams/architecture/postgres-quscore.svg)](docs/images/postgres-comparison.png)
+[![PostgreSQL before and after enabling hybrid key exchange. X25519 scored 710 (B) and X25519MLKEM768 scored 795 (A).](docs/diagrams/architecture/postgres-quscore.svg)](docs/images/postgres-comparison.png)
 
 | QuScore factor | [Before · X25519](docs/images/postgres-before.png) | [After · X25519MLKEM768](docs/images/postgres-after.png) |
 | --- | ---: | ---: |
@@ -145,12 +151,16 @@ and the same ML-DSA-87 server certificate.
 | TLS 1.3 | +140 | +140 |
 | AES-256-GCM | +110 | +110 |
 | ML-DSA-87 certificate signature | +90 | +90 |
+| [Clean legacy bonus](docs/quscore.md#clean-legacy-bonus-max-30) | +30 | +30 |
 | **Key exchange** | **+40** | **+125** |
-| **QuScore** | **680 (C)** | **765 (A)** |
+| **QuScore** | **710 (B)** | **795 (A)** |
 
 The hybrid handshake earned **85 more points**. A separate connection
 still succeeded with X25519 alone. Check which clients need that fallback
 before requiring hybrid key exchange.
+
+With [ML-KEM-1024 as the only group](docs/how-to/sample-output.md#postgresql-over-starttls),
+the same listener earned **850 (A+)**.
 
 [Compare the two CLI reports and their CBOMs](docs/reference/starttls-profiles.md#32-postgresql-comparison) · [How QuScore works](docs/quscore.md)
 
