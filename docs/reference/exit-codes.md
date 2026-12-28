@@ -65,6 +65,11 @@ Code `70` separates software or publication errors from observations about
 the target. Preserve the original status even if a later diagnostic
 command succeeds.
 
+[![Save the original exit code. Review findings and coverage on success. For failures, diagnose the cause and preserve the code for the caller.](../diagrams/reference/exit-codes.svg)](../diagrams/reference/exit-codes.svg)
+
+<details>
+<summary>How to handle a scan exit code</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How to handle a scan exit code
@@ -79,6 +84,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 4. Worked examples
 
