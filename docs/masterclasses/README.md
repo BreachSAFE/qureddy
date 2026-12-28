@@ -24,6 +24,11 @@ establishes, how QuReddy represents it and where the interpretation ends.
 
 ## 1. Choose a walkthrough
 
+[![A ticket leads to the architecture course. A mail delivery leads to email security. An IKE notification leads to a gateway response walkthrough.](../diagrams/masterclasses/choose-a-masterclass.svg)](../diagrams/masterclasses/choose-a-masterclass.svg)
+
+<details>
+<summary>Choose a course by the evidence in hand</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Choose a course by the evidence in hand
@@ -38,6 +43,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 | Course | Question to answer | Material |
 | --- | --- | --- |
