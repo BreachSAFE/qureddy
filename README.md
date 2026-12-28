@@ -1,9 +1,7 @@
 # BreachSAFE QuReddy
 
 [![Latest release](https://img.shields.io/github/v/release/BreachSAFE/qureddy?display_name=tag&style=flat-square)](https://github.com/BreachSAFE/qureddy/releases/latest)
-[![Python](https://img.shields.io/badge/python-3.15%2B-blue?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![OpenSSL 3.5.x](https://img.shields.io/badge/OpenSSL-3.5.x-721412?style=flat-square&logo=openssl)](https://openssl-library.org/)
-[![Legacy OpenSSL 1.0.2u](https://img.shields.io/badge/Legacy%20OpenSSL-1.0.2u-934515?style=flat-square&logo=openssl)](https://openssl-library.org/source/old/1.0.2/)\
+[![Docker Hub](https://img.shields.io/docker/pulls/breachsafe/qureddy?style=flat-square&logo=docker)](https://hub.docker.com/r/breachsafe/qureddy)
 [![CycloneDX 1.7 CBOM](https://img.shields.io/badge/CycloneDX-1.7%20CBOM-2f6690?style=flat-square)](https://cyclonedx.org/capabilities/cbom/)
 [![Nuclei JSONL for DefectDojo](https://img.shields.io/badge/DefectDojo-Nuclei%20JSONL-086873?style=flat-square)](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
 [![Signed releases](https://img.shields.io/badge/Sigstore-verify%20release-146b45?style=flat-square)](#71-verify-a-signed-release)
@@ -15,11 +13,11 @@ to make RSA and conventional elliptic-curve cryptography obsolete for
 [key establishment and digital signatures](https://csrc.nist.gov/pubs/ir/8547/final).
 **Upgrading a service tomorrow cannot protect traffic an adversary records today.**
 
-**Assess your cryptographic security posture and post-quantum readiness in minutes.**
+QuReddy identifies weak protocols, cipher suites, key exchanges and signatures.
+Use the findings to prioritize remediation, measure post-quantum readiness
+and trace each decision to the observed cryptography.
 
-QuReddy provides a comprehensive assessment of cryptographic algorithms,
-protocols, cipher suites, certificates and key exchanges across your
-infrastructure, identifying exposure to conventional and emerging quantum threats.
+[Docker quick start](#2-docker-quick-start) · [Latest release](https://github.com/BreachSAFE/qureddy/releases/latest) · [Documentation](docs/README.md)
 
 ## Supported protocols, assets and scan types
 
@@ -27,6 +25,8 @@ infrastructure, identifying exposure to conventional and emerging quantum threat
   Compare the negotiated key exchange with the alternatives the server accepts.
 - **STARTTLS** — Assess TLS upgrades in [**14 modes**](#32-all-14-starttls-modes),
   including SMTP, IMAP, PostgreSQL, MySQL and LDAP.
+- **DNS** — Assess [seven DNS controls](docs/architecture/dns-evidence.md#standalone-dns-scoring-budget),
+  including DNSSEC, DANE and CAA. Review the answers behind each result.
 - **Email** — Review [domain policy](docs/quscore.md#12-email), verify a signed
   message, check one SMTP connection or inspect a recorded delivery.
   Each grade identifies its scope.
@@ -120,28 +120,43 @@ Prioritize services that carry long-lived data and take the longest to upgrade.
 
 ## 2. Docker quick start
 
-For internal business use, [build the current source](docs/how-to/docker.md#8-build-locally).
-[Check the license for your build](#72-license).
+Run the examples from any directory with Docker and registry access.
+`--pull=always» checks for the latest image. `--network none» keeps the
+scan itself offline. The inputs are inside the published image.
 
-**Inspect a certificate offline.** Run this command from any directory.
-The image includes ISRG Root X1.
+**Inspect a classical certificate.**
 
 ```bash
-docker run --rm --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
 ```
 
-**Read a saved email delivery offline.** The example is inside the image.
+**Verify an original email against a saved DKIM key.**
 
-```sh
-docker run --rm --network none docker.io/breachsafe/qureddy:latest \
+```bash
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/delivery.eml --offline \
+  --dkim-key /tests/artifacts/email/delivery-key.txt --format rich4
+```
+
+**Compare the message with the recorded delivery.**
+
+```bash
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
   scan email /tests/artifacts/email/delivery.json --offline --format rich4 --vvv
 ```
 
-Expect **725 (B)** for this recorded delivery. A domain check measures
-published policy. TXT records alone can bring the score to **625**.
-They cannot establish which TLS session protected a message.
-[Compare the nine reports](tests/artifacts/README.md#2-compare-the-reports)
-or [download the examples and two complete runs](https://github.com/BreachSAFE/qureddy/releases/download/v0.12.1/qureddy-examples-0.12.1.tar.gz).
+| Recorded assessment | QuScore | Evidence |
+| --- | --- | --- |
+| ISRG Root X1 | 690 (C) | RSA-4096 key and issuer signature |
+| [ML-DSA-87 certificate](#34-offline-ml-dsa-87-example) | 850 (A+) | Post-quantum key and issuer signature |
+| Signed message | 606 (C) | Verified RSA-2048 DKIM signature |
+| Recorded delivery | 725 (B) | DKIM result and recorded SMTP TLS session |
+
+The delivery record adds transport evidence that the message alone cannot
+establish. Scores can change as certificates expire and criteria evolve.
+[Explore the examples](tests/artifacts/README.md) or
+[download the latest collection](#71-verify-a-signed-release).
 
 **Get a QuScore with Docker.** These commands start a temporary
 [Caddy HTTPS server](https://caddyserver.com/docs/command-line#caddy-file-server),
@@ -150,11 +165,14 @@ uses an [isolated loopback network](https://docs.docker.com/engine/network/drive
 and publishes no ports. QuReddy includes OpenSSL.
 
 ```bash
-docker run -d --rm --name qureddy-demo --network none \
-  docker.io/library/caddy:latest caddy file-server --domain localhost &&
-docker run --rm -t --network container:qureddy-demo \
-  docker.io/breachsafe/qureddy:latest scan tls localhost:443 --format rich &&
-docker stop qureddy-demo
+(
+  set -e
+  demo=$(docker run -d --rm --pull=always --network none \
+    docker.io/library/caddy:latest caddy file-server --domain localhost)
+  trap 'docker stop "$demo" >/dev/null' EXIT
+  docker run --rm --pull=always --network "container:$demo" \
+    docker.io/breachsafe/qureddy:latest scan tls localhost:443 --format rich4
+)
 ```
 
 Our run scored **710 (B)**. The server negotiated **X25519MLKEM768**
@@ -194,7 +212,11 @@ public address to an indexer.
 
 ### 2.2 Offline certificate
 
-The first command inspects the issuer and **4096-bit RSA public key**
+For a disconnected scan, run `docker pull docker.io/breachsafe/qureddy:latest»
+while connected. Once offline, replace `--pull=always» with `--pull=never»
+and keep `--network none». The local copy reflects the last successful pull.
+
+The first quick start command inspects the issuer and **4096-bit RSA public key**
 of ISRG Root X1 in the image’s trust store.
 Read the [certificate grade](docs/quscore.md#13-offline-certificates)
 alongside its purpose and validity. A file cannot establish which key
@@ -235,9 +257,13 @@ BIMI over HTTPS. Neither domain command contacts SMTP.
 System DNS leaves DNSSEC indeterminate. To validate ordinary domains and
 hosted mail routes, [configure a trusted resolver](docs/reference/email-profiles.md#use-a-trusted-dns-validator).
 
-For an offline report from a [saved DNS snapshot](tests/fixtures/dns/snapshot.json), run
-`uv run --locked qureddy scan dns tests/fixtures/dns/snapshot.json -vvv`.
-The report distinguishes saved DNSSEC status from local validation.
+To inspect a [saved DNS snapshot](tests/fixtures/dns/snapshot.json)
+without network access, run
+
+```bash
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan dns /tests/artifacts/dns/snapshot.json --format rich4 -vvv
+```
 
 With [local DNS and MailHog](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox),
 compare `qureddy scan dns qureddy.test -vvv` with
@@ -260,7 +286,7 @@ The [email security masterclass](docs/how-to/scan/masterclass/email-security.md)
 traces a signature through a message edit and into a CBOM.
 Run `qureddy scan email --help` for more examples.
 
-**Check one SMTP connection.** Use the current source build. Replace
+**Check one SMTP connection.** Replace
 `smtp.example.org` with the name on your server certificate and choose a
 fresh output directory.
 
@@ -282,34 +308,15 @@ See [SMTP server targets](docs/reference/cli.md#smtp-server-targets) for
 other outcomes. To check TLS versions, groups and ciphers separately, use
 `qureddy scan tls smtp.example.org:587 --starttls smtp`.
 
-**Try the offline email example** from the repository root.
+**Inspect a certificate chain** with two public certificates in the image.
 
-```sh
-mail=tests/fixtures/email
-uv run --locked qureddy scan email "$mail/delivery.eml" --offline --dkim-key "$mail/delivery-key.txt" -vvv
-uv run --locked qureddy scan email "$mail/delivery.json" --offline --output-dir ./mail-run
+```bash
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan cert /tests/artifacts/certs/two_cert_chain.pem --format rich4
 ```
 
-Add `--format html --format pdf` to the second command to include both
-reports and their SHA-256 digests in the bundle. Omit `--dkim-key` from
-the first to inspect headers alone.
-
-Compare the saved [PDF](tests/artifacts/reports/delivery.pdf) and
-[HTML](tests/artifacts/reports/delivery.html) with
-[JSON](tests/artifacts/reports/delivery.json), [CSV](tests/artifacts/reports/delivery.csv),
-[CBOM](tests/artifacts/reports/delivery.cdx.json) and
-[Nuclei JSONL](tests/artifacts/reports/delivery.nuclei.jsonl).
-The [offline guide](tests/artifacts/README.md#2-compare-the-reports) also covers
-SARIF, OCSF, JSONL, ARC and [saving complete runs](tests/artifacts/README.md#4-save-a-complete-run).
-
-**Try a certificate chain** from the same checkout with OpenSSL 3.5 on your PATH.
-
-```sh
-uv run --locked qureddy scan cert tests/fixtures/certs/two_cert_chain.pem --openssl "$(command -v openssl)" --output-dir ./cert-run
-```
-
-For the packaged inputs, see the [Docker instructions](docs/how-to/docker.md#10-read-a-saved-email-receipt)
-and [copy the examples](tests/artifacts/README.md#3-copy-the-examples).
+[Compare the saved reports](tests/artifacts/README.md#2-compare-the-reports)
+or [generate a fresh bundle](#6-audit-evidence).
 
 ### 3.1 TLS coverage
 
@@ -366,14 +373,11 @@ public key and the certificate signature use **ML-DSA-87**.
 A currently valid, compatible ML-DSA-87 leaf with an ML-DSA-87 issuer can
 earn **850 (A+)** under [certificate-v2](docs/quscore.md#13-offline-certificates).
 The 300 base gains 200 for the subject key, 150 for the issuer signature,
-100 for compatible usage and 100 for validity. Check the method in your
-report. Images through 0.14.1 predate this certificate grade.
+100 for compatible usage and 100 for validity.
 
 ```bash
-git clone --depth 1 https://github.com/BreachSAFE/qureddy.git
-cd qureddy
-docker run --rm --network none -v ./tests/fixtures/certs:/examples:ro \
-  docker.io/breachsafe/qureddy:latest scan cert /examples/ml_dsa_87.pem --format rich
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan cert /tests/artifacts/certs/ml_dsa_87.pem --format rich4 --vvv
 ```
 
 ## 4. QuScore and TLS assessments
@@ -459,8 +463,7 @@ Use the **CBOM** to trace a finding back to the affected assets.
 **[Save several formats in Docker](docs/how-to/docker.md#save-html-and-pdf-together).**
 Use `--format html --format pdf --format json -o reports` for three files
 from one scan. Use `--output-dir reports` instead of `-o reports` for the
-full bundle and manifest. Use `breachsafe/qureddy:0.14.1` or a newer
-image for the bundled HTML and PDF tools.
+full bundle and manifest. The published image includes the HTML and PDF tools.
 See [file names and requirements](docs/reference/cli.md#10-output-formats).
 
 - **TLS, SSH, IKE, certificate, wallet and email scans** support the formats above.
@@ -470,7 +473,7 @@ See [file names and requirements](docs/reference/cli.md#10-output-formats).
 - **DNS scans** support the same formats. Use `--output-dir dns-reports` for
   a bundle. JSON, JSONL, CBOM and SARIF retain observations even when
   the scan has no findings. CSV, Nuclei and OCSF contain only real findings.
-- **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia/blob/v1.1.2/README.md)
+- **Directory and image scans** use [CBOMkit Theia](https://github.com/cbomkit/cbomkit-theia)
   to inventory files and produce a **CycloneDX CBOM**. Source code analysis
   of cryptographic API calls requires a separate tool.
 
@@ -513,21 +516,23 @@ by relationship. In the BadSSL graph, follow **3DES-EDE-CBC** to
 
 ## 6. Audit evidence
 
-Save the [Docker demo](#2-docker-quick-start) as an evidence bundle for
-a change ticket. Run this in a writable directory with a fresh
-`reports/tls` path. QuReddy writes the reports to disk.
+Save all eleven report formats from the recorded email delivery. Run in a
+writable directory with a fresh `reports/delivery» path. Docker writes the
+files to the host through the mounted directory.
 
 ```bash
 mkdir -p reports
-docker run -d --rm --name qureddy-demo --network none \
-  docker.io/library/caddy:latest caddy file-server --domain localhost &&
-docker run --rm --network container:qureddy-demo -v ./reports:/reports docker.io/breachsafe/qureddy:latest \
-  scan tls localhost:443 --output-dir /reports/tls &&
-docker stop qureddy-demo
+docker run --rm --pull=always --network none \
+  -v "$PWD/reports:/reports" docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/delivery.json --offline \
+  --format nuclei --format sarif --format ocsf --format html --format pdf \
+  --output-dir /reports/delivery
 ```
 
-Start with `reports/tls/scan.md` for the grade and `scan.json` for
-the underlying measurements. Each file in the bundle describes the same run.
+Open `reports/delivery/report.html» for the assessment. Use `scan.json»
+to trace findings to evidence and `scan.nuclei.jsonl» for DefectDojo.
+All reports share one scan result. Certificate files appear when the
+scan captures public certificates.
 
 | File | Evidence |
 | --- | --- |
@@ -546,7 +551,7 @@ The command requires `jq` and `shasum`.
 
 ```bash
 (
-  cd reports/tls || exit 1
+  cd reports/delivery || exit 1
   jq -r '.artifacts[] | "\(.sha256)  \(.name)"' manifest.json | shasum -a 256 -c -
 )
 ```
@@ -585,33 +590,21 @@ Record the exact build that produced the evidence. The Docker tag
 
 ### 7.1 Verify a signed release
 
-For [v0.12.1](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.1),
-follow the [manual signature checks](docs/how-to/install.md#verify-a-signed-source-archive)
-for the Python wheel, source archive and container image. The release uses a
-version-specific Cosign public key. GitHub Actions was disabled for this build.
+Open the [latest signed release](https://github.com/BreachSAFE/qureddy/releases/latest).
+Download just the example collection with GitHub CLI from an empty directory.
 
-Keep the tag, public key fingerprint, image digest and successful verification
-output with the change ticket. The verification scripts for workflow-signed
-builds require a GitHub Actions identity and will reject this release.
+```bash
+gh release download --repo BreachSAFE/qureddy --pattern 'qureddy-examples-*.tar.gz'
+```
+
+Follow the [signature verification guide](docs/how-to/install.md#verify-a-signed-source-archive)
+before installing. Keep the resolved release, trusted signing key fingerprint,
+image digest and verification results with your change ticket.
 
 ### 7.2 License
 
-Check the version of your downloaded image, then read the license at the
-matching [release tag](https://github.com/BreachSAFE/qureddy/releases).
-
-```bash
-docker run --rm --network none docker.io/breachsafe/qureddy:latest --version
-```
-
-| Build | Terms |
-| --- | --- |
-| [Current source](docs/how-to/docker.md#8-build-locally) | [QuReddy Use and Sharing License 1.0](LICENSE) permits personal and internal business use of unmodified builds. |
-| Published v0.10.3 release and Docker image | [PolyForm Noncommercial 1.0.0](https://github.com/BreachSAFE/qureddy/blob/v0.10.3/LICENSE) applies to this release. |
-
-Under the **current source license**, you may share reports and give friends
-and coworkers unchanged official copies at no charge. Keep the branding,
-license and [notices](NOTICE) intact. Modification, repackaging, rebranding
-and resale require separate permission.
+Review the [QuReddy Use and Sharing License](LICENSE) and [third-party notices](NOTICE).
+Keep the license, branding and notices with any copies you share.
 
 The Docker image includes [CBOMkit Theia](LICENSES/Apache-2.0.txt) and
 [`ike-scan`](third_party/ike-scan/copyright).
@@ -624,10 +617,3 @@ The Docker image includes [CBOMkit Theia](LICENSES/Apache-2.0.txt) and
 - **Read a report** · [QuScore calculation](docs/quscore.md) · [CBOM fields](docs/reference/cbom.md) · [Sample reports](docs/how-to/sample-output.md)
 - **Automate** · [JSON in CI](docs/how-to/json-output-for-ci.md) · [Exit codes](docs/reference/exit-codes.md)
 - **Get help** · [Report a bug](CONTRIBUTING.md) · [Report a security issue privately](SECURITY.md)
-
-<p align="center">
-  <a href="https://www.python.org/"><img src="https://cdn.simpleicons.org/python/3776AB" alt="Python" width="48" height="48"></a>&nbsp;&nbsp;
-  <a href="https://openssl-library.org/"><img src="https://cdn.simpleicons.org/openssl/00D4FF" alt="OpenSSL" width="48" height="48"></a>&nbsp;&nbsp;
-  <a href="https://www.docker.com/"><img src="https://cdn.simpleicons.org/docker/2496ED" alt="Docker" width="48" height="48"></a>&nbsp;&nbsp;
-  <a href="https://test.pypi.org/project/breachsafe-qureddy/"><img src="https://cdn.simpleicons.org/pypi/3775A9" alt="TestPyPI" width="48" height="48"></a>
-</p>
