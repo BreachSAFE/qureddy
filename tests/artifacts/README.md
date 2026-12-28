@@ -1,6 +1,11 @@
 # Offline examples
 
-![BreachSAFE QuReddy](https://raw.githubusercontent.com/BreachSAFE/qureddy/main/docs/images/qureddy-header.svg)
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://breachsafe.io/breachsafe_logo.png">
+    <img alt="BreachSAFE QuReddy" src="https://breachsafe.io/breachsafe_logo_light_thin.png" height="56">
+  </picture>
+</a>
 
 [QuReddy](https://github.com/BreachSAFE/qureddy) › [Report gallery](https://github.com/BreachSAFE/qureddy/blob/main/README.md#55-report-gallery)
 

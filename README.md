@@ -1,6 +1,11 @@
 # BreachSAFE QuReddy
 
-![BreachSAFE QuReddy](docs/images/qureddy-header.svg)
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="docs/images/qureddy-header-light.png">
+  </picture>
+</a>
 
 [![Latest release](https://img.shields.io/github/v/release/BreachSAFE/qureddy?display_name=tag&style=flat-square)](https://github.com/BreachSAFE/qureddy/releases/latest)
 [![Docker Hub](https://img.shields.io/docker/pulls/breachsafe/qureddy?style=flat-square&logo=docker)](https://hub.docker.com/r/breachsafe/qureddy)
