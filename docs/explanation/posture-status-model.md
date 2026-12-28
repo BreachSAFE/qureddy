@@ -232,6 +232,11 @@ weak cipher on that version can produce both rows in the same report.
 | `not_testable` | Not testable | The scanner could not perform the test |
 | `no_response` | No response | The endpoint did not provide a usable response |
 
+[![Negotiated records a protocol selection. A capability check distinguishes an offer from an explicit rejection. Other facts can be observed or inferred. A check that could not run or got no reply remains unresolved.](../diagrams/reporting/evidence-states.svg)](../diagrams/reporting/evidence-states.svg)
+
+<details>
+<summary>How to read the seven evidence states</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How to read the seven evidence states
@@ -251,6 +256,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ### 7.6 Assessment panel
 
