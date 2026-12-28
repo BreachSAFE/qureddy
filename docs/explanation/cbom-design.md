@@ -50,6 +50,11 @@ carry findings and occurrences itself. That matters when the scanner can
 describe a missing policy or an unsuccessful probe without identifying
 any cryptographic asset.
 
+[![A finding annotation points to the scan root or an emitted asset. Its subject has finding properties with evidence references. Occurrences with those references can be on the root or on other components.](../diagrams/reporting/cbom-subjects.svg)](../diagrams/reporting/cbom-subjects.svg)
+
+<details>
+<summary>Two kinds of finding subjects in a CBOM</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Two kinds of finding subjects in a CBOM
@@ -63,6 +68,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 A component’s `cryptoProperties` describe the asset. A finding’s
 `annotations[].subjects` identifies the component or root that owns the
