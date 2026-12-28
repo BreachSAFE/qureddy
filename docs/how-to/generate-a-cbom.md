@@ -97,6 +97,11 @@ For schema validation, reference checks and the independent CycloneDX CLI,
 follow the [CBOM conformance procedure](../engineering/cbom-conformance.md).
 The declaration alone cannot establish conformance.
 
+[![Check the document structure first. If it is valid, read scan status and coverage before interpreting the components. A valid document can describe a failed scan.](../diagrams/guides/review-cbom.svg)](../diagrams/guides/review-cbom.svg)
+
+<details>
+<summary>Check a saved inventory before using its findings</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Check a saved inventory before using its findings
@@ -108,6 +113,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 5. Evidence limits
 
