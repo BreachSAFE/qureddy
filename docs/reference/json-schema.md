@@ -36,22 +36,21 @@ for rule guidance, weakness mappings and exported identifiers.
 
 ## 1. Document contract
 
-Machine mode writes one UTF-8 JSON document and a trailing newline to standard
-output. The top-level keys appear in this order:
+With `--format json` alone, QuReddy writes one UTF-8 JSON document and
+a trailing newline to standard output. It omits `coverage` when there
+are no receipts. The top-level fields follow this order.
 
 ```text
 schema_version, scan, target, dependencies, coverage, assets, evidence, findings, summary
 ```
 
-The order of nested object fields is not a consumer contract. Standard output
-remains parseable on successful and typed failed scans. Use the process exit
-code to distinguish completion from failure.
+Check the [exit code](exit-codes.md#2-the-codes) even when JSON parses. A
+failed scan can emit a complete report. Errors before scanning can leave
+standard output empty.
 
-Reload the complete document with `ScanResult.model_validate_json`. TLS 1.3
-suite probes live in `evidence`. The earlier renderer added an undeclared
-top-level `tls13_ciphersuites` array that the strict v1 model rejects.
-Current reports omit that duplicate. For a table of probes, use the
-[JSONL projection](#13-jsonl-projection) or Rich.
+Reload the document with `ScanResult.model_validate_json`. Read nested
+fields by name. TLS 1.3 suite probes live in `evidence` and appear as
+separate rows in the [JSONL projection](#13-jsonl-projection).
 
 ## 2. Top-level fields
 
@@ -61,7 +60,7 @@ Current reports omit that duplicate. For a table of probes, use the
 | `scan` | object | Run identity, timing, producer, and status |
 | `target` | object | Report subject, including endpoints, domains and saved messages |
 | `dependencies` | array | Local collector dependencies; empty for SSH |
-| `coverage` | array | Per-collector/runtime/scope coverage receipts; states are `complete`, `partial`, `failed`, or `not_run` |
+| `coverage` | optional array | [Coverage receipts](#51-coverage-receipts) for each collector, runtime and scope |
 | `assets` | array | Assets that own observations and findings |
 | `evidence` | array | Observations and failed observation attempts |
 | `findings` | array | Rule interpretations linked to evidence |
@@ -88,7 +87,7 @@ flowchart TD
 | `completed_at` | RFC 3339 date-time string | UTC completion time |
 | `scanner_name` | string | Scanner name, including `tls`, `ssh`, `ike`, `dns` and `email` |
 | `scanner_version` | string | Installed QuReddy version |
-| `status` | string | `completed` or the top-level failure category |
+| `status` | string | `completed`, the top-level failure category or an [IKE outcome](failure-categories.md#1-category-table) of `no_response` or `rejected` |
 | `transport_mode` | optional string | For TLS and explicit SMTP endpoints, `direct` or the selected upgrade mode, such as `smtp` |
 | `starttls_mode` | optional string | Selected STARTTLS mode, omitted for direct TLS |
 | `total_attempts` | integer | Number of scanner probe attempts represented |
@@ -141,15 +140,15 @@ IKE records `ike-scan`. SSH emits an empty array.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `name` | string | `openssl` or `openssl-legacy` |
+| `name` | string | `openssl`, `openssl-legacy` or `ike-scan` |
 | `path` | string or null | Resolved local executable |
-| `version` | string or null | Parsed OpenSSL version |
+| `version` | string or null | Local tool version when available |
 | `supports_tls13_groups` | optional boolean | Whether group inspection returned a nonempty list. Omitted if unmeasured. |
 | `supports_x25519mlkem768` | optional boolean | Whether the required group appeared in the list. Omitted if unmeasured. |
 | `failure_category` | string or null | Local capability failure |
 
-This record describes the scanner host. It is not the remote endpoint's TLS
-implementation identity.
+These fields describe the scanner host. Only OpenSSL records can carry the
+two TLS capability fields.
 
 ### 5.1 Coverage receipts
 
@@ -167,14 +166,12 @@ completed probe; it must not be inferred from `failed` or `not_run` coverage.
 | `scope` | string | Protocol, probe, or runtime scope |
 | `state` | enum | `complete`, `partial`, `failed`, or `not_run` |
 | `reason` | string or null | Stable reason such as `probe_timeout_after_observations` |
+| `failure_category` | string or null | Failure for this collector and scope, independent of the scan summary |
 | `duration_ms` | optional non-negative integer | Elapsed time for an attempted legacy TLS sweep, including partial and failed sweeps |
 
 The protocol evidence and its coverage receipt carry the same measurement.
 The native JSONL summary includes coverage, elapsed time and attempt count.
 Runtime lanes overlap, so adding their durations can exceed scan wall time.
-
-The IKE dependency uses `name`, `path`, `version`, and `failure_category`. It does not
-carry OpenSSL capability fields.
 
 ## 6. Assets
 
@@ -208,6 +205,9 @@ It is not a favorable or unfavorable result.
 | `evidence_type` | string | Producer-defined evidence class |
 | `email` | optional object | DKIM signature, delivery context, MTA-STS retrieval or saved Postmaster report |
 | `dns` | optional object | Owner, record type, response state, reported DNSSEC status, observation time, source and optional TTL. Positive answers include `rrset_sha256`. Failed lookups may include numeric `ede_codes`. Raw record values and resolver error text are excluded. |
+| `dns.source` | string | Observation source. Live validation uses `loopback-pinned-dnskey` or `loopback-validating-resolver`. A [saved snapshot](cli.md#saved-dns-snapshots) cannot establish live trust. |
+| `dns.ds_queries`, `dns.dnskey_queries` | optional arrays | Names queried for DS and DNSKEY records during validation |
+| `dns.unsigned_delegation`, `dns.optout_span` | optional strings | Name covered by proof of an unsigned delegation or an Opt-Out span. Only one can appear. |
 | `dns.publication` | optional object | Direct TXT or MX decision with `control` and `state`. For selected routes, `route_digests` contains the sorted SHA-256 digests of expected SMTP TLSA owner names. |
 | `dns.caa` | optional object | Direct issuer names in `issue` and `issuewild`, reporting schemes in `iodef_schemes`, and flags for malformed or unknown critical properties. An empty issuer array denies all issuers for that property. Omission means the property was absent. |
 | `dns.tlsa[]` | optional array | Each association has integer `usage`, `selector` and `matching_type` plus a lowercase hexadecimal `association_digest`. Type 1 has 64 digits (SHA-256), type 2 has 128 (SHA-512). |
@@ -245,8 +245,7 @@ It is not a favorable or unfavorable result.
 Named SSH KEX, host-key, cipher, and MAC evidence populates `algorithm`.
 An SSH KEXINIT offer has `observation_type: "offered"`. The evidence and
 linked findings leave `negotiated_group` null because the scanner stops
-before the peers select an exchange. When reading older v1 reports, use
-`observation_type` even if an offer also populated `negotiated_group`.
+before the peers select an exchange.
 
 Recognized algorithms also populate the classification fields. Classical
 signatures and key exchange use NIST level `0`; symmetric ciphers and MACs
@@ -481,8 +480,8 @@ For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward
 `units` out of a `budget` of 600. When `gaps` is empty, `status` is `assessed`.
 Otherwise `status` is `insufficient`, and `score`, `raw_score` and `rating` are
-null. [DNS scoring](../architecture/dns-evidence.md#standalone-dns-scoring-budget)
-explains what a source can prove.
+null. See [standalone DNS scoring](../quscore.md#14-standalone-dns) for
+the effect of live and imported evidence on the grade.
 
 For [offline certificates](../quscore.md#13-offline-certificates),
 `summary.quscore.method` is `certificate-v2` and `scope` is `certificate`.
@@ -633,6 +632,7 @@ observed
 inferred
 not_offered
 not_testable
+no_response
 ```
 
 `readiness`:
@@ -651,8 +651,10 @@ Failure values are listed in the
 
 ## 12. SSH example
 
-This is a valid illustrative document. IDs and timestamps are fixed examples,
-not a captured current posture for the target.
+Follow `ev-example` from the advertised key exchange to the finding.
+This example uses fixed IDs and timestamps. The hybrid has no assigned
+NIST category, and there is no host key offer. The
+[SSH grading requirements](../quscore.md#11-ssh-offers) remain unmet.
 
 ```json
 {
@@ -760,23 +762,21 @@ not a captured current posture for the target.
 `--format jsonl` emits one compact record per finding, followed by any
 `tls13_ciphersuite` rows and a final `scan_summary` object. Each suite
 row carries the `evidence_id` of the explicit probe, including failed or
-declined attempts. The
-summary repeats TLS `transport_mode` and preserves a null `starttls_mode`
-for direct TLS. It keeps zero-finding failures visible. IKE summaries include typed probe
-and dependency rows. The separate `--format nuclei` adapter emits strict Nuclei
-`ResultEvent` objects for Nuclei-compatible ingestion and keeps QuReddy's
-finding hash under its namespaced `meta` extension.
+declined attempts. The summary repeats TLS `transport_mode` and preserves
+a null `starttls_mode` for direct TLS. It keeps zero-finding failures
+visible. IKE summaries include typed probe and dependency rows.
+
+`--format nuclei` emits one Nuclei `ResultEvent` per finding. It places
+the same finding hash in `matcher-name` and `meta["qureddy:finding_hash"]`.
+A scan with no findings produces an empty Nuclei file.
 
 For the [SSH example](#12-ssh-example), the JSONL finding carries the
 offered name in `info.metadata.algorithm` and sets
 `info.metadata.negotiated_group` to null. Its `info.metadata.evidence_ids`
 link to the offer in the JSON document.
 
-Both line-oriented formats are streaming projections, not lossless copies of the
-JSON document. Legacy QuReddy JSONL finding records retain linked identity and
-cryptographic fields; strict Nuclei JSONL follows the Nuclei `ResultEvent`
-contract instead. Use `--format json` or `--format cbom` when the complete
-canonical document or cryptographic inventory is required.
+Use `--format json` for the full report, including evidence behind the
+finding IDs, or `--format cbom` for the cryptographic inventory.
 
 ## 14. Stability rules
 

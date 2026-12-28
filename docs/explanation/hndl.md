@@ -12,7 +12,6 @@
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 [![SCF Quantum Security](https://img.shields.io/badge/SCF-QTS%20domain-4b5563?style=flat-square)](https://securecontrolsframework.com/faqs/scf-qts-domain-quantum-security)
 [![NIST PQC](https://img.shields.io/badge/NIST-PQC%20project-005ea8?style=flat-square)](https://csrc.nist.gov/projects/post-quantum-cryptography)
-[![Is it Q-Day?](https://img.shields.io/badge/Is%20it-Q--Day%3F-8a2be2?style=flat-square)](https://isitqday.com/)
 
 Harvest now, decrypt later (HNDL) is the confidentiality risk that gives
 post-quantum key exchange migration its present-day timeline. An adversary can
@@ -106,13 +105,26 @@ work.
 
 ## 6. How QuReddy uses this model
 
-QuReddy treats a recognized hybrid key exchange as
-`transitional_hybrid`. Classical-only key exchange is
-`quantum_vulnerable`. Collection failure remains `unknown`.
+For a TLS report, read `summary.interpretation.hndl_exposure` alongside
+the negotiated groups. Two scans can both show `transitional_hybrid`
+readiness while the classical control changes the exposure.
 
-The scanner reports observations and findings. It does not estimate a quantum
-computer date, calculate data sensitivity, select a business deadline, or
-perform remediation.
+| TLS key exchange evidence | HNDL exposure |
+| --- | --- |
+| Hybrid or pure post-quantum exchange observed, no classical path observed | `protected` |
+| Hybrid or pure post-quantum exchange and a separate classical path observed | `protected_defeasible` |
+| Only a classical exchange observed | `at_risk` |
+| The scan cannot establish key exchange | `unknown` |
+
+For example, if one TLS 1.3 probe negotiates `X25519MLKEM768` and a
+second negotiates `X25519`, clients can still use the classical path.
+Check the coverage receipts before interpreting an absent control result.
+
+These rows describe [TLS posture](../../src/qureddy/scanners/common/posture.py).
+An email policy check without an SMTP observation leaves exposure `unknown`.
+A DNS report assesses publication and omits the traffic interpretation
+entirely. The [posture status model](posture-status-model.md#5-output-contract)
+explains how to read these fields.
 
 ## 7. Related documentation
 
@@ -124,5 +136,5 @@ perform remediation.
 
 [![Your Encryption Isn't Quantum Safe, IBM Technology](https://img.youtube.com/vi/ecvCfTPRBrI/hqdefault.jpg)](https://www.youtube.com/watch?v=ecvCfTPRBrI)
 
-- [Your Encryption Isn't Quantum Safe](https://www.youtube.com/watch?v=ecvCfTPRBrI) (IBM Technology): a short explainer of the harvest-now-decrypt-later threat.
-- [Is it Q-Day?](https://isitqday.com/): a running estimate of when a cryptographically relevant quantum computer arrives.
+- [Your Encryption Isn't Quantum Safe](https://www.youtube.com/watch?v=ecvCfTPRBrI)
+  from IBM Technology explains the timing of harvest now, decrypt later.

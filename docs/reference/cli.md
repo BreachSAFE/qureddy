@@ -11,14 +11,20 @@
 
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
-This page records the installed `qureddy` command surface. Option names,
-defaults, accepted values, exit codes, and environment variables match the
-installed help output.
+Choose a scanner by its input, then select the [outputs](#10-output-formats)
+you need from one run. Check [exit codes](#12-exit-codes) before interpreting
+the report.
 
 ## Contents
 
 1. [Root command](#1-root-command)
 2. [`qureddy scan`](#2-qureddy-scan)
+   - [Offline certificates](#offline-certificates)
+   - [Mail domain DNS](#mail-domain-dns)
+   - [SMTP server targets](#smtp-server-targets)
+   - [Saved email evidence](#saved-email-evidence)
+   - [Local mail DNS](#local-mail-dns)
+   - [Saved DNS snapshots](#saved-dns-snapshots)
 3. [`qureddy scan ssh`](#3-qureddy-scan-ssh)
 4. [`qureddy scan tls`](#4-qureddy-scan-tls)
 5. [`qureddy scan ike`](#5-qureddy-scan-ike)
@@ -125,9 +131,9 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `tls` | Scan a TLS endpoint |
 | `ssh` | Scan an SSH or SFTP endpoint |
 | `ike` | Scan an IKE endpoint through stock `ike-scan` |
-| `cert` | Inspect a PEM or DER file or directory offline. [One certificate grade](../quscore.md#13-offline-certificates) covers the subject, issuer, usage and dates. Directories and bundles remain inventories. |
+| `cert` | [Inspect a PEM or DER file or directory offline](#offline-certificates) |
 | `dns` | [Inspect a mail domain](#mail-domain-dns), [use local DNS](#local-mail-dns) or [read a saved snapshot](#saved-dns-snapshots) |
-| `email` | Check published policy or [one SMTP connection](#smtp-server-targets), collect an original from an inbox or inspect saved mail |
+| `email` | Check [published policy](#mail-domain-dns) or [one SMTP connection](#smtp-server-targets), [collect from an inbox](email-profiles.md#collect-an-original-from-a-test-inbox) or [inspect saved mail](#saved-email-evidence) |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
 | `dir` | Scan artifact files in a directory with `cbomkit-theia` |
 | `image` | Scan a container image with `cbomkit-theia` |
@@ -135,86 +141,91 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 The Docker image includes Theia. Native installations need a separate
 `cbomkit-theia` executable for `scan dir` and `scan image`.
 
+### Offline certificates
+
+```text
+qureddy scan cert [OPTIONS] PATH
+```
+
+Supply one DER certificate or a PEM file containing only public certificate
+blocks. The limit is 10 MiB per file. A named file can have any suffix.
+A directory scan recursively includes files with no extension and files
+ending in `.pem`, `.crt`, `.cer`, `.der` or `.cert`.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--openssl PATH` | `/opt/openssl/bin/openssl` | Use an explicit OpenSSL 3.5.x executable (minimum 3.5.8). Certificate scans ignore `QUREDDY_OPENSSL` and do not search `PATH`. |
+| `--timeout SECONDS` | `30` | Allow 1–300 seconds per local OpenSSL operation |
+| `--format`, `-o`, `--output-dir` | `rich` on stdout | Choose [formats and destinations](#10-output-formats) |
+| `--compact`, `--deterministic`, `--min-severity` | Off | Minify JSON or CBOM, omit per-run identity or filter the Rich findings table |
+| `-v`, `-vv`, `-vvv`, `--json-logs`, `-q` | Off | Increase detail, use structured logs or quiet diagnostics |
+
+```sh
+qureddy scan cert certificate.pem --openssl "$(command -v openssl)" --format json
+```
+
+[One certificate](../quscore.md#13-offline-certificates) can earn a grade
+for its subject key, issuer signature, usage and validity. Directories and
+multi-certificate files retain the inventory. No trust path is validated.
+Reports include local paths. Review them before sharing.
+A missing path exits `4`, an unusable OpenSSL exits `3` and a scan with
+no readable certificate exits `2`.
+
 ### Mail domain DNS
 
-Use the domain after `@` in the email address. Replace `example.org` with
-your domain. Run from a directory without a file of that name.
+Use the domain after `@` in the address. Run these examples with your own
+domain and no [configured email input](email-profiles.md#choose-the-input).
 
 ```sh
 qureddy scan dns example.org --format rich4 -vvv
 qureddy scan email example.org --format rich4 -vvv
 ```
 
-A bare domain and its HTTP(S) origin select the same subject. For example,
-`qureddy scan email https://example.org/` and `qureddy scan example.org`
-check `example.org`. Only a single trailing slash is optional. Keep ports,
-credentials, paths, queries and fragments out of the URL. The input URL is
-never fetched. Use a bare domain to bind a saved message to its author.
+| Command | Live checks | Other connections |
+| --- | --- | --- |
+| `scan dns DOMAIN` | Direct TXT for SPF, DMARC, MTA-STS and TLS reporting, plus CAA, MX and SMTP TLSA | DNS only |
+| `scan email DOMAIN` or `scan DOMAIN` | Mail policy including DMARC inheritance, BIMI, MX and SMTP TLSA | May fetch an [MTA-STS policy or BIMI logo](email-profiles.md#live-domain-checks) over HTTPS |
 
-`scan dns DOMAIN` requests TXT at the domain, `_dmarc`, `_mta-sts` and
-`_smtp._tls`. It also requests CAA and MX at the domain and SMTP TLSA for
-up to eight mail exchangers, including third-party hosts. It does not open
-an SMTP session. An HTTP(S) URL with just a hostname selects that exact domain.
+Both query SMTP TLSA for up to eight mail exchangers, which can include
+third-party hosts. Neither command opens an SMTP session. To verify a
+connection, specify an [SMTP server and port](#smtp-server-targets).
+
+An HTTP(S) origin such as `https://example.org/` selects the exact hostname.
+Only a single trailing slash is optional. Omit ports, credentials, paths,
+queries and fragments. QuReddy never fetches the input URL. Use this form
+for live DNS if a [local file](#saved-dns-snapshots) shares the domain name.
 
 Inspect `evidence[].dns` for each question and `summary.quscore.factors`
-for the corresponding units and evidence IDs. The [DNS policy grade](../architecture/dns-evidence.md#standalone-dns-scoring-budget)
-requires all seven decisions. A failed lookup leaves a gap. A confirmed
-missing policy earns zero for that control. `--output-dir` saves the
-assessment and the observations together.
+for the corresponding units and evidence IDs. The [DNS policy grade](../quscore.md#14-standalone-dns)
+requires all seven decisions. A failed lookup can leave a gap. A confirmed
+missing policy can earn zero. Use a [configured lab zone](#local-mail-dns)
+for the following example.
 
 ```sh
 qureddy scan dns qureddy.test --output-dir dns-reports -vvv
 jq '.summary.quscore | {method, publication, coverage, units, gaps, score, rating, readiness_scope}' dns-reports/scan.json
 ```
 
-Use a [configured lab zone](#local-mail-dns) for this example.
-
 Give `scan dns` the mail domain. A recursive resolver address such as
 `1.1.1.1` or `8.8.8.8` is invalid as the scan target. To compare providers,
 change the upstream forwarder in your local validating resolver and keep
 the target domain the same.
 
-Both commands default to the system resolver, which leaves `dnssec` indeterminate.
+Ordinary domains default to the system resolver, which leaves `dnssec` indeterminate.
 For DNS over TLS, [configure a trusted validator](email-profiles.md#use-a-trusted-dns-validator).
-Look for `loopback-validating-resolver` in `source`. QuReddy never retries a
-failed lookup through system DNS.
+Look for `loopback-validating-resolver` in `source`. When this resolver
+fails, QuReddy never retries the lookup through system DNS.
 
-With no local or inbox source selected, `scan email DOMAIN` and `scan DOMAIN`
-add SPF, DMARC, MTA-STS, TLS-RPT and BIMI checks and a policy assessment.
-A valid MTA-STS indicator and applicable mail route trigger a request to
-`https://mta-sts.<domain>/.well-known/mta-sts.txt` on port 443. QuReddy
-verifies the HTTPS server certificate and rejects redirects. It may also
-fetch an advertised BIMI logo. [Configured test zones](#local-mail-dns)
-use loopback services only. A domain check opens no SMTP connection and
-cannot verify a message signature.
-
-To compare live DNS and email evidence in a source checkout, use an
-ordinary mail domain with one to eight MX hosts. The check uses the configured
-validator when present and the system resolver otherwise. It compares the
-domain and HTTPS inputs, DNSSEC verdicts, mail routes and DANE evidence
-links. The email score and assessment status print in the terminal.
-It uses live publications and removes temporary reports on exit.
-
-```sh
-uv run --locked bash scripts/check-live-mail-domain.sh "$MAIL_DOMAIN"
-```
-
-Run `qureddy scan email --help` for the complete input and output guide.
-A pipe selects the message on stdin. Otherwise a configured directory takes
-precedence over a configured inbox. Use `--offline` with an explicit source
-to bypass both. An explicit `--inbox` requires a domain without a file,
-pipe, `--dkim-key` or `--offline`. See [email profiles](email-profiles.md)
-for dedicated inbox setup, saved keys and the limits of each check.
-
-```sh
-qureddy scan email qureddy.test --inbox http://127.0.0.1:8025
-qureddy scan email tests/fixtures/email/delivery.eml --offline
-```
+For `scan email`, [input selection](email-profiles.md#choose-the-input)
+determines whether the command reads stored evidence, contacts an inbox
+or checks published policy. Use `--offline` with an explicit file or stdin
+to bypass both configured profiles and automatic key lookup.
 
 ### SMTP server targets
 
 Give `qureddy scan email` one server and port, or use an SMTP URL.
-A bare hostname still selects the [domain check](#mail-domain-dns).
+A bare hostname follows [domain input selection](email-profiles.md#choose-the-input).
+A server and port bypass the configured profile and inbox.
 
 | Target | TLS mode | Port |
 | --- | --- | --- |
@@ -260,7 +271,7 @@ file, a pipe, `--evidence`, `--inbox`, `--offline` or `--dkim-key`.
 ### Saved email evidence
 
 Run from the repository root. `qureddy --email` and `qureddy scan email` share one
-command. It infers the author from From, even when a third party signed the mail.
+command. It infers the author from `From`, even when a third party signed the mail.
 For provider-only exports, it uses the Postmaster domain.
 
 ```sh
@@ -319,11 +330,9 @@ unsubscribe verdicts are independent from requirement rows. A zero-row CSV
 or empty Nuclei export can accompany a failed, incomplete or empty response.
 Check `coverage` in JSON or the final JSONL summary for the reason.
 
-Use `rich4` (default), `rich`, `json`, `jsonl`, `cbom`, `nuclei`, `markdown`, `csv`,
-`sarif`, `ocsf`, `html` or `pdf`. The 140-column CSV leaves the domain port empty. The standard
-bundle contains JSON, JSONL, CBOM, CSV, Rich, two Markdown views and a manifest.
-Repeat `--format` to add HTML, PDF, Nuclei, SARIF or OCSF to that bundle.
-See [output formats](#10-output-formats) for file names and prerequisites.
+Email defaults to `rich4`. The CSV leaves the domain port empty.
+See [output formats](#10-output-formats) for file names, bundle contents
+and report tools.
 
 For saved key metadata use `RSA` with `rsa-sha256` or `Ed25519` with a 256-bit
 key and `ed25519-sha256` ([RFC 8463 §3](https://www.rfc-editor.org/rfc/rfc8463.html#section-3)).
@@ -349,20 +358,17 @@ and `quscore_dkim_points` in `Description`. An absent contribution means
 there was no measurement. A zero means the assessment awarded no points.
 [Compare all nine recorded exports](../../tests/artifacts/README.md#2-compare-the-reports).
 
-With the locked development environment and the optional converter installed,
-run `sh scripts/check-email.sh` to exercise all twelve format values without a build.
-It retains the reports in a temporary directory. Email HTML and PDF display
-the primary grade when available and label any separate DNS assessment in
-the recommendation. They preview up to three findings. Use JSON for full
-evidence and score factors. PDF validation requires Poppler’s `pdftotext` on PATH.
-An incompatible converter fails with exit 70 and leaves an existing file intact.
-The full script checks both inventory orders for [#1590](https://github.com/BreachSAFE/qureddy/issues/1590).
+Email HTML and PDF display the primary grade when available and label
+a separate DNS assessment in the recommendation. They preview up to three
+findings. Use JSON for the full evidence and score factors.
 
 ### Local mail DNS
 
-Use a native installation with the [loopback DNS mapping](email-profiles.md)
-and an existing message in MailHog. Run from a directory without a file
-named after the domain.
+Set up a [loopback mail zone](email-profiles.md#configure-a-loopback-mail-zone)
+in `test-dns.json`. For `scan dns`, use the exact configured apex. With
+`scan email`, subdomains use the closest matching zone for policy and key
+lookups. Only the apex gets MX and SMTP TLSA checks. A failed local DNS
+request stays on loopback.
 
 ```sh
 qureddy scan dns qureddy.test --format rich4 -vvv
@@ -370,121 +376,16 @@ qureddy scan email qureddy.test --format rich4 -vvv
 qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 -vvv
 ```
 
-The first command reads policy TXT, CAA, MX and applicable SMTP TLSA records. It
-returns 2 if all responses are unusable. The second evaluates mail policy.
-The third adds the latest matching original and checks its available signing
-keys. Reading an inbox does not measure SMTP. Use the MailHog HTTP port here.
+Run the first two commands without a saved file or configured email input.
+The third requires a matching original in MailHog and its HTTP API port.
+It adds the message and signing key checks to the policy assessment.
 
-In the email report, inspect `SMTP DANE publication` separately from DNS
-collection. An unsigned negative response can leave publication unresolved.
-The optional [local HTTPS service](email-profiles.md#collect-an-original-from-a-test-inbox)
-uses `sts_port` for MTA-STS. A failed retrieval appears in coverage and
-leaves the DNS indicator visible. Any unresolved control keeps a numeric
-policy subtotal provisional. Check `policy_gaps` for the reasons and
-`quscore_reason` for the possible range. Only a resolved policy can earn
-a letter.
-
-Policy and message QuScores have separate scopes. **SMTP transport · Not
-assessed** means no SMTP session was measured. A recorded session describes
-only its own route. The report provides no combined domain grade.
-
-From a checkout with the CLI and jq on PATH, run
-`bash scripts/check-live-dnssec.sh qureddy.test` to verify the live resolver
-and its evidence links. On the standard plaintext lab port 15553 the script
-also requires TLS for two calls using a temporary configuration. Both must
-exit 2 with failed coverage. It leaves your configuration untouched.
-
-To include a live message, run
-`bash scripts/check-live-mailhog.sh qureddy.test`. Each check contacts the
-running services. The script prints DNS response states, message and policy
-scores, linked signing lookups, OCSF finding counts and CBOM DNS counts.
-It checks that only positive answers carry an RRset digest. It never sends
-mail, changes messages or reads an example file.
-
-Run `uv run --locked python scripts/check_live_finding_exports.py` to compare
-JSON, SARIF and OCSF from a single MailHog collection. The check prints
-counts for populated fields so you can tell which values the message
-actually exercised.
-
-To check score separation across JSONL, CSV, CBOM, Nuclei and OCSF, keep
-the same message in MailHog and use the plaintext lab mapping. The route
-check records an unavailable loopback HTTPS request and verifies that
-JSON and CSV preserve its status. The last command checks the [signed lab](../architecture/dns-evidence.md#live-mail-dns-trust)
-and HTTPS policy retrieval. It requires `insecure-mailhog` and
-`qureddy-mail-test-dns` on Docker's default bridge, the two pinned CoreDNS
-and NGINX images cached locally, jq, OpenSSL and Unbound.
-For a container named `mailhog`, set `QUREDDY_MAILHOG_CONTAINER=mailhog`.
-The DNS checks count TLSA questions, positive answer sets and published
-association digests separately. An authenticated negative response can be
-secure while contributing zero associations.
-
-```sh
-uv run --locked bash scripts/check-live-mail-scores.sh
-uv run --locked python scripts/check_live_route_score.py
-uv run --locked bash scripts/check-live-mail-trust.sh
-```
-
-These focused checks use the same local services. The delivery check
-requires a signed message that verifies and an unsigned message among
-the first 20 MailHog sender matches for `qureddy.test`. It checks replay
-in memory. The DNS checks start temporary local services. The DMARC
-check captures fresh answers in private receipts and removes them on exit.
-
-```sh
-uv run --locked python scripts/check_live_delivery_replay.py
-uv run --locked bash scripts/check-live-mail-trust.sh --dane-routes
-uv run --locked bash scripts/check-live-dmarc.sh
-uv run --locked bash scripts/check-live-dns-reports.sh
-```
-
-The last check compares SARIF and OCSF against the same live DNS
-observations in both finding orders. Group results by `dns.dnssec.bogus`.
-Read `probe_identity` for the question and `finding_type` for the
-source of the alert. Both fields appear in SARIF result `properties`
-and as named OCSF enrichments. For example, `.reported_ede` records
-a reported diagnostic. It leaves the DNSSEC status indeterminate.
-
-In Rich output, use `-vvv` to compare the full TLSA digests with the
-certificate or public key. Check DNSSEC status alongside each digest.
-
-If your OCSF import filters by class, include
-[Detection Finding 2004](https://schema.ocsf.io/1.6.0/classes/detection_finding)
-for observations without a mapped CWE, including endpoints with a port.
-These events use `severity_id` and omit `vulnerabilities`. Findings with a
-mapped CWE use [Vulnerability Finding 2002](https://schema.ocsf.io/1.6.0/classes/vulnerability_finding).
-Each event contains one `vulnerabilities[]` entry per CWE, in source order.
-Read the full identifier, such as `CWE-327`, from each entry’s `cwe.uid`.
-
-Both classes use `status_id` for the finding lifecycle. Read the original
-QuReddy confidence from `data.confidence` in the enrichment named
-`confidence`. The OCSF 1.6.0 base schemas for
-[2002](https://schema.ocsf.io/schema/1.6.0/classes/vulnerability_finding?profiles=)
-and [2004](https://schema.ocsf.io/schema/1.6.0/classes/detection_finding?profiles=)
-exclude top-level `confidence_id`.
-
-Match `finding_info.uid` to the JSON finding ID. In the enrichment named
-`finding_info.uid`, use `data.finding_hash` to correlate repeated scans.
-The same object carries `scan_id`, `asset_id`, ordered `evidence_ids` and
-any assigned `cwe_ids`. SARIF exposes the same hash in
-`results[].fingerprints.finding_hash` and CWEs in `results[].taxa`.
-Both the OCSF finding enrichment and SARIF result `properties` retain
-`cvss_score` and `cvss_metrics` independently when supplied. A missing score
-stays absent. A supplied zero stays numeric.
-
-For a batch of email deliveries, match each finding to its JSON asset by
-`asset_id`. SARIF uses that asset’s locator as the result’s artifact URI.
-OCSF puts it in `resources[0].uid` and keeps the parent domain in
-`resources[1]` for delivery findings. The `qureddy_assessment` enrichment
-points to the first resource. Its `data` gives the method, scope and status.
-Numeric scores include direction (`higher_is_better`) and bounds (300–850).
-A provisional policy subtotal omits `quscore_rating`.
-
-In SARIF, `runs[].properties` records the scan target in
-`qureddy:target.locator`. When present, `qureddy:assessment` describes the
-run assessment and `qureddy:assessment.locator` identifies what it grades.
-For example, a domain scan can select one delivery as its primary assessment.
-A run with no findings retains its assessment without creating an alert.
-OCSF emits one event per finding, so an empty result produces an empty file.
+Review [SMTP DANE publication](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
+and DNS collection separately. An authenticated negative answer can be
+secure while supplying no TLSA associations. An unsigned negative answer
+can leave publication unresolved. In Rich output, `-vvv` shows full TLSA
+digests. For the signed lab and HTTPS retrieval checks, see
+[live mail DNS trust](../architecture/dns-evidence.md#live-mail-dns-trust).
 
 ### Saved DNS snapshots
 
@@ -494,16 +395,16 @@ qureddy scan dns tests/fixtures/dns/snapshot.json --format json --compact -o dns
 ```
 
 `scan dns FILE` imports a local [snapshot](../../tests/fixtures/dns/snapshot.json).
-Existing files, explicit paths and names ending in `.json` stay offline.
-Use `--offline` to require a file.
+Existing files, dangling links, explicit paths and names ending in `.json`
+stay offline. `--offline` requires a file and rejects a web origin.
 For [live DNS](#mail-domain-dns), supply a domain alone. A `.test` name
 requires a [configured lab zone](#local-mail-dns).
 
 The input is a UTF-8 JSON object containing exactly `domain` and `dns`, up to
 4 MiB. Supply an ASCII domain name and an array of 1–256 questions. Each
 normalized owner and type pair must be unique. Snapshot owners must equal
-the domain or be a descendant on a label boundary. Only live collection
-can follow an MX record to a third-party host for its TLSA question.
+the domain or be a descendant on a label boundary. Live DNS can follow an MX record to a third-party host for its TLSA
+question. An imported snapshot must keep those owner names in scope.
 
 | Field | Accepted input |
 | --- | --- |
@@ -587,6 +488,7 @@ qureddy scan tls [OPTIONS] TARGET
 | `--sni` | text | target hostname | Override TLS Server Name Indication; required for IP targets that need a virtual host |
 | `--starttls` | `smtp`, `pop3`, `imap`, `ftp`, `xmpp`, `xmpp-server`, `telnet`, `irc`, `mysql`, `postgres`, `lmtp`, `nntp`, `sieve`, or `ldap` | none | Upgrade a cleartext service before TLS; use the service's cleartext port, such as SMTP `587` rather than implicit-TLS `465` |
 | `--openssl` | path | automatic | Select a supported OpenSSL 3.5.x LTS binary (minimum 3.5.8) |
+| `--skip-legacy-openssl` | flag | off | Skip the optional OpenSSL 1.0.2u helper. The primary runtime still runs its own probes. |
 | `--format` | [output format](#10-output-formats) | `rich` | Repeat to select several reports from one scan |
 | `--output`, `-o` | path | format default | Name one file or select a directory for the requested formats |
 | `--output-dir` | directory | none | Write the standard bundle, requested extras and manifest |
@@ -620,8 +522,6 @@ qureddy scan tls tls-v1-2.badssl.com:1012 --min-severity medium
 qureddy scan tls tls-v1-2.badssl.com:1012 --format cbom
 qureddy scan tls tls-v1-2.badssl.com:1012 --openssl /absolute/path/to/openssl
 qureddy scan tls tls-v1-2.badssl.com:1012 --retry-on tls_handshake_failed --retries 3
-qureddy scan tls smtp.gmail.com:587 --starttls smtp
-qureddy scan tls ldap.example.com:389 --starttls ldap
 ```
 
 ## 5. `qureddy scan ike`
@@ -638,7 +538,7 @@ qureddy scan ike [OPTIONS] TARGET
 | --- | --- | --- | --- |
 | `--ike-scan` | path or command | `ike-scan` | Select the stock executable |
 | `--nat-t` | flag | off | Probe RFC 3947 framing on UDP/4500 first and use the target port as fallback per exchange mode |
-| `--source-port` | integer `0..65535` | `0` | Override the UDP source port; `0` selects 500 direct or 4500 with NAT-T, and binding 500 may require privilege |
+| `--source-port` | integer `0..65535` | `0` | QuReddy passes `0` to `ike-scan --sport` for an ephemeral port in either mode. Specify a fixed source port if required. |
 | `--format` | [output format](#10-output-formats) | `rich` | Repeat to select several reports from one scan |
 | `--output`, `-o` | path | format default | Name one file or select a directory for the requested formats |
 | `--output-dir` | directory | none | Write the standard bundle, requested extras and manifest |
@@ -660,9 +560,10 @@ qureddy scan ike free-nl.hide.me --nat-t --format cbom
 qureddy scan ike 192.0.2.10 --source-port 500 --format json
 ```
 
-The stock backend emits low-confidence, tool-reported discovery evidence. It does not establish
-an accepted proposal, authentication, Child-SA/ESP/AH posture, favorable post-quantum readiness,
-or overall IPsec HNDL protection.
+Read the confidence on each discovery record. A reported exchange mode
+does not establish an authenticated tunnel or Child SA protection.
+[Silence or a rejection alone](failure-categories.md#1-category-table)
+can exit `0` with `unknown` readiness. IKE has no QuScore.
 
 ## 6. `qureddy scan wallet`
 
@@ -863,6 +764,21 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
+`--output-dir` writes `scan.json`, `scan.cdx.json`, `scan.jsonl`,
+`scan.csv`, `scan.rich.txt`, `scan.md`, `cbom.md` and `manifest.json`.
+When the evidence includes public certificate PEM data, the bundle also
+contains `certificate.pem` and `evidence.csv`. Review certificates,
+hostnames and local paths before sharing the [reports](../how-to/sample-output.md).
+
+Request `--format nuclei`, `sarif`, `ocsf`, `html` or `pdf` to add those
+files to a bundle. For DefectDojo **Nuclei Scan**, import
+`scan.nuclei.jsonl`. The native `scan.jsonl` includes a summary that
+the Nuclei parser does not expect.
+
+Where available, `--compact` minifies JSON or CBOM. `--min-severity`
+filters the standalone Rich findings table. A standard bundle always
+includes the full Rich report and all findings.
+
 The [Docker build](../how-to/docker.md#save-html-and-pdf-together) includes
 the report tools. For a native install, build
 [`breachsafe-pdf` from the same checkout](../../third_party/breachsafe-pdf/README.md#build-and-run)
@@ -901,14 +817,46 @@ policy subtotal has no letter grade, for example `QuScore:625` with
 `quscore_status:provisional`. An ungraded row omits the `QuScore` tag.
 Measured zeros remain explicit.
 
-Where available, `--compact` minifies JSON or CBOM. The `--min-severity` filter affects only the Rich findings table.
-Directory and image scans return the CBOM produced by CBOMkit Theia.
+### SARIF and OCSF fields
 
-`--output-dir` writes `scan.json`, `scan.cdx.json`, `scan.jsonl`, `scan.csv`, `scan.rich.txt`,
-`scan.md`, `cbom.md` and `manifest.json` from a single result. The manifest
-records file hashes. Add `--format nuclei` to the bundle command to save
-`scan.nuclei.jsonl` for a DefectDojo **Nuclei Scan** import. The native
-`scan.jsonl` includes a summary that the Nuclei parser does not expect. See the [sample reports](../how-to/sample-output.md).
+If your OCSF import filters by class, include
+[Detection Finding 2004](https://schema.ocsf.io/1.6.0/classes/detection_finding)
+for observations without a mapped CWE, including endpoints with a port.
+These events use `severity_id` and omit `vulnerabilities`. Findings with a
+mapped CWE use [Vulnerability Finding 2002](https://schema.ocsf.io/1.6.0/classes/vulnerability_finding).
+Each event contains one `vulnerabilities[]` entry per CWE, in source order.
+Read the full identifier, such as `CWE-327`, from each entry’s `cwe.uid`.
+
+Both classes use `status_id` for the finding lifecycle. Read the original
+QuReddy confidence from `data.confidence` in the enrichment named
+`confidence`. The OCSF 1.6.0 base schemas for
+[2002](https://schema.ocsf.io/schema/1.6.0/classes/vulnerability_finding?profiles=)
+and [2004](https://schema.ocsf.io/schema/1.6.0/classes/detection_finding?profiles=)
+exclude top-level `confidence_id`.
+
+Match `finding_info.uid` to the JSON finding ID. In the enrichment named
+`finding_info.uid`, use `data.finding_hash` to correlate repeated scans.
+The same object carries `scan_id`, `asset_id`, ordered `evidence_ids` and
+any assigned `cwe_ids`. SARIF exposes the same hash in
+`results[].fingerprints.finding_hash` and CWEs in `results[].taxa`.
+Both the OCSF finding enrichment and SARIF result `properties` retain
+`cvss_score` and `cvss_metrics` independently when supplied. A missing score
+stays absent. A supplied zero stays numeric.
+
+For a batch of email deliveries, match each finding to its JSON asset by
+`asset_id`. SARIF uses that asset’s locator as the result’s artifact URI.
+OCSF puts it in `resources[0].uid` and keeps the parent domain in
+`resources[1]` for delivery findings. The `qureddy_assessment` enrichment
+points to the first resource. Its `data` gives the method, scope and status.
+Numeric scores include direction (`higher_is_better`) and bounds (300–850).
+A provisional policy subtotal omits `quscore_rating`.
+
+In SARIF, `runs[].properties` records the scan target in
+`qureddy:target.locator`. When present, `qureddy:assessment` describes the
+run assessment and `qureddy:assessment.locator` identifies what it grades.
+For example, a domain scan can select one delivery as its primary assessment.
+A run with no findings retains its assessment without creating an alert.
+OCSF emits one event per finding, so an empty result produces an empty file.
 
 ## 11. Output streams
 
@@ -918,9 +866,9 @@ Diagnostic logs and operator hints go to standard error.
 
 For a single `json` or `cbom` report on stdout, the default logging
 settings preserve one parseable document. A successful machine scan without explicit
-verbosity leaves standard error empty. On failures, standard output still
-contains the structured result and standard error may contain an operator
-hint.
+verbosity leaves standard error empty. A typed scan failure can still
+produce a structured report. Check the exit code before reading stdout.
+A usage error may leave it empty.
 
 Under shell-level `2>&1`, the default machine modes suppress the courtesy hint
 so the merged stream remains parseable. Explicit `-v`, `-vv`, or `-vvv` logs
@@ -928,19 +876,15 @@ are diagnostics and must remain on a separate stream.
 
 ## 12. Exit codes
 
-| Code | TLS | SSH | IKE | Wallet | Meaning |
-| --- | --- | --- | --- | --- | --- |
-| `0` | yes | yes | yes | yes | Scan completed |
-| `2` | yes | yes | yes | yes | Target connection, handshake, timeout, or parse failed |
-| `3` | yes | no | yes | no | Required local executable is missing or unusable |
-| `4` | yes | yes | yes | yes | Usage or configuration error |
-| `70` | yes | process fallback | process fallback | process fallback | Internal QuReddy error |
+Exit `0` means the command succeeded. A failed signature, a silent IKE
+target or an ungraded DNS snapshot can all produce this result. Read
+`scan.status`, `summary.failure_category`, `coverage` and `findings`.
 
-Live `scan dns` writes a report and exits 2 if every DNS response is unusable.
-Email exits 2 when an SMTP connection or TLS verification fails, inbox
-collection fails or mail policy DNS is unavailable.
-An individual failed signature can appear in a completed report with exit 0.
-See the [exit code reference](exit-codes.md) for branching examples.
+Live `scan dns` writes a report and exits `2` if every DNS response is
+unusable. A live mail policy check does the same when only BIMI answers.
+An unavailable inbox or failed SMTP connection can also cause exit `2`.
+For local tool failures (`3`), usage errors (`4`) and internal or output
+errors (`70`), see the [exit code reference](exit-codes.md#2-the-codes).
 
 ## 13. Environment variables
 
@@ -950,15 +894,23 @@ See the [exit code reference](exit-codes.md) for branching examples.
 | `QUREDDY_EMAIL_INBOX` | Email | MailHog or IMAPS URL for a dedicated inbox |
 | `QUREDDY_EMAIL_USER` | Email | IMAPS login. Enter the app password at the terminal prompt. |
 | `QUREDDY_OPENSSL` | TLS | OpenSSL path used when `--openssl` is absent |
-| `QUREDDY_LEGACY_OPENSSL` | TLS | Optional override for the isolated OpenSSL 1.0.2u runtime used by the default legacy-cipher and legacy-protocol lane; macOS auto-discovery checks `/opt/homebrew/opt/openssl@1.0/bin/openssl` first |
+| `QUREDDY_LEGACY_OPENSSL` | TLS | Override discovery of the optional OpenSSL 1.0.2 compatibility helper |
+| `QUREDDY_RUNTIME_DIR` | TLS | Set the managed runtime root, normally `~/.cache/qureddy` |
 | `QUREDDY_THEIA` | Directory and image artifact scans | `cbomkit-theia` path used instead of the executable on `PATH` |
 | `QUREDDY_ESPLORA_URL` | Bitcoin, Litecoin wallet | Replace the public Esplora indexer base URL |
 | `QUREDDY_ETH_RPC` | Ethereum wallet | Replace the public Ethereum JSON-RPC endpoint |
 | `QUREDDY_BLOCK_INTERNAL_TARGETS` | TLS, SSH, and IKE | Set to `1` to reject literal internal, loopback, link-local, reserved, multicast, unspecified, and known metadata-hostname targets before probing |
 | `NO_COLOR` | Rich output and logs | Any value disables ANSI color |
 
-OpenSSL selection order is `--openssl`, then `QUREDDY_OPENSSL`, then
-`openssl` on `PATH`.
+For TLS, `--openssl` takes precedence over `QUREDDY_OPENSSL`. Without
+either override, QuReddy checks [platform candidates](../../src/qureddy/scanners/tls/openssl_probe/resolver.py)
+including executables on `PATH` and uses the first one that passes
+capability checks. An unusable override fails without further discovery.
+
+For the optional helper, `--skip-legacy-openssl` disables discovery.
+Without an override, QuReddy checks packaged macOS helpers first, then
+managed locations and finally native installations such as Homebrew.
+[Offline certificates](#offline-certificates) use a separate default path.
 
 ## 14. Related documentation
 

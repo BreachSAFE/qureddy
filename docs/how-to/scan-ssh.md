@@ -72,8 +72,10 @@ qureddy scan ssh github.com --format cbom > github-ssh.cbom.json
 | `quantum_vulnerable` | classical KEX only; harvest-now-decrypt-later exposure |
 | `classically_weak` | a deprecated/weak host key (e.g. `ssh-dss`) is offered; fix first |
 
-QuReddy checks two axes: the **key exchange** (is a PQ hybrid group offered?)
-and the **host key** (are the signature algorithms classical or weak?).
+The [SSH offer score](../quscore.md#11-ssh-offers) also considers ciphers
+and message authentication codes (MACs). Check which algorithms lower each
+factor. The client disconnects before login, so an offered hybrid exchange
+cannot establish what a particular SFTP transfer used.
 
 ## 5. Scan an allowlisted endpoint
 

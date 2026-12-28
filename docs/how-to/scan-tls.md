@@ -131,7 +131,11 @@ qureddy scan tls www.example.com --format rich
 qureddy scan tls www.example.com --output-dir evidence/scan
 ```
 
-Use `--output-dir` when all projections must share the same scan and evidence identifiers. The bundle includes `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`, `scan.md`, `cbom.md`, and `manifest.json`.
+Each command starts a new scan. Use `--output-dir` to compare formats
+from one connection assessment. The default bundle contains `scan.json`,
+`scan.jsonl`, `scan.cdx.json`, `scan.csv`, `scan.rich.txt`, `scan.md`,
+`cbom.md` and `manifest.json`. Check the manifest for additional
+certificate files.
 
 For STARTTLS:
 
