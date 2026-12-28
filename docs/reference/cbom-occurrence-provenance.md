@@ -54,6 +54,11 @@ def parse(context: str) -> dict[str, str]:
     return fields
 ```
 
+[![Check the version before decoding. Split pairs first, separate keys and values, then percent-decode each value once. Match observations by their evidence reference in this document.](../diagrams/reference/occurrence-grammar.svg)](../diagrams/reference/occurrence-grammar.svg)
+
+<details>
+<summary>Reading version 1 occurrence provenance</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Reading version 1 occurrence provenance
@@ -67,6 +72,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 2. Fields
 
