@@ -7,12 +7,12 @@
   </picture>
 </a>
 
-[QuReddy](../../../README.md) › [Documentation](../../../docs/README.md) › [Contributors](../../../docs/contributors/README.md)
+[QuReddy](../../../README.md) › [Documentation](../../../docs/README.md) › [Engineering](../../../docs/engineering/README.md)
 
 Live targets used by two things:
 
 1. **Fixture capture** — recorded outputs from these targets get saved here, under `tests/fixtures/openssl/`, and parser unit tests consume them.
-2. **Network-dependent tests** — per `docs/contributors/coding-rules.md`, every test runs every time, including tests that hit real targets. Those tests connect to the targets below directly. There is no "smoke" carve-out and no skip-by-default.
+2. **Network-dependent tests** — per `docs/engineering/coding-rules.md`, every test runs every time, including tests that hit real targets. Those tests connect to the targets below directly. There is no "smoke" carve-out and no skip-by-default.
 
 Targets in this file are the canonical set the suite hits. When CI fails because a target is unreachable, investigate before re-running; that is a real signal, not noise.
 

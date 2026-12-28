@@ -177,4 +177,4 @@ the separate import in DefectDojo. An inventory component alone does
 not produce a Nuclei event.
 
 [Trace a field through every report](../explanation/architecture.md#which-fields-survive-each-export)
-or [find the scanner and renderer functions](../contributors/application-deep-dive.md).
+or [find the scanner and renderer functions](application-deep-dive.md).

@@ -15,9 +15,9 @@ assignees: []
 
 <!-- What docs did you read? What commands did you run? What didn't work? -->
 
-- [ ] [`README.md`](../../README.md)
-- [ ] [`README.md`](../../README.md) and [architecture](../../docs/explanation/architecture.md) (project orientation)
-- [ ] [`docs/contributors/coding-rules.md`](../../docs/contributors/coding-rules.md) (engineering standards)
+- [ ] [Quick start](../../README.md)
+- [ ] [Command reference](../../docs/reference/cli.md)
+- [ ] [Sample reports](../../docs/how-to/sample-output.md)
 - [ ] Existing GitHub issues (search before filing)
 
 ## Context (if relevant)

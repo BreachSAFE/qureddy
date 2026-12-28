@@ -123,6 +123,10 @@ Scratch/
 /docs/contributors/adr/
 /docs/adr/
 /docs/contributors/plans/
+/docs/engineering/agent-antipatterns.md
+/docs/engineering/agents/
+/docs/engineering/adr/
+/docs/engineering/plans/
 /docs/explanation/oss-vs-enterprise.md
 /docs/reference/editions.md
 /.[Cc][Ll][Aa][Uu][Dd][Ee]/skills/

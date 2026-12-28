@@ -6,7 +6,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 # QuReddy agent fast path
 
 Read this operating card, `CONTRIBUTING.md` and the engineering standards in
-`docs/contributors/coding-rules.md` before changing QuReddy.
+`docs/engineering/coding-rules.md` before changing QuReddy.
 
 ## Contents
 
@@ -29,7 +29,7 @@ Read this operating card, `CONTRIBUTING.md` and the engineering standards in
 - Keep SSH acquisition/`ssh-audit` migration parked in the 0.5.0 backlog.
 - Do not infer that a green command ran all checks. Record commands and exit codes.
 - Code comments and docstrings must preserve reviewer/agent context; follow the
-  [commenting contract](docs/contributors/coding-rules.md#section-10--comments-and-docstrings).
+  [commenting contract](docs/engineering/coding-rules.md#section-10--comments-and-docstrings).
 - One PR at a time: never stack dependent PRs; rebase the next worktree only after
   merge and `origin/main` verification.
 - During active work, re-check issues, PR feedback, CI/merge state, HITL, and other-agent

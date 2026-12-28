@@ -12,7 +12,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Contributors](../../docs/contributors/README.md)
+[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Engineering](../../docs/engineering/README.md)
 
 The `fuzz` extra uses Hypothesis on stable Python 3.15 or newer. It exercises
 the five parser contracts with generated inputs. The job counts passing

@@ -19,7 +19,7 @@ For a local installation, follow the [Docker guide](how-to/docker.md) or
 
 1. [Choose a scan](#1-choose-a-scan)
 2. [Read and share results](#2-read-and-share-results)
-3. [Contributor documentation](#3-contributor-documentation)
+3. [How QuReddy works](#3-how-qureddy-works)
 
 ## 1. Choose a scan
 
@@ -85,9 +85,11 @@ delivery and three IKE replies from observation to report.
 Browse [all how-to guides](how-to/),
 [reference material](reference/) or [design explanations](explanation/).
 
-## 3. Contributor documentation
+## 3. How QuReddy works
 
-Start with the [architecture map](architecture/README.md) or the [application deep dive](contributors/application-deep-dive.md).
-Use the [data model](architecture/data-model.md) to locate a field and the
-[DNS evidence guide](architecture/dns-evidence.md) to trace a policy decision.
-The [contributor index](contributors/) covers coding rules, review and release checks.
+- **Trace a scan.** Find the collector for each command in the [architecture map](architecture/README.md).
+- **Understand a finding.** Follow a result through the [data model](architecture/data-model.md) or trace a [DNS policy decision](architecture/dns-evidence.md).
+- **Follow the code.** The [application deep dive](architecture/application-deep-dive.md) maps command handlers to collectors, scoring and report writers.
+
+For bug reports and suggestions, see [Contributing to QuReddy](../CONTRIBUTING.md).
+Maintainers can find development and release procedures in [Engineering](engineering/README.md).

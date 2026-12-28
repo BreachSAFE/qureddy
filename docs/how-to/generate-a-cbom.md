@@ -94,7 +94,7 @@ jq -e '.bomFormat == "CycloneDX" and .specVersion == "1.7"' reports/delivery/sca
 ```
 
 For schema validation, reference checks and the independent CycloneDX CLI,
-follow the [CBOM conformance procedure](../contributors/cbom-conformance.md).
+follow the [CBOM conformance procedure](../engineering/cbom-conformance.md).
 The declaration alone cannot establish conformance.
 
 ```mermaid

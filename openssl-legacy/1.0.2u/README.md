@@ -7,7 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Contributors](../../docs/contributors/README.md)
+[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Engineering](../../docs/engineering/README.md)
 
 These macOS binaries are bundled with QuReddy so the default TLS scan can
 inspect legacy cipher suites without downloading a runtime at scan time.

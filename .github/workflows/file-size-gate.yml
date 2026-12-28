@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 #
-# File-size gate — enforces docs/contributors/coding-rules.md §2.2 and
+# File-size gate — enforces docs/engineering/coding-rules.md §2.2 and
 # Rule 2.2.1's edge bands.
 #
 # - Red band (>400 logical LOC in src/qureddy/): blocks merge.
