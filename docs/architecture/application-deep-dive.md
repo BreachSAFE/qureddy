@@ -226,7 +226,26 @@ shows why a finding and an inventory component can cite different evidence.
 
 ## 7. SSH and IKE pipelines
 
+Both scanners stop before authentication. SSH returns a list of algorithms
+the server offers. Each IKE reply describes what happened to one proposal.
+[Compare the two exchanges](../images/ssh-ike.svg).
+
 ### SSH
+
+For `qureddy scan ssh github.com:22 --format rich`, follow the offer from
+the socket to the terminal.
+
+[![The SSH handler selects a collector. The probe reads KEXINIT before login. The scanner classifies offers and builds a summary. The CLI renders ScanResult with Rich.](../diagrams/architecture/ssh-rich.svg)](../diagrams/architecture/ssh-rich.svg)
+
+1. **Dispatch.** [`scan_ssh_cmd`](../../src/qureddy/cli/ssh.py) passes the
+   selected [`NativeSSHCollector`](../../src/qureddy/collectors/native.py)
+   to `_run_ssh_probe`. The collector forwards the target and timeout to
+   [`SSHScanner.scan`](../../src/qureddy/scanners/ssh/scanner.py).
+2. **Collect.** `_scan_ssh` reads the server offer once. It records key
+   exchanges, host keys, ciphers, MACs and compression algorithms.
+3. **Return.** `_build_ssh_success_result` assembles the findings, evidence
+   and summary. [`_render_one`](../../src/qureddy/cli/_render.py) maps
+   `--format rich` to `render_rich4` and sends the report to the selected stream.
 
 [`read_kexinit_offer`](../../src/qureddy/scanners/ssh/probe.py) parses the
 banner and KEXINIT lists before login. An [`offered` score](../../src/qureddy/core/ssh_score.py)
@@ -235,8 +254,8 @@ At least one `ssh.kex` record must have a value for
 `nist_quantum_security_level`. Zero means classified with no NIST
 category. An absent value cannot establish that baseline. A recognized
 hybrid without a level can still earn credit alongside a classified
-exchange. The offer list leaves
-the client’s actual choice unknown.
+exchange. The [SSH point table](../quscore.md#11-ssh-offers)
+shows how the best exchange and the weakest fallback affect the grade.
 
 ### IKE
 
@@ -419,9 +438,20 @@ establishes which bytes were published. To check the exported fields,
 
 ## 10. Errors, logging, retries, and exit codes
 
-[`_result_exit_code`](../../src/qureddy/cli/_execute.py) can return success
-when optional TLS measurements are missing. DNS and email render a failure
-report before [exiting with code 2](../reference/exit-codes.md) for a summary failure.
+The [exit code](../reference/exit-codes.md#2-the-codes) tells the caller
+whether the command succeeded. To decide whether the evidence is sufficient
+for a policy check, inspect the result separately.
 
-TLS [retries](../../src/qureddy/core/retry.py) apply to selected failure categories.
-`--timeout` bounds each probe. `--log` keeps TLS diagnostics in a separate file.
+| Exit | Where to look | Example |
+| --- | --- | --- |
+| `0` | [`_result_exit_code`](../../src/qureddy/cli/_execute.py) and `coverage[]` | An optional TLS measurement timed out. Other observations still support a finding. |
+| `2` | [`_run_ssh_probe`](../../src/qureddy/cli/ssh.py) and `summary.failure_category` | On `SSHProbeError`, Rich exits after a diagnostic. JSON also carries a failure document. DNS and email render a report for a summary failure. |
+| `3` | [Local dependencies](../reference/exit-codes.md#1-applicability-by-scanner) | The runner cannot use the required OpenSSL or `ike-scan` executable. |
+| `4` | [CLI options](../reference/cli.md) | The caller requested retries without selecting which failures to retry. |
+| `70` | [Report rendering](../../src/qureddy/cli/_render.py) and [publication](../../src/qureddy/cli/_bundle.py) | The scan produced a result but the writer failed to publish the bundle. |
+
+TLS [retries](../../src/qureddy/core/retry.py) apply to the failure
+categories selected with `--retry-on`. The `--timeout` limit applies to
+each probe. Use `--log` to keep TLS diagnostics separate from the report
+and [capture the exit status](../reference/exit-codes.md#4-worked-examples)
+before running another command.
