@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1020" viewBox="0 0 1280 1020" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">One DNS record, two assessments</title>
-<desc id="d">Live DNS answers, validated snapshots and email receipts share DNSRecord. The DNS scanner grades published controls. Email policy uses the observations for its own assessment.</desc>
+<desc id="d">Live DNS answers, validated snapshots and email receipts share DNSRecord. A saved snapshot supplies up to five direct controls. A DNS grade requires all seven, including live DNSSEC and DANE checks. Email policy uses the observations for its own assessment.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -209,7 +209,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 </g>
 <text x="640" y="390" font-size="26" text-anchor="middle" letter-spacing="0" fill="#b8a2ff" >DNS snapshot</text>
-<text class="copy" x="640" y="427" font-size="23" text-anchor="middle" font-weight="400" fill="#c4d1dd">Validate saved answers</text>
+<text class="copy" x="640" y="427" font-size="23" text-anchor="middle" font-weight="400" fill="#c4d1dd">Up to five controls · no grade</text>
 <g transform="translate(0 6)">
 <path d="M1115,447 L1115,511 Q1115,544 1082,544 L940,544" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
 </g>
@@ -407,7 +407,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 </g>
 <text x="246" y="765" font-size="26" text-anchor="start" letter-spacing="0" fill="#78dacc" >assess_dns</text>
-<text class="copy" x="246" y="810" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">Grade DNS publications</text>
+<text class="copy" x="246" y="810" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">Grade all seven live controls</text>
 
 <g id="email-policy">
 <g transform="translate(1100 784)">
