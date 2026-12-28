@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
-# Architecture
+# How scanner evidence reaches a report
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -37,7 +37,8 @@ and email commands invoke their own scanners directly. Both paths produce a
 shared `ScanResult`. The [scanner contract](../reference/scan-contract.md)
 describes how the CLI calls each scanner.
 
-[Follow all nine commands and 14 upgrade modes on the scanner map](../architecture/README.md#scanner-and-service-map).
+The [system architecture](../architecture/architecture.md) maps the components
+and the [service map](../architecture/README.md#scanner-and-service-map) shows all nine commands.
 The example below follows one directory through two different commands.
 
 [![The certificate scanner builds native evidence and a ScanResult. The directory scanner delegates to Theia, which produces a standalone CBOM.](../diagrams/explanation/directory-inventories.svg)](../diagrams/explanation/directory-inventories.svg)
@@ -124,7 +125,7 @@ to see what the scanner measured.
 
 For example, a wallet scan can inspect a public address and query an indexer.
 `target.subject` identifies the account and `target.locator` identifies the
-configured primary provider. The [certificate probe](../architecture/wallet-scanner-views.md#1-collection-sequence)
+configured primary provider. The [certificate probe](wallet-evidence.md#1-collection-sequence)
 checks that primary host even if a fallback provider answered the account query.
 
 ## 5. Coverage and completion

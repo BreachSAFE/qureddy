@@ -278,7 +278,7 @@ includes. Save their inventories with `--output`.
 
 #### From TLS handshake to report
 
-In a [saved BadSSL scan](docs/architecture/README.md#2-trace-a-finding-to-its-evidence),
+In a [saved BadSSL scan](docs/architecture/architecture.md#from-a-badssl-handshake-to-defectdojo),
 the server accepted 3DES over TLS 1.0 before the probe timed out. The
 successful handshake established weak-cipher support. The timeout left
 the rest of that sweep incomplete. The same report preserved both facts.

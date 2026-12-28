@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 
-# Wallet scanner: architecture views
+# Wallet accounts and provider evidence
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -12,7 +12,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
 A [wallet scan](../reference/cli.md#6-qureddy-scan-wallet) has two identities.
 `target.subject` names the public account. `target.locator` names the
@@ -33,6 +33,11 @@ locally. An invalid checksum exits `4` before any provider lookup.
 For Bitcoin, the [scanner](../../src/qureddy/scanners/wallet/scanner.py)
 requests a summary and then one transaction page from the first indexer
 that returns a usable summary.
+
+[![The indexer receives the validated Bitcoin address. A separate connection to the primary host collects certificate evidence, even when a different provider supplied the account data.](../diagrams/scanners/wallet-provider.svg)](../diagrams/scanners/wallet-provider.svg)
+
+<details>
+<summary>Follow the requests and responses in sequence</summary>
 
 ```mermaid
 sequenceDiagram
@@ -58,6 +63,8 @@ sequenceDiagram
     end
     Q-->>User: Report with observations and gaps
 ```
+
+</details>
 
 The [certificate probe](../../src/qureddy/scanners/wallet/transport.py)
 uses the primary host and port even after a fallback. The
@@ -122,5 +129,5 @@ network packets.
 | Scanner to OpenSSL | A separate subprocess requests the primary provider's certificates when a supported executable is available. |
 | Scanner to disk | [Saved reports](../reference/cli.md#10-output-formats) can include the address, URLs, request details, response excerpts and provider certificates. Review those fields before sharing. |
 
-See the [data model](data-model.md) for the shared evidence and finding
-types and [scan identity](scan-identity.md) for matching records across runs.
+See the [data model](../architecture/data-model.md) for the shared evidence and finding
+types and [scan identity](../architecture/scan-identity.md) for matching records across runs.

@@ -7,7 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../engineering/README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
 [![Maintainer reference](https://img.shields.io/badge/QuReddy-maintainer%20reference-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy)
 
@@ -17,6 +17,7 @@ accepted. The shared core links observations to assets and findings, and
 the CLI passes the resulting `ScanResult` to the report writers.
 Directory and container image scans follow a separate inventory path.
 
+Start with the [system architecture](architecture.md) for the runtime boundaries.
 Use the [repository map](#2-repository-map) to find a command handler or
 [trace the BadSSL finding](#6-tls-pipeline) to see which code supplies
 each field. For a hands-on exercise, [compare reports from one certificate scan](../masterclasses/architecture.md#5-compare-the-same-finding).
@@ -53,13 +54,18 @@ See the [CLI reference](../reference/cli.md) for arguments, the
 
 ## 2. Repository map
 
-[Match an input to its collector](README.md#scanner-and-service-map)
+[Match an input to its collector](architecture.md#scan-types-and-scoring-scope)
 before following the calls below. Paths start at [`src/qureddy/`](../../src/qureddy/).
 The arrows show runtime data flow. A native scanner assembles a
 [`ScanResult`](../../src/qureddy/core/models.py)
 and returns it to the command handler. The CLI passes that same result to
 the requested [report renderers](#9-output-projections). Directory and
 image scans return Theia's inventory directly.
+
+[![The CLI routes seven commands to native scanners. Core assigns IDs and merges rule guidance. The CLI renders ScanResult, while directory and image scans return a CBOM directly from Theia.](../diagrams/architecture/application-packages.svg)](../diagrams/architecture/application-packages.svg)
+
+<details>
+<summary>Trace the calls between packages in Mermaid</summary>
 
 ```mermaid
 flowchart TD
@@ -81,6 +87,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 The [import contract in `pyproject.toml`](../../pyproject.toml) sets
 `cli > output > scanners > core`. A package can import any layer below it.
@@ -314,8 +322,15 @@ every saved lookup failed. Saved claims cannot earn DNSSEC or DANE credit.
 ### Email routing and score scopes
 
 [`_import_input`](../../src/qureddy/cli/email.py) selects a source for the
-[email report builder](../../src/qureddy/scanners/email/report.py). A domain
-alone follows this path when live collection is allowed.
+[email report builder](../../src/qureddy/scanners/email/report.py). For a bare domain with live checks
+enabled, QuReddy uses the first configured source in the order below.
+If a local profile is configured, [a missing or ambiguous domain file](../../src/qureddy/scanners/email/profile.py)
+stops the scan before it contacts an inbox or checks publisher policy.
+
+[![Bare domain source order. An explicit inbox takes priority, then a local directory, then a configured inbox. Without a configured source QuReddy checks publisher policy.](../diagrams/scanners/email-source-selection.svg)](../diagrams/scanners/email-source-selection.svg)
+
+<details>
+<summary>Follow each branch of the email source decision</summary>
 
 ```mermaid
 flowchart TD
@@ -331,6 +346,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 `--inbox` selects [MailHog or IMAPS](../../src/qureddy/scanners/email/inbox.py).
 `QUREDDY_EMAIL_DIR` and `QUREDDY_EMAIL_INBOX` supply the [configured sources](../reference/email-profiles.md).

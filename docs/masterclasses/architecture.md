@@ -54,7 +54,7 @@ Two software inventory commands return CycloneDX directly.
 [Open the full scanner map](../images/qureddy-architecture.svg) and start at
 **01 Input**. Follow `badssl.com:443` across the TLS row, then down to
 **08 Consumers**. The panel below the eight stages expands `scan tls`.
-Compare [PostgreSQL and SMTP](../architecture/README.md#postgresql-and-smtp-on-the-wire)
+Compare [PostgreSQL and SMTP](../architecture/architecture.md#postgresql-and-smtp-on-the-wire)
 to see how the same collector starts a connection on two different services.
 
 <details>
@@ -188,7 +188,7 @@ determine which claim the evidence supports.
 | [`ssh`](../how-to/scan-ssh.md) | Host and port. Read the banner and KEXINIT before login. | Server offers. The choice a client made in a session remains unknown. |
 | [`ike`](ike.md) | Gateway and UDP port. Interpret each exchange and transport. | A rejection, a transform offer or a limited Phase 1 selection. Discovery leaves peer authentication open. |
 | [`cert`](../tutorials/your-first-scan.md) | Local PEM or DER file, or certificate directory. | Key, issuer signature, role and validity. A single eligible certificate can receive a grade for its key purpose. |
-| [`wallet`](../architecture/wallet-scanner-views.md) | Public address with optional `--type`. Query an indexer or RPC provider. | Account evidence and the provider connection have different subjects. A provider certificate says nothing about the account's signing key. |
+| [`wallet`](../explanation/wallet-evidence.md) | Public address with optional `--type`. Query an indexer or RPC provider. | Account evidence and the provider connection have different subjects. A provider certificate says nothing about the account's signing key. |
 | [`dns`](../architecture/dns-evidence.md) | Domain or saved DNS observations. | Published controls and the source of DNSSEC assurance. TLSA publication alone leaves the SMTP peer match open. |
 | [`email`](../how-to/scan/masterclass/email-security.md) | Domain, SMTP host and port, file, stdin, inbox or receipt. | Publisher policy, a session, message, delivery or provider assessment, depending on the evidence. |
 | [`dir`](../reference/cli.md#7-qureddy-scan-dir) | Local directory through Theia. | Cryptographic material found in files. |
@@ -233,7 +233,7 @@ In a wallet report `target.subject` identifies the account. Bitcoin and
 Litecoin checks read one transaction page. Check `summary.truncated`
 before interpreting an absent key. [Ethereum](../../src/qureddy/scanners/wallet/eth_records.py)
 can infer exposure from account state without reading the public key.
-The [provider certificate probe](../architecture/wallet-scanner-views.md#1-collection-sequence)
+The [provider certificate probe](../explanation/wallet-evidence.md#1-collection-sequence)
 contacts the configured primary host even if a fallback supplied the account
 data. A wallet scan reports these observations without a grade.
 
@@ -334,7 +334,7 @@ protocol version would be a different observation.
 
 [`collect_legacy_lane`](../../src/qureddy/scanners/tls/_collection.py)
 creates one record per protocol sweep and a separate record per
-accepted cipher. The [recorded sweep](../architecture/README.md#2-trace-a-finding-to-its-evidence)
+accepted cipher. The [recorded sweep](../architecture/architecture.md#from-a-badssl-handshake-to-defectdojo)
 accepted 3DES before timing out. Its partial coverage limits what we
 can say about the remaining suites.
 

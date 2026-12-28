@@ -11,7 +11,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
 Use [`ScanResult`](../../src/qureddy/core/models.py) to trace a finding
 to the observations that support it. The [enum table](#6-every-enum)
@@ -113,6 +113,11 @@ uses findings, observations and failure information. It tracks five
 dimensions in `PostureAxes` — `pqc_support`, `key_exchange`,
 `downgrade_resistance`, `authentication` and `protocol_hygiene`.
 
+[![Findings and evidence supply posture signals and facts. The five axes and the policy evaluation feed ScanInterpretation and the final summary.](../diagrams/architecture/posture-evaluation.svg)](../diagrams/architecture/posture-evaluation.svg)
+
+<details>
+<summary>Trace each input to the posture calculation</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How endpoint observations inform the posture assessment
@@ -128,6 +133,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 A TLS endpoint can negotiate a hybrid key exchange and still present a
 certificate with a classical signature. The interpretation keeps key
@@ -166,6 +173,11 @@ checks references in a `CatalogDefinition` and builds an immutable
 version, SHA-256 digest and whether that digest covers the canonical
 definition or published bytes.
 
+[![The catalog snapshot binds a receipt and valid entry IDs to the probe plan. The probe receipt records one outcome for each candidate in plan order.](../diagrams/architecture/probe-plan.svg)](../diagrams/architecture/probe-plan.svg)
+
+<details>
+<summary>Follow the catalog and receipt references</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How a TLS probe plan identifies its catalog
@@ -179,6 +191,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 The [offline TLS probe plan](../../src/qureddy/core/probe_plan.py) uses
 `ProbePlan.from_catalog()` to bind a plan to that receipt. Validation
@@ -253,6 +267,11 @@ calls, imports and inheritance. It also leaves type aliases unexpanded,
 so the [result tree](#2-the-result-tree) shows target types that have no
 direct edge from `ScanResult` in the generated graph.
 
+[![ScanResult contains Evidence and Finding records. Both reference Confidence. Evidence also uses ObservationType and Finding uses Severity.](../diagrams/architecture/model-relationships.svg)](../diagrams/architecture/model-relationships.svg)
+
+<details>
+<summary>View the ownership and enum relationships in Mermaid</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Reading ownership and enum references in the class graph
@@ -266,6 +285,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 <details>
 <summary>Expand the full generated graph of class relationships and enum references</summary>

@@ -14,67 +14,444 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     each with an example port and the first exchange on the connection.</desc>
   <defs>
     <style>
-      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#17334b; font-size:20px }
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#edf5fc; font-size:20px }
       .step { font-size:24px; font-weight:720; letter-spacing:-.35px }
       .head { font-size:21px; font-weight:680 }
       .code, .no, .tag { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace }
-      .code { font-size:19px; font-weight:600; fill:#075e5f }
-      .tag { font-size:16px; font-weight:700; letter-spacing:1.45px; fill:#396078 }
+      .code { font-size:19px; font-weight:600; fill:#7fe4cf }
+      .tag { font-size:16px; font-weight:700; letter-spacing:1.45px; fill:#91d5d1 }
       .no { fill:#fff; font-size:18px; text-anchor:middle; font-weight:700 }
-      .paper { fill:#fff; stroke:#c4d5de; stroke-width:1.5 }
-      .sub { font-size:18px; fill:#405c70 }
-      .rail { fill:none; stroke:#acc7cd; stroke-width:2 }
-      .flow { fill:none; stroke:#087b77; stroke-width:2.5; marker-end:url(#tip) }
-      .icon { fill:none; stroke:#087b77; stroke-width:2.4; stroke-linejoin:round; stroke-linecap:round }
-      .soft { fill:#e2f6f1; stroke:#9bcfc5; stroke-width:1.5 }
-      .teal { fill:#086b65 }
+      .paper { fill:#172330; stroke:#344756; stroke-width:1.5 }
+      .sub { font-size:18px; fill:#cad8e4 }
+      .rail { fill:none; stroke:#55717c; stroke-width:2 }
+      .flow { fill:none; stroke:#77d7c8; stroke-width:2.5; marker-end:url(#tip) }
+      .icon { fill:none; stroke:#77d7c8; stroke-width:2.4; stroke-linejoin:round; stroke-linecap:round }
+      .soft { fill:#132e33; stroke:#315c61; stroke-width:1.5 }
+      .teal { fill:#9fe7da }
       .white { fill:#fff }
       .light { fill:#beccdb }
       .mint { fill:#7ff0d5 }
       .center { text-anchor:middle }
-      .note { font-size:17px; fill:#405c70 }
+      .note { font-size:17px; fill:#cad8e4 }
       .cmd { font-family: "SFMono-Regular", Consolas, monospace; font-weight:600; font-size:19px; fill:#fff; text-anchor:middle }
-      .port { font-family: "SFMono-Regular", Consolas, monospace; font-weight:600; font-size:18px; fill:#0c5c59; text-anchor:end }
+      .port { font-family: "SFMono-Regular", Consolas, monospace; font-weight:600; font-size:18px; fill:#85dfcf; text-anchor:end }
       .wire { stroke:#60a5a2; stroke-width:2; fill:none }
-      .join { fill:#087b77 }
-      .inv { fill:#f0ecfd; stroke:#bab6dd; stroke-width:1.5 }
-      .purple { fill:#574288 }
+      .join { fill:#77d7c8 }
+      .inv { fill:#261f3e; stroke:#705895; stroke-width:1.5 }
+      .purple { fill:#cfbafa }
+      @media (prefers-reduced-motion: no-preference) {
+        .packet { animation: flow 3.2s linear infinite }
+      }
+      @keyframes flow { to { stroke-dashoffset: var(--end) } }
     </style>
     <marker id="tip" markerWidth="9" markerHeight="9" viewBox="0 0 10 10" refX="8" refY="5"
             orient="auto" markerUnits="userSpaceOnUse">
-      <path d="M0 0 10 5 0 10Z" fill="#087b77"/>
+      <path d="M0 0 10 5 0 10Z" fill="#77d7c8"/>
     </marker>
-    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
-      <circle cx="3" cy="3" r="1.3" fill="#769baa" opacity=".38"/>
-    </pattern>
-    <circle id="node" r="19" fill="#0b706c"/>
+    <linearGradient id="top" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#3e5060"/><stop offset=".52" stop-color="#31404f"/><stop offset="1" stop-color="#25313d"/></linearGradient>
+<linearGradient id="l" x2="0" y2="1"><stop stop-color="#24313e"/><stop offset="1" stop-color="#17202a"/></linearGradient>
+<linearGradient id="r" x2="0" y2="1"><stop stop-color="#1c2631"/><stop offset="1" stop-color="#10161e"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#78dacc" stop-opacity="0.26"/><stop offset="1" stop-color="#78dacc" stop-opacity="0"/></radialGradient>
+<radialGradient id="shade"><stop stop-color="#000000" stop-opacity="0.92"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>
+    <circle id="node" r="19" fill="#155e5b"/>
 
   </defs>
 
-  <rect width="1080" height="3552" rx="18" fill="#f3f7f9"/>
-  <path d="M0 18Q0 0 18 0H1062Q1080 0 1080 18V112H0Z" fill="#102a43"/>
+  <rect width="1080" height="3552" rx="18" fill="#0b1016"/>
+  <path d="M0 18Q0 0 18 0H1062Q1080 0 1080 18V112H0Z" fill="#101d28"/>
   <g transform="translate(29 16)" aria-hidden="true">
     <path d="M29 0 37 5 35 20Q53 28 54 44L49 56 50 64 36 79 37 54 46 48 47 42 33 48 32 58 29 62 26 58 25 48 11 42 12 48 21 54 22 79 8 64 9 56 4 44Q5 28 23 20L21 5Z" fill="#81e9d8"/>
     <path d="M29 4V23L9 37Q14 25 26 23L24 7Z" fill="#ecfffd"/>
-    <path d="M29 24 51 41 29 31 8 41Z" fill="#102a43"/>
+    <path d="M29 24 51 41 29 31 8 41Z" fill="#101d28"/>
     <path d="M29 32V59L33 54V47L47 41Z" fill="#317c91"/>
   </g>
   <text x="108" y="39" class="tag mint" style="font-size:18px;letter-spacing:3px">BREACHSAFE</text>
   <text x="106" y="84" class="white" style="font-size:38px;font-weight:700">QuReddy architecture</text>
-  <g aria-hidden="true">
-    <rect x="592" width="470" height="112" fill="url(#grid)"/>
-    <g stroke="#5bcdbd" fill="none" stroke-width="2.5">
-      <path d="M614 81H715L765 31H879L924 76H1080M716 22H799L831 54H992L1017 29H1080"/>
-      <path d="M805 112 837 80H963L1043 0" opacity=".5"/>
-    </g>
-    <g fill="#102a43" stroke="#71e3d2" stroke-width="4">
-      <circle cx="614" cy="81" r="6"/><circle cx="765" cy="31" r="6"/>
-      <circle cx="879" cy="31" r="6"/><circle cx="992" cy="54" r="6"/>
-    </g>
-    <circle cx="716" cy="22" r="6" fill="#71e3d2"/>
-    <circle cx="924" cy="76" r="6" fill="#71e3d2"/>
+  <g aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(0 6)">
+<path d="M626,77 L718,77 Q751,77 780.44,62.08 L794.56,54.92 Q824,40 857,40 L972,40" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
+</g>
+<path d="M626,77 L718,77 Q751,77 780.44,62.08 L794.56,54.92 Q824,40 857,40 L972,40" fill="none" stroke="#354351" stroke-width="14.7" />
+<path d="M626,77 L718,77 Q751,77 780.44,62.08 L794.56,54.92 Q824,40 857,40 L972,40" fill="none" stroke="#10171f" stroke-width="11.76" />
+<path d="M626,77 L718,77 Q751,77 780.44,62.08 L794.56,54.92 Q824,40 857,40 L972,40" fill="none" stroke="#24333e" stroke-width="6.86" />
+<path d="M626,77 L718,77 Q751,77 780.44,62.08 L794.56,54.92 Q824,40 857,40 L972,40" fill="none" stroke="#080f15" stroke-width="3.92" />
+<path d="M626,77 L718,77 Q751,77 780.44,62.08 L794.56,54.92 Q824,40 857,40 L972,40" fill="none" stroke="#78dacc" stroke-width="1.96" opacity="0.25"/>
+<path d="M626,77 L718,77 Q751,77 780.44,62.08 L794.56,54.92 Q824,40 857,40 L972,40" fill="none" stroke="#78dacc" stroke-width="17.64" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-65" opacity="0.085" style="--end:-307"/>
+<path d="M626,77 L718,77 Q751,77 780.44,62.08 L794.56,54.92 Q824,40 857,40 L972,40" fill="none" stroke="#78dacc" stroke-width="9.8" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-65" opacity="0.21" style="--end:-307"/>
+<path d="M626,77 L718,77 Q751,77 780.44,62.08 L794.56,54.92 Q824,40 857,40 L972,40" fill="none" stroke="#78dacc" stroke-width="3.92" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-65" opacity="0.95" style="--end:-307"/>
+<g transform="translate(729 77)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9" />
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#78dacc" stroke-width="4" />
+</g>
+</g>
+<g id="input-illustration">
+<g transform="translate(623 79)">
+<g transform="scale(0.315)">
+<ellipse cx="0" cy="10" rx="172.8" ry="91.8" fill="url(#shade)" stroke="none" stroke-width="1" />
+<g transform="translate(6 9)">
+<path d="M0,-70L121.24,0L0,70L-121.24,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-118.65,-8L0,60.5L0,68.5L-118.65,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,60.5L118.65,-8L118.65,0L0,68.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-76.5L118.65,-8L0,60.5L-118.65,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<path d="M-125.57,-17L0,55.5L0,64.5L-125.57,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,55.5L125.57,-17L125.57,-8L0,64.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-89.5L125.57,-17L0,55.5L-125.57,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<path d="M-120.38,-20L0,49.5L0,52.5L-120.38,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08" />
+<path d="M0,49.5L120.38,-20L120.38,-17L0,52.5Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08" />
+<path d="M0,-89.5L120.38,-20L0,49.5L-120.38,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16" />
+<path d="M-125.57,-29L0,43.5L0,52.5L-125.57,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,43.5L125.57,-29L125.57,-20L0,52.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-101.5L125.57,-29L0,43.5L-125.57,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<path d="M0,-96.5L116.91,-29L0,38.5L-116.91,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1" />
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-62.5" cy="62.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="-62.5" cy="62.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M-63.5,62.5L-61.5,62.5" fill="none" stroke="#111b22" stroke-width="1.2" />
+<ellipse cx="62.5" cy="62.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="62.5" cy="62.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M61.5,62.5L63.5,62.5" fill="none" stroke="#111b22" stroke-width="1.2" />
+<ellipse cx="-62.5" cy="-62.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="-62.5" cy="-62.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M-63.5,-62.5L-61.5,-62.5" fill="none" stroke="#111b22" stroke-width="1.2" />
+<ellipse cx="62.5" cy="-62.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="62.5" cy="-62.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M61.5,-62.5L63.5,-62.5" fill="none" stroke="#111b22" stroke-width="1.2" />
+</g>
+<path d="M-113.45,-34L0,31.5L0,35.5L-113.45,-30Z" fill="#0b1016" stroke="#24303b" stroke-width="1.08" />
+<path d="M0,31.5L113.45,-34L113.45,-30L0,35.5Z" fill="#0b1016" stroke="#24303b" stroke-width="1.08" />
+<path d="M0,-99.5L113.45,-34L0,31.5L-113.45,-34Z" fill="#1d2834" stroke="#24303b" stroke-width="1.16" />
+<path d="M-116.05,-74L0,-7L0,33L-116.05,-34Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-7L116.05,-74L116.05,-34L0,33Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-141L116.05,-74L0,-7L-116.05,-74Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<g transform="matrix(.866 .5 0 1 -116.05,-74)">
+<rect x="7" y="5" width="120" height="29" rx="3" fill="#15202a" stroke="#364654" stroke-width="1" />
+<rect x="12" y="12" width="40" height="11" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="14.4" y="14.3" width="35.2" height="6.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="16" y="16" width="32" height="3" rx="2" fill="#78dacc" stroke="none" stroke-width="1" />
+<rect x="64" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="71" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="78" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="85" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="92" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="99" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="106" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<ellipse cx="119" cy="19" rx="2.15" ry="2.15" fill="#f0ba69" stroke="none" stroke-width="0" />
+</g>
+<g transform="matrix(.866 -.5 0 1 0,-7)">
+<rect x="12" y="10" width="108" height="3" rx="1" fill="#0c131a" stroke="none" stroke-width="1" />
+<rect x="12" y="17" width="108" height="3" rx="1" fill="#0c131a" stroke="none" stroke-width="1" />
+<rect x="12" y="24" width="108" height="3" rx="1" fill="#0c131a" stroke="none" stroke-width="1" />
+</g>
+<path d="M-113.45,-78L0,-12.5L0,-8.5L-113.45,-74Z" fill="#0b1016" stroke="#24303b" stroke-width="1.08" />
+<path d="M0,-12.5L113.45,-78L113.45,-74L0,-8.5Z" fill="#0b1016" stroke="#24303b" stroke-width="1.08" />
+<path d="M0,-143.5L113.45,-78L0,-12.5L-113.45,-78Z" fill="#1d2834" stroke="#24303b" stroke-width="1.16" />
+<path d="M-116.05,-118L0,-51L0,-11L-116.05,-78Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-51L116.05,-118L116.05,-78L0,-11Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-185L116.05,-118L0,-51L-116.05,-118Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<g transform="matrix(.866 .5 0 1 -116.05,-118)">
+<rect x="7" y="5" width="120" height="29" rx="3" fill="#15202a" stroke="#364654" stroke-width="1" />
+<rect x="12" y="12" width="40" height="11" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="14.4" y="14.3" width="35.2" height="6.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="16" y="16" width="32" height="3" rx="2" fill="#78dacc" stroke="none" stroke-width="1" />
+<rect x="64" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="71" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="78" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="85" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="92" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="99" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="106" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<ellipse cx="119" cy="19" rx="2.15" ry="2.15" fill="#78dacc" stroke="none" stroke-width="0" />
+</g>
+<g transform="matrix(.866 -.5 0 1 0,-51)">
+<rect x="12" y="10" width="108" height="3" rx="1" fill="#0c131a" stroke="none" stroke-width="1" />
+<rect x="12" y="17" width="108" height="3" rx="1" fill="#0c131a" stroke="none" stroke-width="1" />
+<rect x="12" y="24" width="108" height="3" rx="1" fill="#0c131a" stroke="none" stroke-width="1" />
+</g>
+<path d="M-113.45,-122L0,-56.5L0,-52.5L-113.45,-118Z" fill="#0b1016" stroke="#24303b" stroke-width="1.08" />
+<path d="M0,-56.5L113.45,-122L113.45,-118L0,-52.5Z" fill="#0b1016" stroke="#24303b" stroke-width="1.08" />
+<path d="M0,-187.5L113.45,-122L0,-56.5L-113.45,-122Z" fill="#1d2834" stroke="#24303b" stroke-width="1.16" />
+<path d="M-116.05,-162L0,-95L0,-55L-116.05,-122Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-95L116.05,-162L116.05,-122L0,-55Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-229L116.05,-162L0,-95L-116.05,-162Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<g transform="matrix(.866 .5 0 1 -116.05,-162)">
+<rect x="7" y="5" width="120" height="29" rx="3" fill="#15202a" stroke="#364654" stroke-width="1" />
+<rect x="12" y="12" width="40" height="11" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="14.4" y="14.3" width="35.2" height="6.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="16" y="16" width="32" height="3" rx="2" fill="#78dacc" stroke="none" stroke-width="1" />
+<rect x="64" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="71" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="78" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="85" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="92" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="99" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<rect x="106" y="10" width="3" height="19" rx="1" fill="#0a1118" stroke="none" stroke-width="1" />
+<ellipse cx="119" cy="19" rx="2.15" ry="2.15" fill="#78dacc" stroke="none" stroke-width="0" />
+</g>
+<g transform="matrix(.866 -.5 0 1 0,-95)">
+<rect x="12" y="10" width="108" height="3" rx="1" fill="#0c131a" stroke="none" stroke-width="1" />
+<rect x="12" y="17" width="108" height="3" rx="1" fill="#0c131a" stroke="none" stroke-width="1" />
+<rect x="12" y="24" width="108" height="3" rx="1" fill="#0c131a" stroke="none" stroke-width="1" />
+</g>
+<path d="M0,-219L98.73,-162L0,-105L-98.73,-162Z" fill="#283541" stroke="#4b5e6d" stroke-width="1" />
+<g transform="matrix(.866 .5 -.866 .5 0 -162)">
+<rect x="-40" y="-31" width="80" height="3.5" rx="1" fill="#121d26" stroke="none" stroke-width="1" />
+<rect x="-40" y="-23.5" width="80" height="3.5" rx="1" fill="#121d26" stroke="none" stroke-width="1" />
+<rect x="-40" y="-16" width="80" height="3.5" rx="1" fill="#121d26" stroke="none" stroke-width="1" />
+<rect x="-40" y="-8.5" width="80" height="3.5" rx="1" fill="#121d26" stroke="none" stroke-width="1" />
+<rect x="-40" y="-1" width="80" height="3.5" rx="1" fill="#121d26" stroke="none" stroke-width="1" />
+<rect x="-40" y="6.5" width="80" height="3.5" rx="1" fill="#121d26" stroke="none" stroke-width="1" />
+<rect x="-40" y="14" width="80" height="3.5" rx="1" fill="#121d26" stroke="none" stroke-width="1" />
+<rect x="-40" y="21.5" width="80" height="3.5" rx="1" fill="#121d26" stroke="none" stroke-width="1" />
+<rect x="-40" y="29" width="80" height="3.5" rx="1" fill="#121d26" stroke="none" stroke-width="1" />
+</g>
+<g transform="matrix(.866 .5 -.866 .5 0 -163)">
+<g transform="rotate(-45)">
+<rect x="-51" y="-48" width="102" height="96" rx="7" fill="#172c33" stroke="#56737e" stroke-width="1.6" />
+<g transform="scale(1.5)">
+<path d="M-13 -6V-14a13 13 0 0 1 26 0v8" fill="none" stroke="#78dacc" stroke-width="4" />
+<rect x="-21" y="-7" width="42" height="30" rx="5" fill="#102d32" stroke="#78dacc" stroke-width="3" />
+<ellipse cx="0" cy="3" rx="3" ry="3" fill="#78dacc" stroke="none" stroke-width="0" />
+<path d="M0 4v8" fill="none" stroke="#78dacc" stroke-width="3" />
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+<g id="engine-illustration">
+<g transform="translate(839 71)">
+<g transform="scale(0.3)">
+<ellipse cx="0" cy="10" rx="235.52" ry="125.12" fill="url(#shade)" stroke="none" stroke-width="1" />
+<g transform="translate(6 9)">
+<path d="M0,-94.5L163.68,0L0,94.5L-163.68,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<ellipse cx="0" cy="-48" rx="222" ry="141" fill="url(#glow)" stroke="none" stroke-width="1" />
+<path d="M-156.75,-8L0,82.5L0,90.5L-156.75,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,82.5L156.75,-8L156.75,0L0,90.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-98.5L156.75,-8L0,82.5L-156.75,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<path d="M-163.68,-17L0,77.5L0,86.5L-163.68,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,77.5L163.68,-17L163.68,-8L0,86.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-111.5L163.68,-17L0,77.5L-163.68,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<path d="M-158.48,-20L0,71.5L0,74.5L-158.48,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08" />
+<path d="M0,71.5L158.48,-20L158.48,-17L0,74.5Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08" />
+<path d="M0,-111.5L158.48,-20L0,71.5L-158.48,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16" />
+<path d="M-163.68,-29L0,65.5L0,74.5L-163.68,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,65.5L163.68,-29L163.68,-20L0,74.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-123.5L163.68,-29L0,65.5L-163.68,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<path d="M0,-118.5L155.02,-29L0,60.5L-155.02,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1" />
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-84.5" cy="84.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="-84.5" cy="84.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M-85.5,84.5L-83.5,84.5" fill="none" stroke="#111b22" stroke-width="1.2" />
+<ellipse cx="84.5" cy="84.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="84.5" cy="84.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M83.5,84.5L85.5,84.5" fill="none" stroke="#111b22" stroke-width="1.2" />
+<ellipse cx="-84.5" cy="-84.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="-84.5" cy="-84.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M-85.5,-84.5L-83.5,-84.5" fill="none" stroke="#111b22" stroke-width="1.2" />
+<ellipse cx="84.5" cy="-84.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="84.5" cy="-84.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M83.5,-84.5L85.5,-84.5" fill="none" stroke="#111b22" stroke-width="1.2" />
+</g>
+<path d="M-152.42,-36L0,52L0,58L-152.42,-30Z" fill="#0d141d" stroke="#435565" stroke-width="1.08" />
+<path d="M0,52L152.42,-36L152.42,-30L0,58Z" fill="#0c141c" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-124L152.42,-36L0,52L-152.42,-36Z" fill="#1f2b33" stroke="#435565" stroke-width="1.16" />
+<path d="M-159.35,-66L0,26L0,56L-159.35,-36Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,26L159.35,-66L159.35,-36L0,56Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-158L159.35,-66L0,26L-159.35,-66Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<g transform="matrix(.866 .5 0 1 -159.35,-66)">
+<rect x="8" y="9" width="53" height="10.8" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="10.4" y="11.3" width="48.2" height="6.2" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="12" y="13" width="45" height="2.8" rx="2" fill="#78dacc" stroke="none" stroke-width="1" />
+<rect x="85" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+<rect x="99" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+<rect x="113" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+<rect x="127" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+<rect x="141" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+<rect x="155" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+</g>
+<g transform="matrix(.866 -.5 0 1 0,26)">
+<rect x="12" y="7" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1" />
+<rect x="12" y="13" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1" />
+<rect x="12" y="19" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1" />
+</g>
+<path d="M-152.42,-72L0,16L0,22L-152.42,-66Z" fill="#0d141d" stroke="#435565" stroke-width="1.08" />
+<path d="M0,16L152.42,-72L152.42,-66L0,22Z" fill="#0c141c" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-160L152.42,-72L0,16L-152.42,-72Z" fill="#1f2b33" stroke="#435565" stroke-width="1.16" />
+<path d="M-159.35,-102L0,-10L0,20L-159.35,-72Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-10L159.35,-102L159.35,-72L0,20Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-194L159.35,-102L0,-10L-159.35,-102Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<g transform="matrix(.866 .5 0 1 -159.35,-102)">
+<rect x="8" y="9" width="53" height="10.8" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="10.4" y="11.3" width="48.2" height="6.2" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="12" y="13" width="45" height="2.8" rx="2" fill="#78dacc" stroke="none" stroke-width="1" />
+<rect x="85" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+<rect x="99" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+<rect x="113" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+<rect x="127" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+<rect x="141" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+<rect x="155" y="9" width="9" height="10" rx="1" fill="#081118" stroke="#445568" stroke-width="0.7" />
+</g>
+<g transform="matrix(.866 -.5 0 1 0,-10)">
+<rect x="12" y="7" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1" />
+<rect x="12" y="13" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1" />
+<rect x="12" y="19" width="150" height="2.35" rx="0.9" fill="#0b1219" stroke="none" stroke-width="1" />
+</g>
+<path d="M-154.15,-106L0,-17L0,-13L-154.15,-102Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08" />
+<path d="M0,-17L154.15,-106L154.15,-102L0,-13Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08" />
+<path d="M0,-195L154.15,-106L0,-17L-154.15,-106Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16" />
+<path d="M-164.54,-117L0,-22L0,-11L-164.54,-106Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-22L164.54,-117L164.54,-106L0,-11Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-212L164.54,-117L0,-22L-164.54,-117Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<path d="M0,-206L154.15,-117L0,-28L-154.15,-117Z" fill="#202f3a" stroke="#536675" stroke-width="1" />
+<g transform="matrix(.866 .5 -.866 .5 0 -117)">
+<g transform="rotate(0)">
+<ellipse cx="-79" cy="-79" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="-79" cy="-79" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M-80,-79L-78,-79" fill="none" stroke="#111b22" stroke-width="1.2" />
+<path d="M-48 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-37 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-26 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-15 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-4 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M7 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M18 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M29 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M40 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M51 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+</g>
+<g transform="rotate(90)">
+<ellipse cx="-79" cy="-79" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="-79" cy="-79" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M-80,-79L-78,-79" fill="none" stroke="#111b22" stroke-width="1.2" />
+<path d="M-48 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-37 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-26 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-15 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-4 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M7 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M18 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M29 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M40 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M51 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+</g>
+<g transform="rotate(180)">
+<ellipse cx="-79" cy="-79" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="-79" cy="-79" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M-80,-79L-78,-79" fill="none" stroke="#111b22" stroke-width="1.2" />
+<path d="M-48 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-37 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-26 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-15 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-4 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M7 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M18 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M29 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M40 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M51 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+</g>
+<g transform="rotate(270)">
+<ellipse cx="-79" cy="-79" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="-79" cy="-79" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M-80,-79L-78,-79" fill="none" stroke="#111b22" stroke-width="1.2" />
+<path d="M-48 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-37 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-26 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-15 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M-4 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M7 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M18 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M29 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M40 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+<path d="M51 -84v14l4 4v8" fill="none" stroke="#608091" stroke-width="1.5" />
+</g>
+</g>
+<path d="M-104.79,-125L0,-64.5L0,-56.5L-104.79,-117Z" fill="#283641" stroke="#45616c" stroke-width="1.08" />
+<path d="M0,-64.5L104.79,-125L104.79,-117L0,-56.5Z" fill="#0e161c" stroke="#45616c" stroke-width="1.08" />
+<path d="M0,-185.5L104.79,-125L0,-64.5L-104.79,-125Z" fill="#13232b" stroke="#45616c" stroke-width="1.16" />
+<path d="M0,-181.5L97.86,-125L0,-68.5L-97.86,-125Z" fill="#10242b" stroke="#78dacc" stroke-width="2.2" />
+<path d="M0,-174.5L85.74,-125L0,-75.5L-85.74,-125Z" fill="#163439" stroke="#316765" stroke-width="1.4" />
+<ellipse cx="0" cy="-125" rx="134" ry="81" fill="url(#glow)" stroke="none" stroke-width="1" />
+<g transform="matrix(.866 .5 -.866 .5 0 -125)">
+<g transform="rotate(-45) scale(.85)">
+<path d="M-37,-17L-26,-27L-13,-33L-9,-54L3,-60L12,-54L10,-33L27,-25L38,-9L33,7L34,16L13,45L12,13L23,5L26,-4L7,6L3,15L-1,14L-6,5L-26,-4L-24,4L-14,12L-13,45L-33,19L-32,10L-39,-4Z" fill="#78dacc" stroke="none" stroke-width="1" />
+<path d="M-36 -10L0 -27L35 -10L0 -17Z" fill="#122d35" stroke="none" stroke-width="1" />
+<path d="M-35 -14L-13 -34L-8 -54L0 -58V-29Z" fill="#c1fff1" stroke="none" stroke-width="1" />
+<path d="M0 -14V12L6 5L24 -4Z" fill="#43988b" stroke="none" stroke-width="1" />
+</g>
+</g>
+</g>
+</g>
+</g>
+<g id="result-illustration">
+<g transform="translate(997 72)">
+<g transform="scale(0.39)">
+<ellipse cx="0" cy="10" rx="186.88" ry="99.28" fill="url(#shade)" stroke="none" stroke-width="1" />
+<g transform="translate(6 9)">
+<path d="M0,-75.5L130.77,0L0,75.5L-130.77,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-119.51,-8L0,61L0,69L-119.51,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,61L119.51,-8L119.51,0L0,69Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-77L119.51,-8L0,61L-119.51,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<path d="M-126.44,-17L0,56L0,65L-126.44,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,56L126.44,-17L126.44,-8L0,65Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-90L126.44,-17L0,56L-126.44,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<path d="M-121.24,-20L0,50L0,53L-121.24,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08" />
+<path d="M0,50L121.24,-20L121.24,-17L0,53Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08" />
+<path d="M0,-90L121.24,-20L0,50L-121.24,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16" />
+<path d="M-126.44,-29L0,44L0,53L-126.44,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,44L126.44,-29L126.44,-20L0,53Z" fill="url(#r)" stroke="#435565" stroke-width="1.08" />
+<path d="M0,-102L126.44,-29L0,44L-126.44,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16" />
+<path d="M0,-97L117.78,-29L0,39L-117.78,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1" />
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-63" cy="63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="-63" cy="63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M-64,63L-62,63" fill="none" stroke="#111b22" stroke-width="1.2" />
+<ellipse cx="63" cy="63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="63" cy="63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M62,63L64,63" fill="none" stroke="#111b22" stroke-width="1.2" />
+<ellipse cx="-63" cy="-63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="-63" cy="-63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M-64,-63L-62,-63" fill="none" stroke="#111b22" stroke-width="1.2" />
+<ellipse cx="63" cy="-63" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0" />
+<ellipse cx="63" cy="-63" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0" />
+<path d="M62,-63L64,-63" fill="none" stroke="#111b22" stroke-width="1.2" />
+</g>
+<path d="M-107.39,-42L6.93,24L6.93,32L-107.39,-34Z" fill="url(#l)" stroke="#546679" stroke-width="1.08" />
+<path d="M6.93,24L107.39,-34L107.39,-26L6.93,32Z" fill="url(#r)" stroke="#546679" stroke-width="1.08" />
+<path d="M-6.93,-100L107.39,-34L6.93,24L-107.39,-42Z" fill="url(#top)" stroke="#546679" stroke-width="1.16" />
+<path d="M-107.39,-52L6.93,14L6.93,22L-107.39,-44Z" fill="url(#l)" stroke="#546679" stroke-width="1.08" />
+<path d="M6.93,14L107.39,-44L107.39,-36L6.93,22Z" fill="url(#r)" stroke="#546679" stroke-width="1.08" />
+<path d="M-6.93,-110L107.39,-44L6.93,14L-107.39,-52Z" fill="url(#top)" stroke="#546679" stroke-width="1.16" />
+<path d="M-107.39,-62L6.93,4L6.93,12L-107.39,-54Z" fill="url(#l)" stroke="#546679" stroke-width="1.08" />
+<path d="M6.93,4L107.39,-54L107.39,-46L6.93,12Z" fill="url(#r)" stroke="#546679" stroke-width="1.08" />
+<path d="M-6.93,-120L107.39,-54L6.93,4L-107.39,-62Z" fill="url(#top)" stroke="#546679" stroke-width="1.16" />
+<path d="M-107.39,-72L6.93,-6L6.93,2L-107.39,-64Z" fill="url(#l)" stroke="#546679" stroke-width="1.08" />
+<path d="M6.93,-6L107.39,-64L107.39,-56L6.93,2Z" fill="url(#r)" stroke="#546679" stroke-width="1.08" />
+<path d="M-6.93,-130L107.39,-64L6.93,-6L-107.39,-72Z" fill="url(#top)" stroke="#546679" stroke-width="1.16" />
+<path d="M-107.39,-82L6.93,-16L6.93,-8L-107.39,-74Z" fill="url(#l)" stroke="#546679" stroke-width="1.08" />
+<path d="M6.93,-16L107.39,-74L107.39,-66L6.93,-8Z" fill="url(#r)" stroke="#546679" stroke-width="1.08" />
+<path d="M-6.93,-140L107.39,-74L6.93,-16L-107.39,-82Z" fill="url(#top)" stroke="#546679" stroke-width="1.16" />
+<path d="M-6.5,-136.75L101.76,-74.25L6.5,-19.25L-101.76,-81.75Z" fill="#243947" stroke="#78dacc" stroke-width="2.1" />
+<g transform="matrix(.866 .5 -.866 .5 0 -78)">
+<rect x="-49" y="-44" width="47" height="5" rx="1.5" fill="#78dacc" stroke="none" stroke-width="1" />
+<rect x="-50" y="-25" width="13" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1" />
+<rect x="-30" y="-25" width="77" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1" />
+<rect x="-50" y="-11" width="13" height="5" rx="2" fill="#f0ba69" stroke="none" stroke-width="1" />
+<rect x="-30" y="-11" width="61" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1" />
+<rect x="-50" y="3" width="13" height="5" rx="2" fill="#e57d78" stroke="none" stroke-width="1" />
+<rect x="-30" y="3" width="68" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1" />
+<rect x="-50" y="17" width="13" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1" />
+<rect x="-30" y="17" width="53" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1" />
+<rect x="-50" y="31" width="13" height="5" rx="2" fill="#78dacc" stroke="none" stroke-width="1" />
+<rect x="-30" y="31" width="79" height="4" rx="1.5" fill="#8495a5" stroke="none" stroke-width="1" />
+</g>
+</g>
+</g>
+</g>
   </g>
-
   <g transform="translate(0 -816)" aria-label="Read each row from the selected input to its collector and evidence">
     <use href="#node" x="49" y="979"/><text x="49" y="985" class="no">01</text>
     <text x="80" y="987" class="step">Input</text>
@@ -106,7 +483,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="1215.5" class="sub">TLS host or IP + port</text>
     <path d="M302 1209H323" class="wire"/>
     <path d="M323 1209H345" class="flow"/>
-    <rect x="349" y="1190" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1190" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1216" class="cmd">scan tls</text>
     <rect x="629" y="1190" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="1215.5" class="sub teal">Protocols, suites, groups and chain</text>
@@ -122,7 +499,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <path d="M302 1263H323" class="wire"/>
     <path d="M302 1307H323" class="wire"/>
     <path d="M323 1285H345" class="flow"/>
-    <rect x="349" y="1266" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1266" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1292" class="cmd">scan ssh</text>
     <rect x="629" y="1266" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="1291.5" class="sub teal">Server banner and KEXINIT offers</text>
@@ -138,7 +515,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <path d="M302 1372H323" class="wire"/>
     <path d="M302 1438H323" class="wire"/>
     <path d="M323 1405H345" class="flow"/>
-    <rect x="349" y="1386" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1386" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1412" class="cmd">scan ike</text>
     <rect x="629" y="1342" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="1367.5" class="sub teal">IKEv1 Main Mode replies</text>
@@ -165,7 +542,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <path d="M302 1584H323" class="wire"/>
     <path d="M302 1628H323" class="wire"/>
     <path d="M323 1584H345" class="flow"/>
-    <rect x="349" y="1565" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1565" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1591" class="cmd">scan cert</text>
     <rect x="629" y="1532" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="1557.5" class="sub teal">X.509 subject key and issuer signature</text>
@@ -181,7 +558,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="1688.5" class="sub">Bitcoin address</text>
     <path d="M302 1682H323" class="wire"/>
     <path d="M323 1682H345" class="flow"/>
-    <rect x="349" y="1663" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1663" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1689" class="cmd">scan wallet</text>
     <rect x="629" y="1663" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="1688.5" class="sub teal">Bitcoin indexer observations</text>
@@ -193,7 +570,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="1733.5" class="sub">Litecoin address</text>
     <path d="M302 1727H323" class="wire"/>
     <path d="M323 1727H345" class="flow"/>
-    <rect x="349" y="1708" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1708" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1734" class="cmd">scan wallet</text>
     <rect x="629" y="1708" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="1733.5" class="sub teal">Litecoin indexer observations</text>
@@ -205,7 +582,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="1778.5" class="sub">Ethereum address</text>
     <path d="M302 1772H323" class="wire"/>
     <path d="M323 1772H345" class="flow"/>
-    <rect x="349" y="1753" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1753" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1779" class="cmd">scan wallet</text>
     <rect x="629" y="1753" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="1778.5" class="sub teal">Ethereum JSON-RPC observations</text>
@@ -217,7 +594,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="1832.5" class="sub">DNS domain</text>
     <path d="M302 1826H323" class="wire"/>
     <path d="M323 1826H345" class="flow"/>
-    <rect x="349" y="1807" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1807" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1833" class="cmd">scan dns</text>
     <rect x="629" y="1807" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="1832.5" class="sub teal">DNS records, DNSSEC and DANE checks</text>
@@ -229,7 +606,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="1877.5" class="sub">Web origin</text>
     <path d="M302 1871H323" class="wire"/>
     <path d="M323 1871H345" class="flow"/>
-    <rect x="349" y="1852" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1852" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1878" class="cmd">scan dns</text>
     <rect x="629" y="1852" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="1877.5" class="sub teal">DNS checks on the exact hostname</text>
@@ -241,7 +618,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="1922.5" class="sub">DNS snapshot · JSON</text>
     <path d="M302 1916H323" class="wire"/>
     <path d="M323 1916H345" class="flow"/>
-    <rect x="349" y="1897" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1897" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1923" class="cmd">scan dns</text>
     <rect x="629" y="1897" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="1922.5" class="sub teal">Saved records and reported trust state</text>
@@ -254,7 +631,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="2013.5" class="sub">Mail domain</text>
     <path d="M302 2007H323" class="wire"/>
     <path d="M323 2007H345" class="flow"/>
-    <rect x="349" y="1988" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="1988" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="2014" class="cmd">scan email</text>
     <rect x="629" y="1988" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="2013.5" class="sub teal">Published mail controls</text>
@@ -266,7 +643,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="2058.5" class="sub">Host-only web URL</text>
     <path d="M302 2052H323" class="wire"/>
     <path d="M323 2052H345" class="flow"/>
-    <rect x="349" y="2033" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="2033" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="2059" class="cmd">scan email</text>
     <rect x="629" y="2033" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="2058.5" class="sub teal">Mail policy for the exact hostname</text>
@@ -278,7 +655,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="2103.5" class="sub">Mailbox address</text>
     <path d="M302 2097H323" class="wire"/>
     <path d="M323 2097H345" class="flow"/>
-    <rect x="349" y="2078" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="2078" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="2104" class="cmd">scan email</text>
     <rect x="629" y="2078" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="2103.5" class="sub teal">Domain policy for the mailbox domain</text>
@@ -290,7 +667,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="2148.5" class="sub">SMTP · host:587</text>
     <path d="M302 2142H323" class="wire"/>
     <path d="M323 2142H345" class="flow"/>
-    <rect x="349" y="2123" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="2123" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="2149" class="cmd">scan email</text>
     <rect x="629" y="2123" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="2148.5" class="sub teal">One SMTP session after STARTTLS</text>
@@ -302,7 +679,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="2193.5" class="sub">Implicit TLS · host:465</text>
     <path d="M302 2187H323" class="wire"/>
     <path d="M323 2187H345" class="flow"/>
-    <rect x="349" y="2168" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="2168" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="2194" class="cmd">scan email</text>
     <rect x="629" y="2168" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="2193.5" class="sub teal">One SMTP session over implicit TLS</text>
@@ -314,7 +691,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="2238.5" class="sub">MailHog · --inbox · 8025</text>
     <path d="M302 2232H323" class="wire"/>
     <path d="M323 2232H345" class="flow"/>
-    <rect x="349" y="2213" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="2213" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="2239" class="cmd">scan email</text>
     <rect x="629" y="2213" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="2238.5" class="sub teal">One original from the MailHog API</text>
@@ -326,7 +703,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="2283.5" class="sub">IMAPS · --inbox · 993</text>
     <path d="M302 2277H323" class="wire"/>
     <path d="M323 2277H345" class="flow"/>
-    <rect x="349" y="2258" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="2258" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="2284" class="cmd">scan email</text>
     <rect x="629" y="2258" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="2283.5" class="sub teal">One original from an IMAPS mailbox</text>
@@ -338,7 +715,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="2328.5" class="sub">Message file · .eml</text>
     <path d="M302 2322H323" class="wire"/>
     <path d="M323 2322H345" class="flow"/>
-    <rect x="349" y="2303" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="2303" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="2329" class="cmd">scan email</text>
     <rect x="629" y="2303" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="2328.5" class="sub teal">Message headers and signature evidence</text>
@@ -350,7 +727,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="2373.5" class="sub">Original message · stdin</text>
     <path d="M302 2367H323" class="wire"/>
     <path d="M323 2367H345" class="flow"/>
-    <rect x="349" y="2348" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="2348" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="2374" class="cmd">scan email</text>
     <rect x="629" y="2348" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="2373.5" class="sub teal">Message evidence read from the pipe</text>
@@ -362,7 +739,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="43" y="2418.5" class="sub">Saved receipt · JSON</text>
     <path d="M302 2412H323" class="wire"/>
     <path d="M323 2412H345" class="flow"/>
-    <rect x="349" y="2393" width="236" height="38" rx="10" fill="#143354" />
+    <rect x="349" y="2393" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="2419" class="cmd">scan email</text>
     <rect x="629" y="2393" width="385" height="38" rx="10" class="soft" />
     <text x="642" y="2418.5" class="sub teal">Imported delivery and verifier results</text>
@@ -417,7 +794,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <path d="M1014 2412H1040" class="wire"/>
     <circle cx="1040" cy="2412" r="4" class="join"/>
     <path d="M567 2455V2484" class="flow"/>
-    <rect x="30" y="2488" width="1020" height="53" rx="10" fill="#143354" />
+    <rect x="30" y="2488" width="1020" height="53" rx="10" fill="#234354" />
     <text x="540" y="2522" class="cmd">Selected native scan  /  observations and coverage</text>
   </g>
 
@@ -429,7 +806,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <path class="flow" d="M567 744V805"/>
     <text x="1030" y="792" class="tag" text-anchor="end">LOGICAL DATA FLOW</text>
     <rect x="82" y="809" width="970" height="93" rx="11" class="paper"/>
-    <path d="M393 826V885M722 826V885" stroke="#cadce4" stroke-width="1.6"/>
+    <path d="M393 826V885M722 826V885" stroke="#425865" stroke-width="1.6"/>
     <text x="101" y="841" class="head">Identity</text>
     <text x="101" y="868" class="sub">Asset IDs · evidence links</text>
     <text x="101" y="890" class="sub">Fingerprints · finding hashes</text>
@@ -446,7 +823,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="82" y="948" class="step">Assessment</text>
     <path class="flow" d="M567 902V960"/>
     <rect x="82" y="964" width="970" height="92" rx="11" class="paper"/>
-    <path d="M393 981V1039M722 981V1039" stroke="#cadce4" stroke-width="1.6"/>
+    <path d="M393 981V1039M722 981V1039" stroke="#425865" stroke-width="1.6"/>
     <text x="101" y="995" class="head">Current exposure</text>
     <text x="101" y="1022" class="sub">Weak protocols and ciphers</text>
     <text x="101" y="1044" class="sub">Severity · confidence</text>
@@ -462,10 +839,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <use href="#node" x="42" y="1094"/><text x="42" y="1100" class="no">06</text>
     <text x="82" y="1102" class="step">Canonical result</text>
     <path class="flow" d="M567 1056V1111"/>
-    <rect x="82" y="1116" width="970" height="105" rx="11" fill="#102a43"/>
+    <rect x="82" y="1116" width="970" height="105" rx="11" fill="#101d28"/>
     <text x="104" y="1163" class="code mint" style="font-size:27px">ScanResult</text>
     <text x="104" y="1192" class="sub light">One native run</text>
-    <path d="M312 1135V1202" stroke="#53728b" stroke-width="1.5"/>
+    <path d="M312 1135V1202" stroke="#93b6cd" stroke-width="1.5"/>
     <text x="339" y="1157" class="code white">scan</text>
     <text x="339" y="1192" class="code mint">assets[]</text>
     <text x="484" y="1157" class="code white">target</text>
@@ -483,7 +860,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <path d="M567 1221V1241H899V1278" class="flow"/>
     <path d="M567 1241V1278" class="flow"/>
     <path d="M567 1241H306V1278" class="flow"/>
-    <rect x="82" y="1282" width="314" height="40" rx="10" fill="#143354" />
+    <rect x="82" y="1282" width="314" height="40" rx="10" fill="#234354" />
     <text x="239" y="1309" class="cmd">Report views</text>
     <rect x="82" y="1330" width="314" height="34" rx="10" class="paper" />
     <text x="239" y="1353" class="sub center">Rich4</text>
@@ -493,7 +870,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="239" y="1431" class="sub center">JSON</text>
     <rect x="82" y="1447" width="314" height="34" rx="10" class="paper" />
     <text x="239" y="1470" class="sub center">JSONL</text>
-    <rect x="410" y="1282" width="314" height="40" rx="10" fill="#143354" />
+    <rect x="410" y="1282" width="314" height="40" rx="10" fill="#234354" />
     <text x="567" y="1309" class="cmd">Finding exports</text>
     <rect x="410" y="1330" width="314" height="34" rx="10" class="paper" />
     <text x="567" y="1353" class="sub center">CSV</text>
@@ -503,7 +880,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="567" y="1431" class="sub center">SARIF</text>
     <rect x="410" y="1447" width="314" height="34" rx="10" class="paper" />
     <text x="567" y="1470" class="sub center">OCSF JSONL</text>
-    <rect x="738" y="1282" width="314" height="40" rx="10" fill="#143354" />
+    <rect x="738" y="1282" width="314" height="40" rx="10" fill="#234354" />
     <text x="895" y="1309" class="cmd">CycloneDX CBOM</text>
     <rect x="738" y="1330" width="314" height="34" rx="10" class="paper" />
     <text x="895" y="1353" class="code center">scan.cdx.json</text>
@@ -538,12 +915,12 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
   <g transform="translate(0 2589)" aria-label="Inside scan tls. Direct TLS and all fourteen explicit upgrades">
     <path d="M30 116H1050" class="rail"/>
-    <rect x="30" y="134" width="132" height="38" rx="10" fill="#143354"/>
+    <rect x="30" y="134" width="132" height="38" rx="10" fill="#234354"/>
     <text x="96" y="160" class="cmd">scan tls</text>
     <text x="178" y="161" class="step">TLS listeners</text>
     <text x="1050" y="159" class="tag teal" text-anchor="end">1 DIRECT  /  14 UPGRADES</text>
     <text x="30" y="197" class="sub">Choose one mode for the service. Ports are examples. Without a port, QuReddy uses 443 even with --starttls.</text>
-    <rect x="30" y="212" width="1020" height="45" rx="10" fill="#143354" />
+    <rect x="30" y="212" width="1020" height="45" rx="10" fill="#234354" />
     <text x="540" y="241" class="cmd">qureddy scan tls HOST:PORT [--starttls MODE]</text>
     <g aria-label="Direct TLS">
     <rect x="30" y="284" width="328" height="99" rx="10" class="soft" />

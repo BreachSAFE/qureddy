@@ -39,7 +39,7 @@ inside an image. [QuScore](quscore.md) explains which results earn a grade.
 | [Mail domain](reference/cli.md#mail-domain-dns) | `scan dns` | Published controls, DNSSEC and TLSA records |
 | [Email](how-to/scan/masterclass/email-security.md) | `scan email` | Domain policy, SMTP transport, message signatures or saved delivery evidence |
 | [X.509 certificates](how-to/sample-output.md#5-compare-certificate-and-tls-results) | `scan cert` | Public keys, signatures, validity and permitted use |
-| [Public wallet](reference/cli.md#6-qureddy-scan-wallet) | `scan wallet` | Address type and public account evidence |
+| [Public wallet](reference/cli.md#6-qureddy-scan-wallet) | `scan wallet` | Address type, public account details and [provider evidence](explanation/wallet-evidence.md) |
 | [Directory](reference/cli.md#7-qureddy-scan-dir) | `scan dir` | Cryptographic files in a local tree |
 | [Container image](reference/cli.md#8-qureddy-scan-image) | `scan image` | Cryptographic files packaged in an OCI image |
 
@@ -89,7 +89,9 @@ Browse [all how-to guides](how-to/),
 
 ## 3. How QuReddy works
 
-- **Trace a scan.** Find the collector for each command in the [architecture map](architecture/README.md).
+- **Trace a scan.** Follow the [scanner and service map](architecture/README.md#scanner-and-service-map)
+  from input to report. The [system architecture](architecture/architecture.md) covers
+  runtime dependencies and the boundaries between QuReddy and external tools.
 - **Understand a finding.** Follow a result through the [data model](architecture/data-model.md) or trace a [DNS policy decision](architecture/dns-evidence.md).
 - **Follow the code.** The [application deep dive](architecture/application-deep-dive.md) maps command handlers to collectors, scoring and report writers.
 
