@@ -15,7 +15,12 @@ Why can two reports for the same mail server have different grades?
 `scan tls` with `--starttls smtp` measures endpoint capabilities.
 `scan email` with a server and port checks one SMTP connection.
 The distinction starts in the command parser and follows the evidence
-all the way to the exported finding.
+all the way to the exported finding. A TLS endpoint score describes the
+server's measured options. An email transport score describes the verified
+session. The two probes can even see different certificates behind a load balancer.
+
+For a hands-on exercise, [trace a certificate through a complete bundle](../masterclasses/architecture.md).
+Use this page to find the code that owns a field.
 
 ## Contents
 
@@ -65,6 +70,12 @@ the commands on Typer's `scan_app`. Follow a handler to its first decision.
 
 ## 3. Runtime call graph
 
+The [import contract](../../pyproject.toml) orders packages from `cli` through
+`output` and `scanners` to `core`. A lower layer cannot import a higher one.
+At runtime the CLI can call a scanner directly, receive its result and pass
+that result to a renderer. Following the import order as a sequence of calls
+would put rendering before collection.
+
 [`_RootGroup.parse_args`](../../src/qureddy/cli/main.py) routes a domain,
 web origin or `.eml` immediately after `scan` to `scan email`. For example,
 `qureddy scan example.org` and `qureddy --email example.org` reach the same parser.
@@ -108,9 +119,20 @@ Use `scan.json` to reconstruct a finding and check what the collector measured.
 [`canonicalize_inventory`](../../src/qureddy/core/ids.py) resolves crypto
 metadata, assigns stable identities and rewrites temporary evidence links.
 Repeated occurrences keep distinct IDs. `scan_id` identifies one execution,
-while `finding_hash` identifies a conclusion across runs.
+while `finding_hash` identifies a conclusion across runs. The order of
+assembly depends on when the scanner has enough evidence to assess it.
+
+| Path | When identifiers become stable |
+| --- | --- |
+| [TLS](../../src/qureddy/scanners/tls/scanner.py) and [email](../../src/qureddy/scanners/email/report.py) | The scanners canonicalize the inventory before computing the final summary. A factor can cite its source directly. |
+| [Certificate file](../../src/qureddy/scanners/cert/scanner.py) | The scanner builds a summary first. `canonicalize_scan_result` uses the old-to-new ID map to update finding links and summary references. |
+
+On reload, [`ScanResult._validate_assessment`](../../src/qureddy/core/models.py)
+checks the assessment and any recorded signature exposure. Separately,
 [`build_index`](../../src/qureddy/output/index.py) rejects duplicate IDs
-and dangling links when building the renderer's lookup tables.
+and dangling links when building renderer lookup tables. A valid link
+can still point to the wrong subject. Compare the linked observation
+with the finding's claim.
 
 ## 5. Collection contracts and registry
 
@@ -121,12 +143,16 @@ and dangling links when building the renderer's lookup tables.
   selected collector implements `ScanCollector`. Wallet creates `WalletScanner` directly.
 - **Which guidance belongs to a finding?** [`guidance_fields`](../../src/qureddy/core/rules.py)
   looks up `rule_id` in [`data/registry.json`](../../src/qureddy/data/registry.json).
-  It merges citations and, for eligible findings, descriptions and remediation.
-  DNS and email keep their own wording. The finding model uses the same
-  registry for CWE and CVSS mappings.
+  Registered rules merge unique citations in scanner-first order. A DNS
+  or email rule, a DNS or email asset, or a finding that already has a
+  hash keeps its existing wording. This includes a `tls.cert.*` finding
+  on an SMTP asset. Other new findings also merge distinct description
+  and remediation sentences. `Finding` derives CWE IDs from the rule
+  and fills missing CVSS from the first mapped CWE when available.
 
 TLS rule conditions live in [`core/policy.py`](../../src/qureddy/core/policy.py).
-The [proposed crypto registry](../reference/crypto-registry.md) is a design document.
+The [registry guide](../reference/crypto-registry.md) separates guidance,
+algorithm metadata and eligibility for a grade.
 
 ## 6. TLS pipeline
 
@@ -156,7 +182,10 @@ attributing a missing cipher measurement to the server.
 [`read_kexinit_offer`](../../src/qureddy/scanners/ssh/probe.py) parses the
 banner and KEXINIT lists before login. An [`offered` score](../../src/qureddy/core/ssh_score.py)
 requires classified key exchange and host key offers from one server.
-The server's list alone cannot establish what a client negotiated.
+At least one exchange needs an assigned NIST category. Zero counts as
+classified. An unnumbered hybrid can earn credit alongside a classified
+exchange but cannot establish the baseline alone. The offer list leaves
+the client’s actual choice unknown.
 
 ### IKE
 
@@ -165,13 +194,19 @@ The server's list alone cannot establish what a client negotiated.
 IKEv1 Aggressive and IKEv2. With `--nat-t`, each mode tries UDP 4500 first.
 A response skips that mode's fallback to a different target port. Responder
 observations alone cannot establish an authenticated tunnel, so IKE is ungraded.
+The [IKE masterclass](../masterclasses/ike.md) traces three rejections to one finding.
 
 ## 8. Evaluation and policy
 
-[`scan_readiness`](../../src/qureddy/scanners/common/rollup.py) prioritizes
-a positive post-quantum finding backed by negotiated or observed evidence.
-With offers alone, a classical weakness takes precedence. Severity remains
-independent. A TLS endpoint grade requires a measured version and cipher suite.
+[`build_scan_summary`](../../src/qureddy/scanners/common/posture.py) assigns
+readiness from the interpretation, ranks finding severity separately and
+calls `scan_quscore` for the applicable assessment. Read each field in context.
+
+| Field | How to interpret it |
+| --- | --- |
+| `summary.readiness` | The [default rollup](../../src/qureddy/scanners/common/rollup.py) prioritizes observed or negotiated post-quantum evidence. With offers alone, a classical weakness takes precedence. Unresolved PQ measurements can leave readiness unknown. |
+| `summary.highest_severity` | The highest severity among the findings. A hybrid negotiation can coexist with a severe finding about another enabled protocol. |
+| `summary.quscore` | A grade for its stated scope. TLS needs a measured version and cipher suite. [Email](../../src/qureddy/scanners/email/posture.py) can have a grade with readiness `unknown`. [DNS](../../src/qureddy/scanners/dns/report.py) uses `not_applicable` for readiness. |
 
 [`validate_assessment`](../../src/qureddy/core/score_policy.py) checks the
 method and scope against the scanner and recomputes certificate, DNS and
@@ -273,14 +308,21 @@ message digest establish `delivery` scope. DKIM signatures must match the
 asset, digest and author domain. Receiver or Postmaster evidence can support
 a `provider` score. Published DNS controls have `policy` scope.
 [`email_scores`](../../src/qureddy/core/email_score.py) keeps companion
-publisher and delivery scores when needed. In exports, use
-`result.quscore_for(finding)` to select the assessment linked to each finding.
+publisher and delivery scores when needed.
+
+For a finding row, [`quscore_metadata_for`](../../src/qureddy/core/models.py)
+calls `quscore_for(finding)`. It selects the relevant subject. A DNS
+resolver failure in an email report carries no email grade, even when
+the publisher policy earned one. Copying `summary.quscore` into every
+[CSV row](../../src/qureddy/output/csv_prisma.py) would misattribute that score.
 
 ## 9. Output projections
 
-[`select_output`](../../src/qureddy/cli/_options.py) routes repeated `--format`
-flags with `-o DIRECTORY` to selected files. `--output-dir` includes standard
-reports, requested extras and a manifest.
+[`select_output`](../../src/qureddy/cli/_options.py) chooses a destination.
+One format writes to stdout or a named file. Repeated `--format` flags
+write named files in the current directory or in `-o DIRECTORY`. A single
+format with an existing directory also selects file mode. `--output-dir`
+adds the standard reports and a manifest. It cannot be combined with `-o`.
 
 - [`_render_projection_files`](../../src/qureddy/cli/_render.py) writes
   `scan.json`, `scan.jsonl`, `scan.csv`, `scan.md` and full-detail `scan.rich.txt`.
@@ -290,15 +332,20 @@ reports, requested extras and a manifest.
 - [`build_cbom_payload`](../../src/qureddy/output/cbom.py) supplies both
   `scan.cdx.json` and `cbom.md`. Requested HTML and PDF reports pass the same
   bundled CBOM bytes to [`breachsafe-pdf`](../../src/qureddy/output/document.py).
-  [Email checks](../../src/qureddy/output/email_document.py) compare the
-  converted report's identity, grade and scope with the result.
+  A standalone document request builds the CBOM in memory. The
+  [email checks](../../src/qureddy/output/email_document.py) compare the
+  rendered header’s identity, grade and scope with the result. For PDF,
+  the check reads the first page with `pdftotext`.
 - [`certificate_artifacts`](../../src/qureddy/output/certificate_files.py)
   adds `certificate.pem` and `evidence.csv` only when public PEM is present.
   Both preserve repeated occurrences and TLS wire order. Join the CSV to
   `scan.json` by evidence ID because a fingerprint can repeat.
 
 [`publish_bundle`](../../src/qureddy/cli/_bundle.py) writes `manifest.json`
-last with the size and SHA-256 digest of each artifact.
+last with the size and SHA-256 digest of each artifact. It stages the
+files first and attempts rollback if a replacement fails. A valid manifest
+establishes which bytes were published. To check the exported fields,
+[compare projections from the same run](../masterclasses/architecture.md#5-compare-the-same-finding).
 
 ## 10. Errors, logging, retries, and exit codes
 

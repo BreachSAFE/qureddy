@@ -539,6 +539,10 @@ CycloneDX inventory. Directory and image scans take the separate Theia path.
 
 </details>
 
+The [architecture masterclass](docs/masterclasses/architecture.md) follows a BadSSL
+finding into DefectDojo and shows how to compare JSON, Nuclei and a CycloneDX
+inventory from one offline scan.
+
 ### 5.1 DefectDojo integration
 
 Import `scan.nuclei.jsonl` using DefectDojo’s [Nuclei Scan](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)

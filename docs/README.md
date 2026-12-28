@@ -79,12 +79,15 @@ to distinguish a published TLSA record from an authenticated one.
   [import findings into DefectDojo](how-to/sample-output.md) or
   [generate a CycloneDX CBOM](how-to/generate-a-cbom.md) and [open it in CRYPT](how-to/sample-output.md#4-save-a-cbom-in-crypt).
 
+The [masterclasses](masterclasses/README.md) follow a BadSSL finding, a signed mail
+delivery and three IKE replies from observation to report.
+
 Browse [all how-to guides](how-to/),
 [reference material](reference/) or [design explanations](explanation/).
 
 ## 3. Contributor documentation
 
-Start with the [application deep dive](contributors/application-deep-dive.md).
+Start with the [architecture map](architecture/README.md) or the [application deep dive](contributors/application-deep-dive.md).
 Use the [data model](architecture/data-model.md) to locate a field and the
 [DNS evidence guide](architecture/dns-evidence.md) to trace a policy decision.
 The [contributor index](contributors/) covers coding rules, review and release checks.

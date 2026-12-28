@@ -20,10 +20,11 @@ Read the [contribution policy](../../CONTRIBUTING.md) before changing the reposi
 
 | Task | Read first |
 | --- | --- |
+| Follow a finding through the product | [Architecture masterclass](../masterclasses/architecture.md) and [architecture map](../architecture/README.md) |
 | Trace a command | [Application deep dive](application-deep-dive.md) and [scanner contract](../reference/scan-contract.md) |
 | Follow a DNS or email finding | [Domain evidence](../architecture/dns-evidence.md), [mail routing](application-deep-dive.md#email-routing-and-score-scopes) and [scoring](../quscore.md) |
 | Change an interface | [CLI design](cli-design-rules.md) and [data model](../architecture/data-model.md) |
-| Prepare a contribution | [Coding rules](coding-rules.md), [examples](examples.md) and [OSS standards](oss-standards.md) |
+| Prepare a contribution | [Coding rules](coding-rules.md), [examples](examples.md) and [Repository and release evidence](oss-standards.md) |
 | Verify a change | [Review process](review-process.md), [CycloneDX conformance](cbom-conformance.md) and [local release checks](local-release-gate.md) |
 
 ## Review a change

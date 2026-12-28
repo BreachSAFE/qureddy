@@ -224,8 +224,8 @@ Adding a runtime dependency requires PR justification per Rule 13.1:
 GPL, AGPL, and LGPL dependencies do not meet the documented dependency policy.
 Reviewers verify license compatibility before accepting a runtime dependency;
 the current CI does not automate that decision with `pip-licenses`.
-The optional stock `ike-scan` program is a separately installed executable, not
-a linked or distributed Python runtime dependency.
+The Python package calls `ike-scan` as a separate executable. The Docker image
+installs the operating system package and retains its copyright notice.
 
 ## 8. Security
 

@@ -26,6 +26,7 @@ Use the [CLI reference](cli.md) for commands and the [JSON schema](json-schema.m
 | What produced a finding? | [Evidence](json-schema.md#7-evidence), [registry guidance](json-schema.md#finding-registry), [scanner contract](scan-contract.md) |
 | What survives an export? | [Output formats](cli.md#10-output-formats), [CycloneDX CBOM](cbom.md), [occurrence provenance](cbom-occurrence-provenance.md) |
 | What should automation check? | [Exit codes](exit-codes.md), [failure categories](failure-categories.md), [host integration](host-integration.md) |
+| Where is the underlying standard? | [Standards by protocol and report field](../references/README.md) |
 | Where is a change tracked? | [Releases and milestones](milestones.md) |
 
 ## Investigate a scan
