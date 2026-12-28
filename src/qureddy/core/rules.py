@@ -17,8 +17,8 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from qureddy.core.models import Finding
 
-# DNS and email own their guidance, including certificates on SMTP assets.
-_SCANNER_OWNED = frozenset({"dns", "email"})
+# DNS and email own their wording, including certificates on SMTP assets.
+_SCANNER_WORDING = frozenset({"dns", "email"})
 
 
 @cache
@@ -79,28 +79,31 @@ def _merge_text(observed: str | None, guidance: str) -> str:
 
 
 def guidance_fields(finding: Finding, *, asset_protocol: str) -> dict[str, object]:
-    """Attach the final rule's text and citations once. Preserve issued reports on replay."""
+    """Merge citations for every registered rule before deciding who owns the wording."""
     key = finding.rule_id
-    if finding.finding_hash or key.partition(".")[0] in _SCANNER_OWNED:
-        return {}
-    if asset_protocol in _SCANNER_OWNED:
-        return {}
     rule = _load_rules()["rules"].get(key)
     if rule is None:
         return {}
-    links = rule.get("references")
-    if not isinstance(links, list) or not links:
-        raise ValueError(f"Missing references for {key}")
-    if not all(isinstance(link, str) and link.strip() for link in links):
+    links = rule.get("references", [])
+    if not isinstance(links, list) or not all(
+        isinstance(link, str) and link.strip() for link in links
+    ):
         raise ValueError(f"Invalid references for {key}")
+    fields: dict[str, object] = {
+        "references": tuple(dict.fromkeys(link.strip() for link in (*finding.references, *links))),
+    }
+    if finding.finding_hash or key.partition(".")[0] in _SCANNER_WORDING:
+        return fields
+    if asset_protocol in _SCANNER_WORDING:
+        return fields
+    if not links:
+        raise ValueError(f"Missing references for {key}")
     action = rule.get("remediation")
     if not isinstance(action, str) or not action.strip():
         raise ValueError(f"Invalid remediation for {key}")
-    return {
-        "description": _merge_text(finding.description, description_for_rule(key)),
-        "references": tuple(dict.fromkeys(link.strip() for link in (*finding.references, *links))),
-        "remediation": _merge_text(finding.remediation, action),
-    }
+    fields["description"] = _merge_text(finding.description, description_for_rule(key))
+    fields["remediation"] = _merge_text(finding.remediation, action)
+    return fields
 
 
 def cwe_name(cwe_id: str) -> str | None:
