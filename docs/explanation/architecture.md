@@ -26,6 +26,8 @@ The command and its input determine what the report can establish.
 4. [How findings link to evidence](#4-how-findings-link-to-evidence)
 5. [Coverage and completion](#5-coverage-and-completion)
 6. [Report publication](#6-report-publication)
+   - [Which fields survive each export](#which-fields-survive-each-export)
+   - [Trace a missing field](#trace-a-missing-field)
 
 ## 1. How a scan reaches a report
 
@@ -130,18 +132,68 @@ negotiation still counts. The certificate remains unassessed.
 
 ## 6. Report publication
 
-Selecting several formats reuses one result. A report writer can include
-the certificate collected during a handshake without reconnecting to the
-server. The [CycloneDX CBOM](../reference/cbom.md) describes observed
-assets and their relationships. Finding exports such as CSV can have no
-data rows even when the JSON report contains observations.
+For seven native commands the [renderer](../../src/qureddy/cli/_render.py)
+receives a `ScanResult`. It can write several formats from one capture.
+Directory and image inventories follow the [Theia path](#1-how-a-scan-reaches-a-report).
 
-With `--output-dir`, QuReddy stages the [bundle files](../../README.md#5-output-formats-defectdojo-and-cboms)
-and publishes `manifest.json` last. The manifest lists file names, sizes
-and SHA-256 digests. Its `complete` status refers to publication. Check
-the scan's coverage separately before accepting an assessment.
+```mermaid
+flowchart TD
+    accTitle: How one native scan becomes a report bundle
+    accDescr: The renderer writes report files from ScanResult. One inventory feeds both CBOM formats and the document converter. Certificate evidence supplies two optional files. The bundle publishes its manifest last.
+    S["ScanResult"]:::focus --> Reports["JSON, JSONL, Rich4<br/>and scan Markdown"]
+    S --> Findings["CSV, Nuclei, SARIF<br/>and OCSF"]
+    S --> C["CycloneDX builder"]
+    S -->|Public PEM| P["certificate.pem<br/>evidence.csv"]
+    C --> CM["cbom.md"]
+    C --> CJ["scan.cdx.json"]
+    CJ -->|Requested| D["breachsafe-pdf<br/>HTML and PDF"]
+    Reports --> B["Publish selected files"]
+    Findings --> B
+    P --> B
+    CM --> B
+    CJ --> B
+    D --> B
+    B --> F["manifest.json last"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
-See the [CLI reference](../reference/cli.md) for inputs and output options.
-For implementation details, follow the [application deep dive](../contributors/application-deep-dive.md),
-[generated data model](../architecture/data-model.md) and
-[contributor coding rules](../contributors/coding-rules.md).
+### Which fields survive each export
+
+| Output | Where to look | What can be absent |
+| --- | --- | --- |
+| [JSON](../reference/json-schema.md) | Start with `scan.json` for the target, coverage, assets, evidence, findings and summary. | A field can be inapplicable to the target. DNS omits the traffic interpretation. |
+| [JSONL](../../src/qureddy/output/jsonl.py) | Finding records, applicable TLS 1.3 cipher suite records and a final summary. | Individual inventory observations have no guaranteed row. |
+| [Rich4](../architecture/rich4.md) and [Markdown](markdown-output-architecture.md) | Rich4 selects sections by evidence and verbosity. `scan.md` lists records by field path. | A default terminal view can hide details available at `-vvv`. |
+| [CSV](../../src/qureddy/output/csv_prisma.py) and [Nuclei](../../src/qureddy/output/nuclei_jsonl.py) | `scan.csv` rows and Nuclei events represent findings. Check the description, remediation and references on the source finding first. | Neither produces a separate row for every certificate. Nuclei omits the native JSONL summary. |
+| [SARIF](../../src/qureddy/output/sarif.py) and [OCSF](../../src/qureddy/output/ocsf.py) | SARIF groups results in a run. OCSF writes individual finding events. | A coverage gap without a finding has no corresponding finding event. |
+| [CBOM](../reference/cbom.md) | Trace `bom-ref`, dependencies, occurrences and annotation subjects. `cbom.md` reads the same inventory. | DNS policy can yield observations without identifying any cryptographic component. |
+| [HTML and PDF](../../src/qureddy/output/document.py) | The converter reads the serialized CBOM. In a full bundle the CLI reuses the bytes written to `scan.cdx.json`. | A value visible only in native evidence may never reach the converter. |
+
+### Trace a missing field
+
+For example, when a certificate appears in Rich4 but seems absent in PDF,
+use the same [bundle](../reference/cli.md#10-output-formats) throughout.
+
+1. **Confirm capture.** Check `evidence[].certificate` and the coverage
+   receipt in `scan.json`. Compare the DER fingerprint and evidence ID.
+   A certificate can occur more than once.
+2. **Check inventory.** Inspect certificate components in `scan.cdx.json`.
+   If the component is missing here, inspect the [CBOM builder](../../src/qureddy/output/cbom.py).
+   Schema validation alone cannot tell whether the inventory is complete.
+3. **Check presentation.** If the component is present in the CBOM and
+   [`cbom.md`](markdown-output-architecture.md#3-cbom-document), compare
+   the requested HTML or PDF with that component. For email reports the
+   [document checks](../../src/qureddy/output/email_document.py) also compare
+   identity and assessment fields.
+
+`--output-dir` writes the standard bundle and requested extras. The
+[bundle writer](../../src/qureddy/cli/_bundle.py) publishes `manifest.json`
+last with each artifact’s name, size and SHA-256 digest. Its `complete`
+status refers to file publication. Check scan coverage separately.
+Repeated `--format` options with `-o DIRECTORY` write just the selected
+reports without a manifest.
+
+Follow the [application deep dive](../contributors/application-deep-dive.md#9-output-projections)
+for function names or the [data model](../architecture/data-model.md)
+to locate the source of a field.

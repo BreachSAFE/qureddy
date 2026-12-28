@@ -157,7 +157,7 @@ ending in `.pem`, `.crt`, `.cer`, `.der` or `.cert`.
 | `--openssl PATH` | `/opt/openssl/bin/openssl` | Use an explicit OpenSSL 3.5.x executable (minimum 3.5.8). Certificate scans ignore `QUREDDY_OPENSSL` and do not search `PATH`. |
 | `--timeout SECONDS` | `30` | Allow 1–300 seconds per local OpenSSL operation |
 | `--format`, `-o`, `--output-dir` | `rich` on stdout | Choose [formats and destinations](#10-output-formats) |
-| `--compact`, `--deterministic`, `--min-severity` | Off | Minify JSON or CBOM, omit per-run identity or filter the Rich findings table |
+| `--compact`, `--deterministic`, `--min-severity` | Off | Minify JSON or CBOM, omit per-run CBOM identity or filter the Rich findings table |
 | `-v`, `-vv`, `-vvv`, `--json-logs`, `-q` | Off | Increase detail, use structured logs or quiet diagnostics |
 
 ```sh
@@ -458,7 +458,7 @@ qureddy scan ssh [OPTIONS] TARGET
 | `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | count | `0` | Equivalent aliases: level 1 INFO, level 2 DEBUG, level 3 DEBUG plus traceability detail; `--verbose` is repeatable |
 | `--json-logs` | flag | off | Write structured diagnostic logs to standard error |
 | `-q`, `--quiet` | flag | off | Suppress non-error diagnostic logs |
-| `--deterministic` | flag | off | Omit per-run identity (serial, timestamps, scan id and timing) so the CBOM or JSON is byte-identical across runs for content addressing |
+| `--deterministic` | flag | off | Omit per-run CBOM identity and timing. Native JSON keeps its scan ID and timestamps |
 | `-h`, `--help` | flag | n/a | Print SSH help and exit |
 
 The SSH scanner reads the server identification and KEXINIT offer through a
@@ -502,7 +502,7 @@ qureddy scan tls [OPTIONS] TARGET
 | `--json-logs` | flag | off | Write structured diagnostic logs to standard error |
 | `-q`, `--quiet` | flag | off | Suppress non-error diagnostic logs |
 | `--log` | path | standard error | Capture the run's structured logs to a file at INFO and above; honors `--json-logs`; `-q` only quiets stderr and does not empty the explicit log; standard output stays the `--format` data channel; a bad path exits `4` |
-| `--deterministic` | flag | off | Omit per-run identity (serial, timestamps, scan id and timing) so the CBOM or JSON is byte-identical across runs for content addressing |
+| `--deterministic` | flag | off | Omit per-run CBOM identity and timing. Native JSON keeps its scan ID and timestamps |
 | `-h`, `--help` | flag | n/a | Print TLS help and exit |
 
 `--timeout` applies to each capability, handshake, legacy protocol, and
