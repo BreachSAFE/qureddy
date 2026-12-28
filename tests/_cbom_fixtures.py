@@ -15,8 +15,13 @@ import json
 import locale
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
+from cryptography import x509
+from cryptography.hazmat.primitives.serialization import Encoding
+
+from qureddy.core.certificate import CertificateDetails, ChainPosition
 from qureddy.core.models import (
     Asset,
     Evidence,
@@ -33,6 +38,41 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.output.cbom import render_cbom
+
+
+def _rsa_certificates(*, self_signed: bool | None = False) -> tuple[CertificateDetails, ...]:
+    """Read the actual RSA certificate bytes so signer and identity checks run."""
+    name = "self_signed.pem" if self_signed else "two_cert_chain.pem"
+    data = (Path(__file__).parent / "fixtures" / "certs" / name).read_bytes()
+    certs = x509.load_pem_x509_certificates(data)
+    details: list[CertificateDetails] = []
+    for index, cert in enumerate(certs):
+        digest = cert.signature_hash_algorithm
+        assert digest is not None
+        chain = None
+        if len(certs) > 1:
+            chain = ChainPosition(
+                wire_index=index,
+                display_index=len(certs) - index - 1,
+                root_status="not_observed",
+            )
+        details.append(
+            CertificateDetails.model_validate(
+                {
+                    "pem": cert.public_bytes(Encoding.PEM).decode("ascii"),
+                    "serial_number": f"{cert.serial_number:X}",
+                    "not_valid_before": cert.not_valid_before_utc.isoformat(),
+                    "not_valid_after": cert.not_valid_after_utc.isoformat(),
+                    "signature_algorithm": f"{digest.name}WithRSAEncryption",
+                    "public_key_algorithm": "rsaEncryption",
+                    "public_key_bits": 2048,
+                    "is_self_signed": self_signed,
+                    "is_post_quantum_signature": False,
+                    "chain": chain,
+                }
+            )
+        )
+    return tuple(details)
 
 
 def _build_result() -> ScanResult:

@@ -25,6 +25,7 @@ path = [
     "justfile",
     "uv.lock",
     "scripts/release-tools.json",
+    "src/qureddy/data/registry.json",
 ]
 SPDX-FileCopyrightText = "2026 BreachSAFE"
 SPDX-License-Identifier = "LicenseRef-QuReddy-1.0"

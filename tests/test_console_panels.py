@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from qureddy.core.certificate import CertificateObservation
+from qureddy.core.certificate import CertificateDetails
 from qureddy.core.models import (
     Asset,
     Evidence,
@@ -70,17 +70,18 @@ def _certificate_evidence() -> Evidence:
     return Evidence(
         id="ev-cert",
         asset_id="asset-1",
-        evidence_type="tls.certificate",
+        evidence_type="tls.cert.signature",
+        algorithm="sha256WithRSAEncryption",
+        nist_quantum_security_level=0,
         observation_type=ObservationType.OBSERVED,
         source="qureddy.scanners.tls.cert_probe",
-        certificate_record=CertificateObservation(
+        certificate=CertificateDetails(
             subject="CN=mail.example",
             issuer="CN=Example CA",
-            not_before="Jan  1 00:00:00 2026 GMT",
-            not_after="Jan  1 00:00:00 2027 GMT",
-            serial="01AB",
+            not_valid_before="2026-01-01T00:00:00+00:00",
+            not_valid_after="2027-01-01T00:00:00+00:00",
+            serial_number="01AB",
             signature_algorithm="sha256WithRSAEncryption",
-            public_key_summary="Public-Key: (2048 bit)",
             public_key_algorithm="rsaEncryption",
             public_key_bits=2048,
             is_self_signed=False,
@@ -111,26 +112,7 @@ def _nist_evidence() -> tuple[Evidence, ...]:
             nist_quantum_security_level=0,
             probe_role=ProbeRole.CLASSICAL_CONTROL,
         ),
-        Evidence(
-            id="ev-cert",
-            asset_id="asset-1",
-            evidence_type="tls.cert.signature",
-            observation_type=ObservationType.OBSERVED,
-            source="test",
-            algorithm="sha256WithRSAEncryption",
-            nist_quantum_security_level=0,
-            certificate_record=CertificateObservation(
-                subject="CN=mail.example",
-                issuer="CN=Example CA",
-                not_before="Jan  1 00:00:00 2026 GMT",
-                not_after="Jan  1 00:00:00 2027 GMT",
-                serial="01AB",
-                signature_algorithm="sha256WithRSAEncryption",
-                public_key_summary="Public-Key: (2048 bit)",
-                is_self_signed=False,
-                is_post_quantum_signature=False,
-            ),
-        ),
+        _certificate_evidence(),
     )
 
 

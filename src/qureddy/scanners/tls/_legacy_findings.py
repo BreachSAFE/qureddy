@@ -299,9 +299,7 @@ def _legacy_protocol_finding(
         runtime=runtime,
         protocol_version=result.protocol_version,
         algorithm=result.accepted_ciphers[0] if result.accepted_ciphers else None,
-        references=(
-            "https://csrc.nist.gov/pubs/sp/800/52/r2/final",
-        ),
+        references=("https://csrc.nist.gov/pubs/sp/800/52/r2/final",),
         remediation=(
             f"Disable {result.protocol_version}. Configure minimum protocol version to TLS 1.2 or TLS 1.3."
         ),

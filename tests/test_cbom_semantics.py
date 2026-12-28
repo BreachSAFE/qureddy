@@ -15,10 +15,11 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from qureddy.core.certificate import CertificateObservation
+from qureddy.core.certificate import CertificateDetails
 from qureddy.core.errors import CbomError
 from qureddy.core.models import Evidence, ObservationType
 from qureddy.output.cbom_semantics import validate_cbom_semantics
@@ -35,7 +36,7 @@ class TestCbomSemanticGuard:
     """Pin BreachSAFE checks that structural validators do not all enforce."""
 
     @staticmethod
-    def _base() -> dict:
+    def _base() -> dict[str, Any]:
         return _render(_build_result())
 
     def test_rejects_wrong_spec_version(self) -> None:
@@ -139,7 +140,7 @@ class TestCbomSemanticGuard:
             validate_cbom_semantics(payload)
 
 
-def _command_hash_property(payload: dict) -> str:
+def _command_hash_property(payload: dict[str, Any]) -> str:
     """Extract the probe command digest from a component's evidence occurrences (#287).
 
     The command hash rides in the occurrence ``additionalContext`` (``command_sha256=<hex>``)
@@ -173,7 +174,7 @@ def _parse_occurrence_context(context: str) -> dict[str, str]:
     return fields
 
 
-def _all_occurrences(payload: dict) -> list[dict]:
+def _all_occurrences(payload: dict[str, Any]) -> list[dict[str, Any]]:
     components = [payload["metadata"].get("component", {}), *payload.get("components", [])]
     return [
         occurrence
@@ -228,14 +229,13 @@ class TestOccurrenceProvenanceGrammar:
 
     def test_certificate_evidence_reaches_certificate_and_related_algorithms(self) -> None:
         base = _build_result()
-        certificate = CertificateObservation(
+        certificate = CertificateDetails(
             subject="CN=example.com",
             issuer="CN=issuer",
-            not_before="Jul  3 00:00:00 2026 GMT",
-            not_after="Sep 30 23:59:59 2026 GMT",
-            serial="ABC",
+            not_valid_before="2026-07-03T00:00:00+00:00",
+            not_valid_after="2026-09-30T23:59:59+00:00",
+            serial_number="ABC",
             signature_algorithm="ecdsa-with-SHA256",
-            public_key_summary="Public Key Algorithm: id-ecPublicKey",
             is_self_signed=False,
             is_post_quantum_signature=False,
             public_key_algorithm="id-ecPublicKey",
@@ -247,7 +247,8 @@ class TestOccurrenceProvenanceGrammar:
             evidence_type="tls.cert.signature",
             observation_type=ObservationType.OBSERVED,
             source="qureddy.scanners.tls.cert_sig",
-            certificate_record=certificate,
+            algorithm=certificate.signature_algorithm,
+            certificate=certificate,
         )
         payload = _render(base.model_copy(update={"evidence": (evidence,)}))
         components = {item["bom-ref"]: item for item in payload["components"]}

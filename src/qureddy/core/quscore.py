@@ -16,7 +16,7 @@ from qureddy.core.ciphers import weak_cipher_family
 from qureddy.core.quscore_factors import ScoreCategory as ScoreCategory  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import ScoreFactor as ScoreFactor  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import group_name
-from qureddy.core.vocabulary import ObservationType, ProbeRole
+from qureddy.core.vocabulary import ObservationType, ProbeRole, StartTLSMode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -129,24 +129,85 @@ def _scope(row: Evidence) -> TLSScope:
     return "session" if row.probe_role is ProbeRole.HYBRID_READINESS else "tls_probe"
 
 
-def _tls13_only(rows: Sequence[Evidence]) -> bool:
-    """A+ retains the explicit older-version rejection requirement."""
-    rejected = set()
+def _starttls_mode(row: Evidence) -> str | None:
+    """Require a single registered upgrade on each observation in the sweep."""
+    modes = [item.value for item in row.protocol_identifiers if item.namespace == "starttls"]
+    return modes[0] if len(modes) == 1 and modes[0] in StartTLSMode else None
+
+
+def _unsupported_upgrade(gap: Evidence, mode: str) -> bool:
+    """A capability receipt covers no attempted protocol or failed connection."""
+    return (
+        gap.source == "qureddy.scanners.tls._legacy_findings"
+        and (gap.runtime or "").startswith("openssl-legacy/")
+        and gap.protocol_version is None
+        and gap.probe_result is None
+        and _starttls_mode(gap) == mode
+        and gap.notes == (f"starttls:{mode} — starttls_unsupported_by_runtime",)
+    )
+
+
+def _redundant_helper(
+    gaps: Sequence[Evidence], session: Evidence, checks: Sequence[Evidence]
+) -> bool:
+    """Only the primary runtime can supersede a local unsupported STARTTLS upgrade."""
+    mode = _starttls_mode(session)
+    if len(gaps) != 1 or not mode or not (session.runtime or "").startswith("openssl/"):
+        return False
+    return _unsupported_upgrade(gaps[0], mode) and all(
+        row.runtime == session.runtime and _starttls_mode(row) == mode for row in checks
+    )
+
+
+def _confirmed_rejections(checks: Sequence[Evidence]) -> bool:
+    """Require three actual rejections with a distinct evidence ID per version."""
+    if any(row.observation_type is not ObservationType.NOT_OFFERED for row in checks):
+        return False
+    observations = {(row.id, row.protocol_version) for row in checks}
+    versions = {version for _, version in observations}
+    return versions == {"TLSv1", "TLSv1.1", "TLSv1.2"} and len(
+        {source for source, _ in observations}
+    ) == len(observations)
+
+
+def _attributable(row: Evidence) -> bool:
+    """Exclude untraceable observations and failures at either probe layer."""
+    return (
+        bool(row.id.strip())
+        and row.failure_category is None
+        and (row.probe_result is None or row.probe_result.failure_category is None)
+    )
+
+
+def _legacy_accepted(row: Evidence) -> bool:
+    """One positive observation outweighs contradictory rejection records."""
+    return row.protocol_version not in (None, "TLSv1.3") and row.observation_type in {
+        ObservationType.OFFERED,
+        ObservationType.NEGOTIATED,
+        ObservationType.OBSERVED,
+    }
+
+
+def legacy_versions_rejected(session: Evidence, rows: Sequence[Evidence]) -> bool:
+    """Verify older protocol rejection for the selected TLS 1.3 negotiation."""
+    if not _attributable(session):
+        return False
+    checks: list[Evidence] = []
+    gaps: list[Evidence] = []
     for row in rows:
-        if row.evidence_type == "tls.legacy.protocol":
-            if (
-                not row.id
-                or row.failure_category
-                or row.observation_type is not ObservationType.NOT_OFFERED
-            ):
-                return False
-            rejected.add(row.protocol_version)
-        elif row.protocol_version not in (None, "TLSv1.3") and row.observation_type in {
-            ObservationType.OFFERED,
-            ObservationType.NEGOTIATED,
-        }:
+        if _legacy_accepted(row):
             return False
-    return {"TLSv1", "TLSv1.1", "TLSv1.2"} <= rejected
+        if row.evidence_type != "tls.legacy.protocol":
+            continue
+        if row.asset_id != session.asset_id or not _attributable(row):
+            return False
+        if row.observation_type is ObservationType.NOT_TESTABLE:
+            gaps.append(row)
+        else:
+            checks.append(row)
+    if not _confirmed_rejections(checks):
+        return False
+    return not gaps or _redundant_helper(gaps, session, checks)
 
 
 def _qualified_exchange(row: Evidence) -> bool:
@@ -168,7 +229,7 @@ def _top_grade(row: Evidence, rows: Sequence[Evidence]) -> tuple[int, str]:
         or row.cipher_suite != "TLS_AES_256_GCM_SHA384"
     ):
         return RATING_A_PLUS_MIN - 1, "A+ requires pure ML-KEM-1024 and AES-256-GCM."
-    if not _tls13_only(rows):
+    if not legacy_versions_rejected(row, rows):
         return RATING_A_PLUS_MIN - 1, "A+ requires confirmed rejection of TLS 1.0, 1.1 and 1.2."
     return QUSCORE_MAX, "TLS 1.3 with ML-KEM-1024, AES-256-GCM and ML-DSA-87."
 
@@ -222,13 +283,14 @@ def calculate_quscore(evidence: Sequence[Evidence]) -> QuScoreResult | None:
         return None
     row, factors = path
     cert = None
+    label = None
     if leaf := endpoint_leaf(rows):
-        cert, source = leaf
+        cert, source, label = leaf
         factors += (
             ScoreFactor(
                 category=ScoreCategory.CERTIFICATE,
-                factor=f"Endpoint leaf issuer · {cert.signature_algorithm}",
-                points=issuer_points(cert),
+                factor=f"Endpoint leaf issuer · {label}",
+                points=issuer_points(cert, label),
                 source=source,
             ),
         )
@@ -240,7 +302,7 @@ def calculate_quscore(evidence: Sequence[Evidence]) -> QuScoreResult | None:
         factors=factors,
         ceiling=ceiling,
         rating_description=description,
-        certificate_algorithm=cert.signature_algorithm if cert else None,
+        certificate_algorithm=label,
         pq_groups_accepted=groups,
         protocols_offered=protocols,
         weak_ciphers_found=weak,

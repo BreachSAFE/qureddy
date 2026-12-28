@@ -10,13 +10,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from qureddy.core.dns import DNSObservation
 from qureddy.core.email import DKIMSignature
 from qureddy.core.email_policy import DeliveryContext
 from qureddy.core.email_score import delivery_scores, score_email
+from qureddy.core.models import EmailDomainTarget
 from qureddy.core.vocabulary import AxisStatus, HndlExposure, PqcSupport
 from qureddy.scanners.email.posture import assess_email_posture
-from qureddy.scanners.email.report import import_email
+from qureddy.scanners.email.report import _asset, import_email
 
 if TYPE_CHECKING:
     from qureddy.core.email_score import EmailScore
@@ -37,12 +37,32 @@ def _second(tmp_path: Path, *, verified: bool = True, **transport: object) -> Sc
     return import_email(None, path)
 
 
+def _delivery(scan: ScanResult) -> ScanResult:
+    """Keep each receipt's evidence IDs stable while assigning it a separate delivery asset."""
+    assert isinstance(scan.target, EmailDomainTarget)
+    (context,) = (row.email for row in scan.evidence if isinstance(row.email, DeliveryContext))
+    child = _asset(scan.target, context.run_id)
+    return scan.model_copy(
+        update={
+            "assets": (child,),
+            "evidence": tuple(
+                row.model_copy(update={"asset_id": child.id}) for row in scan.evidence
+            ),
+            "findings": tuple(
+                item.model_copy(update={"asset_id": child.id}) for item in scan.findings
+            ),
+        }
+    )
+
+
 def _combine(first: ScanResult, second: ScanResult) -> ScanResult:
-    """Use the two independent canonical evidence sets without importing stale summaries."""
+    """Replay both deliveries without importing stale summaries."""
+    left, right = _delivery(first), _delivery(second)
     return first.model_copy(
         update={
-            "evidence": first.evidence + second.evidence,
-            "findings": first.findings + second.findings,
+            "assets": first.assets + left.assets + right.assets,
+            "evidence": left.evidence + right.evidence,
+            "findings": left.findings + right.findings,
         }
     )
 
@@ -126,27 +146,30 @@ def test_conflicting_transport_projection_cannot_establish_a_hybrid_exchange(
     assert "Hybrid components" not in " ".join(posture.display.evaluation.observed_facts)
 
 
-def test_dns_only_evidence_has_no_provider_or_delivery_credit() -> None:
+def test_dns_only_evidence_has_no_provider_or_delivery_credit(tmp_path: Path) -> None:
     """A saved DNS record cannot establish message authentication or a TLS negotiation."""
-    scan = import_email(None, _DELIVERY)
-    record = DNSObservation.model_validate(
-        {
-            "name": "qureddy.test",
-            "rrtype": "TXT",
-            "source": "lab",
-            "observed_at": "2026-12-24T21:53:53Z",
-        }
-    )
-    dns = scan.evidence[0].model_copy(
-        update={"dns": record, "email": None, "evidence_type": "dns.txt"}
-    )
-    only_dns = scan.model_copy(update={"evidence": (dns,), "findings": ()})
+    record = {
+        "name": "qureddy.test",
+        "rrtype": "TXT",
+        "source": "lab",
+        "values": ["unrelated-lab-record"],
+        "observed_at": "2026-12-24T21:53:53Z",
+    }
+    profile = tmp_path / "dns.json"
+    profile.write_text(json.dumps({"domain": "qureddy.test", "dns": [record]}), encoding="utf-8")
+    only_dns = import_email(None, profile)
+    (dns,) = only_dns.evidence
+    assert dns.dns
+    assert dns.dns.rrset_sha256
     grade = _grade(only_dns)
     assert grade.scope == "policy"
     assert grade.status == "insufficient"
     assert grade.score is None
     posture = assess_email_posture(only_dns)
-    assert "DNS" in posture.headline
+    assert posture.headline.startswith("Published email policy only.")
+    assert "email_dns" in posture.reason_codes
+    assert "DNS policy · 1 of 5 controls assessed" in posture.display.evaluation.observed_facts
+    assert "SMTP transport · Not assessed" in posture.display.evaluation.observed_facts
     assert "Postmaster" not in posture.headline
     assert posture.evidence_refs == (dns.id,)
 
@@ -177,7 +200,7 @@ def test_equal_delivery_grades_choose_same_evidence_id(tmp_path: Path) -> None:
 
 
 def test_policy_only_row_cannot_replace_available_message_grade(tmp_path: Path) -> None:
-    """A policy has no score, even when imported alongside a complete message."""
+    """Keep message and policy scores separate in a combined import."""
     message = import_email(
         None, _DELIVERY.with_suffix(".eml"), key_file=_DELIVERY.with_name("delivery-key.txt")
     )
@@ -188,6 +211,14 @@ def test_policy_only_row_cannot_replace_available_message_grade(tmp_path: Path) 
     assert _grade(batch) == _grade(message)
 
 
+def test_two_contexts_cannot_share_a_delivery_asset(tmp_path: Path) -> None:
+    original = import_email(None, _DELIVERY)
+    other = _second(tmp_path)
+    ambiguous = original.model_copy(update={"evidence": original.evidence + other.evidence})
+    with pytest.raises(ValueError, match="duplicate delivery asset"):
+        _grade(ambiguous)
+
+
 def test_ambiguous_delivery_identity_fails_closed(tmp_path: Path) -> None:
     """Replay cannot implicitly overwrite the first grade under the same reference."""
     original = import_email(None, _DELIVERY)
@@ -195,7 +226,7 @@ def test_ambiguous_delivery_identity_fails_closed(tmp_path: Path) -> None:
     sig, context = altered.evidence
     duplicate = context.model_copy(update={"id": original.evidence[-1].id})
     conflict = altered.model_copy(update={"evidence": (sig, duplicate)})
-    with pytest.raises(ValueError, match="duplicate delivery"):
+    with pytest.raises(ValueError, match="duplicate delivery evidence ID"):
         _grade(_combine(original, conflict))
 
 

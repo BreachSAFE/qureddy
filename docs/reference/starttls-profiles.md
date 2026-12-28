@@ -14,7 +14,7 @@
 `qureddy scan tls` accepts direct TLS and 14 explicit upgrade modes.
 Choose the [listener’s mode](#3-profile-catalog), then check the
 [negotiated evidence](#4-evidence-contract). The [recorded results](#31-recorded-starttls-results)
-describe earlier runs.
+include a CBOM for every mode.
 
 ## Contents
 
@@ -41,7 +41,7 @@ The server must accept an upgrade before TLS can begin. A PostgreSQL
 [`SSLRequest`](https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-SSL)
 expects `S` for acceptance. SMTP uses a [`220` response to STARTTLS](https://www.rfc-editor.org/rfc/rfc3207.html#section-4).
 Inspect the [evidence and coverage](#4-evidence-contract) to see which
-probes completed. The saved scores below describe earlier configurations.
+probes completed. The saved scores below describe the lab configurations.
 
 ## 2. Select the connection mode
 
@@ -90,27 +90,50 @@ immediately, including implicit FTPS or a direct TLS PostgreSQL service.
 
 ### 3.1 Recorded STARTTLS results
 
-The eight loopback results used QuReddy 0.9.41. The six service results
-used 0.10.3. Each grade applies to the endpoint configuration at the
-time of that run. The original CBOMs and their manifest are absent from
-this repository, so the values below cannot be independently checked here.
+All 14 saved CBOMs use `quscore-v1` endpoint grading. The
+[TLS v2 method](../quscore.md#3-score-range-and-qurating) grades one
+observed path and omits the legacy bonus.
 
-| `--starttls` | Evidence | TLS versions | QuScore |
-| --- | --- | --- | --- |
-| `smtp` | Saved service report | 1.0, 1.1, 1.2, 1.3 | **725 (B)** |
-| `lmtp` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `imap` | Saved service report | 1.2, 1.3 | **610 (C)** |
-| `pop3` | Saved service report | 1.2, 1.3 | **610 (C)** |
-| `sieve` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `nntp` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `postgres` | Development database | 1.3 | **799 (A)** |
-| `mysql` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `xmpp` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `xmpp-server` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `irc` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
-| `ftp` | Saved service report | 1.2, 1.3 | **635 (C)** |
-| `ldap` | Saved service report | 1.2, 1.3 | **695 (C)** |
-| `telnet` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
+The PostgreSQL, MySQL and GreenMail rows use local servers. Nine
+loopback fixtures perform the protocol upgrade and then use the same
+TLS configuration. Their scores describe that shared configuration.
+Select a mode to inspect its CycloneDX evidence.
+
+| Mode and CBOM | Server | TLS versions | Key exchange | QuScore |
+| --- | --- | --- | --- | ---: |
+| [`smtp`](../samples/starttls/smtp.cdx.json) | GreenMail | 1.2, 1.3 | `X25519` | **590 (D)** |
+| [`lmtp`](../samples/starttls/lmtp.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`imap`](../samples/starttls/imap.cdx.json) | GreenMail | 1.2, 1.3 | `X25519` | **590 (D)** |
+| [`pop3`](../samples/starttls/pop3.cdx.json) | GreenMail | 1.2, 1.3 | `X25519` | **590 (D)** |
+| [`sieve`](../samples/starttls/sieve.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`nntp`](../samples/starttls/nntp.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`postgres`](../samples/tls/postgres-after.cdx.json) | PostgreSQL | 1.3 | `X25519MLKEM768` | **795 (A)** |
+| [`mysql`](../samples/starttls/mysql.cdx.json) | MySQL | 1.2, 1.3 | `secp256r1` | **605 (C)** |
+| [`xmpp`](../samples/starttls/xmpp.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`xmpp-server`](../samples/starttls/xmpp-server.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`irc`](../samples/starttls/irc.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`ftp`](../samples/starttls/ftp.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`ldap`](../samples/starttls/ldap.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+| [`telnet`](../samples/starttls/telnet.cdx.json) | Loopback fixture | 1.2, 1.3 | `X25519MLKEM768` | **695 (C)** |
+
+All 14 runs earned **550 points** from the base (300), TLS 1.3 (140)
+and AES-256-GCM (110). Three measurements explain the rest.
+
+| Configuration | Key exchange | Leaf issuer signature | Legacy bonus | Total |
+| --- | ---: | ---: | ---: | ---: |
+| GreenMail | +40 | 0 | 0 | **590 (D)** |
+| MySQL | +35 | +20 | 0 | **605 (C)** |
+| Loopback fixtures | +125 | +20 | 0 | **695 (C)** |
+| PostgreSQL with hybrid exchange | +125 | +90 | +30 | **795 (A)** |
+
+GreenMail presented an RSA certificate without a recorded leaf role or
+chain position. QuReddy could not attribute a leaf signature to the
+endpoint. MySQL and the loopback fixtures supplied an RSA-2048 issuer
+key. PostgreSQL supplied an ML-DSA-87 leaf signature.
+
+The other 13 scans accepted TLS 1.2 and had gaps in the legacy checks.
+Only PostgreSQL met the [coverage rule](#5-failure-and-coverage-states)
+for a 30-point bonus.
 
 For a new run, read `qureddy:target.starttls_mode` in the
 [CBOM metadata](cbom.md#3-metadata). A graded result includes
@@ -119,33 +142,58 @@ TLS versions from the [protocol components](cbom.md#protocols).
 
 ### 3.2 PostgreSQL comparison
 
-We added `X25519MLKEM768` to [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS)
-in a separate PostgreSQL 19 lab. The same QuReddy build measured the
-same listener twice. TLS 1.3, `TLS_AES_256_GCM_SHA384` and the ML-DSA-87
-certificate stayed the same.
+We ran [`quscore-v1` build `f413e76`](../quscore.md#7-example-scores) against one
+PostgreSQL 19 listener and changed only [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS).
+Both scans used `--starttls postgres` and the same ML-DSA-87 server
+certificate. The TLS version and cipher suite stayed fixed.
 
 | Before · X25519 | After · X25519MLKEM768 |
-| --- | --- |
-| [![QuScore 590 D before the change](../images/postgres-before.png)](../images/postgres-before.png) | [![QuScore 675 C after the change](../images/postgres-after.png)](../images/postgres-after.png) |
+| :---: | :---: |
+| [![QuScore 710 B with all five factors](../images/postgres-before.png)](../images/postgres-before.png) | [![QuScore 795 A with all five factors](../images/postgres-after.png)](../images/postgres-after.png) |
+| [Download the original CBOM](../samples/tls/postgres-before.cdx.json) | [Download the hybrid CBOM](../samples/tls/postgres-after.cdx.json) |
 
-| Scoring factor | Before | After |
-| --- | ---: | ---: |
+| Measurement | Before | After |
+| --- | --- | --- |
+| `ssl_groups` | `X25519:prime256v1` | `X25519MLKEM768:X25519:prime256v1` |
 | Base | 300 | 300 |
-| Key exchange | 40 | 125 |
-| TLS version | 140 | 140 |
-| Cipher suite | 110 | 110 |
-| Certificate | 0 | 0 |
-| **QuScore** | **590 (D)** | **675 (C)** |
+| TLS 1.3 | +140 | +140 |
+| `TLS_AES_256_GCM_SHA384` | +110 | +110 |
+| ML-DSA-87 leaf signature | +90 | +90 |
+| Clean legacy bonus | +30 | +30 |
+| Key exchange | +40 | +125 |
+| **QuScore** | **710 (B)** | **795 (A)** |
 
-Both runs saved the same certificate. The scoring output reported
-`Leaf certificate signature unavailable` in both runs and awarded zero
-certificate points. The entire 85-point change came from key exchange.
+**The entire 85-point increase came from key exchange.** ML-DSA-87
+authenticated the server in both runs. Adding ML-KEM-768 raised the exchange
+contribution from 40 to 125 points. A separate probe confirmed that the
+listener still accepted X25519 alone.
+
+Setting `ssl_groups` to `MLKEM1024` raised the exchange contribution to 180.
+The [third assessment](../samples/tls/postgres-pure.cdx.json) reached
+**850 (A+)**. One TLS 1.3 handshake combined ML-KEM-1024, AES-256-GCM
+and ML-DSA-87. The same listener supplied the required leaf key and issuer
+signature and rejected TLS 1.0 through 1.2. This configuration requires a
+client that supports ML-KEM-1024.
+
+From the repository root, compare all three CBOMs. Each row identifies
+the file, factor and points.
+
+```bash
+jq -r '
+  .metadata.properties[]
+  | select(.name == "qureddy:scan.quscore_factors")
+  | .value | fromjson | .factors[]
+  | [input_filename, .factor, .points] | @tsv
+' docs/samples/tls/postgres-*.cdx.json
+```
+
+[Compare the two handshakes](../images/postgres-comparison.png) ·
+[See the ML-KEM-1024 run](../how-to/sample-output.md#postgresql-over-starttls)
 
 ### 3.3 SMTP handshake
 
-This saved OpenSSL excerpt records a verified connection to
-`smtp.gmail.com:587`. The SMTP grade in §3.1 comes from a separate
-QuReddy report.
+This separate OpenSSL example shows a verified connection to
+`smtp.gmail.com:587`. The SMTP row in §3.1 uses a local GreenMail server.
 
 ```text
 Protocol version: TLSv1.3
@@ -170,7 +218,7 @@ can retain `starttls_mode = smtp` even when the connection fails.
 | `dependencies[]` | Local OpenSSL executables and versions |
 | `evidence[]` | Per-probe observations, including the negotiated version, group and cipher when available |
 | `coverage[]` | Which checks ran and the reason for each gap |
-| `summary.quscore.factors` | Contributions to a [TLS endpoint grade](../quscore.md#4-scoring-pillars) when assessed |
+| `summary.quscore.factors` | Contributions to a [TLS path grade](../quscore.md#4-scoring-pillars) when assessed |
 
 For example, to review a saved `scan.json`, compare the requested mode
 with the negotiated records and the checks that did not run.
@@ -217,8 +265,21 @@ is absent. When the primary probes reach the service, the primary runtime
 can continue even if QuReddy skips the helper. For a missing, disabled
 or incompatible helper, the
 [collector](../../src/qureddy/scanners/tls/_optional_axes.py) records a
-`not_testable` observation for `tls.legacy.protocol`. This prevents an
-[A+ grade](../quscore.md#3-score-range-and-qurating).
+`not_testable` observation for `tls.legacy.protocol`.
+
+A STARTTLS scan with a missing or disabled helper cannot establish the
+legacy rejections required for [A+](../quscore.md#3-score-range-and-qurating).
+The one exception for an incompatible helper requires a single
+`starttls_unsupported_by_runtime` marker and conclusive primary checks.
+On the same listener, the same primary OpenSSL runtime must negotiate
+TLS 1.3 and separately confirm rejection of TLS 1.0, 1.1 and 1.2 using
+the same upgrade mode. Each rejection needs a distinct evidence ID.
+A timeout, another gap or any acceptance of an older version blocks
+the exception. The coverage receipt remains in the report.
+
+The [recorded PostgreSQL runs](#32-postgresql-comparison) satisfied
+those checks. Their `quscore-v1` reports included a 30-point bonus.
+TLS v2 uses the rejections only for grade eligibility.
 
 A failed OpenSSL invocation alone cannot establish a server refusal.
 Check the [failure category](failure-categories.md#1-category-table) and

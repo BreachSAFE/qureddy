@@ -16,6 +16,7 @@ import pytest
 
 from qureddy.core.models import Severity
 from qureddy.scanners.email.report import import_email
+from tests._email_score import DKIM_REFERENCES
 
 if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult
@@ -75,7 +76,11 @@ def test_sha1_and_short_rsa_share_one_attributed_finding(
     assert "RSA-SHA1 prohibited" in finding.title
     assert "RSA-512 below the 1024-bit minimum" in finding.title
     assert finding.severity == Severity.HIGH
-    assert set(finding.references) == {f"{_RFC}8301.html#section-3.{part}" for part in (1, 2)}
+    assert set(finding.references) == {
+        f"{_RFC}8301.html#section-3.1",
+        f"{_RFC}8301.html#section-3.2",
+        *DKIM_REFERENCES,
+    }
 
 
 def test_sha1_does_not_hide_a_key_recommendation(tmp_path: Path) -> None:
@@ -94,7 +99,7 @@ def test_unchecked_sha1_declaration_cannot_imply_a_key_size(tmp_path: Path) -> N
     assert "DKIM (unchecked)" in finding.title
     assert "RSA-SHA1 prohibited" in finding.title
     assert "key unavailable" in finding.title
-    assert finding.references == (f"{_RFC}8301.html#section-3.1",)
+    assert finding.references == (f"{_RFC}8301.html#section-3.1", *DKIM_REFERENCES)
 
 
 def test_acceptable_key_and_failed_verification_do_not_create_method_warning(

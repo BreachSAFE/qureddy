@@ -64,7 +64,7 @@ inventories go straight to CycloneDX.
 [Scoring](#8-evaluation-and-policy) ·
 [Reports](#9-output-projections)
 
-[![QuScore examples lead into the seven native scanners, their evidence and findings, one ScanResult and 11 report formats. Theia produces a CycloneDX CBOM directly for directories and container images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
+[![Enabling hybrid exchange raised PostgreSQL from 710 (B) to 795 (A). Seven native scanners produce a ScanResult with evidence, findings and 11 report formats. Theia produces a CycloneDX CBOM directly for directories and container images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
 
 [Open the full-size map](../diagrams/architecture/scanner-service-map.svg)
 
@@ -166,10 +166,13 @@ assembly depends on when the scanner has enough evidence to assess it.
 | [Certificate file](../../src/qureddy/scanners/cert/scanner.py) | The scanner builds a summary first. `canonicalize_scan_result` uses the old-to-new ID map to update finding links and summary references. |
 
 On reload, [`ScanResult._validate_assessment`](../../src/qureddy/core/models.py)
-checks the scanner, scoring method and scope, plus any recorded signature
-exposure. The [score policy](../../src/qureddy/core/score_policy.py)
-recomputes certificate, DNS and email assessments where applicable.
-TLS and SSH grades do not receive that same recomputation. Separately,
+checks the scanner, scoring method, scope and recorded signature exposure.
+[`validate_assessment`](../../src/qureddy/core/score_policy.py) recomputes
+certificate, DNS and email assessments where applicable. The
+[source build used in the PostgreSQL lab](../quscore.md#1-overview)
+also checks recorded TLS scores against their evidence and reconstructs
+SSH scores from the server’s offers and linked findings.
+
 [`build_index`](../../src/qureddy/output/index.py) rejects duplicate IDs
 and dangling links when building renderer lookup tables. A valid link
 can still point to the wrong subject. Compare the linked observation
@@ -259,7 +262,8 @@ the socket to the terminal.
 
 [`read_kexinit_offer`](../../src/qureddy/scanners/ssh/probe.py) parses the
 banner and KEXINIT lists before login. An [`offered` score](../../src/qureddy/core/ssh_score.py)
-requires classified key exchange and host key offers from one server.
+requires successful, classified key exchange and host key offers from one
+server. The source build excludes failed and inferred records.
 At least one `ssh.kex` record must have a value for
 `nist_quantum_security_level`. Zero means classified with no NIST
 category. An absent value cannot establish that baseline. A recognized
@@ -289,9 +293,12 @@ calls `scan_quscore` for the applicable assessment. Read each field in context.
 | `summary.highest_severity` | The highest severity among the findings. A hybrid negotiation can coexist with a severe finding about another enabled protocol. |
 | `summary.quscore` | A grade for its stated scope. TLS needs a measured version and cipher suite. [Email](../../src/qureddy/scanners/email/posture.py) can have a grade with readiness `unknown`. [DNS](../../src/qureddy/scanners/dns/report.py) uses `not_applicable` for readiness. |
 
-[`validate_assessment`](../../src/qureddy/core/score_policy.py) checks the
-method and scope against the scanner and recomputes certificate, DNS and
-email assessments from linked evidence during result validation.
+To explain a TLS score, start with `summary.quscore.factors`. Resolve each
+nonempty `source` against `evidence[].id`. The source build checks these references
+and points when reloading the result. For an aggregate penalty, use
+`protocols_offered` and `weak_ciphers_found` to identify the affected
+versions and families. The [BadSSL breakdown](../quscore.md#9-rich-output)
+shows how the factors add up to **453 (D)**.
 
 ### Certificate capture and replay
 
@@ -303,8 +310,13 @@ On capture and replay, [`CertificateDetails`](../../src/qureddy/core/certificate
 passes each public PEM to [`certificate_fields`](../../src/qureddy/core/certificate_identity.py).
 The validator requires one public `CERTIFICATE` block per observation,
 derives its fingerprint and, when available, the public key digest.
-Conflicting identity fields fail validation. Only a verified self-signature
-lets QuReddy attribute the subject's key size to the signer.
+Conflicting identity fields fail validation. For a single offline certificate,
+only a verified self-signature establishes that the subject key signed it.
+
+For a TLS assessment, the source build verifies RSA and ECDSA leaf
+signatures against the captured chain. An unknown issuer key size earns
+[zero TLS certificate points](../quscore.md#certificate-max-90). A supported
+signature with the same limitation can earn [40 points offline](../quscore.md#where-the-points-come-from).
 
 [`score_certificate`](../../src/qureddy/core/certificate_score.py) needs
 exactly one successful observation from a single file. It assesses subject

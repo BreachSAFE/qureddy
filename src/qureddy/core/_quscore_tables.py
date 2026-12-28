@@ -86,10 +86,14 @@ CERTIFICATE_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
         },
         "ML-DSA-65": 65,
         "ML-DSA-44": 50,
-        # Family weights do not imply an observed issuer curve or modulus size.
-        "ECDSA": 35,
-        "RSA": 20,
-        "EdDSA": 25,
+        # Only a verified issuing key can establish a modulus or curve size.
+        "ECDSA-384": 40,
+        "ECDSA-256": 35,
+        "RSA-4096": 30,
+        "RSA-3072": 25,
+        "RSA-2048": 20,
+        "RSA-1024": 0,
+        "EDDSA": 25,
     }
 )
 

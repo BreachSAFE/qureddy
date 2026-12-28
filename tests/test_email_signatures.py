@@ -16,14 +16,19 @@ from typer.testing import CliRunner
 from qureddy.cli import app
 from qureddy.core.email import DKIMSignature, EmailReceipt
 from qureddy.scanners.email.report import import_email
-from tests._email_score import assert_email_score
+from tests._email_score import DKIM_REFERENCES, assert_email_score
 from tests.conformance.harness import official_errors, semantic_errors
 
+_ED25519_REFERENCES = (
+    "https://www.rfc-editor.org/rfc/rfc8463.html#section-3",
+    *DKIM_REFERENCES,
+)
 _SAMPLE = Path(__file__).parent / "fixtures/email/delivery.json"
 
 
 def _two_signatures() -> dict[str, Any]:
     raw = json.loads(_SAMPLE.read_bytes())
+    assert isinstance(raw, dict)
     first = raw["local"]["dkim"]
     second = deepcopy(first)
     second.update(selector="other", signature_sha256="b" * 64)
@@ -38,6 +43,7 @@ def _bom(path: Path) -> dict[str, Any]:
     )
     assert result.exit_code == 0, result.output
     bom = json.loads(result.stdout)
+    assert isinstance(bom, dict)
     assert not official_errors(bom)
     assert not semantic_errors(bom)
     return bom
@@ -99,7 +105,7 @@ def test_ed25519_method_policy(dual_signed_receipt: Path, verified: bool) -> Non
     dual_signed_receipt.write_text(json.dumps(raw))
     scan = import_email("qureddy.test", dual_signed_receipt)
     finding = next(f for f in scan.findings if f.algorithm == "ed25519-sha256")
-    assert finding.references == ("https://www.rfc-editor.org/rfc/rfc8463.html#section-3",)
+    assert finding.references == _ED25519_REFERENCES
     assert finding.key_size == 256
     assert finding.dkim
     assert finding.dkim.policy == "no_conflict"
@@ -117,7 +123,7 @@ def test_ed25519_without_key(dual_signed_receipt: Path) -> None:
     dual_signed_receipt.write_text(json.dumps(raw))
     scan = import_email("qureddy.test", dual_signed_receipt)
     finding = next(f for f in scan.findings if f.algorithm == "ed25519-sha256")
-    assert finding.references == ("https://www.rfc-editor.org/rfc/rfc8463.html#section-3",)
+    assert finding.references == _ED25519_REFERENCES
     assert finding.key_size is None
     assert finding.dkim
     assert finding.dkim.policy == "unknown"

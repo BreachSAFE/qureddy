@@ -158,7 +158,7 @@ def test_a_scan_that_read_no_key_emits_no_key_material() -> None:
 
 
 def test_p2pkh_inventory_includes_base58check_double_sha256() -> None:
-    components = _components(_wallet_result(with_key=False))
+    components = _components(_wallet_script_result("p2pkh"))
     assert {"SHA-256", "SHA-256d", "RIPEMD-160"} <= set(components)
     assert components["SHA-256d"]["cryptoProperties"]["algorithmProperties"]["primitive"] == "hash"
 
@@ -192,9 +192,16 @@ def test_p2wsh_inventory_uses_sha256_only() -> None:
     assert "RIPEMD-160" not in components
 
 
-def test_unrecognized_wallet_script_uses_conservative_hash_inventory() -> None:
-    components = _components(_wallet_script_result("future-script"))
-    assert {"SHA-256", "RIPEMD-160"} <= set(components)
+def test_p2wpkh_inventory_includes_hash160_without_base58check() -> None:
+    """Witness programs use HASH160 without the Base58Check checksum."""
+    components = _components(_wallet_script_result("v0_p2wpkh"))
+    assert set(components) == {"ECDSA-secp256k1", "SHA-256", "RIPEMD-160"}
+
+
+def test_unrecognized_wallet_script_does_not_invent_derivation_hashes() -> None:
+    """Only the recorded signature is supported when script evidence is missing or unknown."""
+    for result in (_wallet_result(with_key=False), _wallet_script_result("future-script")):
+        assert set(_components(result)) == {"ECDSA-secp256k1"}
 
 
 def test_wallet_identity_facts_are_preserved_on_endpoint() -> None:

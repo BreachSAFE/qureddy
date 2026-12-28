@@ -44,3 +44,10 @@ tests/fixtures/email/*.eml binary
 tests/artifacts/reports/*.csv -text whitespace=cr-at-eol
 # The converter indents blank lines. Preserve the original output for replay.
 tests/artifacts/reports/delivery.html -text whitespace=-blank-at-eol
+
+# Keep generated BadSSL reports intact and collapse their raw diffs on GitHub.
+docs/samples/badssl/* linguist-generated=true
+docs/samples/badssl/scan.csv -text whitespace=cr-at-eol
+docs/samples/badssl/report.html -text whitespace=-blank-at-eol
+docs/samples/tls/*.cdx.json linguist-generated=true
+docs/samples/starttls/*.cdx.json linguist-generated=true

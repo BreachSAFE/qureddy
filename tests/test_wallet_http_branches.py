@@ -10,7 +10,7 @@ HTTP client or inventing a scanner result.
 # These tests intentionally exercise private branch helpers and keep compact
 # compound assertions around the contract they prove; production lint rules
 # remain unchanged.
-# ruff: noqa: PLC0415, PT018, SLF001
+# ruff: noqa: PT018, SLF001
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import ClassVar
 
 import pytest
@@ -120,7 +121,16 @@ def _reply(value: object, status: int = 200) -> _Reply:
 
 
 def _address_summary() -> dict[str, object]:
-    return {"chain_stats": {"tx_count": 1, "funded_txo_count": 1, "funded_txo_sum": 9}}
+    return {
+        "chain_stats": {
+            "tx_count": 1,
+            "funded_txo_count": 1,
+            "funded_txo_sum": 9,
+            "spent_txo_count": 0,
+            "spent_txo_sum": 0,
+        },
+        "mempool_stats": {"tx_count": 0},
+    }
 
 
 def test_indexer_http_success_and_unavailable_transaction_page() -> None:
@@ -411,7 +421,7 @@ def test_contract_chain_algorithm_does_not_imply_an_account_key() -> None:
     builder = _builder("eth")
     replies = tuple(_reply({"result": value}) for value in ("0x6001", "0x1", "0x0"))
     with _endpoint(*replies) as base, _setting(ethereum.ETH_RPC_ENV, base):
-        _scan_ethereum(builder, address, 2)
+        facts = _scan_ethereum(builder, ethereum.decode(address), 2)
     target = ScanTarget(
         original_input=address,
         host="localhost",
@@ -421,7 +431,7 @@ def test_contract_chain_algorithm_does_not_imply_an_account_key() -> None:
         subject=address,
         locator="eth://localhost:443",
     )
-    result = _build_result(target, builder, datetime.now(UTC), "eth")
+    result = _build_result(target, builder, datetime.now(UTC), "eth", facts)
     assert result.summary.readiness is Readiness.NOT_APPLICABLE
     assert result.summary.nist_quantum_security_level_max == 0
     assert result.summary.interpretation.reason_codes == ("not_applicable_observation",)
@@ -474,7 +484,7 @@ def test_wallet_renderers_show_wallet_and_nist_rows() -> None:
         subject="addr",
         locator="btc://x:443",
     )
-    result = _build_result(target, builder, datetime.now(UTC), "btc")
+    result = _build_result(target, builder, datetime.now(UTC), "btc", facts)
     output = io.StringIO()
     render_rich4(result, output)
     rendered = output.getvalue()
@@ -500,6 +510,7 @@ def test_cli_wallet_command_wires_machine_render_and_propagates_scan_failure(
         _builder(),
         datetime.now(UTC),
         "btc",
+        ChainFacts(reachable=True),
     )
     calls: list[object] = []
     monkeypatch.setattr(
@@ -635,14 +646,21 @@ def test_ethereum_decode_delegation_and_rpc_failure_edges() -> None:
         _setting(ethereum.ETH_RPC_ENV, base),
     ):
         facts = ethereum.fetch(address, timeout_seconds=2)
-    assert not facts.reachable and "eth_getTransactionCount" in facts.error
+    assert facts.reachable and facts.kind == ethereum.KIND_EOA
+    assert not facts.has_nonce
+    assert "eth_getTransactionCount" in facts.error
+    assert [exchange.operation for exchange in facts.exchanges] == [
+        "eth_getCode",
+        "eth_getTransactionCount",
+    ]
     exchanges: list[indexer.HttpExchange] = []
     assert ethereum._rpc("http://127.0.0.1:9", "eth_getCode", [], 0.1, exchanges) is None
 
 
 def test_wallet_table_marks_not_tested_values() -> None:
     builder = _builder()
-    builder.not_tested("balance", "offline", lane="chain")
+    facts = ChainFacts(reachable=False, error="offline")
+    builder.not_tested("balance", facts.error, lane="chain")
     target = ScanTarget(
         original_input="addr",
         host="x",
@@ -652,7 +670,7 @@ def test_wallet_table_marks_not_tested_values() -> None:
         subject="addr",
         locator="btc://x:443",
     )
-    result = _build_result(target, builder, datetime.now(UTC), "btc")
+    result = _build_result(target, builder, datetime.now(UTC), "btc", facts)
     output = io.StringIO()
     render_rich4(result, output)
     assert "not tested" in output.getvalue()
@@ -681,27 +699,15 @@ def test_transport_resolution_and_certificate_failures_are_reported(
     builder = _builder()
     transport.record_indexer_certificate(builder, "x", 443)
     assert _finding(builder, "indexer.certificate")
-    from qureddy.scanners.tls.cert_probe import CertificateInfo
-
-    certificate = CertificateInfo(
-        subject="subject",
-        issuer="issuer",
-        not_before="before",
-        not_after="after",
-        serial="serial",
-        signature_algorithm="sha256WithRSAEncryption",
-        public_key_summary="RSA",
-        is_self_signed=False,
-        is_post_quantum_signature=False,
-        public_key_algorithm="RSA",
-        public_key_bits=2048,
-    )
-    monkeypatch.setattr(transport, "parse_certificate", lambda *args, **kwargs: certificate)
-    monkeypatch.setattr(transport, "_resolve_openssl", lambda: "openssl")
-    monkeypatch.setattr(transport, "fetch_certificate_pem", lambda *args, **kwargs: "PEM")
+    pem = (Path(__file__).parent / "fixtures/certs/two_cert_chain.pem").read_text(encoding="ascii")
+    monkeypatch.setattr(transport, "fetch_certificate_pem", lambda *args, **kwargs: pem)
     builder = _builder()
     transport.record_indexer_certificate(builder, "x", 443)
-    assert _finding(builder, "indexer.certificate")
+    finding = _finding(builder, "indexer.certificate")
+    rows = [item for item in builder.evidence if item.certificate is not None]
+    assert len(rows) == 2
+    assert finding.evidence_ids[1:] == tuple(item.id for item in rows)
+    assert finding.title.endswith(rows[0].certificate.subject)
     monkeypatch.setattr(
         transport,
         "fetch_certificate_pem",
@@ -710,15 +716,13 @@ def test_transport_resolution_and_certificate_failures_are_reported(
     builder = _builder()
     transport.record_indexer_certificate(builder, "x", 443)
     assert _finding(builder, "indexer.certificate")
-    monkeypatch.setattr(transport, "fetch_certificate_pem", lambda *args, **kwargs: "PEM")
-    monkeypatch.setattr(
-        transport,
-        "parse_certificate",
-        lambda *args, **kwargs: (_ for _ in ()).throw(transport.CertificateParseError("bad")),
-    )
+    monkeypatch.setattr(transport, "fetch_certificate_pem", lambda *args, **kwargs: "invalid PEM")
     builder = _builder()
     transport.record_indexer_certificate(builder, "x", 443)
-    assert _finding(builder, "indexer.certificate")
+    finding = _finding(builder, "indexer.certificate")
+    assert finding.title.endswith("not tested")
+    assert "leaf did not parse" in finding.description
+    assert all(item.certificate is None for item in builder.evidence)
 
 
 def test_wallet_source_contract_rejects_malformed_locator() -> None:

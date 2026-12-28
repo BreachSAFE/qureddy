@@ -197,7 +197,11 @@ def _cbom(path: Path, scan: Record) -> list[str]:
     for field, expected in (("target.locator", _LOCATOR), ("scan.readiness", "unknown")):
         values = [p["value"] for p in props if p["name"] == f"qureddy:{field}"]
         _check(values == [expected], path, f"wrong {field}")
-    validate_cbom_scores(bom, scan)
+    try:
+        validate_cbom_scores(bom, scan)
+    except ValueError as exc:
+        detail = str(exc).removeprefix("scan.cdx.json: ")
+        raise ValueError(f"{path.name}: {detail}") from exc
     check_cbom_evidence(path, props, scan["evidence"])
     validate_signature_exposure(bom, scan, source=path.name)
     return names

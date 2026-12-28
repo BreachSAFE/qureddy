@@ -15,6 +15,7 @@ from .dns_budget import DNS_METHOD
 from .dns_score import score_dns
 from .email_score import EmailScore, email_scores
 from .quscore import calculate_quscore
+from .ssh_score import score_ssh_offers
 from .target_models import DNSDomainTarget
 
 if TYPE_CHECKING:
@@ -45,18 +46,33 @@ def _reject_secondary(summary: ScanSummary, reason: str) -> None:
         raise ValueError(reason)
 
 
+def _validate_certificate(result: ScanResult) -> None:
+    """Bind the grade and its explanation to one certificate at the scan time."""
+    if result.summary.quscore is None:
+        return
+    expected = score_certificate(result.evidence, result.scan.started_at)
+    if result.summary.quscore != expected or result.summary.quscore_reason != expected.reason:
+        raise ValueError("certificate assessment differs from the observed certificate")
+
+
+def _validate_ssh(result: ScanResult) -> None:
+    """Bind SSH points to this server's successful offers."""
+    if result.summary.quscore != score_ssh_offers(result.evidence, result.findings):
+        raise ValueError("SSH assessment differs from the advertised offers")
+
+
 def validate_assessment(result: ScanResult) -> None:
-    """Check method ownership and evidence before accepting an assessment."""
+    """Check method ownership and reproduce assessments from their source observations."""
     scanner = result.scan.scanner_name
     score = result.summary.quscore
     if score is not None and SCORE_METHODS.get(scanner, {}).get(score.scope) != score.method:
         raise ValueError("incompatible scanner, method or scope")
     if scanner == "tls":
         _validate_tls(result)
-    if scanner == "cert" and score is not None:
-        expected = score_certificate(result.evidence, result.scan.started_at)
-        if score != expected or result.summary.quscore_reason != expected.reason:
-            raise ValueError("certificate assessment differs from the observed certificate")
+    if scanner == "ssh":
+        _validate_ssh(result)
+    if scanner == "cert":
+        _validate_certificate(result)
     if scanner == "dns" or result.target.scheme == "dns":
         _validate_dns(result)
     _validate_email(result)

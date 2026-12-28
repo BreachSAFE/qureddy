@@ -4,8 +4,8 @@
 
 from __future__ import annotations
 
-# CertificateInfo is a Pydantic model, so we use model_copy(update={...}) instead of replace().
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING, override
 
 import pytest
 
@@ -31,10 +31,24 @@ from qureddy.core.models import (
 )
 from qureddy.core.policy import classify_evidence
 from qureddy.core.vocabulary import CoverageState
+from qureddy.scanners.tls import _presented_chain
 from qureddy.scanners.tls._evidence import build_asset, evidence_from_probe
 from qureddy.scanners.tls.cert_probe import CertificateInfo
 from qureddy.scanners.tls.openssl_probe import HYBRID_GROUP
 from qureddy.scanners.tls.scanner import TLSScanner, _build_summary
+from tests.test_cert_findings import _fixture_details
+
+if TYPE_CHECKING:
+    from qureddy.core.certificate import CertificateDetails
+
+
+class _ParsedCertificate(CertificateInfo):
+    """Supply typed facts for synthetic MD5, SHA-1 and unknown signature observations."""
+
+    @override
+    def public_details(self, pem: str) -> CertificateDetails:
+        assert pem == "fixture pem"
+        return _fixture_details(self)
 
 
 class TestTLSScannerOrchestration:
@@ -186,7 +200,7 @@ class TestTLSScannerOrchestration:
         assert findings == ()
         assert evidence.observation_type is ObservationType.NOT_TESTABLE
 
-        certificate = CertificateInfo(
+        certificate = _ParsedCertificate(
             subject="CN=test",
             issuer="CN=issuer",
             not_before="Jul 23 16:01:49 2026 GMT",
@@ -203,7 +217,7 @@ class TestTLSScannerOrchestration:
             scanner_module, "fetch_certificate_pem", lambda *_args, **_kwargs: "fixture pem"
         )
         monkeypatch.setattr(
-            scanner_module, "parse_certificate", lambda *_args, **_kwargs: certificate
+            _presented_chain, "parse_certificate", lambda *_args, **_kwargs: certificate
         )
         (evidence,), findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
             target=target,
@@ -240,7 +254,7 @@ class TestTLSScannerOrchestration:
             }
         )
         monkeypatch.setattr(
-            scanner_module, "parse_certificate", lambda *_args, **_kwargs: expired_md5
+            _presented_chain, "parse_certificate", lambda *_args, **_kwargs: expired_md5
         )
         (evidence,), findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
             target=target,
@@ -265,7 +279,7 @@ class TestTLSScannerOrchestration:
             update={"signature_algorithm": "sha1WithRSAEncryption"}
         )
         monkeypatch.setattr(
-            scanner_module, "parse_certificate", lambda *_args, **_kwargs: sha1_certificate
+            _presented_chain, "parse_certificate", lambda *_args, **_kwargs: sha1_certificate
         )
         _evidence, findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
             target=target,
@@ -280,7 +294,7 @@ class TestTLSScannerOrchestration:
             update={"signature_algorithm": "vendorSignature42"}
         )
         monkeypatch.setattr(
-            scanner_module, "parse_certificate", lambda *_args, **_kwargs: unknown_certificate
+            _presented_chain, "parse_certificate", lambda *_args, **_kwargs: unknown_certificate
         )
         (evidence,), findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
             target=target,
@@ -300,7 +314,7 @@ class TestTLSScannerOrchestration:
 
         unknown_certificate = certificate.model_copy(update={"signature_algorithm": "UNKNOWN"})
         monkeypatch.setattr(
-            scanner_module, "parse_certificate", lambda *_args, **_kwargs: unknown_certificate
+            _presented_chain, "parse_certificate", lambda *_args, **_kwargs: unknown_certificate
         )
         _evidence, findings = TLSScanner._collect_cert_evidence(  # noqa: SLF001
             target=target,

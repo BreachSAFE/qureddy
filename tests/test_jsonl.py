@@ -84,7 +84,11 @@ def test_jsonl_summary_emits_all_nist_categories() -> None:
 
 def test_jsonl_finding_carries_cwe_classification() -> None:
     result = _build_result()
-    finding = _finding(rule_id="tls.transport.weak")
+    finding = _finding(
+        rule_id="tls.transport.weak",
+        asset_id=result.findings[0].asset_id,
+        evidence_ids=result.findings[0].evidence_ids,
+    )
     result = result.model_copy(update={"findings": (finding,)})
 
     output = io.StringIO()

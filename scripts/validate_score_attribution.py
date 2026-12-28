@@ -15,14 +15,16 @@ from typing import Any
 
 from scripts.bundle_json import same_json
 
-from qureddy.core._quscore_evidence import issuer_points
+from qureddy.core._quscore_certificate import signature_label
 from qureddy.core._quscore_tables import CERTIFICATE_POINTS, compact_label
 from qureddy.core.certificate import CertificateDetails
 from qureddy.core.certificate_score import assess_certificate
+from qureddy.core.certificate_strength import weak_signature_digest
 from qureddy.core.dns import DNSObservation
 from qureddy.core.dns_score import assess_dns
+from qureddy.core.models import Evidence
+from qureddy.core.quscore import legacy_versions_rejected
 from qureddy.core.quscore_factors import parameter_factors
-from qureddy.core.signatures import classify_pqc_signature
 from qureddy.core.target_models import DNSDomainTarget
 
 type _Row = dict[str, Any]
@@ -100,7 +102,7 @@ def _leaf(row: _Row) -> _Row | None:
         or cert.get("usage_readable") is False
         or cert.get("certificate_role") != "leaf"
         or cert.get("input_kind")
-        or not cert.get("signature_algorithm")
+        or str(cert.get("signature_algorithm") or "").strip().upper() in {"", "UNKNOWN"}
     ):
         return None
     chain = cert.get("chain")
@@ -122,13 +124,25 @@ def _certificate(score: _Row, rows: _Index) -> _Row:
         return {}
     factor = factors[0] if len(factors) == 1 else {}
     leaf = leaves.get(factor.get("source") or "")
-    if not leaf or algorithm != leaf["signature_algorithm"]:
+    if not leaf or not algorithm:
         raise ValueError("QuScore certificate source disagrees with the endpoint leaf")
-    # Check the registry key independently so a casing mismatch cannot pass as zero.
-    if pq := classify_pqc_signature(algorithm):
-        if factor["points"] != CERTIFICATE_POINTS.get(pq[0].upper()):
-            raise ValueError("QuScore signature credit disagrees with its registered parameter set")
-    elif factor["points"] != issuer_points(CertificateDetails.model_validate(leaf)):
+    issuers = [
+        cert["pem"]
+        for row in rows.values()
+        if row.get("observation_type") == "observed"
+        and row.get("evidence_type") == "tls.cert.signature"
+        and row.get("failure_category") is None
+        and isinstance(cert := row.get("certificate"), dict)
+        and not cert.get("input_kind")
+        and cert.get("pem")
+    ]
+    signature = leaf["signature_algorithm"]
+    if signature_label(signature, leaf.get("pem"), issuers) != algorithm:
+        raise ValueError("QuScore issuer disagrees with the observed certificate chain")
+    points = CERTIFICATE_POINTS.get(algorithm.upper(), 0)
+    if weak_signature_digest(signature, leaf.get("signature_hash")):
+        points = 0
+    if factor["points"] != points:
         raise ValueError("QuScore certificate weight differs from the observed issuer")
     return leaf
 
@@ -149,29 +163,10 @@ def _a_plus(leaf: _Row, rows: _Index, row: _Row) -> None:
         and compact_label(row.get("handshake_signature")) == "MLDSA87"
     ):
         raise ValueError("QuScore A+ requires one qualifying TLS negotiation")
-    _legacy_sweep(rows)
-
-
-def _legacy_sweep(rows: _Index) -> None:
-    """Each older version needs a definite rejection with no contradictory observation."""
-    rejected = set()
-    for row in rows.values():
-        version = row.get("protocol_version")
-        if row.get("evidence_type") == "tls.legacy.protocol":
-            if (
-                row.get("observation_type") != "not_offered"
-                or row.get("failure_category") is not None
-            ):
-                raise ValueError("QuScore A+ contradicts legacy protocol evidence")
-            rejected.add(version)
-        elif (
-            version
-            and version != "TLSv1.3"
-            and row.get("observation_type") in ("offered", "negotiated")
-        ):
-            raise ValueError("QuScore A+ contradicts legacy protocol support")
-    if _LEGACY - rejected:
-        raise ValueError("QuScore A+ requires a complete legacy sweep")
+    if not legacy_versions_rejected(
+        Evidence.model_validate(row), [Evidence.model_validate(item) for item in rows.values()]
+    ):
+        raise ValueError("QuScore A+ contradicts legacy protocol evidence")
 
 
 def _offline_certificate(rows: _Index) -> tuple[CertificateDetails | None, str]:

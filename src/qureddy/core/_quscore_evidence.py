@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from qureddy.core._quscore_certificate import signature_label
 from qureddy.core._quscore_tables import CERTIFICATE_POINTS, PROTOCOL_POINTS
-from qureddy.core.algorithm_profile import classify_signature_algorithm
 from qureddy.core.certificate_strength import weak_signature_digest
 from qureddy.core.quscore_factors import ScoreCategory, negotiated_factors, parameter_factors
 from qureddy.core.vocabulary import ObservationType, ProbeRole
@@ -60,14 +60,14 @@ def _observed_leaf(cert: CertificateDetails) -> bool:
         and not cert.is_ca
         and cert.usage_readable is not False
         and cert.input_kind is None
-        and bool(cert.signature_algorithm.strip())
+        and cert.signature_algorithm.strip().upper() not in {"", "UNKNOWN"}
         and (cert.chain is None or cert.chain.wire_index == 0)
     )
 
 
-def endpoint_leaf(rows: Sequence[Evidence]) -> tuple[CertificateDetails, str] | None:
+def endpoint_leaf(rows: Sequence[Evidence]) -> tuple[CertificateDetails, str, str] | None:
     """An independent fetch only supports credit for one unambiguous leaf."""
-    leaves = [
+    certificates = [
         (cert, row.id)
         for row in rows
         if row.id
@@ -75,18 +75,19 @@ def endpoint_leaf(rows: Sequence[Evidence]) -> tuple[CertificateDetails, str] | 
         and row.evidence_type == "tls.cert.signature"
         and row.observation_type is ObservationType.OBSERVED
         and (cert := row.certificate)
-        and _observed_leaf(cert)
+        and cert.input_kind is None
     ]
+    leaves = [(cert, source) for cert, source in certificates if _observed_leaf(cert)]
     if len({cert for cert, _ in leaves}) != 1:
         return None
-    return min(leaves, key=lambda item: item[1])
+    leaf, source = min(leaves, key=lambda item: item[1])
+    issuers = [cert.pem for cert, _ in certificates if cert.pem]
+    label = signature_label(leaf.signature_algorithm, leaf.pem, issuers)
+    return (leaf, source, label) if label else None
 
 
-def issuer_points(cert: CertificateDetails) -> int:
-    """A signature identifies its family. Its digest cannot establish issuer key size."""
-    name = cert.signature_algorithm
-    profile = classify_signature_algorithm(name)
-    if not profile or weak_signature_digest(name, cert.signature_hash):
+def issuer_points(cert: CertificateDetails, label: str) -> int:
+    """Apply the issuer weight after checking the signature digest."""
+    if weak_signature_digest(cert.signature_algorithm, cert.signature_hash):
         return 0
-    label = profile.parameter_set_identifier or profile.family or ""
-    return CERTIFICATE_POINTS.get(label, 0)
+    return CERTIFICATE_POINTS.get(label.upper(), 0)

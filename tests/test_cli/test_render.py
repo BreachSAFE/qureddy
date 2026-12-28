@@ -18,7 +18,8 @@ from qureddy._branding import HEADER
 from qureddy.cli import _render as render_module
 from qureddy.cli import app, main
 from qureddy.cli._bundle import publish_bundle
-from tests._cbom_fixtures import _build_result
+from qureddy.scanners.tls._cert_findings import evidence_from_certificate
+from tests._cbom_fixtures import _build_result, _rsa_certificates
 from tests._fake_openssl import fake_openssl
 
 
@@ -27,20 +28,17 @@ def test_output_dir_writes_observed_certificate(tmp_path: Path) -> None:
     run_dir = tmp_path / "run"
     run_dir.mkdir()
     result = _build_result()
-    evidence = result.evidence[0].model_copy(
-        update={"certificate_pem": "-----BEGIN CERTIFICATE-----\nleaf"}
-    )
+    (leaf,) = _rsa_certificates(self_signed=True)
+    evidence = evidence_from_certificate(result.assets[0], leaf)
 
     render_module._render_bundle(  # noqa: SLF001
-        result.model_copy(update={"evidence": (evidence,)}),
+        result.model_copy(update={"evidence": (*result.evidence, evidence)}),
         run_dir,
         reproducible=True,
         compact=False,
     )
 
-    assert (run_dir / "certificate.pem").read_text(encoding="utf-8") == (
-        "-----BEGIN CERTIFICATE-----\nleaf\n"
-    )
+    assert (run_dir / "certificate.pem").read_text(encoding="ascii") == f"{leaf.pem}\n"
 
 
 def test_output_dir_removes_certificate_from_previous_run(tmp_path: Path) -> None:
@@ -387,26 +385,13 @@ def test_invalid_retries_via_main_exits_4(
 
 
 class TestCapabilityFailureNoDoubleProbe:
-    """The CLI's capability-failure handler must consume the
-    OpenSSLDependency the original probe already populated, NOT re-run
-    probe_capability. Re-running:
-
-      - wastes a subprocess invocation, and
-      - opens a TOCTOU window where a second probe could see different
-        state than the first.
-
-    Reviewer-flagged bug. This test counts subprocess invocations via
-    a fake openssl that tallies its calls.
-    """
+    """The CLI consumes the dependency details captured by the initial probe."""
 
     def test_local_too_old_runs_capability_check_only_once(
         self,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        """Capability check is two subprocess calls (`openssl version` +
-        `openssl list -tls1_3 -tls-groups`). If the CLI re-probed in the
-        catch block we'd see four lines in the counter file.
-        """
+        """An unsupported version stops the probe before group discovery."""
         invocations: list[list[str]] = []
 
         def run_fake(args: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -432,11 +417,7 @@ class TestCapabilityFailureNoDoubleProbe:
             ],
         )
         assert result.exit_code == 3, result.stdout
-        assert len(invocations) == 2, (
-            f"capability check ran {len(invocations)} times, expected 2 — "
-            f"CLI is re-probing instead of consuming exc.dependency. "
-            f"calls: {invocations}"
-        )
+        assert invocations == [[fake, "version"]]
 
 
 def test_cbom_capability_failure_has_no_certificate_observation() -> None:

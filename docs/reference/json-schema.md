@@ -470,7 +470,7 @@ in `scan.json` to check what the scanner observed.
 | `cwe_ids` | `info.classification.cwe-id` | Weakness classification |
 | `cvss_score`, `cvss_metrics` | `info.classification.cvss-score`, `info.classification.cvss-metrics` | Optional severity score and vector |
 
-For the [recorded BadSSL import](../../README.md#62-defectdojo-and-archerysec),
+For the [recorded BadSSL import](../../README.md#63-defectdojo-vulnerability-management),
 the scanner identified the accepted cipher and the protocol. The rule
 `tls.transport.weak` supplied CWE-327 and guidance. DefectDojo displayed
 the extracted values under **Results** and the six combined links under
@@ -492,6 +492,8 @@ vulnerability requires independent evidence.
 | `nist_quantum_security_level_max` | integer `0..5` or null | Largest entry in the list, or `null` for an unknown list. It can come from any included algorithm |
 | `failure_category` | string or null | Canonical top-level failure reason |
 | `interpretation` | object or null | Evidence-derived posture interpretation |
+| `quscore` | optional object | Primary assessment. Read `method` and `scope` before comparing numeric scores or letter ratings. |
+| `quscore_reason` | optional string | Explains a limitation or why the scanner withheld a grade. |
 | `signature_exposure` | optional array | Signing methods linked to their original evidence, independent of exchange protection and grade |
 
 Each entry contains `evidence_id`, `role`, `algorithm`, optional `key_bits`,
@@ -514,6 +516,7 @@ observations only when role, algorithm, key size, basis and status agree.
 For TLS, `summary.quscore.method` is `quscore-tls-v2`. Its scope is
 `session` for the primary negotiation, `tls_probe` for an alternate
 negotiation or `tls_offer` for a legacy suite observation.
+Read `raw_score` before applying `ceiling` and `score` after it.
 Read signed point contributions from `factors[]`. Each transport factor
 cites a single common evidence ID. The endpoint leaf has its own source.
 The [TLS grade bands](../quscore.md#3-score-range-and-qurating) include B+.
@@ -524,6 +527,15 @@ Finding exports include this score only when the finding cites the
 transport evidence that earned it.
 The JSONL `scan_summary` record carries the same `quscore` object, including
 the rating and the factors that contributed to the score.
+
+For [SSH](../how-to/scan-ssh.md#4-read-the-verdict), method `ssh-offers-v1`
+and scope `offered` describe the algorithms advertised by one server.
+Use each factor’s `source`, when present, to find its `evidence[].id`.
+A hybrid offer can earn points while readiness stays `unknown`.
+
+IKE and wallet reports omit `quscore`. Their `quscore_reason` explains
+the limits of the observations. A missing assessment differs from an
+assessment with a null score, such as an incomplete DNS policy.
 
 For DNS, `summary.quscore` has method `dns-policy-v1` and scope `dns`.
 Each factor's `source` matches an `evidence[].id`. Its `points` count toward

@@ -116,6 +116,35 @@ def test_sntrup_only_stays_ungraded() -> None:
     assert result.summary.quscore is None
 
 
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"failure_category": FailureCategory.TARGET_SCAN_FAILED},
+        {"observation_type": ObservationType.INFERRED},
+        {"protocol": "tls"},
+        {"algorithm": None},
+    ],
+)
+def test_rejected_exchange_cannot_authorize_an_ungraded_offer(change: dict[str, object]) -> None:
+    """Only a usable offer can establish the classified baseline required by #1548."""
+    result = _run((SNTRUP_HYBRID, CLASSICAL), ("ssh-ed25519",))
+    evidence = [
+        row.model_copy(update=change) if row.algorithm == CLASSICAL else row
+        for row in result.evidence
+    ]
+    assert score_ssh_offers(evidence, result.findings) is None
+
+
+@pytest.mark.parametrize("change", [{"points": 200}, {"source": "other"}, {"points": 0}])
+def test_ssh_replay_rejects_altered_contributions(change: dict[str, object]) -> None:
+    """Retain the advertised algorithm and its evidence ID when reloading an assessment."""
+    result = _run((HYBRID, CLASSICAL), ("ssh-ed25519",))
+    payload = result.model_dump(mode="json")
+    payload["summary"]["quscore"]["factors"][0].update(change)
+    with pytest.raises(ValueError, match="SSH assessment differs"):
+        ScanResult.model_validate(payload)
+
+
 def test_synthetic_unknown_kex_earns_no_credit() -> None:
     """Issue #1548: synthetic names like mlkem9999-test must not earn PQ credit."""
     # Synthetic unknown alone
@@ -180,6 +209,7 @@ def test_ssh_bundle_reports_the_same_grade_or_reason(tmp_path: Path, kex: tuple[
     assert "SSH offers · 300 base points" in rich
     assert [f["points"] for f in score["factors"]] == [125, 50, 0, 100, 50]
     restored = ScanResult.model_validate_json(payload)
+    assert restored.summary.quscore is not None
     assert restored.summary.quscore.model_dump(mode="json") == score
     evidence = {row.id: row.algorithm for row in restored.evidence}
     for factor in score["factors"]:

@@ -119,5 +119,5 @@ def test_observed_tls_connection_remains_scored() -> None:
     summary = build_scan_summary(result.target, [], list(result.evidence), None, protocol="tls")
     assert isinstance(summary.quscore, QuScoreResult)
     assert summary.quscore_metadata()["quscore_scope"] == "endpoint"
-    assert "scope" not in summary.quscore.model_dump()
+    assert summary.quscore.model_dump()["scope"] == "endpoint"
     assert summary.quscore.clean_legacy_bonus == 30

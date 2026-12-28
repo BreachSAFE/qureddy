@@ -8,6 +8,7 @@ import pytest
 
 from qureddy.core.coverage import CoverageState
 from qureddy.core.dns import DNSRecord
+from qureddy.core.dns_publication import DNSPublication
 from qureddy.core.models import Asset, Evidence
 from qureddy.scanners.common.dns_evidence import dns_coverage, dns_evidence
 
@@ -39,7 +40,8 @@ def test_dns_evidence_preserves_asset_and_omits_values(protocol: str) -> None:
     second = _record("qureddy.test", status="nodata")
     rows = tuple(dns_evidence((second, first), asset))
     assert rows == tuple(dns_evidence((first, second), asset))
-    assert [item.dns for item in rows] == [first.observation(), second.observation()]
+    spf = DNSPublication(control="spf", state="missing") if protocol == "dns" else None
+    assert [item.dns for item in rows] == [first.observation(), second.observation(publication=spf)]
     for item, record in zip(rows, (first, second), strict=True):
         assert item.asset_id == asset.id
         assert item.protocol == "dns"

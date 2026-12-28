@@ -448,15 +448,14 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect x="38.4" y="932.3" width="9.2" height="25.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
 <rect x="40" y="934" width="6" height="22" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
 <text x="64" y="951" font-size="23" text-anchor="start" letter-spacing="1.8" fill="#78dacc" >ASSESSMENT</text>
-<text x="1240" y="951" font-size="21" text-anchor="end" letter-spacing="0.1" fill="#a3b5c7" >
-</text>
+<text x="1240" y="951" font-size="21" text-anchor="end" letter-spacing="0.1" fill="#a3b5c7" >summary.quscore</text>
 <path d="M40,971L1240,971" fill="none" stroke="#334251" stroke-width="1.4"/>
 <text x="40" y="1022" font-size="23" text-anchor="start" letter-spacing="0" fill="#eef6ff" >summary</text>
 <text x="40" y="1060" font-size="21" text-anchor="start" letter-spacing="0" fill="#c4d1dd" >finding_count</text>
 <text x="349" y="1022" font-size="23" text-anchor="start" letter-spacing="0" fill="#eef6ff" >highest_severity · readiness</text>
-<text class="copy" x="349" y="1060" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">How severe was the worst finding?</text>
+<text class="copy" x="349" y="1060" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">Peak severity and overall readiness</text>
 <text x="842" y="1022" font-size="23" text-anchor="start" letter-spacing="0" fill="#78dacc" >quscore · quscore_reason</text>
-<text class="copy" x="842" y="1060" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">Read the scope with the grade.</text>
+<text class="copy" x="842" y="1060" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">Method, scope, factors and rating</text>
 
 <g id="notes">
 <path d="M40,1104L1240,1104" fill="none" stroke="#344655" stroke-width="1.6"/>

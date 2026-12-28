@@ -28,10 +28,11 @@ traces the calls from the CLI to the report writers.
 
 Seven native scanners return a `ScanResult`. Directory and container image
 scans return a CycloneDX cryptography bill of materials (CBOM) directly.
-The gauges compare [three recorded TLS assessments](../../README.md#11-compare-cryptographic-exposure)
-across the 300–850 QuScore range.
+The gauges show three [recorded TLS assessments](../../README.md#11-compare-cryptographic-exposure)
+on the 300–850 QuScore scale. The [PostgreSQL comparison](architecture.md#how-quscore-measures-the-change)
+shows the effect of enabling hybrid key exchange in a local source build.
 
-[![Recorded TLS QuScores for BadSSL 453 (D), example.com 715 (B) and the PQC lab 850 (A+). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
+[![Recorded TLS QuScores for BadSSL 453 (D), example.com 685 (C) and the PQC lab 850 (A+). PostgreSQL rose from 710 (B) to 795 (A). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
 
 [Open the full-size map](../diagrams/architecture/scanner-service-map.svg) ·
 [Trace a BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding) ·
