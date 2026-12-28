@@ -7,7 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../engineering/README.md)
 
 [![Maintainer reference](https://img.shields.io/badge/QuReddy-maintainer%20reference-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy)
 
@@ -53,7 +53,7 @@ See the [CLI reference](../reference/cli.md) for arguments, the
 
 ## 2. Repository map
 
-[Match an input to its collector](../architecture/README.md#scanner-and-service-map)
+[Match an input to its collector](README.md#scanner-and-service-map)
 before following the calls below. Paths start at [`src/qureddy/`](../../src/qureddy/).
 The arrows show runtime data flow. A native scanner assembles a
 [`ScanResult`](../../src/qureddy/core/models.py)
@@ -308,7 +308,7 @@ records at `_25._tcp.<mx>` for every selected route. Missing routes leave a
 gap. Null MX makes SMTP DANE inapplicable. Publication alone cannot establish
 a certificate match with an SMTP peer.
 
-A [snapshot import](../architecture/dns-evidence.md) can succeed even if
+A [snapshot import](dns-evidence.md) can succeed even if
 every saved lookup failed. Saved claims cannot earn DNSSEC or DANE credit.
 
 ### Email routing and score scopes

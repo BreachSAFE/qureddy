@@ -106,7 +106,7 @@ the other two outcomes. A scan with incomplete coverage can still carry a
 
 DNS and email reuse [DNS observations](../architecture/dns-evidence.md)
 and assess them separately. See [architecture](../explanation/architecture.md)
-for the scope of each scan and the [application deep dive](../contributors/application-deep-dive.md)
+for the scope of each scan and the [application deep dive](../architecture/application-deep-dive.md)
 for the call paths.
 
 ## 5. Contract tests

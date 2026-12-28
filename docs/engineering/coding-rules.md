@@ -7,9 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
-
-[![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Engineering](README.md)
 
 Use these rules for authorized changes to QuReddy. Start with the
 [contribution policy](../../CONTRIBUTING.md) and [architecture](../explanation/architecture.md).
@@ -435,7 +433,7 @@ Preserve upstream notices.
 
 **Rule 13.2 — Commit and review dependency updates in `uv.lock`.**
 
-**Rule 13.3 — Apply the [dependency policy](../../CONTRIBUTING.md#7-dependencies).**
+**Rule 13.3 — Apply the [dependency policy](development.md#7-dependencies).**
 It excludes GPL, AGPL and LGPL Python runtime dependencies. License
 compatibility requires review. REUSE checks metadata and cannot decide
 compatibility.
@@ -522,7 +520,7 @@ describes scheduled work. Check GitHub for the actual run and enforcement.
 
 ## Section 22 — Local quality gates
 
-After [development setup](../../CONTRIBUTING.md#3-set-up-a-development-environment),
+After [development setup](development.md#3-set-up-a-development-environment),
 use the [justfile](../../justfile) from the repository root. Only run
 commands that contact live targets when that access is authorized.
 
@@ -532,7 +530,7 @@ commands that contact live targets when that access is authorized.
 | `just gates` | Ruff, strict mypy, size, complexity, default pytest including live tests, Bandit, pip-audit, deptry and REUSE. |
 | `just openssl-boundary` | Check TLS subprocess ownership. |
 | `just secrets` | Run an installed Gitleaks against Git history or TruffleHog against the filesystem. These have different coverage. |
-| `just release-gate` | Use the [clean-checkout procedure](local-release-gate.md) to build, inspect and install one candidate artifact set. |
+| `just release-gate` | Use the [clean-checkout procedure](release/local-release-gate.md) to build, inspect and install one candidate artifact set. |
 
 These commands exit nonzero on failure. Record which checks actually ran
 before a failure stopped the sequence. Hooks and documentation checks
@@ -644,7 +642,7 @@ Never depend on an unmerged change. Merge one candidate at a time, verify
 `main` and rebase the next candidate before merging it.
 
 **Rule 27.3 — Squash by default.** Use a
-[Conventional Commit](../../CONTRIBUTING.md#9-commits) for the merge.
+[Conventional Commit](development.md#9-commits) for the merge.
 
 **Rule 27.4 — Obtain review.** Follow the
 [maintainer policy](../../MAINTAINERS.md#review-and-release-authority)
@@ -676,5 +674,5 @@ changes with the same care as source changes.
 
 The [Scorecard workflow](../../.github/workflows/scorecard.yml) runs
 weekly, on branch protection events and by manual dispatch. Verify the
-result for the relevant run. Follow the [repository evidence guide](oss-standards.md)
+result for the relevant run. Follow the [repository evidence guide](release/oss-standards.md)
 before reporting a badge or signing status.

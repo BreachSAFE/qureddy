@@ -9,9 +9,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
-
-[![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Engineering](README.md)
 
 Use this process for a pull request against `main`. The
 [maintainer policy](../../MAINTAINERS.md#review-and-release-authority)
@@ -28,7 +26,7 @@ describe the checks to confirm before merge.
 ## 1. Review a change
 
 1. Start from current `main` and keep the change independent. Follow the
-   [contribution workflow](../../CONTRIBUTING.md#4-workflow).
+   [contribution workflow](development.md#4-workflow).
 2. Complete the [pull request template](../../.github/PULL_REQUEST_TEMPLATE.md).
    Link the issue and explain any departure from the suggested fix. Record
    decisions, test results and open questions.

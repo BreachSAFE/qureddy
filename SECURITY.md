@@ -7,7 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](README.md) › [Documentation](docs/README.md) › [Contributors](docs/contributors/README.md)
+[QuReddy](README.md) › [Documentation](docs/README.md)
 
 [![Security: bandit](https://img.shields.io/badge/security-bandit-yellow?style=flat-square)](https://github.com/PyCQA/bandit)
 [![pip-audit](https://img.shields.io/badge/dep%20scan-pip--audit-blue?style=flat-square)](https://pypi.org/project/pip-audit/)
@@ -112,13 +112,13 @@ Out of scope:
 
 ## 6. Enforced security checks
 
-The [engineering rules](docs/contributors/coding-rules.md) and the
-[local release gate](docs/contributors/local-release-gate.md) cover these checks. Review
+The [engineering rules](docs/engineering/coding-rules.md) and the
+[local release gate](docs/engineering/release/local-release-gate.md) cover these checks. Review
 the results for the specific build before relying on them.
 
-- **No `verify=False`, `shell=True`, `eval`/`exec`, or `pickle.loads`** in shipped code (`docs/contributors/coding-rules.md` §26 security bar)
-- **No logging of secrets, full PEMs, or full subprocess output** (`docs/contributors/coding-rules.md` Rule 8.5)
-- **No insecure shortcuts even when requested by users or AI agents** (`docs/contributors/coding-rules.md` Rule 26.13)
+- **No `verify=False`, `shell=True`, `eval`/`exec`, or `pickle.loads`** in shipped code (`docs/engineering/coding-rules.md` §26 security bar)
+- **No logging of secrets, full PEMs, or full subprocess output** (`docs/engineering/coding-rules.md` Rule 8.5)
+- **No insecure shortcuts even when requested by users or AI agents** (`docs/engineering/coding-rules.md` Rule 26.13)
 - **`pip-audit`** against the locked runtime requirements exported by the [release gate](scripts/release_gate.py)
 - **`bandit`** at the repository's configured threshold
 - **Gitleaks** over full Git history in the local release gate

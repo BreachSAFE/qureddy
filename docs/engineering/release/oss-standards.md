@@ -2,19 +2,17 @@
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../images/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
-
-[![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
+[QuReddy](../../../README.md) › [Documentation](../../README.md) › [Engineering](../README.md)
 
 Use this guide to check a claim about QuReddy before adding it to the
 README, a badge or release notes. For changes to the repository, start
-with the [contribution policy](../../CONTRIBUTING.md) and
-[review process](review-process.md).
+with the [contribution policy](../../../CONTRIBUTING.md) and
+[review process](../review-process.md).
 
 ## Contents
 
@@ -25,20 +23,20 @@ with the [contribution policy](../../CONTRIBUTING.md) and
 
 | Claim | Evidence to check |
 | --- | --- |
-| Who may use, share or modify QuReddy | Read the [license](../../LICENSE) and [contribution terms](../../CONTRIBUTING.md#10-license). Preserve upstream notices for third-party material. |
-| Who reviews and releases changes | Follow the [maintainer responsibilities](../../MAINTAINERS.md#review-and-release-authority). Confirm active GitHub protections separately. |
+| Who may use, share or modify QuReddy | Read the [license](../../../LICENSE) and [contribution terms](../../../CONTRIBUTING.md#3-authorized-changes). Preserve upstream notices for third-party material. |
+| Who reviews and releases changes | Follow the [maintainer responsibilities](../../../MAINTAINERS.md#review-and-release-authority). Confirm active GitHub protections separately. |
 | Which checks passed | Link the run for the candidate commit. Report skipped jobs and excluded suites explicitly. |
-| How to report a security issue | Use the [private reporting process](../../SECURITY.md). |
-| Whether a badge applies | Check the provider's record for this project. The [OpenSSF Scorecard workflow](../../.github/workflows/scorecard.yml) does not award a [Best Practices badge](https://www.bestpractices.dev/). |
+| How to report a security issue | Use the [private reporting process](../../../SECURITY.md). |
+| Whether a badge applies | Check the provider's record for this project. The [OpenSSF Scorecard workflow](../../../.github/workflows/scorecard.yml) does not award a [Best Practices badge](https://www.bestpractices.dev/). |
 
-For agent instructions, see [AGENTS.md](../../AGENTS.md). For source and
-documentation checks, see the [coding rules](coding-rules.md).
+For agent instructions, see [AGENTS.md](../../../AGENTS.md). For source and
+documentation checks, see the [coding rules](../coding-rules.md).
 
 ## 2. Release evidence
 
 Before an authorized release from `main`, match the candidate commit to the
 [local release manifest](local-release-gate.md#3-read-the-evidence), CI
-results, [changelog](../../CHANGELOG.md) and release notes. Hold publication
+results, [changelog](../../../CHANGELOG.md) and release notes. Hold publication
 if the evidence is incomplete or authorization is missing.
 
 ```mermaid
@@ -59,14 +57,14 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-The [package workflow](../../.github/workflows/release.yml) builds new
+The [package workflow](../../../.github/workflows/release.yml) builds new
 archives. A manual dispatch exercises the build and attestation steps.
 Only a published GitHub release triggers signing, signature verification
 and the TestPyPI job.
 
 For a particular release, record the tag, workflow run and digests of the
 distributed wheel and source archive. Check the `verify-signing` job for
-that tag. Its [verification script](../../scripts/verify_release_signed.sh)
+that tag. Its [verification script](../../../scripts/verify_release_signed.sh)
 checks for a Sigstore bundle alongside each archive. It attempts Cosign
 verification for the wheel only. A download failure can leave that step
 unverified even when the script exits successfully. Confirm the explicit

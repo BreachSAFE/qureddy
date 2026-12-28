@@ -7,7 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](README.md) › [Documentation](docs/README.md) › [Contributors](docs/contributors/README.md)
+[QuReddy](README.md) › [Documentation](docs/README.md)
 
 [![Contributor Covenant 2.1](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa?style=flat-square)](https://www.contributor-covenant.org/version/2/1/code_of_conduct/)
 

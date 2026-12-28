@@ -50,7 +50,7 @@ Fixes #
 
 ## Audit checklist
 
-This is the **Tier 1 PR audit** from `docs/contributors/coding-rules.md` Quick Reference. Do not skim. Every box must be honestly checked or the PR is not ready.
+This is the **Tier 1 PR audit** from `docs/engineering/coding-rules.md` Quick Reference. Do not skim. Every box must be honestly checked or the PR is not ready.
 
 ### Scope
 
@@ -91,7 +91,7 @@ This is the **Tier 1 PR audit** from `docs/contributors/coding-rules.md` Quick R
 - [ ] Scanner use-case coverage and applicable implementation guidance checked
 - [ ] **Rerun-mask check**: ran the relevant tests 3× (`pytest <path> --count=3` or three back-to-back invocations). All three runs pass without `Rerun:` markers. `pytest-rerunfailures` must only swallow flakes that change verdict, never deterministic failures.
 
-### Security bar (`docs/contributors/coding-rules.md` §26 — hard merge blockers)
+### Security bar (`docs/engineering/coding-rules.md` §26 — hard merge blockers)
 
 - [ ] No `verify=False` or `ssl.CERT_NONE` introduced
 - [ ] No `shell=True` introduced
@@ -105,7 +105,7 @@ This is the **Tier 1 PR audit** from `docs/contributors/coding-rules.md` Quick R
 
 ### Anti-pattern audit
 
-- [ ] Checked the [engineering rules](../docs/contributors/coding-rules.md) and reviewed the diff for duplicate logic, unrelated changes and missing evidence. Result:
+- [ ] Checked the [engineering rules](../docs/engineering/coding-rules.md) and reviewed the diff for duplicate logic, unrelated changes and missing evidence. Result:
 
   - [ ] No violations
   - [ ] Violations accepted (list each as `ANTIPATTERN ACCEPTED: <name>, because <reason>`)
@@ -126,7 +126,7 @@ This is the **Tier 1 PR audit** from `docs/contributors/coding-rules.md` Quick R
 - [ ] Every new dependency justified per Rule 13.1 (replaces ≥50 lines, actively maintained, redistribution-compatible license, recognizable maintainer)
 - [ ] No GPL, AGPL, or LGPL dependencies introduced
 - [ ] `pip-audit` passes (no HIGH or CRITICAL CVEs in dep tree) — PASS / FAIL / NOT RUN:
-- [ ] Reviewed dependency licenses against [the dependency policy](../CONTRIBUTING.md#7-dependencies) — PASS / FAIL / NOT RUN:
+- [ ] Reviewed dependency licenses against [the dependency policy](../docs/engineering/development.md#7-dependencies) — PASS / FAIL / NOT RUN:
 - [ ] `deptry .` passes (no unused or missing deps) — PASS / FAIL / NOT RUN:
 
 ### Security exceptions
@@ -146,6 +146,6 @@ This is the **Tier 1 PR audit** from `docs/contributors/coding-rules.md` Quick R
 
 By submitting this PR I confirm:
 
-- [ ] I read `CONTRIBUTING.md` and `docs/contributors/coding-rules.md` before writing this code
+- [ ] I read `CONTRIBUTING.md` and `docs/engineering/coding-rules.md` before writing this code
 - [ ] I am the author of this code, or it is sourced with provenance and terms compatible with this release
 - [ ] I agree to the [Code of Conduct](../CODE_OF_CONDUCT.md)

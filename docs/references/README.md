@@ -76,6 +76,6 @@ can contain several components for one observation.
 Follow the [certificate example](../masterclasses/architecture.md#6-follow-the-certificate-into-cyclonedx)
 to resolve the public key and signature references. For an exported document,
 use the [field guide](../reference/cbom.md), [occurrence grammar](../reference/cbom-occurrence-provenance.md)
-and [conformance procedure](../contributors/cbom-conformance.md) together.
+and [conformance procedure](../engineering/cbom-conformance.md) together.
 A schema can check the document's structure. Completeness requires the
 original observations.
