@@ -43,7 +43,7 @@ in an image with the cryptography a running service accepts.
 
 ## 1. Components and data flow
 
-[![The CLI selects a native scanner. Core assigns evidence IDs and merges registry guidance. The CLI sends the resulting ScanResult to the report writers. Directory and image commands run Theia and return a CBOM directly.](../images/application-packages.svg)](../images/application-packages.svg)
+[![The CLI selects a native scanner. Core assigns evidence IDs and merges registry guidance. The CLI sends the resulting ScanResult to the report writers. Directory and image commands run Theia and return a CBOM directly.](../diagrams/architecture/application-packages.svg)](../diagrams/architecture/application-packages.svg)
 
 | Component | Responsibility | What crosses the boundary |
 | --- | --- | --- |

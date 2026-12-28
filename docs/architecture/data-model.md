@@ -113,7 +113,7 @@ uses findings, observations and failure information. It tracks five
 dimensions in `PostureAxes` — `pqc_support`, `key_exchange`,
 `downgrade_resistance`, `authentication` and `protocol_hygiene`.
 
-[![Findings and evidence supply posture signals and facts. The five axes and the policy evaluation feed ScanInterpretation and the final summary.](../images/posture-evaluation.svg)](../images/posture-evaluation.svg)
+[![Findings and evidence supply posture signals and facts. The five axes and the policy evaluation feed ScanInterpretation and the final summary.](../diagrams/architecture/posture-evaluation.svg)](../diagrams/architecture/posture-evaluation.svg)
 
 <details>
 <summary>Trace each input to the posture calculation</summary>
@@ -173,7 +173,7 @@ checks references in a `CatalogDefinition` and builds an immutable
 version, SHA-256 digest and whether that digest covers the canonical
 definition or published bytes.
 
-[![The catalog snapshot binds a receipt and valid entry IDs to the probe plan. The probe receipt records one outcome for each candidate in plan order.](../images/probe-plan.svg)](../images/probe-plan.svg)
+[![The catalog snapshot binds a receipt and valid entry IDs to the probe plan. The probe receipt records one outcome for each candidate in plan order.](../diagrams/architecture/probe-plan.svg)](../diagrams/architecture/probe-plan.svg)
 
 <details>
 <summary>Follow the catalog and receipt references</summary>
@@ -267,7 +267,7 @@ calls, imports and inheritance. It also leaves type aliases unexpanded,
 so the [result tree](#2-the-result-tree) shows target types that have no
 direct edge from `ScanResult` in the generated graph.
 
-[![ScanResult contains Evidence and Finding records. Both reference Confidence. Evidence also uses ObservationType and Finding uses Severity.](../images/model-relationships.svg)](../images/model-relationships.svg)
+[![ScanResult contains Evidence and Finding records. Both reference Confidence. Evidence also uses ObservationType and Finding uses Severity.](../diagrams/architecture/model-relationships.svg)](../diagrams/architecture/model-relationships.svg)
 
 <details>
 <summary>View the ownership and enum relationships in Mermaid</summary>

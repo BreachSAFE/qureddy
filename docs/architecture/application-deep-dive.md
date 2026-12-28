@@ -62,7 +62,7 @@ and returns it to the command handler. The CLI passes that same result to
 the requested [report renderers](#9-output-projections). Directory and
 image scans return Theia's inventory directly.
 
-[![The CLI routes seven commands to native scanners. Core assigns IDs and merges rule guidance. The CLI renders ScanResult, while directory and image scans return a CBOM directly from Theia.](../images/application-packages.svg)](../images/application-packages.svg)
+[![The CLI routes seven commands to native scanners. Core assigns IDs and merges rule guidance. The CLI renders ScanResult, while directory and image scans return a CBOM directly from Theia.](../diagrams/architecture/application-packages.svg)](../diagrams/architecture/application-packages.svg)
 
 <details>
 <summary>Trace the calls between packages in Mermaid</summary>
@@ -327,7 +327,7 @@ enabled, QuReddy uses the first configured source in the order below.
 If a local profile is configured, [a missing or ambiguous domain file](../../src/qureddy/scanners/email/profile.py)
 stops the scan before it contacts an inbox or checks publisher policy.
 
-[![Bare domain source order. An explicit inbox takes priority, then a local directory, then a configured inbox. Without a configured source QuReddy checks publisher policy.](../images/email-source-selection.svg)](../images/email-source-selection.svg)
+[![Bare domain source order. An explicit inbox takes priority, then a local directory, then a configured inbox. Without a configured source QuReddy checks publisher policy.](../diagrams/scanners/email-source-selection.svg)](../diagrams/scanners/email-source-selection.svg)
 
 <details>
 <summary>Follow each branch of the email source decision</summary>

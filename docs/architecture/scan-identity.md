@@ -38,7 +38,7 @@ directly and have no QuReddy scan ID.
 | `evidence[].id` | An occurrence of an observed fact or failed check | Resolve each entry in `findings[].evidence_ids`. |
 | `findings[].id` | An occurrence of a rule conclusion | Locate the finding within the run. |
 
-[![Two runs of the same service have distinct scan IDs and share one logical asset ID.](../images/scan-asset-identity.svg)](../images/scan-asset-identity.svg)
+[![Two runs of the same service have distinct scan IDs and share one logical asset ID.](../diagrams/architecture/scan-asset-identity.svg)](../diagrams/architecture/scan-asset-identity.svg)
 
 <details>
 <summary>Compare the two scan IDs with the shared asset ID</summary>

@@ -34,7 +34,7 @@ For Bitcoin, the [scanner](../../src/qureddy/scanners/wallet/scanner.py)
 requests a summary and then one transaction page from the first indexer
 that returns a usable summary.
 
-[![The indexer receives the validated Bitcoin address. A separate connection to the primary host collects certificate evidence, even when a different provider supplied the account data.](../images/wallet-provider.svg)](../images/wallet-provider.svg)
+[![The indexer receives the validated Bitcoin address. A separate connection to the primary host collects certificate evidence, even when a different provider supplied the account data.](../diagrams/scanners/wallet-provider.svg)](../diagrams/scanners/wallet-provider.svg)
 
 <details>
 <summary>Follow the requests and responses in sequence</summary>

@@ -53,7 +53,7 @@ to that domain. A resolver measurement would need its own endpoint identity.
 
 ## 2. Data flow
 
-[![Live responses, snapshots and email receipts share the DNSRecord model. DNS publication and email policy assessments use different parts of that evidence.](../images/dns-assessment.svg)](../images/dns-assessment.svg)
+[![Live responses, snapshots and email receipts share the DNSRecord model. DNS publication and email policy assessments use different parts of that evidence.](../diagrams/scanners/dns-assessment.svg)](../diagrams/scanners/dns-assessment.svg)
 
 <details>
 <summary>Follow the DNS and email assessment paths</summary>

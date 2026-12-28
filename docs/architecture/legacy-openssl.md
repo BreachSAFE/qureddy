@@ -14,7 +14,7 @@ QuReddy uses **OpenSSL 3.5.x** for its primary TLS checks and an isolated
 **OpenSSL 1.0.2u** helper to check older cipher suites. The Docker image
 includes both runtimes.
 
-[![QuReddy checks one TLS endpoint through two paths. Teal shows the primary OpenSSL 3.5.x runtime and amber shows the isolated OpenSSL 1.0.2u helper.](../images/dual-openssl.svg)](../images/dual-openssl.svg)
+[![QuReddy checks one TLS endpoint through two paths. Teal shows the primary OpenSSL 3.5.x runtime and amber shows the isolated OpenSSL 1.0.2u helper.](../diagrams/scanners/dual-openssl.svg)](../diagrams/scanners/dual-openssl.svg)
 
 ## Contents
 

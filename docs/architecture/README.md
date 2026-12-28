@@ -47,8 +47,8 @@ The three gauges compare [recorded TLS QuScores](../../README.md#41-breachsafe-c
 [Find a STARTTLS service](architecture.md#postgresql-and-smtp-on-the-wire) ·
 [Choose a report format](architecture.md#choose-a-report-format)
 
-[![Recorded TLS QuScores for BadSSL 453 (D), example.com 715 (B) and the PQC lab 850 (A+). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../images/scanner-service-map.svg)](../images/scanner-service-map.svg)
+[![Recorded TLS QuScores for BadSSL 453 (D), example.com 715 (B) and the PQC lab 850 (A+). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
 
-[Open the full-size map](../images/scanner-service-map.svg) ·
+[Open the full-size map](../diagrams/architecture/scanner-service-map.svg) ·
 [Trace a BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding) ·
 [Compare exported fields](../explanation/architecture.md#which-fields-survive-each-export)
