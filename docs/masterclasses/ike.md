@@ -41,6 +41,11 @@ separately. IKEv1 Main and Aggressive Mode describe legacy behavior.
 For the IKEv2 exchange boundaries see
 [RFC 7296 §1.2](https://www.rfc-editor.org/rfc/rfc7296.html#section-1.2).
 
+[![No reply leaves support unknown. A rejection confirms a reply. A selection gives limited policy evidence. Authentication and Child SA details require separate session evidence.](../diagrams/masterclasses/ike-response-limits.svg)](../diagrams/masterclasses/ike-response-limits.svg)
+
+<details>
+<summary>What an IKE reply can establish</summary>
+
 ```mermaid
 flowchart TD
     accTitle: What an IKE reply can establish
@@ -56,6 +61,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 2. Reconstruct a rejection
 
