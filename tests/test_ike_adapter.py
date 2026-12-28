@@ -25,7 +25,7 @@ from qureddy.scanners.ike.parser import ParsedIKEResponse
 from qureddy.scanners.ike.psk import is_pskcrack_artifact, temporary_pskcrack_path
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
 
-_FIXTURES = Path(__file__).parent / "fixtures" / "ike"
+_FIXTURES = Path(__file__).parent / "fixtures" / "ike-discovery"
 _PSKCRACK_LINE = ":".join(f"{value:02x}" for value in range(1, 10))
 
 
