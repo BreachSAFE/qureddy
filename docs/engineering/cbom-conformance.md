@@ -19,6 +19,11 @@ JSON bytes from the installed QuReddy command. All three checks must pass.
 3. BreachSAFE checks `specVersion`, duplicate identities, dangling references,
    annotation subjects and prohibited material such as private keys.
 
+[![The installed command emits the final JSON. The schema validator, CycloneDX CLI and BreachSAFE semantic checks all inspect those bytes. Conformance requires all three checks to pass.](../diagrams/engineering/cbom-conformance.svg)](../diagrams/engineering/cbom-conformance.svg)
+
+<details>
+<summary>Three checks on the same exported CBOM</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Three checks on the same exported CBOM
@@ -35,6 +40,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 For one report, run the offline schema and semantic checks from the repository root.
 
