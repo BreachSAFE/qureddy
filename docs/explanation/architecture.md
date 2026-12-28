@@ -99,7 +99,7 @@ Neither domain check opens an SMTP connection. Publishing a TLSA record
 alone cannot prove that a server presents a matching certificate. Likewise,
 a successful SMTP check applies only to the [specified server and port](../reference/cli.md#smtp-server-targets).
 
-The system resolver leaves DNSSEC indeterminate. With a
+QuReddy records `indeterminate` for DNSSEC when using the system resolver. With a
 [trusted validating resolver](../reference/email-profiles.md#use-a-trusted-dns-validator),
 the resolver validates the chain. QuReddy records that source and leaves
 local chain validation marked `not_run`. If that resolver fails,
@@ -117,8 +117,8 @@ to see what the scanner measured.
 
 For example, a wallet scan can inspect a public address and query an indexer.
 `target.subject` identifies the account and `target.locator` identifies the
-provider. A TLS certificate collected from the indexer describes the
-connection to that provider.
+configured primary provider. The [certificate probe](../architecture/wallet-scanner-views.md#1-collection-sequence)
+checks that primary host even if a fallback provider answered the account query.
 
 ## 5. Coverage and completion
 
@@ -141,39 +141,40 @@ For seven native commands the [renderer](../../src/qureddy/cli/_render.py)
 receives a `ScanResult`. It can write several formats from one capture.
 Directory and image inventories follow the [Theia path](#1-how-a-scan-reaches-a-report).
 
-```mermaid
-flowchart TD
-    accTitle: How one native scan becomes a report bundle
-    accDescr: The renderer writes report files from ScanResult. One inventory feeds both CBOM formats and the document converter. Certificate evidence supplies two optional files. The bundle publishes its manifest last.
-    S["ScanResult"]:::focus --> Reports["JSON, JSONL, Rich4<br/>and scan Markdown"]
-    S --> Findings["CSV, Nuclei, SARIF<br/>and OCSF"]
-    S --> C["CycloneDX builder"]
-    S -->|Public PEM| P["certificate.pem<br/>evidence.csv"]
-    C --> CM["cbom.md"]
-    C --> CJ["scan.cdx.json"]
-    CJ -->|Requested| D["breachsafe-pdf<br/>HTML and PDF"]
-    Reports --> B["Publish selected files"]
-    Findings --> B
-    P --> B
-    CM --> B
-    CJ --> B
-    D --> B
-    B --> F["manifest.json last"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
+[![One native result supplies the standard reports, individual finding exports and the CBOM. HTML and PDF read the same CBOM. Captured PEM adds certificate and evidence files. The manifest is published last.](../images/report-outputs.svg)](../images/report-outputs.svg)
 
 ### Which fields survive each export
 
-| Output | Where to look | What can be absent |
+Start with [`scan.json`](../reference/json-schema.md). Choose one finding
+and copy its full `finding_hash` and `evidence_ids`. Use reports from the
+same run. A matching rule or algorithm can appear on several findings.
+
+| File | Where to match the finding | How to recover supporting observations |
 | --- | --- | --- |
-| [JSON](../reference/json-schema.md) | Start with `scan.json` for the target, coverage, assets, evidence, findings and summary. | A field can be inapplicable to the target. DNS omits the traffic interpretation. |
-| [JSONL](../../src/qureddy/output/jsonl.py) | Finding records, applicable TLS 1.3 cipher suite records and a final summary. | Individual inventory observations have no guaranteed row. |
-| [Rich4](posture-status-model.md#7-rich4-translation-guide) and [Markdown](markdown-output-architecture.md) | Rich4 selects sections by evidence and verbosity. `scan.md` lists records by field path. | A default terminal view can hide details available at `-vvv`. |
-| [CSV](../../src/qureddy/output/csv_prisma.py) and [Nuclei](../../src/qureddy/output/nuclei_jsonl.py) | `scan.csv` rows and Nuclei events represent findings. Check the description, remediation and references on the source finding first. | Neither produces a separate row for every certificate. Nuclei omits the native JSONL summary. |
-| [SARIF](../../src/qureddy/output/sarif.py) and [OCSF](../../src/qureddy/output/ocsf.py) | SARIF groups results in a run. OCSF writes individual finding events. | A coverage gap without a finding has no corresponding finding event. |
-| [CBOM](../reference/cbom.md) | Trace `bom-ref`, dependencies, occurrences and annotation subjects. `cbom.md` reads the same inventory. | DNS policy can yield observations without identifying any cryptographic component. |
-| [HTML and PDF](../../src/qureddy/output/document.py) | The converter reads the serialized CBOM. In a full bundle the CLI reuses the bytes written to `scan.cdx.json`. | A value visible only in native evidence may never reach the converter. |
+| [`scan.json`](../../src/qureddy/output/json.py) | `findings[].finding_hash` | Resolve every `evidence_ids[]` against `evidence[].id`. Keep the finding and evidence asset IDs separate. |
+| [`scan.jsonl`](../../src/qureddy/output/jsonl_finding.py) | `finding_hash` on each finding line | `info.metadata.evidence_ids`. Skip TLS 1.3 suite rows and the final summary when counting findings. |
+| [`scan.csv`](../../src/qureddy/output/csv_fields.py) | `finding_hash` column | `evidence_ids` contains space-separated IDs. The [primary evidence](../../src/qureddy/output/csv_prisma.py) supplies individual observation columns. |
+| [`scan.nuclei.jsonl`](../../src/qureddy/output/nuclei_jsonl.py) | `matcher-name` | Read `meta["qureddy:evidence_ids"]`. Nuclei emits one event per finding and no summary. |
+| [`scan.sarif`](../../src/qureddy/output/sarif.py) | `runs[].results[].fingerprints.finding_hash` | Read `properties.evidence_ids` on that result. The run can retain an assessment even with no findings. |
+| [`scan.ocsf.jsonl`](../../src/qureddy/output/ocsf.py) | Find the `enrichments[]` entry named `finding_info.uid`. Read `data.finding_hash`. | The same entry holds `data.evidence_ids`. The event’s `finding_info.uid` holds the native finding ID. |
+| [`scan.cdx.json`](../../src/qureddy/output/cbom_findings.py) | Find the hash in `annotations[].text`. | Follow `subjects[]` to a `bom-ref`. The annotation uses [inventory evidence keys](../reference/cbom-occurrence-provenance.md). An observation can support a finding without creating its own component. |
+
+**Two JSONL files can use the same field name differently.** In the
+[saved delivery](../../tests/artifacts/reports/delivery.json) the DKIM
+finding hash starts with `544e2350eb`. Its [native JSONL](../../tests/artifacts/reports/delivery.jsonl)
+`matcher-name` is `rsa-sha256`. Its [Nuclei event](../../tests/artifacts/reports/delivery.nuclei.jsonl)
+uses the full hash for `matcher-name`. Both cite the observation ending in
+`8c043d`. The [CBOM](../../tests/artifacts/reports/delivery.cdx.json)
+annotation refers to `evidence/0000` and names `crypto/algorithm/rsa-sha256`
+as its subject. Use the complete hash for comparisons.
+
+For the human-readable reports, check the input to each writer.
+
+| Report | Source and limits |
+| --- | --- |
+| [Rich4](posture-status-model.md#7-rich4-translation-guide) | Sections depend on evidence and verbosity. The bundle saves full detail in `scan.rich.txt`. |
+| [Markdown](markdown-output-architecture.md) | `scan.md` follows native field paths. `cbom.md` presents the inventory. A DNS policy can have observations and zero cryptographic components. |
+| [HTML and PDF](../../src/qureddy/output/document.py) | The converter reads the exact bytes of `scan.cdx.json` to produce `report.html` and `report.pdf` in a bundle. |
 
 ### Trace a missing field
 

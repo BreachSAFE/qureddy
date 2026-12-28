@@ -27,8 +27,12 @@ one local scan without contacting a public endpoint.
 1. [From input to report](#1-from-input-to-report)
    - [BadSSL through eight stages](#badssl-through-eight-stages)
 2. [Choose the subject of the assessment](#2-choose-the-subject-of-the-assessment)
+   - [SSH offers and IKE replies](#ssh-offers-and-ike-replies)
+   - [Certificate and wallet identities](#certificate-and-wallet-identities)
+   - [DNS answers and email evidence](#dns-answers-and-email-evidence)
    - [How input changes the claim](#how-input-changes-the-claim)
 3. [Read the ScanResult graph](#3-read-the-scanresult-graph)
+   - [Trace a score to its observations](#trace-a-score-to-its-observations)
 4. [Follow a BadSSL finding](#4-follow-a-badssl-finding)
    - [One sweep, two kinds of evidence](#one-sweep-two-kinds-of-evidence)
    - [From Nuclei to DefectDojo](#from-nuclei-to-defectdojo)
@@ -45,17 +49,13 @@ Seven native commands produce a [`ScanResult`](../../src/qureddy/core/models.py)
 One invocation can render several reports without repeating the measurement.
 Two software inventory commands return CycloneDX directly.
 
-Start at **01 Input** and follow one row across to its command and evidence.
-For a native scan, follow that evidence down to the reports and their readers.
+[![The seven native commands feed ScanResult. The directory and image commands each return a Theia CBOM.](../images/scan-routes.svg)](../images/scan-routes.svg)
 
-The last panel expands `scan tls`. Compare [PostgreSQL and SMTP](../architecture/README.md#postgresql-and-smtp-on-the-wire)
-to see how the same TLS collector starts a connection on two different services.
-
-[![Eight stages of QuReddy architecture. Seven native scanners share ScanResult. Theia sends directory and image inventories directly to CycloneDX.](../images/qureddy-architecture.svg)](../images/qureddy-architecture.svg)
-
-[Open the full-size diagram](../images/qureddy-architecture.svg) ·
-[Explore the result model](../architecture/README.md#2-trace-a-finding-to-its-evidence) ·
-[Follow the Python calls](../contributors/application-deep-dive.md#3-runtime-call-graph)
+[Open the full scanner map](../images/qureddy-architecture.svg) and start at
+**01 Input**. Follow `badssl.com:443` across the TLS row, then down to
+**08 Consumers**. The panel below the eight stages expands `scan tls`.
+Compare [PostgreSQL and SMTP](../architecture/README.md#postgresql-and-smtp-on-the-wire)
+to see how the same collector starts a connection on two different services.
 
 <details>
 <summary>Read the architecture as a text tree</summary>
@@ -66,7 +66,7 @@ qureddy scan <scanner> <target> [options]
 +-- Native scans
 |   |
 |   +-- Collector registry
-|   |   +-- tls HOST:PORT [--starttls MODE]
+|   |   +-- tls HOST:PORT [--starttls MODE]  Protocols, groups, suites and chain
 |   |   +-- ssh HOST:PORT
 |   |   |   +-- SSH                          Server algorithm offers
 |   |   |   +-- SFTP                         Same SSH transport
@@ -77,7 +77,7 @@ qureddy scan <scanner> <target> [options]
 |   |
 |   +-- Direct scanner calls
 |   |   +-- cert
-|   |   |   +-- PEM file or chain
+|   |   |   +-- One or more PEM certificates
 |   |   |   +-- DER file
 |   |   |   +-- Certificate directory
 |   |   +-- wallet
@@ -94,7 +94,8 @@ qureddy scan <scanner> <target> [options]
 |   |       +-- Mailbox address              Domain only
 |   |       +-- smtp://HOST                  Mandatory STARTTLS
 |   |       +-- smtps://HOST                 Implicit TLS
-|   |       +-- --inbox HTTP(S) URL          MailHog original
+|   |       +-- --inbox https://HOST         MailHog original
+|   |       +-- --inbox http://127.0.0.1:8025  Local MailHog example
 |   |       +-- --inbox IMAPS URL            IMAPS original
 |   |       +-- .eml                         Saved original
 |   |       +-- -                            Original on stdin
@@ -186,36 +187,95 @@ determine which claim the evidence supports.
 | [`tls`](../how-to/scan-tls.md) | Host or IP, port, optional SNI and STARTTLS profile. OpenSSL runs separate probes. | Negotiated choices for particular probes, offered alternatives, peer certificates and coverage gaps. |
 | [`ssh`](../how-to/scan-ssh.md) | Host and port. Read the banner and KEXINIT before login. | Server offers. The choice a client made in a session remains unknown. |
 | [`ike`](ike.md) | Gateway and UDP port. Interpret each exchange and transport. | A rejection, a transform offer or a limited Phase 1 selection. Discovery leaves peer authentication open. |
-| [`cert`](../tutorials/your-first-scan.md) | Local PEM or DER file, or certificate directory. | Key, issuer signature, role and validity. A single eligible certificate can receive a signing grade. |
-| [`wallet`](../architecture/wallet-scanner-views.md) | Public address and network. Query an indexer or RPC provider. | Account evidence and the provider connection have different subjects. A provider certificate says nothing about the account's signing key. |
+| [`cert`](../tutorials/your-first-scan.md) | Local PEM or DER file, or certificate directory. | Key, issuer signature, role and validity. A single eligible certificate can receive a grade for its key purpose. |
+| [`wallet`](../architecture/wallet-scanner-views.md) | Public address with optional `--type`. Query an indexer or RPC provider. | Account evidence and the provider connection have different subjects. A provider certificate says nothing about the account's signing key. |
 | [`dns`](../architecture/dns-evidence.md) | Domain or saved DNS observations. | Published controls and the source of DNSSEC assurance. TLSA publication alone leaves the SMTP peer match open. |
 | [`email`](../how-to/scan/masterclass/email-security.md) | Domain, SMTP host and port, file, stdin, inbox or receipt. | Publisher policy, a session, message, delivery or provider assessment, depending on the evidence. |
 | [`dir`](../reference/cli.md#7-qureddy-scan-dir) | Local directory through Theia. | Cryptographic material found in files. |
 | [`image`](../reference/cli.md#8-qureddy-scan-image) | Container image reference through Theia. | Cryptographic material in that image. A deployed service may load a different key. |
 
+### SSH offers and IKE replies
+
+If an SSH server lists both a hybrid and a classical exchange, which did
+the client use? The [SSH probe](../../src/qureddy/scanners/ssh/probe.py)
+stops at the server’s `KEXINIT` lists. Each `ssh.kex` record names an
+offer in `algorithm`. The [offer grade](../../src/qureddy/core/ssh_score.py)
+accounts for both the best and the weakest classified exchange. The
+client’s eventual choice remains unknown.
+
+[![SSH and SFTP share a banner and KEXINIT probe. IKEv1 Main, Aggressive and IKEv2 produce distinct observations. A rejection can still carry a notification.](../images/ssh-ike.svg)](../images/ssh-ike.svg)
+
+For IKE, read `ike_exchange_mode`, `transport` and `probe_state` together.
+A [confirmed Main Mode selection](../../src/qureddy/scanners/ike/parser.py)
+applies to one Phase 1 proposal. A rejection can produce both
+`ike.mode.rejected` and `ike.notify`. In the [recorded gateway exchange](ike.md#2-reconstruct-a-rejection),
+three replies support one conclusion. Neither a selection nor a rejection
+establishes an authenticated tunnel. IKE has no QuScore.
+
+### Certificate and wallet identities
+
+A renewed certificate can retain the same public key. Under
+`evidence[].certificate`, compare
+`public_key_sha256` for the key and `sha256_fingerprint` for the complete
+certificate. If two files contain the same certificate, compare
+[`source_id`](../../src/qureddy/core/certificate.py) to distinguish each
+occurrence. File order records where a PEM block appeared. A captured
+TLS chain uses `chain.wire_index` for the order the peer presented.
+
+[![Certificate fingerprints distinguish the certificate from its public key. Bitcoin and Litecoin can expose key bytes. Ethereum reports account state. The provider has a separate TLS connection.](../images/cert-wallet.svg)](../images/cert-wallet.svg)
+
+A [certificate grade](../../src/qureddy/core/certificate_score.py) considers
+the subject key, issuer signature, permitted use and validity. For example,
+[an ML-KEM subject key](../../src/qureddy/core/certificate_usage.py) is
+evaluated for encapsulation. The issuer’s signature is a separate factor.
+
+In a wallet report `target.subject` identifies the account. Bitcoin and
+Litecoin checks read one transaction page. Check `summary.truncated`
+before interpreting an absent key. [Ethereum](../../src/qureddy/scanners/wallet/eth_records.py)
+can infer exposure from account state without reading the public key.
+The [provider certificate probe](../architecture/wallet-scanner-views.md#1-collection-sequence)
+contacts the configured primary host even if a fallback supplied the account
+data. A wallet scan reports these observations without a grade.
+
+### DNS answers and email evidence
+
+The [MX response](../../src/qureddy/core/email_routes.py) determines
+the next lookup. An explicit mail exchanger supplies a route. A confirmed
+`nodata` can make the domain itself the implicit exchanger. A sole `0 .`
+declares that the domain takes no mail. A lookup failure leaves routing
+unknown. The [shared collector](../../src/qureddy/scanners/common/dns_routes.py)
+queries `_25._tcp.<host>` for up to eight eligible hosts.
+
+[![DNS records carry separate response and DNSSEC states. The email command selects publisher policy, a verified SMTP connection, an original message, an inbox or imported checks according to the input.](../images/dns-email.svg)](../images/dns-email.svg)
+
+Read `evidence[].dns.status` with `dnssec`. A record can be present while
+its authenticity remains `indeterminate`. The [DANE assessment](../architecture/dns-evidence.md#reading-smtp-dane-coverage)
+checks publication on selected routes. A live certificate match needs
+separate peer evidence. `rrset_sha256` identifies a record set. It cannot
+tell you which algorithm signed it.
+
+For an [original message](../reference/email-profiles.md#choose-the-input),
+`evidence[].email.signature_algorithm` names a declared DKIM method.
+`findings[].dkim.verdict` records the check and `findings[].dkim.policy`
+records the algorithm assessment. For forwarded mail, compare `structure`
+and `verification` under [`evidence[].email.arc`](../../src/qureddy/core/email_arc.py).
+An intact sequence of ARC sets can still fail a signature check.
+A verified seal alone cannot establish that a recipient trusts the sealer.
+
 ### How input changes the claim
 
-The [directory and image walkthrough](../how-to/sample-output.md#6-compare-a-source-tree-and-container-images)
+The [recorded directory and image scans](../how-to/sample-output.md#6-compare-a-source-tree-and-container-images)
 found no file components under QuReddy’s `./src`. The container image
-contained 10,713 components, including 1,782 certificate records. The
-image contains a trust store and OpenSSL configuration files that are
-absent from the source directory. A scan of files cannot show which
-cryptographic APIs a program calls.
+contained 10,713 components, including 1,782 certificate records. It also
+included a trust store and OpenSSL configuration files.
 
-Three commands can encounter the same certificate. In a directory,
-`scan dir` can locate the file. With `scan cert`, QuReddy examines the
-certificate's signing properties. In a live `scan tls` report, the peer
-presented the certificate on a particular connection. To connect those
-observations, compare certificate fingerprints and keep the source of
-each occurrence.
+[![Four saved inventories. QuReddy source returned zero components, the Mozilla certificate directory 888, the Nginx image 10,663 and the QuReddy image 10,713.](../images/artifact-inventories.svg)](../images/artifact-inventories.svg)
 
-A strong result on one axis can coexist with a limitation on another.
-The [saved PostgreSQL comparison](../images/badssl-kryptonite-comparison.png)
-shows that hybrid negotiation can coexist with classical fallback.
-The [recorded delivery](../../tests/artifacts/reports/delivery.json)
-shows hybrid transport and an RSA DKIM signature. Use the
-[mail input guide](../reference/email-profiles.md) for the separate
-domain, SMTP, message and inbox routes.
+`scan dir` and `scan image` ask [Theia](../../src/qureddy/scanners/artifact/adapter.py)
+to inventory files. Zero components means the inventory found no matching
+artifacts in that path. Application code may still call cryptographic APIs.
+To learn which certificate a deployed service presents, compare its `scan tls`
+fingerprint with the certificate found on disk by `scan cert`.
 
 ## 3. Read the ScanResult graph
 
@@ -224,20 +284,7 @@ finding, follow **every** evidence reference, then check each observation's
 asset. One finding can depend on several records. One observation can
 explain several findings.
 
-```mermaid
-flowchart TD
-    accTitle: Trace a conclusion to its source
-    accDescr: Each finding identifies the affected asset and cites observations. Evidence has its own asset. Assessment factors can point to evidence. Dependencies and coverage describe the circumstances of collection.
-    R["ScanResult"]:::focus --> Run["scan · target<br/>dependencies · coverage"]
-    R --> S["summary<br/>assessment and limits"]
-    R --> F["findings[]<br/>rule and conclusion"]
-    F -->|evidence_ids| E["evidence[]<br/>typed observations"]:::focus
-    F -->|asset_id| A["assets[]<br/>subjects"]:::result
-    E -->|asset_id| A
-    S -->|Factor source| E
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
+[![Inside ScanResult. Match each evidence ID to an observation, then resolve the asset ID on both sides. Scan metadata and coverage describe the run. The summary carries the assessment.](../images/scan-result.svg)](../images/scan-result.svg)
 
 | Identifier | What it answers | Common mistake |
 | --- | --- | --- |
@@ -253,6 +300,27 @@ identifiers and rewrites links. The [model](../architecture/data-model.md)
 keeps observation, finding and assessment distinct. A scan can finish
 while an optional probe has no answer. Read `coverage` where supplied
 and `summary.quscore_reason` before interpreting an absent grade.
+
+### Trace a score to its observations
+
+The [saved delivery](../../tests/artifacts/reports/delivery.json) scored
+**725 (B)** for `delivery`. Match each `summary.quscore.factors[].source`
+in this report to `evidence[].id`. Six factors point to two observations.
+
+| Evidence type | Recorded values | Contributions | Points |
+| --- | --- | --- | ---: |
+| `tls.negotiation` | `TLSv1.3`, `TLS_AES_256_GCM_SHA384`, `X25519MLKEM768` | Version 140, cipher 110, key exchange 125 | 375 |
+| `email.dkim.signature` | `rsa-sha256`, RSA-2048, saved verdict `pass` | Signature 20, exact From match 20, full body coverage 10 | 50 |
+
+Add the [300 base points](../../src/qureddy/core/quscore.py) to the two
+subtotals to get **300 + 375 + 50 = 725**. The report marks the assessment
+`limited`. It records `peer_validation` as `unknown` and awards no peer
+points. The session used a hybrid key exchange, while the message relied
+on a classical signature. The DKIM evidence still matters when assessing
+future signature forgery.
+
+[Follow the delivery through the exports](../explanation/architecture.md#which-fields-survive-each-export)
+or [compare two PostgreSQL handshakes](../images/badssl-kryptonite-comparison.png).
 
 ## 4. Follow a BadSSL finding
 

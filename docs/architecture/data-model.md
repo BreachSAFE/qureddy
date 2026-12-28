@@ -56,20 +56,13 @@ chooses the primary assessment.
 Native scans share one `ScanResult`. Directory and container image scans
 use Theia’s separate [inventory path](../../README.md#5-output-formats-defectdojo-and-cboms).
 
-```mermaid
-flowchart TD
-    accTitle: How to trace a finding to its source
-    accDescr: A finding identifies an affected asset and the observations that support it. Each observation also links to the asset it describes. The summary can include a posture interpretation.
-    ScanResult:::focus --> ReportTarget
-    ScanResult --> Finding
-    ScanResult --> ScanSummary
-    Finding -. evidence_ids .-> Evidence
-    Finding -. asset_id .-> Asset:::result
-    Evidence -. asset_id .-> Asset
-    ScanSummary -->|When applicable| ScanInterpretation:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
+[![A ScanResult groups the run context, evidence, findings, assets and summary. Resolve each evidence reference, then follow the two independent asset IDs.](../images/scan-result.svg)](../images/scan-result.svg)
+
+The [output index](../../src/qureddy/output/index.py) rejects duplicate
+IDs within a collection and unresolved links when it builds the lookup
+tables. A finding must cite at least one observation. For example, a
+delivery finding can cite a DNS answer about its parent domain. Resolve
+the two `asset_id` fields separately.
 
 <details>
 <summary>Expand the result tree with target types, coverage and provenance</summary>
@@ -106,9 +99,8 @@ flowchart TD
   carry protocol details such as a [public certificate](../reference/json-schema.md#7-evidence)
   or a DNS answer. `RegistryIdentifier` preserves a protocol identifier's
   namespace, value and case sensitivity.
-- `Finding.evidence_ids` contains at least one reference to `Evidence.id`.
-  Resolve the finding's `asset_id` independently of each observation's
-  `asset_id`. A delivery finding can cite a DNS answer about its parent domain.
+- `Finding.evidence_ids` preserves the ordered list of sources. A flat
+  export can select one primary observation while carrying all the IDs.
 - `CoverageReceipt` records which checks ran. A check can fail or remain
   untested without producing a finding.
 - `ScanSummary` records the finding count, readiness and applicable scores.
@@ -158,11 +150,13 @@ rendering.
 | `sarif` | A run with rules, results and assessment properties. |
 | [`cbom`](../reference/cbom.md) | CycloneDX inventory of observed assets and their relationships. |
 | `rich4`, `markdown` | Terminal and Markdown reports for review. |
-| `html`, `pdf` | Document reports that use the scan result and its CycloneDX inventory. |
+| `html`, `pdf` | The document converter reads the serialized CycloneDX inventory. |
 
 The [output guide](../../README.md#5-output-formats-defectdojo-and-cboms)
 lists filenames and bundle options. A finding export can be empty while
-the JSON document still contains observations and coverage.
+the JSON document still contains observations and coverage. Use the
+[export field map](../explanation/architecture.md#which-fields-survive-each-export)
+to locate a finding and its sources in each file.
 
 ## 4. The crypto catalog and TLS probe plans
 

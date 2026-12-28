@@ -223,9 +223,11 @@ shows why a finding and an inventory component can cite different evidence.
 [`read_kexinit_offer`](../../src/qureddy/scanners/ssh/probe.py) parses the
 banner and KEXINIT lists before login. An [`offered` score](../../src/qureddy/core/ssh_score.py)
 requires classified key exchange and host key offers from one server.
-At least one exchange needs an assigned NIST category. Zero counts as
-classified. An unnumbered hybrid can earn credit alongside a classified
-exchange but cannot establish the baseline alone. The offer list leaves
+At least one `ssh.kex` record must have a value for
+`nist_quantum_security_level`. Zero means classified with no NIST
+category. An absent value cannot establish that baseline. A recognized
+hybrid without a level can still earn credit alongside a classified
+exchange. The offer list leaves
 the client’s actual choice unknown.
 
 ### IKE
@@ -235,7 +237,8 @@ the client’s actual choice unknown.
 IKEv1 Aggressive and IKEv2. With `--nat-t`, each mode tries UDP 4500 first.
 A response skips that mode's fallback to a different target port. Responder
 observations alone cannot establish an authenticated tunnel, so IKE is ungraded.
-The [IKE masterclass](../masterclasses/ike.md) traces three rejections to one finding.
+Compare [SSH offers with IKE replies](../masterclasses/architecture.md#ssh-offers-and-ike-replies)
+or [trace three rejections to one finding](../masterclasses/ike.md#2-reconstruct-a-rejection).
 
 ## 8. Evaluation and policy
 
@@ -276,8 +279,11 @@ factor, multiple observations or directory input leaves the grade empty.
 [`_parse_wallet_target`](../../src/qureddy/cli/wallet.py) validates the public
 address and chain locally. The [indexer](../../src/qureddy/scanners/wallet/indexer.py)
 receives the Bitcoin or Litecoin address. [Ethereum](../../src/qureddy/scanners/wallet/ethereum.py)
-uses JSON-RPC. The provider's TLS certificate is separate from the
-[wallet identity](../../src/qureddy/core/asset_identity.py). Wallet scans are ungraded.
+uses JSON-RPC. The [provider TLS probe](../../src/qureddy/scanners/wallet/transport.py)
+opens a separate connection to the primary provider. The [account](../../src/qureddy/core/asset_identity.py)
+remains the single asset, even after an indexer fallback. See
+[certificate and wallet identities](../masterclasses/architecture.md#certificate-and-wallet-identities).
+Wallet scans are ungraded.
 
 ### DNSSEC and DANE
 
@@ -359,9 +365,15 @@ the publisher policy earned one. Copying `summary.quscore` into every
 
 ## 9. Output projections
 
+Use the [report diagram](../images/report-outputs.svg) to identify the writer.
+For a specific finding, [compare IDs in the output files](../explanation/architecture.md#which-fields-survive-each-export)
+before investigating how a downstream tool imported them.
+
 [`select_output`](../../src/qureddy/cli/_options.py) chooses a destination.
-One format writes to stdout or a named file. Repeated `--format` flags
-write named files in the current directory or in `-o DIRECTORY`. A single
+A single format normally writes to stdout. HTML and PDF default to
+[`report.html` and `report.pdf`](../../src/qureddy/cli/_bundle.py).
+Use `-o FILE` to choose a filename. Repeated `--format` flags write
+named files in the current directory or in `-o DIRECTORY`. A single
 format with an existing directory also selects file mode. `--output-dir`
 adds the standard reports and a manifest. It cannot be combined with `-o`.
 
