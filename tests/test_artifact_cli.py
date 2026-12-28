@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from typer.testing import CliRunner
@@ -27,6 +28,28 @@ def theia_tool(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("QUREDDY_THEIA", str(tool))
     monkeypatch.setenv("QUREDDY_THEIA_VERSION", "test")
     return tool
+
+
+@pytest.mark.parametrize(
+    ("command", "options", "expected"),
+    [("dir", [], 120), ("image", [], 300), ("image", ["--timeout", "19"], 19)],
+)
+def test_artifact_timeout(command: str, options: list[str], expected: int) -> None:
+    """Image inventories need a longer default while explicit timeouts take precedence."""
+    with patch.object(artifact_cli, "_scan_artifact") as scan:
+        result = _RUNNER.invoke(app, ["scan", command, "example", *options])
+
+    assert result.exit_code == 0
+    assert scan.call_args.args[2] == expected
+
+
+def test_image_timeout_rejects_values_above_the_limit() -> None:
+    """Reject an invalid timeout before launching Theia."""
+    with patch.object(artifact_cli, "_scan_artifact") as scan:
+        result = _RUNNER.invoke(app, ["scan", "image", "example", "--timeout", "301"])
+
+    assert result.exit_code == 2
+    scan.assert_not_called()
 
 
 @pytest.mark.parametrize(("command", "reference"), [("dir", "."), ("image", "example:latest")])
