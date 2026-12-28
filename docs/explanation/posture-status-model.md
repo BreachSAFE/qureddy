@@ -185,6 +185,11 @@ Readiness answers what posture was observed. Severity answers how urgently a par
 should be handled. The same protocol version can therefore appear in findings with different
 readiness and severity values.
 
+[![The hybrid probe records transitional_hybrid at info severity. The classical control records quantum_vulnerable at low severity. Each finding retains both values.](../diagrams/reporting/tls-control-probes.svg)](../diagrams/reporting/tls-control-probes.svg)
+
+<details>
+<summary>Readiness and severity for two TLS 1.3 probes</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Readiness and severity for two TLS 1.3 probes
@@ -200,6 +205,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 | Finding | Readiness | Severity | Interpretation |
 |---|---|---|---|
