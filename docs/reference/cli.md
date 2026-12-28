@@ -120,8 +120,11 @@ qureddy scan [OPTIONS] COMMAND [ARGS]...
 | `dns` | [Inspect a mail domain](#mail-domain-dns), [use local DNS](#local-mail-dns) or [read a saved snapshot](#saved-dns-snapshots) |
 | `email` | Check published policy or [one SMTP connection](#smtp-server-targets), collect an original from an inbox or inspect saved mail |
 | `wallet` | Scan a public Bitcoin, Litecoin, or Ethereum account |
-| `dir` | Scan artifact files in a directory with bundled `cbomkit-theia` |
-| `image` | Scan a container image with bundled `cbomkit-theia` |
+| `dir` | Scan artifact files in a directory with `cbomkit-theia` |
+| `image` | Scan a container image with `cbomkit-theia` |
+
+The Docker image includes Theia. Native installations need a separate
+`cbomkit-theia` executable for `scan dir` and `scan image`.
 
 ### Mail domain DNS
 
@@ -812,7 +815,7 @@ Directory and image scans produce a CycloneDX CBOM through Theia.
 | `rich4`, `rich` | `scan.rich.txt` | Terminal report with coverage, findings and evidence |
 | `json` | `scan.json` | Full scan with schema version `qureddy.scan.v1` |
 | `cbom` | `scan.cdx.json` | CycloneDX 1.7 cryptographic inventory |
-| `jsonl` | `scan.jsonl` | One record per finding and a final scan summary |
+| `jsonl` | `scan.jsonl` | Findings, explicit TLS 1.3 suite probes when present and a final scan summary |
 | `nuclei` | `scan.nuclei.jsonl` | Nuclei events for DefectDojo and compatible parsers |
 | `sarif` | `scan.sarif` | Rules and findings for code review |
 | `ocsf` | `scan.ocsf.jsonl` | One OCSF event per finding |

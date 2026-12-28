@@ -8,6 +8,7 @@ with the separate, self-contained Docker example.
 
 1. [Read QuScore and findings](#1-read-quscore-and-findings)
 2. [Compare JSONL formats](#2-compare-jsonl-formats)
+   - [Trace a finding across formats](#trace-a-finding-across-formats)
 3. [Create files for import](#3-create-files-for-import)
 4. [Save a CBOM in CRYPT](#4-save-a-cbom-in-crypt)
 5. [Compare certificate and TLS results](#5-compare-certificate-and-tls-results)
@@ -71,6 +72,43 @@ research servers. Findings carry CWE identifiers such as CWE-327 (weak cipher) a
 For an offline comparison, try the [email security masterclass](scan/masterclass/email-security.md).
 The saved delivery produces two findings in Nuclei JSONL. Native JSONL adds
 a third line with the scan summary and email evidence.
+
+### Trace a finding across formats
+
+Run the [complete Docker example](../../README.md#6-audit-evidence) in
+a writable directory. It generates 11 views of one saved email delivery.
+Two extra files summarize the CBOM and list the artifact checksums.
+
+Start in the directory that contains `reports`. Compare the same two
+finding hashes with `jq`.
+
+```bash
+(
+  cd reports/delivery || exit 1
+  jq -r '.findings[].finding_hash' scan.json
+  jq -r '."matcher-name"' scan.nuclei.jsonl
+  jq -r '.runs[].results[].fingerprints.finding_hash' scan.sarif
+)
+```
+
+The recorded delivery produced one DKIM finding and one SMTP finding.
+Each command prints the same pair of hashes. Match by identifier even if
+another tool sorts the rows differently.
+
+| View | How to check this delivery |
+| --- | --- |
+| JSON | Read `findings[].id`, `finding_hash` and `evidence_ids`. Follow the evidence IDs to the observations. |
+| JSONL | The first two events carry `finding_hash`. The third is `scan_summary`. |
+| CSV | Match the two `finding_hash` cells. Each finding occupies one row, even if its quoted description spans lines. |
+| SARIF | Match `runs[].results[].fingerprints.finding_hash`. Use `ruleId` to group results by check. |
+| Nuclei | Match `matcher-name`. Import only `scan.nuclei.jsonl` as a Nuclei Scan. |
+| OCSF | Match `finding_info.uid` to the JSON finding’s `id`. |
+| CycloneDX | The six components describe assets. The two finding annotations use `annotation/finding/` followed by each hash as the `bom-ref`. |
+| Rich, Markdown, HTML and PDF | Check the scan ID, delivery grade and the DKIM and SMTP observations. This delivery scored **725 (B)**. |
+
+One scan can produce many assets and few findings. Use the manifest to
+verify file contents and the identifiers above to verify the relationship
+between results.
 
 ## 3. Create files for import
 
