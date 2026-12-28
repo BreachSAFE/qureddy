@@ -23,7 +23,7 @@ the unprivileged `qureddy` user on Linux AMD64 and ARM64.
 3. [Run an SSH scan](#3-run-an-ssh-scan)
 4. [Run an IKE scan](#4-run-an-ike-scan)
 5. [Run an artifact scan](#5-run-an-artifact-scan)
-   - [Scan a source directory](#scan-a-source-directory)
+   - [Scan a directory](#scan-a-directory)
    - [Scan a container image](#scan-a-container-image)
 6. [Write JSON or CBOM output](#6-write-json-or-cbom-output)
    - [Save HTML and PDF together](#save-html-and-pdf-together)
@@ -66,8 +66,8 @@ flowchart TD
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest --version
 ```
 
-[Run the quick start](../../README.md#2-docker-quick-start) for a
-QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#21-ssh-starttls-and-public-wallets).
+[Run the quick start](../../README.md#2-quick-start) for a
+QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#22-scan-your-infrastructure).
 
 ### What's in the image
 
@@ -144,27 +144,24 @@ require added Linux capabilities or privileged container mode.
 
 ## 5. Run an artifact scan
 
-### Scan a source directory
+### Scan a directory
 
-From the root of a source checkout, mount only the directory you want
-to inspect. Write the CBOM outside that directory. The image bundles
-CBOMkit Theia, so you can inventory files without installing a second
-tool on the host.
-
-```bash
-docker run --rm --pull=always --network none \
-  -v "$PWD/src:/scan:ro" docker.io/breachsafe/qureddy:latest \
-  scan dir /scan > source.cdx.json
-```
-
-Theia inspects cryptographic files such as certificates and OpenSSL
-configurations. A source tree can contain cryptographic API calls and
-still produce an empty file inventory. To see a populated example, scan
-the CA directory inside the QuReddy image.
+QuReddy includes CBOMkit Theia. Try it on the Mozilla CA directory inside
+the image. Docker writes the CycloneDX inventory to `mozilla.cdx.json`
+in your working directory.
 
 ```bash
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
   scan dir /usr/share/ca-certificates/mozilla > mozilla.cdx.json
+```
+
+To inspect your own certificates, run this from the parent of a `certs`
+directory. Mount only that directory and save the CBOM alongside it.
+
+```bash
+docker run --rm --pull=always --network none \
+  --mount type=bind,src="$PWD/certs",dst=/scan,readonly \
+  docker.io/breachsafe/qureddy:latest scan dir /scan > certificates.cdx.json
 ```
 
 ### Scan a container image
@@ -187,7 +184,7 @@ The socket grants access to the daemon even with a read-only mount.
 Use it only with trusted containers. Docker Desktop users should check
 the group ID visible to the container, which can differ from the host ID.
 
-[Compare the recorded source, CA directory and image inventories](sample-output.md#6-compare-a-source-tree-and-container-images).
+[Compare certificate records in the CA directory and both images](sample-output.md#6-trace-certificates-in-container-images).
 The guide includes the `jq` commands for counting certificate records
 and tracing repeated occurrences to paths.
 
@@ -199,9 +196,10 @@ the JSON on stdout and send diagnostics to a separate file.
 
 ```bash
 docker run --rm --pull=always --network none \
-  -v "$PWD/src:/scan:ro" --entrypoint cbomkit-theia \
+  --entrypoint cbomkit-theia \
   docker.io/breachsafe/qureddy:latest \
-  --log-level trace dir /scan > theia.cdx.json 2> theia.trace.log
+  --log-level trace dir /usr/share/ca-certificates/mozilla \
+  > theia.cdx.json 2> theia.trace.log
 ```
 
 </details>
@@ -253,7 +251,7 @@ docker run --rm --pull=always -v "$PWD/reports:/reports" docker.io/breachsafe/qu
 Use `--output-dir` to add the two documents to the standard bundle of
 JSON, JSONL, CBOM, CSV, Rich and Markdown. The bundle includes `cbom.md`
 and a SHA-256 manifest. To include the other three exports too, follow
-[Save all eleven formats](../../README.md#6-audit-evidence).
+[Save all eleven formats](../../README.md#71-generate-a-complete-evidence-package).
 Each invocation starts a new scan.
 
 ```sh
@@ -274,7 +272,7 @@ docker buildx imagetools inspect docker.io/breachsafe/qureddy:latest
 The top-level digest identifies the multi-platform image currently published
 under `latest`. For an audit, keep the digest from the original Docker pull
 and the scanner version recorded in `scan.json`. A later lookup can return a
-different digest. [Verify the signature](../../README.md#71-verify-a-signed-release)
+different digest. [Verify the signature](../../README.md#83-signed-releases)
 before use.
 
 ## 8. Build locally
@@ -332,7 +330,7 @@ docker rm "$container"
 ```
 
 The image also keeps the published paths under `/certs` and `/examples/email`. To try the same certificate with the published image, follow
-the [offline PQC example](../../README.md#34-offline-ml-dsa-87-example).
+the [offline PQC example](../../README.md#36-post-quantum-certificates).
 Docker supplies OpenSSL on all supported hosts.
 
 ## 9. Publish a release image

@@ -90,9 +90,8 @@ The former is direct adverse evidence. The latter leaves the connection unassess
 ## 4. Missing results in an export
 
 Compare reports from the same [output bundle](../how-to/sample-output.md).
-Start with coverage, evidence and findings in `scan.json`. A policy record
-can support a finding without identifying a cryptographic asset. A
-[CBOM](cbom.md) with zero components can therefore be consistent with a
-DNS report that contains observations. If the JSON itself lacks an
-expected observation, check the [failure category](failure-categories.md)
-before investigating the exporter.
+For a DNS policy finding, follow `findings[].evidence_ids` to the DNS
+record in `scan.json`. In the [CBOM](cbom.md#findings-as-annotations), look
+for the finding hash in `annotations[].text`. TXT policy findings can
+refer to the `endpoint` root. If the DNS record is missing from `scan.json`,
+check the collector’s `coverage[]` entry and [failure category](failure-categories.md).

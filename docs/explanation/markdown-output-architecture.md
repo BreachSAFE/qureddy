@@ -65,9 +65,6 @@ typed result in this order.
 | Assets and Findings | The affected asset, rule ID and `evidence_ids[0]` for the first supporting record |
 | Evidence and Summary | Match a finding’s evidence ID to `id`, then check the grade and scope |
 
-The renderer emits the coverage section even if the list is empty.
-An empty Findings section alone tells you little about collection.
-
 ## 3. CBOM document
 
 The [bundle renderer](../../src/qureddy/cli/_render.py) builds one CycloneDX

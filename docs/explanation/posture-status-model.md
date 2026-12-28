@@ -111,8 +111,7 @@ A gap prevents an overall grade. A measured zero still counts toward coverage.
 
 An [email policy report](../../src/qureddy/scanners/email/posture.py)
 can have a grade and `summary.interpretation.hndl_exposure` of `unknown`.
-Published policy alone tells you nothing about the exchange a particular
-SMTP connection negotiated.
+Check the SMTP session for the key exchange that the server negotiated.
 
 ## 6. Current implementation boundary
 

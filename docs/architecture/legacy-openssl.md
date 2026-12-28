@@ -24,7 +24,7 @@ includes both runtimes.
 
 [![QuReddy checks one TLS endpoint through two paths. Teal shows the primary OpenSSL 3.5.x runtime and amber shows the isolated OpenSSL 1.0.2u helper.](../diagrams/scanners/dual-openssl.svg)](../diagrams/scanners/dual-openssl.svg)
 
-The [Docker build](../../README.md#31-tls-coverage) provides **179 candidate
+The [Docker build](../../README.md#31-tls-and-legacy-cryptography) provides **179 candidate
 suites** across TLS 1.0–1.2 (176) and TLS 1.3 (3). The number a given
 server accepts depends on the listener and the client it sees.
 

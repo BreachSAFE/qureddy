@@ -23,7 +23,7 @@ shows which models refer to one another.
 1. [Report subjects and assessments](#1-report-subjects-and-assessments)
 2. [The result tree](#2-the-result-tree)
 3. [How a verdict is built](#3-how-a-verdict-is-built)
-   - [The projection boundary](#31-the-projection-boundary)
+   - [How findings appear in each export](#31-how-findings-appear-in-each-export)
 4. [The crypto catalog and TLS probe plans](#4-the-crypto-catalog-and-tls-probe-plans)
 5. [Catalog ratings and scan readiness](#5-catalog-ratings-and-scan-readiness)
 6. [Every enum](#6-every-enum)
@@ -55,7 +55,7 @@ chooses the primary assessment.
 ## 2. The result tree
 
 Native scans share one `ScanResult`. Directory and container image scans
-use Theia’s separate [inventory path](../../README.md#5-output-formats-defectdojo-and-cboms).
+use Theia’s separate [inventory path](../../README.md#61-output-formats).
 
 [![A ScanResult groups the run context, evidence, findings, assets and summary. Resolve each evidence reference, then follow the two independent asset IDs.](../images/scan-result.svg)](../images/scan-result.svg)
 
@@ -142,23 +142,29 @@ certificate with a classical signature. The interpretation keeps key
 exchange and authentication separate. It also records the policy version,
 reason codes and evidence references behind the assessment.
 
-### 3.1 The projection boundary
+### 3.1 How findings appear in each export
 
 The [report writers](../../src/qureddy/cli/_render.py) read the same frozen
 `ScanResult` for each requested format. The finding model derives
 `cwe_ids` from the [rule mapping](../../src/qureddy/core/cwe.py) before
 rendering.
 
-Consider a run that collected TLS observations and raised **zero findings**.
-The Nuclei file is empty. Open `scan.json` to see the measurements, or
-read the last line of `scan.jsonl` for the summary.
+The [saved delivery](../../tests/artifacts/reports/delivery.json) scored
+**725 (B)**. Its two findings describe the **RSA-2048 DKIM signature**
+and the **TLS 1.3 SMTP session**. The [JSONL report](../../tests/artifacts/reports/delivery.jsonl)
+adds a third record, `scan_summary`, with the grade and coverage.
 
-[![A ScanResult with evidence and zero findings produces a full JSON document, a JSONL stream ending in scan_summary and no Nuclei events.](../diagrams/architecture/zero-findings.svg)](../diagrams/architecture/zero-findings.svg)
+[![A delivery scored 725 (B). JSON links two findings to their observations. JSONL adds a summary. Nuclei exports two events for DefectDojo.](../diagrams/architecture/delivery-exports.svg)](../diagrams/architecture/delivery-exports.svg)
+
+To trace the SMTP event back to the handshake, copy `matcher-name` from
+[the Nuclei export](../../tests/artifacts/reports/delivery.nuclei.jsonl).
+Match it to `findings[].finding_hash` in the JSON report, then follow
+`evidence_ids` to the record for `TLS_AES_256_GCM_SHA384`.
 
 | Format | Contents |
 | --- | --- |
 | [`json`](../reference/json-schema.md) | Complete scan document with assets, evidence, findings and summary. |
-| [`jsonl`](../reference/json-schema.md#13-jsonl-projection) | Findings ordered by `finding_hash`, then any `tls13_ciphersuite` probe records, then a final `scan_summary` even with zero findings. |
+| [`jsonl`](../reference/json-schema.md#13-jsonl-projection) | Findings ordered by `finding_hash`, then any `tls13_ciphersuite` probe records, then a final `scan_summary`. |
 | `nuclei` | One Nuclei `ResultEvent` per finding, with no scan summary. |
 | `csv`, `ocsf` | One CSV row or OCSF event per finding. |
 | `sarif` | A run with rules, results and assessment properties. |
@@ -166,7 +172,7 @@ read the last line of `scan.jsonl` for the summary.
 | `rich4`, `markdown` | Terminal and Markdown reports for review. |
 | `html`, `pdf` | The document converter reads the serialized CycloneDX inventory. |
 
-The [output guide](../../README.md#5-output-formats-defectdojo-and-cboms)
+The [output guide](../../README.md#61-output-formats)
 lists filenames and bundle options. Use the
 [export field map](../explanation/architecture.md#which-fields-survive-each-export)
 to locate a finding and its sources in each file.

@@ -19,22 +19,23 @@ _MAX_BYTES = 25_000
 # Keep the quick start, command examples and licensing on Hub. Link longer
 # background sections by heading so edits cannot silently cut off a command.
 _LINK_ONLY = {
-    "supported-protocols-assets-and-scan-types",
-    "1-harvest-now-decrypt-later",
-    "11-plan-the-migration",
-    "choose-a-scanner",
-    "31-tls-coverage",
+    "12-measure-a-configuration-change",
+    "3-supported-scan-types",
     "32-all-14-starttls-modes",
-    "33-postgresql-before-and-after",
-    "41-breachsafe-cbom-visualizer",
-    "42-read-a-certificate-score",
-    "51-defectdojo-integration",
-    "53-cbom-visualization",
-    "54-finding-registry-and-cwe-mappings",
-    "55-report-gallery",
-    "61-financial-sector-requirements",
-    "62-troubleshoot-a-scan-or-ci-job",
-    "8-documentation-and-support",
+    "33-ssh-ike-and-public-wallets",
+    "41-what-contributes-to-a-tls-quscore",
+    "42-nist-security-categories",
+    "43-assessment-coverage",
+    "5-harvest-now-decrypt-later",
+    "51-prioritize-your-migration",
+    "62-defectdojo-and-archerysec",
+    "63-cyclonedx-cbom-visualization",
+    "64-cwe-mappings-and-remediation",
+    "65-report-gallery",
+    "73-financial-sector-requirements",
+    "74-cicd-integration",
+    "83-signed-releases",
+    "10-documentation-and-support",
 }
 
 _ROOT = Path(__file__).resolve().parents[1]
@@ -68,8 +69,7 @@ def _overview(markdown: str) -> str:
         anchor = github_anchor(title)
         if anchor == "contents":
             sections[i] = (
-                "[Complete README on GitHub](#contents) · "
-                "[Docker quick start](#2-docker-quick-start)\n\n"
+                "[Complete README on GitHub](#contents) · [Docker quick start](#2-quick-start)\n\n"
             )
         elif anchor in _LINK_ONLY:
             sections[i] = f"[{title}](#{anchor})\n\n"
