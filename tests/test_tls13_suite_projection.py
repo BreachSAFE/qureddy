@@ -7,12 +7,19 @@ from __future__ import annotations
 import io
 import json
 
-from qureddy.core.models import Evidence, ObservationType, ProbeCommand, ProbeResult, ProbeRole
+from qureddy.core.models import (
+    Evidence,
+    ObservationType,
+    ProbeCommand,
+    ProbeResult,
+    ProbeRole,
+    ScanResult,
+)
 from qureddy.output.cbom import render_cbom
 from qureddy.output.json import render_json
 from qureddy.output.jsonl import render_jsonl
 from qureddy.output.rich4 import render_rich4
-from qureddy.output.tls13_suites import is_tls13_suite_probe
+from qureddy.output.tls13_suites import is_tls13_suite_probe, tls13_suite_rows
 from tests._cbom_fixtures import _build_result
 
 
@@ -53,7 +60,7 @@ def _suite_evidence(
     )
 
 
-def _result_with_suite_rows():
+def _result_with_suite_rows() -> ScanResult:
     result = _build_result()
     evidence = (
         _suite_evidence("suite-128", "TLS_AES_128_GCM_SHA256", ObservationType.NEGOTIATED),
@@ -70,7 +77,10 @@ def test_json_projects_all_suite_states_and_iana_ids() -> None:
     output = io.StringIO()
     render_json(_result_with_suite_rows(), output)
 
-    rows = json.loads(output.getvalue())["tls13_ciphersuites"]
+    data = json.loads(output.getvalue())
+    assert "tls13_ciphersuites" not in data
+    evidence = tuple(Evidence.model_validate(row) for row in data["evidence"])
+    rows = tls13_suite_rows(_build_result().model_copy(update={"evidence": evidence}))
     assert [(row["name"], row["state"]) for row in rows] == [
         ("TLS_AES_128_GCM_SHA256", "accepted"),
         ("TLS_AES_128_GCM_SHA256", "not_tested"),

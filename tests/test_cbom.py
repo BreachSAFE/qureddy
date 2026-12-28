@@ -12,27 +12,34 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import ssl
+from typing import Any
 
 import pytest
 
 from qureddy._branding import PROJECT_VERSION
-from qureddy.core.certificate import CertificateObservation
+from qureddy.core.certificate import CertificateDetails, parse_openssl_date
 from qureddy.core.errors import CbomError
 from qureddy.core.models import (
-    Evidence,
     FailureCategory,
     Finding,
     ObservationType,
     OpenSSLDependency,
+    ScanResult,
+    ScanTarget,
 )
 from qureddy.output.cbom import (
     _assert_library_serialization_shape,
-    _captured_certificate,
     render_cbom,
 )
-from qureddy.output.cbom_certificate import patch_certificate_fingerprint
+from qureddy.scanners.tls._cert_findings import evidence_from_certificate
 from qureddy.scanners.tls.scanner import build_capability_failure_result
-from tests._cbom_fixtures import _build_result, _forced_non_english_lc_time, _render
+from tests._cbom_fixtures import (
+    _build_result,
+    _forced_non_english_lc_time,
+    _render,
+    _rsa_certificates,
+)
 
 
 class TestCycloneDx17Contract:
@@ -110,32 +117,15 @@ class TestCycloneDx17Contract:
         with pytest.raises(CbomError, match="certificate component"):
             _assert_library_serialization_shape(payload, has_certificate=True)
 
-    def test_rejects_multiple_captured_certificates(self) -> None:
-        certificate = CertificateObservation(
-            subject="CN=example.com",
-            issuer="CN=example.com",
-            not_before="2026-01-01T00:00:00Z",
-            not_after="2027-01-01T00:00:00Z",
-            serial="01",
-            signature_algorithm="sha256WithRSAEncryption",
-            public_key_summary="RSA 2048",
-            is_self_signed=True,
-            is_post_quantum_signature=False,
-        )
-        evidence = (
-            _build_result()
-            .evidence[0]
-            .model_copy(
-                update={
-                    "observation_type": ObservationType.OBSERVED,
-                    "certificate_record": certificate,
-                }
-            )
-        )
-        result = _build_result().model_copy(update={"evidence": (evidence, evidence)})
-
-        with pytest.raises(CbomError, match="at most one"):
-            _captured_certificate(result)
+    def test_chain_keeps_each_serial_and_fingerprint_on_its_own_component(self) -> None:
+        leaf, issuer = _rsa_certificates()
+        payload = _render(self._with_certificates(leaf, issuer))
+        components = {item["bom-ref"]: item for item in payload["components"]}
+        for ref, cert in (("leaf", leaf), ("chain-1", issuer)):
+            component = components[f"crypto/certificate/{ref}"]
+            fields = component["cryptoProperties"]["certificateProperties"]
+            assert fields["serialNumber"] == cert.serial_number
+            assert fields["fingerprint"] == {"alg": "SHA-256", "content": cert.sha256_fingerprint}
 
     def test_endpoint_is_metadata_only_with_stable_ref(self) -> None:
         first = _render(_build_result())
@@ -184,6 +174,7 @@ class TestCycloneDx17Contract:
 
     def test_missing_local_openssl_does_not_fabricate_crypto_assets(self) -> None:
         result = _build_result()
+        assert isinstance(result.target, ScanTarget)
         failed = build_capability_failure_result(
             result.target,
             OpenSSLDependency(
@@ -207,94 +198,42 @@ class TestCycloneDx17Contract:
         assert cipher_suite_name == "TLS_AES_256_GCM_SHA384"
 
     def test_certificate_serial_uses_native_17_field(self) -> None:
-        certificate = CertificateObservation(
-            subject="CN=example.com",
-            issuer="CN=Example CA",
-            not_before="Jul 17 07:18:11 2026 GMT",
-            not_after="Jul 17 07:18:11 2027 GMT",
-            serial="0123456789ABCDEF",
-            signature_algorithm="ecdsa-with-SHA256",
-            public_key_summary="Public Key Algorithm: id-ecPublicKey",
-            is_self_signed=False,
-            is_post_quantum_signature=False,
-            authority_key_identifier="AB:CD:EF",
-        )
-        certificate_evidence = Evidence(
-            id="ev-cert",
-            asset_id="asset-1",
-            evidence_type="tls.cert.signature",
-            observation_type=ObservationType.OBSERVED,
-            source="qureddy.scanners.tls.cert_sig",
-            certificate_record=certificate,
-        )
-        assert certificate_evidence.model_dump(mode="json")["certificate"]["serial_number"] == (
-            "0123456789ABCDEF"
-        )
-        result = _build_result().model_copy(
-            update={"evidence": (*_build_result().evidence, certificate_evidence)}
-        )
+        serial = "191012A87160AFF97E808B9A0C1983C0B7DA8161"
+        result = self._with_certificates(*_rsa_certificates(self_signed=True))
+        assert result.evidence[-1].model_dump(mode="json")["certificate"]["serial_number"] == serial
         payload = _render(result)
         component = next(
             item for item in payload["components"] if item["bom-ref"] == "crypto/certificate/leaf"
         )
         certificate_properties = component["cryptoProperties"]["certificateProperties"]
 
-        assert certificate_properties["serialNumber"] == "0123456789ABCDEF"
+        assert certificate_properties["serialNumber"] == serial
         assert {prop["name"]: prop["value"] for prop in component.get("properties", [])}[
             "qureddy:issuer.keyid"
-        ] == "AB:CD:EF"
+        ] == "59:E6:FB:85:D6:71:08:0E:BE:68:3F:8B:5D:16:E5:7E:69:F2:DE:B4"
         assert all(
             prop["name"] != "qureddy:certificate.serial" for prop in component.get("properties", [])
         )
 
     def test_certificate_fingerprint_uses_native_sha256_field(self) -> None:
-        certificate = CertificateObservation(
-            subject="CN=example.com",
-            issuer="CN=Example CA",
-            not_before="Jul 17 07:18:11 2026 GMT",
-            not_after="Jul 17 07:18:11 2027 GMT",
-            serial="01",
-            signature_algorithm="ecdsa-with-SHA256",
-            public_key_summary="Public Key Algorithm: id-ecPublicKey",
-            is_self_signed=False,
-            is_post_quantum_signature=False,
-        )
-        certificate_evidence = Evidence(
-            id="ev-cert-fingerprint",
-            asset_id="asset-1",
-            evidence_type="tls.cert.signature",
-            observation_type=ObservationType.OBSERVED,
-            source="qureddy.scanners.tls.cert_sig",
-            certificate_record=certificate,
-            certificate_pem="-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----",
-        )
-        result = _build_result().model_copy(
-            update={"evidence": (*_build_result().evidence, certificate_evidence)}
-        )
-        payload = _render(result)
+        (certificate,) = _rsa_certificates(self_signed=True)
+        assert certificate.pem
+        payload = _render(self._with_certificates(certificate))
         certificate_properties = next(
             item for item in payload["components"] if item["bom-ref"] == "crypto/certificate/leaf"
         )["cryptoProperties"]["certificateProperties"]
         assert certificate_properties["fingerprint"] == {
             "alg": "SHA-256",
-            "content": hashlib.sha256(b"\x01\x02\x03").hexdigest(),
+            "content": hashlib.sha256(ssl.PEM_cert_to_DER_cert(certificate.pem)).hexdigest(),
         }
 
     @pytest.mark.parametrize(
         "certificate_pem",
         ["", "not PEM", "-----BEGIN CERTIFICATE-----\n%%%\n-----END CERTIFICATE-----"],
     )
-    def test_certificate_fingerprint_ignores_unusable_pem(self, certificate_pem: str) -> None:
-        payload = {
-            "components": [
-                {
-                    "bom-ref": "crypto/certificate/leaf",
-                    "cryptoProperties": {"certificateProperties": {}},
-                }
-            ]
-        }
-        patch_certificate_fingerprint(payload, certificate_pem)
-        assert payload["components"][0]["cryptoProperties"]["certificateProperties"] == {}
+    def test_certificate_rejects_unusable_pem_before_export(self, certificate_pem: str) -> None:
+        with pytest.raises(ValueError, match="expected one public CERTIFICATE block"):
+            self._cert_result(pem=certificate_pem)
 
     @pytest.mark.parametrize(
         ("value", "expected"), [(True, "true"), (False, "false"), (None, "unknown")]
@@ -309,39 +248,36 @@ class TestCycloneDx17Contract:
         properties = {prop["name"]: prop["value"] for prop in certificate["properties"]}
         assert properties["qureddy:certificate.is_self_signed"] == expected
 
-    def _cert_result(self, **overrides: object) -> object:
+    def _with_certificates(self, *certificates: CertificateDetails) -> ScanResult:
+        result = _build_result()
+        rows = tuple(evidence_from_certificate(result.assets[0], cert) for cert in certificates)
+        return result.model_copy(update={"evidence": (*result.evidence, *rows)})
+
+    def _cert_result(self, **overrides: object) -> ScanResult:
+        start = parse_openssl_date("Jul 17 07:18:11 2026 GMT")
+        end = parse_openssl_date("Jul 17 07:18:11 2027 GMT")
+        assert start is not None
+        assert end is not None
         fields: dict[str, object] = {
             "subject": "CN=example.com",
             "issuer": "CN=Example CA",
-            "not_before": "Jul 17 07:18:11 2026 GMT",
-            "not_after": "Jul 17 07:18:11 2027 GMT",
-            "serial": "0123456789ABCDEF",
+            "not_valid_before": start.isoformat(),
+            "not_valid_after": end.isoformat(),
+            "serial_number": "0123456789ABCDEF",
             "signature_algorithm": "ecdsa-with-SHA256",
-            "public_key_summary": "Public-Key: (2048 bit)",
-            "public_key_sha256": "a" * 64,
             "is_self_signed": False,
             "is_post_quantum_signature": False,
         }
-        fields.update(overrides)
-        certificate = CertificateObservation(**fields)  # type: ignore[arg-type]
-        certificate_evidence = Evidence(
-            id="ev-cert",
-            asset_id="asset-1",
-            evidence_type="tls.cert.signature",
-            observation_type=ObservationType.OBSERVED,
-            source="qureddy.scanners.tls.cert_sig",
-            certificate_record=certificate,
-        )
-        return _build_result().model_copy(
-            update={"evidence": (*_build_result().evidence, certificate_evidence)}
-        )
+        return self._with_certificates(CertificateDetails.model_validate(fields | overrides))
 
-    def _subject_key_component(self, payload: dict) -> dict:
+    def _subject_key_component(self, payload: dict[str, Any]) -> dict[str, Any]:
         certificate = next(
             item for item in payload["components"] if item["bom-ref"] == "crypto/certificate/leaf"
         )
         ref = certificate["cryptoProperties"]["certificateProperties"]["subjectPublicKeyRef"]
-        return next(item for item in payload["components"] if item["bom-ref"] == ref)
+        component = next(item for item in payload["components"] if item["bom-ref"] == ref)
+        assert isinstance(component, dict)
+        return component
 
     def test_fully_pq_cert_same_alg_dedupes_to_one_deterministic_ref(self) -> None:
         # #343: a fully-PQ cert whose signature and subject key are the same parameter set
@@ -405,27 +341,13 @@ class TestCycloneDx17Contract:
         # #201: an SLH-DSA (FIPS 205) cert must emit a non-zero
         # nistQuantumSecurityLevel in the CBOM, not fall through to level 0 as a
         # classical signature. Before the fix this asserted 0 (false negative).
-        certificate = CertificateObservation(
+        result = self._cert_result(
             subject="CN=BreachSAFE Demo Root",
             issuer="CN=BreachSAFE Demo Root",
-            not_before="Jul 17 07:18:11 2026 GMT",
-            not_after="Jul 17 07:18:11 2027 GMT",
-            serial="0123456789ABCDEF",
             signature_algorithm="SLH-DSA-SHA2-128s",
-            public_key_summary="Public Key Algorithm: SLH-DSA-SHA2-128s",
+            public_key_algorithm="SLH-DSA-SHA2-128s",
             is_self_signed=True,
             is_post_quantum_signature=True,
-        )
-        certificate_evidence = Evidence(
-            id="ev-cert",
-            asset_id="asset-1",
-            evidence_type="tls.cert.signature",
-            observation_type=ObservationType.OBSERVED,
-            source="qureddy.scanners.tls.cert_sig",
-            certificate_record=certificate,
-        )
-        result = _build_result().model_copy(
-            update={"evidence": (*_build_result().evidence, certificate_evidence)}
         )
         payload = _render(result)
         algorithm = next(
@@ -442,30 +364,8 @@ class TestCycloneDx17Contract:
         # #116: cert validity dates were parsed with a locale-dependent strptime and
         # silently dropped on a non-English host. Render under a forced non-English
         # LC_TIME and assert they still appear.
-        certificate = CertificateObservation(
-            subject="CN=example.com",
-            issuer="CN=Example CA",
-            not_before="Jul 17 07:18:11 2026 GMT",
-            not_after="Jul 17 07:18:11 2027 GMT",
-            serial="0123456789ABCDEF",
-            signature_algorithm="ecdsa-with-SHA256",
-            public_key_summary="Public Key Algorithm: id-ecPublicKey",
-            is_self_signed=False,
-            is_post_quantum_signature=False,
-        )
-        certificate_evidence = Evidence(
-            id="ev-cert",
-            asset_id="asset-1",
-            evidence_type="tls.cert.signature",
-            observation_type=ObservationType.OBSERVED,
-            source="qureddy.scanners.tls.cert_sig",
-            certificate_record=certificate,
-        )
-        result = _build_result().model_copy(
-            update={"evidence": (*_build_result().evidence, certificate_evidence)}
-        )
         with _forced_non_english_lc_time():
-            payload = _render(result)
+            payload = _render(self._cert_result())
         certificate_properties = next(
             item for item in payload["components"] if item["bom-ref"] == "crypto/certificate/leaf"
         )["cryptoProperties"]["certificateProperties"]
