@@ -2,11 +2,10 @@
 
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
-`qureddy scan tls TARGET --format json` and
-`qureddy scan ssh TARGET --format json`, and
-`qureddy scan ike TARGET --format json` emit the same top-level
-`qureddy.scan.v1` contract. TLS, SSH, and IKE populate different evidence,
-dependency, and protocol fields.
+TLS, SSH, IKE, certificate, wallet, DNS and email scans use
+`--format json` for the `qureddy.scan.v1` document. Each scanner supplies
+its own evidence and coverage. See the [finding registry](#finding-registry)
+for rule guidance, weakness mappings and exported identifiers.
 
 ## Contents
 
@@ -384,7 +383,7 @@ on reload.
 **Read the mapping.** A registry audit counted 106 rules. Of these, 23
 had an explicit mapping to one of nine distinct CWEs. Several rules can
 point to the same weakness. Each row below gives an example rule.
-The counts describe the registry, not the number of findings in a scan.
+These counts describe the registry. A single scan can match a rule many times.
 
 | Weakness | Example rule | Mapped rules |
 | --- | --- | ---: |

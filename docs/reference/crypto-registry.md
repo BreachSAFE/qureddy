@@ -7,6 +7,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
+For the rules and CWE mappings used in released findings, see the
+[finding registry](json-schema.md#finding-registry).
+
 This page describes the proposed `qureddy-crypto-registry.json` contract tracked by issue #708. The current review fixture is [`qureddy-crypto-registry.proposed.json`](../architecture/examples/qureddy-crypto-registry.proposed.json).
 
 ## Contents

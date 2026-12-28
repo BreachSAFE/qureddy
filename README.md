@@ -112,8 +112,7 @@ Prioritize services that carry long-lived data and take the longest to upgrade.
    exchange. Look for classical fallback in the [715 (B) example](#41-breachsafe-cbom-visualizer).
 3. **Check authentication.** A gateway can negotiate a hybrid exchange and
    still use an **RSA certificate**. The signature carries a separate risk of
-   future forgery. Track the signing algorithm
-   as you plan for [**ML-DSA**](https://csrc.nist.gov/pubs/fips/204/final)
+   future forgery. Track the signing algorithm as you plan for [**ML-DSA**](https://csrc.nist.gov/pubs/fips/204/final)
    or [**SLH-DSA**](https://csrc.nist.gov/pubs/fips/205/final).
 4. **Verify the change with the partner.** If policy requires hybrid exchange,
    [test each client](https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc)
@@ -155,8 +154,7 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 | Signed message | 606 (C) | Verified RSA-2048 DKIM signature |
 | Recorded delivery | 725 (B) | DKIM result and recorded SMTP TLS session |
 
-The delivery record adds transport evidence that the message alone cannot
-establish. Scores can change as certificates expire and criteria evolve.
+The delivery record adds SMTP transport evidence to the signature result. Scores can change as certificates expire and criteria evolve.
 [Explore the examples](tests/artifacts/README.md) or
 [download the latest collection](#71-verify-a-signed-release).
 
@@ -240,8 +238,10 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 | [`scan dir`](docs/reference/cli.md#7-qureddy-scan-dir) | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
 | [`scan image`](docs/reference/cli.md#8-qureddy-scan-image) | Cryptographic files in container layers | Access to the image and container runtime |
 
-Assess only authorized systems. Use public wallet identifiers only.
-The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
+Assess only authorized systems. SSH records offers before negotiation.
+IKE replies describe only the proposals tested. Native directory and image scans require CBOMkit
+Theia, which the [Docker image](docs/how-to/docker.md#5-run-an-artifact-scan)
+includes. Save their inventories with `--output`.
 
 **Check your mail domain.** Replace `example.org` with the domain after `@`.
 
@@ -250,13 +250,14 @@ qureddy scan dns example.org -vvv
 qureddy scan email example.org -vvv
 ```
 
-Both commands accept a domain or host-only URL such as `https://example.org/`.
-Use the exact domain. `www.example.org` and `example.org` are different subjects.
+`qureddy scan example.org` selects email. Choose `scan dns` explicitly for
+DNSSEC. Both accept a domain or a host-only URL such as `https://example.org/`.
+The exact hostname matters.
 `scan dns` grades [seven publication controls](docs/architecture/dns-evidence.md#standalone-dns-scoring-budget)
 when all are measurable. Use `-vvv` to trace each contribution to its DNS answer.
 `scan email` evaluates mail policy separately and can retrieve MTA-STS and
 BIMI over HTTPS. Neither domain command contacts SMTP.
-System DNS leaves DNSSEC indeterminate. To validate ordinary domains and
+System DNS alone leaves DNSSEC indeterminate. To validate ordinary domains and
 hosted mail routes, [configure a trusted resolver](docs/reference/email-profiles.md#use-a-trusted-dns-validator).
 
 To inspect a [saved DNS snapshot](tests/fixtures/dns/snapshot.json)
@@ -270,21 +271,12 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 With [local DNS and MailHog](docs/reference/email-profiles.md#collect-an-original-from-a-test-inbox),
 compare `qureddy scan dns qureddy.test -vvv` with
 `qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 -vvv`.
-In our [local checks](docs/reference/cli.md#local-mail-dns), `scan dns` earned
-**325/375 direct publication units** with **5/7 controls assessed**. DNSSEC
-and DANE remained unresolved, so the overall DNS policy stayed ungraded.
-A hybrid TLS exchange describes a particular connection. It cannot fill
-either DNS gap.
-The separate email policy score was **625 provisional**. Four TXT controls
-added 325 to the email base of 300.
-The 125 unresolved DANE points could change the letter grade.
-The inbox report scores the message separately and marks unmeasured
-SMTP transport **Not assessed**.
+The [recorded local check](docs/reference/cli.md#local-mail-dns) measured
+five of seven DNS controls. DNSSEC and DANE remained unresolved, so DNS
+stayed ungraded. A hybrid TLS connection cannot resolve either DNS question.
 
-Use an original message and key or a dedicated inbox to verify a signature.
-[Email setup](docs/reference/email-profiles.md) covers input selection.
-[QuScore](docs/quscore.md#12-email) explains the grades.
-The [email security masterclass](docs/how-to/scan/masterclass/email-security.md)
+For message verification, use an original message and key or a dedicated
+inbox. The [email security masterclass](docs/how-to/scan/masterclass/email-security.md)
 traces a signature through a message edit and into a CBOM.
 Run `qureddy scan email --help` for more examples.
 
@@ -509,7 +501,7 @@ support one finding.
 
 Open a saved `scan.cdx.json` in **BreachSAFE CRYSP** and select
 **Explore in KRYPTONITE**. These views require separate access to CRYSP.
-The DefectDojo import and the CBOM below come from separate runs.
+The CBOM and DefectDojo examples come from separate runs.
 
 **Compare** shows why the scores differ. BadSSL scored **453 (D)** with
 3DES and legacy TLS. The PostgreSQL lab scored **799 (A)** with hybrid
@@ -552,16 +544,13 @@ docker run --rm --pull=always --network none \
 
 Open `reports/delivery/report.html` for the assessment. Use `scan.json`
 to trace findings to evidence and `scan.nuclei.jsonl` for DefectDojo.
-All reports share one scan result. Certificate files appear when the
-scan captures public certificates.
+[Match results across formats](docs/how-to/sample-output.md#trace-a-finding-across-formats).
+Certificate files appear when the scan captures public certificates.
 
 | File | Evidence |
 | --- | --- |
 | `scan.json` | Scan ID, scanner version, target, UTC timestamps, findings and coverage |
-| `scan.cdx.json` and `cbom.md` | CycloneDX inventory and readable summary |
-| `scan.rich.txt` and `scan.md` | Terminal and Markdown reports |
-| `scan.jsonl` | Individual findings and scan summary |
-| `scan.csv` | Prisma CSV for import |
+| `cbom.md` | Readable summary of the inventory in `scan.cdx.json` |
 | `certificate.pem` | Validated public certificates in file or wire order, including repeated occurrences |
 | `evidence.csv` | One row per captured certificate with its evidence ID, hashes and quoted public PEM |
 | `manifest.json` | File names and SHA-256 hashes |
