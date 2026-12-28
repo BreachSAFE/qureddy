@@ -28,15 +28,14 @@
 
 ## 1. Overview
 
-QuScore measures a specific **subject** on a 300–850 scale. A certificate
-can earn 850 for its key, issuer signature, usage and validity while a
-server presenting it accepts older protocols. Check the `scope` and
-`method` before comparing scores.
+Compare grades within the same **method and scope**. A certificate grade
+describes one key and its permitted use. A TLS grade describes a measured
+transport path with separate credit for the endpoint leaf. Check the
+findings, severity and key exchange floor for weaker alternatives.
 
-The [PostgreSQL examples](#7-example-scores) use the local source build
-`f413e76`. It verifies RSA and ECDSA signing keys for TLS, recognizes
-[conclusive STARTTLS checks](#clean-legacy-bonus-max-30) and recalculates
-TLS and SSH grades when loading a report.
+The [saved PostgreSQL reports](#7-example-scores) and the diagram below
+use the earlier `quscore-v1` endpoint method. Their grade bands and
+legacy bonus differ from the [current TLS bands](#3-score-range-and-qurating).
 
 [![TLS grade bands run from F at 300–449 to A+ at 800–850. BadSSL scored 453 (D), example.com 685 (C) and the PQC lab 850 (A+). TLS scores that miss an A+ check stop at 799.](diagrams/reporting/read-quscore.svg)](diagrams/reporting/read-quscore.svg)
 
@@ -61,7 +60,7 @@ flowchart TD
 
 | Command | What the assessment covers | Eligibility or limit |
 | --- | --- | --- |
-| `scan tls` | Endpoint, `quscore-v1` | One successful offer or negotiation must record both the version and the suite. [A+ requires three additional checks](#3-score-range-and-qurating). |
+| `scan tls` | One path, `quscore-tls-v2` | A recorded negotiation or accepted suite. An unambiguous endpoint leaf is required for a letter grade. |
 | [`scan ssh`](#11-ssh-offers) | Offered algorithms, `ssh-offers-v1` | One server must offer a classifiable host key and at least one exchange with a recorded level, including classical level 0. |
 | [`scan cert`](#13-offline-certificates) | One certificate, `certificate-v2` | Subject key, issuer signature, permitted use and validity. Directories and bundles retain their inventory. |
 | [`scan email`](#12-email) | Published policy, `email-policy-v3`, or message, transport, delivery or provider evidence, `email-v2` | A domain policy cannot establish a delivery. Check the scope and unresolved controls on each assessment. |
@@ -100,8 +99,7 @@ CVSS score or [EPSS probability](https://www.first.org/epss/) solely from this o
 ## 2. NIST categories and QuScore
 
 NIST security categories apply to individual parameter sets.
-[QuScore](#3-score-range-and-qurating) grades a TLS endpoint using its
-handshake, certificate and supported protocols.
+[QuScore](#3-score-range-and-qurating) scores one TLS path using its measured parameters and the endpoint leaf.
 
 | Role | NIST source | Parameter sets and claimed categories |
 |---|---|---|
@@ -151,75 +149,72 @@ environment to a [NIST CMVP record](https://csrc.nist.gov/projects/cryptographic
 |---|---|---|
 | `raw_score` | `int` | 300 plus the signed factor points before limits |
 | `score` | `int` | Published value after limits and the A+ eligibility check |
-| `rating` | `QuRating` | A+ / A / B / C / D / F |
+| `rating` | `QuRating` or `null` | A+ / A / B+ / B / C / D / F, or a provisional subtotal |
 | `rating_description` | `str` | Human-readable meaning |
+| `status` | `str` | `assessed`, `limited` when capped, or `provisional` when the leaf is unresolved |
 | `factors` | `list[ScoreFactor]` | Itemized breakdown by pillar |
 
 ## 3. Score range and QuRating
 
-Start at 300, add the five TLS contributions and subtract penalties.
-The maximum is 850. A TLS endpoint with at least 800 raw points earns
-**A+** only when the evidence passes all three checks.
+QuScore uses a 300–850 scale. The four TLS factors can add up to 520
+points. The highest attainable TLS score is 820. These thresholds are
+BreachSAFE policy. Other scanner methods keep their own grade bands.
 
-1. One TLS 1.3 negotiation records pure ML-KEM-1024, `TLS_AES_256_GCM_SHA384`
-   and an ML-DSA-87 handshake signature together.
-2. The certificate probe observes a leaf with an ML-DSA-87 subject key and
-   issuer signature on the same asset. The collector fetches the certificate
-   separately. Certificate points come from the leaf evidence.
-3. Completed probes confirm rejection of TLS 1.0, 1.1 and 1.2. An incomplete
-   sweep or an accepted earlier protocol prevents the top grade.
+| TLS rating | Published score | Evidence required in addition to the points |
+| --- | --- | --- |
+| A+ | 800–820 | All A requirements, pure ML-KEM-1024, AES-256-GCM and confirmed rejection of TLS 1.0, 1.1 and 1.2 |
+| A | 750–799 | All B+ requirements plus ML-DSA-87 for the handshake signature, leaf key and issuer signature |
+| B+ | 690–749 | A TLS 1.3 negotiation with a matching category 3 or 5 exchange and AES-GCM or ChaCha20-Poly1305 |
+| B | 650–689 | Observed leaf |
+| C | 600–649 | Observed leaf |
+| D | 450–599 | Observed leaf |
+| F | 300–449 | Observed leaf |
 
-A failed check caps `score` at 799. When this changes the grade, a
-zero-point protocol factor names the unmet requirement and `raw_score`
-preserves the arithmetic. For example, ML-KEM-768 can reach 800 raw
-points and receives 799 (A).
-The handshake and certificate probes can use different sessions on the same
-endpoint. For a session-specific review, compare their evidence IDs and
-check which certificate the client received.
-
-| Rating | Published score |
-| --- | --- |
-| A+ | 800–850 |
-| A | 750–799 |
-| B | 700–749 |
-| C | 600–699 |
-| D | 450–599 |
-| F | 300–449 |
-
-Use the factors and findings to identify the cause of a low grade. Different
-combinations of protocols, ciphers and keys can yield the same total.
+Each letter requires one identifiable, non-CA endpoint leaf. A missing
+or ambiguous leaf leaves a transport subtotal with `rating: null`.
+When a requirement prevents a higher grade, `ceiling` limits the score to
+the top of the eligible band. `raw_score` preserves the arithmetic and
+`summary.quscore_reason` explains the limit.
 
 ## 4. Scoring pillars
 
-The five maximum contributions total **550 points**. The percentages
-show each contribution’s share of that total, rounded independently.
+| Factor | Max | Source |
+| --- | ---: | --- |
+| Key exchange | +180 | Negotiated group |
+| Protocol | +140 | Measured protocol version |
+| Cipher | +110 | Suite from the same transport observation |
+| Certificate | +90 | Issuer signature on the separately observed endpoint leaf |
 
-| Pillar | Max | Share | Measures |
-|---|---|---|---|
-| PQ Key Exchange | +180 | 33% | Pure and hybrid ML-KEM score above classical fallback |
-| Protocol | +140 | 25% | TLS 1.3 earns full points. TLS 1.0 and 1.1 incur penalties |
-| Cipher | +110 | 20% | AEAD suites earn points. Weak ciphers incur penalties |
-| Certificate | +90 | 16% | The leaf issuer signature earns up to 90 points. A verified RSA-2048 signer earns 20 |
-| Clean Legacy | +30 | 5% | Up to 30 points based on coverage and the number of weak cipher families |
+Each factor cites an evidence ID. Check the certificate source separately.
+An observed, registered group without a policy weight contributes zero
+exchange points. The measured protocol and cipher still count. The
+endpoint certificate requires an explicit leaf role even if the server
+sends other certificates. A local cipher enumeration failure leaves
+older protocol support undetermined and cannot establish A+ eligibility.
+The leaf fetch can use a different connection to the same asset.
 
 ## 5. Negotiated vs offered
 
-A `negotiated` observation records the parameters a client and server
-used on one connection. An `offered` observation records an option the
-server accepted in a probe. A server can support both a strong default
-and weaker alternatives.
+A `negotiated` observation records parameters used on one connection.
+An `offered` observation records a suite the server accepted in a probe.
+QuReddy selects one path in this order.
 
-`pq_groups_accepted` lists each negotiated group once in lexical order.
-A recognized offered group earns 80% of its weight. Its factor carries an
-`(offered)` label and references the offer. The highest-scoring group supplies
-the factor and points regardless of probe order. For ciphers, a negotiated
-suite takes priority over an offer. An offered suite earns 80% of its
-positive weight, rounded down.
+1. `session` uses the primary hybrid readiness negotiation. The probe
+   requests a specific group. A browser may negotiate a different group.
+2. `tls_probe` uses the highest-scoring complete alternate negotiation
+   when the primary provides no usable path.
+3. `tls_offer` uses an accepted legacy suite when no usable negotiation
+   exists. The suite earns 80% of its positive weight, rounded down.
+   The exchange earns zero points because the collector did not measure it.
 
-The protocol factor uses the highest-scoring negotiated version. An offer
-can supply this factor only when no negotiation establishes a version.
-Each legacy version incurs one penalty. If both observations exist for
-the same version, the negotiated penalty applies.
+Only the selected path contributes transport points and penalties.
+`pq_groups_accepted` lists negotiated pure and hybrid PQ groups across probes.
+For example, a server accepting both X25519MLKEM768 and X25519 lists only
+X25519MLKEM768 there. Both negotiations remain in `evidence`.
+`protocols_offered` and `weak_ciphers_found` span all successful probes.
+A B+ session can coexist with critical findings.
+Check the full endpoint findings before making an acceptance decision.
+Legacy coverage affects A+ eligibility and earns no bonus.
 
 **Legacy protocol penalties:**
 
@@ -282,40 +277,39 @@ the same version, the negotiated penalty applies.
 
 ### Certificate (max +90)
 
-QuReddy awards these points for the issuer signature on a server leaf
-certificate with an evidence ID. An ML-DSA-87 handshake signature alone
-earns no certificate points. The certificate must also be identified as
-a leaf. A certificate marked `CA:TRUE` cannot earn the 90 points shown
-in the [PostgreSQL lab](reference/starttls-profiles.md#32-postgresql-comparison).
+The issuer signature on an identifiable server leaf contributes up to 90
+points. A handshake signature alone earns no certificate credit. A weak
+signature digest earns zero.
 
-**RSA and ECDSA signing keys.** The source build verifies the leaf
-signature against the captured chain, including a possible self-signature.
-A verified RSA-3072 signer earns 25 points even when the leaf has a
-P-256 subject key. The SHA-256 in
-`sha256WithRSAEncryption` identifies the digest. If the signing key cannot
-be verified, the factor shows `issuer size unknown` and earns zero points.
-This check establishes which key signed the leaf. Trust policy and certificate
-validity are separate checks. The [offline certificate method](#13-offline-certificates)
-has its own 40-point tier for an unknown issuer size.
+**RSA and ECDSA signing keys.** QuReddy verifies the leaf signature against
+the captured chain, including a possible self-signature. A verified RSA-3072
+signer earns 25 points even when the subject key is P-256. The SHA-256
+in `sha256WithRSAEncryption` identifies the digest. An unverified issuer
+size earns zero points. Trust and validity are separate checks. The
+[offline certificate method](#13-offline-certificates) has its own
+40-point tier for an unknown issuer size.
 
-| Algorithm | Points | Standard |
-|---|---|---|
-| ML-DSA-87 | +90 | FIPS 204 category 5 |
-| LMS | +90 | SP 800-208 |
-| XMSS | +90 | SP 800-208 |
-| SLH-DSA-SHA2-256s/f | +75 | FIPS 205 |
-| ML-DSA-65 | +65 | FIPS 204 category 3 |
-| SLH-DSA-SHA2-192s/f | +60 | FIPS 205 |
-| ML-DSA-44 | +50 | FIPS 204 category 2 |
-| SLH-DSA-SHA2-128s/f | +45 | FIPS 205 |
-| ECDSA-384 | +40 | classical |
-| ECDSA-256 | +35 | classical |
-| RSA-4096 | +30 | classical |
-| RSA-3072 | +25 | classical |
-| RSA-2048 | +20 | classical |
-| RSA-1024 | +0 | deprecated |
+| Leaf issuer signature | Points |
+| --- | ---: |
+| ML-DSA-87 | +90 |
+| SLH-DSA SHA2 or SHAKE, 256s/f | +75 |
+| ML-DSA-65 | +65 |
+| SLH-DSA SHA2 or SHAKE, 192s/f | +60 |
+| ML-DSA-44 | +50 |
+| SLH-DSA SHA2 or SHAKE, 128s/f | +45 |
+| Verified ECDSA-384 | +40 |
+| Verified ECDSA-256 | +35 |
+| Verified RSA-4096 | +30 |
+| Verified RSA-3072 | +25 |
+| EdDSA | +25 |
+| Verified RSA-2048 | +20 |
+| RSA-1024, unknown RSA or ECDSA size, or unclassified | 0 |
 
 ### Clean legacy bonus (max +30)
+
+This table explains saved `quscore-v1` endpoint reports. TLS v2 omits
+the bonus. Its [A+ eligibility check](#3-score-range-and-qurating) still
+requires evidence of rejection for the three earlier TLS versions.
 
 | Weak cipher families | Points |
 |---|---|
@@ -324,33 +318,21 @@ has its own 40-point tier for an unknown issuer size.
 | 1–3 with a completed sweep | +15 |
 | 4+ | +0 |
 
-The scorer and scanner use the [same weak cipher classifier](../src/qureddy/core/ciphers.py).
-A negotiated weakness supersedes the offer of the same family. For example,
-IDEA-CBC-SHA incurs a penalty and prevents the full bonus.
+The archived [BadSSL report](samples/badssl/scan.json) lists 12 findings
+for 3DES. The v1 method counted them as one weak family.
 
-The [BadSSL report](samples/badssl/scan.json) lists 12 findings for 3DES.
-They count as one weak family. The score includes a 15-point penalty for
-the offered family and a 15-point bonus for finding one to three families.
-
-**When the helper cannot perform STARTTLS.** The
-[PostgreSQL lab](reference/starttls-profiles.md#32-postgresql-comparison)
-used a local source build. All three runs earned 30 points. The primary
-OpenSSL runtime negotiated TLS 1.3 and recorded separate rejections for
-TLS 1.0, 1.1 and 1.2 on the same endpoint using the same STARTTLS mode.
-The legacy helper recorded `starttls_unsupported_by_runtime` because it
-lacks the PostgreSQL upgrade mode.
-
-Each rejection needs its own evidence ID. If the helper’s unsupported
-upgrade is the only gap, the scorer can award the bonus and evaluate
-[A+ eligibility](#3-score-range-and-qurating). A timeout, a missing
-rejection or acceptance of an older version blocks this exception. A
-missing or disabled helper also leaves the STARTTLS bonus at zero.
+The [PostgreSQL lab](reference/starttls-profiles.md#32-postgresql-comparison)
+earned the v1 bonus because the primary OpenSSL runtime recorded three
+separate rejections. The helper could not perform the PostgreSQL upgrade.
+For TLS v2, the same [STARTTLS coverage checks](reference/starttls-profiles.md#5-failure-and-coverage-states)
+can establish A+ eligibility. They add no points.
 
 ## 7. Example scores
 
 ### Measure one change on PostgreSQL
 
-On the same listener, **670 points** stayed constant across three runs.
+Build `f413e76` recorded three `quscore-v1` reports on one listener.
+Each run earned **670 points before key exchange**.
 The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110, the
 ML-DSA-87 leaf signature added 90 and the clean legacy sweep added 30.
 
@@ -361,26 +343,38 @@ ML-DSA-87 leaf signature added 90 and the clean legacy sweep added 30.
 | [ML-KEM-1024](samples/tls/postgres-pure.cdx.json) | 180 | 670 + 180 | 850 (A+) | +55 |
 
 The hybrid configuration still allowed X25519 alone. The last run
-accepted only ML-KEM-1024 and met all three [A+ checks](#3-score-range-and-qurating).
+accepted only ML-KEM-1024 and earned A+ under that method.
 
 ### Check a grade cap
 
-These worked examples use TLS 1.3, confirmed rejections of older versions
-and no weak cipher families. In the first four cases the handshake
-signature, leaf key and issuer signature use the same algorithm.
+These worked examples use `quscore-tls-v2` and TLS 1.3. The RSA and
+ECDSA rows specify the verified signing key. In the mixed example, the
+primary handshake used X25519MLKEM768. A separate ML-KEM-1024 handshake
+contributes no extra points. The A+ example includes the required
+ML-DSA-87 signatures, leaf key and three confirmed protocol rejections.
 
-| KEX | Cipher | Signature | Raw | Score | Rating |
-|---|---|---|---|---|---|
-| ML-KEM-1024 | AES-256-GCM | ML-DSA-87 | 850 | 850 | A+ |
-| ML-KEM-768 | AES-256-GCM | ML-DSA-87 | 800 | 799 | A |
-| ML-KEM-1024 | AES-128-GCM | ML-DSA-87 | 815 | 799 | A |
-| ML-KEM-1024 | AES-256-GCM | ML-DSA-65 | 825 | 799 | A |
-| ML-KEM-1024 | AES-256-GCM | Leaf unavailable | 760 | 760 | A |
+| Exchange | Cipher | Issuer | Raw | Published | Grade |
+| --- | --- | --- | ---: | ---: | --- |
+| X25519MLKEM768 | AES-256-GCM | RSA-2048 | 695 | 695 | B+ |
+| X25519MLKEM768 | AES-256-GCM | ECDSA-256 | 710 | 710 | B+ |
+| X25519MLKEM768 | AES-128-GCM | RSA-2048 | 660 | 660 | B |
+| X25519MLKEM768 (mixed server) | AES-256-GCM | ML-DSA-87 | 765 | 765 | A |
+| ML-KEM-768 | AES-256-GCM | ML-DSA-87 | 770 | 770 | A |
+| ML-KEM-1024 | AES-256-GCM | RSA-2048 | 750 | 749 | B+ |
+| ML-KEM-1024 | AES-256-GCM | ML-DSA-87 | 820 | 820 | A+ |
+| X25519MLKEM768 | AES-256-GCM | RSA size unknown | 675 | 675 | B |
+| X25519MLKEM768 | AES-256-GCM | No eligible leaf | 675 | 675 | Provisional |
 
 ## 8. CLI usage
 
-From the repository root, inspect the [saved BadSSL scan](samples/badssl/scan.json)
-with `jq`. Sum the signed factors once. They already include both penalties.
+For a TLS v2 bundle saved under `result/`, inspect the method and ceiling.
+
+```bash
+jq '.summary.quscore | {method, scope, status, raw_score, ceiling, score, rating, factors}' result/scan.json
+```
+
+From the repository root, check the archived `quscore-v1`
+[BadSSL scan](samples/badssl/scan.json). Its signed factors include both penalties.
 
 ```bash
 jq '.summary.quscore | {scope, method, raw_score, score, rating,
@@ -389,7 +383,10 @@ jq '.summary.quscore | {scope, method, raw_score, score, rating,
 
 ## 9. Rich output
 
-The [BadSSL assessment](how-to/sample-output.md) shows **453 (D)**.
+A TLS v2 assessment displays the published score and rating together, such as
+`695 (B+) · TLS session`. JSON retains individual factors and the reason for any grade cap.
+
+The archived `quscore-v1` [BadSSL assessment](how-to/sample-output.md) shows **453 (D)**.
 The TLS 1.2 offer earned 70 points. Offered AES-256-GCM earned 88
 (80% of 110), and the RSA-2048 signer earned 20. QuReddy recorded no
 scored key exchange. TLS 1.0 and 1.1 cost 25 points in total. The 3DES
@@ -401,7 +398,7 @@ penalty and the 15-point bonus offset each other.
 
 `build_scan_summary` calls `scan_quscore` in
 [`scanners/common/rollup.py`](../src/qureddy/scanners/common/rollup.py).
-The rollup selects [TLS endpoint scoring](../src/qureddy/core/quscore.py),
+The rollup selects [TLS path scoring](../src/qureddy/core/quscore.py),
 [certificate assessment](../src/qureddy/core/certificate_score.py),
 [SSH offer scoring](../src/qureddy/core/ssh_score.py) or
 [email scoring](../src/qureddy/core/email_score.py).
@@ -417,9 +414,14 @@ explicit decision about which subjects it can grade.
 Evidence + findings → scoped assessment → ScanSummary.quscore
                                            ├─ Rich, JSON, JSONL, Markdown
                                            └─ quscore_metadata()
-                                              ├─ CSV, Nuclei, SARIF, OCSF
+                                              ├─ SARIF run
                                               └─ CBOM properties → HTML and PDF
+ScanResult.quscore_metadata_for(finding) → CSV, Nuclei, SARIF, OCSF, CBOM findings
 ```
+
+Only findings citing the selected TLS transport observation receive
+its grade. A finding that cites only the leaf certificate has no TLS
+grade. The run metadata still carries the assessment.
 
 Keep the calculation in the assessment. Link contributions to evidence IDs
 and expose limitations through `summary.quscore_reason`. CBOM stores the

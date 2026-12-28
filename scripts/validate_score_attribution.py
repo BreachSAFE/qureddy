@@ -4,7 +4,7 @@
 
     Canonical evidence IDs -> factor citations -> eligibility of the published claim
 
-Check endpoint eligibility without calling the scanner's winner selection or A+ decision.
+Validate the cited TLS path independently of scanner selection and grade decisions.
 For offline files, bind the certificate assessment to the public facts and scan time.
 """
 
@@ -16,17 +16,15 @@ from typing import Any
 from scripts.bundle_json import same_json
 
 from qureddy.core._quscore_certificate import signature_label
-from qureddy.core._quscore_evidence import legacy_checks_complete
-from qureddy.core._quscore_tables import (
-    CERTIFICATE_POINTS,
-    GROUP_EXACT,
-    PQ_KEX_POINTS,
-    compact_label,
-)
+from qureddy.core._quscore_tables import CERTIFICATE_POINTS, compact_label
 from qureddy.core.certificate import CertificateDetails
 from qureddy.core.certificate_score import assess_certificate
+from qureddy.core.certificate_strength import weak_signature_digest
 from qureddy.core.dns import DNSObservation
 from qureddy.core.dns_score import assess_dns
+from qureddy.core.models import Evidence
+from qureddy.core.quscore import legacy_versions_rejected
+from qureddy.core.quscore_factors import parameter_factors
 from qureddy.core.target_models import DNSDomainTarget
 
 type _Row = dict[str, Any]
@@ -39,7 +37,6 @@ _SSH_ROLES = {
     "Cipher": ("cipher", "ssh.cipher"),
     "MAC": ("mac", "ssh.mac"),
 }
-_LEGACY = frozenset(("TLSv1", "TLSv1.1", "TLSv1.2"))
 
 
 def _index(rows: list[_Row]) -> _Index:
@@ -92,20 +89,6 @@ def _citations(scanner: str, score: _Row, rows: _Index) -> None:
         raise ValueError("SSH QuScore has missing or repeated offer roles")
 
 
-def _issuer_label(leaf: _Row, rows: _Index) -> str | None:
-    """Use only captured certificates for issuer verification on this endpoint."""
-    issuers = [
-        cert["pem"]
-        for row in rows.values()
-        if row.get("observation_type") == "observed"
-        and row.get("evidence_type") == "tls.cert.signature"
-        and row.get("failure_category") is None
-        and isinstance(cert := row.get("certificate"), dict)
-        and isinstance(cert.get("pem"), str)
-    ]
-    return signature_label(leaf["signature_algorithm"], leaf, issuers)
-
-
 def _leaf(row: _Row) -> _Row | None:
     """Exclude handshake signatures, unavailable observations and chain issuers."""
     cert = row.get("certificate")
@@ -114,128 +97,75 @@ def _leaf(row: _Row) -> _Row | None:
         or row.get("observation_type") != "observed"
         or row.get("failure_category") is not None
         or not isinstance(cert, dict)
-        or cert.get("is_ca") is True
-        or cert.get("signature_algorithm") in (None, "", "UNKNOWN")
+        or cert.get("is_ca")
+        or cert.get("usage_readable") is False
+        or cert.get("certificate_role") != "leaf"
+        or cert.get("input_kind")
+        or str(cert.get("signature_algorithm") or "").strip().upper() in {"", "UNKNOWN"}
     ):
         return None
     chain = cert.get("chain")
-    role = cert.get("certificate_role")
     if chain is None:
-        return cert if role == "leaf" else None
+        return cert
     index = chain.get("wire_index") if isinstance(chain, dict) else None
-    return cert if type(index) is int and index == 0 and role in (None, "leaf") else None
+    return cert if type(index) is int and index == 0 else None
 
 
 def _certificate(score: _Row, rows: _Index) -> _Row:
-    """Require the cited leaf and the reported issuer algorithm to agree (#1450)."""
+    """Require a citation to an unambiguous endpoint leaf, independently of transport."""
     factors = [f for f in score["factors"] if f["category"] == "certificate"]
     leaves = {key: cert for key, row in rows.items() if (cert := _leaf(row))}
-    signatures = {
-        (c["signature_algorithm"], c.get("public_key_algorithm")) for c in leaves.values()
-    }
-    label = score.get("certificate_algorithm")
-    if not label:
-        if (
-            len(signatures) == 1
-            or score["certificate_points"]
-            or any(
-                f.get("source")
-                or f["points"]
-                or f["factor"] != "Leaf certificate signature unavailable"
-                for f in factors
-            )
-        ):
-            raise ValueError("QuScore certificate claim contradicts observed leaf evidence")
+    algorithm = score.get("certificate_algorithm")
+    first = next(iter(leaves.values()), None)
+    if not first or any(cert != first for cert in leaves.values()):
+        if factors or algorithm or score["rating"] is not None:
+            raise ValueError("QuScore certificate credit requires one observed endpoint leaf")
         return {}
     factor = factors[0] if len(factors) == 1 else {}
     leaf = leaves.get(factor.get("source") or "")
-    if (
-        len(signatures) != 1
-        or not leaf
-        or _issuer_label(leaf, rows) != label
-        or factor["factor"] != label
-        or factor["points"] != score["certificate_points"]
-        or factor["points"] != CERTIFICATE_POINTS.get(label, 0)
-    ):
-        raise ValueError("QuScore certificate credit requires a matching observed leaf")
+    if not leaf or not algorithm:
+        raise ValueError("QuScore certificate source disagrees with the endpoint leaf")
+    issuers = [
+        cert["pem"]
+        for row in rows.values()
+        if row.get("observation_type") == "observed"
+        and row.get("evidence_type") == "tls.cert.signature"
+        and row.get("failure_category") is None
+        and isinstance(cert := row.get("certificate"), dict)
+        and not cert.get("input_kind")
+        and cert.get("pem")
+    ]
+    signature = leaf["signature_algorithm"]
+    if signature_label(signature, leaf.get("pem"), issuers) != algorithm:
+        raise ValueError("QuScore issuer disagrees with the observed certificate chain")
+    points = CERTIFICATE_POINTS.get(algorithm.upper(), 0)
+    if weak_signature_digest(signature, leaf.get("signature_hash")):
+        points = 0
+    if factor["points"] != points:
+        raise ValueError("QuScore certificate weight differs from the observed issuer")
     return leaf
 
 
-def _exchanges(score: _Row, sessions: list[_Row]) -> None:
-    """All negotiated groups enter inventory. Only a best supported offer earns credit (#1452)."""
-    inventory = set()
-    credits: dict[str, tuple[str, int]] = {}
-    for row in sessions:
-        offered = row["observation_type"] == "offered"
-        raw = str(
-            row.get("negotiated_group") or (row.get("expected_group") if offered else "") or ""
-        ).strip()
-        group = GROUP_EXACT.get(compact_label(raw), raw)
-        if not offered and group:
-            inventory.add(group)
-        if group in PQ_KEX_POINTS:
-            points = PQ_KEX_POINTS[group]
-            credits[row["id"]] = (
-                (f"{group} (offered)", points * 4 // 5) if offered else (group, points)
-            )
-    if score.get("pq_groups_accepted") != sorted(inventory):
-        raise ValueError("QuScore KEX inventory disagrees with negotiated groups")
-    best = max((value for _, value in credits.values()), default=0)
-    factors = [f for f in score["factors"] if f["category"] == "pq_kex"]
-    if score["pq_kex_points"] != best or len(factors) != int(bool(credits)):
-        raise ValueError("QuScore KEX points or factor count lacks evidence")
-    for factor in factors:
-        if factor["points"] != best or credits.get(factor.get("source")) != (
-            factor["factor"],
-            best,
-        ):
-            raise ValueError("QuScore KEX winner disagrees with its source")
-
-
-def _a_plus(leaf: _Row, rows: _Index, sessions: list[_Row]) -> None:
+def _a_plus(leaf: _Row, rows: _Index, row: _Row) -> None:
     """Check one coherent negotiation, its endpoint leaf and explicit legacy negatives (#1451)."""
     if any(
         compact_label(leaf.get(field)) != "MLDSA87"
         for field in ("public_key_algorithm", "signature_algorithm")
     ):
         raise ValueError("QuScore A+ requires ML-DSA-87 leaf key and issuer signature")
-    if not any(
+    if not (
         row["observation_type"] == "negotiated"
         and row.get("evidence_type") == "tls.negotiation"
         and row.get("protocol_version") == "TLSv1.3"
         and row.get("cipher_suite") == "TLS_AES_256_GCM_SHA384"
         and compact_label(row.get("negotiated_group")) == "MLKEM1024"
         and compact_label(row.get("handshake_signature")) == "MLDSA87"
-        for row in sessions
     ):
         raise ValueError("QuScore A+ requires one qualifying TLS negotiation")
-    _legacy_sweep(rows)
-
-
-def _legacy_sweep(rows: _Index) -> None:
-    """Each older version needs a definite rejection with no contradictory observation."""
-    if not legacy_checks_complete(list(rows.values())):
+    if not legacy_versions_rejected(
+        Evidence.model_validate(row), [Evidence.model_validate(item) for item in rows.values()]
+    ):
         raise ValueError("QuScore A+ contradicts legacy protocol evidence")
-    rejected = set()
-    for row in rows.values():
-        version = row.get("protocol_version")
-        if row.get("evidence_type") == "tls.legacy.protocol":
-            if row.get("observation_type") == "not_testable":
-                continue
-            if (
-                row.get("observation_type") != "not_offered"
-                or row.get("failure_category") is not None
-            ):
-                raise ValueError("QuScore A+ contradicts legacy protocol evidence")
-            rejected.add(version)
-        elif (
-            version
-            and version != "TLSv1.3"
-            and row.get("observation_type") in ("offered", "negotiated")
-        ):
-            raise ValueError("QuScore A+ contradicts legacy protocol support")
-    if _LEGACY - rejected:
-        raise ValueError("QuScore A+ requires a complete legacy sweep")
 
 
 def _offline_certificate(rows: _Index) -> tuple[CertificateDetails | None, str]:
@@ -320,21 +250,34 @@ def _dns(canonical: _Row, rows: _Index) -> None:
 
 
 def _tls(score: _Row, rows: _Index) -> None:
-    """Only endpoint observations can support a negotiation or protocol grade."""
-    sessions = [
-        row
-        for row in rows.values()
-        if row.get("failure_category") is None
-        and row.get("evidence_type")
-        in ("tls.negotiation", "tls.legacy.cipher", "tls.legacy.protocol")
-        and row.get("observation_type") in ("negotiated", "offered")
-    ]
-    if not any(row.get("protocol_version") and row.get("cipher_suite") for row in sessions):
+    """Transport points must all be earned by a single successful observation."""
+    transport = [f for f in score["factors"] if f["category"] != "certificate"]
+    sources = {f.get("source") for f in transport}
+    if len(sources) != 1 or None in sources:
+        raise ValueError("TLS transport factors require one source")
+    session = rows[sources.pop()]
+    if session.get("failure_category") or not session.get("cipher_suite"):
         raise ValueError("TLS QuScore lacks a measured suite")
+    offered = score["scope"] == "tls_offer"
+    expected = ("tls.legacy.cipher", "offered") if offered else ("tls.negotiation", "negotiated")
+    if (session["evidence_type"], session["observation_type"]) != expected:
+        raise ValueError("TLS scope disagrees with the cited observation")
+    if not offered and (score["scope"] == "session") != (
+        session.get("probe_role") == "hybrid_readiness"
+    ):
+        raise ValueError("TLS primary and alternate probes cannot be interchanged")
+    weights = parameter_factors(
+        session["id"],
+        session.get("protocol_version"),
+        session["cipher_suite"],
+        None if offered else session.get("negotiated_group"),
+        offered=offered,
+    )
+    if not same_json(transport, [f.model_dump(mode="json") for f in weights]):
+        raise ValueError("TLS transport points differ from the cited path")
     leaf = _certificate(score, rows)
-    _exchanges(score, sessions)
     if score["rating"] == "A+":
-        _a_plus(leaf, rows, sessions)
+        _a_plus(leaf, rows, session)
 
 
 def _validate(canonical: _Row) -> None:

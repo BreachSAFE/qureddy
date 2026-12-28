@@ -14,19 +14,16 @@ from .certificate_score import score_certificate
 from .dns_budget import DNS_METHOD
 from .dns_score import score_dns
 from .email_score import EmailScore, email_scores
-from .quscore import QuScoreResult, ScoreCategory, calculate_quscore
+from .quscore import calculate_quscore
 from .ssh_score import score_ssh_offers
 from .target_models import DNSDomainTarget
-from .vocabulary import ObservationType
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-    from .models import Evidence, ScanResult, ScanSummary
+    from .models import ScanResult, ScanSummary
 
 # Empty mappings are deliberate inventory surfaces. Theia emits CBOM directly.
 SCORE_METHODS: dict[str, dict[str, str]] = {
-    "tls": {"endpoint": "quscore-v1"},
+    "tls": dict.fromkeys(("session", "tls_probe", "tls_offer"), "quscore-tls-v2"),
     "cert": {"certificate": "certificate-v2"},
     "ssh": {"offered": "ssh-offers-v1"},
     "email": {
@@ -42,39 +39,6 @@ SCORE_METHODS: dict[str, dict[str, str]] = {
     "dir": {},
     "image": {},
 }
-
-
-def _observed_suite(item: Evidence) -> bool:
-    """An offered or negotiated suite identifies measured protocol coverage."""
-    return (
-        item.failure_category is None
-        and item.observation_type in {ObservationType.NEGOTIATED, ObservationType.OFFERED}
-        and bool(item.protocol_version)
-        and bool(item.cipher_suite)
-    )
-
-
-def score_tls_endpoint(evidence: Sequence[Evidence]) -> QuScoreResult | None:
-    """Require a measured suite before using the endpoint scorer."""
-    rows = [item for item in evidence if item.protocol == "tls"]
-    if not any(map(_observed_suite, rows)):
-        return None
-    return calculate_quscore([item.model_dump(mode="json") for item in rows])
-
-
-def _verify_tls(score: QuScoreResult, result: ScanResult) -> None:
-    """Recompute all points, sources and eligibility, ignoring aggregate penalty wording."""
-    expected = score_tls_endpoint(result.evidence)
-    if expected is None:
-        raise ValueError("TLS assessment requires a measured suite")
-    wording = {
-        i: {"factor"}
-        for i, factor in enumerate(expected.factors)
-        if factor.category == ScoreCategory.CIPHER and factor.points < 0 and not factor.source
-    }
-    exclude = {"factors": wording}
-    if score.model_dump(exclude=exclude) != expected.model_dump(exclude=exclude):
-        raise ValueError("TLS assessment differs from the measured endpoint")
 
 
 def _reject_secondary(summary: ScanSummary, reason: str) -> None:
@@ -103,8 +67,8 @@ def validate_assessment(result: ScanResult) -> None:
     score = result.summary.quscore
     if score is not None and SCORE_METHODS.get(scanner, {}).get(score.scope) != score.method:
         raise ValueError("incompatible scanner, method or scope")
-    if isinstance(score, QuScoreResult):
-        _verify_tls(score, result)
+    if scanner == "tls":
+        _validate_tls(result)
     if scanner == "ssh":
         _validate_ssh(result)
     if scanner == "cert":
@@ -112,6 +76,15 @@ def validate_assessment(result: ScanResult) -> None:
     if scanner == "dns" or result.target.scheme == "dns":
         _validate_dns(result)
     _validate_email(result)
+
+
+def _validate_tls(result: ScanResult) -> None:
+    """A completed negotiation still requires its score if both derived fields are missing."""
+    expected = calculate_quscore(result.evidence)
+    if result.summary.quscore != expected or (
+        expected is not None and result.summary.quscore_reason != expected.limitation
+    ):
+        raise ValueError("TLS assessment differs from the observed path or endpoint leaf")
 
 
 def _validate_dns(result: ScanResult) -> None:

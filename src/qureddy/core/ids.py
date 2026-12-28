@@ -259,12 +259,12 @@ def _resolve_summary_refs(summary: ScanSummary, updates: dict[str, str]) -> Scan
             update={"interpretation": interpretation.model_copy(update={"evidence_refs": refs})}
         )
     if (score := summary.quscore) is not None:
-        factors = [
+        factors = type(score.factors)(
             factor.model_copy(update={"source": updates[factor.source]})
             if factor.source in updates
             else factor
             for factor in score.factors
-        ]
+        )
         summary = summary.model_copy(
             update={"quscore": score.model_copy(update={"factors": factors})}
         )

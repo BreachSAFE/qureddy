@@ -269,6 +269,9 @@ def _legacy_coverage(result: LegacyProtocolResult, runtime: str) -> CoverageRece
     elif result.accepted_ciphers:
         state = CoverageState.PARTIAL
         reason = "probe_timeout_after_observations"
+    elif result.local_ciphers_unavailable:
+        state = CoverageState.FAILED
+        reason = "local_ciphers_unavailable"
     else:
         state = CoverageState.FAILED
         reason = "probe_timeout_before_observation"

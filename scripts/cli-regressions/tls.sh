@@ -19,7 +19,8 @@ check_tls_result() {
     jq -e --slurpfile lines "$1/scan.jsonl" '
         (.evidence | INDEX(.id)) as $items |
         [.summary.quscore.factors[].source | select(. != null)] as $refs |
-        .summary.quscore.scope == "endpoint" and (.summary.quscore.score | type) == "number" and
+        .summary.quscore.scope == "session" and .summary.quscore.method == "quscore-tls-v2" and
+        (.summary.quscore.score | type) == "number" and
         ($refs | length) > 0 and all($refs[]; $items[.] != null) and
         .scan.total_attempts > 0 and .scan.total_attempts == $lines[-1].total_attempts and
         all(.dependencies[]; .name != "openssl-legacy") and

@@ -90,6 +90,10 @@ immediately, including implicit FTPS or a direct TLS PostgreSQL service.
 
 ### 3.1 Recorded STARTTLS results
 
+All 14 saved CBOMs use `quscore-v1` endpoint grading. The
+[TLS v2 method](../quscore.md#3-score-range-and-qurating) grades one
+observed path and omits the legacy bonus.
+
 The PostgreSQL, MySQL and GreenMail rows use local servers. Nine
 loopback fixtures perform the protocol upgrade and then use the same
 TLS configuration. Their scores describe that shared configuration.
@@ -138,7 +142,7 @@ TLS versions from the [protocol components](cbom.md#protocols).
 
 ### 3.2 PostgreSQL comparison
 
-We ran the [local scoring build](../quscore.md#1-overview) against one
+We ran [`quscore-v1` build `f413e76`](../quscore.md#7-example-scores) against one
 PostgreSQL 19 listener and changed only [`ssl_groups`](https://www.postgresql.org/docs/current/runtime-config-connection.html#GUC-SSL-GROUPS).
 Both scans used `--starttls postgres` and the same ML-DSA-87 server
 certificate. The TLS version and cipher suite stayed fixed.
@@ -214,7 +218,7 @@ can retain `starttls_mode = smtp` even when the connection fails.
 | `dependencies[]` | Local OpenSSL executables and versions |
 | `evidence[]` | Per-probe observations, including the negotiated version, group and cipher when available |
 | `coverage[]` | Which checks ran and the reason for each gap |
-| `summary.quscore.factors` | Contributions to a [TLS endpoint grade](../quscore.md#4-scoring-pillars) when assessed |
+| `summary.quscore.factors` | Contributions to a [TLS path grade](../quscore.md#4-scoring-pillars) when assessed |
 
 For example, to review a saved `scan.json`, compare the requested mode
 with the negotiated records and the checks that did not run.
@@ -263,13 +267,19 @@ or incompatible helper, the
 [collector](../../src/qureddy/scanners/tls/_optional_axes.py) records a
 `not_testable` observation for `tls.legacy.protocol`.
 
-A missing or disabled helper leaves the
-[legacy bonus](../quscore.md#clean-legacy-bonus-max-30) at zero. In the
-PostgreSQL lab, the only gap was `starttls_unsupported_by_runtime`.
-The primary OpenSSL runtime negotiated TLS 1.3 and confirmed rejection of
-TLS 1.0, 1.1 and 1.2 using the same STARTTLS mode on the same listener.
-That evidence ruled out older protocols. Each run earned 30 points for
-zero weak cipher families.
+A STARTTLS scan with a missing or disabled helper cannot establish the
+legacy rejections required for [A+](../quscore.md#3-score-range-and-qurating).
+The one exception for an incompatible helper requires a single
+`starttls_unsupported_by_runtime` marker and conclusive primary checks.
+On the same listener, the same primary OpenSSL runtime must negotiate
+TLS 1.3 and separately confirm rejection of TLS 1.0, 1.1 and 1.2 using
+the same upgrade mode. Each rejection needs a distinct evidence ID.
+A timeout, another gap or any acceptance of an older version blocks
+the exception. The coverage receipt remains in the report.
+
+The [recorded PostgreSQL runs](#32-postgresql-comparison) satisfied
+those checks. Their `quscore-v1` reports included a 30-point bonus.
+TLS v2 uses the rejections only for grade eligibility.
 
 A failed OpenSSL invocation alone cannot establish a server refusal.
 Check the [failure category](failure-categories.md#1-category-table) and

@@ -8,7 +8,7 @@ Evidence + rule verdicts + mapped CWE IDs → Finding → canonical identity and
 from __future__ import annotations
 
 import operator
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -35,7 +35,7 @@ from qureddy.core.probe_models import ProbeResult as ProbeResult  # noqa: TC001,
 from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # noqa: TC001, PLC0414
 from qureddy.core.probe_models import ScanMetadata as ScanMetadata  # noqa: TC001, PLC0414 -- public API
 from qureddy.core.probe_models import ScanProvenance as ScanProvenance  # noqa: PLC0414 -- public API
-from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
+from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult, ScoreCategory
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.score_policy import validate_assessment
 from qureddy.core.signature_exposure import SignatureExposure, assess_signatures
@@ -301,7 +301,10 @@ class ScanSummary(BaseModel):
             fields.update(quscore_reason=self.quscore_reason, quscore_status="insufficient")
         score = self.quscore
         if score is not None and score.score is not None:
-            status = "limited" if self.quscore_reason else "assessed"
+            if isinstance(score, SSHScore):
+                status = "limited" if self.quscore_reason else "assessed"
+            else:
+                status = score.status
             if score.rating is not None:
                 fields["quscore_rating"] = score.rating.value
             fields.update(
@@ -323,7 +326,7 @@ class ScanResult(BaseModel):
 
     model_config = FROZEN
 
-    schema_version: str = "qureddy.scan.v1"
+    schema_version: Literal["qureddy.scan.v2"] = "qureddy.scan.v2"
     scan: ScanMetadata
     target: ReportTarget
     dependencies: tuple[RuntimeDependency, ...]
@@ -353,19 +356,28 @@ class ScanResult(BaseModel):
         return None
 
     def quscore_for(self, finding: Finding) -> ScanScore | None:
-        """Use the relevant delivery for each finding, independent of report order."""
-        if isinstance(self.summary.quscore, EmailScore):
+        """Match a finding to the assessed transport or delivery."""
+        score = self.summary.quscore
+        # Every scored TLS path has one cipher. The leaf can span several paths.
+        if isinstance(score, QuScoreResult) and not any(
+            factor.category is ScoreCategory.CIPHER and factor.source in finding.evidence_ids
+            for factor in score.factors
+        ):
+            return None
+        if isinstance(score, EmailScore):
             # A resolver failure is independent of policy controls using the same question.
             if finding.protocol == "dns":
                 return None
             return finding_score(self, finding)
-        return self.summary.quscore
+        return score
 
     def quscore_metadata_for(self, finding: Finding) -> dict[str, str | int]:
         """Keep flat export fields consistent with the canonical score for this subject."""
         score = self.quscore_for(finding)
         if score is self.summary.quscore:
             return self.summary.quscore_metadata()
+        if score is None:
+            return {}
         reason = (
             score.limitation_for(self.publisher_assessment())
             if isinstance(score, EmailScore)

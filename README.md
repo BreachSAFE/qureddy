@@ -33,7 +33,7 @@ of an endpoint’s cryptographic exposure in minutes.** Discover legacy encrypti
 identify exposure to harvest-now-decrypt-later attacks, measure post-quantum
 readiness and verify the impact of configuration changes.
 
-**QuScore™ grades TLS endpoints, SSH offers, certificates, DNS and email**
+**QuScore™ grades TLS paths, SSH offers, certificates, DNS and email**
 on a 300–850 scale. Follow each score back to the evidence that earned it.
 
 | 🔍 Discovery | 🔐 Cryptography | 📊 Assessment | 📦 Reporting |
@@ -86,6 +86,10 @@ on a 300–850 scale. Follow each score back to the evidence that earned it.
 
 ## 1. See QuReddy in action
 
+The TLS screenshots and saved CBOMs below use the earlier `quscore-v1`
+endpoint method. [TLS v2](#41-what-contributes-to-a-tls-quscore) grades
+one path and caps TLS at 820.
+
 PostgreSQL and example.com both negotiated TLS 1.3 with the same hybrid
 key exchange and AES-256-GCM. PostgreSQL earned **795 (A)** and
 example.com earned **685 (C)**.
@@ -118,7 +122,7 @@ classical, hybrid and post-quantum configurations. Select any diagram to enlarge
 
 *The proprietary BreachSAFE CBOM Visualizer shows four QuReddy CycloneDX exports.
 The PostgreSQL results use a local source build with the
-[updated STARTTLS scoring rule](docs/quscore.md#clean-legacy-bonus-max-30).*
+[v1 STARTTLS scoring rule](docs/quscore.md#clean-legacy-bonus-max-30).*
 
 Three differences explain PostgreSQL’s **110-point advantage** over example.com.
 
@@ -133,7 +137,7 @@ Inspect the CycloneDX evidence for the [PQC lab](docs/samples/tls/pqc.cdx.json),
 
 ### 1.2 Measure a configuration change
 
-**Adding hybrid key exchange raised PostgreSQL’s QuScore from 710 (B) to
+**Adding hybrid key exchange raised PostgreSQL’s v1 QuScore from 710 (B) to
 795 (A).** We scanned the same listener before and after adding
 `X25519MLKEM768` to PostgreSQL’s allowed groups.
 Both connections used TLS 1.3, AES-256-GCM and the same ML-DSA-87 server
@@ -141,7 +145,7 @@ certificate.
 
 [![PostgreSQL before and after enabling hybrid key exchange. X25519 scored 710 (B) and X25519MLKEM768 scored 795 (A).](docs/diagrams/architecture/postgres-quscore.svg)](docs/images/postgres-comparison.png)
 
-| QuScore factor | [Before · X25519](docs/images/postgres-before.png) | [After · X25519MLKEM768](docs/images/postgres-after.png) |
+| QuScore v1 factor | [Before · X25519](docs/images/postgres-before.png) | [After · X25519MLKEM768](docs/images/postgres-after.png) |
 | --- | ---: | ---: |
 | Base | 300 | 300 |
 | TLS 1.3 | +140 | +140 |
@@ -194,7 +198,8 @@ The demonstration uses an isolated Docker network and publishes no host ports.
 
 ![QuReddy on Caddy scored 710 (B) with hybrid key exchange and a classical fallback](docs/images/docker-tls-rich.png)
 
-The [Caddy assessment](docs/samples/tls/caddy.cdx.json) earned **710 (B)**.
+The saved [Caddy assessment](docs/samples/tls/caddy.cdx.json) earned
+**710 (B)** under `quscore-v1`.
 
 | Measurement | Result |
 | --- | --- |
@@ -491,38 +496,41 @@ separately to inspect its negotiated key exchange and fallback behavior.
 
 ## 4. Understanding QuScore
 
-**Check the assessment scope before comparing grades.** An 850 for a
-certificate describes the file. An 850 for a TLS endpoint also requires
-a qualifying handshake and confirmed rejection of older TLS versions.
+**Check the method and scope before comparing grades.** An offline
+certificate can earn 850. The maximum under `quscore-tls-v2` is 820.
+Only TLS v2 uses B+. A provisional subtotal has no letter grade.
 
-The same letter bands apply to all graded results. A provisional subtotal
-has no letter grade.
-
-| Grade | QuScore |
-| :---: | ---: |
-| 🟢 **A+** | 800–850 |
-| 🟢 **A** | 750–799 |
-| 🟡 **B** | 700–749 |
-| 🟠 **C** | 600–699 |
-| 🔴 **D** | 450–599 |
-| 🔴 **F** | 300–449 |
+| Grade | TLS v2 | Other methods |
+| :---: | ---: | ---: |
+| 🟢 **A+** | 800–820 | 800–850 |
+| 🟢 **A** | 750–799 | 750–799 |
+| 🟢 **B+** | 690–749 | — |
+| 🟡 **B** | 650–689 | 700–749 |
+| 🟠 **C** | 600–649 | 600–699 |
+| 🔴 **D** | 450–599 | 450–599 |
+| 🔴 **F** | 300–449 | 300–449 |
 
 ### 4.1 What contributes to a TLS QuScore?
 
-Start at **300 points**. The five factors can add up to 550 points.
+Start at **300 points**. QuReddy selects one transport observation and
+adds the issuer signature on the endpoint leaf separately.
 
 | TLS factor | Maximum | Evidence |
 | --- | ---: | --- |
-| **Key exchange** | +180 | Best credited group and whether the server negotiated or offered it |
-| **Protocol** | +140 | Negotiated TLS version or a supported offer |
-| **Cipher** | +110 | Negotiated suite or a supported offer |
-| **Certificate** | +90 | Issuer signature on the observed leaf |
-| **Legacy bonus** | +30 | Weak cipher families and coverage of older protocols |
+| **Key exchange** | +180 | Group selected in the handshake |
+| **Protocol** | +140 | Version on the selected path |
+| **Cipher** | +110 | Suite on that same path |
+| **Certificate** | +90 | Issuer signature on an identifiable server leaf |
 
-Subtract the [penalties for older protocols and weak cipher families](docs/quscore.md#5-negotiated-vs-offered).
-The [A+ eligibility checks](docs/quscore.md#3-score-range-and-qurating)
-cap the result at 799 if any requirement is unmet. The [PostgreSQL
-comparison](#12-measure-a-configuration-change) shows the full calculation.
+For example, X25519MLKEM768, TLS 1.3 and AES-256-GCM contribute 375
+points. A leaf signed by a verified RSA-2048 key adds 20 for **695 (B+)**.
+If the leaf is identifiable but the RSA issuer size is unknown, the
+result is **675 (B)**. Without an identifiable leaf, 675 remains provisional.
+
+[Transport penalties](docs/quscore.md#5-negotiated-vs-offered) apply to
+the selected path. Check findings and the key exchange floor for weaker
+alternatives. Confirmed rejection of TLS 1.0, 1.1 and 1.2 is required for
+[A+](docs/quscore.md#3-score-range-and-qurating).
 
 ### 4.2 NIST security categories
 
@@ -554,7 +562,7 @@ defines the QuScore calculation and grade thresholds.
 
 | Scan | Assessment scope |
 | --- | --- |
-| TLS and STARTTLS | Endpoint |
+| TLS and STARTTLS | Primary session, alternate probe or accepted suite |
 | SSH and SFTP | Server algorithm offers |
 | Certificate | Individual certificate |
 | DNS | Domain publication controls |
@@ -564,8 +572,9 @@ defines the QuScore calculation and grade thresholds.
 | Directory and image | CycloneDX inventory |
 
 IKE, wallet, directory and image results provide evidence without a numerical
-grade. A TLS grade requires a successful offer or negotiation that records both
-a protocol version and a cipher suite. If the grade is missing, inspect
+grade. A TLS grade requires a successful offer or negotiation with a
+protocol version and cipher suite, plus one identifiable non-CA endpoint
+leaf. If the grade is missing, inspect `summary.quscore_reason`,
 `scan.status`, `coverage[]` and `evidence[]`.
 
 [Complete QuScore methodology and point tables](docs/quscore.md)
@@ -621,7 +630,7 @@ the configuration after each migration milestone.
 
 **One assessment. Eleven output formats.** QuReddy found that
 `badssl.com:443` accepted two 3DES cipher suites across three TLS versions.
-Follow the same assessment from a **453 (D) QuScore** to the findings in
+Follow the archived `quscore-v1` assessment from a **453 (D) QuScore** to the findings in
 DefectDojo, the CycloneDX inventory and the executive report.
 
 [![QuReddy generates native reports, finding exports and a CycloneDX inventory. The document converter creates HTML and PDF.](docs/images/report-outputs.svg)](docs/images/report-outputs.svg)
@@ -682,8 +691,8 @@ The [453 (D) result](docs/images/badssl-quscore.png) includes one 3DES
 deduction across all suites. The scan could not confirm post-quantum key
 exchange, so harvest-now-decrypt-later exposure remains **unknown**.
 
-The screenshot replays the [saved BadSSL evidence](docs/samples/badssl/scan.json)
-with the updated Rich renderer. [Check the arithmetic](docs/how-to/sample-output.md#1-read-quscore-and-findings).
+The screenshot shows the [saved BadSSL evidence](docs/samples/badssl/scan.json)
+under `quscore-v1`. [Check the arithmetic](docs/how-to/sample-output.md#1-read-quscore-and-findings).
 
 ### 6.3 DefectDojo vulnerability management
 

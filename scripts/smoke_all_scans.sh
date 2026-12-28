@@ -131,7 +131,7 @@ payload = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 scan = payload.get("scan")
 if not isinstance(scan, dict) or not scan.get("status"):
     raise SystemExit("missing scan.status")
-if payload.get("schema_version") != "qureddy.scan.v1":
+if payload.get("schema_version") != "qureddy.scan.v2":
     raise SystemExit("unexpected schema_version")
 print(f"status={scan['status']} scanner_version={scan.get('scanner_version', '?')}")
 PY

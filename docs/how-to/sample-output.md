@@ -14,6 +14,10 @@ from QuScore to DefectDojo and CycloneDX. [Download the saved reports](../sample
 to inspect the same findings offline. To [create your own import files](#3-create-files-for-import),
 use the self-contained Docker example.
 
+The saved TLS reports and screenshots in this guide use the earlier
+`quscore-v1` endpoint method. The [TLS v2 method](../quscore.md#3-score-range-and-qurating)
+grades one path, introduces B+ and omits the legacy bonus.
+
 ## Contents
 
 1. [Read QuScore and findings](#1-read-quscore-and-findings)
@@ -260,7 +264,8 @@ key from the issuer's signature. [Try the bundled ML-DSA-87 example](../../READM
 
 ![Local TLS result of 850 A+ and the BadSSL result of 453 D](../images/tls-comparison.png)
 
-The [direct TLS lab](../samples/tls/pqc.cdx.json) earned **850 (A+)**.
+The archived [direct TLS lab](../samples/tls/pqc.cdx.json) earned
+**850 (A+)** under `quscore-v1`.
 ML-KEM-1024 contributed 180 points, TLS 1.3 added 140, AES-256-GCM added
 110 and the ML-DSA-87 leaf signature added 90. The completed legacy checks
 earned 30, bringing the 300-point base to 850.
@@ -309,7 +314,7 @@ to see why the same cipher earned different points.
 
 ### PostgreSQL over STARTTLS
 
-We used the [local scoring build](../quscore.md#1-overview) to compare three
+The [archived `quscore-v1` reports](../quscore.md#7-example-scores) compare three
 key exchange configurations on one PostgreSQL listener.
 Each run earned **670 points before key exchange**.
 The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110,

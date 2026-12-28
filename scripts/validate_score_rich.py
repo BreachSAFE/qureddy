@@ -9,9 +9,11 @@ from typing import Any
 
 from qureddy.output.rich4.index import short_identifier
 
-# Independent of the renderer. Only TLS endpoint grades omit the inline scope.
+# Check visible scope independently of the renderer.
 _SCOPES = {
-    "endpoint": "",
+    "session": "TLS session",
+    "tls_probe": "Alternate TLS probe",
+    "tls_offer": "TLS offer",
     "dns": "DNS policy",
     "certificate": "Certificate",
     "offered": "SSH offers",
