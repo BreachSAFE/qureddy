@@ -33,6 +33,11 @@ follows a signed message through verification, reporting and import.
 
 ## Choose a report
 
+[![A native scan can supply full JSON evidence for automation, a CycloneDX inventory for asset review and Nuclei events for a finding tracker.](../diagrams/guides/choose-a-report.svg)](../diagrams/guides/choose-a-report.svg)
+
+<details>
+<summary>Choose a report for the next task</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Choose a report for the next task
@@ -46,3 +51,5 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
