@@ -14,10 +14,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Follow a target from the command line to a report. The [nine scan commands](../reference/cli.md#2-qureddy-scan)
-accept different kinds of evidence. For TLS alone, the same collector can
-start a handshake immediately or speak one of **14 application protocols**
-before the handshake.
+Follow a target from the command line to a report. Seven of the
+[nine scan commands](../reference/cli.md#2-qureddy-scan) collect evidence
+in a shared `ScanResult`. The other two inventory a directory or container
+image and return a CycloneDX cryptography bill of materials (CBOM) directly.
 
 [Open the full architecture diagram](../images/qureddy-architecture.svg) ·
 [Follow a BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding) ·
@@ -36,12 +36,14 @@ before the handshake.
 
 ### Scanner and service map
 
-For TLS, start with a listener card. For every other scan, start at **01 Input**.
-Follow one row across to the command and the evidence it can collect.
-The green routes feed `ScanResult`. The two purple routes deliver their
-own CycloneDX cryptography bill of materials (CBOM).
+Start at **01 Input**. Read across a row to see which command handles the
+target and what it collects. Follow the green routes down to `ScanResult`
+and its reports. The purple routes end at the Theia inventory.
 
-[![QuReddy scan routes. Direct TLS and fourteen service upgrades lead to the TLS collector. Each input has a route to its command and evidence. Native results flow into reports. Directory and image inventories go directly to CycloneDX.](../images/qureddy-architecture.svg)](../images/qureddy-architecture.svg)
+The panel below **08 Consumers** expands the `scan tls` row. Each card
+shows an example port and what the collector sends first.
+
+[![QuReddy scan routes from inputs to commands, evidence and reports. Directory and image scans return a CBOM directly. The final panel shows direct TLS and fourteen service upgrades.](../images/qureddy-architecture.svg)](../images/qureddy-architecture.svg)
 
 [Open at full size](../images/qureddy-architecture.svg) ·
 [Read the text tree](../masterclasses/architecture.md#1-from-input-to-report) ·

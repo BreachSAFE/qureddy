@@ -2,14 +2,16 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="3527"
-     viewBox="0 0 1080 3527" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="3552"
+     viewBox="0 0 1080 3552" role="img" aria-labelledby="title desc">
   <title id="title">BreachSAFE QuReddy product architecture</title>
-  <desc id="desc">Choose one source per scan. Each TLS card shows a sample port, the CLI selector and the exchange before TLS. Follow a row from its input through the command to the evidence. TLS, SSH, IKE,
+  <desc id="desc">Follow a row from its input through the command to the evidence. TLS, SSH, IKE,
     certificate, wallet, DNS and email scanners collect observations. Shared identities,
     rules and assessments connect assets, evidence and findings in ScanResult. Reports,
     security events and a CycloneDX inventory come from this result. HTML and PDF use
-    the inventory. Directory and image scans return a separate Theia CBOM directly.</desc>
+    the inventory. Directory and image scans return a separate Theia CBOM directly.
+    The final panel expands scan tls into direct TLS and fourteen upgrade modes,
+    each with an example port and the first exchange on the connection.</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; fill:#17334b; font-size:20px }
@@ -49,7 +51,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
   </defs>
 
-  <rect width="1080" height="3527" rx="18" fill="#f3f7f9"/>
+  <rect width="1080" height="3552" rx="18" fill="#f3f7f9"/>
   <path d="M0 18Q0 0 18 0H1062Q1080 0 1080 18V112H0Z" fill="#102a43"/>
   <g transform="translate(29 16)" aria-hidden="true">
     <path d="M29 0 37 5 35 20Q53 28 54 44L49 56 50 64 36 79 37 54 46 48 47 42 33 48 32 58 29 62 26 58 25 48 11 42 12 48 21 54 22 79 8 64 9 56 4 44Q5 28 23 20L21 5Z" fill="#81e9d8"/>
@@ -73,126 +75,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <circle cx="924" cy="76" r="6" fill="#71e3d2"/>
   </g>
 
-  <g aria-label="Direct TLS and all fourteen explicit upgrades">
-    <text x="30" y="157" class="step">TLS listeners</text>
-    <text x="1050" y="155" class="tag teal" text-anchor="end">1 DIRECT  /  14 UPGRADES</text>
-    <text x="30" y="188" class="sub">Choose one listener. Ports are examples. The TLS command defaults to 443 even when you select an upgrade.</text>
-    <rect x="30" y="206" width="1020" height="51" rx="10" fill="#143354" />
-    <text x="540" y="239" class="cmd">qureddy scan tls HOST:PORT [--starttls MODE]</text>
-    <g aria-label="Direct TLS">
-    <rect x="30" y="284" width="328" height="99" rx="10" class="soft" />
-    <text x="46" y="311" class="head">Direct TLS</text>
-    <text x="341" y="311" class="port">:443</text>
-    <text x="46" y="339" class="code">Omit --starttls</text>
-    <text x="46" y="366" class="sub">Begin with ClientHello</text>
-    </g>
-    <g aria-label="PostgreSQL">
-    <rect x="376" y="284" width="328" height="99" rx="10" class="paper" />
-    <text x="392" y="311" class="head">PostgreSQL</text>
-    <text x="687" y="311" class="port">:5432</text>
-    <text x="392" y="339" class="code">--starttls postgres</text>
-    <text x="392" y="366" class="sub">Send SSLRequest</text>
-    </g>
-    <g aria-label="SMTP">
-    <rect x="722" y="284" width="328" height="99" rx="10" class="paper" />
-    <text x="738" y="311" class="head">SMTP</text>
-    <text x="1033" y="311" class="port">:25 / :587</text>
-    <text x="738" y="339" class="code">--starttls smtp</text>
-    <text x="738" y="366" class="sub">EHLO then STARTTLS</text>
-    </g>
-    <g aria-label="MySQL">
-    <rect x="30" y="396" width="328" height="99" rx="10" class="paper" />
-    <text x="46" y="423" class="head">MySQL</text>
-    <text x="341" y="423" class="port">:3306</text>
-    <text x="46" y="451" class="code">--starttls mysql</text>
-    <text x="46" y="478" class="sub">Request CLIENT_SSL</text>
-    </g>
-    <g aria-label="LDAP">
-    <rect x="376" y="396" width="328" height="99" rx="10" class="paper" />
-    <text x="392" y="423" class="head">LDAP</text>
-    <text x="687" y="423" class="port">:389</text>
-    <text x="392" y="451" class="code">--starttls ldap</text>
-    <text x="392" y="478" class="sub">StartTLS extended request</text>
-    </g>
-    <g aria-label="FTP">
-    <rect x="722" y="396" width="328" height="99" rx="10" class="paper" />
-    <text x="738" y="423" class="head">FTP</text>
-    <text x="1033" y="423" class="port">:21</text>
-    <text x="738" y="451" class="code">--starttls ftp</text>
-    <text x="738" y="478" class="sub">AUTH TLS on control channel</text>
-    </g>
-    <g aria-label="LMTP">
-    <rect x="30" y="508" width="328" height="99" rx="10" class="paper" />
-    <text x="46" y="535" class="head">LMTP</text>
-    <text x="341" y="535" class="port">:2524</text>
-    <text x="46" y="563" class="code">--starttls lmtp</text>
-    <text x="46" y="590" class="sub">LHLO then STARTTLS</text>
-    </g>
-    <g aria-label="IMAP">
-    <rect x="376" y="508" width="328" height="99" rx="10" class="paper" />
-    <text x="392" y="535" class="head">IMAP</text>
-    <text x="687" y="535" class="port">:143</text>
-    <text x="392" y="563" class="code">--starttls imap</text>
-    <text x="392" y="590" class="sub">Tagged STARTTLS command</text>
-    </g>
-    <g aria-label="POP3">
-    <rect x="722" y="508" width="328" height="99" rx="10" class="paper" />
-    <text x="738" y="535" class="head">POP3</text>
-    <text x="1033" y="535" class="port">:110</text>
-    <text x="738" y="563" class="code">--starttls pop3</text>
-    <text x="738" y="590" class="sub">Issue STLS</text>
-    </g>
-    <g aria-label="ManageSieve">
-    <rect x="30" y="620" width="328" height="99" rx="10" class="paper" />
-    <text x="46" y="647" class="head">ManageSieve</text>
-    <text x="341" y="647" class="port">:4190</text>
-    <text x="46" y="675" class="code">--starttls sieve</text>
-    <text x="46" y="702" class="sub">Read capabilities, start TLS</text>
-    </g>
-    <g aria-label="NNTP">
-    <rect x="376" y="620" width="328" height="99" rx="10" class="paper" />
-    <text x="392" y="647" class="head">NNTP</text>
-    <text x="687" y="647" class="port">:119</text>
-    <text x="392" y="675" class="code">--starttls nntp</text>
-    <text x="392" y="702" class="sub">Request STARTTLS</text>
-    </g>
-    <g aria-label="Telnet">
-    <rect x="722" y="620" width="328" height="99" rx="10" class="paper" />
-    <text x="738" y="647" class="head">Telnet</text>
-    <text x="1033" y="647" class="port">:23</text>
-    <text x="738" y="675" class="code">--starttls telnet</text>
-    <text x="738" y="702" class="sub">Negotiate TLS option</text>
-    </g>
-    <g aria-label="XMPP client">
-    <rect x="30" y="732" width="328" height="99" rx="10" class="paper" />
-    <text x="46" y="759" class="head">XMPP client</text>
-    <text x="341" y="759" class="port">:5222</text>
-    <text x="46" y="787" class="code">--starttls xmpp</text>
-    <text x="46" y="814" class="sub">Client stream upgrade</text>
-    </g>
-    <g aria-label="XMPP federation">
-    <rect x="376" y="732" width="328" height="99" rx="10" class="paper" />
-    <text x="392" y="759" class="head">XMPP federation</text>
-    <text x="687" y="759" class="port">:5269</text>
-    <text x="392" y="787" class="code">--starttls xmpp-server</text>
-    <text x="392" y="814" class="sub">Server stream upgrade</text>
-    </g>
-    <g aria-label="IRC">
-    <rect x="722" y="732" width="328" height="99" rx="10" class="paper" />
-    <text x="738" y="759" class="head">IRC</text>
-    <text x="1033" y="759" class="port">:6667</text>
-    <text x="738" y="787" class="code">--starttls irc</text>
-    <text x="738" y="814" class="sub">Issue STARTTLS</text>
-    </g>
-    <path d="M194 257V280M540 257V280M886 257V280" class="wire"/>
-    <path d="M194 831V852H886V831M540 831V852" class="wire"/>
-    <circle cx="540" cy="852" r="4" class="join"/>
-    <path d="M540 852V873" class="flow"/>
-    <rect x="30" y="877" width="1020" height="54" rx="10" class="soft" />
-    <text x="540" y="911" class="head center teal">The TLS collector passes the selected mode to OpenSSL for each probe.</text>
-  </g>
-
-  <g aria-label="Read each row from the selected input to its collector and evidence">
+  <g transform="translate(0 -816)" aria-label="Read each row from the selected input to its collector and evidence">
     <use href="#node" x="49" y="979"/><text x="49" y="985" class="no">01</text>
     <text x="80" y="987" class="step">Input</text>
     <use href="#node" x="386" y="979"/><text x="386" y="985" class="no">02</text>
@@ -538,7 +421,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="540" y="2522" class="cmd">Selected native scan  /  observations and coverage</text>
   </g>
 
-  <g transform="translate(0 1797)">
+  <g transform="translate(0 981)">
     <path d="M42 785V1418" class="rail"/>
   <g aria-label="4. Shared classification and rules">
     <use href="#node" x="42" y="785"/><text x="42" y="791" class="no">04</text>
@@ -651,5 +534,127 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="82" y="1702" class="note">Import files into downstream tools separately.</text>
     <text x="1050" y="1702" class="tag teal" text-anchor="end">BREACHSAFE.IO</text>
   </g>
+  </g>
+
+  <g transform="translate(0 2589)" aria-label="Inside scan tls. Direct TLS and all fourteen explicit upgrades">
+    <path d="M30 116H1050" class="rail"/>
+    <rect x="30" y="134" width="132" height="38" rx="10" fill="#143354"/>
+    <text x="96" y="160" class="cmd">scan tls</text>
+    <text x="178" y="161" class="step">TLS listeners</text>
+    <text x="1050" y="159" class="tag teal" text-anchor="end">1 DIRECT  /  14 UPGRADES</text>
+    <text x="30" y="197" class="sub">Choose one mode for the service. Ports are examples. Without a port, QuReddy uses 443 even with --starttls.</text>
+    <rect x="30" y="212" width="1020" height="45" rx="10" fill="#143354" />
+    <text x="540" y="241" class="cmd">qureddy scan tls HOST:PORT [--starttls MODE]</text>
+    <g aria-label="Direct TLS">
+    <rect x="30" y="284" width="328" height="99" rx="10" class="soft" />
+    <text x="46" y="311" class="head">Direct TLS</text>
+    <text x="341" y="311" class="port">:443</text>
+    <text x="46" y="339" class="code">Omit --starttls</text>
+    <text x="46" y="366" class="sub">Begin with ClientHello</text>
+    </g>
+    <g aria-label="PostgreSQL">
+    <rect x="376" y="284" width="328" height="99" rx="10" class="paper" />
+    <text x="392" y="311" class="head">PostgreSQL</text>
+    <text x="687" y="311" class="port">:5432</text>
+    <text x="392" y="339" class="code">--starttls postgres</text>
+    <text x="392" y="366" class="sub">Send SSLRequest</text>
+    </g>
+    <g aria-label="SMTP">
+    <rect x="722" y="284" width="328" height="99" rx="10" class="paper" />
+    <text x="738" y="311" class="head">SMTP</text>
+    <text x="1033" y="311" class="port">:25 / :587</text>
+    <text x="738" y="339" class="code">--starttls smtp</text>
+    <text x="738" y="366" class="sub">EHLO then STARTTLS</text>
+    </g>
+    <g aria-label="MySQL">
+    <rect x="30" y="396" width="328" height="99" rx="10" class="paper" />
+    <text x="46" y="423" class="head">MySQL</text>
+    <text x="341" y="423" class="port">:3306</text>
+    <text x="46" y="451" class="code">--starttls mysql</text>
+    <text x="46" y="478" class="sub">Request CLIENT_SSL</text>
+    </g>
+    <g aria-label="LDAP">
+    <rect x="376" y="396" width="328" height="99" rx="10" class="paper" />
+    <text x="392" y="423" class="head">LDAP</text>
+    <text x="687" y="423" class="port">:389</text>
+    <text x="392" y="451" class="code">--starttls ldap</text>
+    <text x="392" y="478" class="sub">StartTLS extended request</text>
+    </g>
+    <g aria-label="FTP">
+    <rect x="722" y="396" width="328" height="99" rx="10" class="paper" />
+    <text x="738" y="423" class="head">FTP</text>
+    <text x="1033" y="423" class="port">:21</text>
+    <text x="738" y="451" class="code">--starttls ftp</text>
+    <text x="738" y="478" class="sub">AUTH TLS on control channel</text>
+    </g>
+    <g aria-label="LMTP">
+    <rect x="30" y="508" width="328" height="99" rx="10" class="paper" />
+    <text x="46" y="535" class="head">LMTP</text>
+    <text x="341" y="535" class="port">:2524</text>
+    <text x="46" y="563" class="code">--starttls lmtp</text>
+    <text x="46" y="590" class="sub">LHLO then STARTTLS</text>
+    </g>
+    <g aria-label="IMAP">
+    <rect x="376" y="508" width="328" height="99" rx="10" class="paper" />
+    <text x="392" y="535" class="head">IMAP</text>
+    <text x="687" y="535" class="port">:143</text>
+    <text x="392" y="563" class="code">--starttls imap</text>
+    <text x="392" y="590" class="sub">Tagged STARTTLS command</text>
+    </g>
+    <g aria-label="POP3">
+    <rect x="722" y="508" width="328" height="99" rx="10" class="paper" />
+    <text x="738" y="535" class="head">POP3</text>
+    <text x="1033" y="535" class="port">:110</text>
+    <text x="738" y="563" class="code">--starttls pop3</text>
+    <text x="738" y="590" class="sub">Issue STLS</text>
+    </g>
+    <g aria-label="ManageSieve">
+    <rect x="30" y="620" width="328" height="99" rx="10" class="paper" />
+    <text x="46" y="647" class="head">ManageSieve</text>
+    <text x="341" y="647" class="port">:4190</text>
+    <text x="46" y="675" class="code">--starttls sieve</text>
+    <text x="46" y="702" class="sub">Read capabilities, start TLS</text>
+    </g>
+    <g aria-label="NNTP">
+    <rect x="376" y="620" width="328" height="99" rx="10" class="paper" />
+    <text x="392" y="647" class="head">NNTP</text>
+    <text x="687" y="647" class="port">:119</text>
+    <text x="392" y="675" class="code">--starttls nntp</text>
+    <text x="392" y="702" class="sub">Request STARTTLS</text>
+    </g>
+    <g aria-label="Telnet">
+    <rect x="722" y="620" width="328" height="99" rx="10" class="paper" />
+    <text x="738" y="647" class="head">Telnet</text>
+    <text x="1033" y="647" class="port">:23</text>
+    <text x="738" y="675" class="code">--starttls telnet</text>
+    <text x="738" y="702" class="sub">Negotiate TLS option</text>
+    </g>
+    <g aria-label="XMPP client">
+    <rect x="30" y="732" width="328" height="99" rx="10" class="paper" />
+    <text x="46" y="759" class="head">XMPP client</text>
+    <text x="341" y="759" class="port">:5222</text>
+    <text x="46" y="787" class="code">--starttls xmpp</text>
+    <text x="46" y="814" class="sub">Client stream upgrade</text>
+    </g>
+    <g aria-label="XMPP federation">
+    <rect x="376" y="732" width="328" height="99" rx="10" class="paper" />
+    <text x="392" y="759" class="head">XMPP federation</text>
+    <text x="687" y="759" class="port">:5269</text>
+    <text x="392" y="787" class="code">--starttls xmpp-server</text>
+    <text x="392" y="814" class="sub">Server stream upgrade</text>
+    </g>
+    <g aria-label="IRC">
+    <rect x="722" y="732" width="328" height="99" rx="10" class="paper" />
+    <text x="738" y="759" class="head">IRC</text>
+    <text x="1033" y="759" class="port">:6667</text>
+    <text x="738" y="787" class="code">--starttls irc</text>
+    <text x="738" y="814" class="sub">Issue STARTTLS</text>
+    </g>
+    <path d="M194 257V280M540 257V280M886 257V280" class="wire"/>
+    <path d="M194 831V852H886V831M540 831V852" class="wire"/>
+    <circle cx="540" cy="852" r="4" class="join"/>
+    <path d="M540 852V873" class="flow"/>
+    <rect x="30" y="877" width="1020" height="54" rx="10" class="soft" />
+    <text x="540" y="911" class="head center teal">The TLS collector passes the selected mode to OpenSSL for each probe.</text>
   </g>
 </svg>

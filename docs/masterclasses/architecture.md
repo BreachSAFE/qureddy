@@ -45,10 +45,11 @@ Seven native commands produce a [`ScanResult`](../../src/qureddy/core/models.py)
 One invocation can render several reports without repeating the measurement.
 Two software inventory commands return CycloneDX directly.
 
-Start at the listener cards for TLS. For a different command, go straight
-to **01 Input**. Read across one row, then follow the native evidence
-down to its reports. The ports are examples. [PostgreSQL and SMTP](../architecture/README.md#postgresql-and-smtp-on-the-wire)
-illustrate how two services reach the same collector.
+Start at **01 Input** and follow one row across to its command and evidence.
+For a native scan, follow that evidence down to the reports and their readers.
+
+The last panel expands `scan tls`. Compare [PostgreSQL and SMTP](../architecture/README.md#postgresql-and-smtp-on-the-wire)
+to see how the same TLS collector starts a connection on two different services.
 
 [![Eight stages of QuReddy architecture. Seven native scanners share ScanResult. Theia sends directory and image inventories directly to CycloneDX.](../images/qureddy-architecture.svg)](../images/qureddy-architecture.svg)
 
@@ -65,22 +66,7 @@ qureddy scan <scanner> <target> [options]
 +-- Native scans
 |   |
 |   +-- Collector registry
-|   |   +-- tls HOST:PORT
-|   |   |   +-- Direct TLS                   ClientHello
-|   |   |   +-- --starttls postgres          PostgreSQL SSLRequest
-|   |   |   +-- --starttls mysql             MySQL CLIENT_SSL
-|   |   |   +-- --starttls smtp              SMTP EHLO and STARTTLS
-|   |   |   +-- --starttls lmtp              LMTP LHLO and STARTTLS
-|   |   |   +-- --starttls imap              IMAP STARTTLS
-|   |   |   +-- --starttls pop3              POP3 STLS
-|   |   |   +-- --starttls sieve             ManageSieve
-|   |   |   +-- --starttls nntp              Network news
-|   |   |   +-- --starttls xmpp              Client stream
-|   |   |   +-- --starttls xmpp-server       Federation stream
-|   |   |   +-- --starttls irc               IRC STARTTLS
-|   |   |   +-- --starttls ftp               FTP AUTH TLS
-|   |   |   +-- --starttls ldap              LDAP extended request
-|   |   |   +-- --starttls telnet            Telnet TLS option
+|   |   +-- tls HOST:PORT [--starttls MODE]
 |   |   +-- ssh HOST:PORT
 |   |   |   +-- SSH                          Server algorithm offers
 |   |   |   +-- SFTP                         Same SSH transport
@@ -139,6 +125,31 @@ qureddy scan <scanner> <target> [options]
 +-- Theia inventories
     +-- dir PATH                             Directory CBOM
     +-- image REFERENCE                      Container image CBOM
+```
+
+</details>
+
+<details>
+<summary>Expand scan tls into direct TLS and 14 upgrade modes</summary>
+
+```text
+qureddy scan tls HOST:PORT [--starttls MODE]
+|
++-- Direct TLS                   ClientHello
++-- --starttls postgres          PostgreSQL SSLRequest
++-- --starttls mysql             MySQL CLIENT_SSL
++-- --starttls smtp              SMTP EHLO and STARTTLS
++-- --starttls lmtp              LMTP LHLO and STARTTLS
++-- --starttls imap              IMAP STARTTLS
++-- --starttls pop3              POP3 STLS
++-- --starttls sieve             ManageSieve
++-- --starttls nntp              Network news
++-- --starttls xmpp              Client stream
++-- --starttls xmpp-server       Federation stream
++-- --starttls irc               IRC STARTTLS
++-- --starttls ftp               FTP AUTH TLS
++-- --starttls ldap              LDAP extended request
++-- --starttls telnet            Telnet TLS option
 ```
 
 </details>
