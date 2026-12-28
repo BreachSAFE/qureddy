@@ -26,6 +26,7 @@ The maps below trace a scan through the application and into a report.
 ## Architecture
 
 - [Scanner and service map](architecture/scanner-service-map.svg)
+- [PostgreSQL QuScore before and after hybrid key exchange](architecture/postgres-quscore.svg)
 - [Application packages and runtime calls](architecture/application-packages.svg)
 - [Model relationships](architecture/model-relationships.svg)
 - [Posture evaluation](architecture/posture-evaluation.svg)

@@ -128,8 +128,8 @@ The [report writers](../../src/qureddy/cli/_render.py) read the resulting
 
 ### PostgreSQL and SMTP on the wire
 
-The port tells QuReddy where to connect. The listener mode determines
-what it sends first. Direct TLS starts with a ClientHello. For an upgrade,
+Direct TLS starts with a ClientHello. PostgreSQL and SMTP exchange
+protocol messages before the TLS handshake. For an upgrade,
 specify both the service and its port. The default port for `scan tls`
 remains 443 even with `--starttls`.
 
@@ -203,14 +203,19 @@ use `findings[].finding_hash` to locate the same conclusion.
 
 ### How QuScore measures the change
 
-Enabling hybrid key exchange raised our [PostgreSQL lab’s QuScore](../reference/starttls-profiles.md#32-postgresql-comparison)
-**from 590 (D) to 675 (C)**. The server negotiated `X25519MLKEM768`.
-A separate probe showed that it still accepted classical `X25519`.
+We measured the [same PostgreSQL listener twice](../reference/starttls-profiles.md#32-postgresql-comparison).
+After we enabled hybrid key exchange, the negotiated group changed from
+`X25519` to `X25519MLKEM768`. That change accounted for all **85 additional
+points**.
 
-All **85 additional points** in the PostgreSQL lab came from key exchange.
+[![PostgreSQL QuScore rose from 590 (D) to 675 (C). The key exchange earned 125 points instead of 40. A separate probe confirmed that the listener still accepted X25519 alone.](../diagrams/architecture/postgres-quscore.svg)](../diagrams/architecture/postgres-quscore.svg)
+
 Both runs used TLS 1.3, `TLS_AES_256_GCM_SHA384` and the same ML-DSA-87
 certificate. QuReddy could not determine the leaf signature in either
 run, so both received zero certificate points.
+
+<details>
+<summary>Check the point totals for both runs</summary>
 
 | [TLS scoring factor](../quscore.md#6-point-tables) | Before | After |
 | --- | ---: | ---: |
@@ -219,11 +224,13 @@ run, so both received zero certificate points.
 | Base + TLS version + cipher suite | 300 + 140 + 110 | 300 + 140 + 110 |
 | **QuScore** | **590 (D)** | **675 (C)** |
 
+</details>
+
 The second report separates [what the client negotiated from what the server accepted](../quscore.md#5-negotiated-vs-offered).
 
-- **Negotiated 3.** The handshake used a hybrid group whose ML-KEM-768
+- **Negotiated level 3.** The handshake used a hybrid group whose ML-KEM-768
   component has [NIST category 3](../quscore.md#2-nist-categories-and-quscore).
-- **Floor 0.** The server still accepted classical `X25519` alone. A policy
+- **Offered floor 0.** The server still accepted classical `X25519` alone. A policy
   requiring hybrid exchange on every connection would still need a change
   to the listener’s allowed groups.
 
