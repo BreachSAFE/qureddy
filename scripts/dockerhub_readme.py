@@ -22,13 +22,18 @@ _LINK_ONLY = {
     "supported-protocols-assets-and-scan-types",
     "1-harvest-now-decrypt-later",
     "11-plan-the-migration",
+    "choose-a-scanner",
     "31-tls-coverage",
     "32-all-14-starttls-modes",
     "33-postgresql-before-and-after",
     "41-breachsafe-cbom-visualizer",
+    "42-read-a-certificate-score",
     "51-defectdojo-integration",
     "53-cbom-visualization",
+    "54-finding-registry-and-cwe-mappings",
+    "55-report-gallery",
     "61-financial-sector-requirements",
+    "62-troubleshoot-a-scan-or-ci-job",
     "8-documentation-and-support",
 }
 

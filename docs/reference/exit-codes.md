@@ -1,8 +1,15 @@
 # Reference: Exit codes
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
-The `qureddy` CLI uses POSIX exit codes to signal what happened. Scripts and CI pipelines should branch on the exit code, not on parsing stdout.
+Exit `0` means the command succeeded. Readiness can still be unknown
+and findings can require action. Use the [code table](#2-the-codes)
+to diagnose failures and the [JSON report](../how-to/json-output-for-ci.md#4-read-fields-with-jq)
+to evaluate coverage and findings.
 
 ## Contents
 
@@ -15,83 +22,116 @@ The `qureddy` CLI uses POSIX exit codes to signal what happened. Scripts and CI 
 
 ## 1. Applicability by scanner
 
-Exit 3 applies to `scan tls` when OpenSSL is unusable and to `scan ike` when
-`ike-scan` is unusable. `scan ssh` uses exits 0, 2, and 4; exit 70 remains the
-process-wide last-resort internal-error code.
+| Scan | What can happen on exit `0` |
+| --- | --- |
+| Certificate | A chain can contain high-severity findings and have an `insufficient` grade. Check `findings[]` and `summary.quscore_reason`. |
+| DNS | A saved snapshot can have zero findings and a null score. Check `summary.quscore.status` and `coverage[]`. |
+| [Live SMTP](cli.md#smtp-server-targets) | A verified session can lack a certificate inventory. Check coverage for both the session and the certificate. |
+| IKE | Silence or explicit rejection can leave `scan.status` at `no_response` or `rejected` with unknown readiness. |
 
-For [live SMTP](cli.md#smtp-server-targets), a verified session exits `0`
-even if local OpenSSL cannot inventory the peer certificate. Check both
-coverage entries. Missing required STARTTLS, a failed peer check or an
-unreachable server produces a report and exits `2`. Read
-`summary.failure_category` to distinguish them.
+TLS and certificate scans can exit `3` for an unusable OpenSSL installation.
+IKE can exit `3` for an unusable `ike-scan`. SSH collection requires neither
+tool. A requested output format can have its own dependencies.
 
 ## 2. The codes
 
-| Code | Name | Meaning | When it fires |
-|---|---|---|---|
-| **0** | `EXIT_OK` | Scan succeeded | The scan produced a canonical result. IKE silence and explicit rejection also exit `0` with unknown posture because neither is a process failure. |
-| **2** | `EXIT_TARGET_FAILED` | Target scan failed | A target probe timed out, failed, or produced malformed or over-limit output. |
-| **3** | `EXIT_LOCAL_DEPENDENCY` | Required local executable is missing or unsupported | TLS and certificate scans require OpenSSL 3.5.x LTS (minimum 3.5.8). IKE requires a usable stock `ike-scan` executable. |
-| **4** | `EXIT_USAGE` | Usage or configuration error | Bad flag value (e.g. `--format yaml`), unknown retry category, `--retries` without `--retry-on`, malformed target string. |
-| **70** | `EXIT_INTERNAL_ERROR` | Internal qureddy or output-publication failure | An unhandled exception escaped to `main()`'s last-resort catch, or QuReddy could not publish a completed output bundle. **This is qureddy's problem, not yours.** Open an issue with the printed error message and a reproducer. Code 70 is BSD `sysexits.h` `EX_SOFTWARE`. |
+| Code | Name | Meaning and next action |
+| --- | --- | --- |
+| **0** | `EXIT_OK` | Command succeeded. Review the assessment scope, coverage and findings before accepting the result. |
+| **2** | `EXIT_TARGET_FAILED` | Collection failed. Check connectivity, protocol requirements or input parsing. Inspect `summary.failure_category` when available. |
+| **3** | `EXIT_LOCAL_DEPENDENCY` | A required tool is missing or unsupported. Check the executable and version inside the environment running QuReddy. |
+| **4** | `EXIT_USAGE` | Invalid argument or configuration. Check flags, input paths, mounts and output permissions. A positive `--retries` requires `--retry-on`. |
+| **70** | `EXIT_INTERNAL_ERROR` | Internal, rendering or output publication failure. Check the destination, retain sanitized diagnostics and report a reproducible failure. |
+
+Treat other nonzero statuses as failures too. Check the shell, Docker and
+job logs for a launch error or an interrupted run. QuReddy has no exit
+code for a severity threshold. A policy tool such as `jq` has its own
+exit status.
 
 ## 3. Why these values
 
-- **0 and non-zero is universal**; every shell, every CI runner, every script handles `if exit == 0` correctly.
-- **2 for "the operation didn't succeed"** matches `grep` and most CLIs that distinguish "no match" (1) from "I failed" (2). QuReddy doesn't have a "no match" outcome; failure is always a real failure.
-- **3 separates the operator's problem from the target's problem.** If your CI shows exit 3, you fix your runner image. If it shows exit 2, you investigate the target.
-- **4 separates "you typed something wrong" from "the scan didn't work".** This is the same convention `git`, `ssh`, and `curl` use.
-- **70 (BSD `sysexits.h` `EX_SOFTWARE`) is reserved for "qureddy itself crashed".** Without a distinct code, an internal bug exits 2 (target failed); indistinguishable from a real target problem. CI scripts that branch on exit 2 must be able to trust that 2 means the target, not qureddy.
+Use `2` to investigate the input or target. For example, a required
+STARTTLS upgrade that the server never advertised produces a report and
+exits `2`. A connection failure can also exit `2`, so the code alone
+cannot establish that the server responded.
+
+Fix the runner for `3` and the invocation for `4` before retrying.
+Code `70` separates software or publication errors from observations about
+the target. Preserve the original status even if a later diagnostic
+command succeeds.
+
+```mermaid
+flowchart TD
+    accTitle: How to handle a scan exit code
+    accDescr: Save the original exit code. Review findings and coverage on success. For failures, diagnose the cause and preserve the code for the caller.
+    Status["Save the exit code"]:::focus --> Outcome{"Command succeeded?"}
+    Outcome -->|0| Review["Review coverage and findings"]:::result
+    Outcome -->|Nonzero| Failure{"Failure code"}
+    Failure -->|2| Target["Input or target"]
+    Failure -->|3 or 4| Runner["Tools or arguments"]
+    Failure -->|70| Logs["Output or internal error"]
+    Failure -->|Other| Job["Job logs"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 4. Worked examples
 
-### CI pipeline that fails on bad targets but tolerates infra hiccups
+Use Bash, Docker and `jq` in a fresh writable directory. Docker pulls
+`latest` from the registry. Both exercises run without external network
+access inside the container.
+
+<a id="ci-pipeline-that-fails-on-bad-targets-but-tolerates-infra-hiccups"></a>
+
+### Distinguish a failed connection from a missing tool
+
+This container has no TLS server on its loopback interface. The command
+exits `2` and writes a JSON failure report. Capture the status before
+running `jq` so the shell can display both results.
 
 ```bash
-qureddy scan tls api.example.com --format json > scan.json
-case $? in
-  0)
-    echo "PQ-ready"
-    ;;
-  2)
-    echo "Target reachable but PQ scan failed; investigate"
-    cat scan.json | jq -r '.summary.failure_category'
-    exit 1
-    ;;
-  3)
-    echo "Runner is misconfigured (OpenSSL missing, broken, outside 3.5.x, or lacks the required group)"
-    exit 1
-    ;;
-  4)
-    echo "Bug in this script; bad CLI flags"
-    exit 1
-    ;;
-  70)
-    echo "Internal qureddy bug; open an issue at github.com/breachsafe/qureddy"
-    exit 1
-    ;;
-esac
+status=0
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan tls 127.0.0.1:443 --format json > failed.json 2> failed.log || status=$?
+printf 'Exit %s\n' "$status"
+jq '{status: .scan.status, failure: .summary.failure_category}' failed.json
 ```
 
-### Bash trap that distinguishes operator vs target problems
+Expect `target_connect_failed`. To exercise exit `3`, repeat in a fresh
+directory with `--openssl /no-openssl` after `--format json`. Expect
+`local_openssl_missing`. Both reports describe a failure. In CI,
+[return the original nonzero status](../how-to/json-output-for-ci.md#3-branch-on-the-exit-code).
+
+<a id="bash-trap-that-distinguishes-operator-vs-target-problems"></a>
+
+### Recognize a missing input file
+
+The following path does not exist in the image. QuReddy exits `4` and
+explains the missing path on stderr. The shell creates `missing.json`
+before Docker starts, so the file exists even though it contains no report.
 
 ```bash
-qureddy scan tls "$TARGET" --format json > scan.json
-case $? in
-  3) echo "::error::Supported OpenSSL 3.5.x LTS missing on this runner" ;;
-  2) echo "::warning::Scan against $TARGET failed" ;;
-  4) echo "::error::Bad flags in CI config" ;;
-esac
+status=0
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan cert /missing.pem --format json > missing.json 2> missing.log || status=$?
+printf 'Exit %s\n' "$status"
+cat missing.log
 ```
+
+Check the path inside the container. For a working input, use
+`/tests/artifacts/certs/ml_dsa_87.pem` from the
+[CI example](../how-to/json-output-for-ci.md#2-capture-a-result).
 
 ## 5. Implementation note
 
-The Typer-based CLI's `main()` wrapper translates Click's default `UsageError` exit code (Click's 2) to QuReddy's `EXIT_USAGE` (4) so usage errors never collide with the documented "target scan failed" exit code. This means you can run `qureddy` from any shell and get the documented codes; Click's defaults stay internal to Click.
-
-If you invoke `qureddy.cli.app` directly from Python (skipping `main()`), you get Click's defaults instead. Use `qureddy.cli.main` if you need the documented exit codes from a Python wrapper.
+The installed entry point `qureddy.cli.main` maps Click usage errors to
+`4`, keeping `2` available for collection failures. Calling
+`qureddy.cli.app` directly from Python bypasses that mapping.
+Code `70` corresponds to BSD `EX_SOFTWARE`.
 
 ## 6. Related documentation
 
-- [Reference: CLI options](cli.md); what triggers exit 4
-- [Reference: Failure categories](failure-categories.md); what triggers exit 2 and exit 3
-- [How-to: Capture machine-readable output for CI](../how-to/json-output-for-ci.md); using exit codes in pipelines
+- [CLI options](cli.md)
+- [Failure categories](failure-categories.md)
+- [Capture machine-readable output for CI](../how-to/json-output-for-ci.md)
+- [Documentation index](../README.md)

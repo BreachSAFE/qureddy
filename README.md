@@ -1,5 +1,7 @@
 # BreachSAFE QuReddy
 
+![BreachSAFE QuReddy](docs/images/qureddy-header.svg)
+
 [![Latest release](https://img.shields.io/github/v/release/BreachSAFE/qureddy?display_name=tag&style=flat-square)](https://github.com/BreachSAFE/qureddy/releases/latest)
 [![Docker Hub](https://img.shields.io/docker/pulls/breachsafe/qureddy?style=flat-square&logo=docker)](https://hub.docker.com/r/breachsafe/qureddy)
 [![CycloneDX 1.7 CBOM](https://img.shields.io/badge/CycloneDX-1.7%20CBOM-2f6690?style=flat-square)](https://cyclonedx.org/capabilities/cbom/)
@@ -7,17 +9,25 @@
 [![Signed releases](https://img.shields.io/badge/Sigstore-verify%20release-146b45?style=flat-square)](#71-verify-a-signed-release)
 [![Use and Sharing License](https://img.shields.io/badge/license-QuReddy%201.0-495561?style=flat-square)](LICENSE)
 
-Sophisticated adversaries can [collect encrypted traffic today](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
-and store it for years. A sufficiently powerful quantum computer is expected
-to make RSA and conventional elliptic-curve cryptography obsolete for
-[key establishment and digital signatures](https://csrc.nist.gov/pubs/ir/8547/final).
-**Upgrading a service tomorrow cannot protect traffic an adversary records today.**
+QuReddy helps security and platform teams assess post-quantum readiness from the command line. Find weak protocols, key exchanges and signatures, then trace a finding from the handshake or file to a remediation ticket or cryptographic inventory.
 
-QuReddy identifies weak protocols, cipher suites, key exchanges and signatures.
-Use the findings to prioritize remediation, measure post-quantum readiness
-and trace each decision to the observed cryptography.
+**Try it with Docker.** Inspect a public certificate included in the image.
+Docker checks for the latest image. The scan runs without network access.
 
-[Docker quick start](#2-docker-quick-start) · [Latest release](https://github.com/BreachSAFE/qureddy/releases/latest) · [Documentation](docs/README.md)
+```bash
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
+```
+
+Our run showed **690 (C)** for ISRG Root X1. Find **Subject key** in the
+report to see RSA-4096. [Compare its score with ML-DSA-87](#42-read-a-certificate-score)
+or [inspect your own certificate](#22-offline-certificate).
+
+**Why act now?** An adversary can [store encrypted traffic today](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
+for future decryption. Upgrading a service tomorrow cannot protect those
+recordings. [Signature forgery](docs/quscore.md#how-to-read-signature-risk)
+poses a separate risk to certificates, software and signed mail.
+
+[Quick start](#2-docker-quick-start) · [Report gallery](#55-report-gallery) · [Latest release](https://github.com/BreachSAFE/qureddy/releases/latest) · [Documentation](docs/README.md)
 
 ## Supported protocols, assets and scan types
 
@@ -56,19 +66,23 @@ or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
    - [2.1 SSH, STARTTLS and public wallets](#21-ssh-starttls-and-public-wallets)
    - [2.2 Offline certificate](#22-offline-certificate)
 3. [**Scan coverage and STARTTLS modes**](#3-scan-coverage-and-starttls-modes)
+   - [Choose a scanner](#choose-a-scanner) · [Choose DNS, email or SMTP](#choose-dns-email-or-smtp)
    - [3.1 TLS coverage](#31-tls-coverage)
    - [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes)
    - [3.3 PostgreSQL before and after](#33-postgresql-before-and-after)
    - [3.4 Offline ML-DSA-87 example](#34-offline-ml-dsa-87-example)
 4. [**QuScore and TLS assessments**](#4-quscore-and-tls-assessments)
    - [4.1 BreachSAFE CBOM Visualizer](#41-breachsafe-cbom-visualizer)
+   - [4.2 Read a certificate score](#42-read-a-certificate-score)
 5. [**Output formats, DefectDojo and CBOMs**](#5-output-formats-defectdojo-and-cboms)
    - [5.1 DefectDojo integration](#51-defectdojo-integration)
    - [5.2 ArcherySec integration](#52-archerysec-integration)
    - [5.3 CBOM visualization](#53-cbom-visualization)
    - [5.4 Finding registry and CWE mappings](#54-finding-registry-and-cwe-mappings)
+   - [5.5 Report gallery](#55-report-gallery)
 6. [**Audit evidence**](#6-audit-evidence)
    - [6.1 Financial sector requirements](#61-financial-sector-requirements)
+   - [6.2 Troubleshoot a scan or CI job](#62-troubleshoot-a-scan-or-ci-job)
 7. [**Release verification and licensing**](#7-release-verification-and-licensing)
    - [7.1 Verify a signed release](#71-verify-a-signed-release)
    - [7.2 License](#72-license)
@@ -125,13 +139,6 @@ Run the examples from any directory with Docker and registry access.
 `--pull=always` checks for the latest image. `--network none` keeps the
 scan itself offline. The inputs are inside the published image.
 
-**Inspect a classical certificate.**
-
-```bash
-docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
-  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
-```
-
 **Verify an original email against a saved DKIM key.**
 
 ```bash
@@ -154,7 +161,7 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 | Signed message | 606 (C) | Verified RSA-2048 DKIM signature |
 | Recorded delivery | 725 (B) | DKIM result and recorded SMTP TLS session |
 
-The delivery record adds SMTP transport evidence to the signature result. Scores can change as certificates expire and criteria evolve.
+The [delivery grade](docs/quscore.md#12-email) adds SMTP transport evidence to the reported signature result. Scores can change as certificates expire and criteria evolve.
 [Explore the examples](tests/artifacts/README.md) or
 [download the latest collection](#71-verify-a-signed-release).
 
@@ -216,32 +223,48 @@ For a disconnected scan, run `docker pull docker.io/breachsafe/qureddy:latest`
 while connected. Once offline, replace `--pull=always` with `--pull=never`
 and keep `--network none`. The local copy reflects the last successful pull.
 
-The first quick start command inspects the issuer and **4096-bit RSA public key**
-of ISRG Root X1 in the image’s trust store.
-Read the [certificate grade](docs/quscore.md#13-offline-certificates)
-alongside its purpose and validity. A file cannot establish which key
-exchange a server negotiates or whether a client trusts the certificate.
+To inspect your own public certificate, open a Bash or Zsh terminal in
+the folder containing `server.pem`. This command shares only that file
+with the container and mounts it read-only.
+
+```bash
+docker run --rm --pull=always --network none \
+  --mount "type=bind,src=$PWD/server.pem,dst=/input/server.pem,readonly" \
+  docker.io/breachsafe/qureddy:latest scan cert /input/server.pem --format rich4
+```
+
+Check the [subject key, issuer signature, permitted use and validity](docs/quscore.md#13-offline-certificates).
+A file alone cannot show which key exchange a server negotiates or whether
+a client trusts the certificate.
 
 ## 3. Scan coverage and STARTTLS modes
 
-Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service protocol.
+The `qureddy` examples use the [installed CLI](docs/how-to/install.md).
+For Docker, [pass the same arguments after the image name](docs/how-to/docker.md)
+and mount any local inputs. Replace example hosts, paths and the public
+wallet address with your own. STARTTLS uses `scan tls` with `--starttls`.
 
-| Command | What QuReddy records | Access required |
-| --- | --- | --- |
-| `scan tls` | Protocols, cipher suites, key exchange and certificate chain | Direct TLS or STARTTLS connection |
-| [`scan ssh`](docs/how-to/scan-ssh.md) | Advertised key exchanges, host keys, ciphers and MACs | SSH service, no login |
-| [`scan ike`](docs/how-to/scan-ike.md) | IKE replies and observed transforms | VPN gateway and stock `ike-scan` |
-| `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
-| [`scan dns`](docs/reference/cli.md#mail-domain-dns) | Mail policy, CAA, MX and SMTP TLSA observations with a scoped DNS grade | Mail domain, configured `.test` zone or local JSON snapshot |
-| [`scan email`](docs/reference/email-profiles.md) | DNS policy, DKIM, ARC, live or saved SMTP transport and provider evidence | Domain, SMTP server, dedicated inbox, local message, stdin or saved receipt |
-| [`scan wallet`](docs/reference/cli.md#6-qureddy-scan-wallet) | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
-| [`scan dir`](docs/reference/cli.md#7-qureddy-scan-dir) | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
-| [`scan image`](docs/reference/cli.md#8-qureddy-scan-image) | Cryptographic files in container layers | Access to the image and container runtime |
+### Choose a scanner
+
+| Command | What to check |
+| --- | --- |
+| `qureddy scan tls www.example.org:443` | Protocols, ciphers, key exchange and certificate chain |
+| `qureddy scan tls smtp.example.org:587 --starttls smtp` | TLS capabilities after the service upgrades the connection |
+| `qureddy scan ssh ssh.example.org:22` | [Advertised algorithms](docs/how-to/scan-ssh.md) before login |
+| `qureddy scan ike vpn.example.org` | [VPN gateway replies](docs/how-to/scan-ike.md) and observed transforms |
+| `qureddy scan cert ./server.pem` | Public keys, usage, expiry and issuer signatures in PEM or DER |
+| `qureddy scan dns example.org` | [DNS publications](docs/reference/cli.md#mail-domain-dns), DNSSEC, CAA and SMTP TLSA observations |
+| `qureddy scan email example.org` | [Mail policy](docs/reference/email-profiles.md), with separate inputs for SMTP, messages and saved receipts |
+| `qureddy scan wallet "$PUBLIC_ADDRESS"` | [Public keys and signatures](docs/reference/cli.md#6-qureddy-scan-wallet). Online lookups send the address to an indexer |
+| `qureddy scan dir ./artifacts --output files.cdx.json` | [Certificates, keys and OpenSSL configurations](docs/reference/cli.md#7-qureddy-scan-dir) in a directory |
+| `qureddy scan image registry.example.org/team/app:latest --output image.cdx.json` | [Cryptographic files](docs/reference/cli.md#8-qureddy-scan-image) in container layers |
 
 Assess only authorized systems. SSH records offers before negotiation.
 IKE replies describe only the proposals tested. Native directory and image scans require CBOMkit
 Theia, which the [Docker image](docs/how-to/docker.md#5-run-an-artifact-scan)
 includes. Save their inventories with `--output`.
+
+### Choose DNS, email or SMTP
 
 **Check your mail domain.** Replace `example.org` with the domain after `@`.
 
@@ -434,6 +457,25 @@ comes from a separate PostgreSQL deployment. Select any diagram to enlarge it.
   - **Table 2** covers the ECDSA signature.
   - **Table 4** covers classical X25519 key establishment.
 
+### 4.2 Read a certificate score
+
+The two [certificate scans](#2-docker-quick-start) earned the same usage
+and validity points. Their public keys and signatures explain the entire
+160-point difference.
+
+| [Certificate factor](docs/quscore.md#13-offline-certificates) | ISRG Root X1 | [ML-DSA-87 example](#34-offline-ml-dsa-87-example) |
+| --- | ---: | ---: |
+| Base | 300 | 300 |
+| Subject key | 110 | 200 |
+| Issuer signature | 80 | 150 |
+| Key usage | 100 | 100 |
+| Validity at scan time | 100 | 100 |
+| **Total** | **690 (C)** | **850 (A+)** |
+
+The certificates serve different roles. The scores describe the files.
+To check protection against future decryption, inspect the key exchange
+on the [live connection](#31-tls-coverage).
+
 ## 5. Output formats, DefectDojo and CBOMs
 
 Choose a report for the decision you need to make. Keep `scan.json` to
@@ -455,9 +497,16 @@ from [one scan](#6-audit-evidence) to compare the same observations.
 | `pdf` | `report.pdf` | Share a printable assessment |
 
 **[Save several formats in Docker](docs/how-to/docker.md#save-html-and-pdf-together).**
-Use `--format html --format pdf --format json -o reports` for three files
-from one scan. Use `--output-dir reports` instead of `-o reports` for the
-full bundle and manifest. The published image includes the HTML and PDF tools.
+Choose a fresh directory for each run. The published image includes the
+HTML and PDF tools.
+
+| Options | Files written |
+| --- | --- |
+| `--format html --format pdf --format json -o reports` | Just the three requested files |
+| `--output-dir reports` | JSON, JSONL, CBOM, CSV, Rich and Markdown, plus `cbom.md` and `manifest.json` |
+| [All eleven formats](#6-audit-evidence) | The standard bundle plus Nuclei, SARIF, OCSF, HTML and PDF |
+
+Scans with certificate evidence can add `certificate.pem` and `evidence.csv`.
 See [file names and requirements](docs/reference/cli.md#10-output-formats).
 
 - **TLS, SSH, IKE, certificate, wallet and email scans** support the formats above.
@@ -472,6 +521,16 @@ See [file names and requirements](docs/reference/cli.md#10-output-formats).
   of cryptographic API calls requires a separate tool.
 
 [Compare the two JSONL formats](docs/how-to/sample-output.md#2-compare-jsonl-formats) or [export the Docker demo](docs/how-to/sample-output.md#3-create-files-for-import).
+
+<details>
+<summary>How evidence reaches each report</summary>
+
+QuReddy links findings to evidence in one `ScanResult`. HTML and PDF use the
+CycloneDX inventory. Directory and image scans take the separate Theia path.
+
+![The scanner collects evidence once. Reports and exports share one result. Theia produces a separate file inventory.](docs/images/qureddy-report-flow.svg)
+
+</details>
 
 ### 5.1 DefectDojo integration
 
@@ -518,14 +577,75 @@ to see the other algorithms and certificates.
 
 ### 5.4 Finding registry and CWE mappings
 
-The [finding registry](src/qureddy/data/registry.json) connects observed
-behavior to security guidance. For example, `tls.transport.weak` supplies
-the rationale, remediation and references for an accepted weak cipher.
-The scanner supplies the endpoint, protocol and cipher it observed.
+In the [BadSSL import](#51-defectdojo-integration), the server accepted
+`DES-CBC3-SHA` under TLS 1.0. The scanner identified the cipher and protocol.
+The [registry](src/qureddy/data/registry.json) added the rationale,
+remediation and citations for `tls.transport.weak`. The DefectDojo finding
+shows the evidence and six combined references.
 
-A **CWE** identifies a class of weakness. **CVSS**, when supplied, describes
-the severity of a finding. **QuScore** assesses the measured target within
-its stated scope. [See all nine CWE categories and trace a finding through the exports](docs/reference/json-schema.md#finding-registry).
+<!-- The Hub overview preserves backtick command blocks and links to this GitHub diagram. -->
+<!-- markdownlint-disable-next-line MD048 -->
+~~~mermaid
+flowchart TD
+    accTitle: Trace one accepted cipher into DefectDojo
+    accDescr: The scanner and registry contribute to a single finding. The JSON and Nuclei exports carry the same finding hash. DefectDojo receives Nuclei JSONL.
+    Scan["TLS 1.0 accepted<br/>DES-CBC3-SHA"]:::focus --> Finding["Finding in ScanResult"]
+    Rule["tls.transport.weak<br/>CWE-327"]:::focus --> Finding
+    Finding --> JSON["Native JSON"]
+    Finding --> Nuclei["Nuclei JSONL"]
+    JSON --> Hash["finding_hash"]:::result
+    Nuclei --> Matcher["matcher-name"]:::result
+    Nuclei --> Dojo["DefectDojo · Nuclei Scan"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+~~~
+
+Match `finding_hash` to `matcher-name` to check that you imported the same
+finding. **CWE** identifies the kind of weakness. **CVSS** describes its
+severity when a score is available. **QuScore** applies to the assessed
+subject, such as a TLS endpoint.
+
+<details>
+<summary>Which weaknesses does QuReddy map?</summary>
+
+The [registry audit](docs/reference/json-schema.md#finding-registry) found
+23 of 106 rules mapped to nine CWE categories. A missing mapping leaves
+the observation available for review.
+
+| Review area | CWE categories |
+| --- | --- |
+| Identity and certificates | [200 · Information exposure](https://cwe.mitre.org/data/definitions/200.html), [298 · Expiration checks](https://cwe.mitre.org/data/definitions/298.html), [345 · Data authenticity](https://cwe.mitre.org/data/definitions/345.html) |
+| Algorithms and negotiation | [326 · Encryption strength](https://cwe.mitre.org/data/definitions/326.html), [327 · Risky algorithm](https://cwe.mitre.org/data/definitions/327.html), [328 · Weak hash](https://cwe.mitre.org/data/definitions/328.html), [757 · Downgrade](https://cwe.mitre.org/data/definitions/757.html) |
+| Implementation | [330 · Insufficient randomness](https://cwe.mitre.org/data/definitions/330.html), [1240 · Risky implementation of a cryptographic primitive](https://cwe.mitre.org/data/definitions/1240.html) |
+
+</details>
+
+### 5.5 Report gallery
+
+One [saved delivery](tests/fixtures/email/delivery.json) produced the four
+views below. The **725 (B)** delivery grade combines 300 base points, 375
+SMTP TLS points, 20 signature points and 30 DKIM coverage points. The
+BadSSL screenshots above come from separate TLS scans.
+
+| [Download HTML](tests/artifacts/reports/delivery.html) | [Open PDF](tests/artifacts/reports/delivery.pdf) |
+| --- | --- |
+| [![The HTML report shows the delivery grade and the scope of the SMTP and DKIM assessment.](docs/images/delivery-html.png)](tests/artifacts/reports/delivery.html) | [![The PDF records the same delivery assessment and both findings.](docs/images/delivery-pdf.png)](tests/artifacts/reports/delivery.pdf) |
+
+On GitHub, use **Download raw file** to save the HTML and open it locally.
+
+**[CSV in Excel](tests/artifacts/reports/delivery.csv).** Import as UTF-8
+with a comma delimiter. The preview shows selected columns out of 140.
+Compare the RSA-2048 signature in the first row with the hybrid SMTP
+exchange in the second. They protect different parts of the delivery.
+
+![Excel shows the DKIM signature at category 0 and the X25519MLKEM768 exchange at category 3.](docs/images/delivery-csv.png)
+
+**[SARIF](tests/artifacts/reports/delivery.sarif).** Select the SMTP result
+in a [SARIF viewer](https://github.com/glogai/glog-sarif-viewer) to inspect the
+session. Use the [native JSON](tests/artifacts/reports/delivery.json) to
+trace its evidence or [compare all nine downloads](tests/artifacts/README.md#2-compare-the-reports).
+
+![A SARIF viewer lists both email results and displays the selected SMTP session.](docs/images/delivery-sarif.png)
 
 ## 6. Audit evidence
 
@@ -593,6 +713,21 @@ Expect `OK` for each file listed in the demo manifest.
   post-quantum migration and demonstrate progress.
   - Compare dated CBOMs and record owners, milestones and outstanding dependencies.
 
+### 6.2 Troubleshoot a scan or CI job
+
+| Symptom | Check first |
+| --- | --- |
+| Docker cannot read the input | Check the host file exists, the mount is readable and the command uses the path inside the container. |
+| A report exists but the command failed | Keep stderr. Check the [exit code](docs/reference/exit-codes.md#2-the-codes) and `summary.failure_category` before consuming the report. |
+| The grade is missing | Read `summary.quscore_reason` and check [coverage and scope](docs/quscore.md#1-overview). A certificate chain produces an inventory. |
+| DefectDojo shows no results | Select **Nuclei Scan**, supply `scan.nuclei.jsonl` and compare its row count with `summary.finding_count` in `scan.json`. |
+
+For CI, separate collection success from the decision to accept a build.
+The [worked policy](docs/how-to/json-output-for-ci.md#4-read-fields-with-jq)
+requires a complete single-certificate assessment and rejects high or
+critical findings. It also rejects an empty report even when a job
+produced a file.
+
 ## 7. Release verification and licensing
 
 Record the exact build that produced the evidence. The Docker tag
@@ -613,8 +748,11 @@ image digest and verification results with your change ticket.
 
 ### 7.2 License
 
-Review the [QuReddy Use and Sharing License](LICENSE) and [third-party notices](NOTICE).
-Keep the license, branding and notices with any copies you share.
+You can run unmodified QuReddy for personal use and internal business
+operations and share the reports. You may give friends and coworkers
+exact copies of official releases at no charge. Keep the license,
+branding and notices with those copies. Read the
+[QuReddy Use and Sharing License](LICENSE) for the full terms.
 
 The Docker image includes [CBOMkit Theia](LICENSES/Apache-2.0.txt) and
 [`ike-scan`](third_party/ike-scan/copyright).
