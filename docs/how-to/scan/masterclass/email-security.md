@@ -50,8 +50,10 @@ Start with the question an operator needs to answer. A domain alone is enough
 to check published policy. A signature check needs the original message bytes.
 For transport, check a server directly or inspect a recorded session.
 
+[![Domain policy, signature verification, SMTP transport and a recorded delivery each have their own scope. A message and key let QuReddy check DKIM.](../../../diagrams/masterclasses/email-inputs.svg)](../../../diagrams/masterclasses/email-inputs.svg)
+
 <details>
-<summary>Four ways to check mail security</summary>
+<summary>Choose a command by input and trace each email score</summary>
 
 ```mermaid
 flowchart TD
@@ -68,8 +70,6 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
-
-</details>
 
 ```mermaid
 flowchart LR
@@ -89,6 +89,8 @@ flowchart LR
     Receipt[Saved delivery] --> Transport[Recorded SMTP and signing results]
     Transport --> Delivery[Delivery QuScore]
 ```
+
+</details>
 
 The [recorded Gmail submission handshake](../../../reference/starttls-profiles.md#33-smtp-handshake)
 illustrates the distinction. TLS 1.3 and X25519MLKEM768 describe a connection
