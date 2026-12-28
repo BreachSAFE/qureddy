@@ -153,7 +153,7 @@ hostnames or row positions.
 
 - [JSONL](../reference/json-schema.md#13-jsonl-projection) carries finding
   identifiers and links in `info.metadata`. The final `scan_summary`
-  carries the run ID even when there are no findings.
+  includes the run ID in `scan_id`.
 - Nuclei stores the finding hash in `meta` under `qureddy:finding_hash`.
   Prisma CSV uses the finding's asset ID for `Cloud Account Id` and keeps
   the run ID in `scan_id`. For [selected email and DNS outcomes](../../src/qureddy/core/finding_identity.py),

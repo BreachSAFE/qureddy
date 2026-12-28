@@ -9,7 +9,7 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-These examples follow a [BadSSL assessment](../../README.md#51-defectdojo-integration)
+These examples follow a [BadSSL assessment](../../README.md#62-defectdojo-and-archerysec)
 and show which fields each tool reads. [Create your own import files](#3-create-files-for-import)
 with the separate, self-contained Docker example.
 
@@ -24,9 +24,10 @@ with the separate, self-contained Docker example.
    - [A measured TLS grade](#a-measured-tls-grade)
    - [Compare saved reports](#compare-saved-reports)
    - [PostgreSQL over STARTTLS](#postgresql-over-starttls)
-6. [Compare a source tree and container images](#6-compare-a-source-tree-and-container-images)
-   - [Collect four inventories](#collect-four-inventories)
+6. [Trace certificates in container images](#6-trace-certificates-in-container-images)
+   - [Collect three inventories](#collect-three-inventories)
    - [Count components and certificate subjects](#count-components-and-certificate-subjects)
+   - [Trace ISRG Root X1 to its files](#trace-isrg-root-x1-to-its-files)
 
 ## 1. Read QuScore and findings
 
@@ -94,7 +95,7 @@ a third line with the scan summary and email evidence.
 
 ### Trace a finding across formats
 
-Run the [complete Docker example](../../README.md#6-audit-evidence) in
+Run the [complete Docker example](../../README.md#71-generate-a-complete-evidence-package) in
 a writable directory. It generates 11 views of one saved email delivery.
 Two extra files summarize the CBOM and list the artifact checksums.
 
@@ -175,12 +176,14 @@ when the command finishes.
    Choose the **Info** threshold and upload `reports/caddy/scan.nuclei.jsonl`.
 2. **Inventory** — Open `reports/caddy/scan.cdx.json` in a CycloneDX viewer
    that supports cryptographic assets. The
-   [BreachSAFE CBOM Visualizer](../../README.md#41-breachsafe-cbom-visualizer)
+   [BreachSAFE CBOM Visualizer](../../README.md#11-compare-cryptographic-exposure)
    displays the key exchange, certificate and QuScore for a measured TLS endpoint.
 
-For a [full evidence bundle](../../README.md#6-audit-evidence), replace
+For a [full evidence bundle](../../README.md#71-generate-a-complete-evidence-package), replace
 `--format cbom -o /reports/caddy` with `--output-dir /reports/bundle`.
 Keep `--format nuclei` to include the DefectDojo export in the same run.
+
+[![One ScanResult supplies the terminal report, finding exports and CycloneDX inventory. HTML and PDF use that inventory.](../images/qureddy-report-flow.svg)](../images/qureddy-report-flow.svg)
 
 ## 4. Save a CBOM in CRYPT
 
@@ -209,7 +212,7 @@ matched the input after parsing.
 In **KRYPTONITE**, select **Explore → All relationships**. The BadSSL
 graph contains 40 nodes and 157 links. Its nodes include the assessment,
 finding annotations and CWEs as well as cryptographic components. Select
-**CWE paths** to [trace the seven findings with citations](../../README.md#53-cbom-visualization).
+**CWE paths** to [trace the seven findings with citations](../../README.md#64-cwe-mappings-and-remediation).
 
 ![KRYPTONITE graph of badssl.com showing certificates, algorithms, protocols and two CWEs connected by the saved evidence](../images/badssl-kryptonite-graph.png)
 
@@ -222,7 +225,7 @@ the graph or send findings directly to DefectDojo.
 
 ## 5. Compare certificate and TLS results
 
-The [BadSSL visualization](../../README.md#53-cbom-visualization) shows
+The [BadSSL visualization](../../README.md#63-cyclonedx-cbom-visualization) shows
 how a database can connect evidence from one CycloneDX CBOM. The comparison
 below uses two reports.
 
@@ -244,7 +247,7 @@ Each certificate contributed a leaf role and an ML-DSA-87 issuer signature.
 
 In JSON, compare `evidence[].certificate.public_key_algorithm` with
 `evidence[].certificate.signature_algorithm` to distinguish the subject's
-key from the issuer's signature. [Try the bundled ML-DSA-87 example](../../README.md#34-offline-ml-dsa-87-example).
+key from the issuer's signature. [Try the bundled ML-DSA-87 example](../../README.md#36-post-quantum-certificates).
 
 ### A measured TLS grade
 
@@ -283,7 +286,7 @@ For repeat assessments, compare `qureddy:scan.coverage` and
 
 ### PostgreSQL over STARTTLS
 
-The [development database in the README](../../README.md#41-breachsafe-cbom-visualizer)
+The [development database in the README](../../README.md#11-compare-cryptographic-exposure)
 scored **799 (A)**. The CBOM records `postgres` in
 `qureddy:target.starttls_mode`. The following report comes from a
 different database on port 55432.
@@ -308,28 +311,24 @@ The replay required a leaf certificate to award 90 certificate points
 and completed checks for the 30-point clean legacy bonus.
 The graph shows the score saved by the original scanner.
 
-## 6. Compare a source tree and container images
+## 6. Trace certificates in container images
 
-A source checkout and the image built from it can contain different
-cryptographic files. The image also includes files from the base system
-and installed packages. Both `scan dir` and `scan image` return the
-[Theia inventory](../../src/qureddy/cli/artifact.py) directly.
+The Nginx image contains **1,776 certificate records**. To find where a
+particular certificate ships, follow its `evidence.occurrences[]` entries
+in the [CycloneDX CBOM](../../src/qureddy/cli/artifact.py). For example,
+**ISRG Root X1** appears in the system trust bundle and in individual files.
 
-[![Recorded directory and image inventories, including the breakdown of 10,663 Nginx components.](../images/artifact-inventories.svg)](../images/artifact-inventories.svg)
+[![QuReddy found 148 certificate records in the Mozilla CA directory, 1,776 in Nginx and 1,782 in the QuReddy image. The Nginx CBOM links ISRG Root X1 to 12 paths.](../images/artifact-inventories.svg)](../images/artifact-inventories.svg)
 
-### Collect four inventories
+### Collect three inventories
 
-Run from a QuReddy checkout with the native CLI, `cbomkit-theia`,
-Docker and `jq` available. Use a new output directory. The examples
-use the native CLI for the source tree and both images. The Docker
-command runs inside the QuReddy image to inspect its CA directory.
-For a [Docker-only workflow](docker.md#5-run-an-artifact-scan), use the
-same input directories and image references.
+You need Docker, the QuReddy CLI, `cbomkit-theia` and `jq`. The first scan
+reads the Mozilla CA directory inside the QuReddy container. The next two
+use the local CLI to inspect both images through Docker. You can also
+[run the image scans in Docker](docker.md#scan-a-container-image).
 
 ```bash
 out=$(mktemp -d)
-qureddy scan dir ./src --output "$out/source.cdx.json"
-
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
   scan dir /usr/share/ca-certificates/mozilla > "$out/mozilla.cdx.json"
 
@@ -338,17 +337,10 @@ qureddy scan image nginx:latest --timeout 300 --output "$out/nginx.cdx.json"
 qureddy scan image breachsafe/qureddy:latest --timeout 300 --output "$out/qureddy.cdx.json"
 ```
 
-The full QuReddy image exceeded 120 seconds on our machine. The CLI
-exited with code 2. It completed with `--timeout 300`. The examples set
-this explicitly so they also work with installations that default to
-120 seconds. A timeout leaves the inventory unknown. Only count a report
-after the command exits successfully.
-
 ### Count components and certificate subjects
 
-Use the top-level `components` array for these inventories. The output
-also includes the number of file components, certificate records and
-distinct certificate subject names.
+Count certificate records separately from the algorithms, related
+cryptographic material and configuration files in `components[]`.
 
 ```bash
 jq -r '
@@ -363,30 +355,25 @@ jq -r '
 ' "$out"/*.cdx.json
 ```
 
-Recorded on 27 December 2026 with ARM64 images. Each report identified
-itself as CycloneDX 1.6. The local image IDs began with
-`1884b57f82e9` for Nginx and `e0fb5cc2c286` for QuReddy. The tags
-move, so [record the image digest](docker.md#7-record-the-image-digest)
-when you compare builds.
+These CycloneDX 1.6 inventories came from ARM64 images with local IDs
+`1884b57f82e9` for Nginx and `e0fb5cc2c286` for QuReddy.
+[Record the image digest](docker.md#7-record-the-image-digest) to compare
+builds as the `latest` tags change.
 
 | Input | Components | Files | Certificate records | Distinct subjects |
 | --- | ---: | ---: | ---: | ---: |
-| QuReddy `./src` | 0 | 0 | 0 | 0 |
 | QuReddy image, Mozilla CA directory | 888 | 0 | 148 | 138 |
 | `nginx:latest` | 10,663 | 3 | 1,776 | 138 |
 | `breachsafe/qureddy:latest` | 10,713 | 5 | 1,782 | 141 |
 
-The `Distinct subjects` column counts reported names. Theia omitted
-`subjectName` on seven certificate records in the CA directory and
-84 in each image. These records still count toward `Certificate records`.
+The Nginx inventory includes three `openssl.cnf` files. The last column
+counts distinct `subjectName` values. Seven certificate records in the CA
+directory and 84 in each image lack a subject name, so they contribute
+only to the component and certificate totals.
 
-**Why zero for source?** QuReddy’s [ID code](../../src/qureddy/core/ids.py)
-uses `hashlib.sha256`. The directory scan looks for cryptographic files
-and configurations. Finding calls in Python code requires source analysis.
-The zero only describes what the file scanner recognized under `./src`.
+### Trace ISRG Root X1 to its files
 
-**Why so many certificate records?** Inspect the paths for a single
-certificate name in the Nginx inventory.
+Filter the Nginx inventory by certificate name and list each path once.
 
 ```bash
 jq -r '
@@ -396,8 +383,8 @@ jq -r '
 ' "$out/nginx.cdx.json" | sort -u
 ```
 
-We found 12 paths, including `/etc/ssl/certs/ISRG_Root_X1.pem` and
-`/etc/ssl/certs/ca-certificates.crt`. Several paths can expose the same
-material. Different certificates can also share a subject name. To
-establish certificate identity, compare DER fingerprints. To establish
-what a running server presents, inspect a [TLS capture](scan-tls.md).
+The command lists **12 paths**, including `/etc/ssl/certs/ISRG_Root_X1.pem`
+and `/etc/ssl/certs/ca-certificates.crt`. Several paths can point to the
+same certificate, and different certificates can share a subject name.
+Compare fingerprints of the DER certificates to count distinct certificates.
+To check which chain a running server presents, inspect a [TLS capture](scan-tls.md).

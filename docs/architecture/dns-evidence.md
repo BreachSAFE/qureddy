@@ -284,9 +284,8 @@ is inconclusive. Read the response count and trust decision separately.
 
 In both DNS and email CBOMs, a usable TLSA response can identify SHA-256
 or SHA-512 through its [matching type](https://www.iana.org/assignments/dane-parameters/dane-parameters.xhtml#matching-types).
-Each distinct digest algorithm links to its source observations. This records
-publication only. The scanner's own RRset fingerprints stay in metadata.
-A policy-only scan can have DNS observations and zero cryptographic components.
+Follow each digest algorithm to the TLSA record that published it.
+QuReddy stores its own RRset fingerprints in metadata.
 
 | Evidence for the selected SMTP route | Interpretation |
 | --- | --- |

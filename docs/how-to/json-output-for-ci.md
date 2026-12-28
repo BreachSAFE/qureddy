@@ -52,7 +52,7 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 
 The sample exits `0`. Capturing the status immediately keeps a failed scan
 visible even when the runner uses `set -e`. For JSON and a CycloneDX
-inventory from one scan, [save an evidence bundle](../../README.md#6-audit-evidence)
+inventory from one scan, [save an evidence bundle](../../README.md#71-generate-a-complete-evidence-package)
 and use its `scan.json`.
 
 ## 3. Branch on the exit code
@@ -195,14 +195,14 @@ jq -e '{status: .scan.status, failure: .summary.failure_category,
 
 Use [failure categories](../reference/failure-categories.md) for diagnosis.
 Check coverage even on exit `0`. For example, the
-[saved email delivery](../../README.md#6-audit-evidence) has a `limited`
+[saved email delivery](../../README.md#71-generate-a-complete-evidence-package) has a `limited`
 grade for one delivery, a `not_run` SMTP certificate check and `unknown`
 domain readiness. A delivery grade cannot establish domain readiness.
 
 ## 9. Nuclei-compatible JSONL
 
 Use `--format nuclei` for a consumer such as
-[DefectDojo](../../README.md#51-defectdojo-integration) that expects one
+[DefectDojo](../../README.md#62-defectdojo-and-archerysec) that expects one
 Nuclei `ResultEvent` per finding.
 
 ```bash

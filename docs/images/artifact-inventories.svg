@@ -2,9 +2,9 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1192" viewBox="0 0 1280 1192" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
-<title id="t">What ships in a container image?</title>
-<desc id="d">Recorded QuReddy scans of its own source directory and CA store, the Nginx image and the QuReddy image. The source directory returned no components. Image results include repeated certificate records. An inventory does not prove runtime use.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1176" viewBox="0 0 1280 1176" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
+<title id="t">Which certificates ship in the image?</title>
+<desc id="d">QuReddy found 148 certificate records in the Mozilla CA directory, 1,776 in the Nginx image and 1,782 in the QuReddy image. The Nginx CBOM links ISRG Root X1 to 12 paths, including an individual PEM file and the system CA bundle.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -19,14 +19,6 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <stop stop-color="#1c2631"/>
 <stop offset="1" stop-color="#10161e"/>
 </linearGradient>
-<linearGradient id="screen" x2="0" y2="1">
-<stop stop-color="#0b151c"/>
-<stop offset="1" stop-color="#101e27"/>
-</linearGradient>
-<radialGradient id="glow">
-<stop stop-color="#78dacc" stop-opacity="0.26"/>
-<stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
-</radialGradient>
 <radialGradient id="vign">
 <stop stop-color="#162531" stop-opacity="0.64"/>
 <stop offset="1" stop-color="#162531" stop-opacity="0"/>
@@ -45,41 +37,34 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <stop offset="1" stop-color="#fff" stop-opacity="0"/>
 </radialGradient>
 <mask id="gridMask">
-<rect width="1280" height="1192" fill="url(#fade)"/>
+<rect width="1280" height="1176" fill="url(#fade)"/>
 </mask>
 </defs>
 <style>
   .copy { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
-  text:not(.copy) {
-    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
-    font-weight: 600;
-  }
+  text:not(.copy) { font-family: "JetBrains Mono", Menlo, Consolas, monospace; font-weight: 600 }
   @media (prefers-reduced-motion: no-preference) {
     .packet { animation: flow 3.2s linear infinite }
   }
   @keyframes flow { to { stroke-dashoffset: var(--end) } }
 </style>
-<rect x="0" y="0" width="1280" height="1192" rx="18" fill="#0b1016" stroke="none" stroke-width="1"/>
-<ellipse cx="640" cy="596" rx="755" ry="727.12" fill="url(#vign)" stroke="none" stroke-width="1"/>
-<rect x="0" y="0" width="1280" height="1192" rx="0" fill="url(#grid)" stroke="none" stroke-width="1" mask="url(#gridMask)"/>
+<rect x="0" y="0" width="1280" height="1176" rx="18" fill="#0b1016" stroke="none" stroke-width="1"/>
+<ellipse cx="640" cy="588" rx="755" ry="717.36" fill="url(#vign)" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="1280" height="1176" rx="0" fill="url(#grid)" stroke="none" stroke-width="1" mask="url(#gridMask)"/>
 
-<g id="title-banner">
-<text x="42" y="45" font-size="20" text-anchor="start" letter-spacing="0" fill="#78dacc" >BREACHSAFE / QUREDDY / FILE INVENTORY</text>
-<text class="copy" x="40" y="101" font-size="44" text-anchor="start" font-weight="700" fill="#eef6ff">What ships in a container image?</text>
-<path d="M40,130L1240,130" fill="none" stroke="#344655" stroke-width="1.6"/>
+<g id="head">
+<text x="42" y="51" font-size="21" text-anchor="start" letter-spacing="0" fill="#78dacc" >BREACHSAFE / QUREDDY</text>
+<text x="1238" y="51" font-size="21" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >FILE INVENTORY  /  CYCLONEDX</text>
+<text class="copy" x="39" y="116" font-size="47" text-anchor="start" font-weight="700" fill="#eef6ff">Which certificates ship in the image?</text>
+<path d="M40,150L1240,150" fill="none" stroke="#344655" stroke-width="1.6"/>
 </g>
-<text class="copy" x="40" y="196" font-size="28" text-anchor="start" font-weight="600" fill="#eef6ff">Four inventories from the QuReddy CLI</text>
-<text x="1240" y="196" font-size="20" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >SAVED RUNS / 27 DEC 2026</text>
-<text x="146" y="265" font-size="21" text-anchor="start" letter-spacing="0" fill="#a3b5c7" >SCAN</text>
-<text x="343" y="265" font-size="21" text-anchor="start" letter-spacing="0" fill="#a3b5c7" >INPUT</text>
-<text x="856" y="265" font-size="21" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >COMPONENTS</text>
-<text x="1080" y="265" font-size="21" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >CERT RECORDS</text>
-<text x="1240" y="265" font-size="21" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >SUBJECTS</text>
-<path d="M40,291L1240,291" fill="none" stroke="#344655" stroke-width="1.6"/>
+<path d="M432,193L432,553" fill="none" stroke="#32404e" stroke-width="1.5"/>
+<path d="M848,193L848,553" fill="none" stroke="#32404e" stroke-width="1.5"/>
 
 <g id="inventory-0">
-<g transform="translate(79 358)">
-<g transform="scale(0.31)">
+<text x="226" y="208" font-size="23" text-anchor="middle" letter-spacing="0" fill="#78dacc" >scan dir</text>
+<g transform="translate(226 335.62)">
+<g transform="scale(0.67)">
 <ellipse cx="0" cy="10" rx="163.84" ry="87.04" fill="url(#shade)" stroke="none" stroke-width="1"/>
 <g transform="translate(6 9)">
 <path d="M0,-66.5L115.18,0L0,66.5L-115.18,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
@@ -90,9 +75,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M-110.85,-17L0,47L0,56L-110.85,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
 <path d="M0,47L110.85,-17L110.85,-8L0,56Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
 <path d="M0,-81L110.85,-17L0,47L-110.85,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
-<path d="M-105.66,-20L0,41L0,44L-105.66,-17Z" fill="#b8a2ff" stroke="#b8a2ff" stroke-width="1.08"/>
-<path d="M0,41L105.66,-20L105.66,-17L0,44Z" fill="#b8a2ff" stroke="#b8a2ff" stroke-width="1.08"/>
-<path d="M0,-81L105.66,-20L0,41L-105.66,-20Z" fill="#b8a2ff" stroke="#b8a2ff" stroke-width="1.16"/>
+<path d="M-105.66,-20L0,41L0,44L-105.66,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,41L105.66,-20L105.66,-17L0,44Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-81L105.66,-20L0,41L-105.66,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
 <path d="M-110.85,-29L0,35L0,44L-110.85,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
 <path d="M0,35L110.85,-29L110.85,-20L0,44Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
 <path d="M0,-93L110.85,-29L0,35L-110.85,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
@@ -117,77 +102,77 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect x="11" y="28" width="125" height="68" rx="3" fill="#44556a" stroke="#bbcae2" stroke-width="2"/>
 </g>
 <g transform="matrix(.86 .5 .22 1 -91 -107)">
-<path d="M0 0H152V81H0Z" fill="#37394e" stroke="#b8a2ff" stroke-width="1.8"/>
-<rect x="18" y="14" width="48" height="5" rx="1" fill="#b8a2ff" stroke="none" stroke-width="1"/>
+<path d="M0 0H152V81H0Z" fill="#37394e" stroke="#78dacc" stroke-width="1.8"/>
+<rect x="18" y="14" width="48" height="5" rx="1" fill="#78dacc" stroke="none" stroke-width="1"/>
 <rect x="18" y="28" width="91" height="3" rx="1" fill="#8392b1" stroke="none" stroke-width="1"/>
 </g>
 </g>
 </g>
+<text class="copy" x="226" y="419" font-size="26" text-anchor="middle" font-weight="640" fill="#eef6ff">Mozilla CA directory</text>
+<text x="226" y="484" font-size="53" text-anchor="middle" letter-spacing="0" fill="#78dacc" >148</text>
+<text class="copy" x="226" y="525" font-size="25" text-anchor="middle" font-weight="600" fill="#eef6ff">certificate records</text>
+<text class="copy" x="226" y="563" font-size="23" text-anchor="middle" font-weight="450" fill="#c4d1dd">888 total components</text>
 </g>
-<text x="146" y="351" font-size="22" text-anchor="start" letter-spacing="0" fill="#78dacc" >scan dir</text>
-<text class="copy" x="343" y="351" font-size="23" text-anchor="start" font-weight="400" fill="#eef6ff">QuReddy source · ./src</text>
-<text x="856" y="351" font-size="28" text-anchor="end" letter-spacing="0" fill="#78dacc" >0</text>
-<text x="1080" y="351" font-size="28" text-anchor="end" letter-spacing="0" fill="#78dacc" >0</text>
-<text x="1240" y="351" font-size="28" text-anchor="end" letter-spacing="0" fill="#78dacc" >0</text>
-<path d="M40,397L1240,397" fill="none" stroke="#344655" stroke-width="1.6"/>
 
 <g id="inventory-1">
-<g transform="translate(79 464)">
-<g transform="scale(0.31)">
-<ellipse cx="0" cy="10" rx="163.84" ry="87.04" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<text x="640" y="208" font-size="23" text-anchor="middle" letter-spacing="0" fill="#88c9ff" >scan image</text>
+<g transform="translate(640 332.27)">
+<g transform="scale(0.5896)">
+<ellipse cx="0" cy="10" rx="186.24" ry="98.94" fill="url(#shade)" stroke="none" stroke-width="1"/>
 <g transform="translate(6 9)">
-<path d="M0,-66.5L115.18,0L0,66.5L-115.18,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+<path d="M-32.48,-75.25L130.34,18.75L32.48,75.25L-130.34,-18.75Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
 </g>
-<path d="M-103.92,-8L0,52L0,60L-103.92,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
-<path d="M0,52L103.92,-8L103.92,0L0,60Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
-<path d="M0,-68L103.92,-8L0,52L-103.92,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
-<path d="M-110.85,-17L0,47L0,56L-110.85,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
-<path d="M0,47L110.85,-17L110.85,-8L0,56Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
-<path d="M0,-81L110.85,-17L0,47L-110.85,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
-<path d="M-105.66,-20L0,41L0,44L-105.66,-17Z" fill="#b8a2ff" stroke="#b8a2ff" stroke-width="1.08"/>
-<path d="M0,41L105.66,-20L105.66,-17L0,44Z" fill="#b8a2ff" stroke="#b8a2ff" stroke-width="1.08"/>
-<path d="M0,-81L105.66,-20L0,41L-105.66,-20Z" fill="#b8a2ff" stroke="#b8a2ff" stroke-width="1.16"/>
-<path d="M-110.85,-29L0,35L0,44L-110.85,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
-<path d="M0,35L110.85,-29L110.85,-20L0,44Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
-<path d="M0,-93L110.85,-29L0,35L-110.85,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
-<path d="M0,-88L102.19,-29L0,30L-102.19,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
-<g transform="matrix(.866 .5 -.866 .5 0 -29)">
-<ellipse cx="-54" cy="54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
-<ellipse cx="-54" cy="54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
-<path d="M-55,54L-53,54" fill="none" stroke="#111b22" stroke-width="1.2"/>
-<ellipse cx="54" cy="54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
-<ellipse cx="54" cy="54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
-<path d="M53,54L55,54" fill="none" stroke="#111b22" stroke-width="1.2"/>
-<ellipse cx="-54" cy="-54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
-<ellipse cx="-54" cy="-54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
-<path d="M-55,-54L-53,-54" fill="none" stroke="#111b22" stroke-width="1.2"/>
-<ellipse cx="54" cy="-54" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
-<ellipse cx="54" cy="-54" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
-<path d="M53,-54L55,-54" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<path d="M-132.5,-31.5L35.51,65.5L35.51,76.5L-132.5,-20.5Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M35.51,65.5L132.5,9.5L132.5,20.5L35.51,76.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M-35.51,-87.5L132.5,9.5L35.51,65.5L-132.5,-31.5Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-122.98,-124.5L33.77,-34L33.77,60L-122.98,-30.5Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M33.77,-34L122.98,-85.5L122.98,8.5L33.77,60Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M-33.77,-176L122.98,-85.5L33.77,-34L-122.98,-124.5Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<g transform="matrix(.866 .5 0 1 -122.98,-124.5)">
+<rect x="8" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="22" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="36" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="50" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="64" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="78" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="92" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="106" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="120" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="134" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="148" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="162" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
+<rect x="109" y="66" width="53" height="11" rx="6" fill="#88c9ff" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="111.4" y="68.3" width="48.2" height="6.4" rx="4" fill="#88c9ff" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="113" y="70" width="45" height="3" rx="2" fill="#88c9ff" stroke="none" stroke-width="1"/>
 </g>
-<g transform="matrix(.86 .5 -.04 1 -43 -160)">
-<path d="M0 0H60L79 16H149V109H0Z" fill="#494664" stroke="#ae9bed" stroke-width="1.8"/>
-<rect x="8" y="22" width="132" height="81" rx="3" fill="#6a7090" stroke="#a6b6dc" stroke-width="2"/>
-<rect x="11" y="28" width="125" height="68" rx="3" fill="#44556a" stroke="#bbcae2" stroke-width="2"/>
+<g transform="matrix(.866 -.5 0 1 33.77,-34)">
+<rect x="5" y="6" width="44" height="81" rx="1" fill="#19222f" stroke="#516578" stroke-width="1.1"/>
+<rect x="17" y="9" width="4" height="75" rx="1" fill="#658094" stroke="none" stroke-width="1"/>
+<rect x="53" y="6" width="44" height="81" rx="1" fill="#19222f" stroke="#516578" stroke-width="1.1"/>
+<rect x="82" y="9" width="4" height="75" rx="1" fill="#658094" stroke="none" stroke-width="1"/>
+<rect x="39" y="46" width="24" height="4" rx="1" fill="#88c9ff" stroke="none" stroke-width="1"/>
 </g>
-<g transform="matrix(.86 .5 .22 1 -91 -107)">
-<path d="M0 0H152V81H0Z" fill="#37394e" stroke="#b8a2ff" stroke-width="1.8"/>
-<rect x="18" y="14" width="48" height="5" rx="1" fill="#b8a2ff" stroke="none" stroke-width="1"/>
-<rect x="18" y="28" width="91" height="3" rx="1" fill="#8392b1" stroke="none" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -105)">
+<rect x="-83" y="-42" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
+<rect x="-83" y="-29" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
+<rect x="-83" y="-16" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
+<rect x="-83" y="-3" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
+<rect x="-83" y="10" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
+<rect x="-83" y="23" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
+<rect x="-83" y="36" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
 </g>
 </g>
 </g>
+<text class="copy" x="640" y="419" font-size="26" text-anchor="middle" font-weight="640" fill="#eef6ff">nginx:latest</text>
+<text x="640" y="484" font-size="53" text-anchor="middle" letter-spacing="0" fill="#88c9ff" >1,776</text>
+<text class="copy" x="640" y="525" font-size="25" text-anchor="middle" font-weight="600" fill="#eef6ff">certificate records</text>
+<text class="copy" x="640" y="563" font-size="23" text-anchor="middle" font-weight="450" fill="#c4d1dd">10,663 total components</text>
 </g>
-<text x="146" y="457" font-size="22" text-anchor="start" letter-spacing="0" fill="#78dacc" >scan dir</text>
-<text class="copy" x="343" y="457" font-size="23" text-anchor="start" font-weight="400" fill="#eef6ff">Mozilla CA directory</text>
-<text x="856" y="457" font-size="28" text-anchor="end" letter-spacing="0" fill="#78dacc" >888</text>
-<text x="1080" y="457" font-size="28" text-anchor="end" letter-spacing="0" fill="#78dacc" >148</text>
-<text x="1240" y="457" font-size="28" text-anchor="end" letter-spacing="0" fill="#78dacc" >138</text>
-<path d="M40,503L1240,503" fill="none" stroke="#344655" stroke-width="1.6"/>
 
 <g id="inventory-2">
-<g transform="translate(79 570)">
-<g transform="scale(0.31)">
+<text x="1054" y="208" font-size="23" text-anchor="middle" letter-spacing="0" fill="#b8a2ff" >scan image</text>
+<g transform="translate(1054 332.27)">
+<g transform="scale(0.5896)">
 <ellipse cx="0" cy="10" rx="186.24" ry="98.94" fill="url(#shade)" stroke="none" stroke-width="1"/>
 <g transform="translate(6 9)">
 <path d="M-32.48,-75.25L130.34,18.75L32.48,75.25L-130.34,-18.75Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
@@ -233,159 +218,135 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 </g>
 </g>
+<text class="copy" x="1054" y="419" font-size="26" text-anchor="middle" font-weight="640" fill="#eef6ff">breachsafe/qureddy:latest</text>
+<text x="1054" y="484" font-size="53" text-anchor="middle" letter-spacing="0" fill="#b8a2ff" >1,782</text>
+<text class="copy" x="1054" y="525" font-size="25" text-anchor="middle" font-weight="600" fill="#eef6ff">certificate records</text>
+<text class="copy" x="1054" y="563" font-size="23" text-anchor="middle" font-weight="450" fill="#c4d1dd">10,713 total components</text>
 </g>
-<text x="146" y="563" font-size="22" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >scan image</text>
-<text class="copy" x="343" y="563" font-size="23" text-anchor="start" font-weight="400" fill="#eef6ff">nginx:latest</text>
-<text x="856" y="563" font-size="28" text-anchor="end" letter-spacing="0" fill="#b8a2ff" >10,663</text>
-<text x="1080" y="563" font-size="28" text-anchor="end" letter-spacing="0" fill="#b8a2ff" >1,776</text>
-<text x="1240" y="563" font-size="28" text-anchor="end" letter-spacing="0" fill="#b8a2ff" >138</text>
-<path d="M40,609L1240,609" fill="none" stroke="#344655" stroke-width="1.6"/>
+<path d="M40,607L1240,607" fill="none" stroke="#344655" stroke-width="1.6"/>
+<text x="42" y="664" font-size="21" text-anchor="start" letter-spacing="0" fill="#78dacc" >NGINX  /  COMPONENT BREAKDOWN</text>
+<text x="1239" y="664" font-size="22" text-anchor="end" letter-spacing="0" fill="#a3b5c7" >10,663 TOTAL</text>
 
-<g id="inventory-3">
-<g transform="translate(79 676)">
-<g transform="scale(0.31)">
-<ellipse cx="0" cy="10" rx="186.24" ry="98.94" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g id="type-0">
+<rect x="42" y="701" width="796.81" height="24" rx="0" fill="#78dacc" stroke="none" stroke-width="1"/>
+<ellipse cx="49" cy="786" rx="6" ry="6" fill="#78dacc" stroke="none" stroke-width="0"/>
+<text x="70" y="798" font-size="36" text-anchor="start" letter-spacing="0" fill="#78dacc" >7,104</text>
+<text class="copy" x="42" y="839" font-size="24" text-anchor="start" font-weight="550" fill="#eef6ff">Algorithm records</text>
+</g>
+
+<g id="type-1">
+<rect x="838.81" y="701" width="199.2" height="24" rx="0" fill="#88c9ff" stroke="none" stroke-width="1"/>
+<ellipse cx="349" cy="786" rx="6" ry="6" fill="#88c9ff" stroke="none" stroke-width="0"/>
+<text x="370" y="798" font-size="36" text-anchor="start" letter-spacing="0" fill="#88c9ff" >1,776</text>
+<text class="copy" x="342" y="839" font-size="24" text-anchor="start" font-weight="550" fill="#eef6ff">Certificate records</text>
+</g>
+
+<g id="type-2">
+<rect x="1038.01" y="701" width="199.65" height="24" rx="0" fill="#b8a2ff" stroke="none" stroke-width="1"/>
+<ellipse cx="649" cy="786" rx="6" ry="6" fill="#b8a2ff" stroke="none" stroke-width="0"/>
+<text x="670" y="798" font-size="36" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >1,780</text>
+<text class="copy" x="642" y="839" font-size="24" text-anchor="start" font-weight="550" fill="#eef6ff">Related material</text>
+</g>
+
+<g id="type-3">
+<rect x="1237.66" y="701" width="0.34" height="24" rx="0" fill="#f0ba69" stroke="none" stroke-width="1"/>
+<ellipse cx="949" cy="786" rx="6" ry="6" fill="#f0ba69" stroke="none" stroke-width="0"/>
+<text x="970" y="798" font-size="36" text-anchor="start" letter-spacing="0" fill="#f0ba69" >3</text>
+<text class="copy" x="942" y="839" font-size="24" text-anchor="start" font-weight="550" fill="#eef6ff">OpenSSL config files</text>
+</g>
+<path d="M40,886L1240,886" fill="none" stroke="#344655" stroke-width="1.6"/>
+<g transform="translate(126 1027)">
+<g transform="scale(0.6264)">
+<ellipse cx="0" cy="10" rx="142.08" ry="75.48" fill="url(#shade)" stroke="none" stroke-width="1"/>
 <g transform="translate(6 9)">
-<path d="M-32.48,-75.25L130.34,18.75L32.48,75.25L-130.34,-18.75Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+<path d="M0,-58L100.46,0L0,58L-100.46,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
 </g>
-<path d="M-132.5,-31.5L35.51,65.5L35.51,76.5L-132.5,-20.5Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
-<path d="M35.51,65.5L132.5,9.5L132.5,20.5L35.51,76.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
-<path d="M-35.51,-87.5L132.5,9.5L35.51,65.5L-132.5,-31.5Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
-<path d="M-122.98,-124.5L33.77,-34L33.77,60L-122.98,-30.5Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
-<path d="M33.77,-34L122.98,-85.5L122.98,8.5L33.77,60Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
-<path d="M-33.77,-176L122.98,-85.5L33.77,-34L-122.98,-124.5Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
-<g transform="matrix(.866 .5 0 1 -122.98,-124.5)">
-<rect x="8" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="22" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="36" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="50" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="64" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="78" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="92" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="106" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="120" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="134" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="148" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="162" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="109" y="66" width="53" height="11" rx="6" fill="#b8a2ff" stroke="none" stroke-width="0" opacity="0.1"/>
-<rect x="111.4" y="68.3" width="48.2" height="6.4" rx="4" fill="#b8a2ff" stroke="none" stroke-width="0" opacity="0.18"/>
-<rect x="113" y="70" width="45" height="3" rx="2" fill="#b8a2ff" stroke="none" stroke-width="1"/>
+<path d="M-89.2,-8L0,43.5L0,51.5L-89.2,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,43.5L89.2,-8L89.2,0L0,51.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-59.5L89.2,-8L0,43.5L-89.2,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-96.13,-17L0,38.5L0,47.5L-96.13,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,38.5L96.13,-17L96.13,-8L0,47.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-72.5L96.13,-17L0,38.5L-96.13,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-90.93,-20L0,32.5L0,35.5L-90.93,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,32.5L90.93,-20L90.93,-17L0,35.5Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-72.5L90.93,-20L0,32.5L-90.93,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-96.13,-29L0,26.5L0,35.5L-96.13,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,26.5L96.13,-29L96.13,-20L0,35.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-84.5L96.13,-29L0,26.5L-96.13,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-79.5L87.47,-29L0,21.5L-87.47,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-45.5" cy="45.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-45.5" cy="45.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-46.5,45.5L-44.5,45.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="45.5" cy="45.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="45.5" cy="45.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M44.5,45.5L46.5,45.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-45.5" cy="-45.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-45.5" cy="-45.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-46.5,-45.5L-44.5,-45.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="45.5" cy="-45.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="45.5" cy="-45.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M44.5,-45.5L46.5,-45.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
 </g>
-<g transform="matrix(.866 -.5 0 1 33.77,-34)">
-<rect x="5" y="6" width="44" height="81" rx="1" fill="#19222f" stroke="#516578" stroke-width="1.1"/>
-<rect x="17" y="9" width="4" height="75" rx="1" fill="#658094" stroke="none" stroke-width="1"/>
-<rect x="53" y="6" width="44" height="81" rx="1" fill="#19222f" stroke="#516578" stroke-width="1.1"/>
-<rect x="82" y="9" width="4" height="75" rx="1" fill="#658094" stroke="none" stroke-width="1"/>
-<rect x="39" y="46" width="24" height="4" rx="1" fill="#b8a2ff" stroke="none" stroke-width="1"/>
-</g>
-<g transform="matrix(.866 .5 -.866 .5 0 -105)">
-<rect x="-83" y="-42" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="-29" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="-16" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="-3" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="10" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="23" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="36" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
+<g transform="matrix(.92 .42 0 1 -54 -207)">
+<path d="M0 0H86L115 29V145H0Z" fill="#31404f" stroke="#718899" stroke-width="2"/>
+<path d="M86 0V29H115" fill="#243340" stroke="#7a98a9" stroke-width="1.9"/>
+<rect x="14" y="25" width="47" height="4" rx="1.5" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="14" y="39" width="81" height="4" rx="1.5" fill="#7891a4" stroke="none" stroke-width="1"/>
+<rect x="14" y="53" width="81" height="4" rx="1.5" fill="#7891a4" stroke="none" stroke-width="1"/>
+<rect x="14" y="67" width="81" height="4" rx="1.5" fill="#7891a4" stroke="none" stroke-width="1"/>
+<rect x="14" y="81" width="54" height="4" rx="1.5" fill="#7891a4" stroke="none" stroke-width="1"/>
+<path d="M62 112L59 151L77 137L93 148L90 111" fill="#1d595a" stroke="#78dacc" stroke-width="1.5"/>
+<ellipse cx="76" cy="108" rx="24" ry="24" fill="#1c353e" stroke="none" stroke-width="0"/>
+<ellipse cx="76" cy="108" rx="20" ry="20" fill="none" stroke="#78dacc" stroke-width="2.5"/>
+<path d="M65 108l8 7l14 -16" fill="none" stroke="#78dacc" stroke-width="4"/>
 </g>
 </g>
 </g>
-</g>
-<text x="146" y="669" font-size="22" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >scan image</text>
-<text class="copy" x="343" y="669" font-size="23" text-anchor="start" font-weight="400" fill="#eef6ff">breachsafe/qureddy:latest</text>
-<text x="856" y="669" font-size="28" text-anchor="end" letter-spacing="0" fill="#b8a2ff" >10,713</text>
-<text x="1080" y="669" font-size="28" text-anchor="end" letter-spacing="0" fill="#b8a2ff" >1,782</text>
-<text x="1240" y="669" font-size="28" text-anchor="end" letter-spacing="0" fill="#b8a2ff" >141</text>
-<text class="copy" x="40" y="772" font-size="22" text-anchor="start" font-weight="400" fill="#c4d1dd">Subjects are distinct reported names. Records without a subject still count as certificates.</text>
-<rect x="36" y="822" width="14" height="30" rx="6" fill="#b8a2ff" stroke="none" stroke-width="0" opacity="0.1"/>
-<rect x="38.4" y="824.3" width="9.2" height="25.4" rx="4" fill="#b8a2ff" stroke="none" stroke-width="0" opacity="0.18"/>
-<rect x="40" y="826" width="6" height="22" rx="2" fill="#b8a2ff" stroke="none" stroke-width="1"/>
-<text x="64" y="843" font-size="23" text-anchor="start" letter-spacing="1.8" fill="#b8a2ff" >Inside nginx:latest</text>
-<text x="1240" y="843" font-size="21" text-anchor="end" letter-spacing="0.1" fill="#a3b5c7" >10,663 COMPONENTS</text>
-<path d="M40,863L1240,863" fill="none" stroke="#334251" stroke-width="1.4"/>
+<text class="copy" x="243" y="958" font-size="35" text-anchor="start" font-weight="650" fill="#eef6ff">ISRG Root X1</text>
+<text x="243" y="1009" font-size="30" text-anchor="start" letter-spacing="0" fill="#78dacc" >12 paths</text>
+<text class="copy" x="243" y="1051" font-size="23" text-anchor="start" font-weight="400" fill="#c4d1dd">Two examples</text>
 <g transform="translate(0 6)">
-<path d="M150,1025 L192.6,996.4 Q220,978 253,978 L313,978" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
+<path d="M478,991 L514.85,991 Q545,991 545,967.6 L545,962.4 Q545,939 578,939 L628,939" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
 </g>
-<path d="M150,1025 L192.6,996.4 Q220,978 253,978 L313,978" fill="none" stroke="#354351" stroke-width="14.7"/>
-<path d="M150,1025 L192.6,996.4 Q220,978 253,978 L313,978" fill="none" stroke="#10171f" stroke-width="11.76"/>
-<path d="M150,1025 L192.6,996.4 Q220,978 253,978 L313,978" fill="none" stroke="#24333e" stroke-width="6.86"/>
-<path d="M150,1025 L192.6,996.4 Q220,978 253,978 L313,978" fill="none" stroke="#080f15" stroke-width="3.92"/>
-<path d="M150,1025 L192.6,996.4 Q220,978 253,978 L313,978" fill="none" stroke="#b8a2ff" stroke-width="1.96" opacity="0.25"/>
-<path d="M150,1025 L192.6,996.4 Q220,978 253,978 L313,978" fill="none" stroke="#b8a2ff" stroke-width="17.64" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-31" opacity="0.085" style="--end:-273"/>
-<path d="M150,1025 L192.6,996.4 Q220,978 253,978 L313,978" fill="none" stroke="#b8a2ff" stroke-width="9.8" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-31" opacity="0.21" style="--end:-273"/>
-<path d="M150,1025 L192.6,996.4 Q220,978 253,978 L313,978" fill="none" stroke="#b8a2ff" stroke-width="3.92" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-31" opacity="0.95" style="--end:-273"/>
-<g transform="translate(279 978)">
+<path d="M478,991 L514.85,991 Q545,991 545,967.6 L545,962.4 Q545,939 578,939 L628,939" fill="none" stroke="#354351" stroke-width="14.7"/>
+<path d="M478,991 L514.85,991 Q545,991 545,967.6 L545,962.4 Q545,939 578,939 L628,939" fill="none" stroke="#10171f" stroke-width="11.76"/>
+<path d="M478,991 L514.85,991 Q545,991 545,967.6 L545,962.4 Q545,939 578,939 L628,939" fill="none" stroke="#24333e" stroke-width="6.86"/>
+<path d="M478,991 L514.85,991 Q545,991 545,967.6 L545,962.4 Q545,939 578,939 L628,939" fill="none" stroke="#080f15" stroke-width="3.92"/>
+<path d="M478,991 L514.85,991 Q545,991 545,967.6 L545,962.4 Q545,939 578,939 L628,939" fill="none" stroke="#78dacc" stroke-width="1.96" opacity="0.25"/>
+<path d="M478,991 L514.85,991 Q545,991 545,967.6 L545,962.4 Q545,939 578,939 L628,939" fill="none" stroke="#78dacc" stroke-width="17.64" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-95" opacity="0.085" style="--end:-337"/>
+<path d="M478,991 L514.85,991 Q545,991 545,967.6 L545,962.4 Q545,939 578,939 L628,939" fill="none" stroke="#78dacc" stroke-width="9.8" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-95" opacity="0.21" style="--end:-337"/>
+<path d="M478,991 L514.85,991 Q545,991 545,967.6 L545,962.4 Q545,939 578,939 L628,939" fill="none" stroke="#78dacc" stroke-width="3.92" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-95" opacity="0.95" style="--end:-337"/>
+<g transform="translate(591 939)">
 <g transform="rotate(0)">
 <path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
-<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#b8a2ff" stroke-width="4"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#78dacc" stroke-width="4"/>
 </g>
 </g>
-
-<g id="layers">
-<g transform="translate(154 1025)">
-<g transform="scale(0.78)">
-<ellipse cx="0" cy="10" rx="186.24" ry="98.94" fill="url(#shade)" stroke="none" stroke-width="1"/>
-<g transform="translate(6 9)">
-<path d="M-32.48,-75.25L130.34,18.75L32.48,75.25L-130.34,-18.75Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+<g transform="translate(0 6)">
+<path d="M478,991 L514.85,991 Q545,991 545,1009 L545,1013 Q545,1031 578,1031 L628,1031" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
 </g>
-<path d="M-132.5,-31.5L35.51,65.5L35.51,76.5L-132.5,-20.5Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
-<path d="M35.51,65.5L132.5,9.5L132.5,20.5L35.51,76.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
-<path d="M-35.51,-87.5L132.5,9.5L35.51,65.5L-132.5,-31.5Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
-<path d="M-122.98,-124.5L33.77,-34L33.77,60L-122.98,-30.5Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
-<path d="M33.77,-34L122.98,-85.5L122.98,8.5L33.77,60Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
-<path d="M-33.77,-176L122.98,-85.5L33.77,-34L-122.98,-124.5Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
-<g transform="matrix(.866 .5 0 1 -122.98,-124.5)">
-<rect x="8" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="22" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="36" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="50" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="64" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="78" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="92" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="106" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="120" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="134" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="148" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="162" y="5" width="8" height="82" rx="1.3" fill="#101b26" stroke="#354555" stroke-width="1"/>
-<rect x="109" y="66" width="53" height="11" rx="6" fill="#b8a2ff" stroke="none" stroke-width="0" opacity="0.1"/>
-<rect x="111.4" y="68.3" width="48.2" height="6.4" rx="4" fill="#b8a2ff" stroke="none" stroke-width="0" opacity="0.18"/>
-<rect x="113" y="70" width="45" height="3" rx="2" fill="#b8a2ff" stroke="none" stroke-width="1"/>
-</g>
-<g transform="matrix(.866 -.5 0 1 33.77,-34)">
-<rect x="5" y="6" width="44" height="81" rx="1" fill="#19222f" stroke="#516578" stroke-width="1.1"/>
-<rect x="17" y="9" width="4" height="75" rx="1" fill="#658094" stroke="none" stroke-width="1"/>
-<rect x="53" y="6" width="44" height="81" rx="1" fill="#19222f" stroke="#516578" stroke-width="1.1"/>
-<rect x="82" y="9" width="4" height="75" rx="1" fill="#658094" stroke="none" stroke-width="1"/>
-<rect x="39" y="46" width="24" height="4" rx="1" fill="#b8a2ff" stroke="none" stroke-width="1"/>
-</g>
-<g transform="matrix(.866 .5 -.866 .5 0 -105)">
-<rect x="-83" y="-42" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="-29" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="-16" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="-3" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="10" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="23" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
-<rect x="-83" y="36" width="166" height="5" rx="1" fill="#1d2938" stroke="none" stroke-width="1"/>
+<path d="M478,991 L514.85,991 Q545,991 545,1009 L545,1013 Q545,1031 578,1031 L628,1031" fill="none" stroke="#354351" stroke-width="14.7"/>
+<path d="M478,991 L514.85,991 Q545,991 545,1009 L545,1013 Q545,1031 578,1031 L628,1031" fill="none" stroke="#10171f" stroke-width="11.76"/>
+<path d="M478,991 L514.85,991 Q545,991 545,1009 L545,1013 Q545,1031 578,1031 L628,1031" fill="none" stroke="#24333e" stroke-width="6.86"/>
+<path d="M478,991 L514.85,991 Q545,991 545,1009 L545,1013 Q545,1031 578,1031 L628,1031" fill="none" stroke="#080f15" stroke-width="3.92"/>
+<path d="M478,991 L514.85,991 Q545,991 545,1009 L545,1013 Q545,1031 578,1031 L628,1031" fill="none" stroke="#88c9ff" stroke-width="1.96" opacity="0.25"/>
+<path d="M478,991 L514.85,991 Q545,991 545,1009 L545,1013 Q545,1031 578,1031 L628,1031" fill="none" stroke="#88c9ff" stroke-width="17.64" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-27" opacity="0.085" style="--end:-269"/>
+<path d="M478,991 L514.85,991 Q545,991 545,1009 L545,1013 Q545,1031 578,1031 L628,1031" fill="none" stroke="#88c9ff" stroke-width="9.8" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-27" opacity="0.21" style="--end:-269"/>
+<path d="M478,991 L514.85,991 Q545,991 545,1009 L545,1013 Q545,1031 578,1031 L628,1031" fill="none" stroke="#88c9ff" stroke-width="3.92" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-27" opacity="0.95" style="--end:-269"/>
+<g transform="translate(591 1031)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#88c9ff" stroke-width="4"/>
 </g>
 </g>
-</g>
-</g>
-<rect x="325" y="920" width="585.28" height="17" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
-<text x="325" y="1008" font-size="34" text-anchor="start" letter-spacing="0" fill="#78dacc" >7,104</text>
-<text class="copy" x="325" y="1047" font-size="21" text-anchor="start" font-weight="400" fill="#eef6ff">Algorithm records</text>
-<rect x="913.28" y="920" width="144.07" height="17" rx="2" fill="#b8a2ff" stroke="none" stroke-width="1"/>
-<text x="561" y="1008" font-size="34" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >1,776</text>
-<text class="copy" x="561" y="1047" font-size="21" text-anchor="start" font-weight="400" fill="#eef6ff">Certificate records</text>
-<rect x="1060.35" y="920" width="144.4" height="17" rx="2" fill="#f0ba69" stroke="none" stroke-width="1"/>
-<text x="797" y="1008" font-size="34" text-anchor="start" letter-spacing="0" fill="#f0ba69" >1,780</text>
-<text class="copy" x="797" y="1047" font-size="21" text-anchor="start" font-weight="400" fill="#eef6ff">Related material</text>
-<rect x="1207.75" y="920" width="4" height="17" rx="2" fill="#88c9ff" stroke="none" stroke-width="1"/>
-<text x="1033" y="1008" font-size="34" text-anchor="start" letter-spacing="0" fill="#88c9ff" >3</text>
-<text class="copy" x="1033" y="1047" font-size="21" text-anchor="start" font-weight="400" fill="#eef6ff">Files</text>
-<text class="copy" x="325" y="1099" font-size="21" text-anchor="start" font-weight="400" fill="#c4d1dd">ISRG Root X1 appears at 12 paths, including a CA bundle and individual files.</text>
-
-<g id="notes">
-<path d="M40,1124L1240,1124" fill="none" stroke="#344655" stroke-width="1.6"/>
-<text class="copy" x="40" y="1161" font-size="21" text-anchor="start" font-weight="400" fill="#c4d1dd">These scans counted file artifacts. They do not trace cryptographic calls in code.</text>
-<text x="1240" y="1161" font-size="20" text-anchor="end" letter-spacing="0" fill="#78dacc" >BREACHSAFE.IO</text>
-</g>
+<text class="copy" x="657" y="931" font-size="24" text-anchor="start" font-weight="600" fill="#eef6ff">Individual PEM file</text>
+<text x="657" y="967" font-size="23" text-anchor="start" letter-spacing="0" fill="#78dacc" >/etc/ssl/certs/ISRG_Root_X1.pem</text>
+<text class="copy" x="657" y="1020" font-size="24" text-anchor="start" font-weight="600" fill="#eef6ff">System CA bundle</text>
+<text x="657" y="1056" font-size="23" text-anchor="start" letter-spacing="0" fill="#88c9ff" >/etc/ssl/certs/ca-certificates.crt</text>
+<path d="M40,1085L1240,1085" fill="none" stroke="#344655" stroke-width="1.6"/>
+<rect x="37" y="1114" width="14" height="36" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="39.4" y="1116.3" width="9.2" height="31.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="41" y="1118" width="6" height="28" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<text class="copy" x="68" y="1140" font-size="25" text-anchor="start" font-weight="550" fill="#eef6ff">Use DER fingerprints to count distinct certificates across paths.</text>
 </svg>

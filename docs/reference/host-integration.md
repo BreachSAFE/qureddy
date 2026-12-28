@@ -54,7 +54,7 @@ authorized targets.
 | --- | --- |
 | One `--format json` or `--format cbom` | Capture stdout as one candidate JSON document. Keep stderr separate for diagnostics. |
 | One format with `--output FILE` | Read the requested file. Use a fresh path so an earlier report cannot be mistaken for the current run. |
-| `--output-dir DIR` | Read the [bundle](../../README.md#5-output-formats-defectdojo-and-cboms) from a fresh directory. QuReddy publishes `manifest.json` last. Check the listed sizes and SHA-256 digests before import. |
+| `--output-dir DIR` | Read the [bundle](../../README.md#61-output-formats) from a fresh directory. QuReddy publishes `manifest.json` last. Check the listed sizes and SHA-256 digests before import. |
 
 ## 4. Exit-code contract
 

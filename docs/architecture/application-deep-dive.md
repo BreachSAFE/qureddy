@@ -150,8 +150,9 @@ Use `scan.json` to reconstruct a finding and check what the collector measured.
 2. `Finding.evidence_ids` links the conclusion to its `Evidence` records.
    [`Finding.primary_evidence`](../../src/qureddy/core/models.py) selects the
    main observation. A DNS lookup can support a signature on a child delivery.
-3. [Coverage receipts](../../src/qureddy/core/coverage.py) record which
-   checks ran. A skipped check and a clean check can both yield zero findings.
+3. For a missing observation, find the collector and scope in
+   [`coverage[]`](../../src/qureddy/core/coverage.py). If `state` is
+   `partial`, `failed` or `not_run`, check `reason` and `failure_category`.
 
 [`canonicalize_inventory`](../../src/qureddy/core/ids.py) resolves crypto
 metadata, assigns stable identities and rewrites temporary evidence links.

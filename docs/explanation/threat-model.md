@@ -163,7 +163,7 @@ determines which external services can see the request.
   Theia. The registry can see the image reference.
 
 For a local file, mount it read-only. For a saved email, use `--offline`.
-With Docker, [pull the image before disconnecting](../../README.md#22-offline-certificate)
+With Docker, [pull the image before disconnecting](../../README.md#81-docker-hub)
 and use `--network none` to isolate the scan.
 
 Reports and logs can contain target names, IP addresses, ports, SNI, public

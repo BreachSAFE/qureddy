@@ -123,7 +123,7 @@ share a signing algorithm and retain [distinct delivery grades](../explanation/c
 
 | Source | What can appear in the inventory |
 | --- | --- |
-| DNS or email policy only | TXT policy can produce findings on `endpoint` with no cryptographic components. The RRset digest is collector metadata. |
+| DNS or email policy only | TXT policy findings can refer to `endpoint`. Look for the RRset digest in collector metadata. |
 | Published TLSA association | A SHA-256 or SHA-512 component for the matching method, even without a finding. The publication alone establishes neither DNSSEC trust nor a certificate match. |
 | Saved SMTP session | An observed TLS version and cipher together can produce TLS components. With no recorded group, look for the negotiation occurrence on the protocol. A STARTTLS advertisement alone leaves only context. |
 | [Verified live SMTP connection](cli.md#smtp-server-targets) | When available, `qureddy:email.smtp.negotiated_group` names the measured group. A corroborating leaf can supply `qureddy:email.smtp.issuer_algorithm` and `qureddy:email.smtp.issuer_level`. Check certificate coverage separately. |
@@ -230,8 +230,8 @@ classifier comments: NIST SP 800-57 Part 1 Rev. 5 Table 2 supplies the listed
 AES/3DES and standard NIST-curve values; RFC 7748 sections 1 and 7 supply the
 Curve25519/Curve448 values of 128/224 bits; RFC 4253 and RFC 4344 supply the
 reviewed SSH cipher key lengths. QuReddy uses the subject key size for the
-issuer signature only when it verifies a self-signature. For example, an EC
-leaf signed by an RSA issuer tells you nothing about the issuer's RSA key size.
+issuer signature only when it verifies a self-signature. For an EC leaf
+signed by an RSA issuer, read the RSA key size from the issuer’s certificate.
 
 When a registry Object Identifier is known for an algorithm, it belongs at
 `component.cryptoProperties.oid`, as defined by CycloneDX 1.7. It is not placed
@@ -424,8 +424,8 @@ the document to avoid counting these records more than once.
 
 ### Findings as annotations
 
-Each finding produces one entry in `annotations[]`. With no findings,
-the array is omitted.
+QuReddy emits one `annotations[]` entry per finding and omits the array
+when the finding count is zero.
 
 | Field | Contract |
 | --- | --- |

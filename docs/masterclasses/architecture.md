@@ -30,7 +30,7 @@ one local scan without contacting a public endpoint.
    - [SSH offers and IKE replies](#ssh-offers-and-ike-replies)
    - [Certificate and wallet identities](#certificate-and-wallet-identities)
    - [DNS answers and email evidence](#dns-answers-and-email-evidence)
-   - [How input changes the claim](#how-input-changes-the-claim)
+   - [Trace a certificate from image to endpoint](#trace-a-certificate-from-image-to-endpoint)
 3. [Read the ScanResult graph](#3-read-the-scanresult-graph)
    - [Trace a score to its observations](#trace-a-score-to-its-observations)
 4. [Follow a BadSSL finding](#4-follow-a-badssl-finding)
@@ -188,7 +188,7 @@ determine which claim the evidence supports.
 | [`ssh`](../how-to/scan-ssh.md) | Host and port. Read the banner and KEXINIT before login. | Server offers. The choice a client made in a session remains unknown. |
 | [`ike`](ike.md) | Gateway and UDP port. Interpret each exchange and transport. | A rejection, a transform offer or a limited Phase 1 selection. Discovery leaves peer authentication open. |
 | [`cert`](../tutorials/your-first-scan.md) | Local PEM or DER file, or certificate directory. | Key, issuer signature, role and validity. A single eligible certificate can receive a grade for its key purpose. |
-| [`wallet`](../explanation/wallet-evidence.md) | Public address with optional `--type`. Query an indexer or RPC provider. | Account evidence and the provider connection have different subjects. A provider certificate says nothing about the account's signing key. |
+| [`wallet`](../explanation/wallet-evidence.md) | Public address with optional `--type`. Query an indexer or RPC provider. | Check the account’s signing key in wallet evidence and the provider’s certificate in TLS evidence. |
 | [`dns`](../architecture/dns-evidence.md) | Domain or saved DNS observations. | Published controls and the source of DNSSEC assurance. TLSA publication alone leaves the SMTP peer match open. |
 | [`email`](../how-to/scan/masterclass/email-security.md) | Domain, SMTP host and port, file, stdin, inbox or receipt. | Publisher policy, a session, message, delivery or provider assessment, depending on the evidence. |
 | [`dir`](../reference/cli.md#7-qureddy-scan-dir) | Local directory through Theia. | Cryptographic material found in files. |
@@ -262,20 +262,25 @@ and `verification` under [`evidence[].email.arc`](../../src/qureddy/core/email_a
 An intact sequence of ARC sets can still fail a signature check.
 A verified seal alone cannot establish that a recipient trusts the sealer.
 
-### How input changes the claim
+### Trace a certificate from image to endpoint
 
-The [recorded directory and image scans](../how-to/sample-output.md#6-compare-a-source-tree-and-container-images)
-found no file components under QuReddy’s `./src`. The container image
-contained 10,713 components, including 1,782 certificate records. It also
-included a trust store and OpenSSL configuration files.
+The [Nginx inventory](../how-to/sample-output.md#6-trace-certificates-in-container-images)
+lists **ISRG Root X1** at 12 paths. The [Theia adapter](../../src/qureddy/scanners/artifact/adapter.py)
+returns each location in the CBOM. That gives you a list of files to
+inspect when a trust anchor changes.
 
-[![Four saved inventories. QuReddy source returned zero components, the Mozilla certificate directory 888, the Nginx image 10,663 and the QuReddy image 10,713.](../images/artifact-inventories.svg)](../images/artifact-inventories.svg)
+[![QuReddy found 148 certificate records in the Mozilla CA directory, 1,776 in Nginx and 1,782 in the QuReddy image. The Nginx CBOM links ISRG Root X1 to 12 paths.](../images/artifact-inventories.svg)](../images/artifact-inventories.svg)
 
-`scan dir` and `scan image` ask [Theia](../../src/qureddy/scanners/artifact/adapter.py)
-to inventory files. Zero components means the inventory found no matching
-artifacts in that path. Application code may still call cryptographic APIs.
-To learn which certificate a deployed service presents, compare its `scan tls`
-fingerprint with the certificate found on disk by `scan cert`.
+To verify a server certificate after a deployment, follow its fingerprint
+from the build to the live connection.
+
+1. **Locate the file.** Run `scan image` on the deployed image or `scan dir`
+   on the build directory. Read `evidence.occurrences[].location` in the CBOM.
+2. **Identify the certificate.** Run `scan cert` on the public certificate
+   from that path and record its SHA-256 fingerprint.
+3. **Verify the deployment.** Compare it with the leaf fingerprint from
+   `scan tls` on the endpoint. If they differ, check for a mounted certificate
+   or a load balancer that terminates TLS.
 
 ## 3. Read the ScanResult graph
 
@@ -431,6 +436,8 @@ The scanner supplied SWEET32 and NIST SP 800-131A. The
 including the same NIST publication. [`guidance_fields`](../../src/qureddy/core/rules.py)
 keeps the first occurrence of each URL. Two plus five, less one duplicate,
 leaves six references on the finding before any exporter runs.
+
+[![QuReddy combines the scanner and registry references into six links on the Nuclei event for DefectDojo.](../images/badssl-registry.svg)](../images/badssl-registry.svg)
 
 | Native finding | Nuclei event | What to look for in DefectDojo |
 | --- | --- | --- |

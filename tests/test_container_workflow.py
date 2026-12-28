@@ -158,22 +158,22 @@ def test_container_smoke_scans_public_certificates_without_mounts() -> None:
 
 
 def test_docker_quick_start_runs_without_a_checkout() -> None:
-    """Keep the first command independent of prompts, shell variables and host files."""
-    root = Path(__file__).resolve().parents[1]
-    commands = []
-    original = (root / "README.md").read_text(encoding="utf-8")
+    """The first example must create and clean up its own isolated TLS endpoint."""
+    original = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
     for readme in (original, render(original)):
-        command = readme.split("```", 2)[1].splitlines()[1:]
-        assert len(command) == 1
-        args = shlex.split(command[0])
-        assert args[:2] == ["docker", "run"]
+        demo = readme.split("```bash\n", 1)[1].split("```", 1)[0]
+        args = shlex.split(demo.replace("\\\n", " "))
+        assert "demo=$(docker run" in demo
+        assert "trap 'docker stop \"$demo\" >/dev/null' EXIT" in demo
+        assert args.count("--pull=always") == args.count("--rm") == 2
+        assert not {"--mount", "-v", "--volume", "-p", "--publish"}.intersection(args)
+        assert [args[i + 1] for i, arg in enumerate(args) if arg == "--network"] == [
+            "none",
+            "container:$demo",
+        ]
+        assert "docker.io/library/caddy:latest" in args
         image = args.index("docker.io/breachsafe/qureddy:latest")
-        assert sorted(args[2:image]) == ["--network", "--pull=always", "--rm", "none"]
-        assert args[args.index("--network") + 1] == "none"
-        assert args[image + 1 : image + 4] == ["scan", "cert", "/etc/ssl/certs/ISRG_Root_X1.pem"]
-        assert "$" not in command[0]
-        commands.append(command[0])
-    assert commands[0] == commands[1]
+        assert args[image + 1 : image + 4] == ["scan", "tls", "localhost:443"]
 
 
 def test_hub_overview_uses_the_repository_readme() -> None:
@@ -183,11 +183,11 @@ def test_hub_overview_uses_the_repository_readme() -> None:
     assert not (root / "docs/dockerhub/README.md").exists()
     assert len(hub.encode("utf-8")) <= 25_000
     assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#contents" in hub
-    assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#11-plan-the-migration" in hub
     assert (
-        "https://github.com/BreachSAFE/qureddy/blob/main/README.md"
-        "#supported-protocols-assets-and-scan-types" in hub
+        "https://github.com/BreachSAFE/qureddy/blob/main/README.md#51-prioritize-your-migration"
+        in hub
     )
+    assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#3-supported-scan-types" in hub
     assert source.split("```")[1::2] == hub.split("```")[1::2]
     assert (
         "https://raw.githubusercontent.com/BreachSAFE/qureddy/main/docs/images/docker-tls-rich.png"
@@ -195,7 +195,7 @@ def test_hub_overview_uses_the_repository_readme() -> None:
     )
     assert "https://github.com/BreachSAFE/qureddy/blob/main/LICENSE)" in hub
     assert "https://github.com/BreachSAFE/qureddy/blob/main/docs/quscore.md#12-email" in hub
-    assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#2-docker-quick-start" in hub
+    assert "https://github.com/BreachSAFE/qureddy/blob/main/README.md#2-quick-start" in hub
     assert "scan email /tests/artifacts/email/delivery.json" in hub
     assert 'src="docs/' not in hub
     assert 'href="docs/' not in hub

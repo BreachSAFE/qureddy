@@ -355,8 +355,8 @@ for published policy. Unresolved policy checks can withhold the policy
 letter independently of the message grade.
 QuReddy selects one matching original and uses
 the signature’s selector and signing domain to look up its public key.
-The inbox connection tells you nothing about the sender’s earlier SMTP
-negotiation.
+To check the original SMTP negotiation, inspect the delivery’s saved
+session details.
 
 ![MailHog original with a DNS-verified signature scoring 606 and a separate domain policy score of 625](../../../images/email-mailhog.png)
 
