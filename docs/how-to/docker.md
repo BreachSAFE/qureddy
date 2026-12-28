@@ -1,5 +1,9 @@
 # Run QuReddy with Docker
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
 The [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy)
@@ -28,6 +32,21 @@ and check which version Docker downloaded. With `--pull=always`, Docker
 checks the registry for updates before starting the container. The host
 needs registry access even when the container uses `--network none`.
 For a disconnected run, [pull before going offline](#10-read-a-saved-email-receipt).
+
+```mermaid
+flowchart TD
+    accTitle: Run an offline scan with the Docker image
+    accDescr: The Docker host can check the registry at launch or pull the image in advance. Both paths let QuReddy inspect bundled files with container networking disabled.
+    Host{"Registry access at launch?"}:::focus
+    Host -->|Yes| Online["Use --pull=always"]
+    Host -->|No| Cache["Pull latest in advance"]
+    Cache --> Local["Use --pull=never"]
+    Online --> Network["Run with --network none"]
+    Local --> Network
+    Network --> Scan["Inspect bundled files offline"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ```bash
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest --version
@@ -196,8 +215,11 @@ docker run --rm --pull=always -v "$PWD/reports:/reports" docker.io/breachsafe/qu
   scan email example.org --format json --format csv --format sarif -o /reports/selected
 ```
 
-For a full bundle with the two documents, use `--output-dir` instead
-of `-o`. Each invocation starts a new scan.
+Use `--output-dir` to add the two documents to the standard bundle of
+JSON, JSONL, CBOM, CSV, Rich and Markdown. The bundle includes `cbom.md`
+and a SHA-256 manifest. To include the other three exports too, follow
+[Save all eleven formats](../../README.md#6-audit-evidence).
+Each invocation starts a new scan.
 
 ```sh
 docker run --rm --pull=always -v "$PWD/reports:/reports" docker.io/breachsafe/qureddy:latest \

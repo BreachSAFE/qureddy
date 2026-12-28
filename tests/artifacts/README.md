@@ -1,5 +1,9 @@
 # Offline examples
 
+![BreachSAFE QuReddy](https://raw.githubusercontent.com/BreachSAFE/qureddy/main/docs/images/qureddy-header.svg)
+
+[QuReddy](https://github.com/BreachSAFE/qureddy) › [Report gallery](https://github.com/BreachSAFE/qureddy/blob/main/README.md#55-report-gallery)
+
 Try QuReddy with public certificates, DNS snapshots, signed mail and recorded deliveries.
 The latest image includes [certificates](https://github.com/BreachSAFE/qureddy/tree/main/tests/fixtures/certs/) and
 [signed messages](https://github.com/BreachSAFE/qureddy/tree/main/tests/fixtures/email/). All keys here are public.
@@ -82,10 +86,26 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 
 ## 2. Compare the reports
 
-These nine reports are a historical capture from one delivery scan. Start
+These nine reports come from one saved delivery scan. Start
 with the PDF, then trace the two findings back to the full JSON. Download
 the HTML file and open it locally to see the rendered page. To check the
 latest fields and tags, [generate new reports](#4-save-a-complete-run).
+
+```mermaid
+flowchart TD
+    accTitle: Compare one recorded delivery across nine files
+    accDescr: The original receipt feeds the scan. Native JSON links to findings. Human reports, event exports and the inventory reflect the same run.
+    Receipt["email/delivery.json"]:::focus --> Scan["One offline delivery scan"]
+    Scan --> Evidence["Native JSON and JSONL"]
+    Scan --> Read["HTML, PDF and CSV"]
+    Scan --> Import["SARIF, OCSF and Nuclei"]
+    Scan --> Inventory["CycloneDX CBOM"]
+    Evidence --> Trace["Match the two findings"]:::result
+    Import --> Trace
+    Inventory --> Trace
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | Example | What to inspect |
 | --- | --- |
