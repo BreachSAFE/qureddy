@@ -14,9 +14,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
 
-Leveled data flow diagrams and structural views for `qureddy scan wallet`. The decisions these
-views illustrate live in [the wallet scanner ADR](wallet-scanner-adr.md); this file carries the
-diagrams so the ADR stays a record of choices and their reasons.
+Trace a [wallet scan](../reference/cli.md#6-qureddy-scan-wallet) from a public
+address to the observations and findings in `ScanResult`.
 
 ## Contents
 
@@ -114,8 +113,8 @@ of a default.
 
 ## 4. Level 1: assemble observations
 
-Only process 2 is decomposed. It earns it: this is where a claim's observation type is decided,
-which is the contract the whole ADR exists to hold.
+Process 2 determines which claims follow from observed bytes and which
+require an inference.
 
 ```text
         ledger facts                    account state
@@ -388,6 +387,6 @@ boundary and stops there.
 ## 12. References
 
 - `breachsafe-architecture-review/references/data-flow-diagrams.md`, notation and leveling.
-- [Wallet scanner ADR](wallet-scanner-adr.md), the decisions these views illustrate.
+- [Wallet scanner](../../src/qureddy/scanners/wallet/scanner.py) and its evidence rules.
 - [Data model](data-model.md), generated from the source by `scripts/gen_data_model.py`.
 - `scripts/validate_output_bundle.py`, the cross-format conformance validator.

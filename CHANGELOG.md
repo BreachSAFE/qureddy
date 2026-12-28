@@ -1101,8 +1101,7 @@ flowchart TD
   explicit NOTIFY responses, and Aggressive Mode identity exposure without claiming
   authenticated tunnel or Child-SA posture
   ([issue #633](https://github.com/BreachSAFE/qureddy/issues/633),
-  [PR #729](https://github.com/BreachSAFE/qureddy/pull/729),
-  [IKE backend ADR](docs/architecture/ike-scan-backend-adr.md)).
+  [PR #729](https://github.com/BreachSAFE/qureddy/pull/729)).
 
 ### Fixed
 

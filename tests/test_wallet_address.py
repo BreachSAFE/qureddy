@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Gate G1 of docs/architecture/wallet-scanner-adr.md section 17.
+"""Gate G1 checks wallet address decoding against published vectors.
 
 G1 requires that every BIP-173 and BIP-350 valid vector decodes and that every
 invalid vector is rejected. The vectors below were copied from the two BIP
@@ -290,8 +290,7 @@ BASE58CHECK_MAINNET = [
         "62e907b15cbf27d5425399ebf6f0fb50ebb88f18",
         "p2pkh",
         # Version byte 0x00 is mainnet P2PKH. The payload is the HASH160 of the
-        # block 0 coinbase public key, which is the grounding recorded in
-        # wallet-scanner-adr.md section 12 for this address.
+        # block 0 coinbase public key recorded in the wallet profiles.
         "block 0 coinbase key hash",
     ),
     (
@@ -618,7 +617,7 @@ def test_input_of_exactly_128_characters_reaches_the_decoder() -> None:
 
 
 # ---------------------------------------------------------------------------
-# key_in_output, the claim the ADR section 9 table rests on.
+# key_in_output indicates whether the output itself exposes the key.
 # ---------------------------------------------------------------------------
 
 

@@ -19,7 +19,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 For the rules and CWE mappings used in released findings, see the
 [finding registry](json-schema.md#finding-registry).
 
-This page describes the proposed `qureddy-crypto-registry.json` contract tracked by issue #708. The current review fixture is [`qureddy-crypto-registry.proposed.json`](../architecture/examples/qureddy-crypto-registry.proposed.json).
+This page describes the proposed `qureddy-crypto-registry.json` contract tracked by issue #708. The current review fixture is [`qureddy-crypto-registry.proposed.json`](../../tests/fixtures/crypto-registry-proposals/qureddy-crypto-registry.proposed.json).
 
 ## Contents
 
@@ -45,10 +45,9 @@ This page describes the proposed `qureddy-crypto-registry.json` contract tracked
 | --- | --- |
 | Maturity | Proposed |
 | Governing issue | #708 |
-| Governing ADR | [Separate crypto facts, probe plans, and grading policy](../architecture/weak-cipher-classification-adr.md) |
 | Proposed schema | `https://qureddy.io/schemas/crypto-registry/v1/schema.json` |
 | Proposed registry ID | `qureddy-crypto-registry` |
-| Review fixture | `docs/architecture/examples/qureddy-crypto-registry.proposed.json` |
+| Review fixture | `tests/fixtures/crypto-registry-proposals/qureddy-crypto-registry.proposed.json` |
 | Runtime availability | Not implemented |
 
 The schema URI records the intended stable identifier. Until #708 is accepted, consumers MUST NOT treat the review fixture as a released registry.
@@ -442,11 +441,11 @@ Normative sources for the proposed contract:
 
 Repository references:
 
-- [Registry architecture ADR](../architecture/weak-cipher-classification-adr.md)
-- [Proposed crypto registry fixture](../architecture/examples/qureddy-crypto-registry.proposed.json)
-- [Proposed weak-cipher probe plan](../architecture/examples/tls-weak-ciphers-probe-plan.proposed.json)
-- [Proposed grading policy](../architecture/examples/quantum-readiness-grading-policy.proposed.json)
-- [Proposed score result](../architecture/examples/quantum-readiness-result.proposed.json)
+- [Proposed crypto registry fixture](../../tests/fixtures/crypto-registry-proposals/qureddy-crypto-registry.proposed.json)
+- [Proposed weak-cipher probe plan](../../tests/fixtures/crypto-registry-proposals/tls-weak-ciphers-probe-plan.proposed.json)
+- [Proposed grading policy](../../tests/fixtures/crypto-registry-proposals/quantum-readiness-grading-policy.proposed.json)
+- [Proposed score result](../../tests/fixtures/crypto-registry-proposals/quantum-readiness-result.proposed.json)
+- [Proposed CSA QRI evidence map](../../tests/fixtures/crypto-registry-proposals/csa-qri-evidence-map.proposed.json)
 - [CycloneDX CBOM output](cbom.md)
 - [JSON output schema](json-schema.md)
 - QuReddy issues #599, #630, #669, #700, #708, #709, #710, #718, and #722

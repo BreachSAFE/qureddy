@@ -1,13 +1,18 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+
 # Local TLS lab contracts
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
-    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../docs/images/qureddy-header-light.png">
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Architecture](../../docs/explanation/architecture.md)
 
 ## Contents
 
@@ -18,8 +23,9 @@
 
 ## 1. Scope
 
-Issue #770 defines reusable inputs for the native TLS lab. The contracts live
-in `tests/lab/tls_contracts.py` and remain outside the product scanner.
+[`tls_contracts.py`](tls_contracts.py) defines the request and profile types for
+the [loopback tests](test_tls_contracts.py). These types belong to the lab.
+The product scanner does not import them.
 
 ## 2. Contracts
 

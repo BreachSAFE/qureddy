@@ -136,8 +136,8 @@ SMTP connection negotiated.
 ## 7. Rich4 translation guide
 
 Rich4 translates the [status families](#2-status-families) for terminal
-readers. See the [Rich4 architecture](../architecture/rich4.md) for
-sections, verbosity and presentation rules.
+readers. The [CLI reference](../reference/cli.md#10-output-formats) explains
+how to save the terminal report alongside the underlying JSON.
 
 ### 7.1 The translation path
 

@@ -14,8 +14,8 @@
 [![Architecture decision](https://img.shields.io/badge/QuReddy-architecture%20decision-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy/blob/main/docs/architecture/ike-scanner-adr.md)
 
 **Tag:** `[546]`
-**Status:** Accepted; initial-backend sequencing superseded by
-[`ike-scan-backend-adr.md`](./ike-scan-backend-adr.md)
+**Status:** Accepted. [Decision #633](https://github.com/BreachSAFE/qureddy/issues/633)
+changed which backend shipped first. See the [current IKE guide](../how-to/scan-ike.md).
 **Scope:** QuReddy native IKE observation and canonical output integration
 **Issue:** [#546](https://github.com/BreachSAFE/qureddy/issues/546)
 

@@ -70,7 +70,7 @@ between an offer and a negotiated choice matters when comparing servers.
 | --- | --- | --- |
 | `scan tls` | Local OpenSSL probes test hybrid groups and classical controls. Separate probes check cipher suites, older protocols and the presented certificate chain. | A successful handshake identifies the parameters negotiated for that probe. Other clients can negotiate different parameters. |
 | `scan ssh` | A socket reads the server banner and the algorithm lists in `KEXINIT` before login. | The lists describe the server's offers. The probe stops before negotiating keys or authenticating. |
-| `scan ike` | A [bounded adapter](../architecture/ike-scan-backend-adr.md) runs `ike-scan` and parses replies to specific proposals. | Replies can identify modes, transforms or rejections. Discovery leaves peer identity and tunnel establishment unverified. |
+| `scan ike` | A [bounded adapter](../../src/qureddy/scanners/ike/adapter.py) runs `ike-scan` and parses replies to specific proposals. | Replies can identify modes, transforms or rejections. Discovery leaves peer identity and tunnel establishment unverified. |
 
 The TLS scanner checks its local OpenSSL capabilities before attempting a
 handshake. A missing [legacy OpenSSL helper](../architecture/legacy-openssl.md)
@@ -164,7 +164,7 @@ flowchart TD
 | --- | --- | --- |
 | [JSON](../reference/json-schema.md) | Start with `scan.json` for the target, coverage, assets, evidence, findings and summary. | A field can be inapplicable to the target. DNS omits the traffic interpretation. |
 | [JSONL](../../src/qureddy/output/jsonl.py) | Finding records, applicable TLS 1.3 cipher suite records and a final summary. | Individual inventory observations have no guaranteed row. |
-| [Rich4](../architecture/rich4.md) and [Markdown](markdown-output-architecture.md) | Rich4 selects sections by evidence and verbosity. `scan.md` lists records by field path. | A default terminal view can hide details available at `-vvv`. |
+| [Rich4](posture-status-model.md#7-rich4-translation-guide) and [Markdown](markdown-output-architecture.md) | Rich4 selects sections by evidence and verbosity. `scan.md` lists records by field path. | A default terminal view can hide details available at `-vvv`. |
 | [CSV](../../src/qureddy/output/csv_prisma.py) and [Nuclei](../../src/qureddy/output/nuclei_jsonl.py) | `scan.csv` rows and Nuclei events represent findings. Check the description, remediation and references on the source finding first. | Neither produces a separate row for every certificate. Nuclei omits the native JSONL summary. |
 | [SARIF](../../src/qureddy/output/sarif.py) and [OCSF](../../src/qureddy/output/ocsf.py) | SARIF groups results in a run. OCSF writes individual finding events. | A coverage gap without a finding has no corresponding finding event. |
 | [CBOM](../reference/cbom.md) | Trace `bom-ref`, dependencies, occurrences and annotation subjects. `cbom.md` reads the same inventory. | DNS policy can yield observations without identifying any cryptographic component. |

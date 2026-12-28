@@ -121,7 +121,7 @@ Confidence is high for responder presence and named rejections. A matching
 Main Mode SA is a medium-confidence `negotiated` selection of Phase 1 policy.
 Other transform reports, including experimental IKEv2 inventory, remain
 low-confidence offers. Findings inherit the lowest confidence among their
-supporting records. See the [state mapping](../architecture/ike-typed-evidence.md#state-mapping).
+supporting records.
 
 The backend does not prove a bound accepted proposal, peer authentication, IKE_AUTH, Child-SA,
 ESP/AH, tunnel establishment, RFC 9370 additional key exchange completion, favorable post-quantum
@@ -164,4 +164,4 @@ tools or an incompatible responder fail the suite.
 - [CLI reference](../reference/cli.md)
 - [Failure categories](../reference/failure-categories.md)
 - [Generate a CBOM](generate-a-cbom.md)
-- [IKE backend architecture](../architecture/ike-scan-backend-adr.md)
+- [How QuReddy assigns IKE probe states](../../src/qureddy/scanners/ike/evidence.py)
