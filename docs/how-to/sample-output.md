@@ -114,6 +114,11 @@ The recorded delivery produced one DKIM finding and one SMTP finding.
 Each command prints the same pair of hashes. Match by identifier even if
 another tool sorts the rows differently.
 
+[![The JSON finding hash matches the Nuclei matcher name and the SARIF finding hash fingerprint. The JSON finding ID matches the OCSF finding UID.](../diagrams/guides/finding-identifiers.svg)](../diagrams/guides/finding-identifiers.svg)
+
+<details>
+<summary>Match a delivery finding across exports</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Match a delivery finding across exports
@@ -127,6 +132,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 | View | How to check this delivery |
 | --- | --- |
