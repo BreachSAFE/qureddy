@@ -9,7 +9,7 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-These examples follow a [BadSSL assessment](../../README.md#51-defectdojo-integration)
+These examples follow a [BadSSL assessment](../../README.md#62-defectdojo-and-archerysec)
 and show which fields each tool reads. [Create your own import files](#3-create-files-for-import)
 with the separate, self-contained Docker example.
 
@@ -95,7 +95,7 @@ a third line with the scan summary and email evidence.
 
 ### Trace a finding across formats
 
-Run the [complete Docker example](../../README.md#6-audit-evidence) in
+Run the [complete Docker example](../../README.md#71-generate-a-complete-evidence-package) in
 a writable directory. It generates 11 views of one saved email delivery.
 Two extra files summarize the CBOM and list the artifact checksums.
 
@@ -176,12 +176,14 @@ when the command finishes.
    Choose the **Info** threshold and upload `reports/caddy/scan.nuclei.jsonl`.
 2. **Inventory** — Open `reports/caddy/scan.cdx.json` in a CycloneDX viewer
    that supports cryptographic assets. The
-   [BreachSAFE CBOM Visualizer](../../README.md#41-breachsafe-cbom-visualizer)
+   [BreachSAFE CBOM Visualizer](../../README.md#11-compare-cryptographic-exposure)
    displays the key exchange, certificate and QuScore for a measured TLS endpoint.
 
-For a [full evidence bundle](../../README.md#6-audit-evidence), replace
+For a [full evidence bundle](../../README.md#71-generate-a-complete-evidence-package), replace
 `--format cbom -o /reports/caddy` with `--output-dir /reports/bundle`.
 Keep `--format nuclei` to include the DefectDojo export in the same run.
+
+[![One ScanResult supplies the terminal report, finding exports and CycloneDX inventory. HTML and PDF use that inventory.](../images/qureddy-report-flow.svg)](../images/qureddy-report-flow.svg)
 
 ## 4. Save a CBOM in CRYPT
 
@@ -210,7 +212,7 @@ matched the input after parsing.
 In **KRYPTONITE**, select **Explore → All relationships**. The BadSSL
 graph contains 40 nodes and 157 links. Its nodes include the assessment,
 finding annotations and CWEs as well as cryptographic components. Select
-**CWE paths** to [trace the seven findings with citations](../../README.md#53-cbom-visualization).
+**CWE paths** to [trace the seven findings with citations](../../README.md#64-cwe-mappings-and-remediation).
 
 ![KRYPTONITE graph of badssl.com showing certificates, algorithms, protocols and two CWEs connected by the saved evidence](../images/badssl-kryptonite-graph.png)
 
@@ -223,7 +225,7 @@ the graph or send findings directly to DefectDojo.
 
 ## 5. Compare certificate and TLS results
 
-The [BadSSL visualization](../../README.md#53-cbom-visualization) shows
+The [BadSSL visualization](../../README.md#63-cyclonedx-cbom-visualization) shows
 how a database can connect evidence from one CycloneDX CBOM. The comparison
 below uses two reports.
 
@@ -245,7 +247,7 @@ Each certificate contributed a leaf role and an ML-DSA-87 issuer signature.
 
 In JSON, compare `evidence[].certificate.public_key_algorithm` with
 `evidence[].certificate.signature_algorithm` to distinguish the subject's
-key from the issuer's signature. [Try the bundled ML-DSA-87 example](../../README.md#34-offline-ml-dsa-87-example).
+key from the issuer's signature. [Try the bundled ML-DSA-87 example](../../README.md#36-post-quantum-certificates).
 
 ### A measured TLS grade
 
@@ -284,7 +286,7 @@ For repeat assessments, compare `qureddy:scan.coverage` and
 
 ### PostgreSQL over STARTTLS
 
-The [development database in the README](../../README.md#41-breachsafe-cbom-visualizer)
+The [development database in the README](../../README.md#11-compare-cryptographic-exposure)
 scored **799 (A)**. The CBOM records `postgres` in
 `qureddy:target.starttls_mode`. The following report comes from a
 different database on port 55432.

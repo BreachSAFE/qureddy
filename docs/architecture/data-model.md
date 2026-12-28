@@ -55,7 +55,7 @@ chooses the primary assessment.
 ## 2. The result tree
 
 Native scans share one `ScanResult`. Directory and container image scans
-use Theia’s separate [inventory path](../../README.md#5-output-formats-defectdojo-and-cboms).
+use Theia’s separate [inventory path](../../README.md#61-output-formats).
 
 [![A ScanResult groups the run context, evidence, findings, assets and summary. Resolve each evidence reference, then follow the two independent asset IDs.](../images/scan-result.svg)](../images/scan-result.svg)
 
@@ -172,7 +172,7 @@ Match it to `findings[].finding_hash` in the JSON report, then follow
 | `rich4`, `markdown` | Terminal and Markdown reports for review. |
 | `html`, `pdf` | The document converter reads the serialized CycloneDX inventory. |
 
-The [output guide](../../README.md#5-output-formats-defectdojo-and-cboms)
+The [output guide](../../README.md#61-output-formats)
 lists filenames and bundle options. Use the
 [export field map](../explanation/architecture.md#which-fields-survive-each-export)
 to locate a finding and its sources in each file.

@@ -66,8 +66,8 @@ flowchart TD
 docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest --version
 ```
 
-[Run the quick start](../../README.md#2-docker-quick-start) for a
-QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#21-ssh-starttls-and-public-wallets).
+[Run the quick start](../../README.md#2-quick-start) for a
+QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#22-scan-your-infrastructure).
 
 ### What's in the image
 
@@ -251,7 +251,7 @@ docker run --rm --pull=always -v "$PWD/reports:/reports" docker.io/breachsafe/qu
 Use `--output-dir` to add the two documents to the standard bundle of
 JSON, JSONL, CBOM, CSV, Rich and Markdown. The bundle includes `cbom.md`
 and a SHA-256 manifest. To include the other three exports too, follow
-[Save all eleven formats](../../README.md#6-audit-evidence).
+[Save all eleven formats](../../README.md#71-generate-a-complete-evidence-package).
 Each invocation starts a new scan.
 
 ```sh
@@ -272,7 +272,7 @@ docker buildx imagetools inspect docker.io/breachsafe/qureddy:latest
 The top-level digest identifies the multi-platform image currently published
 under `latest`. For an audit, keep the digest from the original Docker pull
 and the scanner version recorded in `scan.json`. A later lookup can return a
-different digest. [Verify the signature](../../README.md#71-verify-a-signed-release)
+different digest. [Verify the signature](../../README.md#83-signed-releases)
 before use.
 
 ## 8. Build locally
@@ -330,7 +330,7 @@ docker rm "$container"
 ```
 
 The image also keeps the published paths under `/certs` and `/examples/email`. To try the same certificate with the published image, follow
-the [offline PQC example](../../README.md#34-offline-ml-dsa-87-example).
+the [offline PQC example](../../README.md#36-post-quantum-certificates).
 Docker supplies OpenSSL on all supported hosts.
 
 ## 9. Publish a release image

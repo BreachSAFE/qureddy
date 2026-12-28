@@ -28,7 +28,7 @@ traces the calls from the CLI to the report writers.
 
 Seven native scanners return a `ScanResult`. Directory and container image
 scans return a CycloneDX cryptography bill of materials (CBOM) directly.
-The gauges compare [three recorded TLS assessments](../../README.md#41-breachsafe-cbom-visualizer)
+The gauges compare [three recorded TLS assessments](../../README.md#11-compare-cryptographic-exposure)
 across the 300–850 QuScore range.
 
 [![Recorded TLS QuScores for BadSSL 453 (D), example.com 715 (B) and the PQC lab 850 (A+). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)

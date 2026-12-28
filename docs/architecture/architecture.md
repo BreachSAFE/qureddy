@@ -174,7 +174,7 @@ select the exchange before each TLS handshake.
 - **File transfer, directory and terminal services** — `ftp`, `ldap`, `telnet`
 
 The [two OpenSSL runtimes in Docker](legacy-openssl.md) provide
-[179 candidate cipher suites](../../README.md#31-tls-coverage).
+[179 candidate cipher suites](../../README.md#31-tls-and-legacy-cryptography).
 The accepted list comes from successful handshakes. Check `dependencies[]`
 for the runtimes used and `coverage[]` for gaps in the sweep.
 
@@ -351,7 +351,7 @@ The [bundle writer](../../src/qureddy/cli/_bundle.py) stages the files
 before it replaces an existing bundle. It installs `manifest.json` last,
 with the name, size and SHA-256 digest of each artifact. If installation
 fails, the writer attempts to restore the previous bundle.
-[Save all eleven formats](../../README.md#6-audit-evidence)
+[Save all eleven formats](../../README.md#71-generate-a-complete-evidence-package)
 to keep the reports together.
 
 ### Match a finding across exports

@@ -437,6 +437,8 @@ including the same NIST publication. [`guidance_fields`](../../src/qureddy/core/
 keeps the first occurrence of each URL. Two plus five, less one duplicate,
 leaves six references on the finding before any exporter runs.
 
+[![QuReddy combines the scanner and registry references into six links on the Nuclei event for DefectDojo.](../images/badssl-registry.svg)](../images/badssl-registry.svg)
+
 | Native finding | Nuclei event | What to look for in DefectDojo |
 | --- | --- | --- |
 | `description` | `info.description` | Accepted protocol and suite in Description |
