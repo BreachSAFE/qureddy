@@ -2,10 +2,19 @@
 
 # Posture status model
 
-QuReddy reports several related but independent security statuses. This page explains how
-observations become findings, signals, posture axes, HNDL assessments, and CISO-facing
-evaluation text. It also distinguishes the implemented global IKE boundary from the proposed
-scoped IKE-SA assessment: an IKE-SA result is not an assessment of the complete IPsec tunnel.
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
+A TLS report can show hybrid readiness and a serious weakness at the same
+time. Readiness describes the cryptography observed, severity belongs to
+a finding, and [HNDL exposure](hndl.md) describes future confidentiality
+risk within the measured scope.
 
 ## Contents
 
@@ -19,236 +28,149 @@ scoped IKE-SA assessment: an IKE-SA result is not an assessment of the complete 
 
 ## 1. The status circuit
 
-One acquisition creates one canonical result. The result is then projected into independent
-status dimensions. A status in one dimension does not overwrite a status in another.
+[`build_interpretation`](../../src/qureddy/scanners/common/posture.py)
+uses evidence and findings to assess key exchange, authentication and hygiene.
+[`scan_readiness`](../../src/qureddy/scanners/common/rollup.py) gives a
+positive post-quantum finding priority when negotiated or observed evidence
+supports it. When the server only advertises algorithms, a classical
+weakness takes precedence over a post-quantum offer.
 
-```text
- Evidence ──many──► Findings ──many──► Semantic signals
-      │                  │                    │
-      │                  │                    ├──► Readiness rollup
-      │                  │                    ├──► PQC support
-      │                  │                    ├──► Key-exchange axis
-      │                  │                    ├──► Downgrade axis
-      │                  │                    ├──► Authentication axis
-      │                  │                    ├──► Protocol-hygiene axis
-      │                  │                    └──► HNDL assessment
-      │                  │
-      └──────────── provenance and evidence references
-
-                         Canonical ScanResult
-                                  │
-                 ┌────────────────┼────────────────┐
-                 ▼                ▼                ▼
-               Rich             JSON/JSONL         CBOM
-```
-
-The arrows are fan-out, not separate scans. Renderers consume the same result and do not
-re-probe. Format adapters may project canonical facts into format-specific structures, but
-posture values come from the canonical interpretation rather than renderer-specific evaluation.
+The summary preserves the highest severity independently. A renderer
+can display both results without rerunning any probe.
 
 ## 2. Status families
 
 | Family | Values | Question answered |
 |---|---|---|
-| Finding readiness | `quantum_safe`, `transitional_hybrid`, `quantum_vulnerable`, `classically_weak`, `unknown`, `not_applicable` | What does this finding say about the observed algorithm or protocol? |
-| PQC support | `pure_pq_observed`, `hybrid_observed`, `classical_only_observed`, `unknown`, `not_testable` | What key-exchange capability was observed? |
-| Key-exchange axis | `pure_pq`, `hybrid`, `classical`, `unknown`, `not_testable` | What key-exchange posture was observed? |
-| Downgrade resistance | `acceptable`, `action_needed`, `unknown`, `not_testable` | Is fallback or downgrade control adequate? |
-| Authentication | `classical`, `pure_pq`, `not_applicable`, `not_testable` | What authentication evidence was observed? |
-| Protocol hygiene | `acceptable`, `action_needed`, `unknown`, `not_testable` | Does present-day protocol hygiene need work? |
-| HNDL exposure | `protected`, `protected_defeasible`, `at_risk`, `unknown` | What can be concluded about future decrypt-later exposure? |
-| Hygiene status | `ok`, `action_needed`, `weak`, `unknown` | How urgent is current-day remediation? |
-| Effective readiness | Same `Readiness` vocabulary | What is the scan-level readiness rollup? |
+| Readiness | `quantum_safe`, `transitional_hybrid`, `quantum_vulnerable`, `classically_weak`, `unknown`, `not_applicable` | What posture does a finding or the overall assessment describe? |
+| Severity | `critical`, `high`, `medium`, `low`, `info` | How urgent is the finding? |
+| Confidence | `high`, `medium`, `low` | How strong is its evidence? |
+| PQC support | `pure_pq_observed`, `hybrid_observed`, `classical_only_observed`, `unknown`, `not_testable` | Which cryptographic capability did the scan observe? |
+| Posture axis | `pure_pq`, `hybrid`, `classical`, `acceptable`, `action_needed`, `unknown`, `not_testable`, `not_applicable` | What can the scan establish for key exchange, downgrade resistance, authentication or protocol hygiene? |
+| HNDL exposure | `protected`, `protected_defeasible`, `at_risk`, `unknown` | What does the recorded exchange imply for future decryption risk? |
+| Hygiene status | `ok`, `action_needed`, `weak`, `unknown` | Does a present-day weakness need attention? |
+| Coverage | `complete`, `partial`, `failed`, `not_run` | How much of the planned check did the collector complete? |
 
-These families are intentionally not interchangeable. For example, `classical_only_observed`
-is a PQC-support result, while `action_needed` is a remediation status and `at_risk` is an
-HNDL assessment.
+The [canonical vocabulary](../../src/qureddy/core/vocabulary.py) also defines
+[observation states](#75-evidence-state-translation) and TLS probe roles.
+A completed check can yield an unknown verdict.
 
 ## 3. Many-to-many examples
 
-One classical key-exchange finding can drive several independent outputs:
+Consider three TLS reports with conclusive key exchange observations.
+Each additional observation changes only the fields it supports.
 
-```text
- tls.kex.classical
-        │
-        ├──► finding readiness       = quantum_vulnerable
-        ├──► PQC support             = classical_only_observed
-        ├──► key-exchange axis       = classical
-        ├──► downgrade resistance    = action_needed
-        ├──► hygiene status          = action_needed
-        └──► HNDL exposure           = at_risk
-```
+| Observations | PQC support | HNDL exposure | What to review |
+| --- | --- | --- | --- |
+| Classical exchange only | `classical_only_observed` | `at_risk` | Key exchange migration |
+| Hybrid exchange and a separate classical control negotiation | `hybrid_observed` | `protected_defeasible` | Clients that still use the classical path |
+| Hybrid exchange and a deprecated protocol finding, without a classical exchange finding | `hybrid_observed` | `protected` | Protocol hygiene still requires action |
 
-Two findings can combine into a different set of outputs:
-
-```text
- tls.kex.hybrid  +  tls.legacy.protocol_offered
-        │
-        ├──► PQC support             = hybrid_observed
-        ├──► key-exchange axis       = hybrid
-        ├──► protocol hygiene        = action_needed
-        └──► HNDL exposure           = protected
-```
-
-The same evidence may therefore contribute to more than one axis, while a single axis may
-depend on several findings and evidence records.
+A deprecated protocol finding alone does not supply the
+[signal for a classical exchange](../../src/qureddy/scanners/common/evaluation/facts.py).
+Check the evidence for each probe before extending a verdict to other clients.
 
 ## 4. IKE scope boundary
 
-An IKE scan observes IKE negotiation. It does not, by itself, prove the complete IPsec
-security association, authentication, Phase 2, ESP/AH, or traffic-protection posture.
+The stock IKE collector records proposals and responses. A matching
+Main Mode selection describes Phase 1 policy. A rejection applies to one
+proposal. Silence leaves support unknown. See the
+[IKE examples](../how-to/scan-ike.md#5-interpret-the-result).
 
-The global boundary is implemented: IKE key-establishment evidence leaves the endpoint-level
-HNDL value `unknown`. The scoped IKE-SA assessment shown below is the proposed contract tracked
-by [issue #625](https://github.com/BreachSAFE/qureddy/issues/625), not a production model.
-
-```text
- IKE proposal and response evidence
-                 │
-                 ▼
-        Scoped IKE-SA assessment
-                 │
-                 ├── classical KE  ──► at_risk
-                 ├── hybrid KE     ──► protected_defeasible
-                 └── incomplete    ──► unknown
-
- Complete IPsec tunnel posture
-                 └──────────────────► unknown until separately evidenced
-```
-
-The global endpoint HNDL field therefore must not claim `protected` or `at_risk` from IKE-SA
-evidence alone. A future scoped assessment will carry the IKE-SA conclusion with its own reason
-codes and evidence references.
-
-Proposed IKE interpretation:
-
-| Observation | Global HNDL | Proposed scoped IKE-SA HNDL |
-|---|---|---|
-| Classical KE accepted | `unknown` | `at_risk` |
-| Hybrid KE accepted | `unknown` | `protected_defeasible` |
-| Silence or partial scan | `unknown` | `unknown` |
-| No classical result | `unknown` | `unknown` |
-
-`quantum_vulnerable` on an IKE finding is not the same field as global endpoint HNDL. It
-describes the finding or readiness rollup; it does not prove the complete IPsec tunnel is
-decryptable later.
+A finding can carry `quantum_vulnerable` readiness while
+`summary.interpretation.hndl_exposure` stays
+[`unknown` for IKE](../../src/qureddy/scanners/common/signature_posture.py).
+The collector cannot establish peer authentication or the protection
+of traffic inside an IPsec tunnel.
 
 ## 5. Output contract
 
-All output formats consume the same canonical result:
+In native JSON, the optional [`ScanInterpretation`](../../src/qureddy/core/evaluation.py)
+lives under [`summary`](../../src/qureddy/core/models.py). Follow
+`summary.interpretation.evidence_refs` to the corresponding `evidence[].id`.
 
 ```text
 ScanResult
-  └── interpretation
-       ├── effective
-       ├── axes
-       ├── hndl_exposure              # global scope
-       ├── hygiene_status
-       ├── reason_codes
-       └── evidence_refs
+  └── summary
+       ├── readiness
+       ├── highest_severity
+       ├── quscore
+       └── interpretation
+            ├── effective
+            ├── axes
+            ├── hndl_exposure
+            ├── hygiene_status
+            ├── reason_codes
+            └── evidence_refs
 ```
 
-When scoped IKE assessments are implemented, they must be added to the canonical interpretation
-model, not calculated separately by Rich, JSON, JSONL, or CBOM renderers. Each scoped assessment
-must identify its scope, status, reason codes, and evidence references.
+A [DNS report](../../src/qureddy/scanners/dns/report.py) sets
+`summary.readiness` to `not_applicable` and omits `summary.interpretation`.
+Use `summary.quscore.gaps` to see which DNS controls lack measurements.
+A gap prevents an overall grade. A measured zero still counts toward coverage.
 
-CBOM remains an inventory and provenance projection. It may record the IKE protocol and exact
-observed algorithm proposals, but it must not claim overall IPsec protection from an IKE-SA
-observation.
+An [email policy report](../../src/qureddy/scanners/email/posture.py)
+can have a grade and `summary.interpretation.hndl_exposure` of `unknown`.
+Published policy alone tells you nothing about the exchange a particular
+SMTP connection negotiated.
 
 ## 6. Current implementation boundary
 
-The current shared evaluator has these implemented contracts:
-
-- PQC support, posture axes, HNDL exposure, and hygiene status serialize as distinct fields.
-- KEX semantic signals require canonical finding types and matching readiness values.
-- Classical-only conclusions require observed key-exchange or wallet-signature evidence and
-  emit a reason code; a missing or failed probe is not treated as a clean negative observation.
-- Local IKE probe failures (`local_ike_scan_broken`, timeout, malformed output, and related
-  categories) resolve to `unknown`/`not_testable` with the failure category as provenance.
-- The evaluator normalizes the resolved protocol before applying posture policy. IKE
-  key-establishment evidence keeps global `hndl_exposure` at `unknown`; regression tests cover
-  explicit, evidence-derived, and finding-derived protocol values.
-- Rich, JSON, JSONL, and CBOM consume the canonical scan result.
-
-The following work is planned rather than implemented:
-
-- `ScopedHndlAssessment` is not yet a field on `ScanInterpretation`; issue #625 tracks it.
-- The broader protocol examples and reference-document reconciliation remain in
-  [issue #628](https://github.com/BreachSAFE/qureddy/issues/628). This page documents the status
-  families and IKE boundary but does not complete that issue.
-
-Until the scoped model is added, CISO-facing text must not present a scoped IKE-SA status as
-though it were the global endpoint HNDL posture.
+- A missing probe cannot establish classical-only support. Check the
+  [failure category](../reference/failure-categories.md) and coverage
+  before interpreting `unknown` or `not_testable`.
+- [Certificate](../../src/qureddy/scanners/common/certificate_posture.py)
+  and [wallet](../../src/qureddy/scanners/common/signature_posture.py)
+  evidence can identify signing algorithms while HNDL remains `unknown`.
+- With several recorded email deliveries, the strongest demonstrated
+  capability can coexist with an exposed hop. A recorded classical hop
+  makes HNDL `at_risk` even when another hop used a hybrid exchange.
+- Directory and image scans return Theia's CBOM directly. They have no
+  QuReddy posture summary.
 
 ## 7. Rich4 translation guide
 
-Rich4 is the operator-facing projection of the canonical `ScanResult`. It translates stable
-machine values into readable labels, groups evidence by observation state, and uses color to
-make severity and evidence state scannable. It does not create a second posture model.
+Rich4 translates the [status families](#2-status-families) for terminal
+readers. The [CLI reference](../reference/cli.md#10-output-formats) explains
+how to save the terminal report alongside the underlying JSON.
 
 ### 7.1 The translation path
 
 ```mermaid
 flowchart TD
-    Target["Scan target"] --> Collector["Protocol collector"]
-    Collector --> Evidence["Evidence"]
-    Evidence --> Findings["Findings"]
-    Evidence --> Signals["Semantic signals"]
-    Findings --> Signals
-
-    Signals --> Readiness["Readiness rollup"]
-    Signals --> Axes["Posture axes"]
-    Signals --> HNDL["HNDL exposure"]
-    Signals --> Hygiene["Protocol hygiene"]
-
-    Evidence --> Result["Canonical ScanResult"]
-    Findings --> Result
-    Readiness --> Result
-    Axes --> Result
-    HNDL --> Result
-    Hygiene --> Result
-
-    Result --> Rich4["Rich4"]
-    Result --> JSON["JSON / JSONL"]
-    Result --> CBOM["CycloneDX CBOM"]
+    accTitle: How evidence contributes to a TLS assessment
+    accDescr: Observations and findings determine the interpretation. Findings also determine the highest severity. The summary carries both to Rich4.
+    observations["Evidence"] --> findings["Findings"]
+    observations --> posture["Interpretation"]:::focus
+    findings --> posture
+    findings --> severity["Highest severity"]
+    posture --> report["Scan summary"]
+    severity --> report
+    report --> panel["Rich4 assessment"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
-
-The same canonical value is therefore available to a terminal operator, a machine consumer,
-and a CBOM viewer. Only the presentation changes.
 
 ### 7.2 Canonical status families
 
-| Family | Values | Question answered |
-|---|---|---|
-| `Readiness` | `quantum_safe`, `transitional_hybrid`, `quantum_vulnerable`, `classically_weak`, `unknown`, `not_applicable` | What cryptographic posture was observed? |
-| `Severity` | `critical`, `high`, `medium`, `low`, `info` | How urgently should this finding be handled? |
-| `ObservationType` | `negotiated`, `offered`, `observed`, `inferred`, `not_offered`, `not_testable`, `no_response` | How was the evidence obtained? |
-| `PqcSupport` | `pure_pq_observed`, `hybrid_observed`, `classical_only_observed`, `unknown`, `not_testable` | What PQ capability was observed? |
-| `AxisStatus` | `pure_pq`, `hybrid`, `classical`, `acceptable`, `action_needed`, `unknown`, `not_testable`, `not_applicable` | What is the status of one posture axis? |
-| `HndlExposure` | `protected`, `protected_defeasible`, `at_risk`, `unknown` | What can be concluded about future decrypt-later exposure? |
-| `HygieneStatus` | `ok`, `action_needed`, `weak`, `unknown` | How strong is present-day protocol hygiene? |
-| `Confidence` | `high`, `medium`, `low` | How strong is the finding's evidence chain? |
-| `ProbeRole` | `hybrid_readiness`, `classical_control`, `hybrid_coverage`, `pure_pq_coverage` | Why did the probe run? |
-
-These families are intentionally independent. `classical_only_observed` describes a PQC
-capability result, `action_needed` describes remediation status, and `at_risk` describes HNDL
-exposure. They cannot be substituted for one another.
+Start with the [status table](#2-status-families). For TLS and SSH, Rich4
+translates `summary.readiness` as shown below. Certificate and email scans
+use the interpretation headline when present. DNS reports show the scope
+of publication checks instead.
 
 ### 7.3 Readiness translation
 
 | Canonical value | Rich4 label | Operator meaning | Typical next step |
 |---|---|---|---|
 | `quantum_safe` | `Quantum Safe: OK` | Pure post-quantum protection was observed | Continue monitoring |
-| `transitional_hybrid` | `Hybrid: OK` | Hybrid post-quantum and classical protection was observed | Continue migration and monitor fallback |
+| `transitional_hybrid` | `Hybrid: OK` | TLS negotiated a hybrid exchange or SSH advertised one | Review the observation type and classical alternatives |
 | `quantum_vulnerable` | `Quantum Vulnerable: REVIEW` | Classical key establishment or downgrade exposure was observed | Review key exchange and fallback |
 | `classically_weak` | `Classically Weak: REVIEW` | Broken or severely weak classical crypto was observed | Remediate first |
 | `unknown` | `Unknown: REVIEW` | Evidence was insufficient to determine posture | Resolve probe or dependency limitations |
 | `not_applicable` | `Not applicable` | The readiness question does not apply to this observation | No readiness action |
 
-`Hybrid: OK` is the current operator label for `transitional_hybrid`. It describes an observed
-hybrid key-exchange posture. It is not a claim about general crypto agility, which is a separate
-capability concerning algorithm migration and replacement.
+Check `hndl_exposure` before interpreting `Hybrid: OK`. A separate classical
+control can succeed even when the hybrid probe succeeds.
 
 ### 7.4 Readiness and severity are different dimensions
 
@@ -258,29 +180,31 @@ readiness and severity values.
 
 ```mermaid
 flowchart TD
-    TLS13["TLS 1.3"]
-
-    TLS13 --> HybridProbe["Hybrid readiness probe"]
-    HybridProbe --> MLKEM["X25519MLKEM768 negotiated"]
-    MLKEM --> HybridInfo["info"]
-    MLKEM --> HybridReady["transitional_hybrid"]
-
+    accTitle: Readiness and severity for two TLS 1.3 probes
+    accDescr: The hybrid probe records transitional_hybrid at info severity. The classical control records quantum_vulnerable at low severity. Each finding retains both values.
+    TLS13["TLS 1.3"]:::focus --> HybridProbe["Hybrid readiness probe"]
+    HybridProbe --> MLKEM["X25519MLKEM768 negotiated"]:::result
+    MLKEM -->|Severity| HybridInfo["info"]
+    MLKEM -->|Readiness| HybridReady["transitional_hybrid"]
     TLS13 --> ClassicalProbe["Classical control probe"]
-    ClassicalProbe --> X25519["X25519 negotiated"]
-    X25519 --> ClassicalLow["low"]
-    X25519 --> ClassicalReady["quantum_vulnerable"]
+    ClassicalProbe --> X25519["X25519 negotiated"]:::result
+    X25519 -->|Severity| ClassicalLow["low"]
+    X25519 -->|Readiness| ClassicalReady["quantum_vulnerable"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 | Finding | Readiness | Severity | Interpretation |
 |---|---|---|---|
 | TLS 1.3 negotiated `X25519MLKEM768` | `transitional_hybrid` | `info` | Positive hybrid observation |
 | TLS 1.3 classical control accepted `X25519` | `quantum_vulnerable` | `low` | Classical fallback remains available |
-| TLS 1.0 or TLS 1.1 offered | `quantum_vulnerable` | `medium` | Deprecated protocol exposure |
-| TLS accepted `DES-CBC3-SHA` | `classically_weak` | `critical` | Known-weak cipher exposure |
-| Certificate uses RSA or ECDSA | `not_applicable` | `info` | Classical authentication evidence |
+| TLS 1.0 or TLS 1.1 offered | `classically_weak` | `medium` | Deprecated protocol exposure |
+| TLS 1.0 accepted `DES-CBC3-SHA` | `classically_weak` | `critical` | Weak cipher on a deprecated protocol |
+| Certificate issuer used RSA or ECDSA | `not_applicable` | `info` | Issuer signature observation |
 
-Rich4 colors the complete finding row by severity. Protocol colors in the evidence table are
-visual age cues only; they are not severity or readiness values.
+The [legacy TLS rules](../../src/qureddy/scanners/tls/_legacy_findings.py)
+keep protocol and cipher findings separate. A deprecated version and a
+weak cipher on that version can produce both rows in the same report.
 
 ### 7.5 Evidence-state translation
 
@@ -290,72 +214,42 @@ visual age cues only; they are not severity or readiness values.
 | `offered` | Offered | The endpoint exposed or accepted the option in a capability sweep |
 | `observed` | Observed | Direct evidence was collected, such as a certificate signature |
 | `inferred` | Inferred | The result was derived from protocol facts |
-| `not_offered` | Not offered | The endpoint explicitly did not offer the tested option |
+| `not_offered` | Not offered | The peer declined the option or a completed sweep found no acceptance |
 | `not_testable` | Not testable | The scanner could not perform the test |
 | `no_response` | No response | The endpoint did not provide a usable response |
 
 ```mermaid
 flowchart TD
-    Evidence["Evidence record"]
-    Evidence --> Negotiated["Negotiated"]
-    Evidence --> Offered["Offered"]
-    Evidence --> Observed["Observed"]
-    Evidence --> Inferred["Inferred"]
-    Evidence --> NotOffered["Not offered"]
-    Evidence --> NotTestable["Not testable"]
-    Evidence --> NoResponse["No response"]
-
-    Negotiated --> Direct["Direct protocol selection"]
-    Offered --> Capability["Capability exposure"]
-    Observed --> Direct
-    Inferred --> Derived["Derived conclusion"]
-    NotOffered --> Negative["Confirmed negative capability"]
-    NotTestable --> Unresolved["Unresolved test"]
-    NoResponse --> Unresolved
+    accTitle: How to read the seven evidence states
+    accDescr: Negotiated records a protocol selection. A capability check distinguishes an offer from an explicit rejection. Other facts can be observed or inferred. A check that could not run or got no reply remains unresolved.
+    Record["Evidence record"]:::focus --> Resolved{"Check resolved?"}
+    Resolved -->|Yes| Kind{"What did it establish?"}
+    Resolved -->|No| Gap{"Why unresolved?"}
+    Gap -->|Test unavailable| Untested["Not testable"]
+    Gap -->|No usable reply| Silent["No response"]
+    Kind -->|Protocol selection| Negotiated["Negotiated"]:::result
+    Kind -->|Capability| Option{"Option available?"}
+    Kind -->|Other fact| Source{"How established?"}
+    Option -->|Yes| Offered["Offered"]
+    Option -->|No| Rejected["Not offered"]
+    Source -->|Directly| Observed["Observed"]
+    Source -->|By deduction| Inferred["Inferred"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-Rich4 uses the following state palette:
+### 7.6 Assessment panel
 
-| State | Color |
-|---|---|
-| Negotiated | Bright blue |
-| Offered | Yellow |
-| Observed | Cyan |
-| Inferred | Magenta |
-| Not offered | Dim |
-| Not testable | Yellow |
-| No response | Red |
-
-### 7.6 Outcome panel
-
-The Outcome panel is the compact operator summary. It answers three questions: what posture was
-observed, how serious is the worst finding, and what should happen next.
-
-| Field | Canonical source | Rich4 role |
-|---|---|---|
-| Readiness | `summary.readiness` | Overall readiness translation |
-| Highest severity | `summary.highest_severity` and finding count | Urgency summary |
-| NIST levels | `summary.nist_quantum_security_levels` | Observed PQ category summary |
-| Recommendation | `interpretation.recommended_action` | Canonical next action |
-
-Example:
-
-```text
-Outcome
-
-  Readiness          Hybrid: OK
-  Highest severity   Critical · 7 total
-  NIST levels        0, 3
-  Recommendation     Remove weak algorithms and re-scan the endpoint.
-```
-
-The Outcome panel is a rollup. The evidence and findings tables remain the source for the
-underlying observations and decisions.
+[`_print_assessment`](../../src/qureddy/output/rich4/assessment.py) displays
+the grade and its scope alongside readiness and the highest finding severity.
+It adds `summary.interpretation.recommended_action` when an interpretation
+exists. For DNS, check the direct publication and coverage rows to understand
+why the report might lack a grade.
 
 ### 7.7 NIST levels
 
-NIST quantum security level is metadata about the observed cryptographic mechanism. It is not a
-severity value and it is not a readiness verdict.
+The NIST level describes an observed cryptographic mechanism. Read the
+finding's severity and the report's readiness separately.
 
 | Value | Translation |
 |---:|---|
@@ -373,91 +267,54 @@ severity value and it is not a readiness verdict.
 
 ### 7.8 Provenance and identifiers
 
-```mermaid
-flowchart LR
-    Scan["scan_id"] --> Asset["asset_id"]
-    Asset --> Evidence["evidence_id"]
-    Evidence --> Finding["finding_id"]
-    Finding --> Hash["finding_hash"]
+In native JSON, match `findings[].evidence_ids` to `evidence[].id`.
+Read the source, runtime and probe role on the linked observation.
+`findings[].rule_id` identifies the rule that interpreted it.
 
-    Evidence --> Runtime["runtime"]
-    Evidence --> Probe["probe_role"]
-    Finding --> Rule["rule_id"]
-```
-
-| Identifier | Purpose |
-|---|---|
-| `scan_id` | One scanner execution against a target |
-| `asset_id` | Stable identity of the endpoint or account |
-| `evidence_id` | One observed fact or probe result |
-| `finding_id` | One finding instance in one scan |
-| `finding_hash` | Stable finding content identity for deduplication |
-| `rule_id` | Policy rule that produced the finding |
-
-A rerun receives a new `scan_id` while retaining the same deterministic `asset_id` when the
-target identity is unchanged.
+Use `scan.scan_id` to group reports from one execution. Compare
+`assets[].identity_hash` and `findings[].finding_hash` across runs.
+The [scan identity guide](../architecture/scan-identity.md) explains
+when those hashes change.
 
 ### 7.9 Cross-format contract
 
 ```mermaid
 flowchart TD
-    Result["One immutable ScanResult"]
-    Result --> Rich4["Rich4"]
-    Result --> JSON["JSON"]
-    Result --> JSONL["JSONL / Nuclei"]
+    accTitle: Who consumes each report format
+    accDescr: Rich4 serves terminal users, JSON and native JSONL serve machine consumers, Nuclei JSONL feeds DefectDojo and the visualizer reads the CycloneDX inventory.
+    Result["One immutable ScanResult"]:::focus --> Rich4["Rich4"]
+    Result --> JSON["JSON and JSONL"]
+    Result --> Nuclei["Nuclei JSONL"]
     Result --> CBOM["CycloneDX CBOM"]
-
-    Rich4 --> Operator["Human operator"]
+    Rich4 --> Operator["Operator"]
     JSON --> API["Machine consumer"]
-    JSONL --> DefectDojo["DefectDojo"]
-    CBOM --> Viewer["BreachSAFE CBOM Visualizer"]
+    Nuclei --> DefectDojo["DefectDojo"]
+    CBOM --> Viewer["BreachSAFE CBOM<br/>Visualizer"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-The following fields retain the same meaning in every projection:
-
-- `scan_id`
-- `asset_id`
-- `evidence_id`
-- `finding_id`
-- `finding_hash`
-- `rule_id`
-- `title`
-- `severity`
-- `readiness`
-- NIST level
-- runtime
-- evidence references
+Projections expose different subsets of the result. For example, native JSONL
+includes a final summary, while Nuclei JSONL emits findings only. Keep the
+[native JSON](../reference/json-schema.md) when you need the full set of
+evidence links.
 
 ### 7.10 Worked example
 
-```text
-Target: example.com:443
-
-Negotiated
-  TLSv1.3  X25519MLKEM768  NIST 3
-  TLSv1.3  X25519           NIST 0
-
-Findings
-  LOW   TLSv1.3  Classical X25519 available on TLS 1.3 control probe
-  INFO  TLSv1.3  TLS 1.3 negotiated a post-quantum hybrid group
-
-Outcome
-  Readiness          Hybrid: OK
-  Highest severity   LOW
-  NIST levels        0, 3
-```
-
-This represents hybrid protection plus a separately observed classical fallback path. The
-protocol version is shared; the probe role, algorithm, readiness, and severity remain distinct.
+A TLS 1.3 probe negotiates `X25519MLKEM768`. A second probe negotiates
+`X25519`. With only these two findings, **Assessment** shows `Hybrid: OK`
+and a highest severity of `low`. The inventory includes NIST levels 3
+and 0. The classical control explains why the same result records
+`protected_defeasible` under `summary.interpretation.hndl_exposure`.
 
 ### 7.11 Source map
 
 | Concern | Source |
 |---|---|
-| Canonical enum values | `src/qureddy/core/vocabulary.py` |
-| Finding title and severity | `src/qureddy/core/policy.py` |
-| Canonical result model | `src/qureddy/core/models.py` |
-| Posture evaluation | `src/qureddy/scanners/common/posture.py` |
-| Rich4 translation | `src/qureddy/output/rich4/render.py` and `styles.py` |
-| Developer class graph | `docs/architecture/data-model.md` |
-| User scan guidance | `docs/how-to/scan-tls.md` |
+| Canonical enum values | [`core/vocabulary.py`](../../src/qureddy/core/vocabulary.py) |
+| TLS key exchange findings | [`core/policy.py`](../../src/qureddy/core/policy.py) |
+| Canonical result | [`core/models.py`](../../src/qureddy/core/models.py) |
+| Posture evaluation | [`scanners/common/posture.py`](../../src/qureddy/scanners/common/posture.py) |
+| Assessment panel | [`output/rich4/assessment.py`](../../src/qureddy/output/rich4/assessment.py) |
+| Developer class graph | [Data model](../architecture/data-model.md) |
+| TLS scan guidance | [Scan a TLS endpoint](../how-to/scan-tls.md) |

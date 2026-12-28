@@ -1,106 +1,116 @@
 # Harvest now, decrypt later
 
-[![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
-[![SCF Quantum Security](https://img.shields.io/badge/SCF-QTS%20domain-4b5563?style=flat-square)](https://securecontrolsframework.com/faqs/scf-qts-domain-quantum-security)
-[![NIST PQC](https://img.shields.io/badge/NIST-PQC%20project-005ea8?style=flat-square)](https://csrc.nist.gov/projects/post-quantum-cryptography)
-[![Is it Q-Day?](https://img.shields.io/badge/Is%20it-Q--Day%3F-8a2be2?style=flat-square)](https://isitqday.com/)
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
 
-Harvest now, decrypt later (HNDL) is the confidentiality risk that gives
-post-quantum key exchange migration its present-day timeline. An adversary can
-retain encrypted traffic now and attempt decryption when a later capability
-breaks the original key exchange.
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
+A mail gateway can negotiate a hybrid TLS connection and still deliver
+a message signed with RSA. **Can someone read a recorded session later?**
+Look at the key exchange. **Could someone forge a signature in the future?**
+Look at the signing key. One QuReddy delivery report shows both outcomes.
 
 ## Contents
 
-1. [Threat sequence](#1-threat-sequence)
-2. [Why ephemeral classical exchange is affected](#2-why-ephemeral-classical-exchange-is-affected)
-3. [Why migration cannot wait](#3-why-migration-cannot-wait)
-4. [What hybrid exchange protects](#4-what-hybrid-exchange-protects)
-5. [What it does not protect](#5-what-it-does-not-protect)
-6. [How QuReddy uses this model](#6-how-qureddy-uses-this-model)
-7. [Related documentation](#7-related-documentation)
-8. [Further viewing](#8-further-viewing)
+1. [What remains at risk](#1-what-remains-at-risk)
+2. [Read a real delivery report](#2-read-a-real-delivery-report)
+3. [Interpret a TLS fallback](#3-interpret-a-tls-fallback)
+4. [Decide what to change first](#4-decide-what-to-change-first)
 
-## 1. Threat sequence
+## 1. What remains at risk
 
-The HNDL sequence is:
+Harvest now, decrypt later (HNDL) is the risk that someone stores encrypted
+traffic today and can read it while the information still matters.
+Consider a medical record sent through a gateway in January. Upgrading that
+gateway in June can protect later connections. It cannot change the
+protection on a copy of January’s traffic.
 
-1. an adversary records an encrypted session and its public handshake data;
-2. the adversary stores those bytes;
-3. a later cryptanalytic capability breaks the classical key exchange;
-4. the adversary derives the historical session secret and attempts
-   decryption.
+A fresh, ephemeral classical key exchange can provide forward secrecy
+against later compromise of a long-term signing key. That guarantee assumes
+the exchange itself remains secure. A hybrid group such as `X25519MLKEM768`
+combines a classical exchange with ML-KEM. See [NIST’s explanation of HNDL](https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography)
+and the [TLS hybrid key agreement standard](https://www.rfc-editor.org/rfc/rfc10024.html).
 
-The target data must remain sensitive long enough for the later step to
-matter. The required protection date therefore depends on data lifetime and
-migration time, not only on a forecast for quantum hardware.
+## 2. Read a real delivery report
 
-## 2. Why ephemeral classical exchange is affected
+Open the [saved delivery JSON](../../tests/artifacts/reports/delivery.json)
+or run this from the repository root with `jq`. It reads the recorded
+evidence without contacting a mail server.
 
-TLS 1.3 X25519 creates an ephemeral shared secret. Destroying the ephemeral
-private values provides forward secrecy against later compromise of a
-long-term certificate key.
+```sh
+jq '{
+  assessment: (.summary.quscore | {scope, status, score, rating}),
+  exposure: .summary.interpretation.hndl_exposure,
+  exchange: [.evidence[] | .negotiated_group | select(.)],
+  signing: [.evidence[] | select(.evidence_type == "email.dkim.signature")
+            | {algorithm, key_bits}]
+}' tests/artifacts/reports/delivery.json
+```
 
-A sufficiently capable quantum computer changes the assumption for the
-elliptic-curve discrete logarithm problem itself. The captured public exchange
-can then become useful even though the ephemeral private values were erased.
-Forward secrecy against classical long-term key compromise is not the same as
-post-quantum confidentiality.
+| Reported field | Result | What it tells you |
+| --- | --- | --- |
+| Delivery assessment | 725 (B), `limited` | The receipt covers one recorded delivery. It lacks the SMTP peer certificate check. |
+| Negotiated group | `X25519MLKEM768` | The recorded TLS 1.3 hop used a hybrid exchange. |
+| HNDL exposure | `protected` | QuReddy observed protection on that hop. Other relays and mailbox storage remain outside the measurement. |
+| DKIM signing | `rsa-sha256`, 2048 bits | The saved verification passed. Future signature forgery remains a separate concern. |
 
-## 3. Why migration cannot wait
+```mermaid
+flowchart TD
+    accTitle: One delivery has separate transport and signing evidence
+    accDescr: The recorded SMTP hop used hybrid key exchange. An RSA signature passed verification. The report cannot establish the protection of other relays.
+    Mail["Saved delivery · 725 B"]:::focus --> Hop["One SMTP hop"]
+    Mail --> Key["DKIM signature"]
+    Hop --> K["X25519MLKEM768"]
+    K --> H["HNDL protected on this hop"]:::result
+    Key --> DK["RSA-2048 · reported pass"]
+    DK --> R["Review future forgery risk"]:::result
+    Mail -.-> Unknown["Other hops unknown"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
-Protection added after a session was captured cannot change that historical
-session. An operator needs the post-quantum contribution in place before the
-sensitive traffic crosses the network.
+DKIM authenticates signed message content. Replacing a signing key cannot
+change an earlier TLS exchange. NIST specifies key establishment in
+[FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) and a digital signature
+scheme in [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final).
+A signature standard alone does not establish support in a mail protocol.
 
-Migration also takes time across clients, servers, proxies, load balancers,
-inspection systems, and operational policy. Evidence about current
-negotiation is needed before scheduling that work.
+## 3. Interpret a TLS fallback
 
-## 4. What hybrid exchange protects
+For a TLS endpoint, compare `summary.interpretation.hndl_exposure` with
+the negotiated groups and probe coverage. QuReddy can observe a hybrid
+exchange on one connection and a classical exchange on another.
 
-A correctly designed hybrid key exchange combines classical and post-quantum
-secret contributions. Breaking the classical contribution later should not be
-enough to derive the session key while the post-quantum contribution remains
-secure.
+| TLS evidence | HNDL exposure | Decision |
+| --- | --- | --- |
+| Hybrid or post-quantum exchange observed, no classical path observed | `protected` | Confirm that the client paths you care about were covered. |
+| Both hybrid or post-quantum and classical paths observed | `protected_defeasible` | Identify clients that still negotiate the classical option. |
+| Only classical exchanges observed | `at_risk` | Prioritize paths carrying long-lived secrets. |
+| No usable key exchange observation | `unknown` | Check reachability and missing probes before drawing a conclusion. |
 
-For TLS, QuReddy requests `X25519MLKEM768` and records the negotiated group.
-For SSH, it records recognized hybrid key exchanges in the server offer. These
-are endpoint observations, not a proof about every connection path.
+These are [TLS decisions](../../src/qureddy/scanners/common/posture.py).
+For email, an actual [recorded classical hop](../../src/qureddy/scanners/email/posture.py)
+puts the delivery `at_risk` even if another hop used hybrid exchange.
+A mail policy alone leaves exposure `unknown`. A standalone DNS assessment
+omits the traffic interpretation altogether.
 
-## 5. What it does not protect
+## 4. Decide what to change first
 
-Hybrid key exchange does not by itself protect:
+1. **Rank the data.** Record how long each class of traffic must remain
+   confidential. Account for the time needed to update clients, proxies and
+   partner gateways. A hardware forecast cannot supply that business deadline.
+2. **Measure each path.** [Check one SMTP connection](../reference/cli.md#smtp-server-targets)
+   for peer verification. [Check TLS after STARTTLS](../how-to/scan-tls.md)
+   to look for fallback paths. An SSH offer alone cannot establish what a
+   particular client selected.
+3. **Separate the fixes.** Track key exchange migration and signing key
+   replacement separately. Verify client compatibility before withdrawing a
+   fallback. Compare the same targets and coverage after the change.
 
-- sessions captured before hybrid deployment;
-- data available in plaintext at a compromised endpoint;
-- future active impersonation through vulnerable authentication;
-- certificate trust, hostname, revocation, or chain validation;
-- traffic on another endpoint or path;
-- application data stored outside the protected session.
-
-Authentication migration and key exchange migration are related but separate
-work.
-
-## 6. How QuReddy uses this model
-
-QuReddy treats a recognized hybrid key exchange as
-`transitional_hybrid`. Classical-only key exchange is
-`quantum_vulnerable`. Collection failure remains `unknown`.
-
-The scanner reports observations and findings. It does not estimate a quantum
-computer date, calculate data sensitivity, select a business deadline, or
-perform remediation.
-
-## 7. Related documentation
-
-- [Why hybrid post-quantum](why-hybrid-pq.md)
-- [Threat model](threat-model.md)
-- [NIST post-quantum cryptography project](https://csrc.nist.gov/projects/post-quantum-cryptography)
-
-## 8. Further viewing
-
-[![Your Encryption Isn't Quantum Safe, IBM Technology](https://img.youtube.com/vi/ecvCfTPRBrI/hqdefault.jpg)](https://www.youtube.com/watch?v=ecvCfTPRBrI)
-
-- [Your Encryption Isn't Quantum Safe](https://www.youtube.com/watch?v=ecvCfTPRBrI) (IBM Technology): a short explainer of the harvest-now-decrypt-later threat.
-- [Is it Q-Day?](https://isitqday.com/): a running estimate of when a cryptographically relevant quantum computer arrives.
+Continue with the [email security masterclass](../how-to/scan/masterclass/email-security.md),
+the [posture fields](posture-status-model.md#5-output-contract) or
+[NIST’s migration project](https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc).

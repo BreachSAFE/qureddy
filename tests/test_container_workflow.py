@@ -8,6 +8,7 @@ Repository README -> Docker Hub overview -> link, command and byte checks
 
 from __future__ import annotations
 
+import shlex
 from pathlib import Path
 
 import pytest
@@ -164,8 +165,12 @@ def test_docker_quick_start_runs_without_a_checkout() -> None:
     for readme in (original, render(original)):
         command = readme.split("```", 2)[1].splitlines()[1:]
         assert len(command) == 1
-        assert command[0].startswith("docker run --rm --network none docker.io/breachsafe/qureddy:")
-        assert " scan cert /etc/ssl/certs/ISRG_Root_X1.pem" in command[0]
+        args = shlex.split(command[0])
+        assert args[:2] == ["docker", "run"]
+        image = args.index("docker.io/breachsafe/qureddy:latest")
+        assert sorted(args[2:image]) == ["--network", "--pull=always", "--rm", "none"]
+        assert args[args.index("--network") + 1] == "none"
+        assert args[image + 1 : image + 4] == ["scan", "cert", "/etc/ssl/certs/ISRG_Root_X1.pem"]
         assert "$" not in command[0]
         commands.append(command[0])
     assert commands[0] == commands[1]

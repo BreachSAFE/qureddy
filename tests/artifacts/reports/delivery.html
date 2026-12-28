@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+
+
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -7,7 +9,30 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Inter', system-ui, sans-serif; background: #f8f9fa; color: #1a1a1a; }
     .font-mono { font-family: 'JetBrains Mono', monospace; }
-    .page { width: 210mm; min-height: 297mm; margin: 0 auto; background: white; position: relative; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+     
+    @page { size: A4; margin: 0; }
+    .page { width: 210mm; min-height: 297mm; margin: 0 auto; padding-bottom: 4rem; background: white; position: relative; }
+    @media print { html { font-size: 15px; } body { background: white; } }
+    .quscore-card > div:first-child { width: 65%; min-width: 0; overflow-wrap: anywhere; }
+    .quscore-card, .info-grid, .finding-card, .status-card { break-inside: avoid; }
+    .finding-card .gap-2 svg { flex: none; margin-right: 0.5rem; }
+    .finding-card .gap-2 { width: 80%; min-width: 0; overflow-wrap: anywhere; }
+    .finding-card .gap-2 > span:first-of-type { flex: auto; }
+    .status-card > div:last-child { max-width: 90%; }
+
+    .dns-table { width: 100%; border-collapse: collapse; text-align: left; }
+    .dns-table th, .dns-table td { padding: 0.35rem; border-bottom: 1px solid #e5e7eb; }
+    .dns-table td:first-child { width: 44%; overflow-wrap: anywhere; }
+    .dns-table tr, .detail-line { break-inside: avoid; }
+    .detail-line { margin-top: 0.45rem; line-height: 1.4; overflow-wrap: anywhere; }
+    .policy-summary { display: flex; align-items: baseline; justify-content: space-between; }
+    .quscore-card.dns-card { padding: 1.25rem 2.5rem; }
+    .dns-scope { width: 35%; padding: 0.75rem; overflow-wrap: anywhere; line-height: 1.35; }
+    .policy-units { color: #0f6465; font-weight: 600; }
+    .policy-table td:first-child { width: auto; }
+    .policy-table td:last-child, .policy-table th:last-child { width: 5rem; text-align: right; }
+    .findings-section h2, .policy-summary { break-after: avoid; }
+    .dns-table thead { display: table-header-group; }
 
     .header-strip { height: 6px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
 
@@ -27,16 +52,16 @@
     .quscore-card-c { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, white 100%); border: 1px solid #fcd34d; }
     .quscore-card-d { background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 50%, white 100%); border: 1px solid #fecaca; }
 
-    .score-container { display: flex; align-items: baseline; gap: 1rem; }
+    .score-container { white-space: nowrap; }
     .score-number { font-size: 5rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
-    .score-grade { font-size: 3.5rem; font-weight: 600; line-height: 1; }
+    .score-grade { font-size: 3.5rem; font-weight: 600; line-height: 1; margin-left: 1rem; }
 
     .score-d { color: #dc2626; }
     .score-c { color: #f59e0b; }
     .score-b { color: #22c55e; }
     .score-a { color: #009da6; }
 
-    .nist-box { text-align: center; padding: 1.25rem 1.75rem; border-radius: 12px; }
+    .nist-box { flex: none; text-align: center; padding: 1.25rem 1.75rem; border-radius: 12px; }
     .nist-box-good { background: #f0fdfa; border: 1px solid #99f6e4; }
     .nist-box-bad { background: white; border: 1px solid #fecaca; }
 
@@ -44,6 +69,12 @@
     .info-card { padding: 1rem 1.25rem; background: #f8f9fa; border-radius: 10px; border: 1px solid #e5e7eb; }
 
     .findings-section { margin: 1.5rem 2rem; }
+    @page certificate { size: A4; margin: 16mm; }
+    .certificate { page: certificate; break-before: page; background: white; }
+    .certificate h2, .certificate p { break-after: avoid; overflow-wrap: anywhere; }
+    .certificate pre { white-space: pre; font-size: 0.84rem; line-height: 1.25; font-variant-ligatures: none; }
+    .certificate-link { color: #0f6465; }
+    @media screen { .certificate { max-width: 210mm; margin: 1rem auto; padding: 2rem; overflow-x: auto; } }
     .finding-card { padding: 1rem 1.25rem; background: white; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 0.75rem; border-left: 4px solid; }
 
     .finding-critical { border-left-color: #dc2626; background: linear-gradient(90deg, #fef2f2 0%, white 30%); }
@@ -61,12 +92,12 @@
 
     .cwe-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.5rem; background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%); color: white; font-size: 0.7rem; border-radius: 4px; margin-left: 0.5rem; }
 
-    .status-card { margin: 1.5rem 2rem; padding: 1.5rem 1.75rem; border-radius: 12px; display: flex; align-items: flex-start; gap: 1rem; }
+    .status-card { margin: 1.5rem 2rem; padding: 1.5rem 1.75rem; border-radius: 12px; display: flex; align-items: flex-start; }
     .status-card-good { background: linear-gradient(135deg, #f0fdfa 0%, #ecfdf5 100%); border: 1px solid #a7f3d0; }
     .status-card-mixed { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); border: 1px solid #fcd34d; }
     .status-card-bad { background: linear-gradient(135deg, #fef2f2 0%, #fff5f5 100%); border: 1px solid #fecaca; }
 
-    .status-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .status-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 1rem; }
     .status-icon-good { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); }
     .status-icon-mixed { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
     .status-icon-bad { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
@@ -74,10 +105,10 @@
 
     footer { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(180deg, white 0%, #f8fafb 100%); border-top: 1px solid #e5e7eb; }
     .footer-inner { padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
-    .footer-links { display: flex; gap: 1.25rem; }
-    .footer-link { display: inline-flex; align-items: center; gap: 0.35rem; color: #6b7280; text-decoration: none; font-size: 0.7rem; transition: color 0.15s; }
+    .footer-links { white-space: nowrap; }
+    .footer-link { display: inline-block; margin-right: 1rem; color: #6b7280; text-decoration: none; font-size: 0.7rem; }
     .footer-link:hover { color: #009da6; }
-    .footer-link svg { flex-shrink: 0; }
+    .footer-link svg { vertical-align: middle; }
     .footer-strip { height: 3px; background: linear-gradient(90deg, #009da6 0%, #00c4b4 50%, #009da6 100%); }
 
     .label { font-size: 0.7rem; color: #6b7280; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -92,7 +123,6 @@
     .flex { display: flex; }
     .items-center { align-items: center; }
     .justify-between { justify-content: space-between; }
-    .gap-2 { gap: 0.5rem; }
   </style>
 </head>
 <body>
@@ -103,19 +133,21 @@
     <header>
       <div>
         <h1 class="font-mono" style="font-size: 1.1rem; font-weight: 600; letter-spacing: 0.1em; color: #1e293b;">BREACHSAFE</h1>
-        <p class="font-mono text-xs text-muted mt-1">QuReddy Report v0.12.0</p>
+        <p class="font-mono text-xs text-muted mt-1">QuReddy Report v0.15.8</p>
       </div>
       <div style="text-align: right;">
-        <p class="font-mono text-xs text-muted">2026-12-25 17:21 UTC</p>
-        <p class="font-mono mt-1" style="font-size: 0.6rem; color: #9ca3af;">qr-scan-email-qureddy-test-20261225T172132Z-2354288a5a4869c831f0</p>
+        <p class="font-mono text-xs text-muted">2026-12-28 01:55 UTC</p>
+        <p class="font-mono mt-1" style="font-size: 0.6rem; color: #9ca3af;">qr-scan-email-qureddy-test-20261228T015511Z-f8579c49aec8ffc98531</p>
       </div>
     </header>
 
     
     <div class="quscore-card quscore-card-b">
       <div>
+        
         <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em;">TARGET</p>
         <p class="font-mono mt-1 score-b" style="font-size: 1rem;">email://qureddy.test</p>
+        
         <p class="font-mono text-xs text-muted" style="letter-spacing: 0.08em; margin-top: 1.5rem;">QUSCORE™</p>
         
         <div class="score-container" style="margin-top: 0.5rem;">
@@ -123,13 +155,23 @@
           <span class="score-grade score-b">B</span>
         </div>
         
+        
+        <p class="font-mono mt-1">Delivery · Limited</p>
+        
+        
       </div>
+      
       <div class="nist-box" style="background: #f1f5f9; color: #334155;">
         <p class="font-mono text-xs">READINESS</p>
         <p style="font-size: 1.25rem; font-weight: 600;">unknown</p>
         <p class="font-mono text-xs mt-1">NIST INVENTORY</p>
         <p class="font-mono">0, 3</p>
+        
+        
+        
+        
       </div>
+      
     </div>
 
     
@@ -165,6 +207,18 @@
     </div>
 
     
+    <section class="findings-section">
+      <h2 class="label font-mono mb-2">Signature observations</h2>
+      <p class="detail-line text-sm">DKIM · RSA-2048 (rsa-sha256) · reported. Future quantum signature forgery risk if used.</p>
+    </section>
+    
+
+    
+
+    
+
+    
+    
     <div class="findings-section">
       <p class="label font-mono mb-3">FINDINGS</p>
 
@@ -181,6 +235,7 @@
           <span class="severity-badge severity-info font-mono">Info</span>
         </div>
         <p class="text-muted text-sm mt-2">DKIM (saved pass) · qureddy.test · delivery · RSA-2048</p>
+        
       </div>
       
       <div class="finding-card finding-info">
@@ -195,11 +250,14 @@
           <span class="severity-badge severity-info font-mono">Info</span>
         </div>
         <p class="text-muted text-sm mt-2">SMTP session · qureddy.test · TLSv1.3 · TLS_AES_256_GCM_SHA384</p>
+        
       </div>
       
 
       
     </div>
+
+    
 
     
     <footer>
@@ -227,5 +285,6 @@
       <div class="footer-strip"></div>
     </footer>
   </div>
+  
 </body>
 </html>

@@ -1,177 +1,80 @@
 # Use cases and live examples
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
-Use this guide to turn a specific cryptography or quantum-readiness question
-into a QuReddy scan. The examples use public endpoints and read-only probes;
-run them only when you are authorized to test the target.
+Choose a scan by the question you need to answer. Then check the
+coverage and evidence before deciding what changed. Run network scans
+only against targets you are authorized to test.
 
 ## Contents
 
-1. [Establish a public-edge baseline](#1-establish-a-public-edge-baseline)
-2. [Find weak TLS exposure](#2-find-weak-tls-exposure)
-3. [Check a STARTTLS upgrade](#3-check-a-starttls-upgrade)
-4. [Review SSH and VPN negotiation](#4-review-ssh-and-vpn-negotiation)
-5. [Review public wallet exposure](#5-review-public-wallet-exposure)
-6. [Inventory directories and images](#6-inventory-directories-and-images)
-7. [Save the evidence bundle](#7-save-the-evidence-bundle)
-8. [Read the result](#8-read-the-result)
+1. [Choose the right scan](#1-choose-the-right-scan)
+2. [Read the result](#2-read-the-result)
+3. [Compare two scans](#3-compare-two-scans)
 
-## 1. Establish a public-edge baseline
+## 1. Choose the right scan
 
-Start with a service you operate, then compare the result over time after
-changing TLS configuration. These public endpoints are useful smoke targets:
+| Question | Procedure | Evidence limit |
+| --- | --- | --- |
+| Can a web service negotiate hybrid key exchange? | [Scan TLS](scan-tls.md#2-scan-a-direct-tls-endpoint), optionally [by IP with SNI](scan-ip-with-sni.md) | Inspect the negotiated group and the separate classical control. |
+| Does the service support an upgrade to TLS? | [Check STARTTLS](scan-tls.md#3-scan-a-starttls-endpoint) | A direct TLS listener on another port cannot answer this. |
+| What does a mail domain publish? | [Check DNS](../reference/cli.md#mail-domain-dns) or [mail policy](scan/masterclass/email-security.md#4-check-published-policy) | Published records cannot establish the session a particular delivery used. |
+| What protected a delivery? | [Read the recorded SMTP session](scan/masterclass/email-security.md#3-read-the-smtp-session) or [verify the original message](scan/masterclass/email-security.md#2-verify-a-message-and-change-one-line) | Check transport and signature evidence separately. |
+| Which algorithms can an SFTP client choose? | [Read the SSH offer](scan-ssh.md#4-read-the-verdict) | Evidence ends before login and session negotiation. |
+| Did a VPN gateway respond? | [Interpret the IKE probes](scan-ike.md#5-interpret-the-result) | Rejection indicates a response. Silence leaves support unknown. |
+| Has a public wallet key been observed? | [Choose a provider](../reference/cli.md#6-qureddy-scan-wallet) and [check account evidence](../architecture/wallet-scanner-views.md#2-account-evidence-and-coverage) | Online lookups disclose the address. Inferred publication differs from observed key bytes. |
+| Which certificates or algorithms are present? | [Inspect certificates](../reference/cli.md#offline-certificates), [a directory](../reference/cli.md#7-qureddy-scan-dir) or [an image](../reference/cli.md#8-qureddy-scan-image) | Files alone cannot establish live use. Theia returns an inventory for directories and images. |
 
-```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls www.google.com --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls www.cloudflare.com --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls pq.cloudflareresearch.com --format rich
-```
+## 2. Read the result
 
-The Rich report shows the negotiated protocol, key exchange, certificate
-signatures, readiness assessment, and probe limits. Use JSON when a pipeline
-needs the complete canonical scan document:
-
-```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls www.google.com --format json > google-tls.json
-```
-
-## 2. Find weak TLS exposure
-
-BadSSL publishes deliberately weak services for controlled verification of
-TLS scanners. These targets demonstrate protocol and cipher findings without
-requiring credentials:
-
-```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls tls-v1-2.badssl.com:1012 --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls tls-v1-1.badssl.com:1011 --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls tls-v1-0.badssl.com:1010 --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls rc4.badssl.com:443 --format rich
-```
-
-The result identifies the protocol and suite accepted by the endpoint and
-attaches severity and CWE data to findings when the rule defines them. A weak
-posture is still a completed scan; inspect the report and exit code together.
-
-## 3. Check a STARTTLS upgrade
-
-STARTTLS can leave a service looking healthy when only the direct TLS listener
-has been checked. Probe the cleartext service port so QuReddy can record the
-upgrade and the TLS session that follows it:
-
-```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls smtp.gmail.com:587 --starttls smtp --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls imap.gmail.com:143 --starttls imap --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls pop.gmail.com:110 --starttls pop3 --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls jabber.org:5222 --starttls xmpp --format rich
-```
-
-Supported modes are SMTP, POP3, IMAP, FTP, XMPP, XMPP server, Telnet, IRC,
-MySQL, PostgreSQL, LMTP, NNTP, Sieve, and LDAP. Use the cleartext service port
-for the selected mode; see the [STARTTLS profile reference](../reference/starttls-profiles.md)
-for the complete profile catalog and port guidance.
-
-## 4. Review SSH and VPN negotiation
-
-For SSH, review the server’s algorithm offer before changing an SSH policy or
-retiring a classical fallback:
-
-```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan ssh github.com --format rich
-```
-
-For IKE, inspect the responder's transforms and explicit responses:
-
-```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan ike strongswan.org --format rich
-```
-
-SSH evidence comes from the server identification and KEXINIT offer. IKE
-evidence comes from responder discovery and the stock `ike-scan` tool report;
-the output keeps that evidence boundary visible.
-
-## 5. Review public wallet exposure
-
-Use a published Bitcoin test vector to check the address format. The
-[Taproot example](../../README.md#21-ssh-starttls-and-public-wallets)
-comes from [BIP 350](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki#test-vectors).
-The older example is the [Bitcoin genesis address](https://blockstream.info/address/1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa).
-
-| Bitcoin example | `network` | `address.encoding` | `script.type` |
-| --- | --- | --- | --- |
-| BIP 350 Taproot | `mainnet` | `bech32m` | `v1_p2tr` |
-| Genesis address | `mainnet` | `base58check` | `p2pkh` |
-
-These fields describe the address itself. Online lookups send the public
-identifier to an indexer or RPC service. Keep private keys and recovery
-phrases out of scan inputs.
-
-## 6. Inventory directories and images
-
-Use a directory scan before release to inventory artifact bytes such as
-certificates, keystores, configuration, and binaries:
-
-```bash
-docker run --rm -v "$PWD:/scan:ro" \
-    docker.io/breachsafe/qureddy:latest scan dir /scan > artifacts.cdx.json
-```
-
-Use an image scan before deployment. The container needs read-only access to
-the Docker socket so Theia can inspect the image layers:
-
-```bash
-docker run --rm --group-add 0 \
-    -v /var/run/docker.sock:/var/run/docker.sock:ro \
-    docker.io/breachsafe/qureddy:latest \
-    scan image nginx:latest > nginx.cdx.json
-```
-
-These lanes forward the CycloneDX document produced by CBOMkit Theia. The
-output preserves Theia’s declared specification version and component model.
-
-## 7. Save the evidence bundle
-
-Save the reports in a writable directory on your host. The input certificate
-comes from the image. Use a fresh output path for each run.
-
-```bash
-mkdir -p reports
-docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:latest \
-  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
-```
-
-The bundle contains `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`,
-`scan.md`, `cbom.md` and `manifest.json`. A certificate may also be saved as
-`certificate.pem`. Use the [separate Nuclei export](sample-output.md) to
-import findings into DefectDojo.
-
-## 8. Read the result
-
-Use these fields to triage a scan:
+For a native scan, [save a bundle](../reference/cli.md#10-output-formats)
+with `--output-dir` and a fresh directory. Keep the original
+[exit code](../reference/exit-codes.md). Use these fields in `scan.json`
+to decide what to investigate.
 
 | Question | Result to inspect |
 | --- | --- |
-| Did QuReddy finish its work? | `scan.status` and the process exit code |
-| What did the target accept or offer? | Evidence records and their runtime/source |
-| Is quantum protection observed? | `summary.readiness`, HNDL interpretation, and key-exchange evidence |
-| What needs remediation first? | Finding severity, rule, protocol, crypto value, and CWE when present |
-| Can another system consume it? | `scan.json`, `scan.jsonl`, or `scan.cdx.json` |
+| Did collection finish? | Read `scan.status`, `summary.failure_category` and the process exit code together. |
+| Which checks are missing? | Inspect `coverage[]` for the affected scope, state and reason. |
+| What did the target accept or offer? | Follow `findings[].evidence_ids` to `evidence[].id`. Check `observation_type`, `source` and `runtime`. |
+| Which traffic did the scan assess? | Compare `summary.readiness` with `summary.interpretation.hndl_exposure` when present and read the key exchange evidence. |
+| What needs attention first? | Review `findings[].severity`, `rule_id`, the affected protocol and algorithm, and any `cwe_ids`. |
+| Can another system consume it? | Choose [native JSON for automation](json-output-for-ci.md), a [CycloneDX inventory](generate-a-cbom.md) or [findings for import](sample-output.md#3-create-files-for-import). |
 
-An `UNKNOWN` or incomplete result is useful operational information: it tells
-you which probe or dependency needs attention before treating the target as
-assessed. See the [exit-code reference](../reference/exit-codes.md) and
-[CBOM reference](../reference/cbom.md) for the complete contracts.
+For example, the [saved delivery](../explanation/hndl.md#2-read-a-real-delivery-report)
+records a protected SMTP hop and a limited delivery assessment. The
+unmeasured certificate check stays open even though the scan succeeded.
+
+## 3. Compare two scans
+
+Keep the host, port, SNI, connection mode and collector settings the same
+when checking a TLS configuration change. Save each run separately.
+Compare the [asset identity and finding hashes](../architecture/scan-identity.md)
+and check whether the same probes completed.
+
+```mermaid
+flowchart TD
+    accTitle: Compare endpoint evidence before and after a TLS change
+    accDescr: Repeat the same scan after changing the service. Compare probe coverage before attributing a difference in key exchange, protocols or ciphers to the change.
+    Baseline["Save the TLS baseline"]:::focus
+    Baseline --> Repeat["Repeat after the change"]
+    Repeat --> Coverage{"Comparable probe coverage?"}
+    Coverage -->|No| Gap["Investigate missing checks"]
+    Coverage -->|Yes| Kex["Compare key exchanges"]:::result
+    Coverage -->|Yes| Protocol["Compare protocols and ciphers"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+If a weak cipher disappears from the findings, check the sweep that
+previously detected it. A timeout leaves support unresolved. A completed
+check that found no acceptance provides evidence for the tested scope.

@@ -5,6 +5,15 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # QuReddy parser fuzzing
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../docs/images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Contributors](../../docs/contributors/README.md)
+
 The `fuzz` extra uses Hypothesis on stable Python 3.15 or newer. It exercises
 the five parser contracts with generated inputs. The job counts passing
 examples. It does not measure libFuzzer edge coverage.
@@ -16,6 +25,19 @@ examples. It does not measure libFuzzer edge coverage.
 3. [CI checks](#ci-checks)
 
 ## Harnesses
+
+```mermaid
+flowchart TD
+    accTitle: How to read a parser fuzzing run
+    accDescr: Each harness sends generated input to its parser. Returned values and allowed rejections are checked under the parser contract. Unexpected exceptions are failures.
+    Inputs["Generated inputs"]:::focus --> Parse["Call one parser"]
+    Parse --> Result{"Parser outcome"}
+    Result -->|Value| Check["Check returned value"]
+    Result -->|Declared exception| Reject["Expected rejection"]
+    Result -->|Other exception| Failure["Investigate failing case"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | Harness | Parser under test | Declared exception |
 | --- | --- | --- |

@@ -1,0 +1,112 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="860" viewBox="0 0 1080 860" role="img" aria-labelledby="title desc">
+  <title id="title">How to trace a weak cipher</title>
+  <desc id="desc">In a recorded BadSSL scan, a critical 3DES finding refers to a TLS 1.0 sweep · partial. A second observation records the individual cipher for the inventory. Both refer to the same endpoint. The example abbreviates IDs.</desc>
+  <defs>
+    <style>
+      text {font:20px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#18374c}
+      .heading {font-size:35px;font-weight:700;letter-spacing:-.55px}
+      .title {font-size:25px;font-weight:700;letter-spacing:-.25px}
+      .label {font-size:21px;font-weight:650}
+      .mono,.tag,.file {font-family:Menlo,Consolas,"Liberation Mono",monospace}
+      .tag {font-size:16px;font-weight:700;letter-spacing:1.4px}
+      .file {font-size:21px;font-weight:650}
+      .detail {font-size:18px}
+      .note {font-size:18px;fill:#456177}
+      .mid {text-anchor:middle}
+      .end {text-anchor:end}
+      .white {fill:#fff}
+      .soft {fill:#cde2ef}
+      .mint {fill:#81f0d8}
+      .teal {fill:#006762}
+      .purple {fill:#534294}
+      .amber {fill:#974518}
+      .heavy {font-weight:700}
+      .rule,.join,.arrow,.violet,.blue {fill:none;stroke:#cbdce5;stroke-width:1.6;stroke-linejoin:round}
+      .join,.arrow {stroke:#087a72;stroke-width:2.8}
+      .arrow {marker-end:url(#tip)}
+      .violet {stroke:#6c5cb2;stroke-width:3.5;marker-end:url(#alt)}
+      .blue {stroke:#0b7974;stroke-width:3.5;marker-end:url(#tip)}
+    </style>
+    <marker id="tip" orient="auto" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"><path fill="#087a72" d="M0 0 10 5 0 10Z"/></marker>
+    <marker id="alt" orient="auto" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"><path fill="#6c5cb2" d="M0 0 10 5 0 10Z"/></marker>
+    <pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#89ccdb" opacity=".28"/></pattern>
+  </defs>
+    <rect x="0" y="0" width="1080" height="860" rx="18" fill="#f3f7fa"/>
+  <path d="M0 18Q0 0 18 0H1062Q1080 0 1080 18V112H0Z" fill="#102a43"/>
+  <g transform="translate(29 16)" aria-hidden="true">
+    <path d="M29 0 37 5 35 20Q53 28 54 44L49 56 50 64 36 79 37 54 46 48 47 42 33 48 32 58 29 62 26 58 25 48 11 42 12 48 21 54 22 79 8 64 9 56 4 44Q5 28 23 20L21 5Z" fill="#81e9d8"/>
+    <path d="M29 4V23L9 37Q14 25 26 23L24 7Z" fill="#ecfffd"/>
+    <path d="M29 24 51 41 29 31 8 41Z" fill="#102a43"/>
+    <path d="M29 32V59L33 54V47L47 41Z" fill="#317c91"/>
+  </g>
+  <g aria-hidden="true">
+    <rect x="812" y="0" width="250" height="112" fill="url(#dots)"/>
+    <path d="M827 69H884L920 33H969L1005 69H1080M906 112 951 67H980L1004 91H1080M989 0 1017 28H1080" fill="none" stroke="#4eb8b2" stroke-width="2.5"/>
+    <circle cx="827" cy="69" r="6" fill="#77dfcf"/>
+    <circle cx="827" cy="69" r="3" fill="#102a43"/>
+    <circle cx="920" cy="33" r="6" fill="#77dfcf"/>
+    <circle cx="920" cy="33" r="3" fill="#102a43"/>
+    <circle cx="969" cy="33" r="6" fill="#77dfcf"/>
+    <circle cx="969" cy="33" r="3" fill="#102a43"/>
+    <circle cx="951" cy="67" r="6" fill="#77dfcf"/>
+    <circle cx="951" cy="67" r="3" fill="#102a43"/>
+    <circle cx="1017" cy="28" r="6" fill="#77dfcf"/>
+    <circle cx="1017" cy="28" r="3" fill="#102a43"/>
+  </g>
+    <text x="109" y="39" class="tag mint">BREACHSAFE   /   QUREDDY   /   BADSSL.COM</text>
+    <text x="107" y="83" class="heading white">How to trace a weak cipher</text>
+  <g aria-label="One endpoint and one recorded finding">
+    <path transform="translate(31 138)" d="M7 17V11A9 9 0 1 1 25 11V17M4 17H28V34H4ZM16 24V28" fill="none" stroke="#0d736f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="82" y="164" class="title">badssl.com:443</text>
+    <text x="1048" y="163" class="tag teal end">SAVED TLS SCAN   /   24 DEC 2026</text>
+    <rect x="30" y="197" width="1020" height="160" rx="14" fill="#102f49"/>
+    <text x="54" y="237" class="file mint">findings[]</text>
+    <text x="1024" y="237" class="file white end">tls.transport.weak</text>
+    <path d="M54 256H1026M331 274V336M700 274V336" fill="none" stroke="#45677b" stroke-width="1.5"/>
+    <text x="54" y="294" class="detail mono soft">algorithm</text>
+    <text x="54" y="329" class="file white">DES-CBC3-SHA</text>
+    <text x="355" y="294" class="detail mono soft">evidence_ids[0]</text>
+    <text x="355" y="329" class="file white">…67364533fefa</text>
+    <text x="723" y="294" class="detail mono soft">asset_id</text>
+    <text x="723" y="329" class="file white">…87ca8485d564</text>
+  </g>
+    <path d="M495 357V382H272V410" class="arrow"/>
+    <circle cx="495" cy="357" r="5" fill="#51cfb7"/>
+    <text x="533" y="386" class="note">Match the complete ID in scan.json.</text>
+  <g aria-label="Two separate observations">
+    <g transform="translate(30 414)" aria-label="Cited protocol sweep">
+    <rect x="0" y="0" width="496" height="219" rx="14" fill="#e1f6f0" stroke="#66b7a8" stroke-width="1.6"/>
+    <text x="22" y="34" class="tag teal">CITED PROTOCOL RECORD</text>
+    <text x="22" y="74" class="title mono">tls.legacy.protocol</text>
+    <text x="22" y="108" class="mono detail">id  …67364533fefa</text>
+    <path d="M22 128H474" class="rule"/>
+    <text x="22" y="164" class="label">TLS 1.0 protocol sweep</text>
+    <text x="22" y="196" class="detail">3DES succeeded before the timeout.</text>
+  </g>
+    <g transform="translate(554 414)" aria-label="Individual suite">
+    <rect x="0" y="0" width="496" height="219" rx="14" fill="#fff" stroke="#bfd2dc" stroke-width="1.6"/>
+    <text x="22" y="34" class="tag purple">SEPARATE CIPHER RECORD</text>
+    <text x="22" y="74" class="title mono">tls.legacy.cipher</text>
+    <text x="22" y="108" class="mono detail">id  …ab6159d8fc86</text>
+    <path d="M22 128H474" class="rule"/>
+    <text x="22" y="164" class="label">One accepted cipher suite</text>
+    <text x="22" y="196" class="detail">The CBOM uses this record for inventory.</text>
+  </g>
+  </g>
+    <path d="M277 633V657H803V633" class="join"/>
+    <circle cx="540" cy="657" r="5" fill="#087a72"/>
+    <path d="M540 657V685" class="arrow"/>
+    <rect x="30" y="688" width="1020" height="90" rx="14" fill="#fff" stroke="#c3d6e0" stroke-width="1.6"/>
+    <text x="54" y="724" class="file teal">assets[].id</text>
+    <text x="54" y="756" class="mono">…87ca8485d564</text>
+    <path d="M341 702V765" class="rule"/>
+    <text x="368" y="724" class="label">tls://badssl.com:443</text>
+    <text x="368" y="756" class="detail">The finding and both observations refer to this endpoint.</text>
+    <path d="M30 802H1050" class="rule"/>
+    <text x="32" y="838" class="note">IDs are shortened for display. Use the full values when joining records.</text>
+    <text x="1049" y="838" class="tag teal end">BREACHSAFE.IO</text>
+</svg>

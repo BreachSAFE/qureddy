@@ -1,8 +1,19 @@
 # Capture machine-readable output for CI
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
-This guide covers using `--format json` to capture scan results in a way CI pipelines, dashboards, or scripts can consume. Use it when you're wiring QuReddy into nightly scans, alerting, or compliance dashboards. For line-oriented ingestion, keep the legacy QuReddy contract with `--format jsonl`; use `--format nuclei` only when the consumer expects strict Nuclei `ResultEvent` JSONL.
+Save the scan report and check the process exit code first. Then decide
+whether the evidence meets your pipeline's policy. A scan can exit `0`
+with high-severity findings or too little evidence to assign a grade.
 
 ## Contents
 
@@ -20,175 +31,194 @@ This guide covers using `--format json` to capture scan results in a way CI pipe
 
 ## 1. Prerequisites
 
-- A working `qureddy` install ([tutorial](../tutorials/your-first-scan.md))
-- A target list (one per line, or programmatically generated)
+Use Bash, a running Docker engine and `jq` 1.6 or newer on the host.
+Start in a fresh, writable job directory. Docker needs registry access
+to pull `latest`. The scans use files inside the image with networking
+disabled. See [your first scan](../tutorials/your-first-scan.md) for setup.
 
 ## 2. Capture a result
 
-```bash
-qureddy scan tls www.google.com --format json > scan.json
-```
-
-Read the [JSON document](../reference/json-schema.md) by field name.
-Use `summary.finding_count` for the total and `summary.quscore.score` when
-a TLS grade is present. See [sample output](sample-output.md) for the same
-assessment in JSON, Markdown and both JSONL formats.
-
-When an evidence pipeline needs JSON and CBOM from the same observation, use
-bundle mode instead of invoking two scans:
+Run sections 2 through 4 in the same Bash shell. This example checks one
+public certificate. The [native JSON report](../reference/json-schema.md)
+goes to `scan.json`. Docker and QuReddy write diagnostics to `scan.log`.
 
 ```bash
-qureddy scan tls api.example.com --output-dir evidence/run-001
+set -eu
+status=0
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan cert /tests/artifacts/certs/ml_dsa_87.pem --format json \
+  > scan.json 2> scan.log || status=$?
 ```
 
-This performs one scan and writes the complete artifact bundle: `scan.json`,
-`scan.cdx.json`, `scan.jsonl`, `scan.rich.txt`, `scan.md`, `cbom.md`, and `manifest.json`. All projections share the
-same scan ID, timestamps, target identity, findings, and evidence. Every artifact
-is written for target or local-collector failures too, preserving the failure
-evidence alongside the exit code.
+The sample exits `0`. Capturing the status immediately keeps a failed scan
+visible even when the runner uses `set -e`. For JSON and a CycloneDX
+inventory from one scan, [save an evidence bundle](../../README.md#6-audit-evidence)
+and use its `scan.json`.
 
 ## 3. Branch on the exit code
 
-QuReddy uses POSIX exit codes:
+Stop before evaluating findings if Docker or QuReddy failed. Configure
+the job to retain both files on failure.
 
-| Exit code | Meaning |
-|---|---|
-| 0 | Scan succeeded |
-| 2 | Target scan failed (network, TLS, or parser error) |
-| 3 | Local OpenSSL is missing or unsupported (operator's problem, not the target's) |
-| 4 | Usage / configuration error (bad flag value, unknown retry category) |
-| 70 | Internal QuReddy error |
-
-In a CI step:
-
-```yaml
-- name: Scan production endpoint
-  run: |
-    qureddy scan tls api.example.com --format json > scan.json
-  # Pipeline continues only if exit code is 0
+```bash
+if [ "$status" -ne 0 ]; then
+  printf 'Scan exited %s. Check scan.log and scan.json.\n' "$status" >&2
+  exit "$status"
+fi
 ```
 
-If you need to keep the pipeline running on a failed scan but record the result, capture the exit code explicitly:
+Use the [exit code table](../reference/exit-codes.md#2-the-codes) to
+identify the next action. A report can exist after a failed scan.
 
-```yaml
-- name: Scan and continue
-  run: |
-    set +e
-    qureddy scan tls api.example.com --format json > scan.json
-    echo "exit=$?" >> "$GITHUB_OUTPUT"
-    set -e
+```mermaid
+flowchart TD
+    accTitle: Decide whether a certificate report passes the example CI policy
+    accDescr: Preserve a failed command status. After a successful scan, require one complete report, an assessed certificate grade and only permitted finding severities.
+    Exit{"Command exited 0?"}:::focus
+    Exit -->|No| Preserve["Return the command status"]
+    Exit -->|Yes| Report{"One completed report?"}
+    Report -->|No| Block["Fail the policy check"]
+    Report -->|Yes| Grade{"Certificate grade assessed?"}
+    Grade -->|No| Block
+    Grade -->|Yes| Findings{"All severities allowed?"}
+    Findings -->|No| Block
+    Findings -->|Yes| Pass["Pass the policy check"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 ## 4. Read fields with jq
 
-```bash
-qureddy scan tls www.google.com --format json | jq -r '.summary.readiness'
-# transitional_hybrid
-```
-
-Other useful queries:
+Check what QuReddy assessed and which rules produced findings.
 
 ```bash
-# Failure category if the scan didn't succeed
-jq -r '.summary.failure_category // "none"' scan.json
-
-# Negotiated TLS group from the hybrid probe
-jq -r '.evidence[] | select(.notes[]?|contains("X25519MLKEM768")) | .negotiated_group' scan.json
-
-# All findings as rule_id -> readiness
-jq -r '.findings[] | "\(.rule_id) \(.readiness)"' scan.json
-
-# OpenSSL invocations the scanner ran (always present in JSON, regardless of -vvv)
-jq -r '.evidence[].probe_result.command | "\(.executable) \(.args | join(" "))"' scan.json | sort -u
+jq '{target: .target.locator, status: .scan.status,
+     assessment: (.summary.quscore | {scope, status, score, rating}),
+     reason: .summary.quscore_reason,
+     findings: [.findings[] | {rule_id, severity}]}' scan.json
 ```
+
+The sample has an `assessed` certificate grade and two informational
+findings. Client trust and live TLS connections are outside its scope.
+
+This example policy requires one completed report with an assessed
+certificate grade and accepts only informational, low and medium findings.
+Use it as the final check in the job. Adjust the accepted severities to
+your policy.
+
+```bash
+jq -se '
+  length == 1 and (.[0] |
+    .schema_version == "qureddy.scan.v1" and
+    .scan.scanner_name == "cert" and .scan.status == "completed" and
+    .summary.failure_category == null and
+    .summary.quscore.scope == "certificate" and
+    .summary.quscore.status == "assessed" and
+    (.summary.quscore.score | type == "number") and
+    (.findings | type == "array") and
+    .summary.finding_count == (.findings | length) and
+    all(.findings[]; .severity | IN("info", "low", "medium"))
+  )
+' scan.json
+```
+
+`jq` prints `true` and exits `0` for this sample. When the policy rejects
+a report, `jq` prints `false` and exits `1`. Treat any nonzero result as a failed check. The filter
+also rejects empty input, multiple reports and malformed JSON.
 
 ## 5. Scan several targets
 
+To exercise both outcomes, run this separate job in a fresh directory.
+Keep each report beside its own log. Stop on a command failure so the
+next step cannot summarize an incomplete batch as successful.
+
 ```bash
-mkdir -p scans
-for target in api.example.com www.example.com mail.example.com; do
-  qureddy scan tls "$target" --format json > "scans/${target}.json" || true
+set -eu
+mkdir scans
+for name in ml_dsa_87 two_cert_chain; do
+  docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+    scan cert "/tests/artifacts/certs/$name.pem" --format json \
+    > "scans/$name.json" 2> "scans/$name.log"
 done
 ```
 
-Each scan writes to its own file. The `|| true` keeps the loop running if individual scans fail; check exit codes if you need stricter behavior.
-
 ## 6. Aggregate results
 
-`jq -s` ("slurp") combines multiple JSON files into one array:
+Both commands exit `0`. Compare the grade status and high or critical
+findings side by side.
 
 ```bash
-jq -s '[.[] | {target: .target.locator, readiness: .summary.readiness, findings: .summary.finding_count}]' scans/*.json
+jq -s 'map({
+  target: .target.locator,
+  status: .scan.status,
+  grade: .summary.quscore.status,
+  score: .summary.quscore.score,
+  reason: .summary.quscore_reason,
+  review: [.findings[] | select(.severity == "high" or .severity == "critical")
+            | .rule_id]
+})' scans/*.json
 ```
 
-Output:
-
-```json
-[
-  {"target": "tls://api.example.com:443", "readiness": "transitional_hybrid", "findings": 2},
-  {"target": "tls://www.example.com:443", "readiness": "quantum_vulnerable", "findings": 1},
-  {"target": "tls://mail.example.com:443", "readiness": "transitional_hybrid", "findings": 2}
-]
-```
+The chain has high-severity findings, including `tls.cert.expired`.
+Its grade status is `insufficient` and its score is `null` because
+[certificate grading](../quscore.md#13-offline-certificates) requires a
+single certificate. Keep the findings and supply one certificate per
+file for individual grades. The [example policy](#4-read-fields-with-jq)
+returns `false` for `scans/two_cert_chain.json`.
 
 ## 7. Separate diagnostics
 
-Machine output defaults to quiet logging. A successful scan without an
-explicit verbosity flag writes one document to standard output and leaves
-standard error empty. Redirect both streams when a pipeline needs explicit
-artifacts:
-
-```bash
-qureddy scan tls www.google.com --format json > scan.json 2> scan.log
-```
-
-For structured log capture (parseable in log aggregators), add `--json-logs`:
-
-```bash
-qureddy scan tls www.google.com --format json --json-logs > scan.json 2> scan.log
-# scan.log now contains one JSON object per line
-```
+Keep stdout and stderr separate. Even a successful run can include Docker
+pull messages on stderr. Add `-v` to the scan command for diagnostics.
+The certificate scanner also accepts `--json-logs`, but Docker messages
+can still make the combined log unsuitable for a JSON parser.
 
 ## 8. Handle failed scans
 
-JSON and CBOM failures still emit one structured document and preserve the
-documented nonzero exit code. With separate streams, an actionable operator
-hint remains on stderr, including with `--quiet`. Under genuine shell-level
-`2>&1`, QuReddy suppresses that courtesy hint so the merged stream remains one
-parseable document.
-
-Explicit `-v`, `-vv`, or `-vvv` requests diagnostic logs. Keep stderr separate
-when using verbose machine output:
+If the scan wrote a report, inspect the failure and incomplete checks.
+The query returns `null` for `gaps` when the report omits `coverage`.
+If the report is missing or unreadable, check the exit code and log.
 
 ```bash
-qureddy scan tls api.example.com --format json -v > scan.json 2> scan.log
+jq -e '{status: .scan.status, failure: .summary.failure_category,
+        gaps: (.coverage | if . == null then null else
+          map(select(.state != "complete") | {scope, state, reason})
+        end)}' scan.json
 ```
 
-Merging explicitly requested verbose logs with `2>&1` mixes diagnostics with
-the document by design.
+Use [failure categories](../reference/failure-categories.md) for diagnosis.
+Check coverage even on exit `0`. For example, the
+[saved email delivery](../../README.md#6-audit-evidence) has a `limited`
+grade for one delivery, a `not_run` SMTP certificate check and `unknown`
+domain readiness. A delivery grade cannot establish domain readiness.
 
 ## 9. Nuclei-compatible JSONL
 
-`--format nuclei` is a separate adapter contract. It emits one strict Nuclei
-`ResultEvent` object per line, omits null optionals, and puts the QuReddy
-finding hash in the namespaced `meta` extension. It is suitable for Nuclei-
-compatible ingestion such as DefectDojo:
+Use `--format nuclei` for a consumer such as
+[DefectDojo](../../README.md#51-defectdojo-integration) that expects one
+Nuclei `ResultEvent` per finding.
 
 ```bash
-qureddy scan tls www.google.com:443 --format nuclei > findings.jsonl
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/delivery.json --offline --format nuclei \
+  > findings.jsonl 2> findings.log
 ```
 
-Do not relabel `--format jsonl` output as Nuclei JSONL. `jsonl` remains the
-legacy QuReddy projection and has different field names and metadata placement.
+The saved delivery produces two events. Match
+`meta["qureddy:finding_hash"]` to `findings[].finding_hash` in the native
+report. Use [native JSONL](../reference/json-schema.md#13-jsonl-projection)
+when the consumer needs the scan summary as well.
 
 ## 10. Schema stability
 
-The top-level shape (`schema_version: "qureddy.scan.v1"`) will not change without a version bump. Additive changes to nested objects (new optional fields) can land in v1; breaking changes bump to `v2`.
-
-If you depend on a specific nested field, pin against the field name and tolerate missing optional fields. Don't depend on object-field order beyond the locked top-level keys.
+Check `schema_version` before applying a rule. Read fields by name,
+allow additional fields and preserve null scores as missing evidence.
+See the [stability rules](../reference/json-schema.md#14-stability-rules).
 
 ## 11. Related documentation
 
-- [Reference: JSON output schema](../reference/json-schema.md); every field, every type
-- [Reference: Exit codes](../reference/exit-codes.md); full surface
-- [Reference: Failure categories](../reference/failure-categories.md); what each `summary.failure_category` value means
+- [Sample output](sample-output.md)
+- [JSON output schema](../reference/json-schema.md)
+- [Exit codes](../reference/exit-codes.md)
+- [Failure categories](../reference/failure-categories.md)
+- [Documentation index](../README.md)

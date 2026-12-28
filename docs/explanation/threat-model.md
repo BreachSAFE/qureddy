@@ -1,11 +1,20 @@
 # Threat model and scope
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 
-QuReddy is a read-only endpoint measurement tool. It assumes an authorized
-operator and a trustworthy scanner host. It reports what its TLS, SSH, and IKE
-probes observe; it is not a penetration test, trust validator, or defensive
-control.
+QuReddy assumes an authorized operator and a trustworthy scanner host.
+A report describes the evidence available to one scan. A TLS inventory,
+a verified SMTP connection and an imported DNS snapshot establish different
+facts about the same service.
 
 ## Contents
 
@@ -22,49 +31,42 @@ control.
 
 ## 1. Operator assumptions
 
-The operator:
-
-- owns the target or has authorization to scan it;
-- supplies the intended hostname, port, SNI, and collector path;
-- understands that endpoint probes are visible in network and service logs;
-- preserves the result's exit code and unknown states;
-- applies remediation outside QuReddy.
-
-QuReddy does not scan stealthily or discover targets automatically.
+Choose targets, files, mail sources and registries you have permission to
+inspect. Endpoint probes and provider lookups can appear in service logs.
+Preserve the result's exit status and coverage gaps when sharing a report.
+The operator controls any remediation.
 
 ## 2. Scanner host assumptions
 
-The Python interpreter, installed package, dependencies, operating system,
-network resolver, selected OpenSSL binary, and selected `ike-scan` binary are
-trusted.
+The scanner trusts its Python environment, operating system and the tools
+it runs. A replaced binary can fabricate output or execute with the
+operator's privileges.
 
-TLS collector selection is explicit: `--openssl`, then `QUREDDY_OPENSSL`, then
-`openssl` on `PATH`. A malicious or replaced binary can fabricate output or
-execute with the operator's privileges. QuReddy checks capability and records
-path, version, subprocess digests, and bounded excerpts; it cannot establish
-the binary's supply-chain integrity at runtime.
+The [TLS runtime resolver](../../src/qureddy/scanners/tls/openssl_probe/resolver.py)
+checks `--openssl` first, then `QUREDDY_OPENSSL`. Without an override it
+checks platform-specific candidates for the required capabilities.
+The [artifact adapter](../../src/qureddy/scanners/artifact/adapter.py)
+uses `QUREDDY_THEIA` or finds `cbomkit-theia` on `PATH`. HTML and PDF
+conversion runs [`breachsafe-pdf`](../../src/qureddy/output/document.py).
+Tool discovery and capability checks cannot verify the supply chain.
 
-SSH scanning does not run OpenSSL.
-
-IKE collector selection resolves the value of `--ike-scan` as an executable
-path or command on `PATH`. A replaced executable can fabricate output or run
-with the operator's privileges. QuReddy executes it without a shell, bounds its
-runtime and combined output, terminates its isolated process tree on failure,
-and records its resolved path, version, command, duration, return code, and
-output digests. The raw parser input is excluded from serialized results.
+SSH scanning uses its own protocol parser. The IKE collector resolves
+`--ike-scan` as an executable path or a command on `PATH`. QuReddy runs it
+without a shell, limits runtime and combined output, and records tool
+provenance and output digests. Serialized results exclude raw parser input.
 
 ## 3. Network assumptions
 
-The network path:
+TLS and SSH use TCP. IKE uses UDP, typically port 500 or 4500. Firewalls,
+proxies, load balancers and changes in routing or name resolution can alter
+which peer answers each probe.
 
-- permits outbound TCP for TLS and SSH, and UDP/500 or UDP/4500 for IKE;
-- does not transparently redirect the connection to a different endpoint;
-- may contain firewalls, proxies, load balancers, or middleboxes that affect
-  the observed result;
-- may fail or change between probes.
-
-A network attacker that can alter DNS or traffic can influence the
-observation. QuReddy does not use an out-of-band endpoint identity channel.
+DNS response availability and DNSSEC trust are separate. A system resolver
+reply leaves DNSSEC indeterminate. QuReddy can use an authenticated DNS
+over TLS validator or check a direct positive answer against a configured
+test-zone DNSKEY. [DNS coverage](../architecture/dns-evidence.md) records
+the source of trust. Local chain validation remains `not_run`.
+A saved DNSSEC label cannot establish a live validation result.
 
 ## 4. Target assumptions
 
@@ -77,77 +79,90 @@ Malformed or conflicting responses become typed target or parse failures.
 Target-controlled text is treated as untrusted data and is not evaluated as
 code.
 
+```mermaid
+flowchart TD
+    accTitle: Trust boundary for endpoint responses
+    accDescr: The scanner receives untrusted data through the network. A parser converts it into observations or typed failures. Both outcomes can appear in the report.
+    target["Remote endpoint"] -->|Untrusted response| parser["Protocol parser"]:::focus
+    parser -->|Recognized data| observation["Typed observation"]
+    parser -->|Malformed data| failure["Typed failure"]
+    observation --> report["Scan report"]:::result
+    failure --> report
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
 ## 5. Target selection and SSRF boundary
 
-QuReddy connects to whatever target it is given and does no target filtering by
-default. Scanning `localhost`, an RFC1918 host, a link-local address, or a cloud
-metadata endpoint such as `169.254.169.254` is intended behavior for the CLI: the
-operator deliberately chooses the target.
+The CLI allows internal TLS, SSH and IKE targets by default. A service
+accepting untrusted targets risks server-side request forgery (SSRF).
+`QUREDDY_BLOCK_INTERNAL_TARGETS=1` enables different checks by command.
 
-That default is unsafe for an embedder that passes an untrusted, user-supplied
-target into `parse_target`, `parse_ssh_target`, or `parse_ike_target` (for
-example a hosted scan service).
-There, an attacker-supplied `169.254.169.254` or `metadata.google.internal` turns
-the scanner into a server-side request forgery pivot into instance metadata or
-internal services.
+- The [TLS, SSH and IKE parsers](../../src/qureddy/core/targets.py) reject
+  internal IP literals, known metadata hostnames and `.internal` names. Library
+  callers select this check with `block_internal=True`. The parsers perform
+  no DNS lookup, so they cannot check the eventual connection address.
+- For `scan image`, the [Theia adapter](../../src/qureddy/scanners/artifact/adapter.py)
+  checks the registry host and resolves its addresses before invoking Theia.
+  It rejects failed or empty resolution and any blocked address. Theia makes
+  its own connection, so the preflight cannot guarantee the final address.
 
-An embedder in that position must opt into the internal-target guard by setting
-`QUREDDY_BLOCK_INTERNAL_TARGETS=1` (or passing `block_internal=True` to the
-parser). The guard rejects loopback, link-local, private, reserved, multicast,
-unspecified, and known metadata-hostname targets before any network access. It
-classifies IP literals precisely; it does NOT resolve hostnames, so a hostname
-that resolves to an internal address (including DNS-rebinding) is not caught by
-name. A service that accepts untrusted targets should also validate the resolved
-address at connect time and run the scanner in an egress-restricted network.
+This setting does not govern every network call. In particular, a live
+SMTP check uses its own [input parser](../../src/qureddy/scanners/email/detect.py).
+Public [MTA-STS and BIMI fetches](../../src/qureddy/scanners/email/policy_https.py)
+check every resolved address, connect to a vetted address and preserve the
+original hostname for TLS verification. Restrict outbound network access
+and check destinations at connection time when embedding the scanner.
 
 ## 6. In-scope protections
 
-QuReddy provides:
+The endpoint scanners parse targets before connecting, limit probe duration
+and report typed failures. SSH stops at the server offer without logging in.
+External collectors use argument vectors and bounded output.
 
-- strict target parsing before network access;
-- allowlisted URI schemes;
-- explicit ports and bounded timeouts;
-- subprocess argument vectors without a shell;
-- isolated subprocess-tree termination and bounded combined output;
-- bounded output excerpts and full output digests;
-- typed failure and unknown states;
-- standard output separation from diagnostics;
-- no SSH authentication or session creation;
-- CycloneDX semantic rejection of duplicate or dangling references and
-  secret-like material.
+[Live SMTP](../../src/qureddy/scanners/email/submission.py) verifies the
+certificate and server identity on a single connection. A failed STARTTLS
+upgrade ends the check. The client sends no mail and never retries in plaintext.
 
-These properties limit scanner behavior and preserve evidence. They do not
-secure the target.
+The [native CBOM checks](../../src/qureddy/output/cbom_semantics.py) reject
+duplicate or dangling references and recognized secret patterns in QuReddy
+inventories. For `dir` and `image` the adapter checks that Theia produced a
+CycloneDX JSON document and passes its bytes through.
 
 ## 7. Out-of-scope threats
 
-QuReddy does not defend against:
+TLS inventory probes and offline certificate parsing describe algorithms
+and public certificates. They do not establish certificate path trust,
+hostname validity, revocation status or transparency compliance.
+Verification by a live SMTP client applies only to the peer it contacted.
+An imported receipt records the supplied verifier's claim.
 
-- a compromised scanner host, Python environment, selected OpenSSL binary, or
-  selected `ike-scan` binary;
-- DNS, routing, or active network interception;
-- endpoint compromise or deliberate deceptive responses;
-- denial of service against the scanner or target;
-- side-channel attacks on the scanner host;
-- TLS, SSH, or IKE vulnerability exploitation;
-- decryption or key recovery;
-- certificate path, trust, hostname, revocation, or transparency validation;
-- complete application, source, binary, key, or certificate inventory;
-- automated remediation or blocking.
-
-Use a dedicated protocol vulnerability scanner for vulnerability assessment.
-QuReddy's scope is post-quantum readiness evidence.
+The scanner cannot rule out a compromised host, deceptive target responses,
+network interference, denial of service or side-channel attacks. It does
+not exploit vulnerabilities, recover keys, guarantee a complete inventory
+or automatically block traffic.
 
 ## 8. Privacy and data handling
 
-QuReddy makes no telemetry, analytics, update-check, or BreachSAFE service
-connection. It connects to the target named by the operator.
+QuReddy has no telemetry, analytics or update check. The selected input
+determines which external services can see the request.
 
-Results can contain target names, IP addresses, ports, SNI, certificate
-metadata, algorithm names, local tool paths, bounded subprocess excerpts, and
-digests. Standard output, redirected files, logs, and artifacts remain under
-operator control. Operators must protect them according to their target and
-environment sensitivity.
+- DNS and email checks may query resolvers. Live email policy collection
+  can also fetch MTA-STS and BIMI resources over HTTPS. An inbox check
+  contacts the configured MailHog or IMAPS service. An SMTP check contacts
+  the specified server.
+- Wallet lookups send the public address to an indexer or Ethereum RPC provider.
+- `scan image` can resolve the registry and pull the requested image through
+  Theia. The registry can see the image reference.
+
+For a local file, mount it read-only. For a saved email, use `--offline`.
+With Docker, [pull the image before disconnecting](../../README.md#22-offline-certificate)
+and use `--network none` to isolate the scan.
+
+Reports and logs can contain target names, IP addresses, ports, SNI, public
+certificate PEM, local paths, algorithm names, bounded subprocess excerpts
+and digests. Protect these files according to the sensitivity of the target.
+Include `certificate.pem` and `evidence.csv` when reviewing a bundle for sharing.
 
 ## 9. Report a vulnerability
 

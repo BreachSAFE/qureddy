@@ -163,12 +163,32 @@
           "value": "limited"
         },
         {
+          "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_rating",
+          "value": "B"
+        },
+        {
+          "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore",
+          "value": "725"
+        },
+        {
           "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_method",
           "value": "email-v2"
         },
         {
           "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_scope",
           "value": "delivery"
+        },
+        {
+          "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_direction",
+          "value": "higher_is_better"
+        },
+        {
+          "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_min",
+          "value": "300"
+        },
+        {
+          "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_max",
+          "value": "850"
         },
         {
           "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_transport",
@@ -193,26 +213,6 @@
         {
           "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_dkim_points",
           "value": "30"
-        },
-        {
-          "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore",
-          "value": "725"
-        },
-        {
-          "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_rating",
-          "value": "B"
-        },
-        {
-          "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_direction",
-          "value": "higher_is_better"
-        },
-        {
-          "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_min",
-          "value": "300"
-        },
-        {
-          "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.quscore_max",
-          "value": "850"
         },
         {
           "name": "qureddy:finding.8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce.evidence_id",
@@ -323,12 +323,32 @@
           "value": "limited"
         },
         {
+          "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_rating",
+          "value": "B"
+        },
+        {
+          "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore",
+          "value": "725"
+        },
+        {
           "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_method",
           "value": "email-v2"
         },
         {
           "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_scope",
           "value": "delivery"
+        },
+        {
+          "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_direction",
+          "value": "higher_is_better"
+        },
+        {
+          "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_min",
+          "value": "300"
+        },
+        {
+          "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_max",
+          "value": "850"
         },
         {
           "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_transport",
@@ -353,26 +373,6 @@
         {
           "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_dkim_points",
           "value": "30"
-        },
-        {
-          "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore",
-          "value": "725"
-        },
-        {
-          "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_rating",
-          "value": "B"
-        },
-        {
-          "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_direction",
-          "value": "higher_is_better"
-        },
-        {
-          "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_min",
-          "value": "300"
-        },
-        {
-          "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.quscore_max",
-          "value": "850"
         },
         {
           "name": "qureddy:finding.544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c.evidence_id",
@@ -458,7 +458,7 @@
       },
       {
         "name": "qureddy:provenance.source_revision",
-        "value": "6b941583c5b9269f569255b9ed1c225127a45523"
+        "value": "e9c3ec99fcd5348861865751e9259c2d03c3a5e3"
       },
       {
         "name": "qureddy:scan.axis.authentication",
@@ -478,7 +478,7 @@
       },
       {
         "name": "qureddy:scan.completed_at",
-        "value": "2026-12-25T17:21:32.578334+00:00"
+        "value": "2026-12-28T01:55:11.395621+00:00"
       },
       {
         "name": "qureddy:scan.coverage",
@@ -522,7 +522,7 @@
       },
       {
         "name": "qureddy:scan.display.evaluation",
-        "value": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown."
+        "value": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown. DKIM \u00b7 RSA-2048 (rsa-sha256) \u00b7 reported. Future quantum signature forgery risk if used."
       },
       {
         "name": "qureddy:scan.display.evaluation.hardening",
@@ -546,11 +546,11 @@
       },
       {
         "name": "qureddy:scan.display.future_quantum_risk",
-        "value": "This exchange reduces future decryption risk on this hop."
+        "value": "This exchange reduces future decryption risk on this hop. DKIM \u00b7 RSA-2048 (rsa-sha256) \u00b7 reported. Future quantum signature forgery risk if used."
       },
       {
         "name": "qureddy:scan.display.overall_status",
-        "value": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown."
+        "value": "One encrypted SMTP hop used hybrid key exchange. Saved DKIM result (pass). Domain readiness is unknown. DKIM \u00b7 RSA-2048 (rsa-sha256) \u00b7 reported. Future quantum signature forgery risk if used."
       },
       {
         "name": "qureddy:scan.display.quantum_protection",
@@ -582,7 +582,7 @@
       },
       {
         "name": "qureddy:scan.id",
-        "value": "qr-scan-email-qureddy-test-20261225T172132Z-2354288a5a4869c831f0"
+        "value": "qr-scan-email-qureddy-test-20261228T015511Z-f8579c49aec8ffc98531"
       },
       {
         "name": "qureddy:scan.nist_quantum_security_level",
@@ -627,6 +627,10 @@
       {
         "name": "qureddy:scan.quscore_dkim_points",
         "value": "30"
+      },
+      {
+        "name": "qureddy:scan.quscore_factors",
+        "value": "{\"factors\":[{\"category\":\"pq_kex\",\"factor\":\"X25519MLKEM768\",\"points\":125,\"source\":\"evidence/0001\"},{\"category\":\"protocol\",\"factor\":\"TLSv1.3\",\"points\":140,\"source\":\"evidence/0001\"},{\"category\":\"cipher\",\"factor\":\"AES-256-GCM\",\"points\":110,\"source\":\"evidence/0001\"},{\"category\":\"signature\",\"factor\":\"Saved DKIM pass \\u00b7 rsa-sha256 \\u00b7 RSA-2048\",\"points\":20,\"source\":\"evidence/0000\"},{\"category\":\"dkim\",\"factor\":\"Signed From domain matches the signer exactly\",\"points\":20,\"source\":\"evidence/0000\"},{\"category\":\"dkim\",\"factor\":\"Full canonicalized body covered (no l= limit)\",\"points\":10,\"source\":\"evidence/0000\"}]}"
       },
       {
         "name": "qureddy:scan.quscore_max",
@@ -678,7 +682,7 @@
       },
       {
         "name": "qureddy:scan.reason_codes",
-        "value": "classical_dkim_method,dkim_no_conflict,dkim_pass,dkim_signed,email_local,email_policy,hybrid_pqc_observed,smtp_certificate_unknown,smtp_encrypted"
+        "value": "classical_dkim_method,dkim_no_conflict,dkim_pass,dkim_signed,email_local,email_policy,hybrid_pqc_observed,smtp_certificate_unknown,smtp_encrypted,smtp_session_observed"
       },
       {
         "name": "qureddy:scan.recommended_action",
@@ -689,8 +693,12 @@
         "value": "email"
       },
       {
+        "name": "qureddy:scan.signature_exposure",
+        "value": "[{\"algorithm\":\"rsa-sha256\",\"basis\":\"reported\",\"description\":\"DKIM \\u00b7 RSA-2048 (rsa-sha256) \\u00b7 reported. Future quantum signature forgery risk if used.\",\"evidence_id\":\"evidence/0000\",\"key_bits\":2048,\"role\":\"dkim\",\"status\":\"classical\"}]"
+      },
+      {
         "name": "qureddy:scan.started_at",
-        "value": "2026-12-25T17:21:32.577602+00:00"
+        "value": "2026-12-28T01:55:11.393968+00:00"
       },
       {
         "name": "qureddy:scan.status",
@@ -717,19 +725,19 @@
         "value": "email"
       }
     ],
-    "timestamp": "2026-12-25T17:38:00.701970+00:00",
+    "timestamp": "2026-12-28T01:55:11.418080+00:00",
     "tools": {
       "components": [
         {
           "bom-ref": "tool/qureddy",
           "name": "qureddy",
           "type": "application",
-          "version": "0.12.0"
+          "version": "0.15.8"
         }
       ]
     }
   },
-  "serialNumber": "urn:uuid:51464b2c-6efb-444b-af08-358564c0d9e5",
+  "serialNumber": "urn:uuid:ccd9651e-84a6-4643-ba01-15b2707e261e",
   "version": 1,
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
@@ -746,8 +754,8 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-25T17:21:32.578334+00:00",
-      "text": "DKIM (saved pass) \u00b7 qureddy.test \u00b7 delivery \u00b7 RSA-2048\nSaved result for one rsa-sha256 signature. reported success. DKIM policy no_conflict. The RSA key meets the RFC 8301 \u00a73.2 recommendation of at least 2048 bits. Key owner delivery._domainkey.qureddy.test. SPKI SHA-256 4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788.\nFinding reference: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nFinding hash: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nRule ID: email.dkim.signature\nFinding type: email.dkim.signature\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: medium"
+      "timestamp": "2026-12-28T01:55:11.395621+00:00",
+      "text": "DKIM (saved pass) \u00b7 qureddy.test \u00b7 delivery \u00b7 RSA-2048\nSaved result for one rsa-sha256 signature. reported success. DKIM policy no_conflict. The RSA key meets the RFC 8301 \u00a73.2 recommendation of at least 2048 bits. Key owner delivery._domainkey.qureddy.test. SPKI SHA-256 4eb44fc5c9cdd43fc5af77eb446009c64c4d77ff0c9521b21e720d0502e1c788. DKIM \u00b7 RSA-2048 (rsa-sha256) \u00b7 reported. Future quantum signature forgery risk if used.\nFinding reference: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nFinding hash: 544e2350eb94d12c5e2282281267ce3b4c0ab47916f9f86bc71699356d32cd9c\nRule ID: email.dkim.signature\nFinding type: email.dkim.signature\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0000\nConfidence: medium"
     },
     {
       "bom-ref": "annotation/finding/8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce",
@@ -760,7 +768,7 @@
           "type": "application"
         }
       },
-      "timestamp": "2026-12-25T17:21:32.578334+00:00",
+      "timestamp": "2026-12-28T01:55:11.395621+00:00",
       "text": "SMTP session \u00b7 qureddy.test \u00b7 TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384\nOne saved SMTP session. TLSv1.3 \u00b7 TLS_AES_256_GCM_SHA384. Key exchange group X25519MLKEM768.\nFinding reference: 8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce\nFinding hash: 8aad6910dee1046a2abb305cecc70c33ea76a2cc66c9b6b416452ba48d81d2ce\nRule ID: email.smtp.session\nFinding type: email.smtp.session.encrypted\nReadiness: unknown\nSeverity: info\nRuntime: unknown\nEvidence IDs: evidence/0001\nConfidence: medium"
     }
   ]

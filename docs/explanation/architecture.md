@@ -2,485 +2,204 @@
 
 # Architecture
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 
-QuReddy has three endpoint scanners behind one typed result model. The TLS path
-uses local OpenSSL subprocesses, SSH uses a direct socket, and IKE uses a bounded
-stock `ike-scan` adapter. Rich, JSON, JSONL, and CycloneDX renderers consume the
-same `ScanResult` and do not perform collection. `--output-dir` executes one scan
-and fans that result out to all supported projections.
+A TLS scan can show a weak cipher in Rich, identify it in a Nuclei
+finding and inventory it in a CycloneDX CBOM. All three reports come
+from one `ScanResult`. A directory or container image scan follows
+a separate path and returns a CBOM directly.
 
 ## Contents
 
-1. [Component map](#1-component-map)
-2. [Dependency direction](#2-dependency-direction)
-3. [TLS scan flow](#3-tls-scan-flow)
-4. [SSH and IKE scan flows](#4-ssh-and-ike-scan-flows)
-5. [Output flow](#5-output-flow)
-6. [Evidence boundary](#6-evidence-boundary)
-7. [Failure routing](#7-failure-routing)
-8. [Related documentation](#8-related-documentation)
-9. [Runtime topology](#9-runtime-topology)
-10. [Canonical result model](#10-canonical-result-model)
-11. [Collector and tool-adapter boundary](#11-collector-and-tool-adapter-boundary)
-12. [Partial-failure state machine](#12-partial-failure-state-machine)
-13. [Test coverage architecture](#13-test-coverage-architecture)
-14. [EnXemble integration](#14-enxemble-integration)
+1. [How a scan reaches a report](#1-how-a-scan-reaches-a-report)
+2. [What endpoint probes measure](#2-what-endpoint-probes-measure)
+3. [DNS, email policy and SMTP](#3-dns-email-policy-and-smtp)
+4. [How findings link to evidence](#4-how-findings-link-to-evidence)
+5. [Coverage and completion](#5-coverage-and-completion)
+6. [Report publication](#6-report-publication)
+   - [Which fields survive each export](#which-fields-survive-each-export)
+   - [Trace a missing field](#trace-a-missing-field)
 
-## 1. Component map
+## 1. How a scan reaches a report
 
-```mermaid
-flowchart TB
-    subgraph cli ["src/qureddy/cli/"]
-        main["main.py"]
-        tls_cli["scan.py"]
-        ssh_cli["ssh.py"]
-        ike_cli["ike.py"]
-        execute["_execute.py"]
-        render["_render.py"]
-        errors["_errors.py"]
-    end
+The CLI validates the input and selects a scanner. TLS, SSH and IKE use a
+registry to select a compatible endpoint collector. Certificate, wallet, DNS
+and email commands invoke their own scanners directly. Both paths produce a
+shared `ScanResult`. The [scanner contract](../reference/scan-contract.md)
+describes how the CLI calls each scanner.
 
-    subgraph core ["src/qureddy/core/"]
-        contracts["contracts.py"]
-        registry["registry.py"]
-        models["models.py"]
-        targets["targets.py"]
-        policy["policy.py"]
-        retry["retry.py"]
-        status["status.py"]
-        certificate["certificate.py"]
-    end
-
-    subgraph tls ["src/qureddy/scanners/tls/"]
-        tls_scanner["scanner.py"]
-        openssl_probe["openssl_probe/"]
-        legacy["legacy_probe.py"]
-        cert_probe["cert_probe.py"]
-        tls_parse["parse.py"]
-        tls_summary["_summary.py"]
-    end
-
-    subgraph collectors ["src/qureddy/collectors/"]
-        native["native.py"]
-    end
-
-    subgraph ssh ["src/qureddy/scanners/ssh/"]
-        ssh_scanner["scanner.py"]
-        ssh_probe["probe.py"]
-        ssh_classify["classify.py"]
-    end
-
-    subgraph ike ["src/qureddy/scanners/ike/"]
-        ike_scanner["scanner.py"]
-        ike_adapter["adapter.py"]
-        ike_process["execution.py"]
-        ike_parse["parser.py"]
-        ike_classify["classify.py"]
-    end
-
-    subgraph common ["src/qureddy/scanners/common/"]
-        rollup["rollup.py"]
-        assets["assets.py"]
-    end
-
-    subgraph output ["src/qureddy/output/"]
-        rich["rich4/"]
-        json["json.py"]
-        jsonl["jsonl.py"]
-        cbom["cbom.py"]
-        semantics["cbom_semantics.py"]
-    end
-
-    main --> tls_cli
-    main --> ssh_cli
-    main --> ike_cli
-    tls_cli --> execute
-    ssh_cli --> execute
-    ike_cli --> execute
-    tls_cli --> contracts
-    ssh_cli --> contracts
-    ike_cli --> contracts
-    execute --> registry
-    registry --> native
-    registry --> ike_scanner
-    native --> tls_scanner
-    native --> ssh_scanner
-    execute --> render
-
-    tls_scanner --> openssl_probe
-    tls_scanner --> legacy
-    tls_scanner --> cert_probe
-    tls_scanner --> tls_parse
-    tls_scanner --> tls_summary
-    tls_scanner --> policy
-    tls_scanner --> retry
-
-    ssh_scanner --> ssh_probe
-    ssh_scanner --> ssh_classify
-    ike_scanner --> ike_adapter
-    ike_adapter --> ike_process
-    ike_adapter --> ike_parse
-    ike_scanner --> ike_classify
-    tls_scanner --> rollup
-    tls_scanner --> assets
-    ssh_scanner --> rollup
-    ssh_scanner --> assets
-    ike_scanner --> rollup
-    ike_scanner --> assets
-
-    tls_cli --> targets
-    ssh_cli --> targets
-    ike_cli --> targets
-    tls_scanner --> models
-    ssh_scanner --> models
-    ike_scanner --> models
-    cert_probe --> certificate
-
-    render --> rich
-    render --> json
-    render --> jsonl
-    render --> cbom
-    cbom --> semantics
-    rich --> models
-    json --> models
-    jsonl --> models
-    cbom --> models
-```
-
-## 2. Dependency direction
-
-The dependency direction is:
-
-```text
-CLI orchestration
-    -> target parsing and scanner selection
-    -> TLS, SSH, or IKE collection
-    -> typed evidence and findings
-    -> Rich, JSON, or CBOM rendering
-```
-
-`core` owns shared types, target invariants, retry configuration, status, and
-policy. `scanners/common/` owns the cross-protocol readiness/severity rollup and
-the stable endpoint-asset builder used by both scanners. Scanner modules produce
-`ScanResult`; output modules read that result and write to a caller-supplied
-stream. Protocol adapters own protocol vocabulary; shared policy and outputs
-consume canonical models and neutral semantic facts. Remaining legacy
-output-to-TLS helper imports are tracked in #462 and are not a pattern for new
-code.
-
-Renderers do not open sockets, run OpenSSL, or refetch certificates. CBOM uses
-the certificate observation captured during the TLS scan.
-
-## 3. TLS scan flow
+[Follow all nine commands and 14 upgrade modes on the scanner map](../architecture/README.md#scanner-and-service-map).
+The example below follows one directory through two different commands.
 
 ```mermaid
-sequenceDiagram
-    participant C as CLI
-    participant T as Target parser
-    participant S as TLS scanner
-    participant O as OpenSSL probes
-    participant P as Policy and summary
-    participant R as Renderer
-
-    C->>T: parse TLS target and SNI
-    T-->>C: normalized ScanTarget
-    C->>S: scan target
-    S->>O: resolve and check OpenSSL
-    O-->>S: local dependency evidence
-    S->>O: hybrid TLS 1.3 probe
-    S->>O: classical TLS 1.3 control
-    S->>O: legacy protocol sweep
-    S->>O: leaf certificate probe
-    O-->>S: parsed observations and typed failures
-    S->>P: classify evidence and roll up summary
-    P-->>S: findings and ScanSummary
-    S-->>C: ScanResult
-    C->>R: render selected format
+flowchart TD
+    accTitle: How the same directory can produce two different inventories
+    accDescr: The certificate scanner builds native evidence and a ScanResult. The directory scanner delegates to Theia, which produces a standalone CBOM.
+    Path["Directory of certificates"]:::focus
+    Path --> Cert["scan cert"]
+    Path --> Dir["scan dir"]
+    Cert --> Parse["Read X.509 certificates"]
+    Parse --> Result["ScanResult"]:::focus
+    Result --> Native["Native reports"]:::result
+    Result --> CBOM["Native CBOM"]:::result
+    Dir --> Theia["CBOMkit Theia"]
+    Theia --> Inventory["Directory CBOM"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-Every OpenSSL invocation uses an argument vector, an explicit timeout, and
-captured streams. Capability inspection happens before target handshakes.
-Failures remain typed as local dependency, target, TLS, or parse categories.
+`scan cert` reads PEM or DER files offline. It can grade a single certificate
+and keeps the individual observations when the input contains several.
+`scan dir` and `scan image` ask CBOMkit Theia to inventory cryptographic
+files. Those commands return Theia's CycloneDX cryptographic bill of materials
+(CBOM) directly on standard output or save it with `--output`. The inventory
+has no overall grade. In the [recorded Nginx image](../how-to/sample-output.md#6-compare-a-source-tree-and-container-images),
+ISRG Root X1 appeared at 12 paths. Only a connection to a running
+listener can show which chain it presents to that client.
 
-The TLS scan can contain partial evidence. Certificate collection, forced key
-exchange probes, and legacy protocol probes are separate operations. One
-successful operation does not erase another operation's failure.
+## 2. What endpoint probes measure
 
-## 4. SSH and IKE scan flows
+Collectors parse replies and tool output into observations. The distinction
+between an offer and a negotiated choice matters when comparing servers.
 
-### SSH
-
-```mermaid
-sequenceDiagram
-    participant C as CLI
-    participant T as Target parser
-    participant S as SSH scanner
-    participant P as SSH socket probe
-    participant R as Renderer
-
-    C->>T: parse SSH or SFTP endpoint
-    T-->>C: normalized ScanTarget
-    C->>S: scan target
-    S->>P: connect with timeout
-    P-->>S: server identification and KEXINIT offer
-    S->>S: classify key exchange and host keys
-    S-->>C: ScanResult
-    C->>R: render selected format
-```
-
-The probe does not authenticate, invoke an SSH client, open a channel, or
-modify the endpoint. It reads the cleartext offer and closes the socket.
-
-### IKE
-
-```mermaid
-sequenceDiagram
-    participant C as CLI
-    participant T as Target parser
-    participant S as IKEScanner
-    participant A as IkeScanAdapter
-    participant P as stock ike-scan
-    participant R as Renderer
-
-    C->>T: parse IKE endpoint
-    T-->>C: normalized ScanTarget
-    C->>S: scan target
-    S->>A: bounded mode and port probes
-    A->>P: argument-vector subprocess
-    P-->>A: untrusted stdout and status
-    A->>A: parse and normalize evidence
-    A-->>S: Evidence and typed failures
-    S->>S: classify and roll up one ScanResult
-    S-->>C: ScanResult
-    C->>R: render selected format
-```
-
-The stock backend is discovery, not authenticated negotiation. It reports
-responder modes, transform identifiers, explicit NOTIFY responses, and bounded
-process provenance. It does not establish IKE_AUTH, peer identity, Child-SA
-creation, RFC 9370 additional key exchange, or an installed SA. The detailed
-decision is in the [IKE backend ADR](../architecture/ike-scan-backend-adr.md).
-
-## 5. Output flow
-
-```mermaid
-flowchart LR
-    result["ScanResult"] --> rich["Rich renderer"]
-    result --> json["JSON renderer"]
-    result --> jsonl["JSONL renderer"]
-    result --> cbom["CycloneDX 1.7 renderer"]
-    cbom --> semantic["semantic validation"]
-    rich --> stdout["stdout"]
-    json --> stdout
-    semantic --> stdout
-    diagnostics["diagnostic logging"] --> stderr["stderr"]
-```
-
-Standard output contains the selected result format. Diagnostic logs and
-operator hints use standard error.
-
-JSON and CBOM default to quiet logging. Successful machine scans without an
-explicit verbosity flag leave standard error empty. Typed failure paths still
-emit a structured document. The CLI suppresses its courtesy hint when the
-operating system has merged standard error into standard output, preserving
-one parseable default machine stream.
-
-Explicit verbosity requests diagnostics. A caller that requests `-v`, `-vv`,
-or `-vvv` must keep the streams separate.
-
-## 6. Evidence boundary
-
-Raw network and subprocess text crosses a parser boundary before it becomes
-typed evidence. Findings reference that evidence. The summary rolls findings
-and failures up without replacing their source records.
-
-The local OpenSSL dependency is collector provenance. It is never remote
-implementation identity. CycloneDX represents the endpoint as the metadata
-root, local tools under metadata tool provenance, and positively observed
-cryptographic assets as components provided by the endpoint.
-
-## 7. Failure routing
-
-| Failure class | Scanner | Exit | Retry |
-| --- | --- | --- | --- |
-| Local OpenSSL capability | TLS | `3` | never |
-| Target connection or silence | TLS, SSH, and IKE | `2` for target failure; IKE silence is a completed unknown result | TLS allowlist only |
-| TLS handshake or middlebox | TLS | `2` | selected allowlist categories |
-| Parse failure | TLS, SSH, and IKE | `2` | TLS `parse_no_group` only |
-| Usage or target syntax | TLS, SSH, and IKE | `4` | never |
-| Local stock `ike-scan` dependency | IKE | `3` | never |
-| Unhandled internal error | process | `70` | never |
-
-The exact categories and retry state machine are documented in the
-[failure category reference](../reference/failure-categories.md).
-
-## 8. Related documentation
-
-- [JSON output](../reference/json-schema.md)
-- [CycloneDX CBOM output](../reference/cbom.md)
-- [CLI reference](../reference/cli.md)
-- [Contributor coding rules](../contributors/coding-rules.md)
-
-## 9. Runtime topology
-
-The process has one orchestration path. Format selection changes serialization,
-not collection or policy evaluation.
-
-```mermaid
-flowchart TB
-    user["Operator or CI"] --> cli["qureddy scan tls|ssh|ike"]
-    cli --> parse["Target and option validation"]
-    parse --> request["ScanSource\n(kind, endpoint, policy, retry)"]
-    request --> registry["CollectorRegistry\n(deterministic selection)"]
-
-    subgraph acquisition["Acquisition boundary"]
-        registry --> collector["Collector"]
-        collector --> tlsprobe["OpenSSL probe set"]
-        collector --> sshprobe["Native SSH socket probe"]
-        collector --> ikeprobe["Bounded stock ike-scan adapter"]
-        collector --> future["Future collector\n(PKI or static inventory)"]
-    end
-
-    acquisition --> result["CollectionResult\nobservations + findings + failures + provenance"]
-    result --> policy["Semantic policy\nseverity, readiness, HNDL"]
-    policy --> canonical["Canonical ScanResult"]
-    canonical --> fanout["Output fan-out"]
-    fanout --> rich["Rich terminal"]
-    fanout --> json["JSON"]
-    fanout --> jsonl["JSONL records"]
-    fanout --> cbom["CycloneDX CBOM"]
-    fanout --> bundle["--output-dir bundle"]
-```
-
-The acquisition boundary is the only layer allowed to open a socket or execute
-a native tool. Policy has no transport dependency. Renderers have no scanner
-dependency. This keeps a new source or output from multiplying scan paths.
-
-## 10. Canonical result model
-
-The [generated data-model reference](../architecture/data-model.md) inventories every source
-class and enum, plus relationships represented by class-level type annotations. The generator's
-CI check keeps that inventory synchronized with `src/qureddy`.
-
-| Model | Owns | Does not own |
+| Command | Collection method | What the evidence establishes |
 | --- | --- | --- |
-| `ScanSource` | validated source kind, locator, optional protocol, metadata | sockets, subprocesses, rendered text |
-| `CollectionResult` | evidence, findings, typed failure, acquisition provenance, optional canonical result | final wording, output formatting |
-| `ScanResult` | normalized findings, summary, evidence references | network calls, tool invocation |
-| output projection | serialization and presentation | protocol classification or retries |
+| `scan tls` | Local OpenSSL probes test hybrid groups and classical controls. Separate probes check cipher suites, older protocols and the presented certificate chain. | A successful handshake identifies the parameters negotiated for that probe. Other clients can negotiate different parameters. |
+| `scan ssh` | A socket reads the server banner and the algorithm lists in `KEXINIT` before login. | The lists describe the server's offers. The probe stops before negotiating keys or authenticating. |
+| `scan ike` | A [bounded adapter](../../src/qureddy/scanners/ike/adapter.py) runs `ike-scan` and parses replies to specific proposals. | Replies can identify modes, transforms or rejections. Discovery leaves peer identity and tunnel establishment unverified. |
 
-The same finding identity and evidence reference flow through Rich, JSON,
-JSONL, and CBOM. A projection may omit presentation-only fields, but it must
-not invent a new readiness or severity calculation.
+The TLS scanner checks its local OpenSSL capabilities before attempting a
+handshake. A missing [legacy OpenSSL helper](../architecture/legacy-openssl.md)
+can limit coverage of older ciphers. The versions in `dependencies` identify
+the local tools. Those versions cannot identify the server’s TLS library.
 
-## 11. Collector and tool-adapter boundary
+## 3. DNS, email policy and SMTP
 
-```mermaid
-flowchart LR
-    registry["CollectorRegistry"] --> native["NativeTLSCollector"]
-    registry --> ssh["NativeSSHCollector"]
-    registry --> adapter["IKEScanner"]
+A domain names a policy subject. A server and port identify a particular
+connection. The following checks can therefore give different answers for
+the same mail system.
 
-    native --> tls["TLSScanner"]
-    ssh --> sshscan["SSHScanner"]
-    adapter --> port["ToolAdapter protocol"]
-    port --> openssl["OpenSSL"]
-    port --> ikescan["stock ike-scan"]
-
-    tls --> normalize["Normalize observations"]
-    sshscan --> normalize
-    port --> normalize
-    normalize --> contract["CollectionResult"]
-```
-
-An external tool is an acquisition implementation, not a second scanner
-contract. The adapter records command identity, version, arguments policy,
-exit status, timeout, and parsed observations in provenance. Tool output is
-untrusted input and crosses the same parser boundary as native probe output.
-
-Adding a tool therefore changes one collector and its tests. A protocol command
-may select that collector, but it does not add a second policy engine or renderer.
-
-## 12. Partial-failure state machine
-
-```mermaid
-stateDiagram-v2
-    [*] --> Validated
-    Validated --> Collecting
-    Collecting --> EvidenceAdded: probe succeeds
-    Collecting --> RetryableFailure: typed retry category
-    RetryableFailure --> Collecting: retry budget remains
-    RetryableFailure --> Partial: budget exhausted
-    Collecting --> Partial: independent probe fails
-    EvidenceAdded --> Collecting: probes remain
-    EvidenceAdded --> Complete: all required probes finish
-    Partial --> Evaluated
-    Complete --> Evaluated
-    Evaluated --> Rendered
-    Rendered --> [*]
-```
-
-`Partial` is a valid result state. It preserves successful evidence and the
-typed failures that explain missing evidence. A failed optional probe cannot
-erase an earlier observation, and a successful probe cannot imply that an
-unrun probe passed. Exit status, summary wording, and machine output derive
-from the same failure records.
-
-## 13. Test coverage architecture
-
-```mermaid
-flowchart TB
-    contracts["Contract tests\nregistry, models, failure typing"] --> unit["Unit tests"]
-    scanners["Scanner tests\nreal parsers and probe fixtures"] --> unit
-    cli["CLI subprocess tests\nreal executable, exit codes, streams"] --> integration["Integration tests"]
-    endpoints["Live endpoint probes\nTLS + SSH + IKE"] --> integration
-    projections["JSON / JSONL / CBOM parity"] --> integration
-    integration --> gates["Quality gates"]
-    unit --> gates
-    gates --> release["Release gate\nwheel, image, attestation"]
-```
-
-The minimum acceptance path for a new collector is: contract tests, parser
-fixtures, a real CLI subprocess test, output parity checks, and a live endpoint
-pressure test where network access is available. A renderer-only change still
-runs the canonical result and projection tests; it does not duplicate scanner
-fixtures.
-
-## 14. EnXemble integration
-
-[BreachSAFE EnXemble](https://github.com/BreachSAFE) is the primary product consumer
-of QuReddy. It runs the released container as a subprocess and imports the declared
-artifact bundle. QuReddy remains responsible for endpoint collection, evidence, and
-CycloneDX CBOM generation; EnXemble owns orchestration, persistence, and user-facing
-workflow state.
-
-```mermaid
-sequenceDiagram
-    participant E as EnXemble scan engine
-    participant I as GHCR QuReddy image (canonical)
-    participant Q as QuReddy CLI
-    participant T as TLS or SSH endpoint
-    participant DB as EnXemble evidence store
-
-    E->>I: pull pinned release image
-    E->>Q: scan tls|ssh --output-dir bundle target
-    Q->>T: collect protocol evidence
-    T-->>Q: observations, findings, failures
-    Q-->>E: scan.jsonl + scan.json + scan.cdx.json
-    E->>DB: persist findings and CBOM evidence
-```
-
-The integration contract is file-based and process-isolated:
-
-| Artifact | EnXemble use |
+| Input after `qureddy scan` | What QuReddy measures |
 | --- | --- |
-| `scan.jsonl` | stream findings into the ingestion pipeline |
-| `scan.json` | retain complete scan evidence and summary |
-| `scan.cdx.json` | pass the CycloneDX CBOM to downstream inventory and OSCAL tooling |
-| `scan.rich.txt` | retain the canonical operator-readable identity, coverage, evidence, and traceability report |
+| `dns example.org` | Direct DNS publications, including MX, CAA and applicable SMTP TLSA records. A saved DNS snapshot can supply the observations offline. |
+| `email example.org` or `example.org` | Published mail policy by default. The scanner can fetch MTA-STS policy and a BIMI logo over HTTPS. An original message, saved receipt or configured inbox supplies separate evidence. |
+| `email smtp.example.org:587` | One SMTP session with mandatory STARTTLS and certificate and hostname checks. QuReddy stops before login or mail submission. |
+| `tls smtp.example.org:587 --starttls smtp` | TLS versions, groups and ciphers available after the SMTP upgrade. |
 
-EnXemble accepts exit code `0` for a complete scan and `2` for a target-level
-failure when the bundle is still present. Exit codes `3`, `4`, and `70` remain
-hard failures. This preserves QuReddy's failure contract at the integration
-boundary.
+Neither domain check opens an SMTP connection. Publishing a TLSA record
+alone cannot prove that a server presents a matching certificate. Likewise,
+a successful SMTP check applies only to the [specified server and port](../reference/cli.md#smtp-server-targets).
+
+QuReddy records `indeterminate` for DNSSEC when using the system resolver. With a
+[trusted validating resolver](../reference/email-profiles.md#use-a-trusted-dns-validator),
+the resolver validates the chain. QuReddy records that source and leaves
+local chain validation marked `not_run`. If that resolver fails,
+QuReddy leaves a gap without retrying through system DNS. The
+[DNS evidence model](../architecture/dns-evidence.md) explains how these
+observations support separate DNS publication and email policy assessments.
+
+## 4. How findings link to evidence
+
+In the [JSON report](../reference/json-schema.md), `target` identifies the
+subject of the run. Each finding names an affected asset and links to its
+observations through `findings[].evidence_ids`. Match those IDs to
+`evidence[].id`. Follow each observation's own `asset_id` to `assets[].id`
+to see what the scanner measured.
+
+For example, a wallet scan can inspect a public address and query an indexer.
+`target.subject` identifies the account and `target.locator` identifies the
+configured primary provider. The [certificate probe](../architecture/wallet-scanner-views.md#1-collection-sequence)
+checks that primary host even if a fallback provider answered the account query.
+
+## 5. Coverage and completion
+
+A scan can finish with incomplete evidence. A TLS server might negotiate a
+hybrid group even when a separate certificate probe times out. The successful
+negotiation still counts. The certificate remains unassessed.
+
+- The [process exit code](../reference/exit-codes.md) tells the caller whether
+  the command succeeded. IKE can exit successfully with `no_response`.
+- `scan.status` describes the run. Where present, `coverage[]` records which
+  checks completed, ran partially, failed or never ran. A
+  [failure category](../reference/failure-categories.md) can explain a gap.
+- `summary` reports the assessment for that scope. A confirmed missing DNS
+  policy can earn zero for a control. A failed lookup can instead leave the
+  whole DNS assessment ungraded, even with no findings.
+
+## 6. Report publication
+
+For seven native commands the [renderer](../../src/qureddy/cli/_render.py)
+receives a `ScanResult`. It can write several formats from one capture.
+Directory and image inventories follow the [Theia path](#1-how-a-scan-reaches-a-report).
+
+[![One native result supplies the standard reports, individual finding exports and the CBOM. HTML and PDF read the same CBOM. Captured PEM adds certificate and evidence files. The manifest is published last.](../images/report-outputs.svg)](../images/report-outputs.svg)
+
+### Which fields survive each export
+
+Start with [`scan.json`](../reference/json-schema.md). Choose one finding
+and copy its full `finding_hash` and `evidence_ids`. Use reports from the
+same run. A matching rule or algorithm can appear on several findings.
+
+| File | Where to match the finding | How to recover supporting observations |
+| --- | --- | --- |
+| [`scan.json`](../../src/qureddy/output/json.py) | `findings[].finding_hash` | Resolve every `evidence_ids[]` against `evidence[].id`. Keep the finding and evidence asset IDs separate. |
+| [`scan.jsonl`](../../src/qureddy/output/jsonl_finding.py) | `finding_hash` on each finding line | `info.metadata.evidence_ids`. Skip TLS 1.3 suite rows and the final summary when counting findings. |
+| [`scan.csv`](../../src/qureddy/output/csv_fields.py) | `finding_hash` column | `evidence_ids` contains space-separated IDs. The [primary evidence](../../src/qureddy/output/csv_prisma.py) supplies individual observation columns. |
+| [`scan.nuclei.jsonl`](../../src/qureddy/output/nuclei_jsonl.py) | `matcher-name` | Read `meta["qureddy:evidence_ids"]`. Nuclei emits one event per finding and no summary. |
+| [`scan.sarif`](../../src/qureddy/output/sarif.py) | `runs[].results[].fingerprints.finding_hash` | Read `properties.evidence_ids` on that result. The run can retain an assessment even with no findings. |
+| [`scan.ocsf.jsonl`](../../src/qureddy/output/ocsf.py) | Find the `enrichments[]` entry named `finding_info.uid`. Read `data.finding_hash`. | The same entry holds `data.evidence_ids`. The event’s `finding_info.uid` holds the native finding ID. |
+| [`scan.cdx.json`](../../src/qureddy/output/cbom_findings.py) | Find the hash in `annotations[].text`. | Follow `subjects[]` to a `bom-ref`. The annotation uses [inventory evidence keys](../reference/cbom-occurrence-provenance.md). An observation can support a finding without creating its own component. |
+
+**Two JSONL files can use the same field name differently.** In the
+[saved delivery](../../tests/artifacts/reports/delivery.json) the DKIM
+finding hash starts with `544e2350eb`. Its [native JSONL](../../tests/artifacts/reports/delivery.jsonl)
+`matcher-name` is `rsa-sha256`. Its [Nuclei event](../../tests/artifacts/reports/delivery.nuclei.jsonl)
+uses the full hash for `matcher-name`. Both cite the observation ending in
+`8c043d`. The [CBOM](../../tests/artifacts/reports/delivery.cdx.json)
+annotation refers to `evidence/0000` and names `crypto/algorithm/rsa-sha256`
+as its subject. Use the complete hash for comparisons.
+
+For the human-readable reports, check the input to each writer.
+
+| Report | Source and limits |
+| --- | --- |
+| [Rich4](posture-status-model.md#7-rich4-translation-guide) | Sections depend on evidence and verbosity. The bundle saves full detail in `scan.rich.txt`. |
+| [Markdown](markdown-output-architecture.md) | `scan.md` follows native field paths. `cbom.md` presents the inventory. A DNS policy can have observations and zero cryptographic components. |
+| [HTML and PDF](../../src/qureddy/output/document.py) | The converter reads the exact bytes of `scan.cdx.json` to produce `report.html` and `report.pdf` in a bundle. |
+
+### Trace a missing field
+
+For example, when a certificate appears in Rich4 but seems absent in PDF,
+use the same [bundle](../reference/cli.md#10-output-formats) throughout.
+
+1. **Confirm capture.** Check `evidence[].certificate` and the coverage
+   receipt in `scan.json`. Compare the DER fingerprint and evidence ID.
+   A certificate can occur more than once.
+2. **Check inventory.** Inspect certificate components in `scan.cdx.json`.
+   If the component is missing here, inspect the [CBOM builder](../../src/qureddy/output/cbom.py).
+   Schema validation alone cannot tell whether the inventory is complete.
+3. **Check presentation.** If the component is present in the CBOM and
+   [`cbom.md`](markdown-output-architecture.md#3-cbom-document), compare
+   the requested HTML or PDF with that component. For email reports the
+   [document checks](../../src/qureddy/output/email_document.py) also compare
+   identity and assessment fields.
+
+`--output-dir` writes the standard bundle and requested extras. The
+[bundle writer](../../src/qureddy/cli/_bundle.py) publishes `manifest.json`
+last with each artifact’s name, size and SHA-256 digest. Its `complete`
+status refers to file publication. Check scan coverage separately.
+Repeated `--format` options with `-o DIRECTORY` write just the selected
+reports without a manifest.
+
+Follow the [application deep dive](../contributors/application-deep-dive.md#9-output-projections)
+for function names or the [data model](../architecture/data-model.md)
+to locate the source of a field.

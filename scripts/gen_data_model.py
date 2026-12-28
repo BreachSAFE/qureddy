@@ -132,7 +132,14 @@ def _graph(classes: Sequence[ClassInfo]) -> str:
                 relation = "-->" if target in enums else "*--"
                 edges.add((info.name, relation, target, "*" if many else ""))
 
-    output = ["```mermaid", "classDiagram", "direction LR"]
+    output = [
+        "```mermaid",
+        "classDiagram",
+        "accTitle: QuReddy classes and field relationships",
+        "accDescr: Diamonds indicate ownership. Arrows identify enum references. "
+        "A star marks a collection.",
+        "direction LR",
+    ]
     for info in classes:
         suffix = " { <<enum>> }" if info.is_enum else ""
         output.append(f"class {info.name}{suffix}")

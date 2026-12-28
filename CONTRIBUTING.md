@@ -1,10 +1,19 @@
 # Contributing to QuReddy
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="docs/images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](README.md) › [Documentation](docs/README.md) › [Contributors](docs/contributors/README.md)
+
 [![Issue tracker](https://img.shields.io/badge/feedback-GitHub%20Issues-blue?style=flat-square)](https://github.com/BreachSAFE/qureddy/issues)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?style=flat-square&logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
 [![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64?style=flat-square&logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
 [![Type Checked: mypy strict](https://img.shields.io/badge/type%20check-mypy%20strict-blue?style=flat-square)](https://mypy-lang.org/)
-[![Coverage](https://img.shields.io/badge/coverage-%E2%89%A580%25-brightgreen?style=flat-square)](pyproject.toml)
+[![Coverage threshold of 90%](https://img.shields.io/badge/coverage%20threshold-90%25-blue?style=flat-square)](pyproject.toml)
 [![QuReddy Use and Sharing License 1.0](https://img.shields.io/badge/license-QuReddy%201.0-blue?style=flat-square)](LICENSE)
 
 Use [GitHub Issues](https://github.com/BreachSAFE/qureddy/issues) for feedback,
@@ -38,16 +47,29 @@ Read these in order:
 4. [`docs/contributors/examples.md`](docs/contributors/examples.md); good-vs-bad code patterns. Read before writing the first file in a new module.
 5. [`MAINTAINERS.md`](MAINTAINERS.md); review and release authority.
 
+```mermaid
+flowchart TD
+    accTitle: Choose the right channel to contribute
+    accDescr: Use private reporting for security concerns. Submit reproducible bugs and documentation feedback through issues. Follow the development workflow for authorized code changes.
+    Proposal{"What are you sharing?"}:::focus
+    Proposal -->|Security concern| Private["Private security report"]:::result
+    Proposal -->|Bug or correction| Issue["GitHub issue"]:::result
+    Proposal -->|Authorized change| Work["Development workflow"]
+    Work --> Review["Pull request and review"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
 ## 2. Project state
 
-QuReddy ships TLS, SSH, and stock `ike-scan` backed IKE scanners with Rich,
-JSON, JSONL, and CycloneDX 1.7 CBOM output. Certificate signature observation
-and legacy TLS enumeration are part of the TLS scan. IKE observations are
-lower-trust discovery evidence and do not prove an authenticated tunnel. Full
-certificate chain analysis, config scanning, source scanning, hosted operation,
-and remediation are not shipped.
+The [scan reference](docs/reference/cli.md#2-qureddy-scan) covers the nine
+commands. TLS, SSH, IKE, certificate, wallet, DNS and email scans produce
+a shared [scan result](docs/architecture/data-model.md). Directory and
+image scans return a CycloneDX inventory from Theia.
 
-The current milestone is named in [`docs/reference/milestones.md`](docs/reference/milestones.md).
+For a reporting issue, identify the first missing observation, decision or
+output field. Use the [milestone guide](docs/reference/milestones.md)
+to find related work before filing a new issue.
 
 ## 3. Set up a development environment
 
@@ -65,10 +87,10 @@ just setup
 uv sync --locked --python 3.15 --extra dev
 
 # Install pre-commit hooks (one-time, per docs/contributors/coding-rules.md §23)
-uv run pre-commit install
+uv run --locked pre-commit install
 
 # Verify
-uv run qureddy --help
+uv run --locked qureddy --help
 just gates               # runs the full Tier 1 gate suite
 just hooks               # runs pre-commit hooks against all files (CI-equivalent local check)
 ```
@@ -81,8 +103,8 @@ You also need OpenSSL 3.5.x LTS (minimum 3.5.8) on your `PATH` for the TLS scann
 
 QuReddy's capability check exits 3 with a clear message when OpenSSL is missing or too old.
 
-Install stock `ike-scan` separately to run the live IKE path. QuReddy invokes
-the executable at runtime and does not distribute or link its GPL-licensed code.
+For a native installation, install stock `ike-scan` separately to collect live IKE evidence.
+The [container](Dockerfile) includes the executable. QuReddy invokes it as a subprocess.
 Use `just test-ike-live` with `QUREDDY_IKE_LIVE_TARGET` set to an authorized compatible responder.
 
 ## 4. Workflow
@@ -90,7 +112,7 @@ Use `just test-ike-live` with `QUREDDY_IKE_LIVE_TARGET` set to an authorized com
 1. **Open an issue first** for non-trivial changes. We will tell you if it's in scope for the current milestone before you write code.
 2. **Branch from `main`**. Branch naming: `<type>/<short-description>` (e.g., `feat/cert-scanner`, `fix/openssl-version-parse`).
 3. **One thing per PR.** Per Rule 1.3 in CODING_RULES, do not bundle a refactor with a feature with a bug fix. If your PR description splits into "Part 1" and "Part 2," it should be two PRs.
-4. **Do not stack production PRs.** Follow [coding-rules Rule 27.2a](docs/contributors/coding-rules.md#rule-272a--no-stacked-prs): branch from the latest `main`, never another open PR; merge one candidate, verify `main`, then rebase the next candidate.
+4. **Do not stack production PRs.** Follow [coding-rules Rule 27.2a](docs/contributors/coding-rules.md#section-27--branch-protection-and-merge-hygiene): branch from the latest `main`, never another open PR; merge one candidate, verify `main`, then rebase the next candidate.
 5. **Run the gates locally** before pushing:
 
    ```
@@ -98,8 +120,8 @@ Use `just test-ike-live` with `QUREDDY_IKE_LIVE_TARGET` set to an authorized com
    ```
 
 6. **Open a PR.** Fill out the PR template. The audit checklist is non-negotiable.
-7. **Self-review your own diff.** The `audit-pr` skill output goes in the PR description.
-8. **CI must pass on all three platforms** (ubuntu, macos, windows) before merge.
+7. **Review the diff.** Record the checks and results in the [PR template](.github/PULL_REQUEST_TEMPLATE.md).
+8. **Verify platform coverage.** Check the [workflow matrix](.github/workflows/ci.yml) for the affected jobs. Report the operating systems you tested and identify any checks that did not run.
 9. **Squash-and-merge** is the default merge strategy.
 
 Before release work, run the repository-owned local gate:
@@ -129,12 +151,18 @@ Read `docs/contributors/coding-rules.md` and `docs/contributors/examples.md`. Th
 
 ## 6. Testing
 
-Per `docs/contributors/coding-rules.md` Section 9:
+Choose the command that matches the change. Record which checks ran.
 
-- Every test runs every time. No `@pytest.mark.skip`, no `@pytest.mark.acceptance`.
-- Network-dependent tests live in `tests/live/` and run on default `pytest`. `pytest-rerunfailures` absorbs hiccups.
-- Coverage minimum is 90%.
-- Fixtures under `tests/fixtures/` use real captured outputs, not synthetic stubs.
+| Command | Scope |
+| --- | --- |
+| `just docs` | Documentation structure, local anchors and Markdown style |
+| `just test-unit` | Excludes `tests/live/` and `tests/ike_lab/`. Enforces the 90% coverage floor. |
+| `just test-live` | Runs the network checks in `tests/live/test_live_targets.py` |
+| `just test-ike-live` | Uses an authorized IKE responder in the local lab |
+| `just test` | Runs the default suite with the 90% floor, including live and lab tests |
+
+`just gates` includes `just test`. See the [recipes](justfile) for the commands
+and the [review process](docs/contributors/review-process.md) for reporting retries.
 
 ### Local CLI regression tests
 
@@ -196,8 +224,8 @@ Adding a runtime dependency requires PR justification per Rule 13.1:
 GPL, AGPL, and LGPL dependencies do not meet the documented dependency policy.
 Reviewers verify license compatibility before accepting a runtime dependency;
 the current CI does not automate that decision with `pip-licenses`.
-The optional stock `ike-scan` program is a separately installed executable, not
-a linked or distributed Python runtime dependency.
+The Python package calls `ike-scan` as a separate executable. The Docker image
+installs the operating system package and retains its copyright notice.
 
 ## 8. Security
 
@@ -247,6 +275,6 @@ See [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). The short version: be respectful
 review and release responsibilities that require maintainer approval. The repository's
 [`CODEOWNERS`](.github/CODEOWNERS) file routes changes to the maintainer automatically.
 
-Contributors do not need package-publishing credentials. Releases are built and published
-by the protected GitHub Actions release workflow after review and the repository release
-gate pass.
+Contributors do not need package-publishing credentials. Maintainers review the
+[local release evidence](docs/contributors/local-release-gate.md) and authorize publication.
+Verify the published files on the [releases page](https://github.com/BreachSAFE/qureddy/releases/latest).

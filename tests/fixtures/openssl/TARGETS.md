@@ -1,5 +1,14 @@
 # TLS Test Targets
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../../docs/images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../../docs/images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../../README.md) › [Documentation](../../../docs/README.md) › [Contributors](../../../docs/contributors/README.md)
+
 Live targets used by two things:
 
 1. **Fixture capture** — recorded outputs from these targets get saved here, under `tests/fixtures/openssl/`, and parser unit tests consume them.
@@ -15,6 +24,21 @@ Targets in this file are the canonical set the suite hits. When CI fails because
 4. [Edge cases](#4-edge-cases--badsslcom-suite)
 5. [Failure categories](#5-failure-categories--fixture-mapping)
 6. [Fixture capture protocol](#6-fixture-capture-protocol)
+
+```mermaid
+flowchart TD
+    accTitle: Choose a TLS test case
+    accDescr: The target groups exercise key exchange, SNI, edge cases and failure classification. A baseline is an expectation to compare with the recorded observation.
+    Case{"What are you checking?"}:::focus
+    Case --> Kex["Key exchange"]
+    Kex --> Hybrid["Hybrid negotiation"]:::result
+    Kex --> Classic["Classical baseline"]:::result
+    Case --> Behavior["Connection behavior"]
+    Behavior --> Sni["SNI or edge case"]:::result
+    Behavior --> Failure["Failure category"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 1. PQ-deployed (should negotiate `X25519MLKEM768`)
 

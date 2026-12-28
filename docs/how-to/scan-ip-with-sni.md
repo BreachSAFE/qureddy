@@ -1,81 +1,78 @@
 # Scan an IP target with a custom SNI
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
-This guide covers scanning a TLS endpoint by IP address when you need to address a specific virtual host. Use it when you're scanning behind a load balancer, testing a non-default vhost, or auditing infrastructure where DNS doesn't resolve to the IP you want to hit.
+Use Server Name Indication (SNI) to request a virtual host at a specific
+IP address. For example, you can check a new load balancer before changing
+the DNS record. The IP and port select the listener. The hostname tells the
+listener which service you want.
 
 ## Contents
 
-1. [Prerequisites](#1-prerequisites)
-2. [Run the scan](#2-run-the-scan)
-3. [Verify the normalized target](#3-verify-the-normalized-target)
-4. [Inspect the OpenSSL arguments](#4-inspect-the-openssl-arguments)
-5. [Common variations](#5-common-variations)
-6. [Why SNI matters](#6-why-sni-matters)
-7. [Related documentation](#7-related-documentation)
+1. [Run the scan](#1-run-the-scan)
+2. [Verify the normalized target](#2-verify-the-normalized-target)
+3. [Inspect the OpenSSL arguments](#3-inspect-the-openssl-arguments)
 
-## 1. Prerequisites
+## 1. Run the scan
 
-- A working `qureddy` install ([tutorial](../tutorials/your-first-scan.md))
-- The IP address you want to scan
-- The hostname the server expects in the TLS SNI extension
+Check the [TLS prerequisites](scan-tls.md#1-prerequisites). Replace the
+documentation address and name with an authorized listener and its DNS
+hostname. Supply only the name to `--sni`. Use a fresh output directory.
 
-## 2. Run the scan
-
-```bash
-qureddy scan tls 1.1.1.1:443 --sni one.one.one.one
+```sh
+qureddy scan tls 192.0.2.10:443 --sni www.example.org --output-dir reports/sni
 ```
 
-QuReddy connects to `1.1.1.1` on port 443 and sends `one.one.one.one` as the SNI. Without `--sni`, an IP target sends no SNI at all and most servers refuse the handshake.
+For IPv6 with a port, quote the bracketed target, for example
+`"[2001:db8::10]:8443"`. A DNS target defaults to its own name.
+For an IP target without an override, QuReddy leaves `target.sni` unset.
+The listener may return a default certificate or reject the handshake.
 
-## 3. Verify the normalized target
+## 2. Verify the normalized target
 
-In the output, the `target` row shows what QuReddy actually scanned:
+Save the [exit code](../reference/exit-codes.md) before inspecting the
+report. If the scan produced JSON, use `jq` to check the request.
 
-```
- target            tls://1.1.1.1:443
- sni               one.one.one.one
-```
-
-If the SNI line is missing or wrong, the flag was malformed; re-check the command.
-
-## 4. Inspect the OpenSSL arguments
-
-If you need to verify the SNI made it onto the wire:
-
-```bash
-qureddy scan tls 1.1.1.1:443 --sni one.one.one.one -vvv
+```sh
+jq '.target | {host, port, sni}' reports/sni/scan.json
 ```
 
-The "Commands run" panel shows the `-servername one.one.one.one` argument passed to `openssl s_client`.
+For the example above, expect `host` to be `192.0.2.10`, `port` to be
+`443` and `sni` to be `www.example.org`. These fields describe the client
+configuration. Check the returned certificate and handshake evidence to
+see how the listener responded.
 
-## 5. Common variations
-
-**IPv4 with non-default port:**
-
-```bash
-qureddy scan tls 1.1.1.1:8443 --sni one.one.one.one
+```mermaid
+flowchart TD
+    accTitle: Distinguish a TLS request from its response
+    accDescr: The target IP and port determine the connection destination. The DNS name supplies the server name argument. The handshake result and any certificate provide separate response evidence.
+    IP["IP and port"] --> Connect["-connect"]
+    Name["DNS name"] --> SNI["-servername"]
+    Connect --> Client["OpenSSL client"]:::focus
+    SNI --> Client
+    Client --> Reply["Handshake outcome and any certificate"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-**IPv6 (use bracket notation):**
+## 3. Inspect the OpenSSL arguments
 
-```bash
-qureddy scan tls "[2606:4700:4700::1111]:443" --sni one.one.one.one
-```
+Open `reports/sni/scan.rich.txt` and find **Commands run**. Look for
+`-connect 192.0.2.10:443` and `-servername www.example.org` in an
+`openssl s_client` command. The trace shows the arguments QuReddy
+supplied. To establish which name reached the server, check the
+listener's TLS logs for the corresponding connection.
 
-**JSON output** (when scripting):
-
-```bash
-qureddy scan tls 1.1.1.1:443 --sni one.one.one.one --format json
-```
-
-## 6. Why SNI matters
-
-When you scan a hostname like `www.google.com`, the hostname doubles as the SNI. When you scan an IP, there's no hostname to use, so QuReddy sends no SNI by default.
-
-Most modern web servers refuse to complete the handshake without a valid SNI; they don't know which virtual host's certificate to present. This is why an IP scan without `--sni` typically fails with `tls_handshake_failed` or `sni_required_or_wrong`. Specifying `--sni` tells QuReddy what to put in the TLS ClientHello so the server can route the request to the right vhost.
-
-## 7. Related documentation
-
-- [Reference: CLI options](../reference/cli.md); full `--sni` syntax
-- [Reference: Failure categories](../reference/failure-categories.md); what `sni_required_or_wrong` means and when it fires
+If you see `sni_required_or_wrong`, check the configured name and the
+[reported failure category](../reference/failure-categories.md) before
+retrying. The [TLS scan guide](scan-tls.md#5-read-the-verdict) explains
+how to interpret the negotiated groups and coverage.
