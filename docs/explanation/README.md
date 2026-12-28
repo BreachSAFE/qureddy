@@ -29,6 +29,11 @@ Start with the [threat model](threat-model.md) to see which conclusions a scan s
 
 ## From observation to decision
 
+[![The threat model defines what the collector can establish. Key exchange evidence informs the posture assessment and the inventory records what the endpoint provided.](../diagrams/explanation/readiness-and-inventory.svg)](../diagrams/explanation/readiness-and-inventory.svg)
+
+<details>
+<summary>How endpoint observations support a readiness review</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How endpoint observations support a readiness review
@@ -42,3 +47,5 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
