@@ -1,111 +1,118 @@
 # How to generate a CBOM
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
-Use `--format cbom` with a scanner to write a CycloneDX Cryptography
-Bill of Materials to standard output.
+Use `--format cbom` to write a CycloneDX cryptography bill of materials
+(CBOM). Use `--output-dir` when you also need the native evidence behind
+the inventory. Each invocation starts a new scan.
 
 ## Contents
 
-1. [TLS endpoint](#1-tls-endpoint)
-2. [SSH endpoint](#2-ssh-endpoint)
-3. [IKE endpoint](#3-ike-endpoint)
+1. [Export a saved delivery](#1-export-a-saved-delivery)
+2. [Compare DNS and certificate inventories](#2-compare-dns-and-certificate-inventories)
+3. [Export a network scan](#3-export-a-network-scan)
 4. [Validate the final bytes](#4-validate-the-final-bytes)
 5. [Evidence limits](#5-evidence-limits)
-6. [Related documentation](#6-related-documentation)
 
-## 1. TLS endpoint
+## 1. Export a saved delivery
 
-TLS scanning requires a supported OpenSSL 3.5.x LTS binary (minimum 3.5.8):
-
-```bash
-qureddy scan tls example.com --format cbom > example-tls.cbom.json
-```
-
-For one verified SMTP connection, use the current source build and replace
-the example host with your server. Use a fresh directory.
+Use the [installed CLI](install.md) from the repository root with fresh
+output paths. The [example receipt](../../tests/fixtures/email/delivery.json)
+contains one SMTP exchange and a saved DKIM signature result.
 
 ```sh
-qureddy scan email smtp.example.org:587 --output-dir ./smtp-run
+qureddy scan email tests/fixtures/email/delivery.json --offline --output-dir reports/delivery
 ```
 
-Open `smtp-run/scan.cdx.json` in your CycloneDX viewer. Use
-`smtp-run/scan.json` to check session and certificate coverage. The
-[SMTP walkthrough](scan/masterclass/email-security.md#check-a-live-smtp-connection)
-shows how to follow the public key and issuer signature references.
+On exit `0`, open `reports/delivery/scan.cdx.json`. Compare the TLS group
+and signing algorithm with the [recorded inventory](../../tests/artifacts/reports/delivery.cdx.json).
+The hybrid exchange and RSA signing key describe different parts of
+the delivery. Use `reports/delivery/scan.json` to trace the findings
+to their evidence. For Docker, [generate the same bundle with HTML](run-with-a-gui.md#2-generate-the-report-locally).
 
-## 2. SSH endpoint
+## 2. Compare DNS and certificate inventories
 
-SSH scanning has no OpenSSL dependency:
+Run these offline examples from the same checkout. The certificate
+example assumes a [supported OpenSSL](../reference/cli.md#offline-certificates)
+on `PATH`. It passes the executable path explicitly.
 
-```bash
-qureddy scan ssh github.com --format cbom > github-ssh.cbom.json
+```sh
+qureddy scan dns tests/fixtures/dns/snapshot.json --offline --format cbom -o reports/dns.cdx.json
+qureddy scan cert tests/fixtures/certs/ml_dsa_87.pem --openssl "$(command -v openssl)" \
+  --format cbom -o reports/cert.cdx.json
 ```
 
-QuReddy writes the CBOM document to stdout. Redirect it to a file as shown
-above, and use the process exit code to distinguish a successful scan from a
-target, local-dependency, usage, or internal failure.
+| Export | What to inspect |
+| --- | --- |
+| `dns.cdx.json` | The [snapshot](../../tests/fixtures/dns/snapshot.json) records a TLSA question with `nodata`. Look for the DNS observation in metadata. No association was returned. |
+| `cert.cdx.json` | Look for the certificate component and follow its public key and signature references. A local certificate file supplies no live TLS session. |
 
-## 3. IKE endpoint
+A published policy can produce a finding on the root subject without a
+cryptographic component. A TLSA record with a digest can identify a hash
+algorithm. Establishing DNSSEC trust and matching a server certificate
+require [separate evidence](../reference/cbom.md#dns-and-email-evidence).
 
-IKE scanning uses stock `ike-scan`. Each CBOM occurrence records the exchange mode,
-probe state and [evidence confidence](./scan-ike.md#5-interpret-the-result).
+## 3. Export a network scan
 
-```bash
-qureddy scan ike free-nl.hide.me --nat-t --format cbom > vpn-ike.cbom.json
+Replace each example host with a service you are authorized to test.
+Choose the command for the evidence you need. TLS requires a supported
+OpenSSL installation. IKE requires stock `ike-scan`.
+
+```sh
+qureddy scan tls www.example.org --format cbom -o reports/tls.cdx.json
+qureddy scan ssh ssh.example.org --format cbom -o reports/ssh.cdx.json
+qureddy scan ike vpn.example.org --nat-t --format cbom -o reports/ike.cdx.json
+qureddy scan email smtp.example.org:587 --output-dir reports/smtp
 ```
 
-A negotiated Main Mode transform describes the reported Phase 1 policy selection.
-Peer authentication, tunnel establishment, Child SA parameters and traffic
-protection remain unverified.
+- [TLS](scan-tls.md) records negotiated groups and suites across separate probes.
+- [SSH](scan-ssh.md) records the server's algorithm offers before login.
+- [IKE](scan-ike.md#5-interpret-the-result) records responder evidence. Silence or rejection can accompany exit `0`. A Phase 1 selection cannot establish tunnel protection.
+- [SMTP](scan/masterclass/email-security.md#check-a-live-smtp-connection) checks one connection. Compare session and certificate coverage in `reports/smtp/scan.json` before interpreting `reports/smtp/scan.cdx.json`.
 
 ## 4. Validate the final bytes
 
-QuReddy emits a CycloneDX 1.7 document. The release gate validates the final
-bytes against the pinned CycloneDX 1.7.2 conformance schemas, `cyclonedx-cli`
-0.33.1, and QuReddy's semantic checks. In other words, `specVersion` remains
-`1.7`; 1.7.2 identifies the pinned conformance revision and assets. See the
-[CBOM conformance procedure](../contributors/cbom-conformance.md) for the
-reproducible validator commands and pinned digests.
+Keep the [process exit code](../reference/exit-codes.md) with each file.
+Without an output option, a single `--format cbom` writes the document
+to stdout. Keep stderr separate for diagnostics. A failed scan can still
+produce a report.
 
-Check JSON syntax with Python:
+Check a saved file with `jq`. The following command exits `0` and prints
+`true` when the document declares the expected format and version.
 
-```bash
-python -m json.tool github-ssh.cbom.json > /dev/null
+```sh
+jq -e '.bomFormat == "CycloneDX" and .specVersion == "1.7"' reports/delivery/scan.cdx.json
 ```
 
-Then validate with CycloneDX CLI 0.33.1:
+For schema validation, reference checks and the independent CycloneDX CLI,
+follow the [CBOM conformance procedure](../contributors/cbom-conformance.md).
+The declaration alone cannot establish conformance.
 
-```bash
-cyclonedx --version
-cyclonedx validate \
-  --input-file github-ssh.cbom.json \
-  --input-format json \
-  --input-version v1_7 \
-  --fail-on-errors
+```mermaid
+flowchart TD
+    accTitle: Check a saved inventory before using its findings
+    accDescr: Check the document structure first. If it is valid, read scan status and coverage before interpreting the components. A valid document can describe a failed scan.
+    File["Saved CBOM"]:::focus --> Schema{"Document valid?"}
+    Schema -->|No| Fix["Inspect validation errors"]
+    Schema -->|Yes| Status["Read scan status and coverage"]
+    Status --> Review["Review supported observations"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
-
-Use the checksum-pinned platform asset recorded in
-[`tests/conformance/cyclonedx-cli-v0.33.1.json`](../../tests/conformance/cyclonedx-cli-v0.33.1.json)
-when reproducing release evidence. The repository-owned release gate downloads
-and verifies that asset before running the validator.
-
-Confirm the declared version:
-
-```bash
-python -c 'import json; print(json.load(open("github-ssh.cbom.json"))["specVersion"])'
-```
-
-The expected value is `1.7`.
 
 ## 5. Evidence limits
 
-The CBOM reports observations made by QuReddy. It is not a claim of complete
-cryptographic inventory, remote implementation identity, certificate trust,
-or revocation validation.
-
-## 6. Related documentation
-
-- [CLI options](../reference/cli.md)
-- [Exit codes](../reference/exit-codes.md)
-- [Capture machine-readable output for CI](json-output-for-ci.md)
+For native scans, read `qureddy:scan.status` and every
+`qureddy:scan.coverage` entry in `metadata.properties[]`. A missing
+component can reflect incomplete collection. [Directory and image scans](../reference/scan-contract.md#4-commands-outside-the-registry)
+return Theia's inventory with its own declared version and no native
+QuReddy posture assessment.

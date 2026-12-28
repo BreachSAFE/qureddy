@@ -1,5 +1,14 @@
 # How to scan an SSH / SFTP endpoint
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
 `qureddy scan ssh` checks an SSH endpoint's post-quantum readiness. This is the
@@ -34,6 +43,20 @@ offered algorithms in the cleartext handshake, so QuReddy reads them with a
 plain socket. The LibreSSL-on-macOS problem that affects `scan tls` does not
 apply here.
 
+```mermaid
+sequenceDiagram
+    accTitle: What the SSH scanner reads before login
+    accDescr: QuReddy exchanges identification strings with the server, reads the server KEXINIT packet and closes the connection. The report describes offered algorithms.
+    participant Q as QuReddy
+    participant S as SSH or SFTP server
+    Q->>S: Open TCP connection
+    S-->>Q: Server identification
+    Q->>S: Client identification
+    S-->>Q: KEXINIT algorithm lists
+    Q->>S: Close connection before login
+    Note over Q,S: Evidence covers the server offer
+```
+
 ## 3. Machine output
 
 ```bash
@@ -49,8 +72,10 @@ qureddy scan ssh github.com --format cbom > github-ssh.cbom.json
 | `quantum_vulnerable` | classical KEX only; harvest-now-decrypt-later exposure |
 | `classically_weak` | a deprecated/weak host key (e.g. `ssh-dss`) is offered; fix first |
 
-QuReddy checks two axes: the **key exchange** (is a PQ hybrid group offered?)
-and the **host key** (are the signature algorithms classical or weak?).
+The [SSH offer score](../quscore.md#11-ssh-offers) also considers ciphers
+and message authentication codes (MACs). Check which algorithms lower each
+factor. The client disconnects before login, so an offered hybrid exchange
+cannot establish what a particular SFTP transfer used.
 
 ## 5. Scan an allowlisted endpoint
 

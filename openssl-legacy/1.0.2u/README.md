@@ -1,5 +1,14 @@
 # OpenSSL 1.0.2u compatibility binaries
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../docs/images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../../docs/images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../../docs/README.md) › [Contributors](../../docs/contributors/README.md)
+
 These macOS binaries are bundled with QuReddy so the default TLS scan can
 inspect legacy cipher suites without downloading a runtime at scan time.
 
@@ -26,6 +35,20 @@ executable.
 ## Intel binary
 
 [`x86_64/bin/openssl`](x86_64/bin/openssl) is the macOS Intel executable.
+
+```mermaid
+flowchart TD
+    accTitle: Choose the macOS compatibility binary
+    accDescr: Match the Mac architecture to the bundled binary and verify the checksum before using it for legacy protocol evidence.
+    Platform{"Mac architecture"}:::focus
+    Platform -->|Apple Silicon| Arm["ARM64 binary"]
+    Platform -->|Intel| Intel["x86_64 binary"]
+    Arm --> Verify["Compare the published checksum"]
+    Intel --> Verify
+    Verify -->|Match| Scope["Compatibility evidence only"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## Checksums
 

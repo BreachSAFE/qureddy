@@ -3,6 +3,15 @@
 
 # QuReddy maintainers
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="docs/images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](README.md) › [Documentation](docs/README.md) › [Contributors](docs/contributors/README.md)
+
 This file records the people responsible for project decisions and release operations.
 It is intentionally small: contribution does not require maintainer access.
 
@@ -27,6 +36,19 @@ It is intentionally small: contribution does not require maintainer access.
   long-lived PyPI API tokens to contributors.
 - Security reports must follow [`SECURITY.md`](SECURITY.md), not a public issue.
 - Maintainer responsibilities may be delegated by an explicit update to this file.
+
+```mermaid
+flowchart TD
+    accTitle: Project responsibilities
+    accDescr: Contributors raise issues and pull requests. A maintainer reviews the changes and can create a release from main after the release gate passes.
+    Contribution["Issue or pull request"]:::focus --> Review["Maintainer review"]
+    Review --> Approved["Approved change on main"]
+    Approved --> Gate{"Release gate passed?"}
+    Gate -->|Yes| Release["Maintainer tags a release"]:::result
+    Gate -->|No| Resolve["Resolve blockers"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## Contributors
 

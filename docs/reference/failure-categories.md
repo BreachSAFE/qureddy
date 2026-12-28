@@ -1,10 +1,20 @@
 # Failure category reference
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
-`FailureCategory` is the typed reason that a scan or probe did not produce a
-clean observation. It appears in JSON and CBOM status metadata and determines
-the process exit code. TLS retries accept a strict subset.
+Use `summary.failure_category` and `scan.status` to interpret the
+[process exit code](exit-codes.md#2-the-codes). A probe can fail while the
+scan completes. The table gives the exit code when a category is the reason
+the scan failed. Probe-only categories never decide the exit code on their own.
 
 ## Contents
 
@@ -27,10 +37,10 @@ the process exit code. TLS retries accept a strict subset.
 | `local_openssl_version_mismatch` | `3` | no | The OpenSSL executable or linked library is outside the supported 3.5.x LTS series |
 | `local_openssl_lacks_group` | `3` | no | OpenSSL does not list `X25519MLKEM768` as a TLS 1.3 group |
 | `local_openssl_lacks_ciphersuite` | probe only | no | Local OpenSSL rejected the TLS 1.3 ciphersuite option or candidate before connecting |
-| `local_ike_scan_missing` | `3` | no | No `ike-scan` executable resolved |
-| `local_ike_scan_broken` | `3` | no | `ike-scan` could not execute or exited nonzero |
+| `local_ike_scan_missing` | `3` | no | `ike-scan` was unavailable or could not bind the local source port |
+| `local_ike_scan_broken` | `3` | no | The local `ike-scan` executable could not run or failed its capability check |
 | `ike_probe_timeout` | `2` | no | A bounded IKE subprocess exceeded its deadline |
-| `ike_target_no_response` | `2` | no | The IKE collector completed but the target returned no responder response |
+| `ike_target_no_response` | probe only | no | `ike-scan` finished without a response from the target |
 | `ike_output_limit` | `2` | no | Combined `ike-scan` output exceeded the configured byte limit |
 | `ike_output_malformed` | `2` | no | Completed `ike-scan` output could not be interpreted safely |
 | `target_scan_failed` | `2` | no | The scanner caught a typed target failure without a more specific category |
@@ -47,8 +57,14 @@ the process exit code. TLS retries accept a strict subset.
 
 An [SMTP server check](cli.md#smtp-server-targets) makes one attempt. A
 failed leaf inventory can appear in coverage after a successful connection
-without changing the scan's exit code. The `local_ike_scan_*` and
-`ike_*` categories apply only to IKE. SSH uses neither OpenSSL nor `ike-scan`.
+without changing the scan's exit code.
+
+For [IKE](../how-to/scan-ike.md#5-interpret-the-result), silence alone yields
+`scan.status = no_response`. A rejection notification without an accepted
+exchange or scan failure yields `rejected`. Both exit `0` with
+`summary.failure_category = null` and `unknown` readiness. A subprocess
+deadline that ends the scan as `ike_probe_timeout` exits `2`. A local
+dependency failure takes precedence and exits `3`.
 
 ## 2. SSH failure mapping
 
@@ -79,11 +95,26 @@ The first TLS probe result selects the triggering category. QuReddy retries
 only when that category is in both the built-in allowlist and the operator's
 `--retry-on` set.
 
-Retries stop when:
+```mermaid
+flowchart TD
+    accTitle: When the first TLS attempt can trigger a retry
+    accDescr: An additional attempt requires a failure in the TLS allowlist, a matching operator selection and at least one retry remaining.
+    Attempt["First TLS probe"]:::focus --> Allowed{"Retryable failure?"}
+    Allowed -->|No| Stop["Keep the first result"]
+    Allowed -->|Yes| Selected{"Listed in --retry-on?"}
+    Selected -->|No| Stop
+    Selected -->|Yes| Budget{"Retries available?"}
+    Budget -->|No| Stop
+    Budget -->|Yes| Delay["Wait for the configured delay"]
+    Delay --> Repeat["Run the next attempt"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
-- a probe succeeds;
-- the failure category changes;
-- the configured number of additional attempts is exhausted.
+QuReddy checks the category after each attempt. It stops when a probe
+succeeds, the failure falls outside the selected categories or the retry
+budget runs out. A different failure can still qualify if you selected both
+categories.
 
 `--retries` accepts `0..3`. `--retry-delay` accepts `0.0..10.0` seconds.
 Supplying a positive retry count without `--retry-on` exits `4`.
@@ -98,9 +129,6 @@ JSON can contain a category in:
 - `dependencies[].failure_category`;
 - `evidence[].failure_category`;
 - `evidence[].probe_result.failure_category`.
-
-IKE target silence is represented as `ike_target_no_response`; local collector
-failure and probe timeout remain distinct categories.
 
 The summary is the canonical top-level reason. More specific records preserve
 where the failure arose.

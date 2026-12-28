@@ -3,10 +3,20 @@
 
 # Host integration reference
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
-This page documents the contract used by a BreachSAFE host application to run
-QuReddy and consume its machine-readable result.
+A host application should record the process exit code, report validity
+and observed readiness separately. A failed scan can still produce useful
+evidence. A successful command can report a vulnerable endpoint.
 
 ## Contents
 
@@ -15,82 +25,96 @@ QuReddy and consume its machine-readable result.
 3. [Artifact and streams](#3-artifact-and-streams)
 4. [Exit-code contract](#4-exit-code-contract)
 5. [CBOM validation and posture](#5-cbom-validation-and-posture)
-6. [OSS and Enterprise boundary](#6-oss-and-enterprise-boundary)
+6. [Inventory and compliance](#6-inventory-and-compliance)
 7. [Related documentation](#7-related-documentation)
 
 ## 1. Execution boundary
 
-The host invokes the `qureddy` CLI. There is no QuReddy daemon or API for the
-host to call. A packaged installation places `qureddy` on `PATH`; a container
-deployment can use the descriptor's Docker fallback image
-`ghcr.io/breachsafe/qureddy:<tag>`.
-
-The host's canonical descriptors currently cover TLS and SSH. IKE produces the
-same machine artifact contract, but a host descriptor is not part of this change.
+Start the [CLI](cli.md) with an argument array. Pass each option and
+value separately. Keep the process status and its output together, even
+when a wrapper reports an error. A TLS `--timeout` applies per probe, so
+the total process duration can exceed that value.
 
 ## 2. Command shape
 
-The descriptors build commands equivalent to:
+Each array describes a separate invocation. Replace the examples with
+authorized targets.
 
-```text
-qureddy scan tls <host>:<port> --format cbom [--timeout N] [--sni NAME]
-qureddy scan ssh <host>:<port> --format cbom [--timeout N]
-qureddy scan ike <host>:<port> --format cbom [--timeout N] [--nat-t]
+```json
+[
+  ["qureddy", "scan", "tls", "www.example.org:443", "--format", "cbom"],
+  ["qureddy", "scan", "ssh", "ssh.example.org:22", "--format", "json"],
+  ["qureddy", "scan", "ike", "vpn.example.org", "--format", "cbom"]
+]
 ```
-
-Each value is passed as its own argument by the host; it is not interpolated
-into a shell command. `cbom` is the default because it is the validated
-CycloneDX 1.7 artifact. `json` is available for the raw scan document.
 
 ## 3. Artifact and streams
 
-With `--format cbom` or `--format json`, the single parseable document is written
-to **stdout**. The host captures stdout as the artifact. Diagnostics are kept on
-stderr; a successful machine-format scan does not mix human text into stdout.
-
-Do not pass `--output`/`-o` when the host is capturing stdout: that option writes
-the document to a file and intentionally leaves stdout empty. The host descriptor
-uses `artifact_from: stdout` and names the resulting artifact `cbom.json`.
+| Request | Where the host reads the result |
+| --- | --- |
+| One `--format json` or `--format cbom` | Capture stdout as one candidate JSON document. Keep stderr separate for diagnostics. |
+| One format with `--output FILE` | Read the requested file. Use a fresh path so an earlier report cannot be mistaken for the current run. |
+| `--output-dir DIR` | Read the [bundle](../../README.md#5-output-formats-defectdojo-and-cboms) from a fresh directory. QuReddy publishes `manifest.json` last. Check the listed sizes and SHA-256 digests before import. |
 
 ## 4. Exit-code contract
 
-Hosts must branch on the exit code for execution state, not treat a readiness
-finding as process failure:
+```mermaid
+sequenceDiagram
+    accTitle: Handling a machine report from the CLI
+    accDescr: The host captures both streams and records the exit status. It checks for report bytes before parsing. A missing or invalid report leaves the assessment unavailable.
+    participant H as Host
+    participant Q as QuReddy
+    H->>Q: Request one JSON or CBOM report
+    Q-->>H: Separate stdout and stderr streams
+    Q-->>H: Process exit code
+    H->>H: Save status and check stdout
+    alt Empty stdout
+        H->>H: Mark report unavailable
+    else Report bytes present
+        H->>H: Parse and validate the requested format
+        opt Valid QuReddy report
+            H->>H: Record coverage and readiness
+        end
+    end
+```
 
-| Code | Meaning |
-|---:|---|
-| 0 | Scan completed; inspect posture and `scan.status`. A vulnerable finding can still exit 0. |
-| 2 | Target connection, handshake, timeout, or parsing failure. |
-| 3 | Required local executable missing or unsupported; TLS and IKE only. |
-| 4 | Usage or configuration error. |
-| 70 | Internal QuReddy error. |
-
-See the [exit-code reference](exit-codes.md) for the complete contract.
+- **Exit 0** means the command succeeded. In single-document mode, empty
+  output or a malformed document is an import error.
+- **Nonzero exit** means the command failed. Keep the original
+  [exit code](exit-codes.md) even if a valid report is available. A
+  target failure can yield a report, while invalid arguments can leave
+  stdout empty.
+- **No usable document** leaves the assessment unavailable. Retain
+  sanitized diagnostics and skip posture evaluation.
 
 ## 5. CBOM validation and posture
 
-The host can validate a CBOM against the CycloneDX 1.7 schema and show an
-evidence badge. That badge describes document validity, not endpoint security.
-Readiness is a separate value from the namespaced properties:
+Check the [CycloneDX document](cbom.md) against its declared schema.
+For native QuReddy scans, read each `value` by `name` in
+`metadata.properties[]`. Preserve repeated entries.
 
-- `qureddy:scan.readiness`: `quantum_vulnerable`, `classically_weak`,
-  `transitional_hybrid`, `quantum_safe`, `unknown`, or `not_applicable`;
-- `qureddy:scan.status`: `completed` or a typed failure category.
+| Property | Meaning |
+| --- | --- |
+| `qureddy:scan.id` | Run identifier. `--deterministic` omits it. |
+| `qureddy:scan.status` | Scanner outcome. IKE can report `no_response` or `rejected` on exit 0. |
+| `qureddy:scan.failure_category` | Diagnostic category when available. |
+| `qureddy:scan.coverage` | One JSON-encoded value per coverage record. Inspect each scope and state. |
+| `qureddy:scan.readiness` | Assessment for the observed scope. Keep `unknown` and `not_applicable` distinct. |
 
-A schema-valid CBOM with `quantum_vulnerable` posture is valid evidence of a
-classically exposed endpoint, not a green security verdict. Preserve unknown and
-failure states rather than converting them to safe/valid.
+A schema-valid document can report `quantum_vulnerable`. To review a
+finding's supporting observations, use [native JSON](json-schema.md)
+from the same bundle and follow `findings[].evidence_ids`.
 
-## 6. OSS and Enterprise boundary
+<a id="6-oss-and-enterprise-boundary"></a>
 
-QuReddy is the evidence layer: it produces protocol observations, the CBOM, and
-the readiness posture. Compliance interpretation is outside the base scanner.
-The UX `Convert to OSCAL` chain is feature-flagged (`mint_oscal`) and belongs to
-the Enterprise/OSCAL tooling; it must not be described as a QuReddy OSS output.
+## 6. Inventory and compliance
+
+`scan dir` and `scan image` return a [Theia inventory](scan-contract.md#4-commands-outside-the-registry)
+without a QuReddy assessment. Import it as a CycloneDX document. Any OSCAL
+conversion or compliance decision belongs to downstream tooling.
 
 ## 7. Related documentation
 
-- [CycloneDX CBOM reference](cbom.md)
-- [CLI options](cli.md)
-- [Exit codes](exit-codes.md)
+- [Handle scan results in CI](../how-to/json-output-for-ci.md)
+- [Match findings across runs](../architecture/scan-identity.md)
 - [Run QuReddy with a GUI](../how-to/run-with-a-gui.md)

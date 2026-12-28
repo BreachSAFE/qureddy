@@ -1,26 +1,32 @@
 # TLS service profiles
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
-QuReddy supports direct TLS and 14 explicit upgrade modes. Jump to the
-[recorded STARTTLS results](#31-recorded-starttls-results) to compare
-TLS versions and QuScores from saved reports.
+`qureddy scan tls` accepts direct TLS and 14 explicit upgrade modes.
+Choose the [listener’s mode](#3-profile-catalog), then check the
+[negotiated evidence](#4-evidence-contract). The [recorded results](#31-recorded-starttls-results)
+describe earlier runs.
 
 ## Contents
 
 1. [Scope](#1-scope)
-2. [Profile model](#2-profile-model)
+2. [Select the connection mode](#2-select-the-connection-mode)
 3. [Profile catalog](#3-profile-catalog)
    - [3.1 Recorded STARTTLS results](#31-recorded-starttls-results)
    - [3.2 PostgreSQL comparison](#32-postgresql-comparison)
    - [3.3 SMTP handshake](#33-smtp-handshake)
 4. [Evidence contract](#4-evidence-contract)
-5. [Source requirements](#5-source-requirements)
-6. [Execution boundary](#6-execution-boundary)
-7. [Failure and coverage states](#7-failure-and-coverage-states)
-8. [Application integration](#8-application-integration)
-9. [Verification requirements](#9-verification-requirements)
-10. [Related references](#10-related-references)
+5. [Failure and coverage states](#5-failure-and-coverage-states)
+6. [Related references](#6-related-references)
 
 ## 1. Scope
 
@@ -29,77 +35,65 @@ protocol exchange that upgrades the connection to TLS. Select the mode
 explicitly. For example, use `postgres` when the database expects a
 PostgreSQL SSLRequest before the TLS handshake.
 
-QuReddy records the host, port, SNI and upgrade mode in `ScanTarget`.
-The report separates the client's capabilities from the protocol, cipher
-suite and key exchange observed on the connection.
+[![Direct TLS begins with a ClientHello. PostgreSQL first requires an SSLRequest. SMTP uses EHLO and STARTTLS. Each route produces a ScanResult for the requested exports.](../images/tls-scan-reports.svg)](../images/tls-scan-reports.svg)
 
-## 2. Profile model
+The server must accept an upgrade before TLS can begin. A PostgreSQL
+[`SSLRequest`](https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-SSL)
+expects `S` for acceptance. SMTP uses a [`220` response to STARTTLS](https://www.rfc-editor.org/rfc/rfc3207.html#section-4).
+Inspect the [evidence and coverage](#4-evidence-contract) to see which
+probes completed. The saved scores below describe earlier configurations.
 
-The profile catalog is immutable and versioned. It contains declarative
-connection rules; it does not contain socket state machines or protocol codecs.
+## 2. Select the connection mode
 
-```python
-class TLSProfileRef(BaseModel):
-    id: str
-    version: str
+Use the service’s actual port. `scan tls` defaults to port 443 even with
+`--starttls`. QuReddy never infers the mode from the port. Replace the
+example hostname with an authorized directory server. The first command
+requests an LDAP upgrade and the second starts TLS immediately.
 
-
-class TLSConnectionProfile(BaseModel):
-    id: str
-    transport: Literal["tcp"]
-    upgrade: Literal["direct", "starttls"]
-    openssl_starttls_mode: str | None
-    accepts_application_identity: bool
-    application_identity_label: str | None
-    allows_sni: bool
-    certificate_policy: str
+```sh
+qureddy scan tls directory.example.org:389 --starttls ldap
+qureddy scan tls directory.example.org:636
 ```
 
-`ScanTarget` must remain backward compatible. Omitting a profile selects the
-existing direct-TLS behavior.
-
-The selected mode is recorded in the canonical target and every output projection
-so QuReddy App can distinguish, for example, LDAP StartTLS on port 389 from direct
-LDAPS on port 636.
+The [connection builder](../../src/qureddy/scanners/tls/connection.py)
+passes the selected value to OpenSSL `s_client -starttls`. When SNI is
+present, it passes `-servername`. Both XMPP modes also use that name as
+`-xmpphost`. For an IP target that requires a server name, supply `--sni`.
+The server name selects the virtual host. A certificate in this
+inventory alone cannot establish trust or a hostname match.
 
 ## 3. Profile catalog
 
-The catalog describes each connection path. The [CLI values](#31-recorded-starttls-results)
-select explicit upgrades. Direct TLS services use the default connection path.
+[See all 14 upgrades on the architecture map](../architecture/README.md#scanner-and-service-map)
+or [choose a command with an example port](../../README.md#32-all-14-starttls-modes).
 
-| Profile | TLS entry path | Application identity | Evidence boundary |
-| --- | --- | --- | --- |
-| `direct` | TLS from the first application byte | none | Direct TLS negotiation and certificates |
-| `postgresql` | PostgreSQL SSLRequest, then TLS | none | Upgrade outcome and TLS evidence |
-| `postgresql-direct` | Direct TLS | none | Direct TLS evidence; no PostgreSQL inference from the port |
-| `mysql` | MySQL capability exchange, then CLIENT_SSL | none | Upgrade outcome and TLS evidence |
-| `mariadb` | OpenSSL `mysql` mode | none | Requires independent MariaDB live validation |
-| `openldap` | LDAP StartTLS ExtendedRequest | none | Upgrade outcome and TLS evidence |
-| `ldaps` | Direct TLS | none | Direct TLS evidence on an LDAPS deployment |
-| `smtp` | EHLO, then STARTTLS | EHLO identity | SMTP upgrade and TLS evidence |
-| `imap` | IMAP greeting, then STARTTLS | none | IMAP upgrade and TLS evidence |
-| `pop3` | POP3 greeting, then STLS | none | POP3 upgrade and TLS evidence |
-| `ftp` | FTP `AUTH TLS` | none | Explicit control-channel upgrade |
-| `ftps` | Direct TLS | none | Implicit TLS; not an FTP STARTTLS exchange |
-| `xmpp` | Client-to-server XML stream, then STARTTLS | XMPP stream domain | Client stream and TLS evidence |
-| `xmpp-server` | Server-to-server XML stream, then STARTTLS | XMPP federation domain | Federation stream and TLS evidence |
-| `lmtp` | LHLO, then STARTTLS | LHLO identity | LMTP upgrade and TLS evidence |
-| `nntp` | NNTP greeting, then STARTTLS | none | NNTP upgrade and TLS evidence |
-| `sieve` | ManageSieve greeting, then STARTTLS | none | Sieve upgrade and TLS evidence |
-| `irc` | IRC STARTTLS exchange | implementation-specific | Upgrade and handshake evidence |
-| `telnet` | Telnet TLS option | implementation-specific | Upgrade and handshake evidence |
+Use the [`StartTLSMode`](../../src/qureddy/core/vocabulary.py) value
+for the listener. Omit `--starttls` for a listener that expects TLS
+immediately, including implicit FTPS or a direct TLS PostgreSQL service.
 
-`postgresql` means the explicit PostgreSQL upgrade profile. A deployment that
-starts TLS immediately uses `postgresql-direct` or the existing `direct` profile.
-The CLI spelling for the explicit upgrade mode is `--starttls postgres`.
-`ftp` and `ftps` are intentionally separate because explicit `AUTH TLS` and
-implicit TLS have different pre-handshake behavior.
+| Service | `--starttls` value | Exchange before TLS |
+| --- | --- | --- |
+| SMTP | `smtp` | EHLO and STARTTLS |
+| LMTP | `lmtp` | LHLO and STARTTLS |
+| IMAP | `imap` | IMAP greeting and STARTTLS |
+| POP3 | `pop3` | POP3 greeting and STLS |
+| ManageSieve | `sieve` | ManageSieve greeting and STARTTLS |
+| NNTP | `nntp` | NNTP greeting and STARTTLS |
+| PostgreSQL | `postgres` | PostgreSQL SSLRequest |
+| MySQL | `mysql` | Capability exchange and CLIENT_SSL |
+| XMPP client to server | `xmpp` | Client XML stream and STARTTLS |
+| XMPP server to server | `xmpp-server` | Federation XML stream and STARTTLS |
+| IRC | `irc` | IRC STARTTLS exchange |
+| FTP | `ftp` | AUTH TLS on the control channel |
+| LDAP | `ldap` | LDAP StartTLS extended request |
+| Telnet | `telnet` | Telnet TLS option |
 
 ### 3.1 Recorded STARTTLS results
 
-Each row comes from a completed QuReddy assessment saved as a CycloneDX
-CBOM. The TLS column lists the versions recorded for that endpoint. The
-grade belongs to the endpoint and its configuration.
+The eight loopback results used QuReddy 0.9.41. The six service results
+used 0.10.3. Each grade applies to the endpoint configuration at the
+time of that run. The original CBOMs and their manifest are absent from
+this repository, so the values below cannot be independently checked here.
 
 | `--starttls` | Evidence | TLS versions | QuScore |
 | --- | --- | --- | --- |
@@ -118,13 +112,10 @@ grade belongs to the endpoint and its configuration.
 | `ldap` | Saved service report | 1.2, 1.3 | **695 (C)** |
 | `telnet` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
 
-Eight loopback fixtures recorded the same TLS versions and grade under
-QuReddy 0.9.41. The six service reports used QuReddy 0.10.3. Each row
-shows the original grade stored in the CBOM.
-
-The CBOM stores the mode in `qureddy:target.starttls_mode`, the score in
-`qureddy:scan.quscore` and the grade in `qureddy:scan.quscore_rating`.
-Read the TLS versions from the protocol components.
+For a new run, read `qureddy:target.starttls_mode` in the
+[CBOM metadata](cbom.md#3-metadata). A graded result includes
+`qureddy:scan.quscore` and `qureddy:scan.quscore_rating`. Read the
+TLS versions from the [protocol components](cbom.md#protocols).
 
 ### 3.2 PostgreSQL comparison
 
@@ -152,8 +143,9 @@ certificate points. The entire 85-point change came from key exchange.
 
 ### 3.3 SMTP handshake
 
-An SMTP connection to `smtp.gmail.com:587` produced this OpenSSL output. It verifies the TLS upgrade and
-server identity. The SMTP grade in §3.1 comes from a separate QuReddy report.
+This saved OpenSSL excerpt records a verified connection to
+`smtp.gmail.com:587`. The SMTP grade in §3.1 comes from a separate
+QuReddy report.
 
 ```text
 Protocol version: TLSv1.3
@@ -166,174 +158,76 @@ Negotiated TLS1.3 group: X25519MLKEM768
 
 ## 4. Evidence contract
 
-Every profile produces the same canonical `ScanResult` shape. Profile-specific
-facts are observations attached to the shared result.
+The selected mode records what the client requested. Check the negotiated
+evidence before concluding that TLS started. For example, an SMTP target
+can retain `starttls_mode = smtp` even when the connection fails.
 
-The result records, when available:
-
-- target and selected profile;
-- local OpenSSL path, version, and capability output;
-- application upgrade requested and observed;
-- SNI and application identity values, kept as separate fields;
-- selected TLS version, group, cipher suite, signature, and certificates;
-- attempt number, timeout, duration, and failure category;
-- evidence references and output provenance.
-
-An OpenSSL nonzero exit is not, by itself, proof that a server refused STARTTLS.
-The evaluator must distinguish an explicit refusal, an unavailable local mode,
-an ambiguous diagnostic, a timeout, and no response.
-
-CBOM output records observed cryptographic assets. It does not claim that the
-application authenticated successfully or that a database, mail system, or
-directory is secure.
-
-## 5. Source requirements
-
-Each supported profile requires an immutable source record containing the source
-URI, document revision, retrieval date, SHA-256, license status, and exact
-section anchors.
-
-| Profile family | Primary source |
+| Where to look | What it establishes |
 | --- | --- |
-| SMTP | RFC 3207 |
-| IMAP and POP3 | RFC 2595 plus the base protocol specification |
-| FTP | RFC 4217 |
-| XMPP | RFC 6120 and applicable federation requirements |
-| LDAP | RFC 4511, section 4.14 |
-| LMTP | RFC 2033 plus its TLS semantics |
-| NNTP | RFC 4642 |
-| ManageSieve | RFC 5804 |
-| Implicit mail TLS | RFC 8314 where cited |
-| PostgreSQL | Versioned PostgreSQL protocol and TLS documentation |
-| MySQL | Versioned Oracle MySQL protocol and TLS documentation |
-| MariaDB | Versioned MariaDB documentation, independently |
-| IRC | Specification or maintained implementation for the tested server |
-| Telnet | Applicable TLS option specification plus OpenSSL source behavior |
+| `target.host`, `target.port` and `target.sni` | Endpoint and requested server name |
+| `scan.transport_mode` and `summary.transport_mode` | `direct` or the exact upgrade mode |
+| `target.starttls_mode` and `scan.starttls_mode` | Requested upgrade, omitted for direct TLS |
+| `dependencies[]` | Local OpenSSL executables and versions |
+| `evidence[]` | Per-probe observations, including the negotiated version, group and cipher when available |
+| `coverage[]` | Which checks ran and the reason for each gap |
+| `summary.quscore.factors` | Contributions to a [TLS endpoint grade](../quscore.md#4-scoring-pillars) when assessed |
 
-OpenSSL `s_client(1)` is the source for the pinned executable's `-starttls`,
-`-name`, `-servername`, `-showcerts`, and `-quic` behavior. Artifact help proves
-local capability. It does not prove endpoint interoperability.
+For example, to review a saved `scan.json`, compare the requested mode
+with the negotiated records and the checks that did not run.
 
-The source-corpus custody requirements and claim dictionary are tracked in
-[#577](https://github.com/BreachSAFE/qureddy/issues/577). Until the corpus is
-committed or represented by immutable metadata, line references to a local
-standards checkout remain unverified.
-
-## 6. Execution boundary
-
-OpenSSL owns the application upgrade for modes it implements. QuReddy owns
-target validation, profile validation, bounded process execution, evidence
-normalization, evaluation, and output projection.
-
-```text
-TLS profile
-  -> shared OpenSSL argument builder
-  -> TLS 1.3 probes
-  -> legacy protocol probes
-  -> certificate probe
-  -> shared evaluator
-  -> one ScanResult
-  -> Rich | JSON | JSONL | CBOM
+```sh
+jq '{
+  mode: .scan.transport_mode,
+  negotiated: [.evidence[] | select(.observation_type == "negotiated")
+    | {id, protocol_version, negotiated_group, cipher_suite}],
+  skipped: [.coverage[]? | select(.state == "not_run")
+    | {collector, runtime, scope, reason}]
+}' scan.json
 ```
 
-The optional [OpenSSL 1.0.2 helper](https://docs.openssl.org/1.0.2/man1/s_client/#options)
-accepts SMTP, POP3, IMAP, FTP and XMPP upgrades. An XMPP profile with SNI
-also needs `-xmpphost`, which that helper lacks. Unsupported profiles receive
-one `not_run` coverage receipt for the helper. Its reason is
-`starttls_unsupported_by_runtime` or `xmpphost_unsupported_by_runtime`.
-When the helper is unsupported, unavailable or explicitly skipped, one
-`not_testable` observation records the gap without claiming a protocol version
-or a timeout. STARTTLS has no native fallback, so incomplete coverage earns
-no clean legacy bonus. The primary runtime still handles the requested upgrade.
+For a verified SMTP connection with a certificate and hostname check,
+use [`scan email HOST:PORT`](cli.md#smtp-server-targets). The
+[recorded SMTP handshake](#33-smtp-handshake) above shows the independent
+OpenSSL identity check.
 
-The argument builder must be the only production location that adds
-`-starttls`, `-name`, or `-servername`. Profile branches must not construct
-their own subprocess commands.
+## 5. Failure and coverage states
 
-**Decision for [#710](https://github.com/BreachSAFE/qureddy/issues/710).**
-The OpenSSL subprocess owns each STARTTLS upgrade as specified by
-[#578](https://github.com/BreachSAFE/qureddy/issues/578) and
-[#590](https://github.com/BreachSAFE/qureddy/issues/590).
-The direct TLS selector in [#700](https://github.com/BreachSAFE/qureddy/issues/700)
-cannot reuse that subprocess's upgraded socket. QuReddy never sends a direct
-TLS ClientHello to the plaintext service as a fallback.
+Each OpenSSL handshake performs its own application upgrade. Group and
+cipher suite probes use separate connections. If the first
+[certificate fetch](../../src/qureddy/scanners/tls/cert_probe.py) returns
+no certificates, the TLS 1.2 retry keeps the same upgrade mode.
+The native cipher selector requires direct TLS and cannot reuse an
+upgraded OpenSSL connection.
 
-For every STARTTLS mode, the `tls.native_excluded_suites` coverage entry
-reports `not_run` with reason `native_selector_requires_direct_tls`.
-This receipt describes a local limitation. It says nothing about which suites the
-peer accepts. An OpenSSL result retains its own scope and evidence independently.
-Direct TLS keeps its existing coverage. A future transport provider would need
-a fresh upgraded stream for each attempt and separate acceptance evidence.
+Read `collector` and `reason` together on [coverage receipts](json-schema.md#51-coverage-receipts)
+with `state = not_run`.
 
-TDS/MSSQL is outside this boundary because OpenSSL has no TDS STARTTLS mode.
-It requires a separate, explicitly scoped `PRELOGIN` adapter tracked by
-[#581](https://github.com/BreachSAFE/qureddy/issues/581).
+| Collector | Reason | Interpretation |
+| --- | --- | --- |
+| `tls.tls13_ciphersuite_sweep` or `tls.legacy_cipher_sweep` | `target_unreachable` | Every primary probe failed before connecting. QuReddy skipped the additional sweeps and certificate fetch. |
+| `tls.native_excluded_suites` | `native_selector_requires_direct_tls` | The native probe cannot run for any STARTTLS mode. |
+| `tls.legacy_cipher_sweep` | `skipped_by_request` | The operator used `--skip-legacy-openssl`. |
+| `tls.legacy_cipher_sweep` | `runtime_unavailable` | The optional OpenSSL helper was unavailable. |
+| `tls.legacy_cipher_sweep` | `starttls_unsupported_by_runtime` | The helper cannot perform the requested upgrade. |
+| `tls.legacy_cipher_sweep` | `xmpphost_unsupported_by_runtime` | The XMPP request needs `-xmpphost`, which the helper lacks. |
 
-## 7. Failure and coverage states
+QuReddy permits the optional [OpenSSL 1.0.2 helper](https://docs.openssl.org/1.0.2/man1/s_client/#options)
+for `smtp`, `pop3`, `imap` and `ftp`. It also permits `xmpp` when SNI
+is absent. When the primary probes reach the service, the primary runtime
+can continue even if QuReddy skips the helper. For a missing, disabled
+or incompatible helper, the
+[collector](../../src/qureddy/scanners/tls/_optional_axes.py) records a
+`not_testable` observation for `tls.legacy.protocol`. This leaves the
+[clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) at zero.
 
-Profile support is not inferred from a successful TCP connection or a port.
+A failed OpenSSL invocation alone cannot establish a server refusal.
+Check the [failure category](failure-categories.md#1-category-table) and
+per-probe evidence. A skipped probe cannot establish that the service
+rejected a suite.
 
-| State | Meaning |
-| --- | --- |
-| `accepted` | A real configured service reached the TLS handshake through the requested profile |
-| `upgrade_refused` | The service explicitly refused the requested transition |
-| `unavailable` | The local OpenSSL artifact lacks the requested mode |
-| `unknown` | Timeout, filtering, incomplete diagnostics, or ambiguous behavior |
-| `not_tested` | The profile is cataloged but no attempt was scheduled |
-| `conflicting` | Artifact, source, and live behavior disagree |
-
-The scanner must not convert `unknown`, `unavailable`, or `not_tested` into a
-favorable security result. A profile that succeeds in direct TLS says nothing
-about its STARTTLS counterpart.
-
-## 8. Application integration
-
-QuReddy App can expose profiles as tabs under its TLS section without creating
-separate scanner implementations:
-
-```text
-TLS
-├── Direct TLS
-├── PostgreSQL
-├── MySQL
-├── MariaDB
-├── OpenLDAP StartTLS
-├── LDAPS
-├── SMTP
-├── IMAP
-├── POP3
-├── FTP AUTH TLS
-└── FTPS
-```
-
-Each tab supplies a profile identifier and renders the same result contract.
-The application must not infer a profile from the port or silently retry a
-different acquisition mode.
-
-## 9. Verification requirements
-
-Before a profile is advertised as supported, its issue must provide:
-
-1. the pinned OpenSSL path, version, digest, and mode capability;
-2. a real configured server implementation and version;
-3. a successful live upgrade through the installed wheel and container;
-4. an explicit refusal or unavailable case;
-5. separate SNI and application-identity checks where applicable;
-6. timeout and malformed-diagnostic handling;
-7. identical evidence identifiers across Rich, JSON, JSONL, and CBOM;
-8. documentation and link checks.
-
-The [saved reports](#31-recorded-starttls-results) document successful
-upgrades. Track refusal handling, client compatibility and coverage across
-server implementations separately in [#590](https://github.com/BreachSAFE/qureddy/issues/590).
-
-## 10. Related references
+## 6. Related references
 
 - [CLI reference](cli.md)
 - [JSON output reference](json-schema.md)
 - [CBOM reference](cbom.md)
 - [Scanner contract](scan-contract.md)
-- [STARTTLS source and provenance issue #577](https://github.com/BreachSAFE/qureddy/issues/577)
-- [Shared OpenSSL execution issue #578](https://github.com/BreachSAFE/qureddy/issues/578)
-- [Service reachability milestone #590](https://github.com/BreachSAFE/qureddy/issues/590)
-- [TDS/MSSQL issue #581](https://github.com/BreachSAFE/qureddy/issues/581)

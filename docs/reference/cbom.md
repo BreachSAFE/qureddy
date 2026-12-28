@@ -1,23 +1,32 @@
 # CycloneDX 1.7 CBOM reference
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
-`--format cbom` emits a CycloneDX 1.7 JSON Cryptography Bill of Materials
-(CBOM). QuReddy's final-byte conformance is pinned to CycloneDX 1.7.2 assets;
-that conformance revision does not change the document's `specVersion` from
-`1.7`. The document contains cryptographic assets that QuReddy positively
-observed, scanner and collector provenance, scan status, and an endpoint
-relationship graph.
+`--format cbom` emits one CycloneDX 1.7 JSON Cryptography Bill of Materials
+(CBOM). This reference covers QuReddy’s [projection of a scan result](../explanation/cbom-design.md).
+Directory and image scans return [Theia’s CBOM](cli.md#7-qureddy-scan-dir) directly.
 
 ## Contents
 
 1. [Interoperability](#1-interoperability)
 2. [Document identity](#2-document-identity)
 3. [Metadata](#3-metadata)
+   - [DNS and email evidence](#dns-and-email-evidence)
 4. [Endpoint root](#4-endpoint-root)
 5. [Tool provenance](#5-tool-provenance)
 6. [Cryptographic assets](#6-cryptographic-assets)
 7. [Findings, evidence, and verdicts](#7-findings-evidence-and-verdicts)
+   - [Finding-scoped verdict properties](#finding-scoped-verdict-properties)
+   - [Run-level provenance](#run-level-provenance)
 8. [Relationships](#8-relationships)
 9. [Scan status](#9-scan-status)
 10. [Stable references and volatile fields](#10-stable-references-and-volatile-fields)
@@ -30,38 +39,23 @@ relationship graph.
 
 ## 1. Interoperability
 
-The document is native CycloneDX throughout (see
-[CBOM design](../explanation/cbom-design.md)):
+Read the document in three passes.
 
-1. Crypto inventory. Observed algorithms, protocols, and the certificate are
-   real CycloneDX `components` with native `cryptoProperties`
-   (`algorithmProperties`/`protocolProperties`/`certificateProperties`) and a
-   native `provides` graph. CycloneDX 1.7 parsers can read this layer, and
-   crypto-aware consumers such as IBM CBOMkit or Dependency-Track can interpret
-   its crypto properties and post-quantum posture. No CVE identifier is required.
-2. Findings and evidence, also native (0.2.23, #287). Each observation is attached
-   to the asset it describes as `component.evidence.occurrences`; each finding is a
-   top-level `annotation` whose `subjects` link to that asset, carrying the title and
-   full description (including standards citations); each finding's machine verdict
-   (readiness, severity, rule id) is a queryable `qureddy:`-namespaced property on the
-   subject component.
-3. A small `qureddy:`-namespaced `metadata.properties` layer for scan, target, and
-   tool provenance only.
+1. Check `metadata.component` for the report subject and
+   `metadata.properties` for [scan status and coverage](#9-scan-status).
+2. Follow the root’s `provides` references to the cryptographic inventory.
+   Read `cryptoProperties.assetType` to distinguish algorithms, protocols,
+   certificates and related material. Treat absent `components` as an empty
+   inventory. The root can still carry evidence and findings.
+3. Resolve each annotation’s `subjects` against the root and `components[]`.
+   Its [finding key](#finding-scoped-verdict-properties) selects the
+   machine-readable verdict on that subject. Search **all** occurrences
+   for the cited evidence references.
 
-Consequences: the document uses CycloneDX 1.7 structures for the inventory,
-evidence occurrences, and annotations; a QuReddy-aware consumer such as Qurum
-additionally reads the verdict properties as fields rather than parsing prose.
-`properties`/`annotations`/`occurrences` are valid CycloneDX structures; the
-`qureddy:` fields add producer-specific verdict and provenance data. Because
-`cryptoProperties` is CycloneDX 1.6+ and this document is 1.7,
-tooling pinned to 1.6 or earlier will not accept it. The full scan report is also
-available in `--format json`; Prowler and TAO consume that report
-(`qureddy.scan.v1`), not the CBOM.
-
-Earlier releases (through 0.2.22) instead carried findings and evidence as flat
-`qureddy:finding.NN.*` / `qureddy:evidence.NN.*` `metadata.properties`; 0.2.23 replaced
-that with the native structures above (#287), so a consumer that keyed on those flat
-property names must migrate to the annotations, occurrences, and verdict properties.
+Read repeated properties as a list of name and value pairs. Converting
+the entire list to a dictionary loses coverage receipts, NIST levels
+and findings with multiple evidence references. The [JSON scan report](json-schema.md)
+preserves the original evidence records and probe results.
 
 ## 2. Document identity
 
@@ -72,58 +66,84 @@ property names must migrate to the annotations, occurrences, and verdict propert
 | `$schema` | `http://cyclonedx.org/schema/bom-1.7.schema.json` |
 | `version` | CycloneDX document revision, currently `1` |
 
-The final JSON bytes, not an intermediate Python model, are the output
-contract.
+QuReddy validates the final document against its own semantic rules.
+[Conformance checks](#14-validation-contract) use the pinned CycloneDX
+1.7.2 assets. The document’s `specVersion` remains `1.7`.
 
 ## 3. Metadata
 
-`metadata` contains:
+`metadata.component` is the graph root. It appears once, outside
+`components[]`. `metadata.tools.components` identifies the scanner
+and usable local collectors. `metadata.timestamp` records document
+generation time unless [deterministic output](#13-reproducibility) is
+selected.
 
-- a generated UTC timestamp;
-- the remote endpoint as `metadata.component`;
-- QuReddy and any usable local collector under
-  `metadata.tools.components`;
-- QuReddy scan status properties.
-
-The metadata component is the graph root. It is not duplicated in
-`components`.
+Read `qureddy:scan.quscore_method` and `qureddy:scan.quscore_scope`
+alongside the primary `qureddy:scan.quscore`. A method can report a
+coverage gap without a score. A provisional email policy subtotal can
+appear without a letter rating. See [QuScore](../quscore.md#1-overview).
 
 Three optional metadata properties record measured key exchange categories.
 `qureddy:scan.nist.negotiated`, `qureddy:scan.nist.best_offered`, and
 `qureddy:scan.nist.floor` use the [JSON summary definitions](json-schema.md#10-summary).
 Unknown values are omitted. Category zero is retained.
 
-For a primary TLS, SSH, certificate or email assessment with contributions,
-`qureddy:scan.quscore_factors` contains the JSON `factors` array in an object.
-Match each non-null `source` to the occurrence’s `evidence_id` (for example,
-`evidence/0001`). A contribution without a source keeps `null`. Direct DNS
-uses `qureddy:dns.policy_factors` with the original evidence IDs.
+For a primary assessment with factors outside standalone DNS,
+`qureddy:scan.quscore_factors` contains a JSON object with a `factors`
+array. Each non-null `source` is a [CBOM evidence reference](#evidence-as-occurrences)
+such as `evidence/0001`. The optional `qureddy:scan.signature_exposure`
+JSON array uses the same references in `evidence_id`.
 
-When an email scan has a separate DNS assessment, `qureddy:scan.quscore`
-keeps the primary grade. Parse the JSON string in `qureddy:email.policy_score`
-for the DNS grade, factors and their sources. Match each factor’s `source`
-to a `qureddy:email.evidence/NNNN.id` in the same document. The corresponding
-`.dns` property contains the recorded observation. DNS points do not add to
-a delivery grade.
+### DNS and email evidence
 
-TLS protocol components record `qureddy:transport_mode` as `direct` or the
-upgrade mode. Only upgraded connections include `qureddy:starttls_mode`.
-IKE transform references stay within their observed IKE version. Only
-IKEv2 protocol components use the native `ikev2TransformTypes` field.
+For DNS and email, `metadata.properties` links CBOM evidence references
+to original scan IDs. For example, the value of
+`qureddy:email.evidence/0000.id` is the ID of the corresponding
+`evidence[]` record in the JSON scan. To read its saved DKIM observation,
+parse `qureddy:email.evidence/0000.dkim` as JSON. The numbered prefix
+uses `qureddy:dns.` for standalone DNS and `qureddy:email.` for email,
+including DNS lookups made by the email scanner.
+
+| Evidence property suffix | When present |
+| --- | --- |
+| `.id` | Every DNS or email observation |
+| `.asset_id` | Reports containing more than one asset, so a reader can identify the delivery or domain |
+| `.dns` | Redacted DNS observation, including the owner, response status and any published TLSA digests |
+| `.mta_sts` | MTA-STS retrieval observation |
+| `.dkim` and `.source` | DKIM signature data and the source of the verification result |
+| `.context` | Delivery context, including recorded transport when supplied. Contact details are excluded. |
+| `.delivery_score` | A delivery with its own entry in `summary.delivery_scores` |
+
+Use the original IDs in `.id` to resolve the factor sources in
+`qureddy:dns.policy_factors` for standalone DNS and
+`qureddy:email.policy_score` for a separate email policy assessment.
+Both are JSON objects. The former contains the factor list. The latter
+contains the policy assessment alongside the primary grade. A batch can
+share a signing algorithm and retain [distinct delivery grades](../explanation/cbom-design.md#4-decision-native-structures-settled).
+
+| Source | What can appear in the inventory |
+| --- | --- |
+| DNS or email policy only | TXT policy can produce findings on `endpoint` with no cryptographic components. The RRset digest is collector metadata. |
+| Published TLSA association | A SHA-256 or SHA-512 component for the matching method, even without a finding. The publication alone establishes neither DNSSEC trust nor a certificate match. |
+| Saved SMTP session | An observed TLS version and cipher together can produce TLS components. With no recorded group, look for the negotiation occurrence on the protocol. A STARTTLS advertisement alone leaves only context. |
+| [Verified live SMTP connection](cli.md#smtp-server-targets) | When available, `qureddy:email.smtp.negotiated_group` names the measured group. A corroborating leaf can supply `qureddy:email.smtp.issuer_algorithm` and `qureddy:email.smtp.issuer_level`. Check certificate coverage separately. |
+| Empty Postmaster page | The document can have neither `components` nor `annotations`. Check the root and coverage before interpreting the result. |
 
 ## 4. Endpoint root
 
-The endpoint root has:
+`metadata.component` has `type = application` and `bom-ref = endpoint`.
+The name depends on the [target](json-schema.md#4-target).
 
-| Field | Contract |
+| Target | Root name |
 | --- | --- |
-| `type` | `application` |
-| `name` | normalized `host:port` |
-| `bom-ref` | `endpoint` |
+| TLS, SSH, IKE or explicit SMTP endpoint | Normalized `host:port` |
+| DNS or email domain | Domain name without a port |
+| Message without an attributable author | `message:<run-id>` |
+| Certificate file or directory | Resolved local path |
+| Wallet | Wallet subject, independent of the indexer host |
 
-`application` represents the observed remote endpoint in the CycloneDX
-component model. QuReddy does not infer a remote product name, version, vendor,
-package, or implementation.
+The root identifies the scan subject. It supplies no remote product,
+vendor or version attribution.
 
 ## 5. Tool provenance
 
@@ -146,35 +166,29 @@ version: observed local version
 property: qureddy:collector.role=local-probe-runtime
 ```
 
-OpenSSL is omitted when the local capability check fails. The collector is
-tool provenance, not a component supplied by or depended on by the endpoint.
-SSH CBOMs contain QuReddy tool provenance and no OpenSSL tool.
+A usable compatibility helper has a separate `tool/openssl-legacy`
+entry. Dependencies with a failure category are omitted from the tools.
+SSH uses no OpenSSL collector.
 
-IKE CBOMs identify stock `ike-scan` as an external-tool adapter, including its
-observed version and its resolved path outside deterministic mode. The executable
-is collector provenance, not software supplied by the endpoint.
+A usable IKE adapter appears as `tool/ike-scan` with
+`qureddy:collector.role=external-tool-adapter` and its reported version
+when available. `qureddy:collector.path` for IKE and `qureddy:openssl.path`
+for OpenSSL contain only the executable basename. Both are omitted in
+deterministic mode. These tools describe the scanner host.
 
 ## 6. Cryptographic assets
 
 Observed assets use CycloneDX component type `cryptographic-asset`.
 
-Beyond their `cryptoProperties`, asset components also carry the observations and
-verdict that concern them, in native CycloneDX fields:
-
-- `evidence.occurrences` — one entry per probe observation of the asset, with the
-  probe provenance in the occurrence `additionalContext` string.
-- `qureddy:observation` component `property` — the strongest observation type seen
-  for the asset (`negotiated`, `offered`, or `observed`).
-- [Finding-scoped properties](#finding-scoped-verdict-properties) associate
-  each verdict and its evidence IDs with the subject component.
-
-Findings themselves are top-level `annotations` that link back to the asset by
-`bom-ref`. See [findings, evidence, and verdicts](#7-findings-evidence-and-verdicts).
+Components can carry [occurrences and finding properties](#7-findings-evidence-and-verdicts).
+An algorithm derived from a recorded suite can have no occurrence of its
+own. Where present, `qureddy:observation` records the strongest observation
+for that algorithm, with `negotiated` ahead of `offered` and `observed`.
 
 ### Algorithms
 
-Each unique positively observed cipher, integrity/MAC, key exchange, or
-certificate signature algorithm becomes a component with:
+QuReddy reuses algorithm components by `bom-ref`. Most cipher, integrity,
+key exchange and signature references follow this pattern.
 
 ```text
 bom-ref: crypto/algorithm/<lowercase-observed-name>
@@ -194,11 +208,13 @@ reported hash in `qureddy:signature.hash`.
 
 Certificate links use CycloneDX 1.7 `certificateProperties.relatedCryptographicAssets`
 with `type=algorithm` for the issuer signature and `type=publicKey` for the subject key.
-The deprecated `signatureAlgorithmRef` and `subjectPublicKeyRef` aliases remain during
-the pinned serializer transition; consumers should prefer the native array.
+The serializer also includes `signatureAlgorithmRef` and `subjectPublicKeyRef`
+when the corresponding references are available. Read the related assets
+array to avoid counting the same relationship twice.
 
-Key-exchange algorithms use the CycloneDX 1.7 `algorithmProperties.ellipticCurve`
-registry identifier. The deprecated `curve` alias remains only for the same transition.
+When a curve has a registry mapping, read the CycloneDX 1.7
+`algorithmProperties.ellipticCurve` identifier. The `curve` field can
+also appear.
 
 ### Security levels and identifiers
 
@@ -261,7 +277,8 @@ relatedCryptoMaterialProperties.size: <observed-bits>
 relatedCryptoMaterialProperties.state: active
 ```
 
-The public key value is never captured or emitted.
+The temporary key record carries the size without the public key bytes.
+[Captured certificates](#12-certificate-fields) can contain public key data.
 
 ### Protocols
 
@@ -287,8 +304,15 @@ An offer leaves the selected exchange unknown. SSH also records each offered
 compression method separately. `none` means no compression, while an
 unrecognized name remains unknown.
 
+For `scan tls` and explicit SMTP targets, TLS protocol components carry
+`qureddy:transport_mode` as `direct` or the requested upgrade mode.
+Only upgrades include `qureddy:starttls_mode`. A saved delivery has a
+portless target, so its connection details come from the recorded context.
+
 IKE produces protocol components for the responder modes observed by stock
 `ike-scan` and links tool-reported transform algorithms to the endpoint graph.
+Transform references stay within the observed IKE version. Only IKEv2
+protocol components use `ikev2TransformTypes`.
 
 ### Certificate
 
@@ -357,60 +381,103 @@ the certificate-chain signature.
 
 ## 7. Findings, evidence, and verdicts
 
-Since 0.2.23 (#287) QuReddy's interpretation and provenance ride in native
-CycloneDX structures rather than a flat `qureddy:` property namespace.
+One annotation identifies a verdict. Follow its subject to the finding
+properties, then look up the evidence references across the whole document.
+
+```mermaid
+flowchart TD
+    accTitle: Joining a finding to its supporting evidence
+    accDescr: Use the annotation subject and finding key to select verdict properties on the root or an asset. Match the cited evidence references to occurrences from both places.
+    Annotation["Annotation"]:::focus -->|subjects| Subject["Root or asset"]
+    Annotation -->|bom-ref suffix| Key["Finding key"]
+    Subject --> Verdict["Matching finding properties"]
+    Key --> Verdict
+    Verdict -->|evidence_id| Match["Supporting observations"]:::result
+    Occurrences["Occurrences on root and assets"] -->|additionalContext| Match
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ### Evidence as occurrences
 
-Each observation is attached to the crypto asset it describes as a
-`component.evidence.occurrences` entry. The probe provenance — observation type,
-role, expected group, return code, the full `command_sha256`, duration, and the
-co-observed `confidence` and `cipher_suite` (#326) — rides in the occurrence
-`additionalContext` string as strict `key=value` pairs. The complete field grammar
-is enumerated in
-[occurrence provenance](cbom-occurrence-provenance.md).
+Read `evidence.occurrences[]` on `metadata.component` and on each entry
+of `components[]`. An occurrence’s `location` is the target locator.
+Decode `additionalContext` using the [provenance grammar](cbom-occurrence-provenance.md).
+The [CBOM writer](../../src/qureddy/output/cbom_findings.py) numbers its
+input observations `evidence/0000`, `evidence/0001` and so on. Use these
+numbers only inside this document. A number need not match the array
+index in `scan.json`. The [JSON writer](../../src/qureddy/output/index.py)
+can restore a TLS certificate chain to wire order before serialization.
+
+One observation can have several occurrences. For example, a certificate
+record can be attached to the certificate, its signature algorithm and its
+public key algorithm. A TLSA record stays on the root and also identifies
+each published matching method. Group occurrences by `evidence_id` within
+the document to avoid counting these records more than once.
 
 ### Findings as annotations
 
-Each finding is a top-level CycloneDX `annotation`:
+Each finding produces one entry in `annotations[]`. With no findings,
+the array is omitted.
 
 | Field | Contract |
 | --- | --- |
-| `subjects` | `bom-ref` of the crypto asset the finding concerns |
+| `bom-ref` | `annotation/finding/<key>`, unique within the document |
+| `subjects` | One reference to an emitted component or `endpoint`. A finding without a matching asset uses the root. |
 | `annotator` | Inline application named `qureddy`. Only the tool in `metadata.tools` declares `tool/qureddy`. |
-| `timestamp` | the real scan completion time (`completed_at`); pinned to `1970-01-01T00:00:00+00:00` under `--deterministic` |
-| `text` | the finding ID/hash, rule, title, description, readiness, severity, runtime, evidence IDs, confidence, failure category when present, and standards citations |
+| `timestamp` | Scan completion time or `1970-01-01T00:00:00+00:00` under `--deterministic` |
+| `text` | Title, description, finding reference and hash, rule ID, finding type, readiness, severity, runtime, evidence references and confidence. Includes linked failure categories and CWE IDs when available. |
 
-Annotation `bom-ref` values use the stable finding hash, and every `subjects` entry resolves to a
-component in the document. Both are enforced by the semantic checks
-([validation contract](#14-validation-contract)).
+The key starts with the canonical `finding_hash` shared with JSON. If
+the same hash occurs again, later keys append `-01`, `-02` and so on.
+Use the full key inside this CBOM. The annotation’s **Finding hash**
+retains the unsuffixed value. The **Finding reference** is the CBOM key,
+distinct from the scan’s `findings[].id`.
 
 ### Finding-scoped verdict properties
 
-Each finding's machine verdict rides on its subject component as properties scoped by the stable
-finding hash, for example `qureddy:finding.<hash>.readiness`,
-`qureddy:finding.<hash>.severity`, `qureddy:finding.<hash>.rule_id`,
-`qureddy:finding.<hash>.runtime`, and one `qureddy:finding.<hash>.evidence_id` per cited
-evidence record. This prevents incompatible assessments from being merged onto a deduplicated
-algorithm asset (#1243) while keeping runtime and evidence traceability queryable (#1164).
-If several findings share a hash, the first uses the hash alone. Subsequent
-keys append `-01`, `-02` and so on. Intrinsic asset properties remain separate
-from finding assessments.
+On the subject, select properties beginning with
+`qureddy:finding.<key>.`. Use the suffixes below to read a verdict
+without parsing annotation text.
+
+| Suffix | Meaning |
+| --- | --- |
+| `rule_id`, `finding_type` | Rule and specific conclusion |
+| `readiness`, `severity`, `confidence` | Assessment of this finding |
+| `runtime` | Collector runtime or `unknown` |
+| `evidence_id` | One entry per cited CBOM evidence reference |
+| `failure_category` | One entry per distinct failure category on linked evidence, when present |
+| `dkim.policy`, `dkim.verdict` | DKIM policy and verification outcome when available |
+| `asset_id`, `quscore_scope`, `quscore_status`, `quscore` and related score fields | Email findings carry the original asset ID and available assessment fields for that subject. A missing grade leaves the numeric field absent. |
+
+In the [saved delivery CBOM](../../tests/artifacts/reports/delivery.cdx.json),
+the DKIM annotation names `crypto/algorithm/rsa-sha256`. Its
+`evidence_id` is `evidence/0000`. The SMTP session uses `evidence/0001`
+on `crypto/algorithm/x25519mlkem768`. Both contribute to the **delivery**
+assessment. A different delivery can reuse the same signing method and
+have a different grade.
 
 ### Run-level provenance
 
-Scan and target provenance stay in `metadata.properties`. Every emitted key is
-concrete and named below; none is a wildcard a consumer has to guess. Keys marked
-per-run are omitted under `--deterministic` so the document is content-addressable.
+Read the following fields on `metadata.properties`. Per-run fields are
+omitted under `--deterministic`. For assessment and domain-specific
+fields, see [metadata](#3-metadata).
 
 | `metadata.properties` key | Presence | Value |
 | --- | --- | --- |
 | `qureddy:scan.scanner_name` | always | Scanner name, such as `email`, `tls` or `cert` |
-| `qureddy:scan.status` | always | `completed` or the top-level failure category (see [scan status](#9-scan-status)) |
+| `qureddy:scan.status` | always | [Execution state](#9-scan-status), including IKE `no_response` and `rejected` |
+| `qureddy:provenance.distribution` | when build provenance is present | Recorded distribution |
+| `qureddy:provenance.source_revision`, `qureddy:provenance.source_dirty` | when supplied | Source revision and whether the source had local changes |
+| `qureddy:provenance.container_digest` | when supplied | Recorded container digest |
 | `qureddy:scan.readiness` | always | run-level readiness verdict |
 | `qureddy:scan.nist_quantum_security_level` | one per category, when established | Distinct [levels](../quscore.md#2-nist-categories-and-quscore) from key exchange, certificate signatures, SSH host keys and wallet signatures. `0` denotes known classical evidence |
 | `qureddy:scan.nist_quantum_security_level_max` | when established | Largest reported level across those algorithms. Omitted when none is known |
-| `qureddy:scan.effective_readiness` | when interpretation is present | legacy interpretation readiness |
+| `qureddy:scan.effective_readiness` | when interpretation is present | Effective readiness from the interpretation |
+| `qureddy:scan.policy_id`, `qureddy:scan.policy_version` | when interpretation or a standalone DNS score is present | Assessment policy identity |
+| `qureddy:scan.pqc_support` | when interpretation is present | Observed post-quantum support |
+| `qureddy:scan.axis.<name>` | when interpretation is present | Separate `key_exchange`, `downgrade_resistance`, `authentication` and `protocol_hygiene` decisions |
+| `qureddy:scan.reason_codes` | when available | Comma-separated interpretation reasons |
 | `qureddy:scan.hndl_exposure` | when interpretation is present | `protected`, `protected_defeasible`, `at_risk`, or `unknown` |
 | `qureddy:scan.hygiene_status` | when interpretation is present | `ok`, `action_needed`, `weak`, or `unknown` |
 | `qureddy:scan.headline` | when interpretation is present | human-readable evidence-derived interpretation |
@@ -430,13 +497,13 @@ per-run are omitted under `--deterministic` so the document is content-addressab
 | `qureddy:scan.failure_category` | on typed failure | canonical failure category |
 | `qureddy:scan.coverage` | per collector receipt | Collector, runtime, scope, state and reason. Attempted TLS legacy sweeps include `duration_ms` outside deterministic mode. |
 | `qureddy:ike.<mode>.*` | IKE scans | typed mode, transport, canonical probe state, attempt, return code, and path-free probe identity; duration is omitted in reproducible output |
-| `qureddy:scan.protocol_identifiers` | when recorded | Namespaced identifiers preserved from the endpoint asset or evidence; values use `namespace:value` and are joined with `\|` |
+| `qureddy:scan.protocol_identifiers` | when recorded | Namespaced identifiers from assets, evidence and findings, values use `namespace:value` and are joined with `\|` |
 | `qureddy:scan.id` | per-run | unique scan id |
 | `qureddy:scan.total_attempts` | per-run | probe attempts including transient retries and one attempt per legacy protocol sweep per runtime |
 | `qureddy:scan.duration_ms` | per-run TLS | elapsed wall time in milliseconds |
 | `qureddy:scan.started_at` | per-run | ISO 8601 scan start time |
 | `qureddy:scan.completed_at` | per-run | ISO 8601 scan completion time |
-| `qureddy:target.original_input` | always | target exactly as given on the command line |
+| `qureddy:target.original_input` | always | Recorded target input. A saved domain report can use the domain and a certificate scan uses a resolved path. |
 | `qureddy:target.host` | always | Host or source recorded on the target |
 | `qureddy:target.port` | when present | Endpoint port, including an explicit SMTP server's port |
 | `qureddy:target.scheme` | always | Target scheme. SMTP server checks use `email` |
@@ -449,26 +516,20 @@ Wallet scans also preserve the canonical account facts on the endpoint component
 `qureddy:wallet.subject`, `qureddy:wallet.scheme`, `qureddy:wallet.chain`, `qureddy:wallet.network`,
 `qureddy:wallet.address_type`, and `qureddy:wallet.address_encoding` when observed (#1007).
 
-Local OpenSSL collector provenance rides on the `tool/openssl` tool component (see
-[tool provenance](#5-tool-provenance)), not on `metadata.properties`, and is
-absent from SSH CBOMs and from any scan where the OpenSSL capability check failed:
+Read these properties on [the OpenSSL tool](#5-tool-provenance) in
+`metadata.tools.components`.
 
 | `tool/openssl` property | Presence | Value |
 | --- | --- | --- |
 | `qureddy:collector.role` | when the OpenSSL collector is present | always `local-probe-runtime` |
 | `qureddy:openssl.supports_tls13_groups` | when the collector checked TLS groups | `true` or `false` |
 | `qureddy:openssl.supports_x25519mlkem768` | when the collector checked TLS groups | `true` or `false` |
-| `qureddy:openssl.path` | when the collector is present, per-run | executable basename only; absolute local paths are never emitted (#1230) |
-
-Releases through 0.2.22 instead carried findings and evidence as flat
-`qureddy:finding.NN.*` / `qureddy:evidence.NN.*` `metadata.properties`; a consumer
-that keyed on those names must migrate to the annotations, occurrences, and verdict
-properties above.
+| `qureddy:openssl.path` | when the collector is present, per-run | Executable basename when available |
 
 ## 8. Relationships
 
-The endpoint dependency entry uses `provides` to reference each positively
-observed algorithm, protocol, and certificate:
+The dependency entry for `endpoint` lists emitted cryptographic assets
+in `provides`. A report with no such assets can omit `provides`.
 
 ```json
 {
@@ -489,40 +550,42 @@ CycloneDX metadata properties preserve the execution state:
 
 | Property | Presence | Meaning |
 | --- | --- | --- |
-| `qureddy:scan.status` | always | `completed` or the top-level failure category |
+| `qureddy:scan.status` | always | `completed`, a top-level failure category, or an IKE outcome of `no_response` or `rejected` |
 | `qureddy:scan.failure_category` | on typed failure | Canonical failure category |
-| `qureddy:scan.coverage` | per collector receipt | JSON object with collector, runtime, scope, state, and reason |
+| `qureddy:scan.coverage` | per collector receipt | JSON object with collector, runtime, scope, state and reason, plus duration when supplied outside deterministic mode |
 
-A schema-valid sparse CBOM is not proof of a successful scan. Consumers must
-read these properties and preserve failure or unknown states.
+A completed scan can have incomplete coverage. A failed scan can still
+include a parsed certificate. [IKE silence and rejection](failure-categories.md#1-category-table)
+alone leave readiness unknown with no scan failure category. Check
+coverage and the [exit code](exit-codes.md#2-the-codes) separately.
 
 ## 10. Stable references and volatile fields
 
-The endpoint and component `bom-ref` values are deterministic for the same
-observations. Component and relationship order is deterministic.
+| Identifier | Use |
+| --- | --- |
+| `endpoint`, `crypto/...` | Resolve relationships and subjects inside a document. The same reference can recur on another target. |
+| `annotation/finding/<key>` | Locate one annotation and its verdict properties inside a document, including any duplicate suffix. |
+| `finding_hash` in JSON and the annotation’s **Finding hash** | Correlate an unchanged finding across reports. The [identity fields](../../src/qureddy/core/ids.py) include the asset, rule, runtime and conclusion. Changed evidence links alone do not change the hash. |
+| `evidence/NNNN` | Join occurrences and finding properties inside this CBOM. Inserting or reordering evidence can change the number. |
+| `serialNumber`, `metadata.timestamp` | Identify a document emission in default mode. A new rendering of a saved result can change both. |
 
-CycloneDX requires run-level identity and time fields that change:
-
-- top-level `serialNumber`;
-- `metadata.timestamp`;
-- each finding annotation `timestamp` (the real scan completion time).
-
-Conformance tests normalize those fields before comparing repeated renders. All
-remaining bytes must be identical for the same fixture.
+A certificate at `crypto/certificate/leaf` can rotate. Compare the
+[certificate fingerprint](#12-certificate-fields) for certificate identity
+or `qureddy:pubkey.sha256` for key reuse.
 
 ## 11. Positive observation rule
 
-CBOM inventory includes evidence with observation type:
+The endpoint inventory uses `negotiated`, `offered` and `observed`
+evidence. A TLS 1.3 suite probe must establish acceptance to create a
+protocol or suite entry. A negative, failed or skipped probe can leave
+an occurrence on the root without adding an algorithm to `provides`.
+A completed negative check for a legacy TLS version appears in
+`qureddy:protocol.not_offered` only if no probe offered that version.
 
-```text
-negotiated
-offered
-observed
-```
-
-`inferred` and `not_testable` evidence does not create cryptographic asset
-components. Missing evidence remains missing instead of becoming a favorable
-asset claim.
+For DNS and email, check what the source actually reported. A DKIM
+declaration can identify a signing method even when verification fails.
+A published TLSA digest can identify a hash method without any evidence
+of a negotiated connection.
 
 ## 12. Certificate fields
 
@@ -579,55 +642,45 @@ a local path. Repeated certificates retain separate occurrence references.
 
 ## 13. Reproducibility
 
-By default the CBOM carries per-run identity (a CycloneDX `serialNumber` and
-`metadata.timestamp`, each finding annotation `timestamp`, plus `qureddy:scan.id`
-and the scan start/finish times), so two runs of the same scan produce different
-bytes. Pass `--deterministic` to omit those fields and pin every annotation
-`timestamp` to the Unix epoch (`1970-01-01T00:00:00+00:00`): the same observed
-crypto then yields byte- and digest-identical output for content addressing. The
-crypto inventory, ordering, and values are identical either way.
+Use `--deterministic` for repeatable rendering of an unchanged scan
+result. The exporter omits the document serial number and generation
+timestamp, scan ID, scan times, total attempt count, collector path
+properties and per-probe or coverage durations. It retains the annotations
+and pins their timestamps to `1970-01-01T00:00:00+00:00`. Probe command
+hashes use the executable basename in this mode.
+
+Evidence content still matters. New DNS observation times, changed results
+or a different scanner build can change the bytes. Deterministic mode
+retains the report target, including certificate paths, and captured public
+certificate data. Review these fields before sharing an inventory.
 
 ## 14. Validation contract
 
-QuReddy runs the semantic checks on every document it emits, at runtime, before
-writing any bytes. Two heavier layers validate the generator in CI rather than
-per document:
+The [runtime checks](../../src/qureddy/output/cbom_semantics.py) run on
+the completed document before QuReddy writes it. They reject the following.
 
-1. the official CycloneDX 1.7.2 JSON schemas pinned by commit and SHA-256 (CI conformance);
-2. `cyclonedx-cli` 0.33.1 from a checksum-verified release asset (CI conformance);
-3. QuReddy semantic checks (runtime, every document).
+- A `specVersion` other than `1.7`
+- Duplicate `bom-ref` values, including annotation references
+- Dangling dependency edges, certificate and protocol asset references,
+  related material algorithm references or cipher-suite algorithm links
+- Positive NIST levels inconsistent with QuReddy’s classifier
+- Annotation subjects that resolve to neither the root nor an inventory component
+- Secret-like fields or material detected by the exporter
 
-Layers 1 and 2 gate the release over the generator and its fixture matrix; they
-are not a per-document runtime step (`cyclonedx-cli` is an external binary). The
-runtime semantic checks reject:
-
-- a `specVersion` other than exactly `1.7`;
-- duplicate `bom-ref` values, including duplicate annotation `bom-ref` values;
-- dangling `dependsOn`/`provides`, `signatureAlgorithmRef`, and cipher-suite
-  algorithm references;
-- an annotation `subjects` entry that does not resolve to a component in the
-  document;
-- secret-like fields or material.
-
-The fixture matrix contains positive and negative cases with provenance
-sidecars. The installed console canary validates successful and failed scan
-bytes and render determinism.
+The [conformance gate](../contributors/cbom-conformance.md) checks the
+generator against the pinned CycloneDX 1.7.2 JSON schemas and
+`cyclonedx-cli` 0.33.1. These CI checks use a fixture matrix with
+positive and negative cases. The installed console canary checks
+successful and failed scan bytes and rendering determinism.
 
 ## 15. Evidence limits
 
-The CBOM is an observation artifact for one target and one scan. It is not:
-
-- a complete host, application, source, binary, key, or certificate inventory;
-- remote software identification;
-- proof of certificate trust or revocation;
-- proof of FIPS validation;
-- a compliance conclusion;
-- proof of IKE peer authentication, IKE_AUTH, Child-SA creation, or an installed SA;
-- a claim about algorithms that the endpoint did not expose to the probe.
-
-Interpret CBOM entries as observations from the selected collector. The output does
-not establish complete inventory, remote implementation identity, certificate trust,
-or revocation status.
+The CBOM covers one scan of the recorded subject. A service can support
+algorithms the scanner did not observe. The inventory alone cannot
+establish a remote product identity, certificate trust or revocation
+status, FIPS validation or compliance. For IKE, discovery evidence
+leaves peer authentication, IKE_AUTH, Child SA creation and installed
+security associations unverified.
 
 ## 16. Related documentation
 

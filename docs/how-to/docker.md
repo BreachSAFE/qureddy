@@ -1,5 +1,14 @@
 # Run QuReddy with Docker
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
 The [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy)
@@ -14,9 +23,11 @@ the unprivileged `qureddy` user on Linux AMD64 and ARM64.
 3. [Run an SSH scan](#3-run-an-ssh-scan)
 4. [Run an IKE scan](#4-run-an-ike-scan)
 5. [Run an artifact scan](#5-run-an-artifact-scan)
+   - [Scan a source directory](#scan-a-source-directory)
+   - [Scan a container image](#scan-a-container-image)
 6. [Write JSON or CBOM output](#6-write-json-or-cbom-output)
    - [Save HTML and PDF together](#save-html-and-pdf-together)
-7. [Pin the image digest](#7-pin-the-image-digest)
+7. [Record the image digest](#7-record-the-image-digest)
 8. [Build locally](#8-build-locally)
 9. [Publish a release image](#9-publish-a-release-image)
 10. [Read a saved email receipt](#10-read-a-saved-email-receipt)
@@ -24,13 +35,31 @@ the unprivileged `qureddy` user on Linux AMD64 and ARM64.
 ## 1. Pull the release image
 
 Pull the [Docker Hub image](https://hub.docker.com/r/breachsafe/qureddy)
-and check which version Docker downloaded.
+and check which version Docker downloaded. With `--pull=always`, Docker
+checks the registry for updates before starting the container. The host
+needs registry access even when the container uses `--network none`.
+For a disconnected run, [pull before going offline](#10-read-a-saved-email-receipt).
 
-```bash
-docker run --pull=always --rm --network none docker.io/breachsafe/qureddy:latest --version
+```mermaid
+flowchart TD
+    accTitle: Run an offline scan with the Docker image
+    accDescr: The Docker host can check the registry at launch or pull the image in advance. Both paths let QuReddy inspect bundled files with container networking disabled.
+    Host{"Registry access at launch?"}:::focus
+    Host -->|Yes| Online["Use --pull=always"]
+    Host -->|No| Cache["Pull latest in advance"]
+    Cache --> Local["Use --pull=never"]
+    Online --> Network["Run with --network none"]
+    Local --> Network
+    Network --> Scan["Inspect bundled files offline"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-[Run an isolated HTTPS demo](../../README.md#2-docker-quick-start) for a
+```bash
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest --version
+```
+
+[Run the quick start](../../README.md#2-docker-quick-start) for a
 QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#21-ssh-starttls-and-public-wallets).
 
 ### What's in the image
@@ -38,11 +67,11 @@ QuScore, or [review the SSH, STARTTLS and wallet examples](../../README.md#21-ss
 | Component | How the image gets it | Purpose |
 | --- | --- | --- |
 | QuReddy | Builds and installs the Python wheel from the release source | CLI, scan processing and reports |
-| OpenSSL 3.5.x and 1.0.2u | Copies the pinned OpenSSL runtime and isolated legacy helper | TLS and certificate processing, including legacy TLS coverage |
+| OpenSSL | Copies the primary runtime and isolated legacy helper | TLS and certificate processing, including legacy TLS coverage |
 | Trusted CA certificates | Uses Debian’s `ca-certificates` bundle | Certificate verification for HTTPS mail policies and DNS over TLS |
 | dkimpy, dnspython and idna | Installs pinned wheels from [third_party/email](../../third_party/email/) | DKIM verification, DNS lookups and internationalized domain names |
 | `ike-scan` | Installs the Debian package in the final image at `/usr/bin/ike-scan` | IKE evidence |
-| CBOMkit Theia 1.1.2 | Builds the helper from a checksum-verified archive and copies it into the image | Directory and container image inventories |
+| CBOMkit Theia | Builds the helper from a checksum-verified archive and copies it into the image | Directory and container image inventories |
 
 See the [third-party notices](../../NOTICE), [Theia license](../../LICENSES/Apache-2.0.txt),
 [`ike-scan` copyright and exceptions](../../third_party/ike-scan/copyright)
@@ -53,47 +82,43 @@ mount a PEM bundle read-only and set `SSL_CERT_FILE` to its path inside the
 container. That file replaces the default bundle. Include the public roots
 you still need.
 
-Docker Hub includes a software bill of materials (SBOM) for each architecture.
 Check the installed `ike-scan` package version for your architecture.
 
 ```bash
-docker run --rm --network none --entrypoint dpkg-query docker.io/breachsafe/qureddy:latest -W ike-scan
+docker run --rm --pull=always --network none --entrypoint dpkg-query docker.io/breachsafe/qureddy:latest -W ike-scan
 ```
 
-The Linux AMD64 and ARM64 images include **OpenSSL 3.5.x** and an isolated
-**OpenSSL 1.0.2u** helper for legacy TLS.
+Inspect both the primary and legacy OpenSSL versions in the published image.
 
 ```bash
-docker run --rm --network none --entrypoint /opt/openssl/bin/openssl docker.io/breachsafe/qureddy:latest version
-docker run --rm --network none --entrypoint /opt/openssl-legacy/bin/openssl docker.io/breachsafe/qureddy:latest version
+docker run --rm --pull=always --network none --entrypoint /opt/openssl/bin/openssl docker.io/breachsafe/qureddy:latest version
+docker run --rm --pull=always --network none --entrypoint /opt/openssl-legacy/bin/openssl docker.io/breachsafe/qureddy:latest version
 ```
 
 `capabilities` lists the primary runtime. During a TLS assessment, `--vvv`
 shows the helper path and version under `legacy_openssl.resolved`.
 
-The [Dockerfile](../../Dockerfile) shows the build stages. The
-[release workflow](../../.github/workflows/container.yml) attaches the SBOM
-and build provenance to the multi-platform image. For reports about your
-own files, see [artifact scans](#5-run-an-artifact-scan).
+The [Dockerfile](../../Dockerfile) shows the build stages. For reports about
+your own files, see [artifact scans](#5-run-an-artifact-scan).
 
 ## 2. Run a TLS scan
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls pq.cloudflareresearch.com
 ```
 
 For an IP target that requires SNI:
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls 1.1.1.1:443 --sni one.one.one.one
 ```
 
 ## 3. Run an SSH scan
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan ssh github.com
 ```
 
@@ -102,7 +127,7 @@ SSH scans need outbound TCP 22 access and do not invoke OpenSSL.
 ## 4. Run an IKE scan
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan ike free-nl.hide.me --nat-t
 ```
 
@@ -112,54 +137,75 @@ require added Linux capabilities or privileged container mode.
 
 ## 5. Run an artifact scan
 
-The bundled helper can scan directories directly. Image scans additionally need
-the Docker daemon socket because Theia reads image layers through the daemon.
+### Scan a source directory
+
+From the root of a source checkout, mount only the directory you want
+to inspect. Write the CBOM outside that directory. The image bundles
+CBOMkit Theia, so you can inventory files without installing a second
+tool on the host.
 
 ```bash
-docker run --rm \
-  -v "$PWD:/scan:ro" \
-  --entrypoint cbomkit-theia \
-  docker.io/breachsafe/qureddy:latest \
-  --log-level trace dir /scan > scan.cdx.json 2> theia.trace.log
-
-docker run --rm \
-  --group-add "$(stat -c '%g' /var/run/docker.sock)" \
-  -v /var/run/docker.sock:/var/run/docker.sock:ro \
-  --entrypoint cbomkit-theia \
-  docker.io/breachsafe/qureddy:latest \
-  --log-level trace image nginx > scan.cdx.json 2> theia.trace.log
+docker run --rm --pull=always --network none \
+  -v "$PWD/src:/scan:ro" docker.io/breachsafe/qureddy:latest \
+  scan dir /scan > source.cdx.json
 ```
 
-The Docker socket grants access to the host daemon; use it only for trusted
-inputs. On Linux, `--group-add` supplies the mounted socket's group to the
-unprivileged container user; Docker Desktop commonly reports group `0` (use
-`--group-add 0` there if the host `stat` command cannot read the socket group).
-Theia's trace diagnostics belong on stderr and the CBOM remains on
-stdout. QuReddy forwards Theia's CycloneDX document unchanged. The shipped
-`qureddy scan image|dir` commands use this same executable boundary.
-Theia's `dir` mode inspects artifact files and emits a CycloneDX CBOM.
-
-The QuReddy command aliases the same boundary and writes the untouched CBOM to
-stdout:
+Theia inspects cryptographic files such as certificates and OpenSSL
+configurations. A source tree can contain cryptographic API calls and
+still produce an empty file inventory. To see a populated example, scan
+the CA directory inside the QuReddy image.
 
 ```bash
-docker run --rm -v "$PWD:/scan:ro" docker.io/breachsafe/qureddy:latest \
-  scan dir /scan > scan.cdx.json
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan dir /usr/share/ca-certificates/mozilla > mozilla.cdx.json
+```
 
-docker run --rm \
+### Scan a container image
+
+The image command reads layers through the Docker daemon. With the
+native QuReddy CLI and Theia installed, use
+`qureddy scan image nginx:latest --timeout 300 --output nginx.cdx.json`.
+To run QuReddy itself in Docker on Linux, use the socket group from the host.
+
+```bash
+docker pull nginx:latest
+docker run --rm --pull=always \
   --group-add "$(stat -c '%g' /var/run/docker.sock)" \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
   docker.io/breachsafe/qureddy:latest \
-  scan image nginx --timeout 120 > scan.cdx.json
+  scan image nginx:latest --timeout 300 > nginx.cdx.json
 ```
+
+The socket grants access to the daemon even with a read-only mount.
+Use it only with trusted containers. Docker Desktop users should check
+the group ID visible to the container, which can differ from the host ID.
+
+[Compare the recorded source, CA directory and image inventories](sample-output.md#6-compare-a-source-tree-and-container-images).
+The guide includes the `jq` commands for counting certificate records
+and tracing repeated occurrences to paths.
+
+<details>
+<summary>Inspect Theia diagnostics directly</summary>
+
+For a directory scan, run the underlying tool with trace logging. Keep
+the JSON on stdout and send diagnostics to a separate file.
+
+```bash
+docker run --rm --pull=always --network none \
+  -v "$PWD/src:/scan:ro" --entrypoint cbomkit-theia \
+  docker.io/breachsafe/qureddy:latest \
+  --log-level trace dir /scan > theia.cdx.json 2> theia.trace.log
+```
+
+</details>
 
 ## 6. Write JSON or CBOM output
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan tls pq.cloudflareresearch.com --format json > scan.json
 
-docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
   scan ssh github.com --format cbom > github-ssh.cdx.json
 ```
 
@@ -171,7 +217,7 @@ failure.
 
 ### Save HTML and PDF together
 
-The 0.14.1 image includes `breachsafe-pdf`, WeasyPrint and Poppler's
+The published image includes `breachsafe-pdf`, WeasyPrint and Poppler's
 `pdftotext`. You need only Docker on the host. For a local build, follow
 [Build locally](#8-build-locally) and use `qureddy:local` with `--pull=never`.
 
@@ -180,7 +226,7 @@ network access. Use a fresh directory writable by the container user (UID 1000).
 
 ```sh
 mkdir -p reports
-docker run --rm --pull=always -v "$PWD/reports:/reports" -w /reports breachsafe/qureddy:0.14.1 \
+docker run --rm --pull=always -v "$PWD/reports:/reports" -w /reports docker.io/breachsafe/qureddy:latest \
   scan email example.org --format html --format pdf
 ```
 
@@ -193,15 +239,18 @@ repeat `--format` for each export. This command writes only `scan.json`, `scan.c
 `scan.sarif` in `reports/selected`.
 
 ```sh
-docker run --rm --pull=always -v "$PWD/reports:/reports" breachsafe/qureddy:0.14.1 \
+docker run --rm --pull=always -v "$PWD/reports:/reports" docker.io/breachsafe/qureddy:latest \
   scan email example.org --format json --format csv --format sarif -o /reports/selected
 ```
 
-For a full bundle with the two documents, use `--output-dir` instead
-of `-o`. Each invocation starts a new scan.
+Use `--output-dir` to add the two documents to the standard bundle of
+JSON, JSONL, CBOM, CSV, Rich and Markdown. The bundle includes `cbom.md`
+and a SHA-256 manifest. To include the other three exports too, follow
+[Save all eleven formats](../../README.md#6-audit-evidence).
+Each invocation starts a new scan.
 
 ```sh
-docker run --rm --pull=always -v "$PWD/reports:/reports" breachsafe/qureddy:0.14.1 \
+docker run --rm --pull=always -v "$PWD/reports:/reports" docker.io/breachsafe/qureddy:latest \
   scan email example.org --format html --format pdf --output-dir /reports/bundle
 ```
 
@@ -209,14 +258,17 @@ Check `reports/bundle/manifest.json` for both report names and SHA-256
 digests. See the [CLI reference](../reference/cli.md#10-output-formats)
 for native installation requirements.
 
-## 7. Pin the image digest
+## 7. Record the image digest
 
 ```bash
 docker buildx imagetools inspect docker.io/breachsafe/qureddy:latest
 ```
 
-Use the top-level digest to pin the multi-platform image.
-[Verify the signature](../../README.md#71-verify-a-signed-release) before use.
+The top-level digest identifies the multi-platform image currently published
+under `latest`. For an audit, keep the digest from the original Docker pull
+and the scanner version recorded in `scan.json`. A later lookup can return a
+different digest. [Verify the signature](../../README.md#71-verify-a-signed-release)
+before use.
 
 ## 8. Build locally
 
@@ -239,9 +291,9 @@ pass `/tests/artifacts/email/delivery.json` as the input. Use
 
 ```bash
 docker build --pull --tag qureddy:local .
-docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/self_signed.pem --format rich
-docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/ml_dsa_87.pem --format json
-docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/two_cert_chain.pem --format cbom
+docker run --rm --pull=never --network none qureddy:local scan cert /tests/artifacts/certs/self_signed.pem --format rich4
+docker run --rm --pull=never --network none qureddy:local scan cert /tests/artifacts/certs/ml_dsa_87.pem --format json
+docker run --rm --pull=never --network none qureddy:local scan cert /tests/artifacts/certs/two_cert_chain.pem --format cbom
 ```
 
 The first certificate uses a 2048-bit RSA key. The second is the self-signed
@@ -267,7 +319,7 @@ To copy just the examples without running the scanner, use an empty
 destination directory.
 
 ```sh
-container=$(docker create qureddy:local) &&
+container=$(docker create --pull=never qureddy:local) &&
   docker cp "$container:/tests/artifacts/." ./qureddy-examples
 docker rm "$container"
 ```
@@ -278,11 +330,10 @@ Docker supplies OpenSSL on all supported hosts.
 
 ## 9. Publish a release image
 
-Maintainers published [0.12.1](https://github.com/BreachSAFE/qureddy/releases/tag/v0.12.1)
-manually with GitHub Actions disabled. Docker Hub and GHCR both serve the same
-signed image index for Linux AMD64 and ARM64. The release includes an SBOM and
-build provenance for each platform. Follow the [public key verification
-steps](install.md#verify-a-signed-source-archive) for this version.
+Use the [latest release](https://github.com/BreachSAFE/qureddy/releases/latest)
+for published assets and release-specific signing information. Follow the
+[public key verification steps](install.md#verify-a-signed-source-archive)
+to check the image published on Docker Hub.
 
 The [repository README](../../README.md) is the source for the Docker Hub
 overview. After a README change, run `just dockerhub-readme` to preview
@@ -298,7 +349,7 @@ compares the published overview with the local rendering. It does not build
 an image or move tags.
 
 ```sh
-go install github.com/christian-korneck/docker-pushrm@v1.9.0
+go install github.com/christian-korneck/docker-pushrm@latest
 PATH="$(go env GOPATH)/bin:$PATH" just publish-dockerhub-readme
 ```
 
@@ -329,20 +380,20 @@ and [exit codes](../reference/exit-codes.md) for the surrounding contracts.
 
 ## 10. Read a saved email receipt
 
-The 0.12.1 image includes the original message, the captured public key
-and a delivery receipt. The image pull needs network access. All three
-commands below run with container networking disabled.
+The published image includes the original message, its public key and a
+delivery receipt. Pull the image while connected. Once the pull finishes,
+both checks can run offline using the downloaded copy.
 
 ```sh
-image=docker.io/breachsafe/qureddy:0.12.1
-docker run --rm --network none "$image" scan email --help
-docker run --rm --network none --read-only "$image" scan email /tests/artifacts/email/delivery.eml \
+image=docker.io/breachsafe/qureddy:latest
+docker pull "$image"
+docker run --rm --pull=never --network none --read-only "$image" scan email /tests/artifacts/email/delivery.eml \
   --offline --dkim-key /tests/artifacts/email/delivery-key.txt --format rich4 --vvv
-docker run --rm --network none --read-only "$image" scan email /tests/artifacts/email/delivery.json \
+docker run --rm --pull=never --network none --read-only "$image" scan email /tests/artifacts/email/delivery.json \
   --offline --format rich4 --vvv
 ```
 
-Expect **606 (C)** for the verified message and **725 (B)** for the delivery.
+Our run scored **606 (C)** for the verified message and **725 (B)** for the delivery.
 The [email security masterclass](scan/masterclass/email-security.md) explains
 the points and shows how to export the inventory.
 
@@ -351,7 +402,7 @@ Use a directory writable by the image user for `--output-dir`.
 
 ```sh
 mkdir -p mail-run
-docker run --rm --network none --read-only \
+docker run --rm --pull=never --network none --read-only \
   --mount "type=bind,src=$PWD/mail.json,dst=/mail.json,readonly" \
   --mount "type=bind,src=$PWD/mail-run,dst=/reports" \
   "$image" scan email /mail.json --offline --output-dir /reports
@@ -364,15 +415,13 @@ your `qureddy.test` zone. The sender domain selects the original. The
 inbox URL identifies where to read it. No SMTP session is opened.
 To check the SMTP listener itself, follow the
 [live SMTP walkthrough](scan/masterclass/email-security.md#check-a-live-smtp-connection)
-using the current source build. The walkthrough uses the server's SMTP
-port, which is commonly 1025 in a MailHog lab.
+using the server's SMTP port, commonly 1025 in a MailHog lab.
 
 ```sh
-docker run --rm --network host -e XDG_CONFIG_HOME=/config \
+docker run --rm --pull=always --network host -e XDG_CONFIG_HOME=/config \
   -v "$HOME/.config/qureddy/test-dns.json:/config/qureddy/test-dns.json:ro" \
-  docker.io/breachsafe/qureddy:0.12.1 scan email qureddy.test \
+  docker.io/breachsafe/qureddy:latest scan email qureddy.test \
   --inbox http://127.0.0.1:8025 --format rich4 --vvv
 ```
 
-The 0.12.1 image excludes the mail lab, a Google sign-in client and the
-report converter. To generate documents, see [Save HTML and PDF together](#save-html-and-pdf-together).
+Run MailHog separately. To generate documents, see [Save HTML and PDF together](#save-html-and-pdf-together).

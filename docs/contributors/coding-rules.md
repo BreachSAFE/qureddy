@@ -1,16 +1,20 @@
 # Coding Rules — BreachSAFE QuReddy
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
-These are the engineering standards for QuReddy. They apply to every contributor: humans, AI agents, and reviewers. They are not aspirational.
-
-This document is concrete enough to be a checklist. The default is: when your code disagrees with this document, change the code. But this document is sometimes wrong (engineering rules age, projects evolve, edge cases exist). When you genuinely believe a rule is wrong for the situation in front of you, surface the conflict per Section 20 ("When You Disagree With This Document") rather than silently violating or silently following.
-
-This document covers Python authoring rules, CI/CD gates, security bar, and self-scanning discipline. Project orientation lives in `docs/explanation/architecture.md`.
-
-QuReddy targets the **OpenSSF Best Practices passing tier**. Rules below are mapped to OpenSSF criteria where applicable.
-
-> **Note on repository-only references.** Two rules reference `docs/SECURITY_EXCEPTIONS.md` and `docs/STANDARDS.md`; keep those references explicit until the corresponding repository files exist. Do not create empty placeholder files.
+Use these rules for authorized changes to QuReddy. Start with the
+[contribution policy](../../CONTRIBUTING.md) and [architecture](../explanation/architecture.md).
+See the [code examples](examples.md) for short excerpts and the
+[review process](review-process.md) for the evidence to include with a change.
 
 ## Contents
 
@@ -28,1110 +32,649 @@ QuReddy targets the **OpenSSF Best Practices passing tier**. Rules below are map
 12. [Security Hygiene](#section-12--security-hygiene)
 13. [Dependencies](#section-13--dependencies)
 14. [Distribution and Platform Support](#section-14--distribution-and-platform-support)
-15. [When You Don't Know](#section-15--when-you-dont-know)
-16. [What “Done” Means](#section-16--what-done-means)
-17. [Things You Do Not Do](#section-17--things-you-do-not-do)
+15. [Uncertain behavior](#section-15--uncertain-behavior)
+16. [Completion criteria](#section-16--completion-criteria)
+17. [Scope exclusions](#section-17--scope-exclusions)
 18. [Voice in Code](#section-18--voice-in-code)
-19. [Voice in Responses](#section-19--voice-in-responses)
-20. [When You Disagree With This Document](#section-20--when-you-disagree-with-this-document)
-21. [CI/CD Pipeline](#section-21--cicd-pipeline-7-phases)
-22. [Quality Gates](#section-22--quality-gates-tier-1-per-pr-tier-2-per-release)
+19. [Reporting results](#section-19--reporting-results)
+20. [Rule changes](#section-20--rule-changes)
+21. [Hosted CI](#section-21--hosted-ci)
+22. [Local quality gates](#section-22--local-quality-gates)
 23. [Pre-commit Hooks](#section-23--pre-commit-hooks)
 24. [Self-Scanning](#section-24--self-scanning)
 25. [Documentation Link Discipline](#section-25--documentation-link-discipline)
 26. [Security Bar](#section-26--security-bar-hard-merge-blockers)
 27. [Branch Protection and Merge Hygiene](#section-27--branch-protection-and-merge-hygiene)
-28. [Anti-Theater Rules](#section-28--anti-theater-rules)
-29. [OpenSSF Best Practices Alignment](#section-29--openssf-best-practices-alignment)
-30. [PR Review Checklist](#30-quick-reference--pr-review-checklist-tier-1-must-pass)
-31. [Release Checklist](#31-quick-reference--release-checklist-tier-2-must-pass-before-tag)
-
----
+28. [Maintaining checks](#section-28--maintaining-checks)
+29. [OpenSSF evidence](#section-29--openssf-evidence)
 
 ## Section 1 — Scope and Discipline
 
-**Rule 1.1 — Build only what was asked.**
-Do not add features, refactor unrelated code, or pre-build for hypothetical futures. If you see something worth fixing outside the task, note it in the PR description as "out of scope, flagged" and move on.
-Failure mode: the 2,000-line PR that touches everything and reviews like archaeology.
+```mermaid
+flowchart TD
+    accTitle: Decide what belongs in one pull request
+    accDescr: Separate unrelated work from the requested change. Keep mechanical formatting apart from behavior changes and review a focused diff with its tests.
+    Change["Proposed edit"]:::focus --> Needed{"Required for this task?"}
+    Needed -->|No| Followup["Record a follow-up"]
+    Needed -->|Yes| Kind{"Formatting only?"}
+    Kind -->|Yes| Style["Separate formatting change"]
+    Kind -->|No| Scope["Smallest change with tests"]
+    Scope --> Diff["Review one behavior change"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
-**Rule 1.2 — Smallest change that meets the spec.**
-If the spec can be met in 50 lines, ship 50 lines. Do not pad with helpers, abstractions, or future-proofing. Add the second helper when you have the second use case, not the first.
+**Rule 1.1 — Keep the change in scope.** Build only what the task requests.
+Preserve unrelated work.
 
-**Rule 1.3 — One thing per PR.**
-A PR adds the cert scanner, OR refactors the parser, OR fixes the JSON output. Not all three. If you find yourself splitting a PR description into "Part 1" and "Part 2," it should be two PRs.
+**Rule 1.2 — Make the smallest change that meets the requirement.** Introduce
+a helper or abstraction when the current code needs it.
 
-**Rule 1.4 — Out-of-scope work is a comment, not a commit.**
-If you notice technical debt while working, write it down. Do not fix it in the same PR. Either open a follow-up issue or add a `# TODO(reason): description` comment with a link to the issue.
+**Rule 1.3 — Address one concern per pull request.** Separate independent
+features, fixes and refactors.
 
-**Rule 1.5 — Mechanical formatting changes are separate from behavior changes.**
-A PR that runs `ruff format` over the codebase does not also change behavior. Mixed PRs make review impossible because every line of the diff has to be inspected.
+**Rule 1.4 — Record unrelated issues separately.** Link follow-up work
+from the pull request. For a deferred code change, follow Rule 10.4.
 
----
+**Rule 1.5 — Separate mechanical formatting from behavior changes.**
+Keep broad formatting changes in their own pull request.
 
 ## Section 2 — File and Function Size
 
-**Rule 2.1 — Functions: 30 lines normal, 50 lines hard ceiling.**
-Counted from `def` line to last line of the function body, excluding blank lines and docstrings. Functions over 50 lines either get split or carry a comment explaining why splitting would hurt clarity. The 30-line norm anchors smaller functions; the 50-line ceiling is the absolute upper bound that triggers PR review pushback.
-Failure mode: 200-line functions where bug fixes touch four unrelated branches and break two of them.
+**Rules 2.1, 2.2 and 2.5 — Check the resulting size.** Run `just size`.
+The [size checker](../../scripts/check_size_policy.py) examines Python
+files under `src/qureddy/`. It counts nonblank lines and excludes the
+measured file, function or class's own docstring. A module count still
+includes the docstrings of functions and classes inside it.
 
-**Rule 2.2 — Files: 300 lines normal, 400 lines hard ceiling.**
-Counted from line 1 to last line, excluding blank lines and module docstrings. Files over 400 lines almost always have a wrong abstraction. Split before you cross 500.
-The TLS scanner directory has separate files (`scanner.py`, `openssl_probe.py`, `parse.py`) instead of one `tls.py` for exactly this reason.
+| Scope | Review guidance | Checker warning starts at | Fails above |
+| --- | --- | ---: | ---: |
+| Function or method | Aim for 30 lines | None | 50 |
+| File | Aim for 300 lines | 300 | 400 |
+| Class | Review responsibilities | 100 | 200 |
 
-**Rule 2.2.1 — Edge bands and per-band actions.**
+**Rule 2.2.1 — Review files and functions near the limit.** Examine the
+resulting size after the change. The [PR template](../../.github/PULL_REQUEST_TEMPLATE.md)
+asks for linked follow-ups for files at 320–400 lines and functions at
+31–50 lines. These are review prompts. The
+[file-size workflow](../../.github/workflows/file-size-gate.yml) runs
+the checker above and cannot waive a failure based on PR text. Apply the
+same review to test files, which the source checker excludes.
 
-Files that approach the ceiling without crossing it accumulate silently across PRs. The 400-line cliff produces a pattern where every PR adds 5-15 LOC, files quietly drift from "fine" to "over the ceiling" between merges, and the breach gets filed as a follow-up issue *after* it lands. The bands below catch each transition before the breach.
+**Rule 2.3 — Give each module one responsibility.** For example, keep TLS
+[parsing](../../src/qureddy/scanners/tls/parse.py) separate from
+[OpenSSL execution](../../src/qureddy/scanners/tls/openssl_probe/executor.py).
 
-| Band | LOC range | What it means | Required action |
-|---|---|---|---|
-| **Green** | 0–319 | Plenty of room | None |
-| **Yellow** | 320–360 | At the edge | Note in PR review's "Concerns" section. PR may merge. |
-| **Orange** | 361–400 | Imminent breach | **File a refactor follow-up issue at PR-review time.** PR may merge. |
-| **Red** | 401+ | Hard ceiling breached | **Block merge** unless the PR body documents `ANTIPATTERN ACCEPTED: file-size-ceiling, because <reason>` AND links the refactor follow-up issue. |
-
-Same edge bands apply to functions per Rule 2.1, scaled to the 50-line ceiling: Green ≤30, Yellow 31–40, Orange 41–50, Red 51+.
-
-The CI workflow `.github/workflows/file-size-gate.yml` enforces Red-band breaches in `src/qureddy/`. Yellow and Orange bands surface as warnings in the workflow output and reviewer skill output; they are not gate-blocking by themselves but are mandatory PR-review items. Test-file splits should mirror the production package or group a coherent behavior when production is single-file. The CI gate currently does not check `tests/`; the rule still applies and is enforced at PR review.
-
-**Rationale.** The cliff version of Rule 2.2 was honor-system. A historical
-staging audit after PR #83 (`cli.py` 429 lines and `openssl_probe.py` 424 lines)
-showed that good-faith adherence to "no file over 400 lines" still ships
-breaches when authors measure the *delta* their PR adds rather than the
-*post-merge* file size. Edge bands surface the trajectory, not just the
-threshold.
-
-**Rule 2.3 — Modules have one responsibility.**
-A file named `parse.py` parses. It does not also fetch, classify, or render. If the module name has "and" or "utils" in it, the responsibility is wrong.
-Failure mode: `helpers.py` becoming the dumping ground that nobody understands six months later.
-
-**Rule 2.4 — No `utils.py`, `common.py`, or `helpers.py`.**
-If you do not know where a function belongs, the function is wrong, not the file system. Either it has a real home or it should not exist yet.
-
-**Rule 2.5 — Classes: 200 lines or fewer.**
-Counted from `class` line to last method line. Classes over 200 lines are doing too much. Split into two classes with clear responsibilities.
-
----
+**Rule 2.4 — Name modules for their responsibility.** Avoid `utils.py`,
+`common.py` and `helpers.py`. Put shared code next to the behavior it owns.
 
 ## Section 3 — Naming
 
-**Rule 3.1 — Names describe what, not how.**
-`parse_certificate_chain` not `cert_parser_func`. `TLSEvidence` not `TLSData`. `ScanResult` not `ResultObj`.
+**Rule 3.1 — Use names that describe the domain.** Prefer `parse_certificate_chain`
+and `TLSEvidence`.
 
-**Rule 3.2 — No abbreviations except universal ones.**
-Universal: TLS, SSH, RSA, KEX, HMAC, PEM, DER, URL, URI, JSON, XML, HTTP, HTTPS, SNI, OID, IP, DNS, TCP, UDP, FIPS, ML-KEM, ML-DSA, SLH-DSA, CBOM, SBOM. Anything else gets spelled out: `certificate` not `cert` in type names, `configuration` not `config` in module names, `dependency` not `dep`.
-Exceptions: `cls`, `self`, `cfg` for argparse Namespace. Local variable abbreviations (`for i in range(n)`) are fine in tight scopes.
+**Rule 3.2 — Spell out unfamiliar abbreviations.** Established protocol
+and format names such as TLS, SNI, DNS, PEM and CBOM are appropriate.
+Short local names are fine in a narrow scope.
 
-**Rule 3.3 — Module names are lowercase, snake_case, singular.**
-`scanner.py` not `Scanner.py` not `scanners.py`. The directory pluralizes (`scanners/`), the file inside is singular.
+**Rule 3.3 — Use lowercase singular module names in snake case.**
+For example, put `scanner.py` inside a scanner package.
 
-**Rule 3.4 — Class names are CapWords.**
-`TLSScanner`, `ScanTarget`, `ParsedNegotiation`. Never `tls_scanner` or `Tls_Scanner`.
+**Rule 3.4 — Use CapWords for classes.** Examples include `TLSScanner`
+and `ScanTarget`.
 
-**Rule 3.5 — Constants are UPPER_SNAKE_CASE.**
-`DEFAULT_TIMEOUT_SECONDS = 30`, `MVP_POLICY = (...)`. Module-level constants only; do not capitalize local "constants."
+**Rule 3.5 — Use UPPER_SNAKE_CASE for module constants.** Include units
+where relevant, as in `DEFAULT_TIMEOUT_SECONDS`.
 
-**Rule 3.6 — Boolean variables and functions read as truth statements.**
-`is_supported`, `has_hybrid_pq`, `should_redact`. Not `supported`, `hybrid`, `redact`. The reader should be able to substitute the name into `if X:` and have it read as English.
+**Rule 3.6 — Name Booleans as predicates.** Use forms such as
+`is_supported`, `has_hybrid_pq` and `should_redact`.
 
-**Rule 3.7 — No vendor names in core code unless we are targeting that vendor specifically.**
-`SymitarCertScanner` is wrong. `LegacyDERCertScanner` is right. Vendor specifics live in vendor-specific modules or config, not in core abstractions.
-
----
+**Rule 3.7 — Keep vendor details in the adapter.** Name core abstractions
+for the evidence they represent unless a type is vendor-specific.
 
 ## Section 4 — Type Hints and Static Typing
 
-**Rule 4.1 — Every public function has type hints on every parameter and return value.**
+**Rule 4.1 — Type every public parameter and return value.** Keep the
+signature and the docstring's description of behavior in sync.
 
-```python
-def parse_target(input_str: str, sni_override: str | None = None) -> ScanTarget:
-    ...
-```
+**Rule 4.2 — Pass strict mypy.** Each `# type: ignore` needs an error
+code and an explanation.
 
-**Rule 4.2 — `mypy --strict` must pass.**
-No `# type: ignore` without a specific error code AND a comment explaining why. `# type: ignore[arg-type]  # pydantic v2 dynamic field validation` is acceptable. Bare `# type: ignore` is not.
+**Rule 4.3 — Use `from __future__ import annotations`** after the
+module docstring.
 
-**Rule 4.3 — `from __future__ import annotations` at the top of every file.**
-Enables forward references and makes type hints lazy by default.
+**Rule 4.4 — Prefer specific types.** Explain any necessary use of `Any`.
 
-**Rule 4.4 — Prefer specific types over `Any`.**
-`dict[str, str]` not `dict[str, Any]` unless the value really is heterogeneous. If you find yourself using `Any` more than once or twice in a module, the design is wrong. When `Any` is genuinely needed, use it explicitly with a comment.
+**Rule 4.5 — Choose types that enforce the contract.** Use Pydantic
+models for structured data, enums for fixed vocabularies and `pathlib.Path`
+for filesystem paths.
 
-**Rule 4.5 — Use `pydantic.BaseModel` for structured data, `Enum` for fixed vocabularies, `pathlib.Path` for filesystem paths.**
-Not `dict` for structured data. Not strings for fixed vocabularies. Not `str` for paths.
+**Rule 4.6 — Prefer `tuple[X, ...]` for fixed collections.** Use lists
+when mutation is required.
 
-**Rule 4.6 — Prefer `tuple[X, ...]` over `list[X]` for collections that do not need to be mutated.**
-QuReddy uses tuples for findings, evidence, dependencies, references. Tuples are immutable, hashable, and serialize cleanly to JSON arrays. Use lists only when mutation is required and intentional.
+**Rule 4.7 — Freeze models by default.** Use `ConfigDict(frozen=True,
+extra="forbid")` unless there is a specific reason to allow mutation.
+Reject unknown configuration fields at trust boundaries.
 
-**Rule 4.7 — Models are frozen by default.**
-`model_config = ConfigDict(frozen=True, extra="forbid")` on every Pydantic model unless there is a specific reason to allow mutation. `extra="forbid"` catches typos in field names and prevents silent acceptance of unknown data.
-
-**Rule 4.8 — All datetimes are timezone-aware UTC.**
-`datetime.now(timezone.utc)` not `datetime.now()`. Naive datetimes are forbidden. Ruff's `DTZ` rules enforce this.
-
----
+**Rule 4.8 — Use timezone-aware UTC datetimes.** For example, obtain
+the current time with `datetime.now(UTC)`.
 
 ## Section 5 — Imports
 
-**Rule 5.1 — Imports go at the top of the file.**
-No conditional imports inside functions except for genuinely lazy-loaded expensive imports, with a comment explaining why.
+**Rule 5.1 — Put imports at the top of the module.** Explain any
+necessary lazy import.
 
-**Rule 5.2 — Three groups, in order, with blank lines between.**
-Standard library, then third-party, then first-party. Ruff's isort enforces this; do not fight it.
+**Rule 5.2 — Separate import groups with blank lines.** Order them as
+standard library, third-party packages and QuReddy modules. Use Ruff
+to check the order.
 
-**Rule 5.3 — Absolute imports only.**
-`from qureddy.core.models import ScanResult`, not `from ..core.models import ScanResult`. Absolute imports are explicit, grep-able, and resilient to file moves.
+**Rule 5.3 — Use absolute imports.** For example, use
+`from qureddy.core.models import ScanResult`.
 
-**Rule 5.4 — No `from x import *`.** Ever.
+**Rule 5.4 — Avoid wildcard imports.** Name each symbol explicitly.
 
-**Rule 5.5 — No re-exports through `__init__.py` unless the symbol is genuinely public API.**
-Empty `__init__.py` files are fine. `__init__.py` files that import everything from submodules just to "make imports shorter" create circular import risks and obscure where things live. If `qureddy.core.models.ScanResult` is the canonical path, that is the canonical path. Do not also expose it as `qureddy.ScanResult`.
+**Rule 5.5 — Reserve re-exports for public APIs.** Keep internal imports
+close to their defining module.
 
-**Rule 5.6 — Environment variables read at the boundary, not in business logic.**
-The CLI module (`cli.py`) reads `os.environ` and passes typed values down. Library code accepts parameters; it does not call `os.getenv` directly. Failure mode: business logic that reads the environment cannot be tested without setting environment variables.
-
----
+**Rule 5.6 — Read environment settings at the boundary.** Pass typed values
+to the domain layer. See how the [CLI environment helper](../../src/qureddy/cli/_environment.py)
+passes the internal-target setting to the parser.
 
 ## Section 6 — Error Handling
 
-**Rule 6.1 — Raise specific exceptions, not bare `Exception`.**
-Every error type in QuReddy descends from `QureddyError` (defined in `core/errors.py`). Library code raises specific subclasses. CLI top-level catches `QureddyError` and converts to clean exit codes.
+**Rule 6.1 — Use specific domain errors.** Reuse the
+[exception hierarchy](../../src/qureddy/core/errors.py). Represent
+observed TLS connection and handshake failures with
+`FailureCategory` on the result so downstream reports retain the evidence.
 
-**Rule 6.2 — Never `except: pass`.**
-Bare except clauses swallow `KeyboardInterrupt` and `SystemExit`. Even `except Exception: pass` masks bugs and makes the system silently wrong. If you catch an exception, do one of:
+**Rule 6.2 — Never swallow a failure silently.** Handle it, transform it
+or propagate it. Document why any deliberate suppression is safe.
 
-- Re-raise after logging context: `log.warning("...", exc_info=True); raise`
-- Transform into a domain error: `raise TLSHandshakeFailed(...) from e`
-- Handle it specifically with a comment explaining why suppression is correct
+**Rule 6.3 — Catch the narrowest applicable exception.** A malformed
+port can raise `ValueError`. Translate it to `TargetParseError` at the
+[target parser](../../src/qureddy/core/targets.py).
 
-**Rule 6.3 — `except` blocks catch specific types.**
+**Rule 6.4 — Preserve the cause.** Use `raise ... from exc` when
+translating exceptions. Use `from None` only when the cause adds no
+useful information.
 
-```python
-try:
-    result = subprocess.run(...)
-except subprocess.TimeoutExpired:
-    raise TLSHandshakeFailed("OpenSSL timed out") from None
-except FileNotFoundError as e:
-    raise LocalOpenSSLMissing(str(e)) from e
-```
+**Rule 6.5 — Keep broad exception handling at the CLI boundary.**
+The [execution helper](../../src/qureddy/cli/_execute.py) handles
+local OpenSSL errors before the broader `QureddyError` case. The
+[entry point](../../src/qureddy/cli/main.py) handles unexpected exceptions.
 
-**Rule 6.4 — `raise X from e` to preserve the cause chain.**
-When transforming an exception, use `from e` so the original traceback is preserved. Use `from None` only when the original exception is genuinely irrelevant to the user.
-
-**Rule 6.5 — The CLI top-level is the only place that catches `QureddyError` broadly.**
-In `cli.py`, the outermost handler catches `QureddyError`, logs it, and sets the exit code. Inside the call stack, exceptions propagate as specific types.
-
-**Rule 6.6 — Log AND raise is a code smell.**
-If a function logs an error and then raises, the caller will likely log it again. Pick one. Exception: structured log at WARNING with context, then raise, when the context is genuinely useful for debugging.
-
----
+**Rule 6.6 — Report a failure once.** Let the caller log a propagated
+exception unless the lower layer has additional context that would
+otherwise be lost.
 
 ## Section 7 — Subprocess Discipline
 
-**Rule 7.1 — All OpenSSL subprocess execution lives in one module.**
-`src/qureddy/scanners/tls/openssl_probe/executor.py`. It is the only file under `src/qureddy/scanners/tls/` that may call `subprocess.run` / `Popen` / `call`; every probe (`probe.py`, `_capability_io.py`, `cert_probe.py`, `legacy_probe.py`) routes through `executor.run_openssl`, which returns an `OpenSSLOutcome` and never raises for a process outcome. Launch failures become the typed exit-3 errors via `executor.raise_for_launch`. Enforced by `scripts/check_openssl_boundary.py`, wired into `scripts/release_gate.py`.
-When new external tools are added (e.g., `ssh-audit` for the SSH scanner), each gets its own dedicated probe module.
+**Rule 7.1 — Route TLS subprocesses through one executor.** Under
+`src/qureddy/scanners/tls/` only the
+[OpenSSL executor](../../src/qureddy/scanners/tls/openssl_probe/executor.py)
+may launch subprocesses. `run_openssl` returns an `OpenSSLOutcome`.
+Use `raise_for_launch` for missing or unlaunchable tools and handle timeouts
+and nonzero exits according to the caller's role. The
+[boundary check](../../scripts/check_openssl_boundary.py) runs in CI and
+the release gate. Give other external tools their own adapters.
 
-**Rule 7.2 — `subprocess.run`, never `os.system` or `subprocess.Popen` without justification.**
-`os.system` does not capture output cleanly and uses shell parsing. `subprocess.Popen` is fine when you genuinely need streaming I/O, but justify it in a comment.
+**Rule 7.2 — Prefer `subprocess.run`.** Do not use `os.system`.
+Document why a streaming adapter needs `Popen`.
 
-**Rule 7.3 — Args as a list, never a shell string. `shell=False` always.**
+**Rule 7.3 — Pass validated arguments as a list.** Keep `shell=False`.
 
-```python
-subprocess.run(["openssl", "s_client", "-connect", f"{host}:{port}"], ...)
-```
+**Rule 7.4 — Set an explicit timeout.** Use the limit for the operation.
+The [TLS timeout](../../src/qureddy/scanners/tls/openssl_probe/_constants.py)
+applies to each probe separately.
 
-`shell=True` is a shell injection vulnerability. Forbidden.
+**Rule 7.5 — Capture both output streams.** A tool can report evidence
+and errors on different streams.
 
-**Rule 7.4 — Always set `timeout`.**
-Default for QuReddy probes is 30 seconds. No subprocess call goes without one.
+**Rule 7.6 — Inspect the return code.** Use `check=False` where the
+adapter needs to classify outcomes and preserve partial evidence.
+A timeout can leave `returncode` unset.
 
-**Rule 7.5 — Always capture stdout and stderr.**
-
-```python
-subprocess.run([...], capture_output=True, text=True, ...)
-```
-
-Inspect both, even if you only care about stdout. Stderr often contains the real error.
-
-**Rule 7.6 — `check=False`, inspect returncode manually.**
-`check=True` raises `CalledProcessError` which loses useful context. Inspect the return code and raise a domain-specific exception with the relevant evidence.
-
-**Rule 7.7 — Hash subprocess output, do not log it.**
-Subprocess stdout/stderr can contain large amounts of data. Log SHA-256 hashes and short previews; never log full output. If you need the full output for debugging, save it to a fixture under `tests/fixtures/`.
-
----
+**Rule 7.7 — Keep raw output out of new logs.** Use a digest to correlate
+records where appropriate. Store only reviewed, sanitized fixtures.
 
 ## Section 8 — Logging
 
-**Rule 8.1 — Every module gets a logger.**
+**Rule 8.1 — Use the shared logger.** Call `get_logger(__name__)` from
+[core.logging](../../src/qureddy/core/logging.py).
 
-```python
-from qureddy.core.logging import get_logger
-log = get_logger(__name__)
-```
+**Rule 8.2 — Separate diagnostics and reports.** Logs go to stderr by
+default or to the requested log file. Keep stdout available for results.
 
-The logger name is `__name__`, which gives `qureddy.scanners.tls.openssl_probe` automatically.
+**Rule 8.3 — Log structured events.** Use a stable event name with named
+fields, as in the [logging example](examples.md#4-structured-logging).
 
-**Rule 8.2 — All logs go to stderr. All scan output goes to stdout. Never mix them.**
-Non-negotiable. The user must be able to do:
+**Rule 8.4 — Choose the level by consequence.** Use DEBUG for diagnostic
+detail, INFO for milestones, WARNING for recoverable problems and ERROR
+for failures. Keep CRITICAL out of normal operation.
 
-```
-qureddy scan tls google.com --format json > findings.json 2> scan.log
-```
+**Rule 8.5 — Never log secrets or full transcripts.** Exclude keys,
+credentials, tokens, PEM bodies, traces and complete subprocess output.
+The current [TLS debug logger](../../src/qureddy/scanners/tls/openssl_probe/_logging.py)
+can include both raw streams in `subprocess.complete`. Treat debug captures
+as sensitive and redact them before sharing.
 
-If logs leak into stdout, every downstream consumer breaks.
+**Rule 8.6 — Record subprocess context safely.** Capture the attempt,
+timeout and redacted invocation at launch. Include the return code and
+duration at completion. TLS probe lifecycle events use DEBUG.
 
-**Rule 8.3 — Structured logging only.**
-Pass key-value context to log calls. Do not format strings:
-
-```python
-log.info("starting hybrid probe", host=host, port=port, group="X25519MLKEM768")
-```
-
-Not:
-
-```python
-log.info(f"starting hybrid probe to {host}:{port}")
-```
-
-**Rule 8.4 — Log levels, used consistently.**
-
-- DEBUG: flow detail useful only when debugging (parser decisions, internal state)
-- INFO: milestones (scan started, probe completed, finding produced)
-- WARNING: recoverable problem (probe failed but scan continues)
-- ERROR: scan failure (probe failed and scan cannot continue)
-- CRITICAL: never used in normal flow
-
-**Rule 8.5 — Never log secrets, full PEMs, full traces, or full subprocess output.**
-Cert subjects: yes. SHA-256 fingerprints: yes. Full cert PEM bodies: no. API keys, tokens, credentials: no, ever.
-
-**Rule 8.6 — Subprocess invocations log at INFO with redacted args, timeout, return code, and duration.**
-Every subprocess call produces a log line at start and at end. The end-line includes return code and duration in milliseconds. This is the audit trail.
-
-**Rule 8.7 — No `print()` in library code.**
-Library code (anything under `src/qureddy/scanners/`, `src/qureddy/core/`) never prints. It returns data or raises. Only the output adapters (`src/qureddy/output/`) write to stdout, and only the logging configuration writes to stderr.
-
----
+**Rule 8.7 — Keep `print()` out of library code.** Return typed values or
+raise a specific exception. Let the CLI and output adapters write reports.
 
 ## Section 9 — Testing
 
-**Rule 9.1 — Every non-trivial function has a test.**
-"Non-trivial" means: branches, loops, parsing, classification, anything beyond a one-liner. Trivial getters and pure data classes do not need tests; they are tested transitively.
+**Rule 9.1 — Test nontrivial behavior.** Cover branches, loops, parsing
+and classification. Simple getters and data classes can be covered
+through their callers.
 
-**Rule 9.2 — Tests use real fixtures.**
-Captured OpenSSL output from a real scan goes in `tests/fixtures/openssl/`. Captured certs go in `tests/fixtures/certs/`. Tests parse the fixtures.
-Synthetic test data is acceptable only when fixtures are unavailable. Document why.
+**Rule 9.2 — Use real fixtures.** Prefer reviewed captures under
+[tests/fixtures](../../tests/fixtures/). Explain why synthetic input
+is necessary when a suitable capture is unavailable.
 
-**Rule 9.3 — Every test runs every time. No skipped tests, no marker-gated suites at the pytest layer.**
-The full suite runs on every PR and every local `pytest` invocation. No `@pytest.mark.acceptance`, no `tests/integration/` directory that runs on a different schedule, no `@pytest.mark.slow` exclusions, no `pytest -m "not X"` shortcuts.
+**Rule 9.3 — Keep tests discoverable.** Do not hide regressions behind
+unconditional skips or marker exclusions. The default pytest invocation
+collects under `tests/`. The CI unit jobs and local release gate explicitly
+exclude `tests/live/` and `tests/ike_lab/`. Record omissions and skips.
 
-This is a pytest-layer rule. CI may organize the same tests into multiple **jobs** for fail-fast and isolation reasons (the 7-phase pipeline in §21 splits unit, integration, live, etc. into separate CI jobs). Splitting at the CI-job layer is fine and encouraged. What this rule forbids is splitting at the pytest layer with markers that exclude tests from default `pytest` invocations. Locally, `pytest` should run everything.
+**Rule 9.4 — Separate live evidence.** Default pytest and `just gates`
+can contact public targets. Use them only with intentional, authorized
+network access. `just test-live` selects
+[public TLS tests](../../tests/live/test_live_targets.py), a subset
+of the live suite. `just test-ike-live` selects the
+[IKE lab](../../tests/ike_lab/test_live_ike.py), which can skip cases
+when the executable or authorized responder is unavailable.
 
-Slow CI is acceptable; missing coverage is not.
+**Rule 9.5 — Review retries.** The [pytest configuration](../../pyproject.toml)
+allows up to three reruns after the initial attempt, with a one-second
+delay. Use `--reruns=0` to investigate first-attempt failures.
 
-**Rule 9.4 — Network-dependent tests are explicitly allowed and required.**
-Hitting real targets (Cloudflare, badssl.com, AWS endpoints) catches middlebox, MTU, SNI, and certificate-edge-case regressions that captured fixtures cannot. Live tests live in `tests/live/` and run with the default `pytest` invocation.
+**Rule 9.6 — Make unit tests repeatable.** Control clocks, randomness
+and environment settings. Avoid dependencies on test order.
 
-**Rule 9.5 — Test runner uses `pytest-rerunfailures` globally.**
-Each test gets up to 3 attempts with a 1-second delay before being declared failed. Configured in `pyproject.toml`, not via per-test decorators. The retry knob absorbs transient internet hiccups; it does not mask flaky tests you wrote yourself.
+**Rule 9.7 — Check one concept per test.** Multiple assertions can
+describe the same normalized target or failure.
 
-**Rule 9.6 — Tests do not depend on time, randomness, or test-ordering.**
-If a test would pass at noon and fail at midnight, it is wrong. If it would pass on your machine but fail in CI, it is wrong. Use `freezegun` or fixed timestamps; seed random sources; explicit environment in `conftest.py`.
+**Rule 9.8 — Give tests descriptive names.** Name the input and expected
+behavior, as in `test_bare_hostname_uses_default_port`.
 
-**Rule 9.7 — One assertion per concept, not per test.**
-A test can have multiple `assert` lines if they verify the same concept. A test should not verify five unrelated concepts. Split it.
+**Rule 9.9 — Parameterize related cases.** Separate successful inputs
+from invalid inputs when the expected behavior differs.
 
-**Rule 9.8 — Test names describe what they verify.**
-`test_parser_rejects_clienthello_only_hybrid_group` not `test_parser_1`. The name should make the intent clear without reading the body.
+**Rule 9.10 — Exercise the code under test.** Substitute dependencies
+such as process or file I/O where needed.
 
-**Rule 9.9 — `@pytest.mark.parametrize` for similar cases, not for fundamentally different cases.**
-Five tests of "parse various forms of valid input" use parametrize. Do not parametrize across "valid input" and "invalid input"; the assertions differ and the test reads worse.
+**Rule 9.11 — Meet both coverage requirements.** The unit and release
+gates require 90% coverage with branch measurement enabled. The
+[changed-line job](../../.github/workflows/quality-gates.yml) separately
+requires 100% of measured changed lines.
 
-**Rule 9.10 — No mocks of the thing under test.**
-If you are testing `parse_negotiated_group`, do not mock `parse_negotiated_group`. Mock dependencies (file I/O, subprocess) but not the function being tested.
-
-**Rule 9.11 — Coverage is a smell detector, not a goal.**
-Aim for >=80% line coverage as a sanity check. Do not write tests purely to hit coverage numbers; that produces tests that do not test.
-
-**Rule 9.12 — Error paths and boundary values are tested, not just happy paths.**
-For every public function: test the success case, test each documented exception, test boundary values (empty, max, off-by-one).
-
----
+**Rule 9.12 — Cover errors and limits.** Exercise successful behavior,
+documented exceptions, empty inputs and boundary values.
 
 ## Section 10 — Comments and Docstrings
 
 **Rule 10.1 — Every public class and function has a docstring.**
-Use Google style. Document intent and observable contract; include Args, Returns, and
-Raises sections where they add information not already obvious from the signature.
+Use Google style. Document intent and observable behavior. Include Args,
+Returns and Raises sections when they add information beyond the signature.
 
-**Rule 10.1.1: Comments are context for two readers.**
-Write for the human reviewer deciding whether the behavior is safe and the future agent
-trying not to regress it. Preserve facts that are expensive to rediscover:
+**Rule 10.1.1 — Preserve context for reviewers and future agents.**
+Explain the trade-off, invariant, responsible layer and consumers where
+relevant. Describe how to interpret absence, uncertainty, timeout or
+rejection. Preserve security and provenance constraints, compatibility
+limits, temporary transitions and the regression a test guards against.
+Keep the rationale beside the code that depends on it.
 
-- **Why:** the problem or trade-off that makes this implementation necessary.
-- **Invariant:** what must remain true for the result to be correct.
-- **Boundary:** which layer owns the behavior and which consumers depend on it.
-- **Failure semantics:** what absence, uncertainty, timeout, or rejection means.
-- **Security/provenance:** the threat, standard, source, or evidence rule behind a decision.
-- **Compatibility:** the external schema, tool, runtime, or legacy behavior being preserved.
-- **Transition:** a temporary path, its replacement, and the tracking issue when known.
-- **Test intent:** the regression or false-green case the test is meant to pin.
-
-Use only the dimensions that apply. A short, precise comment is better than a checklist
-dump. Keep the durable rationale beside the behavior it constrains.
-
-**Rule 10.2 — Comments explain why, not what.**
-The code says what. Comments explain why the code is the way it is.
+**Rule 10.2 — Explain the reason for a decision.** For example, the
+[output writer](../../src/qureddy/cli/_render.py) stages a file beside
+its destination so a rendering failure cannot truncate an earlier report.
 
 ```python
-# OpenSSL 3.5.x LTS emits "Server Temp Key" but not "Negotiated TLS1.3 group"
-# in -brief mode for X25519MLKEM768. Parse the former.
-match = re.search(r"Server Temp Key:\s*(\S+)", stdout)
+# Keep the previous report until the replacement has rendered successfully.
+_commit_output(output_stream)
 ```
 
-For policy or classification code, state the consequence of getting the decision wrong:
+**Rule 10.2.1 — Explain the contract at the narrowest useful layer.**
+Module docstrings explain ownership and source boundaries. Public docstrings
+explain the callable contract. Inline comments explain a non-obvious branch,
+ordering rule, security decision, compatibility constraint or test seam.
+Link to a design decision and summarize only the local consequence.
 
-```python
-# Preserve an observed but unrated suite as an explicit unknown asset. Dropping it
-# would make “unclassified” indistinguishable from “not observed”; do not guess a
-# strength or primitive until the reviewed registry replaces this transitional table.
-return AlgorithmProperties(
-    primitive=cipher_primitive(suite),
-    classical_security_level=cipher_classical_bits(suite),
-)
-```
+**Rule 10.2.2 — Make claims checkable.** Link standards, issues or source
+artifacts for externally derived claims. Name the schema, version or tool
+behavior when compatibility depends on it. Verify claims about safeguards
+against the implementation.
 
-**Rule 10.2.1: Explain the contract at the narrowest useful layer.**
-Module docstrings explain ownership and source boundaries. Public docstrings explain
-the callable contract. Inline comments explain a non-obvious branch, ordering rule,
-security decision, compatibility constraint, or test seam. Do not duplicate an ADR;
-link it and summarize only the local consequence.
+**Rule 10.2.3 — Update comments with behavior.** Correct or delete stale
+comments in the same change. Avoid line numbers, blame, speculative promises
+and descriptions that just paraphrase the next statement.
 
-**Rule 10.2.2: Claims in comments must be checkable.**
-Link standards, issues, or source artifacts for externally derived claims. Name the
-schema/version or tool behavior when compatibility depends on it. Do not claim that a
-gate, sanitizer, fallback, or test exists unless the repository actually enforces it.
+**Rule 10.2.4 — Explain the failure a test covers.** Identify the input,
+boundary, expected contract and regression risk. Describe only the paths
+the test exercises.
 
-**Rule 10.2.3: Update comments with behavior.**
-When a change invalidates a comment, update or delete it in the same change. Never use
-line numbers, personal blame, stale incident narratives, speculative future promises,
-or comments that merely paraphrase the next line. Use a tracked `TODO(reason)` only
-for deliberately deferred work.
+**Rule 10.3 — Delete commented-out code.**
 
-**Rule 10.2.4: Tests document the failure mode.**
-Test names, class docstrings, and focused comments should identify the behavior pinned:
-the input, boundary, expected contract, and regression risk. Do not write comments that
-assert a test is complete when the test covers only one path.
+**Rule 10.4 — Track deferred work.** A `# TODO(reason): description`
+needs an owner and a linked issue.
 
-**Rule 10.3 — No commented-out code. Ever.**
-Git remembers. If it is not running, delete it.
+**Rule 10.5 — Use diagrams to explain ownership or data flow.**
+Label every branch. Avoid decorative banners.
 
-**Rule 10.4 — TODOs require an owner and a reason.**
-`# TODO(reason): description` — and only if there is a tracking issue. Floating `# TODO: fix this` becomes permanent debt.
+**Rule 10.5.1 — Include a useful diagram for each new or modified source file.**
+Show its role, inputs, outputs and key boundaries in the module docstring
+or nearest source-level documentation. Use a tree for ownership, a flow
+for control or data, a state map for a lifecycle or a table for mappings.
 
-**Rule 10.5 — No decorative banners; useful diagrams are required.**
-Use a module docstring for a compact ownership or data-flow diagram. Label every
-branch. Do not add ASCII art for decoration.
+**Rule 10.5.2 — Revisit diagrams during fixes and cleanup.** Compare the
+implementation, comments and diagram before approval. Update stale
+ownership, flow, invariants, failure semantics and test intent together.
 
-**Rule 10.5.1 — Every new or modified source file has a useful diagram.**
-The diagram shows the file's role, inputs, outputs, and key boundaries. Use a tree for
-ownership, a flow for control/data, a state map for lifecycle, or a table for mappings.
-Place it in the module docstring or nearest source-level documentation. A stale,
-decorative, or vague diagram fails this rule.
+**Rule 10.6 — Avoid repeating type hints in docstrings.**
 
-**Rule 10.5.2 — Fixes and cleanup revalidate documentation.**
-Before approval, compare the changed code with its diagram and comments. Update stale
-ownership, flow, invariants, failure semantics, or test-intent text in the same change.
-The diagram, comments, and code must describe the same behavior.
-
-**Rule 10.6 — Do not repeat the type hint in the docstring.**
-The signature already documents types. The docstring documents intent.
-
-**Rule 10.7 — No `# noqa` or `# fmt: off` without a specific code AND a comment.**
-`# noqa: E501  # URL must not be wrapped` is acceptable. Bare `# noqa` is not.
-
-**10/10 review gate.** Before approval, ask: Can a reviewer explain why this code exists,
-what must not change, who owns the boundary, what uncertainty/failure means, what
-security or provenance rule applies, what compatibility is preserved, whether the path
-is transitional, and which test prevents regression? If not, improve the code structure
-or add the smallest durable comment that answers the missing question.
-
----
+**Rule 10.7 — Explain suppressions.** Include the specific code and
+reason for a `# noqa`. Explain the scope and reason for `# fmt: off`.
 
 ## Section 11 — Output and CLI
 
-**Rule 11.1 — `stdout` is for scan results, `stderr` is for everything else.**
-Scan results: Rich table or JSON output. Logs, progress messages, errors: stderr. The user must be able to redirect them independently.
+**Rules 11.1–11.3 — Preserve the public CLI contract.** Keep library code
+free of `print()`. Check stdout, stderr and process status separately.
+Follow the [CLI rules](cli-design-rules.md) and
+[exit-code reference](../reference/exit-codes.md). A successful command
+can report high-severity findings or incomplete coverage. QuReddy has
+no severity-based exit code.
 
-**Rule 11.2 — No `print()` in library code.**
-Restated from Rule 8.7 because of how often this gets violated.
+**Rule 11.4 — Treat JSON as a public API.** Preserve field names,
+types and meanings. Removing or renaming fields requires a schema version
+change. Update the [JSON reference](../reference/json-schema.md)
+alongside the model and examples.
 
-**Rule 11.3 — CLI errors produce specific exit codes.**
+**Rule 11.5 — Use the [native renderer](../../src/qureddy/output/json.py).**
+It serializes the ordered result with `model_dump(mode="json")` and
+applies the finding identity rules.
 
-- 0: scan completed successfully
-- 1: reserved for high-severity findings when that policy is enabled
-- 2: target scan failed
-- 3: local dependency missing or unsupported
-- 4: usage/configuration error
-- 70: internal qureddy error (BSD `sysexits.h` `EX_SOFTWARE`)
-
-The current policy does not emit code 1 because its maximum severity is `low`. Adding a high-severity policy rule may enable exit 1.
-
-Code 70 is reserved for internal qureddy bugs (an unhandled exception
-escaping `main()`'s last-resort catch). It is distinct from code 2 so
-CI scripts branching on `$? == 2` can trust that 2 means "target scan
-failed", not "qureddy itself crashed". Per BSD `sysexits.h`,
-`EX_SOFTWARE = 70` is the canonical "internal software error" code.
-See [`docs/reference/exit-codes.md`](../reference/exit-codes.md) for
-the full table and worked CI examples.
-
-**Rule 11.4 — JSON output is machine-stable.**
-Field names, types, and structure are part of the API. Adding fields is okay. Removing or renaming fields is a breaking change requiring a `schema_version` bump. Current schema is `qureddy.scan.v1`.
-
-**Rule 11.5 — JSON output uses `model.model_dump(mode="json")` with `schema_version`.**
-Do not hand-build dicts for output. Pydantic produces stable serialization; manual dict assembly drifts.
-
-**Rule 11.6 — Findings, evidence, and assets sorted deterministically.**
-Same input must produce byte-identical output. Sort lists by `id`, dependencies by name, etc.
-
----
+**Rule 11.6 — Preserve defined ordering and identity.** Keep evidence in
+the order the format requires. Ordinary reports include run-specific
+values. Test reproducibility against the
+[deterministic CBOM contract](../reference/cbom.md).
 
 ## Section 12 — Security Hygiene
 
-**Rule 12.1 — Never disable TLS verification in production code paths.**
-`verify=False` in requests, `ssl.CERT_NONE` in ssl context. If a target has a bad cert, that is a finding. The scanner does not work around bad TLS.
+**Rule 12.1 — Preserve TLS verification in trusted connections.**
+Keep observations about a scanned endpoint separate from claims that
+a peer's identity is verified. Follow the
+[threat model](../explanation/threat-model.md).
 
-**Rule 12.2 — `pathlib.Path.resolve()` for any user-supplied path.**
+**Rule 12.2 — Validate paths at the boundary.** Resolve user-supplied
+paths, enforce any permitted root and protect input files from replacement
+through aliases. See [output validation](../../src/qureddy/cli/_render.py).
 
-```python
-path = Path(user_input).resolve()
-if not path.is_relative_to(allowed_root):
-    raise ConfigurationError(f"Path outside allowed root: {path}")
-```
+**Rule 12.3 — Use `secrets` for security-sensitive randomness.**
 
-Prevents path traversal attacks.
+**Rule 12.4 — Treat external data as untrusted.** Never apply `eval`,
+`exec` or `pickle.loads` to it.
 
-**Rule 12.3 — `secrets` module for security-relevant randomness.**
-Use `secrets.token_hex()`, `secrets.compare_digest()`. Never `random.choice` for tokens, comparisons, or anything security-relevant.
+**Rule 12.5 — Redact sensitive data at the boundary.** Test both
+diagnostic and report paths.
 
-**Rule 12.4 — Never `eval`, `exec`, or `pickle.loads` on untrusted input.**
-JSON for structured data crossing trust boundaries. Do not pickle anything from outside the process.
+**Rule 12.6 — Clean up resources.** Use context managers or explicit
+cleanup for files, temporary directories and subprocesses.
 
-**Rule 12.5 — Redact secrets before logging or returning.**
-If a function might handle credentials, hash or mask them at the boundary. Test the redaction.
-
-**Rule 12.6 — Files, temp files, subprocesses use context managers or explicit cleanup.**
-`with open(...)`, `with tempfile.NamedTemporaryFile(...)`, `with subprocess.Popen(...)`. Resource leaks become hangs.
-
-**Rule 12.7 — No module-level mutable state.**
-Globals are frozen tuples/strings/ints/Enums. Module-level mutable lists or dicts create test-pollution and threading bugs.
-
----
+**Rule 12.7 — Avoid mutable global state.** Keep run-specific values
+in the context of that run.
 
 ## Section 13 — Dependencies
 
-**Rule 13.1 — Every new dependency must justify itself.**
+**Rule 13.1 — Justify each new runtime dependency.** Record the code it
+replaces (at least 50 lines), a maintenance commit in the last year, the
+recognized maintainer or organization and a review of distribution terms.
+Preserve upstream notices.
 
-- Replaces at least 50 lines of code we would have written
-- Actively maintained (commit in last 12 months)
-- License and distribution terms compatible with LicenseRef-QuReddy-1.0; preserve all upstream notices
-- Recognizable maintainer or organization
+**Rule 13.2 — Commit and review dependency updates in `uv.lock`.**
 
-If you are tempted to add a dependency for a one-off task, write the 5 lines yourself.
+**Rule 13.3 — Apply the [dependency policy](../../CONTRIBUTING.md#7-dependencies).**
+It excludes GPL, AGPL and LGPL Python runtime dependencies. License
+compatibility requires review. REUSE checks metadata and cannot decide
+compatibility.
 
-**Rule 13.2 — Pin dependencies in `uv.lock`.**
-Reproducible builds. Lock file is committed. Updates happen deliberately, with PR review.
-
-**Rule 13.3 — Reject AGPL and GPL dependencies.**
-QuReddy is source-available under LicenseRef-QuReddy-1.0. Dependencies must be reviewed for compatibility with its distribution terms; AGPL, GPL, and LGPL dependencies are rejected by default, and every bundled dependency retains its original notices.
-
-**Rule 13.4 — Prefer the standard library.**
-`pathlib`, `datetime`, `subprocess`, `re`, `json`, `secrets`, `hmac`, `urllib.request`, `urllib.parse`. The stdlib is well-maintained, well-known, and free. (Note: `urllib3` and `requests` are third-party. The stdlib equivalent is `urllib.request`. Reach for third-party HTTP only if stdlib genuinely falls short.)
-
----
+**Rule 13.4 — Prefer the standard library** when it meets the requirement.
 
 ## Section 14 — Distribution and Platform Support
 
-QuReddy ships as a native Python package. A container image is tracked separately in issue #72 and must pass its own reproducibility, SBOM, vulnerability, and multi-architecture gates before publication.
+Use stable Python 3.15 or newer for development and CPython 3.15.3 to
+match CI. Follow the [installation guide](../how-to/install.md) for
+runtime dependencies and the [Docker guide](../how-to/docker.md) for
+the image. Use `pathlib.Path` and the appropriate tool resolver for each
+command. Avoid hardcoded host paths.
 
-1. Native Python package via the documented TestPyPI two-index `pipx install breachsafe-qureddy` command. macOS 14+, modern Linux distributions, Windows 10 22H2+.
-2. Container image published at an immutable release tag and digest after issue #72 passes.
+The [package](../../.github/workflows/release.yml) and
+[container](../../.github/workflows/container.yml) workflows build and
+publish separately. TestPyPI is the only configured Python release index.
+Verify each distribution against its own evidence. See
+[hosted CI](#section-21--hosted-ci) for platform coverage.
 
-Both paths target the same modern platforms. Neither runs on EOL operating systems (Windows XP/7/8.1, RHEL 6, Ubuntu 16.04 and earlier).
+## Section 15 — Uncertain behavior
 
-CI runs the full test suite on **all three platforms** (ubuntu-latest, macos-latest, windows-latest).
+Check the relevant implementation and tests before relying on a name,
+default or behavior. Identify unresolved assumptions and their impact
+in the pull request.
 
-Code is written to work on both install paths:
+## Section 16 — Completion criteria
 
-- File paths use `pathlib.Path`, never hardcoded `/tmp` or `/usr/local`
-- Subprocess calls find tools via `PATH`, not absolute paths
-- Configuration locations are platform-aware (use `platformdirs`)
-- Container black-box tests run when the image work in issue #72 is enabled.
+Demonstrate the requested behavior and its failure paths. Update affected
+documentation and add a [changelog entry](../../CHANGELOG.md#unreleased)
+for user-visible changes. Complete the [review process](review-process.md)
+and record any outstanding checks or exceptions.
 
----
+## Section 17 — Scope exclusions
 
-## Section 15 — When You Don't Know
-
-If you don't know how something should work, you say so explicitly. You do not make up an answer that sounds confident. You ask, or you flag the assumption clearly:
-
-```
-ASSUMPTION: I am assuming X because the spec is silent on it. If wrong, change to Y.
-```
-
-If you're about to invent a library, API, or function name that you're not 100% sure exists, you stop and verify. Hallucinated imports are the single biggest source of bugs in agentic code.
-
----
-
-## Section 16 — What "Done" Means
-
-A task is done when **every** item below is true. Not when "tests pass." Not when "code compiles." Done is the full bar.
-
-1. The asked-for functionality works end-to-end
-2. All quality gates from Section 22 pass
-3. Self-scans from Section 24 pass for the relevant change category
-4. Internal documentation links verified (Section 25)
-5. No security bar violation from Section 26
-6. Tests cover happy path, error paths, and boundary values
-7. CHANGELOG.md updated when behavior changes
-8. Anti-pattern audit completed and recorded in PR description
-9. Any security or self-scan exceptions documented with expiration
-10. The diff is the smallest one that meets the spec
-11. Mechanical formatting is in a separate commit from behavior changes
-12. Reviewer approval recorded (self-review allowed for solo work; the PR record is non-negotiable)
-
-When you finish a task, you respond with:
-
-1. What you did (one paragraph)
-2. The diff or new files
-3. What you did NOT do that you considered (out-of-scope items, flagged for later)
-4. Any assumptions you made
-5. Any open questions for the human
-
----
-
-## Section 17 — Things You Do Not Do
-
-- Refactor unrelated code
-- Add features that weren't requested
-- Change file structure without explicit instruction
-- Add dependencies without justification
-- Write more than one file when one was asked for
-- Write speculative abstractions for "future flexibility"
-- Generate boilerplate that isn't going to be used today
-- Add metaclasses, decorators, or complex inheritance unless the spec explicitly requires them
-- Use `*args` and `**kwargs` to "be flexible" — be specific about parameters
-- Add comments that explain what the code obviously does
-- Add `if __name__ == "__main__":` blocks to library modules
-
----
+Avoid speculative abstractions, unused boilerplate and unrelated file
+moves. Keep library APIs explicit and command entry points in the CLI.
+Use metaclasses, decorators and complex inheritance only when the
+requirement calls for them.
 
 ## Section 18 — Voice in Code
 
-No marketing language in docstrings or comments. No "leverage," no "intersection of," no "robust enterprise-grade solution." Plain English. Same voice the rest of the project uses.
+Write plain English in comments and docstrings. Avoid marketing language,
+em dashes, emoji and decorative banners in source files.
 
-No em dashes anywhere, including in comments and docstrings.
+## Section 19 — Reporting results
 
-No emoji in code, comments, or docstrings.
+Record commands, exit codes and the scope of the evidence. Distinguish
+a failed check from a check that never ran. Include the reason for each
+`NOT RUN` item. Agents follow the [repository handoff format](../../AGENTS.md#handoff-format).
 
-No ASCII art banners in source files.
+## Section 20 — Rule changes
 
----
+Propose changes to these rules in a pull request with supporting evidence.
+Follow the existing rule pending review. For an urgent exception, link
+the issue and record `ANTIPATTERN ACCEPTED: <rule>, because <reason>`.
+A note cannot override an automated check. Security exceptions also
+follow Rule 26.12.
 
-## Section 19 — Voice in Responses
+## Section 21 — Hosted CI
 
-When you respond to me with a code task, you:
+The [CI workflow](../../.github/workflows/ci.yml) defines seven phases.
+The build follows integration directly. The live jobs and their audit
+run only on a schedule or manual dispatch.
 
-1. Confirm you understand the task in one sentence
-2. Note any ambiguity or assumption before coding
-3. Produce the code
-4. Summarize what you did and didn't do
-5. Stop
+| Job | Platform | Scope |
+| --- | --- | --- |
+| Phase 1 | Linux and macOS | Provenance, OpenSSL boundary, Ruff, strict mypy, Bandit, dependency audit, deptry and REUSE. Linux also runs Gitleaks. |
+| Phase 2 | Linux and macOS | Unit suite with the exclusions and coverage threshold in [Section 9](#section-9--testing). |
+| Phase 2 IKE | Windows | `tests/test_ike_*.py` only. |
+| Phase 3 | Linux and macOS | OpenSSL integration against the workflow's verified build. |
+| Phase 6 | Linux | Build distributions and audit exported runtime dependencies. |
+| CBOM conformance | Linux | Validate the installed wheel's [final CBOM bytes](cbom-conformance.md). |
+| Packaging | Linux | Build, inspect archives, verify hashes and audit installed runtime dependencies. |
+| Clean install | Linux, macOS and Windows | Verify package hashes, install wheel and source archive, exercise pipx and check installed CLI behavior. |
 
-You do not over-explain. You do not pad with "Let me know if you need anything else!" or "Hope this helps!" You do not narrate your thinking unless asked.
+The [release-gate workflow](../../.github/workflows/release-gate.yml)
+runs independently on Linux and macOS. Review the separate
+[quality checks](../../.github/workflows/quality-gates.yml),
+[CodeQL](../../.github/workflows/codeql.yml) and any applicable
+[duplicate-code](../../.github/workflows/duplicate-code.yml) and
+[container](../../.github/workflows/container.yml) jobs. A workflow file
+describes scheduled work. Check GitHub for the actual run and enforcement.
 
----
+## Section 22 — Local quality gates
 
-## Section 20 — When You Disagree With This Document
+After [development setup](../../CONTRIBUTING.md#3-set-up-a-development-environment),
+use the [justfile](../../justfile) from the repository root. Only run
+commands that contact live targets when that access is authorized.
 
-This document is wrong sometimes. Engineering rules age, projects evolve, edge cases exist. When you disagree:
+| Command | Scope |
+| --- | --- |
+| `just test-unit` | Coverage run excluding public live and IKE lab suites. |
+| `just gates` | Ruff, strict mypy, size, complexity, default pytest including live tests, Bandit, pip-audit, deptry and REUSE. |
+| `just openssl-boundary` | Check TLS subprocess ownership. |
+| `just secrets` | Run an installed Gitleaks against Git history or TruffleHog against the filesystem. These have different coverage. |
+| `just release-gate` | Use the [clean-checkout procedure](local-release-gate.md) to build, inspect and install one candidate artifact set. |
 
-1. Open a PR that proposes changing this document, with reasoning
-2. Do not violate the current rules in regular code while you wait
-3. If the issue is urgent, mark the violation with `ANTIPATTERN ACCEPTED: <rule>, because <reason>` and link to the issue
-
-The rules are stricter than the average Python project on purpose. Crypto-touching code in security tools costs more when it goes wrong than the discipline costs to maintain.
-
----
-
-## Section 21 — CI/CD Pipeline (7 Phases)
-
-CI runs as 7 sequential phases. Each phase produces an artifact. Phase 7 (Audit) reads every prior phase's artifact and verifies the run was complete and clean. **A passing exit code from `pytest` is not enough.** The audit phase asserts on specific facts: test count, coverage percent, scanned file count, security finding count, etc.
-
-This structure exists because skim-passing is the failure mode. The audit phase catches tests that pass only because required work was skipped.
-
-### Phase 1 — Static Analysis
-
-No code execution. Pure inspection.
-
-```
-ruff check .
-ruff format --check .
-mypy src/qureddy --strict
-bandit -r src/qureddy
-pip-audit
-pip-licenses --fail-on='AGPL;GPL;LGPL'
-trufflehog filesystem . (or gitleaks detect)
-```
-
-Artifact: `phase-1-static.json`
-
-### Phase 2 — Unit Tests
-
-Hermetic. No network. No subprocess to real OpenSSL.
-
-```
-pytest tests/test_*.py --ignore=tests/live --cov=qureddy --cov-report=xml --cov-fail-under=80
-```
-
-Artifact: `phase-2-unit.xml`, `coverage-unit.xml`
-
-### Phase 3 — Integration Tests (Real OpenSSL, No Network)
-
-Real OpenSSL 3.5.x LTS subprocess. Verifies capability detection and `-brief` parsing against a real binary, but no network connections.
-
-```
-pytest tests/test_openssl_probe.py
-```
-
-Artifact: `phase-3-integration.xml`
-
-### Phase 4 — Live Tests (Network Required)
-
-Real network connections to the canonical 6 targets. Required to pass on every PR. `pytest-rerunfailures` absorbs transient hiccups (3 attempts, 1s delay).
-
-```
-pytest tests/live/
-```
-
-Artifact: `phase-4-live.xml`
-
-### Phase 5 — Self-Scan (Once Scanner Exists)
-
-`qureddy` runs against its own canonical target list. The scan must complete without `failure_category` being set at the pipeline level. **Findings of any severity are allowed and reported, not blocked.**
-
-```
-qureddy scan tls www.cloudflare.com --format json > self-scan-cloudflare.json
-qureddy scan tls pq.cloudflareresearch.com --format json > self-scan-pq-cloudflare.json
-qureddy scan tls www.google.com --format json > self-scan-google.json
-qureddy scan tls example.com --format json > self-scan-example.json
-qureddy scan tls 1.1.1.1:443 --sni one.one.one.one --format json > self-scan-1111.json
-qureddy scan tls tls-v1-2.badssl.com:1012 --format json > self-scan-tls12.json
-```
-
-Artifact: `phase-5-self-scan/*.json`
-
-This phase verifies the shipped scanners against the authorized target matrix.
-
-### Phase 6 — Build Verification
-
-Build the package; scan the built artifacts.
-
-```
-uv build
-uv run --locked pip-audit
-```
-
-Artifact: `phase-6-build/dist/*`
-
-### Phase 7 — Audit
-
-`scripts/audit_phase.py` reads every prior phase artifact and asserts on specific facts. Failure of this phase blocks merge.
-
-```
-python scripts/audit_phase.py
-```
-
-Audit checks:
-
-- Phase 1 ran and reported 0 critical issues
-- Phase 2 collected at least 20 unit tests; coverage >= 80%
-- Phase 3 collected at least 5 integration tests
-- Phase 4 ran against all 6 canonical targets
-- Phase 5 either ran successfully OR scanner doesn't exist yet
-- Phase 6 produced both sdist and wheel artifacts
-- No phase was skipped due to early exit
-- No phase produced unexpected SKIP markers in test output
-- The PR template checklist (when present) has all required items checked
-
-Artifact: `phase-7-audit.json`, `phase-7-audit.md`
-
----
-
-## Section 22 — Quality Gates (Tier 1 Per-PR, Tier 2 Per-Release)
-
-CI quality gates are split into two tiers based on cost-benefit at MVP scale.
-
-**Tier 1 — every PR.** Lightweight gates that catch real bugs without spending much CI time. Branch protection requires every Tier 1 gate to pass before merge.
-
-| Gate | Phase | Tool | Notes |
-|---|---|---|---|
-| Lint | 1 | `ruff check` | |
-| Format | 1 | `ruff format --check` | check-only, never rewrites |
-| Type check | 1 | `mypy --strict` | |
-| Static security | 1 | `bandit` (MEDIUM threshold) | |
-| Secrets scan | 1 | `gitleaks` (or `trufflehog`) on diff | |
-| Unit tests | 2 | `pytest` excluding `tests/live/` (>=80% coverage) | |
-| Integration tests | 3 | `pytest tests/test_openssl_probe.py` | needs supported OpenSSL 3.5.x LTS on runner |
-| Live tests | 4 | `pytest tests/live/` | needs network; 3 retries via `pytest-rerunfailures` |
-| Audit | 7 | `scripts/audit_phase.py` | reads phase artifacts, asserts on counts |
-
-**Tier 2 — every release tag.** Heavier gates that block release artifacts but are too noisy or slow for per-PR cycles.
-
-| Gate | Tool | Notes |
-|---|---|---|
-| Dependency CVEs | `pip-audit` (HIGH/CRITICAL block) | per-PR generates noise from upstream CVEs you don't control; fix on release cadence |
-| License compatibility | `pip-licenses` (AGPL/GPL/LGPL block) | runs on `pyproject.toml` change at minimum; full sweep on release |
-| Self-scan | `qureddy scan tls <target>` × 6 targets | runs against the authorized target matrix |
-| Build verification | `uv build` (sdist + wheel) | |
-| Build dependency audit | `pip-audit` | release-time and build verification |
-| Internal link check | `lychee` on `*.md` | release-time + when docs change |
-
-**Rationale for the split:** release-only checks are expensive and depend on final artifacts. Tier 1 catches changes during review; Tier 2 verifies what we ship.
-
-Promote a Tier 2 gate to per-PR execution when its runtime and signal justify the cost.
-
-CI runs Python 3.15.3 on **ubuntu-latest**, **macos-latest** and **windows-latest**. All three platforms must pass for both tiers. Supported OpenSSL 3.5.x LTS is installed per-platform during CI setup.
-
----
+These commands exit nonzero on failure. Record which checks actually ran
+before a failure stopped the sequence. Hooks and documentation checks
+have separate targets.
 
 ## Section 23 — Pre-commit Hooks
 
-Pre-commit hooks run locally before push. Configured in `.pre-commit-config.yaml`. Contributors install once with `pre-commit install`.
-
-Required hooks:
-
-- `ruff check --fix`
-- `ruff format`
-- `trailing-whitespace`
-- `end-of-file-fixer`
-- `check-yaml`
-- `check-toml`
-- `check-added-large-files` (max 500 KB)
-- `check-merge-conflict`
-- `detect-private-key`
-
-`mypy` is intentionally **not** in pre-commit. Pre-commit `mypy` is slow and shares state poorly with the IDE daemon. CI catches it.
-
-Hook versions are pinned. `pre-commit autoupdate` runs deliberately, with a PR review.
-
----
+Install the [pinned hooks](../../.pre-commit-config.yaml) once with
+`uv run --locked pre-commit install`. Use `just hooks` for all files.
+Ruff and whitespace hooks can edit files. Inspect those edits and rerun
+the hooks. The separate `just typecheck` target runs strict mypy.
+Review pin changes in a pull request.
 
 ## Section 24 — Self-Scanning
 
-QuReddy scans itself before release. We are a security tool. We dogfood our own scanner and catch the same mistakes we claim to detect. Failing to scan our own code would be the loudest possible signal that the project does not believe its own claims.
+In hosted CI, phase 4 runs the public TLS tests on Linux and macOS.
+Phase 5 collects TLS and SSH reports on Linux. Phase 7 uses the
+[artifact audit](../../scripts/audit_phase.py) to examine coverage,
+test reports, self-scan targets, expected statuses and distribution
+files. These scheduled or manually requested jobs are advisory for
+pull requests. A completed scan can still contain findings.
 
-**Rule 24.1 — QuReddy scans its own supported targets before every release.**
-Once the scanner exists for a target type, the release workflow runs `qureddy` against the project's own infrastructure and committed fixtures. Output is captured as a CI artifact and reviewed.
+For scanner or output changes, follow the
+[output verification procedure](../../AGENTS.md#output-conformance)
+when authorized network access is available. Keep the CLI exit code
+for each target and the validation result for its bundle. A skipped
+live check remains open.
 
-**Rule 24.2 — Required scans before every release:**
-
-- Dependency vulnerability scan (`pip-audit`)
-- Dependency license scan (`pip-licenses`)
-- Secrets scan (`trufflehog` against full history)
-- Static security scan (`bandit -r src/qureddy`)
-- Built-artifact dependency audit (`pip-audit`)
-- Generated artifact scan (sdist and wheel scanned for unexpected contents)
-- QuReddy scan against its own supported targets and fixture set
-- SBOM/CBOM generation check (the artifact is produced and validated)
-
-**Rule 24.3 — Required scans before merge when relevant:**
-
-- `ruff check` (always)
-- `ruff format --check` (always)
-- `mypy --strict` (always)
-- `pytest` with coverage threshold (always)
-- Secrets scan on the diff (always)
-- Dependency vulnerability and license check (when `pyproject.toml` or `uv.lock` changes)
-- `bandit` (when source under `src/qureddy/` changes)
-- `qureddy` self-scan (when scanner logic, output adapters, policy, or evidence handling changes)
-
-**Rule 24.4 — Self-scan results are saved as CI artifacts.**
-Each release workflow uploads:
-
-- `qureddy-self-scan.json` — output of QuReddy run against project's targets
-- `qureddy-self-scan.cbom.json` - validated CycloneDX 1.7 CBOM artifact
-- `pip-audit.json`, `bandit.json`, `pip-licenses.json`
-
-Retained for at least 90 days. Linked from GitHub release notes.
-
-**Rule 24.5 — A scan failure has two acceptable resolutions.**
-
-1. Fix the underlying issue before merge
-2. Document the accepted finding with `SELF-SCAN ACCEPTED: <finding>, because <reason>, expires <date or issue>` and obtain reviewer approval
-
-There is no third option.
-
-**Rule 24.6 — Self-scan acceptances expire.**
-Every `SELF-SCAN ACCEPTED` entry has a date or issue link. The release workflow checks for expired acceptances and fails. Permanent exceptions do not exist.
-
-**Rule 24.7 — A task touching scanner, security, or release code is not done until self-scans have run.**
-"Done" is not "tests pass." Done is "tests pass and the relevant self-scans either passed or have a documented, reviewed exception."
-
-**Rule 24.8 — Self-scan "passes" definition.**
-The scan must complete with `failure_category` null at the pipeline level (no `local_openssl_lacks_group`, no `target_connect_failed`). Findings of any severity are allowed and reported but do not block CI. "QuReddy detected that GitHub still uses classical X25519" is a successful scan, not a failure.
-
----
+Document accepted findings as
+`SELF-SCAN ACCEPTED: <finding>, because <reason>, expires <date or issue>`
+and obtain reviewer approval. Review expiration explicitly before release.
 
 ## Section 25 — Documentation Link Discipline
 
-Documentation links rot. Internal rot is fixable; external rot is partially out of our control.
+Verify changed links and case-sensitive anchors, including release notes.
+Run `just docs` with npm available for the
+[contents and local anchor checker](../../scripts/check_docs.py) and
+Markdown lint. Install Lychee and use `just docs-links` for a separate
+manual link check with network access. Review the accepted HTTP statuses
+in the [justfile](../../justfile) before reporting external availability.
 
-**Rule 25.1 — Internal documentation links must point to real files or real anchors.**
-If you add or change a link in `README.md`, `CHANGELOG.md`, `docs/**/*.md`, or release notes, verify the target exists.
-
-**Rule 25.2 — Internal link check runs on every PR that modifies documentation.**
-Tool: `lychee` configured to verify only relative and same-repo links. Failures block merge. External URLs are checked on a separate cadence.
-
-**Rule 25.3 — Link targets follow the file structure, not invented paths.**
-Case-sensitive and slug-aware.
-
-**Rule 25.4 — External link checking is scheduled, not per-PR.**
-External URLs checked weekly in a scheduled CI workflow. Failures produce a tracking issue, not a blocked PR. Transient outages do not block development.
-
-**Rule 25.5 — Release notes get a final link audit before tagging.**
-Manual verification before publishing.
-
-**Rule 25.6 — README badges link to real, accurate destinations.**
-Broken badges are removed. A broken badge looks worse than no badge.
-
----
+Remove broken badges. Link status claims to current provider evidence
+and recheck release notes before tagging.
 
 ## Section 26 — Security Bar (Hard Merge Blockers)
 
-Every rule in this section is a hard merge blocker. Insecure implementation choices are release blockers, not technical-debt items. The reputational cost of shipping insecure code in a security tool exceeds the technical cost.
+Apply the following rules in review. The
+[threat model](../explanation/threat-model.md) identifies the trust
+boundaries for each scanner.
 
-**Rule 26.1 — Do not merge code that disables TLS verification in production paths.**
-`verify=False`, `ssl.CERT_NONE`, custom verify callbacks that always return True. None of these appear in shipped code.
+| Rule | Block the change if it introduces |
+| --- | --- |
+| 26.1 | Disabled TLS verification where the client must authenticate a peer. |
+| 26.2 | Shell execution with `shell=True`. |
+| 26.3 | Secret, credential, private key, PEM body or raw transcript logging. |
+| 26.4 | Evaluation or unsafe deserialization of untrusted input. |
+| 26.5 | Unvalidated user paths or missing checks against a required root. |
+| 26.6 | Network or subprocess calls without timeouts. |
+| 26.7 | Suppression of security failures, including failed verification, parsing or capability checks. |
+| 26.8 | Predictable randomness for security-sensitive values. |
+| 26.9 | Silent acceptance of unknown configuration fields at trust boundaries. |
+| 26.10 | Changes to findings, severity or supporting evidence without focused tests. |
 
-**Rule 26.2 — Do not merge code that uses `shell=True` with user-controlled input.**
-The QuReddy codebase does not use `shell=True`. Period.
+**Rule 26.11 — Document security-sensitive changes.** Include tests for
+unsafe inputs, sanitized secret-scan results and Bandit results at the
+medium threshold. Review vulnerabilities and license compatibility for
+dependency changes. Explain any residual risk.
 
-**Rule 26.3 — Do not merge code that logs secrets.**
-Forbidden: API keys, tokens, private keys, passwords, full PEM bodies, full TLS handshake traces, full subprocess output that may contain credentials. When in doubt, hash and log the hash.
+**Rule 26.12 — Track reviewed, time-bounded security exceptions.** Record
+`SECURITY EXCEPTION ACCEPTED: <rule>, because <reason>, expires <date or issue>`
+in the PR and maintain the exception record described in the
+[PR template](../../.github/PULL_REQUEST_TEMPLATE.md).
 
-**Rule 26.4 — Do not merge code that uses `eval`, `exec`, or `pickle.loads` on untrusted input.**
-JSON for structured data. `eval` and `exec` do not appear in shipped code under any framing.
+**Rule 26.13 — Refuse insecure shortcuts.** Preserve verification,
+argument handling and redaction even for temporary workarounds.
 
-**Rule 26.5 — Do not merge code that reads user-controlled paths without resolving and validating them.**
-User-supplied paths go through `pathlib.Path(...).resolve()` and are checked against an allowed root.
+**Rule 26.14 — Follow [SECURITY.md](../../SECURITY.md)** for private
+disclosure, contacts and response targets.
 
-**Rule 26.6 — Do not merge code that performs network or subprocess calls without timeouts.**
-Default for QuReddy is 30 seconds. A missing timeout is a hang waiting to happen.
-
-**Rule 26.7 — Do not merge code that swallows security-relevant errors.**
-Failed signature verification, failed cert parse, failed capability check are findings or hard errors, not "best-effort."
-
-**Rule 26.8 — Do not merge code that uses `random` instead of `secrets` for security-sensitive randomness.**
-Token generation, comparison nonces, identifiers that must not be predictable: `secrets` only.
-
-**Rule 26.9 — Do not merge code that accepts unknown config fields silently at trust boundaries.**
-Every Pydantic model that consumes external input uses `extra="forbid"`.
-
-**Rule 26.10 — Do not merge code that changes findings, severities, or evidence without tests.**
-Findings are the product. Changing how a finding is classified, what severity it carries, or what evidence supports it requires explicit tests.
-
-**Rule 26.11 — Security-sensitive changes require focused tests, scans, and explanation.**
-PRs that change TLS handshake handling, certificate parsing, signature verification, secrets handling, subprocess invocation, path handling, or deserialization must include:
-
-- Focused unit tests for the unsafe-input case
-- Secrets scan output (clean)
-- Static security scan output (clean at MEDIUM)
-- Dependency and license check (when dependencies changed)
-- Explicit explanation of any accepted residual risk
-
-**Rule 26.12 — Security exceptions are time-bounded and reviewed.**
-
-```
-SECURITY EXCEPTION ACCEPTED: <rule>, because <reason>, expires <date or issue>
-```
-
-Tracked in `docs/SECURITY_EXCEPTIONS.md` (created when the first exception is recorded) until expired or closed.
-
-**Rule 26.13 — Refuse insecure shortcuts even when asked.**
-If a contributor (human or AI) requests an insecure shortcut, the request is refused. Examples: "just use `verify=False` for now," "let's `shell=True` because escaping is annoying," "log the full response so we can debug." This rule explicitly applies to AI agents. **An AI implementing QuReddy code does not produce insecure code on request, regardless of how the request is framed.**
-
-**Rule 26.14 — `SECURITY.md` documents the disclosure process.**
-GitHub Security Advisories as the channel, response SLA (5 business days), coordinated disclosure timeline, contact information. Stale SECURITY.md is itself a security smell.
-
-**Rule 26.15 — Crypto primitives are FIPS-aligned where applicable.**
-QuReddy reports on crypto. We do not use weak crypto in our own code. SHA-1 only for legacy compatibility checks (with a comment). MD5 only for non-security checksums (with a comment). RSA below 2048 not at all. Random IVs are 96 bits or longer for AES-GCM.
-
----
+**Rule 26.15 — Separate observed algorithms from security choices.**
+Use FIPS-aligned primitives where applicable. Limit SHA-1 to documented
+legacy compatibility checks and MD5 to documented non-security checksums.
+Do not select RSA below 2048 bits for security operations. Use random
+IVs of at least 96 bits for AES-GCM.
 
 ## Section 27 — Branch Protection and Merge Hygiene
 
-**Rule 27.1 — `main` branch is protected.**
-GitHub branch protection:
+**Rule 27.1 — Verify protection on `main`.** Check the active GitHub
+ruleset and required status checks before merging or releasing and
+after repository settings change. These are review requirements.
+Workflow definitions alone cannot establish enforcement.
 
-- Require pull request before merging
-- Require the current Linux, macOS, and Windows `Local release gate` checks to pass
-- Require the PR CI matrix (static, unit, integration, build, CBOM, packaging), MAX
-  code-quality, changed-line coverage, and CodeQL checks to pass
-- Require branches to be up to date before merging
-- Require conversation resolution
-- Restrict force pushes
-- Restrict deletions
-- Require linear history
+1. Confirm a pull request, current base, required approvals, resolved
+   conversations, linear history and restrictions on force pushes and
+   deletions.
+2. Check the latest candidate against the applicable
+   [CI matrix](#section-21--hosted-ci), Linux and macOS release gates,
+   MAX quality checks, changed-line coverage and CodeQL. Check for
+   unreported jobs and bypass actors.
+3. Confirm approval and any re-review required below. If protection is
+   absent, restore it before release. Do not substitute a direct push or
+   an administrator merge.
 
-The repository's GitHub ruleset/branch-protection settings are the source of truth and
-must be verified after every repository-settings change. If the settings API reports no
-active protection, direct pushes and administrator merges are not considered acceptable;
-restore protection before the next release. A workflow file alone is not enforcement.
+**Rule 27.2 — Keep a pull request record for every change.** Direct pushes
+to `main` are forbidden. Follow the [review process](review-process.md).
 
-Public-network live probes, Semgrep auto rules, and ecosystem scoring are advisory
-scheduled/manual signals. They are never required merge checks. The repository-owned local
-release gate remains authoritative if hosted Actions is unavailable.
+**Rule 27.2a — Do not stack pull requests.** Branch from current `main`.
+Never depend on an unmerged change. Merge one candidate at a time, verify
+`main` and rebase the next candidate before merging it.
 
-**Rule 27.2 — Mandatory PR workflow.**
-Every change goes through a PR. Solo contributors create PRs and self-review. The PR audit trail is the artifact. Direct pushes to `main` are forbidden.
+**Rule 27.3 — Squash by default.** Use a
+[Conventional Commit](../../CONTRIBUTING.md#9-commits) for the merge.
 
-**Rule 27.2a — No stacked PRs.**
-Every production PR must branch from the latest `main`, never from another open PR. Do not
-open a dependent PR or rebase a candidate onto an unmerged change. Independent PRs may be
-open concurrently, but merge only one candidate at a time; after each merge, verify `main`
-and rebase remaining candidates before merging them. Documentation-only and Dependabot PRs
-may remain independent, but must not modify or depend on an in-flight production change.
+**Rule 27.4 — Obtain review.** Follow the
+[maintainer policy](../../MAINTAINERS.md#review-and-release-authority)
+and the active approval rules. Retain the review record even for solo
+work. An author who performs the merge still needs all required approvals.
+Self-review cannot satisfy an independent approval requirement.
 
-**Rule 27.3 — Squash-and-merge by default.**
-Feature branches accumulate WIP commits. Squash to a single, well-described commit on `main`. The commit message follows Conventional Commits.
+**Rule 27.5 — Restrict and document emergency changes.** During an active
+security incident or hosted outage, the maintainer may temporarily
+change a ruleset only after the same commit passes the complete local
+release gate. Record the reason, manifest digest and follow-up in an
+issue or private security advisory as appropriate. Restore the ruleset
+and pass normal protected checks before any package release.
 
-**Rule 27.4 — No merging without review.**
-At least one approving review on every PR. Self-merging is allowed for solo work but the PR record is non-negotiable. When a second contributor joins, self-merging is forbidden.
+**Rule 27.6 — Refresh sensitive reviews.** Re-review the updated candidate
+after changes to workflows, packaging, release scripts, dependency locks
+or security policy. Verify whether GitHub dismissed stale approvals.
 
-**Rule 27.5 — Administrator bypass is disabled when protection is active.**
-During an active security incident or hosted-platform outage, the maintainer may temporarily
-change the ruleset only after the same candidate commit passes the complete local release
-gate; the reason, evidence-manifest digest, and follow-up action must be recorded in a public
-issue or security advisory. A temporarily bypassed commit is not eligible for a package
-release until the normal protected checks pass and the ruleset is restored. If protection is
-absent, this rule is not satisfied and the release gate must stop.
+**Rule 27.7 — Prune merged branches.** Flag open branches after 30 days
+of inactivity for review or deletion.
 
-**Rule 27.6 — Sensitive approvals become stale after changes.**
-New commits dismiss approvals on workflow, packaging, release-script, dependency-lock, or
-security-policy changes. The updated candidate must be re-reviewed.
+## Section 28 — Maintaining checks
 
-**Rule 27.7 — Stale branches are pruned.**
-Merged branches are deleted. Open branches inactive for 30 days get tagged for review or deletion.
+Require actionable output from new CI jobs. Investigate unreliable tests,
+slow checks and coverage gaps. Keep thresholds intact and review workflow
+changes with the same care as source changes.
 
----
+## Section 29 — OpenSSF evidence
 
-## Section 28 — Anti-Theater Rules
-
-Quality theater is when the project performs the appearance of quality without the substance. Avoid:
-
-**Rule 28.1 — Do not add tools just for badge collection.**
-Every tool in CI must produce actionable output that contributors actually act on. A tool that runs and is ignored is worse than no tool.
-
-**Rule 28.2 — Do not lower thresholds to make CI pass.**
-Coverage drops below 80%? Add tests or document why. Don't lower the threshold to 60%.
-
-**Rule 28.3 — Do not add CI jobs that have to be ignored.**
-A flaky test gets fixed, not retried 5 times beyond the standard 3. A slow scan gets optimized, not skipped on every PR.
-
-**Rule 28.4 — Do not generate documentation that isn't read.**
-Auto-generated API docs that nobody reads are pollution. Hand-written docs (README, ARCHITECTURE, CONTRIBUTING) get maintained because contributors actually use them.
-
-**Rule 28.5 — The CI configuration is reviewed in PRs like any code.**
-CI changes are not "infrastructure" exempt from review. Adding or removing jobs requires the same scrutiny as adding or removing tests.
-
----
-
-## Section 29 — OpenSSF Best Practices Alignment
-
-QuReddy targets OpenSSF Best Practices Badge. Tier targets:
-
-- **Passing** — current target
-- **Silver** — subsequent improvement
-- **Gold** — longer-term improvement
-
-The rules above are written to satisfy the badge criteria. Specific OpenSSF requirements explicitly addressed:
-
-| OpenSSF criterion | This document |
-|---|---|
-| Public repository with version control | Repository is public on GitHub |
-| Bug reporting process | `SECURITY.md` (Rule 26.14) |
-| Vulnerability reporting process | `SECURITY.md`, 5-day SLA (Rule 26.14) |
-| Cryptographic key management documented | This file, Section 12 |
-| Two-factor auth required for committers | GitHub setting + Rule 27.1 |
-| Reproducible builds | `uv.lock` committed (Rule 13.2) |
-| Static analysis on every release | Phase 1 (Section 21) |
-| Test new functionality has tests added | Rule 9.1 |
-| CHANGELOG entries for every release | Rule 24.1 implies, `CHANGELOG.md` keep-a-changelog format |
-| Memory-safe language preferred | Python (memory-safe) |
-| TLS for all HTTPS | Implicit; we are a TLS scanner |
-| No hardcoded credentials | Rule 26.3 + secrets scanning |
-| Continuous integration | Section 21 (7-phase CI) |
-| Documentation of architecture | Repository architecture documentation |
-
----
-
-## 30. Quick Reference — PR Review Checklist (Tier 1: Must Pass)
-
-The minimum checklist for every PR. Long enough to catch real issues, short enough to actually use.
-
-**Code:**
-
-- [ ] No file over 400 lines
-- [ ] No function over 50 lines (30 line norm)
-- [ ] No class over 200 lines
-- [ ] `mypy --strict` passes
-- [ ] `ruff check` passes
-- [ ] `ruff format --check` passes
-- [ ] Every public function has a docstring
-- [ ] Every Pydantic model is frozen unless explicitly mutable
-- [ ] All collections are tuples unless mutation is required
-- [ ] No `print()` in library code
-
-**Tests:**
-
-- [ ] `pytest` passes (all phases) with >=80% coverage
-- [ ] Error paths and boundary values tested
-- [ ] No new `@pytest.mark.skip` or `@pytest.mark.acceptance`
-
-**Security (Tier 1 per-PR):**
-
-- [ ] `bandit` passes at MEDIUM threshold
-- [ ] Secret scan on diff clean (`gitleaks` or `trufflehog`)
-- [ ] No `verify=False`, `shell=True`, `eval`/`exec`, `pickle.loads`
-- [ ] Subprocess calls are list-form with explicit timeout
-- [ ] OpenSSL subprocess calls live only in `openssl_probe.py`
-
-(`pip-audit` and `pip-licenses` run as Tier 2 per-release per Section 22; per-PR, they only fire when `pyproject.toml` or `uv.lock` changes.)
-
-**Process:**
-
-- [ ] Anti-pattern audit recorded in PR description
-- [ ] CHANGELOG.md updated when behavior changes
-- [ ] Audit phase (`scripts/audit_phase.py`) passes
-
-If any of these are unchecked, the PR is not ready.
-
----
-
-## 31. Quick Reference — Release Checklist (Tier 2: Must Pass Before Tag)
-
-In addition to Tier 1:
-
-- [ ] `pip-audit` passes (no HIGH or CRITICAL CVEs)
-- [ ] `pip-licenses` passes (no AGPL/GPL/LGPL)
-- [ ] Built-artifact dependency audit passes (`pip-audit`)
-- [ ] Build verifies (`uv build` succeeds, both sdist and wheel)
-- [ ] Internal documentation links verified (`lychee`)
-- [ ] External documentation links checked within last 7 days
-- [ ] Self-scan run for all canonical targets, results archived
-- [ ] CHANGELOG entry for the release
-- [ ] Release notes drafted
-- [ ] No expired `SELF-SCAN ACCEPTED` or `SECURITY EXCEPTION ACCEPTED` markers
-- [ ] SBOM/CBOM generated and validated
-- [ ] Sigstore signing succeeded
-- [ ] TestPyPI trusted publisher configuration verified (public PyPI is deliberately deferred)
+The [Scorecard workflow](../../.github/workflows/scorecard.yml) runs
+weekly, on branch protection events and by manual dispatch. Verify the
+result for the relevant run. Follow the [repository evidence guide](oss-standards.md)
+before reporting a badge or signing status.

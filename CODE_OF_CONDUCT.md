@@ -1,8 +1,37 @@
 # Code of Conduct
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="docs/images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](README.md) › [Documentation](docs/README.md) › [Contributors](docs/contributors/README.md)
+
 [![Contributor Covenant 2.1](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa?style=flat-square)](https://www.contributor-covenant.org/version/2/1/code_of_conduct/)
 
 QuReddy adopts the [Contributor Covenant Code of Conduct, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) without modification.
+
+<details>
+<summary>Find the right section of this policy</summary>
+
+```mermaid
+flowchart TD
+    accTitle: Find the right section of this policy
+    accDescr: Read the standards for expected conduct. Section 5 gives the private channel for reporting conduct and section 6 covers enforcement.
+    Reader{"What do you need?"}:::focus
+    Reader --> Conduct["Community standards"]
+    Conduct --> Standards["Section 2"]:::result
+    Reader --> Report["Report an incident"]
+    Report --> Channel["Section 5 · Private report"]:::result
+    Reader --> Enforcement["Review enforcement"]
+    Enforcement --> Guide["Section 6"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+</details>
 
 ## Contents
 

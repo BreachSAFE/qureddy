@@ -3,65 +3,78 @@
 
 # Run QuReddy with a GUI
 
+<a href="https://breachsafe.io/qureddy">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../images/qureddy-header-dark.png">
+    <img alt="BreachSAFE QuReddy" src="../images/qureddy-header-light.png">
+  </picture>
+</a>
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
-Use a BreachSAFE reference host when you want a browser UI for
-QuReddy's TLS and SSH scans. The host captures the CLI's CycloneDX CBOM and
-displays evidence validity separately from readiness posture.
+Open a standalone QuReddy HTML report in a browser. The CLI runs the
+scan and writes the file. You can read it locally without running a web
+server or signing in.
 
 ## Contents
 
-1. [Start the reference host](#1-start-the-reference-host)
-2. [Run a scan](#2-run-a-scan)
-3. [Understand the two results](#3-understand-the-two-results)
-4. [Enterprise conversion boundary](#4-enterprise-conversion-boundary)
-5. [Run from source](#5-run-from-source)
+1. [Open a saved report](#1-open-a-saved-report)
+2. [Generate the report locally](#2-generate-the-report-locally)
+3. [Check the evidence](#3-check-the-evidence)
 
-## 1. Start the reference host
+## 1. Open a saved report
 
-The reference host is maintained in the BreachSAFE organization. Use its
-published deployment image and descriptor for the current image name:
+Download the [sample delivery report](../../tests/artifacts/reports/delivery.html)
+and open the saved HTML file in a browser. If GitHub shows the source,
+use **Download raw file**. The saved report shows a delivery grade of
+**725 (B)** and two findings. One describes the recorded SMTP connection.
+The other describes the message signature.
 
-```bash
-docker run --rm --pull=always -p 7860:7860 \
-  --name qureddy-host <qureddy-host-image>:latest
+## 2. Generate the report locally
+
+Use Docker and a fresh directory writable by the container user (UID 1000).
+Docker needs registry access to pull the image. The scan reads a saved
+delivery inside the image with networking disabled.
+
+```sh
+mkdir -p reports
+docker run --rm --pull=always --network none \
+  -v "$PWD/reports:/reports" docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/delivery.json --offline \
+  --format html --output-dir /reports/delivery
 ```
 
-Open <http://127.0.0.1:7860>. Pin the image by digest for a reproducible
-deployment; `:latest` is convenient for trying the reference host, not an
-immutable production reference.
+On exit `0`, open `reports/delivery/report.html` on your computer.
+The same directory contains the underlying `scan.json` and
+`scan.cdx.json`. Check [exit codes](../reference/exit-codes.md) if
+generation fails. Use a fresh output path before retrying.
 
-## 2. Run a scan
-
-Use the TLS and SSH audit tabs. Both tabs invoke QuReddy with `--format cbom` by
-default and capture the document from stdout. TLS accepts a host, port, timeout,
-and optional SNI; SSH accepts a host, port, and timeout. The container needs
-outbound TCP 443 for TLS targets and TCP 22 for SSH targets.
-
-The host also supports a local installation. In that mode, install
-`breachsafe-qureddy` so `qureddy --version` resolves on `PATH`; the host does not
-bundle a separate API client.
-
-## 3. Understand the two results
-
-The evidence badge answers: “is this CBOM structurally valid CycloneDX 1.7?”
-The readiness banner answers: “what posture did the scan observe?” These are
-independent. A valid CBOM can report `quantum_vulnerable`, and an unavailable or
-failed scan must remain unknown rather than becoming safe.
-
-For the underlying fields and exit behavior, see the
+For a native installation, see the [HTML converter requirements](../reference/cli.md#10-output-formats).
+For an application that launches scans, use the
 [host integration reference](../reference/host-integration.md).
 
-## 4. Enterprise conversion boundary
+## 3. Check the evidence
 
-QuReddy itself emits facts and evidence: observations, CBOM, scan status, and
-readiness posture. The optional `Convert to OSCAL` action is feature-flagged by
-the host (`mint_oscal`) and belongs to the Enterprise compliance/tooling path.
-The base QuReddy package does not emit an OSCAL compliance verdict.
+The HTML preview shows up to three findings. Open `scan.json` for the
+full list and follow `findings[].evidence_ids` to `evidence[].id`.
+In the saved example, `summary.quscore.status` is `limited` because the
+receipt lacks a peer certificate check. A grade for one recorded hop
+cannot establish protection across the entire delivery route.
 
-## 5. Run from source
+```mermaid
+flowchart TD
+    accTitle: Trace a browser report to the same scan
+    accDescr: The delivery scan supplies both native JSON and a CycloneDX inventory. The HTML converter reads that inventory. Use the native JSON to review the full evidence.
+    Scan["Saved delivery scan"]:::focus --> Inventory["scan.cdx.json"]
+    Scan --> Source["scan.json"]
+    Inventory --> Preview["report.html"]
+    Preview --> Review["Check findings and coverage"]:::result
+    Source --> Review
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
-For host development, follow the reference-host source instructions in its
-repository. The host must be able to resolve a Python 3.15+
-QuReddy installation on `PATH`. Use the descriptor files in the host repository
-as the source of truth for command arguments and artifact handling.
+For an inventory view, [open the CBOM in CRYPT](sample-output.md#4-save-a-cbom-in-crypt).
+Check report contents before sharing them with another service.
