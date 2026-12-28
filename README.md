@@ -401,7 +401,9 @@ docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest
 
 Check the [scoring matrix](docs/quscore.md#1-overview) before comparing
 reports. TLS, SSH, certificate, DNS and email assessments each have their own
-scope. IKE, wallet, directory and image commands report inventory.
+scope. [IKE](docs/how-to/scan-ike.md#5-interpret-the-result) reports
+responder evidence and findings. Public wallets, directories and images
+also provide inventory without a numeric grade.
 
 The TLS QuScore combines key exchange, protocol versions, cipher suites, certificate
 signatures and legacy support. A dash (`—`) means the assessment lacked
@@ -484,7 +486,7 @@ from [one scan](#6-audit-evidence) to compare the same observations.
 
 | `--format` | Bundle file | What to use it for |
 | --- | --- | --- |
-| `rich4` | `scan.rich.txt` | Inspect grades, coverage and findings in the terminal |
+| `rich4` (alias `rich`) | `scan.rich.txt` | Inspect grades, coverage and findings. Use `rich4` to avoid the terminal alias warning. |
 | `markdown` | `scan.md` | Share a readable summary in a ticket or pull request |
 | `json` | `scan.json` | Trace findings to evidence in the [canonical scan](docs/reference/json-schema.md) |
 | `jsonl` | `scan.jsonl` | Stream findings, explicit TLS 1.3 suite probes and a final summary |

@@ -101,6 +101,18 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
+**Why is QuScore blank?** The [scoring policy](../../src/qureddy/core/score_policy.py)
+leaves IKE ungraded even when the responder selects a transform. An
+algorithm category describes that observation. A tunnel assessment would
+also need evidence of authentication and the traffic protection in use.
+
+In a local run, two strongSwan responders each returned
+`NO_PROPOSAL_CHOSEN`. Each report contained six evidence records and
+one `ike.proposal.rejected` finding. Rich4 showed a dash for QuScore.
+JSON omitted `summary.quscore` and supplied `summary.quscore_reason`.
+This response confirms reachability and rejection of the submitted
+proposal. The accepted algorithms remain unknown.
+
 Confidence is high for responder presence and named rejections. A matching
 Main Mode SA is a medium-confidence `negotiated` selection of Phase 1 policy.
 Other transform reports, including experimental IKEv2 inventory, remain
