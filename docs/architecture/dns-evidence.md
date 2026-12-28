@@ -27,14 +27,17 @@ if all trust decisions are `indeterminate`.
 3. [Data structures](#3-data-structures)
    - [Reading SMTP DANE coverage](#reading-smtp-dane-coverage)
 4. [Code ownership](#4-code-ownership)
+   - [One policy decision across inputs and outputs](#one-policy-decision-across-inputs-and-outputs)
+   - [Signature replay](#signature-replay)
    - [Standalone DNS scoring budget](#standalone-dns-scoring-budget)
 5. [Check a result](#5-check-a-result)
    - [Live mail DNS trust](#live-mail-dns-trust)
 
 ## 1. Report subjects
 
-Start at `ScanResult.target`. It answers “What does this report describe?”
-An observation can come from another system. Keep that source on the evidence.
+Read `ScanResult.target` to identify the subject. For example, a DNS
+resolver supplies evidence about a mail domain. The domain owns the
+assessment and the observation records which resolver supplied it.
 
 | Subject | Example locator | Target model | Connection fields |
 | --- | --- | --- | --- |
@@ -298,6 +301,16 @@ and the [saved-route regressions](../../tests/test_email_dane_coverage.py).
 
 ## 4. Code ownership
 
+| If the report shows… | Follow the evidence through… |
+| --- | --- |
+| A missing MX or TLSA response | [Route selection](../../src/qureddy/scanners/common/dns_routes.py) and [query status](../../src/qureddy/scanners/common/dns_query.py) |
+| An unexpected DNSSEC verdict | [Resolver trust](../../src/qureddy/scanners/common/dns_validator.py) or [direct key verification](../../src/qureddy/scanners/common/dns_verify.py) |
+| Different DNS and email grades | [DNS control weights](../../src/qureddy/core/dns_budget.py) and [email policy scoring](../../src/qureddy/core/email_policy_score.py) |
+| A missing table in Rich | [Observation assembly](../../src/qureddy/scanners/common/dns_evidence.py) and [table selection](../../src/qureddy/output/rich4/render.py) |
+
+<details>
+<summary>Browse the full module map from the CLI to the report writers</summary>
+
 ```text
 src/qureddy/
 ├── cli/dns.py                    Domain or file, output protection and rendering
@@ -348,6 +361,8 @@ src/qureddy/
     └── email_domain.py            Email policy table
 ```
 
+</details>
+
 The [shared projection](../../src/qureddy/scanners/common/dns_evidence.py)
 accepts a sequence of records and the caller's asset. Email supplies both.
 
@@ -363,7 +378,7 @@ if any(item.dns is not None for item in result.evidence):
 ```
 
 Keep one observation per normalized owner and type in a snapshot. That pair
-identifies temporary references today. Two resolvers or different capture times
+identifies temporary references. Two resolvers or different capture times
 for the same question would collide. Define and test a source-scoped reference
 before combining such snapshots. Never silently overwrite a response.
 
@@ -407,6 +422,13 @@ without the original TXT values. Each measured factor cites its source.
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 100 | 150 | 25 | 50 | 125 | 50 | 100 | 600 |
 
+**Why can 550 units produce either 804 or no grade?** When the six other
+controls earn full credit, a measured zero for CAA completes the assessment.
+An unresolved CAA check leaves `caa` in `summary.quscore.gaps` and
+`summary.quscore.score` stays `null`.
+
+[![Five publication controls contribute up to 375 units. DANE and DNSSEC contribute 225. With 550 units, a measured zero for CAA yields 804 while an unresolved CAA check leaves the domain ungraded.](../diagrams/architecture/dns-score.svg)](../diagrams/architecture/dns-score.svg)
+
 Read `summary.quscore.publication` as a subtotal. Its five direct controls
 (SPF, DMARC, MTA-STS, TLS-RPT and CAA) have a 375-unit budget. If any
 is unresolved the report shows earned units and the number assessed.
@@ -416,13 +438,12 @@ receives a numeric grade. The DNS policy has no endpoint quantum readiness
 verdict, so `summary.readiness` is `not_applicable`. Inspect a TLS scan
 of the relevant service for evidence of hybrid key exchange.
 
-Optional BIMI and inventory-only MX, NS and SOA carry no units. Reject excess
-points. Normalize once with `300 + round_half_up(550 × earned / 600)`.
-Zero measured units yield 300. All controls at maximum yield 850. Removing
-the 50 CAA units from a complete assessment yields 804. Each change remains
-visible without clamping. An omitted, unresolved or inapplicable required
-control leaves the profile ungraded. Preserve its individual observations.
-A confirmed negative answer can establish zero for a particular control.
+The scorer rejects contributions above each control’s limit. It normalizes
+the complete total once with `300 + round_half_up(550 × earned / 600)`.
+Seven measured zeros yield 300. Full credit yields 850. An omitted,
+unresolved or inapplicable control leaves the individual observations
+available for review. BIMI and the MX, NS and SOA inventory entries carry
+no units of their own.
 
 SPF earns credit for a hard-fail fallback. An unresolved redirect remains
 a gap. Direct DMARC rejection earns 150 units, quarantine earns 100 and
@@ -443,10 +464,10 @@ on every selected route for full credit. A proven unsigned MX selection earns
 zero regardless of later TLSA answers. Null MX leaves DANE inapplicable.
 Unqueried routes cannot earn DANE credit.
 
-Keep the email grade on its own scale. Only the publication weights are shared.
-Source labels cannot establish local DNSSEC validation. An authenticated
-TLSA publication alone cannot establish an SMTP certificate match. A TLS
-handshake has its own endpoint and cannot supply missing DNS policy evidence.
+DNS and email share publication weights. To verify that the SMTP
+certificate matched a published association, follow the [delivery
+evidence](../quscore.md#12-email). For local DNSSEC validation, check
+the validation receipt alongside the source label.
 
 ## 5. Check a result
 

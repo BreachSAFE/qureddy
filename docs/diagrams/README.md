@@ -27,6 +27,7 @@ The maps below trace a scan through the application and into a report.
 
 - [Scanner and service map](architecture/scanner-service-map.svg)
 - [PostgreSQL QuScore before and after hybrid key exchange](architecture/postgres-quscore.svg)
+- [DNS control weights and eligibility for QuScore](architecture/dns-score.svg)
 - [Application packages and runtime calls](architecture/application-packages.svg)
 - [SSH from the command handler to Rich](architecture/ssh-rich.svg)
 - [Model relationships](architecture/model-relationships.svg)
