@@ -36,6 +36,11 @@ explains its result. Link to the [CLI reference](../reference/cli.md)
 for the full list of options. When an example records a real scan, give
 the input, the scope and the fields readers can verify on their own.
 
+[![Start with the affected component and its coding rules. Review user-visible contracts separately from tests, and keep release evidence with the candidate artifacts.](../diagrams/engineering/review-paths.svg)](../diagrams/engineering/review-paths.svg)
+
+<details>
+<summary>Review a change from implementation through release</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Review a change from implementation through release
@@ -51,6 +56,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## Release checks
 
