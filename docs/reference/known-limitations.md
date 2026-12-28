@@ -41,6 +41,11 @@ rule out every legacy option.
 
 ## 2. DNS and mail
 
+[![A missing answer can result from a failed lookup. An answer can lack authenticated provenance. Look for a trust decision and whether each control applies before interpreting a grade.](../diagrams/reference/ungraded-dns.svg)](../diagrams/reference/ungraded-dns.svg)
+
+<details>
+<summary>How to investigate an ungraded DNS report</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How to investigate an ungraded DNS report
@@ -55,6 +60,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 | What you see | What to check next |
 | --- | --- |
