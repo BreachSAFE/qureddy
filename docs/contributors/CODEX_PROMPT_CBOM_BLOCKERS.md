@@ -1,5 +1,9 @@
 # Codex Handoff: Fix 12 CBOM Conformance Blockers with Auditable Proof
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 **Agent:** Codex (or next agent)
 **Task:** Fix all 12 CBOM conformance blockers in an isolated worktree, provide auditable proof.
 **Scope:** 9 schema gaps + 3 infrastructure gaps
@@ -120,6 +124,23 @@ cat /tmp/proof-#1166/scan.cdx.json | jq '.components[] | select(.name | contains
 ---
 
 ## 5. Proof Requirements (For Each Fix)
+
+```mermaid
+flowchart TD
+    accTitle: Evidence requested for each fix in the original handoff
+    accDescr: The handoff asked for a code diff, a passing local test and a before-and-after comparison of live CBOMs. It listed schema validation as optional in this proof section.
+    Plan["Original proof request"]:::focus
+    Plan --> Diff["Code diff"]
+    Plan --> Test["Local test result"]
+    Plan --> Compare["CBOM comparison"]
+    Diff --> Record["Evidence for one fix"]:::result
+    Test --> Record
+    Compare --> Record
+    Compare -. Optional .-> Schema["Schema validation"]
+    Schema --> Record
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 After fixing a blocker, provide:
 

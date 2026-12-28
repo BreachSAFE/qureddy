@@ -5,6 +5,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # Crypto registry reference
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 For the rules and CWE mappings used in released findings, see the
@@ -90,35 +94,42 @@ Figure 1 shows the proposed registry inputs, acquisition boundary, canonical int
 output ownership. Text labels carry the same meaning as color.
 
 ```mermaid
-flowchart TB
-    subgraph AUTH["🟨 Authoritative sources"]
-        IANA[IANA] ~~~ RFC[RFCs] ~~~ NIST[NIST] ~~~ CWE[MITRE CWE] ~~~ CDX[CycloneDX]
-    end
-    IANA & RFC & NIST & CWE & CDX --> IMPORT["🟩 Reviewed import<br/>URI + release + digest + license + locator"]
-    IMPORT --> REG["🟩 Crypto registry<br/>facts + ratings + postures + source refs"]
-    PROFILE["🟦 CLI profile"] --> PLAN["🟦 Probe plan"]
-    PLAN --> NATIVE["🟦 Native selector"] & OPENSSL["🟦 Pinned OpenSSL"] & TESTSSL["🟨 External testssl"]
-    TESTSSL -->|"versioned JSON<br/>raw severity + CWE/CVE"| ADAPTER["🟦 testssl adapter"]
-    NATIVE & OPENSSL & ADAPTER --> OBS["🟩 Canonical observations"]
-    REG & OBS --> FIND["🟩 Canonical findings"]
-    FIND --> ASSESS["🟩 Capability assessments"]
-    ASSESS --> POLICY["🟪 Grading policy"] --> SCORE["🟪 Score + grade + assurance"]
-    REG & OBS --> CBOM["🟧 CBOM inventory"]
-    FIND --> SARIF["🟧 SARIF"] & OSCAL["🟧 mint-oscal / Enterprise"]
-    SCORE --> RICH["🟧 Rich summary"] & JSON["🟧 JSON / JSONL"]
-    ADAPTER -. "raw severity or CWE" .-> BLOCK["⛔ no direct scoring"]
-    BLOCK ~~~ POLICY
+flowchart TD
+    accTitle: Proposed crypto registry, probe planning and grading
+    accDescr: Reviewed sources supply registry facts. Native checks, OpenSSL and the testssl adapter supply observations. The registry and observations inform the CBOM and findings. Grading consumes capability assessments and excludes raw external severity and CWE values.
+    AUTH["Authoritative sources<br/>IANA, RFCs, NIST,<br/>MITRE CWE and CycloneDX"]
+    AUTH --> IMPORT["Reviewed import<br/>URI, release, digest,<br/>license and locator"]
+    IMPORT --> REG["Proposed crypto registry<br/>Facts, ratings, postures<br/>and source references"]
+    PROFILE["CLI profile"] --> PLAN["Probe plan"]
+    PLAN --> NATIVE["Native selector"]
+    PLAN --> OPENSSL["Pinned OpenSSL"]
+    PLAN --> TESTSSL["External testssl"]
+    TESTSSL -->|"Versioned JSON<br/>Severity, CWE, CVE"| ADAPTER["testssl adapter"]
+    ADAPTER -.-> BLOCK["Raw severity and CWE<br/>excluded from scoring"]
+    NATIVE --> OBS["Canonical observations"]
+    OPENSSL --> OBS
+    ADAPTER --> OBS
+    REG --> MATCH["Interpret observations<br/>with registry facts"]
+    OBS --> MATCH
+    MATCH --> CBOM["CBOM inventory"]
+    MATCH --> FIND["Canonical findings"]
+    FIND --> EXPORT["SARIF and<br/>mint-oscal / Enterprise"]
+    FIND --> ASSESS["Capability assessments"]
+    ASSESS --> POLICY["Grading policy"]
+    POLICY --> SCORE["Score, grade and assurance"]
+    SCORE --> RICH["Rich summary"]
+    SCORE --> JSON["JSON and JSONL"]
     classDef authority fill:#fff3bf,stroke:#b7791f,color:#332500
     classDef acquisition fill:#bee3f8,stroke:#2b6cb0,color:#102a43
     classDef canonical fill:#c6f6d5,stroke:#25855a,color:#102a1d
     classDef policy fill:#e9d8fd,stroke:#805ad5,color:#27143d
     classDef output fill:#feebc8,stroke:#c05621,color:#3d1c00
     classDef blocked fill:#fed7d7,stroke:#c53030,color:#3b0a0a
-    class IANA,RFC,NIST,CWE,CDX,TESTSSL authority
+    class AUTH,TESTSSL authority
     class PROFILE,PLAN,NATIVE,OPENSSL,ADAPTER acquisition
-    class IMPORT,REG,OBS,FIND,ASSESS canonical
+    class IMPORT,REG,OBS,MATCH,FIND,ASSESS canonical
     class POLICY,SCORE policy
-    class CBOM,SARIF,OSCAL,RICH,JSON output
+    class CBOM,EXPORT,RICH,JSON output
     class BLOCK blocked
 ```
 

@@ -1,5 +1,9 @@
 # JSON and JSONL output reference
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 TLS, SSH, IKE, certificate, wallet, DNS and email scans use
@@ -57,6 +61,18 @@ Current reports omit that duplicate. For a table of probes, use the
 | `evidence` | array | Observations and failed observation attempts |
 | `findings` | array | Rule interpretations linked to evidence |
 | `summary` | object | Rolled-up readiness and failure state |
+
+```mermaid
+flowchart TD
+    accTitle: Tracing a finding in scan.json
+    accDescr: Match each evidence ID in a finding to an evidence record. Resolve asset IDs on the finding and each observation independently. Use the finding hash to compare conclusions across runs.
+    Finding["findings[]"]:::focus -->|evidence_ids| Evidence["evidence[].id"]
+    Finding -->|asset_id| Asset["assets[].id for the finding"]
+    Evidence -->|asset_id| Observed["assets[].id for the observation"]
+    Finding -->|finding_hash| Compare["Compare across runs"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 3. Scan metadata
 

@@ -1,5 +1,9 @@
 # Contributing to QuReddy
 
+![BreachSAFE QuReddy](docs/images/qureddy-header.svg)
+
+[QuReddy](README.md) › [Documentation](docs/README.md) › [Contributors](docs/contributors/README.md)
+
 [![Issue tracker](https://img.shields.io/badge/feedback-GitHub%20Issues-blue?style=flat-square)](https://github.com/BreachSAFE/qureddy/issues)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?style=flat-square&logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
 [![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64?style=flat-square&logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
@@ -37,6 +41,19 @@ Read these in order:
 3. [`docs/contributors/coding-rules.md`](docs/contributors/coding-rules.md); engineering standards. **Source of truth.** Read fully before writing code.
 4. [`docs/contributors/examples.md`](docs/contributors/examples.md); good-vs-bad code patterns. Read before writing the first file in a new module.
 5. [`MAINTAINERS.md`](MAINTAINERS.md); review and release authority.
+
+```mermaid
+flowchart TD
+    accTitle: Choose the right channel to contribute
+    accDescr: Use private reporting for security concerns. Submit reproducible bugs and documentation feedback through issues. Follow the development workflow for authorized code changes.
+    Proposal{"What are you sharing?"}:::focus
+    Proposal -->|Security concern| Private["Private security report"]:::result
+    Proposal -->|Bug or correction| Issue["GitHub issue"]:::result
+    Proposal -->|Authorized change| Work["Development workflow"]
+    Work --> Review["Pull request and review"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 2. Project state
 
@@ -90,7 +107,7 @@ Use `just test-ike-live` with `QUREDDY_IKE_LIVE_TARGET` set to an authorized com
 1. **Open an issue first** for non-trivial changes. We will tell you if it's in scope for the current milestone before you write code.
 2. **Branch from `main`**. Branch naming: `<type>/<short-description>` (e.g., `feat/cert-scanner`, `fix/openssl-version-parse`).
 3. **One thing per PR.** Per Rule 1.3 in CODING_RULES, do not bundle a refactor with a feature with a bug fix. If your PR description splits into "Part 1" and "Part 2," it should be two PRs.
-4. **Do not stack production PRs.** Follow [coding-rules Rule 27.2a](docs/contributors/coding-rules.md#rule-272a--no-stacked-prs): branch from the latest `main`, never another open PR; merge one candidate, verify `main`, then rebase the next candidate.
+4. **Do not stack production PRs.** Follow [coding-rules Rule 27.2a](docs/contributors/coding-rules.md#section-27--branch-protection-and-merge-hygiene): branch from the latest `main`, never another open PR; merge one candidate, verify `main`, then rebase the next candidate.
 5. **Run the gates locally** before pushing:
 
    ```

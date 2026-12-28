@@ -1,5 +1,9 @@
 # Reference
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md)
+
 Information-oriented contracts ([Diátaxis](https://diataxis.fr/reference/)): exact, lookup-first
 descriptions of what QuReddy produces and how it behaves. Return to
 [the documentation index](../README.md).
@@ -9,6 +13,19 @@ descriptions of what QuReddy produces and how it behaves. Return to
 1. [References](#references)
 
 ## References
+
+```mermaid
+flowchart TD
+    accTitle: How to review a QuReddy scan
+    accDescr: Use the exit code to check execution. On success, inspect coverage and findings. On failure, look for a category in the report or diagnostics.
+    Run["QuReddy scan"]:::focus --> Code{"Exit code"}
+    Code -->|0| Report["Review scan coverage"]
+    Report --> Findings["Trace findings to evidence"]:::result
+    Code -->|Nonzero| Failure["Check the failure category"]
+    Failure --> Diagnostics["Review diagnostics"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 1. [CLI reference](cli.md)
 2. [Scanner contract](scan-contract.md)

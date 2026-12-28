@@ -1,5 +1,9 @@
 # FIPS 203: ML-KEM (Module-Lattice-Based Key-Encapsulation Mechanism)
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Sources](README.md)
+
 Source: <https://brandefense.io/pqc/standards/fips-203-ml-kem/>
 Retrieved: 2026-12-12
 
@@ -26,6 +30,19 @@ RSA key transport and Diffie-Hellman key agreement.
 | ML-KEM-512 | 1 | 128 bits | 800 bytes | 1,632 bytes | 768 bytes | 32 bytes |
 | ML-KEM-768 | 3 | 192 bits | 1,184 bytes | 2,400 bytes | 1,088 bytes | 32 bytes |
 | ML-KEM-1024 | 5 | 256 bits | 1,568 bytes | 3,168 bytes | 1,568 bytes | 32 bytes |
+
+```mermaid
+flowchart TD
+    accTitle: ML-KEM ciphertext and shared secret sizes
+    accDescr: The ciphertext grows from 768 to 1,088 to 1,568 bytes across the three parameter sets. Each produces a 32-byte shared secret.
+    Operation["ML-KEM encapsulation"]:::focus -->|All sets| Secret["32-byte shared secret"]:::result
+    Operation --> Ciphertext["Ciphertext by parameter set"]
+    Ciphertext -->|ML-KEM-512| Small["768 bytes"]
+    Ciphertext -->|ML-KEM-768| Medium["1,088 bytes"]
+    Ciphertext -->|ML-KEM-1024| Large["1,568 bytes"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 **NIST Recommendation:** ML-KEM-768 provides a large security margin at reasonable
 performance cost and serves as the default.

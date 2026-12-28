@@ -1,5 +1,9 @@
 # Local TLS lab contracts
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 ## Contents
 
 1. [Scope](#1-scope)
@@ -13,6 +17,19 @@ Issue #770 defines reusable inputs for the native TLS lab. The contracts live
 in `tests/lab/tls_contracts.py` and remain outside the product scanner.
 
 ## 2. Contracts
+
+```mermaid
+flowchart TD
+    accTitle: What the local TLS lab exercises
+    accDescr: The request describes the client settings and a loopback listener supplies one TLS exchange. The profile catalog records expectations separately.
+    Request["TLSScanRequest"]:::focus --> Setup["Host, port, mode and optional SNI"]
+    Setup --> Client["Lab client"]
+    Server["Ephemeral loopback server"] --> Exchange["TLS 1.3 exchange"]:::result
+    Client --> Exchange
+    Profiles["TLSProfileCatalog"]:::focus --> Intent["Named profile expectations"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 `TLSScanRequest` carries a host, port, protocol label, direct or STARTTLS mode,
 timeouts, and optional SNI. Its protocol field is a label, so the request does

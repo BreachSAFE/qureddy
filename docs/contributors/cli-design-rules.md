@@ -2,13 +2,17 @@
 
 # CLI Design Rules — BreachSAFE QuReddy
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
 These are the conventions every QuReddy CLI surface follows: root command, every subcommand, every flag, every exit code. They apply to humans, AI agents, and reviewers. They are the operational form of the canonical CLI design literature ([clig.dev](https://clig.dev), [POSIX `getopt(3)`](https://pubs.opengroup.org/onlinepubs/9699919799/functions/getopt.html), [GNU Coding Standards §4.7](https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html), [no-color.org](https://no-color.org)).
 
 Where a rule below carries no citation, it is a **QuReddy-specific decision** with the rationale stated inline.
 
-This document covers *how the CLI behaves*. It does not cover *what the CLI scans* (that is the scanner code under `src/qureddy/scanners/`) or *what the help text says* (that is per-PR copywriting). Propose a rule change by opening a public issue and taking the reviewer pass in [`review-process.md`](review-process.md); the maintainer records the accepted decision (the decision-record ledger is maintainer-local, see [milestones §6](../reference/milestones.md#6-decision-records)).
+This document covers *how the CLI behaves*. It does not cover *what the CLI scans* (that is the scanner code under `src/qureddy/scanners/`) or *what the help text says* (that is per-PR copywriting). Propose a rule change by opening a public issue and taking the reviewer pass in [`review-process.md`](review-process.md); the maintainer records the accepted decision in the local decision ledger.
 
 QuReddy's CLI is **Typer + Rich + structlog** running on top of **Click 8**. Rules below cite the Typer/Click idioms they translate to. When in doubt, the rule wins; the implementation follows it.
 
@@ -118,6 +122,21 @@ A user running `qureddy scan tls badtarget.example` gets a one-line error and ex
 ---
 
 ## 3. QuReddy-Specific Decisions
+
+```mermaid
+flowchart TD
+    accTitle: Test a JSON command through three separate outputs
+    accDescr: For a CLI test, capture standard output, standard error and the process exit status independently. Parse the report when expected, inspect diagnostics and compare the status with the documented code.
+    Command["CLI test with --format json"]:::focus
+    Command --> Out["stdout"]
+    Command --> Err["stderr"]
+    Command --> Code["Exit status"]
+    Out --> Parse["Check the expected document"]:::result
+    Err --> Logs["Check diagnostics"]:::result
+    Code --> Status["Check the documented code"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 Decisions that diverge from defaults or shared conventions, with rationale.
 

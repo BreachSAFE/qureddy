@@ -1,5 +1,9 @@
 # Coding Rules — BreachSAFE QuReddy
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
 These are the engineering standards for QuReddy. They apply to every contributor: humans, AI agents, and reviewers. They are not aspirational.
@@ -49,6 +53,20 @@ QuReddy targets the **OpenSSF Best Practices passing tier**. Rules below are map
 ---
 
 ## Section 1 — Scope and Discipline
+
+```mermaid
+flowchart TD
+    accTitle: Decide what belongs in one pull request
+    accDescr: Separate unrelated work from the requested change. Keep mechanical formatting apart from behavior changes and review a focused diff with its tests.
+    Change["Proposed edit"]:::focus --> Needed{"Required for this task?"}
+    Needed -->|No| Followup["Record a follow-up"]
+    Needed -->|Yes| Kind{"Formatting only?"}
+    Kind -->|Yes| Style["Separate formatting change"]
+    Kind -->|No| Scope["Smallest change with tests"]
+    Scope --> Diff["Review one behavior change"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 **Rule 1.1 — Build only what was asked.**
 Do not add features, refactor unrelated code, or pre-build for hypothetical futures. If you see something worth fixing outside the task, note it in the PR description as "out of scope, flagged" and move on.

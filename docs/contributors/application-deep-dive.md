@@ -1,5 +1,9 @@
 # QuReddy application deep dive
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 [![Maintainer reference](https://img.shields.io/badge/QuReddy-maintainer%20reference-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy)
 
 This is a code-derived reference for maintainers and coding agents. It describes the
@@ -95,16 +99,20 @@ src/qureddy/
 The dependency direction is deliberately one-way:
 
 ```mermaid
-flowchart LR
-    CLI["cli/"] --> Targets["core.targets"]
+flowchart TD
+    accTitle: Module dependencies for TLS, SSH and IKE
+    accDescr: The CLI parses targets and selects a scanner through the registry. Native TLS and SSH collectors and the IKE adapter produce a shared ScanResult for the output modules.
+    CLI["cli/"]:::focus --> Targets["core.targets"]
     CLI --> Registry["core.registry"]
     Registry --> Collectors["collectors/native.py"]
+    Registry --> IKE["scanners/ike<br/>IKEScanner and IkeScanAdapter"]
     Collectors --> Scanners["scanners/tls or scanners/ssh"]
-    Registry --> IKE["scanners/ike: IKEScanner + IkeScanAdapter"]
+    Scanners --> Common["scanners/common<br/>Policy, evaluation and rollup"]
+    Scanners --> Models["core.models<br/>ScanResult"]:::result
     IKE --> Models
-    Scanners --> Models["core.models: ScanResult"]
-    Scanners --> Common["scanners/common: policy/evaluation/rollup"]
-    Models --> Outputs["output/{rich4,json,jsonl,cbom}"]
+    Models --> Outputs["output/<br/>rich4, json, jsonl, cbom"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 Renderers must not open sockets, invoke OpenSSL, parse protocol text, or import a
@@ -134,26 +142,34 @@ errors to the project exit-code contract. It only prints a traceback for `-vvv`.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Select the collector for a scan
+    accDescr: The CLI converts the target to a ScanTarget and asks the registry for a collector that matches the required capability and policy.
     participant User
     participant CLI
-    participant Parser as target parser
+    participant Parser as Target parser
     participant Registry
+    User->>CLI: scan tls|ssh|ike<br/>TARGET [options]
+    CLI->>Parser: Normalize target
+    Parser-->>CLI: ScanTarget
+    CLI->>Registry: Select by capability and policy
+    Registry-->>CLI: Matching collector
+```
+
+```mermaid
+sequenceDiagram
+    accTitle: Collect once and render the selected reports
+    accDescr: The collector acquires protocol evidence and findings through the scanner. The CLI sends one ScanResult to the renderers for the chosen format or the full output bundle.
+    participant CLI
     participant Collector
     participant Scanner
-    participant Result as ScanResult
     participant Renderers
-
-    User->>CLI: scan tls|ssh|ike TARGET [options]
-    CLI->>Parser: normalize target
-    Parser-->>CLI: ScanTarget
-    CLI->>Registry: select capability/policy
-    Registry-->>CLI: Matching collector
-    CLI->>Collector: scan/collect
-    Collector->>Scanner: protocol acquisition
-    Scanner-->>Collector: evidence/findings
-    Collector-->>Result: one canonical result graph
-    Result->>Renderers: selected format or output-dir bundle
-Renderers-->>User: rich/json/jsonl/markdown/cbom
+    CLI->>Collector: Scan or collect
+    Collector->>Scanner: Acquire protocol<br/>observations
+    Scanner-->>Collector: Evidence and findings
+    Collector-->>CLI: One ScanResult
+    CLI->>Renderers: Render the selected format or --output-dir bundle
+    Renderers-->>CLI: Rich, JSON, JSONL, Markdown or CBOM
+    Note over CLI: Return reports<br/>to the user
 ```
 
 `--output-dir` does not run the network scan four times. `_render_bundle` renders
@@ -284,14 +300,19 @@ model.
 
 ```mermaid
 flowchart TD
-    Start["TLSScanner.scan"] --> Cap["Resolve/check local OpenSSL"]
+    accTitle: TLS evidence and assessment
+    accDescr: After checking OpenSSL, QuReddy compares hybrid probes with the classical control and classifies the evidence. When the target is reachable, the scan also checks older protocols, ciphers and the leaf certificate.
+    Start["TLSScanner.scan"]:::focus --> Cap["Resolve and check local OpenSSL"]
     Cap --> Hybrid["TLS 1.3 hybrid probes"]
     Hybrid --> Classical["TLS 1.3 classical control"]
-    Classical --> Classify["Evidence -> policy findings"]
-    Classify --> Legacy["Legacy protocol/cipher sweep"]
-    Legacy --> Cert["Certificate fetch/parse/signature"]
-    Cert --> Rollup["common rollup + interpretation"]
-    Rollup --> Result["ScanResult"]
+    Classical --> Classify["Classify evidence into findings"]
+    Classify -->|Target reachable| Legacy["Check legacy protocols and ciphers"]
+    Legacy --> Cert["Fetch and parse the leaf certificate<br/>Check the signature"]
+    Cert --> Rollup["Shared rollup and interpretation"]
+    Classify -->|Target unreachable| Rollup
+    Rollup --> Result["ScanResult"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 OpenSSL execution is isolated in `scanners/tls/openssl_probe/`: resolver and
@@ -326,16 +347,18 @@ because capability checking has already failed the scan.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Classify the SSH server offer before authentication
+    accDescr: The socket reader returns the server identification and KEXINIT lists. Classifiers build evidence and findings, then the shared rollup returns a summary and interpretation.
     participant S as SSHScanner
     participant P as read_kexinit_offer
     participant C as SSH classifiers
-    participant R as shared rollup
-    S->>P: timed unauthenticated socket probe
-    P-->>S: identity + KEXINIT name lists
-    S->>C: KEX, host-key, cipher, MAC, strict-KEX
-    C-->>S: evidence and findings
-    S->>R: findings/evidence
-    R-->>S: ScanSummary + interpretation
+    participant R as Shared rollup
+    S->>P: Timed probe<br/>without login
+    P-->>S: Server identity<br/>and KEXINIT lists
+    S->>C: Key exchange, host key, cipher,<br/>MAC and strict KEX
+    C-->>S: Evidence and findings
+    S->>R: Findings and evidence
+    R-->>S: ScanSummary and interpretation
 ```
 
 SSH uses the same `ScanTarget`, `Asset`, `Evidence`, `Finding`, `ScanResult`, and
@@ -359,16 +382,20 @@ adapter returns; only the exposure fact enters `ScanResult`.
 same ones used by TLS and SSH.
 
 ```mermaid
-flowchart LR
-    CLI["scan ike"] --> Registry["CollectorRegistry"]
+flowchart TD
+    accTitle: Turn bounded ike-scan output into a shared result
+    accDescr: The registry selects IKEScanner. IkeScanAdapter runs stock ike-scan under limits and parses its output into Evidence. Classification and the common rollup produce a single ScanResult shared by all formats.
+    CLI["scan ike"]:::focus --> Registry["CollectorRegistry"]
     Registry --> Scanner["IKEScanner"]
     Scanner --> Adapter["IkeScanAdapter"]
-    Adapter --> Process["bounded stock ike-scan"]
+    Adapter --> Process["Run stock ike-scan<br/>Limit time and output"]
     Process --> Parser["IKE text parser"]
-    Parser --> Evidence["canonical Evidence"]
-    Evidence --> Policy["classify + common rollup"]
-    Policy --> Result["one ScanResult"]
-    Result --> Outputs["Rich / JSON / JSONL / CBOM"]
+    Parser --> Evidence["Canonical Evidence"]
+    Evidence --> Policy["Classify and apply shared rollup"]
+    Policy --> Result["One ScanResult"]:::result
+    Result --> Outputs["Rich, JSON, JSONL or CBOM"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 The stock adapter is lower-trust discovery. It does not claim peer

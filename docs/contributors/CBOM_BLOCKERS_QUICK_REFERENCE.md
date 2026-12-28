@@ -3,6 +3,10 @@
 <!-- SPDX-FileCopyrightText: 2026 BreachSAFE -->
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 ## Contents
 
 1. [One-Line Overview](#one-line-overview)
@@ -27,6 +31,20 @@ conformance assets.
 ---
 
 ## Priority Table
+
+```mermaid
+flowchart TD
+    accTitle: Dependencies in the original CBOM priority table
+    accDescr: The plan listed gaps 1 and 3 as prerequisites for gap 7. Gap 8 also depended on gap 1. The diagram shows this subset of the original work plan.
+    Plan["Original dependency plan"]:::focus
+    Plan --> Level["Gap 1 · Hybrid key exchange level"]
+    Plan --> Registry["Gap 3 · Registry identifiers"]
+    Level --> Component["Gap 7 · Key exchange component"]:::result
+    Registry --> Component
+    Level --> Summary["Gap 8 · Scan metadata"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 **Start with:** Blockers #3, #4, #1 (simple field additions). **Then:** #2, #5, #6 (medium complexity). **Finally:** #7–12 (complex, some depend on earlier work).
 

@@ -1,5 +1,9 @@
 # Security Policy
 
+![BreachSAFE QuReddy](docs/images/qureddy-header.svg)
+
+[QuReddy](README.md) › [Documentation](docs/README.md) › [Contributors](docs/contributors/README.md)
+
 [![Security: bandit](https://img.shields.io/badge/security-bandit-yellow?style=flat-square)](https://github.com/PyCQA/bandit)
 [![pip-audit](https://img.shields.io/badge/dep%20scan-pip--audit-blue?style=flat-square)](https://pypi.org/project/pip-audit/)
 [![Secret Scan: gitleaks](https://img.shields.io/badge/secret%20scan-gitleaks-red?style=flat-square)](https://github.com/gitleaks/gitleaks)
@@ -38,6 +42,19 @@ commitment exists for earlier versions.
 Use **GitHub Security Advisories** at https://github.com/breachsafe/qureddy/security/advisories/new to report privately. The repository maintainer is automatically notified.
 
 If you cannot use GitHub Security Advisories, email the maintainer; the contact is in the GitHub profile of the project owner.
+
+```mermaid
+flowchart TD
+    accTitle: Report a vulnerability privately
+    accDescr: Start with a private GitHub security advisory. If that channel is unavailable, use the maintainer email. Include the tested build, impact and reproduction details.
+    Concern["Potential vulnerability"]:::focus --> Access{"Private advisory available?"}
+    Access -->|Yes| Advisory["GitHub Security Advisories"]
+    Access -->|No| Mail["Email the maintainer"]
+    Advisory --> Contents["Build, impact and reproduction steps"]:::result
+    Mail --> Contents
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ### What to include
 

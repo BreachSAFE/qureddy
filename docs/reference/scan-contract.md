@@ -1,5 +1,9 @@
 # Scanner contract
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Architecture contract](https://img.shields.io/badge/QuReddy-architecture%20contract-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy/blob/main/docs/reference/scan-contract.md)
 
 ## Contents
@@ -31,23 +35,27 @@ CLI -> ScanSource -> CollectorRegistry
 ```
 
 ```mermaid
-flowchart LR
+flowchart TD
+    accTitle: Route TLS, SSH and IKE through the collector registry
+    accDescr: The CLI passes a ScanSource to the registry. Native collectors call the TLS or SSH scanner. IKE reaches stock ike-scan through its adapter. Each path yields a CollectionResult for evaluation and rendering.
     cli["CLI"] --> source["ScanSource"]
-    source --> registry["CollectorRegistry"]
+    source --> registry["CollectorRegistry"]:::focus
     registry --> tls["NativeTLSCollector"]
     registry --> ssh["NativeSSHCollector"]
     registry --> ike["IKEScanner"]
     tls --> tls_scan["TLSScanner"]
     ssh --> ssh_scan["SSHScanner"]
     ike --> ike_adapter["IkeScanAdapter"]
-    ike_adapter --> ike_tool["stock ike-scan"]
-    tls_scan --> result["CollectionResult"]
+    ike_adapter --> ike_tool["Stock ike-scan"]
+    tls_scan --> result["CollectionResult"]:::result
     ssh_scan --> result
-    ike_tool --> result
+    ike_tool -->|Parsed evidence| result
     result --> evaluation["Semantic evaluation"]
     evaluation --> rich["Rich"]
-    evaluation --> json["JSON / JSONL"]
+    evaluation --> json["JSON and JSONL"]
     evaluation --> cbom["CycloneDX CBOM"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 `Collector` owns acquisition: a validated `ScanSource` enters and a
@@ -91,23 +99,31 @@ evidence. Raw `ike-scan` text never enters evaluation or output renderers.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Select a collector and acquire evidence
+    accDescr: The registry returns a matching collector. The collector calls a scanner or tool adapter and returns a CollectionResult containing observations or a typed failure.
     participant CLI
     participant R as Registry
     participant C as Collector
-    participant S as Scanner or tool adapter
-    participant E as Evaluator
-    participant O as Output projection
-
+    participant S as Scanner or<br/>tool adapter
     CLI->>R: select(ScanSource)
     R-->>CLI: Collector
     CLI->>C: collect(source)
-    C->>S: execute acquisition
-    S-->>C: observations or typed failure
+    C->>S: Execute acquisition
+    S-->>C: Observations or<br/>typed failure
     C-->>CLI: CollectionResult
+```
+
+```mermaid
+sequenceDiagram
+    accTitle: Evaluate the collection and render the scan
+    accDescr: The evaluator converts the CollectionResult into one canonical ScanResult. The output projection reads that ScanResult for every requested format.
+    participant CLI
+    participant E as Evaluator
+    participant O as Output projection
     CLI->>E: evaluate(result)
-    E-->>CLI: canonical ScanResult
+    E-->>CLI: Canonical ScanResult
     CLI->>O: render(scan_result)
-    O-->>CLI: Rich, JSON, JSONL, or CBOM
+    O-->>CLI: Rich, JSON, JSONL or CBOM
 ```
 
 The lifecycle has one canonical result. `--output-dir` invokes the projections

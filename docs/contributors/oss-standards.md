@@ -1,5 +1,9 @@
 # OSS Standards for BreachSAFE QuReddy
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
 This project commits to the following standards. Pull requests that violate them will be revised before merge.
@@ -68,6 +72,23 @@ Agents working on this repo follow the contract in `docs/contributors/agent-anti
 ---
 
 ## 6. Release hygiene
+
+```mermaid
+flowchart TD
+    accTitle: Review release readiness and publication authority
+    accDescr: Check the candidate artifacts, release notes and CI results. Publishing the verified artifacts also requires explicit release authorization.
+    Candidate["Release candidate"]:::focus
+    Candidate --> Gate["Verify the package artifacts"]
+    Candidate --> Notes["Check the changelog and notes"]
+    Candidate --> CI["Review CI results"]
+    Gate --> Review{"Ready and authorized?"}
+    Notes --> Review
+    CI --> Review
+    Review -->|No| Hold["Hold publication"]
+    Review -->|Yes| Publish["Publish the verified artifacts"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 - CI must pass before merge to main.
 - main is always releasable.

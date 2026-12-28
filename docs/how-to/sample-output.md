@@ -1,5 +1,9 @@
 # Read QuReddy sample output
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 These examples follow a [BadSSL assessment](../../README.md#51-defectdojo-integration)
 and show which fields each tool reads. [Create your own import files](#3-create-files-for-import)
 with the separate, self-contained Docker example.
@@ -94,6 +98,20 @@ finding hashes with `jq`.
 The recorded delivery produced one DKIM finding and one SMTP finding.
 Each command prints the same pair of hashes. Match by identifier even if
 another tool sorts the rows differently.
+
+```mermaid
+flowchart TD
+    accTitle: Match a delivery finding across exports
+    accDescr: The JSON finding hash matches the Nuclei matcher name and the SARIF finding hash fingerprint. The JSON finding ID matches the OCSF finding UID.
+    Finding["One finding in scan.json"]:::focus
+    Finding --> Hash["finding_hash"]
+    Finding --> Id["id"]
+    Hash --> Nuclei["Nuclei matcher-name"]:::result
+    Hash --> Sarif["SARIF finding_hash fingerprint"]:::result
+    Id --> OCSF["OCSF finding_info.uid"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | View | How to check this delivery |
 | --- | --- |

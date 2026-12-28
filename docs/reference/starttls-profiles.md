@@ -1,5 +1,9 @@
 # TLS service profiles
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 QuReddy supports direct TLS and 14 explicit upgrade modes. Jump to the
@@ -28,6 +32,20 @@ Direct TLS starts with a TLS handshake. STARTTLS begins with an application
 protocol exchange that upgrades the connection to TLS. Select the mode
 explicitly. For example, use `postgres` when the database expects a
 PostgreSQL SSLRequest before the TLS handshake.
+
+```mermaid
+flowchart TD
+    accTitle: Choosing direct TLS or a PostgreSQL upgrade
+    accDescr: Direct TLS starts the handshake immediately. With the postgres upgrade mode, the server must first accept an SSLRequest. A refusal stops the upgrade before the TLS handshake.
+    Connection["TCP connection"]:::focus --> Mode{"Selected mode"}
+    Mode -->|Direct TLS| Handshake["TLS handshake"]:::result
+    Mode -->|"--starttls postgres"| Request["Send SSLRequest"]
+    Request --> Reply{"Server accepts TLS?"}
+    Reply -->|Yes| Handshake
+    Reply -->|No| Refused["Upgrade refused"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 QuReddy records the host, port, SNI and upgrade mode in `ScanTarget`.
 The report separates the client's capabilities from the protocol, cipher

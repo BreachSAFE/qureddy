@@ -1,5 +1,9 @@
 # Failure category reference
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 `FailureCategory` is the typed reason that a scan or probe did not produce a
@@ -79,11 +83,26 @@ The first TLS probe result selects the triggering category. QuReddy retries
 only when that category is in both the built-in allowlist and the operator's
 `--retry-on` set.
 
-Retries stop when:
+```mermaid
+flowchart TD
+    accTitle: When the first TLS attempt can trigger a retry
+    accDescr: An additional attempt requires a failure in the TLS allowlist, a matching operator selection and at least one retry remaining.
+    Attempt["First TLS probe"]:::focus --> Allowed{"Retryable failure?"}
+    Allowed -->|No| Stop["Keep the first result"]
+    Allowed -->|Yes| Selected{"Listed in --retry-on?"}
+    Selected -->|No| Stop
+    Selected -->|Yes| Budget{"Retries available?"}
+    Budget -->|No| Stop
+    Budget -->|Yes| Delay["Wait for the configured delay"]
+    Delay --> Repeat["Run the next attempt"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
-- a probe succeeds;
-- the failure category changes;
-- the configured number of additional attempts is exhausted.
+QuReddy checks the category after each attempt. It stops when a probe
+succeeds, the failure falls outside the selected categories or the retry
+budget runs out. A different failure can still qualify if you selected both
+categories.
 
 `--retries` accepts `0..3`. `--retry-delay` accepts `0.0..10.0` seconds.
 Supplying a positive retry count without `--retry-on` exits `4`.

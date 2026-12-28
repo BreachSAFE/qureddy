@@ -1,5 +1,9 @@
 # Project milestone reference
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 This page records shipped, verified, and planned scope. It does not treat a
@@ -24,6 +28,18 @@ planned milestone, open issue, or accepted design as a delivered artifact.
 | Verified | Shipped behavior has named local, hosted, schema, or live proof |
 | Release candidate | Code and metadata are staged for publication; registry rehearsal is incomplete |
 | Planned | Tracked intent without a shipped implementation |
+
+```mermaid
+flowchart TD
+    accTitle: What supports each milestone status
+    accDescr: A tracked plan and a staged release candidate precede shipment. Shipped scope appears in the package and public source. Verification adds named evidence for that behavior.
+    Scope["Milestone evidence"]:::focus -->|Tracked intent| Plan["Planned"]
+    Scope -->|Staged for publication| Candidate["Release candidate"]
+    Scope -->|In package and source| Delivered["Shipped"]
+    Delivered -->|Named proof| Verified["Verified"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 2. Priority definitions
 

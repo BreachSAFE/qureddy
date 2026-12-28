@@ -1,5 +1,9 @@
 # Local release gate
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
 The repository-owned release gate is the authority for candidate artifacts. Run it from a
@@ -13,6 +17,21 @@ The command downloads checksum-pinned `uv`, Gitleaks, and CycloneDX CLI binaries
 current supported platform. It creates an isolated environment, runs every blocking local
 check, builds one wheel and one sdist, inspects and clean-installs those exact bytes, and
 writes `dist/release-evidence/manifest.json`.
+
+```mermaid
+flowchart TD
+    accTitle: Keep the local release decision with its evidence
+    accDescr: The release gate checks the candidate, including installation of the exact built archives. Keep the manifest with matching artifacts on success and inspect the failure manifest on an error or timeout.
+    Gate["Run just release-gate"]:::focus
+    Gate --> Work["Check sources and build packages"]
+    Work --> Install["Inspect and install the same archives"]
+    Install --> Pass{"All checks passed?"}
+    Pass -->|Yes| Archive["Keep artifacts and manifest together"]:::result
+    Pass -->|No| Failure["Inspect the failure manifest"]
+    Gate -->|Timeout| Failure
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 Keep that manifest with the matching artifacts and publish verification
 information for the distributed files. [NIST SP 800-218, PS.2 and PS.3](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf#page=19)

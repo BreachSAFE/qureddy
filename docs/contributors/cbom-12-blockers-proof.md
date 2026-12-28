@@ -1,5 +1,9 @@
 # CBOM blocker closure evidence
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 ## Contents
 
 1. [CBOM blocker closure evidence](#cbom-blocker-closure-evidence)
@@ -47,6 +51,21 @@ The final audit record includes each command's exit status, artifact SHA-256,
 CycloneDX `specVersion`, schema-gate result, and representative CBOM fields.
 
 ## Recorded run on 2026-12-12
+
+```mermaid
+flowchart TD
+    accTitle: Two CBOMs recorded on 12 December 2026
+    accDescr: The audit recorded six annotations for the RC4 example and twelve for the hybrid example. Both CLI invocations exited zero and both saved documents passed the recorded gate.
+    Run["Recorded run on 12 Dec 2026"]:::focus
+    Run --> RC4["rc4.badssl.com"]
+    Run --> Hybrid["google.com"]
+    RC4 --> Legacy["4 components and 6 annotations"]
+    Hybrid --> Modern["28 components and 12 annotations"]
+    Legacy --> Checks["Both CBOMs passed validation"]:::result
+    Modern --> Checks
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 Recorded run:
 

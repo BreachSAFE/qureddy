@@ -1,5 +1,9 @@
 # Use cases and live examples
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
 Use this guide to turn a specific cryptography or quantum-readiness question
@@ -18,6 +22,21 @@ run them only when you are authorized to test the target.
 8. [Read the result](#8-read-the-result)
 
 ## 1. Establish a public-edge baseline
+
+```mermaid
+flowchart TD
+    accTitle: Compare endpoint evidence before and after a TLS change
+    accDescr: Keep a baseline and rescan the same endpoint after a change. Compare probe coverage before attributing differences in key exchange, protocols or ciphers to the change.
+    Baseline["Save the TLS baseline"]:::focus
+    Baseline --> Change["Change the service configuration"]
+    Change --> Repeat["Repeat the same scan"]
+    Repeat --> Coverage{"Comparable probe coverage?"}
+    Coverage -->|No| Gap["Investigate missing checks"]
+    Coverage -->|Yes| Kex["Compare key exchanges"]:::result
+    Coverage -->|Yes| Protocol["Compare protocols and ciphers"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 Start with a service you operate, then compare the result over time after
 changing TLS configuration. These public endpoints are useful smoke targets:

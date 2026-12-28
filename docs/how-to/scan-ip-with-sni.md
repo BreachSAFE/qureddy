@@ -1,5 +1,9 @@
 # Scan an IP target with a custom SNI
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
 This guide covers scanning a TLS endpoint by IP address when you need to address a specific virtual host. Use it when you're scanning behind a load balancer, testing a non-default vhost, or auditing infrastructure where DNS doesn't resolve to the IP you want to hit.
@@ -29,6 +33,19 @@ qureddy scan tls 1.1.1.1:443 --sni one.one.one.one
 QuReddy connects to `1.1.1.1` on port 443 and sends `one.one.one.one` as the SNI. Without `--sni`, an IP target sends no SNI at all and most servers refuse the handshake.
 
 ## 3. Verify the normalized target
+
+```mermaid
+sequenceDiagram
+    accTitle: How the IP address and server name reach a virtual host
+    accDescr: In a successful example, QuReddy opens TCP to the specified address. The TLS ClientHello carries the separate SNI hostname so the server can choose a virtual host.
+    participant Q as QuReddy
+    participant S as TLS server
+    Q->>S: Connect to 1.1.1.1 on TCP port 443
+    Q->>S: Send ClientHello with SNI one.one.one.one
+    S->>S: Select the matching virtual host
+    S-->>Q: Return TLS handshake and certificate
+    Note over Q,S: The target IP and SNI remain separate fields
+```
 
 In the output, the `target` row shows what QuReddy actually scanned:
 

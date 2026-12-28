@@ -3,6 +3,10 @@
 <!-- SPDX-FileCopyrightText: 2026 BreachSAFE -->
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 ## Contents
 
 1. [Overview](#overview)
@@ -18,6 +22,21 @@ Three failure templates capture the most common blockers encountered during CBOM
 **Repository:** `github.com/BreachSAFE/qureddy`
 **Label:** `cbom-conformance-blocker`
 **Milestone:** `QuReddy CycloneDX 1.7.2 Conformance`
+
+```mermaid
+flowchart TD
+    accTitle: Failure types in the original CBOM issue templates
+    accDescr: The template set separated assertion failures, schema validation errors and quality gate failures. Each template asked for the blocker, the error and the next action.
+    Set["Original issue templates"]:::focus
+    Set -->|Test assertion| Test["Template 1 · Test failure"]
+    Set -->|Schema error| Schema["Template 2 · Validation failure"]
+    Set -->|Quality gate| Gate["Template 3 · Gate failure"]
+    Test --> Details["Blocker, error and next action"]:::result
+    Schema --> Details
+    Gate --> Details
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## Template 1: Test Fails
 

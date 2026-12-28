@@ -2,6 +2,10 @@
 
 # Review process
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
 How a bug fix lands in QuReddy. This is the operational form of the multi-tier reviewer/arbiter pattern.
@@ -22,29 +26,27 @@ For *why* the project uses three label tiers (Reviewer / Arbiter / Decision), se
 ## 1. The pipeline
 
 ```mermaid
-flowchart LR
-    issue([Bug issue<br/>filed]) --> branch([fix/N-slug<br/>branch])
-    branch --> pr([PR opened])
-
-    pr --> review_a["Reviewer A<br/>(automated review 1)"]
-    pr --> review_b["Reviewer B<br/>(automated review 2 / human / other)"]
-    pr --> validate["Validator<br/>(validate-fix skill)"]
-
-    review_a -->|review:automated-1:&lt;verdict&gt;| labels1[(Issue/PR labels)]
-    review_b -->|review:automated:&lt;verdict&gt;| labels1
-    validate -->|validation:automated:&lt;verdict&gt;| labels1
-
-    labels1 --> arbiter["Arbiter<br/>(project lead)"]
-    arbiter -->|arbiter:binding:&lt;verdict&gt;| labels2[(Binding label)]
-    arbiter -->|decision:&lt;outcome&gt;| labels2
-
-    labels2 --> gate{decision:approved?}
-    gate -->|yes| merge([Squash-merge<br/>to main])
-    gate -->|needs-changes| author[Author<br/>addresses notes]
-    gate -->|rejected| close([Close PR])
-
+flowchart TD
+    accTitle: From a bug report to a binding pull request decision
+    accDescr: Reviewers recommend a verdict and a validator checks the fix. The project lead records a binding decision. Approval leads to a squash merge, requested changes return to review and rejection closes the pull request.
+    issue(["Bug issue filed"]) --> branch(["Create fix/N-slug branch"])
+    branch --> pr(["Open pull request"]):::focus
+    pr --> review_a["Reviewer A<br/>Automated review 1"]
+    pr --> review_b["Reviewer B<br/>Automated review 2,<br/>human or other"]
+    pr --> validate["Validator<br/>validate-fix skill"]
+    review_a -->|"review:automated-1:<br/>&lt;verdict&gt;"| labels1["Issue and PR labels"]
+    review_b -->|"review:&lt;role&gt;:<br/>&lt;verdict&gt;"| labels1
+    validate -->|"validation:automated-1:<br/>&lt;verdict&gt;"| labels1
+    labels1 --> arbiter["Project lead as arbiter"]
+    arbiter -->|"arbiter:binding:&lt;verdict&gt;"| verdict["Record arbiter verdict"]
+    arbiter -->|"decision:&lt;outcome&gt;"| gate{"Binding decision"}:::focus
+    gate -->|approved| merge["Squash merge to main"]
+    gate -->|rejected| close["Close pull request"]
+    gate -->|needs-changes| author["Author addresses review notes"]
     author --> pr
-    merge --> close_issue[Issues<br/>auto-closed]
+    merge --> close_issue["Linked issues close automatically"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 ## 2. The label tiers

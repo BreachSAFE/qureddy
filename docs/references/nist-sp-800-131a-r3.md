@@ -1,5 +1,9 @@
 # NIST SP 800-131A Rev. 3: Transitioning Cryptographic Algorithms and Key Lengths
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Sources](README.md)
+
 Source: <https://csrc.nist.gov/pubs/sp/800/131/a/r3/ipd>
 Retrieved: 2026-12-12
 
@@ -32,6 +36,18 @@ Key proposals:
 |-----------|--------|
 | ECB | Retire as a confidentiality mode |
 | DSA | Discontinue for digital signature generation |
+
+```mermaid
+flowchart TD
+    accTitle: Two proposals in the October 2024 initial public draft
+    accDescr: The October 2024 draft proposed retiring ECB for confidentiality and discontinuing DSA for signature generation.
+    Draft["October 2024 draft proposals"]:::focus -->|Confidentiality| Mode["ECB mode"]
+    Draft -->|Digital signatures| Sign["DSA"]
+    Mode --> Retire["Retire this mode"]:::result
+    Sign --> Stop["End signature generation"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 3. Deprecated algorithms
 

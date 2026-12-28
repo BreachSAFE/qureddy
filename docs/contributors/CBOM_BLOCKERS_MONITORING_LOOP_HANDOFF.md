@@ -3,6 +3,10 @@
 <!-- SPDX-FileCopyrightText: 2026 BreachSAFE -->
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 ## Contents
 
 1. [Overview](#overview)
@@ -93,6 +97,23 @@ cd /tmp/qureddy-cbom-conformance/qureddy && git show HEAD --name-only
 ---
 
 ## How Monitoring Works
+
+```mermaid
+flowchart TD
+    accTitle: Monitoring cycle proposed in the original CBOM handoff
+    accDescr: The plan called for a review every 30 minutes or after blocker completion. Reviewers would record results, link failure reports and close the cycle once all blockers and gates passed.
+    Plan["Original monitoring plan"]:::focus
+    Plan --> Check["30 minutes or a completed blocker"]
+    Check --> Record["Record test and validation results"]
+    Record --> Failure{"Failure observed?"}
+    Failure -->|Yes| Link["Link a failure report"]
+    Link --> Check
+    Failure -->|No| Done{"All blockers and gates passed?"}
+    Done -->|No| Check
+    Done -->|Yes| Finish["Planned end of monitoring"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ### Real-Time Tracking
 

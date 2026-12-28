@@ -2,6 +2,10 @@
 
 # How to scan a TLS endpoint
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
+
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
 `qureddy scan tls` checks a TLS endpoint's post-quantum cryptographic readiness. QuReddy probes both direct TLS connections and application-layer STARTTLS upgrades (SMTP, IMAP, LDAP, PostgreSQL, MySQL, and others). The scanner collects evidence on key exchange algorithms, cipher suites, certificate signatures, and identifies classical-only or weak paths. Results describe the endpoint observed at scan time; they are not a guarantee of future availability or security.
@@ -61,6 +65,21 @@ The result records all three probe lanes so you can see the full posture: what a
 ## 3. Scan a STARTTLS endpoint
 
 STARTTLS allows a client to request encryption on a cleartext application protocol. The endpoint starts with a plaintext exchange (SMTP `EHLO`, LDAP `StartTLSRequest`, etc.) and then upgrades to TLS.
+
+```mermaid
+flowchart TD
+    accTitle: Choose the right TLS probe for IMAP
+    accDescr: On the usual IMAPS port, TLS starts immediately. On the cleartext IMAP port, choose the IMAP STARTTLS profile and check that the server accepts the upgrade before examining TLS.
+    Service{"Which IMAP listener?"}:::focus
+    Service -->|IMAPS on 993| Direct["Start TLS directly"]
+    Service -->|IMAP on 143| Upgrade["Use --starttls imap"]
+    Upgrade --> Accepted{"Upgrade accepted?"}
+    Accepted -->|No| Failure["Inspect upgrade failure"]
+    Accepted -->|Yes| Handshake["Check the TLS handshake"]:::result
+    Direct --> Handshake
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 Probe the cleartext service port with the application profile. Public endpoints can change or restrict access, so use an endpoint you are authorized to test:
 

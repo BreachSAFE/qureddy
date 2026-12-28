@@ -1,5 +1,9 @@
 # QuReddy Documentation
 
+![BreachSAFE QuReddy](images/qureddy-header.svg)
+
+[QuReddy](../README.md) › [First scan](tutorials/your-first-scan.md) › [Reports](how-to/sample-output.md) › [Command reference](reference/cli.md)
+
 [![Latest release](https://img.shields.io/github/v/release/BreachSAFE/qureddy?display_name=tag&style=flat-square)](https://github.com/BreachSAFE/qureddy/releases/latest)
 [![NIST PQC references](https://img.shields.io/badge/NIST-PQC%20references-005ea8?style=flat-square)](https://csrc.nist.gov/projects/post-quantum-cryptography)
 [![NIST OSCAL downstream](https://img.shields.io/badge/NIST-OSCAL%20downstream-005ea8?style=flat-square)](https://pages.nist.gov/OSCAL/)
@@ -21,6 +25,21 @@ This directory follows **[Diátaxis](https://diataxis.fr)**. Each documentation 
 6. [Why Diátaxis](#6-why-diátaxis)
 
 ## 1. The four quadrants
+
+```mermaid
+flowchart TD
+    accTitle: Find the right QuReddy guide
+    accDescr: For a first run start with a tutorial. For a specific task follow a how-to guide. Use reference for fields and explanation for design choices.
+    Start{"What do you need?"}:::focus
+    Start --> Practice["Run a scan"]
+    Start --> Read["Interpret a result"]
+    Practice -->|First time| Tutorial["Tutorials"]:::result
+    Practice -->|Specific task| HowTo["How-to guides"]:::result
+    Read -->|Fields and options| Reference["Reference"]:::result
+    Read -->|Design choices| Explanation["Explanation"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 |  | Theoretical (concept) | Practical (action) |
 |---|---|---|

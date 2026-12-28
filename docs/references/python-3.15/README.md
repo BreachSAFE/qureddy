@@ -1,5 +1,9 @@
 # Python 3.15 runtime references
 
+![BreachSAFE QuReddy](../../images/qureddy-header.svg)
+
+[QuReddy](../../../README.md) › [Documentation](../../README.md) › [Sources](../README.md)
+
 These are local copies of authoritative Python 3.15 documentation used while reviewing
 QuReddy's TLS subprocess and collector concurrency behavior.
 
@@ -38,3 +42,16 @@ pep-0790.rst            2a23a1b3045a4ea922623511c7d3d0552abf26cc3350fd110cc6cff9
 - Executor shutdown can wait for running workers even when the caller no longer wants the result.
 - `subprocess` timeouts must be paired with explicit child cleanup.
 - Python 3.15 improves process-wait efficiency but does not provide a scan-wide deadline.
+
+```mermaid
+flowchart TD
+    accTitle: What a cancellation request can stop
+    accDescr: A pending future can be cancelled. A running worker continues, so a timed-out subprocess needs explicit cleanup and executor shutdown may wait for the worker.
+    Cancel["Request cancellation"]:::focus --> State{"Future state"}
+    State -->|Pending| Pending["Cancellation can succeed"]:::result
+    State -->|Running| Worker["Worker continues"]
+    Worker -->|Subprocess timeout| Child["Clean up the child process"]
+    Worker -->|Executor shutdown| Wait["May wait for the worker"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```

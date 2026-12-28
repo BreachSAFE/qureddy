@@ -1,5 +1,9 @@
 # CycloneDX 1.7.2 Conformance Blockers: 12 Issues, 12 Validation Tests
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
+
 **Last Updated:** 2026-12-12
 **Test Coverage:** `tests/test_cbom_conformance_blockers.py` (all 12 blockers)
 **Schema Reference:** CycloneDX 1.7.2 (`crypto-definitions-1.1.schema.json`)
@@ -17,6 +21,21 @@
 ---
 
 ## Inventory: 9 Schema Gaps + 3 Infrastructure Gaps = 12 Blockers
+
+```mermaid
+flowchart TD
+    accTitle: Original inventory of twelve CBOM gaps
+    accDescr: The December 2026 inventory grouped nine schema concerns separately from three infrastructure concerns about validation, regression tests and finding hashes.
+    Inventory["12 gaps recorded on 12 Dec 2026"]:::focus
+    Inventory --> Schema["9 schema concerns"]
+    Inventory --> Infra["3 infrastructure concerns"]
+    Schema --> Fields["Component and scan metadata"]:::result
+    Infra --> Validate["Validation gate"]
+    Infra --> Tests["Live regression tests"]
+    Infra --> Hashes["Finding hashes"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | # | Issue | Spec Violation | Current State | CycloneDX 1.7.2 Requires | Test Class |
 |---|---|---|---|---|---|

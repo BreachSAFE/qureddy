@@ -1,5 +1,9 @@
 # Email security masterclass
 
+![BreachSAFE QuReddy](../../../images/qureddy-header.svg)
+
+[QuReddy](../../../../README.md) › [Documentation](../../../README.md) › [How-to guides](../../README.md)
+
 **How can one email earn 606 for its signature evidence and 725 for delivery?**
 The sender signed the message with RSA. The recorded SMTP hop used hybrid
 key exchange. Change one line of the message and see which guarantee breaks.
@@ -10,7 +14,7 @@ It needs no mail server, account or DNS setup. For live measurements,
 [check a server](#check-a-live-smtp-connection), [inspect domain policy](#4-check-published-policy)
 or [collect a message from an inbox](#5-collect-an-original-from-an-inbox).
 
-[Documentation index](../../../README.md) · [Email inputs](../../../reference/email-profiles.md) · [Scoring rules](../../../quscore.md#12-email)
+[Email inputs](../../../reference/email-profiles.md) · [Scoring rules](../../../quscore.md#12-email)
 
 ## Contents
 
@@ -43,6 +47,12 @@ For transport, check a server directly or inspect a recorded session.
 
 ```mermaid
 flowchart LR
+    accTitle: Which email input answers each question
+    accDescr: Domain policy, signature verification, SMTP transport and a recorded delivery each have their own scope. A message and key let QuReddy check DKIM.
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+    class Domain,Inbox,File,Server,Receipt focus
+    class Policy,Message,Hop,Delivery result
     Domain[From domain] --> DNS[Published controls] --> Policy[Policy QuScore]
     Inbox[Dedicated inbox] --> Original[Original message]
     File[Saved .eml] --> Original

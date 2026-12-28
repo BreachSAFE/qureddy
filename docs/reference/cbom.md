@@ -1,5 +1,9 @@
 # CycloneDX 1.7 CBOM reference
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
 `--format cbom` emits a CycloneDX 1.7 JSON Cryptography Bill of Materials
@@ -359,6 +363,19 @@ the certificate-chain signature.
 
 Since 0.2.23 (#287) QuReddy's interpretation and provenance ride in native
 CycloneDX structures rather than a flat `qureddy:` property namespace.
+
+```mermaid
+flowchart TD
+    accTitle: Tracing a CBOM finding to an observation
+    accDescr: An annotation identifies a component by its subject reference. Match the evidence ID in the finding properties to the occurrence context on that component.
+    Annotation["Finding annotation"]:::focus -->|subjects| Component["Component by bom-ref"]
+    Component -->|properties| Verdict["Verdict for this finding"]
+    Component -->|evidence.occurrences| Context["Occurrence context"]
+    Verdict -->|Cited evidence ID| Match["Matching observation"]:::result
+    Context -->|Recorded evidence ID| Match
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ### Evidence as occurrences
 

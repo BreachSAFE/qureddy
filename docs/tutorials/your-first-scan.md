@@ -1,5 +1,9 @@
 # Your first post-quantum readiness scan
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Tutorials](README.md)
+
 [![Diátaxis tutorial](https://img.shields.io/badge/Di%C3%A1taxis-tutorial-2ea44f?style=flat-square)](https://diataxis.fr/tutorials/)
 
 This tutorial starts with an SSH endpoint because that path has no OpenSSL
@@ -70,6 +74,21 @@ The report separates key exchange posture from host key posture:
 
 Exit `0` means the scan completed. It does not mean that the target received a
 favorable readiness result.
+
+```mermaid
+flowchart TD
+    accTitle: Read key exchange and host key evidence separately
+    accDescr: The SSH server advertises both key exchanges and host key algorithms. Check for hybrid key exchange and weak host key options independently, then review both findings together.
+    Offer["SSH server offer"]:::focus
+    Offer --> Kex["Key exchanges"]
+    Offer --> Host["Host key algorithms"]
+    Kex --> Hybrid{"Hybrid option offered?"}
+    Host --> Weak{"Weak host key offered?"}
+    Hybrid --> Combined["Review both answers together"]:::result
+    Weak --> Combined
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 5. Prepare OpenSSL
 

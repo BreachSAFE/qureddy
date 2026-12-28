@@ -1,5 +1,9 @@
 # Email evidence profiles
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Reference](README.md)
+
 Run `qureddy scan email example.org` or `qureddy scan example.org` to read
 published mail policy. No profile is necessary. With no input files, pipe
 or configured inbox or directory, QuReddy uses the system DNS resolver by default. It checks
@@ -282,6 +286,21 @@ uv run --locked qureddy scan email tests/fixtures/email/delivery.eml \
 precedence over automatic DKIM selection. If no supported signature matches the
 explicit key, QuReddy exits 4. With no explicit key, a missing saved key
 leaves the corresponding signature unchecked.
+
+```mermaid
+flowchart TD
+    accTitle: How a saved DKIM key affects an offline message check
+    accDescr: For one supported signature, a matching saved key allows verification. An unmatched explicit key causes exit 4. A missing automatic key leaves the signature unchecked.
+    Signature["One supported DKIM signature"]:::focus --> Key{"Explicit key?"}
+    Key -->|Yes| Supplied{"Owner matches?"}
+    Supplied -->|Yes| Verify["Verify the signature"]:::result
+    Supplied -->|No| Error["Exit 4"]
+    Key -->|No| Saved{"Matching saved key?"}
+    Saved -->|Yes| Verify
+    Saved -->|No| Unknown["Signature unchecked"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 For each ARC set, `evidence[].email.arc.signatures` lists the message signature
 (`ams`) and seal (`seal`) with their instance, signing owner and declared

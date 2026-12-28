@@ -1,5 +1,9 @@
 # OpenSSF Best Practices badge: passing-level self-certification draft
 
+![BreachSAFE QuReddy](images/qureddy-header.svg)
+
+[QuReddy](../README.md) › [Documentation](README.md)
+
 QuReddy's current [license](../LICENSE) does not qualify for this badge.
 The following historical draft records QuReddy's answers to the [OpenSSF Best Practices
 badge](https://www.bestpractices.dev/) **passing** questionnaire, with the
@@ -34,6 +38,19 @@ before claiming the passing badge.
 
 Criterion ids match the OpenSSF BadgeApp field names so they can be searched
 on the form.
+
+```mermaid
+flowchart TD
+    accTitle: Read the historical badge worksheet
+    accDescr: Each criterion has a recorded status. The current license blocks badge eligibility regardless of those individual results.
+    Draft["Historical self-assessment"]:::focus --> Check{"Criterion status"}
+    Check -->|Met| Review["Review cited evidence"]
+    Check -->|N/A| Scope["Check applicability"]
+    Check -->|TODO| Open["Record missing work"]
+    Draft --> License["Current license"] --> Blocked["Ineligible for this badge"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 2. Basics
 
