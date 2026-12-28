@@ -55,7 +55,17 @@ def _score_properties(scan: ScanResult) -> dict[str, str]:
         if prop["name"].startswith("qureddy:scan.quscore")
     ]
     assert len(pairs) == len(dict(pairs))
-    return dict(pairs)
+    fields = dict(pairs)
+    score = scan.summary.quscore
+    if score and score.scope != "dns" and score.factors:
+        references = {row.id: f"evidence/{i:04d}" for i, row in enumerate(scan.evidence)}
+        expected = [
+            factor.model_dump(mode="json")
+            | {"source": references[factor.source] if factor.source else None}
+            for factor in score.factors
+        ]
+        assert json.loads(fields.pop("quscore_factors")) == {"factors": expected}
+    return fields
 
 
 def _check_score_columns(row: dict[str, str], score: dict[str, str]) -> None:

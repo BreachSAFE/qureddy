@@ -13,8 +13,13 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, Field, computed_field
 
-from qureddy.core._quscore_evidence import EligibilityGap, eligibility_gap, leaf_signature
-from qureddy.core._quscore_tables import CERT_PATTERNS, CERTIFICATE_POINTS
+from qureddy.core._quscore_evidence import (
+    EligibilityGap,
+    eligibility_gap,
+    leaf_signature,
+    legacy_checks_complete,
+)
+from qureddy.core._quscore_tables import CERTIFICATE_POINTS
 from qureddy.core._quscore_tables import CIPHER_POINTS as CIPHER_POINTS  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import ScoreCategory as ScoreCategory  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import ScoreFactor as ScoreFactor  # noqa: PLC0414 -- score API
@@ -121,15 +126,15 @@ class QuScoreResult(BaseModel):
         """Human-readable rating meaning."""
         if reason := self._eligibility_gap():
             return reason
-        descriptions = {
-            QuRating.A_PLUS: "PQ-ready with ML-KEM and ML-DSA, TLS 1.3 only",
-            QuRating.A: "Below the A+ threshold. Review the recorded score factors.",
-            QuRating.B: "Strong classical, PQ-capable",
-            QuRating.C: "Classical-secure, legacy present",
-            QuRating.D: "Weak ciphers or protocols present",
-            QuRating.F: "Broken crypto, immediate action required",
-        }
-        return descriptions[self.rating]
+        if self.rating is QuRating.A_PLUS:
+            return "ML-KEM-1024 and ML-DSA-87 with TLS 1.3 only"
+        if not self.certificate_points:
+            return "No certificate points. Review the leaf signature and signer evidence."
+        return (
+            f"Key exchange +{self.pq_kex_points}, protocol +{self.protocol_points}, "
+            f"cipher +{self.cipher_points}, certificate +{self.certificate_points}, "
+            f"bonus +{self.clean_legacy_bonus}, penalties {self.legacy_penalty}."
+        )
 
 
 def rating_from_score(score: int) -> QuRating:
@@ -145,22 +150,6 @@ def rating_from_score(score: int) -> QuRating:
     if score >= RATING_D_MIN:
         return QuRating.D
     return QuRating.F
-
-
-def _normalize_cert_algorithm(algo: str) -> str:
-    """Normalize certificate signature algorithm name."""
-    a = algo.upper().replace("-", "").replace("_", "")
-    for pattern, normalized in CERT_PATTERNS:
-        if pattern in a:
-            return normalized
-    if "ECDSA" in a:
-        return "ECDSA-384" if "384" in a else "ECDSA-256"
-    if "RSA" in a:
-        for bits in ("4096", "3072", "2048", "1024"):
-            if bits in a:
-                return f"RSA-{bits}"
-        return "RSA-2048"
-    return algo
 
 
 @dataclass(frozen=True, order=True, slots=True)
@@ -224,8 +213,6 @@ def _kex_rank(row: Mapping[str, object], factor: ScoreFactor) -> tuple[int, str,
 
 def _process_kex(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) -> None:
     """Retain negotiated groups independently of the winning factor."""
-    if obs not in {"negotiated", "offered"}:
-        return
     group = _group_name(row, obs)
     if obs == "negotiated" and group:
         acc.pq_groups.add(group)
@@ -241,8 +228,6 @@ def _process_kex(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) ->
 
 def _process_protocol(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) -> None:
     """Prefer negotiated versions even when a higher-scoring offer arrives first."""
-    if obs not in {"negotiated", "offered"}:
-        return
     reported_version = row.get("protocol_version")
     if not reported_version and row.get("probe_role") not in (
         "hybrid_readiness",
@@ -265,7 +250,7 @@ def _process_protocol(row: Mapping[str, object], obs: str, acc: _ScoreAccumulato
 def _process_cipher(row: Mapping[str, object], obs: str, acc: _ScoreAccumulator) -> None:
     """Keep accepted and negotiated families distinct until all probes are known."""
     suite = str(row.get("cipher_suite") or "")
-    if not suite or obs not in {"negotiated", "offered"}:
+    if not suite:
         return
     offered = obs == "offered"
     candidate = cipher_factor(suite, None, offered=offered)
@@ -303,8 +288,8 @@ def _certificate_factor(
     leaf: LeafSignature | None, protocol_observed: bool, factors: list[ScoreFactor]
 ) -> tuple[str | None, int]:
     """Explain missing certificate evidence independently of handshake outcomes."""
-    algorithm = _normalize_cert_algorithm(leaf.algorithm) if leaf else None
-    certificate_points = CERTIFICATE_POINTS.get(algorithm, 25) if algorithm else 0
+    algorithm = leaf.algorithm if leaf else None
+    certificate_points = CERTIFICATE_POINTS.get(algorithm, 0) if algorithm else 0
     if leaf or protocol_observed:
         factors.append(
             ScoreFactor(
@@ -321,11 +306,7 @@ def _legacy_bonus(
     cipher_points: int, weak_count: int, evidence: Sequence[Mapping[str, object]]
 ) -> int:
     """Require a measured cipher before awarding the zero-weakness bonus."""
-    if any(
-        row.get("evidence_type") == "tls.legacy.protocol"
-        and row.get("observation_type") == "not_testable"
-        for row in evidence
-    ):
+    if not legacy_checks_complete(evidence):
         return 0
     if weak_count == 0:
         return 30 if cipher_points else 0
@@ -340,6 +321,8 @@ def _accumulate(evidence: Sequence[Mapping[str, object]]) -> _ScoreAccumulator:
             continue
         obs_raw = e.get("observation_type", "")
         obs = obs_raw.value if hasattr(obs_raw, "value") else str(obs_raw)
+        if obs not in {"negotiated", "offered"}:
+            continue
         _process_kex(e, obs, acc)
         _process_protocol(e, obs, acc)
         _process_cipher(e, obs, acc)
@@ -359,7 +342,9 @@ def _endpoint_factors(
         factors.append(
             ScoreFactor(
                 category=ScoreCategory.CIPHER,
-                factor=f"{len(all_weak)} weak ciphers",
+                factor="1 weak cipher family"
+                if len(all_weak) == 1
+                else f"{len(all_weak)} weak cipher families",
                 points=weak_penalty,
             )
         )

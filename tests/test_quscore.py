@@ -17,6 +17,7 @@ from qureddy.core.quscore import (
     ScoreFactor,
     calculate_quscore,
 )
+from tests._quscore_issuer import ec_leaf, observed
 
 
 class TestCalculateQuscore:
@@ -139,7 +140,7 @@ class TestCalculateQuscore:
     def test_certificate_ecdsa(self) -> None:
         """ECDSA-256 certificate scores correctly."""
         evidence = [
-            {"signature_algorithm": "ECDSA-256"},
+            ec_leaf(),
         ]
         result = calculate_quscore(evidence)
         assert result.certificate_points == 35
@@ -148,7 +149,7 @@ class TestCalculateQuscore:
     def test_certificate_ml_dsa(self) -> None:
         """ML-DSA-87 certificate earns maximum points."""
         evidence = [
-            {"signature_algorithm": "ML-DSA-87"},
+            observed("ML-DSA-87"),
         ]
         result = calculate_quscore(evidence)
         assert result.certificate_points == 90
@@ -184,7 +185,7 @@ class TestCalculateQuscore:
 
     def test_google_like_profile(self) -> None:
         """Google-like profile: hybrid PQ, TLS 1.3, some legacy."""
-        evidence = [
+        evidence: list[dict[str, object]] = [
             {"expected_group": "X25519MLKEM768", "observation_type": "negotiated"},
             {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
             {"protocol_version": "TLSv1.2", "observation_type": "offered"},
@@ -192,7 +193,7 @@ class TestCalculateQuscore:
             {"protocol_version": "TLSv1", "observation_type": "offered"},
             {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
             {"cipher_suite": "DES-CBC3-SHA", "observation_type": "offered"},
-            {"signature_algorithm": "ECDSA-256"},
+            ec_leaf(),
         ]
         result = calculate_quscore(evidence)
         assert result.score == 685
@@ -303,7 +304,7 @@ class TestScanSummaryIntegration:
                 {"expected_group": "X25519MLKEM768", "observation_type": "negotiated"},
                 {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
                 {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-                {"signature_algorithm": "ECDSA-256"},
+                ec_leaf(),
             ]
         )
 
@@ -325,7 +326,7 @@ class TestScanSummaryIntegration:
                 {"expected_group": "ML-KEM-1024", "observation_type": "negotiated"},
                 {"protocol_version": "TLSv1.3", "observation_type": "negotiated"},
                 {"cipher_suite": "TLS_AES_256_GCM_SHA384", "observation_type": "negotiated"},
-                {"signature_algorithm": "ML-DSA-87"},
+                observed("ML-DSA-87"),
             ]
         )
 
@@ -342,7 +343,7 @@ class TestScanSummaryIntegration:
         assert data["quscore"]["raw_score"] == 850
         assert data["quscore"]["score"] == 799
         assert data["quscore"]["rating"] == "A"
-        assert "leaf" in data["quscore"]["rating_description"]
+        assert "negotiation" in data["quscore"]["rating_description"]
 
     def test_quscore_excluded_when_none(self) -> None:
         """QuScore field is excluded from JSON when None."""

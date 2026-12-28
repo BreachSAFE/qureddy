@@ -45,11 +45,26 @@ def test_legacy_offer_requires_a_supported_group_and_cipher() -> None:
 
 @pytest.mark.parametrize(
     ("algorithm", "label", "points"),
-    [("RSA-4096", "RSA-4096", 30), ("RSA", "RSA-2048", 20), ("unlisted", "unlisted", 25)],
+    [
+        ("RSA", "RSA (issuer size unknown)", 0),
+        ("ecdsa-with-SHA384", "ECDSA (issuer size unknown)", 0),
+        ("unlisted", "unlisted (unscored)", 0),
+        ("ML-DSA-65", "ML-DSA-65", 65),
+    ],
 )
 def test_certificate_signature_labels(algorithm: str, label: str, points: int) -> None:
-    """Preserve signature labels and historical weights through repeated observations."""
-    row = {"signature_algorithm": algorithm}
+    """Only a signature on an observed leaf can earn the historical weight."""
+    bare = calculate_quscore([{"signature_algorithm": algorithm}])
+    assert bare.certificate_algorithm is None
+    assert bare.certificate_points == 0
+
+    row = {
+        "id": "leaf",
+        "asset_id": "endpoint",
+        "evidence_type": "tls.cert.signature",
+        "observation_type": "observed",
+        "certificate": {"certificate_role": "leaf", "signature_algorithm": algorithm},
+    }
     result = calculate_quscore([row, row])
     assert result.certificate_algorithm == label
     assert result.certificate_points == points
@@ -84,6 +99,19 @@ def test_cipher_factor_agrees_with_registry(suite: str, family: str | None) -> N
     assert score.weak_ciphers_found == ([family] if family else [])
     assert score.clean_legacy_bonus == (15 if family else 30)
     assert any(f.factor == "Zero weak ciphers" for f in score.factors) == (family is None)
+
+
+def test_weak_cipher_label_counts_distinct_families() -> None:
+    """Two 3DES suites produce one deduction. RC4 adds a second family."""
+    suites = ["DES-CBC3-SHA", "ECDHE-RSA-DES-CBC3-SHA"]
+    offers = [{"observation_type": "offered", "cipher_suite": suite} for suite in suites]
+    one = calculate_quscore(offers * 6)
+    assert one.legacy_penalty == -15
+    assert any(f.factor == "1 weak cipher family" for f in one.factors)
+
+    two = calculate_quscore([*offers, {"observation_type": "offered", "cipher_suite": "RC4-SHA"}])
+    assert two.legacy_penalty == -40
+    assert any(f.factor == "2 weak cipher families" for f in two.factors)
 
 
 def test_negotiated_cipher_supersedes_offer_in_either_order() -> None:

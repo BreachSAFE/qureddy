@@ -141,12 +141,3 @@ CIPHER_STRONG_PATTERNS: Final[tuple[tuple[str, str], ...]] = (
     ("AES-128-CBC", "AES-128-CBC"),
     ("AES128-SHA", "AES-128-CBC"),
 )
-
-CERT_PATTERNS: Final[tuple[tuple[str, str], ...]] = (
-    ("MLDSA87", "ML-DSA-87"),
-    ("DILITHIUM5", "ML-DSA-87"),
-    ("MLDSA65", "ML-DSA-65"),
-    ("DILITHIUM3", "ML-DSA-65"),
-    ("MLDSA44", "ML-DSA-44"),
-    ("DILITHIUM2", "ML-DSA-44"),
-)

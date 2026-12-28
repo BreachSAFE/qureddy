@@ -155,6 +155,16 @@ flowchart TD
 
 ### Fixed
 
+- A STARTTLS endpoint can earn the full TLS sweep bonus when the primary
+  runtime confirms TLS 1.3 and rejects all three earlier TLS versions, even
+  if the optional legacy helper lacks that upgrade mode. Missing probes,
+  timeouts and contradictory results still block this exception.
+- TLS QuScore uses the key that verifies the leaf signature to award RSA
+  and ECDSA points. An unknown issuer size earns zero points. Grade
+  descriptions no longer infer protocol support from a letter (#2058).
+- SSH grading requires a classified exchange in the server’s successful
+  offers. TLS and SSH reports check point values and evidence references
+  when reloaded.
 - TLS JSON reloads directly into `ScanResult`. The renderer no longer adds
   the undeclared `tls13_ciphersuites` array. Rich and JSONL still report
   each suite from its recorded evidence (#2055).

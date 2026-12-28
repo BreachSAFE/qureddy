@@ -7,11 +7,12 @@ from __future__ import annotations
 import io
 import json
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pytest
 
-from qureddy.core.models import HndlExposure, Readiness
+from qureddy.core.models import HndlExposure, Readiness, ScanResult
 from qureddy.core.targets import parse_ssh_target
 from qureddy.output.cbom import render_cbom
 from qureddy.output.rich4 import render_rich4
@@ -28,7 +29,7 @@ def _run(
     macs: tuple[str, ...] = (),
     strict_kex: bool = False,
     server_identity: SSHServerIdentity | None = None,
-):
+) -> ScanResult:
     offer = SSHOffer(
         server_banner="SSH-2.0-test",
         kex_algorithms=kex,
@@ -46,6 +47,7 @@ def _run(
 def test_offer_only_hybrid_and_classical_alternative_remain_unknown() -> None:
     r = _run(("mlkem768x25519-sha256", "curve25519-sha256"), ("ssh-ed25519",))
     assert r.summary.readiness is Readiness.UNKNOWN
+    assert r.summary.interpretation is not None
     assert r.summary.interpretation.axes.pqc_support.value == "unknown"
     assert r.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
     assert any(f.rule_id == "ssh.kex.hybrid_offered" for f in r.findings)
@@ -73,6 +75,7 @@ def test_pq_hybrid_with_classical_fallback_is_defeasible() -> None:
     rules = {finding.rule_id for finding in result.findings}
     assert "ssh.kex.hybrid_offered" in rules
     assert "ssh.kex.classical_alternative_offered" in rules
+    assert result.summary.interpretation is not None
     assert result.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
     assert "classical_kex_negotiated" not in result.summary.interpretation.reason_codes
     assert "Classical alternative accepted: curve25519-sha256" not in (
@@ -97,6 +100,7 @@ def test_kex_pseudo_marker_is_not_reported_as_classical_downgrade(marker: str) -
     rules = {finding.rule_id for finding in result.findings}
     assert "ssh.kex.hybrid_offered" in rules
     assert "ssh.kex.classical_alternative_offered" not in rules
+    assert result.summary.interpretation is not None
     assert result.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
 
 
@@ -109,6 +113,7 @@ def test_unrecognized_classical_kex_is_reported_as_downgrade(classical_kex: str)
     rules = {finding.rule_id for finding in result.findings}
     assert "ssh.kex.hybrid_offered" in rules
     assert "ssh.kex.classical_alternative_offered" in rules
+    assert result.summary.interpretation is not None
     assert result.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
 
 
@@ -125,6 +130,7 @@ def test_weak_hostkey_rolls_up_to_classically_weak() -> None:
     # PQ hybrid offered BUT weak ssh-dss host key -> classically_weak wins
     r = _run(("mlkem768x25519-sha256",), ("ssh-dss", "ssh-ed25519"))
     assert r.summary.readiness is Readiness.CLASSICALLY_WEAK
+    assert r.summary.interpretation is not None
     assert r.summary.interpretation.effective is Readiness.CLASSICALLY_WEAK
     rules = {f.rule_id for f in r.findings}
     assert "ssh.kex.hybrid_offered" in rules
@@ -141,6 +147,7 @@ def test_scanner_name_and_scheme() -> None:
 
 def test_weak_ssh_algorithm_is_visible_in_ciso_evaluation() -> None:
     result = _run(("mlkem768x25519-sha256",), ("ssh-rsa",))
+    assert result.summary.interpretation is not None
     evaluation = result.summary.interpretation.display.evaluation
     assert result.summary.interpretation.hygiene_status.value == "weak"
     assert evaluation.hardening == "Protocol hardening is required"
@@ -331,7 +338,7 @@ def test_weak_dss_hostkey_present_in_cbom_inventory() -> None:
     assert "crypto/algorithm/mlkem768x25519-sha256" in refs
 
 
-def _cbom_components(result) -> dict:
+def _cbom_components(result: ScanResult) -> dict[str, dict[str, Any]]:
     stream = io.StringIO()
     render_cbom(result, stream)
     payload = json.loads(stream.getvalue())
@@ -536,6 +543,7 @@ def test_weak_ssh_kex_algorithm_is_visible_in_ciso_evaluation() -> None:
 def test_hybrid_only_offer_cannot_claim_selected_protection() -> None:
     result = _run(("mlkem768x25519-sha256",), ("ssh-ed25519",))
     assert result.summary.readiness is Readiness.UNKNOWN
+    assert result.summary.interpretation is not None
     assert result.summary.interpretation.hndl_exposure is HndlExposure.UNKNOWN
     offered = next(f for f in result.findings if f.rule_id == "ssh.kex.hybrid_offered")
     assert offered.readiness is Readiness.UNKNOWN

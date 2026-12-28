@@ -350,12 +350,13 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
         raise ValueError(f"missing artifacts: {', '.join(missing)}")
 
     canonical = _load_canonical(run_dir, scanner, target)
+    # Give the evidence-specific diagnostic before canonical replay rejects a changed total.
+    validate_scores(canonical)
     result = validated_scan(canonical)
     if differences := certificate_differences(result, run_dir):
         raise ValueError(f"certificate evidence differs from scan.json in {', '.join(differences)}")
     scan = canonical["scan"]
     summary = canonical["summary"]
-    validate_scores(canonical)
     cbom = validate_cbom_file(run_dir / "scan.cdx.json")
     _validate_cbom_identity(cbom, scanner, target)
     _validate_cbom_summary(cbom, scan, summary)
