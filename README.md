@@ -121,7 +121,7 @@ Prioritize services that carry long-lived data and take the longest to upgrade.
 ## 2. Docker quick start
 
 Run the examples from any directory with Docker and registry access.
-`--pull=always» checks for the latest image. `--network none» keeps the
+`--pull=always` checks for the latest image. `--network none` keeps the
 scan itself offline. The inputs are inside the published image.
 
 **Inspect a classical certificate.**
@@ -212,9 +212,9 @@ public address to an indexer.
 
 ### 2.2 Offline certificate
 
-For a disconnected scan, run `docker pull docker.io/breachsafe/qureddy:latest»
-while connected. Once offline, replace `--pull=always» with `--pull=never»
-and keep `--network none». The local copy reflects the last successful pull.
+For a disconnected scan, run `docker pull docker.io/breachsafe/qureddy:latest`
+while connected. Once offline, replace `--pull=always` with `--pull=never`
+and keep `--network none`. The local copy reflects the last successful pull.
 
 The first quick start command inspects the issuer and **4096-bit RSA public key**
 of ISRG Root X1 in the image’s trust store.
@@ -517,7 +517,7 @@ by relationship. In the BadSSL graph, follow **3DES-EDE-CBC** to
 ## 6. Audit evidence
 
 Save all eleven report formats from the recorded email delivery. Run in a
-writable directory with a fresh `reports/delivery» path. Docker writes the
+writable directory with a fresh `reports/delivery` path. Docker writes the
 files to the host through the mounted directory.
 
 ```bash
@@ -529,8 +529,8 @@ docker run --rm --pull=always --network none \
   --output-dir /reports/delivery
 ```
 
-Open `reports/delivery/report.html» for the assessment. Use `scan.json»
-to trace findings to evidence and `scan.nuclei.jsonl» for DefectDojo.
+Open `reports/delivery/report.html` for the assessment. Use `scan.json`
+to trace findings to evidence and `scan.nuclei.jsonl` for DefectDojo.
 All reports share one scan result. Certificate files appear when the
 scan captures public certificates.
 
