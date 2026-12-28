@@ -26,6 +26,11 @@ Each field leads to a different standard.
 
 ## 1. Read an algorithm in a report
 
+[![A negotiated group identifies a key agreement. The issuer signature and subject public key identify separate certificate properties. CycloneDX maps those facts to components and relationships.](../diagrams/reference/algorithm-roles.svg)](../diagrams/reference/algorithm-roles.svg)
+
+<details>
+<summary>Choose the specification by the role of the observation</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Choose the specification by the role of the observation
@@ -40,6 +45,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 | Observation | Primary source | What to look up |
 | --- | --- | --- |
