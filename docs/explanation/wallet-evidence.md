@@ -3,7 +3,7 @@ SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 
-# Wallet scanner: architecture views
+# Wallet accounts and provider evidence
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -12,7 +12,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
 A [wallet scan](../reference/cli.md#6-qureddy-scan-wallet) has two identities.
 `target.subject` names the public account. `target.locator` names the
@@ -129,5 +129,5 @@ network packets.
 | Scanner to OpenSSL | A separate subprocess requests the primary provider's certificates when a supported executable is available. |
 | Scanner to disk | [Saved reports](../reference/cli.md#10-output-formats) can include the address, URLs, request details, response excerpts and provider certificates. Review those fields before sharing. |
 
-See the [data model](data-model.md) for the shared evidence and finding
-types and [scan identity](scan-identity.md) for matching records across runs.
+See the [data model](../architecture/data-model.md) for the shared evidence and finding
+types and [scan identity](../architecture/scan-identity.md) for matching records across runs.

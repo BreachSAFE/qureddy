@@ -69,7 +69,7 @@ The CLI owns file selection and bundle publication.
 | --- | --- | --- |
 | [TLS](legacy-openssl.md) and [IKE](../masterclasses/ike.md) | Local OpenSSL and `ike-scan` processes receive probe arguments and contact the target. | Parsed handshake or proposal evidence, tool details and coverage gaps |
 | [SSH](application-deep-dive.md#ssh) | A socket connection exchanges protocol identification with the server. | The server banner and pre-login algorithm offers |
-| [Wallet providers](wallet-scanner-views.md#4-trust-boundaries) | An indexer or RPC provider receives the public account identifier. | Account observations. A separate connection supplies provider certificate evidence. |
+| [Wallet providers](../explanation/wallet-evidence.md#4-trust-boundaries) | An indexer or RPC provider receives the public account identifier. | Account observations. A separate connection supplies provider certificate evidence. |
 | [DNS and email](dns-evidence.md#2-data-flow) | Live requests depend on the selected source, from DNS questions to a verified SMTP connection. | Publication records, message evidence or transport observations with separate scopes |
 | [Directory and image inventory](../../src/qureddy/scanners/artifact/adapter.py) | Theia receives a directory path or image reference. | A CycloneDX document checked by the adapter and passed through by the CLI |
 | [Document conversion](../../src/qureddy/output/document.py) | A local `breachsafe-pdf` process receives CBOM bytes on standard input. | HTML or PDF bytes |
@@ -278,7 +278,7 @@ to compare it across reports that carry the hash.
 | Did DNS prove a policy or a peer identity? | [DNS evidence and DANE](dns-evidence.md) and [email security](../how-to/scan/masterclass/email-security.md) |
 | Which TLS checks used the compatibility helper? | [Legacy OpenSSL](legacy-openssl.md) and [STARTTLS profiles](../reference/starttls-profiles.md) |
 | Did an IKE responder accept the proposal? | [IKE exchange walkthrough](../masterclasses/ike.md) |
-| Whose public key or certificate did a wallet scan find? | [Account and provider evidence](wallet-scanner-views.md) |
+| Whose public key or certificate did a wallet scan find? | [Account and provider evidence](../explanation/wallet-evidence.md) |
 
 </details>
 

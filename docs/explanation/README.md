@@ -21,6 +21,7 @@ Start with the [threat model](threat-model.md) to see which conclusions a scan s
 | Question | Explanation |
 | --- | --- |
 | Where do observations come from? | [How scanner evidence reaches a report](architecture.md) and [legacy OpenSSL coverage](../architecture/legacy-openssl.md) |
+| Which wallet observations came from the provider? | [Wallet accounts and provider evidence](wallet-evidence.md) |
 | Why can a DNS policy be ungraded? | [DNSSEC, DANE and publication evidence](../architecture/dns-evidence.md) |
 | What changes when a signed message is available? | [Mail policy, signatures and transport](../how-to/scan/masterclass/email-security.md#1-choose-the-evidence) |
 | How do fallback paths affect a TLS result? | [Harvest now, decrypt later](hndl.md) and [hybrid key exchange](why-hybrid-pq.md) |

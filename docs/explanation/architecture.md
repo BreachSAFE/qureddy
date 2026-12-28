@@ -118,7 +118,7 @@ to see what the scanner measured.
 
 For example, a wallet scan can inspect a public address and query an indexer.
 `target.subject` identifies the account and `target.locator` identifies the
-configured primary provider. The [certificate probe](../architecture/wallet-scanner-views.md#1-collection-sequence)
+configured primary provider. The [certificate probe](wallet-evidence.md#1-collection-sequence)
 checks that primary host even if a fallback provider answered the account query.
 
 ## 5. Coverage and completion

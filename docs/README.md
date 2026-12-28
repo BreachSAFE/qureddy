@@ -61,7 +61,7 @@ to distinguish a published TLSA record from an authenticated one.
 | --- | --- |
 | Network services | [TLS](how-to/scan-tls.md), [IP with SNI](how-to/scan-ip-with-sni.md), [SSH and SFTP](how-to/scan-ssh.md), [IKE](how-to/scan-ike.md) |
 | Certificates | [Compare an offline certificate with a live TLS report](how-to/sample-output.md#5-compare-certificate-and-tls-results) |
-| Public wallet addresses | [Wallet inputs and indexer options](reference/cli.md#6-qureddy-scan-wallet) |
+| Public wallet addresses | [Wallet inputs and indexer options](reference/cli.md#6-qureddy-scan-wallet) and [provider evidence](explanation/wallet-evidence.md) |
 | Software inventory | [Directory](reference/cli.md#7-qureddy-scan-dir) or [container image](reference/cli.md#8-qureddy-scan-image) |
 
 ## 2. Read and share results

@@ -33,7 +33,9 @@ follows the same paths through the Python packages and function calls.
 | [Scan and asset identity](scan-identity.md) | Which identifiers change on every run and how to match the same asset or finding across runs |
 | [OpenSSL runtimes](legacy-openssl.md) | How the two OpenSSL executables share TLS work and what happens when the legacy helper is missing |
 | [DNS and email evidence](dns-evidence.md) | How DNS observations support separate assessments of published policy and message delivery |
-| [Wallet scanner](wallet-scanner-views.md) | Which data goes to an indexer and why the provider’s certificate belongs to a separate connection |
+
+For account lookups and the separate provider TLS connection, see
+[Wallet accounts and provider evidence](../explanation/wallet-evidence.md).
 
 ## Scanner and service map
 
