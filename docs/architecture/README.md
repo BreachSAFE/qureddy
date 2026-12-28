@@ -51,7 +51,7 @@ across the 300–850 QuScore range.
 | Why does a DNS report show earned units without a grade? | [Seven DNS controls](dns-evidence.md#standalone-dns-scoring-budget) |
 | What can DNS records tell me about a mail delivery? | [DNS and email evidence](dns-evidence.md) · [Email source selection](application-deep-dive.md#email-routing-and-score-scopes) |
 | Which wallet observations belong to the provider? | [Wallet accounts and provider evidence](../explanation/wallet-evidence.md) |
-| Which exports include the underlying evidence? | [Report formats](architecture.md#choose-a-report-format) · [Zero findings across three exports](data-model.md#31-the-projection-boundary) |
+| Which exports include the underlying evidence? | [Report formats](architecture.md#choose-a-report-format) · [Trace DKIM and SMTP findings across exports](data-model.md#31-how-findings-appear-in-each-export) |
 
 [Browse the diagram library](../diagrams/README.md) ·
 [Explore illustrated guides](../diagrams/guides.md)

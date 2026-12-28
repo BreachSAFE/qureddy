@@ -289,8 +289,7 @@ A standalone `.eml` reports malformed DKIM headers. When valid and malformed
 signatures appear together, both files and pipes preserve the valid signatures
 at their original positions. A pipe with only malformed signatures exits 4.
 QuReddy also reports physical header lines over 998 octets and binary
-content indicators. A binary indicator alone says nothing about an
-attachment's safety.
+content indicators. Use an attachment scanner to assess file safety.
 
 An MX answer containing only `0 .` declares that the domain accepts no
 inbound mail under [RFC 7505 §3](https://www.rfc-editor.org/rfc/rfc7505.html#section-3).

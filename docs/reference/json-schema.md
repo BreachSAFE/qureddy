@@ -431,7 +431,7 @@ The [shipped finding registry](../../src/qureddy/data/registry.json) has
 two lookup tables. `rules` uses the finding’s `rule_id`. A rule can
 reference a weakness in `cwe`, which provides its name and any configured
 CVSS defaults. A finding with an explicit score keeps it. Missing CVSS
-data is unknown. A missing CWE mapping says nothing about assessment coverage.
+data is unknown. Check `coverage[]` for the outcome of each recorded check.
 
 When creating a finding, QuReddy keeps the scanner’s measurements and adds
 distinct guidance and citations. DNS and email retain their scanner wording,
@@ -802,12 +802,13 @@ NIST category, and there is no host key offer. The
 `tls13_ciphersuite` rows and a final `scan_summary` object. Each suite
 row carries the `evidence_id` of the explicit probe, including failed or
 declined attempts. The summary repeats TLS `transport_mode` and preserves
-a null `starttls_mode` for direct TLS. It keeps zero-finding failures
-visible. IKE summaries include typed probe and dependency rows.
+a null `starttls_mode` for direct TLS. Check `status` and `failure_category`
+for collection errors. IKE summaries include typed probe and dependency rows.
 
 `--format nuclei` emits one Nuclei `ResultEvent` per finding. It places
 the same finding hash in `matcher-name` and `meta["qureddy:finding_hash"]`.
-A scan with no findings produces an empty Nuclei file.
+If the Nuclei file is empty, check `finding_count` and `status` in the
+native JSONL summary from the same run.
 
 For the [SSH example](#12-ssh-example), the JSONL finding carries the
 offered name in `info.metadata.algorithm` and sets

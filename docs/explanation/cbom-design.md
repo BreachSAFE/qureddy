@@ -92,12 +92,10 @@ all three components would count that certificate observation three times.
 | Did the scan finish, and which checks ran? | `qureddy:scan.status`, any failure category and all `qureddy:scan.coverage` entries |
 | What does the score measure? | The [method, scope and factor sources](../reference/cbom.md#3-metadata) for that assessment |
 
-A DNS policy report can contain a score breakdown and no cryptographic
-components. A TLSA digest can add a hash algorithm to the inventory without
-any SMTP connection. A verified SMTP session can establish a peer identity
-even when the local certificate parser could not inventory the leaf. Read
-the [source and coverage](../reference/cbom.md#dns-and-email-evidence)
-before interpreting the presence or absence of an asset.
+For DNS policy, read the score breakdown in metadata. To trace a hash
+algorithm to a published TLSA record, follow its evidence occurrences.
+For the identity of the mail server that answered, check the verified
+SMTP session and its [certificate coverage](../reference/cbom.md#dns-and-email-evidence).
 
 ## 4. Decision: native structures (settled)
 

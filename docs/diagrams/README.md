@@ -30,7 +30,7 @@ The maps below trace a scan through the application and into a report.
 - [DNS control weights and eligibility for QuScore](architecture/dns-score.svg)
 - [SSH from the command handler to Rich](architecture/ssh-rich.svg)
 - [Model relationships](architecture/model-relationships.svg)
-- [JSON, JSONL and Nuclei with zero findings](architecture/zero-findings.svg)
+- [Two delivery findings in JSON, JSONL and Nuclei](architecture/delivery-exports.svg)
 - [Posture evaluation](architecture/posture-evaluation.svg)
 - [Catalog and probe plan](architecture/probe-plan.svg)
 - [Coverage states for a legacy cipher sweep](architecture/tls-coverage.svg)

@@ -309,16 +309,15 @@ of a native scan at different levels.
 | Record | Meaning |
 | --- | --- |
 | [Process exit code](../reference/exit-codes.md) | Whether the command completed successfully. An optional TLS probe may fail while the command succeeds. |
-| [`scan.status` and `coverage[]`](../../src/qureddy/core/coverage.py) | The run status and, where available, the outcome of each check. A skipped check and a clean check can both produce zero findings. |
+| [`scan.status` and `coverage[]`](../../src/qureddy/core/coverage.py) | Run status and the outcome of each recorded check. For a partial or skipped check, read `coverage[].reason`. |
 | [`summary.quscore_reason`](../../src/qureddy/core/score_policy.py) | Why an assessment is unavailable or limited. For example, IKE has no grading method, while DNS needs measurements for all seven controls. |
 
 ## 3. Report generation and publication
 
 The [CLI renderer](../../src/qureddy/cli/_render.py) passes one result to
 each selected writer. Native JSON keeps the evidence graph. Nuclei, CSV
-and OCSF export findings, so an empty finding export can accompany a
-report full of observations. The CBOM builder maps the same evidence to
-components, relationships and annotations.
+and OCSF export one record per finding. The CBOM builder maps observations
+to components and relationships, then attaches findings as annotations.
 
 ### Choose a report format
 

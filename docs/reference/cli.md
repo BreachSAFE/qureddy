@@ -891,8 +891,9 @@ In SARIF, `runs[].properties` records the scan target in
 `qureddy:target.locator`. When present, `qureddy:assessment` describes the
 run assessment and `qureddy:assessment.locator` identifies what it grades.
 For example, a domain scan can select one delivery as its primary assessment.
-A run with no findings retains its assessment without creating an alert.
-OCSF emits one event per finding, so an empty result produces an empty file.
+
+To verify an OCSF export, compare the event count with `summary.finding_count`
+in the JSON report from the same run. Each finding produces one event.
 
 ## 11. Output streams
 

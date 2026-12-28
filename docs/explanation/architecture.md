@@ -141,7 +141,7 @@ negotiation still counts. The certificate remains unassessed.
   [failure category](../reference/failure-categories.md) can explain a gap.
 - `summary` reports the assessment for that scope. A confirmed missing DNS
   policy can earn zero for a control. A failed lookup can instead leave the
-  whole DNS assessment ungraded, even with no findings.
+  whole DNS assessment ungraded.
 
 ## 6. Report publication
 
@@ -163,7 +163,7 @@ same run. A matching rule or algorithm can appear on several findings.
 | [`scan.jsonl`](../../src/qureddy/output/jsonl_finding.py) | `finding_hash` on each finding line | `info.metadata.evidence_ids`. Skip TLS 1.3 suite rows and the final summary when counting findings. |
 | [`scan.csv`](../../src/qureddy/output/csv_fields.py) | `finding_hash` column | `evidence_ids` contains space-separated IDs. The [primary evidence](../../src/qureddy/output/csv_prisma.py) supplies individual observation columns. |
 | [`scan.nuclei.jsonl`](../../src/qureddy/output/nuclei_jsonl.py) | `matcher-name` | Read `meta["qureddy:evidence_ids"]`. Nuclei emits one event per finding and no summary. |
-| [`scan.sarif`](../../src/qureddy/output/sarif.py) | `runs[].results[].fingerprints.finding_hash` | Read `properties.evidence_ids` on that result. The run can retain an assessment even with no findings. |
+| [`scan.sarif`](../../src/qureddy/output/sarif.py) | `runs[].results[].fingerprints.finding_hash` | Read `properties.evidence_ids` on that result. Find the assessment in `runs[].properties["qureddy:assessment"]`. |
 | [`scan.ocsf.jsonl`](../../src/qureddy/output/ocsf.py) | Find the `enrichments[]` entry named `finding_info.uid`. Read `data.finding_hash`. | The same entry holds `data.evidence_ids`. The event’s `finding_info.uid` holds the native finding ID. |
 | [`scan.cdx.json`](../../src/qureddy/output/cbom_findings.py) | Find the hash in `annotations[].text`. | Follow `subjects[]` to a `bom-ref`. The annotation uses [inventory evidence keys](../reference/cbom-occurrence-provenance.md). An observation can support a finding without creating its own component. |
 
@@ -181,7 +181,7 @@ For the human-readable reports, check the input to each writer.
 | Report | Source and limits |
 | --- | --- |
 | [Rich4](posture-status-model.md#7-rich4-translation-guide) | Sections depend on evidence and verbosity. The bundle saves full detail in `scan.rich.txt`. |
-| [Markdown](markdown-output-architecture.md) | `scan.md` follows native field paths. `cbom.md` presents the inventory. A DNS policy can have observations and zero cryptographic components. |
+| [Markdown](markdown-output-architecture.md) | `scan.md` follows native field paths. `cbom.md` presents the inventory. For DNS policy findings, check annotations on `endpoint`. |
 | [HTML and PDF](../../src/qureddy/output/document.py) | The converter reads the exact bytes of `scan.cdx.json` to produce `report.html` and `report.pdf` in a bundle. |
 
 ### Trace a missing field
