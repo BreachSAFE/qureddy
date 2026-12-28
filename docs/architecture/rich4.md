@@ -1,5 +1,9 @@
 # Rich4 output architecture
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 ## Contents
 
 1. [Purpose](#purpose)
@@ -33,6 +37,19 @@ The renderer reads canonical assets, evidence, findings, summary interpretation,
 receipts, dependencies, and scan provenance. It never imports a protocol scanner to interpret
 an algorithm or policy result. Referential integrity is checked before any table is emitted:
 duplicate IDs and dangling asset/evidence references fail closed.
+
+```mermaid
+flowchart TD
+    accTitle: Reference checks before Rich output
+    accDescr: Rich indexes assets, evidence and findings. A duplicate ID or missing reference stops the renderer before it prints any tables.
+    scan["ScanResult"]:::focus --> ids{"Unique IDs in each index?"}
+    ids -->|No| reject["Stop before printing"]
+    ids -->|Yes| links{"All references resolve?"}
+    links -->|No| reject
+    links -->|Yes| render["Render Rich tables"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 The canonical model currently does not carry a resolved IP, collector capability list, or a
 separate collector field on `Finding`. Rich4 does not invent those values: it shows the

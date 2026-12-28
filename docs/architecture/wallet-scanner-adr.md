@@ -5,6 +5,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # ADR: Wallet scanner, and the claims a wallet finding may make
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 **Status:** Proposed
 
 ## Contents
@@ -84,6 +88,19 @@ Introduce no grading scale. The engine already carries `nist_quantum_security_le
 
 This section is normative for the wallet scanner. A finding that breaks a rule here is a defect
 even when every test passes.
+
+```mermaid
+flowchart TD
+    accTitle: Proposed rules for wallet evidence
+    accDescr: The proposal reserves observed for bytes the scanner read. Protocol deductions are inferred. Missing evidence is not testable, and a bounded sample requires a separate coverage finding.
+    claim["Proposed wallet finding"]:::focus --> basis{"What supports the claim?"}
+    basis -->|Bytes read| measured["OBSERVED"]:::result
+    basis -->|Protocol rules| derived["INFERRED"]:::result
+    basis -->|Missing evidence| absent["NOT_TESTABLE"]
+    claim -->|Bounded sample| coverage["Report examined and available counts"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | # | Rule |
 |---|---|

@@ -2,6 +2,10 @@
 
 # DNS evidence and domain reports
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 [`scan dns`](../reference/cli.md#mail-domain-dns) and `scan email` share
 mail route collection and DNS evidence. The DNS command accepts a domain,
 a configured [loopback zone](../reference/cli.md#local-mail-dns) or a saved file.
@@ -40,6 +44,28 @@ to that domain. A resolver measurement would need its own endpoint identity.
 
 ```mermaid
 flowchart TD
+    accTitle: Shared DNS evidence and separate assessments
+    accDescr: Live DNS responses, validated snapshots and email receipts use the same DNS record model. The DNS assessment grades publications. Email policy evaluation links to the relevant observations.
+    live["Live DNS responses"] --> records["DNSRecord"]:::focus
+    snapshot["DNS snapshot file"] -->|Validate| records
+    receipt["EmailReceipt"] -->|Shared observations| records
+    records --> evidence["dns_evidence"]
+    evidence -->|scan dns| assess["assess_dns"]
+    receipt --> policy["Email policy evaluation"]
+    evidence -. email references .-> policy
+    assess --> scan["ScanResult"]:::result
+    policy --> scan
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+<details>
+<summary>Expand the DNS and email flow through policy checks, coverage and report formats</summary>
+
+```mermaid
+flowchart TD
+    accTitle: Detailed DNS and email evidence flow
+    accDescr: The diagram traces DNS lookups, saved evidence and email policy through asset creation, coverage, findings and canonicalization to the report formats.
     A["Email receipt or collector"] -->|validate| M["EmailReceipt"]
     U["Mail domain"] -->|system resolver or trusted validator| V["TXT, MX and applicable SMTP TLSA"]
     Q["Configured .test zone"] -->|loopback DNS, pin or validator| V
@@ -80,6 +106,8 @@ flowchart TD
     C -->|parsed tags| O
     O -->|effective request| I
 ```
+
+</details>
 
 The [DNS importer](../../src/qureddy/scanners/dns/report.py) validates the
 file and binds every owner to its domain. It delegates to the same coverage

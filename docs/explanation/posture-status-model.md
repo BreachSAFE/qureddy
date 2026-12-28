@@ -2,6 +2,10 @@
 
 # Posture status model
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 QuReddy reports several related but independent security statuses. This page explains how
 observations become findings, signals, posture axes, HNDL assessments, and CISO-facing
 evaluation text. It also distinguishes the implemented global IKE boundary from the proposed
@@ -191,27 +195,28 @@ make severity and evidence state scannable. It does not create a second posture 
 
 ```mermaid
 flowchart TD
+    accTitle: How Rich4 receives the canonical assessment
+    accDescr: The collector supplies evidence. Evidence and findings drive independent posture assessments. Rich4, JSON, JSONL and CBOM all read the resulting ScanResult.
     Target["Scan target"] --> Collector["Protocol collector"]
-    Collector --> Evidence["Evidence"]
+    Collector --> Evidence["Evidence"]:::focus
     Evidence --> Findings["Findings"]
     Evidence --> Signals["Semantic signals"]
     Findings --> Signals
-
-    Signals --> Readiness["Readiness rollup"]
+    Signals --> Readiness["Readiness"]
     Signals --> Axes["Posture axes"]
     Signals --> HNDL["HNDL exposure"]
-    Signals --> Hygiene["Protocol hygiene"]
-
-    Evidence --> Result["Canonical ScanResult"]
+    Signals --> Hygiene["Hygiene"]
+    Evidence --> Result["Canonical ScanResult"]:::result
     Findings --> Result
     Readiness --> Result
     Axes --> Result
     HNDL --> Result
     Hygiene --> Result
-
     Result --> Rich4["Rich4"]
-    Result --> JSON["JSON / JSONL"]
+    Result --> JSON["JSON and JSONL"]
     Result --> CBOM["CycloneDX CBOM"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 The same canonical value is therefore available to a terminal operator, a machine consumer,
@@ -258,17 +263,18 @@ readiness and severity values.
 
 ```mermaid
 flowchart TD
-    TLS13["TLS 1.3"]
-
-    TLS13 --> HybridProbe["Hybrid readiness probe"]
-    HybridProbe --> MLKEM["X25519MLKEM768 negotiated"]
-    MLKEM --> HybridInfo["info"]
-    MLKEM --> HybridReady["transitional_hybrid"]
-
+    accTitle: Readiness and severity for two TLS 1.3 probes
+    accDescr: The hybrid probe records transitional_hybrid at info severity. The classical control records quantum_vulnerable at low severity. Each finding retains both values.
+    TLS13["TLS 1.3"]:::focus --> HybridProbe["Hybrid readiness probe"]
+    HybridProbe --> MLKEM["X25519MLKEM768 negotiated"]:::result
+    MLKEM -->|Severity| HybridInfo["info"]
+    MLKEM -->|Readiness| HybridReady["transitional_hybrid"]
     TLS13 --> ClassicalProbe["Classical control probe"]
-    ClassicalProbe --> X25519["X25519 negotiated"]
-    X25519 --> ClassicalLow["low"]
-    X25519 --> ClassicalReady["quantum_vulnerable"]
+    ClassicalProbe --> X25519["X25519 negotiated"]:::result
+    X25519 -->|Severity| ClassicalLow["low"]
+    X25519 -->|Readiness| ClassicalReady["quantum_vulnerable"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 | Finding | Readiness | Severity | Interpretation |
@@ -296,22 +302,22 @@ visual age cues only; they are not severity or readiness values.
 
 ```mermaid
 flowchart TD
-    Evidence["Evidence record"]
-    Evidence --> Negotiated["Negotiated"]
-    Evidence --> Offered["Offered"]
-    Evidence --> Observed["Observed"]
-    Evidence --> Inferred["Inferred"]
-    Evidence --> NotOffered["Not offered"]
-    Evidence --> NotTestable["Not testable"]
-    Evidence --> NoResponse["No response"]
-
-    Negotiated --> Direct["Direct protocol selection"]
-    Offered --> Capability["Capability exposure"]
-    Observed --> Direct
-    Inferred --> Derived["Derived conclusion"]
-    NotOffered --> Negative["Confirmed negative capability"]
-    NotTestable --> Unresolved["Unresolved test"]
-    NoResponse --> Unresolved
+    accTitle: How to read the seven evidence states
+    accDescr: Negotiated records a protocol selection. A capability check distinguishes an offer from an explicit rejection. Other facts can be observed or inferred. A check that could not run or got no reply remains unresolved.
+    Record["Evidence record"]:::focus --> Resolved{"Check resolved?"}
+    Resolved -->|Yes| Kind{"What did it establish?"}
+    Resolved -->|No| Gap{"Why unresolved?"}
+    Gap -->|Test unavailable| Untested["Not testable"]
+    Gap -->|No usable reply| Silent["No response"]
+    Kind -->|Protocol selection| Negotiated["Negotiated"]:::result
+    Kind -->|Capability| Option{"Option available?"}
+    Kind -->|Other fact| Source{"How established?"}
+    Option -->|Yes| Offered["Offered"]
+    Option -->|Explicit rejection| Rejected["Not offered"]
+    Source -->|Directly| Observed["Observed"]
+    Source -->|By deduction| Inferred["Inferred"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 Rich4 uses the following state palette:
@@ -374,15 +380,18 @@ severity value and it is not a readiness verdict.
 ### 7.8 Provenance and identifiers
 
 ```mermaid
-flowchart LR
+flowchart TD
+    accTitle: Tracing identifiers through a scan
+    accDescr: Follow the scan and asset IDs to the evidence. The evidence records the runtime and probe role. A finding links to the rule ID and a stable hash for deduplication.
     Scan["scan_id"] --> Asset["asset_id"]
-    Asset --> Evidence["evidence_id"]
-    Evidence --> Finding["finding_id"]
-    Finding --> Hash["finding_hash"]
-
+    Asset --> Evidence["evidence_id"]:::focus
     Evidence --> Runtime["runtime"]
+    Evidence --> Finding["finding_id"]
     Evidence --> Probe["probe_role"]
     Finding --> Rule["rule_id"]
+    Finding --> Hash["finding_hash"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 | Identifier | Purpose |
@@ -401,16 +410,18 @@ target identity is unchanged.
 
 ```mermaid
 flowchart TD
-    Result["One immutable ScanResult"]
-    Result --> Rich4["Rich4"]
-    Result --> JSON["JSON"]
-    Result --> JSONL["JSONL / Nuclei"]
+    accTitle: Who consumes each report format
+    accDescr: Rich4 serves terminal users, JSON and native JSONL serve machine consumers, Nuclei JSONL feeds DefectDojo and the visualizer reads the CycloneDX inventory.
+    Result["One immutable ScanResult"]:::focus --> Rich4["Rich4"]
+    Result --> JSON["JSON and JSONL"]
+    Result --> Nuclei["Nuclei JSONL"]
     Result --> CBOM["CycloneDX CBOM"]
-
-    Rich4 --> Operator["Human operator"]
+    Rich4 --> Operator["Operator"]
     JSON --> API["Machine consumer"]
-    JSONL --> DefectDojo["DefectDojo"]
-    CBOM --> Viewer["BreachSAFE CBOM Visualizer"]
+    Nuclei --> DefectDojo["DefectDojo"]
+    CBOM --> Viewer["BreachSAFE CBOM<br/>Visualizer"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 The following fields retain the same meaning in every projection:

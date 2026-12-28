@@ -1,5 +1,9 @@
 # Scan and asset identity
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 ## Contents
 
 1. [Scope](#scope)
@@ -44,6 +48,20 @@ subject, STARTTLS mode, and protocol. Its visible form is
 `qr-asset-<bounded-hint>-<20-hex>`. `scan_id` contains a bounded target hint,
 UTC second timestamp, and 80 bits from `secrets.token_hex`. The digest is the
 identity mechanism. The hint is for operators and is bounded and sanitized.
+
+```mermaid
+flowchart TD
+    accTitle: Two scans of the same logical asset
+    accDescr: One asset ID links both scans. Each execution has its own scan ID with a target hint, UTC timestamp and random suffix.
+    target["Same logical target"] --> first["First scan"]
+    target --> repeat["Repeat scan"]
+    first --> one["First scan ID"]:::result
+    first --> asset["Same asset ID"]:::focus
+    repeat --> asset
+    repeat --> two["New scan ID"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## Evidence and finding identity
 

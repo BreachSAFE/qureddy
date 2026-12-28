@@ -5,6 +5,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # Markdown output architecture
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 QuReddy emits two retrieval-oriented Markdown documents beside its machine
 artifacts. Each document has one source of truth and a stable structure for
 operators and document-indexing systems.
@@ -20,18 +24,17 @@ operators and document-indexing systems.
 
 ## 1. Output map
 
-```text
-                         ScanResult
-                      ┌──────┴──────┐
-                      │             │
-                      ▼             ▼
-              native scan.md   CBOM builder
-                                    │
-                                    ▼
-                           final CycloneDX payload
-                              ┌─────┴─────┐
-                              ▼           ▼
-                       scan.cdx.json  native cbom.md
+```mermaid
+flowchart TD
+    accTitle: Sources of the two Markdown documents
+    accDescr: The scan document reads ScanResult directly. The inventory document and the CycloneDX JSON file share the same validated payload.
+    scan["ScanResult"]:::focus --> report["scan.md"]:::result
+    scan --> builder["CBOM builder"]
+    builder --> payload["Validated CycloneDX payload"]
+    payload --> json["scan.cdx.json"]
+    payload --> inventory["cbom.md"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 The scan and CBOM documents are related but different projections. The scan

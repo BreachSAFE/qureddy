@@ -1,5 +1,9 @@
 # Legacy OpenSSL compatibility helper
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 QuReddy keeps OpenSSL 1.0.2u as an isolated compatibility helper for the
 default legacy-cipher and STARTTLS evidence collection lane. It is not the
 production TLS implementation and is not placed on `PATH`.
@@ -35,6 +39,23 @@ compatibility lane, and certificate collection execute concurrently. Results
 are merged in deterministic order so JSON, JSONL, CBOM, and Rich projections
 remain reproducible while the network probes do not unnecessarily wait on one
 another.
+
+```mermaid
+flowchart TD
+    accTitle: How QuReddy combines TLS evidence
+    accDescr: Modern protocol probes, the optional compatibility helper and certificate collection contribute to a single ordered result. A missing helper leaves a coverage warning.
+    scan["TLS scan"]:::focus --> modern["Modern OpenSSL probes"]
+    scan --> helper{"Legacy helper available?"}
+    scan --> cert["Certificate collection"]
+    helper -->|Yes| legacy["Compatibility probes"]
+    helper -->|No| warning["Incomplete coverage warning"]
+    modern --> merge["Ordered scan result"]:::result
+    legacy --> merge
+    warning --> merge
+    cert --> merge
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## Coverage and limits
 

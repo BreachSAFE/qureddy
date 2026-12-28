@@ -2,13 +2,17 @@
 
 # Architecture
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 
-QuReddy has three endpoint scanners behind one typed result model. The TLS path
+This page traces TLS, SSH and IKE through one typed result model. The TLS path
 uses local OpenSSL subprocesses, SSH uses a direct socket, and IKE uses a bounded
 stock `ike-scan` adapter. Rich, JSON, JSONL, and CycloneDX renderers consume the
 same `ScanResult` and do not perform collection. `--output-dir` executes one scan
-and fans that result out to all supported projections.
+and saves the [standard bundle and any additional formats](../../README.md#5-output-formats-defectdojo-and-cboms).
 
 ## Contents
 
@@ -30,122 +34,35 @@ and fans that result out to all supported projections.
 ## 1. Component map
 
 ```mermaid
-flowchart TB
-    subgraph cli ["src/qureddy/cli/"]
-        main["main.py"]
-        tls_cli["scan.py"]
-        ssh_cli["ssh.py"]
-        ike_cli["ike.py"]
-        execute["_execute.py"]
-        render["_render.py"]
-        errors["_errors.py"]
-    end
-
-    subgraph core ["src/qureddy/core/"]
-        contracts["contracts.py"]
-        registry["registry.py"]
-        models["models.py"]
-        targets["targets.py"]
-        policy["policy.py"]
-        retry["retry.py"]
-        status["status.py"]
-        certificate["certificate.py"]
-    end
-
-    subgraph tls ["src/qureddy/scanners/tls/"]
-        tls_scanner["scanner.py"]
-        openssl_probe["openssl_probe/"]
-        legacy["legacy_probe.py"]
-        cert_probe["cert_probe.py"]
-        tls_parse["parse.py"]
-        tls_summary["_summary.py"]
-    end
-
-    subgraph collectors ["src/qureddy/collectors/"]
-        native["native.py"]
-    end
-
-    subgraph ssh ["src/qureddy/scanners/ssh/"]
-        ssh_scanner["scanner.py"]
-        ssh_probe["probe.py"]
-        ssh_classify["classify.py"]
-    end
-
-    subgraph ike ["src/qureddy/scanners/ike/"]
-        ike_scanner["scanner.py"]
-        ike_adapter["adapter.py"]
-        ike_process["execution.py"]
-        ike_parse["parser.py"]
-        ike_classify["classify.py"]
-    end
-
-    subgraph common ["src/qureddy/scanners/common/"]
-        rollup["rollup.py"]
-        assets["assets.py"]
-    end
-
-    subgraph output ["src/qureddy/output/"]
-        rich["rich4/"]
-        json["json.py"]
-        jsonl["jsonl.py"]
-        cbom["cbom.py"]
-        semantics["cbom_semantics.py"]
-    end
-
-    main --> tls_cli
-    main --> ssh_cli
-    main --> ike_cli
-    tls_cli --> execute
-    ssh_cli --> execute
-    ike_cli --> execute
-    tls_cli --> contracts
-    ssh_cli --> contracts
-    ike_cli --> contracts
-    execute --> registry
-    registry --> native
-    registry --> ike_scanner
-    native --> tls_scanner
-    native --> ssh_scanner
-    execute --> render
-
-    tls_scanner --> openssl_probe
-    tls_scanner --> legacy
-    tls_scanner --> cert_probe
-    tls_scanner --> tls_parse
-    tls_scanner --> tls_summary
-    tls_scanner --> policy
-    tls_scanner --> retry
-
-    ssh_scanner --> ssh_probe
-    ssh_scanner --> ssh_classify
-    ike_scanner --> ike_adapter
-    ike_adapter --> ike_process
-    ike_adapter --> ike_parse
-    ike_scanner --> ike_classify
-    tls_scanner --> rollup
-    tls_scanner --> assets
-    ssh_scanner --> rollup
-    ssh_scanner --> assets
-    ike_scanner --> rollup
-    ike_scanner --> assets
-
-    tls_cli --> targets
-    ssh_cli --> targets
-    ike_cli --> targets
-    tls_scanner --> models
-    ssh_scanner --> models
-    ike_scanner --> models
-    cert_probe --> certificate
-
-    render --> rich
-    render --> json
-    render --> jsonl
-    render --> cbom
-    cbom --> semantics
-    rich --> models
-    json --> models
-    jsonl --> models
-    cbom --> models
+flowchart TD
+    accTitle: Endpoint scan modules under src/qureddy
+    accDescr: CLI commands use the core contracts and registry. The TLS, SSH and IKE scanners share asset and summary code. Each renderer reads the same result model.
+    Main["src/qureddy/cli/main.py"]:::focus --> Commands["cli/scan.py, ssh.py, ike.py"]
+    Commands --> Input["core/targets.py<br/>contracts.py"]
+    Commands --> Run["cli/_execute.py<br/>_errors.py"]
+    Input --> Registry["core/registry.py"]
+    Run --> Registry
+    Registry --> Native["collectors/native.py"]
+    Native --> TLS["scanners/tls/scanner.py"]
+    Native --> SSH["scanners/ssh/scanner.py"]
+    Registry --> IKE["scanners/ike/scanner.py"]
+    TLS --> Probes["openssl_probe/<br/>legacy_probe.py<br/>cert_probe.py"]
+    Probes --> Rules["parse.py, _summary.py<br/>core/policy.py, retry.py"]
+    Probes -->|Certificate| Cert["core/certificate.py"]
+    SSH --> Socket["probe.py<br/>classify.py"]
+    IKE --> Adapter["adapter.py<br/>classify.py"]
+    Adapter --> Tool["execution.py<br/>parser.py"]
+    Rules --> Shared["scanners/common/<br/>assets.py, rollup.py"]
+    Socket --> Shared
+    Tool --> Shared
+    Shared --> Model["core/models.py<br/>status.py"]:::result
+    Model --> Render["cli/_render.py"]
+    Render --> Rich["output/rich4/"]
+    Render --> JSON["output/json.py<br/>jsonl.py"]
+    Render --> CBOM["output/cbom.py"]
+    CBOM --> Checks["output/cbom_semantics.py"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 ## 2. Dependency direction
@@ -176,27 +93,25 @@ the certificate observation captured during the TLS scan.
 
 ```mermaid
 sequenceDiagram
+    accTitle: TLS collection and evaluation
+    accDescr: The CLI parses the target. The TLS scanner checks local OpenSSL capabilities, runs separate probes, and passes observations and failures to policy evaluation before rendering.
     participant C as CLI
-    participant T as Target parser
     participant S as TLS scanner
     participant O as OpenSSL probes
-    participant P as Policy and summary
-    participant R as Renderer
-
-    C->>T: parse TLS target and SNI
-    T-->>C: normalized ScanTarget
-    C->>S: scan target
-    S->>O: resolve and check OpenSSL
-    O-->>S: local dependency evidence
-    S->>O: hybrid TLS 1.3 probe
-    S->>O: classical TLS 1.3 control
-    S->>O: legacy protocol sweep
-    S->>O: leaf certificate probe
-    O-->>S: parsed observations and typed failures
-    S->>P: classify evidence and roll up summary
-    P-->>S: findings and ScanSummary
+    participant P as Policy
+    C->>C: Parse target and SNI
+    C->>S: Normalized ScanTarget
+    S->>O: Check local OpenSSL
+    O-->>S: Dependency evidence
+    S->>O: TLS 1.3 hybrid probe
+    S->>O: TLS 1.3 classical control
+    S->>O: Legacy protocol sweep
+    S->>O: Leaf certificate probe
+    O-->>S: Parsed observations<br/>and typed failures
+    S->>P: Classify and summarize
+    P-->>S: Findings and ScanSummary
     S-->>C: ScanResult
-    C->>R: render selected format
+    C->>C: Render selected format
 ```
 
 Every OpenSSL invocation uses an argument vector, an explicit timeout, and
@@ -213,20 +128,19 @@ successful operation does not erase another operation's failure.
 
 ```mermaid
 sequenceDiagram
+    accTitle: SSH and SFTP offer collection
+    accDescr: The socket probe reads the server identification and KEXINIT offer. The scanner classifies the advertised exchange methods and host keys before the CLI renders the result.
     participant C as CLI
-    participant T as Target parser
     participant S as SSH scanner
-    participant P as SSH socket probe
+    participant P as Socket probe
     participant R as Renderer
-
-    C->>T: parse SSH or SFTP endpoint
-    T-->>C: normalized ScanTarget
-    C->>S: scan target
-    S->>P: connect with timeout
-    P-->>S: server identification and KEXINIT offer
-    S->>S: classify key exchange and host keys
+    C->>C: Parse SSH or SFTP target
+    C->>S: Normalized ScanTarget
+    S->>P: Connect with timeout
+    P-->>S: Server identification<br/>and KEXINIT offer
+    S->>S: Classify key exchanges<br/>and host keys
     S-->>C: ScanResult
-    C->>R: render selected format
+    C->>R: Render selected format
 ```
 
 The probe does not authenticate, invoke an SSH client, open a channel, or
@@ -236,24 +150,22 @@ modify the endpoint. It reads the cleartext offer and closes the socket.
 
 ```mermaid
 sequenceDiagram
+    accTitle: IKE discovery through an external process
+    accDescr: The scanner requests bounded probes. The adapter parses untrusted tool output and returns evidence and failures for the scanner to classify.
     participant C as CLI
-    participant T as Target parser
     participant S as IKEScanner
     participant A as IkeScanAdapter
-    participant P as stock ike-scan
-    participant R as Renderer
-
-    C->>T: parse IKE endpoint
-    T-->>C: normalized ScanTarget
-    C->>S: scan target
-    S->>A: bounded mode and port probes
-    A->>P: argument-vector subprocess
-    P-->>A: untrusted stdout and status
-    A->>A: parse and normalize evidence
-    A-->>S: Evidence and typed failures
-    S->>S: classify and roll up one ScanResult
+    participant P as Stock ike-scan
+    C->>C: Parse IKE endpoint
+    C->>S: Normalized ScanTarget
+    S->>A: Bounded probes<br/>by mode and port
+    A->>P: Start process with<br/>argument vector
+    P-->>A: Untrusted stdout<br/>and exit status
+    A->>A: Parse and normalize
+    A-->>S: Evidence and<br/>typed failures
+    S->>S: Classify and summarize
     S-->>C: ScanResult
-    C->>R: render selected format
+    C->>C: Render selected format
 ```
 
 The stock backend is discovery, not authenticated negotiation. It reports
@@ -265,16 +177,19 @@ decision is in the [IKE backend ADR](../architecture/ike-scan-backend-adr.md).
 ## 5. Output flow
 
 ```mermaid
-flowchart LR
-    result["ScanResult"] --> rich["Rich renderer"]
-    result --> json["JSON renderer"]
-    result --> jsonl["JSONL renderer"]
-    result --> cbom["CycloneDX 1.7 renderer"]
-    cbom --> semantic["semantic validation"]
-    rich --> stdout["stdout"]
-    json --> stdout
-    semantic --> stdout
-    diagnostics["diagnostic logging"] --> stderr["stderr"]
+flowchart TD
+    accTitle: Report and diagnostic streams
+    accDescr: By default a single Rich, JSON, JSONL or CBOM report goes to standard output. CBOM includes semantic checks. Diagnostics use standard error.
+    Source["ScanResult"]:::focus --> Rich["Rich"]
+    Source --> JSON["JSON or JSONL"]
+    Source --> CBOM["CycloneDX 1.7"]
+    CBOM --> Checks["Semantic validation"]
+    Rich --> Output["stdout"]:::result
+    JSON --> Output
+    Checks --> Output
+    Logs["Diagnostics"] --> Errors["stderr"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 Standard output contains the selected result format. Diagnostic logs and
@@ -328,29 +243,32 @@ The process has one orchestration path. Format selection changes serialization,
 not collection or policy evaluation.
 
 ```mermaid
-flowchart TB
-    user["Operator or CI"] --> cli["qureddy scan tls|ssh|ike"]
-    cli --> parse["Target and option validation"]
-    parse --> request["ScanSource\n(kind, endpoint, policy, retry)"]
-    request --> registry["CollectorRegistry\n(deterministic selection)"]
-
-    subgraph acquisition["Acquisition boundary"]
-        registry --> collector["Collector"]
-        collector --> tlsprobe["OpenSSL probe set"]
-        collector --> sshprobe["Native SSH socket probe"]
-        collector --> ikeprobe["Bounded stock ike-scan adapter"]
-        collector --> future["Future collector\n(PKI or static inventory)"]
+flowchart TD
+    accTitle: How an endpoint scan reaches its reports
+    accDescr: The CLI validates the target and options. The registry selects a collector for acquisition. The canonical result carries the shared assessment into each report format.
+    User["Operator or CI"] --> CLI["qureddy scan<br/>tls, ssh or ike"]:::focus
+    CLI --> Validate["Validate target, policy<br/>and retry options"]
+    Validate --> Source["ScanSource<br/>Kind, locator and protocol"]
+    subgraph Acquisition["Acquisition boundary"]
+        Source --> Registry["CollectorRegistry<br/>Select by capability"]
+        Registry --> TLS["TLS<br/>OpenSSL probes"]
+        Registry --> SSH["SSH<br/>Native socket"]
+        Registry --> IKE["IKE<br/>Bounded ike-scan"]
+        Registry -.-> Future["Extension point<br/>PKI or static inventory"]
     end
-
-    acquisition --> result["CollectionResult\nobservations + findings + failures + provenance"]
-    result --> policy["Semantic policy\nseverity, readiness, HNDL"]
-    policy --> canonical["Canonical ScanResult"]
-    canonical --> fanout["Output fan-out"]
-    fanout --> rich["Rich terminal"]
-    fanout --> json["JSON"]
-    fanout --> jsonl["JSONL records"]
-    fanout --> cbom["CycloneDX CBOM"]
-    fanout --> bundle["--output-dir bundle"]
+    TLS --> Collected["CollectionResult"]
+    SSH --> Collected
+    IKE --> Collected
+    Future -.-> Collected
+    Collected --> Data["Observations, findings,<br/>failures and provenance"]
+    Data --> Policy["Semantic policy<br/>Severity, readiness and HNDL"]
+    Policy --> Canonical["Canonical ScanResult"]:::result
+    Canonical --> Text["Rich terminal"]
+    Canonical --> Machine["JSON and JSONL"]
+    Canonical --> Inventory["CycloneDX CBOM"]
+    Canonical --> Bundle["--output-dir bundle"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 The acquisition boundary is the only layer allowed to open a socket or execute
@@ -377,21 +295,25 @@ not invent a new readiness or severity calculation.
 ## 11. Collector and tool-adapter boundary
 
 ```mermaid
-flowchart LR
-    registry["CollectorRegistry"] --> native["NativeTLSCollector"]
-    registry --> ssh["NativeSSHCollector"]
-    registry --> adapter["IKEScanner"]
-
-    native --> tls["TLSScanner"]
-    ssh --> sshscan["SSHScanner"]
-    adapter --> port["ToolAdapter protocol"]
-    port --> openssl["OpenSSL"]
-    port --> ikescan["stock ike-scan"]
-
-    tls --> normalize["Normalize observations"]
-    sshscan --> normalize
-    port --> normalize
-    normalize --> contract["CollectionResult"]
+flowchart TD
+    accTitle: Collector and external tool boundaries
+    accDescr: The registry selects a collector. TLS uses OpenSSL, SSH reads the socket directly and IKE delegates to ike-scan. Each path normalizes observations into the same result contract.
+    Registry["CollectorRegistry"]:::focus --> TLS["NativeTLSCollector"]
+    Registry --> SSH["NativeSSHCollector"]
+    Registry --> IKE["IKEScanner"]
+    TLS --> TLSScan["TLSScanner"]
+    SSH --> SSHScan["SSHScanner"]
+    IKE --> Adapter["IkeScanAdapter"]
+    TLSScan --> OpenSSL["OpenSSL"]
+    SSHScan --> Socket["Native socket"]
+    Adapter --> Tool["Stock ike-scan"]
+    OpenSSL --> Normalize["Normalize observations"]
+    Socket --> Normalize
+    Tool --> Normalize
+    Contract["ToolAdapter protocol"] -.->|Defines tool result| Result
+    Normalize --> Result["CollectionResult"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 An external tool is an acquisition implementation, not a second scanner
@@ -406,6 +328,8 @@ may select that collector, but it does not add a second policy engine or rendere
 
 ```mermaid
 stateDiagram-v2
+    accTitle: How partial and complete scans reach the renderer
+    accDescr: A failed probe can trigger a retry or leave the scan partial. Successful evidence survives. Both complete and partial scans proceed to evaluation and rendering.
     [*] --> Validated
     Validated --> Collecting
     Collecting --> EvidenceAdded: probe succeeds
@@ -430,15 +354,19 @@ from the same failure records.
 ## 13. Test coverage architecture
 
 ```mermaid
-flowchart TB
-    contracts["Contract tests\nregistry, models, failure typing"] --> unit["Unit tests"]
-    scanners["Scanner tests\nreal parsers and probe fixtures"] --> unit
-    cli["CLI subprocess tests\nreal executable, exit codes, streams"] --> integration["Integration tests"]
-    endpoints["Live endpoint probes\nTLS + SSH + IKE"] --> integration
-    projections["JSON / JSONL / CBOM parity"] --> integration
-    integration --> gates["Quality gates"]
-    unit --> gates
-    gates --> release["Release gate\nwheel, image, attestation"]
+flowchart TD
+    accTitle: How collector tests support the release gate
+    accDescr: Contract and parser tests cover individual components. Integration tests cover the CLI, live endpoints and output parity. Quality gates precede release checks.
+    Contracts["Contracts<br/>Registry, models<br/>and typed failures"] --> Unit["Unit tests"]
+    Scanners["Scanners<br/>Real parsers and<br/>probe fixtures"] --> Unit
+    CLI["CLI subprocess<br/>Executable, exit<br/>codes and streams"] --> Integration["Integration tests"]
+    Live["Live endpoints<br/>TLS, SSH and IKE"] --> Integration
+    Parity["Report parity<br/>JSON, JSONL<br/>and CBOM"] --> Integration
+    Unit --> Gates["Quality gates"]:::focus
+    Integration --> Gates
+    Gates --> Release["Release gate<br/>Wheel, image and attestation"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 The minimum acceptance path for a new collector is: contract tests, parser
@@ -457,18 +385,20 @@ workflow state.
 
 ```mermaid
 sequenceDiagram
-    participant E as EnXemble scan engine
-    participant I as GHCR QuReddy image (canonical)
+    accTitle: How EnXemble imports a QuReddy bundle
+    accDescr: EnXemble pulls a pinned image and runs the CLI against a TLS or SSH endpoint. QuReddy writes a bundle. EnXemble stores the findings and CBOM evidence.
+    participant E as EnXemble
+    participant I as GHCR
     participant Q as QuReddy CLI
-    participant T as TLS or SSH endpoint
-    participant DB as EnXemble evidence store
-
-    E->>I: pull pinned release image
-    E->>Q: scan tls|ssh --output-dir bundle target
-    Q->>T: collect protocol evidence
-    T-->>Q: observations, findings, failures
-    Q-->>E: scan.jsonl + scan.json + scan.cdx.json
-    E->>DB: persist findings and CBOM evidence
+    participant T as TLS or SSH<br/>endpoint
+    participant DB as Evidence<br/>store
+    E->>I: Pull pinned<br/>QuReddy image
+    E->>Q: Run TLS or SSH scan<br/>with --output-dir
+    Q->>T: Collect evidence
+    T-->>Q: Protocol responses
+    Q->>Q: Record observations,<br/>findings and failures
+    Q-->>E: Bundle with scan.json, scan.jsonl<br/>and scan.cdx.json
+    E->>DB: Persist findings and CBOM evidence
 ```
 
 The integration contract is file-based and process-isolated:

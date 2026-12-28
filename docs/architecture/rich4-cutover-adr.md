@@ -1,5 +1,9 @@
 # Rich4 cutover and bundle contract
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 ## Contents
 
 1. [Decision](#decision)
@@ -23,6 +27,8 @@ separate projections of the same `ScanResult` and keep their existing filenames 
 
 ```mermaid
 flowchart LR
+    accTitle: Terminal bundle before the Rich4 cutover
+    accDescr: The old console renderer wrote scan.rich.txt and Rich4 wrote scan.rich4.txt. The bundle validator expected both files.
     S[ScanResult] --> R[old output.console renderer]
     S --> R4[output.rich4 renderer]
     R --> A[scan.rich.txt]
@@ -49,12 +55,16 @@ keeps the stable artifact boundary while making the implementation and content c
 ## State after the cutover
 
 ```mermaid
-flowchart LR
-    S[ScanResult] --> R4[Rich4 renderer]
+flowchart TD
+    accTitle: Terminal bundle after the Rich4 cutover
+    accDescr: Rich4 writes scan.rich.txt. The manifest records its hash alongside hashes for the other projections of the same scan.
+    S[ScanResult]:::focus --> R4[Rich4 renderer]
     R4 --> A[scan.rich.txt]
     S --> M[JSON / JSONL / CBOM / Markdown]
-    M --> H[manifest.json hashes]
+    M --> H[manifest.json hashes]:::result
     A --> H
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 The renderer validates the asset/evidence/finding graph before printing. Errors and deduplicated

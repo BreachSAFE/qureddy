@@ -1,5 +1,9 @@
 # Typed IKE probe evidence
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 ## Contents
 
 1. [Decision](#decision)
@@ -70,6 +74,19 @@ This is a tool-reported Phase 1 selection. The adapter cannot independently
 verify packet binding, authentication or tunnel establishment.
 
 ## State mapping
+
+```mermaid
+flowchart TD
+    accTitle: How IKE outcomes map to probe states
+    accDescr: An unavailable probe or a silent target is not testable. A rejection or unbound reply maps to failed. A Main Mode selection and other reported transforms have different states.
+    outcome["IKE probe outcome"]:::focus -->|Tool failure or silence| absent["not_testable"]
+    outcome -->|Rejection or unbound reply| failed["failed"]
+    outcome -->|Reported transforms| selection{"Main Mode selection?"}
+    selection -->|Yes| selected["negotiated"]:::result
+    selection -->|No| offered["offered"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 | Condition | `observation_type` | `probe_state` |
 |---|---|---|

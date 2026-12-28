@@ -1,5 +1,9 @@
 # Why hybrid post-quantum key exchange
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 
 QuReddy's TLS readiness probe requests `X25519MLKEM768`, which combines
@@ -37,6 +41,20 @@ protection with continued classical protection.
 This is a transition posture, not proof that every aspect of the connection is
 post-quantum. Protocol authentication can remain classical even when key
 exchange is hybrid.
+
+```mermaid
+flowchart TD
+    accTitle: Key establishment and authentication in a hybrid TLS session
+    accDescr: X25519 and ML-KEM-768 both contribute to hybrid key establishment. The server certificate has a separate signature algorithm that can remain classical.
+    classical["X25519"] --> group["X25519MLKEM768"]:::focus
+    pq["ML-KEM-768"] --> group
+    group --> session["Hybrid key establishment"]
+    certificate["Server certificate"] --> signature["Issuer signature algorithm"]
+    session -->|Key exchange| report["TLS assessment"]:::result
+    signature -->|Authentication| report
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 3. Why ML-KEM-768 and X25519
 
@@ -90,5 +108,5 @@ migration gap without treating a forecast date as a prerequisite.
 
 - [Harvest now, decrypt later](hndl.md)
 - [Threat model](threat-model.md)
-- [JSON readiness values](../reference/json-schema.md#enumerated-values)
+- [JSON readiness values](../reference/json-schema.md#11-enumerated-values)
 - [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)

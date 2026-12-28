@@ -1,5 +1,9 @@
 # CBOM design and CycloneDX interoperability
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 
 Why `--format cbom` is shaped the way it is, and what a consumer can rely on.
@@ -36,6 +40,19 @@ document. The full scan report already exists in `--format json` (the
 
 Every kind of information rides in a native CycloneDX 1.7 structure. There is no
 separate flat `qureddy:` findings/evidence dump.
+
+```mermaid
+flowchart TD
+    accTitle: How to trace a finding in a CycloneDX inventory
+    accDescr: An annotation names its subject component. The component carries verdict properties and evidence occurrences. A provides relationship connects the endpoint to the asset.
+    endpoint["Endpoint"] -->|provides| component["Cryptographic component"]:::focus
+    annotation["Finding annotation"] -->|subjects| component
+    component -->|properties| verdict["Verdict and evidence IDs"]:::result
+    component -->|evidence| occurrences["Observation occurrences"]
+    occurrences -->|additionalContext| provenance["Probe details"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 1. Native crypto layer. Every observed asset is a real `component` with native
    `cryptoProperties`. Algorithms carry `algorithmProperties` (primitive,

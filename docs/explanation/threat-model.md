@@ -1,5 +1,9 @@
 # Threat model and scope
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 
 QuReddy is a read-only endpoint measurement tool. It assumes an authorized
@@ -77,6 +81,19 @@ Malformed or conflicting responses become typed target or parse failures.
 Target-controlled text is treated as untrusted data and is not evaluated as
 code.
 
+```mermaid
+flowchart TD
+    accTitle: Trust boundary for endpoint responses
+    accDescr: The scanner receives untrusted data through the network. A parser converts it into observations or typed failures. Both outcomes can appear in the report.
+    target["Remote endpoint"] -->|Untrusted response| parser["Protocol parser"]:::focus
+    parser -->|Recognized data| observation["Typed observation"]
+    parser -->|Malformed data| failure["Typed failure"]
+    observation --> report["Scan report"]:::result
+    failure --> report
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
 ## 5. Target selection and SSRF boundary
 
 QuReddy connects to whatever target it is given and does no target filtering by
@@ -141,10 +158,17 @@ QuReddy's scope is post-quantum readiness evidence.
 ## 8. Privacy and data handling
 
 QuReddy makes no telemetry, analytics, update-check, or BreachSAFE service
-connection. It connects to the target named by the operator.
+connection. Network activity depends on the scan. DNS and email checks
+can contact resolvers. Email policy checks can also retrieve MTA-STS and
+BIMI resources over HTTPS. Inbox scans contact the configured mailbox.
+Online wallet lookups send public identifiers to an indexer.
+
+For a local file, mount it read-only. For a saved email, use `--offline`.
+With Docker, [pull the image before disconnecting](../../README.md#22-offline-certificate)
+and use `--network none` to isolate the scan.
 
 Results can contain target names, IP addresses, ports, SNI, certificate
-metadata, algorithm names, local tool paths, bounded subprocess excerpts, and
+metadata, public certificate PEM, algorithm names, local tool paths, bounded subprocess excerpts, and
 digests. Standard output, redirected files, logs, and artifacts remain under
 operator control. Operators must protect them according to their target and
 environment sensitivity.
