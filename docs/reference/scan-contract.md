@@ -29,6 +29,11 @@ Each endpoint command builds a registry with one configured collector.
 The CLI keeps the original parsed target for execution, including options
 such as the TLS server name.
 
+[![The CLI selects a collector using the source descriptor. It passes the parsed target and timeout to scan. The collector returns the scan result used for all requested reports.](../diagrams/reference/endpoint-dispatch.svg)](../diagrams/reference/endpoint-dispatch.svg)
+
+<details>
+<summary>Endpoint selection and execution in the CLI</summary>
+
 ```mermaid
 sequenceDiagram
     accTitle: Endpoint selection and execution in the CLI
@@ -43,6 +48,8 @@ sequenceDiagram
     C-->>CLI: ScanResult
     CLI->>O: Render requested formats
 ```
+
+</details>
 
 | Command | Selected collector | Execution |
 | --- | --- | --- |
