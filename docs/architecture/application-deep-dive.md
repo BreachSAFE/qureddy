@@ -7,7 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../engineering/README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
 [![Maintainer reference](https://img.shields.io/badge/QuReddy-maintainer%20reference-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy)
 
@@ -17,14 +17,16 @@ accepted. The shared core links observations to assets and findings, and
 the CLI passes the resulting `ScanResult` to the report writers.
 Directory and container image scans follow a separate inventory path.
 
-Use the [repository map](#2-repository-map) to find a command handler or
+Start with the [system architecture](architecture.md) for the runtime boundaries.
+Use the [command table](#command-handlers-and-packages) to find a handler or
 [trace the BadSSL finding](#6-tls-pipeline) to see which code supplies
 each field. For a hands-on exercise, [compare reports from one certificate scan](../masterclasses/architecture.md#5-compare-the-same-finding).
 
 ## Contents
 
 1. [Scope and source of truth](#1-scope-and-source-of-truth)
-2. [Repository map](#2-repository-map)
+2. [Scan capabilities and report flow](#2-scan-capabilities-and-report-flow)
+   - [Command handlers and packages](#command-handlers-and-packages)
 3. [Runtime call graph](#3-runtime-call-graph)
 4. [Canonical data model](#4-canonical-data-model)
 5. [Collection contracts and registry](#5-collection-contracts-and-registry)
@@ -51,36 +53,25 @@ See the [CLI reference](../reference/cli.md) for arguments, the
 [JSON contract](../reference/json-schema.md) for serialized records and
 [QuScore](../quscore.md) for grading rules.
 
-## 2. Repository map
+## 2. Scan capabilities and report flow
 
-[Match an input to its collector](README.md#scanner-and-service-map)
+Start with the service or asset you want to assess. Follow the scan to
+its evidence, QuScore and available reports. Directory and image
+inventories go straight to CycloneDX.
+
+[TLS](#6-tls-pipeline) ·
+[SSH and IKE](#7-ssh-and-ike-pipelines) ·
+[Scoring](#8-evaluation-and-policy) ·
+[Reports](#9-output-projections)
+
+[![QuScore examples lead into the seven native scanners, their evidence and findings, one ScanResult and 11 report formats. Theia produces a CycloneDX CBOM directly for directories and container images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
+
+[Open the full-size map](../diagrams/architecture/scanner-service-map.svg)
+
+### Command handlers and packages
+
+[Match an input to its collector](architecture.md#scan-types-and-scoring-scope)
 before following the calls below. Paths start at [`src/qureddy/`](../../src/qureddy/).
-The arrows show runtime data flow. A native scanner assembles a
-[`ScanResult`](../../src/qureddy/core/models.py)
-and returns it to the command handler. The CLI passes that same result to
-the requested [report renderers](#9-output-projections). Directory and
-image scans return Theia's inventory directly.
-
-```mermaid
-flowchart TD
-    accTitle: QuReddy packages and the two report paths
-    accDescr: The CLI routes native scans to scanners. Shared core code supplies identities and registry guidance. Scanners return a ScanResult to the CLI for rendering. Directory and image commands write Theia's CBOM directly.
-    CLI["cli/main.py<br/>Route the command"]:::focus
-    CLI -->|Native scan| Scan["scanners/<br/>Collect and assess evidence"]
-    Data["data/registry.json"] --> Rules["core/rules.py<br/>Merge guidance"]
-    Rules -->|Rule metadata| Result["core/models.py<br/>ScanResult"]:::focus
-    IDs["core/ids.py"] -->|Assign IDs and link evidence| Result
-    Scan -->|Assemble| Result
-    Result -->|Return to CLI| Render["cli/_render.py<br/>Dispatch requested formats"]
-    Render -->|Same result| Reports["output/<br/>Render each report"]:::result
-    CLI --> Dir["scan dir"]
-    CLI --> Image["scan image"]
-    Dir --> Adapter["scanners/artifact/adapter.py<br/>Run Theia"]
-    Image --> Adapter
-    Adapter -->|artifact_cbom| Inventory["cli/artifact.py<br/>Write the CBOM"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
 
 The [import contract in `pyproject.toml`](../../pyproject.toml) sets
 `cli > output > scanners > core`. A package can import any layer below it.
@@ -123,6 +114,32 @@ calls [`CbomkitTheiaAdapter.run`](../../src/qureddy/scanners/artifact/adapter.py
 The adapter checks the returned JSON for a CycloneDX document. `--output`
 writes `CollectionResult.artifact_cbom` byte for byte. Standard output adds
 a trailing newline if needed. These commands bypass scoring and bundling.
+
+<details>
+<summary>Trace the calls between packages in Mermaid</summary>
+
+```mermaid
+flowchart TD
+    accTitle: QuReddy packages and the two report paths
+    accDescr: The CLI routes native scans to scanners. Shared core code supplies identities and registry guidance. Scanners return a ScanResult to the CLI for rendering. Directory and image commands write Theia's CBOM directly.
+    CLI["cli/main.py<br/>Route the command"]:::focus
+    CLI -->|Native scan| Scan["scanners/<br/>Collect and assess evidence"]
+    Data["data/registry.json"] --> Rules["core/rules.py<br/>Merge guidance"]
+    Rules -->|Rule metadata| Result["core/models.py<br/>ScanResult"]:::focus
+    IDs["core/ids.py"] -->|Assign IDs and link evidence| Result
+    Scan -->|Assemble| Result
+    Result -->|Return to CLI| Render["cli/_render.py<br/>Dispatch requested formats"]
+    Render -->|Same result| Reports["output/<br/>Render each report"]:::result
+    CLI --> Dir["scan dir"]
+    CLI --> Image["scan image"]
+    Dir --> Adapter["scanners/artifact/adapter.py<br/>Run Theia"]
+    Image --> Adapter
+    Adapter -->|artifact_cbom| Inventory["cli/artifact.py<br/>Write the CBOM"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+</details>
 
 ## 4. Canonical data model
 
@@ -218,7 +235,26 @@ shows why a finding and an inventory component can cite different evidence.
 
 ## 7. SSH and IKE pipelines
 
+Both scanners stop before authentication. SSH returns a list of algorithms
+the server offers. Each IKE reply describes what happened to one proposal.
+[Compare the two exchanges](../images/ssh-ike.svg).
+
 ### SSH
+
+For `qureddy scan ssh github.com:22 --format rich`, follow the offer from
+the socket to the terminal.
+
+[![The SSH handler selects a collector. The probe reads KEXINIT before login. The scanner classifies offers and builds a summary. The CLI renders ScanResult with Rich.](../diagrams/architecture/ssh-rich.svg)](../diagrams/architecture/ssh-rich.svg)
+
+1. **Dispatch.** [`scan_ssh_cmd`](../../src/qureddy/cli/ssh.py) passes the
+   selected [`NativeSSHCollector`](../../src/qureddy/collectors/native.py)
+   to `_run_ssh_probe`. The collector forwards the target and timeout to
+   [`SSHScanner.scan`](../../src/qureddy/scanners/ssh/scanner.py).
+2. **Collect.** `_scan_ssh` reads the server offer once. It records key
+   exchanges, host keys, ciphers, MACs and compression algorithms.
+3. **Return.** `_build_ssh_success_result` assembles the findings, evidence
+   and summary. [`_render_one`](../../src/qureddy/cli/_render.py) maps
+   `--format rich` to `render_rich4` and sends the report to the selected stream.
 
 [`read_kexinit_offer`](../../src/qureddy/scanners/ssh/probe.py) parses the
 banner and KEXINIT lists before login. An [`offered` score](../../src/qureddy/core/ssh_score.py)
@@ -227,8 +263,8 @@ At least one `ssh.kex` record must have a value for
 `nist_quantum_security_level`. Zero means classified with no NIST
 category. An absent value cannot establish that baseline. A recognized
 hybrid without a level can still earn credit alongside a classified
-exchange. The offer list leaves
-the client’s actual choice unknown.
+exchange. The [SSH point table](../quscore.md#11-ssh-offers)
+shows how the best exchange and the weakest fallback affect the grade.
 
 ### IKE
 
@@ -314,8 +350,15 @@ every saved lookup failed. Saved claims cannot earn DNSSEC or DANE credit.
 ### Email routing and score scopes
 
 [`_import_input`](../../src/qureddy/cli/email.py) selects a source for the
-[email report builder](../../src/qureddy/scanners/email/report.py). A domain
-alone follows this path when live collection is allowed.
+[email report builder](../../src/qureddy/scanners/email/report.py). For a bare domain with live checks
+enabled, QuReddy uses the first configured source in the order below.
+If a local profile is configured, [a missing or ambiguous domain file](../../src/qureddy/scanners/email/profile.py)
+stops the scan before it contacts an inbox or checks publisher policy.
+
+[![Bare domain source order. An explicit inbox takes priority, then a local directory, then a configured inbox. Without a configured source QuReddy checks publisher policy.](../diagrams/scanners/email-source-selection.svg)](../diagrams/scanners/email-source-selection.svg)
+
+<details>
+<summary>Follow each branch of the email source decision</summary>
 
 ```mermaid
 flowchart TD
@@ -331,6 +374,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 `--inbox` selects [MailHog or IMAPS](../../src/qureddy/scanners/email/inbox.py).
 `QUREDDY_EMAIL_DIR` and `QUREDDY_EMAIL_INBOX` supply the [configured sources](../reference/email-profiles.md).
@@ -402,9 +447,20 @@ establishes which bytes were published. To check the exported fields,
 
 ## 10. Errors, logging, retries, and exit codes
 
-[`_result_exit_code`](../../src/qureddy/cli/_execute.py) can return success
-when optional TLS measurements are missing. DNS and email render a failure
-report before [exiting with code 2](../reference/exit-codes.md) for a summary failure.
+The [exit code](../reference/exit-codes.md#2-the-codes) tells the caller
+whether the command succeeded. To decide whether the evidence is sufficient
+for a policy check, inspect the result separately.
 
-TLS [retries](../../src/qureddy/core/retry.py) apply to selected failure categories.
-`--timeout` bounds each probe. `--log` keeps TLS diagnostics in a separate file.
+| Exit | Where to look | Example |
+| --- | --- | --- |
+| `0` | [`_result_exit_code`](../../src/qureddy/cli/_execute.py) and `coverage[]` | An optional TLS measurement timed out. Other observations still support a finding. |
+| `2` | [`_run_ssh_probe`](../../src/qureddy/cli/ssh.py) and `summary.failure_category` | On `SSHProbeError`, Rich exits after a diagnostic. JSON also carries a failure document. DNS and email render a report for a summary failure. |
+| `3` | [Local dependencies](../reference/exit-codes.md#1-applicability-by-scanner) | The runner cannot use the required OpenSSL or `ike-scan` executable. |
+| `4` | [CLI options](../reference/cli.md) | The caller requested retries without selecting which failures to retry. |
+| `70` | [Report rendering](../../src/qureddy/cli/_render.py) and [publication](../../src/qureddy/cli/_bundle.py) | The scan produced a result but the writer failed to publish the bundle. |
+
+TLS [retries](../../src/qureddy/core/retry.py) apply to the failure
+categories selected with `--retry-on`. The `--timeout` limit applies to
+each probe. Use `--log` to keep TLS diagnostics separate from the report
+and [capture the exit status](../reference/exit-codes.md#4-worked-examples)
+before running another command.

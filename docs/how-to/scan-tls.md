@@ -70,6 +70,11 @@ the IMAP service on port 143, request the IMAP upgrade before TLS.
 qureddy scan tls mail.example.org:143 --starttls imap
 ```
 
+[![On the usual IMAPS port, TLS starts immediately. On the cleartext IMAP port, choose the IMAP STARTTLS profile and check that the server accepts the upgrade before examining TLS.](../diagrams/scanners/imap-starttls.svg)](../diagrams/scanners/imap-starttls.svg)
+
+<details>
+<summary>Choose the right TLS probe for IMAP</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Choose the right TLS probe for IMAP
@@ -84,6 +89,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 `scan.starttls_mode` records the requested upgrade. Check for a
 negotiated TLS session in `evidence[]` before concluding it worked.

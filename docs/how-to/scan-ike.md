@@ -92,6 +92,11 @@ Use `--output-dir` when all projections must share the same scan and evidence id
 Read each exchange separately. A `completed` scan can include rejected attempts.
 A NOTIFY applies only to its own probe. Silence leaves support unknown.
 
+[![Silence leaves support unknown. A rejection applies to that probe. A matching Main Mode selection describes Phase 1 policy, while other reported transforms count as offers.](../diagrams/scanners/ike-probe.svg)](../diagrams/scanners/ike-probe.svg)
+
+<details>
+<summary>Interpret one IKE probe at a time</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Interpret one IKE probe at a time
@@ -105,6 +110,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 **Why is QuScore blank?** The [scoring policy](../../src/qureddy/core/score_policy.py)
 leaves IKE ungraded even when the responder selects a transform. An

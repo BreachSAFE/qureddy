@@ -753,6 +753,11 @@ HTML and PDF requested together use the same CBOM.
 
 Use either `-o` (`--output`) or `--output-dir`. Combining them exits 4.
 
+[![With repeated format flags, QuReddy saves the requested files in the current directory or the directory named by -o. The output directory option adds the standard bundle and a manifest.](../diagrams/reference/report-destinations.svg)](../diagrams/reference/report-destinations.svg)
+
+<details>
+<summary>Choosing a destination for multiple formats</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Choosing a destination for multiple formats
@@ -767,6 +772,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 `--output-dir` writes `scan.json`, `scan.cdx.json`, `scan.jsonl`,
 `scan.csv`, `scan.rich.txt`, `scan.md`, `cbom.md` and `manifest.json`.

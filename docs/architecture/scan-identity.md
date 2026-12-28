@@ -7,7 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](README.md)
 
 Use `scan.scan_id` to group reports from one execution. Use
 `assets[].identity_hash` to recognize the same asset on a later run and
@@ -16,20 +16,20 @@ when the same hash appears more than once.
 
 ## Contents
 
-1. [Scope](#scope)
-2. [Current state](#current-state)
-3. [Decision](#decision)
-4. [Evidence and finding identity](#evidence-and-finding-identity)
-5. [Pressure test](#pressure-test)
-6. [Migration boundary](#migration-boundary)
+1. [Which reports have a scan ID](#which-reports-have-a-scan-id)
+2. [Look up a record within one run](#look-up-a-record-within-one-run)
+3. [What makes two assets the same](#what-makes-two-assets-the-same)
+4. [Match findings to observations](#match-findings-to-observations)
+5. [Compare two runs](#compare-two-runs)
+6. [Carry identifiers across exports](#carry-identifiers-across-exports)
 
-## Scope
+## Which reports have a scan ID
 
 These fields belong to the [native JSON report](../reference/json-schema.md).
 Directory and image scans return [Theia's inventory](../reference/scan-contract.md#4-commands-outside-the-registry)
 directly and have no QuReddy scan ID.
 
-## Current state
+## Look up a record within one run
 
 | JSON field | Identifies | When to use it |
 | --- | --- | --- |
@@ -37,6 +37,11 @@ directly and have no QuReddy scan ID.
 | `assets[].id` | One logical asset | Resolve `asset_id` on a finding or observation. |
 | `evidence[].id` | An occurrence of an observed fact or failed check | Resolve each entry in `findings[].evidence_ids`. |
 | `findings[].id` | An occurrence of a rule conclusion | Locate the finding within the run. |
+
+[![Two runs of the same service have distinct scan IDs and share one logical asset ID.](../diagrams/architecture/scan-asset-identity.svg)](../diagrams/architecture/scan-asset-identity.svg)
+
+<details>
+<summary>Compare the two scan IDs with the shared asset ID</summary>
 
 ```mermaid
 flowchart TD
@@ -52,7 +57,9 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-## Decision
+</details>
+
+## What makes two assets the same
 
 The [identity helpers](../../src/qureddy/core/ids.py) give each run a
 `qr-scan-` ID with a readable hint, UTC timestamp and 80 random bits.
@@ -74,7 +81,29 @@ reports describe the same asset.
 | SMTP server | An explicit server has a port and transport mode. An email policy scan of the same hostname has neither. |
 | Email batch | A single delivery uses the root asset. For multiple deliveries, each child asset includes its delivery run ID in the locator used for scope. Reordering deliveries preserves their identities. |
 
-## Evidence and finding identity
+## Match findings to observations
+
+The [saved delivery](../../tests/artifacts/reports/delivery.json) contains
+two findings on the same `email.domain` asset. One cites a DKIM signature.
+The other cites the TLS negotiation for an SMTP session. Filtering by
+asset alone returns both observations.
+
+[![The DKIM finding links to email.dkim.signature. The SMTP session finding links to tls.negotiation. Both belong to the same email.domain asset. Hashes are abbreviated.](../diagrams/architecture/delivery-identity.svg)](../diagrams/architecture/delivery-identity.svg)
+
+Run this [jq](https://jqlang.org/) query from the repository root to
+follow each `evidence_ids` reference. It prints the rule, the observation
+type and the first ten characters of each hash shown above.
+
+```sh
+jq -r '
+  INDEX(.evidence[]; .id) as $observations |
+  .findings[] as $finding |
+  $finding.evidence_ids[] as $id |
+  $observations[$id] as $observation |
+  [$finding.rule_id, $observation.evidence_type,
+   $finding.finding_hash[:10], $observation.identity_hash[:10]] | @tsv
+' tests/artifacts/reports/delivery.json
+```
 
 During [result assembly](data-model.md#2-the-result-tree), QuReddy replaces
 temporary evidence IDs and updates the references on findings. Evidence and
@@ -101,7 +130,7 @@ keeps the `email.delivery` identity. For [Postmaster reports](../../tests/test_e
 a changed compliance outcome or reason code changes the hash. Daily rate
 samples and measurement dates alone leave that conclusion unchanged.
 
-## Pressure test
+## Compare two runs
 
 Compare two saved [JSON reports](../reference/json-schema.md) from the
 same logical target. The [identity tests](../../tests/test_identity.py)
@@ -115,7 +144,7 @@ cover these checks.
    observations. Match each record's asset ID independently. An email
    delivery finding can cite a DNS observation on the parent domain.
 
-## Migration boundary
+## Carry identifiers across exports
 
 For imports spanning versions, retain `scan.scanner_version` and the original
 IDs. A change to the fields used for identity can change a hash even when

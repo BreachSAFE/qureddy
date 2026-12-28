@@ -27,6 +27,11 @@ evidence. Both files come from one scan when you use `--output-dir`.
 
 ## 1. Output map
 
+[![The scan document reads ScanResult directly. The inventory document and the CycloneDX JSON file share the same validated payload.](../diagrams/reporting/markdown-reports.svg)](../diagrams/reporting/markdown-reports.svg)
+
+<details>
+<summary>Sources of the two Markdown documents</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Sources of the two Markdown documents
@@ -39,6 +44,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 The [Markdown renderer](../../src/qureddy/output/markdown.py) writes field
 paths and values. It keeps repeated records under separate headings, starting

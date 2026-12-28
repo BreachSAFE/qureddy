@@ -69,6 +69,11 @@ separate rows in the [JSONL projection](#13-jsonl-projection).
 | `findings` | array | Rule interpretations linked to evidence |
 | `summary` | object | Rolled-up readiness and failure state |
 
+[![Match each evidence ID in a finding to an evidence record. Resolve asset IDs on the finding and each observation independently. Use the finding hash to compare conclusions across runs.](../diagrams/reference/json-links.svg)](../diagrams/reference/json-links.svg)
+
+<details>
+<summary>Tracing a finding in scan.json</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Tracing a finding in scan.json
@@ -80,6 +85,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 3. Scan metadata
 

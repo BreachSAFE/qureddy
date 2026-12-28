@@ -311,6 +311,11 @@ An explicit DKIM key takes precedence over automatic key selection.
 If no supported signature matches the explicit key, QuReddy exits 4.
 With no explicit key, a missing saved key leaves the signature unchecked.
 
+[![For one supported signature, an unmatched explicit key causes exit 4. Automatic lookup needs an enabled profile and a matching key. Otherwise the signature stays unchecked.](../diagrams/scanners/offline-dkim-key.svg)](../diagrams/scanners/offline-dkim-key.svg)
+
+<details>
+<summary>How a saved DKIM key affects an offline message check</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How a saved DKIM key affects an offline message check
@@ -327,6 +332,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 For each ARC set, `evidence[].email.arc.signatures` lists the message signature
 (`ams`) and seal (`seal`) with their instance, signing owner and declared

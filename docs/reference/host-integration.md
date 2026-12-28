@@ -58,6 +58,11 @@ authorized targets.
 
 ## 4. Exit-code contract
 
+[![The host captures both streams and records the exit status. It checks for report bytes before parsing. A missing or invalid report leaves the assessment unavailable.](../diagrams/reference/host-capture.svg)](../diagrams/reference/host-capture.svg)
+
+<details>
+<summary>Handling a machine report from the CLI</summary>
+
 ```mermaid
 sequenceDiagram
     accTitle: Handling a machine report from the CLI
@@ -77,6 +82,8 @@ sequenceDiagram
         end
     end
 ```
+
+</details>
 
 - **Exit 0** means the command succeeded. In single-document mode, empty
   output or a malformed document is an import error.

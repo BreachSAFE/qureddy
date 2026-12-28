@@ -20,7 +20,8 @@ Start with the [threat model](threat-model.md) to see which conclusions a scan s
 
 | Question | Explanation |
 | --- | --- |
-| Where do observations come from? | [Scanner architecture](architecture.md) and [legacy OpenSSL coverage](../architecture/legacy-openssl.md) |
+| Where do observations come from? | [How scanner evidence reaches a report](architecture.md) and [legacy OpenSSL coverage](../architecture/legacy-openssl.md) |
+| Which wallet observations came from the provider? | [Wallet accounts and provider evidence](wallet-evidence.md) |
 | Why can a DNS policy be ungraded? | [DNSSEC, DANE and publication evidence](../architecture/dns-evidence.md) |
 | What changes when a signed message is available? | [Mail policy, signatures and transport](../how-to/scan/masterclass/email-security.md#1-choose-the-evidence) |
 | How do fallback paths affect a TLS result? | [Harvest now, decrypt later](hndl.md) and [hybrid key exchange](why-hybrid-pq.md) |
@@ -28,6 +29,11 @@ Start with the [threat model](threat-model.md) to see which conclusions a scan s
 | How does a report preserve evidence? | [CBOM design](cbom-design.md) and [Markdown report design](markdown-output-architecture.md) |
 
 ## From observation to decision
+
+[![The threat model defines what the collector can establish. Key exchange evidence informs the posture assessment and the inventory records what the endpoint provided.](../diagrams/explanation/readiness-and-inventory.svg)](../diagrams/explanation/readiness-and-inventory.svg)
+
+<details>
+<summary>How endpoint observations support a readiness review</summary>
 
 ```mermaid
 flowchart TD
@@ -42,3 +48,5 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>

@@ -2,151 +2,434 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="927" viewBox="0 0 1080 927" role="img" aria-labelledby="title desc">
-  <title id="title">Server offers and gateway replies</title>
-  <desc id="desc">SSH and SFTP use the same pre-login exchange. Three independent IKE probes record mode, response state and individual transforms where available. A rejection can still yield a notification. Neither scanner authenticates a peer.</desc>
-  <defs>
-    <style>
-      text {font:20px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#18374c}
-      .heading {font-size:35px;font-weight:700;letter-spacing:-.55px}
-      .title {font-size:25px;font-weight:700;letter-spacing:-.25px}
-      .label {font-size:21px;font-weight:650}
-      .mono,.tag,.file {font-family:Menlo,Consolas,"Liberation Mono",monospace}
-      .tag {font-size:16px;font-weight:700;letter-spacing:1.4px}
-      .file {font-size:21px;font-weight:650}
-      .detail {font-size:18px}
-      .note {font-size:18px;fill:#456177}
-      .mid {text-anchor:middle}
-      .end {text-anchor:end}
-      .white {fill:#fff}
-      .soft {fill:#cde2ef}
-      .mint {fill:#81f0d8}
-      .teal {fill:#006762}
-      .purple {fill:#534294}
-      .amber {fill:#974518}
-      .heavy {font-weight:700}
-      .rule,.join,.arrow,.violet,.blue {fill:none;stroke:#cbdce5;stroke-width:1.6;stroke-linejoin:round}
-      .join,.arrow {stroke:#087a72;stroke-width:2.8}
-      .arrow {marker-end:url(#tip)}
-      .violet {stroke:#6c5cb2;stroke-width:3.5;marker-end:url(#alt)}
-      .blue {stroke:#0b7974;stroke-width:3.5;marker-end:url(#tip)}
-    </style>
-    <marker id="tip" orient="auto" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"><path fill="#087a72" d="M0 0 10 5 0 10Z"/></marker>
-    <marker id="alt" orient="auto" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"><path fill="#6c5cb2" d="M0 0 10 5 0 10Z"/></marker>
-    <pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#89ccdb" opacity=".28"/></pattern>
-  </defs>
-    <rect x="0" y="0" width="1080" height="927" rx="18" fill="#f3f7fa"/>
-  <path d="M0 18Q0 0 18 0H1062Q1080 0 1080 18V112H0Z" fill="#102a43"/>
-  <g transform="translate(29 16)" aria-hidden="true">
-    <path d="M29 0 37 5 35 20Q53 28 54 44L49 56 50 64 36 79 37 54 46 48 47 42 33 48 32 58 29 62 26 58 25 48 11 42 12 48 21 54 22 79 8 64 9 56 4 44Q5 28 23 20L21 5Z" fill="#81e9d8"/>
-    <path d="M29 4V23L9 37Q14 25 26 23L24 7Z" fill="#ecfffd"/>
-    <path d="M29 24 51 41 29 31 8 41Z" fill="#102a43"/>
-    <path d="M29 32V59L33 54V47L47 41Z" fill="#317c91"/>
-  </g>
-  <g aria-hidden="true">
-    <rect x="812" y="0" width="250" height="112" fill="url(#dots)"/>
-    <path d="M827 69H884L920 33H969L1005 69H1080M906 112 951 67H980L1004 91H1080M989 0 1017 28H1080" fill="none" stroke="#4eb8b2" stroke-width="2.5"/>
-    <circle cx="827" cy="69" r="6" fill="#77dfcf"/>
-    <circle cx="827" cy="69" r="3" fill="#102a43"/>
-    <circle cx="920" cy="33" r="6" fill="#77dfcf"/>
-    <circle cx="920" cy="33" r="3" fill="#102a43"/>
-    <circle cx="969" cy="33" r="6" fill="#77dfcf"/>
-    <circle cx="969" cy="33" r="3" fill="#102a43"/>
-    <circle cx="951" cy="67" r="6" fill="#77dfcf"/>
-    <circle cx="951" cy="67" r="3" fill="#102a43"/>
-    <circle cx="1017" cy="28" r="6" fill="#77dfcf"/>
-    <circle cx="1017" cy="28" r="3" fill="#102a43"/>
-  </g>
-    <text x="109" y="39" class="tag mint">BREACHSAFE   /   QUREDDY   /   SSH  +  IKE</text>
-    <text x="107" y="83" class="heading white">Server offers and gateway replies</text>
-    <g transform="translate(30 139)" aria-label="scan ssh · SSH and SFTP share one probe">
-    <rect x="0" y="0" width="1020" height="60" rx="12" fill="#123550"/>
-    <text x="23" y="39" class="file mint">scan ssh</text>
-    <text x="213" y="39" class="label white">SSH and SFTP share one probe</text>
-    <text x="997" y="38" class="tag soft end">TCP  /  BEFORE LOGIN</text>
-  </g>
-    <g transform="translate(30 215)" aria-label="SSH or SFTP · Server identification">
-    <rect x="0" y="0" width="245" height="76" rx="10" fill="#fff" stroke="#c5d4df" stroke-width="1.6"/>
-    <text x="16" y="31" class="label">SSH or SFTP</text>
-    <text x="16" y="57" class="detail">Server identification</text>
-    <path d="M245 38H277" class="arrow"/>
-    <rect x="281" y="0" width="337" height="76" rx="10" fill="#fff" stroke="#c5d4df" stroke-width="1.6"/>
-    <text x="298" y="31" class="label">Read the banner</text>
-    <text x="298" y="57" class="detail">Parse software and version</text>
-    <path d="M618 38H650" class="arrow"/>
-    <rect x="654" y="0" width="366" height="76" rx="10" fill="#e2f6f1" stroke="#a1d0c7" stroke-width="1.6"/>
-    <text x="670" y="31" class="mono detail heavy teal">ssh.server</text>
-    <text x="670" y="57" class="detail">Identity as reported by the server</text>
-  </g>
-    <g transform="translate(30 303)" aria-label="KEXINIT · Algorithm lists">
-    <rect x="0" y="0" width="245" height="76" rx="10" fill="#fff" stroke="#c5d4df" stroke-width="1.6"/>
-    <text x="16" y="31" class="label">KEXINIT</text>
-    <text x="16" y="57" class="detail">Algorithm lists</text>
-    <path d="M245 38H277" class="arrow"/>
-    <rect x="281" y="0" width="337" height="76" rx="10" fill="#fff" stroke="#c5d4df" stroke-width="1.6"/>
-    <text x="298" y="31" class="label">Read server offers</text>
-    <text x="298" y="57" class="detail">KEX, host key, cipher, MAC</text>
-    <path d="M618 38H650" class="arrow"/>
-    <rect x="654" y="0" width="366" height="76" rx="10" fill="#e2f6f1" stroke="#a1d0c7" stroke-width="1.6"/>
-    <text x="670" y="31" class="mono detail heavy teal">ssh.kex  ·  ssh.hostkey</text>
-    <text x="670" y="57" class="detail">ssh.cipher  ·  ssh.mac</text>
-  </g>
-    <g transform="translate(30 392)" aria-label="QuScore grades offers. The client’s choice remains unknown.">
-    <rect x="0" y="0" width="1020" height="50" rx="9" fill="#e3ebf2"/>
-    <text x="16" y="32" class="detail heavy">QuScore grades offers. The client’s choice remains unknown.</text>
-    <text x="1000" y="32" class="mono detail end">scope = offered</text>
-  </g>
-    <g transform="translate(30 467)" aria-label="scan ike · Record each probe separately">
-    <rect x="0" y="0" width="1020" height="60" rx="12" fill="#123550"/>
-    <text x="23" y="39" class="file mint">scan ike</text>
-    <text x="213" y="39" class="label white">Record each probe separately</text>
-    <text x="997" y="38" class="tag soft end">UDP  /  NO GRADE</text>
-  </g>
-    <g transform="translate(30 543)" aria-label="IKEv1 Main Mode · Phase 1 policy">
-    <rect x="0" y="0" width="245" height="76" rx="10" fill="#fff" stroke="#c5d4df" stroke-width="1.6"/>
-    <text x="16" y="31" class="label">IKEv1 Main Mode</text>
-    <text x="16" y="57" class="detail">Phase 1 policy</text>
-    <path d="M245 38H277" class="arrow"/>
-    <rect x="281" y="0" width="337" height="76" rx="10" fill="#fff" stroke="#c5d4df" stroke-width="1.6"/>
-    <text x="298" y="31" class="label">Check the selection</text>
-    <text x="298" y="57" class="detail">Match the proposal and reply</text>
-    <path d="M618 38H650" class="arrow"/>
-    <rect x="654" y="0" width="366" height="76" rx="10" fill="#e2f6f1" stroke="#a1d0c7" stroke-width="1.6"/>
-    <text x="670" y="31" class="mono detail heavy teal">probe_state = negotiated</text>
-    <text x="670" y="57" class="detail">Only for a confirmed selection</text>
-  </g>
-    <g transform="translate(30 631)" aria-label="IKEv1 Aggressive · Pre-authentication">
-    <rect x="0" y="0" width="245" height="76" rx="10" fill="#fff" stroke="#c5d4df" stroke-width="1.6"/>
-    <text x="16" y="31" class="label">IKEv1 Aggressive</text>
-    <text x="16" y="57" class="detail">Pre-authentication</text>
-    <path d="M245 38H277" class="arrow"/>
-    <rect x="281" y="0" width="337" height="76" rx="10" fill="#fff" stroke="#c5d4df" stroke-width="1.6"/>
-    <text x="298" y="31" class="label">Check identity markers</text>
-    <text x="298" y="57" class="detail">Omit the identity value</text>
-    <path d="M618 38H650" class="arrow"/>
-    <rect x="654" y="0" width="366" height="76" rx="10" fill="#e2f6f1" stroke="#a1d0c7" stroke-width="1.6"/>
-    <text x="670" y="31" class="mono detail heavy teal">ike.identity_exposed</text>
-    <text x="670" y="57" class="detail">When the reply reveals an identity</text>
-  </g>
-    <g transform="translate(30 719)" aria-label="IKEv2 discovery · Transform details">
-    <rect x="0" y="0" width="245" height="76" rx="10" fill="#fff" stroke="#c5d4df" stroke-width="1.6"/>
-    <text x="16" y="31" class="label">IKEv2 discovery</text>
-    <text x="16" y="57" class="detail">Transform details</text>
-    <path d="M245 38H277" class="arrow"/>
-    <rect x="281" y="0" width="337" height="76" rx="10" fill="#fff" stroke="#c5d4df" stroke-width="1.6"/>
-    <text x="298" y="31" class="label">Read the returned proposal</text>
-    <text x="298" y="57" class="detail">Cipher, PRF, integrity, DH group</text>
-    <path d="M618 38H650" class="arrow"/>
-    <rect x="654" y="0" width="366" height="76" rx="10" fill="#e2f6f1" stroke="#a1d0c7" stroke-width="1.6"/>
-    <text x="670" y="31" class="mono detail heavy teal">ike.cipher  ·  ike.prf</text>
-    <text x="670" y="57" class="detail">ike.integrity  ·  ike.dh_group</text>
-  </g>
-    <g transform="translate(30 807)" aria-label="A rejection can include a reason from the gateway.">
-    <rect x="0" y="0" width="1020" height="50" rx="9" fill="#e3ebf2"/>
-    <text x="16" y="32" class="detail heavy">A rejection can include a reason from the gateway.</text>
-    <text x="1000" y="32" class="mono detail end">ike.mode.rejected  +  ike.notify</text>
-  </g>
-    <path d="M30 869H1050" class="rule"/>
-    <text x="32" y="905" class="note">A selected IKE policy alone cannot prove that a tunnel was established.</text>
-    <text x="1049" y="905" class="tag teal end">BREACHSAFE.IO</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1289" viewBox="0 0 1280 1289" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
+<title id="t">Server offers and gateway replies</title>
+<desc id="d">SSH and SFTP use the same pre-login exchange. Three independent IKE probes record mode, response state and individual transforms where available. A rejection can still yield a notification. Neither scanner authenticates a peer.</desc>
+<defs>
+<linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
+<stop stop-color="#3e5060"/>
+<stop offset=".52" stop-color="#31404f"/>
+<stop offset="1" stop-color="#25313d"/>
+</linearGradient>
+<linearGradient id="l" x2="0" y2="1">
+<stop stop-color="#24313e"/>
+<stop offset="1" stop-color="#17202a"/>
+</linearGradient>
+<linearGradient id="r" x2="0" y2="1">
+<stop stop-color="#1c2631"/>
+<stop offset="1" stop-color="#10161e"/>
+</linearGradient>
+<linearGradient id="screen" x2="0" y2="1">
+<stop stop-color="#0b151c"/>
+<stop offset="1" stop-color="#101e27"/>
+</linearGradient>
+<radialGradient id="glow">
+<stop stop-color="#78dacc" stop-opacity="0.26"/>
+<stop offset="1" stop-color="#78dacc" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="vign">
+<stop stop-color="#162531" stop-opacity="0.64"/>
+<stop offset="1" stop-color="#162531" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="shade">
+<stop stop-color="#000000" stop-opacity="0.92"/>
+<stop offset="1" stop-color="#000000" stop-opacity="0"/>
+</radialGradient>
+<pattern id="grid" width="104" height="60" patternUnits="userSpaceOnUse">
+<path d="M0 0 104 60M0 60 104 0" stroke="#647787" stroke-opacity=".115" stroke-width="1"/>
+<circle cx="52" cy="30" r="1.45" fill="#546b79" fill-opacity=".24"/>
+</pattern>
+<radialGradient id="fade">
+<stop stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff" stop-opacity=".72"/>
+<stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</radialGradient>
+<mask id="gridMask">
+<rect width="1280" height="1289" fill="url(#fade)"/>
+</mask>
+</defs>
+<style>
+  .copy { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+  text:not(.copy) {
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .packet { animation: flow 3.2s linear infinite }
+  }
+  @keyframes flow { to { stroke-dashoffset: var(--end) } }
+</style>
+<rect x="0" y="0" width="1280" height="1289" rx="18" fill="#0b1016" stroke="none" stroke-width="1"/>
+<ellipse cx="640" cy="644.5" rx="755" ry="786.29" fill="url(#vign)" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="1280" height="1289" rx="0" fill="url(#grid)" stroke="none" stroke-width="1" mask="url(#gridMask)"/>
+
+<g id="title-banner">
+<text x="42" y="45" font-size="20" text-anchor="start" letter-spacing="0" fill="#78dacc" >BREACHSAFE / QUREDDY / SSH + IKE</text>
+<text class="copy" x="40" y="101" font-size="44" text-anchor="start" font-weight="700" fill="#eef6ff">Server offers and gateway replies</text>
+<path d="M40,130L1240,130" fill="none" stroke="#344655" stroke-width="1.6"/>
+</g>
+<g transform="translate(0 6)">
+<path d="M127,249 L155.05,249 Q178,249 206.63,232.58 L246,210" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
+</g>
+<path d="M127,249 L155.05,249 Q178,249 206.63,232.58 L246,210" fill="none" stroke="#354351" stroke-width="14.7"/>
+<path d="M127,249 L155.05,249 Q178,249 206.63,232.58 L246,210" fill="none" stroke="#10171f" stroke-width="11.76"/>
+<path d="M127,249 L155.05,249 Q178,249 206.63,232.58 L246,210" fill="none" stroke="#24333e" stroke-width="6.86"/>
+<path d="M127,249 L155.05,249 Q178,249 206.63,232.58 L246,210" fill="none" stroke="#080f15" stroke-width="3.92"/>
+<path d="M127,249 L155.05,249 Q178,249 206.63,232.58 L246,210" fill="none" stroke="#78dacc" stroke-width="1.96" opacity="0.25"/>
+<path d="M127,249 L155.05,249 Q178,249 206.63,232.58 L246,210" fill="none" stroke="#78dacc" stroke-width="17.64" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-63" opacity="0.085" style="--end:-305"/>
+<path d="M127,249 L155.05,249 Q178,249 206.63,232.58 L246,210" fill="none" stroke="#78dacc" stroke-width="9.8" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-63" opacity="0.21" style="--end:-305"/>
+<path d="M127,249 L155.05,249 Q178,249 206.63,232.58 L246,210" fill="none" stroke="#78dacc" stroke-width="3.92" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-63" opacity="0.95" style="--end:-305"/>
+<g transform="translate(209 231)">
+<g transform="rotate(-30)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#78dacc" stroke-width="4"/>
+</g>
+</g>
+
+<g id="source-0">
+<g transform="translate(114 250)">
+<g transform="scale(0.52)">
+<ellipse cx="0" cy="10" rx="197.12" ry="104.72" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M-15.59,-79.5L137.7,9L15.59,79.5L-137.7,-9Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-129.04,-21.5L21.65,65.5L21.65,74.5L-129.04,-12.5Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M21.65,65.5L129.04,3.5L129.04,12.5L21.65,74.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M-21.65,-83.5L129.04,3.5L21.65,65.5L-129.04,-21.5Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-129.04,-25.5L21.65,61.5L21.65,65.5L-129.04,-21.5Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M21.65,61.5L129.04,-0.5L129.04,3.5L21.65,65.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M-21.65,-87.5L129.04,-0.5L21.65,61.5L-129.04,-25.5Z" fill="#3b4a58" stroke="#435565" stroke-width="1.16"/>
+<g transform="matrix(.866 .5 0 1 -129.04,-21.5)">
+<rect x="124" y="-2" width="33" height="10" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="126.4" y="0.3" width="28.2" height="5.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="128" y="2" width="25" height="2" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+</g>
+<g transform="matrix(.866 .5 -.866 .5 0 -13)">
+<rect x="-77" y="-42" width="154" height="64" rx="4" fill="#121b24" stroke="#465a69" stroke-width="1"/>
+<rect x="-73" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-61.7" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-50.4" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-39.1" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-27.8" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-16.5" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-5.2" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="6.1" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="17.4" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="28.7" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="40" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="51.3" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="62.6" y="-38" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-73" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-61.7" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-50.4" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-39.1" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-27.8" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-16.5" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-5.2" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="6.1" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="17.4" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="28.7" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="40" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="51.3" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="62.6" y="-26.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-73" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-61.7" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-50.4" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-39.1" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-27.8" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-16.5" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-5.2" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="6.1" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="17.4" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="28.7" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="40" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="51.3" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="62.6" y="-14.8" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-73" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-61.7" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-50.4" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-39.1" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-27.8" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-16.5" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-5.2" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="6.1" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="17.4" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="28.7" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="40" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="51.3" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="62.6" y="-3.2" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-73" y="8.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-61.7" y="8.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-50.4" y="8.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-39.1" y="8.4" width="66" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="29.2" y="8.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="40.5" y="8.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="51.8" y="8.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="63.1" y="8.4" width="9.6" height="9" rx="1.7" fill="#2f404e" stroke="#576c7b" stroke-width="0.5"/>
+<rect x="-32" y="29" width="64" height="23" rx="2.3" fill="#253440" stroke="#536374" stroke-width="1"/>
+</g>
+<g transform="matrix(.866 .5 .08 1 -38 -194)">
+<rect x="0" y="0" width="179" height="116" rx="5" fill="#0e141d" stroke="#586b7b" stroke-width="1.5"/>
+<rect x="6" y="6" width="167" height="104" rx="2" fill="url(#screen)" stroke="#2a3946" stroke-width="1"/>
+<ellipse cx="6" cy="2.7" rx="1" ry="1" fill="#7e8d9a" stroke="none" stroke-width="0"/>
+<text x="16" y="38" font-size="21" text-anchor="start" letter-spacing="0" fill="#78dacc" >&gt; ssh</text>
+<rect x="142" y="37" width="10" height="2" rx="0" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="17" y="54" width="9" height="3.2" rx="1" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="32" y="54" width="93" height="3.2" rx="1.6" fill="#586e7d" stroke="none" stroke-width="1"/>
+<rect x="17" y="66" width="9" height="3.2" rx="1" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="32" y="66" width="72" height="3.2" rx="1.6" fill="#586e7d" stroke="none" stroke-width="1"/>
+<rect x="17" y="78" width="9" height="3.2" rx="1" fill="#f0ba69" stroke="none" stroke-width="1"/>
+<rect x="32" y="78" width="112" height="3.2" rx="1.6" fill="#586e7d" stroke="none" stroke-width="1"/>
+<rect x="17" y="90" width="9" height="3.2" rx="1" fill="#c4d2df" stroke="none" stroke-width="1"/>
+<rect x="32" y="90" width="54" height="3.2" rx="1.6" fill="#586e7d" stroke="none" stroke-width="1"/>
+</g>
+</g>
+</g>
+</g>
+<text x="280" y="215" font-size="32" text-anchor="start" letter-spacing="0" fill="#78dacc" >scan ssh</text>
+<text class="copy" x="280" y="258" font-size="28" text-anchor="start" font-weight="650" fill="#eef6ff">SSH and SFTP share one probe</text>
+<text x="1240" y="220" font-size="21" text-anchor="end" letter-spacing="0" fill="#78dacc" >TCP / BEFORE LOGIN</text>
+<path d="M40,308L1240,308" fill="none" stroke="#344655" stroke-width="1.6"/>
+<text class="copy" x="40" y="350" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">SSH or SFTP</text>
+<text class="copy" x="40" y="385" font-size="21" text-anchor="start" font-weight="400" fill="#a3b5c7">Server identification</text>
+<path d="M278,358L313,358" fill="none" stroke="#78dacc" stroke-width="2.4"/>
+<ellipse cx="278" cy="358" rx="8" ry="8" fill="#10212a" stroke="#78dacc" stroke-width="2"/>
+<ellipse cx="278" cy="358" rx="3.6" ry="3.6" fill="#78dacc" stroke="none" stroke-width="0"/>
+<g transform="translate(304 358)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#78dacc" stroke-width="4"/>
+</g>
+</g>
+<text class="copy" x="340" y="350" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">Read the banner</text>
+<text class="copy" x="340" y="385" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">Parse software and version</text>
+<path d="M748,358L784,358" fill="none" stroke="#78dacc" stroke-width="2.4"/>
+<ellipse cx="748" cy="358" rx="8" ry="8" fill="#10212a" stroke="#78dacc" stroke-width="2"/>
+<ellipse cx="748" cy="358" rx="3.6" ry="3.6" fill="#78dacc" stroke="none" stroke-width="0"/>
+<g transform="translate(775 358)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#78dacc" stroke-width="4"/>
+</g>
+</g>
+<text x="805" y="350" font-size="22" text-anchor="start" letter-spacing="0" fill="#78dacc" >ssh.server</text>
+<text class="copy" x="805" y="385" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">Identity as reported by the server</text>
+<path d="M40,412L1240,412" fill="none" stroke="#344655" stroke-width="1.6"/>
+<text class="copy" x="40" y="454" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">KEXINIT</text>
+<text class="copy" x="40" y="489" font-size="21" text-anchor="start" font-weight="400" fill="#a3b5c7">Algorithm lists</text>
+<path d="M278,462L313,462" fill="none" stroke="#78dacc" stroke-width="2.4"/>
+<ellipse cx="278" cy="462" rx="8" ry="8" fill="#10212a" stroke="#78dacc" stroke-width="2"/>
+<ellipse cx="278" cy="462" rx="3.6" ry="3.6" fill="#78dacc" stroke="none" stroke-width="0"/>
+<g transform="translate(304 462)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#78dacc" stroke-width="4"/>
+</g>
+</g>
+<text class="copy" x="340" y="454" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">Read server offers</text>
+<text class="copy" x="340" y="489" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">KEX, host key, cipher, MAC</text>
+<path d="M748,462L784,462" fill="none" stroke="#78dacc" stroke-width="2.4"/>
+<ellipse cx="748" cy="462" rx="8" ry="8" fill="#10212a" stroke="#78dacc" stroke-width="2"/>
+<ellipse cx="748" cy="462" rx="3.6" ry="3.6" fill="#78dacc" stroke="none" stroke-width="0"/>
+<g transform="translate(775 462)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#78dacc" stroke-width="4"/>
+</g>
+</g>
+<text x="805" y="454" font-size="22" text-anchor="start" letter-spacing="0" fill="#78dacc" >ssh.kex · ssh.hostkey</text>
+<text class="copy" x="805" y="489" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">ssh.cipher · ssh.mac</text>
+<path d="M40,516L1240,516" fill="none" stroke="#344655" stroke-width="1.6"/>
+<text class="copy" x="40" y="569" font-size="22" text-anchor="start" font-weight="600" fill="#eef6ff">QuScore grades offers. The client’s choice remains unknown.</text>
+<text x="1240" y="569" font-size="21" text-anchor="end" letter-spacing="0" fill="#78dacc" >scope = offered</text>
+<g transform="translate(0 6)">
+<path d="M127,750 L155.05,750 Q178,750 206.63,733.58 L246,711" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
+</g>
+<path d="M127,750 L155.05,750 Q178,750 206.63,733.58 L246,711" fill="none" stroke="#354351" stroke-width="14.7"/>
+<path d="M127,750 L155.05,750 Q178,750 206.63,733.58 L246,711" fill="none" stroke="#10171f" stroke-width="11.76"/>
+<path d="M127,750 L155.05,750 Q178,750 206.63,733.58 L246,711" fill="none" stroke="#24333e" stroke-width="6.86"/>
+<path d="M127,750 L155.05,750 Q178,750 206.63,733.58 L246,711" fill="none" stroke="#080f15" stroke-width="3.92"/>
+<path d="M127,750 L155.05,750 Q178,750 206.63,733.58 L246,711" fill="none" stroke="#b8a2ff" stroke-width="1.96" opacity="0.25"/>
+<path d="M127,750 L155.05,750 Q178,750 206.63,733.58 L246,711" fill="none" stroke="#b8a2ff" stroke-width="17.64" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-63" opacity="0.085" style="--end:-305"/>
+<path d="M127,750 L155.05,750 Q178,750 206.63,733.58 L246,711" fill="none" stroke="#b8a2ff" stroke-width="9.8" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-63" opacity="0.21" style="--end:-305"/>
+<path d="M127,750 L155.05,750 Q178,750 206.63,733.58 L246,711" fill="none" stroke="#b8a2ff" stroke-width="3.92" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-63" opacity="0.95" style="--end:-305"/>
+<g transform="translate(209 732)">
+<g transform="rotate(-30)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#b8a2ff" stroke-width="4"/>
+</g>
+</g>
+
+<g id="source-1">
+<g transform="translate(114 751)">
+<g transform="scale(0.51)">
+<ellipse cx="0" cy="10" rx="180.48" ry="95.88" fill="url(#shade)" stroke="none" stroke-width="1"/>
+<g transform="translate(6 9)">
+<path d="M0,-73L126.44,0L0,73L-126.44,0Z" fill="#010406" stroke="none" stroke-width="1" opacity="0.64"/>
+</g>
+<path d="M-115.18,-8L0,58.5L0,66.5L-115.18,0Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,58.5L115.18,-8L115.18,0L0,66.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-74.5L115.18,-8L0,58.5L-115.18,-8Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-122.11,-17L0,53.5L0,62.5L-122.11,-8Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,53.5L122.11,-17L122.11,-8L0,62.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-87.5L122.11,-17L0,53.5L-122.11,-17Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M-116.91,-20L0,47.5L0,50.5L-116.91,-17Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,47.5L116.91,-20L116.91,-17L0,50.5Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.08"/>
+<path d="M0,-87.5L116.91,-20L0,47.5L-116.91,-20Z" fill="#78dacc" stroke="#78dacc" stroke-width="1.16"/>
+<path d="M-122.11,-29L0,41.5L0,50.5L-122.11,-20Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,41.5L122.11,-29L122.11,-20L0,50.5Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-99.5L122.11,-29L0,41.5L-122.11,-29Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<path d="M0,-94.5L113.45,-29L0,36.5L-113.45,-29Z" fill="#1d2933" stroke="#516273" stroke-width="1"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -29)">
+<ellipse cx="-60.5" cy="60.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-60.5" cy="60.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-61.5,60.5L-59.5,60.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="60.5" cy="60.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="60.5" cy="60.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M59.5,60.5L61.5,60.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="-60.5" cy="-60.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="-60.5" cy="-60.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M-61.5,-60.5L-59.5,-60.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+<ellipse cx="60.5" cy="-60.5" rx="3.3" ry="3.3" fill="#0e1822" stroke="none" stroke-width="0"/>
+<ellipse cx="60.5" cy="-60.5" rx="2.2" ry="2.2" fill="#566876" stroke="none" stroke-width="0"/>
+<path d="M59.5,-60.5L61.5,-60.5" fill="none" stroke="#111b22" stroke-width="1.2"/>
+</g>
+<path d="M-116.05,-59L0,8L0,37L-116.05,-30Z" fill="url(#l)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,8L116.05,-59L116.05,-30L0,37Z" fill="url(#r)" stroke="#435565" stroke-width="1.08"/>
+<path d="M0,-126L116.05,-59L0,8L-116.05,-59Z" fill="url(#top)" stroke="#435565" stroke-width="1.16"/>
+<g transform="matrix(.866 .5 0 1 -116.05,-59)">
+<rect x="10" y="9" width="7" height="10" rx="1" fill="#0b1016" stroke="#556575" stroke-width="0.8"/>
+<rect x="20" y="9" width="7" height="10" rx="1" fill="#0b1016" stroke="#556575" stroke-width="0.8"/>
+<rect x="30" y="9" width="7" height="10" rx="1" fill="#0b1016" stroke="#556575" stroke-width="0.8"/>
+<rect x="40" y="9" width="7" height="10" rx="1" fill="#0b1016" stroke="#556575" stroke-width="0.8"/>
+<rect x="50" y="9" width="7" height="10" rx="1" fill="#0b1016" stroke="#556575" stroke-width="0.8"/>
+<rect x="60" y="9" width="7" height="10" rx="1" fill="#0b1016" stroke="#556575" stroke-width="0.8"/>
+<rect x="83" y="9" width="41" height="11" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="85.4" y="11.3" width="36.2" height="6.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="87" y="13" width="33" height="3" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+</g>
+<g transform="matrix(.866 -.5 0 1 0,8)">
+<rect x="9" y="8" width="22" height="11" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
+<rect x="11.4" y="10.3" width="17.2" height="6.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
+<rect x="13" y="12" width="14" height="3" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
+<rect x="44" y="7" width="7" height="15" rx="1" fill="#0b1016" stroke="none" stroke-width="1"/>
+<rect x="59" y="7" width="7" height="15" rx="1" fill="#0b1016" stroke="none" stroke-width="1"/>
+<rect x="74" y="7" width="7" height="15" rx="1" fill="#0b1016" stroke="none" stroke-width="1"/>
+<rect x="89" y="7" width="7" height="15" rx="1" fill="#0b1016" stroke="none" stroke-width="1"/>
+<rect x="104" y="7" width="7" height="15" rx="1" fill="#0b1016" stroke="none" stroke-width="1"/>
+</g>
+<g transform="matrix(.93 -.54 0 1 -50 -119)">
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#546976" stroke-width="18"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#263440" stroke-width="15"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#111e26" stroke-width="7"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#78dacc" stroke-width="2.8" opacity="0.6"/>
+</g>
+<g transform="matrix(.93 -.54 0 1 -21 -104)">
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#546976" stroke-width="18"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#263440" stroke-width="15"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#111e26" stroke-width="7"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#78dacc" stroke-width="2.8" opacity="0.7"/>
+</g>
+<g transform="matrix(.93 -.54 0 1 8 -89)">
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#546976" stroke-width="18"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#263440" stroke-width="15"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#111e26" stroke-width="7"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#78dacc" stroke-width="2.8" opacity="0.8"/>
+</g>
+<g transform="matrix(.93 -.54 0 1 37 -74)">
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#546976" stroke-width="18"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#263440" stroke-width="15"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#111e26" stroke-width="7"/>
+<path d="M-43 15V-13 A43 43 0 0 1 43 -13V15" fill="none" stroke="#78dacc" stroke-width="2.8" opacity="0.9"/>
+</g>
+</g>
+</g>
+</g>
+<text x="280" y="716" font-size="32" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >scan ike</text>
+<text class="copy" x="280" y="759" font-size="28" text-anchor="start" font-weight="650" fill="#eef6ff">Record each probe separately</text>
+<text x="1240" y="721" font-size="21" text-anchor="end" letter-spacing="0" fill="#b8a2ff" >UDP / NO GRADE</text>
+<path d="M40,809L1240,809" fill="none" stroke="#344655" stroke-width="1.6"/>
+<text class="copy" x="40" y="851" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">IKEv1 Main Mode</text>
+<text class="copy" x="40" y="886" font-size="21" text-anchor="start" font-weight="400" fill="#a3b5c7">Phase 1 policy</text>
+<path d="M278,859L313,859" fill="none" stroke="#b8a2ff" stroke-width="2.4"/>
+<ellipse cx="278" cy="859" rx="8" ry="8" fill="#10212a" stroke="#b8a2ff" stroke-width="2"/>
+<ellipse cx="278" cy="859" rx="3.6" ry="3.6" fill="#b8a2ff" stroke="none" stroke-width="0"/>
+<g transform="translate(304 859)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#b8a2ff" stroke-width="4"/>
+</g>
+</g>
+<text class="copy" x="340" y="851" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">Check the selection</text>
+<text class="copy" x="340" y="886" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">Match the proposal and reply</text>
+<path d="M748,859L784,859" fill="none" stroke="#b8a2ff" stroke-width="2.4"/>
+<ellipse cx="748" cy="859" rx="8" ry="8" fill="#10212a" stroke="#b8a2ff" stroke-width="2"/>
+<ellipse cx="748" cy="859" rx="3.6" ry="3.6" fill="#b8a2ff" stroke="none" stroke-width="0"/>
+<g transform="translate(775 859)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#b8a2ff" stroke-width="4"/>
+</g>
+</g>
+<text x="805" y="851" font-size="22" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >probe_state = negotiated</text>
+<text class="copy" x="805" y="886" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">Only for a confirmed selection</text>
+<path d="M40,913L1240,913" fill="none" stroke="#344655" stroke-width="1.6"/>
+<text class="copy" x="40" y="955" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">IKEv1 Aggressive</text>
+<text class="copy" x="40" y="990" font-size="21" text-anchor="start" font-weight="400" fill="#a3b5c7">Pre-authentication</text>
+<path d="M278,963L313,963" fill="none" stroke="#b8a2ff" stroke-width="2.4"/>
+<ellipse cx="278" cy="963" rx="8" ry="8" fill="#10212a" stroke="#b8a2ff" stroke-width="2"/>
+<ellipse cx="278" cy="963" rx="3.6" ry="3.6" fill="#b8a2ff" stroke="none" stroke-width="0"/>
+<g transform="translate(304 963)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#b8a2ff" stroke-width="4"/>
+</g>
+</g>
+<text class="copy" x="340" y="955" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">Check identity markers</text>
+<text class="copy" x="340" y="990" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">Omit the identity value</text>
+<path d="M748,963L784,963" fill="none" stroke="#b8a2ff" stroke-width="2.4"/>
+<ellipse cx="748" cy="963" rx="8" ry="8" fill="#10212a" stroke="#b8a2ff" stroke-width="2"/>
+<ellipse cx="748" cy="963" rx="3.6" ry="3.6" fill="#b8a2ff" stroke="none" stroke-width="0"/>
+<g transform="translate(775 963)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#b8a2ff" stroke-width="4"/>
+</g>
+</g>
+<text x="805" y="955" font-size="22" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >ike.identity_exposed</text>
+<text class="copy" x="805" y="990" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">When the reply reveals an identity</text>
+<path d="M40,1017L1240,1017" fill="none" stroke="#344655" stroke-width="1.6"/>
+<text class="copy" x="40" y="1059" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">IKEv2 discovery</text>
+<text class="copy" x="40" y="1094" font-size="21" text-anchor="start" font-weight="400" fill="#a3b5c7">Transform details</text>
+<path d="M278,1067L313,1067" fill="none" stroke="#b8a2ff" stroke-width="2.4"/>
+<ellipse cx="278" cy="1067" rx="8" ry="8" fill="#10212a" stroke="#b8a2ff" stroke-width="2"/>
+<ellipse cx="278" cy="1067" rx="3.6" ry="3.6" fill="#b8a2ff" stroke="none" stroke-width="0"/>
+<g transform="translate(304 1067)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#b8a2ff" stroke-width="4"/>
+</g>
+</g>
+<text class="copy" x="340" y="1059" font-size="23" text-anchor="start" font-weight="600" fill="#eef6ff">Read the returned proposal</text>
+<text class="copy" x="340" y="1094" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">Cipher, PRF, integrity, DH group</text>
+<path d="M748,1067L784,1067" fill="none" stroke="#b8a2ff" stroke-width="2.4"/>
+<ellipse cx="748" cy="1067" rx="8" ry="8" fill="#10212a" stroke="#b8a2ff" stroke-width="2"/>
+<ellipse cx="748" cy="1067" rx="3.6" ry="3.6" fill="#b8a2ff" stroke="none" stroke-width="0"/>
+<g transform="translate(775 1067)">
+<g transform="rotate(0)">
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
+<path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#b8a2ff" stroke-width="4"/>
+</g>
+</g>
+<text x="805" y="1059" font-size="22" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >ike.cipher · ike.prf</text>
+<text class="copy" x="805" y="1094" font-size="20" text-anchor="start" font-weight="400" fill="#c4d1dd">ike.integrity · ike.dh_group</text>
+<path d="M40,1121L1240,1121" fill="none" stroke="#344655" stroke-width="1.6"/>
+<text class="copy" x="40" y="1174" font-size="22" text-anchor="start" font-weight="600" fill="#eef6ff">A rejection can include a reason from the gateway.</text>
+<text x="1240" y="1174" font-size="21" text-anchor="end" letter-spacing="0" fill="#b8a2ff" >ike.mode.rejected + ike.notify</text>
+
+<g id="notes">
+<path d="M40,1222L1240,1222" fill="none" stroke="#344655" stroke-width="1.6"/>
+<text class="copy" x="40" y="1259" font-size="21" text-anchor="start" font-weight="400" fill="#c4d1dd">A selected IKE policy alone cannot prove that a tunnel was established.</text>
+<text x="1240" y="1259" font-size="20" text-anchor="end" letter-spacing="0" fill="#78dacc" >BREACHSAFE.IO</text>
+</g>
 </svg>
