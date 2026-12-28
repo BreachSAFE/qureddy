@@ -1212,7 +1212,7 @@ duplicate the generic registry, evaluator, renderer, or CBOM path.
 | `tests/test_ike_cli.py` | real installed CLI parsing, help, exit codes, output flags |
 | `tests/test_ike_output.py` | Rich/JSON/JSONL parity and output-dir single acquisition |
 | `tests/test_ike_cbom.py` | CycloneDX validation and consumer compatibility |
-| `tests/fixtures/ike/*.bin` | malformed/forged parser-safety inputs only; never positive negotiation evidence |
+| `tests/fixtures/ike-discovery/` | Loopback transcripts, packet capture and catalog generators. Use the live lab for current negotiation evidence. |
 | `tests/ike_lab/test_live_ike.py` | opt-in strongSwan/veepin lab interoperability |
 | `tests/fuzz/fuzz_ike_packet.py` | parser non-crash and bounded-resource properties |
 
