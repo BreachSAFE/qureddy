@@ -10,7 +10,7 @@
   </picture>
 </a>
 
-[QuReddy](README.md) › [Documentation](docs/README.md) › [Contributors](docs/contributors/README.md)
+[QuReddy](README.md) › [Documentation](docs/README.md) › [Engineering](docs/engineering/README.md)
 
 This file records the people responsible for project decisions and release operations.
 It is intentionally small: contribution does not require maintainer access.
@@ -19,7 +19,7 @@ It is intentionally small: contribution does not require maintainer access.
 
 1. [Current maintainer](#current-maintainer)
 2. [Review and release authority](#review-and-release-authority)
-3. [Contributors](#contributors)
+3. [Engineering](#contributors)
 
 ## Current maintainer
 

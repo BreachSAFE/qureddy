@@ -579,6 +579,6 @@ observation and follow it to the consumers.
    of the same capture. Check the subject and links as well as the values.
    A matching component count can hide a key linked to the wrong certificate.
 
-Continue with the [application deep dive](../contributors/application-deep-dive.md)
+Continue with the [application deep dive](../architecture/application-deep-dive.md)
 for function names and the [scanner contract](../reference/scan-contract.md)
 for collector interfaces.

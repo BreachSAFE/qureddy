@@ -18,7 +18,7 @@ Accounts under test are the grounded ones from
 is. Balances and transaction counts move, so assertions here cover shape,
 identity, and invariants that hold regardless of chain state.
 
-Per docs/contributors/coding-rules.md Rule 9.4 these run in the default suite;
+Per docs/engineering/coding-rules.md Rule 9.4 these run in the default suite;
 pytest-rerunfailures absorbs transient internet hiccups.
 """
 

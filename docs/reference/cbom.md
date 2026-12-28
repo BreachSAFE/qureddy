@@ -667,7 +667,7 @@ the completed document before QuReddy writes it. They reject the following.
 - Annotation subjects that resolve to neither the root nor an inventory component
 - Secret-like fields or material detected by the exporter
 
-The [conformance gate](../contributors/cbom-conformance.md) checks the
+The [conformance gate](../engineering/cbom-conformance.md) checks the
 generator against the pinned CycloneDX 1.7.2 JSON schemas and
 `cyclonedx-cli` 0.33.1. These CI checks use a fixture matrix with
 positive and negative cases. The installed console canary checks
@@ -685,6 +685,6 @@ security associations unverified.
 ## 16. Related documentation
 
 - [Generate and validate a CBOM](../how-to/generate-a-cbom.md)
-- [CBOM conformance gate](../contributors/cbom-conformance.md)
+- [CBOM conformance gate](../engineering/cbom-conformance.md)
 - [JSON output](json-schema.md)
 - [Failure categories](failure-categories.md)

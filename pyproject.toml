@@ -80,7 +80,7 @@ dev = [
     # #116/#128/#130. Deterministic in CI via a derandomized profile.
     "hypothesis>=6.100",
     # ruff upper bound: 0.16 starts format-checking Python code blocks
-    # embedded in Markdown (```python fences). docs/contributors/ holds
+    # embedded in Markdown (```python fences). docs/engineering/ holds
     # intentional anti-pattern examples that must stay byte-for-byte, so
     # the markdown-format policy is set alongside this bump: `[tool.ruff.format]`
     # excludes `**/*.md` from the FORMATTER only (lint still scans everything,
@@ -192,7 +192,7 @@ src = ["src", "tests"]
 
 [tool.ruff.format]
 # ruff 0.16 began format-checking Python code fenced in Markdown
-# (```python blocks). docs/contributors/{examples,coding-rules,
+# (```python blocks). docs/engineering/{examples,coding-rules,
 # cli-design-rules}.md hold INTENTIONAL anti-pattern snippets that must
 # stay byte-for-byte to illustrate the rules they violate; reformatting
 # them would defeat the docs. Exclude Markdown from the FORMATTER only —
@@ -372,7 +372,7 @@ addopts = [
     # Allure results on every run (#360), consumed by the quality-gates workflow.
     "--alluredir=.allure-results",
 ]
-# Per docs/contributors/coding-rules.md Rule 9.3: every test runs every time.
+# Per docs/engineering/coding-rules.md Rule 9.3: every test runs every time.
 # No marker-gated suites at the pytest layer. CI may organize tests
 # into multiple JOBS for fail-fast, but pytest itself runs everything.
 markers = [

@@ -1,4 +1,4 @@
-# Contributor documentation
+# QuReddy engineering
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -9,23 +9,25 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Read the [contribution policy](../../CONTRIBUTING.md) before changing the repository.
+Maintainers and authorized contributors can start with the [development guide](development.md).
+For bug reports and feedback, see [Contributing to QuReddy](../../CONTRIBUTING.md).
 
 ## Contents
 
-1. [Documents](#documents)
+1. [Development](#development)
 2. [Review a change](#review-a-change)
+3. [Release checks](#release-checks)
 
-## Documents
+## Development
 
 | Task | Read first |
 | --- | --- |
 | Follow a finding through the product | [Architecture masterclass](../masterclasses/architecture.md) and [architecture map](../architecture/README.md) |
-| Trace a command | [Application deep dive](application-deep-dive.md) and [scanner contract](../reference/scan-contract.md) |
-| Follow a DNS or email finding | [Domain evidence](../architecture/dns-evidence.md), [mail routing](application-deep-dive.md#email-routing-and-score-scopes) and [scoring](../quscore.md) |
+| Trace a command | [Application deep dive](../architecture/application-deep-dive.md) and [scanner contract](../reference/scan-contract.md) |
+| Follow a DNS or email finding | [Domain evidence](../architecture/dns-evidence.md), [mail routing](../architecture/application-deep-dive.md#email-routing-and-score-scopes) and [scoring](../quscore.md) |
 | Change an interface | [CLI design](cli-design-rules.md) and [data model](../architecture/data-model.md) |
-| Prepare a contribution | [Coding rules](coding-rules.md), [examples](examples.md) and [Repository and release evidence](oss-standards.md) |
-| Verify a change | [Review process](review-process.md), [CycloneDX conformance](cbom-conformance.md) and [local release checks](local-release-gate.md) |
+| Prepare a change | [Setup](development.md#3-set-up-a-development-environment), [coding rules](coding-rules.md) and [examples](examples.md) |
+| Verify a change | [Testing](development.md#6-testing), [review process](review-process.md) and [CycloneDX conformance](cbom-conformance.md) |
 
 ## Review a change
 
@@ -49,3 +51,9 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+## Release checks
+
+Run the [local release gate](release/local-release-gate.md) from a clean checkout.
+Use the [release evidence guide](release/oss-standards.md#2-release-evidence)
+to match the build artifacts and manifest to the candidate commit.

@@ -9,9 +9,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
-
-[![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Engineering](README.md)
 
 Use these rules when changing command parsing, diagnostics or report
 delivery. The [CLI reference](../reference/cli.md) lists each command's

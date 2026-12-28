@@ -200,6 +200,6 @@ status refers to file publication. Check scan coverage separately.
 Repeated `--format` options with `-o DIRECTORY` write just the selected
 reports without a manifest.
 
-Follow the [application deep dive](../contributors/application-deep-dive.md#9-output-projections)
+Follow the [application deep dive](../architecture/application-deep-dive.md#9-output-projections)
 for function names or the [data model](../architecture/data-model.md)
 to locate the source of a field.

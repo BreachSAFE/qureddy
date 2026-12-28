@@ -7,9 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Contributors](README.md)
-
-[![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Engineering](README.md)
 
 The [release check](../../scripts/run_cbom_conformance.py) inspects the final
 JSON bytes from the installed QuReddy command. All three checks must pass.
