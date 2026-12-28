@@ -50,6 +50,27 @@ Start with the question an operator needs to answer. A domain alone is enough
 to check published policy. A signature check needs the original message bytes.
 For transport, check a server directly or inspect a recorded session.
 
+<details>
+<summary>Four ways to check mail security</summary>
+
+```mermaid
+flowchart TD
+    accTitle: Four ways to check mail security
+    accDescr: A domain supports DNS publication and mail policy checks. A server and port let you inspect a connection. A message supplies the signed bytes.
+    Q{"What do you have?"}:::focus
+    Q --> D["Domain"]
+    Q --> S["Server and port"]
+    Q --> M["Original message"]
+    D --> P["DNSSEC and TLSA<br/>scan dns"]:::result
+    D --> E["Mail policy<br/>scan email"]:::result
+    S --> T["One SMTP connection<br/>scan email"]:::result
+    M --> A["Signature evidence<br/>scan email"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+</details>
+
 ```mermaid
 flowchart LR
     accTitle: Which email input answers each question

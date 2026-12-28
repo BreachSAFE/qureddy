@@ -23,24 +23,31 @@ For a local installation, follow the [Docker guide](how-to/docker.md) or
 
 ## 1. Choose a scan
 
-For mail, choose the question first. A domain can publish a strong policy
-even when an individual server fails its certificate check.
+Start with the target. A service scan shows what a client can negotiate
+or what the server offers. A file inventory shows what ships on disk or
+inside an image. [QuScore](quscore.md) explains which results earn a grade.
 
-```mermaid
-flowchart TD
-    accTitle: Four ways to check mail security
-    accDescr: A domain supports DNS publication and mail policy checks. A server and port let you inspect a connection. A message supplies the signed bytes.
-    Q{"What do you have?"}:::focus
-    Q --> D["Domain"]
-    Q --> S["Server and port"]
-    Q --> M["Original message"]
-    D --> P["DNSSEC and TLSA<br/>scan dns"]:::result
-    D --> E["Mail policy<br/>scan email"]:::result
-    S --> T["One SMTP connection<br/>scan email"]:::result
-    M --> A["Signature evidence<br/>scan email"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
+[![QuReddy checks TLS, SSH, IKE, DNS, email, certificates and public wallets. TLS, SSH, DNS, email and individual certificates can earn a QuScore. Directory and image scans return CycloneDX inventories.](diagrams/guides/choose-a-scan.svg)](diagrams/guides/choose-a-scan.svg)
+
+[Compare reports](reference/cli.md#10-output-formats)
+
+| Target | Command | What to check |
+| --- | --- | --- |
+| [TLS and STARTTLS](how-to/scan-tls.md) | `scan tls` | Negotiated group, accepted cipher suites, certificate chain and [server name](how-to/scan-ip-with-sni.md) |
+| [SSH and SFTP](how-to/scan-ssh.md) | `scan ssh` | Key exchange, host keys, ciphers and MACs offered before login |
+| [IKE gateway](how-to/scan-ike.md) | `scan ike` | Replies, notifications and transforms for each proposal |
+| [Mail domain](reference/cli.md#mail-domain-dns) | `scan dns` | Published controls, DNSSEC and TLSA records |
+| [Email](how-to/scan/masterclass/email-security.md) | `scan email` | Domain policy, SMTP transport, message signatures or saved delivery evidence |
+| [X.509 certificates](how-to/sample-output.md#5-compare-certificate-and-tls-results) | `scan cert` | Public keys, signatures, validity and permitted use |
+| [Public wallet](reference/cli.md#6-qureddy-scan-wallet) | `scan wallet` | Address type and public account evidence |
+| [Directory](reference/cli.md#7-qureddy-scan-dir) | `scan dir` | Cryptographic files in a local tree |
+| [Container image](reference/cli.md#8-qureddy-scan-image) | `scan image` | Cryptographic files packaged in an OCI image |
+
+<details>
+<summary>Compare five DNS, email and STARTTLS commands</summary>
+
+A domain can publish a strong policy even when an individual server fails
+its certificate check.
 
 Replace the example domain and server with your own. Run file commands
 from the directory containing your evidence.
@@ -57,12 +64,7 @@ If DNSSEC reads `indeterminate`, check the [resolver configuration](reference/em
 before judging the domain. Follow the [DANE walkthrough](architecture/dns-evidence.md#reading-smtp-dane-coverage)
 to distinguish a published TLSA record from an authenticated one.
 
-| Other targets | Where to start |
-| --- | --- |
-| Network services | [TLS](how-to/scan-tls.md), [IP with SNI](how-to/scan-ip-with-sni.md), [SSH and SFTP](how-to/scan-ssh.md), [IKE](how-to/scan-ike.md) |
-| Certificates | [Compare an offline certificate with a live TLS report](how-to/sample-output.md#5-compare-certificate-and-tls-results) |
-| Public wallet addresses | [Wallet inputs and indexer options](reference/cli.md#6-qureddy-scan-wallet) |
-| Software inventory | [Directory](reference/cli.md#7-qureddy-scan-dir) or [container image](reference/cli.md#8-qureddy-scan-image) |
+</details>
 
 ## 2. Read and share results
 
