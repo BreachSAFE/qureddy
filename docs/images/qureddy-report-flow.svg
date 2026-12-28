@@ -694,18 +694,21 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 <text class="copy" x="1082" y="282" font-size="25" text-anchor="middle" font-weight="600" fill="#f0ba69">Finding registry</text>
 <text class="copy" x="1082" y="317" font-size="21" text-anchor="middle" font-weight="400" fill="#c4d1dd">CWE mappings and guidance</text>
-<g transform="translate(0 6)">
-<path d="M333,335 L333,402" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
+<g stroke="#78dacc" stroke-width="2" fill="none" opacity=".85">
+<path d="M96 322V335H858V322 M223 322V335 M350 322V335 M477 322V335 M604 322V335 M731 322V335"/>
 </g>
-<path d="M333,335 L333,402" fill="none" stroke="#354351" stroke-width="14.7"/>
-<path d="M333,335 L333,402" fill="none" stroke="#10171f" stroke-width="11.76"/>
-<path d="M333,335 L333,402" fill="none" stroke="#24333e" stroke-width="6.86"/>
-<path d="M333,335 L333,402" fill="none" stroke="#080f15" stroke-width="3.92"/>
-<path d="M333,335 L333,402" fill="none" stroke="#78dacc" stroke-width="1.96" opacity="0.25"/>
-<path d="M333,335 L333,402" fill="none" stroke="#78dacc" stroke-width="17.64" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-12" opacity="0.085" style="--end:-254"/>
-<path d="M333,335 L333,402" fill="none" stroke="#78dacc" stroke-width="9.8" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-12" opacity="0.21" style="--end:-254"/>
-<path d="M333,335 L333,402" fill="none" stroke="#78dacc" stroke-width="3.92" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-12" opacity="0.95" style="--end:-254"/>
-<g transform="translate(333 371)">
+<g transform="translate(0 6)">
+<path d="M300,335 L300,402" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
+</g>
+<path d="M300,335 L300,402" fill="none" stroke="#354351" stroke-width="14.7"/>
+<path d="M300,335 L300,402" fill="none" stroke="#10171f" stroke-width="11.76"/>
+<path d="M300,335 L300,402" fill="none" stroke="#24333e" stroke-width="6.86"/>
+<path d="M300,335 L300,402" fill="none" stroke="#080f15" stroke-width="3.92"/>
+<path d="M300,335 L300,402" fill="none" stroke="#78dacc" stroke-width="1.96" opacity="0.25"/>
+<path d="M300,335 L300,402" fill="none" stroke="#78dacc" stroke-width="17.64" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-12" opacity="0.085" style="--end:-254"/>
+<path d="M300,335 L300,402" fill="none" stroke="#78dacc" stroke-width="9.8" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-12" opacity="0.21" style="--end:-254"/>
+<path d="M300,335 L300,402" fill="none" stroke="#78dacc" stroke-width="3.92" class="packet" stroke-dasharray="22 220" stroke-dashoffset="-12" opacity="0.95" style="--end:-254"/>
+<g transform="translate(300 371)">
 <g transform="rotate(90)">
 <path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#09141b" stroke-width="9"/>
 <path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#78dacc" stroke-width="4"/>
@@ -755,8 +758,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#f0ba69" stroke-width="4"/>
 </g>
 </g>
-<text class="copy" x="640" y="589" font-size="29" text-anchor="middle" font-weight="650" fill="#eef6ff">Scoped assessment</text>
-<text class="copy" x="640" y="633" font-size="23" text-anchor="middle" font-weight="400" fill="#c4d1dd">QuScore when measurable. No grade for IKE or wallet.</text>
+<text class="copy" x="640" y="589" font-size="29" text-anchor="middle" font-weight="650" fill="#eef6ff">Scan summary</text>
+<text class="copy" x="640" y="633" font-size="23" text-anchor="middle" font-weight="400" fill="#c4d1dd">QuScore for eligible TLS, SSH, certificate, DNS and email results.</text>
+<path d="M632 643L640 650L648 643M632 652L640 659L648 652" stroke="#78dacc" stroke-width="3" fill="none"/>
 <g transform="translate(0 6)">
 <path d="M180,526 L180,687 Q180,720 212.39,726.34 L640,810" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
 </g>
