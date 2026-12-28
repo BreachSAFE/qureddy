@@ -100,8 +100,8 @@ describes the graded subject.
 ## 4. Check a catalog or probe plan offline
 
 The Python APIs below validate caller-supplied data. The CLI does not
-load the [proposed registry](../../tests/fixtures/crypto-registry-proposals/qureddy-crypto-registry.proposed.json)
-or the [proposed TLS plan](../../tests/fixtures/crypto-registry-proposals/tls-weak-ciphers-probe-plan.proposed.json).
+load the [proposed registry](https://github.com/BreachSAFE/qureddy/blob/e9c3ec99fcd5348861865751e9259c2d03c3a5e3/docs/architecture/examples/qureddy-crypto-registry.proposed.json)
+or the [proposed TLS plan](https://github.com/BreachSAFE/qureddy/blob/e9c3ec99fcd5348861865751e9259c2d03c3a5e3/docs/architecture/examples/tls-weak-ciphers-probe-plan.proposed.json).
 Those files are design examples.
 
 - [`compile_catalog(definition)`](../../src/qureddy/core/crypto_catalog/compiler.py)

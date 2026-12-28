@@ -11,7 +11,7 @@ import pytest
 from qureddy.scanners.ike.parser import parse_ike_scan_output
 from qureddy.scanners.ike.types import IKEMode, IKEParseStatus
 
-_FIXTURES = Path(__file__).parent / "fixtures" / "ike-discovery"
+_FIXTURES = Path(__file__).parent / "fixtures" / "ike"
 
 
 def test_key_exchange_size_never_infers_a_group() -> None:

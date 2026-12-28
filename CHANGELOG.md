@@ -128,9 +128,6 @@ flowchart TD
 
 ### Changed
 
-- `scan image` now allows 300 seconds by default for Theia to inspect
-  container layers. `scan dir` keeps its 120-second default. Both commands
-  accept `--timeout` from 1 to 300 seconds.
 - DNS reports distinguish direct publication units, assessment coverage
   and the full DNS grade. Quantum readiness is outside DNS policy scope.
   CBOMs identify the DNS scoring policy and Markdown includes collector coverage.

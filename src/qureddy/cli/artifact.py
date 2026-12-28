@@ -108,7 +108,7 @@ def scan_directory(
 @scan_app.command("image", epilog=_ARTIFACT_EPILOG, context_settings=_NO_WRAP_CONTEXT_SETTINGS)
 def scan_image(
     reference: ArtifactReference,
-    timeout: ArtifactTimeout = 300,
+    timeout: ArtifactTimeout = 120,
     output: ArtifactOutput = None,
 ) -> None:
     """Scan a container image with bundled cbomkit-theia."""

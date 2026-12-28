@@ -41,7 +41,7 @@ from qureddy.scanners.wallet.profiles import PROFILES
 _TIMEOUT_SECONDS = 90
 _EXIT_USAGE = 4
 
-# Grounded accounts, keyed by what each demonstrates. See profiles.py and tests/test_wallet_profiles.py.
+# Grounded accounts, keyed by what each demonstrates. See profiles.py and ADR section 12.
 _BY_KEY = {profile.key: profile for profile in PROFILES}
 BTC_UNSPENT = _BY_KEY["btc-genesis"].address
 BTC_TAPROOT = _BY_KEY["btc-taproot"].address

@@ -127,7 +127,7 @@ fields and answers three independent questions about it.
       OpenSSH 7.4 cipher.c https://sources.debian.org/src/openssh/1%3A7.4p1-10%2Bdeb9u7/cipher.c/
       NIST CMVP Ubuntu policy https://csrc.nist.gov/csrc/media/projects/cryptographic-module-validation-program/documents/security-policies/140sp2906.pdf
       CycloneDX 1.7         https://cyclonedx.org/docs/1.7/
-      Score calculation     docs/quscore.md
+      Rating policy         docs/architecture/weak-cipher-classification-adr.md
 
   SP 800-57 Table 2 assigns a security strength to AES and 3DES. RC4, RC2,
   IDEA, SEED, Camellia, ARIA, Twofish, Serpent and CAST-128 fall outside it;

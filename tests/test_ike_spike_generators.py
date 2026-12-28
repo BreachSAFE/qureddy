@@ -11,11 +11,12 @@ from types import ModuleType
 
 import pytest
 
-_CATALOG_DIR = Path(__file__).resolve().parent / "fixtures" / "ike-discovery" / "catalog"
+_ROOT = Path(__file__).resolve().parents[1]
+_CATALOG_DIR = _ROOT / "docs" / "spikes" / "ike-0.10-contract" / "catalog"
 
 
 def _load_module(name: str, filename: str) -> ModuleType:
-    """Load a retained generator without making the fixture directory a package."""
+    """Load a retained generator without making the docs tree a package."""
     spec = importlib.util.spec_from_file_location(name, _CATALOG_DIR / filename)
     assert spec is not None
     assert spec.loader is not None

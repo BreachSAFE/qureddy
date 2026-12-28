@@ -657,7 +657,7 @@ qureddy scan image [OPTIONS] REFERENCE
 
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `--timeout` | integer `1..300` | `300` | Theia subprocess timeout in seconds |
+| `--timeout` | integer `1..300` | `120` | Theia subprocess timeout in seconds |
 | `--output` | path | standard output | Write Theia's CycloneDX CBOM to a file; standard output stays empty |
 | `-h`, `--help` | flag | n/a | Print image-scan help and exit |
 

@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 """Gate G2: recompute the grounding of every address compiled into the scanner.
 
-Each test derives an address from published key material and compares it
-with the corresponding built-in profile.
+Claims-contract rule C6 in `docs/architecture/wallet-scanner-adr.md` requires a
+re-runnable check behind each hard-coded address. A test that compares one
+recorded string against another recorded string satisfies nothing, so each test
+here derives the address from published key material and compares the result.
 
 Everything is computed from constants. No test in this file reaches the network.
 
@@ -15,9 +17,9 @@ Two primitives are implemented locally instead of imported:
   address is derived from it.
 - bech32 and bech32m decoding, because `address.DecodedAddress` reports the
   witness program length and not its bytes, and because an independent decoder
-  keeps the module under test from supplying its own answer. The checks call
-  `address.decode` directly for the script class, witness version and program
-  length.
+  keeps the module under test from supplying its own answer (ADR anti-pattern
+  A10). `address.decode` is still called directly for the script class,
+  witness version, and program length assertions the ADR names.
 """
 
 from __future__ import annotations
@@ -239,7 +241,7 @@ def test_local_ripemd160_matches_the_published_vectors(message: bytes, expected:
 
 
 # ---------------------------------------------------------------------------
-# One check per built-in profile
+# One test per row of ADR section 12
 # ---------------------------------------------------------------------------
 
 
@@ -406,7 +408,7 @@ def test_profile_keys_and_addresses_are_unique() -> None:
     addresses = [entry.address for entry in PROFILES]
     assert len(set(keys)) == len(keys)
     assert len(set(addresses)) == len(addresses)
-    assert len(PROFILES) == 6, "Expected six built-in wallet profiles"
+    assert len(PROFILES) == 6, "ADR section 12 carries six rows"
 
 
 def test_removed_addresses_stay_out_of_the_profiles() -> None:

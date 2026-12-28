@@ -331,11 +331,10 @@ qureddy scan image nginx:latest --timeout 300 --output "$out/nginx.cdx.json"
 qureddy scan image breachsafe/qureddy:latest --timeout 300 --output "$out/qureddy.cdx.json"
 ```
 
-The full QuReddy image exceeded the earlier 120-second limit and exited
-with code 2. With the new 300-second default, the same image finished in
-129 seconds on our machine. The component counts and paths matched the
-explicit `--timeout 300` run. The commands above set the limit explicitly
-for installations that still use the earlier default. Only count a report
+The full QuReddy image exceeded 120 seconds on our machine. The CLI
+exited with code 2. It completed with `--timeout 300`. The examples set
+this explicitly so they also work with installations that default to
+120 seconds. A timeout leaves the inventory unknown. Only count a report
 after the command exits successfully.
 
 ### Count components and certificate subjects
