@@ -9,14 +9,29 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Process and engineering standards for people changing QuReddy. Separate from the
-[Diátaxis](https://diataxis.fr) product docs. Return to [the documentation index](../README.md).
+Read the [contribution policy](../../CONTRIBUTING.md) before changing the repository.
 
 ## Contents
 
 1. [Documents](#documents)
+2. [Review a change](#review-a-change)
 
 ## Documents
+
+| Task | Read first |
+| --- | --- |
+| Trace a command | [Application deep dive](application-deep-dive.md) and [scanner contract](../reference/scan-contract.md) |
+| Follow a DNS or email finding | [Domain evidence](../architecture/dns-evidence.md), [mail routing](application-deep-dive.md#email-routing-and-score-scopes) and [scoring](../quscore.md) |
+| Change an interface | [CLI design](cli-design-rules.md) and [data model](../architecture/data-model.md) |
+| Prepare a contribution | [Coding rules](coding-rules.md), [examples](examples.md) and [OSS standards](oss-standards.md) |
+| Verify a change | [Review process](review-process.md), [CycloneDX conformance](cbom-conformance.md) and [local release checks](local-release-gate.md) |
+
+## Review a change
+
+For a user-facing change, update the command example and the page that
+explains its result. Link to the [CLI reference](../reference/cli.md)
+for the full list of options. When an example records a real scan, give
+the input, the scope and the fields readers can verify on their own.
 
 ```mermaid
 flowchart TD
@@ -33,12 +48,3 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
-
-1. [QuReddy application deep dive](application-deep-dive.md)
-2. [Coding rules](coding-rules.md): canonical commenting and docstring contract
-3. [CLI design rules](cli-design-rules.md)
-4. [OSS standards](oss-standards.md)
-5. [Code examples: good vs bad](examples.md)
-6. [Review process](review-process.md)
-7. [Local release gate](local-release-gate.md)
-8. [CycloneDX conformance gate](cbom-conformance.md)

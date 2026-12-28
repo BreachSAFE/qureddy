@@ -13,42 +13,43 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
 
-QuReddy turns one scan into one verdict. This page explains that path and inventories every
-class and enum under `src/qureddy`. A checked generator owns the enum table and class graph.
+Use [`ScanResult`](../../src/qureddy/core/models.py) to trace a finding
+to the observations that support it. The [enum table](#6-every-enum)
+lists serialized values. The [class graph](#7-every-class-and-annotated-field-relationship)
+shows which models refer to one another.
 
 ## Contents
 
-1. [The story in one breath](#1-the-story-in-one-breath)
+1. [Report subjects and assessments](#1-report-subjects-and-assessments)
 2. [The result tree](#2-the-result-tree)
 3. [How a verdict is built](#3-how-a-verdict-is-built)
-4. [The crypto catalog (new, not wired yet)](#4-the-crypto-catalog-new-not-wired-yet)
-5. [The two-vocabulary seam](#5-the-two-vocabulary-seam)
+4. [The crypto catalog and TLS probe plans](#4-the-crypto-catalog-and-tls-probe-plans)
+5. [Catalog ratings and scan readiness](#5-catalog-ratings-and-scan-readiness)
 6. [Every enum](#6-every-enum)
 7. [Every class and annotated-field relationship](#7-every-class-and-annotated-field-relationship)
 8. [Regenerate this page](#8-regenerate-this-page)
 
-## 1. The story in one breath
+## 1. Report subjects and assessments
 
-1. You give QuReddy a target.
-2. `CollectorRegistry` selects a collector that can run the TLS, SSH, or IKE scanner.
-3. The scanner probes and records `Evidence` (the audit trail) and `Finding` (decisions over evidence).
-4. Findings and evidence become `PostureSignals`, `PostureFacts`, and five independent posture axes.
-5. The axes and evaluation become a `ScanInterpretation` (readiness, HNDL exposure, and hygiene).
-6. Everything hangs off one immutable `ScanResult`, which renders as rich, JSON, JSONL, or CBOM.
+The `target` field identifies the subject of a report. Its
+[type](../../src/qureddy/core/target_models.py) determines which connection
+details apply. For example, a DNS resolver can supply evidence about a
+domain without becoming the subject of the assessment.
 
-One rule holds the design together: **evidence is the trail, findings are decisions over
-evidence, the summary is the rollup.** A renderer never infers a finding, and raw probe output
-never lands in a renderer.
+| Target type | Input | Assessment scope |
+| --- | --- | --- |
+| `ScanTarget` | TLS, SSH, IKE or an explicit SMTP server | The selected endpoint. An SMTP check covers one connection. |
+| `ScanTarget` | Public wallet address | A public account. `subject` holds the address and `locator` identifies the provider. |
+| `CertificateTarget` | Local certificate file or directory | The certificates at the supplied path. Multiple certificates retain their observations without a combined grade. |
+| `DNSDomainTarget` | Live domain or saved DNS snapshot | Published DNS records. The summary carries a `DNSScore` and sets readiness to `not_applicable`. |
+| `EmailDomainTarget` | Mail domain, original message, inbox or saved receipt | The supplied policy, message, delivery or provider evidence. |
 
-The offline email importer uses a separate input path. It validates a saved
-receipt and produces one evidence record per DKIM signature, one shared
-delivery context when present, and an optional Postmaster report. Each
-finding refers to its evidence. Coverage also records missing or partial
-inputs that produce no finding. A single delivery has no domain score.
-
-The [DNS evidence flow](dns-evidence.md) shows how records contribute to
-the same report without giving the domain a resolver port. DNS response
-coverage, reported DNSSEC state and a mail policy finding are separate facts.
+[DNS and email](dns-evidence.md) share DNS observations and use separate
+scoring methods. Both domain checks leave SMTP untested. A combined email
+report can have a primary `summary.quscore`, a separate `summary.policy_score`
+and `summary.delivery_scores` keyed by delivery context evidence ID. See
+[summary fields](../reference/json-schema.md#10-summary) for how QuReddy
+chooses the primary assessment.
 
 ## 2. The result tree
 
@@ -58,13 +59,14 @@ use Theia’s separate [inventory path](../../README.md#5-output-formats-defectd
 ```mermaid
 flowchart TD
     accTitle: How to trace a finding to its source
-    accDescr: ScanResult identifies the target and holds the findings and summary. Follow the evidence IDs on a finding to the observations and their asset IDs.
+    accDescr: A finding identifies an affected asset and the observations that support it. Each observation also links to the asset it describes. The summary can include a posture interpretation.
     ScanResult:::focus --> ReportTarget
     ScanResult --> Finding
     ScanResult --> ScanSummary
     Finding -. evidence_ids .-> Evidence
-    Evidence -. asset_id .-> Asset:::result
-    ScanSummary --> ScanInterpretation:::result
+    Finding -. asset_id .-> Asset:::result
+    Evidence -. asset_id .-> Asset
+    ScanSummary -->|When applicable| ScanInterpretation:::result
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
@@ -75,12 +77,14 @@ flowchart TD
 ```mermaid
 flowchart TD
     accTitle: Detailed ScanResult relationships
-    accDescr: The result holds scan metadata, the target, coverage, assets, evidence, findings and the summary. Dotted lines trace references between records.
+    accDescr: The result holds scan metadata, the target, dependencies, coverage, assets, evidence, findings and the summary. Dotted lines trace references between records.
     ScanResult --> ScanMetadata --> ScanProvenance
     ScanResult --> ReportTarget
     ReportTarget --> ScanTarget
+    ReportTarget --> CertificateTarget
     ReportTarget --> EmailDomainTarget
     ReportTarget --> DNSDomainTarget
+    ScanResult --> RuntimeDependency
     ScanResult --> CoverageReceipt
     ScanResult --> Asset
     ScanResult --> Evidence
@@ -88,6 +92,7 @@ flowchart TD
     Evidence --> CertificateDetails
     Evidence --> DNSObservation
     Evidence -. asset_id .-> Asset
+    Finding -. asset_id .-> Asset
     Finding -. evidence_ids .-> Evidence
     ScanResult --> Finding
     ScanResult --> ScanSummary --> ScanInterpretation
@@ -97,120 +102,104 @@ flowchart TD
 
 </details>
 
-- `Evidence` is the audit trail: what was observed, how, with what confidence.
-- `RegistryIdentifier` preserves a wire name with its registry namespace and case-sensitivity;
-  TLS, SSH, IKE, and STARTTLS projections consume this same canonical value rather than
-  re-labeling raw strings in individual renderers. Unknown values retain their raw text under
-  namespace `unknown`.
-- `Evidence.certificate` stores [public certificate details](../reference/json-schema.md#7-evidence)
-  including the PEM and identity fields. The parser converts `CertificateObservation`
-  into `CertificateDetails` before exporters read the result.
-- `Finding` is a decision over evidence: a rule matched, with severity and readiness.
-- `ScanInterpretation` explains the posture axes and readiness.
-- `ScanSummary` holds the rolled-up readiness and any applicable QuScore.
-  Email can also carry a separate policy assessment and delivery scores.
+- `Evidence` records the source, observation type and confidence. It can
+  carry protocol details such as a [public certificate](../reference/json-schema.md#7-evidence)
+  or a DNS answer. `RegistryIdentifier` preserves a protocol identifier's
+  namespace, value and case sensitivity.
+- `Finding.evidence_ids` contains at least one reference to `Evidence.id`.
+  Resolve the finding's `asset_id` independently of each observation's
+  `asset_id`. A delivery finding can cite a DNS answer about its parent domain.
+- `CoverageReceipt` records which checks ran. A check can fail or remain
+  untested without producing a finding.
+- `ScanSummary` records the finding count, readiness and applicable scores.
+  Its optional `interpretation` explains the posture assessment.
 
 ## 3. How a verdict is built
 
-The verdict is not read off one field. It is derived from five independent axes plus semantic
-signals, so no single finding can mask another.
+For TLS, SSH and IKE, the [posture calculation](../../src/qureddy/scanners/common/posture.py)
+uses findings, observations and failure information. It tracks five
+dimensions in `PostureAxes` — `pqc_support`, `key_exchange`,
+`downgrade_resistance`, `authentication` and `protocol_hygiene`.
 
 ```mermaid
 flowchart TD
-    accTitle: Inputs to the posture interpretation
-    accDescr: Findings and evidence inform two paths. Signals feed posture axes and facts feed the evaluation. Both paths contribute to ScanInterpretation.
-    Policy["Policy / PolicyRule"] --> Finding
-    Finding --> Signals["PostureSignals"]
-    Evidence --> Signals
-    Finding --> Facts["PostureFacts"]
-    Evidence --> Facts
+    accTitle: How endpoint observations inform the posture assessment
+    accDescr: Observations and findings supply signals for the five posture axes. Normalized facts inform the evaluation. The interpretation carries the axes and the evaluation into the summary.
+    Inputs["Findings and evidence"]:::focus --> Signals["PostureSignals"]
     Signals --> Axes["PostureAxes"]
+    Inputs --> Facts["PostureFacts"]
+    Axes -->|pqc_support| Facts
     Facts --> Evaluation["PostureEvaluation"]
-    Axes --> Interp["ScanInterpretation"]
-    Evaluation --> Interp
-    class Signals,Facts focus
-    class Interp result
+    Evaluation -->|Display| Interpretation["ScanInterpretation"]
+    Axes --> Interpretation
+    Interpretation --> Summary["ScanSummary"]:::result
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-The five axes are: `pqc_support`, `key_exchange`, `downgrade_resistance`, `authentication`,
-`protocol_hygiene`. Keeping them independent is what prevents the harvest-now/decrypt-later
-verdict from being overwritten by a single classical-hygiene finding.
+A TLS endpoint can negotiate a hybrid key exchange and still present a
+certificate with a classical signature. The interpretation keeps key
+exchange and authentication separate. It also records the policy version,
+reason codes and evidence references behind the assessment.
 
 ### 3.1 The projection boundary
 
-Every output begins with the same frozen `ScanResult`. The projections select or reshape that
-data for their consumer; they do not run policy, classify algorithms, or invent identifiers.
+The [report writers](../../src/qureddy/cli/_render.py) read the same frozen
+`ScanResult` for each requested format. The finding model derives
+`cwe_ids` from the [rule mapping](../../src/qureddy/core/cwe.py) before
+rendering.
 
-```mermaid
-flowchart LR
-    accTitle: Report projections of ScanResult
-    accDescr: Each report reads the same scan. The canonical finding supplies the CWE mapping used by the output renderers.
-    SR[ScanResult]
-    SR --> JSON["JSON<br/>complete scan document"]
-    SR --> JSONL["JSONL<br/>finding records"]
-    SR --> NUCLEI["Nuclei JSONL<br/>ResultEvent adapter"]
-    SR --> CBOM["CBOM<br/>observed crypto components"]
-    SR --> RICH["Rich4<br/>operator projection"]
-    FIND["Finding.cwe_ids<br/>canonical rule mapping"] --> JSON
-    FIND --> JSONL
-    FIND --> NUCLEI
-    FIND --> RICH
-```
+| Format | Contents |
+| --- | --- |
+| [`json`](../reference/json-schema.md) | Complete scan document with assets, evidence, findings and summary. |
+| [`jsonl`](../reference/json-schema.md#13-jsonl-projection) | Findings ordered by `finding_hash`, then any `tls13_ciphersuite` probe records, then a final `scan_summary` even with zero findings. |
+| `nuclei` | One Nuclei `ResultEvent` per finding, with no scan summary. |
+| `csv`, `ocsf` | One CSV row or OCSF event per finding. |
+| `sarif` | A run with rules, results and assessment properties. |
+| [`cbom`](../reference/cbom.md) | CycloneDX inventory of observed assets and their relationships. |
+| `rich4`, `markdown` | Terminal and Markdown reports for review. |
+| `html`, `pdf` | Document reports that use the scan result and its CycloneDX inventory. |
 
-| Projection | Source structures | Consumer shape | Classification boundary |
-|---|---|---|---|
-| JSON | `ScanResult`, including `ScanMetadata`, `ReportTarget`, `Asset`, `Evidence`, `Finding`, `ScanSummary` | Complete `qureddy.scan.v1` document | Pydantic serialization plus canonical finding hashes |
-| JSONL | `Finding` plus target/asset/evidence references and optional summary | One compact record per finding; summary is opt-in | Reuses `Finding.cwe_ids`, severity, remediation, references, and identity |
-| Nuclei JSONL | `Finding`, `ScanResult`, target metadata | One strict Nuclei `ResultEvent` per finding | Adapts CWE, CVSS, references, remediation, and QuReddy IDs into Nuclei fields/meta |
-| CBOM | Positive `Evidence`, `Asset`, certificate observations, findings, dependencies | CycloneDX 1.7.2 components, properties, services, dependencies, and annotations | Emits observed cryptographic material; unavailable or not-offered evidence is not an observed component |
-| Rich4 | `ScanResult` and its canonical `ScanSummary` | Human-readable identity, assessment, coverage, evidence, certificate, findings, traceability, and run panels | Presentation only; CWE exposure is a deduplicated view of `Finding.cwe_ids` |
+The [output guide](../../README.md#5-output-formats-defectdojo-and-cboms)
+lists filenames and bundle options. A finding export can be empty while
+the JSON document still contains observations and coverage.
 
-`Finding.cwe_ids` is derived once from the shared rule mapping in `core/cwe.py`. The JSON,
-JSONL, Nuclei, CBOM, and Rich4 layers consume that field; a renderer must never assign a CWE
-itself. The Rich4 Assessment panel may summarize those IDs, but the finding rows remain the
-authoritative location for the evidence and rule that produced each classification.
+## 4. The crypto catalog and TLS probe plans
 
-The output bundle is assembled from one in-memory `ScanResult`, so scan identity, evidence
-IDs, finding IDs, hashes, coverage receipts, and timestamps remain aligned across projections.
-The bundle writer must not launch another scan or reconstruct a result per format.
-
-## 4. The crypto catalog (new, not wired yet)
-
-`core/crypto_catalog/` is a typed, immutable, digest-receipted catalog of algorithms. It is
-built by `compile_catalog(definition)` into a `CryptoCatalogSnapshot`.
+[`compile_catalog()`](../../src/qureddy/core/crypto_catalog/compiler.py)
+checks references in a `CatalogDefinition` and builds an immutable
+`CryptoCatalogSnapshot`. Its `CatalogReceipt` records the registry ID,
+version, SHA-256 digest and whether that digest covers the canonical
+definition or published bytes.
 
 ```mermaid
 flowchart TD
-    accTitle: How the catalog compiler builds a snapshot
-    accDescr: A catalog definition includes algorithms, protocol entries and ratings. Compilation produces an immutable snapshot and a receipt.
-    CatalogDefinition --> AlgorithmSpec --> AlgorithmFacts
-    AlgorithmSpec --> Rating
-    CatalogDefinition --> ProtocolEntry --> AlgorithmUse
-    ProtocolEntry --> Rating
-    Rating --> RatingVerdict["RatingVerdict / RatingAxis"]
-    CatalogDefinition -.compile_catalog().-> CryptoCatalogSnapshot --> CatalogReceipt
+    accTitle: How a TLS probe plan identifies its catalog
+    accDescr: The compiler builds a snapshot with a catalog receipt and protocol entry IDs. The plan checks its candidates against these entries. The probe receipt tracks one outcome for each candidate.
+    Definition["CatalogDefinition"]:::focus -->|Compile| Snapshot["CryptoCatalogSnapshot"]
+    Snapshot --> Receipt["CatalogReceipt"]
+    Snapshot --> Entries["Protocol entry IDs"]
+    Receipt --> Plan["ProbePlan"]
+    Entries -->|Validate candidates| Plan
+    Plan --> Outcomes["ProbeReceipt"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-Today it ships with no production data and is imported by nothing outside its own package. It
-is the intended future single source for classification, not a live part of a scan yet.
+The [offline TLS probe plan](../../src/qureddy/core/probe_plan.py) uses
+`ProbePlan.from_catalog()` to bind a plan to that receipt. Validation
+rejects a mismatched receipt, duplicate candidates and unknown protocol
+entry IDs. A `ProbeReceipt` records one terminal state per candidate in
+plan order, including `not_attempted` when no probe ran. See the
+[probe plan tests](../../tests/test_probe_plan.py) for examples.
 
-## 5. The two-vocabulary seam
+## 5. Catalog ratings and scan readiness
 
-This is the one relationship that is missing on purpose, and it matters.
-
-- The live scan path speaks `Readiness` and `AxisStatus`.
-- The catalog speaks `RatingVerdict` and `RatingAxis`.
-- No edge connects them.
-
-The vocabularies overlap but have different scopes: catalog ratings describe algorithms and
-protocol entries, while the live vocabulary describes observations and endpoint posture. Until
-one compatibility bridge derives the live view from populated catalog ratings, both remain
-editable truth sources and can disagree. Issues
-[#746](https://github.com/BreachSAFE/qureddy/issues/746) and
-[#747](https://github.com/BreachSAFE/qureddy/issues/747) track the related certificate,
-algorithm-fact, vocabulary, and classifier consolidation.
+`RatingAxis` and `RatingVerdict` describe an algorithm or protocol entry
+in the catalog. `Readiness` and `AxisStatus` describe the assessment of
+observed evidence. The live endpoint scanners calculate posture from
+the scan's findings and evidence independently of the offline catalog.
+An entry in a plan alone cannot establish that a server offered an algorithm.
 
 ## 6. Every enum
 
@@ -263,9 +252,12 @@ The generated table shows both Python member names and serialized values.
 
 ## 7. Every class and annotated-field relationship
 
-Every discovered class is declared below. Edges cover relationships represented by class-level
-type annotations: composition (`*--`, "owns") and enum use (`-->`, "references"). Function-call,
-inheritance, import, and runtime dependency edges are outside this graph's scope.
+The generator reads names in class-level type annotations. A diamond
+(`*--`) marks a field that contains a model. An arrow (`-->`) marks an
+enum reference. A star marks a collection. The generator skips function
+calls, imports and inheritance. It also leaves type aliases unexpanded,
+so the [result tree](#2-the-result-tree) shows target types that have no
+direct edge from `ScanResult` in the generated graph.
 
 ```mermaid
 flowchart TD
@@ -711,7 +703,8 @@ _Verdict *-- _Status
 
 ## 8. Regenerate this page
 
-The enum table and graph are generated. Update and verify them with the locked environment:
+After changing a model, regenerate the table and graph from the repository
+root and check that the saved sections match the source.
 
 ```bash
 uv run --locked python scripts/gen_data_model.py --write

@@ -7,151 +7,73 @@
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md) › [Tutorials](README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md)
 
-[![Diátaxis tutorial](https://img.shields.io/badge/Di%C3%A1taxis-tutorial-2ea44f?style=flat-square)](https://diataxis.fr/tutorials/)
-
-This tutorial starts with an SSH endpoint because that path has no OpenSSL
-prerequisite. It then adds the local OpenSSL collector and runs a TLS scan.
-You will finish with one human report and one parseable JSON result.
+Use Docker to read ISRG Root X1, a public root certificate included in the
+QuReddy image. You can check the result without an account, a server of
+your own or a local OpenSSL installation. The optional JSON step uses `jq`.
 
 ## Contents
 
-1. [Install QuReddy](#1-install-qureddy)
-2. [Check the command](#2-check-the-command)
-3. [Scan an SSH endpoint](#3-scan-an-ssh-endpoint)
-4. [Read the SSH result](#4-read-the-ssh-result)
-5. [Prepare OpenSSL](#5-prepare-openssl)
-6. [Scan a TLS endpoint](#6-scan-a-tls-endpoint)
-7. [Capture JSON](#7-capture-json)
-8. [What you verified](#8-what-you-verified)
-9. [Next steps](#9-next-steps)
+1. [Inspect the certificate](#1-inspect-the-certificate)
+2. [Check the underlying fields](#2-check-the-underlying-fields)
+3. [Choose a live check](#3-choose-a-live-check)
 
-## 1. Install QuReddy
+## 1. Inspect the certificate
 
-Follow the [installation guide](../how-to/install.md) to verify and install
-the [latest release](https://github.com/BreachSAFE/qureddy/releases/latest).
-The examples below use the installed `qureddy` command.
+Docker checks for the current image before starting the container.
+The scan itself runs without network access.
 
-If you prefer [Docker](../../README.md#2-docker-quick-start), replace the
-initial `qureddy` in each command with
-`docker run --rm --pull=always docker.io/breachsafe/qureddy:latest`.
-Docker checks for updates before every run. Skip the OpenSSL setup in
-step 5 because the image includes both OpenSSL runtimes.
-
-## 2. Check the command
-
-Check the installed version. The native command works offline.
-
-```bash
-qureddy --version
+```sh
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
 ```
 
-QuReddy prints its version and repository URL.
+On the recorded run, the **Assessment** section showed three useful fields.
 
-```text
-BreachSAFE QuReddy <version> -- https://github.com/breachsafe/qureddy
+| Field | Observed result | How to read it |
+| --- | --- | --- |
+| QuScore | 690 (C) · Certificate | The grade applies to this certificate. |
+| Purpose | Certificate signing | The key can sign certificates. |
+| Signature forgery | `sha256WithRSAEncryption` | The issuer used a classical signature. The report flags future forgery risk. |
+
+The file is a symlink. Seeing `ISRG_Root_X1.crt` in the resolved target
+is expected. The report does not say which TLS versions a website accepts.
+
+## 2. Check the underlying fields
+
+Run a second scan and select the public certificate and the assessment.
+Each run creates its own scan ID.
+
+```sh
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format json |
+  jq '{grade: (.summary.quscore | {scope, score, rating}),
+       certificates: [.evidence[].certificate | select(. != null) |
+         {subject, public_key_algorithm, public_key_bits, signature_algorithm}]}'
 ```
 
-## 3. Scan an SSH endpoint
+Look for `CN=ISRG Root X1` in the subject and `4096` in `public_key_bits`.
+The public key size and the issuer’s signature algorithm describe different
+properties. See the [certificate score](../quscore.md#13-offline-certificates)
+to trace their contributions.
 
-The following command opens a read-only connection to `github.com` on TCP
-port 22:
-
-```bash
-qureddy scan ssh github.com
-```
-
-The scan reads the server identification and the offered SSH key exchange and
-host key algorithms. It does not authenticate or open a shell.
-
-## 4. Read the SSH result
-
-The report separates key exchange posture from host key posture:
-
-- `transitional_hybrid` means the server offered a recognized post-quantum
-  hybrid key exchange.
-- `quantum_vulnerable` means the observed key exchange offer was classical
-  only.
-- `classically_weak` means the server offered a deprecated weak host key
-  algorithm such as `ssh-dss`.
-- `unknown` means the available evidence could not establish the posture.
-
-Exit `0` means the scan completed. It does not mean that the target received a
-favorable readiness result.
+## 3. Choose a live check
 
 ```mermaid
 flowchart TD
-    accTitle: Read key exchange and host key evidence separately
-    accDescr: The SSH server advertises both key exchanges and host key algorithms. Check for hybrid key exchange and weak host key options independently, then review both findings together.
-    Offer["SSH server offer"]:::focus
-    Offer --> Kex["Key exchanges"]
-    Offer --> Host["Host key algorithms"]
-    Kex --> Hybrid{"Hybrid option offered?"}
-    Host --> Weak{"Weak host key offered?"}
-    Hybrid --> Combined["Review both answers together"]:::result
-    Weak --> Combined
+    accTitle: Choose a scan for the next question
+    accDescr: Certificate evidence describes a file. To learn about a service, use a TLS endpoint, an SSH server or a mail domain as the next input.
+    Q{"What do you want to verify?"}:::focus
+    Q -->|Website connection| TLS["scan tls"]:::result
+    Q -->|Server offers before login| SSH["scan ssh"]:::result
+    Q -->|Mail domain publications| DNS["scan dns"]:::result
+    Q -->|One mail connection| Mail["scan email with a port"]:::result
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-## 5. Prepare OpenSSL
-
-For native installations, follow the [OpenSSL setup instructions](../how-to/install.md)
-for your platform. Check the selected executable and verify that the group
-list includes `X25519MLKEM768`.
-
-```bash
-"${QUREDDY_OPENSSL:-openssl}" version
-"${QUREDDY_OPENSSL:-openssl}" list -tls1_3 -tls-groups
-```
-
-## 6. Scan a TLS endpoint
-
-The following command opens bounded TLS handshakes to
-`pq.cloudflareresearch.com` on TCP port 443:
-
-```bash
-qureddy scan tls pq.cloudflareresearch.com
-```
-
-The scan records:
-
-- hybrid TLS 1.3 key exchange behavior;
-- a classical TLS 1.3 control;
-- offered TLS 1.0, 1.1, and 1.2 protocols and cipher suites;
-- the observed leaf certificate signature algorithm.
-
-The result does not establish certificate trust, revocation, remote software
-identity, or a complete cryptographic inventory.
-
-## 7. Capture JSON
-
-Run the SSH scan in machine mode:
-
-```bash
-qureddy scan ssh github.com --format json > github-ssh.json
-python -m json.tool github-ssh.json > /dev/null
-```
-
-The document begins with `schema_version: "qureddy.scan.v1"` and contains the
-scan, target, dependencies, assets, evidence, findings, and summary objects.
-Identifiers and timestamps change on every run, so automation should select
-named fields instead of comparing the whole document byte for byte.
-
-## 8. What you verified
-
-You used an installed command to:
-
-1. scan SSH without OpenSSL;
-2. distinguish scan completion from readiness;
-3. select a suitable local OpenSSL binary for TLS;
-4. run the TLS evidence pipeline;
-5. capture one parseable JSON document.
-
-## 9. Next steps
-
-- [Generate and validate a CycloneDX 1.7 CBOM](../how-to/generate-a-cbom.md)
-- [Scan an SSH or SFTP endpoint](../how-to/scan-ssh.md)
-- [Capture machine output for CI](../how-to/json-output-for-ci.md)
-- [Review every CLI option](../reference/cli.md)
+For an authorized endpoint, follow the [TLS](../how-to/scan-tls.md) or
+[SSH](../how-to/scan-ssh.md) guide. For a mail service, compare
+[published domain policy](../reference/cli.md#mail-domain-dns) with
+[one SMTP session](../reference/cli.md#smtp-server-targets).
+See the [Docker guide](../how-to/docker.md) for networking options or
+[install the CLI](../how-to/install.md) to run the commands directly.
