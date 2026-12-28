@@ -753,6 +753,12 @@ on stderr, including when `rich` is the command default. Use `--format rich4`
 to skip the warning. Selecting both in file mode produces one `scan.rich.txt`.
 HTML and PDF requested together use the same CBOM.
 
+Scored TLS reports in Rich, Markdown, HTML and PDF show the selected
+session, alternate probe or offer alongside the score breakdown. Highest
+severity covers all findings. A hybrid session can coexist with an accepted
+classical fallback. A provisional assessment shows a subtotal without a
+letter grade. Add `-v` to Rich output to see each factor’s evidence ID.
+
 | Destination | What QuReddy writes |
 | --- | --- |
 | No output option | One format goes to stdout, except HTML and PDF which use the file names above. Multiple formats go to files in the current directory. |

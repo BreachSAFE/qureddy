@@ -23,7 +23,7 @@ from qureddy.core.certificate_strength import weak_signature_digest
 from qureddy.core.dns import DNSObservation
 from qureddy.core.dns_score import assess_dns
 from qureddy.core.models import Evidence
-from qureddy.core.quscore import legacy_versions_rejected
+from qureddy.core.quscore import apply_tls_exposure, legacy_versions_rejected
 from qureddy.core.quscore_factors import parameter_factors
 from qureddy.core.target_models import DNSDomainTarget
 
@@ -251,8 +251,8 @@ def _dns(canonical: _Row, rows: _Index) -> None:
 
 def _tls(score: _Row, rows: _Index) -> None:
     """Transport points must all be earned by a single successful observation."""
-    transport = [f for f in score["factors"] if f["category"] != "certificate"]
-    sources = {f.get("source") for f in transport}
+    non_leaf = [f for f in score["factors"] if f["category"] != "certificate"]
+    sources = {f.get("source") for f in non_leaf if f["category"] != "exposure"}
     if len(sources) != 1 or None in sources:
         raise ValueError("TLS transport factors require one source")
     session = rows[sources.pop()]
@@ -273,8 +273,11 @@ def _tls(score: _Row, rows: _Index) -> None:
         None if offered else session.get("negotiated_group"),
         offered=offered,
     )
-    if not same_json(transport, [f.model_dump(mode="json") for f in weights]):
-        raise ValueError("TLS transport points differ from the cited path")
+    expected_factors = apply_tls_exposure(
+        weights, [Evidence.model_validate(r) for r in rows.values()]
+    )
+    if not same_json(non_leaf, [f.model_dump(mode="json") for f in expected_factors]):
+        raise ValueError("TLS points differ from the cited path or exposure")
     leaf = _certificate(score, rows)
     if score["rating"] == "A+":
         _a_plus(leaf, rows, session)

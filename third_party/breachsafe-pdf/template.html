@@ -4,6 +4,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  {{- if .TLS}}
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{- end}}
   <title>BreachSAFE Executive Readiness</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -124,6 +127,57 @@
     .flex { display: flex; }
     .items-center { align-items: center; }
     .justify-between { justify-content: space-between; }
+    {{- if .TLS}}
+    .tls-panel { margin: 1.25rem 2rem; padding: 1rem 1.25rem; border: 1px solid #cad8de; border-radius: 12px; color: #17344a; break-inside: avoid; }
+    .tls-heading { display: flex; justify-content: space-between; align-items: baseline; }
+    .tls-heading h2 { font-size: 1rem; }
+    .tls-heading p { max-width: 67%; overflow-wrap: anywhere; }
+    /* WeasyPrint can paint a flex item's table wrapper over the meter. */
+    .tls-summary { display: table; table-layout: fixed; width: 100%; margin-top: .8rem; }
+    .tls-grade, .tls-facts { display: table-cell; vertical-align: middle; }
+    .tls-grade { width: 29%; padding: 0 1.2rem 0 .3rem; }
+    .tls-grade strong { font-size: 2rem; line-height: 1.2; }
+    .tls-grade-a { color: #076149; }
+    .tls-grade-b { color: #086b72; }
+    .tls-grade-c { color: #915600; }
+    .tls-grade-d, .tls-grade-f { color: #a83127; }
+    .tls-track { height: .5rem; margin: .4rem 0 .15rem; border-radius: 1rem; background: #dbe5e9; }
+    .tls-track div { height: .5rem; border-radius: 1rem; background: currentColor; }
+    .tls-facts table { width: 100%; table-layout: fixed; border-spacing: 0; background: #f1f6f8; border-radius: .5rem; }
+    .tls-facts td { padding: .6rem .65rem; overflow-wrap: anywhere; font-weight: 600; }
+    .tls-facts span { display: block; font-size: .75rem; font-weight: normal; color: #486272; margin-bottom: .15rem; }
+    .tls-factors { width: 100%; margin-top: .8rem; text-align: left; border-collapse: collapse; }
+    .tls-factors td, .tls-factors th { padding: .28rem .35rem; border-bottom: 1px solid #dfe7eb; overflow-wrap: anywhere; }
+    .tls-factors th { color: #486272; }
+    .tls-factors tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .tls-factors tr:last-child td { background: #e6f5f3; color: #0f6465; font-weight: bold; border: none; }
+    .status-card { margin: 1.25rem 2rem; padding: 1rem 1.25rem; }
+    @media print {
+      header { padding: 1rem 2rem; }
+      .tls-panel, .status-card, .findings-section { margin: 1rem 2rem; }
+      .info-card { padding: .75rem 1.25rem; }
+      .finding-card { padding: .65rem 1.25rem; margin-bottom: .5rem; }
+    }
+    @media screen and (max-width: 800px) {
+      .page { width: 100%; min-height: 0; padding-bottom: 0; overflow-wrap: anywhere; }
+      header, .tls-panel, .status-card, .finding-card { padding: 1rem; }
+      header, .tls-heading, .footer-inner { flex-wrap: wrap; gap: .5rem; }
+      .tls-heading p, header > div { max-width: 100%; }
+      .tls-panel, .info-grid, .status-card, .findings-section { margin: 1rem; }
+      footer { position: static; }
+      .footer-links { white-space: normal; }
+    }
+    @media screen and (max-width: 620px) {
+      .tls-summary, .tls-grade, .tls-facts, .tls-facts table { display: block; width: 100%; }
+      .tls-grade { padding: 0 0 .75rem; }
+      .tls-facts tbody { display: grid; grid-template-columns: 1fr 1fr; }
+      .tls-facts tr { display: contents; }
+      .tls-factors { table-layout: fixed; font-size: .75rem; }
+      .tls-factors th:nth-child(2) { width: 34%; }
+      .tls-factors th:last-child { width: 17%; }
+      .info-grid { grid-template-columns: 1fr; }
+    }
+    {{- end}}
   </style>
 </head>
 <body>
@@ -146,6 +200,58 @@
     {{- $grade := .Scan.QuScoreRating -}}
     {{- $tone := lower $grade -}}
     {{- if eq $grade "A+" }}{{ $tone = "a" }}{{ else if eq $grade "B+" }}{{ $tone = "b" }}{{ end -}}
+    {{- if .TLS}}
+    <section class="tls-panel">
+      <div class="tls-heading">
+        <h2>TLS assessment</h2>
+        <p class="font-mono text-sm"><span class="label">Target</span> {{or .Target.Locator "Unavailable"}}</p>
+      </div>
+      <div class="tls-summary">
+        <div class="tls-grade tls-grade-{{$tone}}">
+          <p class="label font-mono">QuScore™</p>
+          <strong>{{.Scan.QuScore}}{{with .Scan.QuScoreRating}} {{.}}{{end}}</strong>
+          <p class="text-sm">{{template "tlsScope" .Scan.QuScoreScope}}</p>
+          <div class="tls-track" role="meter" aria-label="QuScore" aria-valuemin="{{.TLS.Minimum}}" aria-valuemax="{{.TLS.Maximum}}" aria-valuenow="{{.TLS.Total}}">
+            <div style="width: {{printf "%.2f" .TLS.Percent}}%;"></div>
+          </div>
+          <div class="flex justify-between font-mono text-xs"><span>{{.TLS.Minimum}}</span><span>{{.TLS.Maximum}}</span></div>
+        </div>
+        <div class="tls-facts">
+          <table class="text-sm">
+            <tr>
+              <td><span>Protocol</span>{{.TLS.Protocol}}</td>
+              <td><span>Highest severity</span>{{with .Scan.HighestSeverity}}{{. | title}}{{else}}No findings{{end}}</td>
+              <td><span>Protection</span>{{.TLS.Protection}}</td>
+            </tr>
+            <tr>
+              <td><span>Fallback</span>{{.TLS.Fallback}}</td>
+              <td><span>Leaf issuer</span>{{.TLS.Issuer}}</td>
+              <td><span>Evidence status</span>{{.Scan.QuScoreStatus | title}}</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+      {{with .Scan.QuScoreReason}}<p class="detail-line text-sm">{{.}}</p>{{end}}
+      {{template "legacyCoverage" .Coverage}}
+      <table class="tls-factors text-sm">
+        <thead><tr><th>Factor</th><th>Observation</th><th>Evidence</th><th>Points</th></tr></thead>
+        <tbody>
+          <tr><td colspan="3">Base</td><td>{{.TLS.Minimum}}</td></tr>
+          {{range .TLS.Factors}}
+          <tr>
+            <td>{{if eq .Category "pq_kex"}}Key exchange{{else}}{{.Category | title}}{{end}}</td>
+            <td>{{.Label}}</td><td class="font-mono text-xs">{{.Source}}</td><td>{{.SignedPoints}}</td>
+          </tr>
+          {{end}}
+          {{if ne .TLS.Raw .TLS.Total}}
+          <tr><td colspan="3">Raw score</td><td>{{.TLS.Raw}}</td></tr>
+          <tr><td colspan="3">{{if gt .TLS.Raw .TLS.Total}}Ceiling{{else}}Floor{{end}}</td><td>{{.TLS.Total}}</td></tr>
+          {{end}}
+          <tr><td colspan="3">{{if .Scan.QuScoreRating}}Total{{else}}Subtotal{{end}}</td><td>{{.TLS.Total}}</td></tr>
+        </tbody>
+      </table>
+    </section>
+    {{else -}}
     <div class="quscore-card quscore-card-{{$tone}}{{if .DNSPolicy}} dns-card{{end}}">
       <div>
         {{if .IsWallet}}
@@ -171,15 +277,9 @@
         {{else if or (eq .Scan.ScannerName "email") (eq .Scan.QuScoreScope "certificate")}}
         <p class="font-mono mt-1">{{.Scan.QuScoreScope | title}} · {{.Scan.QuScoreStatus | title}}</p>
         {{else if eq .Scan.ScannerName "tls"}}
-          {{if eq .Scan.QuScoreScope "session"}}<p class="font-mono mt-1">TLS session</p>
-          {{else if eq .Scan.QuScoreScope "tls_probe"}}<p class="font-mono mt-1">Alternate TLS probe</p>
-          {{else if eq .Scan.QuScoreScope "tls_offer"}}<p class="font-mono mt-1">TLS offer</p>{{end}}
+          {{if eq .Scan.QuScoreScope "session" "tls_probe" "tls_offer"}}<p class="font-mono mt-1">{{template "tlsScope" .Scan.QuScoreScope}}</p>{{end}}
           {{if eq .Scan.QuScoreStatus "provisional"}}<p class="font-mono mt-1">Provisional</p>{{end}}
-          {{- range .Coverage}}
-            {{- if and (eq .Collector "tls.legacy_cipher_sweep") (eq .Reason "runtime_unavailable" "skipped_by_request")}}
-        <p class="detail-line text-sm"><strong>Legacy OpenSSL did not run</strong> ({{.Reason}}). Legacy cipher coverage is incomplete.</p>
-            {{- end}}
-          {{- end -}}
+          {{- template "legacyCoverage" .Coverage -}}
         {{end}}
         {{if and (or (not .Scan.QuScoreRating) (eq .Scan.QuScoreScope "certificate" "dns") (eq .Scan.ScannerName "tls")) .Scan.QuScoreReason}}
         <p class="text-sm text-muted mt-1">{{.Scan.QuScoreReason}}</p>
@@ -217,6 +317,7 @@
       </div>
       {{end}}
     </div>
+    {{- end}}
 
     {{if and .Scan.DisplayEvaluationRecommendedAction (or .Scan.QuScoreRating (eq .Scan.ScannerName "tls"))}}
     {{/* TLS grades describe one path. An endpoint action reflects hygiene across paths. */}}
@@ -253,8 +354,13 @@
         </div>
       </div>
       <div class="info-card">
+        {{- if .TLS}}
+        <p class="label font-mono">Readiness · NIST inventory</p>
+        <p class="mt-2 text-sm">{{or .Scan.Readiness "unknown"}} · {{or .InventoryLevels "Unreported"}}</p>
+        {{else}}
         <p class="label font-mono">HIGHEST SEVERITY</p>
         <p class="mt-2" style="font-size: 0.875rem; font-weight: 500; color: {{if eq .Scan.HighestSeverity "critical"}}#dc2626{{else if eq .Scan.HighestSeverity "high"}}#ea580c{{else if eq .Scan.HighestSeverity "medium"}}#b45309{{else}}#16a34a{{end}};">{{with .Scan.HighestSeverity}}{{. | title}}{{else}}No findings{{end}}</p>
+        {{- end}}
       </div>
     </div>
 
@@ -374,3 +480,13 @@
   {{end}}
 </body>
 </html>
+{{- define "tlsScope" -}}
+  {{if eq . "session"}}TLS session{{else if eq . "tls_probe"}}Alternate TLS probe{{else if eq . "tls_offer"}}TLS offer{{end}}
+{{- end -}}
+{{- define "legacyCoverage" -}}
+  {{- range .}}
+    {{- if and (eq .Collector "tls.legacy_cipher_sweep") (eq .Reason "runtime_unavailable" "skipped_by_request")}}
+      <p class="detail-line text-sm"><strong>Legacy OpenSSL did not run</strong> ({{.Reason}}). Legacy cipher coverage is incomplete.</p>
+    {{- end}}
+  {{- end -}}
+{{- end}}

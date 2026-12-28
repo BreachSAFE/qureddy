@@ -101,6 +101,15 @@ array. Each non-null `source` is a [CBOM evidence reference](#evidence-as-occurr
 such as `evidence/0001`. The optional `qureddy:scan.signature_exposure`
 JSON array uses the same references in `evidence_id`.
 
+For scored TLS scans, `qureddy:scan.quscore_protocol` and
+`qureddy:scan.quscore_protection` describe the transport identified by
+the cipher factor. An offer alone leaves protection undetermined.
+`qureddy:scan.quscore_fallback` records whether the endpoint accepted a
+classical alternative. A rejected control covers only the group tested.
+`qureddy:scan.quscore_issuer` identifies the signing algorithm on the
+leaf certificate. `qureddy:scan.quscore_raw` is the base plus signed
+contributions before any score limit.
+
 ### DNS and email evidence
 
 For DNS and email, `metadata.properties` links CBOM evidence references

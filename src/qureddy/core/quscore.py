@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Shared QuScore scale and TLS assessment from one probe plus endpoint leaf evidence."""
+"""TLS assessment: selected transport + endpoint leaf + observed exposure → grade."""
 
 from __future__ import annotations
 
@@ -10,20 +10,22 @@ from typing import TYPE_CHECKING, Final, Literal
 from pydantic import BaseModel, ConfigDict, computed_field
 
 from qureddy.core._quscore_evidence import endpoint_leaf, issuer_points, selected_path
-from qureddy.core._quscore_tables import compact_label
+from qureddy.core._quscore_tables import PROTOCOL_POINTS, TLS_TRIPLE_DES_PENALTY, compact_label
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.ciphers import weak_cipher_family
 from qureddy.core.pqc import is_pq_kem
+from qureddy.core.protocol_identifiers import tls_group_name
 from qureddy.core.quscore_factors import ScoreCategory as ScoreCategory  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import ScoreFactor as ScoreFactor  # noqa: PLC0414 -- score API
 from qureddy.core.quscore_factors import group_name
+from qureddy.core.tls_cipher_suites import cipher_suite_identity
 from qureddy.core.vocabulary import ObservationType, ProbeRole, StartTLSMode
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from qureddy.core.certificate import CertificateDetails
-    from qureddy.core.models import Evidence
+    from qureddy.core.models import Evidence, ScanResult
 
 QUSCORE_MIN: Final[int] = 300
 QUSCORE_MAX: Final[int] = 850
@@ -78,6 +80,14 @@ def rating_from_score(score: int, *, tls: bool = False) -> QuRating:
 type TLSScope = Literal["session", "tls_probe", "tls_offer"]
 
 
+def _path_cipher(factors: Sequence[ScoreFactor]) -> ScoreFactor:
+    """Only the selected transport owns a cipher factor."""
+    for factor in factors:
+        if factor.category is ScoreCategory.CIPHER:
+            return factor
+    raise ValueError("TLS assessment requires a scored cipher")
+
+
 class QuScoreResult(BaseModel):
     """Keep the measured factors separate from endpoint-wide observations."""
 
@@ -91,6 +101,11 @@ class QuScoreResult(BaseModel):
     pq_groups_accepted: tuple[str, ...]
     protocols_offered: tuple[str, ...]
     weak_ciphers_found: tuple[str, ...]
+
+    @property
+    def path_source(self) -> str | None:
+        """The cipher identifies one scored transport. Leaf evidence may span several."""
+        return _path_cipher(self.factors).source
 
     @property
     def limitation(self) -> str | None:
@@ -189,6 +204,41 @@ def _legacy_accepted(row: Evidence) -> bool:
     }
 
 
+def path_protection(row: Evidence) -> str | None:
+    """Classify only a measured group. An offer cannot establish a negotiation."""
+    if row.observation_type is not ObservationType.NEGOTIATED or not row.negotiated_group:
+        return None
+    profile = classify_key_exchange(row.negotiated_group)
+    if profile is None:
+        return None
+    if profile.is_hybrid:
+        return "Hybrid"
+    if profile.primitive == "kem":
+        return "Post-quantum"
+    return "Classical" if profile.nist_quantum_security_level == 0 else None
+
+
+def fallback_exposure(result: ScanResult) -> str | None:
+    """Prefer confirmed acceptance. A rejected control covers its own group only."""
+    control = None
+    for row in result.evidence:
+        if row.protocol != "tls" or row.email is not None or not _attributable(row):
+            continue
+        if path_protection(row) == "Classical":
+            return "Classical accepted"
+        if row.evidence_type == "tls.legacy.cipher" and row.cipher_suite and _legacy_accepted(row):
+            return "Classical accepted"
+        if (
+            row.probe_role is ProbeRole.CLASSICAL_CONTROL
+            and row.observation_type is ObservationType.NOT_OFFERED
+            and (group := tls_group_name(row.expected_group or ""))
+        ):
+            control = f"{group_name(group)} rejected"
+    if any(f.finding_type == "tls.kex.classical_control_rejected" for f in result.findings):
+        return "Control rejected"
+    return control
+
+
 def legacy_versions_rejected(session: Evidence, rows: Sequence[Evidence]) -> bool:
     """Verify older protocol rejection for the selected TLS 1.3 negotiation."""
     if not _attributable(session):
@@ -260,7 +310,7 @@ def _eligibility(
 def _inventory(
     rows: Sequence[Evidence],
 ) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
-    """Retain other measured paths for exposure review without changing session points."""
+    """Retain all measured paths, including those without an endpoint penalty."""
     groups, protocols, weak = set(), set(), set()
     for row in rows:
         if row.failure_category or row.observation_type not in {
@@ -281,6 +331,46 @@ def _inventory(
     return tuple(sorted(groups)), tuple(sorted(protocols)), tuple(sorted(weak))
 
 
+def _accepted_triple_des(row: Evidence) -> bool:
+    """Count completed suite observations even when a later sweep step times out."""
+    if row.protocol != "tls" or row.email is not None or not _attributable(row):
+        return False
+    if (
+        row.protocol_version not in PROTOCOL_POINTS
+        or not _legacy_accepted(row)
+        or not row.cipher_suite
+    ):
+        return False
+    if (row.evidence_type, row.observation_type) not in {
+        ("tls.legacy.cipher", ObservationType.OFFERED),
+        ("tls.negotiation", ObservationType.NEGOTIATED),
+    }:
+        return False
+    name, identifiers = cipher_suite_identity(row.cipher_suite)
+    return bool(identifiers) and weak_cipher_family(name) == "3DES"
+
+
+def apply_tls_exposure(
+    factors: tuple[ScoreFactor, ...], rows: Sequence[Evidence]
+) -> tuple[ScoreFactor, ...]:
+    """Charge Triple DES once, citing the selected path or a stable evidence ID."""
+    sources = {row.id for row in rows if _accepted_triple_des(row)}
+    if not sources:
+        return factors
+    cipher = _path_cipher(factors)
+    selected = cipher.source in sources
+    penalty = ScoreFactor(
+        category=ScoreCategory.CIPHER if selected else ScoreCategory.EXPOSURE,
+        factor="Triple DES accepted",
+        points=TLS_TRIPLE_DES_PENALTY,
+        source=cipher.source if selected else min(sources),
+    )
+    if selected:
+        # The selected cipher already carries a path penalty. Replace it in place.
+        return tuple(penalty if f is cipher else f for f in factors)
+    return (*factors, penalty)
+
+
 def calculate_quscore(evidence: Sequence[Evidence]) -> QuScoreResult | None:
     """Use canonical evidence IDs for scoring, strict replay and every export."""
     rows = [row for row in evidence if row.protocol == "tls" and row.email is None]
@@ -299,6 +389,7 @@ def calculate_quscore(evidence: Sequence[Evidence]) -> QuScoreResult | None:
                 source=source,
             ),
         )
+    factors = apply_tls_exposure(factors, rows)
     ceiling, description = _eligibility(row, cert, rows, factor_total(factors))
     groups, protocols, weak = _inventory(rows)
     return QuScoreResult(

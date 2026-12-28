@@ -131,6 +131,11 @@ flowchart TD
 
 ### Changed
 
+- TLS QuScore deducts 75 points once when the endpoint accepts Triple DES.
+  The score breakdown in Rich, Markdown, HTML and PDF includes the deduction.
+  The JSON and CycloneDX factors identify the observation behind it.
+  Older TLS reports that used different 3DES weights require a fresh scan
+  for strict validation under the revised rubric.
 - DNS reports distinguish direct publication units, assessment coverage
   and the full DNS grade. Quantum readiness is outside DNS policy scope.
   CBOMs identify the DNS scoring policy and Markdown includes collector coverage.
