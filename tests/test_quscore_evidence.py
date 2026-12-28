@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import pytest
 
-from qureddy.core.certificate import CertificateObservation
+from qureddy.core.certificate import CertificateDetails
 from qureddy.core.ids import canonicalize_scan_result
-from qureddy.core.models import Evidence, ObservationType
-from qureddy.core.quscore import ScoreCategory, calculate_quscore
+from qureddy.core.models import Evidence, ObservationType, ScanResult
+from qureddy.core.quscore import QuScoreResult, ScoreCategory, calculate_quscore
 from qureddy.scanners.common.posture import build_scan_summary
 from tests.output_fixture import _build_result
 
@@ -98,14 +98,14 @@ def test_certificate_credit_tracks_observed_issuer_signature() -> None:
 def test_canonical_score_sources_resolve_to_the_final_evidence() -> None:
     """Canonicalizing temporary collector IDs must preserve factor provenance."""
     scan = _build_result()
-    certificate = CertificateObservation(
+    certificate = CertificateDetails(
         subject="CN=localhost",
         issuer="CN=localhost",
-        not_before="Dec 20 20:34:06 2026 GMT",
-        not_after="Dec 21 20:34:06 2026 GMT",
-        serial="01",
+        not_valid_before="2026-12-20T20:34:06+00:00",
+        not_valid_after="2026-12-21T20:34:06+00:00",
+        serial_number="01",
         signature_algorithm="ML-DSA-87",
-        public_key_summary="ML-DSA-87",
+        public_key_algorithm="ML-DSA-87",
         is_self_signed=True,
         is_post_quantum_signature=True,
         certificate_role="leaf",
@@ -116,7 +116,8 @@ def test_canonical_score_sources_resolve_to_the_final_evidence() -> None:
         evidence_type="tls.cert.signature",
         observation_type=ObservationType.OBSERVED,
         source="test",
-        certificate_record=certificate,
+        algorithm=certificate.signature_algorithm,
+        certificate=certificate,
     )
     rows = (*scan.evidence, leaf)
     summary = build_scan_summary(scan.target, [], list(rows), None, protocol="tls")
@@ -124,7 +125,7 @@ def test_canonical_score_sources_resolve_to_the_final_evidence() -> None:
         scan.model_copy(update={"evidence": rows, "summary": summary})
     )
     score = result.summary.quscore
-    assert score is not None
+    assert isinstance(score, QuScoreResult)
     assert score.certificate_points == 90
     factor = next(f for f in score.factors if f.category == ScoreCategory.CERTIFICATE)
     assert factor.source == result.evidence[-1].id != leaf.id
@@ -142,6 +143,7 @@ def _coverage() -> list[dict[str, object]]:
     """Reproduce a completed legacy protocol sweep on the same endpoint."""
     return [
         {
+            "id": f"rejection-{version}",
             "asset_id": "endpoint",
             "evidence_type": "tls.legacy.protocol",
             "protocol_version": version,
@@ -209,6 +211,14 @@ def test_protocol_gaps_block_the_maximum_grade(state: str | None) -> None:
     result = calculate_quscore([_session(), _certificate(), *versions])
     assert result.score == 799
     assert "TLS 1.2" in result.factors[-1].factor
+
+
+def test_untraceable_protocol_rejection_blocks_a_plus() -> None:
+    """A negative observation without an evidence ID cannot support the top grade."""
+    versions = _coverage()
+    del versions[-1]["id"]
+    result = calculate_quscore([_session(), _certificate(), *versions])
+    assert (result.raw_score, result.score) == (850, 799)
 
 
 def test_conflicting_legacy_probes_block_a_plus() -> None:
@@ -293,3 +303,29 @@ def test_targeted_probe_wins_even_when_temporary_ids_sort_differently() -> None:
     result = calculate_quscore([targeted, suite])
     assert result.factors[0].source == "aaa"
     assert result == calculate_quscore([suite, targeted])
+
+
+def _measured_endpoint() -> ScanResult:
+    result = _build_result()
+    summary = build_scan_summary(result.target, [], list(result.evidence), None, protocol="tls")
+    return result.model_copy(update={"summary": summary})
+
+
+@pytest.mark.parametrize(
+    "field", ["pq_kex_points", "legacy_penalty", "clean_legacy_bonus", "certificate_points"]
+)
+def test_endpoint_replay_rejects_invented_points(field: str) -> None:
+    """An imported total must match the measured suite and supporting rows."""
+    result = _measured_endpoint()
+    payload = result.model_dump(mode="json")
+    assert ScanResult.model_validate(payload).summary.quscore == result.summary.quscore
+    payload["summary"]["quscore"][field] += 50
+    with pytest.raises(ValueError, match="TLS assessment differs"):
+        ScanResult.model_validate(payload)
+
+
+def test_endpoint_replay_rejects_reassigned_credit() -> None:
+    payload = _measured_endpoint().model_dump(mode="json")
+    payload["summary"]["quscore"]["factors"][0]["source"] = "another-probe"
+    with pytest.raises(ValueError, match="TLS assessment differs"):
+        ScanResult.model_validate(payload)

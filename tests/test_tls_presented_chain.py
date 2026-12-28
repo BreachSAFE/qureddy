@@ -12,13 +12,13 @@ from pathlib import Path
 import pytest
 
 from qureddy.cli._render import _render_projection_files
+from qureddy.core.quscore import calculate_quscore
 from qureddy.core.targets import parse_target
 from qureddy.scanners.tls._evidence import build_asset
-from qureddy.scanners.tls._presented_chain import presented_chain
-from qureddy.scanners.tls.scanner import TLSScanner, _parse_presented_certificate
+from qureddy.scanners.tls._presented_chain import parse_presented_certificates, presented_chain
+from qureddy.scanners.tls.scanner import TLSScanner
 from tests._cbom_fixtures import _build_result
 from tests.live.test_pure_pq_local import _reserve_port, _wait_for_server
-from tests.test_cert_findings import _certificate
 
 
 def _issue(directory: Path, openssl: str, name: str, parent: str | None) -> None:
@@ -49,8 +49,8 @@ def _issue(directory: Path, openssl: str, name: str, parent: str | None) -> None
     subprocess.run(args, check=True, timeout=10, capture_output=True, cwd=directory)  # noqa: S603
 
 
-@pytest.mark.parametrize("include_root", [False, True])
-def test_served_chain_roundtrip(tmp_path: Path, include_root: bool) -> None:
+@pytest.fixture
+def openssl() -> str:
     openssl = (
         shutil.which("/opt/homebrew/opt/openssl@3.5/bin/openssl")
         or shutil.which("/opt/homebrew/opt/openssl@3/bin/openssl")
@@ -58,6 +58,11 @@ def test_served_chain_roundtrip(tmp_path: Path, include_root: bool) -> None:
     )
     if not openssl:
         pytest.skip("requires OpenSSL")
+    return openssl
+
+
+@pytest.mark.parametrize("include_root", [False, True])
+def test_served_chain_roundtrip(tmp_path: Path, include_root: bool, openssl: str) -> None:
     names = ["leaf", "issuing", "root"] if include_root else ["leaf", "issuing"]
     for name, parent in (("root", None), ("issuing", "root"), ("leaf", "issuing")):
         _issue(tmp_path, openssl, name, parent)
@@ -94,11 +99,14 @@ def test_served_chain_roundtrip(tmp_path: Path, include_root: bool) -> None:
             )
         finally:
             server.terminate()
-    assert [item.certificate_pem for item in evidence] == [pem.strip() for pem in pems]
-    assert evidence[0].certificate_record.public_key_bits == 256
-    assert evidence[1].certificate_record.public_key_bits == 384
+    captured = [item.certificate for item in evidence if item.certificate is not None]
+    assert [cert.pem for cert in captured] == [pem.strip() for pem in pems]
+    assert captured[0].public_key_bits == 256
+    assert captured[1].public_key_bits == 384
     # The subject key size must not be attributed to the issuer signature.
     assert evidence[0].key_bits is None
+    score = calculate_quscore([item.model_dump(mode="json") for item in evidence])
+    assert (score.certificate_algorithm, score.certificate_points) == ("ECDSA-384", 40)
     assert all(f.finding_type != "tls.cert.classical_signature_weak" for f in findings)
     assert sum(f.rule_id == "tls.cert.signature_algorithm" for f in findings) == len(names)
     files = _render_projection_files(
@@ -135,28 +143,24 @@ def test_served_chain_roundtrip(tmp_path: Path, include_root: bool) -> None:
 
 
 def test_unavailable_certificate_parser_keeps_unknown_member() -> None:
-    assert _parse_presented_certificate("missing-openssl-fixture", "unreadable", 1) is None
+    result = parse_presented_certificates("missing-openssl-fixture", "unreadable", 1)
+    assert result == [(None, "unreadable")]
 
 
-def test_weak_signature_identifies_intermediate_and_preserves_leaf() -> None:
-    leaf = _certificate()
-    issuer = _certificate(
-        subject="CN=Intermediate",
-        issuer="CN=External Root",
-        certificate_role="intermediate",
-        is_ca=True,
-        signature_algorithm="sha1WithRSAEncryption",
-    )
+def test_weak_signature_identifies_intermediate_and_preserves_leaf(openssl: str) -> None:
+    pem = (Path(__file__).parent / "fixtures/certs/two_cert_chain.pem").read_text()
+    parsed = parse_presented_certificates(openssl, pem, 3)
     records, findings = presented_chain(
         _build_result().assets[0],
-        [(leaf, "leaf"), (issuer, "intermediate"), (None, "unreadable")],
+        [*parsed, (None, "unreadable")],
         runtime="openssl",
         now=None,
     )
     (weak,) = (
         item for item in findings if item.finding_type == "tls.cert.classical_signature_weak"
     )
-    assert "chain[1] CN=Intermediate" in weak.title
+    assert "chain[1]" in weak.title
+    assert "CN=COMODO SSL CA" in weak.title
     assert "Leaf certificate" not in weak.description
     assert weak.severity.value == "high"
     assert weak.cwe_ids == ("CWE-328",)

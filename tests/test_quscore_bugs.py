@@ -8,9 +8,9 @@ import io
 
 import pytest
 
-from qureddy.core.certificate import CertificateObservation
+from qureddy.core.certificate import CertificateDetails
 from qureddy.core.models import Evidence, ObservationType, ScanResult
-from qureddy.core.quscore import ScoreCategory, calculate_quscore
+from qureddy.core.quscore import QuScoreResult, ScoreCategory, calculate_quscore
 from qureddy.output.rich4 import render_rich4
 from qureddy.scanners.common.posture import build_scan_summary
 from tests._cbom_fixtures import _render
@@ -25,13 +25,13 @@ def _leaf(asset: str, signature: str) -> Evidence:
         source="test",
         evidence_type="tls.cert.signature",
         observation_type=ObservationType.OBSERVED,
-        certificate_record=CertificateObservation(
+        algorithm=signature,
+        certificate=CertificateDetails(
             subject="CN=localhost",
             issuer="CN=localhost",
-            not_before="Dec 20 20:34:06 2026 GMT",
-            not_after="Dec 21 20:34:06 2026 GMT",
-            serial="283D61A1FF3131E5CF5421A4BAC6E01390866501",
-            public_key_summary=signature,
+            not_valid_before="2026-12-20T20:34:06+00:00",
+            not_valid_after="2026-12-21T20:34:06+00:00",
+            serial_number="283D61A1FF3131E5CF5421A4BAC6E01390866501",
             public_key_algorithm=signature,
             signature_algorithm=signature,
             is_self_signed=True,
@@ -78,7 +78,7 @@ def test_full_certificate_evidence_850_control() -> None:
     """#1450 credits the observed leaf exactly once on the same handshake evidence."""
     scan = _tls_scan()
     score = scan.summary.quscore
-    assert score is not None
+    assert isinstance(score, QuScoreResult)
     factor = next(f for f in score.factors if f.category == ScoreCategory.CERTIFICATE)
     assert (factor.source, factor.points, score.score, score.rating.value) == (
         "leaf",
@@ -88,7 +88,7 @@ def test_full_certificate_evidence_850_control() -> None:
     )
     rows = [row for row in scan.evidence if row.id != "leaf"]
     missing = build_scan_summary(scan.target, [], rows, None, protocol="tls").quscore
-    assert missing is not None
+    assert isinstance(missing, QuScoreResult)
     assert (missing.certificate_points, missing.score) == (0, 760)
 
 
@@ -136,8 +136,8 @@ def test_disconnected_factors_cannot_prove_an_aplus_session() -> None:
             {"signature_algorithm": "ML-DSA-87"},
         ]
     )
-    assert (score.raw_score, score.score, score.rating.value) == (850, 799, "A")
-    assert "leaf" in score.rating_description
+    assert (score.raw_score, score.score, score.rating.value) == (760, 760, "A")
+    assert score.certificate_points == 0
 
 
 def test_tls_only_evidence_control() -> None:
@@ -148,5 +148,5 @@ def test_tls_only_evidence_control() -> None:
     empty = build_scan_summary(scan.target, [], [], None, protocol="tls")
     assert "quscore" not in empty.model_dump(mode="json")
     measured = build_scan_summary(scan.target, [], list(scan.evidence), None, protocol="tls")
-    assert measured.quscore is not None
+    assert isinstance(measured.quscore, QuScoreResult)
     assert measured.quscore.clean_legacy_bonus == 30

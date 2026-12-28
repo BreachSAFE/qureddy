@@ -15,8 +15,9 @@ from typing import Any
 
 from scripts.bundle_json import same_json
 
+from qureddy.core._quscore_certificate import signature_label
+from qureddy.core._quscore_evidence import legacy_checks_complete
 from qureddy.core._quscore_tables import (
-    CERT_PATTERNS,
     CERTIFICATE_POINTS,
     GROUP_EXACT,
     PQ_KEX_POINTS,
@@ -39,7 +40,6 @@ _SSH_ROLES = {
     "MAC": ("mac", "ssh.mac"),
 }
 _LEGACY = frozenset(("TLSv1", "TLSv1.1", "TLSv1.2"))
-_OTHER_SIGNATURE_POINTS = 25
 
 
 def _index(rows: list[_Row]) -> _Index:
@@ -92,18 +92,18 @@ def _citations(scanner: str, score: _Row, rows: _Index) -> None:
         raise ValueError("SSH QuScore has missing or repeated offer roles")
 
 
-def _issuer_label(signature: str) -> str:
-    """Compare an OpenSSL issuer signature with its published weight label."""
-    name = compact_label(signature)
-    for token, label in CERT_PATTERNS:
-        if token in name:
-            return label
-    if "ECDSA" in name:
-        return "ECDSA-384" if "384" in name else "ECDSA-256"
-    if "RSA" in name:
-        bits = next((n for n in ("4096", "3072", "2048", "1024") if n in name), "2048")
-        return f"RSA-{bits}"
-    return signature
+def _issuer_label(leaf: _Row, rows: _Index) -> str | None:
+    """Use only captured certificates for issuer verification on this endpoint."""
+    issuers = [
+        cert["pem"]
+        for row in rows.values()
+        if row.get("observation_type") == "observed"
+        and row.get("evidence_type") == "tls.cert.signature"
+        and row.get("failure_category") is None
+        and isinstance(cert := row.get("certificate"), dict)
+        and isinstance(cert.get("pem"), str)
+    ]
+    return signature_label(leaf["signature_algorithm"], leaf, issuers)
 
 
 def _leaf(row: _Row) -> _Row | None:
@@ -114,7 +114,8 @@ def _leaf(row: _Row) -> _Row | None:
         or row.get("observation_type") != "observed"
         or row.get("failure_category") is not None
         or not isinstance(cert, dict)
-        or not cert.get("signature_algorithm")
+        or cert.get("is_ca") is True
+        or cert.get("signature_algorithm") in (None, "", "UNKNOWN")
     ):
         return None
     chain = cert.get("chain")
@@ -151,10 +152,10 @@ def _certificate(score: _Row, rows: _Index) -> _Row:
     if (
         len(signatures) != 1
         or not leaf
-        or _issuer_label(leaf["signature_algorithm"]) != label
+        or _issuer_label(leaf, rows) != label
         or factor["factor"] != label
         or factor["points"] != score["certificate_points"]
-        or factor["points"] != CERTIFICATE_POINTS.get(label, _OTHER_SIGNATURE_POINTS)
+        or factor["points"] != CERTIFICATE_POINTS.get(label, 0)
     ):
         raise ValueError("QuScore certificate credit requires a matching observed leaf")
     return leaf
@@ -213,10 +214,14 @@ def _a_plus(leaf: _Row, rows: _Index, sessions: list[_Row]) -> None:
 
 def _legacy_sweep(rows: _Index) -> None:
     """Each older version needs a definite rejection with no contradictory observation."""
+    if not legacy_checks_complete(list(rows.values())):
+        raise ValueError("QuScore A+ contradicts legacy protocol evidence")
     rejected = set()
     for row in rows.values():
         version = row.get("protocol_version")
         if row.get("evidence_type") == "tls.legacy.protocol":
+            if row.get("observation_type") == "not_testable":
+                continue
             if (
                 row.get("observation_type") != "not_offered"
                 or row.get("failure_category") is not None

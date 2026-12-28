@@ -28,9 +28,10 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.core.nist_levels import KEX_EVIDENCE_TYPES
-from qureddy.core.quscore import QuScoreResult, calculate_quscore
+from qureddy.core.score_policy import score_tls_endpoint
 from qureddy.core.ssh_score import SSHScore, score_ssh_offers
 from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS, WALLET_SIGNATURE_EVIDENCE
+lazy from qureddy.core.quscore import QuScoreResult
 
 SEVERITY_ORDER: dict[Severity, int] = {
     Severity.INFO: 0,
@@ -68,16 +69,6 @@ _NIST_EVIDENCE_TYPES: frozenset[str] = KEX_EVIDENCE_TYPES | frozenset(
 )
 
 
-def _observed_suite(item: Evidence) -> bool:
-    """An offered or negotiated suite identifies measured protocol coverage."""
-    return (
-        item.failure_category is None
-        and item.observation_type in {ObservationType.NEGOTIATED, ObservationType.OFFERED}
-        and bool(item.protocol_version)
-        and bool(item.cipher_suite)
-    )
-
-
 def scan_quscore(
     protocol: str,
     evidence: list[Evidence],
@@ -112,20 +103,12 @@ def _endpoint_grade(
         reason = "SSH needs classified exchange and host key offers from one server."
         return score, None if score else reason
     if protocol == "tls":
-        return _tls_grade(evidence), None
+        return score_tls_endpoint(evidence), None
     if protocol == "ike":
         return None, "IKE observations do not establish an authenticated tunnel grade."
     if protocol in SIGNATURE_ONLY_PROTOCOLS:
         return None, "Wallet inventory cannot establish a grade for key custody or signing."
     return None, None
-
-
-def _tls_grade(evidence: list[Evidence]) -> QuScoreResult | None:
-    """Require a measured suite before using the endpoint scorer."""
-    rows = [item for item in evidence if item.protocol == "tls"]
-    if not any(map(_observed_suite, rows)):
-        return None
-    return calculate_quscore([item.model_dump(mode="json") for item in rows])
 
 
 def highest_severity(findings: list[Finding]) -> Severity | None:

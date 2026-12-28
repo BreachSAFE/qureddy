@@ -102,41 +102,45 @@ def _classified_offer(row: Evidence, weak: set[str]) -> tuple[str, _Offer] | Non
     return kind, _Offer(0 if row.id in weak else points, row.algorithm, row.id)
 
 
-def _offers(
-    evidence: Sequence[Evidence], findings: Sequence[Finding]
-) -> dict[str, dict[str, _Offer]]:
-    """Collapse duplicates, retaining the weak finding's evidence reference."""
-    weak = {
+def _weak_references(findings: Sequence[Finding]) -> set[str]:
+    """Bind weak offers to the findings that identified them."""
+    return {
         ref
         for finding in findings
         if finding.readiness is Readiness.CLASSICALLY_WEAK
         for ref in finding.evidence_ids
     }
+
+
+def _offers(
+    evidence: Sequence[Evidence], findings: Sequence[Finding]
+) -> dict[str, dict[str, _Offer]]:
+    """Collapse duplicates, retaining the weak finding's evidence reference."""
+    weak = _weak_references(findings)
     groups: dict[str, dict[str, _Offer]] = {}
     assets: set[str] = set()
+    classified_exchange = False
     for row in evidence:
         candidate = _classified_offer(row, weak)
         if candidate is None:
             continue
         kind, offer = candidate
+        # SNTRUP can earn hybrid credit alongside a classified offer. A failed or
+        # inferred observation cannot supply that baseline (#1516, #1548).
+        if row.evidence_type == "ssh.kex" and row.nist_quantum_security_level is not None:
+            classified_exchange = True
         assets.add(row.asset_id)
         group = groups.setdefault(kind, {})
         previous = group.get(offer.name)
         if previous is None or offer.points < previous.points:
             group[offer.name] = offer
-    return groups if len(assets) == 1 else {}
+    return groups if len(assets) == 1 and classified_exchange else {}
 
 
 def score_ssh_offers(evidence: Sequence[Evidence], findings: Sequence[Finding]) -> SSHScore | None:
     """Grade the strongest and weakest exchanges and the floor of each other role."""
     groups = _offers(evidence, findings)
     if not groups.get("ssh.kex") or not groups.get("ssh.hostkey"):
-        return None
-    # #1516: require at least one exchange with an assigned NIST level (classical or PQ).
-    # PQ hybrids without a NIST level (like sntrup) are included for scoring credit,
-    # but alone they cannot establish a gradable baseline.
-    kex_evidence = [e for e in evidence if e.evidence_type == "ssh.kex"]
-    if not any(e.nist_quantum_security_level is not None for e in kex_evidence):
         return None
     exchanges = groups["ssh.kex"].values()
     factors = [
