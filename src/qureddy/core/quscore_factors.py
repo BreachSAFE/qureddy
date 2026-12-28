@@ -63,7 +63,6 @@ class ScoreCategory(StrEnum):
     ISSUER_SIGNATURE = "issuer_signature"
     KEY_USAGE = "key_usage"
     VALIDITY = "validity"
-    LEGACY_CLEAN = "legacy_clean"
 
 
 class ScoreFactor(BaseModel):
@@ -83,15 +82,15 @@ def group_name(observed: object) -> str:
     return GROUP_EXACT.get(compact_label(name), name)
 
 
-def exchange_factor(group: str, source: str | None, *, offered: bool = False) -> ScoreFactor | None:
-    """Score a normalized group once, discounting offers only for endpoint policy."""
+def exchange_factor(group: str, source: str | None) -> ScoreFactor | None:
+    """Only a measured exchange can earn group points."""
     points = PQ_KEX_POINTS.get(group)
     if points is None:
         return None
     return ScoreFactor(
         category=ScoreCategory.PQ_KEX,
-        factor=f"{group} (offered)" if offered else group,
-        points=int(points * 0.8) if offered else points,
+        factor=group,
+        points=points,
         source=source,
     )
 
@@ -158,18 +157,21 @@ def parameter_factors(
     version: str | None,
     suite: str | None,
     group: str | None,
+    *,
+    offered: bool = False,
 ) -> tuple[ScoreFactor, ...]:
     """One weight table for a bound negotiation and explicitly partial email reports."""
     factors = []
     # Check the reported spelling before removing delimiters for the weight lookup.
     if (
-        group
+        not offered
+        and group
         and (group.upper() in GROUP_EXACT or classify_key_exchange(group))
         and (exchange := exchange_factor(group_name(group), source))
     ):
         factors.append(exchange)
     version = version or ""
-    points, penalty = protocol_weights(version)
+    points, penalty = protocol_weights(version, offered=offered)
     for label, weight in ((version, points), ("Legacy protocol penalty", penalty)):
         if weight:
             factors.append(
@@ -177,6 +179,6 @@ def parameter_factors(
                     category=ScoreCategory.PROTOCOL, factor=label, points=weight, source=source
                 )
             )
-    if suite and (cipher := cipher_factor(suite, source, require_identity=True)):
+    if suite and (cipher := cipher_factor(suite, source, offered=offered, require_identity=True)):
         factors.append(cipher)
     return tuple(factors)

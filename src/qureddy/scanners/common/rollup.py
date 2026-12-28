@@ -68,16 +68,6 @@ _NIST_EVIDENCE_TYPES: frozenset[str] = KEX_EVIDENCE_TYPES | frozenset(
 )
 
 
-def _observed_suite(item: Evidence) -> bool:
-    """An offered or negotiated suite identifies measured protocol coverage."""
-    return (
-        item.failure_category is None
-        and item.observation_type in {ObservationType.NEGOTIATED, ObservationType.OFFERED}
-        and bool(item.protocol_version)
-        and bool(item.cipher_suite)
-    )
-
-
 def scan_quscore(
     protocol: str,
     evidence: list[Evidence],
@@ -112,20 +102,13 @@ def _endpoint_grade(
         reason = "SSH needs classified exchange and host key offers from one server."
         return score, None if score else reason
     if protocol == "tls":
-        return _tls_grade(evidence), None
+        tls = calculate_quscore(evidence)
+        return tls, tls.limitation if tls else None
     if protocol == "ike":
         return None, "IKE observations do not establish an authenticated tunnel grade."
     if protocol in SIGNATURE_ONLY_PROTOCOLS:
         return None, "Wallet inventory cannot establish a grade for key custody or signing."
     return None, None
-
-
-def _tls_grade(evidence: list[Evidence]) -> QuScoreResult | None:
-    """Require a measured suite before using the endpoint scorer."""
-    rows = [item for item in evidence if item.protocol == "tls"]
-    if not any(map(_observed_suite, rows)):
-        return None
-    return calculate_quscore([item.model_dump(mode="json") for item in rows])
 
 
 def highest_severity(findings: list[Finding]) -> Severity | None:

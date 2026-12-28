@@ -14,6 +14,7 @@ from .certificate_score import score_certificate
 from .dns_budget import DNS_METHOD
 from .dns_score import score_dns
 from .email_score import EmailScore, email_scores
+from .quscore import calculate_quscore
 from .target_models import DNSDomainTarget
 
 if TYPE_CHECKING:
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
 
 # Empty mappings are deliberate inventory surfaces. Theia emits CBOM directly.
 SCORE_METHODS: dict[str, dict[str, str]] = {
-    "tls": {"endpoint": "quscore-v1"},
+    "tls": dict.fromkeys(("session", "tls_probe", "tls_offer"), "quscore-tls-v2"),
     "cert": {"certificate": "certificate-v2"},
     "ssh": {"offered": "ssh-offers-v1"},
     "email": {
@@ -50,6 +51,10 @@ def validate_assessment(result: ScanResult) -> None:
     score = result.summary.quscore
     if score is not None and SCORE_METHODS.get(scanner, {}).get(score.scope) != score.method:
         raise ValueError("incompatible scanner, method or scope")
+    if scanner == "tls" and (score is not None or result.summary.interpretation is not None):
+        tls = calculate_quscore(result.evidence)
+        if score != tls or (tls and result.summary.quscore_reason != tls.limitation):
+            raise ValueError("TLS assessment differs from the observed path or endpoint leaf")
     if scanner == "cert" and score is not None:
         expected = score_certificate(result.evidence, result.scan.started_at)
         if score != expected or result.summary.quscore_reason != expected.reason:

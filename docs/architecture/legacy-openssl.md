@@ -81,8 +81,8 @@ jq -r '.coverage[] | select(.collector == "tls.legacy_cipher_sweep") |
 
 - **Missing or disabled helper.** QuReddy continues with the primary
   runtime. Look for `runtime_unavailable` or `skipped_by_request` in
-  `coverage[]`. Incomplete legacy coverage leaves the
-  [clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) at zero.
+  `coverage[]`. Incomplete legacy coverage prevents an
+  [A+ grade](../quscore.md#3-score-range-and-qurating).
 - **Legacy ciphers.** The helper recognizes SSLv3 and TLS 1.0–1.2 cipher
   names from the RC4, DES, 3DES, export, NULL, IDEA, SEED, GOST and SRP families.
 - **STARTTLS.** The helper supports SMTP, POP3, IMAP and FTP. XMPP works

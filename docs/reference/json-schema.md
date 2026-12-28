@@ -511,7 +511,13 @@ JSONL carries the array on `scan_summary`. SARIF uses the run property
 references such as `evidence/0000`. The Rich table combines repeated
 observations only when role, algorithm, key size, basis and status agree.
 
-For TLS, `summary.quscore` has method `quscore-v1` and scope `endpoint`.
+For TLS, `summary.quscore.method` is `quscore-tls-v2`. Its scope is
+`session` for the primary negotiation, `tls_probe` for an alternate
+negotiation or `tls_offer` for a legacy suite observation.
+Read signed point contributions from `factors[]`. Each transport factor
+cites a single common evidence ID. The endpoint leaf has its own source.
+The [TLS grade bands](../quscore.md#3-score-range-and-qurating) include B+.
+An unresolved leaf leaves `rating` null with a numeric transport subtotal.
 The JSONL `scan_summary` record carries the same `quscore` object, including
 the rating and the factors that contributed to the score.
 

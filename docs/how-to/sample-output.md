@@ -307,9 +307,9 @@ the scanner version with the evidence.
 | Certificate | ML-DSA-87 handshake signature, leaf certificate unavailable | 0 |
 | Legacy coverage | Three checks timed out | 0 |
 
-The replay required a leaf certificate to award 90 certificate points
-and completed checks for the 30-point clean legacy bonus.
-The graph shows the score saved by the original scanner.
+Both grades above are archived. Under [TLS v2](../quscore.md#3-score-range-and-qurating),
+the missing leaf leaves the 730-point subtotal provisional. The graph
+shows the score saved by the original scanner.
 
 ## 6. Trace certificates in container images
 

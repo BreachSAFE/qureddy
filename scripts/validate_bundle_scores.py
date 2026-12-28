@@ -13,7 +13,6 @@ from typing import Any
 from scripts.bundle_json import same_json
 from scripts.validate_score_attribution import validate_score_attribution
 
-from qureddy.core._quscore_evidence import EligibilityGap
 from qureddy.core.dns_budget import dns_policy_score
 from qureddy.core.email_score import MESSAGE_MAX
 from qureddy.core.models import ScanSummary
@@ -36,13 +35,6 @@ _CERTIFICATE_MAXIMA = {
     "key_usage": 100,
     "validity": 100,
 }
-_POINTS = {
-    "pq_kex": "pq_kex_points",
-    "protocol": "protocol_points",
-    "cipher": "cipher_points",
-    "certificate": "certificate_points",
-    "legacy_clean": "clean_legacy_bonus",
-}
 
 
 def _valid_factor(row: object) -> bool:
@@ -54,24 +46,6 @@ def _valid_factor(row: object) -> bool:
         and bool(row["factor"].strip())
         and type(row.get("points")) is int
     )
-
-
-def _endpoint_ceiling(score: _Row) -> int:
-    """Penalties are booked separately from positive cipher and protocol points."""
-    totals = dict.fromkeys([*_POINTS.values(), "legacy_penalty"], 0)
-    ceiling = QUSCORE_MAX
-    for factor in score["factors"]:
-        category, points = factor["category"], factor["points"]
-        if category not in _POINTS:
-            raise ValueError("scan.json: unexpected endpoint factor")
-        if category == "protocol" and points == 0 and factor["factor"] in EligibilityGap:
-            ceiling = RATING_A_PLUS_MIN - 1
-        penalty = category in {"cipher", "protocol"} and points < 0
-        totals["legacy_penalty" if penalty else _POINTS[category]] += points
-    for field, expected in totals.items():
-        if type(score.get(field)) is not int or score[field] != expected:
-            raise ValueError(f"scan.json: {field} disagrees with factors")
-    return ceiling
 
 
 def _certificate_ceiling(score: _Row) -> int:
@@ -99,7 +73,12 @@ def _ceiling(scanner: str, score: _Row) -> int:
         if score["scope"] in {"transport", "delivery"} and score.get("peer_validation") == "fail":
             return RATING_C_MIN - 1
         return RATING_A_PLUS_MIN - 1
-    return QUSCORE_MAX if scanner in ("ssh", "dns") else _endpoint_ceiling(score)
+    if scanner == "tls":
+        ceiling = score.get("ceiling")
+        if type(ceiling) is not int or not QUSCORE_MIN <= ceiling <= QUSCORE_MAX:
+            raise ValueError("scan.json: invalid TLS ceiling")
+        return ceiling
+    return QUSCORE_MAX
 
 
 def _raw_total(score: _Row) -> int | None:
@@ -142,7 +121,11 @@ def _check_totals(scanner: str, score: _Row) -> None:
     provisional = score.get("status") == "provisional"
     if provisional and (score.get("scope") != "policy" or not score.get("policy_gaps")):
         raise ValueError("scan.json: provisional grade requires unresolved policy checks")
-    if score["rating"] != (None if provisional else rating_from_score(bounded)):
+    if scanner == "tls":
+        provisional = not score.get("certificate_algorithm")
+    if score["rating"] != (
+        None if provisional else rating_from_score(bounded, tls=scanner == "tls")
+    ):
         raise ValueError("scan.json: rating disagrees with score or provisional status")
 
 
@@ -165,23 +148,6 @@ def _check_score(scanner: str, score: object) -> None:
     _check_totals(scanner, score)
 
 
-def _requires_assessment(canonical: _Row) -> bool:
-    """Require an assessment even when the collected evidence yields no numeric grade."""
-    scanner = canonical["scan"]["scanner_name"]
-    if scanner in ("cert", "dns", "email"):
-        return True
-    if scanner != "tls" or not canonical["summary"].get("interpretation"):
-        return False
-    return any(
-        isinstance(row, dict)
-        and row.get("failure_category") is None
-        and row.get("observation_type") in ("negotiated", "offered")
-        and row.get("protocol_version")
-        and row.get("cipher_suite")
-        for row in canonical.get("evidence", [])
-    )
-
-
 def validate_scores(canonical: _Row) -> None:
     """Check all published assessments and preserve a legitimately unscored report."""
     summary = canonical["summary"]
@@ -196,7 +162,9 @@ def validate_scores(canonical: _Row) -> None:
     ):
         raise ValueError("scan.json: secondary assessments require an email assessment")
     if "quscore" not in summary:
-        if _requires_assessment(canonical):
+        # validated_scan checks TLS eligibility against the actual evidence. A suite
+        # label alone cannot establish whether a measured path is classifiable.
+        if scanner in ("cert", "dns", "email"):
             raise ValueError("scan.json: missing primary assessment")
         return
     _check_score(scanner, summary["quscore"])

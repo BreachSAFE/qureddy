@@ -499,28 +499,26 @@ into a numerical score and letter grade.
 
 The report identifies the algorithms, observations and scoring factors behind the result.
 
-| Grade | QuScore |
-| :---: | ---: |
-| 🟢 **A+** | 800–850 |
-| 🟢 **A** | 750–799 |
-| 🟡 **B** | 700–749 |
-| 🟠 **C** | 600–699 |
-| 🔴 **D** | 450–599 |
-| 🔴 **F** | 300–449 |
+| Grade | TLS v2 | Other methods |
+| :---: | ---: | ---: |
+| 🟢 **A+** | 800–820 | 800–850 |
+| 🟢 **A** | 750–799 | 750–799 |
+| 🟢 **B+** | 690–749 | — |
+| 🟡 **B** | 650–689 | 700–749 |
+| 🟠 **C** | 600–649 | 600–699 |
+| 🔴 **D** | 450–599 | 450–599 |
+| 🔴 **F** | 300–449 | 300–449 |
 
 ### 4.1 What contributes to a TLS QuScore?
 
-| Factor | What QuReddy examines |
-| --- | --- |
-| **Key exchange** | Classical, hybrid and post-quantum key establishment |
-| **Protocol support** | Accepted TLS versions |
-| **Cipher suites** | Encryption algorithms and supported alternatives |
-| **Certificate signatures** | Authentication and future signature-forgery exposure |
-| **Legacy support** | Continued acceptance of deprecated cryptography |
+QuReddy grades one observed path. Key exchange, protocol and cipher
+come from the same probe. The endpoint leaf supplies issuer signature
+credit separately. Without an identifiable leaf the subtotal is provisional.
 
-QuReddy evaluates both the strongest observed configuration and the weaker
-alternatives available to clients. A TLS endpoint that misses an
-[A+ requirement](docs/quscore.md#3-score-range-and-qurating) receives at most 799.
+For example, X25519MLKEM768, TLS 1.3, AES-256-GCM and an RSA issuer earn
+**695 (B+)**. Check the findings and key exchange floor for weaker paths.
+A server must reject TLS 1.0, 1.1 and 1.2 to qualify for
+[A+](docs/quscore.md#3-score-range-and-qurating).
 
 ### 4.2 NIST security categories
 
@@ -552,7 +550,7 @@ defines the QuScore calculation and grade thresholds.
 
 | Scan | Assessment scope |
 | --- | --- |
-| TLS and STARTTLS | Endpoint |
+| TLS and STARTTLS | Primary session, alternate probe or accepted suite |
 | SSH and SFTP | Server algorithm offers |
 | Certificate | Individual certificate |
 | DNS | Domain publication controls |

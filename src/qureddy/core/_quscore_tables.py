@@ -4,14 +4,7 @@
 
     Point tables -> raw score -> evidence eligibility check -> grade
 
-QuScore reserves A+ (800-850) for the following observations:
-  - ML-KEM-1024 for key establishment
-  - ML-DSA-87 for the session signature, leaf key and issuer signature
-  - AES-256-GCM for symmetric encryption
-  - TLS 1.3 only
-
-Weights alone can exceed 799 without a qualifying negotiation.
-The eligibility check in _quscore_evidence caps those scores at 799.
+TLS transport points come from one probe. Endpoint leaf credit is separate.
 """
 
 from __future__ import annotations
@@ -41,7 +34,7 @@ PQ_KEX_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
     }
 )
 
-# Protocol (max +140, best offered)
+# TLS protocol weights.
 PROTOCOL_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
     {"TLSv1.3": 140, "TLSv1.2": 70, "TLSv1.1": 30, "TLSv1": 0, "SSLv3": 0}
 )
@@ -54,7 +47,7 @@ LEGACY_PENALTIES_OFFERED: Final[MappingProxyType[str, int]] = MappingProxyType(
     {"SSLv3": -40, "TLSv1": -15, "TLSv1.1": -10}
 )
 
-# Cipher strength (max +110, best available)
+# TLS cipher weights.
 # CNSA 2.0: AES-256 only. ChaCha20 is strong but not CNSA-approved.
 CIPHER_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
     {
@@ -78,30 +71,25 @@ WEAK_CIPHER_PENALTIES_OFFERED: Final[MappingProxyType[str, int]] = MappingProxyT
     {"DES": -20, "3DES": -15, "DES-CBC3": -15, "RC4": -25, "NULL": -40, "EXPORT": -40, "anon": -25}
 )
 
-# Certificate signature (max +90)
+# TLS certificate issuer signature weights.
 # CNSA 2.0: ML-DSA-87 only (or LMS/XMSS for firmware). Lower ML-DSA variants not approved.
 CERTIFICATE_POINTS: Final[MappingProxyType[str, int]] = MappingProxyType(
     {
         # CNSA 2.0 approved
         "ML-DSA-87": 90,
-        "LMS": 90,  # stateful hash-based, CNSA approved for firmware
-        "XMSS": 90,  # stateful hash-based, CNSA approved for firmware
         # PQ but not CNSA approved
-        "SLH-DSA-SHA2-256s": 75,
-        "SLH-DSA-SHA2-256f": 75,
+        **{
+            f"SLH-DSA-{hash_name}-{bits}{variant}": weight
+            for hash_name in ("SHA2", "SHAKE")
+            for bits, weight in ((128, 45), (192, 60), (256, 75))
+            for variant in ("s", "f")
+        },
         "ML-DSA-65": 65,
-        "SLH-DSA-SHA2-192s": 60,
-        "SLH-DSA-SHA2-192f": 60,
         "ML-DSA-44": 50,
-        "SLH-DSA-SHA2-128s": 45,
-        "SLH-DSA-SHA2-128f": 45,
-        # Classical - deprecated by 2035
-        "ECDSA-384": 40,
-        "ECDSA-256": 35,
-        "RSA-4096": 30,
-        "RSA-3072": 25,
-        "RSA-2048": 20,
-        "RSA-1024": 0,
+        # Family weights do not imply an observed issuer curve or modulus size.
+        "ECDSA": 35,
+        "RSA": 20,
+        "EdDSA": 25,
     }
 )
 
@@ -140,13 +128,4 @@ CIPHER_STRONG_PATTERNS: Final[tuple[tuple[str, str], ...]] = (
     ("AES128-CBC", "AES-128-CBC"),
     ("AES-128-CBC", "AES-128-CBC"),
     ("AES128-SHA", "AES-128-CBC"),
-)
-
-CERT_PATTERNS: Final[tuple[tuple[str, str], ...]] = (
-    ("MLDSA87", "ML-DSA-87"),
-    ("DILITHIUM5", "ML-DSA-87"),
-    ("MLDSA65", "ML-DSA-65"),
-    ("DILITHIUM3", "ML-DSA-65"),
-    ("MLDSA44", "ML-DSA-44"),
-    ("DILITHIUM2", "ML-DSA-44"),
 )

@@ -217,8 +217,8 @@ is absent. When the primary probes reach the service, the primary runtime
 can continue even if QuReddy skips the helper. For a missing, disabled
 or incompatible helper, the
 [collector](../../src/qureddy/scanners/tls/_optional_axes.py) records a
-`not_testable` observation for `tls.legacy.protocol`. This leaves the
-[clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) at zero.
+`not_testable` observation for `tls.legacy.protocol`. This prevents an
+[A+ grade](../quscore.md#3-score-range-and-qurating).
 
 A failed OpenSSL invocation alone cannot establish a server refusal.
 Check the [failure category](failure-categories.md#1-category-table) and

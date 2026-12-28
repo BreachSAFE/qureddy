@@ -1,159 +1,89 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""Find the observations supporting certificate and endpoint score decisions.
-
-Session asset -> observed leaf on that asset -> issuer signature
-"""
+"""Select one measured TLS path and an independently observed endpoint leaf."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from qureddy.core._quscore_tables import compact_label
+from qureddy.core._quscore_tables import CERTIFICATE_POINTS, PROTOCOL_POINTS
+from qureddy.core.algorithm_profile import classify_signature_algorithm
+from qureddy.core.certificate_strength import weak_signature_digest
+from qureddy.core.quscore_factors import ScoreCategory, negotiated_factors, parameter_factors
+from qureddy.core.vocabulary import ObservationType, ProbeRole
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
+
+    from qureddy.core.certificate import CertificateDetails
+    from qureddy.core.models import Evidence
+    from qureddy.core.quscore_factors import ScoreFactor
 
 
-@dataclass(frozen=True, slots=True)
-class LeafSignature:
-    """Preserve issuer signature and subject key separately for attribution."""
-
-    algorithm: str
-    key: str
-    asset: str
-    source: str
-
-
-def _is_leaf(cert: Mapping[str, object]) -> bool:
-    """A bundled leaf must be the first certificate in wire order."""
-    role = cert.get("certificate_role")
-    chain = cert.get("chain")
-    if isinstance(chain, dict):
-        return chain.get("wire_index") == 0 and role in (None, "leaf")
-    return role == "leaf"
+def _transport(row: Evidence) -> tuple[ScoreFactor, ...]:
+    """Older TLS collectors record accepted suites, without a negotiated group."""
+    if row.failure_category or not row.id or not row.asset_id or not row.cipher_suite:
+        return ()
+    if row.protocol_version not in PROTOCOL_POINTS:
+        return ()
+    if row.evidence_type == "tls.legacy.cipher" and row.observation_type is ObservationType.OFFERED:
+        if row.protocol_version == "TLSv1.3":
+            return ()
+        return parameter_factors(row.id, row.protocol_version, row.cipher_suite, None, offered=True)
+    return negotiated_factors(row)
 
 
-def _source_id(row: Mapping[str, object]) -> str | None:
-    """Require a referenceable observation for every top-grade condition."""
-    source = row.get("id")
-    return source if isinstance(source, str) and source.strip() else None
-
-
-def _observed_leaf(row: Mapping[str, object], asset: str) -> LeafSignature | None:
-    """Require direct certificate evidence on the scanned endpoint."""
-    identity = row.get("asset_id"), row.get("evidence_type"), row.get("observation_type")
-    if identity != (asset, "tls.cert.signature", "observed") or row.get("failure_category"):
-        return None
-    cert = row.get("certificate")
-    if not isinstance(cert, dict) or not _is_leaf(cert):
-        return None
-    signature = cert.get("signature_algorithm")
-    if not (source := _source_id(row)):
-        return None
-    if not isinstance(signature, str) or signature.strip().upper() in {"", "UNKNOWN"}:
-        return None
-    return LeafSignature(
-        signature.strip(),
-        key=str(cert.get("public_key_algorithm") or ""),
-        asset=asset,
-        source=source,
-    )
-
-
-def _session_assets(rows: Sequence[Mapping[str, object]]) -> set[str]:
-    """Include directly observed certificates alongside endpoint negotiations."""
-    return {
-        str(row["asset_id"])
-        for row in rows
-        if row.get("asset_id")
-        and row.get("observation_type") in {"negotiated", "offered", "observed"}
-    }
-
-
-def leaf_signature(rows: Sequence[Mapping[str, object]]) -> LeafSignature | None:
-    """Withhold credit if observations disagree about the leaf or endpoint."""
-    assets = _session_assets(rows)
-    if len(assets) != 1:
-        return None
-    asset = assets.pop()
-    leaves = [leaf for row in rows if (leaf := _observed_leaf(row, asset))]
-    if len({(leaf.algorithm, leaf.key) for leaf in leaves}) != 1:
-        return None
-    return min(leaves, key=lambda leaf: leaf.source)
-
-
-class EligibilityGap(StrEnum):
-    """Name the evidence missing from a score in the highest numerical band."""
-
-    LEAF = "A+ requires an observed ML-DSA-87 leaf key and issuer signature"
-    SESSION = "A+ requires ML-KEM-1024, AES-256-GCM and ML-DSA-87 in one TLS 1.3 negotiation"
-    PROTOCOL = "A+ requires confirmed rejection of TLS 1.0, TLS 1.1 and TLS 1.2"
-
-
-def _qualifying_session(row: Mapping[str, object], asset: str) -> bool:
-    """Prevent constructing a top-grade stack from independent probe maxima."""
-    match row:
-        case {
-            "asset_id": endpoint,
-            "evidence_type": "tls.negotiation",
-            "observation_type": "negotiated",
-            "protocol_version": "TLSv1.3",
-            "negotiated_group": group,
-            "cipher_suite": "TLS_AES_256_GCM_SHA384",
-            "handshake_signature": signature,
-        }:
-            return (
-                endpoint == asset
-                and _source_id(row) is not None
-                and row.get("failure_category") is None
-                and compact_label(group) == "MLKEM1024"
-                and compact_label(signature) == "MLDSA87"
-            )
-    return False
-
-
-def _confirmed_rejection(row: Mapping[str, object]) -> bool:
-    """A failed or unavailable legacy sweep leaves protocol support unknown."""
-    return (
-        _source_id(row) is not None
-        and row.get("observation_type") == "not_offered"
-        and row.get("failure_category") is None
-    )
-
-
-def _tls13_only(rows: Sequence[Mapping[str, object]], asset: str) -> bool:
-    """Require all three legacy versions to have explicit, consistent negatives."""
-    rejected = set()
+def selected_path(rows: Sequence[Evidence]) -> tuple[Evidence, tuple[ScoreFactor, ...]] | None:
+    """Prefer the primary negotiation. Rank whole alternatives without splicing probes."""
+    candidates = []
     for row in rows:
-        if row.get("asset_id") != asset:
+        factors = _transport(row)
+        roles = {f.category for f in factors}
+        if ScoreCategory.CIPHER not in roles:
             continue
-        version = row.get("protocol_version")
-        if row.get("evidence_type") == "tls.legacy.protocol":
-            if not _confirmed_rejection(row):
-                return False
-            rejected.add(version)
-        elif (
-            version
-            and version != "TLSv1.3"
-            and row.get("observation_type") in {"offered", "negotiated"}
-        ):
-            return False
-    return {"TLSv1", "TLSv1.1", "TLSv1.2"}.issubset(rejected)
+        negotiated = row.observation_type is ObservationType.NEGOTIATED
+        if negotiated and row.protocol_version == "TLSv1.3" and ScoreCategory.PQ_KEX not in roles:
+            continue
+        primary = row.probe_role is ProbeRole.HYBRID_READINESS
+        rank = (negotiated, primary, sum(f.points for f in factors), row.id)
+        candidates.append((rank, row, factors))
+    if not candidates:
+        return None
+    _, source, selected = max(candidates, key=lambda candidate: candidate[0])
+    return source, selected
 
 
-def eligibility_gap(
-    rows: Sequence[Mapping[str, object]], leaf: LeafSignature | None
-) -> EligibilityGap | None:
-    """Bind the negotiation, separate certificate fetch and legacy sweep by asset."""
-    if not leaf or not leaf.asset or compact_label(leaf.key) != "MLDSA87":
-        return EligibilityGap.LEAF
-    if compact_label(leaf.algorithm) != "MLDSA87":
-        return EligibilityGap.LEAF
-    if not any(_qualifying_session(row, leaf.asset) for row in rows):
-        return EligibilityGap.SESSION
-    if not _tls13_only(rows, leaf.asset):
-        return EligibilityGap.PROTOCOL
-    return None
+def _observed_leaf(row: Evidence, cert: CertificateDetails) -> bool:
+    """Reject a root in position zero and certificates from an offline inventory."""
+    if cert.is_ca or cert.input_kind or not cert.signature_algorithm.strip():
+        return False
+    if (
+        not row.id
+        or row.failure_category
+        or row.evidence_type != "tls.cert.signature"
+        or row.observation_type is not ObservationType.OBSERVED
+    ):
+        return False
+    if cert.chain:
+        return cert.chain.wire_index == 0 and cert.certificate_role in (None, "leaf")
+    return cert.certificate_role == "leaf"
+
+
+def endpoint_leaf(rows: Sequence[Evidence]) -> tuple[CertificateDetails, str] | None:
+    """An independent fetch only supports credit for one unambiguous leaf."""
+    leaves = [
+        (cert, row.id) for row in rows if (cert := row.certificate) and _observed_leaf(row, cert)
+    ]
+    if len({cert for cert, _ in leaves}) != 1:
+        return None
+    return min(leaves, key=lambda item: item[1])
+
+
+def issuer_points(cert: CertificateDetails) -> int:
+    """A signature identifies its family. Its digest cannot establish issuer key size."""
+    name = cert.signature_algorithm
+    profile = classify_signature_algorithm(name)
+    if not profile or weak_signature_digest(name, cert.signature_hash):
+        return 0
+    label = profile.parameter_set_identifier or profile.family or ""
+    return CERTIFICATE_POINTS.get(label, 0)
