@@ -79,6 +79,11 @@ Malformed or conflicting responses become typed target or parse failures.
 Target-controlled text is treated as untrusted data and is not evaluated as
 code.
 
+[![The scanner receives untrusted data through the network. A parser converts it into observations or typed failures. Both outcomes can appear in the report.](../diagrams/explanation/protocol-boundary.svg)](../diagrams/explanation/protocol-boundary.svg)
+
+<details>
+<summary>Trust boundary for endpoint responses</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Trust boundary for endpoint responses
@@ -91,6 +96,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ## 5. Target selection and SSRF boundary
 
