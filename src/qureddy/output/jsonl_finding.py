@@ -40,7 +40,7 @@ def finding_record(
             "name": finding.title,
             "severity": finding.severity.value,
             "description": finding.description,
-            "tags": ["pqc", result.scan.scanner_name, finding.finding_type],
+            "tags": [result.scan.scanner_name, finding.finding_type],
             "classification": finding_classification(finding),
             "metadata": finding_metadata(event_index(result, index), finding),
         },

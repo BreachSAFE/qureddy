@@ -120,7 +120,7 @@ def _nuclei_info(result: ScanResult, finding: Finding) -> NucleiInfo:
         name=finding.title,
         severity=finding.severity.value,
         description=desc,
-        tags=["BreachSAFE", "QuReddy", "pqc", result.scan.scanner_name, finding.finding_type],
+        tags=["BreachSAFE", "QuReddy", result.scan.scanner_name, finding.finding_type],
         reference=list(finding.references) if finding.references else None,
         remediation=finding.remediation,
         classification=classification if classification_data else None,
