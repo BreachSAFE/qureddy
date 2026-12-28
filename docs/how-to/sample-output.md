@@ -74,30 +74,35 @@ a third line with the scan summary and email evidence.
 
 ## 3. Create files for import
 
-To create import files, use the
-[isolated Docker demo](../../README.md#2-docker-quick-start). The BadSSL
-examples above are saved reports. The commands below produce a new TLS
-assessment of Caddy. Run them in a writable directory.
+The BadSSL results above are recorded examples. To create a pair of
+matching import files, run a local Caddy server and QuReddy on the same
+loopback network. Docker pulls both images and publishes no ports. Start
+in a fresh directory writable by the container user. The server stops
+when the command finishes.
 
 ```bash
-docker run -d --rm --name qureddy-demo --network none \
-  docker.io/library/caddy:latest caddy file-server --domain localhost &&
-docker run --rm --network container:qureddy-demo docker.io/breachsafe/qureddy:latest \
-  scan tls localhost:443 --format nuclei > findings.jsonl &&
-docker run --rm --network container:qureddy-demo docker.io/breachsafe/qureddy:latest \
-  scan tls localhost:443 --format cbom > inventory.cdx.json &&
-docker stop qureddy-demo
+(
+  set -e
+  mkdir -p reports
+  server=$(docker run --pull=always -d --rm --network none \
+    docker.io/library/caddy:latest caddy file-server --domain localhost)
+  trap 'docker stop "$server" >/dev/null' EXIT
+  docker run --rm --pull=always --network "container:$server" \
+    -v "$PWD/reports:/reports" docker.io/breachsafe/qureddy:latest \
+    scan tls localhost:443 --format nuclei --format cbom -o /reports/caddy
+)
 ```
 
 1. **Findings** — In DefectDojo, select **Import Scan** and **Nuclei Scan**.
-   Choose the **Info** threshold and upload `findings.jsonl`.
-2. **Inventory** — Open `inventory.cdx.json` in a CycloneDX viewer that
-   supports cryptographic assets. The [BreachSAFE CBOM Visualizer](../../README.md#41-breachsafe-cbom-visualizer)
+   Choose the **Info** threshold and upload `reports/caddy/scan.nuclei.jsonl`.
+2. **Inventory** — Open `reports/caddy/scan.cdx.json` in a CycloneDX viewer
+   that supports cryptographic assets. The
+   [BreachSAFE CBOM Visualizer](../../README.md#41-breachsafe-cbom-visualizer)
    displays the key exchange, certificate and QuScore for a measured TLS endpoint.
 
-The two exports come from separate runs. To keep a CBOM and the native
-reports from one run, [save an evidence bundle](../../README.md#6-audit-evidence).
-Use the separate Nuclei export for DefectDojo.
+For a [full evidence bundle](../../README.md#6-audit-evidence), replace
+`--format cbom -o /reports/caddy` with `--output-dir /reports/bundle`.
+Keep `--format nuclei` to include the DefectDojo export in the same run.
 
 ## 4. Save a CBOM in CRYPT
 
@@ -149,19 +154,19 @@ the recorded BadSSL TLS result.
 
 ![QuReddy certificate tables showing each public key and the shared signature algorithm](../images/pqc-certificate.png)
 
-QuReddy 0.10.3 recorded NIST category 5 and four informational findings.
+The certificate report recorded NIST category 5 and four informational findings.
 Each certificate contributed a leaf role and an ML-DSA-87 issuer signature.
 
 In JSON, compare `evidence[].certificate.public_key_algorithm` with
 `evidence[].certificate.signature_algorithm` to distinguish the subject's
-key from the issuer's signature. [Try the bundled ML-DSA-87 example in a local build](docker.md#8-build-locally).
+key from the issuer's signature. [Try the bundled ML-DSA-87 example](../../README.md#34-offline-ml-dsa-87-example).
 
 ### A measured TLS grade
 
 ![Local TLS result of 850 A+ and the BadSSL result of 453 D](../images/tls-comparison.png)
 
-The loopback test earned **850 (A+)** with
-QuReddy 0.10.2. The local server used a short-lived `localhost` certificate.
+The recorded loopback test earned **850 (A+)**. The local server used
+a short-lived `localhost` certificate.
 The saved evidence includes TLS 1.3, ML-KEM-1024 and
 an ML-DSA-87 certificate. The best observed category and floor were both
 5. The dash for **NIST negotiated** means the primary handshake category
@@ -174,7 +179,7 @@ was unrecorded. The [scoring rules](../quscore.md) explain the grade.
 ![Saved example.com assessment at 715 B with hybrid key exchange](../images/example-quscore.png)
 
 The primary connection negotiated hybrid `X25519MLKEM768`. The same endpoint
-also accepted classical `X25519`. QuReddy 0.10.3 recorded the following
+also accepted classical `X25519`. The saved report includes these
 [CycloneDX properties](../reference/cbom.md) for the 715 (B) assessment.
 
 | Property | Value |
@@ -194,17 +199,18 @@ For repeat assessments, compare `qureddy:scan.coverage` and
 ### PostgreSQL over STARTTLS
 
 The [development database in the README](../../README.md#41-breachsafe-cbom-visualizer)
-scored **799 (A)** with QuReddy 0.10.3. The CBOM records `postgres` in
+scored **799 (A)**. The CBOM records `postgres` in
 `qureddy:target.starttls_mode`. The following report comes from a
 different database on port 55432.
 
-![Saved PostgreSQL STARTTLS report showing 850 A+ in QuReddy 0.9.41](../images/postgres-starttls.png)
+![Saved PostgreSQL STARTTLS report showing 850 A+](../images/postgres-starttls.png)
 
-The PostgreSQL 19 lab used `--starttls postgres`.
-QuReddy 0.9.41 recorded **850 (A+)**. Replaying the saved evidence with
-the 0.10.3 scorer gives **730 (B)**.
+The PostgreSQL lab used `--starttls postgres`. The original scan recorded
+**850 (A+)**. A later scoring revision gave the same saved evidence
+**730 (B)**. These two recorded results illustrate why audits should retain
+the scanner version with the evidence.
 
-| Score component | What the archive contains | Points in 0.10.3 |
+| Score component | What the archive contains | Points on replay |
 | --- | --- | ---: |
 | Base score | A measured TLS connection | 300 |
 | Key exchange | ML-KEM-1024 | 180 |
@@ -213,6 +219,6 @@ the 0.10.3 scorer gives **730 (B)**.
 | Certificate | ML-DSA-87 handshake signature, leaf certificate unavailable | 0 |
 | Legacy coverage | Three checks timed out | 0 |
 
-Version 0.10.3 requires the leaf certificate to award the 90 certificate
-points and completed checks for the 30-point clean legacy bonus.
+The replay required a leaf certificate to award 90 certificate points
+and completed checks for the 30-point clean legacy bonus.
 The graph shows the score saved by the original scanner.
