@@ -70,7 +70,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <g transform="scale(0.85)">
 <ellipse cx="0" cy="-20" rx="158" ry="128" fill="url(#glow)" stroke="none" stroke-width="1"/>
 <path d="M-77.67,56.43 A96 96 0 1 1 77.67,56.43" fill="none" stroke="#20323f" stroke-width="13"/>
-<path d="M-77.67,56.43 A96 96 0 1 1 86.39,-41.86" fill="none" stroke="#78dacc" stroke-width="12"/>
+<path d="M-77.67,56.43 A96 96 0 0 1 73.97,-61.19" fill="none" stroke="#78dacc" stroke-width="12"/>
 <path d="M-88.18,64.07L-97.89,71.12" fill="none" stroke="#78dacc" stroke-width="2.5"/>
 <path d="M-97.12,49.48L-102.47,52.21" fill="none" stroke="#78dacc" stroke-width="2.5"/>
 <path d="M-103.67,33.68L-109.37,35.54" fill="none" stroke="#78dacc" stroke-width="2.5"/>
@@ -91,8 +91,8 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M49.48,-97.12L52.21,-102.47" fill="none" stroke="#78dacc" stroke-width="2.5"/>
 <path d="M64.07,-88.18L67.6,-93.04" fill="none" stroke="#78dacc" stroke-width="2.5"/>
 <path d="M77.07,-77.07L81.32,-81.32" fill="none" stroke="#78dacc" stroke-width="2.5"/>
-<path d="M88.18,-64.07L93.04,-67.6" fill="none" stroke="#78dacc" stroke-width="2.5"/>
-<path d="M97.12,-49.48L107.81,-54.93" fill="none" stroke="#78dacc" stroke-width="2.5"/>
+<path d="M88.18,-64.07L93.04,-67.6" fill="none" stroke="#496477" stroke-width="2.5"/>
+<path d="M97.12,-49.48L107.81,-54.93" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M103.67,-33.68L109.37,-35.54" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M107.66,-17.05L113.58,-17.99" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M109,0L115,0" fill="none" stroke="#496477" stroke-width="2.5"/>
@@ -100,9 +100,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M103.67,33.68L109.37,35.54" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M97.12,49.48L102.47,52.21" fill="none" stroke="#496477" stroke-width="2.5"/>
 <path d="M88.18,64.07L97.89,71.12" fill="none" stroke="#496477" stroke-width="2.5"/>
-<ellipse cx="86.39" cy="-41.86" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
-<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >715</text>
-<text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#78dacc" >B</text>
+<ellipse cx="73.97" cy="-61.19" rx="6" ry="6" fill="#eef6ff" stroke="none" stroke-width="0"/>
+<text x="0" y="-4" font-size="61" text-anchor="middle" letter-spacing="0" fill="#eef6ff" >685</text>
+<text x="0" y="53" font-size="36" text-anchor="middle" letter-spacing="0" fill="#78dacc" >C</text>
 </g>
 </g>
 <text class="copy" x="296" y="223" font-size="43" text-anchor="start" font-weight="700" fill="#78dacc">QuScore</text>

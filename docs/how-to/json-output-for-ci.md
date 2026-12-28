@@ -202,7 +202,7 @@ domain readiness. A delivery grade cannot establish domain readiness.
 ## 9. Nuclei-compatible JSONL
 
 Use `--format nuclei` for a consumer such as
-[DefectDojo](../../README.md#62-defectdojo-and-archerysec) that expects one
+[DefectDojo](../../README.md#63-defectdojo-vulnerability-management) that expects one
 Nuclei `ResultEvent` per finding.
 
 ```bash

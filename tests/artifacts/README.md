@@ -7,7 +7,7 @@
   </picture>
 </a>
 
-[QuReddy](https://github.com/BreachSAFE/qureddy) › [Report gallery](https://github.com/BreachSAFE/qureddy/blob/main/README.md#65-report-gallery)
+[QuReddy](https://github.com/BreachSAFE/qureddy) › [Report gallery](https://github.com/BreachSAFE/qureddy/blob/main/README.md#66-executive-reporting-and-audit-evidence)
 
 Try QuReddy with public certificates, DNS snapshots, signed mail and recorded deliveries.
 The latest image includes [certificates](https://github.com/BreachSAFE/qureddy/tree/main/tests/fixtures/certs/) and

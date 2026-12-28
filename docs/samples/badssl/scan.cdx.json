@@ -1,0 +1,3330 @@
+{
+  "components": [
+    {
+      "bom-ref": "crypto/algorithm/3des-ede-cbc",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 112,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "block-cipher",
+          "algorithmFamily": "3DES"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "3DES-EDE-CBC",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        },
+        {
+          "name": "qureddy:readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:severity",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.f10d18bdd8139b64ba52d5f19381a6ee64fca0cdf2a203e6ef82ebe24410def7.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.f10d18bdd8139b64ba52d5f19381a6ee64fca0cdf2a203e6ef82ebe24410def7.severity",
+          "value": "critical"
+        },
+        {
+          "name": "qureddy:finding.f10d18bdd8139b64ba52d5f19381a6ee64fca0cdf2a203e6ef82ebe24410def7.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.f10d18bdd8139b64ba52d5f19381a6ee64fca0cdf2a203e6ef82ebe24410def7.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.f10d18bdd8139b64ba52d5f19381a6ee64fca0cdf2a203e6ef82ebe24410def7.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.f10d18bdd8139b64ba52d5f19381a6ee64fca0cdf2a203e6ef82ebe24410def7.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.f10d18bdd8139b64ba52d5f19381a6ee64fca0cdf2a203e6ef82ebe24410def7.evidence_id",
+          "value": "evidence/0007"
+        },
+        {
+          "name": "qureddy:finding.3291684ba6009276bd15055204377742cd114d60f93c07d557e7981b4685fb0e.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.3291684ba6009276bd15055204377742cd114d60f93c07d557e7981b4685fb0e.severity",
+          "value": "critical"
+        },
+        {
+          "name": "qureddy:finding.3291684ba6009276bd15055204377742cd114d60f93c07d557e7981b4685fb0e.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.3291684ba6009276bd15055204377742cd114d60f93c07d557e7981b4685fb0e.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.3291684ba6009276bd15055204377742cd114d60f93c07d557e7981b4685fb0e.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.3291684ba6009276bd15055204377742cd114d60f93c07d557e7981b4685fb0e.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.3291684ba6009276bd15055204377742cd114d60f93c07d557e7981b4685fb0e.evidence_id",
+          "value": "evidence/0007"
+        },
+        {
+          "name": "qureddy:finding.d818be3ea37c1a85e85bb150ccc691bf086792eeedf38890ae25620c6c331b75.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.d818be3ea37c1a85e85bb150ccc691bf086792eeedf38890ae25620c6c331b75.severity",
+          "value": "critical"
+        },
+        {
+          "name": "qureddy:finding.d818be3ea37c1a85e85bb150ccc691bf086792eeedf38890ae25620c6c331b75.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.d818be3ea37c1a85e85bb150ccc691bf086792eeedf38890ae25620c6c331b75.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.d818be3ea37c1a85e85bb150ccc691bf086792eeedf38890ae25620c6c331b75.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.d818be3ea37c1a85e85bb150ccc691bf086792eeedf38890ae25620c6c331b75.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.d818be3ea37c1a85e85bb150ccc691bf086792eeedf38890ae25620c6c331b75.evidence_id",
+          "value": "evidence/0008"
+        },
+        {
+          "name": "qureddy:finding.9067ede94b70280e1eda938fc5f4021d31baa9ac4104aec42315a9d9bd96d34e.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.9067ede94b70280e1eda938fc5f4021d31baa9ac4104aec42315a9d9bd96d34e.severity",
+          "value": "critical"
+        },
+        {
+          "name": "qureddy:finding.9067ede94b70280e1eda938fc5f4021d31baa9ac4104aec42315a9d9bd96d34e.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.9067ede94b70280e1eda938fc5f4021d31baa9ac4104aec42315a9d9bd96d34e.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.9067ede94b70280e1eda938fc5f4021d31baa9ac4104aec42315a9d9bd96d34e.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.9067ede94b70280e1eda938fc5f4021d31baa9ac4104aec42315a9d9bd96d34e.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.9067ede94b70280e1eda938fc5f4021d31baa9ac4104aec42315a9d9bd96d34e.evidence_id",
+          "value": "evidence/0008"
+        },
+        {
+          "name": "qureddy:finding.cacd8c334d4a666346f8ae710fd1acf828148e23d24d92e015669e8fe2122060.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.cacd8c334d4a666346f8ae710fd1acf828148e23d24d92e015669e8fe2122060.severity",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.cacd8c334d4a666346f8ae710fd1acf828148e23d24d92e015669e8fe2122060.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.cacd8c334d4a666346f8ae710fd1acf828148e23d24d92e015669e8fe2122060.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.cacd8c334d4a666346f8ae710fd1acf828148e23d24d92e015669e8fe2122060.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.cacd8c334d4a666346f8ae710fd1acf828148e23d24d92e015669e8fe2122060.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.cacd8c334d4a666346f8ae710fd1acf828148e23d24d92e015669e8fe2122060.evidence_id",
+          "value": "evidence/0009"
+        },
+        {
+          "name": "qureddy:finding.6485b1275481882ac11e45e83e994e7d14cd9e8865813d8e103b8e4e238c3d22.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.6485b1275481882ac11e45e83e994e7d14cd9e8865813d8e103b8e4e238c3d22.severity",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.6485b1275481882ac11e45e83e994e7d14cd9e8865813d8e103b8e4e238c3d22.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.6485b1275481882ac11e45e83e994e7d14cd9e8865813d8e103b8e4e238c3d22.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.6485b1275481882ac11e45e83e994e7d14cd9e8865813d8e103b8e4e238c3d22.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.6485b1275481882ac11e45e83e994e7d14cd9e8865813d8e103b8e4e238c3d22.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.6485b1275481882ac11e45e83e994e7d14cd9e8865813d8e103b8e4e238c3d22.evidence_id",
+          "value": "evidence/0009"
+        },
+        {
+          "name": "qureddy:finding.377b5ec7c4cb60632665111b118352069220085db74a6a4b4582044157091ba0.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.377b5ec7c4cb60632665111b118352069220085db74a6a4b4582044157091ba0.severity",
+          "value": "critical"
+        },
+        {
+          "name": "qureddy:finding.377b5ec7c4cb60632665111b118352069220085db74a6a4b4582044157091ba0.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.377b5ec7c4cb60632665111b118352069220085db74a6a4b4582044157091ba0.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.377b5ec7c4cb60632665111b118352069220085db74a6a4b4582044157091ba0.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.377b5ec7c4cb60632665111b118352069220085db74a6a4b4582044157091ba0.runtime",
+          "value": "openssl-legacy/1.0.2u"
+        },
+        {
+          "name": "qureddy:finding.377b5ec7c4cb60632665111b118352069220085db74a6a4b4582044157091ba0.evidence_id",
+          "value": "evidence/0058"
+        },
+        {
+          "name": "qureddy:finding.e0757d1ea589f4dbf98066606348c57a12a239c5758400f7aa02c39f78c94989.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.e0757d1ea589f4dbf98066606348c57a12a239c5758400f7aa02c39f78c94989.severity",
+          "value": "critical"
+        },
+        {
+          "name": "qureddy:finding.e0757d1ea589f4dbf98066606348c57a12a239c5758400f7aa02c39f78c94989.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.e0757d1ea589f4dbf98066606348c57a12a239c5758400f7aa02c39f78c94989.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.e0757d1ea589f4dbf98066606348c57a12a239c5758400f7aa02c39f78c94989.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.e0757d1ea589f4dbf98066606348c57a12a239c5758400f7aa02c39f78c94989.runtime",
+          "value": "openssl-legacy/1.0.2u"
+        },
+        {
+          "name": "qureddy:finding.e0757d1ea589f4dbf98066606348c57a12a239c5758400f7aa02c39f78c94989.evidence_id",
+          "value": "evidence/0058"
+        },
+        {
+          "name": "qureddy:finding.aacf8ad146a9cc6f91f31b9e361c3edc43a9d28e9cecd68e02e08ee1364f6bdc.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.aacf8ad146a9cc6f91f31b9e361c3edc43a9d28e9cecd68e02e08ee1364f6bdc.severity",
+          "value": "critical"
+        },
+        {
+          "name": "qureddy:finding.aacf8ad146a9cc6f91f31b9e361c3edc43a9d28e9cecd68e02e08ee1364f6bdc.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.aacf8ad146a9cc6f91f31b9e361c3edc43a9d28e9cecd68e02e08ee1364f6bdc.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.aacf8ad146a9cc6f91f31b9e361c3edc43a9d28e9cecd68e02e08ee1364f6bdc.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.aacf8ad146a9cc6f91f31b9e361c3edc43a9d28e9cecd68e02e08ee1364f6bdc.runtime",
+          "value": "openssl-legacy/1.0.2u"
+        },
+        {
+          "name": "qureddy:finding.aacf8ad146a9cc6f91f31b9e361c3edc43a9d28e9cecd68e02e08ee1364f6bdc.evidence_id",
+          "value": "evidence/0059"
+        },
+        {
+          "name": "qureddy:finding.e9e52fba30d7ea1d8aa4918fa927910bb00124469bcb3d2132a9401541f094af.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.e9e52fba30d7ea1d8aa4918fa927910bb00124469bcb3d2132a9401541f094af.severity",
+          "value": "critical"
+        },
+        {
+          "name": "qureddy:finding.e9e52fba30d7ea1d8aa4918fa927910bb00124469bcb3d2132a9401541f094af.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.e9e52fba30d7ea1d8aa4918fa927910bb00124469bcb3d2132a9401541f094af.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.e9e52fba30d7ea1d8aa4918fa927910bb00124469bcb3d2132a9401541f094af.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.e9e52fba30d7ea1d8aa4918fa927910bb00124469bcb3d2132a9401541f094af.runtime",
+          "value": "openssl-legacy/1.0.2u"
+        },
+        {
+          "name": "qureddy:finding.e9e52fba30d7ea1d8aa4918fa927910bb00124469bcb3d2132a9401541f094af.evidence_id",
+          "value": "evidence/0059"
+        },
+        {
+          "name": "qureddy:finding.f698e9a709f1463455d4f1fb7fb90f8ae3b54c85872919eced6fafcfc8f3cf4f.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.f698e9a709f1463455d4f1fb7fb90f8ae3b54c85872919eced6fafcfc8f3cf4f.severity",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.f698e9a709f1463455d4f1fb7fb90f8ae3b54c85872919eced6fafcfc8f3cf4f.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.f698e9a709f1463455d4f1fb7fb90f8ae3b54c85872919eced6fafcfc8f3cf4f.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.f698e9a709f1463455d4f1fb7fb90f8ae3b54c85872919eced6fafcfc8f3cf4f.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.f698e9a709f1463455d4f1fb7fb90f8ae3b54c85872919eced6fafcfc8f3cf4f.runtime",
+          "value": "openssl-legacy/1.0.2u"
+        },
+        {
+          "name": "qureddy:finding.f698e9a709f1463455d4f1fb7fb90f8ae3b54c85872919eced6fafcfc8f3cf4f.evidence_id",
+          "value": "evidence/0060"
+        },
+        {
+          "name": "qureddy:finding.411b4cd480429c7ee6d19ade337365f14692f55ccd655e861d086b00b5c4bdcb.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.411b4cd480429c7ee6d19ade337365f14692f55ccd655e861d086b00b5c4bdcb.severity",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.411b4cd480429c7ee6d19ade337365f14692f55ccd655e861d086b00b5c4bdcb.rule_id",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.411b4cd480429c7ee6d19ade337365f14692f55ccd655e861d086b00b5c4bdcb.finding_type",
+          "value": "tls.transport.weak"
+        },
+        {
+          "name": "qureddy:finding.411b4cd480429c7ee6d19ade337365f14692f55ccd655e861d086b00b5c4bdcb.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.411b4cd480429c7ee6d19ade337365f14692f55ccd655e861d086b00b5c4bdcb.runtime",
+          "value": "openssl-legacy/1.0.2u"
+        },
+        {
+          "name": "qureddy:finding.411b4cd480429c7ee6d19ade337365f14692f55ccd655e861d086b00b5c4bdcb.evidence_id",
+          "value": "evidence/0060"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/aes-128-cbc",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "block-cipher",
+          "algorithmFamily": "AES"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.2"
+      },
+      "name": "AES-128-CBC",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/aes-128-gcm",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "ae",
+          "algorithmFamily": "AES"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.6"
+      },
+      "name": "AES-128-GCM",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/aes-256-cbc",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "block-cipher",
+          "algorithmFamily": "AES"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.42"
+      },
+      "name": "AES-256-CBC",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/aes-256-gcm",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "ae",
+          "algorithmFamily": "AES"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.46"
+      },
+      "name": "AES-256-GCM",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/certificate/chain-2",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "C=US, O=Internet Security Research Group, CN=ISRG Root X1",
+          "notValidAfter": "2032-09-02T23:59:59+00:00",
+          "notValidBefore": "2026-05-13T00:00:00+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm/sha256withrsaencryption",
+          "subjectName": "C=US, O=ISRG, CN=Root YR",
+          "subjectPublicKeyRef": "crypto/algorithm/rsa-4096",
+          "serialNumber": "F24B6D17F9D9AD7CB1C9FEA78782699F",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "072639d0b140d5bffae16ad9c3f6cc6086040621f51ee61a6d46a8915c07cf76"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha256withrsaencryption"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto/algorithm/rsa-4096"
+            }
+          ]
+        }
+      },
+      "name": "C=US, O=ISRG, CN=Root YR",
+      "properties": [
+        {
+          "name": "qureddy:certificate.chain.display_index",
+          "value": "0"
+        },
+        {
+          "name": "qureddy:certificate.chain.root_status",
+          "value": "not_observed"
+        },
+        {
+          "name": "qureddy:certificate.chain.wire_index",
+          "value": "2"
+        },
+        {
+          "name": "qureddy:certificate.is_self_signed",
+          "value": "false"
+        },
+        {
+          "name": "qureddy:certificate.pem",
+          "value": "-----BEGIN CERTIFICATE-----\nMIIF9DCCA9ygAwIBAgIRAPJLbRf52a18scn+p4eCaZ8wDQYJKoZIhvcNAQELBQAw\nTzELMAkGA1UEBhMCVVMxKTAnBgNVBAoTIEludGVybmV0IFNlY3VyaXR5IFJlc2Vh\ncmNoIEdyb3VwMRUwEwYDVQQDEwxJU1JHIFJvb3QgWDEwHhcNMjYwNTEzMDAwMDAw\nWhcNMzIwOTAyMjM1OTU5WjAuMQswCQYDVQQGEwJVUzENMAsGA1UEChMESVNSRzEQ\nMA4GA1UEAxMHUm9vdCBZUjCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIB\nANvGJnN78CTJdWL3+eGfsLN5TrNBJs+VH9hRXqRbwxu9sGNiB0BD1fcOxbSUQCJI\nM1xE13Db+5Cw1w0s0EBYsvuIP/6joF0w8cuImbgR1OGgYbSQ4OpzI+DG8SGuTlcE\n873OCS+kh3srlo6vl43M5OJg4Aeo1sfHp6kTJDoIiFBNJAY+OKfX/FUvYKuhjT+n\no49lmqmupSBI5PkBQiqrEGtWU5uxU/cQWHGu8jSjFBznZqvbNPLMXMLFxCb3WTfr\nJBXXjqvWG+v4bjzxjjeAtOlU7qarRDvNOyAuQYLln904M+faKx8hnLCpJ15ZqaEg\ncNlY+9MMWcC5yvL2A2j3l9+2buggZX+dOE91zYmIdawTvSZuVvlbRrAlLxIB6pwM\nBjneXCjYQ8+3BCCjssbSNpZU3hTcBDdhfAlEDlYr6pEatnMdmDT5BqnKC92bd0Eh\nM1fbLHioLccLCuievT8ZkPhZrq7Mii7gNXAcUEAR8+lzYal+9zTg7C5DALyVOeG/\nCqfRAMn1KSHCR0NSA6P8tn/mGRlnCct5rtVCLnVySVpU6H1qGg3DgTOuskf8eahT\nMiYbI5ezPJmO5ertalskQ1utp74+eDy92PI4ftHKTbq9IWhH4YZKh3WnJEIt+oQv\nlYZbY8tpEroKrFB6PFGzrJIDRyts4HqvuH52RFj2zv/BAgMBAAGjgeswgegwDgYD\nVR0PAQH/BAQDAgEGMBMGA1UdJQQMMAoGCCsGAQUFBwMBMA8GA1UdEwEB/wQFMAMB\nAf8wHQYDVR0OBBYEFN7nW2DQIm1AKH0/DQH+pLVStFGUMB8GA1UdIwQYMBaAFHm0\nWeZ7tuXkAXOACIjIGlj26ZtuMDIGCCsGAQUFBwEBBCYwJDAiBggrBgEFBQcwAoYW\naHR0cDovL3gxLmkubGVuY3Iub3JnLzATBgNVHSAEDDAKMAgGBmeBDAECATAnBgNV\nHR8EIDAeMBygGqAYhhZodHRwOi8veDEuYy5sZW5jci5vcmcvMA0GCSqGSIb3DQEB\nCwUAA4ICAQA8spSI95KKfn2W6GMmDpHBJSPaLbsS3W93cijJCRCYAc1fsJgL1FIL\n7C0C9ecPOdcwB2fi0Dk2p94j9iTJCxmt5CFSKLRWwnXT2MMSXexVxqoVB79BdWPx\nVXETkVme/qYSAuKVHh5Ps+5BixgmwS1JkjSAc+MfrUbNssVEEnH0aEiAh+rotXAV\nJSP/Ye7LJPEwD9DWG72vVWbhAcuOf5OLjz57Ctk7MgQHynZ7+PlHJtajroCaIbtC\nr6tcZZaAwUQm+jQyeWdV+2hv9deOYFmKeQyjjcSrN5Nadrw+L9DZJLbA1HqeNvLh\nBgqpP0fvJq2N6EtD574N6eMI7uMsJTnji2UDz9el5XLSv9fqJMuDQtYVb2oTNoKp\noUqhxPVC0aq4eG5MESaIdn8b5ZGSSeAJLMHXljEdlNza+ncfkviXk1POLnnFdvx8\n/gk6M374WbLWFXw8N141B/Rl/tINGfl1TxOIiqtiMYkL02RSGb1kq34BL9NPP27z\nRGMuHGnzS3hFIrRTfKxrzUZ9RzQWzEG3K6fJ3r2nqSltkeytis9DIBoFY9VmVyjL\nM71DMi+y1+TRSJVClEMwvA4yL++7q9XZx5r5wBRWB4kQTKH5qyoZnDw7iiuh1lID\nyDFx8r7i9vIJU5HS3moZLkYWAOilMaV9N56A9Bgb6dNcHkvg3NoaYA==\n-----END CERTIFICATE-----"
+        },
+        {
+          "name": "qureddy:certificate.role",
+          "value": "intermediate"
+        },
+        {
+          "name": "qureddy:issuer.keyid",
+          "value": "79:B4:59:E6:7B:B6:E5:E4:01:73:80:08:88:C8:1A:58:F6:E9:9B:6E"
+        },
+        {
+          "name": "qureddy:pubkey.sha256",
+          "value": "7e4e8838a8add6295de7ae3b047d3aba3488ab95db0a0aa56d897a00d8618bcf"
+        },
+        {
+          "name": "qureddy:finding.fe7b384ab87abd509339838144e5c7d68ddec13c39877e08d51c9ff359c93eec.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.fe7b384ab87abd509339838144e5c7d68ddec13c39877e08d51c9ff359c93eec.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.fe7b384ab87abd509339838144e5c7d68ddec13c39877e08d51c9ff359c93eec.rule_id",
+          "value": "tls.cert.role.intermediate"
+        },
+        {
+          "name": "qureddy:finding.fe7b384ab87abd509339838144e5c7d68ddec13c39877e08d51c9ff359c93eec.finding_type",
+          "value": "tls.cert.role"
+        },
+        {
+          "name": "qureddy:finding.fe7b384ab87abd509339838144e5c7d68ddec13c39877e08d51c9ff359c93eec.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.fe7b384ab87abd509339838144e5c7d68ddec13c39877e08d51c9ff359c93eec.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.fe7b384ab87abd509339838144e5c7d68ddec13c39877e08d51c9ff359c93eec.evidence_id",
+          "value": "evidence/0111"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0111; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/certificate/chain-1",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "C=US, O=ISRG, CN=Root YR",
+          "notValidAfter": "2028-09-02T23:59:59+00:00",
+          "notValidBefore": "2025-09-03T00:00:00+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm/sha256withrsaencryption",
+          "subjectName": "C=US, O=Let's Encrypt, CN=YR2",
+          "subjectPublicKeyRef": "crypto/algorithm/rsa-2048",
+          "serialNumber": "4EBD24947E24D394802D84A52FD5B319",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha256withrsaencryption"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto/algorithm/rsa-2048"
+            }
+          ]
+        }
+      },
+      "name": "C=US, O=Let's Encrypt, CN=YR2",
+      "properties": [
+        {
+          "name": "qureddy:certificate.chain.display_index",
+          "value": "1"
+        },
+        {
+          "name": "qureddy:certificate.chain.root_status",
+          "value": "not_observed"
+        },
+        {
+          "name": "qureddy:certificate.chain.wire_index",
+          "value": "1"
+        },
+        {
+          "name": "qureddy:certificate.is_self_signed",
+          "value": "false"
+        },
+        {
+          "name": "qureddy:certificate.pem",
+          "value": "-----BEGIN CERTIFICATE-----\nMIIE2jCCAsKgAwIBAgIQTr0klH4k05SALYSlL9WzGTANBgkqhkiG9w0BAQsFADAu\nMQswCQYDVQQGEwJVUzENMAsGA1UEChMESVNSRzEQMA4GA1UEAxMHUm9vdCBZUjAe\nFw0yNTA5MDMwMDAwMDBaFw0yODA5MDIyMzU5NTlaMDMxCzAJBgNVBAYTAlVTMRYw\nFAYDVQQKEw1MZXQncyBFbmNyeXB0MQwwCgYDVQQDEwNZUjIwggEiMA0GCSqGSIb3\nDQEBAQUAA4IBDwAwggEKAoIBAQDZ0LxwBppqh84luqMerV/eeL/fXQ7mLQQv1Lnp\nWKZbyvGpx6wh6AfnslAnF6ewTkcHA+gSOoBvm3Dfm06AuGiF+KRut4fAcowqnAQQ\nCW98+QPP/eOv/wug7Iyk4NkOxf2I6g2f55T6nJoOTLFcukeRq80JGQEYan+dPFr9\nOGUgQK2hGKgNkW87pappsOAuUJcroYhRt5uUis4qaZireiseu32gzDJNBAiKtsvd\n6HX4v25bpkRNcS/B/Gtc9kVbUpD+2PLPxdei3Tim55k4tfAEXwD2qyiPTxrTNq6l\nN+AMr5g2c1dNqkOTwjxeV6L5lpP1rGiYvLnRaPlOqyZRPW+5AgMBAAGjge4wgesw\nDgYDVR0PAQH/BAQDAgGGMBMGA1UdJQQMMAoGCCsGAQUFBwMBMBIGA1UdEwEB/wQI\nMAYBAf8CAQAwHQYDVR0OBBYEFEAVLSZ57TIgnt+ach3WMh+BDIEMMB8GA1UdIwQY\nMBaAFN7nW2DQIm1AKH0/DQH+pLVStFGUMDIGCCsGAQUFBwEBBCYwJDAiBggrBgEF\nBQcwAoYWaHR0cDovL3lyLmkubGVuY3Iub3JnLzATBgNVHSAEDDAKMAgGBmeBDAEC\nATAnBgNVHR8EIDAeMBygGqAYhhZodHRwOi8veXIuYy5sZW5jci5vcmcvMA0GCSqG\nSIb3DQEBCwUAA4ICAQB0ZUQWZ9/Yn9COEpo+JfecMnB0h0vwDm/M66IqXqw3LoaL\nmx9lZvRTeDIS67PUeI3yCA2W6PKRD0/FE/G57lOmS+Xy5AaaL00ICGOqjNcCaMWW\n8o8nevHOd4i4lqgtznE/28QwlcdJyF8yBiWHpnyjhEpmNWJURgOCOg2xpwRMBCsj\nMScqYPtOhBeuYQvSwAEeTML2Ukh6uGuX4E14q65Ja8cdjF5bAldnP1eE4FBaAwsZ\nG2fOqqrKV03Y85Nw2btedP1AtliQuJZs/Jo/gXxXdc7LrH3McgnpnbTiAncX7yES\nhP6kzQejllqMCIt52HOjxDGWafS7Xw+DKwqmH+Eqy8dcbOuag/1AYlQoKNVK3F5q\nHh6tEDiMqQcLIibGKteE6iHo4A/bIScbzrhXUYuism42ZYzmc48FMVIH3qy4L84E\nTdAH2gtxw0PAhvRVXp8HP7wfngpzsN/8xOTpeRSbM4+Qbc56G6+Bifmv6sk1ieQb\nNA3wJdl4DDUuQSV8hBgx6zoI1ZSGORprDFux7c6rhc77QZMSRrEgomBeklervEve\n86ylWmZ3WWHV6RLMi8xNvjd71r4EPIGgY7BZU/VPBkq+uA7Gb6mbJnFgV43uh3xy\nLRFgxIAphIukwTGSMZZR+AI+Qnp0BYTWovHXozOf3H8r6hozEoT02JHn0AeTfA==\n-----END CERTIFICATE-----"
+        },
+        {
+          "name": "qureddy:certificate.role",
+          "value": "intermediate"
+        },
+        {
+          "name": "qureddy:issuer.keyid",
+          "value": "DE:E7:5B:60:D0:22:6D:40:28:7D:3F:0D:01:FE:A4:B5:52:B4:51:94"
+        },
+        {
+          "name": "qureddy:pubkey.sha256",
+          "value": "9d637b3d27a9e570d07607b9ccadb80a70915c7af72afce12841b1b1da825fd1"
+        },
+        {
+          "name": "qureddy:finding.ece50bb0a6f6eb013ba9b199a7456cca19a27ad31227434b757e4b1abc73d770.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.ece50bb0a6f6eb013ba9b199a7456cca19a27ad31227434b757e4b1abc73d770.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.ece50bb0a6f6eb013ba9b199a7456cca19a27ad31227434b757e4b1abc73d770.rule_id",
+          "value": "tls.cert.role.intermediate"
+        },
+        {
+          "name": "qureddy:finding.ece50bb0a6f6eb013ba9b199a7456cca19a27ad31227434b757e4b1abc73d770.finding_type",
+          "value": "tls.cert.role"
+        },
+        {
+          "name": "qureddy:finding.ece50bb0a6f6eb013ba9b199a7456cca19a27ad31227434b757e4b1abc73d770.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.ece50bb0a6f6eb013ba9b199a7456cca19a27ad31227434b757e4b1abc73d770.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.ece50bb0a6f6eb013ba9b199a7456cca19a27ad31227434b757e4b1abc73d770.evidence_id",
+          "value": "evidence/0110"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0110; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/camellia-128-cbc",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "block-cipher",
+          "algorithmFamily": "CAMELLIA"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "CAMELLIA-128-CBC",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/camellia-256-cbc",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 256,
+          "cryptoFunctions": [
+            "decrypt",
+            "encrypt"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "block-cipher",
+          "algorithmFamily": "CAMELLIA"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "CAMELLIA-256-CBC",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/certificate/leaf",
+      "cryptoProperties": {
+        "assetType": "certificate",
+        "certificateProperties": {
+          "certificateFormat": "X.509",
+          "issuerName": "C=US, O=Let's Encrypt, CN=YR2",
+          "notValidAfter": "2027-03-01T20:02:52+00:00",
+          "notValidBefore": "2026-12-01T20:02:53+00:00",
+          "signatureAlgorithmRef": "crypto/algorithm/sha256withrsaencryption",
+          "subjectName": "CN=*.badssl.com",
+          "subjectPublicKeyRef": "crypto/algorithm/rsa-2048",
+          "serialNumber": "05EB5F277C58B60954389C081E5E57AA34FA",
+          "fingerprint": {
+            "alg": "SHA-256",
+            "content": "8deab52f11b0c14fbb23e1691adb30d6ed63c0fec5071c903b92c99fe4ad7138"
+          },
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha256withrsaencryption"
+            },
+            {
+              "type": "publicKey",
+              "ref": "crypto/algorithm/rsa-2048"
+            }
+          ]
+        }
+      },
+      "name": "CN=*.badssl.com",
+      "properties": [
+        {
+          "name": "qureddy:certificate.chain.display_index",
+          "value": "2"
+        },
+        {
+          "name": "qureddy:certificate.chain.root_status",
+          "value": "not_observed"
+        },
+        {
+          "name": "qureddy:certificate.chain.wire_index",
+          "value": "0"
+        },
+        {
+          "name": "qureddy:certificate.is_self_signed",
+          "value": "false"
+        },
+        {
+          "name": "qureddy:certificate.pem",
+          "value": "-----BEGIN CERTIFICATE-----\nMIIFCzCCA/OgAwIBAgISBetfJ3xYtglUOJwIHl5XqjT6MA0GCSqGSIb3DQEBCwUA\nMDMxCzAJBgNVBAYTAlVTMRYwFAYDVQQKEw1MZXQncyBFbmNyeXB0MQwwCgYDVQQD\nEwNZUjIwHhcNMjYxMjAxMjAwMjUzWhcNMjcwMzAxMjAwMjUyWjAXMRUwEwYDVQQD\nDAwqLmJhZHNzbC5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC5\n0FzevsCwcDQk7WBMVCNK6uZtmOOrA9G8Zed4Nr0lsnmwQAmtnsWjNYbBWW8J3ANL\nRehcc7bYLXnpwzNVyfnk0Gw1vgaUCF9ztFt/ToWcpkp2+klEmUJogdXMJrWfuhCI\njm5gLG0OhAdPZfTgZmjbMbljAxYMXROs01JxcX6sDWiDswBoQoHyjHzj01m8NbDR\nEYFPdJr/fDXOe0mUeDX+Dv00sSOoHOrQN66cD92dQEm7cp3tmdJk1EfIr8QF1j6u\nPdXTfwCgVTVPuSxcsieKOckgG0bbUdTc7qwLDlHKHQ2lm4Evd8ekIive0WWjZf6m\nIE/xP1u22gJiGoybUFjfAgMBAAGjggIzMIICLzAOBgNVHQ8BAf8EBAMCBaAwEwYD\nVR0lBAwwCgYIKwYBBQUHAwEwDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQUnW8Inp6A\nB5+zTG3XyAKpagb0u4owHwYDVR0jBBgwFoAUQBUtJnntMiCe35pyHdYyH4EMgQww\nMwYIKwYBBQUHAQEEJzAlMCMGCCsGAQUFBzAChhdodHRwOi8veXIyLmkubGVuY3Iu\nb3JnLzAjBgNVHREEHDAaggwqLmJhZHNzbC5jb22CCmJhZHNzbC5jb20wEwYDVR0g\nBAwwCjAIBgZngQwBAgEwLwYDVR0fBCgwJjAkoCKgIIYeaHR0cDovL3lyMi5jLmxl\nbmNyLm9yZy8xMjMuY3JsMIIBGAYKKwYBBAHWeQIEAgSCAQgEggEEAQIAfwBZbmwz\nhpSyWXKiVsig6N2QSnboCD3ahzsBCDgoFDzuWQAAAaIzaYiZAAgAAAUANyPsSwQD\nAEgwRgIhAMqc/zvkX9gowvQ1SL+osvQZu+6dvucmnTUuEnT6lRLtAiEAi49xPzBL\n1OcLcq18HkZr24Jq5U1CvHlYmjUbQWQHNuMAfwCigQAYc04Xbh1H4JVA84G6VGaX\nzWOoQ1BxbrgJTtrxDQAAAaIzaYrjAAgAAAUAWwJ5pgQDAEgwRgIhAPi1WRpc8Njk\nW6VK1e4JhWWLyC97pxp3E6XpH2shvsU2AiEAxNfoXGHWGoCiUPwDd+3fJX1WgbG1\nYVQI7sUdFAP4a1swDQYJKoZIhvcNAQELBQADggEBAD3dsWYVyYxjZ+bu92jDMVgh\nlHcvnI9ULgmXt9v+b4v3W++X0zvE6fbmedfhHIMkqyRJzFd0hkL/AtnwPhSE58JG\nE7mAqfUnc+4bc1Uzj+ATtTUeN4bOZS5XjJjgAiic3fG79RwShQJbBZc69gHWPgUI\nqao2ITsbbby7By8DpD0pIV+V2xtjwjQztlfjDKZRNlZjBPHoSxAgZxjzVaXzRjLe\n1fHtm78ngfg9L2iUOSfd0OmKZi/txuNU/W7XOTCDGxyJM2UHv9E50k+VV8ycGcyW\n7gyGXtGZ3gnNBGRMKa1isY0dzbBwHDVKilAL9TogeI+DyR0foJ7m1ov23g0h15s=\n-----END CERTIFICATE-----"
+        },
+        {
+          "name": "qureddy:certificate.role",
+          "value": "leaf"
+        },
+        {
+          "name": "qureddy:issuer.keyid",
+          "value": "40:15:2D:26:79:ED:32:20:9E:DF:9A:72:1D:D6:32:1F:81:0C:81:0C"
+        },
+        {
+          "name": "qureddy:pubkey.sha256",
+          "value": "4c7b4d7fc7f33c2f189d305c239411438ec641aa90a02ed40d251616827f9da4"
+        },
+        {
+          "name": "qureddy:finding.bba84d043656da52a501709c830df2a3b1d1ef7ae9db1add61ba0b2ece341015.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.bba84d043656da52a501709c830df2a3b1d1ef7ae9db1add61ba0b2ece341015.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.bba84d043656da52a501709c830df2a3b1d1ef7ae9db1add61ba0b2ece341015.rule_id",
+          "value": "tls.cert.role.leaf"
+        },
+        {
+          "name": "qureddy:finding.bba84d043656da52a501709c830df2a3b1d1ef7ae9db1add61ba0b2ece341015.finding_type",
+          "value": "tls.cert.role"
+        },
+        {
+          "name": "qureddy:finding.bba84d043656da52a501709c830df2a3b1d1ef7ae9db1add61ba0b2ece341015.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.bba84d043656da52a501709c830df2a3b1d1ef7ae9db1add61ba0b2ece341015.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.bba84d043656da52a501709c830df2a3b1d1ef7ae9db1add61ba0b2ece341015.evidence_id",
+          "value": "evidence/0109"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0109; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/dhe",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 112,
+          "cryptoFunctions": [
+            "keygen"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree",
+          "algorithmFamily": "FFDH"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "DHE",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ecdhe",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "keygen"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "key-agree",
+          "algorithmFamily": "ECDH"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "ECDHE",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PKCS1"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "RSA",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa-2048",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 112,
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "pke",
+          "algorithmFamily": "RSAES-PKCS1"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "RSA-2048",
+      "properties": [
+        {
+          "name": "qureddy:nist.ir8547.family",
+          "value": "RSA"
+        },
+        {
+          "name": "qureddy:nist.ir8547.minimum_classical_security",
+          "value": "112"
+        },
+        {
+          "name": "qureddy:nist.ir8547.scope",
+          "value": "NIST standards and guidelines; quantum-vulnerable public-key algorithms"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source",
+          "value": "https://doi.org/10.6028/NIST.IR.8547"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_locator",
+          "value": "Table 4"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_release",
+          "value": "NIST IR 8547 Final (2026-10-27)"
+        },
+        {
+          "name": "qureddy:nist.ir8547.source_status",
+          "value": "final"
+        },
+        {
+          "name": "qureddy:nist.ir8547.transition",
+          "value": "deprecated-after-2030;disallowed-after-2035"
+        },
+        {
+          "name": "qureddy:readiness",
+          "value": "quantum_vulnerable"
+        },
+        {
+          "name": "qureddy:severity",
+          "value": "low"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0109; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0110; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa-4096",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "pke",
+          "algorithmFamily": "RSAES-PKCS1"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "RSA-4096",
+      "properties": [
+        {
+          "name": "qureddy:readiness",
+          "value": "quantum_vulnerable"
+        },
+        {
+          "name": "qureddy:severity",
+          "value": "low"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0111; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/rsa-pke",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "decapsulate",
+            "encapsulate"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "pke",
+          "algorithmFamily": "RSAES-PKCS1"
+        },
+        "assetType": "algorithm"
+      },
+      "name": "RSA-PKE",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha-1",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 80,
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "primitive": "hash",
+          "algorithmFamily": "SHA-1"
+        },
+        "assetType": "algorithm",
+        "oid": "1.3.14.3.2.26"
+      },
+      "name": "SHA-1",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha-256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 128,
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "primitive": "hash",
+          "algorithmFamily": "SHA-2"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.1"
+      },
+      "name": "SHA-256",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha-384",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "classicalSecurityLevel": 192,
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "primitive": "hash",
+          "algorithmFamily": "SHA-2"
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.2"
+      },
+      "name": "SHA-384",
+      "properties": [
+        {
+          "name": "qureddy:observation",
+          "value": "offered"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/protocol/tls-tlsv1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x33",
+                "DHE-RSA-AES128-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_AES_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x39",
+                "DHE-RSA-AES256-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_AES_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-128-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x45",
+                "DHE-RSA-CAMELLIA128-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-256-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x88",
+                "DHE-RSA-CAMELLIA256-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/3des-ede-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0xC0,0x12",
+                "ECDHE-RSA-DES-CBC3-SHA"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0xC0,0x13",
+                "ECDHE-RSA-AES128-SHA"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0xC0,0x14",
+                "ECDHE-RSA-AES256-SHA"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/3des-ede-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x0A",
+                "DES-CBC3-SHA"
+              ],
+              "name": "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x2F",
+                "AES128-SHA"
+              ],
+              "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x35",
+                "AES256-SHA"
+              ],
+              "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-128-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x41",
+                "CAMELLIA128-SHA"
+              ],
+              "name": "TLS_RSA_WITH_CAMELLIA_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-256-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x84",
+                "CAMELLIA256-SHA"
+              ],
+              "name": "TLS_RSA_WITH_CAMELLIA_256_CBC_SHA"
+            }
+          ],
+          "type": "tls",
+          "version": "1.0",
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes-128-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/dhe"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/rsa"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha-1"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes-256-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/camellia-128-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/camellia-256-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/3des-ede-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/ecdhe"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/rsa-pke"
+            }
+          ]
+        }
+      },
+      "name": "TLSv1",
+      "properties": [
+        {
+          "name": "qureddy:transport_mode",
+          "value": "direct"
+        },
+        {
+          "name": "qureddy:finding.23f9184b3e833dc0f9947999655e2b164d038d214ad0e2596c28c6703d7f081a.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.23f9184b3e833dc0f9947999655e2b164d038d214ad0e2596c28c6703d7f081a.severity",
+          "value": "medium"
+        },
+        {
+          "name": "qureddy:finding.23f9184b3e833dc0f9947999655e2b164d038d214ad0e2596c28c6703d7f081a.rule_id",
+          "value": "tls.legacy.protocol_offered"
+        },
+        {
+          "name": "qureddy:finding.23f9184b3e833dc0f9947999655e2b164d038d214ad0e2596c28c6703d7f081a.finding_type",
+          "value": "tls.legacy.protocol_offered"
+        },
+        {
+          "name": "qureddy:finding.23f9184b3e833dc0f9947999655e2b164d038d214ad0e2596c28c6703d7f081a.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.23f9184b3e833dc0f9947999655e2b164d038d214ad0e2596c28c6703d7f081a.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.23f9184b3e833dc0f9947999655e2b164d038d214ad0e2596c28c6703d7f081a.evidence_id",
+          "value": "evidence/0007"
+        },
+        {
+          "name": "qureddy:finding.7ef28dd31b8cb9aea3a9a0d76fed296389eb6b5ae57b498a67ea6870ea29727d.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.7ef28dd31b8cb9aea3a9a0d76fed296389eb6b5ae57b498a67ea6870ea29727d.severity",
+          "value": "medium"
+        },
+        {
+          "name": "qureddy:finding.7ef28dd31b8cb9aea3a9a0d76fed296389eb6b5ae57b498a67ea6870ea29727d.rule_id",
+          "value": "tls.legacy.protocol_offered"
+        },
+        {
+          "name": "qureddy:finding.7ef28dd31b8cb9aea3a9a0d76fed296389eb6b5ae57b498a67ea6870ea29727d.finding_type",
+          "value": "tls.legacy.protocol_offered"
+        },
+        {
+          "name": "qureddy:finding.7ef28dd31b8cb9aea3a9a0d76fed296389eb6b5ae57b498a67ea6870ea29727d.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.7ef28dd31b8cb9aea3a9a0d76fed296389eb6b5ae57b498a67ea6870ea29727d.runtime",
+          "value": "openssl-legacy/1.0.2u"
+        },
+        {
+          "name": "qureddy:finding.7ef28dd31b8cb9aea3a9a0d76fed296389eb6b5ae57b498a67ea6870ea29727d.evidence_id",
+          "value": "evidence/0058"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0007; observation=offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; protocol_identifiers=iana:TLSv1"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0010; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-AES128-SHA; protocol_identifiers=iana:0xC0,0x13|iana:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1|openssl:ECDHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0011; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-AES256-SHA; protocol_identifiers=iana:0xC0,0x14|iana:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1|openssl:ECDHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0012; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-AES128-SHA; protocol_identifiers=iana:0x00,0x33|iana:TLS_DHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1|openssl:DHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0013; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-AES256-SHA; protocol_identifiers=iana:0x00,0x39|iana:TLS_DHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1|openssl:DHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0014; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-DES-CBC3-SHA; protocol_identifiers=iana:0xC0,0x12|iana:TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1|openssl:ECDHE-RSA-DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0015; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=AES128-SHA; protocol_identifiers=iana:0x00,0x2F|iana:TLS_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1|openssl:AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0016; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=AES256-SHA; protocol_identifiers=iana:0x00,0x35|iana:TLS_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1|openssl:AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0017; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DES-CBC3-SHA; protocol_identifiers=iana:0x00,0x0A|iana:TLS_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1|openssl:DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0018; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x88|iana:TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1|openssl:DHE-RSA-CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0019; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x84|iana:TLS_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1|openssl:CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0020; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x45|iana:TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1|openssl:DHE-RSA-CAMELLIA128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0021; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x41|iana:TLS_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1|openssl:CAMELLIA128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0058; observation=offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; protocol_identifiers=iana:TLSv1"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0061; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-AES128-SHA; protocol_identifiers=iana:0xC0,0x13|iana:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1|openssl:ECDHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0062; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-AES256-SHA; protocol_identifiers=iana:0xC0,0x14|iana:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1|openssl:ECDHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0063; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-AES128-SHA; protocol_identifiers=iana:0x00,0x33|iana:TLS_DHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1|openssl:DHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0064; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-AES256-SHA; protocol_identifiers=iana:0x00,0x39|iana:TLS_DHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1|openssl:DHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0065; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-DES-CBC3-SHA; protocol_identifiers=iana:0xC0,0x12|iana:TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1|openssl:ECDHE-RSA-DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0066; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=AES128-SHA; protocol_identifiers=iana:0x00,0x2F|iana:TLS_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1|openssl:AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0067; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=AES256-SHA; protocol_identifiers=iana:0x00,0x35|iana:TLS_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1|openssl:AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0068; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DES-CBC3-SHA; protocol_identifiers=iana:0x00,0x0A|iana:TLS_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1|openssl:DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0069; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x88|iana:TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1|openssl:DHE-RSA-CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0070; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x84|iana:TLS_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1|openssl:CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0071; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x45|iana:TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1|openssl:DHE-RSA-CAMELLIA128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0072; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x41|iana:TLS_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1|openssl:CAMELLIA128-SHA"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/protocol/tls-tlsv1.1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x33",
+                "DHE-RSA-AES128-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_AES_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x39",
+                "DHE-RSA-AES256-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_AES_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-128-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x45",
+                "DHE-RSA-CAMELLIA128-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-256-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x88",
+                "DHE-RSA-CAMELLIA256-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/3des-ede-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0xC0,0x12",
+                "ECDHE-RSA-DES-CBC3-SHA"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0xC0,0x13",
+                "ECDHE-RSA-AES128-SHA"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0xC0,0x14",
+                "ECDHE-RSA-AES256-SHA"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/3des-ede-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x0A",
+                "DES-CBC3-SHA"
+              ],
+              "name": "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x2F",
+                "AES128-SHA"
+              ],
+              "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x35",
+                "AES256-SHA"
+              ],
+              "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-128-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x41",
+                "CAMELLIA128-SHA"
+              ],
+              "name": "TLS_RSA_WITH_CAMELLIA_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-256-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x84",
+                "CAMELLIA256-SHA"
+              ],
+              "name": "TLS_RSA_WITH_CAMELLIA_256_CBC_SHA"
+            }
+          ],
+          "type": "tls",
+          "version": "1.1",
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes-128-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/dhe"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/rsa"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha-1"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes-256-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/camellia-128-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/camellia-256-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/3des-ede-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/ecdhe"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/rsa-pke"
+            }
+          ]
+        }
+      },
+      "name": "TLSv1.1",
+      "properties": [
+        {
+          "name": "qureddy:transport_mode",
+          "value": "direct"
+        },
+        {
+          "name": "qureddy:finding.7fed9033dd2b34c02f430635ca1f65d955d7f2e29d8438fdc36edcde9d74f6c2.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.7fed9033dd2b34c02f430635ca1f65d955d7f2e29d8438fdc36edcde9d74f6c2.severity",
+          "value": "medium"
+        },
+        {
+          "name": "qureddy:finding.7fed9033dd2b34c02f430635ca1f65d955d7f2e29d8438fdc36edcde9d74f6c2.rule_id",
+          "value": "tls.legacy.protocol_offered"
+        },
+        {
+          "name": "qureddy:finding.7fed9033dd2b34c02f430635ca1f65d955d7f2e29d8438fdc36edcde9d74f6c2.finding_type",
+          "value": "tls.legacy.protocol_offered"
+        },
+        {
+          "name": "qureddy:finding.7fed9033dd2b34c02f430635ca1f65d955d7f2e29d8438fdc36edcde9d74f6c2.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.7fed9033dd2b34c02f430635ca1f65d955d7f2e29d8438fdc36edcde9d74f6c2.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.7fed9033dd2b34c02f430635ca1f65d955d7f2e29d8438fdc36edcde9d74f6c2.evidence_id",
+          "value": "evidence/0008"
+        },
+        {
+          "name": "qureddy:finding.b229e788d95653c26f1006044f4474ba16e31d735e01031e07151168956dd990.readiness",
+          "value": "classically_weak"
+        },
+        {
+          "name": "qureddy:finding.b229e788d95653c26f1006044f4474ba16e31d735e01031e07151168956dd990.severity",
+          "value": "medium"
+        },
+        {
+          "name": "qureddy:finding.b229e788d95653c26f1006044f4474ba16e31d735e01031e07151168956dd990.rule_id",
+          "value": "tls.legacy.protocol_offered"
+        },
+        {
+          "name": "qureddy:finding.b229e788d95653c26f1006044f4474ba16e31d735e01031e07151168956dd990.finding_type",
+          "value": "tls.legacy.protocol_offered"
+        },
+        {
+          "name": "qureddy:finding.b229e788d95653c26f1006044f4474ba16e31d735e01031e07151168956dd990.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.b229e788d95653c26f1006044f4474ba16e31d735e01031e07151168956dd990.runtime",
+          "value": "openssl-legacy/1.0.2u"
+        },
+        {
+          "name": "qureddy:finding.b229e788d95653c26f1006044f4474ba16e31d735e01031e07151168956dd990.evidence_id",
+          "value": "evidence/0059"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0008; observation=offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; protocol_identifiers=iana:TLSv1.1"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0022; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-AES128-SHA; protocol_identifiers=iana:0xC0,0x13|iana:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.1|openssl:ECDHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0023; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-AES256-SHA; protocol_identifiers=iana:0xC0,0x14|iana:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.1|openssl:ECDHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0024; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-AES128-SHA; protocol_identifiers=iana:0x00,0x33|iana:TLS_DHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.1|openssl:DHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0025; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-AES256-SHA; protocol_identifiers=iana:0x00,0x39|iana:TLS_DHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.1|openssl:DHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0026; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-DES-CBC3-SHA; protocol_identifiers=iana:0xC0,0x12|iana:TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1.1|openssl:ECDHE-RSA-DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0027; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=AES128-SHA; protocol_identifiers=iana:0x00,0x2F|iana:TLS_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.1|openssl:AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0028; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=AES256-SHA; protocol_identifiers=iana:0x00,0x35|iana:TLS_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.1|openssl:AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0029; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DES-CBC3-SHA; protocol_identifiers=iana:0x00,0x0A|iana:TLS_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1.1|openssl:DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0030; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x88|iana:TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1.1|openssl:DHE-RSA-CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0031; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x84|iana:TLS_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1.1|openssl:CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0032; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x45|iana:TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1.1|openssl:DHE-RSA-CAMELLIA128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0033; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x41|iana:TLS_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1.1|openssl:CAMELLIA128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0059; observation=offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; protocol_identifiers=iana:TLSv1.1"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0073; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-AES128-SHA; protocol_identifiers=iana:0xC0,0x13|iana:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.1|openssl:ECDHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0074; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-AES256-SHA; protocol_identifiers=iana:0xC0,0x14|iana:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.1|openssl:ECDHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0075; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-AES128-SHA; protocol_identifiers=iana:0x00,0x33|iana:TLS_DHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.1|openssl:DHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0076; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-AES256-SHA; protocol_identifiers=iana:0x00,0x39|iana:TLS_DHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.1|openssl:DHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0077; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-DES-CBC3-SHA; protocol_identifiers=iana:0xC0,0x12|iana:TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1.1|openssl:ECDHE-RSA-DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0078; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=AES128-SHA; protocol_identifiers=iana:0x00,0x2F|iana:TLS_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.1|openssl:AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0079; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=AES256-SHA; protocol_identifiers=iana:0x00,0x35|iana:TLS_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.1|openssl:AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0080; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DES-CBC3-SHA; protocol_identifiers=iana:0x00,0x0A|iana:TLS_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1.1|openssl:DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0081; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x88|iana:TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1.1|openssl:DHE-RSA-CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0082; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x84|iana:TLS_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1.1|openssl:CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0083; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x45|iana:TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1.1|openssl:DHE-RSA-CAMELLIA128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0084; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x41|iana:TLS_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1.1|openssl:CAMELLIA128-SHA"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/protocol/tls-tlsv1.2",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "cipherSuites": [
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x33",
+                "DHE-RSA-AES128-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_AES_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-256"
+              ],
+              "identifiers": [
+                "0x00,0x67",
+                "DHE-RSA-AES128-SHA256"
+              ],
+              "name": "TLS_DHE_RSA_WITH_AES_128_CBC_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-gcm",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-256"
+              ],
+              "identifiers": [
+                "0x00,0x9E",
+                "DHE-RSA-AES128-GCM-SHA256"
+              ],
+              "name": "TLS_DHE_RSA_WITH_AES_128_GCM_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x39",
+                "DHE-RSA-AES256-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_AES_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-256"
+              ],
+              "identifiers": [
+                "0x00,0x6B",
+                "DHE-RSA-AES256-SHA256"
+              ],
+              "name": "TLS_DHE_RSA_WITH_AES_256_CBC_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-gcm",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-384"
+              ],
+              "identifiers": [
+                "0x00,0x9F",
+                "DHE-RSA-AES256-GCM-SHA384"
+              ],
+              "name": "TLS_DHE_RSA_WITH_AES_256_GCM_SHA384"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-128-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x45",
+                "DHE-RSA-CAMELLIA128-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-256-cbc",
+                "crypto/algorithm/dhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x88",
+                "DHE-RSA-CAMELLIA256-SHA"
+              ],
+              "name": "TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/3des-ede-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0xC0,0x12",
+                "ECDHE-RSA-DES-CBC3-SHA"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0xC0,0x13",
+                "ECDHE-RSA-AES128-SHA"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-256"
+              ],
+              "identifiers": [
+                "0xC0,0x27",
+                "ECDHE-RSA-AES128-SHA256"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-gcm",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-256"
+              ],
+              "identifiers": [
+                "0xC0,0x2F",
+                "ECDHE-RSA-AES128-GCM-SHA256"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0xC0,0x14",
+                "ECDHE-RSA-AES256-SHA"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-384"
+              ],
+              "identifiers": [
+                "0xC0,0x28",
+                "ECDHE-RSA-AES256-SHA384"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-gcm",
+                "crypto/algorithm/ecdhe",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/sha-384"
+              ],
+              "identifiers": [
+                "0xC0,0x30",
+                "ECDHE-RSA-AES256-GCM-SHA384"
+              ],
+              "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/3des-ede-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x0A",
+                "DES-CBC3-SHA"
+              ],
+              "name": "TLS_RSA_WITH_3DES_EDE_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x2F",
+                "AES128-SHA"
+              ],
+              "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-256"
+              ],
+              "identifiers": [
+                "0x00,0x3C",
+                "AES128-SHA256"
+              ],
+              "name": "TLS_RSA_WITH_AES_128_CBC_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-128-gcm",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-256"
+              ],
+              "identifiers": [
+                "0x00,0x9C",
+                "AES128-GCM-SHA256"
+              ],
+              "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x35",
+                "AES256-SHA"
+              ],
+              "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-256"
+              ],
+              "identifiers": [
+                "0x00,0x3D",
+                "AES256-SHA256"
+              ],
+              "name": "TLS_RSA_WITH_AES_256_CBC_SHA256"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/aes-256-gcm",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-384"
+              ],
+              "identifiers": [
+                "0x00,0x9D",
+                "AES256-GCM-SHA384"
+              ],
+              "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-128-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x41",
+                "CAMELLIA128-SHA"
+              ],
+              "name": "TLS_RSA_WITH_CAMELLIA_128_CBC_SHA"
+            },
+            {
+              "algorithms": [
+                "crypto/algorithm/camellia-256-cbc",
+                "crypto/algorithm/rsa",
+                "crypto/algorithm/rsa-pke",
+                "crypto/algorithm/sha-1"
+              ],
+              "identifiers": [
+                "0x00,0x84",
+                "CAMELLIA256-SHA"
+              ],
+              "name": "TLS_RSA_WITH_CAMELLIA_256_CBC_SHA"
+            }
+          ],
+          "type": "tls",
+          "version": "1.2",
+          "relatedCryptographicAssets": [
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes-128-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/dhe"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/rsa"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha-1"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha-256"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes-128-gcm"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes-256-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/aes-256-gcm"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/sha-384"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/camellia-128-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/camellia-256-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/3des-ede-cbc"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/ecdhe"
+            },
+            {
+              "type": "algorithm",
+              "ref": "crypto/algorithm/rsa-pke"
+            }
+          ]
+        }
+      },
+      "name": "TLSv1.2",
+      "properties": [
+        {
+          "name": "qureddy:transport_mode",
+          "value": "direct"
+        }
+      ],
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0009; observation=offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; protocol_identifiers=iana:TLSv1.2"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0034; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-AES128-GCM-SHA256; protocol_identifiers=iana:0xC0,0x2F|iana:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256|iana:TLSv1.2|openssl:ECDHE-RSA-AES128-GCM-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0035; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-AES256-GCM-SHA384; protocol_identifiers=iana:0xC0,0x30|iana:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384|iana:TLSv1.2|openssl:ECDHE-RSA-AES256-GCM-SHA384"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0036; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-AES128-GCM-SHA256; protocol_identifiers=iana:0x00,0x9E|iana:TLS_DHE_RSA_WITH_AES_128_GCM_SHA256|iana:TLSv1.2|openssl:DHE-RSA-AES128-GCM-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0037; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-AES256-GCM-SHA384; protocol_identifiers=iana:0x00,0x9F|iana:TLS_DHE_RSA_WITH_AES_256_GCM_SHA384|iana:TLSv1.2|openssl:DHE-RSA-AES256-GCM-SHA384"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0038; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-AES128-SHA256; protocol_identifiers=iana:0xC0,0x27|iana:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256|iana:TLSv1.2|openssl:ECDHE-RSA-AES128-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0039; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-AES128-SHA; protocol_identifiers=iana:0xC0,0x13|iana:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.2|openssl:ECDHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0040; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-AES256-SHA384; protocol_identifiers=iana:0xC0,0x28|iana:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384|iana:TLSv1.2|openssl:ECDHE-RSA-AES256-SHA384"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0041; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-AES256-SHA; protocol_identifiers=iana:0xC0,0x14|iana:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.2|openssl:ECDHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0042; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-AES128-SHA256; protocol_identifiers=iana:0x00,0x67|iana:TLS_DHE_RSA_WITH_AES_128_CBC_SHA256|iana:TLSv1.2|openssl:DHE-RSA-AES128-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0043; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-AES128-SHA; protocol_identifiers=iana:0x00,0x33|iana:TLS_DHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.2|openssl:DHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0044; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-AES256-SHA256; protocol_identifiers=iana:0x00,0x6B|iana:TLS_DHE_RSA_WITH_AES_256_CBC_SHA256|iana:TLSv1.2|openssl:DHE-RSA-AES256-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0045; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-AES256-SHA; protocol_identifiers=iana:0x00,0x39|iana:TLS_DHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.2|openssl:DHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0046; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=ECDHE-RSA-DES-CBC3-SHA; protocol_identifiers=iana:0xC0,0x12|iana:TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1.2|openssl:ECDHE-RSA-DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0047; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=AES128-GCM-SHA256; protocol_identifiers=iana:0x00,0x9C|iana:TLS_RSA_WITH_AES_128_GCM_SHA256|iana:TLSv1.2|openssl:AES128-GCM-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0048; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=AES256-GCM-SHA384; protocol_identifiers=iana:0x00,0x9D|iana:TLS_RSA_WITH_AES_256_GCM_SHA384|iana:TLSv1.2|openssl:AES256-GCM-SHA384"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0049; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=AES128-SHA256; protocol_identifiers=iana:0x00,0x3C|iana:TLS_RSA_WITH_AES_128_CBC_SHA256|iana:TLSv1.2|openssl:AES128-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0050; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=AES256-SHA256; protocol_identifiers=iana:0x00,0x3D|iana:TLS_RSA_WITH_AES_256_CBC_SHA256|iana:TLSv1.2|openssl:AES256-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0051; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=AES128-SHA; protocol_identifiers=iana:0x00,0x2F|iana:TLS_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.2|openssl:AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0052; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=AES256-SHA; protocol_identifiers=iana:0x00,0x35|iana:TLS_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.2|openssl:AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0053; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DES-CBC3-SHA; protocol_identifiers=iana:0x00,0x0A|iana:TLS_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1.2|openssl:DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0054; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x88|iana:TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1.2|openssl:DHE-RSA-CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0055; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x84|iana:TLS_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1.2|openssl:CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0056; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=DHE-RSA-CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x45|iana:TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1.2|openssl:DHE-RSA-CAMELLIA128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0057; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl/3.5.8; cipher_suite=CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x41|iana:TLS_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1.2|openssl:CAMELLIA128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0060; observation=offered; evidence_type=tls.legacy.protocol; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; protocol_identifiers=iana:TLSv1.2"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0085; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-AES128-GCM-SHA256; protocol_identifiers=iana:0xC0,0x2F|iana:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256|iana:TLSv1.2|openssl:ECDHE-RSA-AES128-GCM-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0086; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-AES256-GCM-SHA384; protocol_identifiers=iana:0xC0,0x30|iana:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384|iana:TLSv1.2|openssl:ECDHE-RSA-AES256-GCM-SHA384"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0087; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-AES128-GCM-SHA256; protocol_identifiers=iana:0x00,0x9E|iana:TLS_DHE_RSA_WITH_AES_128_GCM_SHA256|iana:TLSv1.2|openssl:DHE-RSA-AES128-GCM-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0088; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-AES256-GCM-SHA384; protocol_identifiers=iana:0x00,0x9F|iana:TLS_DHE_RSA_WITH_AES_256_GCM_SHA384|iana:TLSv1.2|openssl:DHE-RSA-AES256-GCM-SHA384"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0089; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-AES128-SHA256; protocol_identifiers=iana:0xC0,0x27|iana:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256|iana:TLSv1.2|openssl:ECDHE-RSA-AES128-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0090; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-AES128-SHA; protocol_identifiers=iana:0xC0,0x13|iana:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.2|openssl:ECDHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0091; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-AES256-SHA384; protocol_identifiers=iana:0xC0,0x28|iana:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384|iana:TLSv1.2|openssl:ECDHE-RSA-AES256-SHA384"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0092; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-AES256-SHA; protocol_identifiers=iana:0xC0,0x14|iana:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.2|openssl:ECDHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0093; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-AES128-SHA256; protocol_identifiers=iana:0x00,0x67|iana:TLS_DHE_RSA_WITH_AES_128_CBC_SHA256|iana:TLSv1.2|openssl:DHE-RSA-AES128-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0094; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-AES128-SHA; protocol_identifiers=iana:0x00,0x33|iana:TLS_DHE_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.2|openssl:DHE-RSA-AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0095; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-AES256-SHA256; protocol_identifiers=iana:0x00,0x6B|iana:TLS_DHE_RSA_WITH_AES_256_CBC_SHA256|iana:TLSv1.2|openssl:DHE-RSA-AES256-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0096; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-AES256-SHA; protocol_identifiers=iana:0x00,0x39|iana:TLS_DHE_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.2|openssl:DHE-RSA-AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0097; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=ECDHE-RSA-DES-CBC3-SHA; protocol_identifiers=iana:0xC0,0x12|iana:TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1.2|openssl:ECDHE-RSA-DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0098; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=AES128-GCM-SHA256; protocol_identifiers=iana:0x00,0x9C|iana:TLS_RSA_WITH_AES_128_GCM_SHA256|iana:TLSv1.2|openssl:AES128-GCM-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0099; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=AES256-GCM-SHA384; protocol_identifiers=iana:0x00,0x9D|iana:TLS_RSA_WITH_AES_256_GCM_SHA384|iana:TLSv1.2|openssl:AES256-GCM-SHA384"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0100; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=AES128-SHA256; protocol_identifiers=iana:0x00,0x3C|iana:TLS_RSA_WITH_AES_128_CBC_SHA256|iana:TLSv1.2|openssl:AES128-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0101; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=AES256-SHA256; protocol_identifiers=iana:0x00,0x3D|iana:TLS_RSA_WITH_AES_256_CBC_SHA256|iana:TLSv1.2|openssl:AES256-SHA256"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0102; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=AES128-SHA; protocol_identifiers=iana:0x00,0x2F|iana:TLS_RSA_WITH_AES_128_CBC_SHA|iana:TLSv1.2|openssl:AES128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0103; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=AES256-SHA; protocol_identifiers=iana:0x00,0x35|iana:TLS_RSA_WITH_AES_256_CBC_SHA|iana:TLSv1.2|openssl:AES256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0104; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DES-CBC3-SHA; protocol_identifiers=iana:0x00,0x0A|iana:TLS_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLSv1.2|openssl:DES-CBC3-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0105; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x88|iana:TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1.2|openssl:DHE-RSA-CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0106; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=CAMELLIA256-SHA; protocol_identifiers=iana:0x00,0x84|iana:TLS_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1.2|openssl:CAMELLIA256-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0107; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=DHE-RSA-CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x45|iana:TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1.2|openssl:DHE-RSA-CAMELLIA128-SHA"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0108; observation=offered; evidence_type=tls.legacy.cipher; confidence=high; source=qureddy.scanners.tls.legacy_probe; runtime=openssl-legacy/1.0.2u; cipher_suite=CAMELLIA128-SHA; protocol_identifiers=iana:0x00,0x41|iana:TLS_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLSv1.2|openssl:CAMELLIA128-SHA"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha256withrsaencryption",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "primitive": "signature",
+          "algorithmFamily": "RSASSA-PKCS1"
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.1.11"
+      },
+      "name": "sha256WithRSAEncryption",
+      "type": "cryptographic-asset",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0109; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0110; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0111; observation=observed; evidence_type=tls.cert.signature; confidence=high; source=qureddy.scanners.tls.cert_sig; runtime=openssl/3.5.8"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qureddy:finding.b792d35f4be6485901c38d263b2515847d6268d5d03c99400886839bc13937c0.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.b792d35f4be6485901c38d263b2515847d6268d5d03c99400886839bc13937c0.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.b792d35f4be6485901c38d263b2515847d6268d5d03c99400886839bc13937c0.rule_id",
+          "value": "tls.cert.signature_algorithm"
+        },
+        {
+          "name": "qureddy:finding.b792d35f4be6485901c38d263b2515847d6268d5d03c99400886839bc13937c0.finding_type",
+          "value": "tls.cert.classical_signature"
+        },
+        {
+          "name": "qureddy:finding.b792d35f4be6485901c38d263b2515847d6268d5d03c99400886839bc13937c0.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.b792d35f4be6485901c38d263b2515847d6268d5d03c99400886839bc13937c0.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.b792d35f4be6485901c38d263b2515847d6268d5d03c99400886839bc13937c0.evidence_id",
+          "value": "evidence/0109"
+        },
+        {
+          "name": "qureddy:finding.16f1375d3eb5de1a1b64de5892625d86474be218ffde8ab3d558537090a44e5b.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.16f1375d3eb5de1a1b64de5892625d86474be218ffde8ab3d558537090a44e5b.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.16f1375d3eb5de1a1b64de5892625d86474be218ffde8ab3d558537090a44e5b.rule_id",
+          "value": "tls.cert.signature_algorithm"
+        },
+        {
+          "name": "qureddy:finding.16f1375d3eb5de1a1b64de5892625d86474be218ffde8ab3d558537090a44e5b.finding_type",
+          "value": "tls.cert.classical_signature"
+        },
+        {
+          "name": "qureddy:finding.16f1375d3eb5de1a1b64de5892625d86474be218ffde8ab3d558537090a44e5b.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.16f1375d3eb5de1a1b64de5892625d86474be218ffde8ab3d558537090a44e5b.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.16f1375d3eb5de1a1b64de5892625d86474be218ffde8ab3d558537090a44e5b.evidence_id",
+          "value": "evidence/0110"
+        },
+        {
+          "name": "qureddy:finding.5292b838e488d18cc216b9259d6756779d6f0a5548010edd3030fab2c2862790.readiness",
+          "value": "not_applicable"
+        },
+        {
+          "name": "qureddy:finding.5292b838e488d18cc216b9259d6756779d6f0a5548010edd3030fab2c2862790.severity",
+          "value": "info"
+        },
+        {
+          "name": "qureddy:finding.5292b838e488d18cc216b9259d6756779d6f0a5548010edd3030fab2c2862790.rule_id",
+          "value": "tls.cert.signature_algorithm"
+        },
+        {
+          "name": "qureddy:finding.5292b838e488d18cc216b9259d6756779d6f0a5548010edd3030fab2c2862790.finding_type",
+          "value": "tls.cert.classical_signature"
+        },
+        {
+          "name": "qureddy:finding.5292b838e488d18cc216b9259d6756779d6f0a5548010edd3030fab2c2862790.confidence",
+          "value": "high"
+        },
+        {
+          "name": "qureddy:finding.5292b838e488d18cc216b9259d6756779d6f0a5548010edd3030fab2c2862790.runtime",
+          "value": "openssl/3.5.8"
+        },
+        {
+          "name": "qureddy:finding.5292b838e488d18cc216b9259d6756779d6f0a5548010edd3030fab2c2862790.evidence_id",
+          "value": "evidence/0111"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "crypto/algorithm/3des-ede-cbc"
+    },
+    {
+      "ref": "crypto/algorithm/aes-128-cbc"
+    },
+    {
+      "ref": "crypto/algorithm/aes-128-gcm"
+    },
+    {
+      "ref": "crypto/algorithm/aes-256-cbc"
+    },
+    {
+      "ref": "crypto/algorithm/aes-256-gcm"
+    },
+    {
+      "ref": "crypto/algorithm/camellia-128-cbc"
+    },
+    {
+      "ref": "crypto/algorithm/camellia-256-cbc"
+    },
+    {
+      "ref": "crypto/algorithm/dhe"
+    },
+    {
+      "ref": "crypto/algorithm/ecdhe"
+    },
+    {
+      "ref": "crypto/algorithm/rsa"
+    },
+    {
+      "ref": "crypto/algorithm/rsa-2048"
+    },
+    {
+      "ref": "crypto/algorithm/rsa-4096"
+    },
+    {
+      "ref": "crypto/algorithm/rsa-pke"
+    },
+    {
+      "ref": "crypto/algorithm/sha-1"
+    },
+    {
+      "ref": "crypto/algorithm/sha-256"
+    },
+    {
+      "ref": "crypto/algorithm/sha-384"
+    },
+    {
+      "ref": "crypto/algorithm/sha256withrsaencryption"
+    },
+    {
+      "ref": "crypto/certificate/chain-1"
+    },
+    {
+      "ref": "crypto/certificate/chain-2"
+    },
+    {
+      "ref": "crypto/certificate/leaf"
+    },
+    {
+      "ref": "crypto/protocol/tls-tlsv1"
+    },
+    {
+      "ref": "crypto/protocol/tls-tlsv1.1"
+    },
+    {
+      "ref": "crypto/protocol/tls-tlsv1.2"
+    },
+    {
+      "ref": "endpoint",
+      "provides": [
+        "crypto/algorithm/3des-ede-cbc",
+        "crypto/algorithm/aes-128-cbc",
+        "crypto/algorithm/aes-128-gcm",
+        "crypto/algorithm/aes-256-cbc",
+        "crypto/algorithm/aes-256-gcm",
+        "crypto/algorithm/camellia-128-cbc",
+        "crypto/algorithm/camellia-256-cbc",
+        "crypto/algorithm/dhe",
+        "crypto/algorithm/ecdhe",
+        "crypto/algorithm/rsa",
+        "crypto/algorithm/rsa-2048",
+        "crypto/algorithm/rsa-4096",
+        "crypto/algorithm/rsa-pke",
+        "crypto/algorithm/sha-1",
+        "crypto/algorithm/sha-256",
+        "crypto/algorithm/sha-384",
+        "crypto/algorithm/sha256withrsaencryption",
+        "crypto/certificate/chain-1",
+        "crypto/certificate/chain-2",
+        "crypto/certificate/leaf",
+        "crypto/protocol/tls-tlsv1",
+        "crypto/protocol/tls-tlsv1.1",
+        "crypto/protocol/tls-tlsv1.2"
+      ]
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "endpoint",
+      "name": "badssl.com:443",
+      "type": "application",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0000; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=hybrid_readiness; expected=X25519MLKEM768; return_code=1; command_sha256=8e0f4efcd284cf6b97090a01b911452b446850910c164255a56a244755f2ef05; duration_ms=68"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0001; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=hybrid_coverage; expected=SecP256r1MLKEM768; return_code=1; command_sha256=a722fe81305d75534ee733f5c0386963bbcaae1f532875a47ff316f6ee1e5302; duration_ms=68"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0002; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=hybrid_coverage; expected=SecP384r1MLKEM1024; return_code=1; command_sha256=a332e1ecb84d18d6f78c22ad4b1897147a33e531234f0b1abc46605a38660c6c; duration_ms=75"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0003; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=pure_pq_coverage; expected=MLKEM512; return_code=1; command_sha256=def781e57ecd35d1ebc541476d51f76de966310dab057b6c4faa1db05fb8af73; duration_ms=98"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0004; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=pure_pq_coverage; expected=MLKEM768; return_code=1; command_sha256=5ca35d4878d29b093a9bf87102d17f7c8da939bedd691c99451f00323992d3ed; duration_ms=84"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0005; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=pure_pq_coverage; expected=MLKEM1024; return_code=1; command_sha256=f1ad47d3c222c569969008f25a2a5eacadca13c5eada061ffefb8fc97b430a28; duration_ms=83"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0006; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=classical_control; expected=X25519; return_code=1; command_sha256=53c2641ef3374bd0835d3693092ec67a49a287357ee4ae783abb81530be82d50; duration_ms=81"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0112; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x02|iana:TLS_AES_256_GCM_SHA384|iana:TLSv1.3; return_code=1; command_sha256=ce62c22e1db148aec5717aa97a41156969129e70a4d06ec856983827c6371d1f; duration_ms=88"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0113; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x03|iana:TLS_CHACHA20_POLY1305_SHA256|iana:TLSv1.3; return_code=1; command_sha256=ee0ecc5694d851ae9096b729103d414cd003a79dfe7ab6a8e9db229ea74440cf; duration_ms=80"
+          },
+          {
+            "location": "tls://badssl.com:443",
+            "additionalContext": "grammar_version=qureddy.cbom.provenance.v1; evidence_id=evidence/0114; observation=not_offered; evidence_type=tls.probe.not_offered; confidence=high; source=qureddy.openssl_probe; runtime=openssl/3.5.8; role=ciphersuite_coverage; probe_identity=tls13-ciphersuite; attempt_number=1; protocol_identifiers=iana:0x13,0x01|iana:TLS_AES_128_GCM_SHA256|iana:TLSv1.3; return_code=1; command_sha256=3b3c627b29f57befdf73048655637a5fcbe37f72cecffcd41b2240e2b3fc34c5; duration_ms=76"
+          }
+        ]
+      }
+    },
+    "properties": [
+      {
+        "name": "qureddy:provenance.distribution",
+        "value": "container"
+      },
+      {
+        "name": "qureddy:provenance.source_dirty",
+        "value": "false"
+      },
+      {
+        "name": "qureddy:provenance.source_revision",
+        "value": "e9c3ec99fcd5348861865751e9259c2d03c3a5e3"
+      },
+      {
+        "name": "qureddy:scan.axis.authentication",
+        "value": "classical"
+      },
+      {
+        "name": "qureddy:scan.axis.downgrade_resistance",
+        "value": "not_applicable"
+      },
+      {
+        "name": "qureddy:scan.axis.key_exchange",
+        "value": "not_testable"
+      },
+      {
+        "name": "qureddy:scan.axis.protocol_hygiene",
+        "value": "action_needed"
+      },
+      {
+        "name": "qureddy:scan.completed_at",
+        "value": "2026-12-28T18:24:20.235298+00:00"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":1465,\"reason\":null,\"runtime\":\"openssl-legacy/1.0.2u\",\"scope\":\"TLSv1\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":1479,\"reason\":null,\"runtime\":\"openssl-legacy/1.0.2u\",\"scope\":\"TLSv1.1\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":1851,\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":1871,\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1.1\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":3415,\"reason\":null,\"runtime\":\"openssl-legacy/1.0.2u\",\"scope\":\"TLSv1.2\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.legacy_cipher_sweep\",\"duration_ms\":4454,\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1.2\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.coverage",
+        "value": "{\"collector\":\"tls.tls13_ciphersuite_sweep\",\"reason\":null,\"runtime\":\"openssl/3.5.8\",\"scope\":\"TLSv1.3\",\"state\":\"complete\"}"
+      },
+      {
+        "name": "qureddy:scan.display.current_hygiene",
+        "value": "Weak cryptography requires remediation"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation",
+        "value": "TLS post-quantum protection could not be confirmed. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.hardening",
+        "value": "Protocol hardening is required"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.hndl_risk",
+        "value": "Exposure could not be determined"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.observed_facts",
+        "value": "Classical certificate-chain issuer signature: sha256WithRSAEncryption"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.protection",
+        "value": "Post-quantum protection could not be confirmed"
+      },
+      {
+        "name": "qureddy:scan.display.evaluation.recommended_action",
+        "value": "Resolve probe limitations and re-run the assessment. Plan a signing upgrade to reduce future quantum forgery risk."
+      },
+      {
+        "name": "qureddy:scan.display.future_quantum_risk",
+        "value": "Exposure is unknown. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "name": "qureddy:scan.display.overall_status",
+        "value": "PQC protection could not be confirmed. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk."
+      },
+      {
+        "name": "qureddy:scan.display.quantum_protection",
+        "value": "PQC capability could not be tested"
+      },
+      {
+        "name": "qureddy:scan.duration_ms",
+        "value": "8747"
+      },
+      {
+        "name": "qureddy:scan.effective_readiness",
+        "value": "classically_weak"
+      },
+      {
+        "name": "qureddy:scan.finding_count",
+        "value": "22"
+      },
+      {
+        "name": "qureddy:scan.headline",
+        "value": "Classically weak algorithm exposure was observed."
+      },
+      {
+        "name": "qureddy:scan.highest_severity",
+        "value": "critical"
+      },
+      {
+        "name": "qureddy:scan.hndl_exposure",
+        "value": "unknown"
+      },
+      {
+        "name": "qureddy:scan.hygiene_status",
+        "value": "weak"
+      },
+      {
+        "name": "qureddy:scan.id",
+        "value": "qr-scan-tls-badssl-com-443-20261228T182411Z-8f972e81a663bd4da62b"
+      },
+      {
+        "name": "qureddy:scan.nist_quantum_security_level",
+        "value": "0"
+      },
+      {
+        "name": "qureddy:scan.nist_quantum_security_level_max",
+        "value": "0"
+      },
+      {
+        "name": "qureddy:scan.policy_id",
+        "value": "qureddy-readiness"
+      },
+      {
+        "name": "qureddy:scan.policy_version",
+        "value": "1"
+      },
+      {
+        "name": "qureddy:scan.pqc_support",
+        "value": "not_testable"
+      },
+      {
+        "name": "qureddy:scan.protocol_identifiers",
+        "value": "iana:0x00,0x0A|iana:0x00,0x2F|iana:0x00,0x33|iana:0x00,0x35|iana:0x00,0x39|iana:0x00,0x3C|iana:0x00,0x3D|iana:0x00,0x41|iana:0x00,0x45|iana:0x00,0x67|iana:0x00,0x6B|iana:0x00,0x84|iana:0x00,0x88|iana:0x00,0x9C|iana:0x00,0x9D|iana:0x00,0x9E|iana:0x00,0x9F|iana:0x13,0x01|iana:0x13,0x02|iana:0x13,0x03|iana:0xC0,0x12|iana:0xC0,0x13|iana:0xC0,0x14|iana:0xC0,0x27|iana:0xC0,0x28|iana:0xC0,0x2F|iana:0xC0,0x30|iana:TLS_AES_128_GCM_SHA256|iana:TLS_AES_256_GCM_SHA384|iana:TLS_CHACHA20_POLY1305_SHA256|iana:TLS_DHE_RSA_WITH_AES_128_CBC_SHA|iana:TLS_DHE_RSA_WITH_AES_128_CBC_SHA256|iana:TLS_DHE_RSA_WITH_AES_128_GCM_SHA256|iana:TLS_DHE_RSA_WITH_AES_256_CBC_SHA|iana:TLS_DHE_RSA_WITH_AES_256_CBC_SHA256|iana:TLS_DHE_RSA_WITH_AES_256_GCM_SHA384|iana:TLS_DHE_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA|iana:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256|iana:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256|iana:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA|iana:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384|iana:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384|iana:TLS_RSA_WITH_3DES_EDE_CBC_SHA|iana:TLS_RSA_WITH_AES_128_CBC_SHA|iana:TLS_RSA_WITH_AES_128_CBC_SHA256|iana:TLS_RSA_WITH_AES_128_GCM_SHA256|iana:TLS_RSA_WITH_AES_256_CBC_SHA|iana:TLS_RSA_WITH_AES_256_CBC_SHA256|iana:TLS_RSA_WITH_AES_256_GCM_SHA384|iana:TLS_RSA_WITH_CAMELLIA_128_CBC_SHA|iana:TLS_RSA_WITH_CAMELLIA_256_CBC_SHA|iana:TLSv1|iana:TLSv1.1|iana:TLSv1.2|iana:TLSv1.3|openssl:AES128-GCM-SHA256|openssl:AES128-SHA|openssl:AES128-SHA256|openssl:AES256-GCM-SHA384|openssl:AES256-SHA|openssl:AES256-SHA256|openssl:CAMELLIA128-SHA|openssl:CAMELLIA256-SHA|openssl:DES-CBC3-SHA|openssl:DHE-RSA-AES128-GCM-SHA256|openssl:DHE-RSA-AES128-SHA|openssl:DHE-RSA-AES128-SHA256|openssl:DHE-RSA-AES256-GCM-SHA384|openssl:DHE-RSA-AES256-SHA|openssl:DHE-RSA-AES256-SHA256|openssl:DHE-RSA-CAMELLIA128-SHA|openssl:DHE-RSA-CAMELLIA256-SHA|openssl:ECDHE-RSA-AES128-GCM-SHA256|openssl:ECDHE-RSA-AES128-SHA|openssl:ECDHE-RSA-AES128-SHA256|openssl:ECDHE-RSA-AES256-GCM-SHA384|openssl:ECDHE-RSA-AES256-SHA|openssl:ECDHE-RSA-AES256-SHA384|openssl:ECDHE-RSA-DES-CBC3-SHA"
+      },
+      {
+        "name": "qureddy:scan.quscore",
+        "value": "453"
+      },
+      {
+        "name": "qureddy:scan.quscore_direction",
+        "value": "higher_is_better"
+      },
+      {
+        "name": "qureddy:scan.quscore_factors",
+        "value": "{\"factors\":[{\"category\":\"protocol\",\"factor\":\"TLS 1.2\",\"points\":70,\"source\":\"evidence/0009\"},{\"category\":\"protocol\",\"factor\":\"Legacy protocol penalty\",\"points\":-25,\"source\":null},{\"category\":\"cipher\",\"factor\":\"AES-256-GCM\",\"points\":88,\"source\":\"evidence/0086\"},{\"category\":\"cipher\",\"factor\":\"1 weak ciphers\",\"points\":-15,\"source\":null},{\"category\":\"certificate\",\"factor\":\"RSA-2048\",\"points\":20,\"source\":\"evidence/0109\"},{\"category\":\"legacy_clean\",\"factor\":\"Few weak ciphers\",\"points\":15,\"source\":null}]}"
+      },
+      {
+        "name": "qureddy:scan.quscore_max",
+        "value": "850"
+      },
+      {
+        "name": "qureddy:scan.quscore_method",
+        "value": "quscore-v1"
+      },
+      {
+        "name": "qureddy:scan.quscore_min",
+        "value": "300"
+      },
+      {
+        "name": "qureddy:scan.quscore_rating",
+        "value": "D"
+      },
+      {
+        "name": "qureddy:scan.quscore_scope",
+        "value": "endpoint"
+      },
+      {
+        "name": "qureddy:scan.quscore_status",
+        "value": "assessed"
+      },
+      {
+        "name": "qureddy:scan.readiness",
+        "value": "classically_weak"
+      },
+      {
+        "name": "qureddy:scan.reason_codes",
+        "value": "tls13_not_offered,classical_certificate_signature,deprecated_protocol_observed,weak_classical_algorithm_observed"
+      },
+      {
+        "name": "qureddy:scan.recommended_action",
+        "value": "Remove weak algorithms and re-scan the endpoint. Plan a signing upgrade to reduce future quantum forgery risk."
+      },
+      {
+        "name": "qureddy:scan.scanner_name",
+        "value": "tls"
+      },
+      {
+        "name": "qureddy:scan.signature_exposure",
+        "value": "[{\"algorithm\":\"sha256WithRSAEncryption\",\"basis\":\"observed\",\"description\":\"Certificate issuer \\u00b7 sha256WithRSAEncryption \\u00b7 observed. Future quantum signature forgery risk.\",\"evidence_id\":\"evidence/0109\",\"role\":\"certificate_issuer\",\"status\":\"classical\"},{\"algorithm\":\"sha256WithRSAEncryption\",\"basis\":\"observed\",\"description\":\"Certificate issuer \\u00b7 sha256WithRSAEncryption \\u00b7 observed. Future quantum signature forgery risk.\",\"evidence_id\":\"evidence/0110\",\"role\":\"certificate_issuer\",\"status\":\"classical\"},{\"algorithm\":\"sha256WithRSAEncryption\",\"basis\":\"observed\",\"description\":\"Certificate issuer \\u00b7 sha256WithRSAEncryption \\u00b7 observed. Future quantum signature forgery risk.\",\"evidence_id\":\"evidence/0111\",\"role\":\"certificate_issuer\",\"status\":\"classical\"}]"
+      },
+      {
+        "name": "qureddy:scan.started_at",
+        "value": "2026-12-28T18:24:11.487900+00:00"
+      },
+      {
+        "name": "qureddy:scan.status",
+        "value": "completed"
+      },
+      {
+        "name": "qureddy:scan.total_attempts",
+        "value": "17"
+      },
+      {
+        "name": "qureddy:target.host",
+        "value": "badssl.com"
+      },
+      {
+        "name": "qureddy:target.locator",
+        "value": "tls://badssl.com:443"
+      },
+      {
+        "name": "qureddy:target.original_input",
+        "value": "badssl.com:443"
+      },
+      {
+        "name": "qureddy:target.port",
+        "value": "443"
+      },
+      {
+        "name": "qureddy:target.scheme",
+        "value": "tls"
+      },
+      {
+        "name": "qureddy:target.sni",
+        "value": "badssl.com"
+      }
+    ],
+    "timestamp": "2026-12-28T18:24:20.472694+00:00",
+    "tools": {
+      "components": [
+        {
+          "bom-ref": "tool/openssl",
+          "name": "openssl",
+          "properties": [
+            {
+              "name": "qureddy:collector.role",
+              "value": "local-probe-runtime"
+            },
+            {
+              "name": "qureddy:openssl.path",
+              "value": "openssl"
+            },
+            {
+              "name": "qureddy:openssl.supports_tls13_groups",
+              "value": "true"
+            },
+            {
+              "name": "qureddy:openssl.supports_x25519mlkem768",
+              "value": "true"
+            }
+          ],
+          "type": "application",
+          "version": "3.5.8"
+        },
+        {
+          "bom-ref": "tool/openssl-legacy",
+          "name": "openssl-legacy",
+          "properties": [
+            {
+              "name": "qureddy:collector.role",
+              "value": "local-probe-runtime"
+            },
+            {
+              "name": "qureddy:openssl.path",
+              "value": "openssl"
+            }
+          ],
+          "type": "application",
+          "version": "1.0.2u"
+        },
+        {
+          "bom-ref": "tool/qureddy",
+          "name": "qureddy",
+          "type": "application",
+          "version": "0.15.8"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:503c24b2-2ba5-4920-875e-32758b63d55a",
+  "version": 1,
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "annotations": [
+    {
+      "bom-ref": "annotation/finding/23f9184b3e833dc0f9947999655e2b164d038d214ad0e2596c28c6703d7f081a",
+      "subjects": [
+        "crypto/protocol/tls-tlsv1"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1 offered\nTLSv1 is deprecated per NIST SP 800-52. Accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a deprecated TLS version. A single legacy client population can keep an obsolete protocol in service for years and delay adoption of quantum-resistant key establishment. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. NIST SP 800-52 Rev. 2 \u00a73.1 covers TLS server version support.\nFinding reference: 23f9184b3e833dc0f9947999655e2b164d038d214ad0e2596c28c6703d7f081a\nFinding hash: 23f9184b3e833dc0f9947999655e2b164d038d214ad0e2596c28c6703d7f081a\nRule ID: tls.legacy.protocol_offered\nFinding type: tls.legacy.protocol_offered\nReadiness: classically_weak\nSeverity: medium\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0007\nConfidence: high\nCWE: CWE-757"
+    },
+    {
+      "bom-ref": "annotation/finding/f10d18bdd8139b64ba52d5f19381a6ee64fca0cdf2a203e6ef82ebe24410def7",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1 accepts known-weak cipher ECDHE-RSA-DES-CBC3-SHA\nAccepted weak cipher: ECDHE-RSA-DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: f10d18bdd8139b64ba52d5f19381a6ee64fca0cdf2a203e6ef82ebe24410def7\nFinding hash: f10d18bdd8139b64ba52d5f19381a6ee64fca0cdf2a203e6ef82ebe24410def7\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: critical\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0007\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/3291684ba6009276bd15055204377742cd114d60f93c07d557e7981b4685fb0e",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1 accepts known-weak cipher DES-CBC3-SHA\nAccepted weak cipher: DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: 3291684ba6009276bd15055204377742cd114d60f93c07d557e7981b4685fb0e\nFinding hash: 3291684ba6009276bd15055204377742cd114d60f93c07d557e7981b4685fb0e\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: critical\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0007\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/7fed9033dd2b34c02f430635ca1f65d955d7f2e29d8438fdc36edcde9d74f6c2",
+      "subjects": [
+        "crypto/protocol/tls-tlsv1.1"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1.1 offered\nTLSv1.1 is deprecated per NIST SP 800-52. Accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a deprecated TLS version. A single legacy client population can keep an obsolete protocol in service for years and delay adoption of quantum-resistant key establishment. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. NIST SP 800-52 Rev. 2 \u00a73.1 covers TLS server version support.\nFinding reference: 7fed9033dd2b34c02f430635ca1f65d955d7f2e29d8438fdc36edcde9d74f6c2\nFinding hash: 7fed9033dd2b34c02f430635ca1f65d955d7f2e29d8438fdc36edcde9d74f6c2\nRule ID: tls.legacy.protocol_offered\nFinding type: tls.legacy.protocol_offered\nReadiness: classically_weak\nSeverity: medium\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0008\nConfidence: high\nCWE: CWE-757"
+    },
+    {
+      "bom-ref": "annotation/finding/d818be3ea37c1a85e85bb150ccc691bf086792eeedf38890ae25620c6c331b75",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1.1 accepts known-weak cipher ECDHE-RSA-DES-CBC3-SHA\nAccepted weak cipher: ECDHE-RSA-DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: d818be3ea37c1a85e85bb150ccc691bf086792eeedf38890ae25620c6c331b75\nFinding hash: d818be3ea37c1a85e85bb150ccc691bf086792eeedf38890ae25620c6c331b75\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: critical\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0008\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/9067ede94b70280e1eda938fc5f4021d31baa9ac4104aec42315a9d9bd96d34e",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1.1 accepts known-weak cipher DES-CBC3-SHA\nAccepted weak cipher: DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: 9067ede94b70280e1eda938fc5f4021d31baa9ac4104aec42315a9d9bd96d34e\nFinding hash: 9067ede94b70280e1eda938fc5f4021d31baa9ac4104aec42315a9d9bd96d34e\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: critical\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0008\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/cacd8c334d4a666346f8ae710fd1acf828148e23d24d92e015669e8fe2122060",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1.2 accepts known-weak cipher ECDHE-RSA-DES-CBC3-SHA\nAccepted weak cipher: ECDHE-RSA-DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-GCM-SHA256, ECDHE-RSA-AES256-GCM-SHA384, DHE-RSA-AES128-GCM-SHA256, DHE-RSA-AES256-GCM-SHA384, ECDHE-RSA-AES128-SHA256, ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA384, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA256, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA256, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-GCM-SHA256, AES256-GCM-SHA384, AES128-SHA256, AES256-SHA256, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: cacd8c334d4a666346f8ae710fd1acf828148e23d24d92e015669e8fe2122060\nFinding hash: cacd8c334d4a666346f8ae710fd1acf828148e23d24d92e015669e8fe2122060\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: high\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0009\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/6485b1275481882ac11e45e83e994e7d14cd9e8865813d8e103b8e4e238c3d22",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1.2 accepts known-weak cipher DES-CBC3-SHA\nAccepted weak cipher: DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-GCM-SHA256, ECDHE-RSA-AES256-GCM-SHA384, DHE-RSA-AES128-GCM-SHA256, DHE-RSA-AES256-GCM-SHA384, ECDHE-RSA-AES128-SHA256, ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA384, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA256, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA256, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-GCM-SHA256, AES256-GCM-SHA384, AES128-SHA256, AES256-SHA256, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: 6485b1275481882ac11e45e83e994e7d14cd9e8865813d8e103b8e4e238c3d22\nFinding hash: 6485b1275481882ac11e45e83e994e7d14cd9e8865813d8e103b8e4e238c3d22\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: high\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0009\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/7ef28dd31b8cb9aea3a9a0d76fed296389eb6b5ae57b498a67ea6870ea29727d",
+      "subjects": [
+        "crypto/protocol/tls-tlsv1"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1 offered\nTLSv1 is deprecated per NIST SP 800-52. Accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a deprecated TLS version. A single legacy client population can keep an obsolete protocol in service for years and delay adoption of quantum-resistant key establishment. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. NIST SP 800-52 Rev. 2 \u00a73.1 covers TLS server version support.\nFinding reference: 7ef28dd31b8cb9aea3a9a0d76fed296389eb6b5ae57b498a67ea6870ea29727d\nFinding hash: 7ef28dd31b8cb9aea3a9a0d76fed296389eb6b5ae57b498a67ea6870ea29727d\nRule ID: tls.legacy.protocol_offered\nFinding type: tls.legacy.protocol_offered\nReadiness: classically_weak\nSeverity: medium\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0058\nConfidence: high\nCWE: CWE-757"
+    },
+    {
+      "bom-ref": "annotation/finding/377b5ec7c4cb60632665111b118352069220085db74a6a4b4582044157091ba0",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1 accepts known-weak cipher ECDHE-RSA-DES-CBC3-SHA\nAccepted weak cipher: ECDHE-RSA-DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: 377b5ec7c4cb60632665111b118352069220085db74a6a4b4582044157091ba0\nFinding hash: 377b5ec7c4cb60632665111b118352069220085db74a6a4b4582044157091ba0\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: critical\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0058\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/e0757d1ea589f4dbf98066606348c57a12a239c5758400f7aa02c39f78c94989",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1 accepts known-weak cipher DES-CBC3-SHA\nAccepted weak cipher: DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: e0757d1ea589f4dbf98066606348c57a12a239c5758400f7aa02c39f78c94989\nFinding hash: e0757d1ea589f4dbf98066606348c57a12a239c5758400f7aa02c39f78c94989\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: critical\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0058\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/b229e788d95653c26f1006044f4474ba16e31d735e01031e07151168956dd990",
+      "subjects": [
+        "crypto/protocol/tls-tlsv1.1"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1.1 offered\nTLSv1.1 is deprecated per NIST SP 800-52. Accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a deprecated TLS version. A single legacy client population can keep an obsolete protocol in service for years and delay adoption of quantum-resistant key establishment. RFC 8996 \u00a7\u00a74\u20135 prohibit negotiation of TLS 1.0 and TLS 1.1. NIST SP 800-52 Rev. 2 \u00a73.1 covers TLS server version support.\nFinding reference: b229e788d95653c26f1006044f4474ba16e31d735e01031e07151168956dd990\nFinding hash: b229e788d95653c26f1006044f4474ba16e31d735e01031e07151168956dd990\nRule ID: tls.legacy.protocol_offered\nFinding type: tls.legacy.protocol_offered\nReadiness: classically_weak\nSeverity: medium\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0059\nConfidence: high\nCWE: CWE-757"
+    },
+    {
+      "bom-ref": "annotation/finding/aacf8ad146a9cc6f91f31b9e361c3edc43a9d28e9cecd68e02e08ee1364f6bdc",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1.1 accepts known-weak cipher ECDHE-RSA-DES-CBC3-SHA\nAccepted weak cipher: ECDHE-RSA-DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: aacf8ad146a9cc6f91f31b9e361c3edc43a9d28e9cecd68e02e08ee1364f6bdc\nFinding hash: aacf8ad146a9cc6f91f31b9e361c3edc43a9d28e9cecd68e02e08ee1364f6bdc\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: critical\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0059\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/e9e52fba30d7ea1d8aa4918fa927910bb00124469bcb3d2132a9401541f094af",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1.1 accepts known-weak cipher DES-CBC3-SHA\nAccepted weak cipher: DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: e9e52fba30d7ea1d8aa4918fa927910bb00124469bcb3d2132a9401541f094af\nFinding hash: e9e52fba30d7ea1d8aa4918fa927910bb00124469bcb3d2132a9401541f094af\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: critical\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0059\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/f698e9a709f1463455d4f1fb7fb90f8ae3b54c85872919eced6fafcfc8f3cf4f",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1.2 accepts known-weak cipher ECDHE-RSA-DES-CBC3-SHA\nAccepted weak cipher: ECDHE-RSA-DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-GCM-SHA256, ECDHE-RSA-AES256-GCM-SHA384, DHE-RSA-AES128-GCM-SHA256, DHE-RSA-AES256-GCM-SHA384, ECDHE-RSA-AES128-SHA256, ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA384, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA256, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA256, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-GCM-SHA256, AES256-GCM-SHA384, AES128-SHA256, AES256-SHA256, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: f698e9a709f1463455d4f1fb7fb90f8ae3b54c85872919eced6fafcfc8f3cf4f\nFinding hash: f698e9a709f1463455d4f1fb7fb90f8ae3b54c85872919eced6fafcfc8f3cf4f\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: high\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0060\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/411b4cd480429c7ee6d19ade337365f14692f55ccd655e861d086b00b5c4bdcb",
+      "subjects": [
+        "crypto/algorithm/3des-ede-cbc"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "TLSv1.2 accepts known-weak cipher DES-CBC3-SHA\nAccepted weak cipher: DES-CBC3-SHA. All accepted ciphers: ECDHE-RSA-AES128-GCM-SHA256, ECDHE-RSA-AES256-GCM-SHA384, DHE-RSA-AES128-GCM-SHA256, DHE-RSA-AES256-GCM-SHA384, ECDHE-RSA-AES128-SHA256, ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA384, ECDHE-RSA-AES256-SHA, DHE-RSA-AES128-SHA256, DHE-RSA-AES128-SHA, DHE-RSA-AES256-SHA256, DHE-RSA-AES256-SHA, ECDHE-RSA-DES-CBC3-SHA, AES128-GCM-SHA256, AES256-GCM-SHA384, AES128-SHA256, AES256-SHA256, AES128-SHA, AES256-SHA, DES-CBC3-SHA, DHE-RSA-CAMELLIA256-SHA, CAMELLIA256-SHA, DHE-RSA-CAMELLIA128-SHA, CAMELLIA128-SHA. The endpoint accepts a weak or obsolete cipher suite. Legacy clients may continue to select it even when stronger suites are available. DES and Triple DES illustrate how a once-approved cipher can fall behind the security needs of the information it protects. NIST SP 800-131A Rev. 2 \u00a72, Table 1 disallows three-key TDEA for new encryption after 2023.\nFinding reference: 411b4cd480429c7ee6d19ade337365f14692f55ccd655e861d086b00b5c4bdcb\nFinding hash: 411b4cd480429c7ee6d19ade337365f14692f55ccd655e861d086b00b5c4bdcb\nRule ID: tls.transport.weak\nFinding type: tls.transport.weak\nReadiness: classically_weak\nSeverity: high\nRuntime: openssl-legacy/1.0.2u\nEvidence IDs: evidence/0060\nConfidence: high\nCWE: CWE-327"
+    },
+    {
+      "bom-ref": "annotation/finding/b792d35f4be6485901c38d263b2515847d6268d5d03c99400886839bc13937c0",
+      "subjects": [
+        "crypto/algorithm/sha256withrsaencryption"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "Certificate issuer signature: sha256WithRSAEncryption (classical)\nLeaf certificate subject='CN=*.badssl.com' was issued using sha256WithRSAEncryption as the CA/issuer signature over the certificate. This is a classical (non-post-quantum) signature algorithm. This describes the certificate's chain-of-trust signature only \u2014 it is NOT the live TLS handshake's authentication signature (CertificateVerify), which uses the leaf's own key and can use a different algorithm (issue #226). Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 \u00a7\u00a72.2.4 and 3 describe the PKI changes and coordination required for digital signature migration. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk.\nFinding reference: b792d35f4be6485901c38d263b2515847d6268d5d03c99400886839bc13937c0\nFinding hash: b792d35f4be6485901c38d263b2515847d6268d5d03c99400886839bc13937c0\nRule ID: tls.cert.signature_algorithm\nFinding type: tls.cert.classical_signature\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0109\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/bba84d043656da52a501709c830df2a3b1d1ef7ae9db1add61ba0b2ece341015",
+      "subjects": [
+        "crypto/certificate/leaf"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "Certificate role: leaf\nCertificate subject='CN=*.badssl.com' classified as leaf. A leaf certificate binds a public key to an end entity. Its intended purpose, identity and issuer path determine where clients can use it. A post-quantum issuer signature can coexist with a classical leaf key, so the two algorithms require independent assessment. For services with long replacement cycles, plan for future impersonation risk while classical authentication keys remain trusted.\nFinding reference: bba84d043656da52a501709c830df2a3b1d1ef7ae9db1add61ba0b2ece341015\nFinding hash: bba84d043656da52a501709c830df2a3b1d1ef7ae9db1add61ba0b2ece341015\nRule ID: tls.cert.role.leaf\nFinding type: tls.cert.role\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0109\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/16f1375d3eb5de1a1b64de5892625d86474be218ffde8ab3d558537090a44e5b",
+      "subjects": [
+        "crypto/algorithm/sha256withrsaencryption"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "chain[1] C=US, O=Let's Encrypt, CN=YR2 \u2014 Certificate issuer signature: sha256WithRSAEncryption (classical)\nCertificate chain[1] subject=\"C=US, O=Let's Encrypt, CN=YR2\" was issued using sha256WithRSAEncryption as the CA/issuer signature over the certificate. This is a classical (non-post-quantum) signature algorithm. This describes the certificate's chain-of-trust signature only \u2014 it is NOT the live TLS handshake's authentication signature (CertificateVerify), which uses the leaf's own key and can use a different algorithm (issue #226). Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 \u00a7\u00a72.2.4 and 3 describe the PKI changes and coordination required for digital signature migration. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk.\nFinding reference: 16f1375d3eb5de1a1b64de5892625d86474be218ffde8ab3d558537090a44e5b\nFinding hash: 16f1375d3eb5de1a1b64de5892625d86474be218ffde8ab3d558537090a44e5b\nRule ID: tls.cert.signature_algorithm\nFinding type: tls.cert.classical_signature\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0110\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/ece50bb0a6f6eb013ba9b199a7456cca19a27ad31227434b757e4b1abc73d770",
+      "subjects": [
+        "crypto/certificate/chain-1"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "chain[1] C=US, O=Let's Encrypt, CN=YR2 \u2014 Certificate role: intermediate\nCertificate subject=\"C=US, O=Let's Encrypt, CN=YR2\" classified as intermediate. An intermediate CA can support many applications and devices. Its expiry, rollover or loss of trust can interrupt all dependent paths. Classical issuer keys that remain trusted during a quantum transition carry future signature-forgery risk. NIST IR 8547 \u00a72.2.4 covers updates to issuance and certificate validation infrastructure.\nFinding reference: ece50bb0a6f6eb013ba9b199a7456cca19a27ad31227434b757e4b1abc73d770\nFinding hash: ece50bb0a6f6eb013ba9b199a7456cca19a27ad31227434b757e4b1abc73d770\nRule ID: tls.cert.role.intermediate\nFinding type: tls.cert.role\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0110\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/5292b838e488d18cc216b9259d6756779d6f0a5548010edd3030fab2c2862790",
+      "subjects": [
+        "crypto/algorithm/sha256withrsaencryption"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "chain[2] C=US, O=ISRG, CN=Root YR \u2014 Certificate issuer signature: sha256WithRSAEncryption (classical)\nCertificate chain[2] subject='C=US, O=ISRG, CN=Root YR' was issued using sha256WithRSAEncryption as the CA/issuer signature over the certificate. This is a classical (non-post-quantum) signature algorithm. This describes the certificate's chain-of-trust signature only \u2014 it is NOT the live TLS handshake's authentication signature (CertificateVerify), which uses the leaf's own key and can use a different algorithm (issue #226). Classical RSA and ECDSA certificate signatures face future quantum signature-forgery risk. A cryptographically relevant quantum computer could enable forged certificates and service impersonation while affected issuer keys remain trusted. Long-lived trust anchors, embedded devices and industrial controllers can extend migration timelines. NIST IR 8547 \u00a7\u00a72.2.4 and 3 describe the PKI changes and coordination required for digital signature migration. Certificate issuer \u00b7 sha256WithRSAEncryption \u00b7 observed. Future quantum signature forgery risk.\nFinding reference: 5292b838e488d18cc216b9259d6756779d6f0a5548010edd3030fab2c2862790\nFinding hash: 5292b838e488d18cc216b9259d6756779d6f0a5548010edd3030fab2c2862790\nRule ID: tls.cert.signature_algorithm\nFinding type: tls.cert.classical_signature\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0111\nConfidence: high"
+    },
+    {
+      "bom-ref": "annotation/finding/fe7b384ab87abd509339838144e5c7d68ddec13c39877e08d51c9ff359c93eec",
+      "subjects": [
+        "crypto/certificate/chain-2"
+      ],
+      "annotator": {
+        "component": {
+          "name": "qureddy",
+          "type": "application"
+        }
+      },
+      "timestamp": "2026-12-28T18:24:20.235298+00:00",
+      "text": "chain[2] C=US, O=ISRG, CN=Root YR \u2014 Certificate role: intermediate\nCertificate subject='C=US, O=ISRG, CN=Root YR' classified as intermediate. An intermediate CA can support many applications and devices. Its expiry, rollover or loss of trust can interrupt all dependent paths. Classical issuer keys that remain trusted during a quantum transition carry future signature-forgery risk. NIST IR 8547 \u00a72.2.4 covers updates to issuance and certificate validation infrastructure.\nFinding reference: fe7b384ab87abd509339838144e5c7d68ddec13c39877e08d51c9ff359c93eec\nFinding hash: fe7b384ab87abd509339838144e5c7d68ddec13c39877e08d51c9ff359c93eec\nRule ID: tls.cert.role.intermediate\nFinding type: tls.cert.role\nReadiness: not_applicable\nSeverity: info\nRuntime: openssl/3.5.8\nEvidence IDs: evidence/0111\nConfidence: high"
+    }
+  ]
+}

@@ -33,7 +33,7 @@ describes the key and its permitted use. The same server can earn a lower TLS
 grade because it also accepts older protocols. Compare results within the
 same scope and method. A missing grade carries no penalty.
 
-[![Three saved TLS scans scored 453 (D), 715 (B) and 850 (A+). Compare the same scope and scoring method. For an ungraded scan, check coverage or review the inventory directly.](diagrams/reporting/read-quscore.svg)](diagrams/reporting/read-quscore.svg)
+[![Three saved TLS scans scored 453 (D), 685 (C) and 850 (A+). Compare the same scope and scoring method. For an ungraded scan, check coverage or review the inventory directly.](diagrams/reporting/read-quscore.svg)](diagrams/reporting/read-quscore.svg)
 
 <details>
 <summary>Read a score in context</summary>
@@ -188,7 +188,7 @@ combinations of protocols, ciphers and keys can yield the same total.
 | Protocol | +140 | 25% | TLS 1.3 earns full points. TLS 1.0 and 1.1 incur penalties |
 | Cipher | +110 | 20% | AEAD suites earn points. Weak ciphers incur penalties |
 | Certificate | +90 | 16% | ML-DSA-87 earns 90 points. RSA-2048 earns 20 |
-| Clean Legacy | +30 | 5% | Bonus for zero weak ciphers |
+| Clean Legacy | +30 | 5% | Up to 30 points based on coverage and the number of weak cipher families |
 
 ## 5. Negotiated vs offered
 
@@ -270,9 +270,17 @@ the same version, the negotiated penalty applies.
 
 ### Certificate (max +90)
 
-Credit requires an observed leaf on the endpoint with an evidence ID and
-a recorded issuer signature. Bare signature labels, handshake signatures
-and an unknown certificate signature earn zero certificate points.
+QuReddy awards these points for the issuer signature on a server leaf
+certificate with an evidence ID. An ML-DSA-87 handshake signature alone
+earns no certificate points. The certificate must also be identified as
+a leaf. A certificate marked `CA:TRUE` cannot earn the 90 points shown
+in the [PostgreSQL lab](reference/starttls-profiles.md#32-postgresql-comparison).
+
+**RSA key sizes.** The [scorer](../src/qureddy/core/quscore.py) assigns
+the RSA-2048 weight when an RSA signature label omits the key size.
+For example, `sha256WithRSAEncryption` can receive 20 points even when
+the signing key has 3,072 bits. Check the issuer’s public key for its
+measured size.
 
 | Algorithm | Points | Standard |
 |---|---|---|
@@ -293,7 +301,7 @@ and an unknown certificate signature earn zero certificate points.
 
 ### Clean legacy bonus (max +30)
 
-| Weak ciphers | Points |
+| Weak cipher families | Points |
 |---|---|
 | 0 with a scored cipher suite | +30 |
 | No measured suites or unavailable legacy sweep | +0 |
@@ -303,6 +311,13 @@ and an unknown certificate signature earn zero certificate points.
 The scorer and scanner use the [same weak cipher classifier](../src/qureddy/core/ciphers.py).
 A negotiated weakness supersedes the offer of the same family. For example,
 IDEA-CBC-SHA incurs a penalty and prevents the full bonus.
+
+The [BadSSL report](samples/badssl/scan.json) lists 12 findings for 3DES.
+They count as one weak family. The score includes a 15-point penalty for
+the offered family and a 15-point bonus for finding one to three families.
+The [PostgreSQL comparison](reference/starttls-profiles.md#32-postgresql-comparison)
+earned zero bonus points in both runs because the legacy OpenSSL helper
+cannot perform PostgreSQL STARTTLS.
 
 ## 7. Example scores
 
