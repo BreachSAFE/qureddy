@@ -66,6 +66,8 @@ to distinguish a published TLSA record from an authenticated one.
 
 ## 2. Read and share results
 
+- **Assess future decryption risk.** [Harvest now, decrypt later](explanation/hndl.md)
+  uses one delivery to explain how hybrid transport and an RSA signature can coexist.
 - **Interpret a grade.** Check [what QuScore measures](quscore.md), the
   [DNS scoring budget](architecture/dns-evidence.md#standalone-dns-scoring-budget)
   and [why a scan can be ungraded](reference/known-limitations.md).
