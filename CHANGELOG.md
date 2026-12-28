@@ -133,7 +133,9 @@ flowchart TD
 - TLS QuScore v2 grades one observed path and records the endpoint leaf
   separately. Only findings citing that path receive its grade. Native
   JSON now uses `qureddy.scan.v2` with signed factors, a ceiling and a
-  status for assessed, capped or provisional results.
+  status of `assessed`, `limited` or `provisional`. TLS adds B+ at 690,
+  removes the sweep bonus and reaches 820. RSA and ECDSA credit still
+  requires the verified signing key.
 - DNS reports distinguish direct publication units, assessment coverage
   and the full DNS grade. Quantum readiness is outside DNS policy scope.
   CBOMs identify the DNS scoring policy and Markdown includes collector coverage.

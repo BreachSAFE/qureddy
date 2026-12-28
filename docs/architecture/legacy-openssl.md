@@ -81,8 +81,9 @@ jq -r '.coverage[] | select(.collector == "tls.legacy_cipher_sweep") |
 
 - **Missing or disabled helper.** QuReddy continues with the primary
   runtime. Look for `runtime_unavailable` or `skipped_by_request` in
-  `coverage[]`. Incomplete legacy coverage prevents an
-  [A+ grade](../quscore.md#3-score-range-and-qurating).
+  `coverage[]`. For STARTTLS, either gap prevents an
+  [A+ grade](../quscore.md#3-score-range-and-qurating). Direct TLS
+  requires three conclusive rejections even when the helper is absent.
 - **Legacy ciphers.** The helper recognizes SSLv3 and TLS 1.0–1.2 cipher
   names from the RC4, DES, 3DES, export, NULL, IDEA, SEED, GOST and SRP families.
 - **STARTTLS.** The helper supports SMTP, POP3, IMAP and FTP. XMPP works
@@ -90,10 +91,11 @@ jq -r '.coverage[] | select(.collector == "tls.legacy_cipher_sweep") |
   `xmpphost_unsupported_by_runtime`. The primary runtime handles the
   remaining [STARTTLS profiles](../reference/starttls-profiles.md#5-failure-and-coverage-states),
   including LDAP, PostgreSQL and MySQL.
-- **PostgreSQL coverage.** The [source build used in the lab](../quscore.md#clean-legacy-bonus-max-30)
-  counted three conclusive rejections from the primary runtime. The legacy
-  helper’s `starttls_unsupported_by_runtime` marker applied only to the
-  upgrade. All three configurations earned the 30-point bonus.
+- **PostgreSQL coverage.** The [archived `quscore-v1` reports](../quscore.md#clean-legacy-bonus-max-30)
+  earned a 30-point bonus for three conclusive rejections from the primary
+  runtime. In TLS v2, [the STARTTLS exception](../reference/starttls-profiles.md#5-failure-and-coverage-states)
+  can establish A+ eligibility when the helper lacks the upgrade mode.
+  It adds no points.
 
 ## Provenance
 
