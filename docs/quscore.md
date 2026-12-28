@@ -33,6 +33,11 @@ describes the key and its permitted use. The same server can earn a lower TLS
 grade because it also accepts older protocols. Compare results within the
 same scope and method. A missing grade carries no penalty.
 
+[![Three saved TLS scans scored 453 (D), 715 (B) and 850 (A+). Compare the same scope and scoring method. For an ungraded scan, check coverage or review the inventory directly.](diagrams/reporting/read-quscore.svg)](diagrams/reporting/read-quscore.svg)
+
+<details>
+<summary>Read a score in context</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Read a score in context
@@ -46,6 +51,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 | Command | What the assessment covers | Eligibility or limit |
 | --- | --- | --- |
