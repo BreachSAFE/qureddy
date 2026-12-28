@@ -1,0 +1,116 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="734" viewBox="0 0 1080 734" role="img" aria-labelledby="title desc">
+  <title id="title">How six references reach DefectDojo</title>
+  <desc id="desc">A recorded BadSSL weak-cipher finding combines two scanner references with five registry URLs. One URL appears in both. QuReddy puts the six distinct links on the finding and Nuclei exports them for a separate DefectDojo import.</desc>
+  <defs>
+    <style>
+      text {font:20px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#18374c}
+      .heading {font-size:35px;font-weight:700;letter-spacing:-.55px}
+      .title {font-size:25px;font-weight:700;letter-spacing:-.25px}
+      .label {font-size:21px;font-weight:650}
+      .mono,.tag,.file {font-family:Menlo,Consolas,"Liberation Mono",monospace}
+      .tag {font-size:16px;font-weight:700;letter-spacing:1.4px}
+      .file {font-size:21px;font-weight:650}
+      .detail {font-size:18px}
+      .note {font-size:18px;fill:#456177}
+      .mid {text-anchor:middle}
+      .end {text-anchor:end}
+      .white {fill:#fff}
+      .soft {fill:#cde2ef}
+      .mint {fill:#81f0d8}
+      .teal {fill:#006762}
+      .purple {fill:#534294}
+      .amber {fill:#974518}
+      .heavy {font-weight:700}
+      .rule,.join,.arrow,.violet,.blue {fill:none;stroke:#cbdce5;stroke-width:1.6;stroke-linejoin:round}
+      .join,.arrow {stroke:#087a72;stroke-width:2.8}
+      .arrow {marker-end:url(#tip)}
+      .violet {stroke:#6c5cb2;stroke-width:3.5;marker-end:url(#alt)}
+      .blue {stroke:#0b7974;stroke-width:3.5;marker-end:url(#tip)}
+    </style>
+    <marker id="tip" orient="auto" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"><path fill="#087a72" d="M0 0 10 5 0 10Z"/></marker>
+    <marker id="alt" orient="auto" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"><path fill="#6c5cb2" d="M0 0 10 5 0 10Z"/></marker>
+    <pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#89ccdb" opacity=".28"/></pattern>
+  </defs>
+    <rect x="0" y="0" width="1080" height="734" rx="18" fill="#f3f7fa"/>
+  <path d="M0 18Q0 0 18 0H1062Q1080 0 1080 18V112H0Z" fill="#102a43"/>
+  <g transform="translate(29 16)" aria-hidden="true">
+    <path d="M29 0 37 5 35 20Q53 28 54 44L49 56 50 64 36 79 37 54 46 48 47 42 33 48 32 58 29 62 26 58 25 48 11 42 12 48 21 54 22 79 8 64 9 56 4 44Q5 28 23 20L21 5Z" fill="#81e9d8"/>
+    <path d="M29 4V23L9 37Q14 25 26 23L24 7Z" fill="#ecfffd"/>
+    <path d="M29 24 51 41 29 31 8 41Z" fill="#102a43"/>
+    <path d="M29 32V59L33 54V47L47 41Z" fill="#317c91"/>
+  </g>
+  <g aria-hidden="true">
+    <rect x="812" y="0" width="250" height="112" fill="url(#dots)"/>
+    <path d="M827 69H884L920 33H969L1005 69H1080M906 112 951 67H980L1004 91H1080M989 0 1017 28H1080" fill="none" stroke="#4eb8b2" stroke-width="2.5"/>
+    <circle cx="827" cy="69" r="6" fill="#77dfcf"/>
+    <circle cx="827" cy="69" r="3" fill="#102a43"/>
+    <circle cx="920" cy="33" r="6" fill="#77dfcf"/>
+    <circle cx="920" cy="33" r="3" fill="#102a43"/>
+    <circle cx="969" cy="33" r="6" fill="#77dfcf"/>
+    <circle cx="969" cy="33" r="3" fill="#102a43"/>
+    <circle cx="951" cy="67" r="6" fill="#77dfcf"/>
+    <circle cx="951" cy="67" r="3" fill="#102a43"/>
+    <circle cx="1017" cy="28" r="6" fill="#77dfcf"/>
+    <circle cx="1017" cy="28" r="3" fill="#102a43"/>
+  </g>
+    <text x="109" y="39" class="tag mint">BREACHSAFE   /   QUREDDY   /   BADSSL.COM</text>
+    <text x="107" y="83" class="heading white">How six references reach DefectDojo</text>
+  <g aria-label="Two independent sources">
+    <g transform="translate(30 142)" aria-label="Protocol observation">
+    <rect x="0" y="0" width="496" height="153" rx="14" fill="#fff" stroke="#c3d6e0" stroke-width="1.6"/>
+    <path transform="translate(18 16)" d="M1 19H8L13 4 20 32 25 13 28 19H34" fill="none" stroke="#0d736f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="67" y="43" class="title">TLS scanner</text>
+    <text x="466" y="44" class="file end teal">2 URLs</text>
+    <path d="M20 63H476" class="rule"/>
+    <text x="20" y="101" class="file teal">TLSv1  /  DES-CBC3-SHA</text>
+    <text x="20" y="133" class="detail">Protocol and accepted cipher list</text>
+  </g>
+    <g transform="translate(554 142)" aria-label="Registered guidance">
+    <rect x="0" y="0" width="496" height="153" rx="14" fill="#fff" stroke="#c3d6e0" stroke-width="1.6"/>
+    <path transform="translate(18 16)" d="M1 4H11Q17 4 17 10Q17 4 23 4H33V30H23Q17 30 17 35Q17 30 11 30H1ZM17 8V34" fill="none" stroke="#0d736f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="67" y="43" class="title">Finding registry</text>
+    <text x="466" y="44" class="file end teal">5 URLs</text>
+    <path d="M20 63H476" class="rule"/>
+    <text x="20" y="101" class="file teal">tls.transport.weak</text>
+    <text x="20" y="133" class="detail">Guidance, remediation and CWE-327</text>
+  </g>
+  </g>
+    <path d="M278 295V323H802V295" class="join"/>
+    <circle cx="540" cy="323" r="5" fill="#087a72"/>
+    <path d="M540 323V350" class="arrow"/>
+    <rect x="30" y="354" width="1020" height="112" rx="14" fill="#102f49"/>
+    <text x="52" y="397" class="file mint">ScanResult.findings[]</text>
+    <text x="52" y="437" class="white">The scanner and registry both cite NIST SP 800-131A.</text>
+    <path d="M617 374V445" class="rule"/>
+    <text x="825" y="398" class="title white mid">2  +  5  −  1  =  6</text>
+    <text x="825" y="438" class="mint mid">Distinct references</text>
+    <path d="M540 466V489H187V514" class="arrow"/>
+    <path d="M540 489V514" class="arrow"/>
+    <circle cx="540" cy="489" r="5" fill="#087a72"/>
+    <g transform="translate(30 518)" aria-label="Native JSON">
+    <rect x="0" y="0" width="312" height="131" rx="14" fill="#fff" stroke="#c3d6e0" stroke-width="1.6"/>
+    <text x="18" y="37" class="title">Native JSON</text>
+    <text x="18" y="75" class="file teal">references</text>
+    <text x="18" y="108" class="mono detail">finding_hash</text>
+  </g>
+    <g transform="translate(384 518)" aria-label="Nuclei JSONL">
+    <rect x="0" y="0" width="312" height="131" rx="14" fill="#fff" stroke="#c3d6e0" stroke-width="1.6"/>
+    <text x="18" y="37" class="title">Nuclei JSONL</text>
+    <text x="18" y="75" class="file teal">info.reference</text>
+    <text x="18" y="108" class="mono detail">matcher-name</text>
+  </g>
+    <g transform="translate(738 518)" aria-label="DefectDojo">
+    <rect x="0" y="0" width="312" height="131" rx="14" fill="#e4f6f2" stroke="#89c5be" stroke-width="1.6"/>
+    <text x="18" y="37" class="title">DefectDojo</text>
+    <text x="18" y="75" class="file teal">References</text>
+    <text x="18" y="108" class="note">After import</text>
+  </g>
+    <path d="M696 584H734" class="arrow"/>
+    <path d="M30 676H1050" class="rule"/>
+    <text x="32" y="712" class="note">Match the finding by hash across JSON and Nuclei. Import the Nuclei file separately.</text>
+    <text x="1049" y="712" class="tag teal end">BREACHSAFE.IO</text>
+</svg>

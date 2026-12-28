@@ -35,19 +35,13 @@ protocol exchange that upgrades the connection to TLS. Select the mode
 explicitly. For example, use `postgres` when the database expects a
 PostgreSQL SSLRequest before the TLS handshake.
 
-```mermaid
-flowchart TD
-    accTitle: Choosing direct TLS or a PostgreSQL upgrade
-    accDescr: Direct TLS starts the handshake immediately. With the postgres upgrade mode, the server must first accept an SSLRequest. A refusal stops the upgrade before the TLS handshake.
-    Connection["TCP connection"]:::focus --> Mode{"Selected mode"}
-    Mode -->|Direct TLS| Handshake["TLS handshake"]:::result
-    Mode -->|"--starttls postgres"| Request["Send SSLRequest"]
-    Request --> Reply{"Server accepts TLS?"}
-    Reply -->|Yes| Handshake
-    Reply -->|No| Refused["Upgrade refused"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
+[![Direct TLS begins with a ClientHello. PostgreSQL first requires an SSLRequest. SMTP uses EHLO and STARTTLS. Each route produces a ScanResult for the requested exports.](../images/tls-scan-reports.svg)](../images/tls-scan-reports.svg)
+
+The server must accept an upgrade before TLS can begin. A PostgreSQL
+[`SSLRequest`](https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-SSL)
+expects `S` for acceptance. SMTP uses a [`220` response to STARTTLS](https://www.rfc-editor.org/rfc/rfc3207.html#section-4).
+Inspect the [evidence and coverage](#4-evidence-contract) to see which
+probes completed. The saved scores below describe earlier configurations.
 
 ## 2. Select the connection mode
 

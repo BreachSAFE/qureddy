@@ -23,6 +23,8 @@ the unprivileged `qureddy` user on Linux AMD64 and ARM64.
 3. [Run an SSH scan](#3-run-an-ssh-scan)
 4. [Run an IKE scan](#4-run-an-ike-scan)
 5. [Run an artifact scan](#5-run-an-artifact-scan)
+   - [Scan a source directory](#scan-a-source-directory)
+   - [Scan a container image](#scan-a-container-image)
 6. [Write JSON or CBOM output](#6-write-json-or-cbom-output)
    - [Save HTML and PDF together](#save-html-and-pdf-together)
 7. [Record the image digest](#7-record-the-image-digest)
@@ -135,46 +137,67 @@ require added Linux capabilities or privileged container mode.
 
 ## 5. Run an artifact scan
 
-The bundled helper can scan directories directly. Image scans additionally need
-the Docker daemon socket because Theia reads image layers through the daemon.
+### Scan a source directory
+
+From the root of a source checkout, mount only the directory you want
+to inspect. Write the CBOM outside that directory. The image bundles
+CBOMkit Theia, so you can inventory files without installing a second
+tool on the host.
 
 ```bash
-docker run --rm --pull=always \
-  -v "$PWD:/scan:ro" \
-  --entrypoint cbomkit-theia \
-  docker.io/breachsafe/qureddy:latest \
-  --log-level trace dir /scan > scan.cdx.json 2> theia.trace.log
+docker run --rm --pull=always --network none \
+  -v "$PWD/src:/scan:ro" docker.io/breachsafe/qureddy:latest \
+  scan dir /scan > source.cdx.json
+```
 
+Theia inspects cryptographic files such as certificates and OpenSSL
+configurations. A source tree can contain cryptographic API calls and
+still produce an empty file inventory. To see a populated example, scan
+the CA directory inside the QuReddy image.
+
+```bash
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan dir /usr/share/ca-certificates/mozilla > mozilla.cdx.json
+```
+
+### Scan a container image
+
+The image command reads layers through the Docker daemon. With the
+native QuReddy CLI and Theia installed, use
+`qureddy scan image nginx:latest --timeout 300 --output nginx.cdx.json`.
+To run QuReddy itself in Docker on Linux, use the socket group from the host.
+
+```bash
+docker pull nginx:latest
 docker run --rm --pull=always \
   --group-add "$(stat -c '%g' /var/run/docker.sock)" \
   -v /var/run/docker.sock:/var/run/docker.sock:ro \
-  --entrypoint cbomkit-theia \
   docker.io/breachsafe/qureddy:latest \
-  --log-level trace image nginx > scan.cdx.json 2> theia.trace.log
+  scan image nginx:latest --timeout 300 > nginx.cdx.json
 ```
 
-The Docker socket grants access to the host daemon; use it only for trusted
-inputs. On Linux, `--group-add` supplies the mounted socket's group to the
-unprivileged container user; Docker Desktop commonly reports group `0` (use
-`--group-add 0` there if the host `stat` command cannot read the socket group).
-Theia's trace diagnostics belong on stderr and the CBOM remains on
-stdout. QuReddy forwards Theia's CycloneDX document unchanged. The shipped
-`qureddy scan image|dir` commands use this same executable boundary.
-Theia's `dir` mode inspects artifact files and emits a CycloneDX CBOM.
+The socket grants access to the daemon even with a read-only mount.
+Use it only with trusted containers. Docker Desktop users should check
+the group ID visible to the container, which can differ from the host ID.
 
-The QuReddy command aliases the same boundary and writes the untouched CBOM to
-stdout:
+[Compare the recorded source, CA directory and image inventories](sample-output.md#6-compare-a-source-tree-and-container-images).
+The guide includes the `jq` commands for counting certificate records
+and tracing repeated occurrences to paths.
+
+<details>
+<summary>Inspect Theia diagnostics directly</summary>
+
+For a directory scan, run the underlying tool with trace logging. Keep
+the JSON on stdout and send diagnostics to a separate file.
 
 ```bash
-docker run --rm --pull=always -v "$PWD:/scan:ro" docker.io/breachsafe/qureddy:latest \
-  scan dir /scan > scan.cdx.json
-
-docker run --rm --pull=always \
-  --group-add "$(stat -c '%g' /var/run/docker.sock)" \
-  -v /var/run/docker.sock:/var/run/docker.sock:ro \
+docker run --rm --pull=always --network none \
+  -v "$PWD/src:/scan:ro" --entrypoint cbomkit-theia \
   docker.io/breachsafe/qureddy:latest \
-  scan image nginx --timeout 120 > scan.cdx.json
+  --log-level trace dir /scan > theia.cdx.json 2> theia.trace.log
 ```
+
+</details>
 
 ## 6. Write JSON or CBOM output
 

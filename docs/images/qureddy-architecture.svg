@@ -544,7 +544,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <use href="#node" x="42" y="785"/><text x="42" y="791" class="no">04</text>
     <text x="82" y="793" class="step">Shared classification</text>
     <path class="flow" d="M567 744V805"/>
-    <text x="1030" y="792" class="tag" text-anchor="end">NATIVE SCANS</text>
+    <text x="1030" y="792" class="tag" text-anchor="end">LOGICAL DATA FLOW</text>
     <rect x="82" y="809" width="970" height="93" rx="11" class="paper"/>
     <path d="M393 826V885M722 826V885" stroke="#cadce4" stroke-width="1.6"/>
     <text x="101" y="841" class="head">Identity</text>

@@ -29,7 +29,7 @@ before the handshake.
    - [Scanner and service map](#scanner-and-service-map)
    - [PostgreSQL and SMTP on the wire](#postgresql-and-smtp-on-the-wire)
    - [Which routes share a result](#which-routes-share-a-result)
-2. [Find the owner of a decision](#2-find-the-owner-of-a-decision)
+2. [Trace a finding to its evidence](#2-trace-a-finding-to-its-evidence)
 3. [Investigate a report](#3-investigate-a-report)
 
 ## 1. Follow the data
@@ -59,31 +59,16 @@ qureddy scan tls smtp.example.org:587 --starttls smtp
 qureddy scan email smtp.example.org:587
 ```
 
-```mermaid
-flowchart TD
-    accTitle: PostgreSQL and SMTP entry points to TLS
-    accDescr: The PostgreSQL and SMTP capability scans use different upgrades to reach the same TLS probes. The email command measures a single SMTP connection and checks peer identity.
-    PG["PostgreSQL · 5432"] --> P["scan tls<br/>--starttls postgres"]
-    S["SMTP · 587"] --> T["scan tls<br/>--starttls smtp"]
-    S --> M["scan email"]
-    P --> PR["SSLRequest"]
-    T --> TR["EHLO then STARTTLS"]
-    M --> MR["EHLO then STARTTLS"]
-    PR -->|Accepted| Cap["TLS capability probes"]:::focus
-    TR -->|Accepted| Cap
-    MR -->|Accepted| Peer["One SMTP session<br/>Check peer identity"]:::focus
-    Cap --> A["Endpoint assessment"]:::result
-    Peer --> B["Transport assessment"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
+| Command | First exchange | What the scan measures |
+| --- | --- | --- |
+| `scan tls` with `--starttls postgres` | PostgreSQL answers [`SSLRequest`](https://www.postgresql.org/docs/current/protocol-flow.html#PROTOCOL-FLOW-SSL) with `S` to allow TLS. | TLS capabilities of the database listener. |
+| `scan tls` with `--starttls smtp` | The SMTP server advertises STARTTLS after EHLO and accepts the upgrade with [`220`](https://www.rfc-editor.org/rfc/rfc3207.html#section-4). | Versions, groups and suites accepted across TLS probes. |
+| `scan email` with `HOST:587` | The client requires STARTTLS and checks the certificate and hostname. | The outcome of one SMTP connection. |
 
-The [TLS collector](../../src/qureddy/scanners/tls/connection.py) passes the
-selected mode to OpenSSL. It can try several handshakes to learn which
-versions, groups and suites work. The [SMTP check](../../src/qureddy/scanners/email/submission.py)
-requires STARTTLS on the example port and checks the certificate and hostname
-for one session. A bare `HOST:465` starts TLS immediately. If an upgrade
-fails, the report can record the failure without claiming a negotiated cipher.
+The [TLS connection builder](../../src/qureddy/scanners/tls/connection.py)
+passes the selected mode to OpenSSL. The [email scanner](../../src/qureddy/scanners/email/submission.py)
+opens its own SMTP connection. With a bare `HOST:465` it starts TLS
+immediately. A failed upgrade can produce a finding without a negotiated cipher.
 
 ### Which routes share a result
 
@@ -94,7 +79,7 @@ their scanners directly. All seven pass a [`ScanResult`](../../src/qureddy/core/
 to the [report writers](../../src/qureddy/cli/_render.py), which reuse it for
 every requested format.
 
-| Command | Who collects the evidence? |
+| Command | Collector and evidence |
 | --- | --- |
 | [`scan tls`](../../src/qureddy/cli/scan.py) | [`NativeTLSCollector`](../../src/qureddy/collectors/native.py) handles direct TLS and every upgrade mode. |
 | [`scan ssh`](../../src/qureddy/cli/ssh.py) | [`NativeSSHCollector`](../../src/qureddy/collectors/native.py) reads the banner and server offers for SSH and SFTP endpoints. |
@@ -108,42 +93,41 @@ A directory can follow either of two routes. `scan cert` reads certificates
 into native evidence. [`scan dir`](../../src/qureddy/cli/artifact.py) asks
 Theia to inventory cryptographic files. [`scan image`](../../src/qureddy/scanners/artifact/adapter.py)
 runs Theia against the container image. Both Theia commands return their
-inventory directly.
+inventory directly. Compare the [measured source directory and image
+inventories](../how-to/sample-output.md#6-compare-a-source-tree-and-container-images)
+to see what the base image adds.
 
 The [document converter](../../src/qureddy/output/document.py) reads the
 native CBOM JSON. When QuReddy captures public PEM certificates, the
 bundle also includes [`certificate.pem` and `evidence.csv`](../../src/qureddy/output/certificate_files.py).
 
-## 2. Find the owner of a decision
+## 2. Trace a finding to its evidence
 
-[`scan.json`](../reference/json-schema.md) stores assets, evidence and
-findings in separate arrays. A finding’s `evidence_ids` identify observations
-in this scan. Its `references` cite external guidance. The dotted arrows
-show where to look up related records, including the
-[finding registry](../../src/qureddy/data/registry.json) outside the report.
+In a saved `badssl.com:443` scan, the server accepted `DES-CBC3-SHA`
+over TLS 1.0. The probe timed out before it finished checking the other
+candidates. That leaves the full list incomplete. The successful 3DES
+handshake still supports a `tls.transport.weak` finding.
 
-```mermaid
-flowchart TD
-    accTitle: How to trace a decision inside ScanResult
-    accDescr: Findings and evidence link independently to assets. Each finding cites observations by evidence ID and can draw guidance from the registry by rule ID. Coverage reports which checks ran. The summary records the assessment for its scope.
-    R["ScanResult<br/>scan · target · dependencies"]:::focus
-    R -->|Decision| F["findings[]<br/>severity · references"]:::focus
-    R -->|Assessment| S["summary<br/>readiness · scoped scores"]
-    R -->|Checks| C["coverage[]<br/>scope · state"]
-    F -. rule_id .-> G["Finding registry<br/>guidance · CWE mappings"]
-    F -. evidence_ids .-> E["evidence[]<br/>id · source · observation_type"]:::result
-    F -. asset_id .-> A["assets[]<br/>id · locator"]:::result
-    E -. asset_id .-> A
-    S -. when a factor cites evidence .-> E
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
+[![BadSSL scan. The weak-cipher finding cites the TLS 1.0 protocol sweep. A separate record captures the accepted cipher for the inventory. Both observations identify the same asset.](../images/badssl-evidence.svg)](../images/badssl-evidence.svg)
 
-Resolve the finding’s `asset_id` and each observation’s `asset_id`
-independently. A finding about one email delivery can cite a DNS answer
-for the parent domain. Check the [score scope](../../src/qureddy/core/score_policy.py)
-and any [coverage receipts](../../src/qureddy/core/coverage.py) before
-interpreting a grade. A check can fail without producing a finding.
+Open [`scan.json`](../reference/json-schema.md) and follow the IDs.
+
+| Start with | Match it to | What you learn |
+| --- | --- | --- |
+| `findings[].asset_id` | `assets[].id` | Which asset the finding concerns. |
+| Each value in `findings[].evidence_ids` | `evidence[].id` | Which observations support the finding. |
+| `evidence[].asset_id` | `assets[].id` | Which asset supplied that observation. It can differ from the affected asset. |
+| `findings[].rule_id` | [Finding registry](../../src/qureddy/data/registry.json) | Which rule supplies guidance and weakness mappings. |
+
+In this example the [finding](../../src/qureddy/scanners/tls/_legacy_findings.py)
+names the cipher in `algorithm` and cites the **protocol sweep**. The
+individual `tls.legacy.cipher` observation supplies a separate inventory
+record. For the complete path, [follow the BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding).
+
+Check `coverage[]` for skipped or incomplete checks and `summary` for the
+assessment. A [coverage gap](../../src/qureddy/core/coverage.py) can exist
+without a finding. The [score scope](../../src/qureddy/core/score_policy.py)
+determines what the grade describes.
 
 [Scanner rules](../reference/crypto-registry.md#1-trace-a-report-field)
 classify observations. During result assembly, QuReddy
@@ -168,8 +152,10 @@ for registered rules. Exporters select fields from that result. Use
 For a missing certificate, first check `evidence[].certificate` in the
 native JSON. Then find its [CBOM component](../reference/cbom.md) and
 compare the [two Markdown views](../explanation/markdown-output-architecture.md).
-For a missing ticket, start at `findings[]` instead. A captured
-certificate and a remediation ticket represent different decisions.
+For a missing DefectDojo finding, match `findings[].finding_hash` to
+`matcher-name` in `scan.nuclei.jsonl`. If the event is present, check
+the separate import in DefectDojo. An inventory component alone does
+not produce a Nuclei event.
 
 [Trace a field through every report](../explanation/architecture.md#6-report-publication)
 or [find the scanner and renderer functions](../contributors/application-deep-dive.md).

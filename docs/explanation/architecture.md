@@ -13,10 +13,10 @@
 
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 
-A mail domain can publish a strict transport policy while one of its servers
-fails to offer STARTTLS. Both observations can be true. QuReddy records what
-each scan examined, which checks ran and the evidence behind each finding.
-The command and its input determine what the report can establish.
+A TLS scan can show a weak cipher in Rich, identify it in a Nuclei
+finding and inventory it in a CycloneDX CBOM. All three reports come
+from one `ScanResult`. A directory or container image scan follows
+a separate path and returns a CBOM directly.
 
 ## Contents
 
@@ -62,8 +62,9 @@ and keeps the individual observations when the input contains several.
 `scan dir` and `scan image` ask CBOMkit Theia to inventory cryptographic
 files. Those commands return Theia's CycloneDX cryptographic bill of materials
 (CBOM) directly on standard output or save it with `--output`. The inventory
-has no overall grade. A file's presence alone cannot establish its use by a
-running service.
+has no overall grade. In the [recorded Nginx image](../how-to/sample-output.md#6-compare-a-source-tree-and-container-images),
+ISRG Root X1 appeared at 12 paths. Only a connection to a running
+listener can show which chain it presents to that client.
 
 ## 2. What endpoint probes measure
 

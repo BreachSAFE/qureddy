@@ -21,6 +21,12 @@ with the separate, self-contained Docker example.
 3. [Create files for import](#3-create-files-for-import)
 4. [Save a CBOM in CRYPT](#4-save-a-cbom-in-crypt)
 5. [Compare certificate and TLS results](#5-compare-certificate-and-tls-results)
+   - [A measured TLS grade](#a-measured-tls-grade)
+   - [Compare saved reports](#compare-saved-reports)
+   - [PostgreSQL over STARTTLS](#postgresql-over-starttls)
+6. [Compare a source tree and container images](#6-compare-a-source-tree-and-container-images)
+   - [Collect four inventories](#collect-four-inventories)
+   - [Count components and certificate subjects](#count-components-and-certificate-subjects)
 
 ## 1. Read QuScore and findings
 
@@ -49,6 +55,10 @@ in its summary.
 - readiness: classically_weak
 - transport_mode: direct
 ```
+
+The [finding and evidence map](../architecture/README.md#2-trace-a-finding-to-its-evidence)
+shows why the TLS 1.0 finding cites the protocol sweep and where the
+inventory gets its separate 3DES observation.
 
 ## 2. Compare JSONL formats
 
@@ -290,3 +300,97 @@ the scanner version with the evidence.
 The replay required a leaf certificate to award 90 certificate points
 and completed checks for the 30-point clean legacy bonus.
 The graph shows the score saved by the original scanner.
+
+## 6. Compare a source tree and container images
+
+A source checkout and the image built from it can contain different
+cryptographic files. The image also includes files from the base system
+and installed packages. Both `scan dir` and `scan image` return the
+[Theia inventory](../../src/qureddy/cli/artifact.py) directly.
+
+[![Recorded directory and image inventories, including the breakdown of 10,663 Nginx components.](../images/artifact-inventories.svg)](../images/artifact-inventories.svg)
+
+### Collect four inventories
+
+Run from a QuReddy checkout with the native CLI, `cbomkit-theia`,
+Docker and `jq` available. Use a new output directory. The examples
+use the native CLI for the source tree and both images. The Docker
+command runs inside the QuReddy image to inspect its CA directory.
+For a [Docker-only workflow](docker.md#5-run-an-artifact-scan), use the
+same input directories and image references.
+
+```bash
+out=$(mktemp -d)
+qureddy scan dir ./src --output "$out/source.cdx.json"
+
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan dir /usr/share/ca-certificates/mozilla > "$out/mozilla.cdx.json"
+
+docker pull nginx:latest
+qureddy scan image nginx:latest --timeout 300 --output "$out/nginx.cdx.json"
+qureddy scan image breachsafe/qureddy:latest --timeout 300 --output "$out/qureddy.cdx.json"
+```
+
+The full QuReddy image exceeded 120 seconds on our machine. The CLI
+exited with code 2. It completed with `--timeout 300`. The examples set
+this explicitly so they also work with installations that default to
+120 seconds. A timeout leaves the inventory unknown. Only count a report
+after the command exits successfully.
+
+### Count components and certificate subjects
+
+Use the top-level `components` array for these inventories. The output
+also includes the number of file components, certificate records and
+distinct certificate subject names.
+
+```bash
+jq -r '
+  (.components // []) as $all
+  | [$all[] | select(.cryptoProperties.assetType == "certificate")] as $certs
+  | [input_filename, ($all | length),
+     ([$all[] | select(.type == "file")] | length),
+     ($certs | length),
+     ([$certs[].cryptoProperties.certificateProperties.subjectName
+       | select(. != null)] | unique | length)]
+  | @tsv
+' "$out"/*.cdx.json
+```
+
+Recorded on 27 December 2026 with ARM64 images. Each report identified
+itself as CycloneDX 1.6. The local image IDs began with
+`1884b57f82e9` for Nginx and `e0fb5cc2c286` for QuReddy. The tags
+move, so [record the image digest](docker.md#7-record-the-image-digest)
+when you compare builds.
+
+| Input | Components | Files | Certificate records | Distinct subjects |
+| --- | ---: | ---: | ---: | ---: |
+| QuReddy `./src` | 0 | 0 | 0 | 0 |
+| QuReddy image, Mozilla CA directory | 888 | 0 | 148 | 138 |
+| `nginx:latest` | 10,663 | 3 | 1,776 | 138 |
+| `breachsafe/qureddy:latest` | 10,713 | 5 | 1,782 | 141 |
+
+The `Distinct subjects` column counts reported names. Theia omitted
+`subjectName` on seven certificate records in the CA directory and
+84 in each image. These records still count toward `Certificate records`.
+
+**Why zero for source?** QuReddy’s [ID code](../../src/qureddy/core/ids.py)
+uses `hashlib.sha256`. The directory scan looks for cryptographic files
+and configurations. Finding calls in Python code requires source analysis.
+The zero only describes what the file scanner recognized under `./src`.
+
+**Why so many certificate records?** Inspect the paths for a single
+certificate name in the Nginx inventory.
+
+```bash
+jq -r '
+  .components[] | select(.cryptoProperties.assetType == "certificate"
+                          and .name == "ISRG Root X1")
+  | .evidence.occurrences[]?.location
+' "$out/nginx.cdx.json" | sort -u
+```
+
+We found 12 paths, including `/etc/ssl/certs/ISRG_Root_X1.pem` and
+`/etc/ssl/certs/ca-certificates.crt`. Several paths can expose the same
+material. Different certificates can also share a subject name. To
+establish certificate identity, compare DER fingerprints. To establish
+what a running server presents, inspect a [TLS capture](scan-tls.md).

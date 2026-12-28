@@ -90,7 +90,7 @@ Scanners cannot import Rich4. The CLI owns the call to the renderer.
 
 The installed entry point is [`qureddy.cli:main`](../../src/qureddy/cli/main.py).
 Importing [`cli/__init__.py`](../../src/qureddy/cli/__init__.py) registers
-the commands on Typer's `scan_app`. Follow a handler to its first decision.
+the commands on Typer's `scan_app`. Follow each handler to the code that collects evidence.
 
 | `qureddy scan` | Command handler | Where to look next |
 | --- | --- | --- |
@@ -128,8 +128,8 @@ a trailing newline if needed. These commands bypass scoring and bundling.
 
 Use `scan.json` to reconstruct a finding and check what the collector measured.
 
-1. `Finding.asset_id` identifies the assessed asset. One domain target can
-   own several delivery assets.
+1. `Finding.asset_id` identifies the assessed asset. A scan of one domain can
+   include several delivery assets.
 2. `Finding.evidence_ids` links the conclusion to its `Evidence` records.
    [`Finding.primary_evidence`](../../src/qureddy/core/models.py) selects the
    main observation. A DNS lookup can support a signature on a child delivery.
@@ -148,7 +148,10 @@ assembly depends on when the scanner has enough evidence to assess it.
 | [Certificate file](../../src/qureddy/scanners/cert/scanner.py) | The scanner builds a summary first. `canonicalize_scan_result` uses the old-to-new ID map to update finding links and summary references. |
 
 On reload, [`ScanResult._validate_assessment`](../../src/qureddy/core/models.py)
-checks the assessment and any recorded signature exposure. Separately,
+checks the scanner, scoring method and scope, plus any recorded signature
+exposure. The [score policy](../../src/qureddy/core/score_policy.py)
+recomputes certificate, DNS and email assessments where applicable.
+TLS and SSH grades do not receive that same recomputation. Separately,
 [`build_index`](../../src/qureddy/output/index.py) rejects duplicate IDs
 and dangling links when building renderer lookup tables. A valid link
 can still point to the wrong subject. Compare the linked observation

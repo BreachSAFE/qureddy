@@ -14,7 +14,7 @@
 [![Signed releases](https://img.shields.io/badge/Sigstore-verify%20release-146b45?style=flat-square)](#71-verify-a-signed-release)
 [![Use and Sharing License](https://img.shields.io/badge/license-QuReddy%201.0-495561?style=flat-square)](LICENSE)
 
-QuReddy helps security and platform teams assess post-quantum readiness from the command line. Find weak protocols, key exchanges and signatures, then trace a finding from the handshake or file to a remediation ticket or cryptographic inventory.
+QuReddy helps security and platform teams assess post-quantum readiness from the command line. Find weak protocols, key exchanges and signatures. Trace a finding to the handshake or file that produced it, or inventory the cryptographic material in a directory or container image.
 
 **Try it with Docker.** Inspect a public certificate included in the image.
 Docker checks for the latest image. The scan runs without network access.
@@ -52,7 +52,7 @@ poses a separate risk to certificates, software and signed mail.
   issuer signatures and expiry dates.
 - **Public wallets** — Review public keys and signatures on Bitcoin, Litecoin and Ethereum.
 - **Directories** — Inventory certificates, keys and OpenSSL configurations in
-  source repositories and build outputs.
+  source repositories and build outputs. [See what a directory scan can detect](#scanning-source-trees-and-container-images).
 - **Container images** — Find cryptographic files packaged in image layers.
 
 Each measured TLS or STARTTLS endpoint receives a **[QuScore™](#4-quscore-and-tls-assessments)**
@@ -71,7 +71,9 @@ or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
    - [2.1 SSH, STARTTLS and public wallets](#21-ssh-starttls-and-public-wallets)
    - [2.2 Offline certificate](#22-offline-certificate)
 3. [**Scan coverage and STARTTLS modes**](#3-scan-coverage-and-starttls-modes)
-   - [Choose a scanner](#choose-a-scanner) · [How evidence informs decisions](#how-evidence-informs-decisions) · [Choose DNS, email or SMTP](#choose-dns-email-or-smtp)
+   - [Choose a scanner](#choose-a-scanner) · [From TLS handshake to report](#from-tls-handshake-to-report)
+   - [Scanning source trees and container images](#scanning-source-trees-and-container-images)
+   - [Choose DNS, email or SMTP](#choose-dns-email-or-smtp)
    - [3.1 TLS coverage](#31-tls-coverage)
    - [3.2 All 14 STARTTLS modes](#32-all-14-starttls-modes)
    - [3.3 PostgreSQL before and after](#33-postgresql-before-and-after)
@@ -274,36 +276,14 @@ IKE replies describe only the proposals tested. Directory and image scans requir
 Theia, which the [Docker image](docs/how-to/docker.md#5-run-an-artifact-scan)
 includes. Save their inventories with `--output`.
 
-#### How evidence informs decisions
+#### From TLS handshake to report
 
-A service can negotiate a hybrid key exchange and still accept an older
-cipher from another client. QuReddy keeps both observations. Engineers can
-locate the weak configuration while auditors can see which connection
-used the hybrid exchange and which checks remain open.
+In a [saved BadSSL scan](docs/architecture/README.md#2-trace-a-finding-to-its-evidence),
+the server accepted 3DES over TLS 1.0 before the probe timed out. The
+successful handshake established weak-cipher support. The timeout left
+the rest of that sweep incomplete. The same report preserved both facts.
 
-<!-- markdownlint-disable-next-line MD048 -->
-~~~mermaid
-flowchart TD
-    accTitle: How QuReddy turns cryptographic observations into decisions
-    accDescr: Direct TLS, PostgreSQL and SMTP each reach TLS probes through their own connection mode. Exposure, quantum risk and coverage feed one result. Teams use different reports from that result.
-    Web["Direct TLS<br/>443"]:::focus --> Observe["TLS probes"]
-    DB["PostgreSQL<br/>5432"]:::focus --> Upgrade["SSLRequest"]
-    Mail["SMTP<br/>587"]:::focus --> Start["EHLO and STARTTLS"]
-    Upgrade -->|Accepted| Observe
-    Start -->|Accepted| Observe
-    Observe --> Classify["Classify<br/>Protocol, algorithm and key role"]
-    Classify --> Today["Current exposure<br/>Weak cipher or protocol"]
-    Classify --> Future["Quantum risk<br/>Decryption or forgery"]
-    Observe --> Gaps["Coverage<br/>Failed or skipped checks"]
-    Today --> Result["ScanResult"]:::focus
-    Future --> Result
-    Gaps --> Result
-    Result --> Fix["Engineering<br/>Locate the setting"]:::out
-    Result --> Track["Security operations<br/>Track remediation"]:::out
-    Result --> Review["Inventory and audit<br/>Trace dependencies"]:::out
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef out fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-~~~
+[![Direct TLS, PostgreSQL and SMTP feed the TLS collector. A single ScanResult supplies native JSON, a Nuclei finding export and a CycloneDX inventory.](docs/images/tls-scan-reports.svg)](docs/images/tls-scan-reports.svg)
 
 A [QuScore](docs/quscore.md#1-overview) applies when the scanner has a
 scoring method and enough evidence. IKE and wallet reports retain their
@@ -313,6 +293,33 @@ Theia inventory.
 [Explore all scan routes](docs/architecture/README.md#scanner-and-service-map) ·
 [Trace the BadSSL finding](docs/masterclasses/architecture.md#4-follow-a-badssl-finding) ·
 [Compare all report formats](#5-output-formats-defectdojo-and-cboms)
+
+#### Scanning source trees and container images
+
+What cryptographic files ship with your application? Point `scan dir`
+at the source tree or build output, then use `scan image` on the packaged
+image. With QuReddy and CBOMkit Theia installed, run these examples
+from the QuReddy checkout with the Nginx image available to Docker.
+
+<!-- markdownlint-disable-next-line MD048 -->
+~~~sh
+qureddy scan dir ./src --output source.cdx.json
+qureddy scan image nginx:latest --timeout 300 --output nginx.cdx.json
+~~~
+
+The source scan found **zero components** even though
+[`core/ids.py`](src/qureddy/core/ids.py) calls `hashlib.sha256`.
+Theia inventories files such as certificates and OpenSSL configurations.
+It does not trace cryptographic API calls in source code.
+
+[![QuReddy source returned zero components. The CA directory returned 888, the Nginx image 10,663 and the QuReddy image 10,713.](docs/images/artifact-inventories.svg)](docs/images/artifact-inventories.svg)
+
+The Nginx CBOM contained **1,776 certificate records**. ISRG Root X1
+appeared at 12 paths. Counting records alone overstates how many
+different certificates shipped.
+
+[Reproduce the four inventories](docs/how-to/sample-output.md#6-compare-a-source-tree-and-container-images) ·
+[Run with Docker](docs/how-to/docker.md#5-run-an-artifact-scan)
 
 ### Choose DNS, email or SMTP
 
@@ -654,22 +661,7 @@ The [registry](src/qureddy/data/registry.json) added the rationale,
 remediation and citations for `tls.transport.weak`. The DefectDojo finding
 shows the evidence and six combined references.
 
-<!-- The Hub overview preserves backtick command blocks and links to this GitHub diagram. -->
-<!-- markdownlint-disable-next-line MD048 -->
-~~~mermaid
-flowchart TD
-    accTitle: Trace one accepted cipher into DefectDojo
-    accDescr: The scanner and registry contribute to a single finding. The JSON and Nuclei exports carry the same finding hash. DefectDojo receives Nuclei JSONL.
-    Scan["TLS 1.0 accepted<br/>DES-CBC3-SHA"]:::focus --> Finding["Finding in ScanResult"]
-    Rule["tls.transport.weak<br/>CWE-327"]:::focus --> Finding
-    Finding --> JSON["Native JSON"]
-    Finding --> Nuclei["Nuclei JSONL"]
-    JSON --> Hash["finding_hash"]:::result
-    Nuclei --> Matcher["matcher-name"]:::result
-    Nuclei --> Dojo["DefectDojo · Nuclei Scan"]
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-~~~
+[![The TLS scanner contributed two URLs and the registry contributed five. One shared NIST URL left six distinct references on the finding before export.](docs/images/badssl-registry.svg)](docs/images/badssl-registry.svg)
 
 Match `finding_hash` to `matcher-name` to check that you imported the same
 finding. **CWE** identifies the kind of weakness. **CVSS** describes its

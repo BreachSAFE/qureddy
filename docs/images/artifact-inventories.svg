@@ -1,0 +1,127 @@
+<!--
+SPDX-FileCopyrightText: 2026 BreachSAFE
+SPDX-License-Identifier: LicenseRef-QuReddy-1.0
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="820" viewBox="0 0 1080 820" role="img" aria-labelledby="title desc">
+  <title id="title">What ships in a container image?</title>
+  <desc id="desc">Recorded QuReddy scans of its own source directory and CA store, the Nginx image and the QuReddy image. The source directory returned no components. Image results include repeated certificate records. An inventory does not prove runtime use.</desc>
+  <defs>
+    <style>
+      text {font:20px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#18374c}
+      .heading {font-size:35px;font-weight:700;letter-spacing:-.55px}
+      .title {font-size:25px;font-weight:700;letter-spacing:-.25px}
+      .label {font-size:21px;font-weight:650}
+      .mono,.tag,.file {font-family:Menlo,Consolas,"Liberation Mono",monospace}
+      .tag {font-size:16px;font-weight:700;letter-spacing:1.4px}
+      .file {font-size:21px;font-weight:650}
+      .detail {font-size:18px}
+      .note {font-size:18px;fill:#456177}
+      .mid {text-anchor:middle}
+      .end {text-anchor:end}
+      .white {fill:#fff}
+      .soft {fill:#cde2ef}
+      .mint {fill:#81f0d8}
+      .teal {fill:#006762}
+      .purple {fill:#534294}
+      .amber {fill:#974518}
+      .heavy {font-weight:700}
+      .rule,.join,.arrow,.violet,.blue {fill:none;stroke:#cbdce5;stroke-width:1.6;stroke-linejoin:round}
+      .join,.arrow {stroke:#087a72;stroke-width:2.8}
+      .arrow {marker-end:url(#tip)}
+      .violet {stroke:#6c5cb2;stroke-width:3.5;marker-end:url(#alt)}
+      .blue {stroke:#0b7974;stroke-width:3.5;marker-end:url(#tip)}
+    </style>
+    <marker id="tip" orient="auto" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"><path fill="#087a72" d="M0 0 10 5 0 10Z"/></marker>
+    <marker id="alt" orient="auto" markerWidth="11" markerHeight="11" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"><path fill="#6c5cb2" d="M0 0 10 5 0 10Z"/></marker>
+    <pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#89ccdb" opacity=".28"/></pattern>
+  </defs>
+    <rect x="0" y="0" width="1080" height="820" rx="18" fill="#f3f7fa"/>
+  <path d="M0 18Q0 0 18 0H1062Q1080 0 1080 18V112H0Z" fill="#102a43"/>
+  <g transform="translate(29 16)" aria-hidden="true">
+    <path d="M29 0 37 5 35 20Q53 28 54 44L49 56 50 64 36 79 37 54 46 48 47 42 33 48 32 58 29 62 26 58 25 48 11 42 12 48 21 54 22 79 8 64 9 56 4 44Q5 28 23 20L21 5Z" fill="#81e9d8"/>
+    <path d="M29 4V23L9 37Q14 25 26 23L24 7Z" fill="#ecfffd"/>
+    <path d="M29 24 51 41 29 31 8 41Z" fill="#102a43"/>
+    <path d="M29 32V59L33 54V47L47 41Z" fill="#317c91"/>
+  </g>
+  <g aria-hidden="true">
+    <rect x="812" y="0" width="250" height="112" fill="url(#dots)"/>
+    <path d="M827 69H884L920 33H969L1005 69H1080M906 112 951 67H980L1004 91H1080M989 0 1017 28H1080" fill="none" stroke="#4eb8b2" stroke-width="2.5"/>
+    <circle cx="827" cy="69" r="6" fill="#77dfcf"/>
+    <circle cx="827" cy="69" r="3" fill="#102a43"/>
+    <circle cx="920" cy="33" r="6" fill="#77dfcf"/>
+    <circle cx="920" cy="33" r="3" fill="#102a43"/>
+    <circle cx="969" cy="33" r="6" fill="#77dfcf"/>
+    <circle cx="969" cy="33" r="3" fill="#102a43"/>
+    <circle cx="951" cy="67" r="6" fill="#77dfcf"/>
+    <circle cx="951" cy="67" r="3" fill="#102a43"/>
+    <circle cx="1017" cy="28" r="6" fill="#77dfcf"/>
+    <circle cx="1017" cy="28" r="3" fill="#102a43"/>
+  </g>
+    <text x="109" y="39" class="tag mint">BREACHSAFE   /   QUREDDY   /   FILE INVENTORY</text>
+    <text x="107" y="83" class="heading white">What ships in a container image?</text>
+  <g aria-label="Directory and image scans">
+    <text x="30" y="158" class="title">Four inventories from the QuReddy CLI</text>
+    <text x="1048" y="157" class="tag teal end">SAVED RUNS   /   27 DEC 2026</text>
+    <rect x="30" y="186" width="1020" height="297" rx="14" fill="#fff" stroke="#c3d6e0" stroke-width="1.6"/>
+    <rect x="30" y="186" width="1020" height="53" rx="10" fill="#102f49"/>
+    <text x="52" y="219" class="tag white">SCAN</text>
+    <text x="207" y="219" class="tag white">INPUT</text>
+    <text x="666" y="219" class="tag end white">COMPONENTS</text>
+    <text x="858" y="219" class="tag end white">CERT RECORDS</text>
+    <text x="1026" y="219" class="tag end white">SUBJECTS</text>
+    <rect x="49" y="253" width="128" height="34" rx="7" fill="#e1f5ee"/>
+    <text x="113" y="277" class="mono detail heavy mid teal">scan dir</text>
+    <text x="208" y="277" class="label">QuReddy source · ./src</text>
+    <text x="666" y="277" class="file end">0</text>
+    <text x="858" y="277" class="file end">0</text>
+    <text x="1025" y="277" class="file end">0</text>
+    <path d="M48 301H1032" class="rule"/>
+    <rect x="49" y="314" width="128" height="34" rx="7" fill="#e1f5ee"/>
+    <text x="113" y="338" class="mono detail heavy mid teal">scan dir</text>
+    <text x="208" y="338" class="label">Mozilla CA directory</text>
+    <text x="666" y="338" class="file end">888</text>
+    <text x="858" y="338" class="file end">148</text>
+    <text x="1025" y="338" class="file end">138</text>
+    <path d="M48 362H1032" class="rule"/>
+    <rect x="49" y="375" width="128" height="34" rx="7" fill="#eeeafa"/>
+    <text x="113" y="399" class="mono detail heavy mid purple">scan image</text>
+    <text x="208" y="399" class="mono detail">nginx:latest</text>
+    <text x="666" y="399" class="file end">10,663</text>
+    <text x="858" y="399" class="file end">1,776</text>
+    <text x="1025" y="399" class="file end">138</text>
+    <path d="M48 423H1032" class="rule"/>
+    <rect x="49" y="436" width="128" height="34" rx="7" fill="#eeeafa"/>
+    <text x="113" y="460" class="mono detail heavy mid purple">scan image</text>
+    <text x="208" y="460" class="mono detail">breachsafe/qureddy:latest</text>
+    <text x="666" y="460" class="file end">10,713</text>
+    <text x="858" y="460" class="file end">1,782</text>
+    <text x="1025" y="460" class="file end">141</text>
+    <text x="31" y="519" class="note">Subjects are distinct reported names. Records without a subject still count as certificates.</text>
+  </g>
+  <g aria-label="Zoom in on the Nginx image">
+    <path transform="translate(31 548)" d="M1 10 17 1 33 10V27L17 36 1 27ZM1 10 17 19 33 10M17 19V36M9 5.5 25 14.5" fill="none" stroke="#0d736f" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="84" y="577" class="title">Inside nginx:latest</text>
+    <text x="1048" y="575" class="tag teal end">10,663 COMPONENTS</text>
+    <rect x="30" y="602" width="1020" height="20" rx="4" fill="#e1e8ed"/>
+    <rect x="30" y="602" width="679.5" height="20" rx="0" fill="#0b746e"/>
+    <circle cx="40" cy="656" r="7" fill="#0b746e"/>
+    <text x="56" y="663" class="file">7,104</text>
+    <text x="31" y="695" class="detail">Algorithm records</text>
+    <rect x="709.5" y="602" width="169.9" height="20" rx="0" fill="#695ab0"/>
+    <circle cx="298" cy="656" r="7" fill="#695ab0"/>
+    <text x="314" y="663" class="file">1,776</text>
+    <text x="289" y="695" class="detail">Certificate records</text>
+    <rect x="879.4" y="602" width="170.3" height="20" rx="0" fill="#346e9e"/>
+    <circle cx="556" cy="656" r="7" fill="#346e9e"/>
+    <text x="572" y="663" class="file">1,780</text>
+    <text x="547" y="695" class="detail">Related material</text>
+    <rect x="1049.7" y="602" width="0.3" height="20" rx="0" fill="#b15321"/>
+    <circle cx="814" cy="656" r="7" fill="#b15321"/>
+    <text x="830" y="663" class="file">3</text>
+    <text x="805" y="695" class="detail">Files</text>
+    <text x="31" y="738" class="label">ISRG Root X1 appears at 12 paths, including a CA bundle and individual files.</text>
+  </g>
+    <path d="M30 762H1050" class="rule"/>
+    <text x="32" y="798" class="note">These scans counted file artifacts. They do not trace cryptographic calls in code.</text>
+    <text x="1049" y="798" class="tag teal end">BREACHSAFE.IO</text>
+</svg>

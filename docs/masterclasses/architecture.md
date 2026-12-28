@@ -14,15 +14,13 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Masterclasses](README.md)
 
-QuReddy turns a measurement into a record that an engineer, a remediation
-owner and an auditor can inspect independently. The engineer needs the
-listener and cipher. The remediation owner needs the fix and supporting
-guidance. The auditor needs a path back to the observation.
+Where did the 3DES finding on `badssl.com:443` come from? Follow the
+TLS probe into `ScanResult`, match the finding to its evidence and see
+why the Nuclei event and the CycloneDX component carry different fields.
 
-Follow a recorded example through the system. A TLS probe of
-`badssl.com:443` accepted `DES-CBC3-SHA`. The finding reached DefectDojo.
-A related inventory in KRYPTONITE shows how several findings can point
-to the same weakness.
+The BadSSL walkthrough uses saved endpoint reports. A separate [certificate
+exercise](#5-compare-the-same-finding) lets you compare two exports from
+one local scan without contacting a public endpoint.
 
 ## Contents
 
@@ -33,7 +31,7 @@ to the same weakness.
 3. [Read the ScanResult graph](#3-read-the-scanresult-graph)
 4. [Follow a BadSSL finding](#4-follow-a-badssl-finding)
    - [One sweep, two kinds of evidence](#one-sweep-two-kinds-of-evidence)
-   - [How the finding reaches a ticket](#how-the-finding-reaches-a-ticket)
+   - [From Nuclei to DefectDojo](#from-nuclei-to-defectdojo)
    - [Where the six references came from](#where-the-six-references-came-from)
    - [What the inventory adds](#what-the-inventory-adds)
 5. [Compare the same finding](#5-compare-the-same-finding)
@@ -55,7 +53,7 @@ illustrate how two services reach the same collector.
 [![Eight stages of QuReddy architecture. Seven native scanners share ScanResult. Theia sends directory and image inventories directly to CycloneDX.](../images/qureddy-architecture.svg)](../images/qureddy-architecture.svg)
 
 [Open the full-size diagram](../images/qureddy-architecture.svg) ·
-[Explore the result model](../architecture/README.md#2-find-the-owner-of-a-decision) ·
+[Explore the result model](../architecture/README.md#2-trace-a-finding-to-its-evidence) ·
 [Follow the Python calls](../contributors/application-deep-dive.md#3-runtime-call-graph)
 
 <details>
@@ -147,7 +145,7 @@ qureddy scan <scanner> <target> [options]
 
 ### BadSSL through eight stages
 
-The stages describe **who owns each decision**. Individual scanners
+The eight stages trace the data from input to export. Individual scanners
 can assemble records in different orders. The [TLS scanner](../../src/qureddy/scanners/tls/scanner.py)
 assigns stable IDs before computing its summary. An
 [offline certificate scan](../../src/qureddy/scanners/cert/scanner.py)
@@ -162,7 +160,7 @@ can build the summary first and update its references during assembly.
 | 05 · Assessment | Acceptance under a deprecated version makes this finding critical. The endpoint grade uses the wider set of measurements. | [Finding severity](../../src/qureddy/scanners/tls/_legacy_findings.py) and [QuScore](../quscore.md) |
 | 06 · Canonical result | The finding identifies the endpoint, cites its evidence and carries the merged guidance. | `assets`, `evidence`, `findings` and `summary` in [`scan.json`](../reference/json-schema.md) |
 | 07 · Output | The Nuclei writer exports one event per finding. The CBOM builder represents cryptographic components and their relationships. | [Nuclei](../../src/qureddy/output/nuclei_jsonl.py) and [CycloneDX](../../src/qureddy/output/cbom.py) |
-| 08 · Consumers | A reviewer sees the mitigation in DefectDojo. An inventory owner follows CWE paths in KRYPTONITE. | [Saved finding](../images/badssl-defectdojo-finding.png) and [inventory graph](../images/badssl-kryptonite-graph.png) |
+| 08 · Consumers | A reviewer sees the mitigation in DefectDojo. A reviewer follows CWE paths in KRYPTONITE. | [Saved finding](../images/badssl-defectdojo-finding.png) and [inventory graph](../images/badssl-kryptonite-graph.png) |
 
 The BadSSL views come from separate recorded runs. They illustrate the
 path. For a field-by-field comparison use the [single-capture exercise](#5-compare-the-same-finding).
@@ -185,6 +183,13 @@ determine which claim the evidence supports.
 | [`image`](../reference/cli.md#8-qureddy-scan-image) | Container image reference through Theia. | Cryptographic material in that image. A deployed service may load a different key. |
 
 ### How input changes the claim
+
+The [directory and image walkthrough](../how-to/sample-output.md#6-compare-a-source-tree-and-container-images)
+found no file components under QuReddy’s `./src`. The container image
+contained 10,713 components, including 1,782 certificate records. The
+image contains a trust store and OpenSSL configuration files that are
+absent from the source directory. A scan of files cannot show which
+cryptographic APIs a program calls.
 
 Three commands can encounter the same certificate. In a directory,
 `scan dir` can locate the file. With `scan cert`, QuReddy examines the
@@ -250,8 +255,9 @@ protocol version would be a different observation.
 
 [`collect_legacy_lane`](../../src/qureddy/scanners/tls/_collection.py)
 creates one record per protocol sweep and a separate record per
-accepted cipher. The distinction matters when following a ticket
-into the inventory.
+accepted cipher. The [recorded sweep](../architecture/README.md#2-trace-a-finding-to-its-evidence)
+accepted 3DES before timing out. Its partial coverage limits what we
+can say about the remaining suites.
 
 ```mermaid
 flowchart TD
@@ -276,11 +282,39 @@ A [CSV row](../../src/qureddy/output/csv_prisma.py) can therefore show
 evidence is empty. Check the matching `tls.legacy.cipher` observation
 before concluding the collector dropped the suite.
 
-### How the finding reaches a ticket
+To inspect the protocol sweep behind each weak-cipher finding, run
+this against the native `scan.json` from a TLS scan. It resolves each
+evidence ID before printing the collector runtime.
+
+```bash
+jq -r '
+  INDEX(.evidence[]; .id) as $ev
+  | .findings[]
+  | select(.rule_id == "tls.transport.weak")
+  | . as $f | .evidence_ids[] as $id
+  | [$f.protocol_version, $f.algorithm, $f.severity,
+     $ev[$id].evidence_type, $ev[$id].runtime] | @tsv
+' scan.json
+```
+
+The saved BadSSL endpoint report returned three rows.
+
+```text
+TLSv1    DES-CBC3-SHA   critical   tls.legacy.protocol   openssl-legacy/1.0.2u
+TLSv1.1  DES-CBC3-SHA   critical   tls.legacy.protocol   openssl-legacy/1.0.2u
+TLSv1.2  DES-CBC3-SHA   high       tls.legacy.protocol   openssl-legacy/1.0.2u
+```
+
+The cipher stayed the same. The [severity rule](../../src/qureddy/scanners/tls/_legacy_findings.py)
+marks that cipher critical on a deprecated protocol and high on TLS 1.2.
+The final column identifies the scanner’s local OpenSSL helper. It
+does not identify the server’s TLS library.
+
+### From Nuclei to DefectDojo
 
 ```mermaid
 sequenceDiagram
-    accTitle: From a measured TLS choice to a ticket
+    accTitle: How a TLS finding reaches DefectDojo
     accDescr: The scanner contributes evidence. Core merges registry guidance. JSON and Nuclei read that result. A separate import sends Nuclei to DefectDojo.
     participant T as TLS scanner
     participant C as Core
@@ -332,10 +366,10 @@ is a separate step.
 
 ## 5. Compare the same finding
 
-Follow the same field path without a public endpoint or an import
-account. This example uses the public ISRG Root X1 certificate inside
-the latest image. Docker pulls the image first. The scanner runs without
-network access. Use a shell with Docker and `jq` in a writable directory.
+This separate exercise uses the public ISRG Root X1 certificate inside
+the latest image. You can compare the JSON and Nuclei exports from one
+capture without contacting a TLS server or importing a report. Docker
+pulls the image first. The scanner runs without network access. Use a shell with Docker and `jq` in a writable directory.
 
 ```bash
 lab=$(mktemp -d "$PWD/qureddy-class.XXXXXXXX")
@@ -379,7 +413,7 @@ jq -e --slurpfile events scan.nuclei.jsonl '
 ```
 
 **Our result was `true`.** This comparison ends at the Nuclei file.
-If the file has all the links and a ticket has fewer, check the import
+If the file has all the links and DefectDojo shows fewer, check the import
 history and parser. If native JSON already lacks a reference, start
 with the finding's rule ID and the [registry lookup](../reference/crypto-registry.md).
 
@@ -435,12 +469,12 @@ They cannot establish whether a collector measured everything you expected.
 | If a reviewer asks… | Start here | Then follow |
 | --- | --- | --- |
 | Did the scanner collect the observation? | `scan.json` → `dependencies`, `coverage`, `evidence` | The source, observation type and failure category |
-| Why is there no ticket? | `findings` and `evidence_ids` | [Nuclei](../../src/qureddy/output/nuclei_jsonl.py), SARIF or OCSF. A DNS answer can exist without generating a finding. |
+| Why is there no finding event? | `findings` and `evidence_ids` | [Nuclei](../../src/qureddy/output/nuclei_jsonl.py), SARIF or OCSF. A DNS answer can exist without generating a finding. |
 | Why is a spreadsheet row missing a certificate? | `scan.csv` is organized by finding | `evidence.csv` and `certificate.pem` preserve public certificate occurrences where available. |
 | Why does the terminal omit a field? | `scan.rich.txt` or `scan.md` | Inspect `scan.json` for the complete native record. Native `scan.jsonl` also has a final summary. |
 | Why does a PDF omit a component? | `scan.cdx.json` → `components` and `annotations` | Compare `cbom.md` with `report.html` or `report.pdf`. The document converter consumes CBOM bytes. |
 
-For a second worked example, the [mail delivery artifacts](../../tests/artifacts/reports/)
+For another worked example, the [mail delivery artifacts](../../tests/artifacts/reports/)
 let you trace a message through existing files. Use the
 [report format table](../reference/cli.md#10-output-formats) to distinguish
 requested exports from standard bundle contents.
@@ -453,8 +487,8 @@ observation and follow it to the consumers.
 
 1. **Capture.** Identify the parser that has the original bytes. Keep an
    unavailable value distinct from a measured zero.
-2. **Model.** Check [`Evidence.certificate`](../../src/qureddy/core/certificate.py)
-   and the [existing types](../architecture/data-model.md). A fact needed
+2. **Model.** Check [`Evidence.certificate`](../../src/qureddy/core/models.py)
+   and its [`CertificateDetails` type](../../src/qureddy/core/certificate.py). A fact needed
    after a JSON reload belongs in the shared record.
 3. **Assess.** Attach conclusions to the relevant asset and supporting
    records. Keep shared references in the registry. Apply a grade only
