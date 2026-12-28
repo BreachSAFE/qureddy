@@ -21,12 +21,15 @@ for rule guidance, weakness mappings and exported identifiers.
 1. [Document contract](#1-document-contract)
 2. [Top-level fields](#2-top-level-fields)
 3. [Scan metadata](#3-scan-metadata)
+   - [Build provenance](#build-provenance)
 4. [Target](#4-target)
 5. [Dependencies](#5-dependencies)
+   - [Coverage receipts](#51-coverage-receipts)
 6. [Assets](#6-assets)
 7. [Evidence](#7-evidence)
 8. [Probe result](#8-probe-result)
 9. [Findings](#9-findings)
+   - [Finding registry](#finding-registry)
 10. [Summary](#10-summary)
 11. [Enumerated values](#11-enumerated-values)
 12. [SSH example](#12-ssh-example)
@@ -92,6 +95,7 @@ flowchart TD
 | `starttls_mode` | optional string | Selected STARTTLS mode, omitted for direct TLS |
 | `total_attempts` | integer | Number of scanner probe attempts represented |
 | `duration_ms` | optional non-negative integer | TLS wall time from scan start to completion, in milliseconds |
+| `provenance` | optional object | [Build provenance](#build-provenance) supplied by the scanner environment |
 
 TLS counts group and TLS 1.3 suite attempts, including retries, one certificate
 fetch and one sweep per attempted runtime and legacy protocol. Individual
@@ -99,7 +103,24 @@ cipher rows do not add attempts. Skipped work contributes zero. The first
 certificate observation records the fetch duration once for the entire
 chain, including when no certificate was available.
 
-Identifiers and timestamps are intentionally different across runs.
+### Build provenance
+
+When present, [`scan.provenance`](../../src/qureddy/core/probe_models.py)
+describes the scanner build. The [metadata builder](../../src/qureddy/scanners/common/metadata.py)
+reads these values from the environment. It does not inspect Git or
+verify the running image.
+
+| Field | Type | Source |
+| --- | --- | --- |
+| `distribution` | string | `QUREDDY_DISTRIBUTION`. If unset, `container` when a digest is available and `unknown` otherwise. |
+| `source_revision` | string or null | `QUREDDY_SOURCE_REVISION` or `BUILD_COMMIT` |
+| `source_dirty` | boolean or null | `QUREDDY_SOURCE_DIRTY`. Unset gives `null`, a case-insensitive `true` gives `true` and any other supplied value gives `false`. |
+| `container_digest` | string or null | `QUREDDY_CONTAINER_DIGEST` or `IMAGE_DIGEST` |
+
+The [saved JSON report](../../tests/artifacts/reports/delivery.json) records
+`source_dirty: false` and `container_digest: null`. Its [CBOM](../../tests/artifacts/reports/delivery.cdx.json)
+retains the string `"false"` and omits the digest. See the
+[run-level properties](cbom.md#run-level-provenance) for the corresponding names.
 
 ## 4. Target
 
@@ -177,7 +198,8 @@ Runtime lanes overlap, so adding their durations can exceed scan wall time.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `id` | string | Per-run asset identifier |
+| `id` | string | Logical asset identifier referenced by observations and findings |
+| `identity_hash` | optional string | Full SHA-256 of the [asset identity](../architecture/scan-identity.md) |
 | `asset_type` | string | Examples include `tls.endpoint`, `ssh.endpoint`, `ike.endpoint`, `dns.domain` and `email.domain` |
 | `locator` | string | Canonical asset locator. Wallets identify the account, for example `btc:mainnet:<address>` or `eth:<address>`. The provider remains in `target.locator`. |
 | `display_name` | string | Asset display name, including the account for wallets |
@@ -191,7 +213,7 @@ Runtime lanes overlap, so adding their durations can exceed scan wall time.
 | `bom_ref` | string or null | Cross-format reference when assigned |
 | `oid` | string or null | Object identifier when observed |
 | `nist_quantum_security_level` | integer `0..5` or null | Security level when established |
-| `protocol_identifiers` | array of objects | Namespaced wire identifiers preserved from the observation; each object has `namespace`, `value`, and `case_sensitive` |
+| `protocol_identifiers` | optional array of objects | Protocol version and requested STARTTLS mode when present. Each [identifier](crypto-registry.md#2-read-a-protocol-identifier) has `namespace`, `value` and `case_sensitive`. |
 
 Null means that the scan did not establish the value at this model location.
 It is not a favorable or unfavorable result.
@@ -200,7 +222,8 @@ It is not a favorable or unfavorable result.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `id` | string | Per-run evidence identifier |
+| `id` | string | Identifier for this occurrence of an observation |
+| `identity_hash` | optional string | Full SHA-256 of the evidence identity. Repeated occurrences can share this hash. |
 | `asset_id` | string | Reference to `assets[].id` |
 | `evidence_type` | string | Producer-defined evidence class |
 | `email` | optional object | DKIM signature, delivery context, MTA-STS retrieval or saved Postmaster report |
@@ -214,20 +237,26 @@ It is not a favorable or unfavorable result.
 | `dns.tlsa_malformed` | optional boolean | Present and true when a positive TLSA answer contains a malformed association. A usable association in the same answer still takes precedence. |
 | `observation_type` | enum | How the fact was obtained |
 | `source` | string | Producer or observation source |
+| `runtime` | string or null | Collector runtime associated with the observation |
 | `protocol` | string | Observed protocol. DNS evidence uses `dns` even on an email asset. |
 | `protocol_version` | string or null | Observed protocol version |
-| `protocol_identifiers` | array of objects | Namespaced protocol, suite, group, or transform identifiers; unknown values use namespace `unknown` |
+| `protocol_identifiers` | optional array of objects | Namespaced protocol, suite, group, transform or STARTTLS identifiers |
 | `cipher_suite` | string or null | Observed cipher suite |
 | `algorithm` | string or null | Exact algorithm name for a named observation |
+| `oid` | string or null | Object identifier for a recognized algorithm |
+| `classical_security_level` | optional integer | Classical security strength in bits when established |
+| `classification_status` | optional enum | [Metadata resolution](crypto-registry.md#3-interpret-classification-status) for this observation |
 | `primitive` | string or null | Primitive classification when known |
 | `parameter_set_identifier` | string or null | Standard parameter identifier when known |
 | `nist_quantum_security_level` | integer `0..5` or null | Security level when established |
 | `negotiated_group` | string or null | Group reported by the protocol collector. Always null for SSH KEXINIT offers. |
 | `handshake_signature` | string or null | Live TLS CertificateVerify signature algorithm |
 | `handshake_hash` | string or null | Hash reported for the live TLS CertificateVerify signature |
-| `key_bits` | positive integer or null | Observed ephemeral public-key size |
+| `key_bits` | positive integer or null | Key size for the observation. Certificate signature records use verified signer bits only. |
+| `public_key`, `public_key_format` | strings or null | Observed public key in hexadecimal and its encoding |
+| `server_software`, `server_version` | strings or null | Product and version from an SSH server banner |
 | `certificate` | object or absent | Parsed certificate facts for observed `tls.cert.signature` evidence |
-| `probe_role` | string or null | `hybrid_readiness`, `classical_control`, or `ciphersuite_coverage` for relevant TLS probes |
+| `probe_role` | string or null | `hybrid_readiness`, `classical_control`, `hybrid_coverage`, `pure_pq_coverage` or `ciphersuite_coverage` for TLS probes |
 | `expected_group` | string or null | Group requested by a TLS probe |
 | `ike_exchange_mode` | enum or absent | `ikev1_main`, `ikev1_aggressive`, or `ikev2` |
 | `transport` | enum or absent | IKE wire transport, currently `udp` or `nat_t` |
@@ -337,7 +366,7 @@ The parser's internal input field is excluded from serialized JSON.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `id` | string | Per-run finding identifier |
+| `id` | string | Identifier for this occurrence of a conclusion |
 | `asset_id` | string | Reference to `assets[].id` |
 | `evidence_ids` | non-empty array | References to supporting evidence |
 | `rule_id` | string | Stable rule identifier |
@@ -359,6 +388,9 @@ The parser's internal input field is excluded from serialized JSON.
 | `readiness` | enum | Readiness interpretation |
 | `confidence` | enum | `high`, `medium`, or `low` |
 | `algorithm` | string or null | Interpreted algorithm |
+| `runtime` | string or null | Collector runtime associated with the finding |
+| `classical_security_level` | optional integer | Classical security strength in bits when established |
+| `classification_status` | optional enum | [Metadata resolution](crypto-registry.md#3-interpret-classification-status) for this finding |
 | `primitive` | string or null | Interpreted primitive |
 | `parameter_set_identifier` | string or null | Parameter identifier |
 | `key_size` | integer or null | Key size |
@@ -367,7 +399,7 @@ The parser's internal input field is excluded from serialized JSON.
 | `negotiated_group` | string or null | Group linked to the finding |
 | `bom_ref` | string or null | Cross-format reference |
 | `oid` | string or null | Object identifier |
-| `protocol_identifiers` | array of objects | Namespaced identifiers carried from the supporting evidence |
+| `protocol_identifiers` | optional array of objects | Distinct identifiers from all supporting evidence |
 | `nist_quantum_security_level` | integer `0..5` or null | Established security level |
 | `ike_exchange_mode` | enum or absent | One unanimous IKE exchange mode |
 | `ike_exchange_modes` | array of enums | All IKE modes supporting a multi-mode finding |
@@ -790,12 +822,14 @@ nested fields. Consumers must:
 - use the process exit code for scan completion;
 - preserve `unknown` and `not_testable`.
 
-Asset identifiers are stable logical identities. They use the `qr-asset-` prefix
-and remain unchanged when the same normalized target is scanned again. Scan
-identifiers use the `qr-scan-` prefix and identify one execution, so they change
-on every rerun. The scan identifier carries a bounded target hint and timestamp;
-the random suffix provides uniqueness. Evidence and finding identity migration is
-tracked separately in issue #1331.
+Group reports from one execution by `scan.scan_id`. A new run gets a new
+`qr-scan-` identifier and timestamps, even with `--deterministic`. That
+flag affects [CBOM rendering](cbom.md#13-reproducibility).
+
+Use `asset_id` and `evidence_ids` to follow links within a report. Across
+runs, compare the [identity hashes](../architecture/scan-identity.md)
+on assets and evidence and the `finding_hash` on conclusions. Keep each
+occurrence when a hash repeats.
 
 ## 15. Related documentation
 

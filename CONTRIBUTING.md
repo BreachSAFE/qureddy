@@ -13,7 +13,7 @@
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?style=flat-square&logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
 [![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64?style=flat-square&logo=ruff&logoColor=black)](https://docs.astral.sh/ruff/)
 [![Type Checked: mypy strict](https://img.shields.io/badge/type%20check-mypy%20strict-blue?style=flat-square)](https://mypy-lang.org/)
-[![Coverage](https://img.shields.io/badge/coverage-%E2%89%A580%25-brightgreen?style=flat-square)](pyproject.toml)
+[![Coverage threshold of 90%](https://img.shields.io/badge/coverage%20threshold-90%25-blue?style=flat-square)](pyproject.toml)
 [![QuReddy Use and Sharing License 1.0](https://img.shields.io/badge/license-QuReddy%201.0-blue?style=flat-square)](LICENSE)
 
 Use [GitHub Issues](https://github.com/BreachSAFE/qureddy/issues) for feedback,
@@ -87,10 +87,10 @@ just setup
 uv sync --locked --python 3.15 --extra dev
 
 # Install pre-commit hooks (one-time, per docs/contributors/coding-rules.md §23)
-uv run pre-commit install
+uv run --locked pre-commit install
 
 # Verify
-uv run qureddy --help
+uv run --locked qureddy --help
 just gates               # runs the full Tier 1 gate suite
 just hooks               # runs pre-commit hooks against all files (CI-equivalent local check)
 ```
@@ -103,8 +103,8 @@ You also need OpenSSL 3.5.x LTS (minimum 3.5.8) on your `PATH` for the TLS scann
 
 QuReddy's capability check exits 3 with a clear message when OpenSSL is missing or too old.
 
-Install stock `ike-scan` separately to run the live IKE path. QuReddy invokes
-the executable at runtime and does not distribute or link its GPL-licensed code.
+For a native installation, install stock `ike-scan` separately to collect live IKE evidence.
+The [container](Dockerfile) includes the executable. QuReddy invokes it as a subprocess.
 Use `just test-ike-live` with `QUREDDY_IKE_LIVE_TARGET` set to an authorized compatible responder.
 
 ## 4. Workflow
@@ -120,8 +120,8 @@ Use `just test-ike-live` with `QUREDDY_IKE_LIVE_TARGET` set to an authorized com
    ```
 
 6. **Open a PR.** Fill out the PR template. The audit checklist is non-negotiable.
-7. **Self-review your own diff.** The `audit-pr` skill output goes in the PR description.
-8. **CI must pass on all three platforms** (ubuntu, macos, windows) before merge.
+7. **Review the diff.** Record the checks and results in the [PR template](.github/PULL_REQUEST_TEMPLATE.md).
+8. **Verify platform coverage.** Check the [workflow matrix](.github/workflows/ci.yml) for the affected jobs. Report the operating systems you tested and identify any checks that did not run.
 9. **Squash-and-merge** is the default merge strategy.
 
 Before release work, run the repository-owned local gate:
@@ -151,12 +151,18 @@ Read `docs/contributors/coding-rules.md` and `docs/contributors/examples.md`. Th
 
 ## 6. Testing
 
-Per `docs/contributors/coding-rules.md` Section 9:
+Choose the command that matches the change. Record which checks ran.
 
-- Every test runs every time. No `@pytest.mark.skip`, no `@pytest.mark.acceptance`.
-- Network-dependent tests live in `tests/live/` and run on default `pytest`. `pytest-rerunfailures` absorbs hiccups.
-- Coverage minimum is 90%.
-- Fixtures under `tests/fixtures/` use real captured outputs, not synthetic stubs.
+| Command | Scope |
+| --- | --- |
+| `just docs` | Documentation structure, local anchors and Markdown style |
+| `just test-unit` | Excludes `tests/live/` and `tests/ike_lab/`. Enforces the 90% coverage floor. |
+| `just test-live` | Runs the network checks in `tests/live/test_live_targets.py` |
+| `just test-ike-live` | Uses an authorized IKE responder in the local lab |
+| `just test` | Runs the default suite with the 90% floor, including live and lab tests |
+
+`just gates` includes `just test`. See the [recipes](justfile) for the commands
+and the [review process](docs/contributors/review-process.md) for reporting retries.
 
 ### Local CLI regression tests
 
@@ -269,6 +275,6 @@ See [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). The short version: be respectful
 review and release responsibilities that require maintainer approval. The repository's
 [`CODEOWNERS`](.github/CODEOWNERS) file routes changes to the maintainer automatically.
 
-Contributors do not need package-publishing credentials. Releases are built and published
-by the protected GitHub Actions release workflow after review and the repository release
-gate pass.
+Contributors do not need package-publishing credentials. Maintainers review the
+[local release evidence](docs/contributors/local-release-gate.md) and authorize publication.
+Verify the published files on the [releases page](https://github.com/BreachSAFE/qureddy/releases/latest).

@@ -11,72 +11,88 @@
 
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
-The repository-owned release gate is the authority for candidate artifacts. Run it from a
-clean checkout with Python 3.15.3:
+Use the [release gate](../../scripts/release_gate.py) to check one source
+revision and keep the resulting wheel, source distribution and evidence
+together. The command does not publish packages.
 
-```console
+## Contents
+
+1. [Secret-scan classification](#1-secret-scan-classification)
+2. [Run the gate](#2-run-the-gate)
+3. [Read the evidence](#3-read-the-evidence)
+
+## 1. Secret-scan classification
+
+Use a clean checkout with the full history leading to `HEAD`. The gate runs
+Gitleaks against that history. From the repository root, check both conditions.
+
+```bash
+git status --porcelain
+git rev-parse --is-shallow-repository
+```
+
+The first command should print nothing and the second should print `false`.
+If the checkout is shallow, fetch the missing history with
+`git fetch --unshallow origin` and repeat the check.
+
+Keep the default and project rules enabled in
+[.gitleaks.toml](../../.gitleaks.toml). Inspect any match at its introducing
+commit. For a reviewed false positive, record the exact commit, path,
+rule and line in [.gitleaksignore](../../.gitleaksignore) and update the
+[fingerprint test](../../tests/test_release_gate.py). A later commit can
+still trigger the rule. Keep sensitive values out of logs and reports.
+
+## 2. Run the gate
+
+Use Git, Bash, `just`, `uv` and CPython 3.15.3. Allow network access for
+tools, dependencies and the vulnerability audit. Save any earlier evidence
+you need outside the checkout first. Each run replaces
+`dist/release-evidence/`.
+
+```bash
 just release-gate
 ```
 
-The command downloads checksum-pinned `uv`, Gitleaks, and CycloneDX CLI binaries for the
-current supported platform. It creates an isolated environment, runs every blocking local
-check, builds one wheel and one sdist, inspects and clean-installs those exact bytes, and
-writes `dist/release-evidence/manifest.json`.
+The gate checks release metadata, downloads checksum-pinned tools and
+creates an isolated project environment. It runs source checks and the
+unit suite with a 90% coverage threshold, excluding `tests/live/` and
+`tests/ike_lab/`. It inspects the archives and installs each in a separate
+environment. The wheel supplies the CLI for smoke tests and
+[CBOM conformance](cbom-conformance.md).
 
 ```mermaid
 flowchart TD
     accTitle: Keep the local release decision with its evidence
-    accDescr: The release gate checks the candidate, including installation of the exact built archives. Keep the manifest with matching artifacts on success and inspect the failure manifest on an error or timeout.
+    accDescr: The gate checks the source and installs both built archives. Keep the manifest with the matching artifacts on success. On failure, inspect the manifest if one was written.
     Gate["Run just release-gate"]:::focus
     Gate --> Work["Check sources and build packages"]
     Work --> Install["Inspect and install the same archives"]
     Install --> Pass{"All checks passed?"}
     Pass -->|Yes| Archive["Keep artifacts and manifest together"]:::result
-    Pass -->|No| Failure["Inspect the failure manifest"]
+    Pass -->|No| Failure["Inspect failure details"]
     Gate -->|Timeout| Failure
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-Keep that manifest with the matching artifacts and publish verification
-information for the distributed files. [NIST SP 800-218, PS.2 and PS.3](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf#page=19)
-describe release integrity and archival practices.
+## 3. Read the evidence
 
-The `release-gate` GitHub Actions workflow runs on Linux and macOS. It checks
-out the full history, selects Python 3.15.3 and runs the same
-`scripts/release_gate.py` entry point. It uploads the manifest and available
-candidate artifacts even when the command fails.
+On success the command exits `0`. Inspect
+`dist/release-evidence/manifest.json` and match `source_commit` to the
+candidate. Require `outcome` to be `pass` and compare each entry in
+`artifacts` with the filename, size and SHA-256 digest of the corresponding
+file under `dist/release-evidence/dist/`.
 
-A failed or timed-out gate exits nonzero and still writes a machine-readable failure
-manifest. Public TLS probes and the real SSH self-scan run weekly or by explicit manual
-dispatch as advisory signals; they never block a pull request. Those jobs use the same
-checksum-verified OpenSSL 3.5.x LTS source build on Linux, macOS, and Windows. Public repository
-protection settings are administered separately and follow
-[coding-rules §27](coding-rules.md#section-27--branch-protection-and-merge-hygiene); they
-are not hidden inside this local command.
+The [manifest writer](../../scripts/release_support.py) records each
+command's status and exit code separately. The missing IKE tool check,
+for example, passes when the CLI exits `3`. For a failing check or a
+command timeout, inspect `error` and the last recorded command. A failure
+before the gate starts can leave no new manifest. Treat missing or stale
+evidence as unverified.
 
-## Contents
-
-1. [Secret-scan classification](#1-secret-scan-classification)
-
-## 1. Secret-scan classification
-
-Run the history check from a full clone. Confirm that
-`git rev-parse --is-shallow-repository` prints `false`. Use
-`git fetch --unshallow origin` if the checkout is shallow.
-
-Keep the default rules and project rules enabled in `.gitleaks.toml`.
-Record reviewed false positives in `.gitleaksignore` by exact commit, path,
-rule and line. A change on a later commit still gets checked.
-`tests/test_release_gate.py` verifies the complete fingerprint list.
-
-The 0.12.0 review identified three sources of public data.
-
-| Introducing commit | Evidence | Matches |
-| --- | --- | ---: |
-| `f7ad6bfdfa` | The Docker host alias in local examples in both READMEs | 8 |
-| `7414065fb6` | Upstream author attributions in `third_party/ike-scan/copyright` | 2 |
-| `7d2a3b3454` | The Ed25519 public key used in the simulated DKIM TXT answer in `tests/test_email_saved_signatures.py` | 1 |
-
-Inspect any new match at its introducing commit before classifying it.
-Keep sensitive values out of review logs and reports.
+The [release-gate workflow](../../.github/workflows/release-gate.yml) runs
+the same script on Linux and macOS for pull requests to `main` and manual
+dispatches. It attempts to upload the manifest and any available archives
+even on failure. A [published release](../../.github/workflows/release.yml)
+builds its own distributions. Verify the published files separately using
+the [release evidence guide](oss-standards.md#2-release-evidence).

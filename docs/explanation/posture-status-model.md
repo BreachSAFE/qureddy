@@ -72,21 +72,16 @@ Check the evidence for each probe before extending a verdict to other clients.
 
 ## 4. IKE scope boundary
 
-The stock IKE collector records proposal and response evidence. It leaves
-global `hndl_exposure` at `unknown` because it cannot establish the complete
-IPsec tunnel's authentication or traffic protection. A finding can still
-carry `quantum_vulnerable` readiness.
+The stock IKE collector records proposals and responses. A matching
+Main Mode selection describes Phase 1 policy. A rejection applies to one
+proposal. Silence leaves support unknown. See the
+[IKE examples](../how-to/scan-ike.md#5-interpret-the-result).
 
-[Issue #625](https://github.com/BreachSAFE/qureddy/issues/625) proposes
-a separate assessment for the IKE security association (IKE-SA).
-Only the global column below is implemented.
-
-| Observation | Global HNDL | Proposed scoped IKE-SA HNDL |
-|---|---|---|
-| Classical KE accepted | `unknown` | `at_risk` |
-| Hybrid KE accepted | `unknown` | `protected_defeasible` |
-| Silence or partial scan | `unknown` | `unknown` |
-| No classical result | `unknown` | `unknown` |
+A finding can carry `quantum_vulnerable` readiness while
+`summary.interpretation.hndl_exposure` stays
+[`unknown` for IKE](../../src/qureddy/scanners/common/signature_posture.py).
+The collector cannot establish peer authentication or the protection
+of traffic inside an IPsec tunnel.
 
 ## 5. Output contract
 
@@ -168,7 +163,7 @@ of publication checks instead.
 | Canonical value | Rich4 label | Operator meaning | Typical next step |
 |---|---|---|---|
 | `quantum_safe` | `Quantum Safe: OK` | Pure post-quantum protection was observed | Continue monitoring |
-| `transitional_hybrid` | `Hybrid: OK` | Hybrid post-quantum and classical protection was observed | Continue migration and monitor fallback |
+| `transitional_hybrid` | `Hybrid: OK` | TLS negotiated a hybrid exchange or SSH advertised one | Review the observation type and classical alternatives |
 | `quantum_vulnerable` | `Quantum Vulnerable: REVIEW` | Classical key establishment or downgrade exposure was observed | Review key exchange and fallback |
 | `classically_weak` | `Classically Weak: REVIEW` | Broken or severely weak classical crypto was observed | Remediate first |
 | `unknown` | `Unknown: REVIEW` | Evidence was insufficient to determine posture | Resolve probe or dependency limitations |
@@ -203,12 +198,13 @@ flowchart TD
 |---|---|---|---|
 | TLS 1.3 negotiated `X25519MLKEM768` | `transitional_hybrid` | `info` | Positive hybrid observation |
 | TLS 1.3 classical control accepted `X25519` | `quantum_vulnerable` | `low` | Classical fallback remains available |
-| TLS 1.0 or TLS 1.1 offered | `quantum_vulnerable` | `medium` | Deprecated protocol exposure |
+| TLS 1.0 or TLS 1.1 offered | `classically_weak` | `medium` | Deprecated protocol exposure |
 | TLS 1.0 accepted `DES-CBC3-SHA` | `classically_weak` | `critical` | Weak cipher on a deprecated protocol |
-| Certificate uses RSA or ECDSA | `not_applicable` | `info` | Classical authentication evidence |
+| Certificate issuer used RSA or ECDSA | `not_applicable` | `info` | Issuer signature observation |
 
-Use the severity column for urgency. Protocol colors in the evidence table
-indicate protocol age.
+The [legacy TLS rules](../../src/qureddy/scanners/tls/_legacy_findings.py)
+keep protocol and cipher findings separate. A deprecated version and a
+weak cipher on that version can produce both rows in the same report.
 
 ### 7.5 Evidence-state translation
 
@@ -218,7 +214,7 @@ indicate protocol age.
 | `offered` | Offered | The endpoint exposed or accepted the option in a capability sweep |
 | `observed` | Observed | Direct evidence was collected, such as a certificate signature |
 | `inferred` | Inferred | The result was derived from protocol facts |
-| `not_offered` | Not offered | The endpoint explicitly did not offer the tested option |
+| `not_offered` | Not offered | The peer declined the option or a completed sweep found no acceptance |
 | `not_testable` | Not testable | The scanner could not perform the test |
 | `no_response` | No response | The endpoint did not provide a usable response |
 
@@ -235,7 +231,7 @@ flowchart TD
     Kind -->|Capability| Option{"Option available?"}
     Kind -->|Other fact| Source{"How established?"}
     Option -->|Yes| Offered["Offered"]
-    Option -->|Explicit rejection| Rejected["Not offered"]
+    Option -->|No| Rejected["Not offered"]
     Source -->|Directly| Observed["Observed"]
     Source -->|By deduction| Inferred["Inferred"]
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
@@ -271,32 +267,14 @@ finding's severity and the report's readiness separately.
 
 ### 7.8 Provenance and identifiers
 
-```mermaid
-flowchart TD
-    accTitle: Tracing identifiers through a scan
-    accDescr: Follow the scan and asset IDs to the evidence. The evidence records the runtime and probe role. A finding links to the rule ID and a stable hash for deduplication.
-    Scan["scan_id"] --> Asset["asset_id"]
-    Asset --> Evidence["evidence_id"]:::focus
-    Evidence --> Runtime["runtime"]
-    Evidence --> Finding["finding_id"]
-    Evidence --> Probe["probe_role"]
-    Finding --> Rule["rule_id"]
-    Finding --> Hash["finding_hash"]:::result
-    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
-    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
-```
+In native JSON, match `findings[].evidence_ids` to `evidence[].id`.
+Read the source, runtime and probe role on the linked observation.
+`findings[].rule_id` identifies the rule that interpreted it.
 
-| Identifier | Purpose |
-|---|---|
-| `scan_id` | One scanner execution against a target |
-| `asset_id` | Stable identity of the endpoint or account |
-| `evidence_id` | One observed fact or probe result |
-| `finding_id` | One finding instance in one scan |
-| `finding_hash` | Stable finding content identity for deduplication |
-| `rule_id` | Policy rule that produced the finding |
-
-A rerun receives a new `scan_id` while retaining the same deterministic `asset_id` when the
-target identity is unchanged.
+Use `scan.scan_id` to group reports from one execution. Compare
+`assets[].identity_hash` and `findings[].finding_hash` across runs.
+The [scan identity guide](../architecture/scan-identity.md) explains
+when those hashes change.
 
 ### 7.9 Cross-format contract
 

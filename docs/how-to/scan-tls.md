@@ -13,7 +13,10 @@
 
 [![Diátaxis how-to](https://img.shields.io/badge/Di%C3%A1taxis-how--to-2ea44f?style=flat-square)](https://diataxis.fr/how-to-guides/)
 
-`qureddy scan tls` checks a TLS endpoint's post-quantum cryptographic readiness. QuReddy probes both direct TLS connections and application-layer STARTTLS upgrades (SMTP, IMAP, LDAP, PostgreSQL, MySQL, and others). The scanner collects evidence on key exchange algorithms, cipher suites, certificate signatures, and identifies classical-only or weak paths. Results describe the endpoint observed at scan time; they are not a guarantee of future availability or security.
+Use `qureddy scan tls` to check which versions, key exchanges and
+cipher suites a listener accepts. Each scan makes several connections.
+Choose the connection mode for that port and replace each example host
+with a service you are authorized to test.
 
 ## Contents
 
@@ -28,48 +31,44 @@
 
 ## 1. Prerequisites
 
-Install QuReddy with Python 3.15 or newer. TLS scans require a separate OpenSSL 3.5.x LTS binary (minimum 3.5.8):
+[Install QuReddy](install.md) and OpenSSL 3.5.x LTS (minimum 3.5.8).
+Check the local executable before contacting a target.
 
-```bash
+```sh
 qureddy --version
-openssl version
-openssl list -tls1_3 -tls-groups | grep X25519MLKEM768
+qureddy capabilities
 ```
 
-If OpenSSL 3.5.x is not on `PATH`, select it explicitly:
-
-```bash
-export QUREDDY_OPENSSL=/absolute/path/to/openssl
-qureddy scan tls github.com
-```
-
-SSH scans do not require OpenSSL. See [How to scan an SSH endpoint](scan-ssh.md) for SSH-only targets.
+Confirm that the selected OpenSSL supports `X25519MLKEM768`. Set
+`QUREDDY_OPENSSL` to the absolute executable path if the wrong build
+is selected. A [capability check](../reference/cli.md#qureddy-capabilities)
+only reports what the local installation can test.
 
 ## 2. Scan a direct TLS endpoint
 
-Default port is 443. Scan a web endpoint:
+Use direct TLS when the server expects a TLS handshake immediately.
+HTTPS defaults to port 443. Specify the port for another listener,
+such as IMAP over TLS on 993.
 
-```bash
-qureddy scan tls github.com
+```sh
+qureddy scan tls www.example.org
+qureddy scan tls mail.example.org:993
 ```
 
-Scan a non-standard HTTPS port:
-
-```bash
-qureddy scan tls pq.cloudflareresearch.com:8443
-```
-
-The scanner probes three lanes:
-
-- **Hybrid PQ key exchange**: TLS 1.3 with `X25519MLKEM768` (best practice)
-- **Classical TLS 1.3**: baseline control group
-- **Legacy protocols**: TLS 1.0, 1.1, 1.2 enumeration and weak cipher detection
-
-The result records all three probe lanes so you can see the full posture: what a modern client gets, what legacy clients accept, and where the gaps are.
+Read each terminal report separately. QuReddy tests TLS 1.3 hybrid
+groups, pure ML-KEM groups and a classical X25519 control. It probes
+cipher suites separately, checks older TLS versions and records the
+certificates the server presents. Certificate inventory does not
+establish chain trust.
 
 ## 3. Scan a STARTTLS endpoint
 
-STARTTLS allows a client to request encryption on a cleartext application protocol. The endpoint starts with a plaintext exchange (SMTP `EHLO`, LDAP `StartTLSRequest`, etc.) and then upgrades to TLS.
+Use the cleartext port and the application's upgrade protocol. To check
+the IMAP service on port 143, request the IMAP upgrade before TLS.
+
+```sh
+qureddy scan tls mail.example.org:143 --starttls imap
+```
 
 ```mermaid
 flowchart TD
@@ -86,125 +85,75 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-Probe the cleartext service port with the application profile. Public endpoints can change or restrict access, so use an endpoint you are authorized to test:
+`scan.starttls_mode` records the requested upgrade. Check for a
+negotiated TLS session in `evidence[]` before concluding it worked.
+The [STARTTLS catalog](../reference/starttls-profiles.md#3-profile-catalog)
+lists all 14 modes. Some [cipher checks require direct TLS](../reference/starttls-profiles.md#5-failure-and-coverage-states).
 
-```bash
-qureddy scan tls smtp.gmail.com:587 --starttls smtp
-qureddy scan tls imap.gmail.com:143 --starttls imap
-qureddy scan tls pop.gmail.com:110 --starttls pop3
-qureddy scan tls conversations.im:5222 --starttls xmpp
-qureddy scan tls ftp.kernel.org:21 --starttls ftp
-```
-
-Supported profiles:
-
-| Profile | Port example | Upgrade command |
-|---|---|---|
-| `smtp` | 587 (submission) or 25 (MTA) | `STARTTLS` |
-| `imap` | 143 | `STARTTLS` |
-| `pop3` | 110 | `STLS` |
-| `ldap` | 389 | `StartTLSRequest` |
-| `postgres` | 5432 | `SSLRequest` |
-| `mysql` | 3306 | `CLIENT_SSL` capability |
-| `xmpp` | 5222 (client) or 5269 (server) | `STARTTLS` on stream |
-| `xmpp-server` | 5269 | `STARTTLS` on server stream |
-| `ftp` | 21 | `AUTH TLS` |
-| `lmtp` | 24 | `STARTTLS` |
-| `nntp` | 119 | `STARTTLS` |
-| `sieve` | 4190 | `STARTTLS` on ManageSieve |
-| `telnet` | 23 | `WILL STARTTLS` |
-| `irc` | 6667 | `STARTTLS` |
-
-The scanner records the application-layer upgrade handshake, the TLS session that follows, and the cryptographic posture of both. A successful CLI parse only confirms that the profile is accepted locally; inspect the result to determine whether the remote upgrade actually completed.
-
-A direct TLS scan on port 636 (LDAPS) or 993 (IMAPS) is **not** the same as STARTTLS on 389 or 143. Direct TLS connections skip the application upgrade exchange. Use `--starttls ldap` to test the upgrade path explicitly.
+For SMTP, use `scan tls` with `--starttls smtp` to examine TLS options.
+To check one connection with peer verification, follow the
+[SMTP walkthrough](scan/masterclass/email-security.md#check-a-live-smtp-connection).
 
 ## 4. Machine output
 
-All formats derive from one canonical scan result:
+To compare reports from the same scan, write a [bundle](../reference/cli.md#10-output-formats)
+to a fresh directory. Save the exit status before inspecting the files.
 
-```bash
-qureddy scan tls www.example.com --format json > tls.json
-qureddy scan tls www.example.com --format jsonl > tls.jsonl
-qureddy scan tls www.example.com --format cbom > tls.cdx.json
-qureddy scan tls www.example.com --format rich
-qureddy scan tls www.example.com --output-dir evidence/scan
+```sh
+qureddy scan tls mail.example.org:143 --starttls imap --output-dir reports/imap
 ```
 
-Each command starts a new scan. Use `--output-dir` to compare formats
-from one connection assessment. The default bundle contains `scan.json`,
-`scan.jsonl`, `scan.cdx.json`, `scan.csv`, `scan.rich.txt`, `scan.md`,
-`cbom.md` and `manifest.json`. Check the manifest for additional
-certificate files.
+Check `manifest.json` for the published files. Use `scan.json` for
+evidence and `scan.cdx.json` for the cryptographic inventory.
+For a single JSON document on stdout, run the following separately.
+It starts a new scan and sends diagnostics to stderr.
 
-For STARTTLS:
-
-```bash
-qureddy scan tls smtp.gmail.com:587 --starttls smtp --format json > smtp.json
-qureddy scan tls smtp.gmail.com:587 --starttls smtp --output-dir evidence/smtp-upgrade
+```sh
+qureddy scan tls www.example.org --format json > tls.json 2> tls.log
 ```
 
 ## 5. Read the verdict
 
-| Readiness | Meaning |
-|---|---|
-| `transitional_hybrid` | PQ hybrid key exchange available (`X25519MLKEM768`); current best practice |
-| `quantum_vulnerable` | classical key exchange only; harvest-now-decrypt-later exposure |
-| `classically_weak` | weak or deprecated cipher suites accepted; fix first |
+Open `reports/imap/scan.json` from the bundle. A completed scan can
+still have missing checks. Read the fields in this order.
 
-The scanner checks three dimensions:
+| Field | What to check |
+| --- | --- |
+| `scan.status`, `summary.failure_category` | Check for a collection error even if some probes succeeded. |
+| `coverage[]` | Inspect the scope, state and reason for each incomplete or skipped check. |
+| `evidence[]` | Compare `probe_role` and `expected_group` with `observation_type` and `negotiated_group`. A requested group alone establishes no peer support. |
+| `summary.readiness` and `summary.highest_severity` | A successful hybrid exchange can coexist with a critical finding. Review each finding separately. |
+| `summary.interpretation.hndl_exposure` | Check whether a classical fallback was also observed. |
 
-- **Key exchange**: Is a PQ hybrid group offered?
-- **Cipher suite**: Are strong authenticated encryption modes available?
-- **Certificate signature**: Which signature algorithms are present on the leaf and chain? RSA and ECDSA are classical signature algorithms; they are observed and reported, not classified as post-quantum-resistant.
-
-Each dimension contributes to the readiness assessment. A classical-only endpoint rates `quantum_vulnerable`. A hybrid endpoint that accepts weak ciphers for legacy clients still rates the cipher finding separately so you can distinguish the PQ readiness from the legacy exposure.
+For example, a successful `X25519MLKEM768` probe and a separate successful
+`X25519` control can produce `transitional_hybrid` readiness and
+`protected_defeasible` exposure. The [posture guide](../explanation/posture-status-model.md#3-many-to-many-examples)
+explains how the two observations contribute to the result.
 
 ## 6. Troubleshoot
 
-| Exit | Meaning | Action |
-| ---: | --- | --- |
-| `0` | Scan completed; inspect the structured result | Readiness or findings may warrant action |
-| `2` | Target unreachable, TLS handshake failed, or malformed response | Verify DNS, firewall, certificate chain, and OpenSSL output |
-| `3` | Local OpenSSL dependency missing, too old, or lacks `X25519MLKEM768` | Install OpenSSL 3.5.x LTS (minimum 3.5.8) or set `QUREDDY_OPENSSL` |
-| `4` | Target or option syntax is invalid | Correct the command |
-
-For detailed diagnostics:
-
-```bash
-qureddy scan tls example.com -vv
-```
-
-Diagnostic logs go to standard error. Keep stdout separate for machine parsing:
-
-```bash
-qureddy scan tls example.com --format json > scan.json 2> scan.log
-```
-
-If OpenSSL reports a capability error:
-
-```bash
-"${QUREDDY_OPENSSL:-openssl}" version
-"${QUREDDY_OPENSSL:-openssl}" list -tls1_3 -tls-groups
-```
-
-Confirm the version is 3.5.x (minimum 3.5.8) and the group list includes `X25519MLKEM768`.
+For [exit 2](../reference/exit-codes.md#2-the-codes), check the host, port,
+connection mode and [failure category](../reference/failure-categories.md).
+For exit `3`, repeat the local capability check. For exit `4`, check the
+target syntax, options and output path. Use `-vv` for diagnostic logs on
+stderr. The [timeout](../reference/cli.md#4-qureddy-scan-tls) applies to
+each probe, so the entire scan can take longer.
 
 ## 7. Custom SNI
 
-By default, QuReddy uses the hostname as the Server Name Indication (SNI). Override it when the certificate is bound to a different name:
+To reach a virtual host on a specific listener, supply its DNS name as
+Server Name Indication (SNI). The connection still goes to the IP address.
 
-```bash
-qureddy scan tls 192.0.2.10 --sni www.example.com
+```sh
+qureddy scan tls 192.0.2.10:443 --sni www.example.org
 ```
 
-This is common in multi-tenant hosting: the IP address doesn't match the certificate hostname, so explicit SNI tells the server which certificate to present.
+[Check the requested name and response](scan-ip-with-sni.md) separately.
+The command line alone cannot establish which virtual host replied.
 
 ## 8. Related documentation
 
-- [TLS service profiles reference](../reference/starttls-profiles.md)
-- [Exit codes reference](../reference/exit-codes.md)
-- [Use cases and live examples](use-cases.md)
-- [JSON output reference](../reference/json-schema.md)
-- [How to generate a CBOM](generate-a-cbom.md)
-- [CLI reference](../reference/cli.md)
+- [Compare evidence across scans](use-cases.md)
+- [Read JSON in CI](json-output-for-ci.md)
+- [Generate a CBOM](generate-a-cbom.md)
+- [CLI reference](../reference/cli.md#4-qureddy-scan-tls)

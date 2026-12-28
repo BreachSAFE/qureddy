@@ -18,8 +18,10 @@ the report.
 ## Contents
 
 1. [Root command](#1-root-command)
+   - [`qureddy capabilities`](#qureddy-capabilities)
 2. [`qureddy scan`](#2-qureddy-scan)
    - [Offline certificates](#offline-certificates)
+   - [DNS and email options](#dns-and-email-options)
    - [Mail domain DNS](#mail-domain-dns)
    - [SMTP server targets](#smtp-server-targets)
    - [Saved email evidence](#saved-email-evidence)
@@ -33,6 +35,9 @@ the report.
 8. [`qureddy scan image`](#8-qureddy-scan-image)
 9. [Target syntax](#9-target-syntax)
 10. [Output formats](#10-output-formats)
+    - [Nuclei and email exports](#nuclei-and-email-exports)
+    - [CSV examples](#csv-examples)
+    - [SARIF and OCSF fields](#sarif-and-ocsf-fields)
 11. [Output streams](#11-output-streams)
 12. [Exit codes](#12-exit-codes)
 13. [Environment variables](#13-environment-variables)
@@ -48,6 +53,8 @@ qureddy [OPTIONS] COMMAND [ARGS]...
 | --- | --- |
 | `-V`, `--version` | Print the version line and exit |
 | `-h`, `--help` | Print root help and exit |
+| `--email` | As the first argument, invoke [`scan email`](#dns-and-email-options) with the remaining arguments |
+| `--show-completion`, `--install-completion` | Print or install shell completion. These options are hidden in root help. |
 
 | Command | Meaning |
 | --- | --- |
@@ -55,7 +62,7 @@ qureddy [OPTIONS] COMMAND [ARGS]...
 | `scan` | Select TLS, SSH, IKE, certificate, DNS, email, wallet, directory or image scanning |
 | `capabilities` | Report target-free local QuReddy and OpenSSL capabilities |
 
-The version line is:
+`qureddy --version` prints one line.
 
 ```text
 BreachSAFE QuReddy <version> -- https://github.com/breachsafe/qureddy
@@ -80,7 +87,7 @@ These are local capabilities. A peer may support a different set.
 | `--timeout` | integer `1..300` | `30` | Timeout for each local capability command |
 | `-h`, `--help` | flag | n/a | Print capability help and exit |
 
-The JSON response uses schema `qureddy.capabilities.v1`:
+This example shows the `qureddy.capabilities.v1` response with shortened inventories.
 
 ```json
 {
@@ -103,8 +110,9 @@ The JSON response uses schema `qureddy.capabilities.v1`:
 }
 ```
 
-When local inspection fails, `status` is `failed`, `openssl.failure_category`
-identifies the typed local failure, and both `scanner` inventories are `null`.
+When local inspection fails, the command exits `3`. The JSON response has
+`status` set to `failed` and both `scanner` inventories set to `null`.
+Check `openssl.failure_category` for the local failure when available.
 The two OpenSSL support flags are absent when group inspection did not run.
 Only a completed group check can report `true` or `false`.
 
@@ -170,6 +178,29 @@ multi-certificate files retain the inventory. No trust path is validated.
 Reports include local paths. Review them before sharing.
 A missing path exits `4`, an unusable OpenSSL exits `3` and a scan with
 no readable certificate exits `2`.
+
+### DNS and email options
+
+```text
+qureddy scan dns [OPTIONS] SOURCE
+qureddy scan email [OPTIONS] TARGET [FILE]
+```
+
+`scan dns` accepts a mail domain, web origin or saved DNS snapshot.
+`scan email` accepts a domain, web origin, mailbox, SMTP endpoint,
+message, receipt or `-` for stdin. The shortcuts `qureddy scan DOMAIN` and
+`qureddy scan https://example.org/` select email. Use `scan dns` explicitly
+for the DNS-only assessment.
+
+| Option | Applies to | Meaning |
+| --- | --- | --- |
+| `--offline` | Both | Require saved input. For email this also disables configured profiles and automatic key lookup. |
+| `--evidence FILE` | Email | Supply a message or receipt in place of the second positional argument. Use `-` for stdin. |
+| `--dkim-key FILE` | Email | Verify a matching signature with a [saved TXT response](#saved-email-evidence). |
+| `--inbox URL` | Email | Collect one original from a [dedicated inbox](email-profiles.md#collect-an-original-from-a-test-inbox). Requires a domain alone. |
+| `--format`, `--output` (`-o`), `--output-dir` | Both | Choose [formats and destinations](#10-output-formats). The default is `rich4` on stdout. |
+| `--compact`, `--deterministic`, `--min-severity` | Both | Minify JSON or CBOM, omit per-run CBOM identity or filter Rich findings. |
+| `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | Both | Increase detail. Repeat `--verbose` for higher levels. |
 
 ### Mail domain DNS
 
@@ -270,9 +301,9 @@ file, a pipe, `--evidence`, `--inbox`, `--offline` or `--dkim-key`.
 
 ### Saved email evidence
 
-Run from the repository root. `qureddy --email` and `qureddy scan email` share one
-command. It infers the author from `From`, even when a third party signed the mail.
-For provider-only exports, it uses the Postmaster domain.
+Run these examples from the repository root. QuReddy infers the author
+from `From`, even when a third party signed the mail. For provider-only
+exports, it uses the Postmaster domain.
 
 ```sh
 mail=tests/fixtures/email
@@ -330,9 +361,8 @@ unsubscribe verdicts are independent from requirement rows. A zero-row CSV
 or empty Nuclei export can accompany a failed, incomplete or empty response.
 Check `coverage` in JSON or the final JSONL summary for the reason.
 
-Email defaults to `rich4`. The CSV leaves the domain port empty.
-See [output formats](#10-output-formats) for file names, bundle contents
-and report tools.
+See [Nuclei and email exports](#nuclei-and-email-exports) for importer settings,
+score fields and report limits.
 
 For saved key metadata use `RSA` with `rsa-sha256` or `Ed25519` with a 256-bit
 key and `ed25519-sha256` ([RFC 8463 §3](https://www.rfc-editor.org/rfc/rfc8463.html#section-3)).
@@ -342,25 +372,6 @@ In normalized Postmaster reports, use the
 [Google v2 metric filters](https://developers.google.com/workspace/gmail/postmaster/reference/rest/v2/MetricDefinition)
 for authentication, TLS direction and delivery errors. Supply an empty filter for
 spam rates. A domain, day and metric may have only one value per filter.
-
-JSONL includes a summary. Nuclei preserves each finding’s severity. Select
-**Nuclei Scan** with minimum severity **Info** in DefectDojo. Use a separate
-test engagement. Nuclei puts the canonical finding hash in `matcher-name`
-so DefectDojo can distinguish runtimes and ports on the same host. Read
-algorithms, versions and groups from `extracted-results`. Match evidence IDs
-within one scan and finding hashes across runs. Live observations can change
-evidence IDs between runs.
-
-CSV preserves the score of the subject behind each finding. For example,
-a message row and a DNS row can have different grades. Look for
-`quscore_smtp_tls_points`, `quscore_peer_points`, `quscore_signature_points`
-and `quscore_dkim_points` in `Description`. An absent contribution means
-there was no measurement. A zero means the assessment awarded no points.
-[Compare all nine recorded exports](../../tests/artifacts/README.md#2-compare-the-reports).
-
-Email HTML and PDF display the primary grade when available and label
-a separate DNS assessment in the recommendation. They preview up to three
-findings. Use JSON for the full evidence and score factors.
 
 ### Local mail DNS
 
@@ -486,7 +497,7 @@ qureddy scan tls [OPTIONS] TARGET
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `--sni` | text | target hostname | Override TLS Server Name Indication; required for IP targets that need a virtual host |
-| `--starttls` | `smtp`, `pop3`, `imap`, `ftp`, `xmpp`, `xmpp-server`, `telnet`, `irc`, `mysql`, `postgres`, `lmtp`, `nntp`, `sieve`, or `ldap` | none | Upgrade a cleartext service before TLS; use the service's cleartext port, such as SMTP `587` rather than implicit-TLS `465` |
+| `--starttls` | `smtp`, `pop3`, `imap`, `ftp`, `xmpp`, `xmpp-server`, `telnet`, `irc`, `mysql`, `postgres`, `lmtp`, `nntp`, `sieve`, or `ldap` | none | Use the listener’s [upgrade mode](starttls-profiles.md#3-profile-catalog) and pass its port explicitly. The default port remains `443`. |
 | `--openssl` | path | automatic | Select a supported OpenSSL 3.5.x LTS binary (minimum 3.5.8) |
 | `--skip-legacy-openssl` | flag | off | Skip the optional OpenSSL 1.0.2u helper. The primary runtime still runs its own probes. |
 | `--format` | [output format](#10-output-formats) | `rich` | Repeat to select several reports from one scan |
@@ -537,7 +548,7 @@ qureddy scan ike [OPTIONS] TARGET
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `--ike-scan` | path or command | `ike-scan` | Select the stock executable |
-| `--nat-t` | flag | off | Probe RFC 3947 framing on UDP/4500 first and use the target port as fallback per exchange mode |
+| `--nat-t` | flag | off | Try NAT-T on UDP/4500 first. For each mode with no observed reply, try the target port if it differs from 4500. |
 | `--source-port` | integer `0..65535` | `0` | QuReddy passes `0` to `ike-scan --sport` for an ephemeral port in either mode. Specify a fixed source port if required. |
 | `--format` | [output format](#10-output-formats) | `rich` | Repeat to select several reports from one scan |
 | `--output`, `-o` | path | format default | Name one file or select a directory for the requested formats |
@@ -548,7 +559,7 @@ qureddy scan ike [OPTIONS] TARGET
 | `-v`, `-vv`, `-vvv`, `--v`, `--vv`, `--vvv`, `--verbose` | count | `0` | Select INFO, DEBUG, or command traceability detail; `--verbose` is repeatable |
 | `--json-logs` | flag | off | Write structured diagnostic logs to standard error |
 | `-q`, `--quiet` | flag | off | Suppress non-error diagnostic logs |
-| `--deterministic` | flag | off | Omit per-run CBOM identity for stable bytes |
+| `--deterministic` | flag | off | Omit per-run CBOM identity and timing. Native JSON keeps its scan ID and timestamps |
 | `-h`, `--help` | flag | n/a | Print IKE help and exit |
 
 Examples:
@@ -620,17 +631,15 @@ qureddy scan dir [OPTIONS] REFERENCE
 | `--output` | path | standard output | Write Theia's CycloneDX CBOM to a file; standard output stays empty |
 | `-h`, `--help` | flag | n/a | Print directory-scan help and exit |
 
-`QUREDDY_THEIA`, when set, selects the `cbomkit-theia` executable instead of
-the copy found on `PATH`. The command emits CycloneDX only; diagnostics remain
-on standard error.
+Directory and image scans both return Theia’s inventory. The
+[adapter](../../src/qureddy/scanners/artifact/adapter.py) checks for a JSON
+object with `bomFormat` set to `CycloneDX` and a string `specVersion`.
+Full schema validation is separate. `--output` preserves Theia’s bytes.
+On stdout the CLI adds a final newline if needed. Diagnostics go to stderr.
 
-The command inventories artifact bytes with Theia and emits Theia's validated CycloneDX CBOM
-unchanged. Diagnostics are written to standard error.
-
-The artifact lane preserves the `specVersion` and component model supplied by
-Theia. It does not apply QuReddy's endpoint CBOM renderer.
-
-Example:
+Theia failures, including a missing executable or a timeout, exit `2`.
+An unwritable output file exits `4`. To inventory a readable directory,
+replace the example path with your own.
 
 ```bash
 qureddy scan dir /opt/application --output application.cdx.json
@@ -652,15 +661,9 @@ qureddy scan image [OPTIONS] REFERENCE
 | `--output` | path | standard output | Write Theia's CycloneDX CBOM to a file; standard output stays empty |
 | `-h`, `--help` | flag | n/a | Print image-scan help and exit |
 
-`QUREDDY_THEIA`, when set, selects the `cbomkit-theia` executable instead of
-the copy found on `PATH`. Image scans also require access to the image runtime,
-normally through the Docker socket described in the Docker guide.
-
-The command requires Theia's image runtime access. In the container, this normally means a
-read-only Docker socket mount plus access to its socket group. It emits Theia's validated
-CycloneDX CBOM unchanged and writes diagnostics to standard error.
-
-Example:
+Theia must be able to access the image. See the [Docker setup](../how-to/docker.md#5-run-an-artifact-scan)
+for local daemon access. The [directory command’s output and error rules](#7-qureddy-scan-dir)
+also apply here. Replace the image reference with one you can read.
 
 ```bash
 qureddy scan image ghcr.io/example/application:latest --output application.cdx.json
@@ -736,9 +739,10 @@ Directory and image scans produce a CycloneDX CBOM through Theia.
 
 Repeat `--format` to collect once and write selected files from that result.
 QuReddy writes each format once. Both `--format rich` and `--format rich4`
-use the Rich4 renderer. A single `--format rich` terminal report adds an
-alias warning on stderr. Use `--format rich4` to skip the warning. Selecting
-both in file mode produces one `scan.rich.txt`. HTML and PDF use the same CBOM.
+use the Rich4 renderer. A standalone `rich` report adds an alias warning
+on stderr, including when `rich` is the command default. Use `--format rich4`
+to skip the warning. Selecting both in file mode produces one `scan.rich.txt`.
+HTML and PDF requested together use the same CBOM.
 
 | Destination | What QuReddy writes |
 | --- | --- |
@@ -771,13 +775,16 @@ contains `certificate.pem` and `evidence.csv`. Review certificates,
 hostnames and local paths before sharing the [reports](../how-to/sample-output.md).
 
 Request `--format nuclei`, `sarif`, `ocsf`, `html` or `pdf` to add those
-files to a bundle. For DefectDojo **Nuclei Scan**, import
-`scan.nuclei.jsonl`. The native `scan.jsonl` includes a summary that
-the Nuclei parser does not expect.
+files to a bundle. The [manifest](host-integration.md) covers the files
+QuReddy wrote. Check the exit code and scan status separately.
 
-Where available, `--compact` minifies JSON or CBOM. `--min-severity`
-filters the standalone Rich findings table. A standard bundle always
-includes the full Rich report and all findings.
+TLS, SSH, IKE, certificate, DNS and email scans also accept these options.
+
+| Option | Effect |
+| --- | --- |
+| `--compact` | Minifies JSON and CBOM. JSONL already contains one object per line. |
+| `--deterministic` | Produces [repeatable CBOM bytes](cbom.md#13-reproducibility) for an unchanged result and formatting. New observations can change the digest. Native JSON retains the run ID and timestamps. |
+| `--min-severity LEVEL` | Filters the standalone Rich findings table to `info`, `low`, `medium`, `high` or `critical` and above. A standard bundle keeps the full Rich report. |
 
 The [Docker build](../how-to/docker.md#save-html-and-pdf-together) includes
 the report tools. For a native install, build
@@ -785,6 +792,28 @@ the report tools. For a native install, build
 and put the binary on PATH. PDF output needs WeasyPrint. Email PDF validation
 also needs Poppler's `pdftotext`. If an old converter drops a number or the
 assessment scope, QuReddy rejects the document before writing it.
+
+### Nuclei and email exports
+
+Import `scan.nuclei.jsonl` with **Nuclei Scan** and minimum severity **Info**
+in a separate DefectDojo engagement. The native `scan.jsonl` includes
+a summary the Nuclei parser does not expect. Nuclei preserves each
+finding’s severity and puts its hash in `matcher-name` so DefectDojo
+can distinguish runtimes and ports on the same host. Read
+algorithms, versions and groups from `extracted-results`. Match evidence IDs
+within one scan and finding hashes across runs. Live observations can change
+evidence IDs between runs.
+
+Email CSV leaves the port empty for a domain. Each finding carries its
+subject’s score, so a message row and a DNS row can have different grades. Look for
+`quscore_smtp_tls_points`, `quscore_peer_points`, `quscore_signature_points`
+and `quscore_dkim_points` in `Description`. An absent contribution means
+there was no measurement. A zero means the assessment awarded no points.
+[Compare all nine recorded exports](../../tests/artifacts/README.md#2-compare-the-reports).
+
+Email HTML and PDF display the primary grade when available and label
+a separate DNS assessment in the recommendation. They preview up to three
+findings. Use JSON for the full evidence and score factors.
 
 ### CSV examples
 
@@ -893,14 +922,19 @@ errors (`70`), see the [exit code reference](exit-codes.md#2-the-codes).
 | `QUREDDY_EMAIL_DIR` | Email | Directory containing domain profiles and optional public keys |
 | `QUREDDY_EMAIL_INBOX` | Email | MailHog or IMAPS URL for a dedicated inbox |
 | `QUREDDY_EMAIL_USER` | Email | IMAPS login. Enter the app password at the terminal prompt. |
-| `QUREDDY_OPENSSL` | TLS | OpenSSL path used when `--openssl` is absent |
+| `XDG_CONFIG_HOME` | DNS and email | Base directory for [resolver configuration](email-profiles.md#use-a-trusted-dns-validator), normally `~/.config` |
+| `QUREDDY_OPENSSL` | TLS, capabilities and email | OpenSSL path when there is no explicit override. Wallet certificate checks try this path first. |
 | `QUREDDY_LEGACY_OPENSSL` | TLS | Override discovery of the optional OpenSSL 1.0.2 compatibility helper |
 | `QUREDDY_RUNTIME_DIR` | TLS | Set the managed runtime root, normally `~/.cache/qureddy` |
 | `QUREDDY_THEIA` | Directory and image artifact scans | `cbomkit-theia` path used instead of the executable on `PATH` |
 | `QUREDDY_ESPLORA_URL` | Bitcoin, Litecoin wallet | Replace the public Esplora indexer base URL |
 | `QUREDDY_ETH_RPC` | Ethereum wallet | Replace the public Ethereum JSON-RPC endpoint |
-| `QUREDDY_BLOCK_INTERNAL_TARGETS` | TLS, SSH, and IKE | Set to `1` to reject literal internal, loopback, link-local, reserved, multicast, unspecified, and known metadata-hostname targets before probing |
+| `QUREDDY_BLOCK_INTERNAL_TARGETS` | TLS, SSH, IKE and image | Set to `1` to reject internal IP literals and known metadata hostnames. Image scans also check the registry’s resolved addresses. |
 | `NO_COLOR` | Rich output and logs | Any value disables ANSI color |
+
+The [build provenance fields](json-schema.md#build-provenance) also read
+`QUREDDY_DISTRIBUTION`, `QUREDDY_SOURCE_REVISION`, `QUREDDY_SOURCE_DIRTY`
+and `QUREDDY_CONTAINER_DIGEST` when supplied.
 
 For TLS, `--openssl` takes precedence over `QUREDDY_OPENSSL`. Without
 either override, QuReddy checks [platform candidates](../../src/qureddy/scanners/tls/openssl_probe/resolver.py)

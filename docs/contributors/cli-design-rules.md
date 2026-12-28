@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: LicenseRef-QuReddy-1.0 -->
 
-# CLI Design Rules — BreachSAFE QuReddy
+# CLI design rules
 
 <a href="https://breachsafe.io/qureddy">
   <picture>
@@ -13,120 +13,68 @@
 
 [![Contributor guide](https://img.shields.io/badge/QuReddy-contributor%20guide-6e7781?style=flat-square)](../README.md#3-contributor-documentation)
 
-These are the conventions every QuReddy CLI surface follows: root command, every subcommand, every flag, every exit code. They apply to humans, AI agents, and reviewers. They are the operational form of the canonical CLI design literature ([clig.dev](https://clig.dev), [POSIX `getopt(3)`](https://pubs.opengroup.org/onlinepubs/9699919799/functions/getopt.html), [GNU Coding Standards §4.7](https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html), [no-color.org](https://no-color.org)).
-
-Where a rule below carries no citation, it is a **QuReddy-specific decision** with the rationale stated inline.
-
-This document covers *how the CLI behaves*. It does not cover *what the CLI scans* (that is the scanner code under `src/qureddy/scanners/`) or *what the help text says* (that is per-PR copywriting). Propose a rule change by opening a public issue and taking the reviewer pass in [`review-process.md`](review-process.md); the maintainer records the accepted decision in the local decision ledger.
-
-QuReddy's CLI is **Typer + Rich + structlog** running on top of **Click 8**. Rules below cite the Typer/Click idioms they translate to. When in doubt, the rule wins; the implementation follows it.
-
-> **Tracker provenance.** Historical implementation records are context, not
-> public authority. The shipped contract is defined by the
-> [CLI reference](../reference/cli.md), the
-> [exit-code reference](../reference/exit-codes.md), current source and tests,
-> and the canonical public
-> [release documentation issue](https://github.com/breachsafe/qureddy/issues/35).
-> **Why this matters.** The shipped `scan tls` and `scan ssh` commands share one command-group convention, output contract, and exit-code surface. New scanner work must follow the same reviewable rules.
+Use these rules when changing command parsing, diagnostics or report
+delivery. The [CLI reference](../reference/cli.md) lists each command's
+options. The [exit codes](../reference/exit-codes.md) are part of the
+public interface.
 
 ## Contents
 
-1. [Universal CLI conventions](#1-universal-cli-conventions)
-2. [Python and Typer-specific conventions](#2-python--typer-specific-conventions)
-3. [QuReddy-specific decisions](#3-qureddy-specific-decisions)
-4. [Scope exclusions](#4-what-this-document-does-not-cover)
-5. [References](#5-references)
+1. [Commands and options](#1-commands-and-options)
+2. [Typer and validation](#2-typer-and-validation)
+3. [Output and exit status](#3-output-and-exit-status)
+4. [Verbosity and errors](#4-verbosity-and-errors)
 
----
+## 1. Commands and options
 
-## 1. Universal CLI Conventions
+Keep scanning commands under `qureddy scan`. Give each scanner a name
+that identifies its input. Use positional arguments for the input and
+named options for settings such as `--sni`. Keep documented shortcuts
+in the [root group](../../src/qureddy/cli/main.py) so they reach the
+same parser as the explicit command.
 
-These rules apply to every Unix-style CLI. They are **not** QuReddy-specific.
+- Give options descriptive long names. Reserve short forms for frequent
+  operations, such as `-o` for `--output` where supported. The shared
+  format selector is `--format`.
+- Use presence flags for Boolean switches and document their defaults.
+  Document ranges, units and conflicts in command help.
+- Keep root help focused on discovery, group help on scanner selection
+  and command help on valid inputs, examples and failure modes.
+- Explicit `--help` and the root `--version` or `-V` write to stdout
+  and exit `0`. Keep the version banner on one line. A version flag
+  after a subcommand produces a root-level hint and exit `4`.
 
-**Rule 1.1 — `--help` always exits 0 and writes to stdout.**
-A user running `qureddy --help` is asking for information; that is success. Help is grep-able and pipe-able. Citation: [clig.dev "Help"](https://clig.dev/#help).
+## 2. Typer and validation
 
-**Rule 1.2 — `--version` is a required surface, exits 0, writes to stdout.**
-Both `--version` and the short form `-V` (capital, per GNU §4.7) print the version banner and nothing else. The banner must be machine-parseable: a single line, predictable shape, version string at a fixed offset.
+Use `Annotated` to separate parameter types and Typer metadata.
+Reuse [shared option declarations](../../src/qureddy/cli/_options.py)
+such as `TargetArg`, `SniOpt` and `FormatOpt`. Set defaults on the command
+signature. Extract a shared declaration when three or more commands need
+the same option.
 
-**Rule 1.3 — Three-tier help structure.**
-`qureddy --help` is the root help: subcommand list, global flags, environment variables, exit-code summary. `qureddy scan tls --help` and `qureddy scan ssh --help` are subcommand help: every flag for that command, examples, and exit codes that command can emit. Citation: [clig.dev "Tiered help"](https://clig.dev/#help).
+Declare numeric limits with Typer's `min` and `max`. Check combinations
+before starting work. For example, `select_output` rejects `--output`
+with `--output-dir` and handles repeated `--format` values. Keep text
+that needs literal line breaks in the command's `epilog` using the
+paragraph convention in the [TLS command](../../src/qureddy/cli/scan.py).
 
-**Rule 1.4 — Subcommand naming is verb-noun.**
-`scan tls`, `scan ssh`. The verb is constant (`scan`); the noun identifies the endpoint protocol. Citation: [clig.dev "Subcommands"](https://clig.dev/#subcommands).
+Keep the [installed entry point](../../pyproject.toml) at
+`qureddy.cli:main`. The wrapper maps Click and Typer usage errors to
+`4`, leaving `2` for collection failures. Use `typer.Exit` with the
+[shared constants](../../src/qureddy/cli/_errors.py) inside commands.
+An in-process call to `app` bypasses the wrapper.
 
-**Rule 1.5 — Long flags spell out; short flags are mnemonic.**
-`--verbose`/`-v`, `--quiet`/`-q`, `--version`/`-V`, `--format`/`-f`. Long flags are self-documenting at the shell prompt; short flags exist for interactive use only. Every short flag has a long form. Not every long flag has a short form (the bar is high — short letters run out). Citation: [POSIX `getopt(3)`](https://pubs.opengroup.org/onlinepubs/9699919799/functions/getopt.html), [GNU §4.7](https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html).
+## 3. Output and exit status
 
-**Rule 1.6 — Boolean flags are on/off only; no `--quiet=true`.**
-Presence asserts; absence denies. `--quiet` enables quiet mode; there is no `--quiet=false` or `--no-quiet`. The `--no-<flag>` form is reserved for explicitly negating a default-on behavior, and QuReddy currently has none. Citation: [POSIX `getopt(3)`](https://pubs.opengroup.org/onlinepubs/9699919799/functions/getopt.html).
+Send results to the selected destination. Keep logs and progress off
+stdout. Use [structured logging](../../src/qureddy/core/logging.py)
+for diagnostic events. Respect `NO_COLOR` for terminal output.
 
-**Rule 1.7 — Required = positional. Optional config = flag.**
-The target to scan is positional (`qureddy scan tls TARGET`); the SNI override is a flag (`--sni HOST`). Positional args are the verb's required object; flags configure how the verb runs. A required flag is a smell — promote it to positional or rethink the surface. Citation: [clig.dev "Arguments and flags"](https://clig.dev/#arguments-and-flags).
-
-**Rule 1.8 — Defaults documented in help; no hidden behavior.**
-Every flag's `help=` string names the default in `[default: X]` shape. Typer renders this automatically when defaults are set on the parameter. Hidden defaults (set in code but not in help text) are a re-review trigger.
-
-**Rule 1.9 — Errors → stderr, results → stdout.**
-The contract that makes `qureddy scan tls TARGET --format json | jq` work. Logs go to stderr. Scan output goes to stdout. Crashes go to stderr. A `print()` mid-scan or a `CliRunner` fixture can leak logs into stdout; this rule prevents that regression. Citation: [clig.dev "Output"](https://clig.dev/#output), POSIX file descriptor convention.
-
-**Rule 1.10 — `NO_COLOR` (env var) preferred over `--no-color` (flag).**
-A contributor wanting colorless output sets `NO_COLOR=1` in their environment, not `--no-color` per-invocation. The env-var form composes (CI runners set it once); the flag form forces every invocation site to decide. QuReddy has no `--no-color` flag and should not gain one. Citation: [no-color.org](https://no-color.org).
-
-**Rule 1.11 — Exit codes are a public contract; document deviation from `sysexits.h`.**
-QuReddy uses **0 / 2 / 3 / 4 / 70**, NOT BSD `sysexits.h`. The full surface lives in [`docs/reference/exit-codes.md`](../reference/exit-codes.md). When a code is added, maintainer sign-off and a documented compatibility decision are required. Reviewing this rule's violation is one of the harder catches because exit-code drift is invisible until a CI script `if $? -eq 2` script breaks. The PR template's exit-code checklist exists for exactly this reason.
-
-**Rule 1.12 — Helpful errors on common typos.**
-When the user types `--v`, `--vv`, `--verbos`, or applies `--version` to a subcommand instead of root, the error message names the right form. Click's default "no such option" message is too cryptic.
-
----
-
-## 2. Python / Typer-Specific Conventions
-
-These rules are how Section 1 translates into the QuReddy implementation.
-
-**Rule 2.1 — Use `Annotated[type, typer.Option(...)]`, not bare defaults.**
-
-```python
-# YES — the type and the option spec are separable, the function signature is reusable
-def scan_tls(
-    target: Annotated[str, typer.Argument(help="Target host or host:port")],
-    sni: Annotated[str | None, typer.Option(help="SNI override")] = None,
-) -> None: ...
-
-# NO — type info is buried; mypy and IDEs see less; tests cannot import the option type
-def scan_tls(
-    target: str = typer.Argument(...),
-    sni: str = typer.Option(None),
-) -> None: ...
-```
-
-The `Annotated` form is what Typer's docs recommend for >0.9. It separates type from option metadata and lets us extract repeated option shapes into module-level type aliases (Rule 2.2).
-
-**Rule 2.2 — Module-level type aliases for repeated option shapes.**
-When the same `Annotated[type, typer.Option(...)]` appears in three or more commands, extract it. `VersionOpt`, `SniOpt`, `FormatOpt` are the existing examples. New scanners should add their own aliases as new commands grow. The aliases live near the top of `cli.py` (or its split-out package post-#60); the type expression is the documentation.
-
-**Rule 2.3 — Range constraints on the type, not in the body.**
-`Annotated[int, typer.Option(min=0, max=10, clamp=False)]` for a flag that takes a bounded integer. Click validates at usage-error time and exits 4. Validating in the function body changes the usage-error contract.
-
-**Rule 2.4 — Use `typer.Exit(code=N)` from inside commands; not `sys.exit(N)`.**
-Typer needs to unwind cleanly so resource cleanup runs (Rich's progress bars, structlog handlers, async loops). `sys.exit` raises `SystemExit` which Typer treats as an unexpected crash and may report internal-error exit code 70 instead of the intended target-failure code 2.
-
-**Rule 2.5 — Typer's `--help` is auto-generated; expand `help=` strings, don't subclass.**
-Long, multi-paragraph help with `EXAMPLES` and `EXIT CODES` sections lives in Typer's `epilog=` parameter using the Click `\b` form-feed convention to preserve literal newlines (Rich's default is to collapse single newlines). Do not subclass `typer.Typer` to override help rendering; that breaks Typer's update path.
-
-**Rule 2.6 — Validation at usage-error time exits 4, not 2.**
-The `cli:main` wrapper translates Click's `UsageError` to exit code 4. Pointing the install-time entrypoint at `cli:app` directly would let Click default to exit 2 — colliding with target-scan-failure. The wrapper is non-negotiable; see `pyproject.toml [project.scripts]`.
-
-**Rule 2.7 — No stack traces in CLI mode unless the user asked.**
-A user running `qureddy scan tls badtarget.example` gets a one-line error and exit 2, not a 40-line Python traceback. Tracebacks are a developer signal; the CLI is for operators. The escape hatch is the `--trace` flag (verbosity ladder; implementation pending).
-
-**Rule 2.8 — Logging through `structlog`, never `print()` or `typer.echo`.**
-`print()` writes to stdout, which violates Rule 1.9 for any non-result output. `typer.echo` is `print()` in a wrapper. `structlog` writes to stderr (Rule 1.9 ✓), supports key/value structure (machine-parseable per Rule 6 of [`coding-rules.md`](coding-rules.md)), and respects `NO_COLOR` (Rule 1.10). The only place stdout gets written from is the output renderer (`src/qureddy/output/`).
-
----
-
-## 3. QuReddy-Specific Decisions
+For native scans, pass one result to the [renderer](../../src/qureddy/cli/_render.py).
+For [directories and images](../../src/qureddy/cli/artifact.py), preserve
+Theia's CycloneDX inventory. Check the command's
+[output contract](../reference/cli.md#10-output-formats) before adding
+a format.
 
 ```mermaid
 flowchart TD
@@ -143,46 +91,35 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-Decisions that diverge from defaults or shared conventions, with rationale.
+Every output change needs a test that captures stdout, stderr and exit
+status separately. A JSON failure report can accompany a nonzero exit.
+Check the actual document and code. Where a failure report must survive
+`2>&1`, exercise merged file descriptors in a subprocess as in the
+[machine output tests](../../tests/test_cli/test_machine_output.py).
 
-**Rule 3.1 — Custom exit codes 0 / 2 / 3 / 4 / 70, not `sysexits.h`.**
-`sysexits.h` defines codes 64–78 with semantics like `EX_USAGE=64`, `EX_DATAERR=65`. QuReddy uses **0 (success), 2 (target scan failed), 3 (local dependency missing/broken), 4 (usage error), 70 (internal qureddy bug)**. Decision rationale: CI scripts in the wild assume `0 = good, !0 = bad` and frequently `if $? -eq 2; then alert`. Surfacing five codes from the small end of the integer space makes the contract memorable; surfacing five codes from `sysexits.h`'s middle range (64, 65, 70, 78) loses the distinction between "target failed" and "dataerr." Code 70 reuses the BSD `EX_SOFTWARE` value because internal bugs *are* software errors and CI scripts that already know `sysexits.h` will recognize it.
+Propose new exit codes in an issue. Explain why the existing codes cannot
+express the failure, document the compatibility impact and obtain
+maintainer approval. Update the reference, tests and PR checklist together.
 
-**Rule 3.2 — Adding a new exit code is a contract change.**
-The exit-code surface is a public contract. New codes need (a) a documented use case where existing codes are wrong, (b) a public issue proposing the change so the maintainer can record the accepted decision, (c) reference doc update, (d) PR-template checkbox. Reviewers should treat any new code addition the same way.
+## 4. Verbosity and errors
 
-**Rule 3.3 — The stdout/stderr contract is the most important rule.**
-Rule 1.9 is universal; this is the QuReddy-specific reinforcement: **every PR that touches the output path must include a test that asserts which stream the output went to.** `CliRunner(mix_stderr=True)` can mask stdout/stderr drift; new CLI tests must capture both streams explicitly.
+On commands that accept `VerboseOpt`, verbosity is a counter. The
+[CLI wrapper](../../src/qureddy/cli/main.py) normalizes double-dash
+aliases before parsing. Repeating `--verbose` increments the same count.
 
-**Rule 3.4 — `--no-color` is not a flag QuReddy supports.**
-`NO_COLOR=1` is the canonical disable per [no-color.org](https://no-color.org) and Rule 1.10. Adding a `--no-color` flag would (a) duplicate the env-var convention, (b) force every invocation site to decide, (c) require sub-flag-level documentation explaining when each form takes precedence. The decision is to support exactly one form and document it. If a future contributor proposes `--no-color`, the answer is "use `NO_COLOR=1`."
+| Level | Accepted forms | Effect without quiet mode |
+| --- | --- | --- |
+| 1 | `-v`, `--v` | INFO logs |
+| 2 | `-vv`, `--vv` | DEBUG logs |
+| 3 | `-vvv`, `--vvv` | DEBUG logs and additional Rich command detail where available |
 
-**Rule 3.5 — Subcommand-level `--version` rejects with a helpful pointer.**
-Click's default for `qureddy scan tls --version` is "no such option: --version." That is true (the option is on the root, not the subcommand) but unhelpful. QuReddy detects the misplacement and prints "did you mean `qureddy --version`?" before exiting 4.
+For an unexpected exception at the top level, the wrapper exits `70`
+and prints an explicit traceback to stderr at verbosity three or higher.
+`--vvvv` and `--verbos` are usage errors. See the
+[option tests](../../tests/test_cli/test_main.py) and
+[error handling tests](../../tests/test_cli/test_execute.py).
 
-**Rule 3.6 — Verbosity is a counter, stacked POSIX-style.**
-`-v` (INFO), `-vv` (DEBUG), `-vvv` (DEBUG + traceability panel). The `--verbose` long form takes no count argument. Typo handling for `--v`, `--vv`, `--vvv`, `--verbos` follows Rule 1.12.
-
----
-
-## 4. What This Document Does NOT Cover
-
-- **Help text wording.** Per-PR copywriting; not a rule.
-- **Specific scanner behavior.** Owned by the scanner code under `src/qureddy/scanners/`.
-- **Exit-code propagation bugs.** Tracked in issues, not rules.
-- **Input validation gaps.** Tracked in issues, not rules.
-- **`--help` snapshot tests.** Tracked in the public issue tracker.
-- **Exit-code contract tests.** Tracked in the public issue tracker.
-
----
-
-## 5. References
-
-- [clig.dev — Command Line Interface Guidelines](https://clig.dev) — the modern canonical reference.
-- [POSIX `getopt(3)`](https://pubs.opengroup.org/onlinepubs/9699919799/functions/getopt.html) — flag parsing baseline.
-- [GNU Coding Standards §4.7](https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html) — long-flag spelling and `-V` for `--version`.
-- [no-color.org](https://no-color.org) — `NO_COLOR` env-var convention.
-- [BSD `sysexits.h`](https://man.freebsd.org/cgi/man.cgi?query=sysexits) — the exit-code convention QuReddy diverges from (Rule 3.1).
-- [`coding-rules.md`](coding-rules.md) — Python authoring rules. CLI design is a layer above; coding-rules covers the language.
-- [`review-process.md`](review-process.md) — how a PR that changes CLI surface gets reviewed.
-- [`oss-standards.md`](oss-standards.md) — release, license, and community conventions. CLI surface is part of the OSS contract.
+The shared logging setup suppresses non-error logs for machine output
+at verbosity zero. `--quiet` limits stderr logging to errors. An explicit
+`--log` file captures INFO and above even in quiet mode. Treat DEBUG
+logs as sensitive and redact them before sharing.

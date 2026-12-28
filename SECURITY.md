@@ -13,7 +13,6 @@
 [![pip-audit](https://img.shields.io/badge/dep%20scan-pip--audit-blue?style=flat-square)](https://pypi.org/project/pip-audit/)
 [![Secret Scan: gitleaks](https://img.shields.io/badge/secret%20scan-gitleaks-red?style=flat-square)](https://github.com/gitleaks/gitleaks)
 [![SPDX: reuse](https://img.shields.io/badge/license%20headers-reuse-green?style=flat-square)](https://reuse.software/)
-[![OpenSSF Best Practices](https://img.shields.io/badge/OpenSSF-passing-yellow?style=flat-square)](https://www.bestpractices.dev/)
 [![Disclosure SLA](https://img.shields.io/badge/disclosure%20SLA-5%20business%20days-brightgreen?style=flat-square)](#3-response-targets)
 
 QuReddy is a security tool. We take vulnerability reports seriously.
@@ -61,6 +60,10 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
+Treat diagnostic logs as sensitive. The [TLS debug logger](src/qureddy/scanners/tls/openssl_probe/_logging.py)
+can include OpenSSL arguments and both output streams. Review logs locally and remove
+secrets, certificate contents and identifying data before sharing an excerpt.
+
 ### What to include
 
 - A description of the vulnerability and its impact
@@ -77,7 +80,7 @@ We commit to:
 - **Fix or disclosure timeline within 30 business days** for critical and high severity
 - **Coordinated disclosure** at a date you and the maintainer agree on
 
-If we miss any of these, the maintainer has failed the OpenSSF Best Practices criterion. You are entitled to escalate by re-opening the report or going public with the details and disclosure timeline.
+If we miss a response target, you may escalate by reopening the report or publicly sharing the details and disclosure timeline.
 
 ## 4. Disclosure Policy
 
@@ -97,7 +100,7 @@ In scope:
 
 - The QuReddy CLI and Python package (`breachsafe-qureddy`)
 - Distributed Docker images when published
-- The 7-phase CI pipeline if it produces unsigned or compromised artifacts
+- The build and release process if it produces unsigned or compromised artifacts
 - Documentation that misleads users about cryptographic posture
 
 Out of scope:
@@ -109,12 +112,14 @@ Out of scope:
 
 ## 6. Enforced security checks
 
-The repository enforces:
+The [engineering rules](docs/contributors/coding-rules.md) and the
+[local release gate](docs/contributors/local-release-gate.md) cover these checks. Review
+the results for the specific build before relying on them.
 
 - **No `verify=False`, `shell=True`, `eval`/`exec`, or `pickle.loads`** in shipped code (`docs/contributors/coding-rules.md` §26 security bar)
 - **No logging of secrets, full PEMs, or full subprocess output** (`docs/contributors/coding-rules.md` Rule 8.5)
 - **No insecure shortcuts even when requested by users or AI agents** (`docs/contributors/coding-rules.md` Rule 26.13)
-- **`pip-audit`** against the installed runtime dependency path with no ignored advisories
+- **`pip-audit`** against the locked runtime requirements exported by the [release gate](scripts/release_gate.py)
 - **`bandit`** at the repository's configured threshold
 - **Gitleaks** over full Git history in the local release gate
 - **`reuse lint`** for SPDX and license metadata

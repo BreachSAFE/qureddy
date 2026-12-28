@@ -105,7 +105,7 @@ This is the **Tier 1 PR audit** from `docs/contributors/coding-rules.md` Quick R
 
 ### Anti-pattern audit
 
-- [ ] Audited against `docs/contributors/agent-antipatterns.md`. Result:
+- [ ] Checked the [engineering rules](../docs/contributors/coding-rules.md) and reviewed the diff for duplicate logic, unrelated changes and missing evidence. Result:
 
   - [ ] No violations
   - [ ] Violations accepted (list each as `ANTIPATTERN ACCEPTED: <name>, because <reason>`)
@@ -126,7 +126,7 @@ This is the **Tier 1 PR audit** from `docs/contributors/coding-rules.md` Quick R
 - [ ] Every new dependency justified per Rule 13.1 (replaces ≥50 lines, actively maintained, redistribution-compatible license, recognizable maintainer)
 - [ ] No GPL, AGPL, or LGPL dependencies introduced
 - [ ] `pip-audit` passes (no HIGH or CRITICAL CVEs in dep tree) — PASS / FAIL / NOT RUN:
-- [ ] `pip-licenses` passes (no AGPL/GPL/LGPL) — PASS / FAIL / NOT RUN:
+- [ ] Reviewed dependency licenses against [the dependency policy](../CONTRIBUTING.md#7-dependencies) — PASS / FAIL / NOT RUN:
 - [ ] `deptry .` passes (no unused or missing deps) — PASS / FAIL / NOT RUN:
 
 ### Security exceptions

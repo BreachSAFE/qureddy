@@ -11,9 +11,10 @@
 
 [![Diátaxis reference](https://img.shields.io/badge/Di%C3%A1taxis-reference-1f6feb?style=flat-square)](https://diataxis.fr/reference/)
 
-QuReddy supports direct TLS and 14 explicit upgrade modes. Jump to the
-[recorded STARTTLS results](#31-recorded-starttls-results) to compare
-TLS versions and QuScores from saved reports.
+`qureddy scan tls` accepts direct TLS and 14 explicit upgrade modes.
+Choose the [listener’s mode](#3-profile-catalog), then check the
+[negotiated evidence](#4-evidence-contract). The [recorded results](#31-recorded-starttls-results)
+describe earlier runs.
 
 ## Contents
 
@@ -51,9 +52,9 @@ flowchart TD
 ## 2. Select the connection mode
 
 Use the service’s actual port. `scan tls` defaults to port 443 even with
-`--starttls`. QuReddy never infers the mode from the port. For example,
-these commands request an upgrade on an LDAP listener and direct TLS on
-an LDAPS listener.
+`--starttls`. QuReddy never infers the mode from the port. Replace the
+example hostname with an authorized directory server. The first command
+requests an LDAP upgrade and the second starts TLS immediately.
 
 ```sh
 qureddy scan tls directory.example.org:389 --starttls ldap
@@ -64,10 +65,12 @@ The [connection builder](../../src/qureddy/scanners/tls/connection.py)
 passes the selected value to OpenSSL `s_client -starttls`. When SNI is
 present, it passes `-servername`. Both XMPP modes also use that name as
 `-xmpphost`. For an IP target that requires a server name, supply `--sni`.
+The server name selects the virtual host. A certificate in this
+inventory alone cannot establish trust or a hostname match.
 
 ## 3. Profile catalog
 
-Use the exact [`StartTLSMode`](../../src/qureddy/core/vocabulary.py) value
+Use the [`StartTLSMode`](../../src/qureddy/core/vocabulary.py) value
 for the listener. Omit `--starttls` for a listener that expects TLS
 immediately, including implicit FTPS or a direct TLS PostgreSQL service.
 
@@ -90,9 +93,10 @@ immediately, including implicit FTPS or a direct TLS PostgreSQL service.
 
 ### 3.1 Recorded STARTTLS results
 
-Each row comes from a completed QuReddy assessment saved as a CycloneDX
-CBOM. The TLS column lists the versions recorded for that endpoint. The
-grade belongs to the endpoint and its configuration.
+The eight loopback results used QuReddy 0.9.41. The six service results
+used 0.10.3. Each grade applies to the endpoint configuration at the
+time of that run. The original CBOMs and their manifest are absent from
+this repository, so the values below cannot be independently checked here.
 
 | `--starttls` | Evidence | TLS versions | QuScore |
 | --- | --- | --- | --- |
@@ -111,13 +115,10 @@ grade belongs to the endpoint and its configuration.
 | `ldap` | Saved service report | 1.2, 1.3 | **695 (C)** |
 | `telnet` | Loopback fixture | 1.2, 1.3 | **775 (A)** |
 
-Eight loopback fixtures recorded the same TLS versions and grade under
-QuReddy 0.9.41. The six service reports used QuReddy 0.10.3. Each row
-shows the original grade stored in the CBOM.
-
-The CBOM stores the mode in `qureddy:target.starttls_mode`, the score in
-`qureddy:scan.quscore` and the grade in `qureddy:scan.quscore_rating`.
-Read the TLS versions from the protocol components.
+For a new run, read `qureddy:target.starttls_mode` in the
+[CBOM metadata](cbom.md#3-metadata). A graded result includes
+`qureddy:scan.quscore` and `qureddy:scan.quscore_rating`. Read the
+TLS versions from the [protocol components](cbom.md#protocols).
 
 ### 3.2 PostgreSQL comparison
 
@@ -145,8 +146,9 @@ certificate points. The entire 85-point change came from key exchange.
 
 ### 3.3 SMTP handshake
 
-An SMTP connection to `smtp.gmail.com:587` produced this OpenSSL output. It verifies the TLS upgrade and
-server identity. The SMTP grade in §3.1 comes from a separate QuReddy report.
+This saved OpenSSL excerpt records a verified connection to
+`smtp.gmail.com:587`. The SMTP grade in §3.1 comes from a separate
+QuReddy report.
 
 ```text
 Protocol version: TLSv1.3
@@ -166,7 +168,7 @@ can retain `starttls_mode = smtp` even when the connection fails.
 | Where to look | What it establishes |
 | --- | --- |
 | `target.host`, `target.port` and `target.sni` | Endpoint and requested server name |
-| `scan.transport_mode` | `direct` or the exact upgrade mode |
+| `scan.transport_mode` and `summary.transport_mode` | `direct` or the exact upgrade mode |
 | `target.starttls_mode` and `scan.starttls_mode` | Requested upgrade, omitted for direct TLS |
 | `dependencies[]` | Local OpenSSL executables and versions |
 | `evidence[]` | Per-probe observations, including the negotiated version, group and cipher when available |
@@ -179,8 +181,10 @@ with the negotiated records and the checks that did not run.
 ```sh
 jq '{
   mode: .scan.transport_mode,
-  negotiated: [.evidence[] | select(.observation_type == "negotiated") | .id],
-  skipped: [.coverage[] | select(.state == "not_run") | {collector, reason}]
+  negotiated: [.evidence[] | select(.observation_type == "negotiated")
+    | {id, protocol_version, negotiated_group, cipher_suite}],
+  skipped: [.coverage[]? | select(.state == "not_run")
+    | {collector, runtime, scope, reason}]
 }' scan.json
 ```
 
@@ -191,15 +195,19 @@ OpenSSL identity check.
 
 ## 5. Failure and coverage states
 
-Each OpenSSL probe performs its own application upgrade. The native cipher
-selector requires direct TLS and cannot reuse that connection. QuReddy
-never retries a plaintext listener with a direct TLS handshake.
+Each OpenSSL handshake performs its own application upgrade. Group and
+cipher suite probes use separate connections. If the first
+[certificate fetch](../../src/qureddy/scanners/tls/cert_probe.py) returns
+no certificates, the TLS 1.2 retry keeps the same upgrade mode.
+The native cipher selector requires direct TLS and cannot reuse an
+upgraded OpenSSL connection.
 
 Read `collector` and `reason` together on [coverage receipts](json-schema.md#51-coverage-receipts)
 with `state = not_run`.
 
 | Collector | Reason | Interpretation |
 | --- | --- | --- |
+| `tls.tls13_ciphersuite_sweep` or `tls.legacy_cipher_sweep` | `target_unreachable` | Every primary probe failed before connecting. QuReddy skipped the additional sweeps and certificate fetch. |
 | `tls.native_excluded_suites` | `native_selector_requires_direct_tls` | The native probe cannot run for any STARTTLS mode. |
 | `tls.legacy_cipher_sweep` | `skipped_by_request` | The operator used `--skip-legacy-openssl`. |
 | `tls.legacy_cipher_sweep` | `runtime_unavailable` | The optional OpenSSL helper was unavailable. |
@@ -208,8 +216,9 @@ with `state = not_run`.
 
 QuReddy permits the optional [OpenSSL 1.0.2 helper](https://docs.openssl.org/1.0.2/man1/s_client/#options)
 for `smtp`, `pop3`, `imap` and `ftp`. It also permits `xmpp` when SNI
-is absent. The primary runtime still handles the requested upgrade when the
-helper is unavailable, skipped or unsupported. In those cases, the
+is absent. When the primary probes reach the service, the primary runtime
+can continue even if QuReddy skips the helper. For a missing, disabled
+or incompatible helper, the
 [collector](../../src/qureddy/scanners/tls/_optional_axes.py) records a
 `not_testable` observation for `tls.legacy.protocol`. This leaves the
 [clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) at zero.
