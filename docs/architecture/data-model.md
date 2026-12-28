@@ -23,6 +23,7 @@ shows which models refer to one another.
 1. [Report subjects and assessments](#1-report-subjects-and-assessments)
 2. [The result tree](#2-the-result-tree)
 3. [How a verdict is built](#3-how-a-verdict-is-built)
+   - [The projection boundary](#31-the-projection-boundary)
 4. [The crypto catalog and TLS probe plans](#4-the-crypto-catalog-and-tls-probe-plans)
 5. [Catalog ratings and scan readiness](#5-catalog-ratings-and-scan-readiness)
 6. [Every enum](#6-every-enum)
@@ -148,6 +149,12 @@ The [report writers](../../src/qureddy/cli/_render.py) read the same frozen
 `cwe_ids` from the [rule mapping](../../src/qureddy/core/cwe.py) before
 rendering.
 
+Consider a run that collected TLS observations and raised **zero findings**.
+The Nuclei file is empty. Open `scan.json` to see the measurements, or
+read the last line of `scan.jsonl` for the summary.
+
+[![A ScanResult with evidence and zero findings produces a full JSON document, a JSONL stream ending in scan_summary and no Nuclei events.](../diagrams/architecture/zero-findings.svg)](../diagrams/architecture/zero-findings.svg)
+
 | Format | Contents |
 | --- | --- |
 | [`json`](../reference/json-schema.md) | Complete scan document with assets, evidence, findings and summary. |
@@ -160,8 +167,7 @@ rendering.
 | `html`, `pdf` | The document converter reads the serialized CycloneDX inventory. |
 
 The [output guide](../../README.md#5-output-formats-defectdojo-and-cboms)
-lists filenames and bundle options. A finding export can be empty while
-the JSON document still contains observations and coverage. Use the
+lists filenames and bundle options. Use the
 [export field map](../explanation/architecture.md#which-fields-survive-each-export)
 to locate a finding and its sources in each file.
 
@@ -207,11 +213,25 @@ plan order, including `not_attempted` when no probe ran. See the
 in the catalog. `Readiness` and `AxisStatus` describe the assessment of
 observed evidence. The live endpoint scanners calculate posture from
 the scan's findings and evidence independently of the offline catalog.
-An entry in a plan alone cannot establish that a server offered an algorithm.
+
+For example, to check whether a TLS server accepted `DES-CBC3-SHA`, trace
+the [BadSSL measurement](architecture.md#from-a-badssl-handshake-to-defectdojo).
+
+| Question | Record to inspect |
+| --- | --- |
+| Did the catalog include the algorithm? | The catalog snapshot and its entry IDs |
+| Did the server accept the suite? | The `tls.legacy.cipher` observation for that endpoint and protocol version |
+| Why did QuReddy flag it? | The `tls.transport.weak` finding and the `tls.legacy.protocol` sweep it cites |
+| How did it affect the overall assessment? | The [posture axes and policy decision](#3-how-a-verdict-is-built) for that run |
 
 ## 6. Every enum
 
-The generated table shows both Python member names and serialized values.
+Match JSON strings to the serialized values in the right column. For
+example, a reported `"not_testable"` maps to `AxisStatus.NOT_TESTABLE`.
+
+<details>
+<summary>Look up every enum by module, Python member and serialized value</summary>
+
 
 <!-- BEGIN GENERATED: enum-table -->
 | Enum | Module | Members and serialized values |
@@ -257,6 +277,8 @@ The generated table shows both Python member names and serialized values.
 | `StartTLSMode` | `core.vocabulary` | `SMTP = "smtp"`, `POP3 = "pop3"`, `IMAP = "imap"`, `FTP = "ftp"`, `XMPP = "xmpp"`, `XMPP_SERVER = "xmpp-server"`, `TELNET = "telnet"`, `IRC = "irc"`, `MYSQL = "mysql"`, `POSTGRES = "postgres"`, `LMTP = "lmtp"`, `NNTP = "nntp"`, `SIEVE = "sieve"`, `LDAP = "ldap"` |
 | `ToolPolicy` | `core.contracts` | `AUTO = "auto"`, `NATIVE = "native"`, `OPENSSL = "openssl"`, `SSH_AUDIT = "ssh-audit"`, `IKE_SCAN = "ike-scan"` |
 <!-- END GENERATED: enum-table -->
+
+</details>
 
 ## 7. Every class and annotated-field relationship
 
@@ -726,5 +748,5 @@ uv run --locked python scripts/gen_data_model.py --write
 uv run --locked python scripts/gen_data_model.py --check
 ```
 
-The unit suite runs `--check`, so a source-model change that does not regenerate this document
-fails CI.
+The unit suite also runs `--check`. Commit the updated table and class
+graph alongside the model changes.
