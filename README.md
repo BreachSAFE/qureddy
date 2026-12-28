@@ -32,7 +32,7 @@ and trace each decision to the observed cryptography.
   Each grade identifies its scope.
 - **SSH** — Get a [QuScore for the server’s advertised algorithms](docs/quscore.md#11-ssh-offers).
   Review key exchange, host keys, ciphers and message authentication codes (MACs).
-- **IKE** — Identify the IKE versions and cryptographic transforms a VPN gateway supports.
+- **IKE** — Record the versions and transforms observed in VPN gateway replies.
 - **Certificates** — Inspect PEM and DER files for certificate chains, public keys,
   issuer signatures and expiry dates.
 - **Public wallets** — Review public keys and signatures on Bitcoin, Litecoin and Ethereum.
@@ -66,6 +66,7 @@ or **JSONL**, inventory assets in a **CycloneDX cryptography bill of materials
    - [5.1 DefectDojo integration](#51-defectdojo-integration)
    - [5.2 ArcherySec integration](#52-archerysec-integration)
    - [5.3 CBOM visualization](#53-cbom-visualization)
+   - [5.4 Finding registry and CWE mappings](#54-finding-registry-and-cwe-mappings)
 6. [**Audit evidence**](#6-audit-evidence)
    - [6.1 Financial sector requirements](#61-financial-sector-requirements)
 7. [**Release verification and licensing**](#7-release-verification-and-licensing)
@@ -110,7 +111,8 @@ Prioritize services that carry long-lived data and take the longest to upgrade.
    [**ML-KEM**](https://csrc.nist.gov/pubs/fips/203/final) alone or in a hybrid
    exchange. Look for classical fallback in the [715 (B) example](#41-breachsafe-cbom-visualizer).
 3. **Check authentication.** A gateway can negotiate a hybrid exchange and
-   still use an **RSA certificate**. Track its signing algorithm separately
+   still use an **RSA certificate**. The signature carries a separate risk of
+   future forgery. Track the signing algorithm
    as you plan for [**ML-DSA**](https://csrc.nist.gov/pubs/fips/204/final)
    or [**SLH-DSA**](https://csrc.nist.gov/pubs/fips/205/final).
 4. **Verify the change with the partner.** If policy requires hybrid exchange,
@@ -229,14 +231,14 @@ Direct TLS and STARTTLS share `scan tls`. Add `--starttls` to select the service
 | Command | What QuReddy records | Access required |
 | --- | --- | --- |
 | `scan tls` | Protocols, cipher suites, key exchange and certificate chain | Direct TLS or STARTTLS connection |
-| `scan ssh` | Key exchange, host key and encryption algorithms | SSH service |
-| `scan ike` | IKE versions and transforms reported by `ike-scan` | VPN gateway |
+| [`scan ssh`](docs/how-to/scan-ssh.md) | Advertised key exchanges, host keys, ciphers and MACs | SSH service, no login |
+| [`scan ike`](docs/how-to/scan-ike.md) | IKE replies and observed transforms | VPN gateway and stock `ike-scan` |
 | `scan cert` | PEM or DER certificates, chains, public keys and signatures | Local file or directory |
 | [`scan dns`](docs/reference/cli.md#mail-domain-dns) | Mail policy, CAA, MX and SMTP TLSA observations with a scoped DNS grade | Mail domain, configured `.test` zone or local JSON snapshot |
 | [`scan email`](docs/reference/email-profiles.md) | DNS policy, DKIM, ARC, live or saved SMTP transport and provider evidence | Domain, SMTP server, dedicated inbox, local message, stdin or saved receipt |
-| `scan wallet` | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
-| `scan dir` | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
-| `scan image` | Cryptographic files in container layers | Access to the image and container runtime |
+| [`scan wallet`](docs/reference/cli.md#6-qureddy-scan-wallet) | Public Bitcoin, Litecoin and Ethereum key and signature records | Online lookups send public identifiers to an indexer |
+| [`scan dir`](docs/reference/cli.md#7-qureddy-scan-dir) | Certificates, keys and OpenSSL configurations in project files | Read access to the directory |
+| [`scan image`](docs/reference/cli.md#8-qureddy-scan-image) | Cryptographic files in container layers | Access to the image and container runtime |
 
 Assess only authorized systems. Use public wallet identifiers only.
 The [Docker guide](docs/how-to/docker.md) covers file mounts and runtime access.
@@ -442,23 +444,23 @@ comes from a separate PostgreSQL deployment. Select any diagram to enlarge it.
 
 ## 5. Output formats, DefectDojo and CBOMs
 
-The **453 (D)** assessment above shows two ways to use the evidence.
-Import individual findings into **DefectDojo** to track remediation.
-Use the **CBOM** to trace a finding back to the affected assets.
+Choose a report for the decision you need to make. Keep `scan.json` to
+review the complete evidence behind a finding. Generate the other views
+from [one scan](#6-audit-evidence) to compare the same observations.
 
-| Flag | Use |
-| --- | --- |
-| `--format rich4` | Detailed terminal report. Email defaults to `rich4` and accepts `rich` as an alias. |
-| `--format markdown` | Reviews, tickets and pull requests |
-| `--format json` | Complete [scan document](docs/reference/json-schema.md) |
-| `--format jsonl` | Findings, any explicit TLS 1.3 suite probes and a final scan summary |
-| `--format nuclei` | DefectDojo's Nuclei importer |
-| `--format sarif` | SARIF rules and results |
-| `--format ocsf` | OCSF events in JSON Lines |
-| `--format cbom` | [CycloneDX 1.7 cryptographic inventory](docs/reference/cbom.md) |
-| `--format csv` | 140-column Prisma CSPM CSV for ArcherySec with one row per finding |
-| `--format pdf` | Executive report in `report.pdf` |
-| `--format html` | Standalone report in `report.html` |
+| `--format` | Bundle file | What to use it for |
+| --- | --- | --- |
+| `rich4` | `scan.rich.txt` | Inspect grades, coverage and findings in the terminal |
+| `markdown` | `scan.md` | Share a readable summary in a ticket or pull request |
+| `json` | `scan.json` | Trace findings to evidence in the [canonical scan](docs/reference/json-schema.md) |
+| `jsonl` | `scan.jsonl` | Stream findings, explicit TLS 1.3 suite probes and a final summary |
+| `nuclei` | `scan.nuclei.jsonl` | Import finding events into [DefectDojo](#51-defectdojo-integration) |
+| `sarif` | `scan.sarif` | Review rules and results in a SARIF-compatible platform |
+| `ocsf` | `scan.ocsf.jsonl` | Send individual findings to a security event pipeline |
+| `cbom` | `scan.cdx.json` | Explore the [CycloneDX inventory](docs/reference/cbom.md) and relationships |
+| `csv` | `scan.csv` | Filter one row per finding across 140 columns |
+| `html` | `report.html` | Review a standalone report in the browser |
+| `pdf` | `report.pdf` | Share a printable assessment |
 
 **[Save several formats in Docker](docs/how-to/docker.md#save-html-and-pdf-together).**
 Use `--format html --format pdf --format json -o reports` for three files
@@ -481,38 +483,57 @@ See [file names and requirements](docs/reference/cli.md#10-output-formats).
 
 ### 5.1 DefectDojo integration
 
-Export findings with `--format nuclei` and import into **DefectDojo** using the [**Nuclei Scan**](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/) parser.
+Import `scan.nuclei.jsonl` using DefectDojo’s [Nuclei Scan](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
+parser. The native `scan.jsonl` includes a summary and uses a different schema.
 
-The screenshot below shows **180 findings** from **16 public endpoints** including BadSSL variants, GitHub, GitLab, Bitbucket, Google and Cloudflare PQ research servers.
+In this saved BadSSL import, the endpoint accepted `DES-CBC3-SHA` under
+TLS 1.0. **Description** names the observed cipher and protocol. **Mitigation**
+explains where to retire the suite and how to verify the change.
 
-| CWE | Saved observation | Example |
-| --- | --- | --- |
-| [CWE-327](https://cwe.mitre.org/data/definitions/327.html) | Weak cipher accepted (3DES, RC4, NULL) | `tls.transport.weak` |
-| [CWE-757](https://cwe.mitre.org/data/definitions/757.html) | Deprecated protocol offered (TLS 1.0, 1.1) | `tls.legacy.protocol_offered` |
+![DefectDojo shows badssl.com on port 443, the accepted DES-CBC3-SHA cipher under TLSv1 and its mitigation](docs/images/badssl-defectdojo-finding.png)
 
-![180 QuReddy findings from 16 endpoints imported into DefectDojo](docs/images/badssl-defectdojo.png)
+The **References** panel combines the scanner’s SWEET32 link with five citations from
+the [finding registry](#54-finding-registry-and-cwe-mappings), including
+NIST guidance, RFC 9325 and BreachSAFE migration resources.
+
+![Six references in DefectDojo, including breachsafe.io/crypto101 and breachsafe.io/pqc-migration](docs/images/badssl-defectdojo-references.png)
 
 ### 5.2 ArcherySec integration
 
-Export findings with `--format csv` or use `scan.csv` from an output bundle. Filter by QuScore, protocol, algorithm, CWE and readiness. Import findings into **ArcherySec** with the **Prisma CSPM** parser, or map the columns in **DefectDojo Pro**. ArcherySec ignores additional columns, so the description carries the score when available.
-
-For email, `Cloud Account Id` holds the stable domain asset ID. Use `scan_id`
-to distinguish runs. Separate policies preserve different DKIM verdicts and
-SMTP outcomes when you export the same receipt again.
-
-```bash
-qureddy scan tls example.com --format csv --output scan.csv
-```
+Use `scan.csv` with the Prisma CSPM import format. Filter by severity,
+protocol, algorithm and CWE. Keep `scan.json` alongside the spreadsheet
+to inspect all supporting evidence, especially when several observations
+support one finding.
 
 ### 5.3 CBOM visualization
 
-We imported the CycloneDX CBOM into a database to explore the same evidence
-by relationship. In the BadSSL graph, follow **3DES-EDE-CBC** to
-**CWE-327** or **TLSv1.1** to **CWE-757**.
+Open a saved `scan.cdx.json` in **BreachSAFE CRYSP** and select
+**Explore in KRYPTONITE**. These views require separate access to CRYSP.
+The DefectDojo import and the CBOM below come from separate runs.
 
-![BadSSL graph connecting certificates, protocols, cipher suites and two CWE categories](docs/images/crypt-explore.png)
+**Compare** shows why the scores differ. BadSSL scored **453 (D)** with
+3DES and legacy TLS. The PostgreSQL lab scored **799 (A)** with hybrid
+X25519MLKEM768, an ML-DSA-87 signature and a classical fallback.
 
-*Visualized with BreachSAFE CRYPT, a proprietary platform in development.*
+![KRYPTONITE compares BadSSL with the hybrid PostgreSQL lab, including key exchange, certificate signatures and fallback](docs/images/badssl-kryptonite-comparison.png)
+
+Under **Explore → CWE paths**, seven of the 14 saved BadSSL findings
+cite a weakness. Three link 3DES to CWE-327. Four link TLS 1.0 or 1.1 to
+CWE-757. [Explore the full graph](docs/how-to/sample-output.md#4-save-a-cbom-in-crypt)
+to see the other algorithms and certificates.
+
+![KRYPTONITE connects three 3DES findings to CWE-327 and four legacy TLS findings to CWE-757](docs/images/badssl-kryptonite-cwe.png)
+
+### 5.4 Finding registry and CWE mappings
+
+The [finding registry](src/qureddy/data/registry.json) connects observed
+behavior to security guidance. For example, `tls.transport.weak` supplies
+the rationale, remediation and references for an accepted weak cipher.
+The scanner supplies the endpoint, protocol and cipher it observed.
+
+A **CWE** identifies a class of weakness. **CVSS**, when supplied, describes
+the severity of a finding. **QuScore** assesses the measured target within
+its stated scope. [See all nine CWE categories and trace a finding through the exports](docs/reference/json-schema.md#finding-registry).
 
 ## 6. Audit evidence
 

@@ -330,7 +330,12 @@ The parser's internal input field is excluded from serialized JSON.
 | `dkim` | optional object | Signing domain, selector, key fingerprint, verdict and method policy |
 | `postmaster` | optional object | Supplied compliance states and standalone verdicts. Daily measurements stay in evidence |
 | `title` | string | Short interpretation |
-| `description` | string | Interpretation and consequence |
+| `description` | string | Observed behavior and its consequence |
+| `remediation` | optional string | Recommended action for the finding |
+| `references` | optional array of strings | Scanner and registry citations in order, with duplicate URLs removed |
+| `cwe_ids` | optional array of strings | Weakness identifiers mapped to this rule |
+| `cvss_score` | number or null | Supplied or mapped severity score from 0 to 10 |
+| `cvss_metrics` | string or null | CVSS vector when available |
 | `severity` | enum | `critical`, `high`, `medium`, `low`, or `info` |
 | `readiness` | enum | Readiness interpretation |
 | `confidence` | enum | `high`, `medium`, or `low` |
@@ -361,6 +366,58 @@ agreement and key transport use level `0`. Finalized NIST-standardized
 post-quantum KEM parameter sets use their assigned NIST category. Recognized
 legacy or non-NIST KEMs remain identifiable but use `null`; an unknown group
 also remains null instead of receiving a fabricated classification.
+
+### Finding registry
+
+The [shipped finding registry](../../src/qureddy/data/registry.json) has
+two lookup tables. `rules` uses the finding’s `rule_id`. A rule can
+reference a weakness in `cwe`, which provides its name and any configured
+CVSS defaults. A finding with an explicit score keeps it. Missing CVSS
+data is unknown. A missing CWE mapping says nothing about assessment coverage.
+
+When creating a finding, QuReddy keeps the scanner’s measurements and adds
+distinct guidance and citations. DNS and email retain their scanner wording,
+including certificates on SMTP assets. Registered references can still
+follow those findings. A saved finding with a hash keeps its existing prose
+on reload.
+
+**Read the mapping.** A registry audit counted 106 rules. Of these, 23
+had an explicit mapping to one of nine distinct CWEs. Several rules can
+point to the same weakness. Each row below gives an example rule.
+The counts describe the registry, not the number of findings in a scan.
+
+| Weakness | Example rule | Mapped rules |
+| --- | --- | ---: |
+| [CWE-200 · Sensitive information exposure](https://cwe.mitre.org/data/definitions/200.html) | `ike.v1.aggressive.identity_exposed` | 1 |
+| [CWE-298 · Certificate expiration validation](https://cwe.mitre.org/data/definitions/298.html) | `tls.cert.not_yet_valid` | 1 |
+| [CWE-326 · Inadequate encryption strength](https://cwe.mitre.org/data/definitions/326.html) | `tls.cert.weak_key` | 2 |
+| [CWE-327 · Broken or risky cryptographic algorithm](https://cwe.mitre.org/data/definitions/327.html) | `tls.transport.weak` | 8 |
+| [CWE-328 · Weak hash](https://cwe.mitre.org/data/definitions/328.html) | `tls.cert.weak_signature_algorithm` | 1 |
+| [CWE-330 · Insufficient randomness](https://cwe.mitre.org/data/definitions/330.html) | `wallet.nonce.reuse` | 2 |
+| [CWE-345 · Data authenticity verification](https://cwe.mitre.org/data/definitions/345.html) | `dns.dnssec.bogus` | 1 |
+| [CWE-757 · Less secure algorithm selected during negotiation](https://cwe.mitre.org/data/definitions/757.html) | `tls.legacy.protocol_offered` | 4 |
+| [CWE-1240 · Risky implementation of a cryptographic primitive](https://cwe.mitre.org/data/definitions/1240.html) | `wallet.key.published` | 3 |
+
+**Trace an exported finding.** Match the JSON `finding_hash` to the Nuclei
+`matcher-name` within one run. Follow `evidence_ids` back to `evidence[]`
+in `scan.json` to check what the scanner observed.
+
+| `scan.json` finding | Nuclei event | Interpretation |
+| --- | --- | --- |
+| `title` | `info.name` | Finding name |
+| `description` | `info.description` | Context and impact. Email events also include evidence IDs when available |
+| `remediation` | `info.remediation` | Mitigation |
+| `references` | `info.reference` | Supporting sources |
+| `severity` | `info.severity` | Finding severity |
+| `cwe_ids` | `info.classification.cwe-id` | Weakness classification |
+| `cvss_score`, `cvss_metrics` | `info.classification.cvss-score`, `info.classification.cvss-metrics` | Optional severity score and vector |
+
+For the [recorded BadSSL import](../../README.md#51-defectdojo-integration),
+the scanner identified the accepted cipher and the protocol. The rule
+`tls.transport.weak` supplied CWE-327 and guidance. DefectDojo displayed
+the extracted values under **Results** and the six combined links under
+**References**. A CWE identifies a weakness class. A specific product
+vulnerability requires independent evidence.
 
 ## 10. Summary
 

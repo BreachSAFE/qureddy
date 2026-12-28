@@ -63,7 +63,7 @@ gets its title, severity and CWE mapping.
 }
 ```
 
-The [DefectDojo import](../images/badssl-defectdojo.png) shows 180 findings from 16 public
+The [multi-endpoint DefectDojo import](../images/badssl-defectdojo.png) shows 180 findings from 16 public
 endpoints including BadSSL variants, GitHub, GitLab, Bitbucket, Google and Cloudflare PQ
 research servers. Findings carry CWE identifiers such as CWE-327 (weak cipher) and CWE-757
 (deprecated protocol). Counts vary with parser version, minimum severity and deduplication.
@@ -127,6 +127,13 @@ The [saved BadSSL report](../images/badssl-crypt.png) retained QuScore 453
 (D), 14 findings and both CWE identifiers. It has 23 top-level components.
 The asset table expands these into 29 entries. The downloaded document
 matched the input after parsing.
+
+In **KRYPTONITE**, select **Explore → All relationships**. The BadSSL
+graph contains 40 nodes and 157 links. Its nodes include the assessment,
+finding annotations and CWEs as well as cryptographic components. Select
+**CWE paths** to [trace the seven findings with citations](../../README.md#53-cbom-visualization).
+
+![KRYPTONITE graph of badssl.com showing certificates, algorithms, protocols and two CWEs connected by the saved evidence](../images/badssl-kryptonite-graph.png)
 
 For a worked email example, [compare nine exports of one delivery](../../tests/artifacts/README.md#2-compare-the-reports).
 Match the two CSV finding hashes to the CBOM annotation references. Then
