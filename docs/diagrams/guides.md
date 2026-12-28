@@ -12,7 +12,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   </picture>
 </a>
 
-[QuReddy](../../README.md) › [Documentation](../README.md)
+[QuReddy](../../README.md) › [Documentation](../README.md) › [All diagrams](README.md)
 
 Open an illustration for the full-size view or follow its guide for commands,
 examples and the detailed flow.

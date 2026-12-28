@@ -29,7 +29,7 @@ inside an image. [QuScore](quscore.md) explains which results earn a grade.
 
 [![QuReddy checks TLS, SSH, IKE, DNS, email, certificates and public wallets. TLS, SSH, DNS, email and individual certificates can earn a QuScore. Directory and image scans return CycloneDX inventories.](diagrams/guides/choose-a-scan.svg)](diagrams/guides/choose-a-scan.svg)
 
-[Browse the illustrated guides](diagrams/guides.md) · [Compare reports](reference/cli.md#10-output-formats)
+[Browse the illustrated guides](diagrams/guides.md) · [All diagrams](diagrams/README.md) · [Compare reports](reference/cli.md#10-output-formats)
 
 | Target | Command | What to check |
 | --- | --- | --- |
