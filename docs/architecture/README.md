@@ -14,28 +14,14 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md)
 
-Start with the **[system architecture](architecture.md)** for the components,
-runtime dependencies and data flow. The **[application deep dive](application-deep-dive.md)**
-follows the same paths through the Python packages and function calls.
+Follow a scan from the first handshake to the final report. The map shows
+where QuReddy collects evidence, which scans produce a **QuScore** and how
+each result reaches a report or an external tool.
 
 ## Contents
 
-1. [Architecture guides](#architecture-guides)
-2. [Scanner and service map](#scanner-and-service-map)
-
-## Architecture guides
-
-| Guide | What it explains |
-| --- | --- |
-| [System architecture](architecture.md) | How the CLI selects a scanner, where evidence crosses process boundaries and how QuReddy publishes reports |
-| [Application deep dive](application-deep-dive.md) | Command handlers, collector selection, scanner calls, error handling and report writers |
-| [Data model](data-model.md) | How assets, evidence, findings and assessments fit together in `ScanResult` |
-| [Scan and asset identity](scan-identity.md) | Which identifiers change on every run and how to match the same asset or finding across runs |
-| [OpenSSL runtimes](legacy-openssl.md) | How the two OpenSSL executables share TLS work and what happens when the legacy helper is missing |
-| [DNS and email evidence](dns-evidence.md) | How DNS observations support separate assessments of published policy and message delivery |
-
-For account lookups and the separate provider TLS connection, see
-[Wallet accounts and provider evidence](../explanation/wallet-evidence.md).
+1. [Scanner and service map](#scanner-and-service-map)
+2. [Architecture guides](#architecture-guides)
 
 ## Scanner and service map
 
@@ -43,12 +29,22 @@ Seven native scanners return a `ScanResult`. Directory and container image
 scans return a CycloneDX cryptography bill of materials (CBOM) directly.
 The three gauges compare [recorded TLS QuScores](../../README.md#41-breachsafe-cbom-visualizer).
 
-[Compare the nine commands](architecture.md#scan-types-and-scoring-scope) ·
-[Find a STARTTLS service](architecture.md#postgresql-and-smtp-on-the-wire) ·
-[Choose a report format](architecture.md#choose-a-report-format)
-
 [![Recorded TLS QuScores for BadSSL 453 (D), example.com 715 (B) and the PQC lab 850 (A+). Seven native commands produce a ScanResult. Theia returns a CycloneDX CBOM for directories and images.](../diagrams/architecture/scanner-service-map.svg)](../diagrams/architecture/scanner-service-map.svg)
 
 [Open the full-size map](../diagrams/architecture/scanner-service-map.svg) ·
 [Trace a BadSSL finding](../masterclasses/architecture.md#4-follow-a-badssl-finding) ·
 [Compare exported fields](../explanation/architecture.md#which-fields-survive-each-export)
+
+## Architecture guides
+
+| What do you want to trace? | Where to start |
+| --- | --- |
+| Which scanner handles a target, and what can it score? | [Nine scan types](architecture.md#scan-types-and-scoring-scope) · [Runtime boundaries](architecture.md#runtime-boundaries) |
+| Which functions run after I enter a command? | [Application deep dive](application-deep-dive.md#3-runtime-call-graph) · [Repository map](application-deep-dive.md#2-repository-map) |
+| Why did a PostgreSQL endpoint gain 85 points? | [QuScore before and after hybrid key exchange](architecture.md#how-quscore-measures-the-change) |
+| What evidence supports a verdict? | [The result tree](data-model.md#2-the-result-tree) · [Verdict calculation](data-model.md#3-how-a-verdict-is-built) |
+| How do I match the same finding in two reports? | [Scan and asset identity](scan-identity.md) · [Finding identifiers](architecture.md#match-a-finding-across-exports) |
+| Which TLS checks depend on the legacy helper? | [OpenSSL runtimes](legacy-openssl.md) · [PostgreSQL and SMTP handshakes](architecture.md#postgresql-and-smtp-on-the-wire) |
+| What can DNS records tell me about a mail delivery? | [DNS and email evidence](dns-evidence.md) · [Email source selection](application-deep-dive.md#email-routing-and-score-scopes) |
+| Which wallet observations belong to the provider? | [Wallet accounts and provider evidence](../explanation/wallet-evidence.md) |
+| Which exports include the underlying evidence? | [Report formats](architecture.md#choose-a-report-format) · [Diagram library](../diagrams/README.md) |
