@@ -11,12 +11,15 @@ unclassified instead of receiving a speculative CWE.
                                       ├─▶ JSON / JSONL
                                       ├─▶ Rich
                                       └─▶ CBOM annotation text
+
+Rule metadata is externalized in data/registry.json and loaded by core/rules.py.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from types import MappingProxyType
+
+from qureddy.core import rules as _rules
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,63 +28,22 @@ class CWEInfo:
 
     identifier: str
     name: str
-
-
-_CWE_BY_RULE_ID = MappingProxyType(
-    {
-        # Broken or obsolete cryptographic algorithms/protocols.
-        "tls.transport.weak": ("CWE-327",),
-        "tls.legacy.protocol_offered": ("CWE-757",),
-        "tls.cert.weak_signature_algorithm": ("CWE-328",),
-        "ssh.kex.weak": ("CWE-327",),
-        "ssh.hostkey.weak": ("CWE-327",),
-        "ssh.transport.weak": ("CWE-327",),
-        "ike.transport.prohibited": ("CWE-327",),
-        "ike.transport.legacy_3des": ("CWE-327",),
-        # A measured choice of a weaker negotiated alternative.
-        "tls.hybrid.downgraded_to_classical": ("CWE-757",),
-        "ssh.kex.classical_alternative": ("CWE-757",),
-        # Explicitly inadequate finite-field/DH strength.
-        "ike.dh.weak": ("CWE-326",),
-    }
-)
-
-_CWE_INFO_BY_ID = MappingProxyType(
-    {
-        "CWE-298": CWEInfo("CWE-298", "Improper Validation of Certificate Expiration"),
-        "CWE-326": CWEInfo("CWE-326", "Inadequate Encryption Strength"),
-        "CWE-327": CWEInfo("CWE-327", "Use of a Broken or Risky Cryptographic Algorithm"),
-        "CWE-328": CWEInfo("CWE-328", "Reversible One-Way Hash"),
-        "CWE-757": CWEInfo("CWE-757", "Selection of Less-Secure Algorithm During Negotiation"),
-    }
-)
-
-# CVSS 3.1 scores mapped to CWE IDs for automatic hydration.
-# These are conservative base scores for cryptographic weaknesses.
-_CVSS_BY_CWE_ID = MappingProxyType(
-    {
-        # CWE-327: Use of Broken Crypto - High confidentiality impact (read all data)
-        "CWE-327": (6.2, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"),
-        # CWE-757: Downgrade - Medium confidentiality+integrity impact
-        "CWE-757": (5.7, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N"),
-        # CWE-326: Inadequate Encryption Strength - Medium confidentiality impact
-        "CWE-326": (5.3, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N"),
-        # CWE-328: Weak Hash - Medium integrity impact
-        "CWE-328": (5.3, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N"),
-    }
-)
+    impact: str | None = None
 
 
 def cvss_for_cwe(cwe_id: str) -> tuple[float, str] | None:
     """Return (cvss_score, cvss_metrics) tuple for a CWE, or None if unmapped."""
-    return _CVSS_BY_CWE_ID.get(cwe_id)
+    return _rules.cvss_for_cwe(cwe_id)
 
 
 def cwe_ids_for_rule(rule_id: str) -> tuple[str, ...]:
     """Return authoritative CWE IDs for a rule, or empty for no mapping."""
-    return _CWE_BY_RULE_ID.get(rule_id, ())
+    return _rules.cwe_ids_for_rule(rule_id)
 
 
 def cwe_info_for_id(cwe_id: str) -> CWEInfo | None:
     """Return display metadata for a known CWE ID."""
-    return _CWE_INFO_BY_ID.get(cwe_id)
+    name = _rules.cwe_name(cwe_id)
+    if name is None:
+        return None
+    return CWEInfo(identifier=cwe_id, name=name)
