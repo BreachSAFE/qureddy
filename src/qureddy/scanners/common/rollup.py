@@ -28,10 +28,9 @@ from qureddy.core.models import (
     Severity,
 )
 from qureddy.core.nist_levels import KEX_EVIDENCE_TYPES
-from qureddy.core.score_policy import score_tls_endpoint
+from qureddy.core.quscore import QuScoreResult, calculate_quscore
 from qureddy.core.ssh_score import SSHScore, score_ssh_offers
 from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS, WALLET_SIGNATURE_EVIDENCE
-lazy from qureddy.core.quscore import QuScoreResult
 
 SEVERITY_ORDER: dict[Severity, int] = {
     Severity.INFO: 0,
@@ -103,7 +102,8 @@ def _endpoint_grade(
         reason = "SSH needs classified exchange and host key offers from one server."
         return score, None if score else reason
     if protocol == "tls":
-        return score_tls_endpoint(evidence), None
+        tls = calculate_quscore(evidence)
+        return tls, tls.limitation if tls else "No eligible TLS negotiation or accepted suite."
     if protocol == "ike":
         return None, "IKE observations do not establish an authenticated tunnel grade."
     if protocol in SIGNATURE_ONLY_PROTOCOLS:

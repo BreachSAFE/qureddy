@@ -3,7 +3,7 @@
 """Shared TLS factor weights and evidence attribution.
 
     One negotiated row → exchange, protocol and cipher factors → scoped assessment
-    Endpoint records   → same weights → endpoint selection and sweep policy in quscore
+    Endpoint records   → selected path, observed leaf and eligibility checks in quscore
 
 One negotiation cannot establish an offered range, certificate result or clean sweep.
 """
@@ -29,6 +29,7 @@ from qureddy.core._quscore_tables import (
 )
 from qureddy.core.algorithm_profile import classify_key_exchange
 from qureddy.core.ciphers import weak_cipher_family
+from qureddy.core.protocol_identifiers import tls_group_name
 from qureddy.core.tls_cipher_suites import cipher_suite_identity
 from qureddy.core.vocabulary import ObservationType
 
@@ -63,7 +64,6 @@ class ScoreCategory(StrEnum):
     ISSUER_SIGNATURE = "issuer_signature"
     KEY_USAGE = "key_usage"
     VALIDITY = "validity"
-    LEGACY_CLEAN = "legacy_clean"
 
 
 class ScoreFactor(BaseModel):
@@ -83,15 +83,19 @@ def group_name(observed: object) -> str:
     return GROUP_EXACT.get(compact_label(name), name)
 
 
-def exchange_factor(group: str, source: str | None, *, offered: bool = False) -> ScoreFactor | None:
-    """Score a normalized group once, discounting offers only for endpoint policy."""
-    points = PQ_KEX_POINTS.get(group)
-    if points is None:
+def exchange_factor(group: str, source: str | None) -> ScoreFactor | None:
+    """Keep registered TLS groups observable even when the rubric assigns no weight."""
+    registered = tls_group_name(group)
+    if not registered and group.upper() not in GROUP_EXACT and not classify_key_exchange(group):
+        return None
+    name = group_name(registered or group)
+    points = PQ_KEX_POINTS.get(name)
+    if points is None and not registered:
         return None
     return ScoreFactor(
         category=ScoreCategory.PQ_KEX,
-        factor=f"{group} (offered)" if offered else group,
-        points=int(points * 0.8) if offered else points,
+        factor=name if points is not None else f"{name} (unweighted)",
+        points=points or 0,
         source=source,
     )
 
@@ -158,18 +162,15 @@ def parameter_factors(
     version: str | None,
     suite: str | None,
     group: str | None,
+    *,
+    offered: bool = False,
 ) -> tuple[ScoreFactor, ...]:
     """One weight table for a bound negotiation and explicitly partial email reports."""
     factors = []
-    # Check the reported spelling before removing delimiters for the weight lookup.
-    if (
-        group
-        and (group.upper() in GROUP_EXACT or classify_key_exchange(group))
-        and (exchange := exchange_factor(group_name(group), source))
-    ):
+    if not offered and group and (exchange := exchange_factor(group, source)):
         factors.append(exchange)
     version = version or ""
-    points, penalty = protocol_weights(version)
+    points, penalty = protocol_weights(version, offered=offered)
     for label, weight in ((version, points), ("Legacy protocol penalty", penalty)):
         if weight:
             factors.append(
@@ -177,6 +178,6 @@ def parameter_factors(
                     category=ScoreCategory.PROTOCOL, factor=label, points=weight, source=source
                 )
             )
-    if suite and (cipher := cipher_factor(suite, source, require_identity=True)):
+    if suite and (cipher := cipher_factor(suite, source, offered=offered, require_identity=True)):
         factors.append(cipher)
     return tuple(factors)

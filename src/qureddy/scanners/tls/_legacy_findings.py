@@ -70,22 +70,13 @@ def starttls_gap_evidence(asset: Asset, gap: CoverageReceipt) -> Evidence:
 def evidence_from_legacy_result(
     asset: Asset, result: LegacyProtocolResult, *, runtime: str = "openssl"
 ) -> Evidence:
-    """One Evidence record per legacy-protocol sweep, offered or not.
-
-    Generated regardless of outcome (unlike the Finding below) so a
-    scan's evidence list is a complete audit trail: "we checked TLS 1.0
-    and confirmed it is not offered" is itself a real, positive signal,
-    not noise to discard.
-
-    Issue #246: that claim is only true when the sweep actually
-    completed. `result.probe_incomplete` means a subprocess timeout cut
-    it short with zero ciphers accepted — "not offered" would be a false
-    negative in that case, not a real observation. Recorded as
-    NOT_TESTABLE instead. A timeout *after* some ciphers were already
-    accepted still reports OFFERED — those acceptances are real,
-    positive observations regardless of whether the sweep finished.
-    """
+    """Preserve observed accepts and require a completed sweep for a rejection."""
     if result.probe_incomplete and not result.accepted_ciphers:
+        reason = (
+            "local OpenSSL supplied no candidate ciphers"
+            if result.local_ciphers_unavailable
+            else "probe did not complete (timeout)"
+        )
         return Evidence(
             id=new_id("ev"),
             asset_id=asset.id,
@@ -95,7 +86,7 @@ def evidence_from_legacy_result(
             runtime=runtime,
             protocol_version=result.protocol_version,
             duration_ms=result.duration_ms,
-            notes=("probe did not complete (timeout) — protocol support undetermined",),
+            notes=(f"{reason} — protocol support undetermined",),
         )
     notes = (*_legacy_protocol_notes(result), f"runtime={runtime}")
     # A completed sweep with zero accepted ciphers is a confirmed "not offered", not an

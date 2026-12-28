@@ -14,7 +14,7 @@ from .crypto_oids import certificate_algorithm_matches
 from .signatures import classify_pqc_signature
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
     from cryptography import x509
 
@@ -37,6 +37,8 @@ def _signer(leaf: x509.Certificate, pem: str) -> str | None:
 def _unverified_label(signature: str) -> str:
     """An issuer digest carries no modulus or curve size."""
     upper = signature.upper()
+    if upper in {"ED25519", "ED448"}:
+        return "EdDSA"
     if "ECDSA" in upper or "RSA" in upper:
         family = "ECDSA" if "ECDSA" in upper else "RSA"
         return f"{family} (issuer size unknown)"
@@ -51,13 +53,10 @@ def _verified_label(parsed: x509.Certificate, issuers: Sequence[str]) -> str | N
     return None
 
 
-def signature_label(
-    signature: str, certificate: Mapping[str, object], issuers: Sequence[str]
-) -> str | None:
+def signature_label(signature: str, pem: str | None, issuers: Sequence[str]) -> str | None:
     """Size classical issuers from verified keys. PQ parameter sets have distinct OIDs."""
-    pem = certificate.get("pem")
     parsed = None
-    if isinstance(pem, str) and pem:
+    if pem:
         try:
             parsed = parse_public_certificate(pem)
         except ValueError:

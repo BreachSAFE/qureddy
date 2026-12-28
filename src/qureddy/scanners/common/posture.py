@@ -379,8 +379,9 @@ def build_scan_summary(
         interpretation = build_interpretation(findings, evidence, failure_category, protocol)
     measured = [] if _is_pqc_unresolved(failure_category) else evidence
     categories = scan_nist_quantum_security_levels(measured)
-    # Preserve failed DNS questions as unresolved evidence on both capture and replay.
-    scored = evidence if protocol.casefold() == "email" else measured
+    # TLS selects successful probes independently of a failed primary attempt.
+    # Email keeps unresolved DNS questions on both capture and replay.
+    scored = evidence if protocol.casefold() in {"email", "tls"} else measured
     score, reason, policy, deliveries = scan_quscore(protocol, scored, findings, assessed_at)
     return ScanSummary(
         target=target.locator,

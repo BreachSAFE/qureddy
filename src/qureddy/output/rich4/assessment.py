@@ -1,12 +1,6 @@
 # SPDX-FileCopyrightText: 2026 BreachSAFE
 # SPDX-License-Identifier: LicenseRef-QuReddy-1.0
-"""ScanResult → Rich4 assessment with separate grades for each measured subject.
-
-Primary score → grade, limitation and attributed factors
-Signature observations → inline forgery risk and a table for distinct methods
-Additional DNS evidence → separate policy grade, limitation and factors
-Message points → display the scale supplied by the email scoring model
-"""
+"""Render each ScanResult grade with its subject, limitations and evidence sources."""
 
 from __future__ import annotations
 
@@ -35,7 +29,9 @@ if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult, ScanScore, ScanSummary, Severity
 
 _SCOPE_LABELS = {
-    "endpoint": "TLS",
+    "session": "TLS session",
+    "tls_probe": "Alternate TLS probe",
+    "tls_offer": "TLS offer",
     "certificate": "Certificate",
     "dns": "DNS policy",
     "offered": "SSH offers",
@@ -193,7 +189,7 @@ def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -
         for score in (summary.quscore, summary.policy_score):
             _print_factors(console, score, show_sources=verbosity > 0)
         return
-    _print_factors(console, summary.quscore)
+    _print_factors(console, summary.quscore, show_sources=verbosity > 0)
     _print_endpoint_observations(console, summary)
 
 
@@ -363,6 +359,7 @@ def _nist_levels(levels: tuple[int, ...] | None) -> Text:
 _QUSCORE_RATING_STYLES: dict[str, str] = {
     "A+": "bold green",
     "A": "bold green",
+    "B+": "green",
     "B": "green",
     "C": "yellow",
     "D": "orange1",
@@ -394,7 +391,7 @@ def _quscore_value(score: ScanScore | None, reason: str | None = None) -> Text:
         return _ungraded_value(score)
     rating = score.rating
     style = _QUSCORE_RATING_STYLES.get(rating.value, "dim") if rating else "yellow"
-    label = "" if score.scope == "endpoint" else f" · {_SCOPE_LABELS[score.scope]}"
+    label = f" · {_SCOPE_LABELS[score.scope]}"
     if score.scope == "policy":
         label += " only"
     return styled(f"{score_label(score)}{label}", style)

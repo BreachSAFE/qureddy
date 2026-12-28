@@ -120,13 +120,9 @@ class LegacyProtocolResult:
     accepted_ciphers: tuple[str, ...]
     accepted_cipher_bits: tuple[tuple[str, int | None], ...] = ()
     probe_incomplete: bool = False
-    """True when a subprocess timeout cut the sweep short — issue #246.
-
-    Distinct from a genuine, complete "server rejects every candidate"
-    result: `offered=False` alone doesn't distinguish "we asked and the
-    answer was no" from "we don't know, the probe never finished."
-    """
+    """Only a complete sweep can establish that a protocol was rejected."""
     duration_ms: int | None = None
+    local_ciphers_unavailable: bool = False
 
 
 def _run_openssl(
@@ -168,11 +164,8 @@ def _candidate_ciphers(
     table — avoids drifting from whatever names this specific OpenSSL
     build actually uses.
 
-    Returns `(candidates, timed_out)`. Issue #246: a subprocess timeout
-    (`completed is None`) is a "we don't know" outcome, not the same
-    thing as this OpenSSL build genuinely listing zero ciphers for the
-    protocol (which never happens in practice) — the caller must be
-    able to tell these apart instead of both collapsing to `[]`.
+    Returns `(candidates, timed_out)`. With zero candidates the peer
+    has not been contacted, regardless of how local enumeration ended.
     """
     args = [
         openssl_path,
@@ -300,7 +293,8 @@ def probe_legacy_protocol(
         protocol_flag,
         protocol_version,
         accepted,
-        incomplete,
+        incomplete or not had_candidates,
+        local_ciphers_unavailable=not had_candidates and not incomplete,
         duration_ms=int((time.monotonic() - started) * 1000),
     )
 
@@ -461,6 +455,7 @@ def _legacy_protocol_result(
     accepted: Sequence[tuple[str, int | None] | str],
     incomplete: bool,
     *,
+    local_ciphers_unavailable: bool,
     duration_ms: int,
 ) -> LegacyProtocolResult:
     """Record the outcome and elapsed time once, even when the sweep timed out."""
@@ -472,6 +467,7 @@ def _legacy_protocol_result(
         accepted_ciphers=tuple(cipher for cipher, _bits in observations),
         accepted_cipher_bits=tuple(observations),
         probe_incomplete=incomplete,
+        local_ciphers_unavailable=local_ciphers_unavailable,
         duration_ms=duration_ms,
     )
     _log.info(
