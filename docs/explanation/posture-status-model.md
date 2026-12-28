@@ -299,6 +299,11 @@ when those hashes change.
 
 ### 7.9 Cross-format contract
 
+[![Rich4 serves terminal users, JSON and native JSONL serve machine consumers, Nuclei JSONL feeds DefectDojo and the visualizer reads the CycloneDX inventory.](../diagrams/reporting/report-consumers.svg)](../diagrams/reporting/report-consumers.svg)
+
+<details>
+<summary>Who consumes each report format</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Who consumes each report format
@@ -314,6 +319,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 Projections expose different subsets of the result. For example, native JSONL
 includes a final summary, while Nuclei JSONL emits findings only. Keep the
