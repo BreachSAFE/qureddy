@@ -338,6 +338,11 @@ accepted cipher. The [recorded sweep](../architecture/README.md#2-trace-a-findin
 accepted 3DES before timing out. Its partial coverage limits what we
 can say about the remaining suites.
 
+[![The TLS sweep supplies protocol evidence for a weak cipher finding and separate cipher evidence for the inventory. The finding carries the algorithm and cites the sweep. The registry supplies guidance and the CWE.](../diagrams/masterclasses/cipher-records.svg)](../diagrams/masterclasses/cipher-records.svg)
+
+<details>
+<summary>Two records explain one accepted cipher</summary>
+
 ```mermaid
 flowchart TD
     accTitle: Two records explain one accepted cipher
@@ -353,6 +358,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef out fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 The [weak-cipher finding](../../src/qureddy/scanners/tls/_legacy_findings.py)
 names the suite in `algorithm` and cites the protocol record.
