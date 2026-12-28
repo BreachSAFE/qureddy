@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from qureddy.core.evaluation import PostureAxes, ScanInterpretation
+from qureddy.core.signature_exposure import with_signature_risk
 from qureddy.core.vocabulary import AxisStatus, HndlExposure, HygieneStatus, PqcSupport, Readiness
 from qureddy.scanners.email.posture import assess_email_posture
 from qureddy.scanners.email.report import import_email
@@ -50,7 +51,8 @@ def _assess(result: ScanResult) -> ScanInterpretation:
     original = result.model_dump_json()
     assessment = assess_email_posture(result)
     assert assessment.effective is Readiness.UNKNOWN
-    assert assessment == result.summary.interpretation
+    base = result.summary.model_copy(update={"interpretation": assessment})
+    assert with_signature_risk(base, result.summary.signature_exposure) == result.summary
     assert assessment.evidence_refs == tuple(item.id for item in result.evidence)
     assert assessment.recommended_action == assessment.display.evaluation.recommended_action
     assert assessment == ScanInterpretation.model_validate_json(assessment.model_dump_json())

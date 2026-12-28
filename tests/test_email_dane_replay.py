@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from qureddy.core.email_policy_score import policy_factors
 from qureddy.core.models import ScanResult
 from qureddy.scanners.email.report import import_email
+from tests._email_score import change_dns_response
 
 _PROFILE = Path(__file__).parent / "fixtures/email/profiles/qureddy.test.json"
 
@@ -29,7 +30,7 @@ def _points(result: ScanResult) -> list[int]:
         ("MX", {"dnssec": "insecure"}),
         ("MX", {"dnssec": "indeterminate"}),
         ("MX", {"status": "nxdomain"}),
-        ("MX", {"status": "error"}),
+        ("MX", {"status": "error", "dnssec": "indeterminate"}),
         ("TLSA", {"dnssec": "insecure"}),
         ("TLSA", {"dnssec": "indeterminate"}),
     ],
@@ -41,7 +42,7 @@ def test_replay_rejects_stale_dane_credit(kind: str, change: dict[str, str]) -> 
     (record,) = [
         row["dns"] for row in data["evidence"] if row.get("dns") and row["dns"]["rrtype"] == kind
     ]
-    record.update(change)
+    change_dns_response(record, change)
     with pytest.raises(ValidationError, match="email score differs from its linked evidence"):
         ScanResult.model_validate(data)
 

@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from qureddy.core.email_policy_score import policy_factors
 from qureddy.core.models import ScanResult
 from qureddy.scanners.email.report import import_email
+from tests._email_score import change_dns_response
 
 _PROFILE = Path(__file__).parent / "fixtures/email/profiles/qureddy.test.json"
 
@@ -48,7 +49,7 @@ def _credit(result: ScanResult) -> str:
         {"dnssec": "insecure"},
         {"dnssec": "indeterminate"},
         {"dnssec": "bogus"},
-        {"status": "error"},
+        {"status": "error", "dnssec": "indeterminate"},
         {"status": "nodata"},
         {"status": "nxdomain"},
     ],
@@ -62,7 +63,7 @@ def test_second_route_must_still_support_the_grade(tmp_path: Path, change: dict[
         for item in data["evidence"]
         if item["evidence_type"] == "dns.tlsa" and item["id"] != selected
     ]
-    other.update(change)
+    change_dns_response(other, change)
     with pytest.raises(ValidationError, match="email score differs from its linked evidence"):
         ScanResult.model_validate(data)
 

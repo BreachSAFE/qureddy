@@ -12,13 +12,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from qureddy.core.certificate import ChainPosition
+from qureddy.core.certificate import CertificateDetails, ChainPosition
+from qureddy.core.models import Evidence, ObservationType
 from qureddy.core.nist_levels import NistLevels
 from qureddy.core.quscore import QuScoreResult
 from qureddy.output.csv_prisma import render_prisma_csv
 from qureddy.scanners.email.report import import_email
 from tests.output_fixture import _build_result
-from tests.test_cert_findings import _certificate
 
 if TYPE_CHECKING:
     from qureddy.core.models import ScanResult
@@ -105,7 +105,27 @@ def test_csv_keeps_zero_and_false_values_on_scored_tls_scan() -> None:
     scan = _build_result()
     chain = ChainPosition(wire_index=0, display_index=0, root_status="not_observed")
     first, second = scan.evidence
-    first = first.model_copy(update={"certificate_record": _certificate(chain=chain)})
+    certificate = CertificateDetails(
+        subject="CN=Leaf",
+        issuer="CN=Intermediate",
+        not_valid_before=None,
+        not_valid_after=None,
+        serial_number="01",
+        signature_algorithm="sha256WithRSAEncryption",
+        is_self_signed=False,
+        is_post_quantum_signature=False,
+        chain=chain,
+    )
+    first = Evidence(
+        id=first.id,
+        asset_id=first.asset_id,
+        observation_type=ObservationType.OBSERVED,
+        evidence_type="tls.cert.signature",
+        source="fixture",
+        protocol="tls",
+        certificate=certificate,
+        algorithm=certificate.signature_algorithm,
+    )
     score = QuScoreResult(method="quscore-v1")
     summary = scan.summary.model_copy(update={"quscore": score, "nist_levels": NistLevels(floor=0)})
     rows = _rows(scan.model_copy(update={"evidence": (first, second), "summary": summary}))

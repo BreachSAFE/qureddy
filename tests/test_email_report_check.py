@@ -123,8 +123,10 @@ def test_cbom_drift(reports: Path, change: str) -> None:
         props = bom["metadata"]["properties"]
         next(p for p in props if p["name"] == f"qureddy:{change}")["value"] = "email://wrong.test"
     path.write_text(json.dumps(bom))
-    with pytest.raises(ValueError, match=path.name):
+    with pytest.raises(ValueError, match=path.name) as error:
         validate_reports(reports)
+    if change == "scan.quscore_scope":
+        assert str(error.value) == "report.cbom: CBOM summary field drift: quscore_scope"
 
 
 def test_optimized_python_checks_digests(reports: Path) -> None:

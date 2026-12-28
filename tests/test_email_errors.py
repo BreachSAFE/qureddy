@@ -50,13 +50,26 @@ def test_only_delivery(tmp_path: Path) -> None:
     assert any("failed verification" in f["description"] for f in scan["findings"])
 
 
-def test_reject_directory_output(tmp_path: Path) -> None:
-    """An invalid destination is a usage error before rendering starts."""
+def test_directory_output_keeps_the_delivery_grade(tmp_path: Path) -> None:
+    """Existing directories receive only the selected report."""
+    result = CliRunner().invoke(app, [*_ARGS, str(_SAMPLE), "-o", str(tmp_path)])
+    assert result.exit_code == 0
+    (report,) = tmp_path.iterdir()
+    assert report.name == "scan.rich.txt"
+    assert "725 (B) · Email delivery" in report.read_text(encoding="utf-8")
+
+
+def test_reject_directory_in_place_of_report(tmp_path: Path) -> None:
+    """A directory in the selected report's place is an invalid destination."""
+    blocked = tmp_path / "scan.rich.txt"
+    blocked.mkdir()
     result = CliRunner().invoke(app, [*_ARGS, str(_SAMPLE), "-o", str(tmp_path)])
     assert result.exit_code == 4
-    assert "--output" in result.stderr
+    assert "expected regular file" in result.stderr
     assert not result.stdout
-    assert not list(tmp_path.iterdir())
+    assert list(tmp_path.iterdir()) == [blocked]
+    assert blocked.is_dir()
+    assert not list(blocked.iterdir())
 
 
 @pytest.mark.parametrize("method", ["hardlink_to", "symlink_to"])
