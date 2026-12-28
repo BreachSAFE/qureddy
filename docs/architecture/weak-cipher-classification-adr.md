@@ -5,6 +5,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # ADR: Separate crypto facts, probe plans, and grading policy
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 **Status:** Proposed
 
 ## Contents
@@ -64,6 +68,21 @@ assessments. Mint-oscal will own framework mappings and OSCAL construction.
 
 Each rating owns its `posture_id`. Effective postures are derived during catalog compilation; an
 algorithm or protocol entry does not maintain a second editable posture list.
+
+```mermaid
+flowchart TD
+    accTitle: Proposed separation of detection and grading
+    accDescr: Probe plans determine what to measure. Registry facts and ratings classify observations. A separate grading policy evaluates the resulting assessments.
+    plan["Probe plan"] --> observations["Observed capabilities"]
+    observations --> classify["Classify observations"]:::focus
+    registry["Registry facts and ratings"] --> classify
+    classify --> assessment["Capability assessments"]
+    assessment --> grading["Apply proposed grading policy"]
+    grading -->|Coverage sufficient| graded["Score and grade"]:::result
+    grading -->|Coverage insufficient| ungraded["Ungraded"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## 4. Authoritative sources
 

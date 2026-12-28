@@ -1,5 +1,9 @@
 # Harvest now, decrypt later
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 [![SCF Quantum Security](https://img.shields.io/badge/SCF-QTS%20domain-4b5563?style=flat-square)](https://securecontrolsframework.com/faqs/scf-qts-domain-quantum-security)
 [![NIST PQC](https://img.shields.io/badge/NIST-PQC%20project-005ea8?style=flat-square)](https://csrc.nist.gov/projects/post-quantum-cryptography)
@@ -52,6 +56,19 @@ post-quantum confidentiality.
 Protection added after a session was captured cannot change that historical
 session. An operator needs the post-quantum contribution in place before the
 sensitive traffic crosses the network.
+
+```mermaid
+flowchart TD
+    accTitle: Why the timing of a migration matters
+    accDescr: A previously recorded session keeps its original protection. New traffic can benefit from a hybrid exchange once the service and its clients negotiate it.
+    service["Traffic across a migration"]:::focus -->|Before| past["Recorded classical session"]
+    service -->|After| future["New connection"]
+    past --> exposure["Original HNDL exposure remains"]
+    future -->|Classical exchange| exposure
+    future -->|Hybrid exchange| hybrid["Added post-quantum protection"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 Migration also takes time across clients, servers, proxies, load balancers,
 inspection systems, and operational policy. Evidence about current

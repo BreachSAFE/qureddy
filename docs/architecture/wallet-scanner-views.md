@@ -5,6 +5,10 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 # Wallet scanner: architecture views
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 Leveled data flow diagrams and structural views for `qureddy scan wallet`. The decisions these
 views illustrate live in [the wallet scanner ADR](wallet-scanner-adr.md); this file carries the
 diagrams so the ADR stays a record of choices and their reasons.
@@ -81,7 +85,7 @@ identifier the operator supplies.
         |                                                               |
         +--account query--->[ Chain indexer ]----ledger facts-----+      |
         +--account query--->[ RPC node ]--------account state-----+      |
-        +--handshake------->[ Indexer TLS ]-----leaf certificate--+      |
+        +--handshake------->[ Indexer TLS ]-----presented chain---+      |
                                                                   v      v
                                               ( 2 Assemble observations )
                                                     |            |
@@ -184,8 +188,9 @@ has no input for. `posture.py` already carried the precedent in its `protocol ==
 Its callers are `_pqc_axis`, `_hndl_exposure`, and `_ciso_text`, each of which falls through to
 its existing logic when the protocol negotiates a key.
 
-`transport.py` calls the TLS scanner's own certificate probe, so the indexer's leaf is parsed by
-the code that parses every other leaf in this engine.
+`transport.py` uses the TLS certificate probe and shared chain parser.
+Each presented certificate gets an evidence record. The indexer finding
+cites the leaf first and then the rest of the chain in presentation order.
 
 ## 7. Sequence: one Bitcoin scan
 
@@ -201,7 +206,7 @@ the code that parses every other leaf in this engine.
      |            |              |--GET /txs------->        |           |
      |            |              |<--transaction page        |          |
      |            |              |--s_client--------------->|           |
-     |            |              |<--leaf PEM---------------|           |
+     |            |              |<--chain PEM--------------|           |
      |            |              |--Counter over r values   |           |
      |            |<--ScanResult-|              |           |           |
      |            |--render------------------------------------------->|
@@ -245,9 +250,9 @@ lane owns each call and where its transcript becomes evidence.
               |<- ChainFacts ---|                |                  |
               |                 |                |                  |
               | s_client -------+----------------+-> mempool.space:443 TLS
-              |<- leaf PEM -----+----------------+------------------| evidence 3
+              |<- chain PEM ----+----------------+------------------| evidence 3
               |                 |                |                  |  tls.cert.signature
-              |                 |                |                  |  certificate_pem
+              |                 |                |                  |  certificate.pem
               | Counter over r values            |                  | evidence 4+
               |                 |                |                  |
               |- ScanResult --->|                |                  |
@@ -342,9 +347,27 @@ Each internal field reaches the wire through a model that already existed:
 | `ChainFacts.transactions_examined` | the coverage finding required by C4 |
 | `HttpExchange` | `Evidence.probe_result`, built by `build_probe_result` |
 | `Signature.r` | the nonce finding at `Readiness.CLASSICALLY_WEAK` |
-| the leaf certificate | `Evidence.certificate_record` and `certificate_pem` |
+| Each presented indexer certificate | `Evidence.certificate` with its public `pem` and chain position |
 
 ## 11. Trust boundaries
+
+```mermaid
+sequenceDiagram
+    accTitle: Where a Bitcoin address crosses a trust boundary
+    accDescr: QuReddy checks the address locally. An invalid checksum stops the scan before network access. An online lookup shares a valid address with the selected indexer.
+    participant Operator
+    participant CLI as QuReddy
+    participant Provider as Chain indexer
+    Operator->>CLI: Public Bitcoin address
+    CLI->>CLI: Check address and checksum
+    alt Invalid checksum
+        CLI-->>Operator: Usage error
+    else Valid address
+        CLI->>Provider: Request public account data
+        Provider-->>CLI: Ledger response
+        CLI-->>Operator: Wallet report
+    end
+```
 
 | Boundary | Crossed by | Note |
 |---|---|---|

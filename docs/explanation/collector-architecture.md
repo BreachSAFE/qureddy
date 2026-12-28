@@ -1,5 +1,9 @@
 # Collector architecture
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 
 This page explains the architectural principles and design decisions of the
@@ -133,6 +137,24 @@ External tools (OpenSSL, ike-scan, nmap, testssl) are wrapped in adapters that
 enforce a consistent contract.
 
 ### Adapter protocol
+
+```mermaid
+sequenceDiagram
+    accTitle: How a tool adapter returns evidence or a failure
+    accDescr: An adapter checks the selected executable before a bounded run. It returns a typed failure when unavailable and normalizes the tool response after execution.
+    participant Scanner
+    participant Adapter
+    participant Tool as External tool
+    Scanner->>Adapter: Validated source and timeout
+    Adapter->>Adapter: Check availability
+    alt Tool unavailable
+        Adapter-->>Scanner: Typed dependency failure
+    else Tool available
+        Adapter->>Tool: Run with limits
+        Tool-->>Adapter: Output and process status
+        Adapter-->>Scanner: Observations or typed failure
+    end
+```
 
 ```python
 class ToolAdapter(Protocol):

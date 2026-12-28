@@ -1,5 +1,9 @@
 # Explanation
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md)
+
 Understanding-oriented background ([Diátaxis](https://diataxis.fr/explanation/)): the concepts and
 reasoning behind QuReddy. Return to [the documentation index](../README.md).
 
@@ -8,6 +12,20 @@ reasoning behind QuReddy. Return to [the documentation index](../README.md).
 1. [Topics](#topics)
 
 ## Topics
+
+```mermaid
+flowchart TD
+    accTitle: How endpoint observations support a readiness review
+    accDescr: The threat model defines what the collector can establish. Key exchange evidence informs the posture assessment and the inventory records what the endpoint provided.
+    scope["Threat model"] -->|Defines limits| evidence["Endpoint evidence"]:::focus
+    collector["Protocol collector"] -->|Records| evidence
+    evidence --> exchange["Key exchange observations"]
+    exchange --> posture["Readiness assessment"]:::result
+    evidence --> assets["Observed cryptographic assets"]
+    assets --> inventory["CycloneDX inventory"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 1. [Architecture](architecture.md)
 2. [Harvest now, decrypt later](hndl.md)

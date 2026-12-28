@@ -4,6 +4,10 @@
 
 # Data model and relationships
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 QuReddy turns one scan into one verdict. This page explains that path and inventories every
 class and enum under `src/qureddy`. A checked generator owns the enum table and class graph.
 
@@ -43,10 +47,30 @@ coverage, reported DNSSEC state and a mail policy finding are separate facts.
 
 ## 2. The result tree
 
-`ScanResult` is the root. Everything the CLI emits hangs off it.
+Native scans share one `ScanResult`. Directory and container image scans
+use Theia’s separate [inventory path](../../README.md#5-output-formats-defectdojo-and-cboms).
 
 ```mermaid
 flowchart TD
+    accTitle: How to trace a finding to its source
+    accDescr: ScanResult identifies the target and holds the findings and summary. Follow the evidence IDs on a finding to the observations and their asset IDs.
+    ScanResult:::focus --> ReportTarget
+    ScanResult --> Finding
+    ScanResult --> ScanSummary
+    Finding -. evidence_ids .-> Evidence
+    Evidence -. asset_id .-> Asset:::result
+    ScanSummary --> ScanInterpretation:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+<details>
+<summary>Expand the result tree with target types, coverage and provenance</summary>
+
+```mermaid
+flowchart TD
+    accTitle: Detailed ScanResult relationships
+    accDescr: The result holds scan metadata, the target, coverage, assets, evidence, findings and the summary. Dotted lines trace references between records.
     ScanResult --> ScanMetadata --> ScanProvenance
     ScanResult --> ReportTarget
     ReportTarget --> ScanTarget
@@ -56,7 +80,7 @@ flowchart TD
     ScanResult --> Asset
     ScanResult --> Evidence
     Evidence --> ProbeResult --> ProbeCommand
-    Evidence --> CertificateObservation
+    Evidence --> CertificateDetails
     Evidence --> DNSObservation
     Evidence -. asset_id .-> Asset
     Finding -. evidence_ids .-> Evidence
@@ -66,11 +90,16 @@ flowchart TD
     ScanInterpretation --> PostureAxes
 ```
 
+</details>
+
 - `Evidence` is the audit trail: what was observed, how, with what confidence.
 - `RegistryIdentifier` preserves a wire name with its registry namespace and case-sensitivity;
   TLS, SSH, IKE, and STARTTLS projections consume this same canonical value rather than
   re-labeling raw strings in individual renderers. Unknown values retain their raw text under
   namespace `unknown`.
+- `Evidence.certificate` stores [public certificate details](../reference/json-schema.md#7-evidence)
+  including the PEM and identity fields. The parser converts `CertificateObservation`
+  into `CertificateDetails` before exporters read the result.
 - `Finding` is a decision over evidence: a rule matched, with severity and readiness.
 - `ScanInterpretation` explains the posture axes and readiness.
 - `ScanSummary` holds the rolled-up readiness and any applicable QuScore.
@@ -82,7 +111,9 @@ The verdict is not read off one field. It is derived from five independent axes 
 signals, so no single finding can mask another.
 
 ```mermaid
-flowchart LR
+flowchart TD
+    accTitle: Inputs to the posture interpretation
+    accDescr: Findings and evidence inform two paths. Signals feed posture axes and facts feed the evaluation. Both paths contribute to ScanInterpretation.
     Policy["Policy / PolicyRule"] --> Finding
     Finding --> Signals["PostureSignals"]
     Evidence --> Signals
@@ -92,6 +123,10 @@ flowchart LR
     Facts --> Evaluation["PostureEvaluation"]
     Axes --> Interp["ScanInterpretation"]
     Evaluation --> Interp
+    class Signals,Facts focus
+    class Interp result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 The five axes are: `pqc_support`, `key_exchange`, `downgrade_resistance`, `authentication`,
@@ -105,13 +140,15 @@ data for their consumer; they do not run policy, classify algorithms, or invent 
 
 ```mermaid
 flowchart LR
+    accTitle: Report projections of ScanResult
+    accDescr: Each report reads the same scan. The canonical finding supplies the CWE mapping used by the output renderers.
     SR[ScanResult]
-    SR --> JSON[JSON\ncomplete scan document]
-    SR --> JSONL[JSONL\nfinding records]
-    SR --> NUCLEI[Nuclei JSONL\nResultEvent adapter]
-    SR --> CBOM[CBOM\nobserved crypto components]
-    SR --> RICH[Rich4\noperator projection]
-    FIND[Finding.cwe_ids\ncanonical rule mapping] --> JSON
+    SR --> JSON["JSON<br/>complete scan document"]
+    SR --> JSONL["JSONL<br/>finding records"]
+    SR --> NUCLEI["Nuclei JSONL<br/>ResultEvent adapter"]
+    SR --> CBOM["CBOM<br/>observed crypto components"]
+    SR --> RICH["Rich4<br/>operator projection"]
+    FIND["Finding.cwe_ids<br/>canonical rule mapping"] --> JSON
     FIND --> JSONL
     FIND --> NUCLEI
     FIND --> RICH
@@ -141,6 +178,8 @@ built by `compile_catalog(definition)` into a `CryptoCatalogSnapshot`.
 
 ```mermaid
 flowchart TD
+    accTitle: How the catalog compiler builds a snapshot
+    accDescr: A catalog definition includes algorithms, protocol entries and ratings. Compilation produces an immutable snapshot and a receipt.
     CatalogDefinition --> AlgorithmSpec --> AlgorithmFacts
     AlgorithmSpec --> Rating
     CatalogDefinition --> ProtocolEntry --> AlgorithmUse
@@ -223,9 +262,28 @@ Every discovered class is declared below. Edges cover relationships represented 
 type annotations: composition (`*--`, "owns") and enum use (`-->`, "references"). Function-call,
 inheritance, import, and runtime dependency edges are outside this graph's scope.
 
+```mermaid
+flowchart TD
+    accTitle: Reading ownership and enum references in the class graph
+    accDescr: ScanResult owns evidence and findings. Both use Confidence. Evidence also references ObservationType and findings reference Severity.
+    ScanResult:::focus -->|owns| Evidence
+    ScanResult -->|owns| Finding
+    Evidence -->|references| ObservationType
+    Evidence -->|references| Confidence:::result
+    Finding -->|references| Confidence
+    Finding -->|references| Severity
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+<details>
+<summary>Expand the full generated graph of class relationships and enum references</summary>
+
 <!-- BEGIN GENERATED: class-graph -->
 ```mermaid
 classDiagram
+accTitle: QuReddy classes and field relationships
+accDescr: Diamonds indicate ownership. Arrows identify enum references. A star marks a collection.
 direction LR
 class ARCObservation
 class ARCSignature
@@ -422,7 +480,6 @@ class ToolPolicy { <<enum>> }
 class WalletScanner
 class _AlgorithmFields
 class _BoundedCapture
-class _CertificateUsage
 class _Compliance
 class _ComplianceData
 class _Credit
@@ -508,7 +565,6 @@ EmailReceipt *-- "*" MailDelivery
 EmailReceipt *-- PostmasterReport
 EmailScore *-- "*" ScoreFactor
 Evidence *-- CertificateDetails
-Evidence *-- CertificateObservation
 Evidence *-- DNSObservation
 Evidence *-- ProbeResult
 Evidence *-- "*" RegistryIdentifier
@@ -645,6 +701,8 @@ _TimeQuery *-- "*" _Range
 _Verdict *-- _Status
 ```
 <!-- END GENERATED: class-graph -->
+
+</details>
 
 ## 8. Regenerate this page
 

@@ -2,6 +2,10 @@
 
 # ADR: Ship the bounded ike-scan backend before the native IKE collector
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 **Status:** Accepted
 **Scope:** Initial `qureddy scan ike` acquisition backend
 **Decision issue:** [#633](https://github.com/BreachSAFE/qureddy/issues/633)
@@ -43,7 +47,27 @@ does not introduce those native-only public models.
 ## 3. Runtime architecture
 
 ```mermaid
-flowchart LR
+flowchart TD
+    accTitle: How the IKE scanner isolates collection from reporting
+    accDescr: The scanner uses a bounded adapter. Tool observations and typed failures contribute to one result that the output renderers share.
+    scanner["IKEScanner"] --> adapter["IkeScanAdapter"]:::focus
+    adapter -->|Parsed observations| evidence["Canonical Evidence"]
+    adapter -->|Collection error| failure["Typed failure"]
+    evidence --> policy["IKE classifier and shared posture"]
+    policy --> scan["One immutable ScanResult"]:::result
+    failure --> scan
+    scan --> reports["Rich, JSON, JSONL and CBOM"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
+<details>
+<summary>Expand the IKE runtime path and process boundaries</summary>
+
+```mermaid
+flowchart TD
+    accTitle: Detailed IKE runtime architecture
+    accDescr: The registry selects the scanner. The adapter runs the external tool with limits and turns its output into canonical evidence for the classifier. Each renderer reads the same result.
     operator["Operator"] --> cli["qureddy scan ike"]
     cli --> target["Shared target parser"]
     target --> registry["CollectorRegistry"]
@@ -52,7 +76,7 @@ flowchart LR
     adapter --> process["Bounded process runner"]
     process --> tool["stock ike-scan"]
     tool --> peer["IKE responder UDP 500 or 4500"]
-    tool --> private["private PSK-hash check\ndeleted after probe"]
+    tool --> private["private PSK-hash check<br/>deleted after probe"]
     tool --> parser["IKE text parser"]
     private --> evidence["Canonical Evidence"]
     parser --> evidence
@@ -64,6 +88,8 @@ flowchart LR
     result --> cbom["Shared CycloneDX CBOM renderer"]
 ```
 
+</details>
+
 The process and network edges are trust boundaries. The adapter bounds runtime and combined
 output size, records the executable version and output digests, and separates observed
 responses from inferred claims. For an Aggressive Mode probe, it validates stock `--pskcrack` output
@@ -72,11 +98,15 @@ the canonical result and never invoke `ike-scan`.
 
 ```mermaid
 flowchart TB
-    tls["scan tls\nOpenSSL acquisition"] --> canonical["ScanResult"]
-    ssh["scan ssh\nnative SSH acquisition"] --> canonical
-    ike["scan ike\nbounded ike-scan acquisition"] --> canonical
+    accTitle: Shared output for three protocol scanners
+    accDescr: TLS uses OpenSSL, SSH uses native collection and IKE uses the bounded adapter. Each scanner returns ScanResult to the common output layer.
+    tls["scan tls<br/>OpenSSL acquisition"] --> canonical["ScanResult"]:::focus
+    ssh["scan ssh<br/>native SSH acquisition"] --> canonical
+    ike["scan ike<br/>bounded ike-scan acquisition"] --> canonical
     canonical --> output["Shared output layer"]
-    output --> formats["Rich | JSON | JSONL | CycloneDX CBOM"]
+    output --> formats["Rich | JSON | JSONL | CycloneDX CBOM"]:::result
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
 TLS, SSH, and IKE have protocol-specific acquisition and parsing. Core models, semantic posture,

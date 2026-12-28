@@ -2,6 +2,10 @@
 
 # ADR: IKE HNDL evidence scanner
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 [![Architecture decision](https://img.shields.io/badge/QuReddy-architecture%20decision-8250df?style=flat-square)](https://github.com/BreachSAFE/qureddy/blob/main/docs/architecture/ike-scanner-adr.md)
 
 **Tag:** `[546]`
@@ -202,6 +206,21 @@ for a CISO.
 - Direct tool output to CBOM, or a second posture/evaluation model.
 
 ## 3. Architecture
+
+```mermaid
+flowchart TD
+    accTitle: Native IKE design in the original decision
+    accDescr: The original native design feeds observations or typed failures into a single result. The backend decision supersedes the initial collection plan.
+    native["Original native IKE design"]:::focus --> observation["Bound observations"]
+    native --> failure["Typed failures"]
+    observation --> evaluation["Shared evaluation"]
+    evaluation --> scan["One ScanResult"]:::result
+    failure --> scan
+    scan --> human["Rich report"]
+    scan --> machine["JSON, JSONL and CBOM"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ### 3.1 Component topology
 

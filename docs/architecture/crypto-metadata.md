@@ -1,5 +1,9 @@
 # Canonical crypto metadata
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
+
 ## Contents
 
 1. [Problem](#problem)
@@ -26,6 +30,19 @@ The resolver consumes the shared OID registry, algorithm profiles, and reviewed
 cipher-strength mapping. A composite TLS suite or hybrid group has no fabricated
 whole-object OID. RSA and EC certificate signatures use the observed public-key
 size when the signature name does not encode it.
+
+```mermaid
+flowchart TD
+    accTitle: When QuReddy resolves crypto metadata
+    accDescr: The resolver combines scanner records with reviewed metadata before hashing each record. Reports read the same finalized fields.
+    records["Evidence and findings"] --> resolve["Resolve crypto metadata"]:::focus
+    catalog["OIDs, profiles and strengths"] --> resolve
+    resolve --> identity["Compute record identities"]
+    identity --> scan["Finalized ScanResult"]:::result
+    scan --> reports["JSON, JSONL, CBOM and Rich"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## Status contract
 

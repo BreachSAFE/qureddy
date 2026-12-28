@@ -1,5 +1,9 @@
 # Multi-tool fusion
 
+![BreachSAFE QuReddy](../images/qureddy-header.svg)
+
+[QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
+
 [![Diátaxis explanation](https://img.shields.io/badge/Di%C3%A1taxis-explanation-8250df?style=flat-square)](https://diataxis.fr/explanation/)
 
 This page explains the design rationale for multi-tool fusion in the QuReddy
@@ -155,6 +159,21 @@ Each adapter enforces the same contract:
 
 ## 4. Reconciliation
 
+```mermaid
+flowchart TD
+    accTitle: Proposed reconciliation of tool observations
+    accDescr: The planned reconciler groups observations by canonical algorithm name and retains their sources. Agreement informs confidence and conflicting observations require review.
+    first["Tool A observation"] --> group["Proposed reconciler"]:::focus
+    second["Tool B observation"] --> group
+    group --> names["Group by canonical algorithm"]
+    names --> source["Retain sources and evidence IDs"]
+    source --> compare{"Do the tools agree?"}
+    compare -->|Yes| consistent["Higher confidence"]:::result
+    compare -->|No| conflict["Flag both results for review"]
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
+
 The reconciliation module unions observations from multiple tools while
 preserving provenance.
 
@@ -272,6 +291,6 @@ Total: ~2 weeks to close the coverage gap.
 ## Related documentation
 
 - [Known limitations § OpenSSL 3.x cipher coverage](../reference/known-limitations.md#1-openssl-3x-cipher-coverage)
-- [Milestones § Coverage gaps](../reference/milestones.md#41-coverage-gaps-p1)
+- [Milestones § Multi-tool enhancements](../reference/milestones.md#41-multi-tool-enhancements-p2)
 - [Collector architecture](collector-architecture.md)
 - [Architecture](architecture.md)
