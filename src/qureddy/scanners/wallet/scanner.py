@@ -6,8 +6,7 @@
     lookup  -> no attempt or usable data -> completed
             -> all attempts failed       -> typed target failure and exit 2
 
-Every finding here obeys the claims contract in
-`docs/architecture/wallet-scanner-adr.md` section 4. Four rules shape the code:
+Four evidence rules govern the findings assembled here:
 
   C1  a finding names the lane and the expression its value came from, both
       carried in `Evidence.notes` and the finding description.
