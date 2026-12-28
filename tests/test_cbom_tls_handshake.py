@@ -14,9 +14,9 @@ from pathlib import Path
 
 import pytest
 
-from qureddy.core.certificate import CertificateObservation
+from qureddy.core.certificate import CertificateDetails
 from qureddy.core.errors import CbomError
-from qureddy.core.models import Evidence, ObservationType, ProbeRole, ScanResult
+from qureddy.core.models import Evidence, ObservationType, ProbeRole, ScanResult, ScanTarget
 from qureddy.output.cbom_semantics import validate_cbom_semantics
 from qureddy.scanners.tls._evidence import build_asset, evidence_from_probe
 from qureddy.scanners.tls.openssl_probe import HYBRID_GROUP, run_hybrid_probe
@@ -59,14 +59,13 @@ def _real_mldsa_result() -> ScanResult:
             "handshake_hash": parsed.handshake_hash,
         }
     )
-    certificate = CertificateObservation(
+    certificate = CertificateDetails(
         subject="CN=hello-pqc.local",
         issuer="CN=hello-pqc.local",
-        not_before="Sep 5 07:00:00 2026 GMT",
-        not_after="Sep 5 07:00:00 2027 GMT",
-        serial="01",
+        not_valid_before="2026-09-05T07:00:00+00:00",
+        not_valid_after="2027-09-05T07:00:00+00:00",
+        serial_number="01",
         signature_algorithm="ML-DSA-65",
-        public_key_summary="Public Key Algorithm: ML-DSA-65",
         public_key_algorithm="ML-DSA-65",
         is_self_signed=True,
         is_post_quantum_signature=True,
@@ -77,7 +76,8 @@ def _real_mldsa_result() -> ScanResult:
         evidence_type="tls.cert.signature",
         observation_type=ObservationType.OBSERVED,
         source="qureddy.scanners.tls.cert_sig",
-        certificate_record=certificate,
+        algorithm=certificate.signature_algorithm,
+        certificate=certificate,
     )
     return result.model_copy(update={"evidence": (handshake, certificate_evidence)})
 
@@ -112,6 +112,7 @@ def test_live_probe_fields_reach_tls_cipher_suite_cbom_asset() -> None:
         port=443,
         sni="example.com",
     )
+    assert isinstance(result.target, ScanTarget)
     evidence = evidence_from_probe(
         asset=build_asset(result.target),
         probe=probe,

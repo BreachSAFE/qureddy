@@ -5,10 +5,11 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pytest
 
-from qureddy.core.certificate import CertificateObservation
+from qureddy.core.certificate import CertificateDetails
 from qureddy.core.models import Evidence, ObservationType, ScanTarget
 from tests._cbom_fixtures import _build_result, _render
 from tests.conformance.harness import (
@@ -21,7 +22,7 @@ from tests.conformance.harness import (
 )
 
 
-def _cases(kind: str) -> list[pytest.param]:
+def _cases(kind: str) -> list[object]:
     fixtures = load_manifest()["fixtures"]
     return [
         pytest.param(name, details, id=name)
@@ -30,10 +31,12 @@ def _cases(kind: str) -> list[pytest.param]:
     ]
 
 
-def _load(name: str, details: dict[str, object]) -> dict[str, object]:
+def _load(name: str, details: dict[str, object]) -> dict[str, Any]:
     path = FIXTURE_DIR / str(details["kind"]) / f"{name}.cbom.json"
     assert sha256(path) == details["sha256"]
-    return json.loads(path.read_text(encoding="utf-8"))
+    loaded = json.loads(path.read_text(encoding="utf-8"))
+    assert isinstance(loaded, dict)
+    return loaded
 
 
 def _sidecar(name: str, details: dict[str, object]) -> dict[str, str]:
@@ -158,14 +161,13 @@ def test_certificate_fixture_matches_current_emitter() -> None:
         for component in captured["components"]
         if component["bom-ref"] == "crypto/certificate/leaf"
     )
-    certificate = CertificateObservation(
+    certificate = CertificateDetails(
         subject="CN=github.com",
         issuer=("C=GB, O=Sectigo Limited, CN=Sectigo Public Server Authentication CA DV E36"),
-        not_before="Jul  3 00:00:00 2026 GMT",
-        not_after="Sep 30 23:59:59 2026 GMT",
-        serial="72010E03F4A067FE4E796266430718F6",
+        not_valid_before="2026-07-03T00:00:00+00:00",
+        not_valid_after="2026-09-30T23:59:59+00:00",
+        serial_number="72010E03F4A067FE4E796266430718F6",
         signature_algorithm="ecdsa-with-SHA256",
-        public_key_summary="Public Key Algorithm: id-ecPublicKey",
         is_self_signed=False,
         is_post_quantum_signature=False,
         public_key_algorithm="id-ecPublicKey",
@@ -189,7 +191,8 @@ def test_certificate_fixture_matches_current_emitter() -> None:
         evidence_type="tls.cert.signature",
         observation_type=ObservationType.OBSERVED,
         source="qureddy.scanners.tls.cert_sig",
-        certificate_record=certificate,
+        algorithm=certificate.signature_algorithm,
+        certificate=certificate,
     )
     rendered = _render(result.model_copy(update={"evidence": (*result.evidence, evidence)}))
     emitted_certificate = next(

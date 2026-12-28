@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
@@ -20,11 +21,13 @@ from qureddy.core.errors import CertificateParseError, LocalOpenSSLBroken, Local
 from qureddy.scanners.tls._net import build_connect_target
 from qureddy.scanners.tls.cert_probe import (
     _certificate_text_details,
-    _public_key_sha256,
     fetch_certificate_pem,
     parse_certificate,
 )
 from qureddy.scanners.tls.connection import StartTLSMode
+
+if TYPE_CHECKING:
+    from qureddy.core.certificate import CertificateObservation
 
 FIXTURE_PEM = (Path(__file__).parent / "fixtures" / "certs" / "self_signed.pem").read_text()
 
@@ -39,25 +42,13 @@ def _x509_fixture(
     """Return deterministic OpenSSL x509 output without invoking a binary."""
     del timeout_seconds
     outputs = {
-        "-subject": "subject=CN = test.example.invalid",
-        "-issuer": "issuer=CN = test.example.invalid",
-        "-dates": "notBefore=Jul 1 00:00:00 2026 GMT\nnotAfter=Jul 1 00:00:00 2027 GMT",
-        "-serial": "serial=0123456789ABCDEF",
-        "-pubkey": (
-            "-----BEGIN PUBLIC KEY-----\n"
-            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3g7VAysp8Q+8SY/A4vrn\n"
-            "fkF6wvmmWHTV1Gg1sPPg8ig8HdmDX0RI02EHfFWG1pRKn35hjR+uONvxfe0t1MKP\n"
-            "WOd5I8PkpsrPgWRSlOQmq9pDkAZMiO7j56O5DK2iIlHj551b9Dn4lQY4RDftXqOx\n"
-            "dNheqJua7CusLsUcMoE9IrytIbH6sQaHfl62R71dLiRN6sR/sGuvW/GnbGZO8D9p\n"
-            "rlBj/Xw+mEDye9jgY6RqoOTZK+bClHiCswF2mg/HTIOt8ZRYU8EvrQDXaF9Oahaz\n"
-            "IqTS68JqeMLLkrkNhBZEEpE+Ig1AqcSBIMXvv0exu7A8uu5/9kM6aPWBJxfGWLBh\n"
-            "sQIDAQAB\n"
-            "-----END PUBLIC KEY-----"
-        ),
+        "-subject": "subject=CN=test.example.invalid, O=QuReddyTest",
+        "-issuer": "issuer=CN=test.example.invalid, O=QuReddyTest",
+        "-dates": "notBefore=Jul 23 03:33:05 2026 GMT\nnotAfter=Jul 23 03:33:05 2027 GMT",
+        "-serial": "serial=191012A87160AFF97E808B9A0C1983C0B7DA8161",
         "-text": (
             "    Signature Algorithm: sha256WithRSAEncryption\n"
-            "            X509v3 Authority Key Identifier:\n"
-            "                DE:1B:1E:ED:79:15:D4:3E:37:24:C3:21:BB:EC:34:39:6D:42:B2:30\n"
+            "            Public Key Algorithm: rsaEncryption\n"
             "                Public-Key: (2048 bit)"
         ),
     }
@@ -148,27 +139,31 @@ class TestFetchCertificatePem:
 class TestParseCertificate:
     """Parsing logic against a real, offline, deterministic fixture."""
 
-    def test_self_signed_detected(self) -> None:
+    @pytest.fixture
+    def info(self) -> CertificateObservation:
         with (
             patch("qureddy.scanners.tls.cert_probe._x509", side_effect=_x509_fixture),
             patch("qureddy.scanners.tls.cert_probe._is_self_signed", return_value=True),
         ):
-            info = parse_certificate("/fixture/openssl", FIXTURE_PEM)
+            return parse_certificate("/fixture/openssl", FIXTURE_PEM)
+
+    def test_self_signed_detected(self, info: CertificateObservation) -> None:
         assert info.is_self_signed is True
         assert "test.example.invalid" in info.subject
         assert info.subject == info.issuer
 
-    def test_fields_are_populated_not_unknown_placeholders(self) -> None:
-        with (
-            patch("qureddy.scanners.tls.cert_probe._x509", side_effect=_x509_fixture),
-            patch("qureddy.scanners.tls.cert_probe._is_self_signed", return_value=True),
-        ):
-            info = parse_certificate("/fixture/openssl", FIXTURE_PEM)
+    def test_fields_are_populated_not_unknown_placeholders(
+        self, info: CertificateObservation
+    ) -> None:
         assert info.serial
         assert info.signature_algorithm != "UNKNOWN"
         assert info.public_key_summary != "UNKNOWN"
-        assert info.authority_key_identifier == (
-            "DE:1B:1E:ED:79:15:D4:3E:37:24:C3:21:BB:EC:34:39:6D:42:B2:30"
+        public = info.public_details(FIXTURE_PEM)
+        assert public.public_key_sha256 == (
+            "dc5008a5f1bde8556a6ca90defbbb359567571f2dfb39a61d770e61262068403"
+        )
+        assert public.authority_key_identifier == (
+            "59:E6:FB:85:D6:71:08:0E:BE:68:3F:8B:5D:16:E5:7E:69:F2:DE:B4"
         )
 
     def test_empty_pem_raises_instead_of_silently_claiming_self_signed(self) -> None:
@@ -195,25 +190,31 @@ class TestParseCertificate:
             "qureddy.scanners.tls.cert_probe._x509",
             return_value=injected_text,
         ):
-            _sig, summary, _is_pq, pubkey_algorithm, pubkey_bits, _issuer_key_id = (
-                _certificate_text_details("/fixture/openssl", FIXTURE_PEM, timeout_seconds=5)
+            _sig, summary, _is_pq, pubkey_algorithm, pubkey_bits = _certificate_text_details(
+                "/fixture/openssl", FIXTURE_PEM, timeout_seconds=5
             )
         assert pubkey_algorithm == "rsaEncryption"
         assert pubkey_bits == 2048
         assert summary == "Public-Key: (2048 bit)"
 
-    def test_public_key_fingerprint_rejects_missing_or_invalid_der(self) -> None:
-        with patch(
-            "qureddy.scanners.tls.cert_probe._x509",
-            return_value="-----BEGIN PUBLIC KEY-----\n%%%\n-----END PUBLIC KEY-----",
-        ):
-            assert _public_key_sha256("/fixture/openssl", FIXTURE_PEM, 5) is None
-
-        with patch(
-            "qureddy.scanners.tls.cert_probe._x509",
-            return_value="-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----",
-        ):
-            assert _public_key_sha256("/fixture/openssl", FIXTURE_PEM, 5) is None
+    @pytest.mark.parametrize(
+        ("pem", "error"),
+        [
+            (
+                "-----BEGIN PUBLIC KEY-----\n%%%\n-----END PUBLIC KEY-----",
+                "expected one public CERTIFICATE block",
+            ),
+            (
+                "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----",
+                "invalid public certificate",
+            ),
+        ],
+    )
+    def test_public_key_fingerprint_rejects_missing_or_invalid_der(
+        self, info: CertificateObservation, pem: str, error: str
+    ) -> None:
+        with pytest.raises(ValueError, match=error):
+            info.public_details(pem)
 
 
 class TestBuildConnectTarget:
