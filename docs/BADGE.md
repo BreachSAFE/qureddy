@@ -113,7 +113,7 @@ SSH KEXINIT offer. The `crypto_*` criteria are answered on that basis.
 | `crypto_password_storage` | N/A | Scanner authenticates no users and stores no passwords (see #217 A1). |
 | `crypto_random` | N/A | The tool needs no security-sensitive randomness of its own. |
 | `delivery_mitm` | Met | Distribution over HTTPS (GitHub, TestPyPI); artifacts hash-pinned in `scripts/release-tools.json`; container base images pinned by digest in `Dockerfile`. |
-| `delivery_unsigned` | Met | `.github/workflows/release.yml` signs distributions with cosign keyless OIDC and emits SLSA provenance; the current `v0.9.0.2` release passed signature verification. |
+| `delivery_unsigned` | Met | The [latest release](https://github.com/BreachSAFE/qureddy/releases/latest) includes a signed checksum manifest and Cosign verification material. Follow the [verification guide](how-to/install.md#verify-a-signed-source-archive). |
 | `vulnerabilities_fixed_60_days` | Met | No medium+ vuln in produced/runtime software. Two accepted advisories are dev-tooling only (pip `GHSA-58qw-9mgm-455v`, py `PYSEC-2022-42969`), documented in `pyproject.toml [tool.pip-audit]`; both non-exploitable in QuReddy's paths (see #217 A2). |
 | `vulnerabilities_critical_fixed` | Met | `pip-audit` runs on the runtime dependency path in `ci.yml` `phase-1-static` and the release gate with no ignored critical advisories. |
 | `no_leaked_credentials` | Met | Gitleaks full-history scan in `ci.yml` `phase-1-static` and `scripts/release_gate.py`. |
