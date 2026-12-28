@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 from cyclonedx.model import Property
 
 from qureddy.core.probe_models import OPENSSL_SUPPORT_FIELDS
+from qureddy.core.quscore import QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier, format_registry_identifiers
 from qureddy.output.cbom_assets import (
     ENDPOINT_REF,
@@ -31,6 +32,7 @@ from qureddy.output.cbom_interpretation import add_interpretation_properties
 from qureddy.output.cbom_protocol import is_protocol_observation, protocol_cipher_name
 from qureddy.output.cbom_provenance import encode_provenance_context
 from qureddy.output.cbom_public_key import classify_public_key
+from qureddy.output.tls_assessment import tls_details
 
 if TYPE_CHECKING:
     from cyclonedx.model.bom import Bom
@@ -114,6 +116,9 @@ def add_scan_status_properties(bom: Bom, result: ScanResult, *, reproducible: bo
                 factor["source"] = evidence_keys[factor["source"]]
         value = json.dumps(details, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
         bom.metadata.properties.add(Property(name="qureddy:scan.quscore_factors", value=value))
+    if isinstance(score, QuScoreResult):
+        for key, detail in tls_details(result, score).items():
+            bom.metadata.properties.add(Property(name=f"qureddy:scan.quscore_{key}", value=detail))
     add_interpretation_properties(bom, result.summary)
     _add_provenance_properties(bom, result)
     _add_rollup_properties(bom, result.summary)

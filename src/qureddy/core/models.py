@@ -35,7 +35,7 @@ from qureddy.core.probe_models import ProbeResult as ProbeResult  # noqa: TC001,
 from qureddy.core.probe_models import RuntimeDependency as RuntimeDependency  # noqa: TC001, PLC0414
 from qureddy.core.probe_models import ScanMetadata as ScanMetadata  # noqa: TC001, PLC0414 -- public API
 from qureddy.core.probe_models import ScanProvenance as ScanProvenance  # noqa: PLC0414 -- public API
-from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult, ScoreCategory
+from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.registry_identifiers import RegistryIdentifier  # noqa: TC001
 from qureddy.core.score_policy import validate_assessment
 from qureddy.core.signature_exposure import SignatureExposure, assess_signatures
@@ -358,11 +358,7 @@ class ScanResult(BaseModel):
     def quscore_for(self, finding: Finding) -> ScanScore | None:
         """Match a finding to the assessed transport or delivery."""
         score = self.summary.quscore
-        # Every scored TLS path has one cipher. The leaf can span several paths.
-        if isinstance(score, QuScoreResult) and not any(
-            factor.category is ScoreCategory.CIPHER and factor.source in finding.evidence_ids
-            for factor in score.factors
-        ):
+        if isinstance(score, QuScoreResult) and score.path_source not in finding.evidence_ids:
             return None
         if isinstance(score, EmailScore):
             # A resolver failure is independent of policy controls using the same question.

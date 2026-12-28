@@ -50,6 +50,7 @@ class ScoreCategory(StrEnum):
     PQ_KEX = "pq_kex"
     PROTOCOL = "protocol"
     CIPHER = "cipher"
+    EXPOSURE = "exposure"
     SIGNATURE = "signature"
     DKIM = "dkim"
     PEER = "peer"

@@ -118,7 +118,16 @@ def validate_rich_scores(rich: str, summary: dict[str, Any]) -> None:
         expected["Direct publication"] = score["publication"]
         expected["Coverage"] = score["coverage"]
         expected["Quantum readiness"] = score["readiness_scope"]
-    _match_rows(_score_rows(rich, "Assessment", extra=tuple(expected)), expected)
+    if score and score["scope"] in {"session", "tls_probe", "tls_offer"}:
+        grades = re.findall(r"^│ +● +(.+?) +QuScore™ +│$", rich, re.MULTILINE)
+        if grades != [expected["QuScore"]] or _SCORE_ROW.search(rich):
+            raise ValueError("Rich TLS assessment differs from scan.json")
+        label = "Total" if score.get("rating") else "Subtotal"
+        totals = re.findall(r"^ +(Total|Subtotal) +(\d+) *$", rich, re.MULTILINE)
+        if totals != [(label, str(score["score"]))]:
+            raise ValueError("Rich TLS breakdown differs from scan.json")
+    else:
+        _match_rows(_score_rows(rich, "Assessment", extra=tuple(expected)), expected)
     deliveries = summary.get("delivery_scores", {})
     if not deliveries:
         if re.search(rf"^ *{_DELIVERIES} *$", rich, re.MULTILINE):

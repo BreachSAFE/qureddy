@@ -13,12 +13,14 @@ from qureddy.core.coverage import CoverageState
 from qureddy.core.dns_score import DNSScore
 from qureddy.core.email_score import DKIM_COVERAGE_MAX, MESSAGE_MAX, SIGNATURE_MAX, EmailScore
 from qureddy.core.models import AxisStatus, HygieneStatus, Readiness
-from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN
+from qureddy.core.quscore import QUSCORE_MAX, QUSCORE_MIN, QuScoreResult
 from qureddy.core.target_models import EmailDomainTarget
 from qureddy.core.vocabulary import SIGNATURE_ONLY_PROTOCOLS
 from qureddy.output.rich4.signature import signature_assessment
 from qureddy.output.rich4.styles import nist_level_style, outcome_style, severity_style, styled
 from qureddy.output.rich4.tables import field_table
+from qureddy.output.rich4.tls import tls_breakdown, tls_panel
+from qureddy.output.tls_assessment import TLS_SCOPES
 from qureddy.scanners.common.rollup import cwe_severities
 
 if TYPE_CHECKING:
@@ -29,9 +31,7 @@ if TYPE_CHECKING:
     from qureddy.core.models import Finding, ScanResult, ScanScore, ScanSummary, Severity
 
 _SCOPE_LABELS = {
-    "session": "TLS session",
-    "tls_probe": "Alternate TLS probe",
-    "tls_offer": "TLS offer",
+    **TLS_SCOPES,
     "certificate": "Certificate",
     "dns": "DNS policy",
     "offered": "SSH offers",
@@ -43,25 +43,34 @@ _SCOPE_LABELS = {
 }
 
 
-def _print_assessment(console: Console, result: ScanResult) -> None:
+def _print_assessment(console: Console, result: ScanResult, *, verbosity: int) -> None:
     """Keep the subject and any limitation beside the grade, even at normal verbosity."""
     summary = result.summary
     interpretation = summary.interpretation
     score = summary.quscore
     minimal = _non_delivery(result) or isinstance(score, DNSScore)
     grade = _quscore_value(score, summary.quscore_reason)
-    rows: list[tuple[str, object | None]] = [("QuScore", grade)]
+    rows: list[tuple[str, object | None]] = []
+    if isinstance(score, QuScoreResult):
+        title = "Endpoint context"
+        console.print(tls_panel(result, score, grade))
+        console.print(tls_breakdown(score, show_sources=verbosity > 0))
+    else:
+        title = "Assessment"
+        rows.append(("QuScore", grade))
     risk, methods = signature_assessment(summary.signature_exposure)
     if risk is not None:
         rows.append(("Signature forgery", risk))
-    rows.extend(_score_details(result, minimal=minimal))
+    if not isinstance(score, QuScoreResult):
+        rows.extend(_score_details(result, minimal=minimal))
     rows.append(_readiness_row(result))
-    severity = _severity_value(summary.highest_severity, summary.finding_count)
-    rows.append(("Highest severity", severity))
+    if not isinstance(score, QuScoreResult):
+        severity = _severity_value(summary.highest_severity, summary.finding_count)
+        rows.append(("Highest severity", severity))
     rows.extend(_inventory_rows(result, omit_empty=minimal))
     if interpretation is not None:
         rows.append(("Recommendation", styled(interpretation.recommended_action, "yellow")))
-    console.print(field_table("Assessment", rows))
+    console.print(field_table(title, rows))
     if methods is not None:
         console.print(methods)
 
@@ -182,14 +191,15 @@ def _print_factors(
 
 def print_outcome(console: Console, result: ScanResult, *, verbosity: int = 0) -> None:
     """Use the reported facts for subjects without a TLS endpoint assessment."""
-    _print_assessment(console, result)
+    _print_assessment(console, result, verbosity=verbosity)
     summary = result.summary
     if result.target.scheme in {"cert", "dns", "email"} | SIGNATURE_ONLY_PROTOCOLS:
         _print_observations(console, summary)
         for score in (summary.quscore, summary.policy_score):
             _print_factors(console, score, show_sources=verbosity > 0)
         return
-    _print_factors(console, summary.quscore, show_sources=verbosity > 0)
+    if not isinstance(summary.quscore, QuScoreResult):
+        _print_factors(console, summary.quscore, show_sources=verbosity > 0)
     _print_endpoint_observations(console, summary)
 
 
@@ -394,4 +404,4 @@ def _quscore_value(score: ScanScore | None, reason: str | None = None) -> Text:
     label = f" · {_SCOPE_LABELS[score.scope]}"
     if score.scope == "policy":
         label += " only"
-    return styled(f"{score_label(score)}{label}", style)
+    return Text(f"{score_label(score)}{label}", style=style)

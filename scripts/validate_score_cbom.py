@@ -176,7 +176,9 @@ def _check_factors(canonical: dict[str, Any], primary: str | None, dns: str | No
         raise ValueError("scan.cdx.json: QuScore factors differ from scan.json")
 
 
-def validate_cbom_scores(cbom: dict[str, Any], canonical: dict[str, Any]) -> None:
+def validate_cbom_scores(
+    cbom: dict[str, Any], canonical: dict[str, Any], *, tls: dict[str, str] | None = None
+) -> None:
     """Reject score drift at the scan, publisher or individual delivery boundary."""
     summary = canonical["summary"]
     properties = _properties(cbom)
@@ -186,6 +188,8 @@ def validate_cbom_scores(cbom: dict[str, Any], canonical: dict[str, Any]) -> Non
         key.removeprefix(_SCAN): value for key, value in properties.items() if key.startswith(_SCAN)
     }
     expected = _primary(summary)
+    if tls:
+        expected.update({f"quscore_{key}": value for key, value in tls.items()})
     _check_factors(canonical, actual.pop("quscore_factors", None), properties.get(_DNS_FACTORS))
     for key in sorted(expected.keys() | actual.keys()):
         if key not in expected or key not in actual or actual[key] != expected[key]:

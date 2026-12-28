@@ -184,6 +184,7 @@ type ReportData struct {
 	// Coverage entries (multiple values allowed)
 	Coverage   []CoverageNote
 	DNSPolicy  *DNSPolicy
+	TLS        *tlsAssessment
 	Signatures []string
 }
 
@@ -211,6 +212,9 @@ func ParseCBOM(data []byte) (*ReportData, error) {
 		return nil, err
 	}
 	if err := rd.readDetails(props); err != nil {
+		return nil, err
+	}
+	if err := rd.readTLS(props); err != nil {
 		return nil, err
 	}
 	rd.Target = targetProperties(props)
