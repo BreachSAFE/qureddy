@@ -9,6 +9,11 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Architecture](../explanation/architecture.md)
 
+Use `scan.scan_id` to group reports from one execution. Use
+`assets[].identity_hash` to recognize the same asset on a later run and
+`findings[].finding_hash` to compare conclusions. Keep each occurrence
+when the same hash appears more than once.
+
 ## Contents
 
 1. [Scope](#scope)
@@ -20,39 +25,18 @@
 
 ## Scope
 
-This decision records the identity contract implemented for issues #1330 and #1331.
-It covers logical assets, scan executions, evidence facts, and policy
-findings. Output adapters project these fields and do not derive identities.
+These fields belong to the [native JSON report](../reference/json-schema.md).
+Directory and image scans return [Theia's inventory](../reference/scan-contract.md#4-commands-outside-the-registry)
+directly and have no QuReddy scan ID.
 
 ## Current state
 
-```text
-collector -> new_id("asset") -> per-run asset identifier
-collector -> new_id("scan")  -> short random run identifier
-       |
-       v
-  ScanResult -> JSON, JSONL, CBOM, Rich
-```
-
-The old asset identifier changed on every rerun. The old scan identifier carried
-neither a target hint nor a timestamp. Every scanner called the same random
-helper, but the helper had no distinction between stable and run-scoped records.
-
-## Decision
-
-Use two identity classes in `qureddy.core.ids`.
-
-| Option | Score | Steelman | Result |
-|---|---:|---|---|
-| A. Random IDs for every record | 4/10 | Collision resistance is simple and callers need no canonicalization | Loses rerun joins and stable inventory identity |
-| B. Deterministic IDs for every record | 6/10 | Rebuilds and cross-format comparisons are straightforward | A scan execution cannot be distinguished from a rerun |
-| C. Stable asset hash plus run-unique scan ID | 9/10 | Separates inventory identity from execution provenance while retaining readable hints | Selected |
-
-`asset_id` hashes a canonical JSON object containing scheme, host, port, SNI,
-subject, STARTTLS mode, and protocol. Its visible form is
-`qr-asset-<bounded-hint>-<20-hex>`. `scan_id` contains a bounded target hint,
-UTC second timestamp, and 80 bits from `secrets.token_hex`. The digest is the
-identity mechanism. The hint is for operators and is bounded and sanitized.
+| JSON field | Identifies | When to use it |
+| --- | --- | --- |
+| `scan.scan_id` | One execution, including a repeat scan of the same target | Group outputs from one run. |
+| `assets[].id` | One logical asset | Resolve `asset_id` on a finding or observation. |
+| `evidence[].id` | An occurrence of an observed fact or failed check | Resolve each entry in `findings[].evidence_ids`. |
+| `findings[].id` | An occurrence of a rule conclusion | Locate the finding within the run. |
 
 ```mermaid
 flowchart TD
@@ -68,107 +52,83 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
+## Decision
+
+The [identity helpers](../../src/qureddy/core/ids.py) give each run a
+`qr-scan-` ID with a readable hint, UTC timestamp and 80 random bits.
+Two scans in the same second still get separate IDs. A `qr-asset-` ID
+combines a hint with the first 20 hexadecimal digits of the asset's
+SHA-256 hash. Hints can be truncated, so compare full hashes across runs.
+
+The [asset hash](../../src/qureddy/core/asset_identity.py) uses a canonical
+JSON object containing the scheme, logical protocol, host, port, SNI,
+subject, STARTTLS mode and optional scope. These rules determine which
+reports describe the same asset.
+
+| Input | Identity rule |
+| --- | --- |
+| Network endpoint | Host and SNI are lowercased. Changing the port, SNI or STARTTLS mode changes the asset. |
+| Wallet | The chain and normalized account identify the asset. The indexer host and port stay in `target` and do not affect the asset hash. |
+| Certificate file or directory | The resolved path identifies the source. Replacing a certificate at that path changes its evidence while the source asset stays the same. |
+| DNS and mail domains | The same hostname has distinct DNS and email identities. A DNS snapshot and a live DNS scan of its domain share the DNS asset. |
+| SMTP server | An explicit server has a port and transport mode. An email policy scan of the same hostname has neither. |
+| Email batch | A single delivery uses the root asset. For multiple deliveries, each child asset includes its delivery run ID in the locator used for scope. Reordering deliveries preserves their identities. |
+
 ## Evidence and finding identity
 
-```text
-collector -> ScanResult finalization -> canonical evidence/finding hashes
-                                      ├─▶ JSON / JSONL / Nuclei / CBOM
-                                      └─▶ Rich projection (later #1329)
-```
+During [result assembly](data-model.md#2-the-result-tree), QuReddy replaces
+temporary evidence IDs and updates the references on findings. Evidence and
+findings have different hash inputs.
 
-Evidence identity is a hash of the observed fact: asset, collector source,
-runtime, protocol and version, algorithm or cipher, parameters, probe role,
-and populated protocol discriminators. Finding identity is a hash of the policy
-conclusion: asset, rule, runtime, protocol, algorithm or group, parameters,
-severity, readiness, confidence, and CWE. Supporting evidence IDs are excluded
-from the finding hash so the same conclusion remains stable when evidence
-collection is reordered or re-addressed.
+- `evidence[].identity_hash` describes a fact in context. Inputs include
+  the asset ID, collector source, runtime, protocol, probe role, observation
+  type, failure category and applicable DNS or email data.
+- `findings[].finding_hash` identifies the conclusion. Inputs include the
+  asset ID, rule, finding type, algorithm, severity, readiness, confidence,
+  CWE IDs and applicable protocol details. Supporting evidence IDs are
+  excluded, so renumbering the same evidence preserves the conclusion.
 
-| Option | Score | Steelman | Result |
-|---|---:|---|---|
-| A. Let each renderer hash its own fields | 3/10 | A renderer can optimize for its wire format | Cross-format IDs drift and policy logic is duplicated |
-| B. Generate random evidence/finding IDs per run | 4/10 | No canonical serialization is needed | Rerun comparison and downstream deduplication lose their join key |
-| C. Finalize once in `core.ids`, then project | 9/10 | One versioned boundary serves every output and preserves evidence links | Selected; legacy fallback remains only for hand-built pre-canonical fixtures |
+A certificate's DER fingerprint contributes to the observation and to a
+finding that uses it as primary evidence. Changing only the PEM line breaks
+preserves that fingerprint. Repeated copies can share a full hash while
+their visible IDs differ by suffixes such as `-dup-02`.
 
-The full SHA-256 is stored in canonical JSON as `identity_hash` for assets and
-evidence and `finding_hash` for findings. The visible 20-hex suffix is an
-operator-facing compact form, not the integrity value. JSONL and Nuclei carry
-the canonical finding, asset, evidence, and scan links in their metadata.
-
-For a parsed certificate, both the observation and its findings include
-the SHA-256 fingerprint of the certificate DER in their hash inputs. Each
-finding uses its primary observation. Reordering or rewrapping PEM blocks
-preserves the IDs. Identical copies share full hashes and receive distinct
-visible IDs with duplicate suffixes. Existing IDs can change once on upgrade.
-
-For a recorded SMTP session, the rule stays `email.smtp.session`. The typed
-outcome supplies the final part of `finding_type`. Each of `encrypted`,
-`plaintext`, `starttls_unavailable`, `starttls_failed` and `unknown` is a
-different conclusion, even when there is no recorded negotiation. An absent
-session remains `email.delivery`. The hash distinguishes certificate checks
-that passed, failed, were explicitly unchecked or were never reported.
-Timestamps, connection IDs, score changes and translated titles do not
-change the peer verdict. An import may receive a new key on upgrade.
-
-For `email.postmaster`, a finding records supplied requirements, states and
-standalone verdicts with their reason codes. A changed conclusion changes
-the finding hash. Reordered requirements, new measurement dates and daily
-rate samples keep the same compliance identity. The full measurements remain
-in evidence. Reports with only daily rates have no compliance assessment.
-
-Prisma CSV and Nuclei use the canonical finding hash in the policy name and
-template ID for DKIM, SMTP, Postmaster, message format and DANE conclusions.
-A batch can contain several deliveries for one domain. Each delivery's
-asset locator includes its delivery run ID. That asset contributes to the hash
-even for unsigned and unexamined messages. Existing child keys may change once
-on upgrade. Reversing the input order keeps the new keys stable.
-Email CSV maps the
-domain asset to `Cloud Account Id` and keeps the execution ID in `scan_id`.
-Importers can distinguish a changed outcome from a repeated export.
+For a [recorded SMTP session](../../tests/test_email_smtp_identity.py),
+`email.smtp.session` is the rule. The finding type distinguishes encryption,
+plaintext, unavailable STARTTLS, a failed upgrade and an unknown outcome.
+Peer verification also contributes to the hash. A delivery without a session
+keeps the `email.delivery` identity. For [Postmaster reports](../../tests/test_email_postmaster_exports.py),
+a changed compliance outcome or reason code changes the hash. Daily rate
+samples and measurement dates alone leave that conclusion unchanged.
 
 ## Pressure test
 
-The focused regression suite passed with 143 tests after the change. The same
-real CLI target was scanned twice:
+Compare two saved [JSON reports](../reference/json-schema.md) from the
+same logical target. The [identity tests](../../tests/test_identity.py)
+cover these checks.
 
-```text
-asset: qr-asset-tls-example-com-443-b6a505f3e865ed3ad26c
-run 1: qr-scan-tls-example-com-443-20261217T023009Z-67262d3387a5fb1cc53f
-run 2: qr-scan-tls-example-com-443-20261217T023012Z-b2ebefa2536f17a8563d
-```
-
-Issue #1331 repeated the live check after evidence and finding finalization:
-
-```text
-asset: qr-asset-tls-example-com-443-b6a505f3e865ed3ad26c
-run 1: qr-scan-tls-example-com-443-20261217T032306Z-f93e4af0ec8f1a7f5e07
-run 2: qr-scan-tls-example-com-443-20261217T032308Z-b792b31bf6fd20bc7d7f
-evidence: stable IDs and full hashes matched across both JSON runs
-findings: stable IDs, hashes, and evidence links matched across both JSON runs
-JSONL: 7/7 emitted finding IDs matched scan.json
-Nuclei JSONL: canonical finding, asset, evidence, and scan links present
-RC4-MD5 live run: 16 evidence records, unique IDs, one deterministic `-dup-02`
-  suffix for a repeated identical legacy candidate fact
-```
-
-A real IKE target also produced stable asset and evidence identities while the
-local `ike-scan` executable returned its typed `local_ike_scan_broken` result.
-This proves the failure path is canonicalized; it does not prove a successful
-remote IKE negotiation.
-
-A real Bitcoin scan produced a subject-derived asset identifier:
-
-```text
-qr-asset-btc-1a1zp1ep5qgefi2dmptftl5slmv7divfna-443-55d31b42af1a8acd4efd
-```
-
-The bundle validator baseline remains FAIL because the strict JSONL projection
-omits its optional summary while the validator currently requires one. That
-contract is outside this issue and is recorded for the milestone evidence.
+1. Expect different `scan.scan_id` values and the same root asset hash
+   for unchanged identity inputs.
+2. Match observations by full `identity_hash` and conclusions by
+   `finding_hash`. Keep the count of each hash to detect repeated records.
+3. Within each run, resolve every finding's evidence IDs against that run's
+   observations. Match each record's asset ID independently. An email
+   delivery finding can cite a DNS observation on the parent domain.
 
 ## Migration boundary
 
-Issue #1331 will replace legacy evidence and finding IDs with asset-scoped
-deterministic identities. Issue #1335 will refine wallet identity so indexer
-host and port remain provenance while chain and subject define the logical asset.
-The Rich4 renderer will consume these canonical fields and will not derive IDs.
+For imports spanning versions, retain `scan.scanner_version` and the original
+IDs. A change to the fields used for identity can change a hash even when
+the endpoint stays the same. Avoid deriving replacement IDs from titles,
+hostnames or row positions.
+
+- [JSONL](../reference/json-schema.md#13-jsonl-projection) carries finding
+  identifiers and links in `info.metadata`. The final `scan_summary`
+  carries the run ID even when there are no findings.
+- Nuclei stores the finding hash in `meta` under `qureddy:finding_hash`.
+  Prisma CSV uses the finding's asset ID for `Cloud Account Id` and keeps
+  the run ID in `scan_id`. For [selected email and DNS outcomes](../../src/qureddy/core/finding_identity.py),
+  the Nuclei template ID and CSV policy name include the hash.
+- [CycloneDX](../reference/cbom.md) normally includes `qureddy:scan.id`.
+  A CBOM produced with `--deterministic` omits the run ID. Keep the JSON
+  report alongside it when you need execution provenance.

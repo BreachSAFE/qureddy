@@ -14,9 +14,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-QuReddy emits two retrieval-oriented Markdown documents beside its machine
-artifacts. Each document has one source of truth and a stable structure for
-operators and document-indexing systems.
+Open **`scan.md`** to trace a finding back to the observation.
+Open **`cbom.md`** to see which cryptographic components carry that
+evidence. Both files come from one scan when you use `--output-dir`.
 
 ## Contents
 
@@ -24,8 +24,6 @@ operators and document-indexing systems.
 2. [Scan document](#2-scan-document)
 3. [CBOM document](#3-cbom-document)
 4. [Bundle](#4-bundle)
-5. [Boundaries](#5-boundaries)
-6. [Acceptance](#6-acceptance)
 
 ## 1. Output map
 
@@ -42,101 +40,60 @@ flowchart TD
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-The scan and CBOM documents are related but different projections. The scan
-document describes the run and its observations. The CBOM document describes
-CycloneDX assets, properties, evidence, annotations, and relationships.
+The [Markdown renderer](../../src/qureddy/output/markdown.py) writes field
+paths and values. It keeps repeated records under separate headings, starting
+at 1. Array indexes inside a record start at 0. It collapses whitespace in
+ordinary strings and prints public certificate PEM in a fenced block with
+line breaks preserved. Use JSON for exact string comparisons.
 
 ## 2. Scan document
 
-`scan.md` is created directly from the typed `ScanResult` model. Its sections
-are stable retrieval boundaries:
+`--format markdown` writes the scan document. Its eight sections follow the
+typed result in this order.
 
-```text
-# QuReddy Scan
-## Run
-## Target
-## Dependencies
-## Assets
-## Findings
-## Evidence
-## Summary
-```
+| Section | What to inspect |
+| --- | --- |
+| Run and Target | `scan_id`, completion status, subject and connection details |
+| Dependencies and Coverage | Local tools and which checks completed, failed or never ran |
+| Assets and Findings | The affected asset, rule ID and `evidence_ids[0]` for the first supporting record |
+| Evidence and Summary | Match a finding’s evidence ID to `id`, then check the grade and scope |
 
-Records use deterministic field paths such as:
-
-```text
-- id: finding-123
-- rule_id: tls.transport.weak
-- severity: high
-- evidence_ids[0]: evidence-456
-```
-
-Repeated records remain separate headings. Empty collections are explicit. A
-value containing line breaks is normalized to one Markdown line so observed
-data cannot create an unintended heading or list item.
+The renderer emits the coverage section even if the list is empty.
+An empty Findings section alone tells you little about collection.
 
 ## 3. CBOM document
 
-`cbom.md` is created from the final validated CycloneDX payload returned by the
-CBOM builder. The builder is called once; the same payload is serialized to
-`scan.cdx.json` and passed to the Markdown renderer.
+The [bundle renderer](../../src/qureddy/cli/_render.py) builds one CycloneDX
+payload. It serializes that payload to `scan.cdx.json` and passes it to
+`render_cbom_markdown` for `cbom.md`. There is no separate `--format`
+value for the inventory Markdown.
 
-```text
-# QuReddy CBOM
-## Metadata
-## Components
-### Component 1
-## Dependencies
-### Dependency 1
-## Annotations
-### Annotation 1
-## Additional fields
-```
-
-The renderer recursively formats mappings and arrays. It does not contain TLS,
-SSH, IKE, wallet, or artifact-specific rules. New CycloneDX fields appear under
-their field paths, including fields the current renderer does not know by name.
+Read **Metadata**, **Components**, **Dependencies** and **Annotations**.
+Follow an annotation’s `subjects` to the corresponding `bom-ref`. Use
+[occurrence provenance](../reference/cbom-occurrence-provenance.md) to
+link observations across the two documents. **Additional fields** appears
+only when the payload includes other top-level keys.
 
 ## 4. Bundle
 
-An output directory contains:
+Run this example in a fresh output directory. Docker checks for the latest
+image and the container reads a public root certificate offline.
 
-```text
-RUN_DIR/
-├── scan.json
-├── scan.jsonl
-├── scan.cdx.json
-├── scan.rich.txt
-├── scan.md
-├── cbom.md
-├── manifest.json           # complete-bundle marker and artifact hashes
-└── certificate.pem        # only when certificate evidence exists
+```sh
+mkdir cert-review
+docker run --rm --pull=always --network none -v "$PWD/cert-review:/out"   docker.io/breachsafe/qureddy:latest scan cert /etc/ssl/certs/ISRG_Root_X1.pem   --output-dir /out
+cd cert-review
+grep -n '^## ' scan.md cbom.md
+grep -c '^-----BEGIN CERTIFICATE-----' scan.md cbom.md
+jq -r '.artifacts[].name' manifest.json
 ```
 
-`scan.json` and `scan.cdx.json` remain the machine-authoritative artifacts.
-`scan.md` and `cbom.md` are portable retrieval views. The CLI does not upload
-files or call RAGFlow.
+In the recorded run, **one certificate** supported **two findings** about
+its signature and role. The CBOM contained **three components** and
+**two annotations**. Each Markdown document contained one PEM block.
 
-## 5. Boundaries
-
-```text
-scanner ──▶ ScanResult ──▶ scan.md
-                     └──▶ CBOM builder ──▶ scan.cdx.json + cbom.md
-```
-
-- The scan renderer reads the typed `ScanResult`.
-- The CBOM renderer reads the final validated CycloneDX payload.
-- The CBOM builder owns CycloneDX semantics and is not duplicated in Markdown.
-- No renderer invokes a scanner, subprocess, network service, or document indexer.
-- Raw certificate PEM remains governed by the existing certificate artifact
-  contract rather than being copied into Markdown.
-
-## 6. Acceptance
-
-- `scan.md` contains every serialized `ScanResult` top-level field.
-- `cbom.md` contains metadata, components, properties, evidence, dependencies,
-  annotations, and unknown future fields.
-- Repeated records remain distinct and ordered.
-- Empty and partial results are explicit.
-- `scan.cdx.json` remains valid CycloneDX and is generated once.
-- The native renderer uses the same source data as the machine artifacts.
+The default bundle includes both Markdown files, `scan.json`, `scan.jsonl`,
+`scan.csv`, `scan.rich.txt`, `scan.cdx.json` and `manifest.json`. With public
+PEM, `certificate.pem` and `evidence.csv` preserve certificate occurrences.
+`scan.csv` lists findings. See the [output map](architecture.md#6-report-publication)
+for optional formats and how to investigate missing fields.

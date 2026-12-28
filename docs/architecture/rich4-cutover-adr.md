@@ -12,77 +12,73 @@
 ## Contents
 
 1. [Decision](#decision)
-2. [Current-state map before the cutover](#current-state-map-before-the-cutover)
+2. [Before the cutover](#before-the-cutover)
 3. [Options considered](#options-considered)
 4. [State after the cutover](#state-after-the-cutover)
 5. [Compatibility and verification](#compatibility-and-verification)
 
 ## Decision
 
-Rich4 is the only terminal renderer. `--format rich` is the default and resolves to Rich4;
-`--format rich4` remains an accepted compatibility spelling. The `rich` spelling emits one
-stderr warning per invocation so scripts can migrate without changing the rendered document.
+**Accepted and implemented.** Keep `scan.rich.txt` as the terminal report
+in a bundle. Generate it with Rich4 and retire the old console renderer.
+This preserved the filename used by automation while removing a second
+terminal report from every bundle.
 
-The bundle keeps the established filename `scan.rich.txt`, but its contents are now Rich4-only.
-New bundles do not emit `scan.rich4.txt`. This preserves the filename used by existing automation
-while removing the duplicate human projection. JSON, JSONL, CBOM, Markdown, and `cbom.md` remain
-separate projections of the same `ScanResult` and keep their existing filenames and schemas.
+## Before the cutover
 
-## Current-state map before the cutover
-
-```mermaid
-flowchart LR
-    accTitle: Terminal bundle before the Rich4 cutover
-    accDescr: The old console renderer wrote scan.rich.txt and Rich4 wrote scan.rich4.txt. The bundle validator expected both files.
-    S[ScanResult] --> R[old output.console renderer]
-    S --> R4[output.rich4 renderer]
-    R --> A[scan.rich.txt]
-    R4 --> B[scan.rich4.txt]
-    V[Bundle validator] --> A
-    V --> B
-```
-
-The old and Rich4 renderers duplicated terminal-only presentation logic. Bundle validation
-required both files, even though the CLI's public `rich` format had already been routed to Rich4.
-
-## Options considered
-
-| Option | Compatibility | Duplication | Contract clarity | Total |
-|---|---:|---:|---:|---:|
-| A. Keep both renderers and both files | 5/10 | 1/10 | 2/10 | 8/30 |
-| B. Rich4 content under stable `scan.rich.txt`; remove duplicate | 9/10 | 10/10 | 9/10 | 28/30 |
-| C. Rename the artifact to `scan.rich4.txt` | 4/10 | 10/10 | 8/10 | 22/30 |
-
-Option A preserves old consumers but leaves two terminal contracts and two implementations.
-Option C is explicit but needlessly breaks consumers that already read `scan.rich.txt`. Option B
-keeps the stable artifact boundary while making the implementation and content canonical.
-
-## State after the cutover
+The CLI already routed `--format rich` to Rich4. The bundle still ran both
+renderers against one result, and the validator expected both text files.
 
 ```mermaid
 flowchart TD
-    accTitle: Terminal bundle after the Rich4 cutover
-    accDescr: Rich4 writes scan.rich.txt. The manifest records its hash alongside hashes for the other projections of the same scan.
-    S[ScanResult]:::focus --> R4[Rich4 renderer]
-    R4 --> A[scan.rich.txt]
-    S --> M[JSON / JSONL / CBOM / Markdown]
-    M --> H[manifest.json hashes]:::result
-    A --> H
+    accTitle: Two terminal files in a pre-cutover bundle
+    accDescr: The old console renderer wrote scan.rich.txt. Rich4 wrote scan.rich4.txt. The validator expected both files from one scan.
+    result["ScanResult"]:::focus --> console["Old console renderer"]
+    result --> rich["Rich4"]
+    console --> stable["scan.rich.txt"]
+    rich --> second["scan.rich4.txt"]
+    stable --> both["Validate both files"]:::result
+    second --> both
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
 
-The renderer validates the asset/evidence/finding graph before printing. Errors and deduplicated
-probe commands are Rich4 modules, not compatibility imports from the removed renderer. The
-validator accepts a pre-cutover `scan.rich4.txt` only when it is already present in an older
-bundle; it is never emitted by the new CLI.
+## Options considered
+
+Keeping both files required maintaining two implementations of the same
+presentation rules. Keeping only `scan.rich4.txt` would have forced existing
+consumers to change paths. Reusing `scan.rich.txt` let consumers keep the
+path while the report layout changed. Consumers that parse individual fields
+should use the [JSON contract](../reference/json-schema.md).
+
+## State after the cutover
+
+[`REPORT_NAMES`](../../src/qureddy/cli/_bundle.py) maps both `rich` and
+`rich4` to `scan.rich.txt`. The [bundle writer](../../src/qureddy/cli/_render.py)
+renders that file once at full detail, even if the caller selects both names.
+
+```mermaid
+flowchart TD
+    accTitle: One terminal file in a current bundle
+    accDescr: Rich4 writes scan.rich.txt. Other reports use the same result. The manifest records each file's size and digest.
+    result["ScanResult"]:::focus --> rich["Rich4"]
+    rich --> stable["scan.rich.txt"]
+    result --> files["Other reports"]
+    stable --> manifest["manifest.json"]:::result
+    files --> manifest
+    classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
+    classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
+```
 
 ## Compatibility and verification
 
-- Existing bundles with both human artifacts remain readable by the validator.
-- New bundles contain exactly one human artifact: `scan.rich.txt`.
-- `--format rich` and `--format rich4` render the same Rich4 projection.
-- Machine-format files are generated from the same `ScanResult`; this cutover does not alter
-  their serializers or schemas.
-- The removal commit must show repository-wide zero imports of `qureddy.output.console` and zero
-  `rich-do-not-use` references outside this decision record and migration-only validator logic.
+The [bundle validator](../../scripts/validate_output_bundle.py) still
+requires `scan.rich.txt`. If a migration bundle also contains `scan.rich4.txt`,
+the validator checks that file for Rich4 sections and scores. Both files
+must satisfy the [manifest checks](../../scripts/bundle_json.py). A lone
+`scan.rich4.txt` cannot replace the required file.
+
+The [CLI bundle contract](../../tests/test_cli/test_render.py) checks that
+new manifests list `scan.rich.txt` and omit `scan.rich4.txt`. For current
+defaults, alias warnings and failure behavior, see the
+[Rich4 renderer](rich4.md#warnings-and-failures).
