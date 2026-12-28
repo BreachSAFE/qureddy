@@ -32,7 +32,7 @@ installation with a separate helper, point `QUREDDY_LEGACY_OPENSSL` at its
 executable. Keep `QUREDDY_OPENSSL` for the modern runtime.
 
 ```sh
-QUREDDY_LEGACY_OPENSSL=/opt/openssl-legacy/bin/openssl   qureddy scan tls www.example.org:443 --format rich4 -vvv
+QUREDDY_LEGACY_OPENSSL=/opt/openssl-legacy/bin/openssl qureddy scan tls www.example.org:443 --format rich -vvv
 ```
 
 The [legacy helper](../architecture/legacy-openssl.md#coverage-and-limits)
@@ -41,7 +41,7 @@ rule out every legacy option.
 
 ## 2. DNS and mail
 
-[![A missing answer can result from a failed lookup. An answer can lack authenticated provenance. Look for a trust decision and whether each control applies before interpreting a grade.](../diagrams/reference/ungraded-dns.svg)](../diagrams/reference/ungraded-dns.svg)
+[![A failed lookup, indeterminate DNSSEC or a null MX can leave DNS ungraded. Saved snapshots cover at most five of the seven controls.](../diagrams/reference/ungraded-dns.svg)](../diagrams/reference/ungraded-dns.svg)
 
 <details>
 <summary>How to investigate an ungraded DNS report</summary>
@@ -49,14 +49,16 @@ rule out every legacy option.
 ```mermaid
 flowchart TD
     accTitle: How to investigate an ungraded DNS report
-    accDescr: A missing answer can result from a failed lookup. An answer can lack authenticated provenance. Look for a trust decision and whether each control applies before interpreting a grade.
+    accDescr: Check for lookup failures, indeterminate DNSSEC or a null MX. A saved DNS snapshot covers at most five controls because DNSSEC and DANE require live checks.
     U["Ungraded DNS policy"]:::focus --> Q{"Which control is unresolved?"}
     Q --> L["Lookup error"]
     Q --> T["DNSSEC indeterminate"]
     Q --> N["Null MX"]
+    Q --> F["Saved snapshot"]
     L --> R["Check resolver access"]:::result
     T --> V["Check the trust source"]:::result
     N --> D["No SMTP route to assess"]:::result
+    F --> S["Check DNSSEC and DANE live"]:::result
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
@@ -68,7 +70,7 @@ flowchart TD
 | SPF or DMARC missing | Check the DNS question and response in `evidence[].dns`. A confirmed absence can earn zero. A lookup error leaves a gap. |
 | DNSSEC `indeterminate` | The default resolver path supplies no trusted verdict. [Configure a trusted validator](email-profiles.md#use-a-trusted-dns-validator) before concluding that a zone is unsigned. |
 | TLSA records with no DANE credit | Check [MX selection and TLSA trust](../architecture/dns-evidence.md#reading-smtp-dane-coverage) for each selected route. Publication alone cannot prove that a server presented a matching certificate. |
-| Units earned without a grade | Read `summary.quscore.gaps`. The [DNS method](../architecture/dns-evidence.md#standalone-dns-scoring-budget) needs seven measurable controls. A null MX leaves DANE inapplicable. |
+| Units earned without a grade | Read `summary.quscore.gaps`. The [DNS method](../architecture/dns-evidence.md#standalone-dns-scoring-budget) requires all seven controls. Saved snapshots cover at most five. DNSSEC and DANE require live checks. |
 | A domain grade with no SMTP session | Domain scans leave the server connection untested. [Give a server and port](cli.md#smtp-server-targets) to check one connection. |
 | No DKIM verdict from a domain | A signature check needs the original signed bytes. Use [an inbox](email-profiles.md#collect-an-original-from-a-test-inbox) or [an original message](cli.md#saved-email-evidence). |
 
@@ -81,10 +83,10 @@ The former is direct adverse evidence. The latter leaves the connection unassess
 | Scan | Limit on interpretation |
 | --- | --- |
 | [TLS](../how-to/scan-tls.md) | A negotiated hybrid exchange describes that connection. Check the other accepted versions and suites for fallback paths. |
-| [SSH](../how-to/scan-ssh.md) | The server advertises algorithms before login. The scanner cannot say which one a user's session selected. |
+| [SSH](../how-to/scan-ssh.md#4-read-the-verdict) | The offer grade covers advertised algorithms. Readiness can remain `unknown` because the client has yet to select an exchange. |
 | [IKE](../how-to/scan-ike.md#5-interpret-the-result) | A rejection can establish responder presence. The scan does not authenticate a tunnel or assign it a grade. |
 | [Certificate](../quscore.md#13-offline-certificates) | A single certificate can earn a grade. Bundles and directories provide an inventory. Offline input cannot establish deployment. |
-| [Wallet](cli.md#6-qureddy-scan-wallet) | Public signing evidence cannot establish who controls the keys. Online queries disclose the address to the indexer. |
+| [Wallet](cli.md#6-qureddy-scan-wallet) | Public accounts have no custody or signing grade. Online queries disclose the address to the indexer. |
 | [Directory](cli.md#7-qureddy-scan-dir) and [image](cli.md#8-qureddy-scan-image) | Theia identifies cryptographic assets in files. A library or configuration file alone cannot establish a negotiated protocol. |
 
 ## 4. Missing results in an export

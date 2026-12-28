@@ -64,10 +64,10 @@ flowchart TD
 
 ## Coverage and limits
 
-In the [recorded BadSSL scan](architecture.md#from-a-badssl-handshake-to-defectdojo),
-the server accepted 3DES before the probe timed out. That acceptance
-supports a finding. The sweep remains **partial** because the collector
-ran out of time to try the remaining suites.
+Both OpenSSL runtimes completed the
+[BadSSL TLS 1.0 sweep](architecture.md#from-a-badssl-handshake-to-defectdojo).
+If a sweep times out after accepting a suite, the finding still identifies
+that suite. **Partial** means the collector did not finish trying the others.
 
 [![A complete sweep finished. A partial sweep timed out after an acceptance. A failed sweep timed out before an acceptance. A skipped sweep records not_run and a reason.](../diagrams/architecture/tls-coverage.svg)](../diagrams/architecture/tls-coverage.svg)
 
@@ -90,6 +90,10 @@ jq -r '.coverage[] | select(.collector == "tls.legacy_cipher_sweep") |
   `xmpphost_unsupported_by_runtime`. The primary runtime handles the
   remaining [STARTTLS profiles](../reference/starttls-profiles.md#5-failure-and-coverage-states),
   including LDAP, PostgreSQL and MySQL.
+- **PostgreSQL coverage.** The [source build used in the lab](../quscore.md#clean-legacy-bonus-max-30)
+  counted three conclusive rejections from the primary runtime. The legacy
+  helper’s `starttls_unsupported_by_runtime` marker applied only to the
+  upgrade. All three configurations earned the 30-point bonus.
 
 ## Provenance
 

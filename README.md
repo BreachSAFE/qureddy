@@ -33,8 +33,8 @@ of an endpoint’s cryptographic exposure in minutes.** Discover legacy encrypti
 identify exposure to harvest-now-decrypt-later attacks, measure post-quantum
 readiness and verify the impact of configuration changes.
 
-Get a **QuScore™ from 300 to 850**, with a letter grade, supporting evidence
-and a breakdown of the cryptographic factors behind the assessment.
+**QuScore™ grades TLS endpoints, SSH offers, certificates, DNS and email**
+on a 300–850 scale. Follow each score back to the evidence that earned it.
 
 | 🔍 Discovery | 🔐 Cryptography | 📊 Assessment | 📦 Reporting |
 | :---: | :---: | :---: | :---: |
@@ -42,7 +42,7 @@ and a breakdown of the cryptographic factors behind the assessment.
 | Scan commands | TLS cipher suite candidates | QuScore range | Output formats |
 | Network and offline | Modern and legacy | F through A+ | Human and machine readable |
 
-[**Run with Docker**](#2-quick-start) · [**Explore scan coverage**](#3-supported-scan-types) · [**Understand QuScore**](#4-understanding-quscore) · [**View sample reports**](#65-report-gallery) · [**Documentation**](docs/README.md)
+[**Run with Docker**](#2-quick-start) · [**Explore scan coverage**](#3-supported-scan-types) · [**Understand QuScore**](#4-understanding-quscore) · [**View sample reports**](#66-executive-reporting-and-audit-evidence) · [**Documentation**](docs/README.md)
 
 ## Contents
 
@@ -67,10 +67,11 @@ and a breakdown of the cryptographic factors behind the assessment.
    - [5.1 Prioritize your migration](#51-prioritize-your-migration)
 6. [**Reports and integrations**](#6-reports-and-integrations)
    - [6.1 Output formats](#61-output-formats)
-   - [6.2 DefectDojo and ArcherySec](#62-defectdojo-and-archerysec)
-   - [6.3 CycloneDX CBOM visualization](#63-cyclonedx-cbom-visualization)
-   - [6.4 CWE mappings and remediation](#64-cwe-mappings-and-remediation)
-   - [6.5 Report gallery](#65-report-gallery)
+   - [6.2 Run a BadSSL assessment](#62-run-a-badssl-assessment)
+   - [6.3 DefectDojo vulnerability management](#63-defectdojo-vulnerability-management)
+   - [6.4 CycloneDX CBOM visualization](#64-cyclonedx-cbom-visualization)
+   - [6.5 CWE mappings and remediation](#65-cwe-mappings-and-remediation)
+   - [6.6 Executive reporting and audit evidence](#66-executive-reporting-and-audit-evidence)
 7. [**Audit evidence and regulatory requirements**](#7-audit-evidence-and-regulatory-requirements)
    - [7.1 Generate a complete evidence package](#71-generate-a-complete-evidence-package)
    - [7.2 Verify the evidence](#72-verify-the-evidence)
@@ -85,11 +86,9 @@ and a breakdown of the cryptographic factors behind the assessment.
 
 ## 1. See QuReddy in action
 
-Two services can negotiate TLS 1.3 with the same cipher suite and have
-significantly different exposure to future quantum attacks.
-
-QuReddy examines the negotiated connection, alternative key exchanges,
-certificate signatures and older protocols that the endpoint continues to accept.
+PostgreSQL and example.com both negotiated TLS 1.3 with the same hybrid
+key exchange and AES-256-GCM. PostgreSQL earned **795 (A)** and
+example.com earned **685 (C)**.
 
 ### 1.1 Compare cryptographic exposure
 
@@ -100,67 +99,66 @@ classical, hybrid and post-quantum configurations. Select any diagram to enlarge
   <tbody>
     <tr>
       <th width="50%" align="center">🟢 Local PQC lab · 850 (A+)</th>
-      <th width="50%" align="center">🟢 PostgreSQL STARTTLS · 799 (A)</th>
+      <th width="50%" align="center">🟢 PostgreSQL STARTTLS · 795 (A)</th>
     </tr>
     <tr>
       <td><a href="docs/images/lab-quscore.png"><img src="docs/images/lab-quscore.png" alt="Local lab, 850 A+, ML-KEM-1024 and ML-DSA-87"></a></td>
-      <td><a href="docs/images/postgres-quscore.png"><img src="docs/images/postgres-quscore.png" alt="PostgreSQL, 799 A, X25519MLKEM768 and ML-DSA-87"></a></td>
+      <td><a href="docs/images/postgres-quscore.png"><img src="docs/images/postgres-quscore.png" alt="PostgreSQL, 795 A, X25519MLKEM768 and ML-DSA-87"></a></td>
     </tr>
     <tr>
-      <th align="center">🟡 example.com · 715 (B)</th>
+      <th align="center">🟠 example.com · 685 (C)</th>
       <th align="center">🔴 badssl.com · 453 (D)</th>
     </tr>
     <tr>
-      <td><a href="docs/images/example-quscore.png"><img src="docs/images/example-quscore.png" alt="example.com, 715 B, X25519MLKEM768 and ECDSA"></a></td>
-      <td><a href="docs/images/badssl-quscore.png"><img src="docs/images/badssl-quscore.png" alt="BadSSL, 453 D, RSA-2048 and seven CWE citations"></a></td>
+      <td><a href="docs/images/example-quscore.png"><img src="docs/images/example-quscore.png" alt="example.com, 685 C, X25519MLKEM768 and ECDSA"></a></td>
+      <td><a href="docs/images/badssl-quscore.png"><img src="docs/images/badssl-quscore.png" alt="BadSSL, 453 D, RSA-2048 and 16 findings with CWE citations"></a></td>
     </tr>
   </tbody>
 </table>
 
-*Visualizations from the proprietary BreachSAFE CBOM Visualizer using QuReddy CycloneDX exports.*
+*The proprietary BreachSAFE CBOM Visualizer shows four QuReddy CycloneDX exports.
+The PostgreSQL results use a local source build with the
+[updated STARTTLS scoring rule](docs/quscore.md#clean-legacy-bonus-max-30).*
 
-The assessments reveal three important differences.
+Three differences explain PostgreSQL’s **110-point advantage** over example.com.
 
-- **Key exchange.** The PQC lab negotiated ML-KEM-1024. The recorded
-  `example.com` connection negotiated a hybrid exchange, and the service
-  also accepted classical X25519.
-- **Authentication.** PostgreSQL used an ML-DSA-87 certificate signature.
-  The website used ECDSA.
-- **Legacy exposure.** BadSSL accepted deprecated TLS versions and 3DES,
-  producing findings mapped to [common weaknesses](#64-cwe-mappings-and-remediation).
+- **55 points for the leaf signature.** ML-DSA-87 earned 90 points and ECDSA-256 earned 35.
+- **40 points in penalties.** The website accepted TLS 1.0, TLS 1.1 and 3DES.
+- **15 points in bonus credit.** PostgreSQL rejected older TLS versions and earned 30 points with no weak cipher families. The website earned 15 with one.
 
-[Explore the scoring methodology](docs/quscore.md)
+Inspect the CycloneDX evidence for the [PQC lab](docs/samples/tls/pqc.cdx.json),
+[PostgreSQL](docs/samples/tls/postgres-after.cdx.json),
+[example.com](docs/samples/tls/example.com.cdx.json) and
+[BadSSL](docs/samples/badssl/scan.cdx.json).
 
 ### 1.2 Measure a configuration change
 
-We enabled hybrid post-quantum key exchange on a PostgreSQL database and
-repeated the assessment against the same listener. This lab used a separate
-deployment from the PostgreSQL service above.
+**Adding hybrid key exchange raised PostgreSQL’s QuScore from 710 (B) to
+795 (A).** We scanned the same listener before and after adding
+`X25519MLKEM768` to PostgreSQL’s allowed groups.
+Both connections used TLS 1.3, AES-256-GCM and the same ML-DSA-87 server
+certificate.
 
-**One configuration change improved the QuScore by 85 points.**
+[![PostgreSQL before and after enabling hybrid key exchange. X25519 scored 710 (B) and X25519MLKEM768 scored 795 (A).](docs/diagrams/architecture/postgres-quscore.svg)](docs/images/postgres-comparison.png)
 
-| Before · 590 (D) | After · 675 (C) |
-| :---: | :---: |
-| [![PostgreSQL before enabling hybrid key exchange](docs/images/postgres-before.png)](docs/images/postgres-before.png) | [![PostgreSQL after enabling hybrid key exchange](docs/images/postgres-after.png)](docs/images/postgres-after.png) |
-| Classical X25519 | Hybrid X25519MLKEM768 |
+| QuScore factor | [Before · X25519](docs/images/postgres-before.png) | [After · X25519MLKEM768](docs/images/postgres-after.png) |
+| --- | ---: | ---: |
+| Base | 300 | 300 |
+| TLS 1.3 | +140 | +140 |
+| AES-256-GCM | +110 | +110 |
+| ML-DSA-87 certificate signature | +90 | +90 |
+| [Clean legacy bonus](docs/quscore.md#clean-legacy-bonus-max-30) | +30 | +30 |
+| **Key exchange** | **+40** | **+125** |
+| **QuScore** | **710 (B)** | **795 (A)** |
 
-| Measurement | Before | After |
-| --- | --- | --- |
-| Protocol | TLS 1.3 | TLS 1.3 |
-| Cipher suite | `TLS_AES_256_GCM_SHA384` | `TLS_AES_256_GCM_SHA384` |
-| Key exchange | X25519 | X25519MLKEM768 |
-| Key exchange points | 40 | 125 |
-| Certificate | ML-DSA-87 | ML-DSA-87 |
-| **QuScore** | **590 (D)** | **675 (C)** |
+The hybrid handshake earned **85 more points**. A separate connection
+still succeeded with X25519 alone. Check which clients need that fallback
+before requiring hybrid key exchange.
 
-The entire improvement came from key exchange. The service continued to accept
-classical X25519. The database team can now identify which clients still
-depend on that fallback before retiring it.
+With [ML-KEM-1024 as the only group](docs/how-to/sample-output.md#postgresql-over-starttls),
+the same listener earned **850 (A+)**.
 
-Both measurements used the same certificate. The scanner could not classify
-its leaf signature during these runs, so the certificate contribution remained unchanged.
-
-[Review the PostgreSQL configuration and scoring breakdown](docs/reference/starttls-profiles.md#32-postgresql-comparison)
+[Compare the two CLI reports and their CBOMs](docs/reference/starttls-profiles.md#32-postgresql-comparison) · [How QuScore works](docs/quscore.md)
 
 ## 2. Quick start
 
@@ -196,7 +194,7 @@ The demonstration uses an isolated Docker network and publishes no host ports.
 
 ![QuReddy on Caddy scored 710 (B) with hybrid key exchange and a classical fallback](docs/images/docker-tls-rich.png)
 
-Our assessment returned **710 (B)**.
+The [Caddy assessment](docs/samples/tls/caddy.cdx.json) earned **710 (B)**.
 
 | Measurement | Result |
 | --- | --- |
@@ -340,15 +338,14 @@ establishing TLS. QuReddy supports the following modes through `scan tls --start
 
 Use your service’s configured listener port. The
 [STARTTLS reference](docs/reference/starttls-profiles.md#31-recorded-starttls-results)
-includes recorded results for all 14 modes, with six service assessments
-and eight loopback tests.
+links to all 14 lab CBOMs, including the PostgreSQL, MySQL and GreenMail results.
 
 ### 3.3 SSH, IKE and public wallets
 
 #### SSH and SFTP
 
-Inspect the algorithms a server advertises before authentication.
-QuReddy evaluates five areas when calculating the SSH QuScore.
+QuReddy grades the server’s offers before login. The client selects no
+algorithm during this check, so negotiated readiness stays unknown.
 
 - Best available key exchange
 - Weakest supported key exchange
@@ -419,8 +416,9 @@ docker run --rm --pull=always --network none \
 | Signed message | **606 (C)** | Verified RSA-2048 DKIM signature |
 | Recorded delivery | **725 (B)** | DKIM signature and SMTP TLS session |
 
-The [delivery assessment](docs/quscore.md#12-email) includes the transport
-protection recorded for the message.
+The [delivery assessment](docs/quscore.md#12-email) covers one SMTP hop
+using `X25519MLKEM768`. The saved receipt lacks a peer certificate check,
+so QuReddy marks the result `limited`.
 
 [Email security masterclass](docs/how-to/scan/masterclass/email-security.md) · [DNS architecture](docs/architecture/dns-evidence.md)
 
@@ -493,11 +491,12 @@ separately to inspect its negotiated key exchange and fallback behavior.
 
 ## 4. Understanding QuScore
 
-**QuScore™ is BreachSAFE’s evidence-based measure of cryptographic security
-and post-quantum readiness.** It combines measured cryptographic properties
-into a numerical score and letter grade.
+**Check the assessment scope before comparing grades.** An 850 for a
+certificate describes the file. An 850 for a TLS endpoint also requires
+a qualifying handshake and confirmed rejection of older TLS versions.
 
-The report identifies the algorithms, observations and scoring factors behind the result.
+The same letter bands apply to all graded results. A provisional subtotal
+has no letter grade.
 
 | Grade | QuScore |
 | :---: | ---: |
@@ -510,17 +509,20 @@ The report identifies the algorithms, observations and scoring factors behind th
 
 ### 4.1 What contributes to a TLS QuScore?
 
-| Factor | What QuReddy examines |
-| --- | --- |
-| **Key exchange** | Classical, hybrid and post-quantum key establishment |
-| **Protocol support** | Accepted TLS versions |
-| **Cipher suites** | Encryption algorithms and supported alternatives |
-| **Certificate signatures** | Authentication and future signature-forgery exposure |
-| **Legacy support** | Continued acceptance of deprecated cryptography |
+Start at **300 points**. The five factors can add up to 550 points.
 
-QuReddy evaluates both the strongest observed configuration and the weaker
-alternatives available to clients. A TLS endpoint that misses an
-[A+ requirement](docs/quscore.md#3-score-range-and-qurating) receives at most 799.
+| TLS factor | Maximum | Evidence |
+| --- | ---: | --- |
+| **Key exchange** | +180 | Best credited group and whether the server negotiated or offered it |
+| **Protocol** | +140 | Negotiated TLS version or a supported offer |
+| **Cipher** | +110 | Negotiated suite or a supported offer |
+| **Certificate** | +90 | Issuer signature on the observed leaf |
+| **Legacy bonus** | +30 | Weak cipher families and coverage of older protocols |
+
+Subtract the [penalties for older protocols and weak cipher families](docs/quscore.md#5-negotiated-vs-offered).
+The [A+ eligibility checks](docs/quscore.md#3-score-range-and-qurating)
+cap the result at 799 if any requirement is unmet. The [PostgreSQL
+comparison](#12-measure-a-configuration-change) shows the full calculation.
 
 ### 4.2 NIST security categories
 
@@ -562,8 +564,9 @@ defines the QuScore calculation and grade thresholds.
 | Directory and image | CycloneDX inventory |
 
 IKE, wallet, directory and image results provide evidence without a numerical
-grade. For an ungraded TLS assessment, check `summary.quscore_reason`
-and the collector outcomes in `coverage[]`.
+grade. A TLS grade requires a successful offer or negotiation that records both
+a protocol version and a cipher suite. If the grade is missing, inspect
+`scan.status`, `coverage[]` and `evidence[]`.
 
 [Complete QuScore methodology and point tables](docs/quscore.md)
 
@@ -616,157 +619,173 @@ the configuration after each migration milestone.
 
 ## 6. Reports and integrations
 
-Collect evidence once and produce the reports needed by engineering,
-security operations, vulnerability management, architecture and compliance teams.
+**One assessment. Eleven output formats.** QuReddy found that
+`badssl.com:443` accepted two 3DES cipher suites across three TLS versions.
+Follow the same assessment from a **453 (D) QuScore** to the findings in
+DefectDojo, the CycloneDX inventory and the executive report.
 
 [![QuReddy generates native reports, finding exports and a CycloneDX inventory. The document converter creates HTML and PDF.](docs/images/report-outputs.svg)](docs/images/report-outputs.svg)
 
 ### 6.1 Output formats
 
-QuReddy supports **11 output formats** for native assessments.
-
-| Format | CLI option | Intended use |
+| Format | CLI option | Use |
 | --- | --- | --- |
-| 🖥️ Rich | `rich` | Interactive terminal assessment |
-| 📝 Markdown | `markdown` | Engineering reviews and tickets |
-| 📋 JSON | `json` | Complete machine-readable evidence |
-| 📡 JSONL | `jsonl` | Streaming and automation |
-| 🔍 Nuclei | `nuclei` | DefectDojo finding imports |
-| 🔎 SARIF | `sarif` | Security analysis platforms |
-| 🛡️ OCSF | `ocsf` | Security event pipelines |
-| 📦 CycloneDX | `cbom` | Cryptography bills of materials (CBOMs) |
-| 📊 CSV | `csv` | Excel and ArcherySec |
-| 🌐 HTML | `html` | Browser-based assessment reports |
-| 📄 PDF | `pdf` | Executive and audit reporting |
+| 🖥️ **Rich** | `rich` | Review the QuScore breakdown, findings and coverage in a terminal |
+| 📝 **Markdown** | `markdown` | Share evidence in GitHub issues and engineering reviews |
+| 📋 **JSON** | `json` | Trace each finding to its original observations |
+| 📡 **JSONL** | `jsonl` | Process individual events and the scan summary |
+| 🔍 **Nuclei** | `nuclei` | Import findings into DefectDojo |
+| 🔎 **SARIF** | `sarif` | Review rules and findings in security analysis tools |
+| 🛡️ **OCSF** | `ocsf` | Export security events for analytics pipelines |
+| 📦 **CycloneDX 1.7** | `cbom` | Inventory cryptographic assets and their relationships |
+| 📊 **CSV** | `csv` | Analyze findings in Excel or import them into ArcherySec |
+| 🌐 **HTML** | `html` | Open a standalone assessment in a browser |
+| 📄 **PDF** | `pdf` | Share the executive assessment with risk and audit teams |
 
-Use `--format rich4` to skip the `rich` alias warning. Directory and image
-scans return a dedicated CycloneDX inventory through Theia.
+These formats apply to **TLS**, **SSH**, **IKE**, **certificate**, **wallet**,
+**DNS** and **email** scans. **Directory** and **container image** scans
+produce a CycloneDX inventory through Theia.
 
-#### Generate a CycloneDX CBOM
+[Compare output formats and filenames](docs/reference/cli.md#10-output-formats)
 
-```bash
-docker run --rm --pull=always --network none \
-  docker.io/breachsafe/qureddy:latest \
-  scan email /tests/artifacts/email/delivery.json \
-  --offline --format cbom > delivery.cdx.json
-```
+### 6.2 Run a BadSSL assessment
 
-#### Generate findings for DefectDojo
+Use Docker to collect the evidence once and save all eleven reports.
+Start in a writable directory with a fresh `reports/badssl` path.
 
 ```bash
-docker run --rm --pull=always --network none \
+mkdir -p reports
+
+docker run --rm --pull=always \
+  -v "$PWD/reports:/reports" \
   docker.io/breachsafe/qureddy:latest \
-  scan email /tests/artifacts/email/delivery.json \
-  --offline --format nuclei > delivery.nuclei.jsonl
+  scan tls badssl.com:443 \
+  --format nuclei --format sarif --format ocsf \
+  --format html --format pdf \
+  --output-dir /reports/badssl
 ```
 
-[Compare all report formats](docs/reference/cli.md#10-output-formats)
+Open `reports/badssl/report.html` for the assessment or
+`reports/badssl/scan.rich.txt` for the point breakdown. QuReddy also writes
+a [SHA-256 manifest](#72-verify-the-evidence) for the files in the directory.
 
-### 6.2 DefectDojo and ArcherySec
+#### Read the QuScore
 
-#### DefectDojo
+[![QuReddy’s Rich report shows 453 (D), 22 findings and the TLS point breakdown.](docs/images/badssl-rich.png)](docs/images/badssl-rich.png)
 
-Import QuReddy findings using the [Nuclei Scan parser](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/).
+The server presented an **RSA-2048** leaf certificate and accepted
+`DES-CBC3-SHA` and `ECDHE-RSA-DES-CBC3-SHA` under **TLS 1.0**, **1.1**
+and **1.2**. Disabling the two older protocols alone would leave 3DES
+available under TLS 1.2.
 
-1. Generate a report with `--format nuclei`.
-2. Open the appropriate product and engagement in DefectDojo.
-3. Select **Import Scan Results**.
-4. Choose **Nuclei Scan**.
-5. Upload `delivery.nuclei.jsonl` from the example above or `scan.nuclei.jsonl`
-   from an [evidence package](#71-generate-a-complete-evidence-package).
+The [453 (D) result](docs/images/badssl-quscore.png) includes one 3DES
+deduction across all suites. The scan could not confirm post-quantum key
+exchange, so harvest-now-decrypt-later exposure remains **unknown**.
 
-The following recorded BadSSL finding identifies acceptance of 3DES over
-TLS 1.0, with supporting evidence and remediation guidance.
+The screenshot replays the [saved BadSSL evidence](docs/samples/badssl/scan.json)
+with the updated Rich renderer. [Check the arithmetic](docs/how-to/sample-output.md#1-read-quscore-and-findings).
 
-![DefectDojo shows the accepted DES-CBC3-SHA cipher under TLS 1.0 and its mitigation](docs/images/badssl-defectdojo-finding.png)
+### 6.3 DefectDojo vulnerability management
 
-Match `matcher-name` in the Nuclei event to `finding_hash` in the JSON
-report to trace the finding back to its original QuReddy observation.
+Use the [Nuclei Scan parser](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
+to bring QuReddy findings into an existing engagement. You can try the
+import with the [saved BadSSL Nuclei file](docs/samples/badssl/scan.nuclei.jsonl)
+without running a scan. On GitHub, choose **Download raw file**.
 
-[Download sample Nuclei findings](tests/artifacts/reports/delivery.nuclei.jsonl)
+1. Open the engagement in DefectDojo and select **Import Scan Results**.
+2. Choose **Nuclei Scan** and set **Minimum Severity** to **Info**.
+3. Upload `scan.nuclei.jsonl` from the saved example or your `reports/badssl` directory.
+4. Select **Import** and open the resulting test.
 
-#### ArcherySec
+#### Review the findings
 
-Generate a CSV report and select the Prisma CSPM import format.
+DefectDojo imported **22 findings** into a single test.
 
-QuReddy’s **140-column CSV** includes cryptographic evidence, severity,
-algorithm details, weakness mappings and assessment metadata.
-Importers select the fields supported by their schema.
+| 🔴 Critical | 🟠 High | 🟡 Medium | 🔵 Low | ⚪ Info |
+| ---: | ---: | ---: | ---: | ---: |
+| **8** | **4** | **4** | **0** | **6** |
 
-[Download sample CSV](tests/artifacts/reports/delivery.csv)
+[![DefectDojo shows 22 imported findings and the first four critical 3DES findings with their rule tags and CWE identifiers.](docs/images/badssl-defectdojo-findings.png)](docs/images/badssl-defectdojo-engagement.png)
 
-### 6.3 CycloneDX CBOM visualization
+[View all 22 findings in the engagement](docs/images/badssl-defectdojo-engagement.png)
 
-A Cryptography Bill of Materials (CBOM) records the cryptographic assets
-discovered during an assessment and the relationships between them.
+#### Investigate a critical finding
 
-QuReddy’s native CycloneDX exports capture the following evidence.
+Open **TLSv1 Accepts Known-Weak Cipher DES-CBC3-SHA**. The
+**Results** field identifies the accepted cipher and TLS version.
+**Mitigation** explains which configuration to change and how to verify it.
 
-- Cryptographic algorithms and parameter sets
-- Certificates and public keys
-- Protocol versions and cipher suites
-- Key exchange and signature mechanisms
-- NIST security categories
-- Findings and supporting observations
+[![DefectDojo shows badssl.com:443 accepting DES-CBC3-SHA under TLS 1.0, with evidence and remediation guidance.](docs/images/badssl-defectdojo-finding.png)](docs/images/badssl-defectdojo-finding.png)
 
-The following visualization connects a recorded BadSSL assessment to its
-certificates, protocols, cryptographic algorithms and associated weaknesses.
+[Trace this finding back to the TLS handshake](docs/masterclasses/architecture.md#from-nuclei-to-defectdojo) · [View its six references](docs/images/badssl-defectdojo-references.png)
 
-[![BadSSL relationships between certificates, algorithms, TLS versions and CWEs](docs/images/badssl-kryptonite-graph.png)](docs/images/badssl-kryptonite-graph.png)
+### 6.4 CycloneDX CBOM visualization
 
-*Preview of the proprietary BreachSAFE CBOM Visualizer. QuReddy supplies
-the CycloneDX evidence. The visualizer stores and explores the relationships
-between cryptographic assets.*
+Open [`scan.cdx.json`](docs/samples/badssl/scan.cdx.json) in a viewer that
+supports CycloneDX cryptographic assets. The BadSSL inventory contains
+**17 algorithms**, **3 certificates** and **3 protocol versions**.
 
-[Download sample CycloneDX CBOM](tests/artifacts/reports/delivery.cdx.json) · [CBOM field reference](docs/reference/cbom.md)
+In the graph, follow **badssl.com:443** to the TLS versions on the right.
+All three connect to **3DES-EDE-CBC**. The certificate chain appears at
+the top, alongside the two CWE identifiers.
 
-### 6.4 CWE mappings and remediation
+[![The BadSSL graph connects the endpoint to its certificate chain, TLS versions, algorithms, finding annotations and weaknesses.](docs/images/badssl-kryptonite-graph.png)](docs/images/badssl-kryptonite-graph.png)
 
-QuReddy associates applicable findings with Common Weakness Enumeration
-(CWE) identifiers, remediation guidance and supporting references.
+*Preview of the proprietary BreachSAFE CBOM Visualizer. It stores the
+CycloneDX evidence in a database and displays relationships between assets.*
 
-In the recorded BadSSL assessment, seven findings mapped to two weakness categories.
+[Explore the CBOM fields](docs/reference/cbom.md) · [Follow the CWE paths](docs/images/badssl-kryptonite-cwe.png)
 
-| Weakness | Observed exposure | Findings |
-| --- | --- | ---: |
-| [CWE-327](https://cwe.mitre.org/data/definitions/327.html) | Acceptance of 3DES | 3 |
-| [CWE-757](https://cwe.mitre.org/data/definitions/757.html) | Acceptance of legacy TLS versions | 4 |
+### 6.5 CWE mappings and remediation
 
-These identifiers help vulnerability management teams group findings across
-services and track remediation.
+**Sixteen findings map to two weakness categories.** QuReddy recorded
+the protocol, cipher suite and OpenSSL runtime for each weak-cipher
+observation. This explains why the same title can appear more than once.
 
-- **CWE** identifies the type of weakness.
-- **CVSS** describes severity where an applicable score is available.
-- **QuScore** summarizes the cryptographic posture of the assessed subject.
+| Weakness | Findings | Evidence from the assessment |
+| --- | ---: | --- |
+| [CWE-327](https://cwe.mitre.org/data/definitions/327.html) · Risky cryptographic algorithm | **12** | Two 3DES suites × three TLS versions × two OpenSSL runtimes |
+| [CWE-757](https://cwe.mitre.org/data/definitions/757.html) · Less secure negotiation | **4** | TLS 1.0 and TLS 1.1 × two OpenSSL runtimes |
 
-[Explore the finding registry](src/qureddy/data/registry.json)
+The remaining **six informational findings** describe the roles and
+issuer signatures of the three certificates.
 
-### 6.5 Report gallery
+On a service you manage, remove both 3DES suites at each TLS termination
+point and [retire TLS 1.0 and 1.1](https://www.rfc-editor.org/rfc/rfc9325.html#section-3.1.1).
+Repeat the assessment and check that TLS 1.2 rejects both suites.
 
-The following reports come from the same recorded email delivery,
-which earned **725 (B)**.
+To trace a finding across reports, match its identifier in these files.
 
-| HTML assessment | Executive PDF |
-| :---: | :---: |
-| [![HTML report with the SMTP and DKIM assessment](docs/images/delivery-html.png)](tests/artifacts/reports/delivery.html) | [![PDF with the same assessment and both findings](docs/images/delivery-pdf.png)](tests/artifacts/reports/delivery.pdf) |
-| [Download HTML](tests/artifacts/reports/delivery.html) | [Open PDF](tests/artifacts/reports/delivery.pdf) |
+| Report | Field |
+| --- | --- |
+| [Native JSON](docs/samples/badssl/scan.json) | `findings[].finding_hash` |
+| [Nuclei JSONL](docs/samples/badssl/scan.nuclei.jsonl) | `matcher-name` |
+| [SARIF](docs/samples/badssl/scan.sarif) | `runs[].results[].fingerprints.finding_hash` |
 
-On GitHub, use **Download raw file** to save the HTML and open it locally.
+### 6.6 Executive reporting and audit evidence
 
-#### CSV in Microsoft Excel
+The [executive PDF](docs/samples/badssl/report.pdf) puts the grade, highest
+severity and CWE counts on the first page. The following three pages
+contain the public certificates observed during the assessment.
 
-Compare the classical RSA-2048 DKIM signature with the hybrid SMTP key
-exchange observed during delivery.
+<p align="center">
+  <a href="docs/samples/badssl/report.pdf">
+    <img src="docs/images/badssl-pdf.png" width="540" alt="First page of the BadSSL executive PDF showing 453 (D), critical severity, 12 CWE-327 findings and four CWE-757 findings.">
+  </a>
+</p>
 
-![Excel shows the DKIM signature at category 0 and the hybrid exchange at category 3](docs/images/delivery-csv.png)
+[Open PDF](docs/samples/badssl/report.pdf) · [Download HTML](docs/samples/badssl/report.html) · [Review the original JSON](docs/samples/badssl/scan.json)
 
-#### SARIF
+On GitHub, select **Download raw file** to save the report. Open the
+HTML file in a browser.
 
-Inspect individual security findings with their associated rules and observations.
+#### Excel and ArcherySec
 
-![SARIF viewer listing the two findings and the selected SMTP session](docs/images/delivery-sarif.png)
+Open the [140-column BadSSL CSV](docs/samples/badssl/scan.csv) in Excel
+and filter by `rule_id` to group findings by check. For ArcherySec, choose
+the **Prisma CSPM** import format. The importer selects the columns it supports.
 
-[Browse all sample reports](tests/artifacts/README.md#2-compare-the-reports)
+[Compare nine email reports](tests/artifacts/README.md#2-compare-the-reports) · [Email findings in Excel](docs/images/delivery-csv.png) · [Email findings in SARIF](docs/images/delivery-sarif.png)
 
 ## 7. Audit evidence and regulatory requirements
 
@@ -779,7 +798,8 @@ together with a manifest containing the SHA-256 hash of each published file.
 
 ### 7.1 Generate a complete evidence package
 
-Run the following command from a writable directory with a fresh `reports/delivery` path.
+For an offline example, use the saved email delivery in the Docker image.
+Run this from a writable directory with a fresh `reports/delivery` path.
 
 ```bash
 mkdir -p reports
@@ -818,7 +838,8 @@ and `evidence.csv`.
 ### 7.2 Verify the evidence
 
 Keep a protected copy of the original manifest. Verify the listed files
-with `jq` and `shasum`.
+with `jq` and `shasum`. For the [BadSSL example](#62-run-a-badssl-assessment),
+change `reports/delivery` to `reports/badssl`.
 
 ```bash
 (
@@ -837,7 +858,7 @@ assessments, migration programs and evidence collection.
 
 | Framework | Relevant requirement or expectation | Supporting evidence |
 | --- | --- | --- |
-| [New York DFS · 23 NYCRR ` 500.15](https://www.dfs.ny.gov/industry_guidance/cybersecurity/23_nycrr_part_500#page=13) | Encryption of nonpublic information | External TLS assessments alongside separate storage encryption evidence |
+| [New York DFS · 23 NYCRR § 500.15](https://www.dfs.ny.gov/industry_guidance/cybersecurity/23_nycrr_part_500#page=13) | Encryption of nonpublic information | External TLS assessments alongside separate storage encryption evidence |
 | [EU DORA technical standards · Article 7](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32024R1774) | Certificate inventories and timely renewal for applicable systems | Certificate fingerprints, expiration dates and asset inventories |
 | [Canada OSFI · PQC migration](https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/osfi-expects-institutions-accelerate-post-quantum-cryptography-pqc-migration) | Accelerated post-quantum migration and demonstrated progress | Dated CBOMs, exposure assessments and remediation comparisons |
 | [NIST · Post-quantum migration](https://www.nccoe.nist.gov/applied-cryptography/migration-to-pqc) | Cryptographic discovery and migration planning | Algorithm inventories, key exchange assessments and transition evidence |

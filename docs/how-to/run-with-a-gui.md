@@ -28,9 +28,15 @@ server or signing in.
 
 Download the [sample delivery report](../../tests/artifacts/reports/delivery.html)
 and open the saved HTML file in a browser. If GitHub shows the source,
-use **Download raw file**. The saved report shows a delivery grade of
-**725 (B)** and two findings. One describes the recorded SMTP connection.
-The other describes the message signature.
+use **Download raw file**.
+
+The HTML and PDF reports show the same scan ID and **725 (B)** for one
+delivery. The two findings identify the **RSA-2048 DKIM** signature and
+the **TLS 1.3** connection.
+
+| [Download HTML](../../tests/artifacts/reports/delivery.html) | [Open PDF](../../tests/artifacts/reports/delivery.pdf) |
+| --- | --- |
+| [![HTML delivery report with a QuScore of 725 (B)](../images/delivery-html.png)](../images/delivery-html.png) | [![PDF showing the same scan ID, delivery QuScore of 725 (B) and two findings](../images/delivery-pdf.png)](../images/delivery-pdf.png) |
 
 ## 2. Generate the report locally
 
@@ -60,8 +66,9 @@ For an application that launches scans, use the
 The HTML preview shows up to three findings. Open `scan.json` for the
 full list and follow `findings[].evidence_ids` to `evidence[].id`.
 In the saved example, `summary.quscore.status` is `limited` because the
-receipt lacks a peer certificate check. A grade for one recorded hop
-cannot establish protection across the entire delivery route.
+receipt lacks a peer certificate check. The **unknown** readiness label
+applies to the domain. The [delivery score](scan/masterclass/email-security.md#3-read-the-smtp-session)
+combines 300 base points, 375 for the SMTP connection and 50 for DKIM.
 
 [![The delivery scan supplies both native JSON and a CycloneDX inventory. The HTML converter reads that inventory. Use the native JSON to review the full evidence.](../diagrams/guides/browser-report.svg)](../diagrams/guides/browser-report.svg)
 

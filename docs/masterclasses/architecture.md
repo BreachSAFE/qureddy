@@ -18,7 +18,7 @@ Where did the 3DES finding on `badssl.com:443` come from? Follow the
 TLS probe into `ScanResult`, match the finding to its evidence and see
 why the Nuclei event and the CycloneDX component carry different fields.
 
-The BadSSL walkthrough uses saved endpoint reports. A separate [certificate
+The walkthrough uses [one saved BadSSL assessment](../samples/badssl/). A separate [certificate
 exercise](#5-compare-the-same-finding) lets you compare two exports from
 one local scan without contacting a public endpoint.
 
@@ -172,10 +172,11 @@ can build the summary first and update its references during assembly.
 | 05 · Assessment | Acceptance under a deprecated version makes this finding critical. The endpoint grade uses the wider set of measurements. | [Finding severity](../../src/qureddy/scanners/tls/_legacy_findings.py) and [QuScore](../quscore.md) |
 | 06 · Canonical result | The finding identifies the endpoint, cites its evidence and carries the merged guidance. | `assets`, `evidence`, `findings` and `summary` in [`scan.json`](../reference/json-schema.md) |
 | 07 · Output | The Nuclei writer exports one event per finding. The CBOM builder represents cryptographic components and their relationships. | [Nuclei](../../src/qureddy/output/nuclei_jsonl.py) and [CycloneDX](../../src/qureddy/output/cbom.py) |
-| 08 · Consumers | A reviewer sees the mitigation in DefectDojo. A reviewer follows CWE paths in KRYPTONITE. | [Saved finding](../images/badssl-defectdojo-finding.png) and [inventory graph](../images/badssl-kryptonite-graph.png) |
+| 08 · Consumers | A reviewer sees the mitigation in DefectDojo. The BreachSAFE CBOM Visualizer shows the CWE paths. | [Saved finding](../images/badssl-defectdojo-finding.png) and [inventory graph](../images/badssl-kryptonite-graph.png) |
 
-The BadSSL views come from separate recorded runs. They illustrate the
-path. For a field-by-field comparison use the [single-capture exercise](#5-compare-the-same-finding).
+Download [the native JSON](../samples/badssl/scan.json) and
+[the Nuclei export](../samples/badssl/scan.nuclei.jsonl) to compare the
+same finding in both files.
 
 ## 2. Choose the subject of the assessment
 
@@ -196,12 +197,12 @@ determine which claim the evidence supports.
 
 ### SSH offers and IKE replies
 
-If an SSH server lists both a hybrid and a classical exchange, which did
-the client use? The [SSH probe](../../src/qureddy/scanners/ssh/probe.py)
-stops at the server’s `KEXINIT` lists. Each `ssh.kex` record names an
-offer in `algorithm`. The [offer grade](../../src/qureddy/core/ssh_score.py)
-accounts for both the best and the weakest classified exchange. The
-client’s eventual choice remains unknown.
+The [SSH probe](../../src/qureddy/scanners/ssh/probe.py) reads the
+server’s `KEXINIT` lists. Each `ssh.kex` record names one offer in
+`algorithm`. In the [controlled SSH comparison](../how-to/scan-ssh.md#4-read-the-verdict),
+a hybrid exchange and a classical alternative scored **700 (B)** together.
+The hybrid earned 125 points for the best exchange. The classical option
+set the floor at 50. The client’s choice remains unknown.
 
 [![SSH and SFTP share a banner and KEXINIT probe. IKEv1 Main, Aggressive and IKEv2 produce distinct observations. A rejection can still carry a notification.](../images/ssh-ike.svg)](../images/ssh-ike.svg)
 
@@ -289,7 +290,7 @@ finding, follow **every** evidence reference, then check each observation's
 asset. One finding can depend on several records. One observation can
 explain several findings.
 
-[![Inside ScanResult. Match each evidence ID to an observation, then resolve the asset ID on both sides. Scan metadata and coverage describe the run. The summary carries the assessment.](../images/scan-result.svg)](../images/scan-result.svg)
+[![Inside ScanResult. Evidence IDs connect findings to observations. Each asset ID identifies the subject. The summary carries QuScore and any explanation for the grade.](../images/scan-result.svg)](../images/scan-result.svg)
 
 | Identifier | What it answers | Common mistake |
 | --- | --- | --- |
@@ -325,7 +326,7 @@ on a classical signature. The DKIM evidence still matters when assessing
 future signature forgery.
 
 [Follow the delivery through the exports](../explanation/architecture.md#which-fields-survive-each-export)
-or [compare two PostgreSQL handshakes](../images/badssl-kryptonite-comparison.png).
+or [compare two PostgreSQL handshakes](../images/postgres-comparison.png).
 
 ## 4. Follow a BadSSL finding
 
@@ -333,15 +334,15 @@ In the recorded DefectDojo import, a TLS 1.0 probe accepted `DES-CBC3-SHA`.
 Read the protocol and cipher together. The same cipher on a different
 protocol version would be a different observation.
 
-[![Rich report for the BadSSL TLS endpoint showing its grade and findings](../images/badssl-rich.png)](../images/badssl-rich.png)
+[![BadSSL TLS assessment scored 453 (D) with 22 findings](../images/badssl-rich.png)](../images/badssl-rich.png)
 
 ### One sweep, two kinds of evidence
 
 [`collect_legacy_lane`](../../src/qureddy/scanners/tls/_collection.py)
 creates one record per protocol sweep and a separate record per
-accepted cipher. The [recorded sweep](../architecture/architecture.md#from-a-badssl-handshake-to-defectdojo)
-accepted 3DES before timing out. Its partial coverage limits what we
-can say about the remaining suites.
+accepted cipher. The [BadSSL sweep](../architecture/architecture.md#from-a-badssl-handshake-to-defectdojo)
+records two 3DES suites for TLS 1.0. Each weak-cipher finding points back
+to the protocol record for its runtime.
 
 [![The TLS sweep supplies protocol evidence for a weak cipher finding and separate cipher evidence for the inventory. The finding carries the algorithm and cites the sweep. The registry supplies guidance and the CWE.](../diagrams/masterclasses/cipher-records.svg)](../diagrams/masterclasses/cipher-records.svg)
 
@@ -373,15 +374,16 @@ A [CSV row](../../src/qureddy/output/csv_prisma.py) can therefore show
 evidence is empty. Check the matching `tls.legacy.cipher` observation
 before concluding the collector dropped the suite.
 
-To inspect the protocol sweep behind each weak-cipher finding, run
-this against the native `scan.json` from a TLS scan. It resolves each
-evidence ID before printing the collector runtime.
+To trace the `DES-CBC3-SHA` observations from OpenSSL 1.0.2u, run this
+query beside the saved [`scan.json`](../samples/badssl/scan.json). It
+resolves the evidence IDs and prints the runtime from each protocol record.
 
 ```bash
 jq -r '
   INDEX(.evidence[]; .id) as $ev
   | .findings[]
-  | select(.rule_id == "tls.transport.weak")
+  | select(.rule_id == "tls.transport.weak" and .algorithm == "DES-CBC3-SHA")
+  | select(.runtime == "openssl-legacy/1.0.2u")
   | . as $f | .evidence_ids[] as $id
   | [$f.protocol_version, $f.algorithm, $f.severity,
      $ev[$id].evidence_type, $ev[$id].runtime] | @tsv
@@ -427,6 +429,17 @@ sequenceDiagram
 
 </details>
 
+Import [`scan.nuclei.jsonl`](../samples/badssl/scan.nuclei.jsonl) as a
+**Nuclei Scan** with minimum severity **Info**. The **QuReddy PQC TLS Scan**
+engagement shows **22 findings** in the BadSSL test. Use **Column visibility**
+to show **Severity**, **Name**, **CWE** and **Status** together.
+
+[![The QuReddy engagement shows a Nuclei Scan test with all 22 BadSSL findings, from the critical 3DES finding to the certificate observations.](../images/badssl-defectdojo-engagement.png)](../images/badssl-defectdojo-engagement.png)
+
+The first row pairs QuReddy’s `tls.transport.weak` rule with **CWE-327**.
+Open the finding to see which endpoint accepted `DES-CBC3-SHA` and
+how to disable 3DES.
+
 [![DefectDojo finding for DES-CBC3-SHA under TLS 1.0 on badssl.com](../images/badssl-defectdojo-finding.png)](../images/badssl-defectdojo-finding.png)
 
 ### Where the six references came from
@@ -450,16 +463,16 @@ leaves six references on the finding before any exporter runs.
 
 ### What the inventory adds
 
-A separate saved BadSSL assessment scored **453 (D)**. Seven of its
-14 findings cited a weakness. Three 3DES findings linked to CWE-327.
-Four legacy protocol findings linked to CWE-757. Those are seven links
-to two weakness categories. Counting distinct CWEs hides how often
-each condition occurred.
+The [CycloneDX inventory](../samples/badssl/scan.cdx.json) links the
+12 weak-cipher findings to **CWE-327** and the four legacy protocol
+findings to **CWE-757**. The two OpenSSL runtimes each recorded two
+3DES suites under three protocol versions. Both suites map to the
+same `3DES-EDE-CBC` component.
 
-[![KRYPTONITE shows three paths to CWE-327 and four to CWE-757](../images/badssl-kryptonite-cwe.png)](../images/badssl-kryptonite-cwe.png)
+[![The BreachSAFE CBOM Visualizer shows 12 paths to CWE-327 and four to CWE-757](../images/badssl-kryptonite-cwe.png)](../images/badssl-kryptonite-cwe.png)
 
 [Explore the full graph](../images/badssl-kryptonite-graph.png) or
-[compare the PostgreSQL lab](../images/badssl-kryptonite-comparison.png).
+[compare the two PostgreSQL configurations](../images/postgres-comparison.png).
 QuReddy writes the files. Importing them into DefectDojo or
 [CRYPT and KRYPTONITE](../how-to/sample-output.md#4-save-a-cbom-in-crypt)
 is a separate step.
@@ -557,10 +570,11 @@ jq -r 'INDEX(.components[]; ."bom-ref") as $byRef
 ```
 
 The recorded pair was `RSA-4096` and `sha256WithRSAEncryption`. The
-certificate grade was **690 (C)**. The [certificate policy](../../src/qureddy/core/certificate_score.py)
-started at 300 and added 110 for the subject key, 80 for the issuer
-signature, 100 for usage and 100 for validity. The run assessed signing.
-It did not make a TLS connection or evaluate a client's trust store.
+[certificate policy](../../src/qureddy/core/certificate_score.py) assessed
+certificate signing and awarded **690 (C)**. The score includes the 300-point base,
+110 for the subject key, 80 for the issuer signature, 100 for usage and
+100 for validity. A TLS endpoint using this
+certificate would need a separate handshake assessment.
 
 Read the [occurrence grammar](../reference/cbom-occurrence-provenance.md)
 before matching CBOM records to native evidence. An occurrence can carry

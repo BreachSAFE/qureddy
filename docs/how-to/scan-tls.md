@@ -129,10 +129,15 @@ still have missing checks. Read the fields in this order.
 | `scan.status`, `summary.failure_category` | Check for a collection error even if some probes succeeded. |
 | `coverage[]` | Inspect the scope, state and reason for each incomplete or skipped check. |
 | `evidence[]` | Compare `probe_role` and `expected_group` with `observation_type` and `negotiated_group`. A requested group alone establishes no peer support. |
+| `summary.quscore` | Read the [endpoint grade](../quscore.md#4-scoring-pillars) and the points in `factors`. A grade requires a successful offer or negotiation with a protocol version and cipher suite. |
 | `summary.readiness` and `summary.highest_severity` | A successful hybrid exchange can coexist with a critical finding. Review each finding separately. |
 | `summary.interpretation.hndl_exposure` | Check whether a classical fallback was also observed. |
 
-For example, a successful `X25519MLKEM768` probe and a separate successful
+For a worked example, [compare the three PostgreSQL scans](sample-output.md#postgresql-over-starttls).
+Changing key exchange raised the grade from **710 (B)** to **795 (A)**.
+The hybrid configuration still accepted a classical fallback.
+
+A successful `X25519MLKEM768` probe and a separate successful
 `X25519` control can produce `transitional_hybrid` readiness and
 `protected_defeasible` exposure. The [posture guide](../explanation/posture-status-model.md#3-many-to-many-examples)
 explains how the two observations contribute to the result.

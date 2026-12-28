@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1120" viewBox="0 0 1280 1120" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">How observations become a verdict</title>
-<desc id="d">Evidence and findings contribute signals and facts. Signals yield five posture axes. The PQC support axis informs normalized facts. ScanInterpretation combines the axes and the evaluation for ScanSummary.</desc>
+<desc id="d">Evidence and findings contribute signals and facts. Signals yield five posture axes. The PQC support axis informs normalized facts. ScanInterpretation supplies readiness to ScanSummary. Findings determine severity. Eligible TLS and SSH observations support separate QuScore calculations. IKE has no grade.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -719,6 +719,6 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text class="copy" x="40" y="992" font-size="23" text-anchor="start" font-weight="400" fill="#c4d1dd">PQC support · Key exchange</text>
 <text class="copy" x="40" y="1035" font-size="23" text-anchor="start" font-weight="400" fill="#c4d1dd">Downgrade resistance</text>
 <text class="copy" x="40" y="1078" font-size="23" text-anchor="start" font-weight="400" fill="#c4d1dd">Authentication · Protocol hygiene</text>
-<text class="copy" x="747" y="1040" font-size="22" text-anchor="end" font-weight="400" fill="#c4d1dd">Readiness and severity</text>
-<text class="copy" x="747" y="1076" font-size="22" text-anchor="end" font-weight="400" fill="#c4d1dd">QuScore when eligible</text>
+<text class="copy" x="747" y="1040" font-size="22" text-anchor="end" font-weight="400" fill="#c4d1dd">Readiness and peak severity</text>
+<text class="copy" x="747" y="1076" font-size="22" text-anchor="end" font-weight="400" fill="#c4d1dd">QuScore for eligible TLS and SSH</text>
 </svg>
