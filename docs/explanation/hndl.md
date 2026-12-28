@@ -9,10 +9,11 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [Explanation](README.md)
 
-A mail gateway can negotiate a hybrid TLS connection and still deliver
-a message signed with RSA. **Can someone read a recorded session later?**
-Look at the key exchange. **Could someone forge a signature in the future?**
-Look at the signing key. One QuReddy delivery report shows both outcomes.
+A mail gateway can negotiate hybrid TLS and deliver a message signed
+with RSA. The key exchange determines how well that hop protects
+recorded traffic. The signing key determines the risk of future
+signature forgery. The [saved delivery](#2-read-a-real-delivery-report)
+shows both in one assessment.
 
 ## Contents
 
@@ -58,7 +59,11 @@ jq '{
 | HNDL exposure | `protected` | QuReddy observed protection on that hop. Other relays and mailbox storage remain outside the measurement. |
 | DKIM signing | `rsa-sha256`, 2048 bits | The saved verification passed. Future signature forgery remains a separate concern. |
 
-[![The recorded SMTP hop used hybrid key exchange. An RSA signature passed verification. The report cannot establish the protection of other relays.](../diagrams/explanation/delivery-risks.svg)](../diagrams/explanation/delivery-risks.svg)
+The [delivery score](../quscore.md#12-email) combines a base of 300,
+375 points for the SMTP session and 50 for DKIM. A verified peer
+certificate check would add 30 points.
+
+[![The saved delivery scored 725 (B). The recorded SMTP hop used hybrid key exchange. An RSA signature passed verification. The report cannot establish the protection of other relays.](../diagrams/explanation/delivery-risks.svg)](../diagrams/explanation/delivery-risks.svg)
 
 <details>
 <summary>One delivery has separate transport and signing evidence</summary>

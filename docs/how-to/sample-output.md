@@ -9,9 +9,10 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-These examples follow a [BadSSL assessment](../../README.md#62-defectdojo-and-archerysec)
-and show which fields each tool reads. [Create your own import files](#3-create-files-for-import)
-with the separate, self-contained Docker example.
+Follow the [BadSSL assessment](../../README.md#62-run-a-badssl-assessment)
+from QuScore to DefectDojo and CycloneDX. [Download the saved reports](../samples/badssl/)
+to inspect the same findings offline. To [create your own import files](#3-create-files-for-import),
+use the self-contained Docker example.
 
 ## Contents
 
@@ -37,7 +38,7 @@ appear under `summary`.
 
 ```json
 {
-  "finding_count": 14,
+  "finding_count": 22,
   "highest_severity": "critical",
   "quscore": {
     "score": 453,
@@ -46,12 +47,19 @@ appear under `summary`.
 }
 ```
 
+In the [saved JSON](../samples/badssl/scan.json), `summary.quscore.factors`
+shows where the points came from. TLS 1.2 earned 70 points, the
+offered AES-256-GCM suite earned 88 and the RSA-2048 issuer signature
+earned 20. TLS 1.0 and 1.1 cost 25 points together. Accepting 3DES
+cost 15 points and reduced the legacy bonus from 30 to 15.
+[Compare the breakdown with example.com](#compare-saved-reports).
+
 For a ticket or review, `--format markdown` includes the following lines
 in its summary.
 
 ```markdown
 - target: tls://badssl.com:443
-- finding_count: 14
+- finding_count: 22
 - highest_severity: critical
 - readiness: classically_weak
 - transport_mode: direct
@@ -63,15 +71,16 @@ inventory gets its separate 3DES observation.
 
 ## 2. Compare JSONL formats
 
-`--format jsonl` produced 15 lines. The first 14 describe findings. The
-last line summarizes the run and includes these fields.
+The native `scan.jsonl` contains **26 records**. QuReddy wrote 22 findings,
+three TLS 1.3 cipher suite probe records and a final summary.
 
 ```json
-{"type":"scan_summary","scanner":"tls","finding_count":14,"highest_severity":"critical"}
+{"type":"scan_summary","scanner":"tls","finding_count":22,"highest_severity":"critical"}
 ```
 
-`--format nuclei` produced 14 lines, one per finding. This excerpt from the
-first event shows where the [DefectDojo Nuclei parser](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
+The [Nuclei export](../samples/badssl/scan.nuclei.jsonl) contains **22 events**,
+one per finding. The TLS 1.0 event below shows where the
+[DefectDojo Nuclei parser](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
 gets its title, severity and CWE mapping.
 
 ```json
@@ -84,10 +93,10 @@ gets its title, severity and CWE mapping.
 }
 ```
 
-The [multi-endpoint DefectDojo import](../images/badssl-defectdojo.png) shows 180 findings from 16 public
-endpoints including BadSSL variants, GitHub, GitLab, Bitbucket, Google and Cloudflare PQ
-research servers. Findings carry CWE identifiers such as CWE-327 (weak cipher) and CWE-757
-(deprecated protocol). Counts vary with parser version, minimum severity and deduplication.
+Choose **Nuclei Scan**, set the minimum severity to **Info** and upload
+`scan.nuclei.jsonl`. The [BadSSL test](../images/badssl-defectdojo-engagement.png)
+shows all 22 findings. Open the [critical 3DES finding](../images/badssl-defectdojo-finding.png)
+to review the endpoint, TLS version, accepted cipher and mitigation.
 
 For an offline comparison, try the [email security masterclass](scan/masterclass/email-security.md).
 The saved delivery produces two findings in Nuclei JSONL. Native JSONL adds
@@ -183,7 +192,7 @@ For a [full evidence bundle](../../README.md#71-generate-a-complete-evidence-pac
 `--format cbom -o /reports/caddy` with `--output-dir /reports/bundle`.
 Keep `--format nuclei` to include the DefectDojo export in the same run.
 
-[![One ScanResult supplies the terminal report, finding exports and CycloneDX inventory. HTML and PDF use that inventory.](../images/qureddy-report-flow.svg)](../images/qureddy-report-flow.svg)
+[![Seven native scans produce a ScanResult. TLS, SSH, certificate, DNS and email can include QuScore. HTML and PDF read the CycloneDX inventory. Theia returns directory and image inventories directly.](../images/qureddy-report-flow.svg)](../images/qureddy-report-flow.svg)
 
 ## 4. Save a CBOM in CRYPT
 
@@ -204,17 +213,16 @@ The BreachSAFE CRYSP console stores QuReddy reports in CRYPT.
    the original after parsing. The store can change whitespace. Preserve
    the original bytes for signature and file hash checks.
 
-The [saved BadSSL report](../images/badssl-crypt.png) retained QuScore 453
-(D), 14 findings and both CWE identifiers. It has 23 top-level components.
-The asset table expands these into 29 entries. The downloaded document
-matched the input after parsing.
+The [BadSSL CBOM](../samples/badssl/scan.cdx.json) retained **QuScore 453 (D)**,
+**22 findings** and **23 components**. The downloaded document matched
+the original after parsing.
 
-In **KRYPTONITE**, select **Explore → All relationships**. The BadSSL
-graph contains 40 nodes and 157 links. Its nodes include the assessment,
-finding annotations and CWEs as well as cryptographic components. Select
-**CWE paths** to [trace the seven findings with citations](../../README.md#64-cwe-mappings-and-remediation).
+In the BreachSAFE CBOM Visualizer, select **Explore → All relationships**.
+The 48 nodes represent one assessment, 23 components, 22 finding annotations
+and two CWE identifiers. Follow the 182 links or select **CWE paths** to
+[trace the 16 findings with citations](../../README.md#65-cwe-mappings-and-remediation).
 
-![KRYPTONITE graph of badssl.com showing certificates, algorithms, protocols and two CWEs connected by the saved evidence](../images/badssl-kryptonite-graph.png)
+[![The BadSSL graph links the certificate chain, algorithms, TLS versions and two CWEs.](../images/badssl-kryptonite-graph.png)](../images/badssl-kryptonite-graph.png)
 
 For a worked email example, [compare nine exports of one delivery](../../tests/artifacts/README.md#2-compare-the-reports).
 Match the two CSV finding hashes to the CBOM annotation references. Then
@@ -225,15 +233,12 @@ the graph or send findings directly to DefectDojo.
 
 ## 5. Compare certificate and TLS results
 
-The [BadSSL visualization](../../README.md#63-cyclonedx-cbom-visualization) shows
-how a database can connect evidence from one CycloneDX CBOM. The comparison
-below uses two reports.
+The BreachSAFE CBOM Visualizer compares the two public certificates in
+`/public` with the [BadSSL TLS assessment](../samples/badssl/scan.cdx.json).
+The directory groups the certificates into one inventory. BadSSL earned
+**453 (D)** for the TLS service.
 
-![Comparison of BreachSAFE certificate evidence and the BadSSL assessment with CWE citations](../images/crypt-comparison.png)
-
-The left panel shows two public certificates read from disk. The
-`offline:443` label identifies the file scan. The right panel shows
-the recorded BadSSL TLS result.
+![Certificate inventory and the BadSSL TLS assessment with two CWE categories](../images/crypt-comparison.png)
 
 | Certificate for `pqc.breachsafe.io` | Public key | Issuer signature |
 | --- | --- | --- |
@@ -242,8 +247,10 @@ the recorded BadSSL TLS result.
 
 ![QuReddy certificate tables showing each public key and the shared signature algorithm](../images/pqc-certificate.png)
 
-The certificate report recorded NIST category 5 and four informational findings.
-Each certificate contributed a leaf role and an ML-DSA-87 issuer signature.
+We scanned each file separately. Each earned **850 (A+)** and produced
+two informational findings. A certificate grade covers the file. A TLS
+grade also accounts for the key exchange and cipher suites that clients
+can negotiate.
 
 In JSON, compare `evidence[].certificate.public_key_algorithm` with
 `evidence[].certificate.signature_algorithm` to distinguish the subject's
@@ -253,22 +260,24 @@ key from the issuer's signature. [Try the bundled ML-DSA-87 example](../../READM
 
 ![Local TLS result of 850 A+ and the BadSSL result of 453 D](../images/tls-comparison.png)
 
-The recorded loopback test earned **850 (A+)**. The local server used
-a short-lived `localhost` certificate.
-The saved evidence includes TLS 1.3, ML-KEM-1024 and
-an ML-DSA-87 certificate. The best observed category and floor were both
-5. The dash for **NIST negotiated** means the primary handshake category
-was unrecorded. The [scoring rules](../quscore.md) explain the grade.
+The [direct TLS lab](../samples/tls/pqc.cdx.json) earned **850 (A+)**.
+ML-KEM-1024 contributed 180 points, TLS 1.3 added 140, AES-256-GCM added
+110 and the ML-DSA-87 leaf signature added 90. The completed legacy checks
+earned 30, bringing the 300-point base to 850.
+
+The dedicated ML-KEM-1024 probe negotiated a category 5 exchange.
+The server declined the primary hybrid probe, so **NIST negotiated** shows
+a dash. The highest observed category and the floor are both 5.
 
 ![QuReddy loopback TLS assessment with QuScore 850 A+, NIST best offered 5 and floor 5](../images/quscore-850.png)
 
 ### Compare saved reports
 
-![Saved example.com assessment at 715 B with hybrid key exchange](../images/example-quscore.png)
+![Saved example.com assessment at 685 C with hybrid key exchange](../images/example-quscore.png)
 
 The primary connection negotiated hybrid `X25519MLKEM768`. The same endpoint
 also accepted classical `X25519`. The saved report includes these
-[CycloneDX properties](../reference/cbom.md) for the 715 (B) assessment.
+[CycloneDX properties](../reference/cbom.md) for the [685 (C) assessment](../samples/tls/example.com.cdx.json).
 
 | Property | Value |
 | --- | --- |
@@ -277,39 +286,51 @@ also accepted classical `X25519`. The saved report includes these
 | `qureddy:scan.nist.negotiated` | `3` |
 | `qureddy:scan.nist.floor` | `0` |
 | `qureddy:scan.hndl_exposure` | `protected_defeasible` |
-| `qureddy:scan.hygiene_status` | `action_needed` |
+| `qureddy:scan.hygiene_status` | `weak` |
 
-The negotiated category applies to ML-KEM-768. The floor of zero reflects
-the classical alternative. The protocol findings identify TLS 1.0 and 1.1.
-For repeat assessments, compare `qureddy:scan.coverage` and
-`metadata.tools.components` alongside the score.
+The saved example.com report earned **232 more points than BadSSL**.
+The two services incurred the same deductions for TLS 1.0, TLS 1.1 and
+3DES. The difference came from the four measurements below.
+
+| QuScore contribution | [BadSSL](../samples/badssl/scan.cdx.json) | [example.com](../samples/tls/example.com.cdx.json) |
+| --- | ---: | ---: |
+| Base | 300 | 300 |
+| Key exchange | 0 | +125 |
+| Protocol | +70 | +140 |
+| AES-256-GCM | +88 offered | +110 negotiated |
+| Leaf issuer signature | +20 RSA-2048 | +35 ECDSA-256 |
+| Legacy protocol penalty | −25 | −25 |
+| 3DES penalty | −15 | −15 |
+| Legacy bonus | +15 | +15 |
+| **QuScore** | **453 (D)** | **685 (C)** |
+
+[Compare negotiated and offered evidence](../quscore.md#5-negotiated-vs-offered)
+to see why the same cipher earned different points.
 
 ### PostgreSQL over STARTTLS
 
-The [development database in the README](../../README.md#11-compare-cryptographic-exposure)
-scored **799 (A)**. The CBOM records `postgres` in
-`qureddy:target.starttls_mode`. The following report comes from a
-different database on port 55432.
+We used the [local scoring build](../quscore.md#1-overview) to compare three
+key exchange configurations on one PostgreSQL listener.
+Each run earned **670 points before key exchange**.
+The base contributed 300, TLS 1.3 added 140, AES-256-GCM added 110,
+the ML-DSA-87 certificate signature added 90 and the
+[clean legacy bonus](../quscore.md#clean-legacy-bonus-max-30) added 30.
 
-![Saved PostgreSQL STARTTLS report showing 850 A+](../images/postgres-starttls.png)
+| Key exchange | Exchange points | Change from X25519 | QuScore |
+| --- | ---: | ---: | ---: |
+| [X25519](../samples/tls/postgres-before.cdx.json) | 40 | — | **710 (B)** |
+| [X25519MLKEM768](../samples/tls/postgres-after.cdx.json) | 125 | +85 | **795 (A)** |
+| [ML-KEM-1024 only](../samples/tls/postgres-pure.cdx.json) | 180 | +140 | **850 (A+)** |
 
-The PostgreSQL lab used `--starttls postgres`. The original scan recorded
-**850 (A+)**. A later scoring revision gave the same saved evidence
-**730 (B)**. These two recorded results illustrate why audits should retain
-the scanner version with the evidence.
+![PostgreSQL STARTTLS scored 850 (A+) with ML-KEM-1024 and an ML-DSA-87 leaf](../images/postgres-starttls.png)
 
-| Score component | What the archive contains | Points on replay |
-| --- | --- | ---: |
-| Base score | A measured TLS connection | 300 |
-| Key exchange | ML-KEM-1024 | 180 |
-| Protocol | TLS 1.3 | 140 |
-| Cipher | AES-256-GCM | 110 |
-| Certificate | ML-DSA-87 handshake signature, leaf certificate unavailable | 0 |
-| Legacy coverage | Three checks timed out | 0 |
+**How the last run earned A+.** One TLS 1.3 handshake used ML-KEM-1024,
+AES-256-GCM and an ML-DSA-87 signature. The certificate probe confirmed
+an ML-DSA-87 leaf key and issuer signature. The primary OpenSSL runtime
+confirmed that the listener rejected TLS 1.0, 1.1 and 1.2, satisfying the
+[final A+ requirement](../quscore.md#3-score-range-and-qurating).
 
-The replay required a leaf certificate to award 90 certificate points
-and completed checks for the 30-point clean legacy bonus.
-The graph shows the score saved by the original scanner.
+[Review the PostgreSQL settings and CLI reports](../reference/starttls-profiles.md#32-postgresql-comparison)
 
 ## 6. Trace certificates in container images
 

@@ -421,12 +421,13 @@ without the original TXT values. Each measured factor cites its source.
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 100 | 150 | 25 | 50 | 125 | 50 | 100 | 600 |
 
-**Why can 550 units produce either 804 or no grade?** When the six other
-controls earn full credit, a measured zero for CAA completes the assessment.
+**Why can 550 units produce either 804 (A+) or no grade?** When the six
+other controls earn full credit, a measured zero for CAA completes the
+assessment. The calculation is `300 + round_half_up(550 × 550 / 600) = 804`.
 An unresolved CAA check leaves `caa` in `summary.quscore.gaps` and
 `summary.quscore.score` stays `null`.
 
-[![Five publication controls contribute up to 375 units. DANE and DNSSEC contribute 225. With 550 units, a measured zero for CAA yields 804 while an unresolved CAA check leaves the domain ungraded.](../diagrams/architecture/dns-score.svg)](../diagrams/architecture/dns-score.svg)
+[![Five publication controls contribute up to 375 units. DANE and DNSSEC contribute 225. With 550 units, a measured zero for CAA yields 804 (A+) while an unresolved CAA check leaves the domain ungraded.](../diagrams/architecture/dns-score.svg)](../diagrams/architecture/dns-score.svg)
 
 Read `summary.quscore.publication` as a subtotal. Its five direct controls
 (SPF, DMARC, MTA-STS, TLS-RPT and CAA) have a 375-unit budget. If any
@@ -439,7 +440,7 @@ of the relevant service for evidence of hybrid key exchange.
 
 The scorer rejects contributions above each control’s limit. It normalizes
 the complete total once with `300 + round_half_up(550 × earned / 600)`.
-Seven measured zeros yield 300. Full credit yields 850. An omitted,
+Seven measured zeros yield 300 (F). Full credit yields 850 (A+). An omitted,
 unresolved or inapplicable control leaves the individual observations
 available for review. BIMI and the MX, NS and SOA inventory entries carry
 no units of their own.

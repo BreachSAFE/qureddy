@@ -383,5 +383,5 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <rect x="37" y="836" width="14" height="36" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
 <rect x="39.4" y="838.3" width="9.2" height="31.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
 <rect x="41" y="840" width="6" height="28" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
-<text class="copy" x="68" y="862" font-size="25" text-anchor="start" font-weight="550" fill="#eef6ff">Inspect control applicability and coverage before interpreting the missing grade.</text>
+<text class="copy" x="68" y="862" font-size="25" text-anchor="start" font-weight="550" fill="#eef6ff">Saved snapshots cover at most five controls. DNSSEC and DANE require live checks.</text>
 </svg>

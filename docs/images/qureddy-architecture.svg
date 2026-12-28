@@ -621,7 +621,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <rect x="349" y="1897" width="236" height="38" rx="10" fill="#234354" />
     <text x="467" y="1923" class="cmd">scan dns</text>
     <rect x="629" y="1897" width="385" height="38" rx="10" class="soft" />
-    <text x="642" y="1922.5" class="sub teal">Saved records and reported trust state</text>
+    <text x="642" y="1922.5" class="sub teal">Up to five DNS controls · no grade</text>
     <path d="M607 1916H625" class="flow"/>
     <path d="M585 1916H607" class="wire"/>
     </g>
@@ -831,7 +831,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <text x="414" y="1022" class="sub">Future decryption of traffic</text>
     <text x="414" y="1044" class="sub">Future signature forgery</text>
     <text x="743" y="995" class="head">Scope and coverage</text>
-    <text x="743" y="1022" class="sub">QuScore where eligible</text>
+    <text x="743" y="1022" class="sub">QuScore for eligible evidence</text>
     <text x="743" y="1044" class="sub">Missing or partial evidence</text>
   </g>
 
@@ -863,7 +863,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <rect x="82" y="1282" width="314" height="40" rx="10" fill="#234354" />
     <text x="239" y="1309" class="cmd">Report views</text>
     <rect x="82" y="1330" width="314" height="34" rx="10" class="paper" />
-    <text x="239" y="1353" class="sub center">Rich4</text>
+    <text x="239" y="1353" class="sub center">Rich terminal</text>
     <rect x="82" y="1369" width="314" height="34" rx="10" class="paper" />
     <text x="239" y="1392" class="sub center">Markdown</text>
     <rect x="82" y="1408" width="314" height="34" rx="10" class="paper" />
@@ -906,7 +906,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
     <path d="M895 1481V1550" class="flow"/>
     <rect x="738" y="1554" width="314" height="80" rx="10" class="soft" />
     <text x="895" y="1586" class="head center teal">Inventory and audit</text>
-    <text x="895" y="1614" class="sub center">CRYPT and KRYPTONITE</text>
+    <text x="895" y="1614" class="sub center">BreachSAFE CBOM Visualizer</text>
     <text x="82" y="1673" class="note">With public certificates, the bundle also includes certificate.pem and evidence.csv.</text>
     <text x="82" y="1702" class="note">Import files into downstream tools separately.</text>
     <text x="1050" y="1702" class="tag teal" text-anchor="end">BREACHSAFE.IO</text>

@@ -25,7 +25,8 @@ Docker checks for the current image before starting the container.
 The scan itself runs without network access.
 
 ```sh
-docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich4
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format rich
 ```
 
 On the recorded run, the **Assessment** section showed three useful fields.
@@ -36,8 +37,10 @@ On the recorded run, the **Assessment** section showed three useful fields.
 | Purpose | Certificate signing | The key can sign certificates. |
 | Signature forgery | `sha256WithRSAEncryption` | The issuer used a classical signature. The report flags future forgery risk. |
 
-The file is a symlink. Seeing `ISRG_Root_X1.crt` in the resolved target
-is expected. The report does not say which TLS versions a website accepts.
+The certificate earned **690 (C)** from a base of 300, 110 points for
+the RSA-4096 subject key, 80 for its verified self-signature, 100 for
+compatible key usage and 100 for validity. Docker resolves the symlink
+to `ISRG_Root_X1.crt`.
 
 ## 2. Check the underlying fields
 
@@ -45,8 +48,9 @@ Run a second scan and select the public certificate and the assessment.
 Each run creates its own scan ID.
 
 ```sh
-docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format json |
-  jq '{grade: (.summary.quscore | {scope, score, rating}),
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan cert /etc/ssl/certs/ISRG_Root_X1.pem --format json |
+  jq '{grade: (.summary.quscore | {scope, score, rating, factors}),
        certificates: [.evidence[].certificate | select(. != null) |
          {subject, public_key_algorithm, public_key_bits, signature_algorithm}]}'
 ```

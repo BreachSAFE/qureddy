@@ -2,9 +2,9 @@
 SPDX-FileCopyrightText: 2026 BreachSAFE
 SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="978" viewBox="0 0 1280 978" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1134" viewBox="0 0 1280 1134" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">Which email evidence do you have?</title>
-<desc id="d">Domain policy, signature verification, SMTP transport and a recorded delivery each have their own scope. A message and key let QuReddy check DKIM.</desc>
+<desc id="d">Domain policy, signature verification, SMTP transport, delivery and provider results each have their own scope. A message and key let QuReddy check DKIM.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -41,7 +41,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <stop offset="1" stop-color="#fff" stop-opacity="0"/>
 </radialGradient>
 <mask id="gridMask">
-<rect width="1280" height="978" fill="url(#fade)"/>
+<rect width="1280" height="1134" fill="url(#fade)"/>
 </mask>
 </defs>
 <style>
@@ -52,9 +52,9 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
   }
   @keyframes flow { to { stroke-dashoffset: var(--end) } }
 </style>
-<rect x="0" y="0" width="1280" height="978" rx="18" fill="#0b1016" stroke="none" stroke-width="1"/>
-<ellipse cx="640" cy="489" rx="755" ry="596.58" fill="url(#vign)" stroke="none" stroke-width="1"/>
-<rect x="0" y="0" width="1280" height="978" rx="0" fill="url(#grid)" stroke="none" stroke-width="1" mask="url(#gridMask)"/>
+<rect x="0" y="0" width="1280" height="1134" rx="18" fill="#0b1016" stroke="none" stroke-width="1"/>
+<ellipse cx="640" cy="567" rx="755" ry="596.58" fill="url(#vign)" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="1280" height="1134" rx="0" fill="url(#grid)" stroke="none" stroke-width="1" mask="url(#gridMask)"/>
 
 <g id="head">
 <text x="42" y="51" font-size="21" text-anchor="start" letter-spacing="0" fill="#78dacc" >BREACHSAFE / QUREDDY</text>
@@ -378,7 +378,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M185,707L1240,707" fill="none" stroke="#344655" stroke-width="1.6"/>
 
 <g id="entry-4">
-<g transform="translate(104 806.9)">
+<g id="saved-results" transform="translate(104 806.9)">
 <g transform="scale(0.47)">
 <ellipse cx="0" cy="10" rx="186.88" ry="99.28" fill="url(#shade)" stroke="none" stroke-width="1"/>
 <g transform="translate(6 9)">
@@ -446,6 +446,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="205" y="820" font-size="23" text-anchor="start" letter-spacing="0" fill="#b8a2ff" >Saved results</text>
 <text class="copy" x="520" y="778" font-size="24" text-anchor="start" font-weight="400" fill="#c4d1dd">Read recorded signing</text>
 <text class="copy" x="520" y="810" font-size="24" text-anchor="start" font-weight="400" fill="#c4d1dd">and SMTP evidence</text>
+<g id="receipt-arrow">
 <g transform="translate(0 6)">
 <path d="M828,788 L887,788" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
 </g>
@@ -463,11 +464,24 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <path d="M-9 -8L0 0L-9 8M2 -8L11 0L2 8" fill="none" stroke="#b8a2ff" stroke-width="4"/>
 </g>
 </g>
+</g>
 <text class="copy" x="929" y="778" font-size="25" text-anchor="start" font-weight="550" fill="#eef6ff">Delivery</text>
 </g>
+<path d="M185,863L1240,863" fill="none" stroke="#344655" stroke-width="1.6"/>
+<g id="entry-5" transform="translate(0 156)">
+<use href="#saved-results"/>
+<text class="copy" x="205" y="778" font-size="27" font-weight="650" fill="#eef6ff">Postmaster report</text>
+<text x="205" y="820" font-size="23" fill="#b8a2ff">Provider data</text>
+<text class="copy" x="520" y="778" font-size="24" fill="#c4d1dd">Lowest daily TLS rate</text>
+<text class="copy" x="520" y="810" font-size="24" fill="#c4d1dd">or encryption status</text>
+<use href="#receipt-arrow"/>
+<text class="copy" x="929" y="778" font-size="25" font-weight="550" fill="#eef6ff">Provider</text>
+</g>
+<g transform="translate(0 156)">
 <path d="M40,887L1240,887" fill="none" stroke="#344655" stroke-width="1.6"/>
 <rect x="37" y="916" width="14" height="36" rx="6" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.1"/>
 <rect x="39.4" y="918.3" width="9.2" height="31.4" rx="4" fill="#78dacc" stroke="none" stroke-width="0" opacity="0.18"/>
 <rect x="41" y="920" width="6" height="28" rx="2" fill="#78dacc" stroke="none" stroke-width="1"/>
 <text class="copy" x="68" y="942" font-size="25" text-anchor="start" font-weight="550" fill="#eef6ff">The same message can earn different grades for its signature and delivery.</text>
+</g>
 </svg>

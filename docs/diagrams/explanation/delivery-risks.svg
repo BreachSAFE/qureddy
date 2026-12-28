@@ -4,7 +4,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="866" viewBox="0 0 1280 866" stroke-linejoin="round" stroke-linecap="round" role="img" aria-labelledby="t d">
 <title id="t">One delivery, two cryptographic risks</title>
-<desc id="d">The recorded SMTP hop used hybrid key exchange. An RSA signature passed verification. The report cannot establish the protection of other relays.</desc>
+<desc id="d">The saved delivery scored 725 (B). Its SMTP hop used hybrid key exchange. An RSA signature passed verification. The report cannot establish the protection of other relays.</desc>
 <defs>
 <linearGradient id="top" x1="0" x2="1" y1="0" y2="1">
 <stop stop-color="#3e5060"/>
@@ -218,7 +218,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 <text x="706" y="299" font-size="28" text-anchor="start" letter-spacing="0" fill="#78dacc" >X25519MLKEM768</text>
 <text class="copy" x="706" y="350" font-size="25" text-anchor="start" font-weight="400" fill="#c4d1dd">TLS 1.3 used hybrid key exchange for this</text>
 <text class="copy" x="706" y="383" font-size="25" text-anchor="start" font-weight="400" fill="#c4d1dd">connection.</text>
-<text class="copy" x="706" y="435" font-size="25" text-anchor="start" font-weight="560" fill="#78dacc">Harvest-now protection on this hop</text>
+<text class="copy" x="706" y="435" font-size="25" text-anchor="start" font-weight="560" fill="#78dacc">Hybrid protection on this hop</text>
 </g>
 <g transform="translate(0 6)">
 <path d="M237,486 L303,486 Q336,486 336,519 L336,581 Q336,614 369,614 L503,614" fill="none" stroke="#010406" stroke-width="19.6" opacity="0.66"/>
@@ -336,7 +336,7 @@ SPDX-License-Identifier: LicenseRef-QuReddy-1.0
 </g>
 </g>
 </g>
-<text class="copy" x="170" y="276" font-size="31" text-anchor="middle" font-weight="680" fill="#eef6ff">725 (B)</text>
+<text class="copy" x="170" y="276" font-size="31" text-anchor="middle" font-weight="680" fill="#f7d66e">725 (B)</text>
 <text class="copy" x="170" y="650" font-size="25" text-anchor="middle" font-weight="400" fill="#c4d1dd">Saved delivery with</text>
 <text class="copy" x="170" y="683" font-size="25" text-anchor="middle" font-weight="400" fill="#c4d1dd">limited coverage</text>
 <path d="M40,775L1240,775" fill="none" stroke="#344655" stroke-width="1.6"/>

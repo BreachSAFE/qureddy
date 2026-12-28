@@ -100,7 +100,7 @@ accepts legacy TLS versions.
 | Command | Evidence collected | QuScore scope or output |
 | --- | --- | --- |
 | [`scan tls`](../../src/qureddy/cli/scan.py) | Negotiated and accepted groups, versions, cipher suites and certificate chain | [Endpoint](../quscore.md#1-overview) with a measured version and accepted suite |
-| [`scan ssh`](../../src/qureddy/cli/ssh.py) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../quscore.md#11-ssh-offers) with a classifiable host key and exchange |
+| [`scan ssh`](../../src/qureddy/cli/ssh.py) | Pre-login key exchanges, host keys, ciphers and MACs for SSH and SFTP | [Server offers](../quscore.md#11-ssh-offers) with a classified host key and at least one exchange with a recorded level |
 | [`scan ike`](../../src/qureddy/cli/ike.py) | IKEv1 Main, IKEv1 Aggressive and IKEv2 discovery | [Gateway replies and findings](../masterclasses/architecture.md#ssh-offers-and-ike-replies), ungraded |
 | [`scan cert`](../../src/qureddy/cli/cert.py) | Keys, issuer signatures, usage and validity in PEM chains, DER files or directories | [One certificate](../quscore.md#13-offline-certificates) per grade. Bundles and directories yield inventories. |
 | [`scan wallet`](../../src/qureddy/cli/wallet.py) | Public account and signing evidence, plus the provider’s TLS connection | [Account and provider findings](../masterclasses/architecture.md#certificate-and-wallet-identities), ungraded |
@@ -214,16 +214,23 @@ use `findings[].finding_hash` to locate the same conclusion.
 
 ### How QuScore measures the change
 
-We measured the [same PostgreSQL listener twice](../reference/starttls-profiles.md#32-postgresql-comparison).
-After we enabled hybrid key exchange, the negotiated group changed from
+We used the [local scoring build](../quscore.md#1-overview) to measure the
+[same PostgreSQL listener](../reference/starttls-profiles.md#32-postgresql-comparison)
+before and after enabling hybrid key exchange. The negotiated group changed from
 `X25519` to `X25519MLKEM768`. That change accounted for all **85 additional
 points**.
 
-[![PostgreSQL QuScore rose from 590 (D) to 675 (C). The key exchange earned 125 points instead of 40. A separate probe confirmed that the listener still accepted X25519 alone.](../diagrams/architecture/postgres-quscore.svg)](../diagrams/architecture/postgres-quscore.svg)
+[![PostgreSQL QuScore rose from 710 (B) to 795 (A). The key exchange earned 125 points instead of 40. A separate probe confirmed that the listener still accepted X25519 alone.](../diagrams/architecture/postgres-quscore.svg)](../diagrams/architecture/postgres-quscore.svg)
 
 Both runs used TLS 1.3, `TLS_AES_256_GCM_SHA384` and the same ML-DSA-87
-certificate. QuReddy could not determine the leaf signature in either
-run, so both received zero certificate points.
+certificate. In both runs the certificate factor references a
+`tls.cert.signature` observation with `certificate_role = leaf`.
+The ML-DSA-87 issuer signature earned 90 points each time.
+
+The primary OpenSSL runtime recorded a `not_offered` observation for
+each of TLS 1.0, 1.1 and 1.2. Those three records support the
+[30-point bonus](../quscore.md#clean-legacy-bonus-max-30) even though the
+optional helper cannot perform PostgreSQL STARTTLS.
 
 <details>
 <summary>Check the point totals for both runs</summary>
@@ -233,7 +240,9 @@ run, so both received zero certificate points.
 | Negotiated group | `X25519` | `X25519MLKEM768` |
 | Key exchange | 40 | 125 |
 | Base + TLS version + cipher suite | 300 + 140 + 110 | 300 + 140 + 110 |
-| **QuScore** | **590 (D)** | **675 (C)** |
+| Certificate | 90 | 90 |
+| Clean legacy bonus | 30 | 30 |
+| **QuScore** | **710 (B)** | **795 (A)** |
 
 </details>
 
@@ -245,11 +254,16 @@ The second report separates [what the client negotiated from what the server acc
   requiring hybrid exchange on every connection would still need a change
   to the listener’s allowed groups.
 
+In the [third run](../samples/tls/postgres-pure.cdx.json), the listener
+allowed only ML-KEM-1024. Key exchange earned 180 points, 55 more
+than the hybrid configuration. The listener met all three [A+ requirements](../quscore.md#3-score-range-and-qurating).
+The final result was **850 (A+)**.
+
 ### From a BadSSL handshake to DefectDojo
 
-In a saved scan of `badssl.com:443`, the server accepted `DES-CBC3-SHA`
-over TLS 1.0. The probe then timed out. The handshake confirmed **3DES
-support** even though the full list of accepted suites remained incomplete.
+In the [saved BadSSL assessment](../samples/badssl/scan.json), both
+OpenSSL runtimes recorded `DES-CBC3-SHA` under TLS 1.0. The diagram
+follows the OpenSSL 1.0.2u observation.
 
 [![BadSSL scan. The weak-cipher finding cites the TLS 1.0 protocol sweep. A separate record captures the accepted cipher for the inventory. Both observations identify the same asset.](../images/badssl-evidence.svg)](../images/badssl-evidence.svg)
 
@@ -302,9 +316,9 @@ to compare it across reports that carry the hash.
 
 ### Coverage and failure handling
 
-The BadSSL timeout left part of the sweep unresolved. The successful
-handshake still justified the finding. Three records describe the outcome
-of a native scan at different levels.
+All seven coverage records in the [BadSSL report](../samples/badssl/scan.json)
+show `complete`. If a sweep times out, its earlier successful handshakes
+still count as observations. Check these three fields before using a report.
 
 | Record | Meaning |
 | --- | --- |
