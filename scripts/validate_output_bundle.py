@@ -43,7 +43,9 @@ from scripts.validate_signature_exposure import (
 from tests.conformance.harness import official_errors, semantic_errors
 
 from qureddy.core.errors import CbomError
+from qureddy.core.quscore import QuScoreResult
 from qureddy.output.cbom_semantics import validate_cbom_semantics
+from qureddy.output.tls_assessment import tls_details
 
 
 def _parse_args() -> argparse.Namespace:
@@ -362,7 +364,9 @@ def validate_bundle(run_dir: Path, scanner: str, target: str, sarif: Path | None
     _validate_cbom_summary(cbom, scan, summary)
     if scanner == "tls":
         _validate_tls_timing(cbom, canonical)
-    validate_cbom_scores(cbom, canonical)
+    score = result.summary.quscore
+    tls = tls_details(result, score) if isinstance(score, QuScoreResult) else None
+    validate_cbom_scores(cbom, canonical, tls=tls)
     validate_signature_exposure(cbom, canonical)
     _validate_markdown(run_dir, canonical, cbom)
     jsonl_count = validate_jsonl_parity(run_dir, canonical, result)

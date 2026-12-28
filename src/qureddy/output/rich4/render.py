@@ -17,6 +17,7 @@ from rich.text import Text
 
 from qureddy._branding import HEADER
 from qureddy.core.coverage import CoverageState
+from qureddy.core.quscore import QuScoreResult
 from qureddy.core.target_models import is_file_target
 from qureddy.output.index import RenderIndex, build_index, in_wire_order
 from qureddy.output.rich4.assessment import print_outcome
@@ -56,9 +57,13 @@ def render_rich4(
         legacy_windows=False,
     )
     console.print(Text(HEADER, style="bold cyan"))
-    console.print(Rule(Text(f"QuReddy Rich4: {result.target.locator}")))
-    _print_identity(console, index)
+    tls_panel = isinstance(result.summary.quscore, QuScoreResult)
+    if not tls_panel:
+        console.print(Rule(Text(f"QuReddy Rich4: {result.target.locator}")))
+        _print_identity(console, index)
     print_outcome(console, result, verbosity=verbosity)
+    if tls_panel:
+        _print_identity(console, index)
     if stream is not None:
         _print_saved_legacy_warning(console, result.coverage)
     _print_observations(console, index, verbosity)

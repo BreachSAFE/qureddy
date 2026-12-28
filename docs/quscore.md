@@ -30,7 +30,8 @@
 
 Compare grades within the same **method and scope**. A certificate grade
 describes one key and its permitted use. A TLS grade describes a measured
-transport path with separate credit for the endpoint leaf. Check the
+transport path with separate credit for the endpoint leaf and a
+deduction for confirmed Triple DES acceptance. Check the
 findings, severity and key exchange floor for weaker alternatives.
 
 The [saved PostgreSQL reports](#7-example-scores) and the diagram below
@@ -207,7 +208,18 @@ QuReddy selects one path in this order.
    exists. The suite earns 80% of its positive weight, rounded down.
    The exchange earns zero points because the collector did not measure it.
 
-Only the selected path contributes transport points and penalties.
+The selected path supplies transport points. One endpoint-wide deduction
+applies when a successful TLS observation identifies a registered Triple DES
+(3DES) suite. QuReddy deducts 75 points once across all versions, suites and
+runtimes. If the selected path itself used 3DES, the deduction replaces its
+cipher weight. Otherwise a separate exposure factor cites the successful
+probe. Failed checks and a list of locally available ciphers cannot trigger
+this deduction. A timeout after an accepted suite preserves that observation.
+
+For example, 300 + 125 for X25519MLKEM768 + 140 for TLS 1.3 + 110 for
+AES-256-GCM + 35 for an ECDSA-256 issuer gives 710 (B+). A separate
+accepted 3DES suite brings the result to **635 (C)**.
+
 `pq_groups_accepted` lists negotiated pure and hybrid PQ groups across probes.
 For example, a server accepting both X25519MLKEM768 and X25519 lists only
 X25519MLKEM768 there. Both negotiations remain in `evidence`.
@@ -233,7 +245,7 @@ Legacy coverage affects A+ eligibility and earns no bonus.
 | RC4 | -50 | -25 |
 | Anonymous (ANON, ADH or AECDH) | -50 | -25 |
 | DES | -40 | -20 |
-| 3DES | -30 | -15 |
+| 3DES (once per endpoint) | -75 | -75 |
 | Other recognized weak families, including IDEA | -20 | -10 |
 
 ## 6. Point tables
