@@ -9,9 +9,10 @@
 
 [QuReddy](../../README.md) › [Documentation](../README.md) › [How-to guides](README.md)
 
-These examples follow a [BadSSL assessment](../../README.md#62-defectdojo-and-archerysec)
-and show which fields each tool reads. [Create your own import files](#3-create-files-for-import)
-with the separate, self-contained Docker example.
+Follow the [BadSSL assessment](../../README.md#62-run-a-badssl-assessment)
+from QuScore to DefectDojo and CycloneDX. [Download the saved reports](../samples/badssl/)
+to inspect the same findings offline. To [create your own import files](#3-create-files-for-import),
+use the self-contained Docker example.
 
 ## Contents
 
@@ -37,7 +38,7 @@ appear under `summary`.
 
 ```json
 {
-  "finding_count": 14,
+  "finding_count": 22,
   "highest_severity": "critical",
   "quscore": {
     "score": 453,
@@ -51,7 +52,7 @@ in its summary.
 
 ```markdown
 - target: tls://badssl.com:443
-- finding_count: 14
+- finding_count: 22
 - highest_severity: critical
 - readiness: classically_weak
 - transport_mode: direct
@@ -63,15 +64,16 @@ inventory gets its separate 3DES observation.
 
 ## 2. Compare JSONL formats
 
-`--format jsonl` produced 15 lines. The first 14 describe findings. The
-last line summarizes the run and includes these fields.
+The native `scan.jsonl` contains **26 records**. QuReddy wrote 22 findings,
+three TLS 1.3 cipher suite probe records and a final summary.
 
 ```json
-{"type":"scan_summary","scanner":"tls","finding_count":14,"highest_severity":"critical"}
+{"type":"scan_summary","scanner":"tls","finding_count":22,"highest_severity":"critical"}
 ```
 
-`--format nuclei` produced 14 lines, one per finding. This excerpt from the
-first event shows where the [DefectDojo Nuclei parser](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
+The [Nuclei export](../samples/badssl/scan.nuclei.jsonl) contains **22 events**,
+one per finding. The TLS 1.0 event below shows where the
+[DefectDojo Nuclei parser](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
 gets its title, severity and CWE mapping.
 
 ```json
@@ -84,14 +86,13 @@ gets its title, severity and CWE mapping.
 }
 ```
 
-Compare two saved DefectDojo views.
+Choose **Nuclei Scan**, set the minimum severity to **Info** and upload
+`scan.nuclei.jsonl`. The [BadSSL test](../images/badssl-defectdojo-engagement.png)
+shows all 22 findings. Open the [critical 3DES finding](../images/badssl-defectdojo-finding.png)
+to review the endpoint, TLS version, accepted cipher and mitigation.
 
-- **One BadSSL test.** A separate [Nuclei Scan test](../images/badssl-defectdojo-engagement.png)
-  lists 13 findings. Open the [critical 3DES finding](../images/badssl-defectdojo-finding.png)
-  to see the endpoint, TLS version, accepted cipher and mitigation.
-- **Multiple endpoints.** The [combined import](../images/badssl-defectdojo.png)
-  shows 180 findings across 16 endpoints. Use the individual test to
-  compare its findings with the Nuclei file for that run.
+For comparison, the [multi-endpoint import](../images/badssl-defectdojo.png)
+contains 180 findings across 16 endpoints.
 
 For an offline comparison, try the [email security masterclass](scan/masterclass/email-security.md).
 The saved delivery produces two findings in Nuclei JSONL. Native JSONL adds
@@ -208,17 +209,16 @@ The BreachSAFE CRYSP console stores QuReddy reports in CRYPT.
    the original after parsing. The store can change whitespace. Preserve
    the original bytes for signature and file hash checks.
 
-The [saved BadSSL report](../images/badssl-crypt.png) retained QuScore 453
-(D), 14 findings and both CWE identifiers. It has 23 top-level components.
-The asset table expands these into 29 entries. The downloaded document
-matched the input after parsing.
+The [BadSSL CBOM](../samples/badssl/scan.cdx.json) retained **QuScore 453 (D)**,
+**22 findings** and **23 components**. The downloaded document matched
+the original after parsing.
 
-In **KRYPTONITE**, select **Explore → All relationships**. The BadSSL
-graph contains 40 nodes and 157 links. Its nodes include the assessment,
-finding annotations and CWEs as well as cryptographic components. Select
-**CWE paths** to [trace the seven findings with citations](../../README.md#64-cwe-mappings-and-remediation).
+In the BreachSAFE CBOM Visualizer, select **Explore → All relationships**.
+The 48 nodes represent one assessment, 23 components, 22 finding annotations
+and two CWE identifiers. Follow the 182 links or select **CWE paths** to
+[trace the 16 findings with citations](../../README.md#65-cwe-mappings-and-remediation).
 
-![KRYPTONITE graph of badssl.com showing certificates, algorithms, protocols and two CWEs connected by the saved evidence](../images/badssl-kryptonite-graph.png)
+[![The BadSSL graph links the certificate chain, algorithms, TLS versions and two CWEs.](../images/badssl-kryptonite-graph.png)](../images/badssl-kryptonite-graph.png)
 
 For a worked email example, [compare nine exports of one delivery](../../tests/artifacts/README.md#2-compare-the-reports).
 Match the two CSV finding hashes to the CBOM annotation references. Then
@@ -229,9 +229,9 @@ the graph or send findings directly to DefectDojo.
 
 ## 5. Compare certificate and TLS results
 
-The [BadSSL visualization](../../README.md#63-cyclonedx-cbom-visualization) shows
+The [BadSSL visualization](../../README.md#64-cyclonedx-cbom-visualization) shows
 how a database can connect evidence from one CycloneDX CBOM. The comparison
-below uses two reports.
+below uses a separate pair of saved reports.
 
 ![Comparison of BreachSAFE certificate evidence and the BadSSL assessment with CWE citations](../images/crypt-comparison.png)
 

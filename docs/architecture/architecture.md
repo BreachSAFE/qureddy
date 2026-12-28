@@ -247,9 +247,9 @@ The second report separates [what the client negotiated from what the server acc
 
 ### From a BadSSL handshake to DefectDojo
 
-In a saved scan of `badssl.com:443`, the server accepted `DES-CBC3-SHA`
-over TLS 1.0. The probe then timed out. The handshake confirmed **3DES
-support** even though the full list of accepted suites remained incomplete.
+In the [saved BadSSL assessment](../samples/badssl/scan.json), both
+OpenSSL runtimes recorded `DES-CBC3-SHA` under TLS 1.0. The diagram
+follows the OpenSSL 1.0.2u observation.
 
 [![BadSSL scan. The weak-cipher finding cites the TLS 1.0 protocol sweep. A separate record captures the accepted cipher for the inventory. Both observations identify the same asset.](../images/badssl-evidence.svg)](../images/badssl-evidence.svg)
 

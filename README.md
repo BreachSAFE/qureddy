@@ -42,7 +42,7 @@ and a breakdown of the cryptographic factors behind the assessment.
 | Scan commands | TLS cipher suite candidates | QuScore range | Output formats |
 | Network and offline | Modern and legacy | F through A+ | Human and machine readable |
 
-[**Run with Docker**](#2-quick-start) · [**Explore scan coverage**](#3-supported-scan-types) · [**Understand QuScore**](#4-understanding-quscore) · [**View sample reports**](#65-report-gallery) · [**Documentation**](docs/README.md)
+[**Run with Docker**](#2-quick-start) · [**Explore scan coverage**](#3-supported-scan-types) · [**Understand QuScore**](#4-understanding-quscore) · [**View sample reports**](#66-executive-reporting-and-audit-evidence) · [**Documentation**](docs/README.md)
 
 ## Contents
 
@@ -67,10 +67,11 @@ and a breakdown of the cryptographic factors behind the assessment.
    - [5.1 Prioritize your migration](#51-prioritize-your-migration)
 6. [**Reports and integrations**](#6-reports-and-integrations)
    - [6.1 Output formats](#61-output-formats)
-   - [6.2 DefectDojo and ArcherySec](#62-defectdojo-and-archerysec)
-   - [6.3 CycloneDX CBOM visualization](#63-cyclonedx-cbom-visualization)
-   - [6.4 CWE mappings and remediation](#64-cwe-mappings-and-remediation)
-   - [6.5 Report gallery](#65-report-gallery)
+   - [6.2 Run a BadSSL assessment](#62-run-a-badssl-assessment)
+   - [6.3 DefectDojo vulnerability management](#63-defectdojo-vulnerability-management)
+   - [6.4 CycloneDX CBOM visualization](#64-cyclonedx-cbom-visualization)
+   - [6.5 CWE mappings and remediation](#65-cwe-mappings-and-remediation)
+   - [6.6 Executive reporting and audit evidence](#66-executive-reporting-and-audit-evidence)
 7. [**Audit evidence and regulatory requirements**](#7-audit-evidence-and-regulatory-requirements)
    - [7.1 Generate a complete evidence package](#71-generate-a-complete-evidence-package)
    - [7.2 Verify the evidence](#72-verify-the-evidence)
@@ -112,7 +113,7 @@ classical, hybrid and post-quantum configurations. Select any diagram to enlarge
     </tr>
     <tr>
       <td><a href="docs/images/example-quscore.png"><img src="docs/images/example-quscore.png" alt="example.com, 715 B, X25519MLKEM768 and ECDSA"></a></td>
-      <td><a href="docs/images/badssl-quscore.png"><img src="docs/images/badssl-quscore.png" alt="BadSSL, 453 D, RSA-2048 and seven CWE citations"></a></td>
+      <td><a href="docs/images/badssl-quscore.png"><img src="docs/images/badssl-quscore.png" alt="BadSSL, 453 D, RSA-2048 and 16 findings with CWE citations"></a></td>
     </tr>
   </tbody>
 </table>
@@ -127,7 +128,7 @@ The assessments reveal three important differences.
 - **Authentication.** PostgreSQL used an ML-DSA-87 certificate signature.
   The website used ECDSA.
 - **Legacy exposure.** BadSSL accepted deprecated TLS versions and 3DES,
-  producing findings mapped to [common weaknesses](#64-cwe-mappings-and-remediation).
+  producing findings mapped to [common weaknesses](#65-cwe-mappings-and-remediation).
 
 [Explore the scoring methodology](docs/quscore.md)
 
@@ -616,167 +617,174 @@ the configuration after each migration milestone.
 
 ## 6. Reports and integrations
 
-Collect evidence once and produce the reports needed by engineering,
-security operations, vulnerability management, architecture and compliance teams.
+**One assessment. Eleven output formats.** QuReddy found that
+`badssl.com:443` accepted two 3DES cipher suites across three TLS versions.
+Follow the same assessment from a **453 (D) QuScore** to the findings in
+DefectDojo, the CycloneDX inventory and the executive report.
 
 [![QuReddy generates native reports, finding exports and a CycloneDX inventory. The document converter creates HTML and PDF.](docs/images/report-outputs.svg)](docs/images/report-outputs.svg)
 
 ### 6.1 Output formats
 
-QuReddy supports **11 output formats** for native assessments.
-
-| Format | CLI option | Intended use |
+| Format | CLI option | Use |
 | --- | --- | --- |
-| 🖥️ Rich | `rich` | Interactive terminal assessment |
-| 📝 Markdown | `markdown` | Engineering reviews and tickets |
-| 📋 JSON | `json` | Complete machine-readable evidence |
-| 📡 JSONL | `jsonl` | Streaming and automation |
-| 🔍 Nuclei | `nuclei` | DefectDojo finding imports |
-| 🔎 SARIF | `sarif` | Security analysis platforms |
-| 🛡️ OCSF | `ocsf` | Security event pipelines |
-| 📦 CycloneDX | `cbom` | Cryptography bills of materials (CBOMs) |
-| 📊 CSV | `csv` | Excel and ArcherySec |
-| 🌐 HTML | `html` | Browser-based assessment reports |
-| 📄 PDF | `pdf` | Executive and audit reporting |
+| 🖥️ **Rich** | `rich` | Review the QuScore breakdown, findings and coverage in a terminal |
+| 📝 **Markdown** | `markdown` | Share evidence in GitHub issues and engineering reviews |
+| 📋 **JSON** | `json` | Trace each finding to its original observations |
+| 📡 **JSONL** | `jsonl` | Process individual events and the scan summary |
+| 🔍 **Nuclei** | `nuclei` | Import findings into DefectDojo |
+| 🔎 **SARIF** | `sarif` | Review rules and findings in security analysis tools |
+| 🛡️ **OCSF** | `ocsf` | Export security events for analytics pipelines |
+| 📦 **CycloneDX 1.7** | `cbom` | Inventory cryptographic assets and their relationships |
+| 📊 **CSV** | `csv` | Analyze findings in Excel or import them into ArcherySec |
+| 🌐 **HTML** | `html` | Open a standalone assessment in a browser |
+| 📄 **PDF** | `pdf` | Share the executive assessment with risk and audit teams |
 
-Use `--format rich4` to skip the `rich` alias warning. Directory and image
-scans return a dedicated CycloneDX inventory through Theia.
+These formats apply to **TLS**, **SSH**, **IKE**, **certificate**, **wallet**,
+**DNS** and **email** scans. **Directory** and **container image** scans
+produce a CycloneDX inventory through Theia.
 
-#### Generate a CycloneDX CBOM
+[Compare output formats and filenames](docs/reference/cli.md#10-output-formats)
 
-```bash
-docker run --rm --pull=always --network none \
-  docker.io/breachsafe/qureddy:latest \
-  scan email /tests/artifacts/email/delivery.json \
-  --offline --format cbom > delivery.cdx.json
-```
+### 6.2 Run a BadSSL assessment
 
-#### Generate findings for DefectDojo
+Use Docker to collect the evidence once and save all eleven reports.
+Start in a writable directory with a fresh `reports/badssl` path.
 
 ```bash
-docker run --rm --pull=always --network none \
+mkdir -p reports
+
+docker run --rm --pull=always \
+  -v "$PWD/reports:/reports" \
   docker.io/breachsafe/qureddy:latest \
-  scan email /tests/artifacts/email/delivery.json \
-  --offline --format nuclei > delivery.nuclei.jsonl
+  scan tls badssl.com:443 \
+  --format nuclei --format sarif --format ocsf \
+  --format html --format pdf \
+  --output-dir /reports/badssl
 ```
 
-[Compare all report formats](docs/reference/cli.md#10-output-formats)
+Open `reports/badssl/report.html` for the assessment or
+`reports/badssl/scan.rich.txt` for the point breakdown. QuReddy also writes
+a [SHA-256 manifest](#72-verify-the-evidence) for the files in the directory.
 
-### 6.2 DefectDojo and ArcherySec
+#### Read the QuScore
 
-#### DefectDojo
+[![QuReddy’s Rich report shows 453 (D), 22 findings and the TLS point breakdown.](docs/images/badssl-rich.png)](docs/images/badssl-rich.png)
 
-Import QuReddy findings using the [Nuclei Scan parser](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/).
+The server presented an **RSA-2048** leaf certificate and accepted
+`DES-CBC3-SHA` and `ECDHE-RSA-DES-CBC3-SHA` under **TLS 1.0**, **1.1**
+and **1.2**. Disabling the two older protocols alone would leave 3DES
+available under TLS 1.2.
 
-1. Generate a report with `--format nuclei`.
-2. Open the appropriate product and engagement in DefectDojo.
-3. Select **Import Scan Results**.
-4. Choose **Nuclei Scan**.
-5. Upload `delivery.nuclei.jsonl` from the example above or `scan.nuclei.jsonl`
-   from an [evidence package](#71-generate-a-complete-evidence-package).
+The [QuScore of 453 (D)](docs/images/badssl-quscore.png) reflects the
+observed weaknesses. QuReddy marked harvest-now-decrypt-later exposure
+as **unknown** because it could not confirm post-quantum key exchange.
 
-**BadSSL in DefectDojo.** A QuReddy TLS assessment of `badssl.com:443`
-produced **13 findings** in one Nuclei Scan test. The six rows below
-show the critical, medium and low findings. [Open the full test](docs/images/badssl-defectdojo-engagement.png)
-to see the seven informational findings as well.
+**To follow the example offline**, use the [saved assessment](docs/samples/badssl/scan.json)
+and the matching downloads below.
+A live assessment reflects the endpoint configuration at the time you run it.
 
-[![DefectDojo shows one critical, four medium, one low and seven informational findings. The first six rows include QuReddy rule tags, CWE identifiers and status.](docs/images/badssl-defectdojo-findings.png)](docs/images/badssl-defectdojo-engagement.png)
+### 6.3 DefectDojo vulnerability management
 
-**From finding to fix.** Open the critical **CWE-327** finding.
-Under **Description**, the recorded handshake shows `DES-CBC3-SHA`
-over TLS 1.0. **Mitigation** identifies where to disable 3DES and
-how to verify the change.
+Use the [Nuclei Scan parser](https://docs.defectdojo.com/supported_tools/parsers/file/nuclei/)
+to bring QuReddy findings into an existing engagement. You can try the
+import with the [saved BadSSL Nuclei file](docs/samples/badssl/scan.nuclei.jsonl)
+without running a scan. On GitHub, choose **Download raw file**.
 
-[![DefectDojo shows badssl.com:443, the accepted 3DES suite, TLS version and mitigation.](docs/images/badssl-defectdojo-finding.png)](docs/images/badssl-defectdojo-finding.png)
+1. Open the engagement in DefectDojo and select **Import Scan Results**.
+2. Choose **Nuclei Scan** and set **Minimum Severity** to **Info**.
+3. Upload `scan.nuclei.jsonl` from the saved example or your `reports/badssl` directory.
+4. Select **Import** and open the resulting test.
 
-Match `matcher-name` in the Nuclei event to `finding_hash` in the JSON
-report to trace the finding back to its original QuReddy observation.
+#### Review the findings
 
-[Download the email example](tests/artifacts/reports/delivery.nuclei.jsonl) · [Trace the BadSSL import](docs/masterclasses/architecture.md#from-nuclei-to-defectdojo)
+DefectDojo imported **22 findings** into a single test.
 
-#### ArcherySec
+| 🔴 Critical | 🟠 High | 🟡 Medium | 🔵 Low | ⚪ Info |
+| ---: | ---: | ---: | ---: | ---: |
+| **8** | **4** | **4** | **0** | **6** |
 
-Generate a CSV report and select the Prisma CSPM import format.
+[![DefectDojo shows 22 imported findings and the first four critical 3DES findings with their rule tags and CWE identifiers.](docs/images/badssl-defectdojo-findings.png)](docs/images/badssl-defectdojo-engagement.png)
 
-QuReddy’s **140-column CSV** includes cryptographic evidence, severity,
-algorithm details, weakness mappings and assessment metadata.
-Importers select the fields supported by their schema.
+[View all 22 findings in the engagement](docs/images/badssl-defectdojo-engagement.png)
 
-[Download sample CSV](tests/artifacts/reports/delivery.csv)
+#### Investigate a critical finding
 
-### 6.3 CycloneDX CBOM visualization
+Open **TLSv1 Accepts Known-Weak Cipher DES-CBC3-SHA**. The
+**Results** field identifies the accepted cipher and TLS version.
+**Mitigation** explains which configuration to change and how to verify it.
 
-A Cryptography Bill of Materials (CBOM) records the cryptographic assets
-discovered during an assessment and the relationships between them.
+[![DefectDojo shows badssl.com:443 accepting DES-CBC3-SHA under TLS 1.0, with evidence and remediation guidance.](docs/images/badssl-defectdojo-finding.png)](docs/images/badssl-defectdojo-finding.png)
 
-QuReddy’s native CycloneDX exports capture the following evidence.
+[Trace this finding back to the TLS handshake](docs/masterclasses/architecture.md#from-nuclei-to-defectdojo) · [View its six references](docs/images/badssl-defectdojo-references.png)
 
-- Cryptographic algorithms and parameter sets
-- Certificates and public keys
-- Protocol versions and cipher suites
-- Key exchange and signature mechanisms
-- NIST security categories
-- Findings and supporting observations
+### 6.4 CycloneDX CBOM visualization
 
-The following visualization connects a recorded BadSSL assessment to its
-certificates, protocols, cryptographic algorithms and associated weaknesses.
+Open [`scan.cdx.json`](docs/samples/badssl/scan.cdx.json) in a viewer that
+supports CycloneDX cryptographic assets. The BadSSL inventory contains
+**17 algorithms**, **3 certificates** and **3 protocol versions**.
 
-[![BadSSL relationships between certificates, algorithms, TLS versions and CWEs](docs/images/badssl-kryptonite-graph.png)](docs/images/badssl-kryptonite-graph.png)
+In the graph, follow **badssl.com:443** to the TLS versions on the right.
+All three connect to **3DES-EDE-CBC**. The certificate chain appears at
+the top, alongside the two CWE identifiers.
 
-*Preview of the proprietary BreachSAFE CBOM Visualizer. QuReddy supplies
-the CycloneDX evidence. The visualizer stores and explores the relationships
-between cryptographic assets.*
+[![The BadSSL graph connects the endpoint to its certificate chain, TLS versions, algorithms, finding annotations and weaknesses.](docs/images/badssl-kryptonite-graph.png)](docs/images/badssl-kryptonite-graph.png)
 
-[Download sample CycloneDX CBOM](tests/artifacts/reports/delivery.cdx.json) · [CBOM field reference](docs/reference/cbom.md)
+*Preview of the proprietary BreachSAFE CBOM Visualizer. It stores the
+CycloneDX evidence in a database and displays relationships between assets.*
 
-### 6.4 CWE mappings and remediation
+[Explore the CBOM fields](docs/reference/cbom.md) · [Follow the CWE paths](docs/images/badssl-kryptonite-cwe.png)
 
-QuReddy associates applicable findings with Common Weakness Enumeration
-(CWE) identifiers, remediation guidance and supporting references.
+### 6.5 CWE mappings and remediation
 
-The [BadSSL CBOM](#63-cyclonedx-cbom-visualization) comes from a separate
-assessment. Seven of its 14 findings mapped to two weakness categories.
+**Sixteen findings map to two weakness categories.** QuReddy recorded
+the protocol, cipher suite and OpenSSL runtime for each weak-cipher
+observation. This explains why the same title can appear more than once.
 
-| Weakness | Observed exposure | Findings |
-| --- | --- | ---: |
-| [CWE-327](https://cwe.mitre.org/data/definitions/327.html) | Acceptance of 3DES | 3 |
-| [CWE-757](https://cwe.mitre.org/data/definitions/757.html) | Acceptance of legacy TLS versions | 4 |
+| Weakness | Findings | Evidence from the assessment |
+| --- | ---: | --- |
+| [CWE-327](https://cwe.mitre.org/data/definitions/327.html) · Risky cryptographic algorithm | **12** | Two 3DES suites × three TLS versions × two OpenSSL runtimes |
+| [CWE-757](https://cwe.mitre.org/data/definitions/757.html) · Less secure negotiation | **4** | TLS 1.0 and TLS 1.1 × two OpenSSL runtimes |
 
-These identifiers help vulnerability management teams group findings across
-services and track remediation.
+The remaining **six informational findings** describe the roles and
+issuer signatures of the three certificates.
 
-- **CWE** identifies the type of weakness.
-- **CVSS** describes severity where an applicable score is available.
-- **QuScore** summarizes the cryptographic posture of the assessed subject.
+On a service you manage, remove both 3DES suites at each TLS termination
+point and [retire TLS 1.0 and 1.1](https://www.rfc-editor.org/rfc/rfc9325.html#section-3.1.1).
+Repeat the assessment and check that TLS 1.2 rejects both suites.
 
-[Explore the finding registry](src/qureddy/data/registry.json)
+To trace a finding across reports, match its identifier in these files.
 
-### 6.5 Report gallery
+| Report | Field |
+| --- | --- |
+| [Native JSON](docs/samples/badssl/scan.json) | `findings[].finding_hash` |
+| [Nuclei JSONL](docs/samples/badssl/scan.nuclei.jsonl) | `matcher-name` |
+| [SARIF](docs/samples/badssl/scan.sarif) | `runs[].results[].fingerprints.finding_hash` |
 
-The following reports come from the same recorded email delivery,
-which earned **725 (B)**.
+### 6.6 Executive reporting and audit evidence
 
-| HTML assessment | Executive PDF |
-| :---: | :---: |
-| [![HTML report with the SMTP and DKIM assessment](docs/images/delivery-html.png)](tests/artifacts/reports/delivery.html) | [![PDF with the same assessment and both findings](docs/images/delivery-pdf.png)](tests/artifacts/reports/delivery.pdf) |
-| [Download HTML](tests/artifacts/reports/delivery.html) | [Open PDF](tests/artifacts/reports/delivery.pdf) |
+The [executive PDF](docs/samples/badssl/report.pdf) puts the grade, highest
+severity and CWE counts on the first page. The following three pages
+contain the public certificates observed during the assessment.
 
-On GitHub, use **Download raw file** to save the HTML and open it locally.
+<p align="center">
+  <a href="docs/samples/badssl/report.pdf">
+    <img src="docs/images/badssl-pdf.png" width="540" alt="First page of the BadSSL executive PDF showing 453 (D), critical severity, 12 CWE-327 findings and four CWE-757 findings.">
+  </a>
+</p>
 
-#### CSV in Microsoft Excel
+[Open PDF](docs/samples/badssl/report.pdf) · [Download HTML](docs/samples/badssl/report.html) · [Review the original JSON](docs/samples/badssl/scan.json)
 
-Compare the classical RSA-2048 DKIM signature with the hybrid SMTP key
-exchange observed during delivery.
+On GitHub, select **Download raw file** to save the report. Open the
+HTML file in a browser.
 
-![Excel shows the DKIM signature at category 0 and the hybrid exchange at category 3](docs/images/delivery-csv.png)
+#### Excel and ArcherySec
 
-#### SARIF
+Open the [140-column BadSSL CSV](docs/samples/badssl/scan.csv) in Excel
+and filter by `rule_id` to group findings by check. For ArcherySec, choose
+the **Prisma CSPM** import format. The importer selects the columns it supports.
 
-Inspect individual security findings with their associated rules and observations.
-
-![SARIF viewer listing the two findings and the selected SMTP session](docs/images/delivery-sarif.png)
-
-[Browse all sample reports](tests/artifacts/README.md#2-compare-the-reports)
+[Browse more report examples](tests/artifacts/README.md#2-compare-the-reports) · [View a CSV in Excel](docs/images/delivery-csv.png) · [View SARIF results](docs/images/delivery-sarif.png)
 
 ## 7. Audit evidence and regulatory requirements
 
@@ -789,7 +797,8 @@ together with a manifest containing the SHA-256 hash of each published file.
 
 ### 7.1 Generate a complete evidence package
 
-Run the following command from a writable directory with a fresh `reports/delivery` path.
+For an offline example, use the saved email delivery in the Docker image.
+Run this from a writable directory with a fresh `reports/delivery` path.
 
 ```bash
 mkdir -p reports
@@ -828,7 +837,8 @@ and `evidence.csv`.
 ### 7.2 Verify the evidence
 
 Keep a protected copy of the original manifest. Verify the listed files
-with `jq` and `shasum`.
+with `jq` and `shasum`. For the [BadSSL example](#62-run-a-badssl-assessment),
+change `reports/delivery` to `reports/badssl`.
 
 ```bash
 (

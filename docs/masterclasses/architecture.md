@@ -18,7 +18,7 @@ Where did the 3DES finding on `badssl.com:443` come from? Follow the
 TLS probe into `ScanResult`, match the finding to its evidence and see
 why the Nuclei event and the CycloneDX component carry different fields.
 
-The BadSSL walkthrough uses saved endpoint reports. A separate [certificate
+The walkthrough uses [one saved BadSSL assessment](../samples/badssl/). A separate [certificate
 exercise](#5-compare-the-same-finding) lets you compare two exports from
 one local scan without contacting a public endpoint.
 
@@ -172,10 +172,11 @@ can build the summary first and update its references during assembly.
 | 05 · Assessment | Acceptance under a deprecated version makes this finding critical. The endpoint grade uses the wider set of measurements. | [Finding severity](../../src/qureddy/scanners/tls/_legacy_findings.py) and [QuScore](../quscore.md) |
 | 06 · Canonical result | The finding identifies the endpoint, cites its evidence and carries the merged guidance. | `assets`, `evidence`, `findings` and `summary` in [`scan.json`](../reference/json-schema.md) |
 | 07 · Output | The Nuclei writer exports one event per finding. The CBOM builder represents cryptographic components and their relationships. | [Nuclei](../../src/qureddy/output/nuclei_jsonl.py) and [CycloneDX](../../src/qureddy/output/cbom.py) |
-| 08 · Consumers | A reviewer sees the mitigation in DefectDojo. A reviewer follows CWE paths in KRYPTONITE. | [Saved finding](../images/badssl-defectdojo-finding.png) and [inventory graph](../images/badssl-kryptonite-graph.png) |
+| 08 · Consumers | A reviewer sees the mitigation in DefectDojo. The BreachSAFE CBOM Visualizer shows the CWE paths. | [Saved finding](../images/badssl-defectdojo-finding.png) and [inventory graph](../images/badssl-kryptonite-graph.png) |
 
-The BadSSL views come from separate recorded runs. They illustrate the
-path. For a field-by-field comparison use the [single-capture exercise](#5-compare-the-same-finding).
+Download [the native JSON](../samples/badssl/scan.json) and
+[the Nuclei export](../samples/badssl/scan.nuclei.jsonl) to compare the
+same finding in both files.
 
 ## 2. Choose the subject of the assessment
 
@@ -339,9 +340,9 @@ protocol version would be a different observation.
 
 [`collect_legacy_lane`](../../src/qureddy/scanners/tls/_collection.py)
 creates one record per protocol sweep and a separate record per
-accepted cipher. The [recorded sweep](../architecture/architecture.md#from-a-badssl-handshake-to-defectdojo)
-accepted 3DES before timing out. Its partial coverage limits what we
-can say about the remaining suites.
+accepted cipher. The [BadSSL sweep](../architecture/architecture.md#from-a-badssl-handshake-to-defectdojo)
+records two 3DES suites for TLS 1.0. Each weak-cipher finding points back
+to the protocol record for its runtime.
 
 [![The TLS sweep supplies protocol evidence for a weak cipher finding and separate cipher evidence for the inventory. The finding carries the algorithm and cites the sweep. The registry supplies guidance and the CWE.](../diagrams/masterclasses/cipher-records.svg)](../diagrams/masterclasses/cipher-records.svg)
 
@@ -373,15 +374,16 @@ A [CSV row](../../src/qureddy/output/csv_prisma.py) can therefore show
 evidence is empty. Check the matching `tls.legacy.cipher` observation
 before concluding the collector dropped the suite.
 
-To inspect the protocol sweep behind each weak-cipher finding, run
-this against the native `scan.json` from a TLS scan. It resolves each
-evidence ID before printing the collector runtime.
+To trace the `DES-CBC3-SHA` observations from OpenSSL 1.0.2u, run this
+query beside the saved [`scan.json`](../samples/badssl/scan.json). It
+resolves the evidence IDs and prints the runtime from each protocol record.
 
 ```bash
 jq -r '
   INDEX(.evidence[]; .id) as $ev
   | .findings[]
-  | select(.rule_id == "tls.transport.weak")
+  | select(.rule_id == "tls.transport.weak" and .algorithm == "DES-CBC3-SHA")
+  | select(.runtime == "openssl-legacy/1.0.2u")
   | . as $f | .evidence_ids[] as $id
   | [$f.protocol_version, $f.algorithm, $f.severity,
      $ev[$id].evidence_type, $ev[$id].runtime] | @tsv
@@ -427,12 +429,12 @@ sequenceDiagram
 
 </details>
 
-The **QuReddy PQC TLS Scan** engagement includes a separate BadSSL
-assessment. Its **Nuclei Scan** test lists **13 findings** for
-`badssl.com:443`. In your test, use **Column visibility** to show
-**Severity**, **Name**, **CWE** and **Status** together.
+Import [`scan.nuclei.jsonl`](../samples/badssl/scan.nuclei.jsonl) as a
+**Nuclei Scan** with minimum severity **Info**. The **QuReddy PQC TLS Scan**
+engagement shows **22 findings** in the BadSSL test. Use **Column visibility**
+to show **Severity**, **Name**, **CWE** and **Status** together.
 
-[![The QuReddy engagement shows a Nuclei Scan test with all 13 BadSSL findings, from the critical 3DES finding to the certificate observations.](../images/badssl-defectdojo-engagement.png)](../images/badssl-defectdojo-engagement.png)
+[![The QuReddy engagement shows a Nuclei Scan test with all 22 BadSSL findings, from the critical 3DES finding to the certificate observations.](../images/badssl-defectdojo-engagement.png)](../images/badssl-defectdojo-engagement.png)
 
 The first row pairs QuReddy’s `tls.transport.weak` rule with **CWE-327**.
 Open the finding to see which endpoint accepted `DES-CBC3-SHA` and
@@ -461,13 +463,13 @@ leaves six references on the finding before any exporter runs.
 
 ### What the inventory adds
 
-A separate saved BadSSL assessment scored **453 (D)**. Seven of its
-14 findings cited a weakness. Three 3DES findings linked to CWE-327.
-Four legacy protocol findings linked to CWE-757. Those are seven links
-to two weakness categories. Counting distinct CWEs hides how often
-each condition occurred.
+The [CycloneDX inventory](../samples/badssl/scan.cdx.json) links the
+12 weak-cipher findings to **CWE-327** and the four legacy protocol
+findings to **CWE-757**. The two OpenSSL runtimes each recorded two
+3DES suites under three protocol versions. Both suites map to the
+same `3DES-EDE-CBC` component.
 
-[![KRYPTONITE shows three paths to CWE-327 and four to CWE-757](../images/badssl-kryptonite-cwe.png)](../images/badssl-kryptonite-cwe.png)
+[![The BreachSAFE CBOM Visualizer shows 12 paths to CWE-327 and four to CWE-757](../images/badssl-kryptonite-cwe.png)](../images/badssl-kryptonite-cwe.png)
 
 [Explore the full graph](../images/badssl-kryptonite-graph.png) or
 [compare the PostgreSQL lab](../images/badssl-kryptonite-comparison.png).
