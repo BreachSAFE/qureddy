@@ -136,6 +136,11 @@ how to save the terminal report alongside the underlying JSON.
 
 ### 7.1 The translation path
 
+[![Observations and findings determine the interpretation. Findings also determine the highest severity. The summary carries both to Rich4.](../diagrams/reporting/tls-assessment.svg)](../diagrams/reporting/tls-assessment.svg)
+
+<details>
+<summary>How evidence contributes to a TLS assessment</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How evidence contributes to a TLS assessment
@@ -150,6 +155,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 ### 7.2 Canonical status families
 
