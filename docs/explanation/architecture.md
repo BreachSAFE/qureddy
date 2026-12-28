@@ -40,6 +40,11 @@ describes how the CLI calls each scanner.
 [Follow all nine commands and 14 upgrade modes on the scanner map](../architecture/README.md#scanner-and-service-map).
 The example below follows one directory through two different commands.
 
+[![The certificate scanner builds native evidence and a ScanResult. The directory scanner delegates to Theia, which produces a standalone CBOM.](../diagrams/explanation/directory-inventories.svg)](../diagrams/explanation/directory-inventories.svg)
+
+<details>
+<summary>How the same directory can produce two different inventories</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How the same directory can produce two different inventories
@@ -56,6 +61,8 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
 
 `scan cert` reads PEM or DER files offline. It can grade a single certificate
 and keeps the individual observations when the input contains several.
