@@ -829,8 +829,10 @@ Directory and image scans produce a CycloneDX CBOM through Theia.
 | `csv` | `scan.csv` | 140-column CSV for ArcherySec's Prisma CSPM importer |
 
 Repeat `--format` to collect once and write selected files from that result.
-QuReddy writes each format once, even if requested twice. The `rich` and
-`rich4` aliases share one file. HTML and PDF use the same CBOM.
+QuReddy writes each format once. Both `--format rich` and `--format rich4`
+use the Rich4 renderer. A single `--format rich` terminal report adds an
+alias warning on stderr. Use `--format rich4` to skip the warning. Selecting
+both in file mode produces one `scan.rich.txt`. HTML and PDF use the same CBOM.
 
 | Destination | What QuReddy writes |
 | --- | --- |
