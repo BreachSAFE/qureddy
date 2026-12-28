@@ -31,6 +31,11 @@ Use the [CLI reference](cli.md) for commands and the [JSON schema](json-schema.m
 
 ## Investigate a scan
 
+[![Use the exit code to check execution. On success, inspect coverage and findings. On failure, look for a category in the report or diagnostics.](../diagrams/reference/review-a-scan.svg)](../diagrams/reference/review-a-scan.svg)
+
+<details>
+<summary>How to review a QuReddy scan</summary>
+
 ```mermaid
 flowchart TD
     accTitle: How to review a QuReddy scan
@@ -43,3 +48,5 @@ flowchart TD
     classDef focus fill:#143354,stroke:#38bdb0,color:#ffffff,stroke-width:2px
     classDef result fill:#d9f7ed,stroke:#08796c,color:#123b37,stroke-width:2px
 ```
+
+</details>
