@@ -1,8 +1,8 @@
 # Offline examples
 
 Try QuReddy with public certificates, DNS snapshots, signed mail and recorded deliveries.
-The image packages selected [certificate](https://github.com/BreachSAFE/qureddy/tree/main/tests/fixtures/certs/) and
-[email](https://github.com/BreachSAFE/qureddy/tree/main/tests/fixtures/email/) fixtures. All keys here are public.
+The latest image includes [certificates](https://github.com/BreachSAFE/qureddy/tree/main/tests/fixtures/certs/) and
+[signed messages](https://github.com/BreachSAFE/qureddy/tree/main/tests/fixtures/email/). All keys here are public.
 Use `email/delivery.json` as the input receipt. The similarly named
 `reports/delivery.json` is the resulting scan.
 
@@ -15,16 +15,21 @@ Use `email/delivery.json` as the input receipt. The similarly named
 
 ## 1. Try the built image
 
-Build from the repository root for the complete collection under
-`/tests/artifacts`. The [0.12.0 release](https://github.com/BreachSAFE/qureddy/blob/main/docs/how-to/docker.md#10-read-a-saved-email-receipt)
-uses the original examples under `/examples/email` and `/certs`.
+The [published image](https://hub.docker.com/r/breachsafe/qureddy)
+includes the examples under `/tests/artifacts`. Docker checks for the
+latest image before each run. The scanner itself runs without network access.
 
 ```sh
-docker build --pull -t qureddy:local .
-docker run --rm --network none qureddy:local scan email /tests/artifacts/email/delivery.eml \
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/delivery.eml \
   --offline --dkim-key /tests/artifacts/email/delivery-key.txt --format rich4 --vvv
-docker run --rm --network none qureddy:local scan email /tests/artifacts/email/delivery.json --offline --format rich4 --vvv
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/delivery.json --offline --format rich4 --vvv
 ```
+
+For a disconnected lab, run `docker pull docker.io/breachsafe/qureddy:latest`
+while online. After disconnecting, replace `--pull=always` with `--pull=never`
+and keep `--network none` in each command.
 
 The verified message earns **606 (C)**. The saved delivery earns **725 (B)**
 because it also records the SMTP negotiation. The
@@ -35,7 +40,8 @@ The example DNS snapshot contains three saved responses. The DNSSEC labels
 come from the file. Check that the report shows local validation as `not_run`.
 
 ```sh
-docker run --rm --network none qureddy:local scan dns /tests/artifacts/dns/snapshot.json -vvv
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan dns /tests/artifacts/dns/snapshot.json -vvv
 ```
 
 To check two forwarding seals, let QuReddy use the packaged ARC public key.
@@ -43,8 +49,9 @@ Docker blocks network access. Adding `--offline` would also disable the local
 profile lookup and leave the chain unchecked.
 
 ```sh
-docker run --rm --network none -e QUREDDY_EMAIL_DIR=/tests/artifacts/email/profiles \
-  qureddy:local scan email /tests/artifacts/email/arc.eml --format rich4 --vvv
+docker run --rm --pull=always --network none \
+  -e QUREDDY_EMAIL_DIR=/tests/artifacts/email/profiles \
+  docker.io/breachsafe/qureddy:latest scan email /tests/artifacts/email/arc.eml --format rich4 --vvv
 ```
 
 The two ARC sets verify. The original message lacks DKIM, so the message
@@ -52,28 +59,33 @@ score remains **300 (F)**. Try the saved profiles separately.
 
 | Profile under `email/profiles/` | What to check |
 | --- | --- |
-| `qureddy.test.json` | Published mail controls earn 799 (A) |
+| `qureddy.test.json` | Published mail controls earn 750 (A) |
 | `sender.test.json` | Microsoft 365 provider evidence earns 400 (F) |
 | `exchange.test.json` | A STARTTLS offer alone leaves the transport ungraded |
 
 ```sh
-docker run --rm --network none qureddy:local scan email /tests/artifacts/email/profiles/exchange.test.json --offline
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/profiles/exchange.test.json --offline
 ```
 
 Compare three certificate workflows. Use `scan cert` for assessment and
 QuScore. Use `scan dir` for a Theia inventory of the files in the folder.
 
 ```sh
-docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/ml_dsa_87.pem --format cbom
-docker run --rm --network none qureddy:local scan cert /tests/artifacts/certs/two_cert_chain.pem --format json
-docker run --rm --network none qureddy:local scan dir /tests/artifacts/certs > directory.cdx.json
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan cert /tests/artifacts/certs/ml_dsa_87.pem --format cbom
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan cert /tests/artifacts/certs/two_cert_chain.pem --format json
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan dir /tests/artifacts/certs > directory.cdx.json
 ```
 
 ## 2. Compare the reports
 
-All nine files come from one recorded delivery scan. Start with the PDF,
-then trace the two findings back to the full JSON. Download the HTML file
-and open it locally to see the rendered page.
+These nine reports are a historical capture from one delivery scan. Start
+with the PDF, then trace the two findings back to the full JSON. Download
+the HTML file and open it locally to see the rendered page. To check the
+latest fields and tags, [generate new reports](#4-save-a-complete-run).
 
 | Example | What to inspect |
 | --- | --- |
@@ -92,26 +104,22 @@ also contains a DNS assessment, compare its policy grade separately.
 
 ## 3. Copy the examples
 
-Export the examples without building the scanner. For the installed CLI,
-run these commands from the repository root with OpenSSL 3.5 on your PATH.
-Otherwise supply its absolute path with `--openssl`.
+Use a fresh directory and `tar` to copy the examples from the latest image.
+The last command reads the copied receipt with the [installed CLI](https://github.com/BreachSAFE/qureddy/blob/main/docs/how-to/install.md).
 
 ```sh
-docker build --target examples --output type=local,dest=dist/examples .
-qureddy scan cert dist/examples/certs/self_signed.pem --openssl "$(command -v openssl)" --format json
+mkdir -p dist/examples
+docker run --rm --pull=always --network none --entrypoint tar \
+  docker.io/breachsafe/qureddy:latest -C /tests/artifacts -cf - . |
+  tar -xf - -C dist/examples
 qureddy scan email dist/examples/email/delivery.json --offline --format rich4
 ```
 
 ## 4. Save a complete run
 
-From a checkout with the locked dev environment and a local image, create
-`dist/qureddy-examples.tar.gz` in one step. The script copies the examples,
-runs both scans without network access and validates the two bundles before
-replacing the archive. Extract it to open `examples/reports/` and `runs/`.
-
-```sh
-sh scripts/package-examples.sh qureddy:local
-```
+The [latest release](https://github.com/BreachSAFE/qureddy/releases/latest)
+includes an examples archive. Extract it to inspect the saved reports in
+`examples/reports/` and two scan bundles in `runs/`.
 
 To save the runs directly with Docker, mount writable output directories.
 The image runs as UID 1000. Each run
@@ -120,15 +128,18 @@ JSONL, Rich and two Markdown views. The certificate run also saves the PEM.
 
 ```sh
 mkdir -p runs/email runs/certificates
-docker run --rm --network none -v "$PWD/runs/email:/out" qureddy:local \
-  scan email /tests/artifacts/email/delivery.json --offline --format html --format pdf --output-dir /out
-docker run --rm --network none -v "$PWD/runs/certificates:/out" qureddy:local \
+docker run --rm --pull=always --network none -v "$PWD/runs/email:/out" \
+  docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/delivery.json --offline \
+  --format nuclei --format html --format pdf --output-dir /out
+docker run --rm --pull=always --network none -v "$PWD/runs/certificates:/out" \
+  docker.io/breachsafe/qureddy:latest \
   scan cert /tests/artifacts/certs/two_cert_chain.pem --output-dir /out
 ```
 
-The local image includes the report tools. The email command renders
-`report.html` and `report.pdf` from the exact bytes of `scan.cdx.json`.
-Check both files in `runs/email/manifest.json`. Omit either format to keep
+The email command saves `scan.nuclei.jsonl` for DefectDojo and renders
+`report.html` and `report.pdf` from `scan.cdx.json`. Check all three files in
+`runs/email/manifest.json`. Omit either format to keep
 only the other document. A failed conversion leaves the prior bundle intact.
 Reusing a directory retires a previous unselected report only if it
 still matches the manifest. Move an edited or unrelated

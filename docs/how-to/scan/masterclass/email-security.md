@@ -4,11 +4,11 @@
 The sender signed the message with RSA. The recorded SMTP hop used hybrid
 key exchange. Change one line of the message and see which guarantee breaks.
 
-The [offline lab](#2-verify-a-message-and-change-one-line) uses QuReddy 0.12.0 and
-needs no mail server, account or DNS setup. The [inbox exercise](#5-collect-an-original-from-an-inbox)
-shows how to collect evidence automatically. Use the current checkout for
-the [live SMTP check](#check-a-live-smtp-connection) and the
-[local policy example](#4-check-published-policy).
+The [offline lab](#2-verify-a-message-and-change-one-line) uses the
+[latest release](https://github.com/BreachSAFE/qureddy/releases/latest).
+It needs no mail server, account or DNS setup. For live measurements,
+[check a server](#check-a-live-smtp-connection), [inspect domain policy](#4-check-published-policy)
+or [collect a message from an inbox](#5-collect-an-original-from-an-inbox).
 
 [Documentation index](../../../README.md) · [Email inputs](../../../reference/email-profiles.md) · [Scoring rules](../../../quscore.md#12-email)
 
@@ -30,8 +30,8 @@ includes a saved delivery. Docker needs network access to pull the image.
 The scan itself runs offline.
 
 ```sh
-docker run --rm --network none docker.io/breachsafe/qureddy:0.12.0 \
-  scan email /examples/email/delivery.json --offline --format rich4 --vvv
+docker run --rm --pull=always --network none docker.io/breachsafe/qureddy:latest \
+  scan email /tests/artifacts/email/delivery.json --offline --format rich4 --vvv
 ```
 
 Look for **725 (B) · Email delivery**. The [breakdown](#3-read-the-smtp-session)
@@ -70,23 +70,23 @@ domain in the visible `From` address to check a sender’s policy.
 
 ## 2. Verify a message and change one line
 
-Use Bash or Zsh, `curl`, `sed` and the [QuReddy CLI](../../install.md).
-Check `qureddy --version` first. The numbers below come from the
-[0.12.0 source revision](https://github.com/BreachSAFE/qureddy/tree/6b941583c5b9269f569255b9ed1c225127a45523).
-Keep the same shell open. The three downloads use the network.
-Every scan in this exercise runs offline.
+Use Bash or Zsh, Docker, `tar`, `sed` and the [QuReddy CLI](../../install.md).
+The first command group copies the message, its public key and the delivery
+receipt from the latest image to a fresh directory. The image pull needs
+network access. All three scans of the signed message run offline.
+Keep the same shell open for later exercises.
 
 To examine the results first, open the [delivery PDF](../../../../tests/artifacts/reports/delivery.pdf)
 and [compare nine exports](../../../../tests/artifacts/README.md#2-compare-the-reports)
-from one saved assessment. The latest checkout also includes a
+from one recorded assessment. The image also includes a
 [two-seal ARC example](../../../../tests/artifacts/README.md#1-try-the-built-image).
 
 ```sh
 lab=$(mktemp -d)
-base=https://raw.githubusercontent.com/BreachSAFE/qureddy/6b941583c5b9269f569255b9ed1c225127a45523/tests/fixtures/email
-curl -fsSL "$base/delivery.eml" -o "$lab/delivery.eml" &&
-curl -fsSL "$base/delivery-key.txt" -o "$lab/delivery-key.txt" &&
-curl -fsSL "$base/delivery.json" -o "$lab/delivery.json" &&
+docker run --rm --pull=always --network none --entrypoint tar \
+  docker.io/breachsafe/qureddy:latest \
+  -C /tests/artifacts/email -cf - delivery.eml delivery-key.txt delivery.json |
+  tar -xf - -C "$lab"
 qureddy scan email "$lab/delivery.eml" --offline --format rich4 --vvv
 ```
 
@@ -123,7 +123,7 @@ and [RFC 8301 §3](https://www.rfc-editor.org/rfc/rfc8301.html#section-3).
 | --- | --- |
 | [![The original passes the supplied key check](../../../images/dkim-pass.png)](../../../images/dkim-pass.png) | [![The edited body fails the same check](../../../images/dkim-fail.png)](../../../images/dkim-fail.png) |
 
-Both 0.12.0 runs exit with code 0 because both produce reports. Check
+Both scans exit with code 0 because both produce reports. Check
 the verification row before treating a message as verified. Compare the
 failure above with an unsigned message.
 
@@ -171,7 +171,7 @@ show how another hop protected the same message.
 
 ### Check a live SMTP connection
 
-Use the CLI from the current checkout and a fresh output directory.
+Use the [installed CLI](../../install.md) and a fresh output directory.
 Replace `smtp.example.org` with the hostname on your server certificate.
 This command requires STARTTLS. For implicit TLS, use `smtps://smtp.example.org`
 on its default port 465. Neither check logs in or sends a message.
@@ -277,7 +277,7 @@ and follow the matching finding’s `evidence_ids` to those two DNS responses.
 The report keeps `score` at 625 and sets `rating` to `null`. The
 [scoring rules](../../../quscore.md#12-email) explain when a policy earns a letter.
 
-In the current source build, the HTML and PDF cards show **625** with
+The recorded HTML and PDF cards show **625** with
 **Policy · Provisional**. A letter could change as more evidence arrives.
 An **Ungraded** card means there is no numeric score for that scope. For
 example, when a server omits required STARTTLS from its EHLO response,
@@ -313,8 +313,8 @@ qureddy scan email qureddy.test --inbox http://127.0.0.1:8025 --format rich4 --v
 ```
 
 The earlier lab screenshot shows **606 (C)** for the message and **625 (C)**
-for published policy. In the current checkout, unresolved policy checks can
-withhold the policy letter independently of the message grade.
+for published policy. Unresolved policy checks can withhold the policy
+letter independently of the message grade.
 QuReddy selects one matching original and uses
 the signature’s selector and signing domain to look up its public key.
 The inbox connection tells you nothing about the sender’s earlier SMTP
@@ -347,8 +347,7 @@ policy. The RFCs specify protocol behavior.
 Return to the original lab shell. Use `jq` for the last two commands.
 
 ```sh
-qureddy scan email "$lab/delivery.json" --offline --output-dir "$lab/reports"
-qureddy scan email "$lab/delivery.json" --offline --format nuclei -o "$lab/findings.jsonl"
+qureddy scan email "$lab/delivery.json" --offline --format nuclei --output-dir "$lab/reports"
 jq '.summary.quscore | {scope, score, rating, status, smtp_tls_points, signature_points, dkim_points}' "$lab/reports/scan.json"
 jq '.findings[] | select(.dkim) | {rule_id, verdict: .dkim.verdict}' "$lab/reports/scan.json"
 ```
@@ -358,9 +357,9 @@ Expect `delivery`, **725**, **B**, `limited`, and components **375**, **20** and
 separate policy assessment from `.summary.policy_score`. Use `.coverage` to explain missing
 results such as `Receiver DMARC` with state `not_run`.
 
-The bundle contains seven reports and a hash manifest. Read `scan.md` for
-the summary and `scan.cdx.json` for the cryptographic inventory. The separate
-Nuclei file contains two informational findings. The [native JSONL](../../sample-output.md#2-compare-jsonl-formats)
+The bundle includes a hash manifest. Read `scan.md` for the summary and
+`scan.cdx.json` for the cryptographic inventory. The Nuclei export
+`scan.nuclei.jsonl` contains two informational findings. The [native JSONL](../../sample-output.md#2-compare-jsonl-formats)
 adds a final summary. See the [CLI reference](../../../reference/cli.md#saved-email-evidence)
 for SARIF, OCSF, CSV and optional HTML and PDF exports.
 
@@ -368,15 +367,13 @@ Review identifiers, addresses, IPs and fingerprints before sharing reports.
 
 ## 8. Follow the CBOM into CRYPT and KRYPTONITE
 
-Create a CycloneDX 1.7 cryptography bill of materials (CBOM) from the
-same receipt. The bundle’s `scan.cdx.json` contains the same inventory.
-Separate runs have different scan IDs.
+Open the CycloneDX 1.7 cryptography bill of materials (CBOM) from the
+[previous step](#7-export-and-verify-the-results). This keeps the inventory
+and the Nuclei findings tied to the same scan ID.
 
 ```sh
-docker run --rm --network none docker.io/breachsafe/qureddy:0.12.0 \
-  scan email /examples/email/delivery.json --offline --format cbom > "$lab/qureddy-email.cdx.json"
-jq -r '.components[].name' "$lab/qureddy-email.cdx.json"
-jq -c '.annotations[].subjects' "$lab/qureddy-email.cdx.json"
+jq -r '.components[].name' "$lab/reports/scan.cdx.json"
+jq -c '.annotations[].subjects' "$lab/reports/scan.cdx.json"
 ```
 
 Find six components. SMTP accounts for `TLSv1.3`, `X25519MLKEM768`,

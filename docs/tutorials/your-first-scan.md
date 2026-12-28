@@ -20,37 +20,25 @@ You will finish with one human report and one parseable JSON result.
 
 ## 1. Install QuReddy
 
-This tutorial runs the `qureddy` command directly, so install it locally with
-`pipx`. QuReddy requires Python `>=3.15` and is intentionally published to TestPyPI
-only for now. Install from TestPyPI with PyPI as a fallback for runtime dependencies:
+Follow the [installation guide](../how-to/install.md) to verify and install
+the [latest release](https://github.com/BreachSAFE/qureddy/releases/latest).
+The examples below use the installed `qureddy` command.
 
-```bash
-pipx install --python 3.15 \
-  --index-url https://test.pypi.org/simple/ \
-  --pip-args '--extra-index-url https://pypi.org/simple/' \
-  breachsafe-qureddy
-```
-
-If `pipx` or Python 3.15 is not available, follow the
-[installation guide](../how-to/install.md).
-
-For [Docker](../../README.md#2-docker-quick-start), pull the latest image
-and replace the initial `qureddy` in each command with
-`docker run --rm docker.io/breachsafe/qureddy:latest`.
-
-```bash
-docker pull docker.io/breachsafe/qureddy:latest
-```
+If you prefer [Docker](../../README.md#2-docker-quick-start), replace the
+initial `qureddy` in each command with
+`docker run --rm --pull=always docker.io/breachsafe/qureddy:latest`.
+Docker checks for updates before every run. Skip the OpenSSL setup in
+step 5 because the image includes both OpenSSL runtimes.
 
 ## 2. Check the command
 
-This command is offline:
+Check the installed version. The native command works offline.
 
 ```bash
 qureddy --version
 ```
 
-The release candidate prints:
+QuReddy prints its version and repository URL.
 
 ```text
 BreachSAFE QuReddy <version> -- https://github.com/breachsafe/qureddy
@@ -85,36 +73,14 @@ favorable readiness result.
 
 ## 5. Prepare OpenSSL
 
-TLS scans require supported OpenSSL 3.5.x LTS (minimum 3.5.8) with the
-`X25519MLKEM768` group. Check
-the selected binary:
+For native installations, follow the [OpenSSL setup instructions](../how-to/install.md)
+for your platform. Check the selected executable and verify that the group
+list includes `X25519MLKEM768`.
 
 ```bash
-openssl version
-openssl list -tls1_3 -tls-groups
+"${QUREDDY_OPENSSL:-openssl}" version
+"${QUREDDY_OPENSSL:-openssl}" list -tls1_3 -tls-groups
 ```
-
-On macOS, Homebrew's `openssl@3.5` formula is a moving 3.5.x channel. Inspect
-it before selecting it:
-
-```bash
-brew install openssl@3.5
-QUREDDY_OPENSSL_CANDIDATE="$(brew --prefix openssl@3.5)/bin/openssl"
-"$QUREDDY_OPENSSL_CANDIDATE" version
-"$QUREDDY_OPENSSL_CANDIDATE" list -tls1_3 -tls-groups
-```
-
-Export the candidate only when the executable and any explicitly reported
-`Library:` version is within the supported 3.5.x series and the group list contains
-`X25519MLKEM768`:
-
-```bash
-export QUREDDY_OPENSSL="$QUREDDY_OPENSSL_CANDIDATE"
-```
-
-If the formula has moved, use the checksum-pinned source build or container
-documented in the [installation guide](../how-to/install.md). The same guide
-covers Linux and Windows.
 
 ## 6. Scan a TLS endpoint
 

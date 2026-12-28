@@ -23,12 +23,12 @@ Start with a service you operate, then compare the result over time after
 changing TLS configuration. These public endpoints are useful smoke targets:
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls www.google.com --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls www.cloudflare.com --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls pq.cloudflareresearch.com --format rich
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls www.google.com --format rich4
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls www.cloudflare.com --format rich4
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls pq.cloudflareresearch.com --format rich4
 ```
 
 The Rich report shows the negotiated protocol, key exchange, certificate
@@ -36,7 +36,7 @@ signatures, readiness assessment, and probe limits. Use JSON when a pipeline
 needs the complete canonical scan document:
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
     scan tls www.google.com --format json > google-tls.json
 ```
 
@@ -47,14 +47,14 @@ TLS scanners. These targets demonstrate protocol and cipher findings without
 requiring credentials:
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls tls-v1-2.badssl.com:1012 --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls tls-v1-1.badssl.com:1011 --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls tls-v1-0.badssl.com:1010 --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls rc4.badssl.com:443 --format rich
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls tls-v1-2.badssl.com:1012 --format rich4
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls tls-v1-1.badssl.com:1011 --format rich4
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls tls-v1-0.badssl.com:1010 --format rich4
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls rc4.badssl.com:443 --format rich4
 ```
 
 The result identifies the protocol and suite accepted by the endpoint and
@@ -68,14 +68,14 @@ has been checked. Probe the cleartext service port so QuReddy can record the
 upgrade and the TLS session that follows it:
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls smtp.gmail.com:587 --starttls smtp --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls imap.gmail.com:143 --starttls imap --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls pop.gmail.com:110 --starttls pop3 --format rich
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan tls jabber.org:5222 --starttls xmpp --format rich
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls smtp.gmail.com:587 --starttls smtp --format rich4
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls imap.gmail.com:143 --starttls imap --format rich4
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls pop.gmail.com:110 --starttls pop3 --format rich4
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan tls jabber.org:5222 --starttls xmpp --format rich4
 ```
 
 Supported modes are SMTP, POP3, IMAP, FTP, XMPP, XMPP server, Telnet, IRC,
@@ -89,15 +89,15 @@ For SSH, review the server’s algorithm offer before changing an SSH policy or
 retiring a classical fallback:
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan ssh github.com --format rich
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan ssh github.com --format rich4
 ```
 
 For IKE, inspect the responder's transforms and explicit responses:
 
 ```bash
-docker run --rm docker.io/breachsafe/qureddy:latest \
-    scan ike strongswan.org --format rich
+docker run --rm --pull=always docker.io/breachsafe/qureddy:latest \
+    scan ike strongswan.org --format rich4
 ```
 
 SSH evidence comes from the server identification and KEXINIT offer. IKE
@@ -126,7 +126,7 @@ Use a directory scan before release to inventory artifact bytes such as
 certificates, keystores, configuration, and binaries:
 
 ```bash
-docker run --rm -v "$PWD:/scan:ro" \
+docker run --rm --pull=always -v "$PWD:/scan:ro" \
     docker.io/breachsafe/qureddy:latest scan dir /scan > artifacts.cdx.json
 ```
 
@@ -134,7 +134,7 @@ Use an image scan before deployment. The container needs read-only access to
 the Docker socket so Theia can inspect the image layers:
 
 ```bash
-docker run --rm --group-add 0 \
+docker run --rm --pull=always --group-add 0 \
     -v /var/run/docker.sock:/var/run/docker.sock:ro \
     docker.io/breachsafe/qureddy:latest \
     scan image nginx:latest > nginx.cdx.json
@@ -150,14 +150,14 @@ comes from the image. Use a fresh output path for each run.
 
 ```bash
 mkdir -p reports
-docker run --rm --network none -v ./reports:/reports docker.io/breachsafe/qureddy:latest \
+docker run --rm --pull=always --network none -v ./reports:/reports docker.io/breachsafe/qureddy:latest \
   scan cert /etc/ssl/certs/ISRG_Root_X1.pem --output-dir /reports/cert
 ```
 
-The bundle contains `scan.json`, `scan.jsonl`, `scan.cdx.json`, `scan.rich.txt`,
-`scan.md`, `cbom.md` and `manifest.json`. A certificate may also be saved as
-`certificate.pem`. Use the [separate Nuclei export](sample-output.md) to
-import findings into DefectDojo.
+The bundle contains `scan.json`, `scan.jsonl`, `scan.csv`, `scan.cdx.json`,
+`scan.rich.txt`, `scan.md`, `cbom.md` and `manifest.json`. Captured certificates
+also appear in `certificate.pem` and `evidence.csv`. Add `--format nuclei` to
+the same command to [save findings for DefectDojo](sample-output.md#3-create-files-for-import).
 
 ## 8. Read the result
 
