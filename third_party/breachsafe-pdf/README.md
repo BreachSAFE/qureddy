@@ -27,7 +27,10 @@ without launching a browser. The Go build uses only the standard library.
 All scanners use the Quantum Threat Readiness Report. The converter reads
 the assessment from the CBOM once. The same template places the target,
 decision, score, recommendation and coverage in the HTML and PDF. A missing
-grade leaves the recommendation and observed findings visible.
+grade leaves the recommendation and observed findings visible. After a
+failed scan, the display recommendation takes precedence over a generic
+action. All scanners show coverage followed by the full findings table.
+The PDF repeats the scan ID and contact links on each page.
 
 SSH reports show offered algorithms, their score contributions and the
 host-key evidence. IKE reports keep the observations and any limitations

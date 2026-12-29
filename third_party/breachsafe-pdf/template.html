@@ -36,7 +36,7 @@
     .wordmark img { width: 17px; height: 30px; margin-right: 8px; }
     .font-mono { font-family: 'JetBrains Mono', monospace; }
 
-    @page { size: A4; margin: 7mm 10mm; background: var(--paper); }
+    @page { size: A4; margin: 7mm 10mm 22mm; background: var(--paper); }
     .page { width: 100%; max-width: 210mm; margin: 0 auto; padding: 24px 36px; background: var(--paper);
       font: 14px/1.4 'Atkinson Hyperlegible Next', Arial, sans-serif; overflow-wrap: anywhere; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
@@ -57,6 +57,7 @@
     .report-line > * { min-width: 0; }
     section .report-line h2 { white-space: nowrap; flex: none; }
     .page .target-row h2 { flex: 1 1 auto; font-size: 27px; letter-spacing: -.7px; }
+    .page .target-row.account h2 { width: 100%; font: bold 16px/1.4 monospace; letter-spacing: 0; }
     .page h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 18px; letter-spacing: -.3px; break-after: avoid; }
     .page section, .target-row { margin-top: 14px; }
     .page small, .report-muted { color: var(--muted); font-size: 12px; }
@@ -130,7 +131,7 @@
     .report-factors .deduction { color: var(--danger); }
     .report-factors .fallback { background: var(--caution-bg); color: var(--caution); }
     .report-factors .fallback td:first-child { border-left: 3px solid var(--gold); }
-    .report-coverage { border-top: 1px solid var(--line); padding-top: 9px; break-inside: avoid; break-after: avoid; font-size: 12px; }
+    .report-coverage { border-top: 1px solid var(--line); padding-top: 9px; break-inside: avoid; font-size: 12px; }
     .report-coverage p { margin-top: 3px; color: var(--caution); }
     .report-id { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); font: 10px/1.4 monospace; color: var(--muted); break-after: avoid; }
     .footer-hndl { margin-left: auto; white-space: nowrap; }
@@ -159,10 +160,18 @@
     @media print {
       body { background: var(--paper); }
       .page { padding: 0; }
+      /* Keep the brand and title on one line across print engines. */
+      header { display: table; width: 100%; }
+      .wordmark, .report-title { display: table-cell; vertical-align: middle; white-space: nowrap; }
+      .wordmark img { vertical-align: middle; }
+      .report-title { text-align: right; }
       .page .target-row { display: table; width: 100%; }
       .page .target-row h2 { display: table-cell; line-height: 1.18; }
       .page .target-row .report-muted { display: table-cell; text-align: right; white-space: nowrap; vertical-align: middle; }
+      .page .target-row.account, .page .target-row.account h2, .page .target-row.account .report-muted { display: block; text-align: left; }
+      .finding-list { break-inside: avoid; }
       .report-table.findings { font-size: 12px; }
+      footer { position: fixed; left: 0; right: 0; bottom: -16mm; }
       .page section, .target-row, .report-id { margin-top: 11px; }
       .report-table th, .report-table td { padding: 3px 8px; }
       {{if or (and .TLS (gt (len .TLS.Groups) 1)) (and (not .TLS) (or .Factors .DNSPolicy (gt (len .Findings) 6)))}}
@@ -199,8 +208,8 @@
     {{$mail := eq .Scan.ScannerName "email"}}
     {{$message := eq .Scan.QuScoreScope "message"}}
     {{$action := or .Scan.RecommendedAction .Scan.DisplayEvaluationRecommendedAction}}
-    {{if $mail}}{{$action = or .Scan.DisplayEvaluationRecommendedAction $action}}{{end}}
-    <div class="report-line target-row">
+    {{if or $mail .Scan.FailureCategory}}{{$action = or .Scan.DisplayEvaluationRecommendedAction $action}}{{end}}
+    <div class="report-line target-row{{if .IsWallet}} account{{end}}">
       <h2>{{if .IsWallet}}{{or .Target.Subject "Account unavailable"}}{{else}}{{or (.Target.Locator | endpoint) "Unavailable"}}{{end}}</h2>
       <span class="report-muted">{{template "scanStamp" .}}{{if $mail}} · QuReddy v{{.ScannerVersion}}{{end}}</span>
     </div>
@@ -442,8 +451,18 @@
     {{end}}
 
 
-    {{if and (not .TLS) .Findings}}
-    <section>
+    {{$gaps := .CoverageGaps}}
+    <section class="report-coverage">
+      <div class="report-line">
+        <strong class="report-label">{{if or $gaps .Scan.FailureCategory}}Partial coverage{{else if and .TLS .TLS.Rejected}}Server rejected {{.TLS.RejectedVersions}}{{else if .Coverage}}Scan coverage{{else if .TLS}}Coverage not recorded{{else}}Scan {{.Scan.Status}}{{end}}</strong>
+        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}</small>
+      </div>
+      {{with .Scan.FailureCategory}}<p>Scan status · {{$.Scan.Status}}{{if ne . $.Scan.Status}} &nbsp; / &nbsp; {{.}}{{end}}</p>{{end}}
+      {{range $gaps}}<p>{{.}}</p>{{end}}
+      {{if .DNSPolicy}}{{range .Coverage}}{{if and (eq .State "complete") .Reason}}<p>{{.Collector}} · {{.Reason}}</p>{{end}}{{end}}{{end}}
+    </section>
+    {{if .Findings}}
+    <section class="finding-list">
       <h2>Findings</h2>
       <table class="report-table findings">
         <thead><tr><th>Observation</th><th>CWE</th><th>Evidence ID</th><th>Severity</th></tr></thead>
@@ -455,16 +474,6 @@
       </table>
     </section>
     {{end}}
-    {{$gaps := .CoverageGaps}}
-    <section class="report-coverage">
-      <div class="report-line">
-        <strong class="report-label">{{if $gaps}}Partial coverage{{else if and .TLS .TLS.Rejected}}Server rejected {{.TLS.RejectedVersions}}{{else if .Coverage}}Scan coverage{{else if .TLS}}Coverage not recorded{{else}}Scan {{.Scan.Status}}{{end}}</strong>
-        <small>{{.Scan.FindingCount}} finding{{if ne .Scan.FindingCount "1"}}s{{end}}{{with .Scan.HighestSeverity}} · Highest severity {{.}}{{end}}</small>
-      </div>
-      {{with .Scan.FailureCategory}}<p>Scan status · {{$.Scan.Status}}{{if ne . $.Scan.Status}} &nbsp; / &nbsp; {{.}}{{end}}</p>{{end}}
-      {{range $gaps}}<p>{{.}}</p>{{end}}
-      {{if .DNSPolicy}}{{range .Coverage}}{{if and (eq .State "complete") .Reason}}<p>{{.Collector}} · {{.Reason}}</p>{{end}}{{end}}{{end}}
-    </section>
     <footer>
       <div class="report-id">QuReddy {{.ScannerVersion}}{{with .Scan.ID}} &nbsp; · &nbsp; {{.}}{{end}}</div>
       <div class="footer-inner">
