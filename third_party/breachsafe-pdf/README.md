@@ -16,7 +16,7 @@ report fields supplied by QuReddy without computing a grade.
 ## Data flow
 
 ```text
-CBOM -> metadata and finding cards -> embedded HTML template
+CBOM -> shared ReportData model    -> embedded HTML template
                                       ├─ - -html -> HTML on stdout
                                       └─ - -     -> WeasyPrint -> PDF on stdout
 ```
@@ -24,11 +24,17 @@ CBOM -> metadata and finding cards -> embedded HTML template
 The print backend uses WeasyPrint so the default container user can print
 without launching a browser. The Go build uses only the standard library.
 
-Email, DNS and certificate cards display scope and status from the scan
-metadata. DNS and certificate cards retain the limitation alongside the
-grade. The DNS table shows redacted observations even with zero findings.
-Measured DNS controls display the supplied explanations and units, including
-zeros, with collector coverage. Missing controls stay ungraded.
+All scanners use the Quantum Threat Readiness Report. The converter reads
+the assessment from the CBOM once. The same template places the target,
+decision, score, recommendation and coverage in the HTML and PDF. A missing
+grade leaves the recommendation and observed findings visible.
+
+SSH reports show offered algorithms, their score contributions and the
+host-key evidence. IKE reports keep the observations and any limitations
+on tunnel assessment. A partial certificate assessment can show individual
+factors without a total. Email reports identify the scope beside the grade
+and separate message inputs from the normalized score. DNS reports show
+the scanner's policy units, source IDs and coverage, including zero units.
 
 TLS assessments use the score scope and signed factors from the CBOM.
 The certificate factor's evidence ID selects the leaf for the identity row.

@@ -751,7 +751,10 @@ QuReddy writes each format once. Both `--format rich` and `--format rich4`
 use the Rich4 renderer. A standalone `rich` report adds an alias warning
 on stderr, including when `rich` is the command default. Use `--format rich4`
 to skip the warning. Selecting both in file mode produces one `scan.rich.txt`.
-HTML and PDF requested together use the same CBOM.
+HTML and PDF requested together use the same CBOM. All scanners share the
+Quantum Threat Readiness Report layout. The score label identifies what
+QuReddy assessed, such as a TLS session, SSH offers or a saved email.
+An ungraded report retains the available evidence and recommended action.
 
 HTML and PDF use warm white by default (`--theme white`). Choose
 `--theme black` with `--format html`, `--format pdf`, or both for a dark

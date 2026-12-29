@@ -336,7 +336,9 @@ def _render_one(
 ) -> None:
     """Use identical serializers for named files, selected sets and stdout."""
     if output_format in DOCUMENT_FORMATS:
-        _render_document(result, output_format, stream, cbom=cbom, theme=theme)
+        _render_document(
+            result, output_format, stream, cbom=cbom, theme=theme, reproducible=reproducible
+        )
         return
     if output_format in (OutputFormat.RICH, OutputFormat.RICH4):
         if output_format is OutputFormat.RICH:
@@ -382,6 +384,7 @@ def _render_document(
     *,
     cbom: bytes | None,
     theme: DocumentTheme,
+    reproducible: bool,
 ) -> None:
     """Render into the buffer owned by the selected destination."""
     from qureddy.output.html import render_html  # noqa: PLC0415
@@ -391,9 +394,9 @@ def _render_document(
         _fail("breachsafe-pdf is required for PDF and HTML output", EXIT_LOCAL_DEPENDENCY)
     try:
         if fmt is OutputFormat.PDF:
-            render_pdf(result, stream, cbom=cbom, theme=theme)
+            render_pdf(result, stream, cbom=cbom, theme=theme, reproducible=reproducible)
         else:
-            render_html(result, stream, cbom=cbom, theme=theme)
+            render_html(result, stream, cbom=cbom, theme=theme, reproducible=reproducible)
     except RuntimeError, OSError, UnicodeError:
         # Converter stderr may contain private receipt details.
         _fail(f"could not render {fmt.value} with breachsafe-pdf", EXIT_INTERNAL_ERROR)

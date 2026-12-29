@@ -7,9 +7,10 @@ package main
 import (
 	_ "embed"
 	"encoding/base64"
+	"fmt"
 	"html/template"
 	"io"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 )
@@ -36,29 +37,6 @@ func (td *TemplateData) HelmetPNG() string {
 	return base64.StdEncoding.EncodeToString(mark)
 }
 
-// TopFindings returns top N findings sorted by severity
-func (td *TemplateData) TopFindings(n int) []Finding {
-	severityOrder := map[string]int{
-		"critical": 0,
-		"high":     1,
-		"medium":   2,
-		"low":      3,
-		"info":     4,
-	}
-
-	findings := make([]Finding, len(td.Findings))
-	copy(findings, td.Findings)
-
-	sort.Slice(findings, func(i, j int) bool {
-		return severityOrder[findings[i].Severity] < severityOrder[findings[j].Severity]
-	})
-
-	if len(findings) > n {
-		return findings[:n]
-	}
-	return findings
-}
-
 // NewTemplateData creates TemplateData from ReportData
 func NewTemplateData(rd *ReportData) *TemplateData {
 	td := &TemplateData{
@@ -76,22 +54,123 @@ func NewTemplateData(rd *ReportData) *TemplateData {
 	return td
 }
 
+// ScoreContext preserves the scope and limitations of inventory and offer scores.
+func (rd *ReportData) ScoreContext() string {
+	scope := rd.Scan.QuScoreScope
+	switch scope {
+	case "offered":
+		scope = "SSH offers"
+	case "dns":
+		scope = "DNS policy"
+	default:
+		scope = strings.Title(scope)
+	}
+	status := strings.Title(rd.Scan.QuScoreStatus)
+	if scope == "" {
+		return status
+	}
+	if status == "" {
+		return scope
+	}
+	return scope + " · " + status
+}
+
+// Keep scope text supplied by the scanner without repeating the headline.
+func (rd *ReportData) EvaluationDetail() string {
+	return strings.TrimSpace(strings.TrimPrefix(rd.Scan.DisplayEvaluation, rd.Scan.Headline))
+}
+
+// CoverageGaps groups incomplete checks by collector and recorded cause.
+func (rd *ReportData) CoverageGaps() []string {
+	type gap struct{ runtime, reason string }
+	var order []gap
+	scopes := make(map[gap][]string)
+	for _, note := range rd.Coverage {
+		if note.State == "complete" {
+			continue
+		}
+		if rd.TLS != nil && note.Collector == "tls.legacy_cipher_sweep" && note.Reason == "probe_timeout_before_observation" &&
+			slices.Contains(rd.TLS.Rejected, note.Scope) {
+			continue
+		}
+		reason := strings.ReplaceAll(note.Reason, "_", " ")
+		switch note.Reason {
+		case "probe_timeout_before_observation":
+			reason = "timeout before results"
+		case "probe_timeout_after_observations":
+			reason = "timeout after partial results"
+		case "":
+			reason = strings.ReplaceAll(note.State, "_", " ")
+		}
+		runtime := note.Runtime
+		if runtime == "" {
+			runtime = note.Collector
+		}
+		key := gap{runtime, reason}
+		if _, ok := scopes[key]; !ok {
+			order = append(order, key)
+		}
+		scopes[key] = append(scopes[key], note.Scope)
+	}
+	var gaps []string
+	for _, key := range order {
+		gaps = append(gaps, fmt.Sprintf("%s · %s · %s", key.runtime, strings.Join(scopes[key], ", "), key.reason))
+	}
+	return gaps
+}
+
+// RankedFindings keeps the original order within each severity and all citations.
+func (rd *ReportData) RankedFindings() []Finding {
+	rank := map[string]int{"critical": 5, "high": 4, "medium": 3, "low": 2, "info": 1}
+	rows := slices.Clone(rd.Findings)
+	slices.SortStableFunc(rows, func(a, b Finding) int { return rank[b.Severity] - rank[a.Severity] })
+	return rows
+}
+
+// Keep a delivery or policy qualification separate from its recommended action.
+func (s ScanProperties) ActionScope() string {
+	if s.ScannerName == "email" && s.RecommendedAction != "" {
+		if qualifier, ok := strings.CutSuffix(s.DisplayEvaluationRecommendedAction, s.RecommendedAction); ok {
+			return strings.TrimSpace(qualifier)
+		}
+	}
+	return ""
+}
+
+// SourceLabel uses the scanner's human-readable signature role.
+func (s signatureRow) SourceLabel() string {
+	label, _, _ := strings.Cut(s.Description, " · ")
+	return label
+}
+
+// Keep the scanner label separate from the endpoint on network reports.
+func endpoint(locator string) string {
+	scheme, host, ok := strings.Cut(locator, "://")
+	if ok && (scheme == "tls" || scheme == "ssh" || scheme == "ike") {
+		return host
+	}
+	return locator
+}
+
+// A list of IDs shares one prefix. Preserve each ordinal in the original order.
+func (f Finding) EvidenceLabel() string {
+	ids := strings.ReplaceAll(f.EvidenceIDs, ", evidence/", ", ")
+	if len(f.CertificateRefs) > 0 && strings.Join(f.CertificateRefs, ", ") == f.EvidenceIDs {
+		return "Certificate · " + ids
+	}
+	return ids
+}
+
 // RenderHTML renders the report to HTML
 func RenderHTML(rd *ReportData, tmplContent, theme string, w io.Writer) error {
 	funcMap := template.FuncMap{
-		"lower":       strings.ToLower,
 		"upper":       strings.ToUpper,
+		"readiness":   func(s string) string { return strings.ReplaceAll(s, "_", " ") },
 		"title":       strings.Title,
 		"shortName":   shortName,
-		"split":       strings.Split,
 		"actionLines": func(action string) []string { return strings.SplitAfterN(action, ". ", 2) },
-		"endpoint":    func(locator string) string { return strings.TrimPrefix(locator, "tls://") },
-		"sub": func(a, b int) int {
-			return a - b
-		},
-		"ge": func(a, b string) bool {
-			return a >= b
-		},
+		"endpoint":    endpoint,
+		"contains":    strings.Contains,
 		"formatTimestamp": func(ts string) string {
 			if t, err := time.Parse(time.RFC3339, ts); err == nil {
 				return t.UTC().Format("2006-01-02 15:04 MST")
