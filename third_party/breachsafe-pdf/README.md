@@ -30,10 +30,14 @@ grade. The DNS table shows redacted observations even with zero findings.
 Measured DNS controls display the supplied explanations and units, including
 zeros, with collector coverage. Missing controls stay ungraded.
 
-TLS assessments show the signed item, algorithm, evidence and signature
-class below the score. Matching handshakes share a row with a repeat count.
-Certificate references link to the appendix. The CBOM retains the full
-observation text and all evidence IDs. Other reports print the descriptions.
+TLS assessments use the score scope and signed factors from the CBOM.
+The certificate factor's evidence ID selects the leaf for the identity row.
+The converter verifies the SHA-256 fingerprint against the supplied DER.
+Matching handshakes share a signature row with a repeat count.
+
+Both executive formats omit the PEM appendix. The full public certificates
+and evidence IDs remain in the CBOM. In a bundle, `certificate.pem` also
+contains the public certificates.
 
 A provisional policy subtotal keeps its number without a letter. Only a missing numeric
 score displays as **Ungraded**. Rebuild this converter alongside QuReddy

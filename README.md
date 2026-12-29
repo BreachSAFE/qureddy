@@ -776,9 +776,10 @@ To trace a finding across reports, match its identifier in these files.
 
 ### 6.6 Executive reporting and audit evidence
 
-The [executive PDF](docs/samples/badssl/report.pdf) puts the grade, highest
-severity and CWE counts on the first page. The following three pages
-contain the public certificates observed during the assessment.
+The [executive PDF](docs/samples/badssl/report.pdf) shows the grade, highest
+severity and CWE counts. HTML and PDF omit raw certificate text. Use the
+[CBOM](docs/samples/badssl/scan.cdx.json) or `certificate.pem` in a scan
+bundle to inspect the full certificates.
 
 <p align="center">
   <a href="docs/samples/badssl/report.pdf">

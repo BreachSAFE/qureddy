@@ -31,6 +31,10 @@ func (f tlsFactor) SignedPoints() string {
 	return fmt.Sprintf("%+d", *f.Points)
 }
 
+func (f tlsFactor) Deduction() bool {
+	return *f.Points < 0
+}
+
 func (rd *ReportData) readTLS(props map[string]string) error {
 	s := rd.Scan
 	if s.ScannerName != "tls" {
