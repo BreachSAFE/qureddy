@@ -38,90 +38,88 @@ flowchart TD
 ## Contents
 
 1. [Unreleased](#unreleased)
-2. [0.15.11](#01511---2026-12-28)
-3. [0.15.10](#01510---2026-12-28)
-4. [0.15.9](#0159---2026-12-28)
-5. [0.15.8](#0158---2026-12-27)
-6. [0.15.7](#0157---2026-12-27)
-7. [0.15.6](#0156---2026-12-26)
-8. [0.15.5](#0155---2026-12-26)
-9. [0.15.4](#0154---2026-12-26)
-10. [0.15.3](#0153---2026-12-26)
-11. [0.15.2](#0152---2026-12-26)
-12. [0.15.1](#0151---2026-12-26)
-13. [0.15.0](#0150---2026-12-26)
-14. [0.14.1](#0141---2026-12-26)
-15. [0.14.0](#0140---2026-12-26)
-16. [0.13.5](#0135---2026-12-25)
-17. [0.13.4](#0134---2026-12-25)
-18. [0.13.3](#0133---2026-12-25)
-19. [0.13.2](#0132---2026-12-25)
-20. [0.13.1](#0131---2026-12-25)
-21. [0.13.0](#0130---2026-12-25)
-22. [0.12.1](#0121---2026-12-25)
-23. [0.12.0](#0120---2026-12-25)
-24. [0.11.7](#0117---2026-12-24)
-25. [0.11.6](#0116---2026-12-24)
-26. [0.11.5](#0115---2026-12-24)
-27. [0.11.4](#0114---2026-12-24)
-28. [0.11.3](#0113---2026-12-24)
-29. [0.11.2](#0112---2026-12-23)
-30. [0.11.1](#0111---2026-12-22)
-31. [0.11.0](#0110---2026-12-21)
-32. [0.10.3](#0103---2026-12-20)
-33. [0.10.2](#0102---2026-12-20)
-34. [0.10.1](#0101---2026-12-20)
-35. [0.9.39](#0939---2026-12-20)
-36. [0.9.38](#0938---2026-12-20)
-37. [0.9.37](#0937---2026-12-19)
-38. [0.9.36](#0936---2026-12-19)
-39. [0.9.35](#0935---2026-12-12)
-40. [0.9.34](#0934---2026-12-12)
-41. [0.9.33](#0933---2026-12-08)
-42. [0.9.32](#0932---2026-10-24)
-43. [0.9.31](#0931---2026-09-13)
-44. [0.9.30](#0930---2026-09-12)
-45. [0.9.24](#0924---2026-09-10)
-46. [0.9.23](#0923---2026-09-09)
-47. [0.9.22](#0922---2026-09-08)
-48. [0.9.21](#0921---2026-09-08)
-49. [0.9.20](#0920---2026-09-07)
-50. [0.9.19](#0919---2026-09-07)
-51. [0.9.18](#0918---2026-09-07)
-52. [0.9.17](#0917---2026-09-07)
-53. [0.9.16](#0916---2026-09-07)
-54. [0.9.15](#0915---2026-09-07)
-55. [0.9.13](#0913---2026-09-06)
-56. [0.9.12](#0912---2026-09-06)
-57. [0.9.11](#0911---2026-09-06)
-58. [0.9.10](#0910---2026-09-06)
-59. [0.9.9](#099---2026-09-04)
-60. [0.9.8](#098---2026-09-02)
-61. [0.9.7](#097---2026-09-02)
-62. [0.9.6](#096---2026-09-02)
-63. [0.9.5](#095---2026-09-02)
-64. [0.9.4](#094---2026-09-02)
-65. [0.9.3](#093---2026-09-01)
-66. [0.9.2](#092---2026-09-01)
-67. [0.9.1](#091---2026-08-31)
-68. [0.9.0.10](#09010---2026-08-30)
-69. [0.9.0.9](#0909---2026-08-26)
-70. [0.9.0.8](#0908---2026-08-26)
-71. [0.9.0.7](#0907---2026-08-26)
-72. [0.9.0.6](#0906---2026-08-26)
-73. [0.9.0.5](#0905---2026-08-26)
-74. [0.9.0.4](#0904---2026-08-26)
-75. [0.9.0.3](#0903---2026-08-25)
-76. [0.9.0.2](#0902---2026-08-25)
-77. [0.9.0.1](#0901---2026-08-24)
-78. [0.9.0.0](#0900---2026-08-24)
+2. [0.15.12](#01512---2026-12-29)
+3. [0.15.11](#01511---2026-12-28)
+4. [0.15.10](#01510---2026-12-28)
+5. [0.15.9](#0159---2026-12-28)
+6. [0.15.8](#0158---2026-12-27)
+7. [0.15.7](#0157---2026-12-27)
+8. [0.15.6](#0156---2026-12-26)
+9. [0.15.5](#0155---2026-12-26)
+10. [0.15.4](#0154---2026-12-26)
+11. [0.15.3](#0153---2026-12-26)
+12. [0.15.2](#0152---2026-12-26)
+13. [0.15.1](#0151---2026-12-26)
+14. [0.15.0](#0150---2026-12-26)
+15. [0.14.1](#0141---2026-12-26)
+16. [0.14.0](#0140---2026-12-26)
+17. [0.13.5](#0135---2026-12-25)
+18. [0.13.4](#0134---2026-12-25)
+19. [0.13.3](#0133---2026-12-25)
+20. [0.13.2](#0132---2026-12-25)
+21. [0.13.1](#0131---2026-12-25)
+22. [0.13.0](#0130---2026-12-25)
+23. [0.12.1](#0121---2026-12-25)
+24. [0.12.0](#0120---2026-12-25)
+25. [0.11.7](#0117---2026-12-24)
+26. [0.11.6](#0116---2026-12-24)
+27. [0.11.5](#0115---2026-12-24)
+28. [0.11.4](#0114---2026-12-24)
+29. [0.11.3](#0113---2026-12-24)
+30. [0.11.2](#0112---2026-12-23)
+31. [0.11.1](#0111---2026-12-22)
+32. [0.11.0](#0110---2026-12-21)
+33. [0.10.3](#0103---2026-12-20)
+34. [0.10.2](#0102---2026-12-20)
+35. [0.10.1](#0101---2026-12-20)
+36. [0.9.39](#0939---2026-12-20)
+37. [0.9.38](#0938---2026-12-20)
+38. [0.9.37](#0937---2026-12-19)
+39. [0.9.36](#0936---2026-12-19)
+40. [0.9.35](#0935---2026-12-12)
+41. [0.9.34](#0934---2026-12-12)
+42. [0.9.33](#0933---2026-12-08)
+43. [0.9.32](#0932---2026-10-24)
+44. [0.9.31](#0931---2026-09-13)
+45. [0.9.30](#0930---2026-09-12)
+46. [0.9.24](#0924---2026-09-10)
+47. [0.9.23](#0923---2026-09-09)
+48. [0.9.22](#0922---2026-09-08)
+49. [0.9.21](#0921---2026-09-08)
+50. [0.9.20](#0920---2026-09-07)
+51. [0.9.19](#0919---2026-09-07)
+52. [0.9.18](#0918---2026-09-07)
+53. [0.9.17](#0917---2026-09-07)
+54. [0.9.16](#0916---2026-09-07)
+55. [0.9.15](#0915---2026-09-07)
+56. [0.9.13](#0913---2026-09-06)
+57. [0.9.12](#0912---2026-09-06)
+58. [0.9.11](#0911---2026-09-06)
+59. [0.9.10](#0910---2026-09-06)
+60. [0.9.9](#099---2026-09-04)
+61. [0.9.8](#098---2026-09-02)
+62. [0.9.7](#097---2026-09-02)
+63. [0.9.6](#096---2026-09-02)
+64. [0.9.5](#095---2026-09-02)
+65. [0.9.4](#094---2026-09-02)
+66. [0.9.3](#093---2026-09-01)
+67. [0.9.2](#092---2026-09-01)
+68. [0.9.1](#091---2026-08-31)
+69. [0.9.0.10](#09010---2026-08-30)
+70. [0.9.0.9](#0909---2026-08-26)
+71. [0.9.0.8](#0908---2026-08-26)
+72. [0.9.0.7](#0907---2026-08-26)
+73. [0.9.0.6](#0906---2026-08-26)
+74. [0.9.0.5](#0905---2026-08-26)
+75. [0.9.0.4](#0904---2026-08-26)
+76. [0.9.0.3](#0903---2026-08-25)
+77. [0.9.0.2](#0902---2026-08-25)
+78. [0.9.0.1](#0901---2026-08-24)
+79. [0.9.0.0](#0900---2026-08-24)
 
 ## Unreleased
 
 ### Added
-
-- Use `--theme black` to generate dark HTML and PDF reports. White remains the
-  default. Both layouts use the same scan, QuScore and evidence IDs.
 
 - Check a single SMTP connection with `scan email HOST:PORT`, `smtp://`
   or `smtps://`. The report separates transport from domain policy and
@@ -134,29 +132,6 @@ flowchart TD
 
 ### Changed
 
-- HTML and PDF use the converter installed for this QuReddy version.
-  A copy on PATH cannot override it. From a checkout, run `just report-tools`
-  before exporting documents. The Docker image includes the converter.
-- Endpoint HTML and PDF filenames include the host, port and UTC scan
-  completion time. TLS reports show the scored path, endpoint fallback,
-  leaf identity and signature evidence. Executive reports omit raw PEM
-  text. The CBOM and certificate bundle retain the public certificates.
-- TLS scans record chain verification and the DNS or IP name check on the
-  presented leaf. Failed checks take priority in the recommended action.
-  The executive report cites the leaf evidence ID for both checks.
-- TLS executive reports cite evidence for each scored factor and the
-  separate fallback check. When TLS 1.3 with X25519MLKEM768 and standalone
-  X25519 both connect, the recommendation calls for enforcing the hybrid
-  exchange.
-- TLS QuScore deducts 30 points once and caps the grade at B when a
-  separate TLS 1.3 connection negotiates a classical group alongside
-  the scored hybrid or post-quantum exchange. The executive report cites
-  the handshake and links to the relevant standards.
-- TLS QuScore deducts 20 points for deprecated protocols, 35 for weak
-  ciphers and 25 for obsolete TLS 1.2 key exchange. Each category counts
-  once per endpoint. The [score breakdown](docs/quscore.md#5-negotiated-vs-offered)
-  links each deduction to evidence. Rescan endpoints whose saved scores
-  used earlier weights before strict validation.
 - DNS reports distinguish direct publication units, assessment coverage
   and the full DNS grade. Quantum readiness is outside DNS policy scope.
   CBOMs identify the DNS scoring policy and Markdown includes collector coverage.
@@ -183,9 +158,6 @@ flowchart TD
 
 ### Fixed
 
-- TLS reports share one recommendation across Rich, JSON, JSONL, CBOM, HTML and
-  PDF. Restricting classical fallback requires observed acceptance. A rejected
-  control is scoped to its group, and unmeasured fallback remains unknown.
 - TLS JSON reloads directly into `ScanResult`. The renderer no longer adds
   the undeclared `tls13_ciphersuites` array. Rich and JSONL still report
   each suite from its recorded evidence (#2055).
@@ -225,6 +197,42 @@ flowchart TD
 - Nuclei exports use the finding hash as `matcher-name` so DefectDojo can
   distinguish findings across runtimes, ports and certificate files. Algorithm,
   protocol and group values remain in `extracted-results`.
+
+## [0.15.12] - 2026-12-29
+
+### Added
+
+- Use `--theme black` for dark HTML and PDF reports. White remains the default.
+- Confirmed IKEv1 support earns the minimum QuScore of 300 (F). The report
+  cites RFC 9395 §3. A rejected proposal alone leaves the score ungraded.
+
+### Changed
+
+- HTML and PDF share the Quantum Threat Exposure Report layout across
+  scanners. Both show the protocol beside the target, distinguish warnings
+  from errors and color the score by grade. Endpoint filenames include the
+  host, port and UTC completion time.
+- TLS reports link scored factors, signatures, chain verification and name
+  checks to their evidence. Executive reports omit raw PEM text. The CBOM
+  and certificate bundle retain the public certificates.
+- TLS QuScore deducts 20 points for deprecated protocols, 35 for weak
+  ciphers and 25 for obsolete TLS 1.2 key exchange. Each category counts
+  once per endpoint. The [score breakdown](docs/quscore.md#5-negotiated-vs-offered)
+  links each deduction to evidence. Rescan endpoints whose saved scores
+  used earlier weights before strict validation.
+- A separate TLS 1.3 handshake that confirms classical fallback alongside
+  a hybrid or post-quantum exchange costs 30 points once and caps the
+  grade at B.
+
+### Fixed
+
+- TLS recommendations now agree across Rich, JSON, JSONL, CBOM, HTML and
+  PDF. When TLS 1.3 already works with X25519 alone, the report recommends
+  enabling X25519MLKEM768. It recommends restricting fallback only when
+  confirmed. Failed certificate checks take priority.
+- HTML and PDF use the converter installed for this QuReddy version.
+  A copy on PATH cannot override it. From a checkout, run `just report-tools`
+  before exporting documents. The Docker image includes the converter.
 
 ## [0.15.11] - 2026-12-28
 
